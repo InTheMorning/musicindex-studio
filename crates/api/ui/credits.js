@@ -20,6 +20,19 @@ export function withAlbumCredits(item) {
   return { ...item, persons: [] };
 }
 
+export function usesAlbumFundings(item) {
+  return !item.fundings || item.fundings.length === 0;
+}
+
+export function withTrackFundings(item, albumFundings) {
+  const fundings = albumFundings.map(({ _cid, key, ...funding }) => ({ ...funding }));
+  return { ...item, fundings };
+}
+
+export function withAlbumFundings(item) {
+  return { ...item, fundings: [] };
+}
+
 // A change of the name of an open credit (ADR 0185 item 1). An empty name
 // gives the error, and the credit keeps its name from before.
 export function creditNameChange(person, name) {

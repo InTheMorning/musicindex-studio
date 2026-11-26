@@ -34,7 +34,7 @@
 
 5. The Credits page of each feed has the section "Recommended music" below "Support links". It edits the `podcast:podroll` of the channel.
 6. The section lists each `podcast:remoteItem` of the podroll in its sequence. Each row has Remove, Move Up and Move Down. An entry is not edited as text.
-7. A row shows the `title` of the entry. With no title, it shows the `feedUrl`, and with no `feedUrl`, the `feedGuid`. The row shows a type word from `medium` when the entry has one, for example "Album" or "Label".
+7. A row shows the `title` of the entry. With no title, it shows the `feedUrl`, and with no `feedUrl`, the `feedGuid`. The row shows a type word from `medium` when the entry has one, for example "Album" or "Playlist".
 8. **＋ Recommend a release or artist** opens the sheet "Recommend music". The sheet has the segments "Search Music Index" and "My Releases". "My Releases" lists the feeds of the collection. The sheet extends the picker sheet of a playlist with a mode for whole feeds. It does not copy it.
 9. **Add** writes `feedGuid`, `feedUrl` and `title`. It writes `medium` when Studio knows the medium of the feed. Add keeps the sheet open.
 10. A feed is in the list one time. The sheet shows "Recommended" on a feed that the list has. The sheet does not list the open feed.

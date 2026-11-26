@@ -504,6 +504,8 @@ function title(error) {
     // The title of the crate for a field error (musicindex ADR 0255 R-QUERY-8).
     case 'query_field': return 'This search cannot run.';
     case 'index_answer': return 'Music Index gave a bad answer.';
+    case 'index_unreachable': return 'Music Index did not answer.';
+    case 'no_index_match': return 'Studio did not find the GUID.';
     case 'stream_not_live': return 'Go Live refused.';
     default: return 'Studio could not finish this.';
   }

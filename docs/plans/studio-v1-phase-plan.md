@@ -354,6 +354,7 @@ A phase gets task files in `docs/tasks/` before work starts.
 - Decision for the channel `generator`: [ADR 0265](../adr/0265-a-changed-feed-names-studio-as-its-generator.md). [Task 257](../tasks/studio-v1-task-257-the-generator-tag.md) built it. The human check after a write to a real file host is open.
 - Decision for a curator link: [ADR 0266](../adr/0266-a-playlist-shows-below-each-page-that-its-curator-link-names.md). [Task 258](../tasks/studio-v1-task-258-a-curator-link-holds-a-playlist.md) built it, with its screenshot check.
 - Findings of the [walk of 2026-11-26](../reviews/2026-11-26-human-check-walk.md): [task 259](../tasks/studio-v1-task-259-defects-of-the-walk-of-2026-11-26.md) corrects findings 2, 4, 5, 6, 8 and 9. [ADR 0267](../adr/0267-a-page-sheet-can-make-a-new-page-and-review-has-one-button.md) gives findings 1, 3, 11 and 12. [Task 260](../tasks/studio-v1-task-260-self-published-new-page-rows-and-one-review-button.md) built it, and its operator check passed.
+- Track support links and recommended music: [ADR 0268](../adr/0268-a-track-has-its-own-support-links-and-a-feed-has-recommended-music.md) gives a track its own support links, gives each feed the section "Recommended music" for its podroll and gives a Warning for a podroll entry with no feed GUID. [Task 261](../tasks/studio-v1-task-261-track-support-links-and-recommended-music.md) built it, and its operator checks are open.
 
 ### Phase 13: Desktop Shell
 

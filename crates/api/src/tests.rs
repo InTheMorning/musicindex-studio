@@ -1119,6 +1119,138 @@ async fn a_new_feed_at_a_musicindex_address_shows_and_enforces_the_other_guid() 
 }
 
 #[tokio::test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "ADR 0268 item 16: the route test checks matched, missing and unavailable Music Index answers"
+)]
+async fn find_the_guid_uses_music_index_and_reports_no_match_without_changing_the_draft() {
+    use studio_core::testing::TestServer;
+
+    let address = "https://music.example/other-album.xml";
+    let mut xml = FEED.replace(
+        "</channel>",
+        "<podcast:podroll><podcast:remoteItem feedUrl=\"https://music.example/other-album.xml\" title=\"Album\"/></podcast:podroll></channel>",
+    );
+    let index = TestServer::start(vec![(
+        "/v1/feeds/by-url?url=https%3A%2F%2Fmusic.example%2Fother-album.xml",
+        200,
+        br#"{"data":{"feed_guid":"index-guid","href":"/v1/feeds/index-guid","match":"feed_url","matched_url":"https://music.example/other-album.xml"}}"#.to_vec(),
+    )]);
+    let app = app_with_index(&index.url(""));
+    std::fs::write(app.feeds.path().join("album.xml"), &xml).unwrap();
+    let id = set_up(&app).await;
+    let path = format!("/api/v1/feeds/{id}/check");
+    let (_, check) = call(&app, "GET", &path, None).await;
+    let (status, done) = call(
+        &app,
+        "POST",
+        &format!("{path}/repair"),
+        Some(json!({
+            "kind": "podroll_no_guid",
+            "entry": "0",
+            "url": address,
+            "revision": check["revision"],
+        })),
+    )
+    .await;
+    assert_eq!(
+        status,
+        StatusCode::OK,
+        "ADR 0268 item 16: apply the Music Index match; fix repair in feed_check.rs. {done}"
+    );
+    let repaired_xml = draft_bytes(&app, id);
+    assert!(
+        repaired_xml.contains("feedGuid=\"index-guid\""),
+        "ADR 0268 item 16: write the matched GUID; fix apply_check_repair in check_repair.rs. {repaired_xml}"
+    );
+
+    let missing = TestServer::start(vec![(
+        "/v1/feeds/by-url?url=https%3A%2F%2Fmusic.example%2Fother-album.xml",
+        404,
+        Vec::new(),
+    )]);
+    let app = app_with_index(&missing.url(""));
+    xml = FEED.replace(
+        "</channel>",
+        "<podcast:podroll><podcast:remoteItem feedUrl=\"https://music.example/other-album.xml\" title=\"Album\"/></podcast:podroll></channel>",
+    );
+    std::fs::write(app.feeds.path().join("album.xml"), xml).unwrap();
+    let id = set_up(&app).await;
+    let (_, check) = call(&app, "GET", &format!("/api/v1/feeds/{id}/check"), None).await;
+    let before = draft_bytes(&app, id);
+    let (status, refused) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/feeds/{id}/check/repair"),
+        Some(json!({
+            "kind": "podroll_no_guid",
+            "entry": "0",
+            "url": address,
+            "revision": check["revision"],
+        })),
+    )
+    .await;
+    assert_eq!(
+        status,
+        StatusCode::CONFLICT,
+        "ADR 0268 item 16: report a missing index match; fix repair in feed_check.rs. {refused}"
+    );
+    assert_eq!(
+        refused["error"]["code"], "no_index_match",
+        "ADR 0268 item 16: use no_index_match only for no match; fix repair in feed_check.rs."
+    );
+    assert_eq!(
+        refused["error"]["message"],
+        format!("Music Index has no feed at {address}."),
+        "ADR 0268 item 16: give the no-match message; fix repair in feed_check.rs."
+    );
+    assert_eq!(
+        draft_bytes(&app, id),
+        before,
+        "ADR 0268 item 16: leave the draft unchanged; fix repair in feed_check.rs."
+    );
+
+    let unavailable = TestServer::start(vec![(
+        "/v1/feeds/by-url?url=https%3A%2F%2Fmusic.example%2Fother-album.xml",
+        500,
+        Vec::new(),
+    )]);
+    let app = app_with_index(&unavailable.url(""));
+    let xml = FEED.replace(
+        "</channel>",
+        "<podcast:podroll><podcast:remoteItem feedUrl=\"https://music.example/other-album.xml\" title=\"Album\"/></podcast:podroll></channel>",
+    );
+    std::fs::write(app.feeds.path().join("album.xml"), xml).unwrap();
+    let id = set_up(&app).await;
+    let (_, check) = call(&app, "GET", &format!("/api/v1/feeds/{id}/check"), None).await;
+    let (status, unavailable) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/feeds/{id}/check/repair"),
+        Some(json!({
+            "kind": "podroll_no_guid",
+            "entry": "0",
+            "url": address,
+            "revision": check["revision"],
+        })),
+    )
+    .await;
+    assert_eq!(
+        status,
+        StatusCode::BAD_GATEWAY,
+        "ADR 0268 item 16: report an index server error; fix repair in feed_check.rs. {unavailable}"
+    );
+    assert_eq!(
+        unavailable["error"]["code"], "index_unreachable",
+        "ADR 0268 item 16: separate index errors from no matches; fix repair in feed_check.rs."
+    );
+    assert_eq!(
+        unavailable["error"]["message"], "Studio cannot read Music Index now. Try again.",
+        "ADR 0268 item 16: give the index error text; fix repair in feed_check.rs."
+    );
+}
+
+#[tokio::test]
 async fn a_new_release_on_a_folder_with_no_public_address_gets_a_placeholder_guid_409_for_a_file_and_422_for_an_empty_field()
  {
     let app = app();

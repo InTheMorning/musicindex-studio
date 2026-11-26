@@ -163,6 +163,11 @@ pub enum Step {
         /// The address of the enclosure.
         url: String,
     },
+    /// Read Music Index for a recommended music feed (ADR 0268 item 16).
+    FindGuid {
+        /// The address to find in the collection or Music Index.
+        address: String,
+    },
 }
 
 /// What a read proved.
@@ -178,6 +183,11 @@ pub enum Proof {
         url: String,
         /// The `Content-Length` of the host.
         length: u64,
+    },
+    /// The GUID found for a recommended music feed.
+    Guid {
+        /// The feed GUID.
+        guid: String,
     },
 }
 
@@ -222,7 +232,8 @@ pub fn repair_step(inputs: &CheckInputs, finding: &Finding) -> Result<Step, Pipe
             | RepairKind::UseTheGuidOf
             | RepairKind::PutBackGuid
             | RepairKind::KeepNewGuid
-            | RepairKind::MakeItTheArtistLink,
+            | RepairKind::MakeItTheArtistLink
+            | RepairKind::RemoveTheEntry,
         ) => Ok(Step::Nothing),
         Some(RepairKind::ReadTheSize) => {
             let url = item_of(&links.feed, finding.entry.as_deref())
@@ -230,6 +241,14 @@ pub fn repair_step(inputs: &CheckInputs, finding: &Finding) -> Result<Step, Pipe
                 .and_then(|enclosure| enclosure.url.clone())
                 .ok_or_else(|| invalid("the finding names no enclosure"))?;
             Ok(Step::ReadSize { url })
+        }
+        Some(RepairKind::FindTheGuid) => {
+            let address = finding
+                .url
+                .clone()
+                .filter(|url| !url.is_empty())
+                .ok_or_else(|| invalid("the finding names no feed address"))?;
+            Ok(Step::FindGuid { address })
         }
         _ => Err(invalid("this finding has no repair that changes the draft")),
     }
@@ -249,7 +268,7 @@ pub fn run_step(
     files: &dyn FileReads,
 ) -> Result<Proof, PipelineError> {
     match step {
-        Step::Nothing => Ok(Proof::Nothing),
+        Step::Nothing | Step::FindGuid { .. } => Ok(Proof::Nothing),
         Step::ConfirmAddress { address, guid } => {
             let Some(guid) = guid else {
                 return Err(invalid(
@@ -360,30 +379,54 @@ enum Plan {
         tag: bool,
     },
     /// Change the `http` address of an enclosure.
-    Enclosure { guid: String, url: String },
+    Enclosure {
+        guid: String,
+        url: String,
+    },
     /// Change the `http` address of the feed image.
-    Image { url: String },
+    Image {
+        url: String,
+    },
     /// Set the length of an enclosure.
-    Length { guid: String, length: u64 },
+    Length {
+        guid: String,
+        length: u64,
+    },
+    PodrollGuid {
+        entry: usize,
+        guid: String,
+    },
+    RemovePodrollEntry {
+        entry: usize,
+    },
     RecipientType {
         address: String,
         recipient_type: &'static str,
     },
     /// Set an address field to its text with `https://` in front (ADR 0245
     /// item 2).
-    FullAddress { field: String, address: String },
+    FullAddress {
+        field: String,
+        address: String,
+    },
     /// Correct links that name this feed by address (ADR 0247 item 8).
     LinkGuid {
         url: String,
         targets: Vec<feed_check::LinkTarget>,
     },
     /// Restore the GUID that Studio keeps (ADR 0249 item 6).
-    FeedGuid { guid: String },
+    FeedGuid {
+        guid: String,
+    },
     /// Add the artist role to the first publisher link with no role (ADR 0252 item 4).
     ArtistLink,
 }
 
 impl Plan {
+    #[expect(
+        clippy::too_many_lines,
+        reason = "One repair plan applies its typed change"
+    )]
     fn apply(&self, feed: &mut Feed) {
         match self {
             Self::Links { address, link, tag } => {
@@ -462,6 +505,25 @@ impl Plan {
                 }
             }
             Self::FeedGuid { guid } => feed.podcast_guid = Some(guid.clone()),
+            Self::PodrollGuid { entry, guid } => {
+                if let Some(item) = feed
+                    .podroll
+                    .as_mut()
+                    .and_then(|podroll| podroll.remote_items.get_mut(*entry))
+                {
+                    item.value.feed_guid = Some(guid.clone());
+                }
+            }
+            Self::RemovePodrollEntry { entry } => {
+                if let Some(podroll) = feed.podroll.as_mut() {
+                    if *entry < podroll.remote_items.len() {
+                        podroll.remote_items.remove(*entry);
+                    }
+                    if podroll.remote_items.is_empty() {
+                        feed.podroll = None;
+                    }
+                }
+            }
             Self::ArtistLink => {
                 if let Some(link) = feed.publisher.as_mut().and_then(|publisher| {
                     publisher.remote_items.iter_mut().find(|entry| {
@@ -476,6 +538,10 @@ impl Plan {
     }
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "Repair validation stays exhaustive in one match"
+)]
 fn plan_of(
     feed: &Feed,
     finding: &Finding,
@@ -486,6 +552,63 @@ fn plan_of(
 ) -> Result<Plan, PipelineError> {
     match finding.repair {
         Some(RepairKind::PutBackGuid) => put_back_guid_plan(feed, known_guid),
+        Some(RepairKind::FindTheGuid) => {
+            let entry = finding
+                .entry
+                .as_deref()
+                .and_then(|value| value.parse::<usize>().ok())
+                .ok_or_else(|| invalid("the finding names no recommended music entry"))?;
+            let address = finding
+                .url
+                .as_deref()
+                .ok_or_else(|| invalid("the finding names no feed address"))?;
+            let proof_guid = match proof {
+                Proof::Guid { guid } => Some(guid.as_str()),
+                _ => None,
+            };
+            let guid = proof_guid
+                .or_else(|| {
+                    targets
+                        .iter()
+                        .find(|target| target.url == address)
+                        .map(|target| target.guid.as_str())
+                })
+                .ok_or_else(|| invalid("no_index_match"))?;
+            let item = feed
+                .podroll
+                .as_ref()
+                .and_then(|podroll| podroll.remote_items.get(entry))
+                .ok_or_else(|| invalid("this repair does not apply to the draft"))?;
+            if item
+                .value
+                .feed_guid
+                .as_deref()
+                .is_some_and(|value| !value.is_empty())
+                || item.value.feed_url.as_deref() != Some(address)
+            {
+                return Err(invalid("this repair does not apply to the draft"));
+            }
+            Ok(Plan::PodrollGuid {
+                entry,
+                guid: guid.to_owned(),
+            })
+        }
+        Some(RepairKind::RemoveTheEntry) => {
+            let entry = finding
+                .entry
+                .as_deref()
+                .and_then(|value| value.parse::<usize>().ok())
+                .ok_or_else(|| invalid("the finding names no recommended music entry"))?;
+            if feed
+                .podroll
+                .as_ref()
+                .and_then(|podroll| podroll.remote_items.get(entry))
+                .is_none()
+            {
+                return Err(invalid("this repair does not apply to the draft"));
+            }
+            Ok(Plan::RemovePodrollEntry { entry })
+        }
         Some(RepairKind::MakeItTheArtistLink) => artist_link_plan(feed),
         Some(RepairKind::AddTheLink) => {
             let address = confirmed(proof, url)?;

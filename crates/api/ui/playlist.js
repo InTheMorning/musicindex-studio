@@ -66,3 +66,41 @@ export function tracksSummary(remoteItems) {
   if (n === 0) return 'No tracks';
   return n === 1 ? '1 track' : `${n} tracks`;
 }
+
+// A feed of the collection (`GET /feeds`) as a pick of the sheet
+// "Recommend music" (ADR 0268 item 8). A feed with no GUID gives null,
+// because a podroll entry must have a feedGuid.
+export function pickFromCollectionFeed(row) {
+  if (!row.podcast_guid) return null;
+  return { id: row.id, feed_guid: row.podcast_guid, feed_url: row.public_url || null, title: row.title || null, medium: row.medium || null };
+}
+
+// A whole feed entry for podcast:podroll (ADR 0268 item 9). A search hit
+// gives no medium, so the entry then has no medium.
+export function remoteFeedFromPick(pick) {
+  const item = { feed_guid: pick.feed_guid };
+  if (pick.feed_url) item.feed_url = pick.feed_url;
+  if (pick.title) item.title = pick.title;
+  if (pick.medium) item.medium = pick.medium;
+  return item;
+}
+
+export function hasRecommended(remoteItems, pick) {
+  return (remoteItems || []).some((item) => item.feed_guid === pick.feed_guid);
+}
+
+export function addRecommended(remoteItems, item) {
+  return hasRecommended(remoteItems, item) ? remoteItems : [...(remoteItems || []), item];
+}
+
+export function removeRecommended(remoteItems, index) {
+  const next = remoteItems.filter((_, i) => i !== index);
+  return next.length ? next : null;
+}
+
+export function recommendedRow(item) {
+  return {
+    title: item.title || item.feed_url || item.feed_guid,
+    medium: item.medium || null,
+  };
+}

@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { ERROR_STEPS, errorStep, retryHelps } from '../ui/errors.js';
 
 test('each known code has its task step', () => {
-  assert.equal(Object.keys(ERROR_STEPS).length, 15);
+  assert.equal(Object.keys(ERROR_STEPS).length, 16);
   for (const [code, row] of Object.entries(ERROR_STEPS)) {
     assert.equal(errorStep({ code }), row.step);
   }
@@ -58,4 +58,13 @@ test('the step of bad_address is the message with the places (ADR 0245 item 8)',
 test('the step of role_taken is the message with the page (ADR 0257 item 10)', () => {
   const message = 'White Triangles already has the publisher page Harbor Records. Change it in the fields of the release.';
   assert.equal(errorStep({ code: 'role_taken', message }), message);
+});
+
+test('Find the GUID shows the address with no match and the step of no answer (ADR 0268 item 16)', () => {
+  const message = 'Music Index has no feed at https://music.example/old-album.xml.';
+  assert.equal(errorStep({ code: 'no_index_match', message }), message,
+    'ADR 0268 item 16: the step names the address. Put no_index_match in MESSAGE_IS_STEP in crates/api/ui/errors.js.');
+  assert.equal(errorStep({ code: 'index_unreachable' }), 'Studio cannot read Music Index now. Try again.',
+    'ADR 0268 item 16: give index_unreachable its step in ERROR_STEPS in crates/api/ui/errors.js.');
+  assert.equal(retryHelps({ code: 'index_unreachable', status: 502 }), true);
 });

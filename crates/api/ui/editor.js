@@ -14,7 +14,7 @@ import { onListKey, onTreeKey } from './listkeys.js';
 import { creditPickRows, supportPickRows, creditChoices, creditFillRows, creditFillValue, creditFillNote, creditFillNoteText, CREDIT_FIELD_LABELS, fundingChoices, nostrChoices, withPersonValues, filterRows, nostrPickRows, feedWord, memberRowLine, memberSectionNote } from './people.js';
 import { withCids, STATUS } from './draft.js';
 import { roleSummary } from './roles.js';
-import { feedKind, toolbarStatus, showsChangeSet, ROLES, FIRST_CLASS_ROLES, roleWord, roleHint, keptRoleFolds, relLabel, linkRoleChoices, roleChoice, toggleRole, trackKey, isTrack, isPublisher, isPlaylist, isReadOnly, reviewHost, moveNote, byName, newFeedView, pageLevel, pagePath, publisherGroups, entryFeed, isReleaseEntry, moveRelease, moveTarget } from './shell.js';
+import { feedKind, mediumKind, toolbarStatus, showsChangeSet, ROLES, FIRST_CLASS_ROLES, roleWord, roleHint, keptRoleFolds, relLabel, linkRoleChoices, roleChoice, toggleRole, trackKey, isTrack, isPublisher, isPlaylist, isReadOnly, reviewHost, moveNote, byName, newFeedView, pageLevel, pagePath, publisherGroups, entryFeed, isReleaseEntry, moveRelease, moveTarget } from './shell.js';
 import { MenuControl } from './menu.js';
 import { isLiveItem, liveKey, liveDot, nextAction, canRecord, hasRecording, showSummary, statusLabel, grantActive, grantSummary, grantWriteText, grantBoxState, hostUsesSigner, OTHER_TYPE, typeIsSelected, typeMenuState, filledType, checkLine, checkTypeWarning, hasBadAddress, problemGroup, setLiveStreamType, viewAfterLiveGone, withoutLive } from './live.js';
 import { grantControl, draftBlockedNotice } from './apps.js';
@@ -23,7 +23,7 @@ import { addressParts } from './breaks.js';
 import { buildDateNotices } from './builddate.js';
 import { versionLabel, LOCK_HELP, hasSpace, spaceNotice, ROW_SPACE_NOTE, newFeedAddress, newFeedAddressLine, libraryFolderRow } from './feedfacts.js';
 import { refusalView, refusalOfError, noticeViews, blocksWrite, repairRoute, returnWarning, REPLACES_POINTER_NOTE } from './movelink.js';
-import { pickFromIndex, remoteItemFromPick, addTrack, hasTrack, removeTrack, trackRow, tracksSummary } from './playlist.js';
+import { pickFromIndex, remoteItemFromPick, addTrack, hasTrack, removeTrack, trackRow, tracksSummary, remoteFeedFromPick, pickFromCollectionFeed, hasRecommended, addRecommended, removeRecommended, recommendedRow } from './playlist.js';
 import { moveTo, moveAmong } from './order.js';
 import { announceSkipLine, announceStatus, announceHint, isWaiting, ANNOUNCE_FOOTER_LABEL } from './announce.js';
 import { npubOf, eventsToSign, signAll, signErrorText, signSummary, signProgressLabel, SignError, remoteSigner, signerChoice } from './signing.js';
@@ -45,7 +45,7 @@ import {
 import { isExplicit } from './explicit.js';
 import { op3Hint, op3Page } from './op3.js';
 import { shortKey, keyRowView, feedKey, withFeedKey, sourceText, withPersonKey } from './nostrkey.js';
-import { usesAlbumCredits, withTrackCredits, withAlbumCredits, creditNameChange } from './credits.js';
+import { usesAlbumCredits, withTrackCredits, withAlbumCredits, usesAlbumFundings, withTrackFundings, withAlbumFundings, creditNameChange } from './credits.js';
 import { readDuration, durationText } from './duration.js';
 import { mediaSource, playerNotice, canPlay, playerError, isPlaceholderAddress, PLAYER_STARTING, PLAYER_STARTING_DELAY_MS, playerMark, playWasReplaced, playerProgress } from './media.js';
 import { shortType as formatLabel, propertiesSummary, propertiesOpen, propertyRows, propertiesNotice, needsMetadataRead, clockText } from './audio.js';
@@ -339,7 +339,7 @@ function Persons({ prefix, persons, onChange, bad, path = 'persons' }) {
       onClose=${() => setAdding(false)} />`;
 }
 
-function Fundings({ fundings, onChange, bad }) {
+function Fundings({ fundings, onChange, bad, path = 'fundings' }) {
   const [adding, setAdding] = useState(false);
   const [current, setCurrent] = useState(0);
   return html`${fundings.length === 0 && html`<p class="hint">No support links yet.</p>`}
@@ -352,7 +352,7 @@ function Fundings({ fundings, onChange, bad }) {
       return html`<${EntryRow} key=${f._cid} group="fundings" cid=${f._cid} summary=${summary}
         listIndex=${i} current=${currentIndex} setCurrent=${setCurrent}>
         <${TextField} id=${`${id}-label`} label="Text" required value=${f.label} onChange=${change('label')} />
-        <${TextField} id=${`${id}-url`} label="Address" type="url" address=${`fundings/${i}/url`} bad=${bad} value=${f.url} onChange=${change('url')} />
+        <${TextField} id=${`${id}-url`} label="Address" type="url" address=${`${path}/${i}/url`} bad=${bad} value=${f.url} onChange=${change('url')} />
         <${EntryActions} list=${fundings} index=${i} name=${f.label || 'this support link'} onChange=${onChange} />
       <//>`;
     })}
@@ -3600,7 +3600,7 @@ function PickerTrack({ pick, remoteItems, onAdd }) {
 
 // The picker sheet of a playlist (ADR 0053 item 4): a search of musicindex
 // and the releases of the collection. "Add" keeps the sheet open.
-function PlaylistPickerSheet({ open, remoteItems, onAdd, onClose }) {
+function PlaylistPickerSheet({ open, remoteItems, onAdd, onClose, wholeFeeds = false, feedId, feedGuid }) {
   const ref = useSheet(open);
   const [tab, setTab] = useState('index');
   const [query, setQuery] = useState('');
@@ -3622,7 +3622,7 @@ function PlaylistPickerSheet({ open, remoteItems, onAdd, onClose }) {
     setMine(null);
   }, [open]);
   useEffect(() => {
-    if (open && tab === 'mine' && mine === null) own.run(async () => setMine(await api('/playlist/tracks')));
+    if (open && tab === 'mine' && mine === null) own.run(async () => setMine(await api(wholeFeeds ? '/feeds' : '/playlist/tracks')));
   }, [open, tab]);
   const runSearch = (event) => {
     event.preventDefault();
@@ -3640,17 +3640,24 @@ function PlaylistPickerSheet({ open, remoteItems, onAdd, onClose }) {
     if (opened && opened.guid === guid) { setOpened(null); return; }
     load.run(async () => setOpened({ guid, ...(await api(`/musicindex/feeds/${encodeURIComponent(guid)}/tracks`)) }));
   };
+  const excluded = (pick) => pick.id === feedId || (feedGuid && pick.feed_guid === feedGuid);
   // The tracks of the collection, grouped by the title of their feed.
   const groups = [];
-  for (const t of mine || []) {
+  for (const t of wholeFeeds ? [] : mine || []) {
     const title = t.feed_title || 'Untitled feed';
     let group = groups.find((g) => g.key === t.feed_guid);
     if (!group) { group = { key: t.feed_guid, title, tracks: [] }; groups.push(group); }
     group.tracks.push({ feed_guid: t.feed_guid, item_guid: t.item_guid, feed_url: t.feed_url, title: t.title });
   }
+  // The feeds of the collection in one group (ADR 0268 item 8).
+  const ownFeeds = wholeFeeds ? (mine || []).map(pickFromCollectionFeed).filter((pick) => pick && !excluded(pick)) : [];
+  const feedRow = (pick) => html`<div class="link-row playlist-pick" key=${pick.feed_guid}>
+    <span class="text"><span class="title">${pick.title || pick.feed_url || pick.feed_guid}</span></span>
+    ${hasRecommended(remoteItems, pick) ? html`<span class="summary">Recommended</span>` : html`<button class="button action" type="button" aria-label=${`Add ${pick.title || 'this feed'}`} onClick=${() => onAdd(pick)}>Add</button>`}
+  </div>`;
   return html`<dialog ref=${ref} class="sheet search-sheet" aria-labelledby="playlist-picker-title" onClose=${onClose}>
     <header>
-      <h2 id="playlist-picker-title">Add tracks</h2>
+      <h2 id="playlist-picker-title">${wholeFeeds ? 'Recommend music' : 'Add tracks'}</h2>
       <button class="button quiet icon-button" type="button" aria-label="Close" onClick=${() => ref.current.close()}>✕</button>
     </header>
     <div class="body">
@@ -3677,13 +3684,14 @@ function PlaylistPickerSheet({ open, remoteItems, onAdd, onClose }) {
         ${note && html`<p class="hint" role="status">${note.message}</p>`}
         ${hits && hits.length === 0 && !note && html`<p class="hint">Music Index found no feed with that name.</p>`}
         ${hits && hits.length > 0 && html`<div class="group">
-          ${hits.map((h) => html`<div key=${h.feed_guid}>
+          ${wholeFeeds ? hits.filter((h) => !excluded(h)).map((h) => feedRow({ feed_guid: h.feed_guid, feed_url: h.feed_url, title: h.title })) : null}
+          ${!wholeFeeds && hits.map((h) => html`<div key=${h.feed_guid}>
             <button class="link-row playlist-feed" type="button" disabled=${load.busy} aria-expanded=${opened && opened.guid === h.feed_guid ? 'true' : 'false'}
               onClick=${() => openFeed(h.feed_guid)}>
               <span class="dot feed"></span><span class="title">${h.title || h.feed_guid}</span>
               <span class=${opened && opened.guid === h.feed_guid ? 'go open' : 'go'} aria-hidden="true">›</span>
             </button>
-            ${opened && opened.guid === h.feed_guid && html`<div>
+            ${!wholeFeeds && opened && opened.guid === h.feed_guid && html`<div>
               ${opened.tracks.length === 0 && html`<p class="hint">This feed has no tracks.</p>`}
               ${opened.tracks.map((t) => html`<${PickerTrack} key=${t.track_guid} pick=${pickFromIndex(opened, t)}
                 remoteItems=${remoteItems} onAdd=${onAdd} />`)}
@@ -3694,7 +3702,9 @@ function PlaylistPickerSheet({ open, remoteItems, onAdd, onClose }) {
       ${tab === 'mine' && html`<section class="page-section">
         <${ErrorNotice} error=${own.error} />
         ${mine === null && !own.error && html`<p class="hint" role="status">Loading your releases…</p>`}
-        ${mine && mine.length === 0 && html`<p class="hint">Your collection has no release with tracks.</p>`}
+        ${mine && mine.length === 0 && html`<p class="hint">${wholeFeeds ? 'Your collection has no feeds.' : 'Your collection has no release with tracks.'}</p>`}
+        ${wholeFeeds && mine && mine.length > 0 && ownFeeds.length === 0 && html`<p class="hint">Your collection has no other feed with a feed GUID.</p>`}
+        ${ownFeeds.length > 0 && html`<div class="group">${ownFeeds.map(feedRow)}</div>`}
         ${groups.map((g) => html`<div class="group" key=${g.key}>
           <h3 class="pick-head">${g.title}</h3>
           ${g.tracks.map((pick) => html`<${PickerTrack} key=${pick.item_guid} pick=${pick} remoteItems=${remoteItems} onAdd=${onAdd} />`)}
@@ -3875,7 +3885,7 @@ function ArtworkSheet({ feed, model, update, bad, artwork, trackIndex, onClose }
 // The credits and links page: people, support links and the license, each
 // as a section (task 014c step 3). No wrapper: each section is a direct row
 // of .page (review of task 014c, defect 2).
-function CreditsPage({ model, update, bad }) {
+function CreditsPage({ model, update, bad, feedId }) {
   return html`<section class="page-section"><h2>People</h2>
       <div class="group"><${Persons} prefix="ch" persons=${model.persons} bad=${bad}
         onChange=${(persons) => update((m) => set(m, 'persons', persons))} /></div>
@@ -3884,10 +3894,34 @@ function CreditsPage({ model, update, bad }) {
       <div class="group"><${Fundings} fundings=${model.fundings} bad=${bad}
         onChange=${(fundings) => update((m) => set(m, 'fundings', fundings))} /></div>
     </section>
+    <${RecommendedMusic} model=${model} update=${update} feedId=${feedId} feedGuid=${model.podcast_guid} />
     <section class="page-section"><h2>License</h2>
       <div class="group"><${LicenseFields} license=${model.license} bad=${bad}
         onChange=${(license) => update((m) => set(m, 'license', license))} /></div>
     </section>`;
+}
+
+// The section "Recommended music": the podcast:podroll of the channel
+// (ADR 0268 items 5 to 12). An entry is not edited as text.
+function RecommendedMusic({ model, update, feedId, feedGuid }) {
+  const [picking, setPicking] = useState(false);
+  const entries = model.podroll?.remote_items || [];
+  const change = (next) => update((m) => set(m, 'podroll', next ? { ...(m.podroll || {}), remote_items: next } : null));
+  return html`<section class="page-section"><h2>Recommended music</h2><div class="group">
+    ${entries.map((entry, i) => {
+      const row = recommendedRow(entry);
+      return html`<div class="release-row" key=${entry._cid || entry.feed_guid}>
+        <div class="order-line"><${PositionSelect} id=${`podroll-position-${i}`} index=${i} count=${entries.length} name=${row.title}
+          onMove=${(to) => change(moveTo(entries, i, to))} /><span class="title">${row.title}</span></div>
+        ${row.medium && html`<span class="sub">${mediumKind(row.medium).label}</span>`}
+        <div class="actions"><button class="button destructive" type="button" aria-label=${`Remove ${row.title}`}
+          onClick=${() => change(removeRecommended(entries, i))}>Remove</button></div>
+      </div>`;
+    })}
+    <button class="link-row add" type="button" onClick=${() => setPicking(true)}><span class="num">＋</span><span class="title">Recommend a release or artist</span></button>
+  </div><${PlaylistPickerSheet} open=${picking} wholeFeeds=${true} feedId=${feedId} feedGuid=${feedGuid} remoteItems=${entries}
+    onClose=${() => setPicking(false)} onAdd=${(pick) => change(addRecommended(entries, withCids([remoteFeedFromPick(pick)])[0]))} />
+  </section>`;
 }
 
 // The Value routes page: the album recipients, with no details around them
@@ -3965,6 +3999,7 @@ function TrackPage({ feed, model, update, bad, trackIndex, go, onArtwork }) {
   const editTranscripts = (edit) => editItem((i) => set(i, 'transcripts', edit(i.transcripts)));
   const blankLyrics = { url: '', media_type: 'text/plain', language: null, rel: null };
   const ownCredits = !usesAlbumCredits(item);
+  const ownFundings = !usesAlbumFundings(item);
   // A change to the credits. The copy gets its client IDs here. An album
   // with no persons gives one empty person as a start value.
   const useTrackCredits = () => editItem((i) => {
@@ -3980,6 +4015,16 @@ function TrackPage({ feed, model, update, bad, trackIndex, go, onArtwork }) {
     } else {
       select.value = 'track';
     }
+  };
+  const useTrackFundings = () => editItem((i) => {
+    const next = withTrackFundings(i, model.fundings || []);
+    return set(next, 'fundings', next.fundings.length ? withCids(next.fundings) : []);
+  });
+  const changeFundings = async (e) => {
+    const select = e.target;
+    if (select.value === 'track') { useTrackFundings(); return; }
+    if (await askConfirm(CONFIRMS.removeTrackFundings())) editItem(withAlbumFundings);
+    else select.value = 'track';
   };
   const openTrack = (i) => go({ name: 'feed', id: feed.id, page: 'track', track: trackKey(items[i]) });
   const removeTrack = () => {
@@ -4014,6 +4059,12 @@ function TrackPage({ feed, model, update, bad, trackIndex, go, onArtwork }) {
           ? html`<${Persons} prefix=${id} persons=${item.persons} bad=${bad} path=${`${path}persons`}
               onChange=${(persons) => editItem((i) => set(i, 'persons', persons))} />`
           : html`<p class="hint">This track uses the album credits.</p>`}
+        <div class="field"><label for=${`${id}-fundings`}>Support links</label><div class="field-body">
+          <select id=${`${id}-fundings`} value=${ownFundings ? 'track' : 'album'} onChange=${changeFundings}>
+            <option value="album">Use the album support links</option><option value="track">Support links for this track</option>
+          </select></div></div>
+        ${ownFundings ? html`<${Fundings} fundings=${item.fundings} bad=${bad} path=${`${path}fundings`}
+          onChange=${(fundings) => editItem((i) => set(i, 'fundings', fundings))} />` : html`<p class="hint">This track uses the album support links.</p>`}
       </div>
     </section>`,
     lyrics: () => html`<section class="page-section"><h2>Lyrics</h2>
@@ -5919,7 +5970,7 @@ export function AlbumEditor({ feed, feeds, draft, view, go, adding, onAdding, im
   } else if (page === 'lives' && !publisher && !playlist) {
     body = html`<${LiveShowsPage} feed=${feed} model=${model} go=${go} onAdding=${onAdding} />`;
   } else if (page === 'credits') {
-    body = html`<${CreditsPage} model=${model} update=${update} bad=${draft.bad} />`;
+    body = html`<${CreditsPage} model=${model} update=${update} bad=${draft.bad} feedId=${feed.id} />`;
   } else if (page === 'recipients') {
     body = html`<${RecipientsPage} model=${model} update=${update} openAdd=${addRecipient} onAddOpened=${onAddRecipientOpened} wrongAddresses=${wrongAddressSet(check.check)} />`;
   } else if (page === 'files') {

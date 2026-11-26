@@ -224,13 +224,17 @@ fn refused(error: &PipelineError) -> ApiError {
 /// new findings. A read-only feed gives 409 `read_only`. A repair that
 /// needs a read sends it with no lock, and it changes the draft only when
 /// the read confirms the fact (ADR 0174 items 10 and 15).
+#[expect(
+    clippy::too_many_lines,
+    reason = "The route keeps repair reads and writes in sequence"
+)]
 pub(crate) async fn repair(
     State(shared): State<Shared>,
     Path(id): Path<i64>,
     Json(body): Json<SentRepair>,
 ) -> ApiResult {
     let sent = body.revision.clone();
-    let (finding, step, feeds, files) = blocking(shared.clone(), move |w| {
+    let (finding, step, feeds, files, index_match) = blocking(shared.clone(), move |w| {
         let id = FeedId(id);
         if is_read_only(w, id)? {
             return Err(ApiError::new(
@@ -281,11 +285,57 @@ pub(crate) async fn repair(
             finding.second_repair = None;
         }
         let step = pipeline::repair_step(&inputs, &finding).map_err(|e| refused(&e))?;
-        Ok((finding, step, w.link_reader.clone(), w.file_reader.clone()))
+        let index_match = if let pipeline::Step::FindGuid { address } = &step {
+            if let Some(target) = inputs
+                .link_targets
+                .iter()
+                .find(|target| target.url == *address)
+            {
+                Some(Ok(target.guid.clone()))
+            } else {
+                let index = w.index.clone();
+                let address = address.clone();
+                Some(Err((index, address)))
+            }
+        } else {
+            None
+        };
+        Ok((
+            finding,
+            step,
+            w.link_reader.clone(),
+            w.file_reader.clone(),
+            index_match,
+        ))
     })
     .await?;
     let read_step = step.clone();
     let proof = blocking_unlocked(move || {
+        if let Some(index_match) = index_match {
+            let guid = match index_match {
+                Ok(guid) => guid,
+                Err((index, address)) => index
+                    .feeds_by_url(&address)
+                    .map_err(|_| {
+                        ApiError::new(
+                            StatusCode::BAD_GATEWAY,
+                            "index_unreachable",
+                            "Studio cannot read Music Index now. Try again.",
+                        )
+                    })?
+                    .into_iter()
+                    .find(|(_, matched)| matched == &address)
+                    .map(|(guid, _)| guid)
+                    .ok_or_else(|| {
+                        ApiError::new(
+                            StatusCode::CONFLICT,
+                            "no_index_match",
+                            format!("Music Index has no feed at {address}."),
+                        )
+                    })?,
+            };
+            return Ok(pipeline::Proof::Guid { guid });
+        }
         pipeline::run_step(&read_step, feeds.0.as_ref(), files.0.as_ref()).map_err(|e| refused(&e))
     })
     .await?;

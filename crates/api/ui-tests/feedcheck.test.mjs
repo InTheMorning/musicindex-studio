@@ -270,6 +270,8 @@ test('the repair labels follow the core names', () => {
   assert.equal(repairLabel('use_the_public_address'), 'Use the Public Address');
   assert.equal(repairLabel(null), null);
   assert.equal(repairLabel('other'), null);
+  assert.equal(repairLabel('find_the_guid'), 'Find the GUID');
+  assert.equal(repairLabel('remove_the_entry'), 'Remove the Entry');
 });
 
 test('page findings use the words of ADR 0256 items 18 and 19', () => {

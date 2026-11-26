@@ -65,6 +65,8 @@ const REPAIRS = {
   use_node_address: 'Use Node Address',
   put_back_guid: 'Put Back',
   keep_new_guid: 'Keep the New GUID',
+  find_the_guid: 'Find the GUID',
+  remove_the_entry: 'Remove the Entry',
 };
 
 // What a button does. A repair calls the repair route. The two other
@@ -87,6 +89,8 @@ const ACTIONS = {
   use_the_guid_of: 'repair',
   put_back_guid: 'repair',
   keep_new_guid: 'repair',
+  find_the_guid: 'repair',
+  remove_the_entry: 'repair',
 };
 
 export const PAGE_FINDING_TEXT = {

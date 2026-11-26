@@ -524,6 +524,157 @@ fn use_the_guid_of_repairs_channel_and_podroll_links_only() {
 }
 
 #[test]
+fn find_the_guid_uses_the_collection_feed_for_only_the_named_entry() {
+    let xml = feed_xml(None, None).replace(
+        "</channel>",
+        "<podcast:podroll><podcast:remoteItem feedUrl=\"https://a.example/release.xml\" title=\"Release\"/><podcast:remoteItem feedUrl=\"https://a.example/other.xml\" title=\"Other\"/></podcast:podroll></channel>",
+    );
+    let mut e = env(&xml);
+    let folder = LocalFolder::new(e.dir.path(), Some("https://a.example".into()));
+    folder
+        .write(
+            "release.xml",
+            feed_xml(Some("https://a.example/release.xml"), None)
+                .replace(GUID, TARGET_GUID)
+                .as_bytes(),
+            &Expected::Absent,
+        )
+        .unwrap();
+    let connector = e.collection.feed(e.feed).unwrap().connector_id.unwrap();
+    let target = e
+        .collection
+        .add_feed(
+            Some("https://a.example/release.xml"),
+            Some((connector, "release.xml")),
+        )
+        .unwrap();
+    pipeline::refresh(&mut e.collection, &folder, target).unwrap();
+    pipeline::start_draft(&e.collection, &folder, target).unwrap();
+
+    let finding = e.finding(&none(), FindingKind::PodrollNoGuid, Some("0"));
+    e.repair(
+        &none(),
+        &finding,
+        &ScriptedReader::empty(),
+        &ScriptedFileReads::empty(),
+    )
+    .unwrap();
+    let feed = studio_core::feed::Feed::read(
+        &studio_core::xml::Document::parse_bytes(e.text().as_bytes()).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(
+        feed.podroll.as_ref().unwrap().remote_items[0]
+            .value
+            .feed_guid
+            .as_deref(),
+        Some(TARGET_GUID),
+        "ADR 0268 item 16: use the collection match; fix plan_of in check_repair.rs."
+    );
+    assert_eq!(
+        feed.podroll.as_ref().unwrap().remote_items[1]
+            .value
+            .feed_guid,
+        None,
+        "ADR 0268 item 16: change only the named entry; fix Plan::apply in check_repair.rs."
+    );
+}
+
+#[test]
+fn find_the_guid_uses_the_music_index_proof() {
+    let xml = feed_xml(None, None).replace(
+        "</channel>",
+        "<podcast:podroll><podcast:remoteItem feedUrl=\"https://a.example/release.xml\" title=\"Release\"/></podcast:podroll></channel>",
+    );
+    let e = env(&xml);
+    let finding = e.finding(&none(), FindingKind::PodrollNoGuid, Some("0"));
+    let inputs = pipeline::check_inputs(&e.collection, &e.hosts, e.feed).unwrap();
+    pipeline::apply_check_repair(
+        &e.collection,
+        &e.hosts,
+        e.feed,
+        &finding,
+        &inputs.revision,
+        &Proof::Guid {
+            guid: TARGET_GUID.to_owned(),
+        },
+    )
+    .unwrap();
+    let feed = studio_core::feed::Feed::read(
+        &studio_core::xml::Document::parse_bytes(e.text().as_bytes()).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(
+        feed.podroll.as_ref().unwrap().remote_items[0]
+            .value
+            .feed_guid
+            .as_deref(),
+        Some(TARGET_GUID),
+        "ADR 0268 item 16: use the Music Index proof; fix plan_of in check_repair.rs."
+    );
+}
+
+#[test]
+fn remove_the_entry_removes_the_entry_and_clears_the_last_podroll() {
+    let xml = feed_xml(None, None).replace(
+        "</channel>",
+        "<podcast:podroll><podcast:remoteItem feedUrl=\"https://a.example/first.xml\"/><podcast:remoteItem feedUrl=\"https://a.example/second.xml\"/></podcast:podroll></channel>",
+    );
+    let e = env(&xml);
+    let first = e.finding(&none(), FindingKind::PodrollNoGuid, Some("0"));
+    assert_eq!(
+        first.repair,
+        Some(RepairKind::FindTheGuid),
+        "ADR 0268 item 15: put Find the GUID first; fix check_with in feed_check.rs."
+    );
+    let mut first = first;
+    first.repair = Some(RepairKind::RemoveTheEntry);
+    first.entry = Some("0".to_owned());
+    e.repair(
+        &none(),
+        &first,
+        &ScriptedReader::empty(),
+        &ScriptedFileReads::empty(),
+    )
+    .unwrap();
+    let feed = studio_core::feed::Feed::read(
+        &studio_core::xml::Document::parse_bytes(e.text().as_bytes()).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(
+        feed.podroll.as_ref().unwrap().remote_items.len(),
+        1,
+        "ADR 0268 item 11: remove the selected entry; fix Plan::apply in check_repair.rs."
+    );
+    assert_eq!(
+        feed.podroll.as_ref().unwrap().remote_items[0]
+            .value
+            .feed_url
+            .as_deref(),
+        Some("https://a.example/second.xml"),
+        "ADR 0268 item 11: keep the other entry; fix Plan::apply in check_repair.rs."
+    );
+    let mut last = e.finding(&none(), FindingKind::PodrollNoGuid, Some("0"));
+    last.repair = Some(RepairKind::RemoveTheEntry);
+    last.entry = Some("0".to_owned());
+    e.repair(
+        &none(),
+        &last,
+        &ScriptedReader::empty(),
+        &ScriptedFileReads::empty(),
+    )
+    .unwrap();
+    let feed = studio_core::feed::Feed::read(
+        &studio_core::xml::Document::parse_bytes(e.text().as_bytes()).unwrap(),
+    )
+    .unwrap();
+    assert!(
+        feed.podroll.is_none(),
+        "ADR 0268 item 11: remove the empty podroll; fix Plan::apply in check_repair.rs."
+    );
+}
+
+#[test]
 fn use_the_public_address_for_the_tag_spelling_keeps_the_tag_and_sets_its_text() {
     let spelled = "https://A.example:443/album.xml";
     let e = env(&feed_xml(Some(URL), Some(spelled)));

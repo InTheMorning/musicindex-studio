@@ -18,6 +18,7 @@ export const ERROR_STEPS = Object.freeze({
   address_not_public: { step: 'Give this file host a public address in File hosts.', needsUser: true },
   too_large: { step: 'The file is too large. Use a smaller file, or change the limit in Settings.', needsUser: true },
   download_limit: { step: 'The file is too large. Use a smaller file, or change the limit in Settings.', needsUser: true },
+  index_unreachable: { step: 'Studio cannot read Music Index now. Try again.', needsUser: false },
 });
 
 // A new try can fix a failure with no answer or with an error of the server.
@@ -27,8 +28,10 @@ export function canTryAgain(error) {
 
 // ADR 0245 item 8: the message of `bad_address` names each place in words,
 // so it is the step of the user. The message of `role_taken` names the page
-// that has the role and the place to change it (ADR 0257 item 10).
-const MESSAGE_IS_STEP = new Set(['bad_address', 'role_taken']);
+// that has the role and the place to change it (ADR 0257 item 10). The
+// message of `no_index_match` names the address that Music Index does not
+// have (ADR 0268 item 16).
+const MESSAGE_IS_STEP = new Set(['bad_address', 'role_taken', 'no_index_match']);
 
 export function errorStep(error) {
   if (MESSAGE_IS_STEP.has(error?.code) && error.message) return error.message;

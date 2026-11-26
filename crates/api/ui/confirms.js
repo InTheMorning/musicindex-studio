@@ -44,6 +44,10 @@ export const CONFIRMS = {
     'Remove the credits of this track?',
     'The track then uses the credits of the album.',
     'Remove the Credits'),
+  removeTrackFundings: () => destructive(
+    'Remove the support links of this track?',
+    'The track then uses the support links of the album.',
+    'Remove the Support Links'),
   stopGrant: () => destructive(
     'Stop the grant?',
     'Connected apps can no longer change this show.',

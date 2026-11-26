@@ -170,7 +170,7 @@ export const KEY_WORDS = {
   license: 'License', link: 'Link', live_items: 'Live items', live_value: 'Live payments', locked: 'Locked',
   managing_editor: 'Managing editor', media_type: 'File type', medium: 'Medium', method: 'Method',
   name: 'Name', new_feed_url: 'New feed address', op3: 'OP3', owner: 'Owner', persons: 'Credits',
-  podcast_guid: 'Podcast GUID', podroll: 'Podroll', pub_date: 'Publication date',
+  podcast_guid: 'Podcast GUID', podroll: 'Recommended music (podroll)', pub_date: 'Publication date',
   pub_date_time: 'Publication date', recipients: 'Recipients', rel: 'Relation',
   remote_items: 'Remote items', remote_percentage: 'Remote percentage', remote_start_time: 'Remote start time',
   rss_image: 'RSS image', season: 'Disc', sources: 'Sources', start: 'Start', start_time: 'Start time',

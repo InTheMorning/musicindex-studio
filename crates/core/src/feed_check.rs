@@ -70,6 +70,8 @@ pub enum FindingKind {
     /// An address field has text with no `https://`, and the text with
     /// `https://` in front is a web address (ADR 0245 item 1).
     ShortAddress,
+    /// A recommended music entry has no feed GUID (ADR 0268 item 14).
+    PodrollNoGuid,
 }
 
 /// How a finding asks for action (ADR 0174 item 3, ADR 0175 item 6).
@@ -124,6 +126,10 @@ pub enum RepairKind {
     UseNodeAddress,
     /// **Add https://** (ADR 0245 item 1).
     AddHttps,
+    /// Find the feed GUID for a recommended music entry (ADR 0268 item 16).
+    FindTheGuid,
+    /// Remove a recommended music entry (ADR 0268 item 15).
+    RemoveTheEntry,
 }
 
 /// The reason why a feed cannot be written under ADR 0256 item 21.
@@ -453,6 +459,10 @@ pub struct Facts {
 
 /// Examine `feed` and give its findings. The function sends no request and
 /// changes nothing.
+#[expect(
+    clippy::too_many_lines,
+    reason = "The check keeps its finding sequence in one place"
+)]
 #[must_use]
 pub fn check(feed: &Feed, facts: &Facts) -> Vec<Finding> {
     let mut found = Vec::new();
@@ -521,6 +531,35 @@ pub fn check(feed: &Feed, facts: &Facts) -> Vec<Finding> {
         });
     }
     check_old_links(feed, facts, &mut found);
+    if let Some(podroll) = &feed.podroll {
+        for (index, entry) in podroll.remote_items.iter().enumerate() {
+            if entry.value.feed_guid.as_deref().is_none_or(str::is_empty) {
+                let has_url = entry
+                    .value
+                    .feed_url
+                    .as_deref()
+                    .is_some_and(|url| !url.is_empty());
+                found.push(Finding {
+                    kind: FindingKind::PodrollNoGuid,
+                    level: FindingLevel::Warning,
+                    title: format!("Recommended music: entry {} has no feed GUID", index + 1),
+                    reason: "Apps cannot find this entry.".to_owned(),
+                    entry: Some(index.to_string()),
+                    repair: Some(if has_url {
+                        RepairKind::FindTheGuid
+                    } else {
+                        RepairKind::RemoveTheEntry
+                    }),
+                    second_repair: has_url.then_some(RepairKind::RemoveTheEntry),
+                    known_short: None,
+                    url: entry.value.feed_url.clone(),
+                    field: None,
+                    place: None,
+                    target_title: None,
+                });
+            }
+        }
+    }
     check_links(feed, facts, &mut found);
     check_release(feed, &mut found);
     check_move(feed, facts, &mut found);
@@ -1095,6 +1134,39 @@ mod tests {
                 .any(|f| f.kind == FindingKind::GuidChangedOutside),
             "ADR 0249 item 6: fix check missing-known condition"
         );
+    }
+
+    #[test]
+    fn podroll_entries_without_guids_give_warning_repairs_by_address() {
+        let mut feed = clean();
+        feed.podroll = Some(crate::feed::Podroll {
+            remote_items: vec![
+                Entry::new(RemoteItem {
+                    feed_url: Some("https://a.example/feed.xml".into()),
+                    ..RemoteItem::default()
+                }),
+                Entry::new(RemoteItem::default()),
+            ],
+        });
+        let found: Vec<_> = check(&feed, &facts())
+            .into_iter()
+            .filter(|finding| finding.kind == FindingKind::PodrollNoGuid)
+            .collect();
+        assert_eq!(
+            found.len(),
+            2,
+            "ADR 0268 item 14: give one Warning for each entry without a GUID"
+        );
+        assert_eq!(
+            found[0].title,
+            "Recommended music: entry 1 has no feed GUID"
+        );
+        assert_eq!(found[0].reason, "Apps cannot find this entry.");
+        assert_eq!(found[0].level, FindingLevel::Warning);
+        assert_eq!(found[0].repair, Some(RepairKind::FindTheGuid));
+        assert_eq!(found[0].second_repair, Some(RepairKind::RemoveTheEntry));
+        assert_eq!(found[1].repair, Some(RepairKind::RemoveTheEntry));
+        assert_eq!(found[1].second_repair, None);
     }
 
     fn track(title: &str, length: Option<&str>, duration: Option<&str>) -> Entry<Item> {

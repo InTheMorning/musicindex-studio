@@ -1,7 +1,7 @@
 // The credits of a track (ADR 0258 item 23).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { usesAlbumCredits, withTrackCredits, withAlbumCredits, creditNameChange } from '../ui/credits.js';
+import { usesAlbumCredits, withTrackCredits, withAlbumCredits, usesAlbumFundings, withTrackFundings, withAlbumFundings, creditNameChange } from '../ui/credits.js';
 
 const album = [
   { _cid: 'a', key: 0, name: 'Ann', role: 'vocalist', group: 'music', img: null, href: 'https://example.com/ann' },
@@ -43,4 +43,14 @@ test('withTrackCredits keeps the Nostr key of each person', () => {
   const item = withTrackCredits({ persons: [] }, [{ _cid: 'c1', key: 'k1', name: 'Ann', npub: key }, { _cid: 'c2', name: 'Bob', npub: null }]);
   assert.equal(item.persons[0].npub, key);
   assert.equal(item.persons[1].npub, null);
+});
+
+test('track support links use album links by default and copy without entry keys', () => {
+  const albumFundings = [{ _cid: 'f1', key: 0, label: 'Shop', url: 'https://shop.example' }];
+  const item = { fundings: [] };
+  assert.equal(usesAlbumFundings(item), true);
+  const own = withTrackFundings(item, albumFundings);
+  assert.deepEqual(own.fundings, [{ label: 'Shop', url: 'https://shop.example' }]);
+  assert.ok(own.fundings.every((funding) => !('_cid' in funding) && !('key' in funding)));
+  assert.deepEqual(withAlbumFundings(own).fundings, []);
 });

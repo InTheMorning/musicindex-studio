@@ -397,4 +397,5 @@ test('ADR 0247 item 8: Review names the GUID of a link', () => {
 
 test('ADR 0265 item 12: the field name of generator is Generator', () => {
   assert.equal(keyWord('generator'), 'Generator', 'ADR 0265 item 12: the field view names the tag "Generator". Add generator to KEY_WORDS in ui/review.js.');
+  assert.equal(keyWord('podroll'), 'Recommended music (podroll)', 'ADR 0268 item 13: show the review word for podroll.');
 });

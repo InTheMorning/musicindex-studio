@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {
   pickKey, pickFromIndex, remoteItemFromPick, addTrack, hasTrack,
   removeTrack, trackRow, tracksSummary,
+  remoteFeedFromPick, pickFromCollectionFeed, hasRecommended, addRecommended, removeRecommended, recommendedRow,
 } from '../ui/playlist.js';
 
 const a = { _cid: 1, feed_guid: 'f1', item_guid: 'i1', feed_url: 'https://x.example/a.xml', medium: 'music', title: 'One' };
@@ -59,4 +60,26 @@ test('the summary counts the tracks', () => {
   assert.equal(tracksSummary([]), 'No tracks');
   assert.equal(tracksSummary([a]), '1 track');
   assert.equal(tracksSummary([a, b]), '2 tracks');
+});
+
+test('podroll picks keep known feed fields and omit an unknown medium', () => {
+  assert.deepEqual(remoteFeedFromPick({ feed_guid: 'g', feed_url: 'u', title: 'T' }), { feed_guid: 'g', feed_url: 'u', title: 'T' });
+  assert.deepEqual(remoteFeedFromPick({ feed_guid: 'g', medium: 'music' }), { feed_guid: 'g', medium: 'music' });
+});
+
+test('podroll list rejects duplicate GUIDs and removes the last entry as null', () => {
+  const list = [{ feed_guid: 'g', title: 'T' }];
+  assert.equal(hasRecommended(list, { feed_guid: 'g' }), true);
+  assert.equal(addRecommended(list, { feed_guid: 'g' }), list);
+  assert.equal(removeRecommended(list, 0), null);
+  assert.deepEqual(recommendedRow({ feed_guid: 'g', medium: 'music' }), { title: 'g', medium: 'music' });
+});
+
+test('a collection feed gives a pick with its GUID, address and medium (ADR 0268 items 8 and 9)', () => {
+  const row = { id: 7, podcast_guid: 'g', public_url: 'https://h/f.xml', title: 'Morning Field', medium: 'music' };
+  assert.deepEqual(pickFromCollectionFeed(row), { id: 7, feed_guid: 'g', feed_url: 'https://h/f.xml', title: 'Morning Field', medium: 'music' },
+    'ADR 0268 item 9: read podcast_guid and public_url of GET /feeds in pickFromCollectionFeed.');
+  assert.equal(pickFromCollectionFeed({ id: 8, podcast_guid: null }), null,
+    'ADR 0268 item 9: a feed with no GUID cannot be a podroll entry. Give null in pickFromCollectionFeed.');
+  assert.deepEqual(remoteFeedFromPick(pickFromCollectionFeed(row)), { feed_guid: 'g', feed_url: 'https://h/f.xml', title: 'Morning Field', medium: 'music' });
 });

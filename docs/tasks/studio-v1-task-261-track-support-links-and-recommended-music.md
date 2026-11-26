@@ -4,7 +4,11 @@ Plan: [Studio v1 phase plan](../plans/studio-v1-phase-plan.md).
 Decision: [ADR 0268](../adr/0268-a-track-has-its-own-support-links-and-a-feed-has-recommended-music.md) items 1 to 17.
 Source: the request of the operator on 2026-11-26, through the orchestrator (musicindex-research commit 002b6d0, `research_notes/music-feeds/funding-and-podroll.md`, "Gaps" item 3).
 
-Status: not built.
+Status: built. The gate passed. The main session did the visual checks on the harness on 2026-11-26. The human checks are open (see "Visual checks").
+
+- Operator choice: a row of "Recommended music" uses `EntryRow` as it is. It has a position menu and Remove, and not the buttons Move Up and Move Down of item 6. The position menu does the same work.
+- Operator choice: when the filter of "My Releases" removes each feed, the sheet shows "Your collection has no other feed with a feed GUID."
+- Operator choice: the error notice of **Find the GUID** has the titles "Studio did not find the GUID." (`no_index_match`) and "Music Index did not answer." (`index_unreachable`).
 
 ## Goal
 
@@ -30,6 +34,9 @@ Build ADR 0268. A track gets the menu "Support links" in its Credits section. Ea
 | Entry rows | reuse | crates/api/ui/editor.js | `EntryRow` (line 147) and `EntryActions` (line 119) give Remove, Move Up and Move Down. |
 | Feed picker sheet | extend | crates/api/ui/editor.js | `PlaylistPickerSheet` (line 3603) gets a mode for whole feeds. The search (`/search`) and the segments are shared. "My Releases" in this mode reads `GET /feeds`. |
 | Podroll helpers | extend | crates/api/ui/playlist.js | Add the podroll helpers adjacent to `remoteItemFromPick` (line 30). One helper makes an entry from a hit or a collection feed. One refuses a second entry with the same `feed_guid`. One removes an entry and gives `null` for an empty list. |
+| Error words | extend | crates/api/ui/errors.js | `ERROR_STEPS` gets `index_unreachable`. `MESSAGE_IS_STEP` gets `no_index_match`, because its message names the address. |
+| Error titles | extend | crates/api/ui/app.js | `title` gets `index_unreachable` and `no_index_match`. |
+| Error UI tests | extend | crates/api/ui-tests/errors.test.mjs | The step of the two codes. |
 | Review words | extend | crates/api/ui/review.js | `KEY_WORDS` (line 167): `podroll` is "Recommended music (podroll)". |
 | Credits UI tests | extend | crates/api/ui-tests/credits.test.mjs | The menu value and the two changes of item 3. |
 | Playlist UI tests | extend | crates/api/ui-tests/playlist.test.mjs | The podroll helpers. |
@@ -78,3 +85,11 @@ The main session does these checks with screenshots of the harness:
 - The track Credits section with the two menus, in Light and Dark, at 1280 px and at 390 px.
 - The section "Recommended music" and the sheet "Recommend music", in Light and Dark.
 - The Warning on the Issues tab with its two buttons.
+
+Result of the main session (harness `.studio-dev/task-261-check`, not committed):
+
+- The track Credits section with the two menus: correct in Light and Dark at 1280 px and at 390 px. At 390 px, the fit check names an older control below the fixed top bar after a scroll. The notes of rc.32 give this known problem.
+- The section "Recommended music" and the sheet "Recommend music": correct in Light and Dark. **Add** of "Morning Field" from "My Releases" shows "Recommended", and the list gets the row with the type word "Album".
+- The Issues tab: the Warning "Recommended music: entry 2 has no feed GUID" with **Find the GUID** and **Remove the Entry**, in Light and Dark. With no Music Index, **Find the GUID** shows "Music Index did not answer." and "Studio cannot read Music Index now. Try again."
+
+Open for a person: the same checks on the release binary, and **Find the GUID** with the public Music Index.

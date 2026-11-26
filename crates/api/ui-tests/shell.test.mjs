@@ -228,7 +228,7 @@ test('an open album before its draft loads gives the Catalog link', () => {
 });
 
 test('a feed that the editor does not open gives no page, and a publisher feed has no outline', () => {
-  // musicindex ADR 0033 R-WORD-3: the page has the role word.
+  // musicindex ADR 0102 R-WORD-3: the page has the role word.
   const label = { ...publisher, publisher_roles: ['label'], roles_confirmed: true };
   const pub = leftPanel({ view: { name: 'feed', id: 2 }, feeds: [label], model: null, vaultOpen: false });
   assert.equal(pub.kind, 'destinations', 'ADR 0254 item 7: a publisher feed has no outline. Fix leftPanel in crates/api/ui/shell.js.');

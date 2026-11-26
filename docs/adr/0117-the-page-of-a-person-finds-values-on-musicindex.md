@@ -41,7 +41,7 @@
 
 | Level | Heading | Condition | Type line |
 | --- | --- | --- | --- |
-| 1 | "Verified role" | `agreed_roles` is not empty | The filled dot and the word of the role: "Artist · N releases", or "Label · N releases" (musicindex ADR 0033 R-WORD-3) |
+| 1 | "Verified role" | `agreed_roles` is not empty | The filled dot and the word of the role: "Artist · N releases", or "Label · N releases" (musicindex ADR 0102 R-WORD-3) |
 | 2 | "Verified two-way links" | `two_way_link_count` is more than 0, and `agreed_roles` is empty | "Inferred artist · N releases" with a hollow artist dot, when the name matches (item 5). If not, "Feed · two-way links, no role" with a hollow feed dot |
 | 3 | "Name only" | `two_way_link_count` is 0 | "Unverified link" with a hollow feed dot |
 

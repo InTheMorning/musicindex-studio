@@ -48,7 +48,7 @@ export function keptRoleFolds(kept) {
 // The kind of a medium: its dot class and its label. A publisher feed lists
 // each of its roles, and its dot has the color of the first one (musicindex
 // ADR 0037 R-WORD-7, ADR 0084). The dot is hollow while nothing confirms the
-// roles (musicindex ADR 0033 R-WORD-3 item 3, ADR 0082 item 6). A feed with
+// roles (musicindex ADR 0102 R-WORD-3 item 3, ADR 0082 item 6). A feed with
 // no role shows "Feed" with a hollow dot.
 export function mediumKind(medium, roles = [], confirmed = false) {
   switch ((medium || '').toLowerCase()) {
@@ -64,7 +64,7 @@ export function mediumKind(medium, roles = [], confirmed = false) {
 }
 
 // The words of the roles in the `rel` of a link, joined as a type label
-// (musicindex ADR 0037 R-WORD-7). A `rel` with no known role gives "No role".
+// (musicindex ADR 0102 R-WORD-7). A `rel` with no known role gives "No role".
 export function relLabel(rel) {
   const words = String(rel || '').toLowerCase().split(/\s+/);
   const own = ROLES.filter((role) => words.includes(role));

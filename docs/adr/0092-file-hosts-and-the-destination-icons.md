@@ -8,7 +8,7 @@
 - Changed by: [ADR 0263](0263-overview-is-the-start-page-and-each-page-keeps-the-sequence-of-its-feed.md) item 5, on 2026-11-25. Overview has the icon of Releases (item 1).
 - Changes: [ADR 0039](../archive/adr/0039-the-shell-releases-and-the-outline.md) items 1, 5 and 11, for the name "Hosts" and for the marker of a destination.
 - Changes: [ADR 0091](../archive/adr/0091-a-change-set-edits-one-recipient-in-many-feeds.md) item 1 uses the name of this record.
-- Uses: musicindex ADR 0022 (the shared Lucide icons), musicindex ADR 0068 R-ICON-1 (the icon size), musicindex ADR 0032 R-DOT-1 (the type dot) and musicindex ADR 0033 R-WORD-3 (the role words).
+- Uses: musicindex ADR 0022 (the shared Lucide icons), musicindex ADR 0068 R-ICON-1 (the icon size), musicindex ADR 0032 R-DOT-1 (the type dot) and musicindex ADR 0102 R-WORD-3 (the role words).
 
 ## Context
 

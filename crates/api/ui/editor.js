@@ -3793,7 +3793,7 @@ function ArtworkEntry({ id, list, index, onChange, edit, bad, address }) {
     return () => { current = false; clearTimeout(timer); };
   }, [t.href]);
   // The purpose shows as RSS tokens in code form, also in the summary line
-  // (musicindex ADR 0033 R-WORD-4 item 2).
+  // (musicindex ADR 0102 R-WORD-4 item 6).
   const tokens = purposeTokens(t.purpose);
   const unknown = tokens.filter((token) => !PURPOSES.includes(token));
   const size = t.width && t.height ? `${t.width} × ${t.height}` : '';

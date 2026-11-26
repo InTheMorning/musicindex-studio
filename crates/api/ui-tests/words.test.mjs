@@ -1,11 +1,11 @@
-// The words for a publisher feed (musicindex ADR 0033 R-WORD-3 to R-WORD-5).
+// The words for a publisher feed (musicindex ADR 0102 R-WORD-3 and R-WORD-7).
 // Each test examines the UI modules or the type label of a publisher role.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { mediumKind, relLabel, feedKind, kindGlow, roleWord, FIRST_CLASS_ROLES } from '../ui/shell.js';
 
-const MESSAGE = `ADR 0253 item 13: use "Publisher" only as the screen word of the role hosting or in "published by". Fix the text in crates/api/ui.`;
+const MESSAGE = `musicindex ADR 0102 R-WORD-3 and R-WORD-7: the type label of a feed lists the screen word of each role, and the role hosting is "Publisher". Fix mediumKind or roleWord in crates/api/ui/shell.js.`;
 
 const uiDir = new URL('../ui/', import.meta.url);
 const sources = readdirSync(uiDir).filter((name) => /\.(js|html)$/.test(name));
@@ -56,75 +56,13 @@ function textSegments(source, isHtml) {
   return segments;
 }
 
-// Is the word at `at` of a text segment interface text? A whole string
-// 'publisher' is the RSS value. A word joined to other letters, a digit,
-// `_`, `-` or `.` is a code name or a property, for example
-// `album-publisher`. An RSS name (`podcast:publisher`,
-// `medium="publisher"`) can show in a technical view (R-WORD-4 items 2
-// and 3).
-function isInterfaceText(text, at) {
-  const word = text.slice(at).match(/^publishers?/i)?.[0];
-  if (!word) return false;
-  const end = at + word.length;
-  // ADR 0257 item 5 gives these hints for the Publisher field.
-  if (text === 'A release has one publisher. A music file calls the label "Publisher". Here the label goes in Label.'
-    || text === 'You selected the publisher.') return false;
-  if (text === 'publisher' || text === 'publishers') return false;
-  // ADR 0254 items 23 to 25 give these exact texts to the sheet of a page action.
-  if (['Change Publisher', 'Search for a publisher', 'Releases that change publisher', 'Select a publisher.',
-    'Change publisher…', 'Choose a publisher…', 'No publisher matches.'].includes(text)) return false;
-  // ADR 0254 item 38 gives the text of the top drop area.
-  if (text === 'Drop here: no label and no publisher') return false;
-  // ADR 0250 item 5 gives this exact label to the medium repair menu.
-  const repairLabel = 'Artist or label page (';
-  if (text.slice(Math.max(0, at - repairLabel.length), at) === repairLabel && text[end] === ')') return false;
-  if (/value=["']$/.test(text.slice(Math.max(0, at - 7), at))) return false;
-  if (/[\w$.-]/.test(text[at - 1] ?? '') || /[\w$-]/.test(text[end] ?? '')) return false;
-  if (text.slice(at - 'podcast:'.length, at) === 'podcast:') return false;
-  if (/medium=["']$/.test(text.slice(Math.max(0, at - 8), at))) return false;
-  // A role label or heading uses one screen word (ADR 0253 item 13).
-  if ((word === 'Publisher' || word === 'Publishers') && text.trim() === word) return false;
-  // Only this occurrence can name the page of the role `hosting`.
-  if (word === 'publisher' && /^ pages?\b/.test(text.slice(end))) return false;
-  return true;
-}
-
-test('the Publisher rule permits only role labels, headings and publisher pages', () => {
-  const refused = (text) => [...text.matchAll(/publishers?/gi)]
-    .some((match) => isInterfaceText(text, match.index));
-  for (const text of ['Publisher', 'Publishers', 'Start with your publisher page.', 'Drop here: no label and no publisher']) {
-    assert.equal(refused(text), false, text);
-  }
-  for (const text of ['publisher feed', 'Publisher feed', 'a publisher']) {
-    assert.equal(refused(text), true, text);
-  }
-  assert.equal(refused('Your publisher pages'), false);
-  assert.equal(refused('A publisher feed on your publisher page.'), true);
-  assert.equal(refused('A Publisher feed, published by Example.'), true);
-  assert.equal(refused('Your publisher pageant'), true);
-  assert.equal(refused("role === 'hosting' ? 'Publisher' : ''"), true);
-  assert.equal(refused("['hosting', 'Publisher']"), true);
-});
-
-test('the screen word Publisher names hosting and published by', () => {
-  const found = [];
-  for (const name of sources) {
-    const source = readFileSync(new URL(name, uiDir), 'utf8');
-    for (const seg of textSegments(source, name.endsWith('.html'))) {
-      for (const match of seg.text.matchAll(/publishers?/gi)) {
-        if (!isInterfaceText(seg.text, match.index)) continue;
-        const line = seg.line + seg.text.slice(0, match.index).split('\n').length - 1;
-        found.push(`crates/api/ui/${name}:${line}`);
-      }
-    }
-  }
-  assert.deepEqual(found, [], `${MESSAGE}\nFound: ${found.join(', ')}`);
+test('the medium repair menu names the value publisher', () => {
   assert.match(readFileSync(new URL('app.js', uiDir), 'utf8'), /Artist or label page \(publisher\)/,
     'ADR 0250 item 5: name the value in mediumProblemView of crates/api/ui/shell.js.');
 });
 
 test('a publisher feed lists each role and names hosting Publisher', () => {
-  // musicindex ADR 0037 R-WORD-7 and ADR 0033 R-WORD-3 item 3, ADR 0084.
+  // musicindex ADR 0102 R-WORD-7 and R-WORD-3 item 3, ADR 0084.
   assert.deepEqual(mediumKind('publisher', ['artist'], true), { dot: 'artist', label: 'Artist' }, MESSAGE);
   assert.deepEqual(mediumKind('publisher', ['label'], true), { dot: 'label', label: 'Label' }, MESSAGE);
   // The HeyCitizen feed of 2026-10-29, with roles that Studio inferred.
@@ -157,7 +95,7 @@ test('a feed with no cover shows the logo shape in the color of its kind', () =>
 });
 
 test('the rel of a link shows each of its roles', () => {
-  const message = 'musicindex ADR 0037 R-WORD-7: the rel of a link shows each role in the sequence of musicindex ADR 0036. Use relLabel of crates/api/ui/shell.js.';
+  const message = 'musicindex ADR 0102 R-WORD-7: the rel of a link shows each role in the sequence of musicindex ADR 0036. Use relLabel of crates/api/ui/shell.js.';
   assert.equal(relLabel('artist'), 'Artist', message);
   assert.equal(relLabel('producer label artist'), 'Artist · Label · Producer', message);
   assert.equal(relLabel('Label'), 'Label', message);

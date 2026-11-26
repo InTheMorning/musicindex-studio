@@ -13,8 +13,9 @@
 - Changes: [ADR 0240](../archive/adr/0240-hosting-is-a-first-role-and-a-stray-release-moves-to-its-pages.md) items 1, 2 and 3. The menu value and the Welcome row say "Publisher" (item 12).
 - Restated in: [ADR 0255](0255-publisher-feeds-announcements-and-show-grants.md) items 1, 2, 4, 6 and 11 restate items 1 to 5, 10, 20 and 22 of this ADR, and cite them.
 - Changed by: [ADR 0257](0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md) item 10a, on 2026-11-24. Item 22: a new role does not go on a link where it gives a release a second page of that role.
+- Changed by: musicindex ADR 0102, on 2026-11-26. Items 13 and 14: the words of a role are a convention, and Studio has no word guard.
 - Changed by: [ADR 0263](0263-overview-is-the-start-page-and-each-page-keeps-the-sequence-of-its-feed.md) item 9, on 2026-11-25. The type label shows in the list of Overview (item 7).
-- Uses: musicindex ADR 0097 R-ROLE-1 to R-ROLE-8, R-WORD-8 and R-WORD-15. musicindex ADR 0033 R-WORD-3 to R-WORD-5. musicindex ADR 0037 R-WORD-7. musicindex ADR 0067 item 82. Stophammer ADR 0101 (the `rel` of each link). ADR 0041 item 4 (a change of a link). ADR 0251 (Review writes the two sides of a link).
+- Uses: musicindex ADR 0097 R-ROLE-1 to R-ROLE-8, R-WORD-8 and R-WORD-15. musicindex ADR 0102 R-WORD-3, R-WORD-4 and R-WORD-7. musicindex ADR 0067 item 82. Stophammer ADR 0101 (the `rel` of each link). ADR 0041 item 4 (a change of a link). ADR 0251 (Review writes the two sides of a link).
 
 ## Context
 
@@ -36,7 +37,7 @@
 
 ### The Type Label And The Dot
 
-7. The type label of a publisher feed with roles lists the screen word of each role in the sequence of item 1. It puts " · " between two words (musicindex ADR 0037 R-WORD-7). An example is "Label · Publisher". A feed with no role has the label "Feed".
+7. The type label of a publisher feed with roles lists the screen word of each role in the sequence of item 1. It puts " · " between two words (musicindex ADR 0102 R-WORD-7). An example is "Label · Publisher". A feed with no role has the label "Feed".
 8. The dot has the color of the first role (musicindex ADR 0097 R-WORD-8). The dot is filled when the feed list gives `roles_linked` (item 17). The dot is also filled when the user confirmed the set (item 5) and the feed has no link yet. When only one side of a link gives the first role, or Studio infers the set, the dot is hollow. A feed with no role has a hollow dot.
 9. Each part of the UI that shows the type label uses this label: the Releases list, the left panel, the head of the page, the section title of the publisher page and the found feeds of a search. A row cuts a long label at the end of the line, as it cuts a long title.
 10. The Role field of the publisher page is a select menu with "Artist", "Label", "Publisher" and "Custom". "Artist" gives the set `artist`, "Label" gives the set `label`, and "Publisher" gives the set `hosting`. "Custom" shows a check box for each known role. The menu shows "Custom" for each other set. The sheet that makes a publisher feed has the roles "Artist", "Label" and "Publisher".
@@ -49,8 +50,10 @@
     - Item 2: the Welcome row is "I publish music for other artists", with the line "Start with your publisher page. The artists and labels that you publish go on it."
     - Item 3: the row of item 2 opens the sheet of the first steps. The core makes the publisher feed with the role `hosting`, as before.
     - Each other text of ADR 0240 that says "Hosting" for the role `hosting` says "Publisher" (item 11). An example is the menus of items 12 to 15.
-13. A screen does not use the words "publisher feed" for each feed with roles. Code names can stay (musicindex ADR 0097 R-WORD-15 item 3). The word "publisher" shows in an interface text only as the screen word of `hosting` or in "published by" (R-WORD-15 item 5). Studio does not show the label "Publisher" of musicindex ADR 0033 R-WORD-3 item 4 for a feed with no role. That feed has the label "Feed" (item 7). A technical view can show an RSS name, for example `podcast:publisher`.
-14. The guard of musicindex ADR 0033 R-WORD-5 in Studio has the message of musicindex ADR 0097 R-WORD-15 item 6.
+13. The words of a role follow the convention of musicindex ADR 0102 R-WORD-4. "Publisher" names the role `hosting`. A screen does not use the words "publisher feed" for each feed with roles. A sentence can say "Published by {name}" or "Self-published". Code names can stay.
+
+    Studio does not show the label "Publisher" of musicindex ADR 0102 R-WORD-3 item 4 for a feed with no role. That feed has the label "Feed" (item 7). A technical view can show an RSS name, for example `podcast:publisher`.
+14. Deleted by musicindex ADR 0102: Studio has no test for a word of a role (R-WORD-4 item 8).
 
 ### The Levels Come From A Link
 
@@ -110,7 +113,7 @@ The tests below exist, but they check the rules of the superseded records. The c
 
 Mechanical:
 
-- `crates/api/ui-tests/words.test.mjs`: the type label of each role gives "Publisher" for `hosting` (it gives "Hosting" now), and the guard has the message of item 14.
+- `crates/api/ui-tests/words.test.mjs`: the type label of each role gives "Publisher" for `hosting` (it gives "Hosting" now).
 - `crates/core/tests/publisher.rs`: `a_role_that_the_two_sides_of_a_link_give_is_linked` (item 17) also reads a feed with two links, where only one link gives the role on its two sides (item 19). A new test writes a link with a subset of the roles of the feed, and reads the two sides (items 20 and 21).
 - `crates/core/tests/publisher.rs`: `the_levels_follow_the_rank_and_the_shared_releases` gets a feed `artist hosting` with another artist below it (item 15).
 - `crates/api/ui-tests/shell.test.mjs`: the heading "Publishers", and "Curators" after "Labels" and before "Artists" (item 16). It puts "Curators" after "Artists" now.

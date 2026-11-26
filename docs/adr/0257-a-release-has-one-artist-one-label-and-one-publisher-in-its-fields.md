@@ -23,7 +23,7 @@
 - A release page shows the links to its pages in the section "Linked artist and label pages" (ADR 0146 item 1). ADR 0254 items 29 to 33 add the sheet "Artist and label…". A musician looks for these values where a music file has its tags: Artist, Label and Publisher.
 - The first tab of a release has the text field "Artist". It writes `itunes:author` (`crates/api/ui/editor.js`, `ChannelFields`).
 - Each app that the research examined shows one artist line, from `itunes:author`: Podverse, AntennaPod, boostmebitch, MSP 2.0, Stophammer and HitIt.
-- The Podcasting 2.0 tag `podcast:publisher` has the count "Single". It must contain exactly one `podcast:remoteItem`. Partytime (`src/parser/phase/phase-7.ts` line 78), and thus Podverse, reads only the first item. MSP 2.0 reads only the first item. musicindex ADR 0033 and ADR 0097 R-ROLE-7 name each artist page and each label page of a release in `podcast:publisher`. Each link has a `rel`.
+- The Podcasting 2.0 tag `podcast:publisher` has the count "Single". It must contain exactly one `podcast:remoteItem`. Partytime (`src/parser/phase/phase-7.ts` line 78), and thus Podverse, reads only the first item. MSP 2.0 reads only the first item. musicindex ADR 0097 R-ROLE-7 names each artist page and each label page of a release in `podcast:publisher`. Each link has a `rel`.
 - A link changes the drafts of the two feeds (`publisher::link` in `crates/core/src/publisher.rs`). Thus a Studio links a release only to a page of its own collection. A second artist with a page in a different Studio cannot get the release in the catalog of that page.
 
 ## Decision
@@ -91,7 +91,7 @@
 ## Alternatives Considered
 
 - Chips for two or more artist pages and labels (mockup version 3). Not chosen by the operator: a Studio can write only the pages of its own collection. The chips give a second catalog only when one Studio holds each artist page.
-- One `podcast:publisher` item for each release, as the specification says. Not chosen: musicindex ADR 0033 and ADR 0097 name each artist page and each label page in `podcast:publisher`. The conflict goes to musicindex.
+- One `podcast:publisher` item for each release, as the specification says. Not chosen: musicindex ADR 0097 names each artist page and each label page in `podcast:publisher`. The conflict goes to musicindex.
 - The artist page first in `podcast:publisher`. Not chosen: an app that reads only the first item then shows the artist as the publisher.
 - Keep the sheet "Artist and label…" next to the fields. Not chosen: two places for one change.
 

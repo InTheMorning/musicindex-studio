@@ -1,6 +1,6 @@
 // Music Index Studio UI (ADR 0016). Preact and htm, with no build step.
 import { html, render, useState, useEffect, useLayoutEffect, useCallback, useRef, useContext, createContext } from './vendor/htm-preact-standalone.module.js';
-import { checkCount, releaseChecklist, repairAddresses, guidChangeView } from './feedcheck.js';
+import { releaseChecklist, feedCheckRow, repairAddresses, guidChangeView, OPEN_ACTIONS } from './feedcheck.js';
 import { pageSequence, settingsTabs } from './pages.js';
 import { useFieldList, RowList, PickerLayout, SearchResults } from './pickers.js';
 import { UI_SCALES, SCALE_KEY, normalizeScale, measureWindowUnits } from './uiscale.js';
@@ -52,7 +52,7 @@ import {
   importFacts, importOpenView, importErrorText, importSelectText, IMPORT_HINT, DESKTOP_IMPORT_HINT,
 } from './move.js';
 import {
-  mediumKind, feedKind, FIRST_CLASS_ROLES, roleWord, kindGlow, isEditable, isReadOnly, isPublisher, trackKey, isTrack,
+  mediumKind, feedKind, FIRST_CLASS_ROLES, roleWord, kindGlow, isEditable, isReadOnly, isPublisher, isPlaylist, trackKey, isTrack,
   placeText, draftLabel, toolbarStatus, leftPanel, releasesList, overviewModel, overviewFilter, legacyNav, addressSearch, sortLabel, sortEntries, mosaicCells, otherFeedText, mediumProblemView, mediumProblemCause, feedCover,
   startNav, pushNav, backNav, forwardNav, overviewView, canBack, canForward, setScroll,
   isFeedView, openFeedView, newFeedView, navAtWidth, toggleRow, revealRows, pageTabs, tabsFit, showsRootButtons, rootNav, segmentKey, isTabChange } from './shell.js';
@@ -2418,6 +2418,7 @@ export function onSegmentKey(event) {
 export function useFeedCheck(feedId, draft) {
   const [check, setCheck] = useState(null);
   const [reading, setReading] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [repairing, setRepairing] = useState(null);
   const [error, setError] = useState(null);
   // The message of a refused repair, with the key of its row.
@@ -2436,6 +2437,7 @@ export function useFeedCheck(feedId, draft) {
     skip.current = false;
     setCheck(null);
     setReading(false);
+    setFailed(false);
     setRepairing(null);
     setError(null);
     setRefused(null);
@@ -2445,9 +2447,9 @@ export function useFeedCheck(feedId, draft) {
     const mine = turn.current;
     try {
       const answer = await api(`/feeds/${feedId}/check`);
-      if (mine === turn.current && !running.current && active.current === feedId) setCheck(answer);
+      if (mine === turn.current && !running.current && active.current === feedId) { setCheck(answer); setFailed(false); }
     } catch (e) {
-      // The page shows the error of a read. The count stays as it is.
+      if (mine === turn.current && check === null) setFailed(true);
     }
   };
 
@@ -2469,9 +2471,9 @@ export function useFeedCheck(feedId, draft) {
     try {
       if (!await draft.flush()) return;
       const answer = await api(`/feeds/${feedId}/check/reads`, { method: 'POST' });
-      if (mine === turn.current) setCheck(answer);
+      if (mine === turn.current) { setCheck(answer); setFailed(false); }
     } catch (e) {
-      if (mine === turn.current) setError(e);
+      if (mine === turn.current) { setError(e); if (check === null) setFailed(true); }
     } finally {
       if (mine === turn.current) { running.current = false; setReading(false); }
     }
@@ -2488,6 +2490,7 @@ export function useFeedCheck(feedId, draft) {
       skip.current = true;
       draft.show(answer.draft);
       setCheck(answer.check);
+      setFailed(false);
     } catch (e) {
       if (e.code === 'repair_refused') {
         setRefused({ key: row.key, message: e.message });
@@ -2502,7 +2505,7 @@ export function useFeedCheck(feedId, draft) {
     }
   };
 
-  return { check, count: checkCount(check), reading, repairing, error, refused, readAgain, repair };
+  return { check, failed, reading, repairing, error, refused, readAgain, repair };
 }
 
 // The width of the column that holds the tabs, and the width of each label on
@@ -2540,12 +2543,12 @@ function useTabsFit(labelKey) {
 // are a segmented control when each segment can hold its longest label on one
 // line. Else they are one select menu, so that no label breaks (ADR 0197).
 // At 760 px or less they are always the menu.
-export function PageTabs({ feed, view, go, checkCount = 0, tabs: suppliedTabs, current: selected, onSelect, label = 'Pages of this feed' }) {
+export function PageTabs({ feed, view, go, tabs: suppliedTabs, current: selected, onSelect, label = 'Pages of this feed' }) {
   const narrow = useNarrow();
   const settings = suppliedTabs !== undefined;
   const tabs = settings
     ? suppliedTabs.map((tab) => ({ page: tab.id, label: tab.label, current: tab.id === selected, pending: tab.pending }))
-    : pageTabs(feed, view, checkCount);
+    : pageTabs(feed, view);
   const { host, probe, fit } = useTabsFit(tabs.map((tab) => `${tab.label}:${tab.pending ? 1 : 0}`).join('|'));
   if (tabs.length === 0) return null;
   const open = settings
@@ -2635,7 +2638,22 @@ function EditableFeed({ feed, feeds, draft, view, go, adding, onAdding, importin
   // The findings of the check of this feed (ADR 0174).
   const check = useFeedCheck(feed.id, draft);
   const [addRecipient, setAddRecipient] = useState(false);
-  const checklist = releaseChecklist(check.check);
+  // The sheet "Feed Check" (ADR 0275 item 7). A route to the page `check`
+  // opens the first tab with the sheet open.
+  const [checkOpen, setCheckOpen] = useState(false);
+  // The action of **Write {page}…** in the sheet. It is not the action of
+  // **Read Again**.
+  const findingAction = useAction();
+  const release = !isPublisher(feed) && !isPlaylist(feed);
+  const checklist = release ? releaseChecklist(check.check, { failed: check.failed }) : null;
+  const feedRow = release ? checklist.feed : feedCheckRow(check.check, { failed: check.failed });
+  const markLabel = (mark) => (mark === 'check' ? 'Done' : mark === 'cross' ? 'Not done' : 'Not checked yet');
+  useEffect(() => {
+    if (view.page === 'check') {
+      go({ ...view, page: 'album' }, { replace: true });
+      setCheckOpen(true);
+    }
+  }, [view.page, feed.id]);
   // The link comes only from the read of this visit. While the read runs, an
   // empty line keeps the space of the link, so that the link does not move the
   // page down when it comes. A feed that the last read found not held gets no
@@ -2643,9 +2661,40 @@ function EditableFeed({ feed, feeds, draft, view, go, adding, onAdding, importin
   const musicIndexLink = releaseMusicIndexLink(feed, outsideCheck);
   const heldBefore = feed.podcast_guid ? knownIndexHeld.get(feed.podcast_guid) : false;
   const musicIndexPending = !musicIndexLink && indexDone !== feed.id && heldBefore !== false;
-  // The open actions of a finding, for the checklist and for the Check page
-  // (ADR 0219 items 3 and 7). `row` is a row of `checkRows`.
-  const openFinding = (row) => {
+  // The action of each finding button, for the release list and for the
+  // sheet (ADR 0275 items 11 and 21). A repair keeps the sheet open. A button
+  // that opens a field, a tab or a page closes the sheet first.
+  const pressFinding = (row, showNested) => {
+    if (row.action === 'repair') { check.repair(row); return; }
+    if (row.action === 'show-copy' || row.action === 'show-ways') { showNested(row); return; }
+    if (row.action === 'open-language') {
+      setCheckOpen(false);
+      go({ name: 'feed', id: feed.id, page: 'settings' });
+      let tries = 0;
+      const focus = () => {
+        const field = document.getElementById('ch-language');
+        if (field) { field.scrollIntoView({ block: 'center' }); field.focus(); }
+        else if (tries++ < 20) setTimeout(focus, 50);
+      };
+      setTimeout(focus, 0);
+      return;
+    }
+    if (row.action === 'write-page') {
+      setCheckOpen(false);
+      findingAction.run(async () => {
+        const result = await api(`/feeds/${row.pageId}/links/${feed.id}/list`, { method: 'POST' });
+        go({ name: 'feed', id: result.page_id });
+        let tries = 0;
+        const openReview = () => {
+          let opened = false;
+          window.dispatchEvent(new CustomEvent(OPEN_REVIEW, { detail: { feedId: result.page_id, opened: () => { opened = true; } } }));
+          if (!opened && tries++ < 60) setTimeout(openReview, 50);
+        };
+        setTimeout(openReview, 50);
+      });
+      return;
+    }
+    if (row.action === 'open-pages' || OPEN_ACTIONS.includes(row.action)) setCheckOpen(false);
     if (row.action === 'open-pages') {
       go({ name: 'feed', id: feed.id, page: 'album' });
       // A release has the field Artist on the first tab (ADR 0257 item 18).
@@ -2681,6 +2730,13 @@ function EditableFeed({ feed, feeds, draft, view, go, adding, onAdding, importin
   // The page is open, so the menu has no item "Open".
   const onPageAction = useContext(PageActionContext);
   const headMenu = publisher ? pageActions(feed, feeds) : [];
+  // The row "Feed check": the last row of the release list, or the only row
+  // above the tabs of each other page (ADR 0275 items 3 to 5).
+  const feedCheckLi = html`<li key="feed-check">
+    <span class=${`checklist-mark ${feedRow.mark}`} role="img" aria-label=${markLabel(feedRow.mark)}>${feedRow.symbol}</span>
+    <span>Feed check <span class="muted">· ${feedRow.text}</span></span>
+    ${feedRow.show && html`<button class="button" type="button" onClick=${() => setCheckOpen(true)}>Show</button>`}
+  </li>`;
   return html`<div>
     <${Bar}>
       <${Crumb} feed=${feed} view=${view} draft=${draft} />
@@ -2724,22 +2780,23 @@ function EditableFeed({ feed, feeds, draft, view, go, adding, onAdding, importin
       </div>`}
       <${AddressDifferences} feed=${feed} />
       <${OutsideNotices} feed=${feed} draft=${draft} busy=${busy} onChanged=${onChanged} onCheck=${onOutsideCheck} onListChanged=${onListChanged} />
-      ${checklist && html`<section class="release-checklist" aria-labelledby="release-checklist-title">
+      ${release ? html`<section class="release-checklist" aria-labelledby="release-checklist-title">
         <h2 id="release-checklist-title">${checklist.title}</h2>
         <ul>${checklist.rows.map((row) => html`<li key=${row.label}>
-          <span class=${`checklist-mark ${row.mark}`} role="img" aria-label=${row.mark === 'check' ? 'Done' : 'Not done'}>${row.mark === 'check' ? '✓' : '×'}</span>
+          <span class=${`checklist-mark ${row.mark}`} role="img" aria-label=${markLabel(row.mark)}>${row.symbol}</span>
           <span>${row.label}</span>
-          ${row.open && html`<button class="button" type="button" onClick=${() => openFinding(row.open)}>${row.open.button}</button>`}
-        </li>`)}</ul>
-      </section>`}
+          ${row.open && html`<button class="button" type="button" onClick=${() => pressFinding(row.open, () => {})}>${row.open.button}</button>`}
+        </li>`)}${feedCheckLi}</ul>
+      </section>` : html`<section class="release-checklist" aria-label="Feed check"><ul>${feedCheckLi}</ul></section>`}
     </div>
-    <${PageTabs} feed=${feed} view=${view} go=${go} checkCount=${check.count} />
+    <${PageTabs} feed=${feed} view=${view} go=${go} />
     <${AlbumEditor} key=${feed.id} feed=${feed} feeds=${feeds} draft=${draft} view=${view} go=${go}
       adding=${adding} onAdding=${onAdding} importing=${importing} onImporting=${onImporting} onRemoved=${onRemoved}
       connectors=${connectors} onOpsChanged=${opsChanged} filesReloadKey=${filesReloadKey}
       differences=${differences} onRescan=${onRescan} onListChanged=${onListChanged}
       artwork=${artwork} onArtwork=${setArtwork} check=${check} addRecipient=${addRecipient}
-      onAddRecipientOpened=${() => setAddRecipient(false)} onOpenFinding=${openFinding} />
+      onAddRecipientOpened=${() => setAddRecipient(false)} checkOpen=${checkOpen} onCloseCheck=${() => setCheckOpen(false)}
+      onPressFinding=${pressFinding} findingActionBusy=${findingAction.busy} findingActionError=${findingAction.error} release=${release} />
   </div>`;
 }
 

@@ -1705,7 +1705,8 @@ select.position:focus { background: var(--fill); }
 .release-checklist { padding: 14px 16px; border-radius: 10px; background: var(--fill-soft); }
 .release-checklist h2 { margin: 0 0 8px; font-size: var(--text-body); }
 .release-checklist ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
-.release-checklist li { display: flex; align-items: center; gap: 8px; min-height: 36px; }
+.release-checklist li { display: flex; align-items: center; gap: 8px; min-height: var(--target); }
+.release-checklist li .muted { color: var(--muted); }
 .release-checklist li .button { margin-left: auto; }
 .checklist-mark { flex: none; width: 20px; text-align: center; font-weight: 700; }
 .checklist-mark.check { color: var(--success); }

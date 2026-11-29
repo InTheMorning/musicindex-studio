@@ -4,7 +4,11 @@ Plan: [Studio v1 phase plan](../plans/studio-v1-phase-plan.md).
 Decision: [ADR 0275](../adr/0275-a-page-has-one-feed-check-row-and-the-findings-open-in-a-sheet.md) items 1 to 21.
 Source: [UI load pilot](../research/2026-11-29-ui-load-pilot/README.md), problem 1 and the section "Operator Choices Of Step 4".
 
-Status: packet 264a is built. Packet 264b is open.
+Status: packets 264a and 264b are built. The visual checks passed.
+
+- The rows have the same height at 1280 px and 390 px. `$edges()` gives no result, and the three sheets fit at 390 px and 761 px.
+- `$load()` used the same data before and after. The release page has 37 controls and 104 hint words before and after. Its words went from 246 to 249.
+- Artist X has 45 controls before and after. Its words went from 172 to 175.
 
 - Technical choice (main session): before the first answer of the check, the first five rows of the release list show the mark "–" and no button. The title is then "Checking this release…". ADR 0275 item 18 gives no title for this condition. The list keeps its height.
 - Technical choice (main session): the row model gives the mark as a word (`none`, `check` or `cross`) and the symbol ("–", "✓" or "×"). The CSS class of the mark is `checklist-mark {mark}`, as today.

@@ -18,7 +18,7 @@ import { feedKind, mediumKind, toolbarStatus, showsChangeSet, ROLES, FIRST_CLASS
 import { MenuControl } from './menu.js';
 import { isLiveItem, liveKey, liveDot, nextAction, canRecord, hasRecording, showSummary, statusLabel, grantActive, grantSummary, grantWriteText, grantBoxState, hostUsesSigner, OTHER_TYPE, typeIsSelected, typeMenuState, filledType, checkLine, checkTypeWarning, hasBadAddress, problemGroup, setLiveStreamType, viewAfterLiveGone, withoutLive } from './live.js';
 import { grantControl, draftBlockedNotice } from './apps.js';
-import { checkRows, unreadableRows, hasShowGrant, checkTexts, pageRefusalView, indexWarningView, refusalPageCandidates, linkedRefusalView, NEW_PAGE_CHOICE, guidChangeView, repairAddresses, wrongAddressSet, OPEN_ACTIONS, COPY_SHEET_TEXT, WAYS_SHEET_TEXT } from './feedcheck.js';
+import { checkRows, unreadableRows, hasShowGrant, checkTexts, pageRefusalView, indexWarningView, refusalPageCandidates, linkedRefusalView, NEW_PAGE_CHOICE, guidChangeView, repairAddresses, wrongAddressSet, COPY_SHEET_TEXT, WAYS_SHEET_TEXT } from './feedcheck.js';
 import { addressParts } from './breaks.js';
 import { buildDateNotices } from './builddate.js';
 import { versionLabel, LOCK_HELP, hasSpace, spaceNotice, ROW_SPACE_NOTE, newFeedAddress, newFeedAddressLine, libraryFolderRow } from './feedfacts.js';
@@ -5773,79 +5773,57 @@ function FilesPage({ feed, connectors, onOpsChanged, reloadKey, differences, onR
     </section>`}`;
 }
 
-// The page of the tab Check (ADR 0174 items 16 and 19 to 21). The rows come
-// from the core. A repair button asks the repair route, and the answer puts
-// the new draft in the editor. The reads run when the page opens and at
-// "Check Again".
-function CheckPage({ feed, model, check, go, onOpenFinding }) {
-  const { busy: actionBusy, error: actionError, run } = useAction();
-  // The row whose sheet is open (ADR 0175 items 5 and 8), or null.
-  const [sheet, setSheet] = useState(null);
+// The sheet "Feed Check" (ADR 0275 items 7 to 13). The rows come from the
+// core. The reads run when the sheet opens and at **Check Again**. **Show
+// What to Do** and **Show the Ways** open their sheet in place of this one,
+// with **‹ Feed Check**.
+function FeedCheckSheet({ feed, model, check, release, open, onPress, onClose, actionBusy, actionError }) {
+  const [nested, setNested] = useState(null);
   const [copied, setCopied] = useState(false);
   const sheetRef = useRef(null);
   useEffect(() => {
-    if (sheet && !sheetRef.current?.open) sheetRef.current?.showModal();
-  }, [sheet]);
+    if (open && !sheetRef.current?.open) sheetRef.current?.showModal();
+  }, [open, nested]);
   const [grants, setGrants] = useState(null);
   useEffect(() => {
+    if (!open) return;
     check.readAgain();
     api(`/feeds/${feed.id}/grants`).then(setGrants, () => {});
-  }, [feed.id]);
+  }, [feed.id, open]);
   const answer = check.check;
   const grant = hasShowGrant(grants, model.live_items, Date.now() / 1000);
-  const texts = checkTexts(answer, { grant });
-  const rows = checkRows(answer);
+  const texts = checkTexts(answer, { grant, release });
+  const rows = checkRows(answer, { release });
   const unreadable = unreadableRows(answer);
   const busy = check.reading || check.repairing !== null;
-  // The button "Select a Language" opens the Settings tab and puts the
-  // focus in the field. The page of Settings needs a moment to appear.
-  const openLanguage = () => {
-    go({ name: 'feed', id: feed.id, page: 'settings' });
-    let tries = 0;
-    const focus = () => {
-      const field = document.getElementById('ch-language');
-      if (field) {
-        field.scrollIntoView({ block: 'center' });
-        field.focus();
-      } else if (tries < 20) {
-        tries += 1;
-        setTimeout(focus, 50);
-      }
-    };
-    setTimeout(focus, 0);
-  };
-  const press = (row) => {
-    if (row.action === 'repair') check.repair(row);
-    else if (row.action === 'open-language') openLanguage();
-    else if (row.action === 'open-pages' || OPEN_ACTIONS.includes(row.action)) onOpenFinding(row);
-    else if (row.action === 'show-copy' || row.action === 'show-ways') { setCopied(false); setSheet(row); }
-    else if (row.action === 'write-page') run(async () => {
-      const result = await api(`/feeds/${row.pageId}/links/${feed.id}/list`, { method: 'POST' });
-      go({ name: 'feed', id: result.page_id });
-      let tries = 0;
-      const openReview = () => {
-        let opened = false;
-        window.dispatchEvent(new CustomEvent(OPEN_REVIEW, { detail: { feedId: result.page_id, opened: () => { opened = true; } } }));
-        if (!opened && tries++ < 60) setTimeout(openReview, 50);
-      };
-      setTimeout(openReview, 50);
-    });
-  };
-  const closeSheet = () => setSheet(null);
+  const closeSheet = () => { setNested(null); onClose(); };
+  const showNested = (row) => { setCopied(false); setNested(row); };
   const copyReport = (report) => {
     if (navigator.clipboard) navigator.clipboard.writeText(report).then(() => setCopied(true), () => {});
   };
-  const again = html`<div class="actions"><button class="button" type="button" disabled=${busy}
-    onClick=${() => check.readAgain()}>${check.reading ? 'Checking…' : 'Check Again'}</button></div>`;
-  return html`<${ErrorNotice} error=${actionError} action="Studio could not add the release to the page." />
-    <${ErrorNotice} error=${check.error} />
-    ${texts.readOnly && html`<p class="hint">${texts.readOnly}</p>`}
-    ${texts.grant && html`<div class="notice" role="status">${texts.grant}</div>`}
-    ${texts.lead && html`<p class="hint">${texts.lead}</p>`}
-    <section class="page-section"><h2>Findings</h2>
+  if (!open) return null;
+  if (nested && nested.action === 'show-copy') return html`<dialog ref=${sheetRef} key=${nested.key} class="sheet small index-sheet" aria-labelledby="copy-other-title" onClose=${closeSheet}>
+    <header><h2 id="copy-other-title">${COPY_SHEET_TEXT.title}</h2><button class="button quiet icon-button" type="button" aria-label="Close" onClick=${closeSheet}>✕</button></header>
+    <div class="body"><p>${COPY_SHEET_TEXT.paragraphs[0]}</p><p>${COPY_SHEET_TEXT.paragraphs[1]}</p><pre class="report mono">${nested.report}</pre></div>
+    <footer><button class="button" type="button" onClick=${() => setNested(null)}>‹ Feed Check</button><button class="button" type="button" onClick=${closeSheet}>Close</button><button class="button primary" type="button" onClick=${() => copyReport(nested.report)}>${copied ? 'Copied' : 'Copy the Report'}</button></footer>
+  </dialog>`;
+  if (nested && nested.action === 'show-ways') return html`<dialog ref=${sheetRef} key=${nested.key} class="sheet small index-sheet" aria-labelledby="index-ways-title" onClose=${closeSheet}>
+    <header><h2 id="index-ways-title">${WAYS_SHEET_TEXT.title}</h2><button class="button quiet icon-button" type="button" aria-label="Close" onClick=${closeSheet}>✕</button></header>
+    <div class="body"><p>${WAYS_SHEET_TEXT.lead} <code class="mono">${nested.indexAddress}</code>. ${WAYS_SHEET_TEXT.noPointer}</p>
+      <div class="group rows"><div class="way"><span class="way-title">${WAYS_SHEET_TEXT.ways[0].title}</span><span class="way-text">${WAYS_SHEET_TEXT.ways[0].text} ${feed.public_url}.</span></div>
+        <div class="way"><span class="way-title">${WAYS_SHEET_TEXT.ways[1].title}</span><span class="way-text">${WAYS_SHEET_TEXT.ways[1].text}</span></div></div></div>
+    <footer><button class="button" type="button" onClick=${() => setNested(null)}>‹ Feed Check</button><button class="button" type="button" onClick=${closeSheet}>Close</button></footer>
+  </dialog>`;
+  return html`<dialog ref=${sheetRef} class="sheet" aria-labelledby="feed-check-title" onClose=${closeSheet}>
+    <header><h2 id="feed-check-title">Feed Check: ${feed.title || 'Untitled feed'}</h2><button class="button quiet icon-button" type="button" aria-label="Close" onClick=${closeSheet}>✕</button></header>
+    <div class="body">
+      ${texts.readOnly && html`<p class="hint">${texts.readOnly}</p>`}
+      ${texts.grant && html`<div class="notice" role="status">${texts.grant}</div>`}
+      <${ErrorNotice} error=${actionError} action="Studio could not add the release to the page." />
+      <${ErrorNotice} error=${check.error} />
       ${texts.reading && html`<p class="hint" role="status">${texts.reading}</p>`}
       ${texts.none && html`<p class="hint">${texts.none}</p>`}
-      ${rows.length > 0 && html`<div class="group host-ops">
+      ${(rows.length > 0 || unreadable.length > 0) && html`<div class="group host-ops">
         ${rows.map((row) => html`<div class="host-op-row" key=${row.key}>
           <span class=${`kind${row.warning ? ' warning' : ''}${row.stop ? ' stop' : ''}`}>${row.level}</span>
           <span class="text">
@@ -5854,49 +5832,26 @@ function CheckPage({ feed, model, check, go, onOpenFinding }) {
             ${check.refused && check.refused.key === row.key && html`<span class="sub field-error" role="alert">${check.refused.message}</span>`}
           </span>
           ${row.button && html`<button class="button" type="button" disabled=${busy || actionBusy}
-            onClick=${() => press(row)}>${check.repairing === row.key ? 'Working…' : row.button}</button>`}
+            onClick=${() => onPress(row, showNested)}>${check.repairing === row.key ? 'Working…' : row.button}</button>`}
           ${row.secondButton && html`<button class="button" type="button" disabled=${busy || actionBusy}
-            onClick=${() => press({ ...row, button: row.secondButton, action: row.secondAction, body: row.secondBody })}>${row.secondButton}</button>`}
+            onClick=${() => onPress({ ...row, button: row.secondButton, action: row.secondAction, body: row.secondBody }, showNested)}>${row.secondButton}</button>`}
+        </div>`)}
+        ${unreadable.map((row) => html`<div class="host-op-row" key=${row.key}>
+          <span class="kind">${row.level}</span><span class="text"><span class="title mono" data-fit-allow-break>${row.title}</span><span class="sub">${row.reason}</span></span>
         </div>`)}
       </div>`}
       ${answer?.index_line && html`<p class="hint index-line">${answer.index_line}</p>`}
-      ${again}
-    </section>
-    ${sheet && sheet.action === 'show-copy' && html`<dialog ref=${sheetRef} key=${sheet.key} class="sheet small index-sheet" aria-labelledby="copy-other-title" onClose=${closeSheet}>
-        <header><h2 id="copy-other-title">${COPY_SHEET_TEXT.title}</h2><button class="button quiet icon-button" type="button" aria-label="Close" onClick=${closeSheet}>✕</button></header>
-        <div class="body"><p>${COPY_SHEET_TEXT.paragraphs[0]}</p><p>${COPY_SHEET_TEXT.paragraphs[1]}</p>
-          <pre class="report mono">${sheet.report}</pre>
-        </div><footer><button class="button" type="button" onClick=${closeSheet}>Close</button>
-          <button class="button primary" type="button" onClick=${() => copyReport(sheet.report)}>${copied ? 'Copied' : 'Copy the Report'}</button></footer>
-      </dialog>`}
-    ${sheet && sheet.action === 'show-ways' && (() => {
-      const row = sheet;
-      return html`<dialog ref=${sheetRef} key=${sheet.key} class="sheet small index-sheet" aria-labelledby="index-ways-title" onClose=${closeSheet}>
-        <header><h2 id="index-ways-title">${WAYS_SHEET_TEXT.title}</h2><button class="button quiet icon-button" type="button" aria-label="Close" onClick=${closeSheet}>✕</button></header>
-        <div class="body"><p>${WAYS_SHEET_TEXT.lead} <code class="mono">${row.indexAddress}</code>. ${WAYS_SHEET_TEXT.noPointer}</p>
-          <div class="group rows"><div class="way"><span class="way-title">${WAYS_SHEET_TEXT.ways[0].title}</span><span class="way-text">${WAYS_SHEET_TEXT.ways[0].text} ${feed.public_url}.</span></div>
-            <div class="way"><span class="way-title">${WAYS_SHEET_TEXT.ways[1].title}</span><span class="way-text">${WAYS_SHEET_TEXT.ways[1].text}</span></div></div>
-        </div><footer><button class="button" type="button" onClick=${closeSheet}>Close</button></footer>
-      </dialog>`;
-    })()}
-    ${unreadable.length > 0 && html`<section class="page-section"><h2>Not read</h2>
-      <div class="group host-ops">
-        ${unreadable.map((row) => html`<div class="host-op-row" key=${row.key}>
-          <span class="kind">${row.level}</span>
-          <span class="text">
-            <span class="title mono" data-fit-allow-break>${row.title}</span>
-            <span class="sub">${row.reason}</span>
-          </span>
-        </div>`)}
-      </div>
-    </section>`}`;
+    </div>
+    <footer><button class="button" type="button" onClick=${closeSheet}>Close</button><button class="button" type="button" disabled=${busy}
+      onClick=${() => check.readAgain()}>${check.reading ? 'Checking…' : 'Check Again'}</button></footer>
+  </dialog>`;
 }
 
 // The album editor shows one page of the typed model of the draft: the
 // album, the credits, the recipients or one track (task 014c step 3). The
 // shell loads the draft and shows its toolbar. This component does not call
 // useDraft (ADR 0029 item 4).
-export function AlbumEditor({ feed, feeds, draft, view, go, adding, onAdding, importing, onImporting, onRemoved, connectors, onOpsChanged, filesReloadKey, differences, onRescan, onListChanged, artwork, onArtwork, check, addRecipient, onAddRecipientOpened, onOpenFinding }) {
+export function AlbumEditor({ feed, feeds, draft, view, go, adding, onAdding, importing, onImporting, onRemoved, connectors, onOpsChanged, filesReloadKey, differences, onRescan, onListChanged, artwork, onArtwork, check, addRecipient, onAddRecipientOpened, checkOpen, onCloseCheck, onPressFinding, findingActionBusy, findingActionError, release }) {
   const { model, update } = draft;
   const page = view.page || 'album';
   const trackIndex = model && page === 'track' ? model.items.findIndex((item) => isTrack(item, view.track)) : -1;
@@ -5950,9 +5905,7 @@ export function AlbumEditor({ feed, feeds, draft, view, go, adding, onAdding, im
   // When the track key of the view is not in the model, for example after a
   // write that gave each item a new client ID, the editor shows the album
   // page (task 014c, Architecture).
-  if (page === 'check') {
-    body = html`<${CheckPage} feed=${feed} model=${model} check=${check} go=${go} onOpenFinding=${onOpenFinding} />`;
-  } else if (page === 'settings') {
+  if (page === 'settings') {
     body = html`<${SettingsPage} model=${model} update=${update} album=${!publisher && !playlist}
       op3Tracks=${draft.op3Tracks} />`;
   } else if (publisher && page !== 'files' && page !== 'credits' && page !== 'recipients') {
@@ -6019,6 +5972,8 @@ export function AlbumEditor({ feed, feeds, draft, view, go, adding, onAdding, im
       return html`<div class="notice" role="status"><strong>${n.title}</strong> ${n.text}</div>`;
     })()}
     ${body}
+    <${FeedCheckSheet} feed=${feed} model=${model} check=${check} release=${release} open=${checkOpen}
+      onPress=${onPressFinding} onClose=${onCloseCheck} actionBusy=${findingActionBusy} actionError=${findingActionError} />
     ${artwork && !staleArtwork && html`<${ArtworkSheet} feed=${feed} model=${model} update=${update} bad=${draft.bad} artwork=${artwork}
       trackIndex=${artworkTrack} onClose=${() => onArtwork(null)} />`}
     ${!publisher && !playlist && html`<${AddTrackSheet} open=${adding === true} onClose=${() => onAdding(false)} onAdd=${onAdd}

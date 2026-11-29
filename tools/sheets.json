@@ -1027,7 +1027,7 @@
     },
     {
       "name": "Check: A Copy Pays Other People",
-      "source": "editor.js CheckPage",
+      "source": "editor.js FeedCheckSheet",
       "data": "findings",
       "open": [
         {
@@ -1035,7 +1035,11 @@
         },
         {
           "wait": 1500,
-          "js": "$tab('Check')"
+          "js": "document.querySelector('.outline-feed').click()"
+        },
+        {
+          "wait": 1500,
+          "js": "$go('Show')"
         },
         {
           "wait": 1000,
@@ -1048,7 +1052,7 @@
     },
     {
       "name": "Check: Music Index Has Another Address",
-      "source": "editor.js CheckPage",
+      "source": "editor.js FeedCheckSheet",
       "data": "findings",
       "open": [
         {
@@ -1056,7 +1060,11 @@
         },
         {
           "wait": 1500,
-          "js": "$tab('Check')"
+          "js": "document.querySelector('.outline-feed').click()"
+        },
+        {
+          "wait": 1500,
+          "js": "$go('Show')"
         },
         {
           "wait": 1000,
@@ -1182,6 +1190,27 @@
         {
           "wait": 1500,
           "js": "$go('Correct', 'main')"
+        },
+        {
+          "wait": 800
+        }
+      ]
+    },
+    {
+      "name": "Feed Check",
+      "source": "editor.js FeedCheckSheet",
+      "data": "findings",
+      "open": [
+        {
+          "js": "$go('Album 2')"
+        },
+        {
+          "wait": 1500,
+          "js": "document.querySelector('.outline-feed').click()"
+        },
+        {
+          "wait": 1500,
+          "js": "$go('Show')"
         },
         {
           "wait": 800

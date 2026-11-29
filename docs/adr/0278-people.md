@@ -11,6 +11,7 @@
 - Uses: [ADR 0217](0217-a-new-artist-sees-the-result-of-a-write-the-payment-types-and-an-undo-of-a-merge.md) items 12 to 17 (the merge sheet and its undo). [ADR 0277](0277-shell-and-navigation.md) items 93 to 96 (the tabs of the page of a person). [ADR 0277](0277-shell-and-navigation.md) items 17 to 21 and [ADR 0242](0242-the-collection-row-of-the-footer-opens-switch-collection.md) (the rows of the panel footer).
 - Uses: [ADR 0163](0163-one-sheet-finds-and-links-a-page-on-music-index.md) (the sheet "From Music Index"), [ADR 0169](0169-an-open-credit-can-find-on-music-index.md) (the fill of an open credit), [ADR 0277](0277-shell-and-navigation.md) items 61 to 70 (the tiers), [ADR 0108](0108-people-data-at-rest-stays-plain.md) (the data at rest).
 - Uses: [ADR 0272](0272-add-to-a-person-write-the-key-and-start-with-what-studio-found.md) items 1 to 11 (the button words, the key in the credits of a feed, a suggestion with no person and the tab Profile). [ADR 0274](0274-a-text-names-a-music-feed-a-release.md) items 1, 4 and 8 (the word "release"). [ADR 0276](0276-a-person-has-one-list-of-nostr-keys.md) items 1 to 7 and 15 (one list of Nostr keys and its migration).
+- Changed by: [ADR 0279](0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md) items 1 to 4, on 2026-11-29. Items 9 and 65: a credit name is a name, with no website. A credit with its normal name or with a key of the person is a credit of the person.
 
 ## Context
 

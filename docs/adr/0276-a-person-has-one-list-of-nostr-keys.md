@@ -14,6 +14,7 @@
 - Changes: [ADR 0227](0227-undo-and-redo.md) item 16, for the migration only.
 - Uses: [ADR 0278](0278-people.md) items 53 and 65 for the matches of a credit. [ADR 0272](0272-add-to-a-person-write-the-key-and-start-with-what-studio-found.md) items 4 and 5 for a credit with no key. [ADR 0123](0123-one-type-of-value-has-one-picker.md) item 5 for the key field of "Add a Credit Name". [ADR 0262](0262-a-user-can-export-and-import-an-account.md) for an account archive.
 - Source: [UI findings](../reviews/2026-11-23-ui-findings.md), findings 12 and 16.
+- Changed by: [ADR 0279](0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md) items 3 and 4, on 2026-11-29. Items 5, 6, 7, 10 and 11: a credit name has no website, and the match and "Used in" use the name only.
 
 ## Context
 

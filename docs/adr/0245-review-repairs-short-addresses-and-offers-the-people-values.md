@@ -12,6 +12,7 @@
 - Uses: [ADR 0273](0273-feed-check-and-issues.md) for findings and repairs. [ADR 0273](0273-feed-check-and-issues.md) item 7 for the level Stop. [ADR 0271](0271-a-page-link-in-review.md) items 1 and 5 for a panel that stops the write. [ADR 0278](0278-people.md) items 64 to 73 for the check of a person and the operation **Correct**. [ADR 0244](0244-studio-reads-the-fee-value-of-musicindex-adr-0088.md) item 4 for the shown words.
 - Source: [the findings of the tutorial for a hosting user](../reviews/2026-11-22-tj-tutorial-findings.md), findings 10 and 11.
 - Changed by: [ADR 0246](0246-a-link-with-no-medium-equal-changes-in-review-and-the-people-button.md) item 7, on 2026-11-22. Item 11: the button is **Use the People Values in {n} Feeds**.
+- Changed by: [ADR 0279](0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md) items 5 to 15, on 2026-11-29. Item 9: a field puts `https://` before a short address, with no button. Item 14: Review fills an empty key and an empty website of a credit, and Studio replaces no value without a button.
 
 ## Context
 

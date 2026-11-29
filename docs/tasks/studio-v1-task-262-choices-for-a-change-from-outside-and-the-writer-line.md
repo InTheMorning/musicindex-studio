@@ -4,7 +4,7 @@ Plan: [Studio v1 phase plan](../plans/studio-v1-phase-plan.md).
 Decision: [ADR 0269](../adr/0269-a-change-from-outside-gives-choices-by-case-and-names-its-writer.md) items 1 to 20.
 Source: the operator report of 2026-11-27. The hosted Studio showed "Changed outside Studio" on three releases after a write of the desktop Studio.
 
-Status: built. Packet 262a is 32cfba3, and packet 262b is 89e0a1a. The human check of ADR 0269 is open. It needs a deploy of the hosted Studio.
+Status: built. Packet 262a is 32cfba3, and packet 262b is 89e0a1a. The human check of ADR 0269 passed on 2026-11-29, on the hosted Studio of 0.1.0-rc.34.
 
 - Operator choice: the page head has no **Read Again** for a feed with the result "changed". With edits, that button kept the draft and told the user nothing. ADR 0269 item 19 keeps "Read Again" only on a feed with no result.
 

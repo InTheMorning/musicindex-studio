@@ -759,22 +759,35 @@ function placeName(place, word) {
 // the person there (ADR 0203 item 61).
 export function whereLine(place, word) {
   const split = place.pays ? (place.percent === null || place.percent === undefined ? 'Paid' : `${percentText(place.percent)} split`) : null;
-  return { label: placeName(place, word), detail: [split, ...(place.roles || []).map(capital)].filter(Boolean).join(' · ') };
+  return { label: placeName(place, word), detail: [split, ...(place.roles || []).map(capital), place.no_key > 0 && 'no Nostr key'].filter(Boolean).join(' · ') };
 }
+
+// The label of the button that writes the key of the person in the credits
+// of one feed that have no key (ADR 0272 item 5).
+export function writeKeyLabel(count) {
+  return `Write the Key in ${count} ${count === 1 ? 'Credit' : 'Credits'}…`;
+}
+
+// The remove button of a row of the fold "Credited as" names the person and
+// has the normal style (ADR 0272 items 2 and 3).
+export const creditRemoveButton = (person) => ({ label: `Remove from ${person.nickname || person.name}`, className: 'button' });
 
 // The entries of the section: one for each feed in `places` of
 // `GET /people/{id}`. `feeds` is the feed list of the shell.
-export function whereEntries(places, feeds) {
+export function whereEntries(places, feeds, hasKey = false) {
   const byId = new Map((feeds || []).map((f) => [f.id, f]));
   return (places || []).map((fp) => {
     const feed = byId.get(fp.feed_id);
     const word = releaseWord(feed);
     const list = fp.places || [];
+    const noKey = list.reduce((count, place) => count + (place.no_key || 0), 0);
     return {
       id: fp.feed_id,
       title: feed ? feed.title || 'Untitled feed' : `Feed ${fp.feed_id}`,
       summary: whereSummary(list, word),
       lines: list.map((place) => whereLine(place, word)),
+      noKey,
+      writeKey: hasKey && noKey > 0 ? writeKeyLabel(noKey) : null,
     };
   });
 }
@@ -1735,10 +1748,11 @@ export function correctAvailable(person) {
 // The start state of the sheet. Each change starts selected, except the
 // payees with this name, because that change moves a payment to a different
 // wallet.
-export function correctStart(person) {
+export function correctStart(person, keyOnly = false) {
   const can = correctAvailable(person);
   return {
-    key: can.key, npub: firstNpub(person), payment: can.payment, details: true, role: true, other_payees: false,
+    key: can.key, npub: firstNpub(person), payment: keyOnly ? false : can.payment,
+    details: !keyOnly, role: !keyOnly, other_payees: false,
   };
 }
 
@@ -2270,7 +2284,7 @@ export function moreRows(items, titles = null, profiles = null, name = '', feedL
 
 // The label of the button that adds a row of "More from your feeds". A row with
 // a key warning also has "Correct the Feeds" (ADR 0138 item 1).
-export const moreAddLabel = (row) => (row.warning ? 'Add Anyway' : 'Add');
+export const moreAddLabel = (row, person) => (row.warning ? 'Add Anyway' : `Add to ${person.nickname || person.name}`);
 
 // The body of `POST /people/{id}/items` for one item of "More from your feeds".
 export function moreItemBody(item) {

@@ -1629,11 +1629,42 @@ test('nostrPickRows gives one row for each key and leaves out the key of the fie
   assert.deepEqual(nostrPickRows(null, null), []);
 });
 
-test('a row with a key warning adds only with the label Add Anyway', async () => {
+test('Add names the person, and a key warning keeps Add Anyway (ADR 0272 items 1 and 3)', async () => {
   const { moreAddLabel } = await import('../ui/people.js');
-  assert.equal(moreAddLabel({ warning: 'The profile name is not "Ann". Check this key.' }), 'Add Anyway');
-  assert.equal(moreAddLabel({ warning: null }), 'Add');
-  assert.equal(moreAddLabel({}), 'Add');
+  assert.equal(moreAddLabel({}, { name: 'Mary', nickname: 'Kate' }), 'Add to Kate');
+  assert.equal(moreAddLabel({}, { name: 'Mary', nickname: '' }), 'Add to Mary');
+  assert.equal(moreAddLabel({ warning: 'The profile name is not "Ann". Check this key.' }, { name: 'Mary' }), 'Add Anyway');
+});
+
+test('the credit row removes from the person with the normal button role (ADR 0272 items 2 and 3)', async () => {
+  const { creditRemoveButton } = await import('../ui/people.js');
+  assert.deepEqual(creditRemoveButton({ name: 'Mary', nickname: 'Kate' }), { label: 'Remove from Kate', className: 'button' });
+  assert.deepEqual(creditRemoveButton({ name: 'Mary', nickname: '' }), { label: 'Remove from Mary', className: 'button' });
+});
+
+// These tests cover the key label and the selected start of its sheet.
+test('a feed entry offers the key action only for credits without a key (ADR 0272 items 4 to 6)', async () => {
+  const { whereEntries, whereLine, correctStart, writeKeyLabel } = await import('../ui/people.js');
+  const feeds = [{ id: 7, title: 'Album', medium: 'music' }];
+  const places = [{ feed_id: 7, places: [
+    { kind: 'item', title: 'One', number: 1, no_key: 2, pays: false, percent: null, roles: ['vocalist'] },
+    { kind: 'item', title: 'Two', number: 2, no_key: 0, pays: false, percent: null, roles: [] },
+  ] }];
+  const [entry] = whereEntries(places, feeds, true);
+  assert.equal(whereLine(places[0].places[0], 'album').detail, 'Vocalist · no Nostr key');
+  assert.equal(whereLine(places[0].places[1], 'album').detail, '');
+  assert.equal(entry.lines[0].detail, 'Vocalist · no Nostr key');
+  assert.equal(entry.lines[1].detail, '');
+  assert.equal(entry.noKey, 2);
+  assert.equal(entry.writeKey, writeKeyLabel(2));
+  assert.equal(whereEntries(places, feeds, false)[0].writeKey, null);
+  assert.equal(writeKeyLabel(1), 'Write the Key in 1 Credit…');
+  assert.equal(writeKeyLabel(3), 'Write the Key in 3 Credits…');
+  const person = { name: 'Mary', keys: [{ npub: 'npub1m' }], wallets: [] };
+  assert.deepEqual(correctStart(person, true), {
+    key: true, npub: 'npub1m', payment: false, details: false, role: false, other_payees: false,
+  });
+  assert.equal(correctStart({ name: 'Mary', keys: [], wallets: [] }, true).key, false);
 });
 
 test('a feed row names each role of a credit on one line', async () => {

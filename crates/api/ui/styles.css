@@ -2600,6 +2600,13 @@ button.outline-feed {
 .credit-fold > .hint { margin: 0; padding: 4px 16px 8px; }
 /* A row of the fold "Credited as": an icon, a label and a value for each kind of value (ADR 0140). */
 .credit-row { align-items: flex-start; }
+/* The buttons name the person (ADR 0272 item 3). When the text has less than
+   280 px, the buttons go to the next line, so that no word breaks. */
+@media (min-width: 761px) {
+  .credit-row { flex-wrap: wrap; }
+  .credit-row > .text { flex: 1 1 280px; }
+  .credit-row > .more-actions { margin-left: auto; }
+}
 .attributes { display: grid; gap: 4px; margin: 6px 0 0; }
 .attribute { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 8px; font-size: var(--text-callout); }
 .attribute dt { display: flex; align-items: center; gap: 6px; align-self: start; min-height: 1lh; color: var(--muted); }

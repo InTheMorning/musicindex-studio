@@ -30,7 +30,7 @@ import {
 import {
   peopleSections, PEOPLE_EMPTY, PEOPLE_SERVER_NOTE, suggestionRow, personRow, displayName, makePersonBody, initials,
   filterPeople, filterPayees, payeesWithNoPerson, peopleOrder, openChanges, whereEntries, changeRow, memberChoices,
-  toggledItem, dismissBody, addPersonBody, moreAddLabel,
+  toggledItem, dismissBody, addPersonBody, moreAddLabel, creditRemoveButton,
   checkedIds, toggledRow, reviewLabel, addResultLine, keyValue, keyFromValue, walletGroups, addressOptions, isDefaultAddress, DEFAULT_HINT,
   defaultFirst, walletValues, walletSelected, walletEdit, walletEditNote, creditNameEdit, supportLinkEdit, creditNameRows, keyOnlyRow, keysWithNoCreditName, creditFoldSummary, CREDIT_FOLD_HINT,
   usedText, keyEvidenceText, findPageButton, checkRow, feedRows, levelRows, feedsHeading, SHEET_TITLES, addIntro, useHint, renameHint,
@@ -108,7 +108,7 @@ function KeyText({ row }) {
 }
 
 // A row of the fold "Credited as": each value has an icon and a label (ADR 0140).
-function CreditRow({ row, removeLabel, onRemove, onEdit }) {
+function CreditRow({ row, removeLabel, removeClass = 'button', onRemove, onEdit }) {
   return html`<div class="link-row static key-line more-row credit-row">
     <${PersonArt} person=${{ img: row.picture, name: row.title }} />
     <div class="text"><span class="label">${row.title}</span>
@@ -119,7 +119,7 @@ function CreditRow({ row, removeLabel, onRemove, onEdit }) {
           ${a.id === 'nostr' && html`<${CopyButton} text=${row.npub} label="the Nostr key" />`}</dd></div>`)}</dl>
       ${row.warning && html`<span class="summary field-error">${row.warning}</span>`}</div>
     <div class="actions more-actions">
-      <button class="button destructive" type="button" aria-label=${removeLabel} onClick=${onRemove}>Remove</button>
+      <button class=${removeClass} type="button" aria-label=${`${removeLabel}: ${row.title}`} onClick=${onRemove}>${removeLabel}</button>
       ${onEdit && html`<button class="button action" type="button" aria-label=${`Edit ${row.title}`} onClick=${onEdit}>Edit</button>`}</div></div>`;
 }
 
@@ -881,6 +881,7 @@ export function PersonPage({ id, feeds, go, view, tab: requestedTab }) {
   const deleteUndo = useDeleteUndo();
   const [suggestions, setSuggestions] = useState([]);
   const [sheet, setSheet] = useState(null);
+  const [keyCorrection, setKeyCorrection] = useState(null);
   const [linking, setLinking] = useState(null);
   // The value of an edit sheet, from `walletEdit`, `creditNameEdit` or
   // `supportLinkEdit` (ADR 0141, ADR 0146).
@@ -1099,7 +1100,7 @@ export function PersonPage({ id, feeds, go, view, tab: requestedTab }) {
   const profile = profileLine(person, titles, feeds);
   const findButton = findPageButton(profile, person.pages);
   const check = checkRow(person);
-  const where = whereEntries(person.places, feeds);
+  const where = whereEntries(person.places, feeds, person.keys.length > 0);
   const fromPages = pageSuggestions(pageNotes, shown);
   // One row of a page suggestion (ADR 0182 item 3).
   const pageRow = (row, onUse, art = false) => html`<div class="link-row static" key=${`${row.guid}-${row.value}`}>
@@ -1141,7 +1142,12 @@ export function PersonPage({ id, feeds, go, view, tab: requestedTab }) {
           <span class="text"><span class="label">${entry.title}</span><span class="summary">${entry.summary}</span></span></summary>
         <ul class="where-lines">${entry.lines.map((line, i) => html`<li key=${i}><span class="where-place">${line.label}</span>
           ${line.detail && html`<span class="where-detail">${line.detail}</span>`}</li>`)}</ul>
-        ${feedOf(entry.id) && html`<div class="actions"><button class="button" type="button" onClick=${() => go({ name: 'feed', id: entry.id })}>${openLabel(feedOf(entry.id))}</button></div>`}
+        ${feedOf(entry.id) && html`<div class="actions">
+          ${entry.writeKey && html`<button class="button primary" type="button" onClick=${() => run(async () => {
+            const found = await api(`/people/${id}/check`);
+            setKeyCorrection({ check: found, feedIds: [entry.id] });
+          })}>${entry.writeKey}</button>`}
+          <button class="button" type="button" onClick=${() => go({ name: 'feed', id: entry.id })}>${openLabel(feedOf(entry.id))}</button></div>`}
       </details>`;
       })}</div></section>`,
     check: () => html`<div class="group"><${ListRow} title=${check.title} lines=${check.lines} count=${check.count} roving=${true}
@@ -1154,8 +1160,8 @@ export function PersonPage({ id, feeds, go, view, tab: requestedTab }) {
           ${row.npub && html`<${CopyButton} text=${row.npub} label="the Nostr key" />`}
           <div class="actions more-actions">
             ${row.warning && html`<button class="button action" type="button" onClick=${() => go({ name: 'check', id: person.id })}>Correct the Feeds</button>`}
-            <button class="button action" type="button" aria-label=${`${moreAddLabel(row)}: ${row.title}`}
-              onClick=${() => withLeave(() => act(async () => { await api(`/people/${id}/items`, { method: 'POST', body: row.body }); await loadMore(); }))}>${moreAddLabel(row)}</button>
+            <button class="button action" type="button" aria-label=${`${moreAddLabel(row, person)}: ${row.title}`}
+              onClick=${() => withLeave(() => act(async () => { await api(`/people/${id}/items`, { method: 'POST', body: row.body }); await loadMore(); }))}>${moreAddLabel(row, person)}</button>
           </div></div>`)}</div></section>`,
     payment: () => html`<section class="page-section"><h2>Payment</h2>
       ${groups.length > 0 && html`<p class="hint">${DEFAULT_HINT}</p>`}
@@ -1200,14 +1206,14 @@ export function PersonPage({ id, feeds, go, view, tab: requestedTab }) {
         <summary class="link-row"><span class="text"><span class="label">${creditFoldSummary(person).title}</span>
           <span class="summary">${creditFoldSummary(person).line}</span></span></summary>
         <p class="hint">${CREDIT_FOLD_HINT}</p>
-        ${creditNameRows(person, profiles).map((row) => html`<${CreditRow} key=${row.key} row=${row} removeLabel=${`Remove ${row.title}`}
+        ${creditNameRows(person, profiles).map((row) => { const button = creditRemoveButton(person); return html`<${CreditRow} key=${row.key} row=${row} removeLabel=${button.label} removeClass=${button.className}
           onEdit=${() => withLeave(() => setEditing(creditNameEdit(person.credit_names.find((c) => c.id === row.creditId))))}
           onRemove=${() => withLeave(() => act(async () => {
             await api(`/people/${id}/credit-names/${row.creditId}`, { method: 'DELETE' });
             if (row.keyId !== null) await api(`/people/${id}/keys/${row.keyId}`, { method: 'DELETE' });
-          }))} />`)}
-        ${keysWithNoCreditName(person).map((k) => keyOnlyRow(k, profiles, person.name)).map((row) => html`<${CreditRow} key=${row.key} row=${row}
-          removeLabel=${`Remove the Nostr key ${shortKey(row.npub)}`} onRemove=${() => remove('keys', row.keyId)} />`)}</details>`}
+          }))} />`; })}
+        ${keysWithNoCreditName(person).map((k) => keyOnlyRow(k, profiles, person.name)).map((row) => { const button = creditRemoveButton(person); return html`<${CreditRow} key=${row.key} row=${row}
+          removeLabel=${button.label} removeClass=${button.className} onRemove=${() => remove('keys', row.keyId)} />`; })}</details>`}
       ${shown.keys.length > 0 && html`<div class="group">${shown.keys.map((npub) => html`<div class="link-row static" key=${`p${npub}`}>
         <span class="text"><span class="label">Nostr key</span><span class="summary mono">${shortKey(npub)}</span><span class="summary">Not saved yet</span></span></div>`)}</div>`}
       ${fromPages.keys.length > 0 && html`<div class="group">${fromPages.keys.map((row) => pageRow(row, () => update({ keys: [...shown.keys, row.value] })))}</div>`}
@@ -1264,6 +1270,10 @@ export function PersonPage({ id, feeds, go, view, tab: requestedTab }) {
   </section>
   <${OperationSheet} kind=${sheet} person=${person} groups=${groups} rows=${feedRows(person.places, feeds)} feeds=${feeds}
     go=${go} onClose=${() => setSheet(null)} />
+  <${CorrectSheet} open=${keyCorrection !== null} feedIds=${keyCorrection ? keyCorrection.feedIds : null} person=${person}
+    check=${keyCorrection && keyCorrection.check} start="key" titles=${new Map((feeds || []).map((f) => [f.id, f.title || 'Untitled feed']))}
+    placeRows=${new Map(feedRows(person.places, feeds).map((row) => [row.id, row]))} go=${go}
+    onClose=${() => setKeyCorrection(null)} />
   <${LinkSheet} kind=${editing ? editing.kind || 'wallets' : null} personId=${person.id} edit=${editing} onClose=${() => setEditing(null)}
     onAdded=${() => { reload(); loadSuggestions(); loadMore(); }} />
   <${LinkSheet} kind=${linking === 'keys' ? null : linking} personId=${person.id} onClose=${() => setLinking(null)}
@@ -1533,16 +1543,16 @@ export function CheckPage({ id, feeds, go }) {
 // preview of the core lists the feeds that the selected corrections change.
 // The primary button makes the change set, and the review follows. With
 // `feedIds`, the sheet covers only those feeds (ADR 0203 item 69).
-function CorrectSheet({ open, person, check, titles, placeRows, go, onClose, feedIds = null, onApplied = null }) {
+function CorrectSheet({ open, person, check, titles, placeRows, go, onClose, feedIds = null, onApplied = null, start = null }) {
   const ref = useSheet(open);
   return html`<dialog ref=${ref} class="sheet" aria-labelledby="correct-title" onClose=${onClose}>
-    ${open && person && check && html`<${CorrectForm} person=${person} check=${check} titles=${titles} placeRows=${placeRows} go=${go}
-      onlyIds=${feedIds} onApplied=${onApplied} onCancel=${() => ref.current.close()} />`}
+    ${open && person && check && html`<${CorrectForm} key=${start || 'all'} person=${person} check=${check} titles=${titles} placeRows=${placeRows} go=${go}
+      onlyIds=${feedIds} start=${start} onApplied=${onApplied} onCancel=${() => ref.current.close()} />`}
   </dialog>`;
 }
 
-function CorrectForm({ person, check, titles, placeRows, go, onCancel, onlyIds = null, onApplied = null }) {
-  const [fields, setFields] = useState(() => correctStart(person));
+function CorrectForm({ person, check, titles, placeRows, go, onCancel, onlyIds = null, onApplied = null, start = null }) {
+  const [fields, setFields] = useState(() => correctStart(person, start === 'key'));
   const [list, setList] = useState(null);
   const [previewError, setPreviewError] = useState(null);
   const { busy, error, run } = useAction();

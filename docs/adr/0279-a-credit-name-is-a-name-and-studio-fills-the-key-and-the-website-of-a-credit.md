@@ -7,7 +7,8 @@
 - Operator choice: Studio puts the Nostr keys and the websites of a person into the feeds where it can. The match ignores the website of a credit.
 - Operator choice: "In Review" and "Ask with a button", from drawings. Studio uses the default website. The other websites stay in People and in the publisher feeds.
 - Operator choice: a short address gets no button. Studio puts `https://` in the field.
-- Technical choices: items 4, 6, 8, 9 and 13 are choices of the main session.
+- Operator choice (2026-11-29, after the first text of item 10): each website of a person goes into each publisher feed of that person that Studio can write. Only the default website goes into the credits of the feeds.
+- Technical choices: items 4, 6, 8, 9, 13 and the elements of item 10 are choices of the main session.
 - Changes: [ADR 0278](0278-people.md) items 9 and 65. A credit name is a name, and the information address of a credit has no effect on the match.
 - Changes: [ADR 0276](0276-a-person-has-one-list-of-nostr-keys.md) items 5, 6, 7, 10 and 11. A credit name has no website. The sheets compare the name only, and "Used in" counts by the name only.
 - Changes: [ADR 0245](0245-review-repairs-short-addresses-and-offers-the-people-values.md) items 9 and 14. A field puts `https://` before a short address, and Review fills an empty key and an empty website of a credit.
@@ -38,7 +39,11 @@ The address had one task: to tell apart two people with the same name. A Nostr k
 7. Item 5 fills only an empty place. It never replaces a value. A credit with a different key or a different website shows in the panel of ADR 0245 item 11. The panel keeps **Use {name}'s Values**.
 8. A website of a credit that is in the list "Websites" of the person is not a difference. Thus the other websites of a person stay in the feeds where they are.
 9. The review shows the filled values in its list of changes, with the line "Added from People". The panel "Added from People" names each person and the count of the filled credits. Its button **Leave Them Out** removes the filled values of that panel from the drafts of this review.
-10. Studio changes no website of a publisher feed from People. A publisher feed keeps its own website.
+10. The same review also fills each publisher feed that the person is part of (ADR 0132), when Studio can write that feed (ADR 0255 item 3):
+    - A channel with no `link` gets the default website of the person.
+    - Each other website of the person gets an `atom:link` with `rel="alternate"` in the channel, when the channel does not have that address. Music Index reads this element as a website of the feed (Stophammer, `feed.atom:link[@rel='alternate']`).
+    - A channel `link` with a different value does not change. Then the default website also gets an `atom:link` with `rel="alternate"`.
+    - Studio removes no `link` and no `atom:link` of a publisher feed.
 11. The core makes the fill (ADR 0065). The UI shows the result. The fill changes only the drafts of the feeds of the review. Each write still needs the review of its diff (ADR 0007).
 12. A picture of a credit does not change by item 5. The panel of ADR 0245 item 11 still offers it with the button.
 
@@ -62,6 +67,7 @@ The address had one task: to tell apart two people with the same name. A Nostr k
 
 - Two different people with the same name in the feeds of one collection count as one person until their credits have keys. The fold "Credited as" shows the count of the credits of each name, so the user can see it.
 - More feeds get the key of the person, and Music Index can link more credits.
+- A publisher feed of a group gets the websites of each person who is part of it. The panel "Added from People" names each person, and **Leave Them Out** removes the values of that person.
 - A user who does not want a filled value selects **Leave Them Out** for that review. The next review fills it again.
 
 ## How This Decision Is Checked
@@ -70,7 +76,7 @@ Mechanical:
 
 - A core test: a credit with the name of a credit name and a different information address is a credit of the person (items 1 and 2).
 - A core test of migration 56: the address of a credit name goes into "Websites", and two credit names with the same normal name become one row (item 4).
-- A core test of the fill: an empty key and an empty website get the values of the person. A different value does not change. A person with two keys gives no key. A website in the list "Websites" gives no difference (items 5 to 8).
+- A core test of the fill: an empty key and an empty website get the values of the person. A different value does not change. A person with two keys gives no key. A website in the list "Websites" gives no difference (items 5 to 8). A publisher feed gets the default in an empty `link` and the other websites as `atom:link` with `rel="alternate"`, and a different `link` does not change (item 10).
 - A Node test of the address field model: a short address gets `https://` when the focus leaves, and a text with a space does not (item 13).
 - `tools/gate.sh` passes.
 

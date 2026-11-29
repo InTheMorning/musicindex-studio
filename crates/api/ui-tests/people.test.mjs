@@ -692,13 +692,13 @@ test('the forms of a link give the fields and the body', () => {
   assert.deepEqual(linkBody('support-links', { label: ' L ', url: 'u' }), { label: 'L', url: 'u' });
 });
 
-test('a credit name sends its Nostr key from the picker (ADR 0123)', () => {
+test('a credit name has only a name field and sends its Nostr key (ADR 0279 item 3)', () => {
   assert.equal(linkStart('credit-names').npub, null);
-  assert.deepEqual(linkFields('credit-names', linkStart('credit-names')).map((f) => f.id), ['name', 'href']);
-  assert.deepEqual(linkBody('credit-names', { name: ' Ann ', href: '', npub: 'npub1a' }), { name: 'Ann', href: '', npub: 'npub1a' });
-  assert.deepEqual(linkBody('credit-names', { name: 'Ann', href: 'https://x.example', npub: null }), { name: 'Ann', href: 'https://x.example', npub: null });
-  assert.ok(linkReady('credit-names', { name: 'Ann', href: '', npub: null }));
-  assert.ok(!linkReady('credit-names', { name: ' ', href: '', npub: 'npub1a' }));
+  assert.deepEqual(linkFields('credit-names', linkStart('credit-names')).map((f) => f.id), ['name']);
+  assert.deepEqual(linkBody('credit-names', { name: ' Ann ', npub: 'npub1a' }), { name: 'Ann', npub: 'npub1a' });
+  assert.deepEqual(linkBody('credit-names', { name: 'Ann', npub: null }), { name: 'Ann', npub: null });
+  assert.ok(linkReady('credit-names', { name: 'Ann', npub: null }));
+  assert.ok(!linkReady('credit-names', { name: ' ', npub: 'npub1a' }));
 });
 
 test('no link form has a plain field for a Nostr key (ADR 0123)', () => {
@@ -960,7 +960,7 @@ const KEYP = (address, custom_key = null, custom_value = null) => ({ address, cu
 const HAVING = {
   id: 7,
   name: 'Sir HeyCitizen',
-  credit_names: [{ id: 1, identity: 'i1', name: 'Mary Kate Ultra', href: '' }],
+  credit_names: [{ id: 1, identity: 'i1', name: 'Mary Kate Ultra', normal: 'mary kate ultra' }],
   keys: [{ id: 1, npub: 'npub1a' }, { id: 2, npub: 'npub1k' }],
   wallets: [{ id: 3, key: KEYP('a@x.example'), recipient_type: 'lnaddress', members: [{ key: KEYP('02ab', 'k', 'v') }] }],
   support_links: [{ id: 4, label: 'Tip', url: 'https://t.example' }],
@@ -976,8 +976,8 @@ test('the rows of Add to a Person give New and Already in, with no check for Alr
   const state = {
     name: 'Mary Kate Ultra',
     credits: [
-      { item: { name: 'Mary Kate Ultra', href: '', npub: 'npub1a', roles: [], feeds: [] }, checked: true },
-      { item: { name: 'MK', href: '', npub: '', roles: ['vocals'], feeds: [] }, checked: true },
+      { item: { name: 'Mary Kate Ultra', normal: 'mary kate ultra', href: '', npub: 'npub1a', roles: [], feeds: [] }, checked: true },
+      { item: { name: 'MK', normal: 'mk', href: '', npub: '', roles: ['vocals'], feeds: [] }, checked: true },
     ],
     recipients: [{ item: { key: KEYP('02ab', 'k', 'v'), recipient_type: 'node', feeds: [] }, checked: true }],
     keys: [{ item: 'npub1k', checked: true }, { item: 'npub1z', checked: false }],
@@ -1742,14 +1742,14 @@ test('the Credited as fold shows separate name and key rows', async () => {
   const npub = 'npub109pabcdefghijklmnopqrstuvwxyz5aaj';
   const person = {
     name: 'HeyCitizen', usual_role: 'Guitarist',
-    credit_names: [{ id: 1, name: 'HeyCitizen', href: 'https://musicindex.org/' }, { id: 2, name: 'H. Citizen', href: '' }],
+    credit_names: [{ id: 1, name: 'HeyCitizen', normal: 'heycitizen' }, { id: 2, name: 'H. Citizen', normal: 'h. citizen' }],
     credit_name_uses: [{ id: 1, feeds: 1, credits: 2, roles: ['composer', 'guitarist'] }, { id: 2, feeds: 0, credits: 0, roles: [] }],
     keys: [{ id: 9, npub }, { id: 10, npub: 'npub1other', evidence: 'user' }],
     key_uses: [{ id: 9, credits: 1 }, { id: 10, credits: 0 }], credits_with_no_key: 2,
   };
   const profiles = new Map([[npub, { npub, name: 'Sir HeyCitizen' }]]);
   const [first, second] = creditNameRows(person);
-  assert.equal(first.title, 'HeyCitizen · musicindex.org');
+  assert.equal(first.title, 'HeyCitizen', 'ADR 0279 item 3: show the name as the row title.');
   assert.equal(first.keyId, undefined);
   assert.equal(first.npub, undefined);
   assert.equal(first.name, 'HeyCitizen', 'Finding 23: the initials of a name row come from the name, not from the title with the website. Give the row its name in creditNameRows.');
@@ -1768,9 +1768,9 @@ test('the Credited as fold shows separate name and key rows', async () => {
   assert.equal(creditFoldSummary({ name: 'Ann Lee', credit_names: [{ id: 1, name: 'A. Lee' }] }).title, 'Credited as A. Lee');
   assert.equal(roleText(['composer', 'guitarist'], ''), 'composer, guitarist');
   assert.equal(roleText(['composer'], 'Drummer'), 'composer');
-  assert.equal(creditNameEdit({ id: 1, name: 'HeyCitizen', href: 'https://musicindex.org/', npub }).start.npub, null);
-  assert.equal(hasItem({ credit_names: [{ name: 'HeyCitizen', href: 'https://musicindex.org/' }], keys: [] }, 'credits', { name: 'HeyCitizen', href: 'https://musicindex.org/', npub }), false);
-  assert.equal(hasItem({ credit_names: [{ name: 'HeyCitizen', href: 'https://musicindex.org/' }], keys: [{ npub }] }, 'credits', { name: 'HeyCitizen', href: 'https://musicindex.org/', npub }), true);
+  assert.deepEqual(creditNameEdit({ id: 1, name: 'HeyCitizen', npub }).start, { name: 'HeyCitizen', npub: null }, 'ADR 0279 item 3: the credit name form has no href.');
+  assert.equal(hasItem({ credit_names: [{ name: 'HeyCitizen', normal: 'heycitizen' }], keys: [] }, 'credits', { name: 'HeyCitizen', normal: 'heycitizen', npub: '' }), true, 'ADR 0279 item 3: match credit names by the API normal form.');
+  assert.equal(hasItem({ credit_names: [{ name: 'HeyCitizen', normal: 'heycitizen' }], keys: [{ npub }] }, 'credits', { name: 'HeyCitizen', normal: 'heycitizen', npub }), true);
 });
 
 test('the fold removes a name and a key with separate requests', async () => {
@@ -1929,9 +1929,9 @@ test('a row of the copy sheet names a shared node and its account, and the foote
 test('an edit sheet starts from the saved values', async () => {
   const { creditNameEdit, supportLinkEdit, LINK_FORMS } = await import('../ui/people.js');
   const WHY = 'ADR 0146 item 6';
-  const credit = creditNameEdit({ id: 4, name: 'Ann', href: '', npub: '' });
+  const credit = creditNameEdit({ id: 4, name: 'Ann', npub: '' });
   assert.equal(credit.linkId, 4, WHY);
-  assert.deepEqual(credit.start, { name: 'Ann', href: '', npub: null }, WHY);
+  assert.deepEqual(credit.start, { name: 'Ann', npub: null }, 'ADR 0279 item 3: an edit starts with no href field.');
   assert.deepEqual(supportLinkEdit({ id: 5, label: 'Tip', url: 'https://x' }).start, { label: 'Tip', url: 'https://x' }, WHY);
   for (const form of Object.values(LINK_FORMS)) assert.ok(form.editTitle && form.editButton, WHY);
 });

@@ -300,9 +300,8 @@ impl CreditMatch {
     /// `npub` is in `npubs`.
     #[must_use]
     pub fn matches(&self, person: &Person) -> bool {
-        let href = person.href.as_deref().unwrap_or("");
         let npub = person.npub.as_deref().unwrap_or("");
-        if Identity::of(&person.name, href, npub)
+        if Identity::of(&person.name, npub)
             .is_some_and(|identity| self.identities.contains(&identity.key()))
         {
             return true;
@@ -1694,7 +1693,7 @@ pub fn correct_drafts(
 /// name of a different person gives a conflict, and no change is made.
 fn link_credit_name(collection: &Collection, id: PersonId) -> Result<(), PipelineError> {
     let person = people::person(collection, id)?;
-    people::add_credit_name(collection, id, &person.name, &person.href, "")?;
+    people::add_credit_name(collection, id, &person.name, "")?;
     Ok(())
 }
 
@@ -2849,7 +2848,7 @@ mod tests {
 
     fn credits_of(name: &str) -> CreditMatch {
         CreditMatch {
-            identities: vec![Identity::of(name, "", "").unwrap().key()],
+            identities: vec![Identity::of(name, "").unwrap().key()],
             npubs: Vec::new(),
         }
     }
@@ -3093,7 +3092,7 @@ mod tests {
     #[test]
     fn credit_match_uses_the_identity_or_the_npub() {
         let matcher = CreditMatch {
-            identities: vec![Identity::of("Ann", "", "").unwrap().key()],
+            identities: vec![Identity::of("Ann", "").unwrap().key()],
             npubs: vec!["npub1abc".into()],
         };
         assert!(matcher.matches(&person("  ANN ", "").value));

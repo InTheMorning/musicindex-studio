@@ -379,8 +379,6 @@ struct KeyBody {
 struct CreditNameBody {
     #[serde(default)]
     name: String,
-    #[serde(default)]
-    href: String,
     /// The form sends `null` for a credit name with no key.
     #[serde(default)]
     npub: Option<String>,
@@ -437,13 +435,7 @@ pub(crate) async fn add_link(
             "credit-names" => {
                 let body: CreditNameBody =
                     serde_json::from_value(body).map_err(|e| bad_body(&e))?;
-                people::add_credit_name(
-                    c,
-                    id,
-                    &body.name,
-                    &body.href,
-                    body.npub.as_deref().unwrap_or_default(),
-                )
+                people::add_credit_name(c, id, &body.name, body.npub.as_deref().unwrap_or_default())
             }
             "support-links" => {
                 let body: SupportLinkBody =
@@ -483,7 +475,6 @@ pub(crate) async fn change_link(
                     id,
                     link_id,
                     &body.name,
-                    &body.href,
                     body.npub.as_deref().unwrap_or_default(),
                 )
                 .map(|()| link_id)

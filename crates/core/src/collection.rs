@@ -769,6 +769,10 @@ ALTER TABLE person_credit_names DROP COLUMN npub;
     r"
 ALTER TABLE person_values ADD COLUMN source_npub TEXT;
 ",
+    // ADR 0279 item 4: move credit websites into People, then remove them.
+    r"
+ALTER TABLE person_credit_names DROP COLUMN href;
+",
 ];
 
 /// `root` as a relative path under `data_dir`, when it is a folder inside
@@ -814,6 +818,8 @@ const APP_KEYS_MIGRATION: usize = 24;
 
 /// The index of the migration that moves keys out of credit names.
 const PERSON_NOSTR_KEYS_MIGRATION: usize = 53;
+/// The index of the migration that removes credit name websites (ADR 0279 item 4).
+const CREDIT_NAME_WEBSITES_MIGRATION: usize = 55;
 
 /// The index in `MIGRATIONS` of the migration that adds the places of each
 /// credit (ADR 0203 item 6). A run that applies it refills the credit index
@@ -1609,6 +1615,9 @@ impl Collection {
             let tx = self.db.transaction()?;
             if index == PERSON_NOSTR_KEYS_MIGRATION {
                 crate::people::migrate_credit_name_keys(&tx)?;
+            }
+            if index == CREDIT_NAME_WEBSITES_MIGRATION {
+                crate::people::migrate_credit_name_websites(&tx)?;
             }
             tx.execute_batch(migration)?;
             let version = i64::try_from(index + 1)
@@ -5573,7 +5582,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("collection.sqlite");
         let collection = Collection::open(&path).unwrap();
-        assert_eq!(SCHEMA_VERSION, 55);
+        assert_eq!(SCHEMA_VERSION, 56);
         assert_eq!(collection.schema_version().unwrap(), SCHEMA_VERSION);
         collection
             .add_connector("local", "Home", "{}", None)
@@ -5610,6 +5619,7 @@ mod tests {
              DROP TABLE catalog_step_kept_levels;
              DROP TABLE catalog_steps;
              ALTER TABLE person_values DROP COLUMN source_npub;
+             ALTER TABLE person_credit_names ADD COLUMN href TEXT NOT NULL DEFAULT '';
              ALTER TABLE person_credit_names ADD COLUMN npub TEXT NOT NULL DEFAULT '';
              PRAGMA user_version = 52;",
             )
@@ -5759,6 +5769,122 @@ mod tests {
             (0, 0),
             "ADR 0276 item 15: clear undo data that can restore old credit names"
         );
+    }
+
+    fn assert_credit_name_website_migration(db: &Connection) {
+        let websites: Vec<(i64, String, i64)> = db
+            .prepare("SELECT person_id, value, position FROM person_values WHERE kind = 'website' ORDER BY person_id, position")
+            .unwrap()
+            .query_map([], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))
+            .unwrap()
+            .collect::<Result<_, _>>()
+            .unwrap();
+        assert_eq!(
+            websites,
+            [
+                (1, "https://default.example".into(), 0),
+                (1, "https://existing.example".into(), 1),
+                (1, "https://one.example".into(), 2),
+                (1, "https://two.example".into(), 3),
+                (2, "https://three.example".into(), 0),
+            ],
+            "ADR 0279 item 4: move each credit website once and keep the default."
+        );
+        let defaults: Vec<(i64, String)> = db
+            .prepare("SELECT id, href FROM people ORDER BY id")
+            .unwrap()
+            .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))
+            .unwrap()
+            .collect::<Result<_, _>>()
+            .unwrap();
+        assert_eq!(
+            defaults,
+            [(1, "https://default.example".into()), (2, String::new())]
+        );
+        let names: Vec<(i64, i64, String)> = db
+            .prepare("SELECT id, person_id, identity FROM person_credit_names ORDER BY id")
+            .unwrap()
+            .query_map([], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))
+            .unwrap()
+            .collect::<Result<_, _>>()
+            .unwrap();
+        assert_eq!(names, [(1, 1, "name:ann".into())]);
+        let people: i64 = db
+            .query_row("SELECT COUNT(*) FROM people", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(
+            people, 2,
+            "ADR 0279 item 4: keep both people after a name collision."
+        );
+        let columns: Vec<String> = db
+            .prepare("PRAGMA table_info(person_credit_names)")
+            .unwrap()
+            .query_map([], |row| row.get(1))
+            .unwrap()
+            .collect::<Result<_, _>>()
+            .unwrap();
+        assert!(!columns.iter().any(|column| column == "href"));
+    }
+
+    #[test]
+    fn migration_56_moves_credit_websites_and_keeps_the_lowest_matching_row() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("collection.sqlite");
+        let db = Connection::open(&path).unwrap();
+        let previous = CREDIT_NAME_WEBSITES_MIGRATION;
+        for migration in &MIGRATIONS[..previous] {
+            db.execute_batch(migration).unwrap();
+        }
+        db.pragma_update(None, "user_version", i64::try_from(previous).unwrap())
+            .unwrap();
+        db.execute(
+            "INSERT INTO people (id, name, href, created_at) VALUES (1, 'Ann', 'https://default.example', 7), (2, 'Bob', '', 8)",
+            [],
+        )
+        .unwrap();
+        db.execute(
+            "INSERT INTO person_values (person_id, kind, value, position, created_at)
+             VALUES (1, 'website', 'https://default.example', 0, 7),
+                    (1, 'website', 'https://existing.example', 1, 7)",
+            [],
+        )
+        .unwrap();
+        for (id, person_id, identity, name, href) in [
+            (
+                1,
+                1,
+                "href:ann\u{1f}https://one.example",
+                "Ann",
+                "https://one.example",
+            ),
+            (
+                2,
+                1,
+                "href:ann\u{1f}https://two.example",
+                " ann  ",
+                "https://two.example",
+            ),
+            (
+                3,
+                2,
+                "href:ann\u{1f}https://three.example",
+                "ANN",
+                "https://three.example",
+            ),
+        ] {
+            db.execute(
+                "INSERT INTO person_credit_names (id, person_id, identity, name, href, evidence, linked_at)
+                 VALUES (?1, ?2, ?3, ?4, ?5, 'user', 9)",
+                params![id, person_id, identity, name, href],
+            )
+            .unwrap();
+        }
+        drop(db);
+
+        let collection = Collection::open(&path).unwrap();
+        let db = collection.db();
+        assert_eq!(collection.schema_version().unwrap(), 56);
+        assert_credit_name_website_migration(db);
     }
 
     /// The index of the one migration that holds `marker`. A test of a

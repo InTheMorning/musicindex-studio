@@ -659,7 +659,7 @@ export function creditNameRows(person) {
       ...(use.roles.length > 0 ? [{ id: 'roles', icon: 'tag', label: 'Roles', value: roleText(use.roles, person.usual_role), sub: [] }] : []),
     ];
     return {
-      key: `c${c.id}`, title: c.href ? `${c.name} · ${webText(c.href)}` : c.name, attributes,
+      key: `c${c.id}`, title: c.name, attributes,
       // The initials come from the name, not from the title with the website.
       picture: null, warning: null, creditId: c.id, name: c.name,
     };
@@ -696,7 +696,7 @@ export function creditFoldSummary(person) {
   if (keys.length > 0) parts.push(keys.length === 1 ? '1 Nostr key' : `${keys.length} Nostr keys`);
   return { title: `Credited as ${first ? first.name : person.name}`, line: parts.join(' · ') };
 }
-export const CREDIT_FOLD_HINT = 'How Studio recognizes this person in your feeds. A credit with this key, or this name and website, counts as this person. This changes no feed. Brackets mark the usual role.';
+export const CREDIT_FOLD_HINT = 'How Studio recognizes this person in your feeds. A credit with this key or this name counts as this person. This changes no feed. Brackets mark the usual role.';
 
 // The text of the count of feeds of an address.
 export const usedText = (count) => (count > 0 ? feedCount(count) : 'Not used');
@@ -928,7 +928,6 @@ export const LINK_FORMS = {
     editButton: 'Save the Credit Name',
     fields: [
       { id: 'name', label: 'Name', required: true },
-      { id: 'href', label: 'Information address' },
     ],
     // The Nostr key is a NostrRow of editor.js, not a field (ADR 0123 item 5).
     nostrKey: true,
@@ -996,7 +995,7 @@ export function walletSelected(values, body) {
 // The start of the sheet "Edit a Credit Name" (ADR 0146 item 6).
 export const creditNameEdit = (credit) => ({
   kind: 'credit-names', linkId: credit.id, note: 'This changes the credits that Studio counts as this person. It changes no feed.',
-  start: { name: credit.name ?? '', href: credit.href ?? '', npub: null },
+  start: { name: credit.name ?? '', npub: null },
 });
 
 // The start of the sheet "Edit a Support Link" (ADR 0146 item 6).
@@ -2144,8 +2143,7 @@ export const ADD_TO_HINT = 'Studio adds the selected items to the person. Studio
 export const addItemsLabel = (n) => addPickLabel(n, 'Item', 'Items');
 
 const trimmed = (text) => String(text ?? '').trim();
-const sameCreditName = (c, item) => trimmed(c.name).toLowerCase() === trimmed(item.name).toLowerCase()
-  && trimmed(c.href) === trimmed(item.href);
+const sameCreditName = (c, item) => c.normal !== undefined && item.normal !== undefined && c.normal === item.normal;
 const keyParts = (k) => `${k.address || ''}\u0000${k.custom_key || ''}\u0000${k.custom_value || ''}`;
 
 // The keys that a person has for payment: each wallet key and each member

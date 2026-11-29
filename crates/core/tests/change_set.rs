@@ -852,7 +852,7 @@ fn no_lookups() -> HashMap<String, studio_core::keysend::Lookup> {
 fn person_operation_makes_the_wallet_and_the_credit_match_of_the_person() {
     let s = setup();
     let id = person_with(&s.collection, "Ann", &["first", "second"]);
-    people::add_credit_name(&s.collection, id, "Ann Lee", "", "").unwrap();
+    people::add_credit_name(&s.collection, id, "Ann Lee", "").unwrap();
     people::add_key(&s.collection, id, "npub1ann").unwrap();
     let (wallet, operation) = person_operation(
         &s.collection,
@@ -872,7 +872,7 @@ fn person_operation_makes_the_wallet_and_the_credit_match_of_the_person() {
     assert_eq!(
         credits,
         CreditMatch {
-            identities: vec![people::Identity::of("Ann Lee", "", "").unwrap().key()],
+            identities: vec![people::Identity::of("Ann Lee", "").unwrap().key()],
             npubs: vec!["npub1ann".into()],
         }
     );
@@ -1462,7 +1462,7 @@ fn other_person_with_ann_credit(s: &Setup) -> people::PersonId {
         },
     )
     .unwrap();
-    people::add_credit_name(&s.collection, bea, "Ann", "", "").unwrap();
+    people::add_credit_name(&s.collection, bea, "Ann", "").unwrap();
     bea
 }
 

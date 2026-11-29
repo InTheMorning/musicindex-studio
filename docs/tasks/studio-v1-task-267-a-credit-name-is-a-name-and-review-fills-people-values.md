@@ -6,6 +6,8 @@ Source: [UI findings](../reviews/2026-11-23-ui-findings.md), findings 21, 22, 24
 
 Status: open. The packets are 267a, 267b and 267c. Do them in this sequence, one packet in each run.
 
+- 267a: done (2026-11-29). The main session added `normal` to `SuggestedCredit`, because the sheet "Check: {name}" did not show "Already in". It put back the causes `SameName` and `SameCreditName` in the test of `more_items`, and it corrected the fold hint and the user guide. A walk with the real data of an old schema ran migrations 54 to 56. The website went into "Websites", and the name row showed "The Doerfels" with "11 feeds · 116 credits". The sheet "Edit a Credit Name" has "Name" and "Nostr key" only, at 1280 px and 390 px, in the two themes. `$edges()` is empty, and the fit at 390 px and 761 px gives no finding.
+
 - Technical choice (main session): a credit name loses its column `href`. `Identity::of` gives `Npub` or `Name`, and it has no `NameHref`. Thus the suggestions also ignore the website of a credit (ADR 0279 item 1 and the first consequence).
 - Technical choice (main session): the UI has no copy of the short address rule (ADR 0065). The field asks the core through a new API route when the focus leaves it (packet 267b).
 - Technical choice (main session): the fill is in `change_set.rs`, near `correct_drafts`, because the module `people` writes no feed (ADR 0278 item 1). The fill changes the drafts directly, as `correct_drafts` does (ADR 0245, the note "Revised").

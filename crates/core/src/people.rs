@@ -32,28 +32,19 @@ use crate::xml::Document;
 #[serde(transparent)]
 pub struct PersonId(pub i64);
 
-/// The key of a credit (ADR 0203 item 13): the `npub`, else the name with
-/// the information address, else the name.
+/// A credit uses its `npub` as its key, or the name that `normal_name` returns (ADR 0279 item 1).
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum Identity {
     /// A Nostr key, trimmed and in lowercase.
     Npub(String),
-    /// A normal name with a trimmed information address.
-    NameHref {
-        /// The normal name.
-        name: String,
-        /// The `href`.
-        href: String,
-    },
     /// A normal name.
     Name(String),
 }
 
 impl Identity {
-    /// The identity of a credit, or `None` when the credit has no key, no
-    /// name and no address.
+    /// The identity of a credit, or `None` when it has no key or name.
     #[must_use]
-    pub fn of(name: &str, href: &str, npub: &str) -> Option<Self> {
+    pub fn of(name: &str, npub: &str) -> Option<Self> {
         let npub = npub.trim().to_lowercase();
         if !npub.is_empty() {
             return Some(Self::Npub(npub));
@@ -62,24 +53,14 @@ impl Identity {
         if name.is_empty() {
             return None;
         }
-        let href = href.trim();
-        if href.is_empty() {
-            Some(Self::Name(name))
-        } else {
-            Some(Self::NameHref {
-                name,
-                href: href.to_owned(),
-            })
-        }
+        Some(Self::Name(name))
     }
 
-    /// The text that the collection keeps: `npub:{npub}`,
-    /// `href:{name}\u{1f}{href}` or `name:{name}`.
+    /// The text that the collection keeps: `npub:{npub}` or `name:{name}`.
     #[must_use]
     pub fn key(&self) -> String {
         match self {
             Self::Npub(npub) => format!("npub:{npub}"),
-            Self::NameHref { name, href } => format!("href:{name}\u{1f}{href}"),
             Self::Name(name) => format!("name:{name}"),
         }
     }
@@ -156,12 +137,12 @@ pub struct PersonKey {
 pub struct CreditName {
     /// The row ID.
     pub id: i64,
-    /// [`Identity::key`] of the name and information address.
+    /// [`Identity::key`] of the name.
     pub identity: String,
     /// The trimmed name, or empty text.
     pub name: String,
-    /// The trimmed `href`, or empty text.
-    pub href: String,
+    /// The value from `normal_name` (ADR 0279 item 3).
+    pub normal: String,
     /// `user`, `keysend` or `nostr`.
     pub evidence: String,
     /// The Unix time of the link.
@@ -712,7 +693,7 @@ fn read_person(db: &Connection, id: PersonId) -> Result<Person, CollectionError>
         .collect::<Result<_, _>>()?;
 
     let mut statement = db.prepare(
-        "SELECT id, identity, name, href, evidence, linked_at
+        "SELECT id, identity, name, evidence, linked_at
          FROM person_credit_names WHERE person_id = ?1 ORDER BY identity",
     )?;
     person.credit_names = statement
@@ -721,9 +702,9 @@ fn read_person(db: &Connection, id: PersonId) -> Result<Person, CollectionError>
                 id: r.get(0)?,
                 identity: r.get(1)?,
                 name: r.get(2)?,
-                href: r.get(3)?,
-                evidence: r.get(4)?,
-                linked_at: r.get(5)?,
+                normal: normal_name(&r.get::<_, String>(2)?),
+                evidence: r.get(3)?,
+                linked_at: r.get(4)?,
             })
         })?
         .collect::<Result<_, _>>()?;
@@ -1122,14 +1103,9 @@ pub fn remove_key(
     check_removed(changed, "Nostr key", key_id)
 }
 
-fn insert_credit_name(
-    db: &Connection,
-    id: PersonId,
-    name: &str,
-    href: &str,
-) -> Result<i64, CollectionError> {
+fn insert_credit_name(db: &Connection, id: PersonId, name: &str) -> Result<i64, CollectionError> {
     check_person(db, id)?;
-    let Some(identity) = Identity::of(name, href, "") else {
+    let Some(identity) = Identity::of(name, "") else {
         return Err(CollectionError::invalid("a credit name needs a name"));
     };
     let key = identity.key();
@@ -1148,9 +1124,9 @@ fn insert_credit_name(
         None => {
             db.execute(
                 "INSERT INTO person_credit_names
-                     (person_id, identity, name, href, evidence, linked_at)
-                 VALUES (?1, ?2, ?3, ?4, 'user', ?5)",
-                params![id.0, key, name.trim(), href.trim(), now()],
+                     (person_id, identity, name, evidence, linked_at)
+                 VALUES (?1, ?2, ?3, 'user', ?4)",
+                params![id.0, key, name.trim(), now()],
             )?;
             Ok(db.last_insert_rowid())
         }
@@ -1169,7 +1145,6 @@ pub fn add_credit_name(
     collection: &Collection,
     id: PersonId,
     name: &str,
-    href: &str,
     npub: &str,
 ) -> Result<i64, CollectionError> {
     let tx = collection.db().unchecked_transaction()?;
@@ -1183,7 +1158,7 @@ pub fn add_credit_name(
         key_id
             .ok_or_else(|| CollectionError::invalid("a credit name needs a name or a Nostr key"))?
     } else {
-        insert_credit_name(&tx, id, name, href)?
+        insert_credit_name(&tx, id, name)?
     };
     tx.commit()?;
     Ok(result)
@@ -1203,13 +1178,12 @@ pub fn change_credit_name(
     id: PersonId,
     credit_name_id: i64,
     name: &str,
-    href: &str,
     npub: &str,
 ) -> Result<(), CollectionError> {
     let tx = collection.db().unchecked_transaction()?;
     clear_merge_undo(&tx, id)?;
     let db = &tx;
-    let Some(identity) = Identity::of(name, href, "") else {
+    let Some(identity) = Identity::of(name, "") else {
         return Err(CollectionError::invalid("a credit name needs a name"));
     };
     let key = identity.key();
@@ -1224,9 +1198,9 @@ pub fn change_credit_name(
         return Err(conflict("a different credit name has these values"));
     }
     let changed = db.execute(
-        "UPDATE person_credit_names SET identity = ?1, name = ?2, href = ?3
-         WHERE id = ?4 AND person_id = ?5",
-        params![key, name.trim(), href.trim(), credit_name_id, id.0],
+        "UPDATE person_credit_names SET identity = ?1, name = ?2
+         WHERE id = ?3 AND person_id = ?4",
+        params![key, name.trim(), credit_name_id, id.0],
     )?;
     check_removed(changed, "credit name", credit_name_id)?;
     if !npub.trim().is_empty() {
@@ -1777,6 +1751,9 @@ pub enum Evidence {
 pub struct SuggestedCredit {
     /// The trimmed name.
     pub name: String,
+    /// The value from `normal_name`. The UI compares it with the credit
+    /// names (ADR 0279 item 3).
+    pub normal: String,
     /// The trimmed `href`, or empty text.
     pub href: String,
     /// The trimmed `npub`, or empty text.
@@ -2055,7 +2032,7 @@ fn credit_groups(
     let mut by_name: BTreeMap<String, Vec<CreditRow>> = BTreeMap::new();
     let mut unnamed: Vec<CreditRow> = Vec::new();
     for row in collection.feed_credits()? {
-        let Some(identity) = Identity::of(&row.name, &row.href, &row.npub) else {
+        let Some(identity) = Identity::of(&row.name, &row.npub) else {
             continue;
         };
         if known_identities.contains(&identity.key())
@@ -2528,7 +2505,7 @@ fn person_credits(
         .into_iter()
         .filter(|row| {
             let npub = row.npub.to_lowercase();
-            let named = Identity::of(&row.name, &row.href, &row.npub)
+            let named = Identity::of(&row.name, &row.npub)
                 .is_some_and(|i| identities.contains(i.key().as_str()))
                 || person_names.contains(&normal_name(&row.name));
             named || (!npub.is_empty() && npubs.contains(npub.as_str()))
@@ -2616,7 +2593,6 @@ pub struct CreditNameUse {
 
 fn credit_name_matches(credit: &CreditName, row: &CreditRow) -> bool {
     normal_name(&credit.name) == normal_name(&row.name)
-        && (credit.href.is_empty() || row.href.trim() == credit.href)
 }
 
 /// The use of each credit name of `person`, in the sequence of the credit
@@ -2700,7 +2676,7 @@ pub fn key_uses(collection: &Collection, person: &Person) -> Result<Vec<KeyUse>,
 pub(crate) fn migrate_credit_name_keys(db: &Connection) -> Result<(), CollectionError> {
     let rows = {
         let mut statement = db.prepare(
-            "SELECT id, person_id, name, href, npub, evidence, linked_at
+            "SELECT id, person_id, name, npub, evidence, linked_at
              FROM person_credit_names WHERE trim(npub) <> '' ORDER BY id",
         )?;
         statement
@@ -2711,13 +2687,12 @@ pub(crate) fn migrate_credit_name_keys(db: &Connection) -> Result<(), Collection
                     row.get::<_, String>(2)?,
                     row.get::<_, String>(3)?,
                     row.get::<_, String>(4)?,
-                    row.get::<_, String>(5)?,
-                    row.get::<_, i64>(6)?,
+                    row.get::<_, i64>(5)?,
                 ))
             })?
             .collect::<Result<Vec<_>, _>>()?
     };
-    for (row_id, person_id, name, href, npub, evidence, linked_at) in rows {
+    for (row_id, person_id, name, npub, evidence, linked_at) in rows {
         let npub = npub.trim().to_lowercase();
         let key_owner: Option<i64> = db
             .query_row(
@@ -2733,7 +2708,7 @@ pub(crate) fn migrate_credit_name_keys(db: &Connection) -> Result<(), Collection
                 params![person_id, npub, evidence, linked_at],
             )?;
         }
-        let Some(identity) = Identity::of(&name, &href, "") else {
+        let Some(identity) = Identity::of(&name, "") else {
             db.execute("DELETE FROM person_credit_names WHERE id = ?1", [row_id])?;
             continue;
         };
@@ -2751,6 +2726,70 @@ pub(crate) fn migrate_credit_name_keys(db: &Connection) -> Result<(), Collection
                 params![identity, row_id],
             )?;
         }
+    }
+    db.execute("DELETE FROM person_merge_undo", [])?;
+    db.execute("DELETE FROM delete_undo WHERE operation = 'person'", [])?;
+    Ok(())
+}
+
+/// Move credit websites to each person, then remove duplicate names (ADR 0279 item 4).
+pub(crate) fn migrate_credit_name_websites(db: &Connection) -> Result<(), CollectionError> {
+    let rows = {
+        let mut statement =
+            db.prepare("SELECT id, person_id, name, href FROM person_credit_names ORDER BY id")?;
+        statement
+            .query_map([], |row| {
+                Ok((
+                    row.get::<_, i64>(0)?,
+                    row.get::<_, i64>(1)?,
+                    row.get::<_, String>(2)?,
+                    row.get::<_, String>(3)?,
+                ))
+            })?
+            .collect::<Result<Vec<_>, _>>()?
+    };
+    for (_, person_id, _, href) in &rows {
+        let href = href.trim();
+        if !href.is_empty() {
+            let already_saved: bool = db.query_row(
+                "SELECT EXISTS (SELECT 1 FROM person_values
+                 WHERE person_id = ?1 AND kind = 'website' AND value = ?2)",
+                params![person_id, href],
+                |row| row.get(0),
+            )?;
+            if !already_saved {
+                db.execute(
+                    "INSERT OR IGNORE INTO person_values
+                     (person_id, kind, value, position, created_at)
+                     SELECT ?1, 'website', ?2,
+                         COALESCE((SELECT MAX(position) + 1 FROM person_values
+                                   WHERE person_id = ?1 AND kind = 'website'), 0),
+                         people.created_at
+                     FROM people WHERE people.id = ?1",
+                    params![person_id, href],
+                )?;
+            }
+        }
+    }
+    let mut seen = HashSet::new();
+    let mut kept = Vec::new();
+    for (row_id, _, name, _) in rows {
+        let Some(identity) = Identity::of(&name, "") else {
+            db.execute("DELETE FROM person_credit_names WHERE id = ?1", [row_id])?;
+            continue;
+        };
+        let key = identity.key();
+        if seen.insert(key.clone()) {
+            kept.push((row_id, key));
+        } else {
+            db.execute("DELETE FROM person_credit_names WHERE id = ?1", [row_id])?;
+        }
+    }
+    for (row_id, identity) in kept {
+        db.execute(
+            "UPDATE person_credit_names SET identity = ?1 WHERE id = ?2",
+            params![identity, row_id],
+        )?;
     }
     db.execute("DELETE FROM person_merge_undo", [])?;
     db.execute("DELETE FROM delete_undo WHERE operation = 'person'", [])?;
@@ -3083,6 +3122,7 @@ fn suggestion_list<S: BuildHasher>(
             credit_feeds.extend(agg.feeds.iter().copied());
             credits.push(SuggestedCredit {
                 same_name: name.trim().is_empty() || normal_name(&name) == group_name,
+                normal: normal_name(&name),
                 name,
                 href,
                 npub,
@@ -3200,12 +3240,12 @@ pub fn make_person<S: BuildHasher>(
         },
     )?;
 
-    for (name, href, npub) in &request.credits {
+    for (name, _href, npub) in &request.credits {
         if !npub.trim().is_empty() {
             insert_key(&tx, id, npub)?;
         }
         if !name.trim().is_empty() {
-            insert_credit_name(&tx, id, name, href)?;
+            insert_credit_name(&tx, id, name)?;
         }
     }
     let npubs: BTreeSet<String> = request
@@ -3319,12 +3359,12 @@ pub fn add_to_person<S: BuildHasher>(
     check_person(&tx, id)?;
     let before = link_count(&tx, id)?;
 
-    for (name, href, npub) in &items.credits {
+    for (name, _href, npub) in &items.credits {
         if !npub.trim().is_empty() {
             insert_key(&tx, id, npub)?;
         }
         if !name.trim().is_empty() {
-            insert_credit_name(&tx, id, name, href)?;
+            insert_credit_name(&tx, id, name)?;
         }
     }
     let npubs: BTreeSet<String> = items.keys.iter().map(|k| k.trim().to_lowercase()).collect();
@@ -3361,10 +3401,12 @@ pub enum MoreCause {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum MoreItem {
-    /// A distinct credit `(name, href, npub)`.
+    /// A distinct credit `(name, href, npub)` from a feed.
     Credit {
         /// The trimmed name.
         name: String,
+        /// The value from `normal_name` (ADR 0279 item 3).
+        normal: String,
         /// The trimmed `href`, or empty text.
         href: String,
         /// The trimmed `npub`, or empty text.
@@ -3519,7 +3561,7 @@ pub fn more_items<S: BuildHasher>(
 
     let mut found: BTreeMap<(String, String, String), CreditAgg> = BTreeMap::new();
     for row in collection.feed_credits()? {
-        let Some(identity) = Identity::of(&row.name, &row.href, &row.npub) else {
+        let Some(identity) = Identity::of(&row.name, &row.npub) else {
             continue;
         };
         if known_identities.contains(&identity.key())
@@ -3544,6 +3586,7 @@ pub fn more_items<S: BuildHasher>(
         };
         list.push(MoreItem::Credit {
             name: name.trim().to_owned(),
+            normal: normal_name(&name),
             href: href.trim().to_owned(),
             npub: npub.trim().to_owned(),
             roles: agg.roles.into_iter().collect(),
@@ -5184,28 +5227,17 @@ mod tests {
     }
 
     #[test]
-    fn identity_prefers_the_npub_then_the_name_with_the_address_then_the_name() {
+    fn identity_prefers_the_npub_then_the_normal_name() {
         assert_eq!(
-            Identity::of(" Ann ", "https://a.example", " NPUB1abc "),
+            Identity::of(" Ann ", " NPUB1abc "),
             Some(Identity::Npub("npub1abc".into()))
         );
         assert_eq!(
-            Identity::of("  Mary   KATE ", " https://a.example ", ""),
-            Some(Identity::NameHref {
-                name: "mary kate".into(),
-                href: "https://a.example".into()
-            })
-        );
-        assert_eq!(
-            Identity::of("Mary Kate", "  ", ""),
+            Identity::of("  Mary   KATE ", ""),
             Some(Identity::Name("mary kate".into()))
         );
-        assert_eq!(Identity::of("   ", "https://a.example", ""), None);
-        assert_eq!(
-            Identity::of("Ann", "https://a.example", "").unwrap().key(),
-            "href:ann\u{1f}https://a.example"
-        );
-        assert_eq!(Identity::of("Ann", "", "").unwrap().key(), "name:ann");
+        assert_eq!(Identity::of("   ", ""), None);
+        assert_eq!(Identity::of("Ann", "").unwrap().key(), "name:ann");
     }
 
     #[test]
@@ -5272,8 +5304,8 @@ mod tests {
             "",
         );
         let id = add_person(&collection, &fields("Ann")).unwrap();
-        let keyed = add_credit_name(&collection, id, "Ann", "", "npub1ann").unwrap();
-        let unused = add_credit_name(&collection, id, "Nobody", "", "").unwrap();
+        let keyed = add_credit_name(&collection, id, "Ann", "npub1ann").unwrap();
+        let unused = add_credit_name(&collection, id, "Nobody", "").unwrap();
         let uses = credit_name_uses(&collection, &person(&collection, id).unwrap()).unwrap();
         assert_eq!(
             uses,
@@ -5297,7 +5329,8 @@ mod tests {
                     title: None,
                     roles: vec![]
                 },
-            ]
+            ],
+            "ADR 0279 item 1: count a same-name credit even when its href differs."
         );
     }
 
@@ -5306,20 +5339,20 @@ mod tests {
         let collection = Collection::open_in_memory().unwrap();
         let ann = add_person(&collection, &fields("Ann")).unwrap();
         let bob = add_person(&collection, &fields("Bob")).unwrap();
-        let key_id = add_credit_name(&collection, ann, "", "", "npub1only").unwrap();
+        let key_id = add_credit_name(&collection, ann, "", "npub1only").unwrap();
         assert_eq!(person(&collection, ann).unwrap().keys[0].id, key_id);
         assert_eq!(person(&collection, ann).unwrap().credit_names, []);
-        let row = add_credit_name(&collection, ann, "Ann Lee", "", "npub1ann").unwrap();
+        let row = add_credit_name(&collection, ann, "Ann Lee", "npub1ann").unwrap();
         let saved = person(&collection, ann).unwrap();
         assert_eq!(saved.credit_names[0].id, row);
         assert_eq!(saved.keys.len(), 2);
-        let other = add_credit_name(&collection, bob, "Shared", "", "").unwrap();
+        let other = add_credit_name(&collection, bob, "Shared", "").unwrap();
         let before = person(&collection, ann).unwrap();
-        let error = add_credit_name(&collection, ann, "Shared", "", "npub1rollback").unwrap_err();
+        let error = add_credit_name(&collection, ann, "Shared", "npub1rollback").unwrap_err();
         assert_eq!(error.kind(), CollectionErrorKind::Conflict);
         assert_eq!(person(&collection, ann).unwrap(), before);
         assert_eq!(person(&collection, bob).unwrap().credit_names[0].id, other);
-        let error = add_credit_name(&collection, ann, " ", "", "").unwrap_err();
+        let error = add_credit_name(&collection, ann, " ", "").unwrap_err();
         assert_eq!(error.kind(), CollectionErrorKind::Invalid);
         assert_eq!(person(&collection, ann).unwrap(), before);
     }
@@ -5336,7 +5369,7 @@ mod tests {
             .unwrap();
         let ann = add_person(&collection, &fields("Ann")).unwrap();
         let key_id = add_key(&collection, ann, "npub1ann").unwrap();
-        let name_id = add_credit_name(&collection, ann, "Ann", "", "").unwrap();
+        let name_id = add_credit_name(&collection, ann, "Ann", "").unwrap();
         let p = person(&collection, ann).unwrap();
         assert_eq!(credit_name_uses(&collection, &p).unwrap()[0].id, name_id);
         assert_eq!(credit_name_uses(&collection, &p).unwrap()[0].credits, 2);
@@ -5357,22 +5390,14 @@ mod tests {
         let ann = add_person(&collection, &fields("Ann")).unwrap();
         let bob = add_person(&collection, &fields("Bob")).unwrap();
         add_key(&collection, ann, "npub1old").unwrap();
-        let row = add_credit_name(&collection, ann, "Ann", "", "npub1old").unwrap();
-        add_credit_name(&collection, bob, "Bob", "", "").unwrap();
+        let row = add_credit_name(&collection, ann, "Ann", "npub1old").unwrap();
+        add_credit_name(&collection, bob, "Bob", "").unwrap();
 
-        change_credit_name(
-            &collection,
-            ann,
-            row,
-            "Anna",
-            "https://a.example",
-            "npub1new",
-        )
-        .unwrap();
+        change_credit_name(&collection, ann, row, "Anna", "npub1new").unwrap();
         let p = person(&collection, ann).unwrap();
         assert_eq!(p.credit_names.len(), 1);
         assert_eq!(p.credit_names[0].name, "Anna", "ADR 0146 item 6");
-        assert_eq!(p.credit_names[0].href, "https://a.example");
+
         assert_eq!(
             p.keys.len(),
             2,
@@ -5386,9 +5411,9 @@ mod tests {
             ["npub1new", "npub1old"]
         );
 
-        let same = change_credit_name(&collection, ann, row, "Bob", "", "");
+        let same = change_credit_name(&collection, ann, row, "Bob", "");
         assert_eq!(same.unwrap_err().kind(), CollectionErrorKind::Conflict);
-        let other = change_credit_name(&collection, bob, row, "Cy", "", "");
+        let other = change_credit_name(&collection, bob, row, "Cy", "");
         assert_eq!(other.unwrap_err().kind(), CollectionErrorKind::NotFound);
     }
 
@@ -5570,20 +5595,25 @@ mod tests {
         );
 
         assert_eq!(
-            add_credit_name(&collection, ann, "  ", "https://a.example", "")
+            add_credit_name(&collection, ann, "  ", "")
                 .unwrap_err()
                 .kind(),
             CollectionErrorKind::Invalid
         );
-        add_credit_name(&collection, ann, "Ann  Lee", "", "").unwrap();
+        add_credit_name(&collection, ann, "Ann  Lee", "").unwrap();
         assert_eq!(
-            add_credit_name(&collection, bob, " ann lee ", "", "")
+            add_credit_name(&collection, bob, " ann lee ", "")
                 .unwrap_err()
                 .kind(),
             CollectionErrorKind::Conflict
         );
-        // The same name with an address is a different identity.
-        add_credit_name(&collection, bob, "Ann Lee", "https://a.example", "").unwrap();
+        // ADR 0279 item 1: an identity for a credit name ignores its website.
+        assert_eq!(
+            add_credit_name(&collection, bob, "Ann Lee", "")
+                .unwrap_err()
+                .kind(),
+            CollectionErrorKind::Conflict
+        );
 
         let album = collection.add_feed(None, None).unwrap();
         let publisher = collection.add_feed(None, None).unwrap();
@@ -5678,7 +5708,7 @@ mod tests {
         let ann = add_person(&collection, &fields("Ann")).unwrap();
         add_wallet(&collection, ann, &key("node-1"), "node", LinkEvidence::User).unwrap();
         add_key(&collection, ann, "npub1abc").unwrap();
-        add_credit_name(&collection, ann, "Ann", "", "").unwrap();
+        add_credit_name(&collection, ann, "Ann", "").unwrap();
         add_support_link(&collection, ann, "", "https://tip.example").unwrap();
         collection
             .db()
@@ -6209,6 +6239,14 @@ mod tests {
         assert_eq!(list[0].evidence, [Evidence::SameNpub]);
         // The credit with no name has `same_name`, as ADR 0203 item 16 says.
         assert!(list[0].credits.iter().all(|c| c.same_name));
+        assert!(
+            list[0]
+                .credits
+                .iter()
+                .filter(|c| !c.name.is_empty())
+                .all(|c| c.normal == "ann lee"),
+            "ADR 0279 item 3: each suggested credit gives its normal name. Set normal in suggestion_list."
+        );
         let first = list[0]
             .credits
             .iter()
@@ -7088,7 +7126,7 @@ mod tests {
             id: 1,
             identity: "credit".to_owned(),
             name: "The A.B. Group".to_owned(),
-            href: String::new(),
+            normal: normal_name("The A.B. Group"),
             evidence: "user".to_owned(),
             linked_at: 0,
         });
@@ -7449,7 +7487,7 @@ mod tests {
         payee(&collection, 1, "node-1", "Cy");
         payee(&collection, 1, "node-2", "Cy");
         let ann = add_person(&collection, &fields("Person")).unwrap();
-        add_credit_name(&collection, ann, "ANN", "", "").unwrap();
+        add_credit_name(&collection, ann, "ANN", "").unwrap();
         add_key(&collection, ann, "npub1bob").unwrap();
         add_wallet(&collection, ann, &key("node-1"), "node", LinkEvidence::User).unwrap();
         let list = suggest(&collection);
@@ -7482,8 +7520,8 @@ mod tests {
         add_person(&collection, &fields("bob")).unwrap();
         let second = add_person(&collection, &fields("ann lee")).unwrap();
         let first = add_person(&collection, &fields("Other")).unwrap();
-        add_credit_name(&collection, first, " ANN LEE ", "", "").unwrap();
-        add_credit_name(&collection, second, "Zed", "", "").unwrap();
+        add_credit_name(&collection, first, " ANN LEE ", "").unwrap();
+        add_credit_name(&collection, second, "Zed", "").unwrap();
         let list = suggest(&collection);
         let by_name = |name: &str| list.iter().find(|s| s.name == name).unwrap().person_id;
         // The lowest ID wins when two people match.
@@ -8097,18 +8135,23 @@ mod tests {
             "https://annie.example",
             "",
         );
+        // ADR 0279 item 1: a credit with no key and the name of a credit name
+        // has its identity, so it is not in the list. A credit with a key of
+        // no person keeps its cause by the name.
+        credit(&collection, 4, "Ann", "artist", "", "npub1stranger");
+        credit(&collection, 4, "annie", "mixer", "", "npub1stranger2");
         payee(&collection, 1, "node-1", "ANN");
         payee(&collection, 1, "node-2", "Annie");
         payee(&collection, 1, "node-3", "Zed");
         payee(&collection, 2, "node-4", "Zed");
         payee(&collection, 2, "node-5", "Other");
         let id = add_person(&collection, &fields("Ann")).unwrap();
-        add_credit_name(&collection, id, "Annie", "", "").unwrap();
+        add_credit_name(&collection, id, "Annie", "").unwrap();
         add_key(&collection, id, "npub1ann").unwrap();
         add_wallet(&collection, id, &key("node-3"), "node", LinkEvidence::User).unwrap();
         // A link of a different person is not in the list.
         let bob = add_person(&collection, &fields("Bob")).unwrap();
-        add_credit_name(&collection, bob, "Ann", "https://ann.example", "").unwrap();
+        add_credit_name(&collection, bob, "Ann", "").unwrap();
         add_wallet(&collection, bob, &key("node-5"), "node", LinkEvidence::User).unwrap();
         let before = counts(&collection);
 
@@ -8122,12 +8165,12 @@ mod tests {
             .collect();
         assert_eq!(
             credits,
-            vec![
+            [
                 ("Ann", MoreCause::SameName),
                 ("Someone", MoreCause::SameNpub),
                 ("annie", MoreCause::SameCreditName),
             ],
-            "{list:?}"
+            "ADR 0279 item 1: a credit with no key and a saved name has that identity. {list:?}"
         );
         let payees: Vec<(String, MoreCause)> = list
             .iter()
@@ -8209,7 +8252,7 @@ mod tests {
         .unwrap();
         set_default_address(&collection, keep, Some(&key("node-1"))).unwrap();
         add_key(&collection, other, "npub1annie").unwrap();
-        add_credit_name(&collection, other, "Annie", "", "").unwrap();
+        add_credit_name(&collection, other, "Annie", "").unwrap();
         add_support_link(&collection, keep, "A", "https://a.example").unwrap();
         add_support_link(&collection, other, "B", "https://b.example").unwrap();
         add_member(&collection, keep, FeedId(1)).unwrap();
@@ -8292,7 +8335,7 @@ mod tests {
             )
             .unwrap();
             add_key(&collection, id, &format!("npub1undo{n}")).unwrap();
-            add_credit_name(&collection, id, &format!("Vox {n}"), "", "").unwrap();
+            add_credit_name(&collection, id, &format!("Vox {n}"), "").unwrap();
             add_support_link(&collection, id, "Shop", &format!("https://shop{n}.example")).unwrap();
         }
         let db = collection.db();
@@ -8432,7 +8475,7 @@ mod tests {
             ),
         );
         let ann = add_person(&collection, &fields("Ann")).unwrap();
-        add_credit_name(&collection, ann, "Ann", "", "").unwrap();
+        add_credit_name(&collection, ann, "Ann", "").unwrap();
         add_wallet(&collection, ann, &key("ann-a"), "node", LinkEvidence::User).unwrap();
         add_wallet(&collection, ann, &key("ann-b"), "node", LinkEvidence::User).unwrap();
         let p = person(&collection, ann).unwrap();
@@ -8485,7 +8528,7 @@ mod tests {
              <podcast:person role=\"Drums\">Bob</podcast:person></item>",
         );
         let ann = add_person(&collection, &fields("Ann")).unwrap();
-        add_credit_name(&collection, ann, "Ann", "", "").unwrap();
+        add_credit_name(&collection, ann, "Ann", "").unwrap();
         add_key(&collection, ann, "npub1ann").unwrap();
         let p = person(&collection, ann).unwrap();
         let found = uses(&collection, &p, &HashMap::new()).unwrap();
@@ -8525,7 +8568,7 @@ mod tests {
              <podcast:person role=\"Mixer\">Ann</podcast:person></item>",
         );
         let ann = add_person(&collection, &fields("Ann")).unwrap();
-        add_credit_name(&collection, ann, "Ann", "", "").unwrap();
+        add_credit_name(&collection, ann, "Ann", "").unwrap();
         let p = person(&collection, ann).unwrap();
         let found = uses(&collection, &p, &HashMap::new()).unwrap();
         let place = &found.places[0].places[0];

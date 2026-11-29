@@ -59,6 +59,14 @@ A fix for a problem in this list removes, hides or combines something. It does n
 - Open a new person on what the user collected, and hide an empty section.
 - Put the technical fields and the delete actions under "Settings".
 
+## Operator Choices Of 2026-11-29
+
+The mockups are in `.studio-dev/mockup-ui-load/site/index.html`. The operator selected these fixes. An ADR is necessary before code.
+
+- Operator choice, problem 1: one list of findings above the tabs, and no tab "Issues". The list has fixed rows, and only the marks change. Before tracks exist, the audio row shows "–". One fixed last row gives the other findings. The list keeps its height when no finding remains, so no section moves up or down.
+- Operator choice, problem 2: with no person, the sheet "Check" has no menu "Person". It opens on the fields of a new person. With one person or more, the menu starts on "Select a person", as today.
+- Operator choice, problem 3: the tab Profile of a person shows a row "Credits" and a row "Payment addresses" that open their tabs, then "Check your feeds". With no linked page, the section "Linked artist and label pages" is only its add row.
+
 ## Limits Of The Pilot
 
 - The test data has synthetic names, and the new person has few values. The MaryKateUltra page of the operator has more sections than this measure shows.

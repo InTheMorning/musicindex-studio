@@ -7,6 +7,7 @@
 - Technical choices: the main session selected items 3 to 13 and the shown word "Generator" of item 12. The operator did not receive them as a question.
 - Bar: opposite choice by mistake. The writer rule of ADR 0008 and ADR 0012 tells an agent to keep the tag of the source.
 - Changes: [ADR 0008](0008-feed-types-and-feed-identity.md) and [ADR 0012](0012-lossless-tree-with-a-typed-model.md), for the rule that the writer changes only what the user changed.
+- Changed by: [ADR 0269](0269-a-change-from-outside-gives-choices-by-case-and-names-its-writer.md) items 1 to 4 and 9 to 12, on 2026-11-28. Studio reads the tag of a hosted file, and compares the version when the tag names Studio (non-goal "A read of the tag for a decision").
 - Uses: [ADR 0127](0127-a-changed-feed-gets-a-new-build-date.md) items 2 to 6 and 15 to 22, for the time and the kinds of write. [ADR 0007](0007-draft-diff-write-and-announce.md) for the approved bytes. [ADR 0065](0065-the-core-applies-each-feed-rule.md) for the rule in the core.
 
 ## Context

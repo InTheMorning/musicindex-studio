@@ -225,6 +225,7 @@ This is the index of the project documents. The user guide is in the root [READM
 - [ADR 0266: A playlist shows below each page that its curator link names](adr/0266-a-playlist-shows-below-each-page-that-its-curator-link-names.md)
 - [ADR 0267: A page sheet can make a new page, and Review has one button](adr/0267-a-page-sheet-can-make-a-new-page-and-review-has-one-button.md)
 - [ADR 0268: A track has its own support links, and a feed has recommended music](adr/0268-a-track-has-its-own-support-links-and-a-feed-has-recommended-music.md)
+- [ADR 0269: A change from outside gives choices by case and names its writer](adr/0269-a-change-from-outside-gives-choices-by-case-and-names-its-writer.md)
 
 
 ## Plans

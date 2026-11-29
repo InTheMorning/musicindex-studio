@@ -45,14 +45,59 @@ export function outsideNotice(check) {
   }
   return {
     tone: 'warning',
-    strong: 'The hosted file changed outside Studio.',
-    text: 'Read Again takes the new file, and it keeps a draft with edits.',
+    strong: check.draft_edited
+      ? 'The hosted file changed outside Studio, and you have edits that are not written.'
+      : 'The hosted file changed outside Studio.',
+    text: '',
     address: null,
     after: null,
     difference: false,
-    keep: false,
-    again: true,
+    buttons: check.draft_edited
+      ? ['Merge My Edits…', 'Take the New File, Discard My Edits…', 'Keep My Draft']
+      : ['Take the New File', 'Show What Changed'],
+    keep: check.draft_edited === true,
+    again: false,
+    writer: outsideWriterLine(check.writer),
   };
+}
+
+// The writer line of an outside notice (ADR 0269 item 2).
+export function outsideWriterLine(writer) {
+  if (!writer || !writer.text) return 'Written by an unknown app';
+  const date = writer.written_at == null ? null
+    : new Date(writer.written_at * 1000).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+  return `Written by ${writer.text}${date ? ` on ${date}` : ''}`;
+}
+
+// The Warning for a feed written by a newer Studio (ADR 0269 item 9).
+export function newerStudioNotice(writer, version) {
+  if (!writer || writer.newer !== true) return null;
+  // The version line also gives the revision and the date. The notice
+  // shows only the version. The core makes the compare (ADR 0269 item 3).
+  const found = String(version || '').match(/\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?/);
+  const current = found ? found[0] : String(version || '');
+  return { tone: 'warning', strong: `A newer Studio wrote this feed (${writer.studio_version}). This Studio is ${current}. A write from here can use older rules.` };
+}
+
+// The Overview banner and the changed feeds for its actions (ADR 0269 items 13 to 15).
+export function outsideBanner(feeds, results) {
+  const changed = (feeds || []).filter((feed) => results?.[feed.id]?.state === 'changed');
+  if (changed.length < 2) return null;
+  const releases = changed.filter((feed) => feed.medium === 'music' || feed.type === 'release');
+  const playlists = changed.filter((feed) => feed.medium === 'musicL' || feed.medium === 'playlist');
+  const pages = changed.length - releases.length - playlists.length;
+  const parts = [];
+  if (releases.length) parts.push(`${releases.length} ${releases.length === 1 ? 'release' : 'releases'}`);
+  if (playlists.length) parts.push(`${playlists.length} ${playlists.length === 1 ? 'playlist' : 'playlists'}`);
+  if (pages) parts.push(`${pages} ${pages === 1 ? 'page' : 'pages'}`);
+  const list = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}` : parts[0];
+  const edited = changed.filter((feed) => results[feed.id].draft_edited === true).length;
+  return { text: `${list} changed outside Studio.`, feeds: changed, take: feedsToTakeAll(feeds, results), edited };
+}
+
+// Take only the changed feeds that have a draft with no edits (ADR 0269 item 14).
+export function feedsToTakeAll(feeds, results) {
+  return (feeds || []).filter((feed) => results?.[feed.id]?.state === 'changed' && results[feed.id].draft_edited === false);
 }
 
 // The check that gives the notice of the hosted file. Until the read of the

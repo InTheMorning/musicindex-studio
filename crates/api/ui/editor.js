@@ -2172,6 +2172,8 @@ function ReviewSheet({ feedId, feedConnectorId, draft, open, mergeRequest = 0, o
   };
   const write = () => { setDiscarding(false); return run(async () => {
     const linkedRows = rowsToWrite(alsoShown);
+    if ((diff?.newer_writer === true || linkedRows.some((row) => row.diff?.newer_writer === true))
+      && !await askConfirm(CONFIRMS.olderStudioWrite())) return;
     const beforeRows = linkedRows.filter((row) => row.side === 'release');
     const pageRows = linkedRows.filter((row) => row.side === 'page');
     const writeRelease = async () => {

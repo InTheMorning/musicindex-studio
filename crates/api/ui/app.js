@@ -35,7 +35,7 @@ import { DeleteUndoProvider, useDeleteUndo, undoNoticeText, UNDO_COMPLETE, Catal
 const settingsHistory = makeHistory();
 import { PeoplePage, PersonPage, CheckPage, WalletPage, useLookup, useReviewFindings, ReviewPanels, ReviewCorrectSheet } from './peoplepages.js';
 import { deletedNotice } from './feeddelete.js';
-import { OUTSIDE_LIMIT, OUTSIDE_SETTING_LABEL, OUTSIDE_SETTING_HINT, outsideMark, outsideNotice, noticeCheck, readOnlyHostNotice, indexNotice, releaseMusicIndexLink, moveNotice, moveAgainDelay, writeNotice, nextNoticeLoad, eachLimited, panelSet, stateMark, feedsToCheck } from './outsidecheck.js';
+import { OUTSIDE_LIMIT, OUTSIDE_SETTING_LABEL, OUTSIDE_SETTING_HINT, outsideMark, outsideNotice, noticeCheck, readOnlyHostNotice, indexNotice, releaseMusicIndexLink, moveNotice, moveAgainDelay, writeNotice, nextNoticeLoad, eachLimited, panelSet, stateMark, feedsToCheck, newerStudioNotice, outsideBanner, feedsToTakeAll } from './outsidecheck.js';
 import { collectionMark, collectionRow, collectionSectionActions, collectionSheet, collectionAction, switchCollectionRows, CLOSED_EXPORT_HINT, COLLECTIONS_HINT, OPENING_TEXT } from './collectionlist.js';
 import { localInputToIso, isoToLocalInput, zoneHint, nowInput, unreadDateHint } from './datetime.js';
 import { durationText, readDuration, DURATION_ERROR, unreadDurationHint } from './duration.js';
@@ -2363,7 +2363,7 @@ function ReadOnlyFeed({ feed, onChanged, onRemoved, onListChanged }) {
               : html`<p>${mediumView.hostLine}</p>`}
           </div>`
           : html`<p class="hint">${otherFeedText(feed)}</p>`}
-        <${OutsideNotices} feed=${feed} busy=${busy} refresh=${refresh} onChanged=${onChanged} />
+        <${OutsideNotices} feed=${feed} busy=${busy} onChanged=${onChanged} />
         <div class="actions">
           <button class="button destructive" type="button" disabled=${busy} onClick=${remove}>Remove from Collection</button>
           <button class="button primary" type="button" disabled=${busy || !(feed.connector_id || feed.public_url)} onClick=${refresh}>
@@ -2664,6 +2664,8 @@ function EditableFeed({ feed, feeds, draft, view, go, adding, onAdding, importin
   // path above it, the place in music words and the state of this feed. The
   // button ⋯ has the actions of item 23 for the rank of the feed, then "Open".
   const publisher = isPublisher(feed);
+  // A feed with the result "changed" has no Read Again. Its notice gives the
+  // buttons (ADR 0269 item 19).
   const { results: outside } = useContext(OutsideContext);
   const place = publisher ? placeText(feed, feeds) : null;
   const stateMarkOfFeed = publisher ? outsideMark(outside[feed.id]) : null;
@@ -2701,7 +2703,7 @@ function EditableFeed({ feed, feeds, draft, view, go, adding, onAdding, importin
                 onSelect=${(entry) => onPageAction({ id: feed.id, action: entry.id, above: view.from ? view.from.group : null })} />`}
               ${feed.public_url && html`<a class="button" href=${feed.public_url} target="_blank" rel="noopener">Open Feed File</a>`}`
             : null}
-          ${feed.last_version !== null && html`<button class="button" type="button" disabled=${busy} onClick=${refresh}>
+          ${feed.last_version !== null && outside[feed.id]?.state !== 'changed' && html`<button class="button" type="button" disabled=${busy} onClick=${refresh}>
             ${busy ? 'Reading…' : 'Read Again'}</button>`}
         </div>`}
       </header>
@@ -2713,7 +2715,7 @@ function EditableFeed({ feed, feeds, draft, view, go, adding, onAdding, importin
         Open Review and write the draft to make the file.
       </div>`}
       <${AddressDifferences} feed=${feed} />
-      <${OutsideNotices} feed=${feed} busy=${busy} refresh=${refresh} onChanged=${onChanged} onCheck=${onOutsideCheck} onListChanged=${onListChanged} />
+      <${OutsideNotices} feed=${feed} draft=${draft} busy=${busy} onChanged=${onChanged} onCheck=${onOutsideCheck} onListChanged=${onListChanged} />
       ${checklist && html`<section class="release-checklist" aria-labelledby="release-checklist-title">
         <h2 id="release-checklist-title">${checklist.title}</h2>
         <ul>${checklist.rows.map((row) => html`<li key=${row.label}>
@@ -3534,6 +3536,13 @@ function ChangeSetPage({ id, go, onChanged, feeds }) {
   });
   const pending = Object.values(statuses).filter((s) => s.state === 'waiting' || s.state === 'failed').length;
   const writeAll = async () => {
+    // A feed that the user did not open has no loaded diff, so read it here
+    // (ADR 0269 item 10).
+    const known = await Promise.all(order.map((feedId) => (diffs[feedId]?.diff
+      ? diffs[feedId].diff
+      : api(`/feeds/${feedId}/diff`).catch(() => null))));
+    const older = order.filter((feedId, index) => known[index]?.newer_writer === true);
+    if (older.length > 0 && !await askConfirm(CONFIRMS.olderStudioChangeSet(older.map(titleOfFeed)))) return;
     setWriting(true);
     let current = retryStatuses(statuses);
     setStatuses(current);
@@ -3543,6 +3552,7 @@ function ChangeSetPage({ id, go, onChanged, feeds }) {
       let failure = null;
       try {
         await writeChangeSetFeed(feedId, guidTexts[feedId] || '');
+        window.dispatchEvent(new CustomEvent(OUTSIDE_RECHECK, { detail: { id: feedId } }));
         window.dispatchEvent(new Event(ANNOUNCE_RELOAD));
       } catch (e) {
         failure = writeFailText(e);
@@ -4058,6 +4068,23 @@ function GroupPage({ feeds, connectors, marked, group, changedFeeds, onOpen }) {
 // page (ADR 0260 item 1, ADR 0263 item 1).
 function OverviewPage({ feeds, connectors, marked, filter, query, changedFeeds, onChange, onOpen, onAddedFeed, onConnect, catalogSet }) {
   const { results: outside } = useContext(OutsideContext);
+  const [outsideList, setOutsideList] = useState(false);
+  const banner = outsideBanner(feeds, outside);
+  const [taking, setTaking] = useState(false);
+  const takeAll = async () => {
+    const selected = feedsToTakeAll(feeds, outside);
+    // A feed with no edits takes the new file as Read Again does (ADR 0269
+    // item 14). No draft is discarded.
+    setTaking(true);
+    try {
+      await eachLimited(selected, OUTSIDE_LIMIT, async (feed) => {
+        await api(`/feeds/${feed.id}/refresh`, { method: 'POST' });
+        window.dispatchEvent(new CustomEvent(OUTSIDE_RECHECK, { detail: { id: feed.id } }));
+      });
+    } finally {
+      setTaking(false);
+    }
+  };
   const [adding, setAdding] = useState(null);
   if (showWelcome(feeds)) return html`<${WelcomePage} connectors=${connectors} feeds=${feeds} onAdded=${onAddedFeed} />`;
   const model = overviewModel({ feeds, filter, query, marked });
@@ -4105,6 +4132,10 @@ function OverviewPage({ feeds, connectors, marked, filter, query, changedFeeds, 
         <div class="releases-tools"><${AddMenu} release=${more} head=${null} from=${undefined} onOpenForm=${setAdding} /></div>
       </div>
       ${model.countsText && html`<p class="overview-counts">${model.countsText}</p>`}
+      ${banner && html`<div class="notice warning outside-banner" role="status"><strong><${Icon} name="alert" />${banner.text}</strong>
+        ${banner.edited > 0 && html`<p>${banner.edited} ${banner.edited === 1 ? 'feed has' : 'feeds have'} edits. Open each one to select.</p>`}
+        <div class="actions"><button class="button action" type="button" disabled=${taking || banner.take.length === 0} onClick=${takeAll}>${taking ? 'Reading…' : 'Take All New Files'}</button><button class="button" type="button" onClick=${() => setOutsideList(true)}>Show the List</button></div>
+      </div>`}
       ${model.notices.length > 0 && html`<div class="group overview-notices">
         ${model.notices.map((notice) => html`<button key=${notice.id} class="link-row overview-notice" type="button" onClick=${() => onOpen(notice.view)}>
           <span class="text"><span class="label">${notice.text}</span></span>
@@ -4125,7 +4156,17 @@ function OverviewPage({ feeds, connectors, marked, filter, query, changedFeeds, 
     </section>
     ${adding && html`<${AddFeedRowSheet} open=${adding.open} connectors=${connectors} feeds=${feeds}
       start=${adding.start} onAdded=${addedRelease} onConnect=${onConnect} onClose=${() => setAdding(null)} />`}
+    ${outsideList && html`<${OutsideListSheet} feeds=${banner?.feeds || []} onOpen=${(feed) => { setOutsideList(false); onOpen({ name: 'feed', id: feed.id }); }} onClose=${() => setOutsideList(false)} />`}
   </div>`;
+}
+
+function OutsideListSheet({ feeds, onOpen, onClose }) {
+  const ref = useSheet(true);
+  return html`<dialog ref=${ref} class="sheet small" aria-labelledby="outside-list-title" onClose=${onClose}>
+    <header><h2 id="outside-list-title">Changed Feeds</h2><button class="button quiet icon-button" type="button" aria-label="Close" onClick=${() => ref.current.close()}>✕</button></header>
+    <div class="body"><div class="group rows">${feeds.map((feed) => html`<button class="link-row" type="button" key=${feed.id} onClick=${() => { ref.current.close(); onOpen(feed); }}><span class="text"><span class="label">${feed.title || 'Untitled feed'}</span></span><span class="go" aria-hidden="true">›</span></button>`)}</div></div>
+    <footer><button class="button" type="button" onClick=${() => ref.current.close()}>Close</button></footer>
+  </dialog>`;
 }
 
 // The add menu of Overview and a publisher page (ADR 0233 item 1). `head` is
@@ -4645,7 +4686,7 @@ function Shell({ vault, onLock, version }) {
   if (view.name === 'overview' && !releasesOpened.current.shown) releasesOpened.current.count += 1;
   releasesOpened.current.shown = view.name === 'overview';
   const { results, running, check, remember } = useOutsideChecks(feeds, releasesOpened.current.count);
-  const outsideValue = { feeds: feeds || [], results, running, check, remember };
+  const outsideValue = { feeds: feeds || [], results, running, check, remember, version };
   const panel = leftPanel({
     view, feeds: feeds || [], model: draft.model, vaultOpen: vault === 'open',
     vaultLocked: serverMode && vault === 'locked', narrow, collection, serverMode,
@@ -5688,11 +5729,11 @@ const knownIndexHeld = new Map();
 // The notices of the check on a feed page (ADR 0259 items 2 to 5). Each new
 // read of the feed checks again.
 
-function OutsideNotices({ feed, busy, refresh, onChanged, onCheck, onListChanged }) {
+function OutsideNotices({ feed, draft, busy, onChanged, onCheck, onListChanged }) {
   const [check, setCheck] = useState(null);
   // False until the first read of this feed gives its answer.
   const [loaded, setLoaded] = useState(false);
-  const { results, remember } = useContext(OutsideContext);
+  const { results, remember, version } = useContext(OutsideContext);
   const [reads, setReads] = useState(0);
   const confirmedHere = useRef(false);
   // The `written_at` of the write that the user dismissed. A new write shows
@@ -5763,6 +5804,7 @@ function OutsideNotices({ feed, busy, refresh, onChanged, onCheck, onListChanged
     return () => clearTimeout(timer);
   }, [check, feed.id]);
   const notice = outsideNotice(noticeCheck(check, loaded, results[feed.id]));
+  const newer = newerStudioNotice(noticeCheck(check, loaded, results[feed.id])?.writer, version);
   const move = moveNotice(check, Date.now() / 1000);
   const writtenNow = writeNotice(check, { reads, nowSeconds: Date.now() / 1000, confirmedHere: confirmedHere.current, since: since.current });
   // The confirmation shows only after the page showed that Music Index had
@@ -5787,6 +5829,20 @@ function OutsideNotices({ feed, busy, refresh, onChanged, onCheck, onListChanged
     await api(`/feeds/${feed.id}/outside/keep`, { method: 'POST' });
     await load();
   });
+  const takeNewFile = async () => {
+    // With edits, the user confirms the discard first (ADR 0269 item 6).
+    // Without edits, this is Read Again (item 5).
+    const discard = notice?.keep === true;
+    if (discard && !await askConfirm(CONFIRMS.takeNewFile())) return;
+    run(async () => {
+      if (draft && !(await draft.flush())) return;
+      if (discard) await api(`/feeds/${feed.id}/draft`, { method: 'DELETE' });
+      const answer = await api(`/feeds/${feed.id}/refresh`, { method: 'POST' });
+      if (draft) await draft.load();
+      await onChanged(answer);
+      await load();
+    });
+  };
   const sendPodping = () => run(async () => {
     await api(`/feeds/${feed.id}/announcements`, { method: 'POST' });
     await load();
@@ -5825,15 +5881,20 @@ function OutsideNotices({ feed, busy, refresh, onChanged, onCheck, onListChanged
             ${notice.host && html`<span>${notice.host}</span>`}</p>
           <p class="notice-fact">${notice.after}</p>`
         : html` ${notice.text}`}
+      ${notice.writer && html`<p class="notice-fact">${notice.writer}</p>`}
       <div class="actions">
         ${notice.follow && html`<button class="button action" type="button" disabled=${busy || sending} onClick=${follow}>Follow the Move</button>`}
         ${notice.back && html`<button class="button action" type="button" disabled=${busy || sending} onClick=${moveBack}>Move It Back…</button>`}
-        ${notice.again && html`<button class="button action" type="button" disabled=${busy} onClick=${refresh}>Read Again</button>`}
         ${notice.difference && html`<button class="button action" type="button" onClick=${() => window.dispatchEvent(new Event(OPEN_MERGE))}>Show the Difference</button>`}
-        ${notice.keep && html`<button class="button" type="button" onClick=${keep}>Keep This File Host</button>`}
+        ${notice.buttons?.includes('Take the New File') && html`<button class="button action" type="button" disabled=${busy || sending} onClick=${takeNewFile}>Take the New File</button>`}
+        ${notice.buttons?.includes('Show What Changed') && html`<button class="button" type="button" disabled=${busy || sending} onClick=${() => window.dispatchEvent(new Event(OPEN_MERGE))}>Show What Changed</button>`}
+        ${notice.buttons?.includes('Merge My Edits…') && html`<button class="button action" type="button" disabled=${busy || sending} onClick=${() => window.dispatchEvent(new Event(OPEN_MERGE))}>Merge My Edits…</button>`}
+        ${notice.buttons?.includes('Take the New File, Discard My Edits…') && html`<button class="button" type="button" disabled=${busy || sending} onClick=${takeNewFile}>Take the New File, Discard My Edits…</button>`}
+        ${notice.keep && html`<button class="button" type="button" disabled=${busy || sending} onClick=${keep}>${notice.buttons ? 'Keep My Draft' : 'Keep This File Host'}</button>`}
       </div>
       <${ErrorNotice} error=${error} />
     </div>`}
+    ${newer && html`<div class="notice warning" role="status"><strong><${Icon} name="alert" />${newer.strong}</strong></div>`}
     ${readOnly && html`<div class="notice" role="status">${readOnly.text}<div class="actions"><button class="button action" type="button" disabled=${busy || sending} onClick=${readOnly.use ? useHost : () => nav.go({ name: 'hosts' })}>${readOnly.button}</button></div><${ErrorNotice} error=${error} /></div>`}
     ${deleted && html`<div class="notice" role="status">${deleted.text}<div class="actions">
       ${deleted.actions.map((key) => key === 'restore'

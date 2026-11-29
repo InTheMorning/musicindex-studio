@@ -80,6 +80,22 @@ export const CONFIRMS = {
     `Remove the recipients of this ${noun}?`,
     `The ${noun} then uses the recipients of the album.`,
     'Remove the Recipients'),
+  takeNewFile: () => destructive(
+    'Take the new file and discard your edits?',
+    'Studio discards each change that you did not write, then reads the hosted file again.',
+    'Take the New File'),
+  olderStudioWrite: () => ({
+    title: 'Write with an older Studio?',
+    text: 'A newer Studio wrote this feed. A write from here can use older rules.',
+    action: 'Write Anyway',
+    role: 'primary',
+  }),
+  olderStudioChangeSet: (names) => ({
+    title: 'Write with an older Studio?',
+    text: `A newer Studio wrote ${Array.isArray(names) && names.length === 1 ? 'this feed' : 'these feeds'}: ${Array.isArray(names) ? names.join(', ') : names}. A write from here can use older rules.`,
+    action: 'Write Anyway',
+    role: 'primary',
+  }),
 };
 
 // The buttons of a confirmation sheet, left to right (ADR 0193 items 5 and

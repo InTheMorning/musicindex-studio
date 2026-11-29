@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { outsideMark, outsideNotice, readOnlyHostNotice, indexNotice, releaseMusicIndexLink, moveNotice, moveAgainDelay, tagTime, writeNotice, nextNoticeLoad, LATE_NOTICE_LOAD, WRITE_NOTICE_AGE, eachLimited, OUTSIDE_LIMIT, panelSet, stateMark, feedsToCheck, noticeCheck } from '../ui/outsidecheck.js';
+import { outsideMark, outsideNotice, outsideWriterLine, newerStudioNotice, outsideBanner, feedsToTakeAll, readOnlyHostNotice, indexNotice, releaseMusicIndexLink, moveNotice, moveAgainDelay, tagTime, writeNotice, nextNoticeLoad, LATE_NOTICE_LOAD, WRITE_NOTICE_AGE, eachLimited, OUTSIDE_LIMIT, panelSet, stateMark, feedsToCheck, noticeCheck } from '../ui/outsidecheck.js';
 import { pageSequence, tierError } from '../ui/pages.js';
 import { INDEX_READ_AGAIN_MS } from '../ui/releasemove.js';
 
@@ -20,8 +20,39 @@ test('The notice of a move names the address and has Keep This File Host (ADR 02
   assert.equal(notice.keep, true);
   assert.equal(notice.difference, true);
   assert.equal(outsideNotice({ state: 'moved', new_url: 'https://x/a.xml', connected: false }).difference, false);
-  assert.equal(outsideNotice({ state: 'changed' }).again, true);
+  assert.deepEqual(outsideNotice({ state: 'changed' }).buttons, ['Take the New File', 'Show What Changed']);
   assert.equal(outsideNotice({ state: null }), null);
+});
+
+test('The changed notice selects buttons from draft_edited and names its writer (ADR 0269 items 2, 5 and 6)', () => {
+  const clean = outsideNotice({ state: 'changed', draft_edited: false, writer: { text: 'Music Index Studio 0.1.0', written_at: 1 } });
+  const edited = outsideNotice({ state: 'changed', draft_edited: true });
+  assert.deepEqual(clean.buttons, ['Take the New File', 'Show What Changed'], 'ADR 0269 item 5: a clean draft gets two buttons. Select them from draft_edited.');
+  assert.deepEqual(edited.buttons, ['Merge My Edits…', 'Take the New File, Discard My Edits…', 'Keep My Draft'], 'ADR 0269 item 6: an edited draft gets three buttons. Select them from draft_edited.');
+  assert.match(clean.writer, /^Written by Music Index Studio 0\.1\.0 on /, 'ADR 0269 item 2: show the writer and date. Format the date in outsideWriterLine.');
+  assert.equal(outsideWriterLine({ text: 'MSP 2.0' }), 'Written by MSP 2.0');
+  assert.equal(outsideWriterLine(null), 'Written by an unknown app');
+});
+
+test('Newer Studio and Overview models follow ADR 0269 items 9 and 13 to 15', () => {
+  assert.match(newerStudioNotice({ newer: true, studio_version: '0.2.0' }, 'Music Index Studio 0.1.0').strong, /A newer Studio wrote this feed \(0\.2\.0\)/);
+  assert.equal(newerStudioNotice({ newer: false }, '0.1.0'), null);
+  assert.match(newerStudioNotice({ newer: true, studio_version: '0.1.0-rc.33' }, 'Music Index Studio 0.1.0-rc.32 (abc1234, 2026-11-28)').strong, /This Studio is 0\.1\.0-rc\.32\. /, 'ADR 0269 item 9: show only the version of the version line.');
+  assert.equal(outsideBanner([{ id: 1, medium: 'music' }, { id: 2, medium: 'music' }, { id: 5, medium: 'publisher' }], { 1: { state: 'changed' }, 2: { state: 'changed' }, 5: { state: 'changed' } }).text, '2 releases and 1 page changed outside Studio.', 'ADR 0269 item 13: one sentence gives the count of each kind.');
+  const feeds = [{ id: 1, medium: 'music' }, { id: 2, medium: 'music' }, { id: 3, medium: 'music' }];
+  const results = { 1: { state: 'changed', draft_edited: false }, 2: { state: 'changed', draft_edited: true }, 3: { state: 'changed', draft_edited: false } };
+  assert.equal(outsideBanner(feeds.slice(0, 1), results), null, 'ADR 0269 item 17: one changed feed has no banner.');
+  assert.equal(outsideBanner(feeds, results).text, '3 releases changed outside Studio.');
+  assert.deepEqual(feedsToTakeAll(feeds, results).map((feed) => feed.id), [1, 3], 'ADR 0269 item 14: take only changed feeds with no draft edits.');
+  assert.deepEqual(feedsToTakeAll([{ id: 4 }], { 4: { state: 'changed' } }), [], 'ADR 0269 item 14: take only when the core says the draft has no edits.');
+});
+
+test('Review and each change-set write use the newer-writer confirm and outside recheck', () => {
+  const app = readFileSync(new URL('../ui/app.js', import.meta.url), 'utf8');
+  const editor = readFileSync(new URL('../ui/editor.js', import.meta.url), 'utf8');
+  assert.match(app, /CONFIRMS\.olderStudioChangeSet\(older\.map\(titleOfFeed\)\)/, 'ADR 0269 item 10: confirm once and name each older-writer feed.');
+  assert.match(app, /new CustomEvent\(OUTSIDE_RECHECK, \{ detail: \{ id: feedId \} \}\)/, 'ADR 0269 item 18: check each feed after the change-set write.');
+  assert.match(editor, /diff\?\.newer_writer === true[\s\S]*CONFIRMS\.olderStudioWrite\(\)/, 'ADR 0269 item 10: Review confirms a write from an older Studio.');
 });
 
 test('The index notice gives both addresses (ADR 0259 item 5)', () => {
@@ -375,4 +406,11 @@ test('the notice of the hosted file uses the known panel result until the page r
   assert.equal(outsideNotice(noticeCheck({ state: null }, true, known)), null, 'The answer of the page read replaces the known result.');
   assert.equal(noticeCheck(null, true, known), known, 'A failed page read keeps the known notice.');
   assert.equal(noticeCheck(null, true, undefined), null);
+});
+
+test('a moved feed keeps its notice buttons', () => {
+  const notice = outsideNotice({ state: 'moved', new_url: 'https://x/a.xml', connected: true });
+  assert.equal(notice.buttons, undefined, 'ADR 0269 item 7: the moved notice keeps the buttons of ADR 0259 item 4. Give a moved notice no buttons list.');
+  const app = readFileSync(new URL('../ui/app.js', import.meta.url), 'utf8');
+  assert.ok(app.includes('Show the Difference') && app.includes("'Keep This File Host'"), 'ADR 0269 item 7: the moved notice keeps Show the Difference and Keep This File Host. Restore them in OutsideNotices.');
 });

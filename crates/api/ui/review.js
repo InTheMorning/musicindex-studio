@@ -37,16 +37,57 @@ export function normalizeView(value) {
   return VIEWS.includes(value) ? value : 'simplified';
 }
 
+// The place of each line of the new file, by its line number: "channel", or
+// the GUID of the item or the live item that holds the line. One pass reads the lines. The
+// place only gives the line "Added from People" (ADR 0279 item 9). It is a
+// display aid (ADR 0065).
+const unescapeXml = (text) => text.replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&quot;', '"').replaceAll('&apos;', "'").replaceAll('&amp;', '&');
+export function linePlaces(lines) {
+  const places = new Map();
+  let block = null;
+  for (const line of lines || []) {
+    if (!line.new) continue;
+    const text = rowText(line);
+    if (block === null && /<(item|podcast:liveItem)[\s>]/.test(text)) block = [];
+    if (block === null) { places.set(line.new, 'channel'); continue; }
+    block.push({ number: line.new, text });
+    if (text.includes('</item>') || text.includes('</podcast:liveItem>')) {
+      const guid = block.map((entry) => entry.text).join('\n').match(/<guid\b[^>]*>([\s\S]*?)<\/guid>/);
+      const place = guid ? unescapeXml(guid[1].trim()) : '';
+      for (const entry of block) places.set(entry.number, place);
+      block = null;
+    }
+  }
+  for (const entry of block || []) places.set(entry.number, '');
+  return places;
+}
+
+// The line of a change that Review added from People (ADR 0279 item 9).
+export const ADDED_FROM_PEOPLE = 'Added from People';
+
+const escapeXml = (value) => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+
+// True when an added row holds a value that Review added from People at the
+// place of the row (ADR 0279 item 9). `values` are the `Filled` values of the
+// feed.
+export function addedFromPeople(row, place, values) {
+  if (row.kind !== 'add' || place === undefined) return false;
+  const text = rowText(row);
+  return (values || []).some((value) => value.place === place && text.includes(escapeXml(value.value))
+    && (!value.credit_name || text.includes(escapeXml(value.credit_name)))
+    && (value.kind !== 'alternate' || text.includes('alternate')));
+}
+
 const hasChange = (line) => line.parts.some((part) => part.changed);
 
 // The rows of the lines. `kind` is "same", "add" or "remove". `sign` is the
 // sign of the row.
 export function shownLines(lines) {
   return lines.map((line) => {
-    if (line.kind === 'same') return { kind: 'same', sign: ' ', parts: line.parts };
+    if (line.kind === 'same') return { kind: 'same', sign: ' ', parts: line.parts, new: line.new };
     return line.kind === 'added'
-      ? { kind: 'add', sign: '+', parts: line.parts }
-      : { kind: 'remove', sign: '−', parts: line.parts };
+      ? { kind: 'add', sign: '+', parts: line.parts, new: line.new }
+      : { kind: 'remove', sign: '−', parts: line.parts, new: line.new };
   });
 }
 
@@ -324,15 +365,30 @@ function cluster(group) {
   return [...sets.values()].filter((indexes) => indexes.length > 2);
 }
 
+// True when a change sets a value that Review added from People (ADR 0279
+// item 9). The value and the last key of the path must agree. This is a
+// display aid (ADR 0065).
+const FILLED_KEYS = { npub: ['npub'], href: ['href'], link: ['', 'link'], alternate: ['', 'href', 'atom_links'] };
+function isAddedChange(change, added) {
+  const value = change.new && typeof change.new === 'object' ? change.new.href : change.new;
+  if (typeof value !== 'string' || value === '') return false;
+  const key = lastKey(change.path);
+  return (added || []).some((filled) => filled.value === value && (FILLED_KEYS[filled.kind] || []).includes(key));
+}
+
 // The rows of the field view: one object for each group, with `label` (or
 // null), `summaries`, `summary` (the first one, or null), `rows`, `more` (or
 // null) and `fold` (or null). `more` is the collapsed line `{ summary, rows }`
 // of a set with more than one old value (ADR 0114 item 2). `fold` is
-// `{ summary, names }` for the equal sets (ADR 0246 item 4).
-export function fieldRows(groups, profiles) {
+// `{ summary, names }` for the equal sets (ADR 0246 item 4). `added` are the
+// values that Review added from People. A row that sets one of them has
+// `added: true`, and a group with a summary of one of them has `added: true`
+// (ADR 0279 item 9).
+export function fieldRows(groups, profiles, added = []) {
   return (groups || []).map((group) => {
     const label = groupLabel(group);
-    const rowsFor = (change) => rowsOf(group, change, profiles);
+    const rowsFor = (change) => rowsOf(group, change, profiles)
+      .map((row) => (isAddedChange(change, added) ? { ...row, added: true } : row));
     const sets = cluster(group);
     const equalSets = sets.filter((indexes) => indexes.every((i) =>
       JSON.stringify(group.changes[i].old) === JSON.stringify(group.changes[indexes[0]].old)));
@@ -388,8 +444,10 @@ export function fieldRows(groups, profiles) {
         rows: rest.flatMap(rowsFor),
       };
     }
+    const summarized = [...equalSets.flat(), ...(otherSet || [])];
     return {
       label, summaries, summary: summaries[0] || null, rows, more,
+      added: summarized.some((i) => isAddedChange(group.changes[i], added)),
       fold: equalSets.length ? { summary: `Show the ${names.length} ${noun}`, names } : null,
     };
   });

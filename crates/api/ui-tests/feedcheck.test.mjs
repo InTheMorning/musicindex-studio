@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {
   checkCount, checkRows, unreadableRows, repairLabel, hasShowGrant, checkTexts,
   PAGE_FINDING_TEXT, pageRefusalView, linkedRefusalView, NEW_PAGE_CHOICE, guidChangeView,
-  addressPanelView, repairAddresses, peoplePanelView, ADDRESS_WRITE_LINE,
+  addressPanelView, repairAddresses, peoplePanelView, addedFromPeopleView, mergeAddedAnswer, ADDRESS_WRITE_LINE,
   releaseChecklist, wrongAddressSet, refusalPageCandidates,
   CHECK_NONE, CHECK_GRANT, CHECK_READ_ONLY, CHECK_UNREADABLE, RELEASE_KINDS, feedCheckRow,
   COPY_SHEET_TEXT, WAYS_SHEET_TEXT,
@@ -442,6 +442,20 @@ test('the People panel gives the texts of ADR 0245 item 11 for one feed', () => 
   assert.equal(view.groups[0].entries[0].title, 'Feed 4', owner);
 });
 
+test('ADR 0279 item 9: the Added from People panel counts filled credits and names Leave Them Out', () => {
+  const view = addedFromPeopleView(peopleAnswer([{
+    person_id: 7, name: 'Ann Bell', values: [
+      { feed_id: 1, place: 'channel', kind: 'href', credit_name: 'Ann Bell', value: 'https://ann.example' },
+      { feed_id: 1, place: 'channel', kind: 'npub', credit_name: 'Ann Bell', value: 'npub1x' },
+      { feed_id: 2, place: 'track-guid', kind: 'href', credit_name: 'A. Bell', value: 'https://ann.example' },
+    ],
+  }]));
+  assert.equal(view.title, 'Added from People');
+  assert.equal(view.groups[0].name, 'Ann Bell');
+  assert.equal(view.groups[0].summary, '2 credits in 2 feeds');
+  assert.equal(view.groups[0].button, 'Leave Them Out');
+});
+
 test('the People panel for two feeds and two persons counts each feed once', () => {
   const owner = 'ADR 0245 items 11 and 13: check peoplePanelView in feedcheck.js.';
   const view = peoplePanelView(peopleAnswer([
@@ -489,4 +503,17 @@ test('ADR 0267 item 9: Review shows the warning code of the core', () => {
     text: 'Add a track or a split. You can write it now and add them later.',
   }, message);
   for (const code of [null, undefined, 'other']) assert.equal(indexWarningView(code, 'First Album'), null, message);
+});
+
+test('the fill answers of one review merge, and a left-out person leaves the list (ADR 0279 item 9)', () => {
+  const value = (feed, v) => ({ feed_id: feed, place: 'channel', kind: 'href', credit_name: 'Ann', value: v });
+  const first = mergeAddedAnswer(null, { people: [{ person_id: 1, name: 'Ann', values: [value(1, 'https://a.example')] }] });
+  const second = mergeAddedAnswer(first, { people: [
+    { person_id: 1, name: 'Ann', values: [value(1, 'https://a.example'), value(2, 'https://a.example')] },
+    { person_id: 2, name: 'Bo', values: [value(1, 'https://b.example')] },
+  ] });
+  assert.deepEqual(second.people.map((p) => [p.person_id, p.values.length]), [[1, 2], [2, 1]],
+    'ADR 0279 item 9: each filled value is in the list one time. Correct mergeAddedAnswer.');
+  const left = mergeAddedAnswer(second, { people: [] }, new Set([1]));
+  assert.deepEqual(left.people.map((p) => p.person_id), [2], 'ADR 0279 item 9: Leave Them Out removes the person from the panel.');
 });

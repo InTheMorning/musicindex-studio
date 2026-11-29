@@ -4,7 +4,7 @@ Plan: [Studio v1 phase plan](../plans/studio-v1-phase-plan.md).
 Decision: [ADR 0279](../adr/0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md).
 Source: [UI findings](../reviews/2026-11-23-ui-findings.md), findings 21, 22, 24 and 25.
 
-Status: open. The packets are 267a, 267b and 267c. Do them in this sequence, one packet in each run.
+Status: done. The packets 267a, 267b and 267c are complete, with their screenshot checks. The human check is open.
 
 - 267a: done (2026-11-29). The main session added `normal` to `SuggestedCredit`, because the sheet "Check: {name}" did not show "Already in". It put back the causes `SameName` and `SameCreditName` in the test of `more_items`, and it corrected the fold hint and the user guide. A walk with the real data of an old schema ran migrations 54 to 56. The website went into "Websites", and the name row showed "The Doerfels" with "11 feeds · 116 credits". The sheet "Edit a Credit Name" has "Name" and "Nostr key" only, at 1280 px and 390 px, in the two themes. `$edges()` is empty, and the fit at 390 px and 761 px gives no finding.
 - 267b: done (2026-11-29).
@@ -14,6 +14,15 @@ Status: open. The packets are 267a, 267b and 267c. Do them in this sequence, one
     - On the page of a person, the field "Website address" of **Add a Website** gave the same repair. The screenshots are at 1280 px and 390 px, in the two themes. That field holds a value before **Add**, and thus it has no Undo step.
     - `$edges()` is empty. With the page at its top, the page of a person gives no fit finding.
     - The publisher page gives word breaks in the addresses of "Linked releases" at 390 px and 761 px. This packet does not change that list. The defect is finding 26 of the UI findings.
+- 267c: done (2026-11-29).
+    - ChatGPT wrote the core fill, the routes, the panel and the line match. The main session moved the merge of the fill answers into `mergeAddedAnswer` in `feedcheck.js`, because the code was a copy in `app.js` and `editor.js`.
+    - The main session replaced the line match of `DiffView`. The old match read the lines again for each value, and a credit before the `<guid>` of its item got no mark. `linePlaces` in `review.js` now gives the place of each line in one pass.
+    - The default view "Simplified" showed no mark. `fieldRows` now gives `added` for a row and a summary that set a filled value.
+    - An independent review (gpt-6-astra) found five defects, and the main session corrected each one. **Leave Them Out** found a credit only by its name, so it also removed the same value from a second credit with that name. Now each `Filled` value has the `index` of its credit. **Leave Them Out** also changed `href=""` to no attribute. Now it puts back the `previous` value, and a core test compares the bytes with the source (ADR 0012).
+    - The credits of a live item got no fill. Now `credit_lists` gives the credits of the channel, of each item and of each live item. The listener of an unlock read an old `leftOut`. Now `leftOut` is a ref. A failed fill stopped the review. Now the review shows the draft as it is.
+    - The wait timer of a review reads only the diff again, as before. The fill runs when the review opens and after each action.
+    - A walk opened Review on "Bloodshot Lies - The Album" with The Doerfels in People. The panel "Added from People" said "The Doerfels: 21 credits in 1 feed". Each of the 21 key changes had the line "Added from People", at 1280 px and 390 px, in the two themes.
+    - After **Leave Them Out**, the panel and the marks went away, and the top bar said "No changes". The panel of ADR 0245 item 11 then offered the People values. `$edges()` is empty, and the fit at 390 px and 761 px gives no finding.
 - Technical choice (main session): the helper `field` of a live item does not send the Undo field. When the focus leaves the field, the repair is a separate step, because the focused field is a different field.
 
 - Technical choice (main session): a credit name loses its column `href`. `Identity::of` gives `Npub` or `Name`, and it has no `NameHref`. Thus the suggestions also ignore the website of a credit (ADR 0279 item 1 and the first consequence).

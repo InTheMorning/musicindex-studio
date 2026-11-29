@@ -2842,7 +2842,11 @@ fn credit_findings(
             ));
         }
         let img_differs = !img.is_empty() && row.img != img;
-        let href_differs = !href.is_empty() && row.href != href;
+        let href_is_person_website = person
+            .websites
+            .iter()
+            .any(|website| website.value == row.href);
+        let href_differs = !href.is_empty() && row.href != href && !href_is_person_website;
         if img_differs || href_differs {
             found.push((
                 feed,
@@ -6179,6 +6183,40 @@ mod tests {
                 ],
             }],
             "ADR 0203 item 70: a finding gives the four values and the places of the credit."
+        );
+    }
+
+    #[test]
+    fn a_credit_website_in_the_person_websites_is_not_a_difference() {
+        let collection = Collection::open_in_memory().unwrap();
+        let ann = add_person(
+            &collection,
+            &PersonFields {
+                name: "Ann".into(),
+                href: "https://default.example".into(),
+                ..PersonFields::default()
+            },
+        )
+        .unwrap();
+        collection.db().execute(
+            "INSERT INTO person_values (person_id, kind, value, position, created_at) VALUES (?1, 'website', ?2, 0, 0)",
+            params![ann.0, "https://other.example"],
+        ).unwrap();
+        credit_row(&collection, 1, "Ann", "vocals", "", "");
+        collection
+            .db()
+            .execute(
+                "UPDATE feed_credits SET href = ?1 WHERE feed_id = 1 AND name = 'Ann'",
+                ["https://other.example"],
+            )
+            .unwrap();
+        let list = checked(&collection, ann);
+        assert!(
+            feed_check(&list, 1)
+                .findings
+                .iter()
+                .all(|finding| !matches!(finding, Finding::CreditDetails { href: true, .. })),
+            "ADR 0279 item 8: a credit website in the person's website list is not a difference."
         );
     }
 

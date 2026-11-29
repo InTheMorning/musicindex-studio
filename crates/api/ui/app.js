@@ -1,7 +1,7 @@
 // Music Index Studio UI (ADR 0016). Preact and htm, with no build step.
 import { addressAfterBlur } from './address.js';
 import { html, render, useState, useEffect, useLayoutEffect, useCallback, useRef, useContext, createContext } from './vendor/htm-preact-standalone.module.js';
-import { releaseChecklist, feedCheckRow, repairAddresses, guidChangeView, OPEN_ACTIONS } from './feedcheck.js';
+import { releaseChecklist, feedCheckRow, repairAddresses, mergeAddedAnswer, guidChangeView, OPEN_ACTIONS } from './feedcheck.js';
 import { pageSequence, settingsTabs } from './pages.js';
 import { useFieldList, RowList, PickerLayout, SearchResults } from './pickers.js';
 import { UI_SCALES, SCALE_KEY, normalizeScale, measureWindowUnits } from './uiscale.js';
@@ -3550,6 +3550,10 @@ function ChangeSetPage({ id, go, onChanged, feeds }) {
   const [statuses, setStatuses] = useState({});
   const [openId, setOpenId] = useState(null);
   const [diffs, setDiffs] = useState({});
+  const [addedAnswer, setAddedAnswer] = useState(null);
+  // The people that the user left out of this review (ADR 0279 item 9). A
+  // ref, so that a listener of an earlier render reads the current set.
+  const leftOut = useRef(new Set());
   const [guidTexts, setGuidTexts] = useState({});
   const [writing, setWriting] = useState(false);
   // The feeds that a write refused with `bad_address` (ADR 0245 item 8).
@@ -3562,6 +3566,8 @@ function ChangeSetPage({ id, go, onChanged, feeds }) {
       setStatuses(initialStatuses(loaded));
       setOpenId(firstOpenId(loaded));
       setKnown(await api('/recipients'));
+      await fillPeople(writableIds(loaded));
+      setReviewTick((n) => n + 1);
       // Each diff is read at the start, so that a GUID change shows before the write (ADR 0249 item 3).
       writableIds(loaded).forEach((feedId) => loadDiff(feedId));
       if (loaded.person_id != null) {
@@ -3574,10 +3580,12 @@ function ChangeSetPage({ id, go, onChanged, feeds }) {
   // After an unlock, the page reads the change set again, so that the cause
   // goes away and the feeds can be written.
   useEffect(() => {
-    const again = () => api(`/change-sets/${id}`).then((loaded) => {
+    const again = () => api(`/change-sets/${id}`).then(async (loaded) => {
       setSet(loaded);
       setStatuses((before) => refreshedStatuses(before, loaded));
       setDiffs({});
+      await fillPeople(writableIds(loaded));
+      setReviewTick((n) => n + 1);
       writableIds(loaded).forEach((feedId) => loadDiff(feedId));
     }, (error) => { if (error.status === 404) go({ name: 'overview' }, { replace: true }); });
     window.addEventListener(UNLOCKED, again);
@@ -3592,6 +3600,14 @@ function ChangeSetPage({ id, go, onChanged, feeds }) {
     (diff) => setDiffs((all) => ({ ...all, [feedId]: { diff } })),
     (e) => setDiffs((all) => ({ ...all, [feedId]: { error: e } })),
   );
+  const fillPeople = async (feedIds, excluded = leftOut.current) => {
+    // The fill is an aid. When it fails, the review shows the draft as it is,
+    // and the People panel still offers the values (ADR 0279 item 7).
+    let answer;
+    try { answer = await api('/people/review-fill', { method: 'POST', body: { feed_ids: feedIds, left_out: [...excluded] } }); } catch (_) { return null; }
+    setAddedAnswer((before) => mergeAddedAnswer(before, answer, excluded));
+    return answer;
+  };
   const toggle = (feedId, isOpen) => {
     setOpenId((current) => (isOpen ? feedId : current === feedId ? null : current));
     if (isOpen && !diffs[feedId]) loadDiff(feedId);
@@ -3606,7 +3622,8 @@ function ChangeSetPage({ id, go, onChanged, feeds }) {
   const findings = useReviewFindings({ feedIds: order, active: set !== null, token: reviewTick, titleOf: titleOfFeed });
   // After a repair or a correction, the drafts are not the same, so the
   // diffs are read again (ADR 0245 items 6 and 12).
-  const readAgain = async () => {
+  const readAgain = async (excluded = leftOut.current) => {
+    await fillPeople(order, excluded);
     setDiffs({});
     order.forEach((feedId) => loadDiff(feedId));
     setReviewTick((n) => n + 1);
@@ -3614,6 +3631,12 @@ function ChangeSetPage({ id, go, onChanged, feeds }) {
   const repairShortAddresses = () => findings.act(async () => {
     await repairAddresses(findings.address, (feedId, body) => api(`/feeds/${feedId}/check/repair`, { method: 'POST', body }));
     await readAgain();
+  });
+  const leaveOutPeople = (group) => findings.act(async () => {
+    await api('/people/review-fill/leave-out', { method: 'POST', body: { filled: group.values } });
+    const excluded = new Set(leftOut.current).add(group.personId);
+    leftOut.current = excluded;
+    await readAgain(excluded);
   });
   const pending = Object.values(statuses).filter((s) => s.state === 'waiting' || s.state === 'failed').length;
   const writeAll = async () => {
@@ -3679,7 +3702,7 @@ function ChangeSetPage({ id, go, onChanged, feeds }) {
           <span class="label">${row.title}</span>${row.now && html`<span class="summary">${row.now}</span>`}${row.after && html`<span class="summary">${row.after}</span>`}
         </span></div>`)}
       </div></section>`}
-      <${ReviewPanels} findings=${findings} feeds=${feeds} busy=${busy || writing} onRepair=${repairShortAddresses}
+      <${ReviewPanels} findings=${findings} feeds=${feeds} busy=${busy || writing} addedAnswer=${addedAnswer} onLeaveOut=${leaveOutPeople} onRepair=${repairShortAddresses}
         onUse=${(group) => setCorrecting({ personId: group.personId, feedIds: group.feedIds })} />
       <${AnnounceChoice} />
       <section class="page-section"><h2>${catalog ? catalog.feedsTitle : 'Feeds'}</h2><div class="group">${set.feeds.map((feed) => {
@@ -3715,7 +3738,7 @@ function ChangeSetPage({ id, go, onChanged, feeds }) {
               </div>`;
             })()}
             ${shown && shown.diff && (shown.diff.changed
-              ? html`<${DiffView} diff=${shown.diff} />`
+              ? html`<${DiffView} diff=${shown.diff} addedValues=${(addedAnswer?.people || []).flatMap((person) => person.values || []).filter((value) => value.feed_id === feed.feed_id)} />`
               : html`<p class="hint">The draft is the same as the hosted file.</p>`)}
           </div>
         </details>`, html`<${IndexWarning} key=${`warning-${feed.feed_id}`} reason=${shown?.diff ? shown.diff.index_warning : feed.index_warning} title=${feed.title} />`, openFeed];

@@ -353,6 +353,11 @@ fn workspace_router_with_shared(workspace: Workspace) -> (Router, WorkspaceHandl
         .route("/people/{id}/merge", post(people::merge_person))
         .route("/people/{id}/merge/undo", post(people::undo_merge_person))
         .route("/people/review-findings", post(people::review_findings))
+        .route("/people/review-fill", post(people::review_fill))
+        .route(
+            "/people/review-fill/leave-out",
+            post(people::review_leave_out),
+        )
         .route("/people/{id}/changes", post(people::make_changes))
         .route("/people/{id}/correct-drafts", post(people::correct_drafts))
         .route(

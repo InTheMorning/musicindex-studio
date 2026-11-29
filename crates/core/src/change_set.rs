@@ -12,12 +12,306 @@ use std::hash::BuildHasher;
 use serde::{Deserialize, Serialize};
 
 use crate::collection::{ChangeSetFeedRow, Collection, FeedId, now};
-use crate::feed::{Entry, FeeReading, Feed, Funding, Person, Recipient, ValueBlock};
+use crate::feed::{AtomLink, Entry, FeeReading, Feed, Funding, Person, Recipient, ValueBlock};
 use crate::keysend::{self, Lookup};
 use crate::people::{self, Identity, PersonId};
 use crate::pipeline::{self, PipelineError, PipelineErrorKind};
 use crate::publisher::Catalog;
 use crate::roles;
+
+/// One People value added to a draft during review (ADR 0279 item 9).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Filled {
+    /// The feed that contains the value.
+    pub feed_id: FeedId,
+    /// `channel` or the item GUID.
+    pub place: String,
+    /// `npub`, `href`, `link` or `alternate`.
+    pub kind: String,
+    /// The credit name for a credit value.
+    pub credit_name: Option<String>,
+    /// The value that review added.
+    pub value: String,
+    /// The position of the credit in the credit list of its place. A channel
+    /// value has none.
+    #[serde(default)]
+    pub index: Option<usize>,
+    /// The value before the fill: none, or an empty text. Leave Them Out puts
+    /// it back, so that the bytes of the source stay the same (ADR 0012).
+    #[serde(default)]
+    pub previous: Option<String>,
+}
+
+/// Values that review added for one person (ADR 0279 item 9).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FilledPerson {
+    /// The person that supplied the value.
+    pub person_id: PersonId,
+    /// The person's name.
+    pub name: String,
+    /// Values added to the review drafts.
+    pub values: Vec<Filled>,
+}
+
+/// Fill empty credit values and eligible publisher websites in review drafts.
+///
+/// # Errors
+///
+/// Gives a [`PipelineError`] when collection data or a draft cannot be read or changed.
+pub fn fill_drafts(
+    collection: &Collection,
+    feeds: &[FeedId],
+    left_out: &[PersonId],
+) -> Result<Vec<FilledPerson>, PipelineError> {
+    let excluded: HashSet<PersonId> = left_out.iter().copied().collect();
+    let people = people::people(collection)?;
+    let mut filled = Vec::new();
+    for person in people
+        .into_iter()
+        .filter(|person| !excluded.contains(&person.id))
+    {
+        let default = person.href.trim();
+        let key = (person.keys.len() == 1).then(|| person.keys[0].npub.clone());
+        let mut person_filled = Vec::new();
+        for &feed_id in feeds {
+            if collection.draft(feed_id)?.is_none() {
+                continue;
+            }
+            let (mut model, _) = pipeline::draft_model(collection, feed_id)?;
+            let mut changes = Vec::new();
+            for (place, credits) in credit_lists(&mut model) {
+                for (index, credit) in credits.iter_mut().enumerate() {
+                    if is_person_credit(&person, &credit.value) {
+                        fill_credit(
+                            (feed_id, &place, index),
+                            &mut credit.value,
+                            key.as_deref(),
+                            default,
+                            &mut changes,
+                        );
+                    }
+                }
+            }
+            if model.medium.as_deref() == Some("publisher") && person.members.contains(&feed_id) {
+                let members = people::people(collection)?
+                    .into_iter()
+                    .filter(|p| p.members.contains(&feed_id))
+                    .count();
+                let row = collection.feed(feed_id)?;
+                if members == 1 && row.connector_id.is_some() && row.path.is_some() {
+                    fill_publisher(&person, feed_id, &mut model, &mut changes);
+                }
+            }
+            if !changes.is_empty() {
+                pipeline::edit_draft(collection, feed_id, |draft| *draft = model)?;
+                person_filled.extend(changes);
+            }
+        }
+        if !person_filled.is_empty() {
+            filled.push(FilledPerson {
+                person_id: person.id,
+                name: person.name,
+                values: person_filled,
+            });
+        }
+    }
+    Ok(filled)
+}
+
+/// Each credit list of a feed with its place: `channel`, or the GUID of its
+/// item or live item (ADR 0279 item 5).
+fn credit_lists(feed: &mut Feed) -> Vec<(String, &mut Vec<Entry<Person>>)> {
+    let mut lists = vec![("channel".to_owned(), &mut feed.persons)];
+    for entry in &mut feed.items {
+        lists.push((
+            entry.value.guid.clone().unwrap_or_default(),
+            &mut entry.value.persons,
+        ));
+    }
+    for entry in &mut feed.live_items {
+        lists.push((
+            entry.value.item.guid.clone().unwrap_or_default(),
+            &mut entry.value.item.persons,
+        ));
+    }
+    lists
+}
+
+fn is_person_credit(person: &people::Person, credit: &crate::feed::Person) -> bool {
+    let name = people::normal_name(&credit.name);
+    let named = name == people::normal_name(&person.name)
+        || person
+            .credit_names
+            .iter()
+            .any(|credit_name| credit_name.normal == name);
+    named
+        || person.keys.iter().any(|key| {
+            key.npub
+                .eq_ignore_ascii_case(credit.npub.as_deref().unwrap_or(""))
+        })
+}
+
+fn fill_credit(
+    (feed_id, place, index): (FeedId, &str, usize),
+    credit: &mut Person,
+    key: Option<&str>,
+    default: &str,
+    values: &mut Vec<Filled>,
+) {
+    let name = credit.name.clone();
+    if credit.npub.as_deref().unwrap_or("").trim().is_empty()
+        && let Some(key) = key
+    {
+        values.push(Filled {
+            feed_id,
+            place: place.to_owned(),
+            kind: "npub".into(),
+            credit_name: Some(name.clone()),
+            value: key.to_owned(),
+            index: Some(index),
+            previous: credit.npub.replace(key.to_owned()),
+        });
+    }
+    if credit.href.as_deref().unwrap_or("").trim().is_empty() && !default.is_empty() {
+        values.push(Filled {
+            feed_id,
+            place: place.to_owned(),
+            kind: "href".into(),
+            credit_name: Some(name),
+            value: default.to_owned(),
+            index: Some(index),
+            previous: credit.href.replace(default.to_owned()),
+        });
+    }
+}
+
+fn fill_publisher(
+    person: &people::Person,
+    feed_id: FeedId,
+    feed: &mut Feed,
+    values: &mut Vec<Filled>,
+) {
+    let default = person.href.trim();
+    if feed.link.as_deref().unwrap_or("").trim().is_empty() && !default.is_empty() {
+        values.push(Filled {
+            feed_id,
+            place: "channel".into(),
+            kind: "link".into(),
+            credit_name: None,
+            value: default.to_owned(),
+            index: None,
+            previous: feed.link.replace(default.to_owned()),
+        });
+    }
+    for website in &person.websites {
+        let value = website.value.trim();
+        if value.is_empty()
+            || feed.link.as_deref() == Some(value)
+            || feed
+                .atom_links
+                .iter()
+                .any(|link| link.value.href.as_deref() == Some(value))
+        {
+            continue;
+        }
+        feed.atom_links.push(Entry::new(AtomLink {
+            href: Some(value.to_owned()),
+            rel: Some("alternate".into()),
+            ..AtomLink::default()
+        }));
+        values.push(Filled {
+            feed_id,
+            place: "channel".into(),
+            kind: "alternate".into(),
+            credit_name: None,
+            value: value.to_owned(),
+            index: None,
+            previous: None,
+        });
+    }
+    if !default.is_empty()
+        && feed.link.as_deref() != Some(default)
+        && !feed
+            .atom_links
+            .iter()
+            .any(|link| link.value.href.as_deref() == Some(default))
+    {
+        feed.atom_links.push(Entry::new(AtomLink {
+            href: Some(default.to_owned()),
+            rel: Some("alternate".into()),
+            ..AtomLink::default()
+        }));
+        values.push(Filled {
+            feed_id,
+            place: "channel".into(),
+            kind: "alternate".into(),
+            credit_name: None,
+            value: default.to_owned(),
+            index: None,
+            previous: None,
+        });
+    }
+}
+
+/// Remove values previously added by review when each draft still holds them.
+///
+/// # Errors
+///
+/// Gives a [`PipelineError`] when a draft cannot be read or changed.
+pub fn leave_out(collection: &Collection, filled: &[Filled]) -> Result<(), PipelineError> {
+    let mut by_feed: HashMap<FeedId, Vec<&Filled>> = HashMap::new();
+    for value in filled {
+        by_feed.entry(value.feed_id).or_default().push(value);
+    }
+    for (feed_id, values) in by_feed {
+        if collection.draft(feed_id)?.is_none() {
+            continue;
+        }
+        let (mut model, _) = pipeline::draft_model(collection, feed_id)?;
+        for value in values {
+            match value.kind.as_str() {
+                "link"
+                    if value.place == "channel"
+                        && model.link.as_deref() == Some(value.value.as_str()) =>
+                {
+                    model.link.clone_from(&value.previous);
+                }
+                "alternate" => model.atom_links.retain(|link| {
+                    !(link.value.href.as_deref() == Some(value.value.as_str())
+                        && link.value.rel.as_deref() == Some("alternate"))
+                }),
+                "npub" | "href" => remove_credit_fill(&mut model, value),
+                _ => {}
+            }
+        }
+        pipeline::edit_draft(collection, feed_id, |draft| *draft = model)?;
+    }
+    Ok(())
+}
+
+fn remove_credit_fill(feed: &mut Feed, value: &Filled) {
+    let Some(index) = value.index else { return };
+    for (place, credits) in credit_lists(feed) {
+        if place != value.place {
+            continue;
+        }
+        let Some(credit) = credits.get_mut(index) else {
+            continue;
+        };
+        let credit = &mut credit.value;
+        if credit.name != value.credit_name.as_deref().unwrap_or("") {
+            continue;
+        }
+        let field = match value.kind.as_str() {
+            "npub" => &mut credit.npub,
+            "href" => &mut credit.href,
+            _ => continue,
+        };
+        if field.as_deref() == Some(value.value.as_str()) {
+            field.clone_from(&value.previous);
+        }
+    }
+}
 
 /// The identity of a recipient (ADR 0207 item 3). An empty custom key or
 /// custom value is the same as none.
@@ -2432,7 +2726,11 @@ pub fn level_feeds<S: BuildHasher>(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::collection::DraftRow;
+    use crate::connector::Version;
     use crate::feed::{Item, LiveItem, ValueTimeSplit};
+    use crate::people::PersonFields;
+    use rusqlite::params;
 
     fn recipient(address: &str, split: &str) -> Entry<Recipient> {
         Entry::new(Recipient {
@@ -2469,6 +2767,275 @@ mod tests {
 
     fn wallet(address: &str) -> Wallet {
         Wallet::single(key(address))
+    }
+
+    #[test]
+    fn leave_out_gives_back_the_source_bytes_and_a_live_item_gets_the_fill() {
+        let mut collection = Collection::open_in_memory().unwrap();
+        let person = people::add_person(
+            &collection,
+            &PersonFields {
+                name: "Ann Bell".into(),
+                href: "https://ann.example".into(),
+                ..PersonFields::default()
+            },
+        )
+        .unwrap();
+        people::add_key(&collection, person, "npub1ann").unwrap();
+        let feed_id = collection.add_feed(None, None).unwrap();
+        let xml = br#"<rss xmlns:podcast="https://podcastindex.org/namespace/1.0"><channel><title>Feed</title><podcast:person role="host" href="https://ann.example" npub="npub1ann">Ann Bell</podcast:person><podcast:person role="vocals" href="" npub="npub1ann">Ann Bell</podcast:person><podcast:liveItem status="pending"><title>Show</title><guid>show-1</guid><podcast:person>Ann Bell</podcast:person></podcast:liveItem></channel></rss>"#.to_vec();
+        collection
+            .save_draft(
+                feed_id,
+                &DraftRow {
+                    base_version: Some(Version::new("v1")),
+                    base_xml: xml.clone(),
+                    draft_xml: xml.clone(),
+                },
+            )
+            .unwrap();
+
+        let filled = fill_drafts(&collection, &[feed_id], &[]).unwrap();
+        let (draft, _) = pipeline::draft_model(&collection, feed_id).unwrap();
+        assert_eq!(
+            draft.persons[1].value.href.as_deref(),
+            Some("https://ann.example"),
+            "ADR 0279 item 5: an empty href attribute gets the default website."
+        );
+        let live = &draft.live_items[0].value.item.persons[0].value;
+        assert_eq!(
+            (live.npub.as_deref(), live.href.as_deref()),
+            (Some("npub1ann"), Some("https://ann.example")),
+            "ADR 0279 item 5: a credit of a live item gets the key and the website. Add the live items to credit_lists."
+        );
+
+        leave_out(&collection, &filled[0].values).unwrap();
+        let (draft, _) = pipeline::draft_model(&collection, feed_id).unwrap();
+        assert_eq!(
+            draft.persons[0].value.href.as_deref(),
+            Some("https://ann.example"),
+            "ADR 0279 item 9: Leave Them Out keeps the website of a credit that had it before. Match the credit by its index."
+        );
+        assert_eq!(
+            collection.draft(feed_id).unwrap().unwrap().draft_xml,
+            xml,
+            "ADR 0012: after Leave Them Out, the draft has the bytes of the source. Put back the previous value."
+        );
+    }
+
+    #[test]
+    fn review_fills_empty_credit_values_and_leave_out_keeps_a_later_edit() {
+        let mut collection = Collection::open_in_memory().unwrap();
+        let person = people::add_person(
+            &collection,
+            &PersonFields {
+                name: "Ann Bell".into(),
+                href: "https://ann.example".into(),
+                ..PersonFields::default()
+            },
+        )
+        .unwrap();
+        people::add_key(&collection, person, "npub1ann").unwrap();
+        let morgan = people::add_person(
+            &collection,
+            &PersonFields {
+                name: "Morgan".into(),
+                ..PersonFields::default()
+            },
+        )
+        .unwrap();
+        people::add_key(&collection, morgan, "npub1morgan").unwrap();
+        people::add_key(&collection, morgan, "npub1morgan2").unwrap();
+        let feed_id = collection.add_feed(None, None).unwrap();
+        let xml = br#"<rss xmlns:podcast="https://podcastindex.org/namespace/1.0"><channel><title>Feed</title><podcast:person>Ann Bell</podcast:person><podcast:person href="https://different.example" npub="npub1different">Ann Bell</podcast:person><podcast:person>Morgan</podcast:person></channel></rss>"#.to_vec();
+        collection
+            .save_draft(
+                feed_id,
+                &DraftRow {
+                    base_version: Some(Version::new("v1")),
+                    base_xml: xml.clone(),
+                    draft_xml: xml.clone(),
+                },
+            )
+            .unwrap();
+
+        let filled = fill_drafts(&collection, &[feed_id], &[]).unwrap();
+        assert_eq!(
+            filled.len(),
+            1,
+            "ADR 0279 item 5: fill the credit of a person in a review draft."
+        );
+        let (draft, _) = pipeline::draft_model(&collection, feed_id).unwrap();
+        assert_eq!(draft.persons[0].value.npub.as_deref(), Some("npub1ann"));
+        assert_eq!(
+            draft.persons[0].value.href.as_deref(),
+            Some("https://ann.example")
+        );
+        assert_eq!(
+            draft.persons[2].value.npub, None,
+            "ADR 0279 item 6: a person with two keys gives no key."
+        );
+        assert_eq!(
+            draft.persons[1].value.npub.as_deref(),
+            Some("npub1different"),
+            "ADR 0279 item 7: a different key stays unchanged."
+        );
+        assert_eq!(
+            draft.persons[1].value.href.as_deref(),
+            Some("https://different.example"),
+            "ADR 0279 item 7: a different website stays unchanged."
+        );
+
+        pipeline::edit_draft(&collection, feed_id, |draft| {
+            draft.persons[0].value.href = Some("https://changed.example".into());
+        })
+        .unwrap();
+        leave_out(&collection, &filled[0].values).unwrap();
+        let (draft, _) = pipeline::draft_model(&collection, feed_id).unwrap();
+        assert_eq!(
+            draft.persons[0].value.href.as_deref(),
+            Some("https://changed.example"),
+            "ADR 0279 item 9: Leave Them Out keeps a value that the user changed."
+        );
+        assert_eq!(
+            draft.persons[0].value.npub, None,
+            "ADR 0279 item 9: Leave Them Out removes a filled value that still has its filled value."
+        );
+        assert_eq!(
+            draft.persons[1].value.href.as_deref(),
+            Some("https://different.example")
+        );
+    }
+
+    #[test]
+    #[expect(
+        clippy::too_many_lines,
+        reason = "ADR 0279 item 10 covers each publisher fill condition."
+    )]
+    fn review_fills_a_writable_single_member_publisher_without_replacing_its_link() {
+        let mut collection = Collection::open_in_memory().unwrap();
+        let person = people::add_person(
+            &collection,
+            &PersonFields {
+                name: "Ann Bell".into(),
+                href: "https://ann.example".into(),
+                ..PersonFields::default()
+            },
+        )
+        .unwrap();
+        let connector = collection
+            .add_connector("local", "Home", "{}", None)
+            .unwrap();
+        let feed_id = collection
+            .add_feed(None, Some((connector, "publisher.xml")))
+            .unwrap();
+        collection
+            .set_new_feed(feed_id, "Publisher", "publisher")
+            .unwrap();
+        people::add_member(&collection, person, feed_id).unwrap();
+        collection.db().execute(
+            "INSERT INTO person_values (person_id, kind, value, position, created_at) VALUES (?1, 'website', ?2, 1, 0)",
+            params![person.0, "https://other.example"],
+        ).unwrap();
+        let xml = br#"<rss xmlns:podcast="https://podcastindex.org/namespace/1.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>Publisher</title><link>https://existing.example</link><podcast:medium>publisher</podcast:medium></channel></rss>"#.to_vec();
+        collection
+            .save_draft(
+                feed_id,
+                &DraftRow {
+                    base_version: Some(Version::new("v1")),
+                    base_xml: xml.clone(),
+                    draft_xml: xml.clone(),
+                },
+            )
+            .unwrap();
+
+        let filled = fill_drafts(&collection, &[feed_id], &[]).unwrap();
+        let (draft, _) = pipeline::draft_model(&collection, feed_id).unwrap();
+        assert_eq!(
+            draft.link.as_deref(),
+            Some("https://existing.example"),
+            "ADR 0279 item 10: a different channel link stays unchanged."
+        );
+        assert!(
+            draft
+                .atom_links
+                .iter()
+                .any(
+                    |link| link.value.href.as_deref() == Some("https://ann.example")
+                        && link.value.rel.as_deref() == Some("alternate")
+                )
+        );
+        assert!(
+            draft
+                .atom_links
+                .iter()
+                .any(
+                    |link| link.value.href.as_deref() == Some("https://other.example")
+                        && link.value.rel.as_deref() == Some("alternate")
+                )
+        );
+        assert_eq!(
+            filled[0]
+                .values
+                .iter()
+                .filter(|value| value.kind == "alternate")
+                .count(),
+            2
+        );
+
+        let readonly = collection.add_feed(None, None).unwrap();
+        collection
+            .set_new_feed(readonly, "Read only", "publisher")
+            .unwrap();
+        people::add_member(&collection, person, readonly).unwrap();
+        collection
+            .save_draft(
+                readonly,
+                &DraftRow {
+                    base_version: Some(Version::new("v1")),
+                    base_xml: xml.clone(),
+                    draft_xml: xml.clone(),
+                },
+            )
+            .unwrap();
+        let before = collection.draft(readonly).unwrap().unwrap().draft_xml;
+        assert!(
+            fill_drafts(&collection, &[readonly], &[])
+                .unwrap()
+                .is_empty(),
+            "ADR 0279 item 10: a publisher feed with no connector gets no People websites."
+        );
+        assert_eq!(
+            collection.draft(readonly).unwrap().unwrap().draft_xml,
+            before,
+            "ADR 0012: a review with no fill keeps the draft bytes."
+        );
+
+        let other = people::add_person(
+            &collection,
+            &PersonFields {
+                name: "Morgan".into(),
+                ..PersonFields::default()
+            },
+        )
+        .unwrap();
+        people::add_member(&collection, other, feed_id).unwrap();
+        collection
+            .save_draft(
+                feed_id,
+                &DraftRow {
+                    base_version: Some(Version::new("v1")),
+                    base_xml: xml.clone(),
+                    draft_xml: xml.clone(),
+                },
+            )
+            .unwrap();
+        assert!(
+            fill_drafts(&collection, &[feed_id], &[])
+                .unwrap()
+                .is_empty(),
+            "ADR 0279 item 10: a publisher feed with two members gets no People websites."
+        );
     }
 
     #[test]

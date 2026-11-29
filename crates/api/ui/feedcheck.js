@@ -269,6 +269,47 @@ export function peoplePanelView(answer, titleOf = () => '') {
   return { title: n === 1 ? '1 feed differs from People' : `${n} feeds differ from People`, groups };
 }
 
+// The fill answers of one review in one list (ADR 0279 item 9). A person in
+// `excluded` leaves the list. Each value is in the list one time.
+export function mergeAddedAnswer(before, answer, excluded = new Set()) {
+  const people = new Map(((before && before.people) || []).filter((person) => !excluded.has(person.person_id))
+    .map((person) => [person.person_id, { ...person, values: [...(person.values || [])] }]));
+  for (const person of (answer && answer.people) || []) {
+    if (excluded.has(person.person_id)) continue;
+    const current = people.get(person.person_id) || { ...person, values: [] };
+    const keys = new Set(current.values.map((value) => JSON.stringify(value)));
+    for (const value of person.values || []) {
+      const key = JSON.stringify(value);
+      if (!keys.has(key)) { keys.add(key); current.values.push(value); }
+    }
+    people.set(person.person_id, current);
+  }
+  return { people: [...people.values()] };
+}
+
+// The values that review added from People (ADR 0279 item 9).
+export function addedFromPeopleView(answer) {
+  const groups = ((answer && answer.people) || []).map((person) => {
+    const values = person.values || [];
+    const credits = new Set(values.filter((value) => value.credit_name != null)
+      .map((value) => `${value.feed_id}:${value.place}:${value.credit_name}`));
+    const feedCount = new Set(values.map((value) => value.feed_id)).size;
+    if (values.length === 0) return null;
+    return {
+      personId: person.person_id,
+      name: person.name,
+      values,
+      count: credits.size,
+      feedCount,
+      summary: credits.size > 0
+        ? `${credits.size} ${credits.size === 1 ? 'credit' : 'credits'} in ${feedCount} ${feedCount === 1 ? 'feed' : 'feeds'}`
+        : `${values.length} ${values.length === 1 ? 'website' : 'websites'} in ${feedCount} ${feedCount === 1 ? 'feed' : 'feeds'}`,
+      button: 'Leave Them Out',
+    };
+  }).filter(Boolean);
+  return groups.length ? { title: 'Added from People', groups } : null;
+}
+
 // The kinds of finding that the first five rows of the release list give
 // (ADR 0275 items 16 and 17).
 export const RELEASE_KINDS = ['no_tracks', 'no_cover', 'no_audio_file', 'no_recipient', 'no_artist_page'];

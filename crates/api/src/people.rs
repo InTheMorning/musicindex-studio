@@ -12,7 +12,7 @@ use axum::response::{IntoResponse, Response};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use studio_core::change_set::{
-    self, Cause, Outcome, PersonOperation, RecipientKey, RecipientOperation, Wallet,
+    self, Cause, Filled, Outcome, PersonOperation, RecipientKey, RecipientOperation, Wallet,
 };
 use studio_core::collection::{Collection, CollectionError, CollectionErrorKind, FeedId};
 use studio_core::feed::Feed;
@@ -285,6 +285,41 @@ pub(crate) async fn review_findings(
         let feeds: Vec<FeedId> = body.feed_ids.iter().map(|&id| FeedId(id)).collect();
         let found = people::review_findings(&w.collection, &feeds, &lookups(&w.collection)?)?;
         Ok(Json(json!({ "people": found })))
+    })
+    .await
+}
+
+#[derive(Deserialize)]
+pub(crate) struct ReviewFill {
+    feed_ids: Vec<i64>,
+    #[serde(default)]
+    left_out: Vec<PersonId>,
+}
+
+pub(crate) async fn review_fill(
+    State(shared): State<Shared>,
+    Json(body): Json<ReviewFill>,
+) -> ApiResult {
+    blocking(shared, move |w| {
+        let feeds: Vec<FeedId> = body.feed_ids.into_iter().map(FeedId).collect();
+        let filled = change_set::fill_drafts(&w.collection, &feeds, &body.left_out)?;
+        Ok(Json(json!({ "people": filled })))
+    })
+    .await
+}
+
+#[derive(Deserialize)]
+pub(crate) struct ReviewLeaveOut {
+    filled: Vec<Filled>,
+}
+
+pub(crate) async fn review_leave_out(
+    State(shared): State<Shared>,
+    Json(body): Json<ReviewLeaveOut>,
+) -> ApiResult {
+    blocking(shared, move |w| {
+        change_set::leave_out(&w.collection, &body.filled)?;
+        Ok(Json(json!({})))
     })
     .await
 }

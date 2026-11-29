@@ -1,7 +1,7 @@
 // The lines of a review (ADR 0114 items 8 to 12).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { shownLines, localTime, localTimeNote, runs, commonIndent, moreLabel, stripIndent, normalizeView, showsExamine, streamProblemRows, keyWord } from '../ui/review.js';
+import { shownLines, localTime, localTimeNote, runs, commonIndent, moreLabel, stripIndent, normalizeView, showsExamine, streamProblemRows, keyWord, linePlaces, addedFromPeople } from '../ui/review.js';
 import { setLiveStreamType } from '../ui/live.js';
 
 const part = (text, changed = false) => ({ text, changed });
@@ -380,9 +380,9 @@ test('Review uses the shared segmented control for its view', () => {
 test('ADR 0228 items 14 to 16: the Review sheet orders the diff, the file operations fold and the footer error', () => {
   const source = readFileSync(new URL('../ui/editor.js', import.meta.url), 'utf8');
   const sheet = source.slice(source.indexOf('function ReviewSheet('));
-  const diffAt = sheet.indexOf('<${DiffView} diff=${diff} />');
+  const diffAt = sheet.indexOf('<${DiffView} diff=${diff} addedValues=');
   const opsAt = sheet.indexOf('<${HostOperations}');
-  assert.ok(diffAt > 0 && opsAt > diffAt, 'ADR 0228 item 14: DiffView comes before HostOperations. Fix: move the DiffView line above HostOperations.');
+  assert.ok(diffAt > 0 && opsAt > diffAt, 'ADR 0228 item 14: DiffView comes before HostOperations. Fix: keep its added-value marks on DiffView.');
   const ops = source.slice(source.indexOf('function HostOperations('), source.indexOf('function useAnnounceChoice'));
   assert.match(ops, /<details class="disclosure[^"]*">\s*<summary[^>]*><span class="label">File operations \(\$\{count\}\)/, 'ADR 0228 item 15: the operations are in a closed fold. Fix: use details with no open attribute.');
   assert.doesNotMatch(ops, /<details[^>]* open/, 'ADR 0228 item 15: the fold is closed when the sheet opens. Fix: remove open.');
@@ -398,4 +398,43 @@ test('ADR 0247 item 8: Review names the GUID of a link', () => {
 test('ADR 0265 item 12: the field name of generator is Generator', () => {
   assert.equal(keyWord('generator'), 'Generator', 'ADR 0265 item 12: the field view names the tag "Generator". Add generator to KEY_WORDS in ui/review.js.');
   assert.equal(keyWord('podroll'), 'Recommended music (podroll)', 'ADR 0268 item 13: show the review word for podroll.');
+});
+
+test('each line of the new file has its place, also a credit before the GUID (ADR 0279 item 9)', () => {
+  const line = (n, text, kind = 'same') => ({ kind, new: n, parts: [{ text, changed: false }] });
+  const lines = [
+    line(1, '<channel>'),
+    line(2, '<podcast:person href="https://ann.example">Ann &amp; Co</podcast:person>', 'added'),
+    line(3, '<item>'),
+    line(4, '<podcast:person href="https://ann.example">Ann &amp; Co</podcast:person>', 'added'),
+    line(5, '<guid isPermaLink="false">a&amp;b</guid>'),
+    line(6, '</item>'),
+    { kind: 'removed', parts: [{ text: '<old/>', changed: true }] },
+  ];
+  const places = linePlaces(lines);
+  assert.equal(places.get(2), 'channel', 'ADR 0279 item 9: a line outside an item is in the channel. Correct linePlaces.');
+  assert.equal(places.get(4), 'a&b', 'ADR 0279 item 9: a credit before the GUID is in its item. Read the full item in linePlaces.');
+  const values = [{ place: 'a&b', kind: 'href', credit_name: 'Ann & Co', value: 'https://ann.example' }];
+  const rows = shownLines(lines);
+  assert.equal(addedFromPeople(rows[3], places.get(rows[3].new), values), true);
+  assert.equal(addedFromPeople(rows[1], places.get(rows[1].new), values), false, 'ADR 0279 item 9: a value of an item does not mark a channel line.');
+  assert.equal(addedFromPeople(rows[2], places.get(rows[2].new), values), false, 'ADR 0279 item 9: only an added line gets the mark.');
+});
+
+test('a field row and a summary that set a filled value get the mark (ADR 0279 item 9)', () => {
+  const credit = (entry) => ({ op: 'changed', entry, path: 'npub', old: null, new: 'npub1ann' });
+  const added = [{ feed_id: 1, place: 'channel', kind: 'npub', credit_name: 'Ann', value: 'npub1ann' }];
+  const [one] = fieldRows([{ kind: 'credits', name: 'People', changes: [credit('Ann')] }], new Map(), added);
+  assert.equal(one.rows[0].added, true, 'ADR 0279 item 9: a filled key gets "Added from People". Pass the values to fieldRows.');
+  const [many] = fieldRows([{ kind: 'credits', name: 'People', changes: ['A', 'B', 'C'].map(credit) }], new Map(), added);
+  assert.equal(many.added, true, 'ADR 0279 item 9: a summary of filled keys gets "Added from People".');
+  const [other] = fieldRows([{ kind: 'credits', name: 'People', changes: [{ ...credit('Ann'), path: 'href' }] }], new Map(), added);
+  assert.notEqual(other.rows[0].added, true, 'ADR 0279 item 9: a value in a different key gets no mark.');
+});
+
+test('a line of a live item has the GUID of the live item as its place (ADR 0279 item 5)', () => {
+  const line = (n, text) => ({ kind: 'same', new: n, parts: [{ text, changed: false }] });
+  const places = linePlaces([line(1, '<podcast:liveItem status="live">'), line(2, '<podcast:person>Ann</podcast:person>'), line(3, '<guid>show-1</guid>'), line(4, '</podcast:liveItem>'), line(5, '<title>x</title>')]);
+  assert.equal(places.get(2), 'show-1', 'ADR 0279 item 5: a credit of a live item is in its live item. Read podcast:liveItem in linePlaces.');
+  assert.equal(places.get(5), 'channel');
 });

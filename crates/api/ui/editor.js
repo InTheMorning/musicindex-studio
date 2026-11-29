@@ -5,7 +5,7 @@
 import { html, useState, useEffect, useRef, createContext, useContext } from './vendor/htm-preact-standalone.module.js';
 import { useDeleteUndo, undoNoticeText, CatalogUndoNotice } from './undonotice.js';
 import { CONFIRMS } from './confirms.js';
-import { VIEWS, VIEW_LABELS, VIEW_HINTS, normalizeView, shownLines, localTimeNote, runs, commonIndent, stripIndent, moreLabel, fieldRows, guardRow, changeKeys, MERGE_TITLE, MERGE_INTRO, MERGE_HEADINGS, mergeRows, mergeReady, showsExamine, streamProblemRows } from './review.js';
+import { VIEWS, VIEW_LABELS, VIEW_HINTS, normalizeView, shownLines, localTimeNote, runs, commonIndent, stripIndent, moreLabel, fieldRows, guardRow, changeKeys, MERGE_TITLE, MERGE_INTRO, MERGE_HEADINGS, mergeRows, mergeReady, showsExamine, streamProblemRows, linePlaces, addedFromPeople, ADDED_FROM_PEOPLE } from './review.js';
 import { LoadErrorNotice, FeedCheckRow, ArtWithDot, onSegmentKey, dropAreaClass, useFileDrop, api, repairOnBlur, saveTicket, useMedia, assetMode, askConfirm, CopyButton, RoleMenu, useRoleList, sendInParts, DateTimeField, DurationField, Field, ChoiceSelect, SearchField, SearchInput, ErrorNotice, useAction, addressSource, ImageThumb, useImage, useHeldFiles, heldFilesNow, SessionContext, Icon, AddFeedRowSheet, inDesktopApp, NavContext } from './app.js';
 import { AlbumPayments, TrackPayments } from './values.js';
 import { PickerLayout, PickFillRow, FindOneSheet, PickFold, TakenTag, useFieldList } from './pickers.js';
@@ -18,7 +18,7 @@ import { feedKind, mediumKind, toolbarStatus, showsChangeSet, ROLES, FIRST_CLASS
 import { MenuControl } from './menu.js';
 import { isLiveItem, liveKey, liveDot, nextAction, canRecord, hasRecording, showSummary, statusLabel, grantActive, grantSummary, grantWriteText, grantBoxState, hostUsesSigner, OTHER_TYPE, typeIsSelected, typeMenuState, filledType, checkLine, checkTypeWarning, hasBadAddress, problemGroup, setLiveStreamType, viewAfterLiveGone, withoutLive } from './live.js';
 import { grantControl, draftBlockedNotice } from './apps.js';
-import { checkRows, unreadableRows, hasShowGrant, checkTexts, pageRefusalView, indexWarningView, refusalPageCandidates, linkedRefusalView, NEW_PAGE_CHOICE, guidChangeView, repairAddresses, wrongAddressSet, COPY_SHEET_TEXT, WAYS_SHEET_TEXT } from './feedcheck.js';
+import { checkRows, unreadableRows, hasShowGrant, checkTexts, pageRefusalView, indexWarningView, refusalPageCandidates, linkedRefusalView, NEW_PAGE_CHOICE, guidChangeView, repairAddresses, mergeAddedAnswer, wrongAddressSet, COPY_SHEET_TEXT, WAYS_SHEET_TEXT } from './feedcheck.js';
 import { addressParts } from './breaks.js';
 import { buildDateNotices } from './builddate.js';
 import { versionLabel, LOCK_HELP, hasSpace, spaceNotice, ROW_SPACE_NOTE, newFeedAddress, newFeedAddressLine, libraryFolderRow } from './feedfacts.js';
@@ -1558,15 +1558,16 @@ function useReviewView() {
 function FieldRow({ row }) {
   return html`<div class="link-row static"><span class="text"><span class="label">${row.label}</span>
     <span class="summary">${row.text}</span>
-    ${row.warning && html`<span class="summary field-error">${row.warning}</span>`}</span></div>`;
+    ${row.warning && html`<span class="summary field-error">${row.warning}</span>`}
+    ${row.added && html`<span class="summary">${ADDED_FROM_PEOPLE}</span>`}</span></div>`;
 }
 
 // "What changes": the field changes of the core in words (ADR 0114 items 1 to
 // 5). The core gives the changes and the count of the lines that it does not
 // explain.
-function FieldView({ diff }) {
+function FieldView({ diff, addedValues = [] }) {
   const profiles = useProfiles(changeKeys(diff.fields));
-  const groups = fieldRows(diff.fields, profiles);
+  const groups = fieldRows(diff.fields, profiles, addedValues);
   const guard = guardRow(diff.uncovered);
   if (groups.length === 0 && !guard) return null;
   // Adjacent groups with no label are rows of one channel field, and they
@@ -1582,7 +1583,8 @@ function FieldView({ diff }) {
   const lastPlain = cards.length > 0 && cards[cards.length - 1].plain;
   const part = (g, i) => html`
     ${g.label && html`<div class="link-row static" key=${`l${i}`}><span class="text"><span class="label">${g.label}</span>
-      ${(g.summaries || (g.summary ? [g.summary] : [])).map((summary, j) => html`<span class="summary" key=${j}>${summary}</span>`)}</span></div>`}
+      ${(g.summaries || (g.summary ? [g.summary] : [])).map((summary, j) => html`<span class="summary" key=${j}>${summary}</span>`)}
+      ${g.added && html`<span class="summary">${ADDED_FROM_PEOPLE}</span>`}</span></div>`}
     ${g.rows.map((row, j) => html`<${FieldRow} row=${row} key=${`${i}-${j}`} />`)}
     ${g.more && html`<details class="disclosure" key=${`m${i}`}><summary class="link-row"><span class="summary">${g.more.summary}</span></summary>
       <div class="form">${g.more.rows.map((row, j) => html`<${FieldRow} row=${row} key=${j} />`)}</div></details>`}
@@ -1600,7 +1602,7 @@ function FieldView({ diff }) {
 // The lines of a review: the view menu, the lines with the changed parts
 // marked, and the links that open the hidden lines (ADR 0114 items 8 to 13).
 // `diff` is the answer of the diff route.
-export function DiffView({ diff }) {
+export function DiffView({ diff, addedValues = [] }) {
   const [view, chooseView] = useReviewView();
   const [whole, setWhole] = useState(false);
   const [opened, setOpened] = useState(() => new Set());
@@ -1615,12 +1617,14 @@ export function DiffView({ diff }) {
   const open = (id) => setOpened((prev) => new Set(prev).add(id));
   const shown = segments.flatMap((s) => (s.hidden ? (opened.has(s.id) ? s.rows : []) : [s.row]));
   const indent = narrow ? commonIndent(shown) : 0;
+  const places = linePlaces(diff.lines);
   const line = (row, key) => {
     const note = localTimeNote(row);
+    const added = addedFromPeople(row, places.get(row.new), addedValues);
     return html`<span key=${key} class=${`line ${row.kind === 'same' ? '' : row.kind}`}>${row.sign} ${
       (indent ? stripIndent(row.parts, indent) : row.parts).map((part, i) => (part.changed
         ? html`<mark key=${i} class=${row.kind === 'remove' ? 'del' : 'ins'}>${part.text}</mark>`
-        : part.text))}\n</span>${note && html`<span class="line time-note">  ${note}\n</span>`}`;
+        : part.text))}${added && html` <span class="line-note">${ADDED_FROM_PEOPLE}</span>`}\n</span>${note && html`<span class="line time-note">  ${note}\n</span>`}`;
   };
   return html`<div class="review-lines">
     <div class="viewbar">
@@ -1633,7 +1637,7 @@ export function DiffView({ diff }) {
       </div>
       ${view === 'detailed' && html`<button class="button" type="button" onClick=${() => setWhole(!whole)}>${whole ? 'Show Only the Changes' : 'Show the Whole File'}</button>`}
     </div>
-    ${view === 'simplified' && html`<${FieldView} diff=${diff} />`}
+    ${view === 'simplified' && html`<${FieldView} diff=${diff} addedValues=${addedValues} />`}
     ${view === 'detailed' && html`<section class="page-section">
     <pre class="diff" tabindex="0" aria-label="Changes between the hosted file and the draft">${segments.map((s, index) => {
       if (!s.hidden) return line(s.row, `r${index}`);
@@ -2019,6 +2023,10 @@ export async function currentSignerChoice(toSign) {
 function ReviewSheet({ feedId, feedConnectorId, draft, open, mergeRequest = 0, onWritten, onClose, connectors, feeds = [], onListChanged, onMakeArtist, linkedPage, setLinkedPage, onOpenHosts, onOpsChanged, onOpsCleared, go }) {
   const ref = useSheet(open);
   const [diff, setDiff] = useState(null);
+  const [addedAnswer, setAddedAnswer] = useState(null);
+  // The people that the user left out of this review (ADR 0279 item 9). A
+  // ref, so that a listener of an earlier render reads the current set.
+  const leftOut = useRef(new Set());
   const returnWait = useReturnWait(feedId, diff && diff.feed_move);
   const { busy, error, run, retry } = useAction();
   // The progress of the signer while a write signs the planned events.
@@ -2034,18 +2042,36 @@ function ReviewSheet({ feedId, feedConnectorId, draft, open, mergeRequest = 0, o
   useEffect(() => { if (result) resultTitle.current?.focus(); }, [result]);
   // A diff is for one draft. After a user edit, the diff is not current.
   useEffect(() => { setDiff(null); setLinks(null); }, [draft.edits]);
+  useEffect(() => {
+    if (!open) {
+      leftOut.current = new Set();
+      setAddedAnswer(null);
+    }
+  }, [open]);
   // The check of the links of the draft (ADR 0126 item 13). A request that
   // fails gives no block: the write runs the same check again in the core.
   const [links, setLinks] = useState(null);
   const checkLinks = async () => {
     try { setLinks(await api(`/feeds/${feedId}/link-check`)); } catch (_) { setLinks(null); }
   };
+  const fillPeople = async (excluded = leftOut.current, feedIds = [feedId]) => {
+    // The fill is an aid. When it fails, the review shows the draft as it is,
+    // and the People panel still offers the values (ADR 0279 item 7).
+    let answer;
+    try { answer = await api('/people/review-fill', { method: 'POST', body: { feed_ids: feedIds, left_out: [...excluded] } }); } catch (_) { return null; }
+    setAddedAnswer((before) => mergeAddedAnswer(before, answer, excluded));
+  };
+  const refreshReviewDiff = async (excluded = leftOut.current) => {
+    await fillPeople(excluded);
+    await draft.load();
+    setDiff(await api(`/feeds/${feedId}/diff`));
+  };
   const examine = () => { setDiscarding(false); return run(async () => {
     if (!(await draft.flush())) return;
-    setDiff(await api(`/feeds/${feedId}/diff`));
+    await refreshReviewDiff();
     await checkLinks();
   }); };
-  const refreshDiff = async () => setDiff(await api(`/feeds/${feedId}/diff`));
+  const refreshDiff = refreshReviewDiff;
   // The announcement choice of the footer (ADR 0255 item 19).
   const announce = useAnnounceChoice(refreshDiff);
   // The sheet examines the draft each time that it opens.
@@ -2053,7 +2079,7 @@ function ReviewSheet({ feedId, feedConnectorId, draft, open, mergeRequest = 0, o
   const removeOperation = (operationId) => run(async () => {
     await api(`/feeds/${feedId}/operations/${operationId}`, { method: 'DELETE' });
     onOpsChanged();
-    setDiff(await api(`/feeds/${feedId}/diff`));
+    await refreshReviewDiff();
   });
   // "Undo" of a feed move sets the host of the feed again. The route
   // changes the self link in the draft, so the shell loads the draft again.
@@ -2061,6 +2087,8 @@ function ReviewSheet({ feedId, feedConnectorId, draft, open, mergeRequest = 0, o
   const readOnly = isReadOnly({ connector_id: feedConnectorId });
   const setHost = (connectorId) => run(async () => {
     setDiff(await api(`/feeds/${feedId}/feed-host`, { method: 'PUT', body: { connector_id: connectorId } }));
+    await fillPeople();
+    setDiff(await api(`/feeds/${feedId}/diff`));
     onOpsChanged();
     await checkLinks();
   });
@@ -2070,13 +2098,13 @@ function ReviewSheet({ feedId, feedConnectorId, draft, open, mergeRequest = 0, o
     await draft.flush();
     const current = await api(`/feeds/${feedId}/draft`);
     draft.show(await api(`/feeds/${feedId}/draft/${repairRoute(id)}`, { method: 'POST', body: { revision: current.revision } }));
-    setDiff(await api(`/feeds/${feedId}/diff`));
+    await refreshReviewDiff();
     await checkLinks();
   });
   const useStreamType = (problem) => run(async () => {
     draft.update((model) => setLiveStreamType(model, problem.guid, problem.server_type));
     if (!(await draft.flush())) return;
-    setDiff(await api(`/feeds/${feedId}/diff`));
+    await refreshReviewDiff();
   });
   const undoMove = () => setHost(readOnly ? null : feedConnectorId);
   // The address panel and the People panel of the review (ADR 0245 items 5 to
@@ -2085,6 +2113,13 @@ function ReviewSheet({ feedId, feedConnectorId, draft, open, mergeRequest = 0, o
   const [correcting, setCorrecting] = useState(null);
   const titleOfFeed = (id) => (feeds.find((f) => f.id === id) || {}).title || 'Untitled feed';
   const findings = useReviewFindings({ feedIds: [feedId], active: open && !!diff, token: `${diff && diff.id}:${reviewTick}`, titleOf: titleOfFeed });
+  const leaveOutPeople = (group) => findings.act(async () => {
+    await api('/people/review-fill/leave-out', { method: 'POST', body: { filled: group.values } });
+    const excluded = new Set(leftOut.current).add(group.personId);
+    leftOut.current = excluded;
+    await refreshReviewDiff(excluded);
+    setReviewTick((n) => n + 1);
+  });
   // The repair of ADR 0245 item 4 changes the draft in the core. The sheet
   // loads the draft again and examines the diff again (item 6).
   const repairShortAddresses = () => findings.act(async () => {
@@ -2092,14 +2127,13 @@ function ReviewSheet({ feedId, feedConnectorId, draft, open, mergeRequest = 0, o
     const answers = await repairAddresses(findings.address, (id, body) => api(`/feeds/${id}/check/repair`, { method: 'POST', body }));
     const last = answers.get(feedId);
     if (last) draft.show(last.draft);
-    setDiff(await api(`/feeds/${feedId}/diff`));
+    await refreshReviewDiff();
     await checkLinks();
     setReviewTick((n) => n + 1);
   });
   // The corrections of ADR 0245 item 12 change the drafts in the core.
   const afterCorrection = () => findings.act(async () => {
-    await draft.load();
-    setDiff(await api(`/feeds/${feedId}/diff`));
+    await refreshReviewDiff();
     await checkLinks();
     setReviewTick((n) => n + 1);
   });
@@ -2140,7 +2174,8 @@ function ReviewSheet({ feedId, feedConnectorId, draft, open, mergeRequest = 0, o
     setAlsoError(null);
     if (!alsoKey) { setAlsoDiffs({}); return undefined; }
     setAlsoDiffs(null);
-    Promise.all(alsoList.map(async (page) => [page.id, await api(`/feeds/${page.id}/diff`)]))
+    fillPeople(leftOut.current, alsoList.map((page) => page.id)).then(() =>
+      Promise.all(alsoList.map(async (page) => [page.id, await api(`/feeds/${page.id}/diff`)])))
       .then((entries) => { if (current) setAlsoDiffs(Object.fromEntries(entries)); },
         (e) => { if (current) { setAlsoDiffs({}); setAlsoError(e); } });
     return () => { current = false; };
@@ -2189,11 +2224,11 @@ function ReviewSheet({ feedId, feedConnectorId, draft, open, mergeRequest = 0, o
         // and its write button.
         if (e.code === 'conflict') setDiff(null);
         // After an expired plan, the new diff has a new plan.
-        if (e.code === 'plan_expired') setDiff(await api(`/feeds/${feedId}/diff`));
+        if (e.code === 'plan_expired') await refreshReviewDiff();
         // After a refusal of stage 2, the diff is not the same: the move
         // has a placed file (ADR 0126 item 19). Examine again.
         if (e.code === 'bad_move_link') {
-          try { setDiff(await api(`/feeds/${feedId}/diff`)); } catch (_) { /* The user can examine again. */ }
+          try { await refreshReviewDiff(); } catch (_) { /* The user can examine again. */ }
           await checkLinks();
         }
         // A signer that fails may be gone. Ask for its state again.
@@ -2279,7 +2314,7 @@ function ReviewSheet({ feedId, feedConnectorId, draft, open, mergeRequest = 0, o
       throw e;
     }
     setMerge(null);
-    setDiff(await api(`/feeds/${feedId}/diff`));
+    await refreshReviewDiff();
     await checkLinks();
   });
   // An operation waits for a download of its file (ADR 0204 item 12). The
@@ -2330,7 +2365,7 @@ function ReviewSheet({ feedId, feedConnectorId, draft, open, mergeRequest = 0, o
   const keepKnownGuid = () => run(async () => {
     draft.show(await api(`/feeds/${feedId}/keep-known-guid`, { method: 'POST' }));
     setGuidText('');
-    setDiff(await api(`/feeds/${feedId}/diff`));
+    await refreshReviewDiff();
   });
   const makeArtistLink = () => run(async () => {
     const current = await api(`/feeds/${feedId}/draft`);
@@ -2343,7 +2378,7 @@ function ReviewSheet({ feedId, feedConnectorId, draft, open, mergeRequest = 0, o
       },
     });
     draft.show(repaired.draft);
-    setDiff(await api(`/feeds/${feedId}/diff`));
+    await refreshReviewDiff();
   });
   // The link of the section, then a new diff (ADR 0218 item 4).
   const linkAndContinue = () => run(async () => {
@@ -2417,7 +2452,7 @@ function ReviewSheet({ feedId, feedConnectorId, draft, open, mergeRequest = 0, o
       </div>` : html`
       <p class="hint" role="status">${STATUS[draft.status]}</p>
       ${diff && html`<${ReturnWarning} move=${diff.feed_move} wait=${returnWait} />`}
-      ${diff && html`<${ReviewPanels} findings=${shownFindings} feeds=${feeds} busy=${busy} onRepair=${repairShortAddresses}
+      ${diff && html`<${ReviewPanels} findings=${shownFindings} feeds=${feeds} busy=${busy} addedAnswer=${addedAnswer} onLeaveOut=${leaveOutPeople} onRepair=${repairShortAddresses}
         onUse=${(group) => setCorrecting({ personId: group.personId, feedIds: group.feedIds })} />`}
       ${draft.error && draft.error.code === 'stale_revision'
         ? html`<div class="notice error" role="alert"><strong>The draft changed in a different window.</strong>
@@ -2472,7 +2507,7 @@ function ReviewSheet({ feedId, feedConnectorId, draft, open, mergeRequest = 0, o
           </div>`
         : html`<p class="field-warning" role="status" key=${problem.guid + problem.text}><strong>${problem.title}:</strong> ${problem.text}</p>`)}
       ${diff && (diff.changed
-        ? html`<${DiffView} diff=${diff} />`
+        ? html`<${DiffView} diff=${diff} addedValues=${(addedAnswer?.people || []).flatMap((person) => person.values || []).filter((value) => value.feed_id === feedId)} />`
         : !hasWork && !pageRefusal && !linkedStop && !addressPanel && html`<p>The draft is the same as the hosted file.</p>`)}
       ${diff && alsoShown.length > 0 && html`<div class="group also-write">
         ${alsoShown.map((row) => html`<div key=${row.id} class="also-write-row">

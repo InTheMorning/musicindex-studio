@@ -1224,9 +1224,11 @@ export function overviewModel({ feeds, filter = 'all', query = '', marked = null
     .filter((part) => part.headings.length > 0);
 
   // The counts line and the notice rows (ADR 0263 item 3). The counts cover
-  // the whole collection, not the filter or the search.
+  // the whole collection, not the filter or the search. Each page counts
+  // once, at the heading of the Catalog that its first role gives (ADR 0253
+  // item 15), so that Overview and the left panel agree.
   const pages = list.filter(isPublisher);
-  const roleCount = (role) => pages.filter((feed) => (feed.publisher_roles || []).includes(role)).length;
+  const roleCount = (role) => pages.filter((feed) => HEADINGS[headingIndex(feed)]?.[0] === role).length;
   const countsText = [
     [roleCount('hosting'), 'publisher', 'publishers'],
     [roleCount('label'), 'label', 'labels'],

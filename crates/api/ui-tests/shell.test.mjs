@@ -1252,6 +1252,9 @@ test('ADR 0263 item 3: the counts line leaves out a zero count, and each notice 
   assert.ok(m.countsText.includes('1 artist'));
   assert.ok(!m.countsText.includes('label'));
   assert.ok(!m.countsText.includes('0'));
+  const fix = 'ADR 0263 item 3: each page counts once, at the heading of its first role. Fix roleCount in overviewModel, crates/api/ui/shell.js.';
+  const pages = [pg(4, 'HeyCitizen', ['artist', 'hosting']), pg(10, 'TestPublisher', ['hosting']), pg(11, 'TestLabel', ['label'])];
+  assert.equal(overviewModel({ feeds: pages }).countsText, '1 publisher · 1 label · 1 artist', fix);
   const by = Object.fromEntries(m.notices.map((n) => [n.id, n.view]));
   assert.deepEqual(by['no-artist'], { name: 'releases', group: 'none' });
   assert.deepEqual(by['no-curator'], { name: 'releases', group: 'no-curator' });

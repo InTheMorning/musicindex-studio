@@ -15789,6 +15789,22 @@ async fn a_suggestion_makes_a_person_that_the_feeds_use() {
 }
 
 #[tokio::test]
+async fn the_payee_match_gives_the_person_of_the_name_or_null() {
+    let app = app();
+    let id = new_person(&app, "Ann").await;
+    let (status, body) = call(&app, "GET", "/api/v1/people/match?name=%20ann%20", None).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(
+        body,
+        json!({ "person_id": id }),
+        "ADR 0272 item 9: the route gives the person that the suggestions match. Use people::person_for_name."
+    );
+    let (status, body) = call(&app, "GET", "/api/v1/people/match?name=Zed", None).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(body, json!({ "person_id": null }));
+}
+
+#[tokio::test]
 async fn a_person_gives_the_places_with_the_number_and_the_split() {
     let (app, connector) = publisher_app().await;
     let value = "<podcast:value type=\"lightning\" method=\"keysend\">\
@@ -15829,10 +15845,10 @@ async fn a_person_gives_the_places_with_the_number_and_the_split() {
     assert_eq!(
         entry["places"],
         json!([
-            { "kind": "channel", "pays": true, "percent": 25.0, "roles": [] },
+            { "kind": "channel", "no_key": 0, "pays": true, "percent": 25.0, "roles": [] },
             {
                 "kind": "item", "guid": "t2", "title": "Second", "number": 2,
-                "pays": true, "percent": 25.0, "roles": []
+                "no_key": 0, "pays": true, "percent": 25.0, "roles": []
             },
         ]),
         "{person}"

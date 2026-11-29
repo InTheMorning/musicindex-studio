@@ -120,6 +120,8 @@ These ADRs have rules in two areas. The area ADR of the first area restates thei
 | 0267 | Catalog and Overview | Review, write and announcements |
 | 0268 | Credits, Nostr and recommended music | Feed check and Issues |
 
+- Operator choice, 2026-11-29 (through the orchestrator): Step 3 (the code of ADR 0272) and Step 4 (the mockups of the Issues page) come first. After them, one area goes in each commit, between other work.
+
 ### Status Of The Areas Of 2026-11-29
 
 | Area | Area ADR | Condition | Commit |

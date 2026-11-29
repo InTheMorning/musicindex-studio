@@ -525,6 +525,23 @@ pub(crate) async fn list_suggestions(State(shared): State<Shared>) -> ApiResult 
     .await
 }
 
+#[derive(Deserialize)]
+pub(crate) struct PersonNameQuery {
+    name: String,
+}
+
+/// Find the person that matches a payee name (ADR 0272 item 9).
+pub(crate) async fn person_for_name(
+    State(shared): State<Shared>,
+    Query(query): Query<PersonNameQuery>,
+) -> ApiResult {
+    blocking(shared, move |w| {
+        let person_id = people::person_for_name(&w.collection, &query.name)?;
+        Ok(Json(json!({ "person_id": person_id.map(|id| id.0) })))
+    })
+    .await
+}
+
 /// The suggestions that the user hid (ADR 0203 item 37).
 pub(crate) async fn hidden_suggestions(State(shared): State<Shared>) -> ApiResult {
     blocking(shared, |w| {

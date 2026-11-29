@@ -2222,6 +2222,8 @@ pub struct PersonPlace {
     /// The roles of the credits of the person in the place, A to Z. A credit
     /// with no role gives no entry.
     pub roles: Vec<String>,
+    /// The credits of the person in this place that have no Nostr key.
+    pub no_key: usize,
 }
 
 impl FeedPlaces {
@@ -2238,7 +2240,7 @@ impl FeedPlaces {
 
     /// Make `places` from `pay_places` and the credits of the person. Each
     /// pair in `credits` is a place and the role of a credit there.
-    fn merge_places(&mut self, credits: &[(CreditPlace, String)]) {
+    fn merge_places(&mut self, credits: &[(CreditPlace, String, bool)]) {
         let mut merged: Vec<PersonPlace> = Vec::new();
         let mut find = |place: &CreditPlace| -> usize {
             merged
@@ -2250,6 +2252,7 @@ impl FeedPlaces {
                         pays: false,
                         percent: None,
                         roles: Vec::new(),
+                        no_key: 0,
                     });
                     merged.len() - 1
                 })
@@ -2259,7 +2262,7 @@ impl FeedPlaces {
             pay_updates.push((find(&place.place), place.percent));
         }
         let mut role_updates = Vec::new();
-        for (place, role) in credits {
+        for (place, role, _) in credits {
             role_updates.push((find(place), role.clone()));
         }
         for (index, percent) in pay_updates {
@@ -2349,7 +2352,7 @@ pub fn uses<S: BuildHasher>(
         .collect();
     let npubs: HashSet<&str> = person.keys.iter().map(|k| k.npub.as_str()).collect();
     let mut credited = BTreeSet::new();
-    let mut credit_places: BTreeMap<i64, Vec<(CreditPlace, String)>> = BTreeMap::new();
+    let mut credit_places: BTreeMap<i64, Vec<(CreditPlace, String, bool)>> = BTreeMap::new();
     for row in collection.feed_credits()? {
         let named = Identity::of(&row.name, &row.href, &row.npub)
             .is_some_and(|i| identities.contains(i.key().as_str()));
@@ -2361,10 +2364,11 @@ pub fn uses<S: BuildHasher>(
                 .or_insert_with(|| FeedPlaces::new(row.feed_id));
             place.roles.push(row.role.trim().to_owned());
             for found in row.places {
-                credit_places
-                    .entry(row.feed_id.0)
-                    .or_default()
-                    .push((found.clone(), row.role.trim().to_owned()));
+                credit_places.entry(row.feed_id.0).or_default().push((
+                    found.clone(),
+                    row.role.trim().to_owned(),
+                    row.npub.is_empty(),
+                ));
                 if !place.role_places.contains(&found) {
                     place.role_places.push(found);
                 }
@@ -2376,6 +2380,13 @@ pub fn uses<S: BuildHasher>(
         place.roles.dedup();
         let credits = credit_places.remove(feed).unwrap_or_default();
         place.merge_places(&credits);
+        for (found, _, no_key) in credits {
+            if no_key
+                && let Some(entry) = place.places.iter_mut().find(|entry| entry.place == found)
+            {
+                entry.no_key += 1;
+            }
+        }
     }
     Ok(PersonUses {
         pays: feed_ids(&pays),
@@ -2869,6 +2880,29 @@ fn person_names(collection: &Collection) -> Result<Vec<(String, PersonId)>, Coll
     Ok(names)
 }
 
+/// Find the lowest-ID person whose name or credit name matches `name`.
+///
+/// # Errors
+///
+/// Gives a [`CollectionError`] when SQLite fails.
+pub fn person_for_name(
+    collection: &Collection,
+    name: &str,
+) -> Result<Option<PersonId>, CollectionError> {
+    Ok(match_name(&person_names(collection)?, name))
+}
+
+/// The lowest-ID person in `names` whose normal name is the normal form of
+/// `name`. The suggestions and [`person_for_name`] use this match.
+fn match_name(names: &[(String, PersonId)], name: &str) -> Option<PersonId> {
+    let wanted = normal_name(name);
+    names
+        .iter()
+        .filter(|(candidate, _)| *candidate == wanted)
+        .map(|(_, id)| *id)
+        .min_by_key(|id| id.0)
+}
+
 /// The suggestions of people from the credits and the recipients of the
 /// feeds (ADR 0203 items 13 to 21). This function makes no person and no
 /// link.
@@ -2982,12 +3016,7 @@ fn suggestion_list<S: BuildHasher>(
         if joined.iter().any(|r| r.joined_by == JoinedBy::Wallet) {
             evidence.push(Evidence::SameWallet);
         }
-        let wanted = normal_name(&name);
-        let person_id = names
-            .iter()
-            .filter(|(n, _)| *n == wanted)
-            .map(|(_, id)| *id)
-            .min_by_key(|id| id.0);
+        let person_id = match_name(&names, &name);
         list.push(Suggestion {
             identity: identity_key,
             name,
@@ -8212,6 +8241,49 @@ mod tests {
         assert_eq!(json["places"][1]["title"], "Two");
         assert!(json["pay_places"][0][0]["percent"].is_number());
         assert!(json["pay_places"][0][0]["kind"].is_string());
+    }
+
+    #[test]
+    fn no_key_counts_only_the_credits_of_the_person_with_no_key() {
+        let mut collection = Collection::open_in_memory().unwrap();
+        record(
+            &mut collection,
+            "<item><guid>t1</guid><title>One</title>\
+             <podcast:person role=\"Mixer\">Ann</podcast:person>\
+             <podcast:person role=\"Vocals\">Ann</podcast:person>\
+             <podcast:person role=\"Guitar\" npub=\"npub1ann\">Ann</podcast:person>\
+             <podcast:person role=\"Drums\">Bob</podcast:person></item>",
+        );
+        let ann = add_person(&collection, &fields("Ann")).unwrap();
+        add_credit_name(&collection, ann, "Ann", "", "").unwrap();
+        add_key(&collection, ann, "npub1ann").unwrap();
+        let p = person(&collection, ann).unwrap();
+        let found = uses(&collection, &p, &HashMap::new()).unwrap();
+        assert_eq!(
+            found.places[0].places[0].no_key, 2,
+            "ADR 0272 item 4: no_key counts the credits of the person in the place with an empty key. \
+             A credit with a key and a credit of a different person do not count."
+        );
+    }
+
+    #[test]
+    fn person_for_name_gives_the_lowest_id_and_agrees_with_the_suggestions() {
+        let collection = Collection::open_in_memory().unwrap();
+        let first = add_person(&collection, &fields("Ann")).unwrap();
+        let second = add_person(&collection, &fields("ann")).unwrap();
+        assert!(first.0 < second.0);
+        assert_eq!(
+            person_for_name(&collection, " ANN ").unwrap(),
+            Some(first),
+            "ADR 0272 item 9: the match gives the lowest ID of two matches. Use match_name."
+        );
+        assert_eq!(person_for_name(&collection, "Zed").unwrap(), None);
+        let names = person_names(&collection).unwrap();
+        assert_eq!(
+            match_name(&names, "Ann"),
+            person_for_name(&collection, "Ann").unwrap(),
+            "ADR 0272 item 9: the payee match and the suggestions use one match."
+        );
     }
 
     #[test]

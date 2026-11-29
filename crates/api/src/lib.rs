@@ -303,6 +303,7 @@ fn workspace_router_with_shared(workspace: Workspace) -> (Router, WorkspaceHandl
         .route("/roles", get(people::list_roles))
         .route("/people/export", get(people::export_people))
         .route("/people/suggestions", get(people::list_suggestions))
+        .route("/people/match", get(people::person_for_name))
         .route("/people/suggestions/make", post(people::make_person))
         .route(
             "/people/suggestions/dismiss",

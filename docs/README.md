@@ -521,6 +521,7 @@ This is the index of the project documents. The user guide is in the root [READM
 - [Studio v1 task 055b: The date and time field](tasks/studio-v1-task-055b-date-time-field.md)
 - [Studio v1 task 265: One list of Nostr keys](tasks/studio-v1-task-265-one-list-of-nostr-keys.md)
 - [Studio v1 task 266: A profile value keeps its source](tasks/studio-v1-task-266-a-profile-value-keeps-its-source.md)
+- [Studio v1 task 267: A credit name is a name, and Review fills the People values](tasks/studio-v1-task-267-a-credit-name-is-a-name-and-review-fills-people-values.md)
 
 ## Reviews
 

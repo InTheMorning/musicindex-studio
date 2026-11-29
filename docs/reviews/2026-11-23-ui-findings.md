@@ -136,3 +136,61 @@ Recommendation: defect. Let the buttons **Move To…** and **Read Again** go bel
 The cause is in `crates/api/ui/styles.css`. The narrow rules use the width of the window, but at 761 px the main pane is only 466 px wide. The head keeps **Move To…** and **Read Again** together in one group. The group goes below the title when the title needs the width. The top bar wraps, and its buttons go to a second line at the right.
 
 A walk with a debug build showed the artist page at 761 px, 1100 px and 390 px. At 761 px the title is on one line, and the two buttons are below it. At 1100 px the buttons are adjacent to the title, as before. The fit check gave no finding at 390 px and at 761 px, and no page scrolled to the side.
+
+## Findings 12 to 18: one person from scattered values
+
+On 2026-11-29, the operator made the person MaryKateUltra. Two tracks of "The Heycitizen Experience" pay her. Track 4 credits her as vocalist and track 19 as host, with the name "MaryKateUltra" and no Nostr key. The operator had to enter her Nostr key two times before the page showed one row. The order of the steps of the operator is an inference from the code. The real data was not readable in the agent sandbox.
+
+## Finding 12: a Nostr key in a credit name is not a key of the person
+
+What the code does:
+
+- A person keeps a key in two tables. **Add a Credit Name** has its own key field and writes only `person_credit_names` (`crates/core/src/people.rs`, `add_credit_name`). **Add a Nostr Key** writes only `person_keys` (`people.rs`, `add_key`).
+- These functions read only `person_keys`: the profile in the head of the page ([ADR 0203](../adr/0203-people.md) item 45), the Lightning address of the profile (item 23), the key of the "Add a Credit" picker (`crates/api/ui/people.js`, `firstKey`), the people list of "Find a Nostr profile" (`nostrPickRows`), the key of "Correct the Feeds" (`firstNpub`) and the key match of "More from your feeds" (`people.rs`, `more_items`).
+- The fold "Credited as" shows a credit name and a key with the same `npub` as one row ([ADR 0140](../adr/0140-a-credit-name-shows-where-it-is-used.md) item 4). Thus the second entry of the key looks like a merge of two rows.
+- The sheet "Check: {name}" of a suggestion writes both tables (`people.js`, the body of the sheet). Only the manual path writes one table.
+
+Recommendation: defect. A person has one list of Nostr keys. A key from each form is a key of the person, and a credit name refers to that key. This changes ADR 0203 and ADR 0140. Mockups and an ADR are open.
+
+## Finding 13: the credit row says "No feed yet" while two feeds credit her
+
+What the code does:
+
+- The identity of a credit name with a key is `npub:{npub}` (`people.rs`, `Identity::of`). The credits in the feed have the name and no key, so their identity is `name:marykateultra`. The two identities are different, so "Used in" reads "No feed yet" ([ADR 0140](../adr/0140-a-credit-name-shows-where-it-is-used.md), Consequences, gives this case).
+- "Where this person is" has a feed when a linked wallet pays the person or a linked credit name credits the person ([ADR 0203](../adr/0203-people.md) item 59). Only the wallet is linked, so the entry reads "Paid on 2 tracks" and gives no role.
+- "More from your feeds" shows the same two tracks again, as a credit that matches by name (item 53). No text tells the user that the two sections show the same tracks.
+
+Recommendation: defect in the words. "Used in" counts only linked credits, and the row must say so. Example: "No linked credit yet. 2 credits in your feeds have this name." "Where this person is" can add a line "Also credited by name on 2 tracks · not added yet" that opens the row of "More from your feeds".
+
+## Finding 14: Add makes a second credit name, and the feeds keep no key
+
+What the code does:
+
+- **Add** on the credit row of "More from your feeds" links the identity `name:marykateultra` to the person (item 55). The fold then has two rows with the name "MaryKateUltra": one with the key and no feed, and one with the feed and no key.
+- The credits in the feeds still have no key. Only "Check your feeds" and "Correct the Feeds" write the key into the credits (items 64 to 71). The page does not offer that step after **Add**.
+
+Recommendation: improvement. When a matched credit has no key and the person has one key, the row offers **Add and Write Her Key** next to **Add**. That action adds the credit and opens "Correct the Feeds" with only the key change selected. The review before the write stays. This changes ADR 0203 item 55. Mockups and an ADR are open.
+
+## Finding 15: the help text of the fold "Credited as" is hard to read
+
+The hint `CREDIT_FOLD_HINT` (`people.js`) says "Brackets mark the usual role". A row with no role has no brackets, so the sentence refers to nothing. The match rule "this name and website" comes before the user knows what a credit name is.
+
+Recommendation: improvement. Use one sentence: "Studio counts a credit in your feeds as this person when it has one of these names or keys. This changes no feed." Show the brackets sentence only when a row has brackets.
+
+## Finding 16: the website shows in two places
+
+The page shows `https://homegrownhits.xyz` in "Websites" ("Added in Studio") and in the credit name. Possibly the operator typed it two times. The code was not examined for a copy from one place to the other.
+
+Recommendation: examine the code. If a credit name website does not go into "Websites", treat it as the same defect as finding 12.
+
+## Finding 17: "1 other value in your feeds and profiles" does not name the value
+
+The fold at the top of the picture list gives a count and no kind of value. The user must open it to know if it is a picture, a website or a key.
+
+Recommendation: improvement. Name the kind, for example "1 other picture in your feeds and profiles".
+
+## Finding 18: the row buttons are stronger than the row
+
+The red **Remove** on each website row and credit row is the strongest item of the row. On the website row, a wide gap separates **Remove** and **Default**.
+
+Recommendation: improvement. **Remove** uses the normal button style or the row menu. **Default** goes adjacent to the address. Compare the other two apps before a change of a button style.

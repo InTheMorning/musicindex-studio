@@ -154,7 +154,7 @@ Recommendation: defect. A person has one list of Nostr keys. A key from each for
 
 Operator choice (2026-11-29): one list of Nostr keys for each person. A key from each form goes into that list. The fold shows a name row and a key row separately. A key row tells how many credits with a name of the person have no key.
 
-Decision: [ADR 0276](../adr/0276-a-person-has-one-list-of-nostr-keys.md). No task builds it yet.
+Decision: [ADR 0276](../adr/0276-a-person-has-one-list-of-nostr-keys.md). [Task 265](../tasks/studio-v1-task-265-one-list-of-nostr-keys.md) builds it, and it is open.
 
 ## Finding 13: the credit row says "No feed yet" while two feeds credit her
 
@@ -193,7 +193,7 @@ Code check (2026-11-29): **Add a Credit Name** does not copy its website into "W
 
 Operator choice (2026-11-29): a name row gives its website on its title line, "{name} · {website}", and it has no line "Website". "Websites" does not change.
 
-Decision: [ADR 0276](../adr/0276-a-person-has-one-list-of-nostr-keys.md) item 10. No task builds it yet.
+Decision: [ADR 0276](../adr/0276-a-person-has-one-list-of-nostr-keys.md) item 10. [Task 265](../tasks/studio-v1-task-265-one-list-of-nostr-keys.md) builds it, and it is open.
 
 ## Finding 17: "1 other value in your feeds and profiles" does not name the value
 

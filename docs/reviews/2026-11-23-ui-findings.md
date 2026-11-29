@@ -154,6 +154,8 @@ Recommendation: defect. A person has one list of Nostr keys. A key from each for
 
 Operator choice (2026-11-29): one list of Nostr keys for each person. A key from each form goes into that list. The fold shows a name row and a key row separately. A key row tells how many credits with a name of the person have no key.
 
+Decision: [ADR 0276](../adr/0276-a-person-has-one-list-of-nostr-keys.md). No task builds it yet.
+
 ## Finding 13: the credit row says "No feed yet" while two feeds credit her
 
 What the code does:

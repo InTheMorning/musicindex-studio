@@ -9,6 +9,7 @@
 - Uses: [ADR 0028](0028-summary-lines-and-one-open-entry.md) for a section that starts closed. [ADR 0098](../archive/adr/0098-the-people-module.md) item 12 for the identity of a credit. [ADR 0102](../archive/adr/0102-delete-a-person-changes-no-feed.md).
 - Source: [findings of local use, finding 23](../reviews/2026-11-06-local-use-findings.md)
 - Changed by: [ADR 0272](0272-add-to-a-person-write-the-key-and-start-with-what-studio-found.md) item 2, on 2026-11-29. Item 5: **Remove from {name}**, with the normal style.
+- Changed by: [ADR 0276](0276-a-person-has-one-list-of-nostr-keys.md) items 8 to 14, on 2026-11-29. Items 1, 3, 4 and 5: a name row and a key row are separate, a name row has no key, and "Used in" counts the credits with the name.
 
 ## Context
 

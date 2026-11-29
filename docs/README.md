@@ -222,6 +222,7 @@ This is the index of the project documents. The user guide is in the root [READM
 - [ADR 0273: Feed check and Issues](adr/0273-feed-check-and-issues.md)
 - [ADR 0274: A text names a music feed a release](adr/0274-a-text-names-a-music-feed-a-release.md)
 - [ADR 0275: A page has one feed check row, and the findings open in a sheet](adr/0275-a-page-has-one-feed-check-row-and-the-findings-open-in-a-sheet.md)
+- [ADR 0276: A person has one list of Nostr keys](adr/0276-a-person-has-one-list-of-nostr-keys.md)
 
 
 ## Plans

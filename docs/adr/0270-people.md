@@ -14,6 +14,7 @@
 - Uses: [ADR 0163](0163-one-sheet-finds-and-links-a-page-on-music-index.md) (the sheet "From Music Index"), [ADR 0169](0169-an-open-credit-can-find-on-music-index.md) (the fill of an open credit), [ADR 0071](0071-settings-is-a-destination-and-each-page-orders-its-sections-by-tier.md) (the tiers), [ADR 0108](0108-people-data-at-rest-stays-plain.md) (the data at rest).
 - Changed by: [ADR 0272](0272-add-to-a-person-write-the-key-and-start-with-what-studio-found.md), on 2026-11-29. Items 38, 39, 96 and 97: no menu "Person" when no person exists. Item 44: the tab Profile starts with three rows. Item 55: **Add to {name}**. Items 59 and 61: "no Nostr key" and **Write the Key in N Credits…**.
 - Changed by: [ADR 0274](0274-a-text-names-a-music-feed-a-release.md) item 8, on 2026-11-29. Item 60: the example is "Paid on the release and 12 tracks".
+- Changed by: [ADR 0276](0276-a-person-has-one-list-of-nostr-keys.md), on 2026-11-29. Item 9: a credit name has no key, and each key is in the key list. Item 30: the key of a selected credit goes into the key list. Item 52: the migration of ADR 0276 deletes the undo data of the last merge.
 
 ## Context
 

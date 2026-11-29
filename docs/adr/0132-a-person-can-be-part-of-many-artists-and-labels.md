@@ -10,6 +10,7 @@
 - Changed by: [ADR 0159](0159-a-person-can-link-to-a-page-on-music-index.md). Items 5 and 6: "Link to an Artist or Label Page" opens one sheet with the search of Music Index, and a page that is not in the collection is a read-only link.
 - Uses: [ADR 0037](0037-button-roles.md) for the button roles. [ADR 0065](0065-the-core-applies-each-feed-rule.md) for the core. [ADR 0088](../archive/adr/0088-the-left-panel-shows-the-levels-of-the-publisher-feeds.md) for the first role. [ADR 0098](../archive/adr/0098-the-people-module.md) item 6 for the link. [ADR 0116](0116-the-page-of-a-person-has-save-and-discard.md) for Save.
 - Changed by: [ADR 0146](0146-link-words-already-marks-and-credit-edits.md), Link Words, The Mark Of A Value That Is Already There, Edits Of A Person And Credits Of A Feed.
+- Changed by: [ADR 0272](0272-add-to-a-person-write-the-key-and-start-with-what-studio-found.md) item 12, on 2026-11-29. Items 2 and 3: with no link, the section is only its add row, with no heading, no hint and no empty line.
 
 ## Context
 

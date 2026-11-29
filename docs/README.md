@@ -225,6 +225,7 @@ This is the index of the project documents. The user guide is in the root [READM
 - [ADR 0269: A change from outside gives choices by case and names its writer](adr/0269-a-change-from-outside-gives-choices-by-case-and-names-its-writer.md)
 - [ADR 0270: People](adr/0270-people.md)
 - [ADR 0271: A page link in Review](adr/0271-a-page-link-in-review.md)
+- [ADR 0272: Add to a person, write the key, and start with what Studio found](adr/0272-add-to-a-person-write-the-key-and-start-with-what-studio-found.md)
 
 
 ## Plans

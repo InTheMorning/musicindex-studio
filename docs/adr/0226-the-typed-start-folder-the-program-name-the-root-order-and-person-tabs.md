@@ -13,6 +13,7 @@
 - Uses: [ADR 0166](0166-settings-has-tabs-and-one-save-bar.md) items 1 to 5, 9 and 10 (the tabs of Settings, the select menu in a narrow window, the tier order in each tab, the mark of a tab with a change that is not saved, and no leave question on a tab change), for the person tabs (items 9 to 12).
 - Changed by: [ADR 0241](0241-sign-out-and-switch-collection-are-rows-of-the-panel-footer.md). Item 7: the root page of a narrow window ends with the collection rows, the lock row, then "Sign Out".
 - Changed by: [ADR 0263](0263-overview-is-the-start-page-and-each-page-keeps-the-sequence-of-its-feed.md) item 7, on 2026-11-25. Overview comes first on the root page of a narrow window (item 1).
+- Changed by: [ADR 0272](0272-add-to-a-person-write-the-key-and-start-with-what-studio-found.md) items 10 and 11, on 2026-11-29. Item 9: the tab Profile starts with the rows "Credits", "Payment addresses" and "Check your feeds", then "Linked artist and label pages".
 
 ## Context
 

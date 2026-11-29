@@ -154,7 +154,7 @@ Recommendation: defect. A person has one list of Nostr keys. A key from each for
 
 Operator choice (2026-11-29): one list of Nostr keys for each person. A key from each form goes into that list. The fold shows a name row and a key row separately. A key row tells how many credits with a name of the person have no key.
 
-Decision: [ADR 0276](../adr/0276-a-person-has-one-list-of-nostr-keys.md). [Task 265](../tasks/studio-v1-task-265-one-list-of-nostr-keys.md) built it. The human check with a copy of the real collection is open.
+Decision: [ADR 0276](../adr/0276-a-person-has-one-list-of-nostr-keys.md). [Task 265](../tasks/studio-v1-task-265-one-list-of-nostr-keys.md) built it. The human check with a copy of the real collection passed on 2026-11-29.
 
 ## Finding 13: the credit row says "No feed yet" while two feeds credit her
 
@@ -193,7 +193,7 @@ Code check (2026-11-29): **Add a Credit Name** does not copy its website into "W
 
 Operator choice (2026-11-29): a name row gives its website on its title line, "{name} · {website}", and it has no line "Website". "Websites" does not change.
 
-Decision: [ADR 0276](../adr/0276-a-person-has-one-list-of-nostr-keys.md) item 10. [Task 265](../tasks/studio-v1-task-265-one-list-of-nostr-keys.md) built it. The human check with a copy of the real collection is open.
+Decision: [ADR 0276](../adr/0276-a-person-has-one-list-of-nostr-keys.md) item 10. [Task 265](../tasks/studio-v1-task-265-one-list-of-nostr-keys.md) built it. The human check with a copy of the real collection passed on 2026-11-29.
 
 ## Finding 17: "1 other value in your feeds and profiles" does not name the value
 
@@ -216,3 +216,49 @@ The operator asked if "Link" and "Unlink" are better words. "Link" has a differe
 Recommendation: improvement. Use **Add to {name}** and **Remove from {name}**, with the nickname or the name of the person. **Remove from {name}** uses the normal button style. The label can go to a second line on a narrow screen. The words agree with "Add to a Person" of ADR 0203 item 80. This changes ADR 0203 item 55 and ADR 0140 item 5. The mockups are in `.studio-dev/mockup-one-person/shots` at 1100 px and 390 px. An ADR is open, with findings 12 and 14.
 
 Operator choice (2026-11-29): **Add to {name}** and **Remove from {name}**. **Remove from {name}** uses the normal button style.
+
+## Finding 20: the row "Credits" opens the tab "Feeds"
+
+The tab Profile of a person has the row "Credits". It opens the tab "Feeds" (`crates/api/ui/pages.js` line 61), and the section "Credits" is the first section of that tab. The operator thought that the row went to the wrong tab, because the names are different. The tab names are in [ADR 0226](../adr/0226-the-typed-start-folder-the-program-name-the-root-order-and-person-tabs.md) item 9.
+
+Recommendation: defect. Rename the tab "Feeds" to "Credits". The section "Where this person is" also gives where a feed pays the person (ADR 0203 item 59). The tab Payment holds the payment addresses, so this is acceptable.
+
+Operator choice (2026-11-29): rename the tab to "Credits", after the human check of task 265.
+
+## Finding 21: one address has two names
+
+The sheet "Edit a Credit Name" labels the `href` of a credit "Information address". The shared glossary gives that word (`../musicindex/docs/glossary.md` line 122, musicindex ADR 0087). The fold "Credited as" calls the same value "website": its help text says "this name and website", and the title of a name row is "{name} · {website}" ([ADR 0276](../adr/0276-a-person-has-one-list-of-nostr-keys.md) item 10). The list "Websites" of the person is a different value.
+
+Recommendation: defect. Use one word for the `href` of a credit in each place. A change of the glossary word needs a record in `../musicindex`. A change of only the fold text needs no record there.
+
+## Finding 22: the information address gets no help with `https://`
+
+The field "Information address" of the sheet "Edit a Credit Name" takes a web address. The user must type `https://`. The website fields of the person page already give the button **Add https://** after a refused save ([ADR 0245](../adr/0245-review-repairs-short-addresses-and-offers-the-people-values.md) item 9, `ADDRESS_REPAIR_BUTTON` in `crates/api/ui/people.js`). ADR 0245 item 14 permits no `https://` without a button of the user.
+
+Recommendation: improvement. Give the credit name sheet the same repair, or a button **Add https://** next to a short address before the save. Studio must not add `https://` without a button of the user (ADR 0245 item 14).
+
+## Finding 23: a name row with a website shows the wrong initials
+
+In the human check of task 265, the name row "MaryKateUltra · homegrownhits.xyz" showed the initials "M·". `CreditRow` (`crates/api/ui/peoplepages.js` line 113) makes the initials from `row.title`. Since [ADR 0276](../adr/0276-a-person-has-one-list-of-nostr-keys.md) item 10, the title of a name row can hold the website.
+
+Recommendation: defect of task 265b. The name row gives its name separately, and `CreditRow` makes the initials from the name.
+
+Correction: the name row has `name`, and `CreditRow` uses it for the initials. A Node test in `crates/api/ui-tests/people.test.mjs` examines it.
+
+## Finding 24: a website on a credit name can remove each credit of the person
+
+In the human check of task 265, the credit name "MaryKateUltra" had no website and "1 feed · 2 credits". After the user added `https://homegrownhits.xyz` in "Edit a Credit Name", the row showed "No feed yet". The credits of the feed have no website, so they no longer match ([ADR 0270](../adr/0270-people.md) item 9, [ADR 0276](../adr/0276-a-person-has-one-list-of-nostr-keys.md) item 11). The key of the person is in no credit, so the person then has no credit in the feeds. The sheet gave no warning.
+
+Recommendation: defect. The rule of the match does not change. Before the save, the sheet tells the user how many credits the change removes from the person, for example "2 credits have this name and a different website. They stop counting as this person." This needs a decision, because the core must give the count (ADR 0270 item 70).
+
+## Finding 25: one website shows in three places, for three jobs
+
+In the human check of task 265, the page of MaryKateUltra showed `homegrownhits.xyz` in two places, and her Nostr profile holds the same address. The places have different jobs:
+
+- "Websites" holds the values of the person. Studio puts the default into a new credit ([ADR 0196](../adr/0196-a-person-keeps-a-list-of-pictures-and-websites-with-a-default.md) item 1).
+- "Credited as" holds the values that find the current credits of the person in the feeds ([ADR 0270](../adr/0270-people.md) item 9, [ADR 0276](../adr/0276-a-person-has-one-list-of-nostr-keys.md)). A website there makes the match narrower (finding 24).
+- The Nostr profile of a key gives suggestions. The profile website becomes a suggestion for "Websites" when it is not in the list (ADR 0196 items 6 and 8, the core test `a_profile_with_a_picture_and_a_website_gives_profile_sources_and_a_silent_relay_keeps_the_others`). Here it was in the list, so no suggestion showed. Studio applies no profile value without a button of the user ([ADR 0245](../adr/0245-review-repairs-short-addresses-and-offers-the-people-values.md) item 14).
+
+The operator asked to fill the address from the Nostr profile when the user adds a key. For "Websites", Studio gives that suggestion already. A fill of the information address of a credit name is not recommended, because finding 24 shows that a website on a credit name can remove the credits of the person.
+
+Recommendation: improvement, with findings 21 and 24. Make mockups of one design that shows the difference between "the values that Studio writes" and "the values that find the credits", or that removes the website from a credit name. Mockups come before a decision.

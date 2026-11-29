@@ -110,7 +110,7 @@ function KeyText({ row }) {
 // A row of the fold "Credited as": each value has an icon and a label (ADR 0140).
 function CreditRow({ row, removeLabel, removeClass = 'button', onRemove, onEdit }) {
   return html`<div class="link-row static key-line more-row credit-row">
-    <${PersonArt} person=${{ img: row.picture, name: row.title }} />
+    <${PersonArt} person=${{ img: row.picture, name: row.name ?? row.title }} />
     <div class="text"><span class="label">${row.title}</span>
       <dl class="attributes">${row.attributes.map((a) => html`<div key=${a.id} class="attribute">
         <dt><${Icon} name=${a.icon} />${a.label}</dt>

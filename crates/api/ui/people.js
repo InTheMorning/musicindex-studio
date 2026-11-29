@@ -660,7 +660,8 @@ export function creditNameRows(person) {
     ];
     return {
       key: `c${c.id}`, title: c.href ? `${c.name} · ${webText(c.href)}` : c.name, attributes,
-      picture: null, warning: null, creditId: c.id,
+      // The initials come from the name, not from the title with the website.
+      picture: null, warning: null, creditId: c.id, name: c.name,
     };
   });
 }

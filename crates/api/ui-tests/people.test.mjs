@@ -1750,6 +1750,7 @@ test('the Credited as fold shows separate name and key rows', async () => {
   assert.equal(first.title, 'HeyCitizen · musicindex.org');
   assert.equal(first.keyId, undefined);
   assert.equal(first.npub, undefined);
+  assert.equal(first.name, 'HeyCitizen', 'Finding 23: the initials of a name row come from the name, not from the title with the website. Give the row its name in creditNameRows.');
   assert.deepEqual(first.attributes.map((a) => [a.label, a.value]), [['Used in', '1 feed · 2 credits'], ['Roles', '[guitarist], composer']]);
   assert.deepEqual(second.attributes.map((a) => [a.label, a.value]), [['Used in', 'No feed yet']]);
   const [key, unnamedKey] = keyRows(person, profiles);

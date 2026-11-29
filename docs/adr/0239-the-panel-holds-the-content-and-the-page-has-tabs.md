@@ -10,6 +10,7 @@
 - Source: [findings of local use, finding 4](../reviews/2026-11-06-local-use-findings.md), and the mockups in `.studio-dev/mockup-outline/`.
 - Changed by: [ADR 0240](../archive/adr/0240-hosting-is-a-first-role-and-a-stray-release-moves-to-its-pages.md) item 7, on 2026-11-21. Item 4: the outline of a publisher feed shows the groups of its role.
 - Changed by: [ADR 0254](0254-the-catalog-is-a-tree-and-each-change-uses-music-words.md) item 7, on 2026-11-24. Item 4: the panel shows the tree for a publisher feed, so a publisher feed has no outline.
+- Changed by: [ADR 0275](0275-a-page-has-one-feed-check-row-and-the-findings-open-in-a-sheet.md) item 1, on 2026-11-29. Item 2: the tab sequences have no tab Check.
 
 ## Context
 

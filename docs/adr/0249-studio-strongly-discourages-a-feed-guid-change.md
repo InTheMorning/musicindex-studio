@@ -10,6 +10,7 @@
 - Uses: [ADR 0008](0008-feed-types-and-feed-identity.md) item 2, [ADR 0122](0122-a-new-user-starts-with-a-default-file-host.md) item 8, [ADR 0273](0273-feed-check-and-issues.md), [ADR 0255](0255-publisher-feeds-announcements-and-show-grants.md), [ADR 0273](0273-feed-check-and-issues.md) items 39 to 41. Stophammer ADR 0106 owns the behavior of the index for a GUID change, and Stophammer ADR 0088 owns `GET /v1/feeds/by-url`. This record cites them and does not restate them as rules of Studio.
 - Source: the request of the operator on 2026-11-22 that Studio strongly discourages a GUID change. The search of the code paths by ChatGPT, examined by the main session.
 - Bar: crosses modules (collection, pipeline, check, move, add, UI). Without this record, an agent can add a path that writes a different GUID with only an ordinary line in Review.
+- Changed by: [ADR 0275](0275-a-page-has-one-feed-check-row-and-the-findings-open-in-a-sheet.md) item 8, on 2026-11-29. Item 6: the finding shows in the sheet "Feed Check".
 
 ## Context
 

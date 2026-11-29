@@ -67,6 +67,13 @@ The mockups are in `.studio-dev/mockup-ui-load/site/index.html`. The operator se
 - Operator choice, problem 2: with no person, the sheet "Check" has no menu "Person". It opens on the fields of a new person. With one person or more, the menu starts on "Select a person", as today.
 - Operator choice, problem 3: the tab Profile of a person shows a row "Credits" and a row "Payment addresses" that open their tabs, then "Check your feeds". With no linked page, the section "Linked artist and label pages" is only its add row.
 
+## Operator Choices Of Step 4
+
+The mockups are in `.studio-dev/mockup-ui-load/site/step4.html`. They apply the choice for problem 1 to the pages of an artist, a label and a playlist. An ADR is necessary before code.
+
+- Operator choice, the rows of a page: the page of an artist, a label or a playlist has one fixed row "Feed check" above its tabs, and no tab "Issues". The release list ends with the same row. The row has three conditions: "–" and "Checking…", "✓" and "No problem", "×" and the count of the findings. The row has the same height in each condition, also with no button.
+- Operator choice, the button **Show** of the row: it opens the sheet "Feed Check". The sheet holds the findings, the addresses that Studio could not read as rows, the line of the index and **Check Again**. The lead text of the tab "Issues" goes. **Show What to Do** opens its sheet, and that sheet replaces the sheet "Feed Check". It has a button back.
+
 ## Limits Of The Pilot
 
 - The test data has synthetic names, and the new person has few values. The MaryKateUltra page of the operator has more sections than this measure shows.

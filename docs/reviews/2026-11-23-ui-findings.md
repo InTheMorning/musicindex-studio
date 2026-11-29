@@ -194,3 +194,11 @@ Recommendation: improvement. Name the kind, for example "1 other picture in your
 The red **Remove** on each website row and credit row is the strongest item of the row. On the website row, a wide gap separates **Remove** and **Default**.
 
 Recommendation: improvement. **Remove** uses the normal button style or the row menu. **Default** goes adjacent to the address. Compare the other two apps before a change of a button style.
+
+## Finding 19: "Add" and "Remove" do not name the person
+
+The credit row of "More from your feeds" has **Add** (ADR 0203 item 55). The label does not tell if Studio adds the credit to the feed or to the person. Each row of the fold "Credited as" has a red **Remove** ([ADR 0140](../adr/0140-a-credit-name-shows-where-it-is-used.md) item 5). It looks like a removal from the feed, but it changes no feed.
+
+The operator asked if "Link" and "Unlink" are better words. "Link" has a different meaning in Studio already: the link of a person or a release to an artist or label page ([ADR 0146](../adr/0146-link-words-already-marks-and-credit-edits.md) item 1, [ADR 0251](../adr/0251-review-writes-the-two-sides-of-a-changed-link.md)). Studio writes some of those links into feeds. The page of a person also has "Support links".
+
+Recommendation: improvement. Use **Add to {name}** and **Remove from {name}**, with the nickname or the name of the person. **Remove from {name}** uses the normal button style. The label can go to a second line on a narrow screen. The words agree with "Add to a Person" of ADR 0203 item 80. This changes ADR 0203 item 55 and ADR 0140 item 5. Mockups and an ADR are open, with findings 12 and 14.

@@ -4,6 +4,7 @@
 - Date: 2026-11-12
 - Owner: operator, with the technical choices of the planning model
 - Accepted: 2026-11-12 by the operator. The operator found the defect in the human check of ADR 0194. The operator asked for competing values with a default, as the wallets have. The operator selected "List, default stays" through the questionnaire, from a drawing.
+- Operator choice, 2026-11-29: a value that the user adds from a suggestion of a Nostr profile keeps that source. Its row says "From the Nostr profile of {name}", not "Added in Studio" (item 9). Source: the human check of task 265. [Task 266](../tasks/studio-v1-task-266-a-profile-value-keeps-its-source.md) builds it.
 - Technical choices: items 2, 3, 6, 9, 10, 12, 13 and 14 are choices of the planning model.
 - Changes: [ADR 0194](0194-the-nickname-saves-at-once-and-the-update-sheet-selects-each-value.md) items 6 and 7, the button **Use**.
 - Changes: [ADR 0182](../archive/adr/0182-the-page-of-a-person-starts-with-its-links-and-has-a-nickname.md) items 1 and 3, the page suggestion of the picture and the website.
@@ -35,7 +36,7 @@ A person has one picture address and one information address (website). A person
 
 ### The Page Of A Person
 
-9. The page of a person shows a group "Pictures" and a group "Websites" in the place of the fields "Picture address" and "Information address". Each row shows the value, and a picture row also shows a small picture. The second line of a row gives the source: `From "{title}" on {host}` for a page value, and `Added in Studio` for a value with no page source.
+9. The page of a person shows a group "Pictures" and a group "Websites" in the place of the fields "Picture address" and "Information address". Each row shows the value, and a picture row also shows a small picture. The second line of a row gives the source: `From "{title}" on {host}` for a page value, `From the Nostr profile of {name}` for a value that the user added from a suggestion of a Nostr profile, and `Added in Studio` for each other value. `{name}` is the name of the profile, else the short key.
 10. The default row shows the tag "Default", as a default wallet does. Each row has **Remove**. Each other row also has **Make Default**. **Remove** comes first (ADR 0193). A row has no **Edit**. To change a value, the user adds a new value and removes the old value.
 11. Below each group, the button **Add a Picture Address** or **Add a Website** opens a field. The new value follows item 6.
 12. **Remove** of the default makes the first remaining row the default. A remove and a **Make Default** are pending changes until **Save**.

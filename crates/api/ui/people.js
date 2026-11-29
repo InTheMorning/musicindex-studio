@@ -648,37 +648,42 @@ function nostrAttribute(row, notes = []) {
     sub: [...(named ? [row.short] : []), ...row.lines.filter((line) => line !== row.short), ...notes] };
 }
 
-// The rows of the fold "Credited as" (ADR 0140). A credit name with a key of
-// the person is one row with that key. `keyId` is the ID of that key, for the
-// removal of the row. Each value is one labeled attribute.
-export function creditNameRows(person, profiles = null) {
+// The rows of credit names in the fold "Credited as" (ADR 0276 items 9 to 11).
+export function creditNameRows(person) {
   const uses = new Map((person.credit_name_uses || []).map((u) => [u.id, u]));
   return (person.credit_names || []).map((c) => {
-    const use = uses.get(c.id) || { feeds: 0, roles: [] };
-    const key = c.npub ? keyRow(c.npub, profiles, person.name) : null;
-    const found = (person.keys || []).find((k) => c.npub && k.npub === c.npub);
+    const use = uses.get(c.id) || { feeds: 0, credits: 0, roles: [] };
+    const used = use.feeds > 0 ? `${feedCount(use.feeds)} · ${plural(use.credits, 'credit', 'credits')}` : 'No feed yet';
     const attributes = [
-      { id: 'feeds', icon: 'disc', label: 'Used in', value: use.feeds > 0 ? feedCount(use.feeds) : 'No feed yet', sub: [] },
+      { id: 'feeds', icon: 'disc', label: 'Used in', value: used, sub: [] },
       ...(use.roles.length > 0 ? [{ id: 'roles', icon: 'tag', label: 'Roles', value: roleText(use.roles, person.usual_role), sub: [] }] : []),
-      ...(c.href ? [{ id: 'website', icon: 'globe', label: 'Website', value: webText(c.href), sub: [] }] : []),
-      ...(key ? [nostrAttribute(key)] : []),
     ];
     return {
-      key: `c${c.id}`, title: c.name || (key ? key.title : 'Credit name'), attributes,
-      picture: key ? key.picture : null, warning: key ? key.warning : null, npub: c.npub || null, creditId: c.id, keyId: found ? found.id : null,
+      key: `c${c.id}`, title: c.href ? `${c.name} · ${webText(c.href)}` : c.name, attributes,
+      picture: null, warning: null, creditId: c.id,
     };
   });
 }
 
-// The row of a Nostr key that is not in a credit name.
-export function keyOnlyRow(key, profiles, name) {
-  const row = keyRow(key.npub, profiles, name);
-  return { key: `k${key.id}`, title: row.mono ? 'Nostr key' : row.title, attributes: [nostrAttribute(row, [keyEvidenceText(key.evidence)].filter(Boolean))],
-    picture: row.picture, warning: row.warning, npub: key.npub, keyId: key.id };
+// The rows of the person's keys in the fold "Credited as" (ADR 0276 items 9,
+// 12 and 13).
+export function keyRows(person, profiles = null) {
+  const uses = new Map((person.key_uses || []).map((use) => [use.id, use]));
+  const noKey = person.credits_with_no_key || 0;
+  const noKeyLine = `${plural(noKey, 'credit', 'credits')} with a name of this person ${noKey === 1 ? 'has' : 'have'} no key`;
+  return (person.keys || []).map((key) => {
+    const use = uses.get(key.id) || { credits: 0 };
+    const row = keyRow(key.npub, profiles, person.name);
+    return {
+      key: `k${key.id}`, title: row.mono ? 'Nostr key' : row.title,
+      attributes: [
+        { id: 'feeds', icon: 'disc', label: 'Used in', value: use.credits > 0 ? plural(use.credits, 'credit', 'credits') : 'No credit yet', sub: noKey > 0 ? [noKeyLine] : [] },
+        nostrAttribute(row, [keyEvidenceText(key.evidence)].filter(Boolean)),
+      ],
+      picture: row.picture, warning: row.warning, npub: key.npub, keyId: key.id,
+    };
+  });
 }
-
-// The keys of a person that are not in a credit name.
-export const keysWithNoCreditName = (person) => (person.keys || []).filter((k) => !(person.credit_names || []).some((c) => c.npub === k.npub));
 
 // The summary line of the fold "Credited as" (ADR 0140 item 1).
 export function creditFoldSummary(person) {
@@ -686,7 +691,7 @@ export function creditFoldSummary(person) {
   const keys = person.keys || [];
   const first = names.find((c) => lowerName(c.name) === lowerName(person.name)) || names.find((c) => c.name);
   const parts = [];
-  if (names.length > 0) parts.push(names.length === 1 ? '1 credit name' : `${names.length} credit names`);
+  if (names.length > 0) parts.push(plural(names.length, 'name', 'names'));
   if (keys.length > 0) parts.push(keys.length === 1 ? '1 Nostr key' : `${keys.length} Nostr keys`);
   return { title: `Credited as ${first ? first.name : person.name}`, line: parts.join(' · ') };
 }
@@ -990,7 +995,7 @@ export function walletSelected(values, body) {
 // The start of the sheet "Edit a Credit Name" (ADR 0146 item 6).
 export const creditNameEdit = (credit) => ({
   kind: 'credit-names', linkId: credit.id, note: 'This changes the credits that Studio counts as this person. It changes no feed.',
-  start: { name: credit.name ?? '', href: credit.href ?? '', npub: credit.npub || null },
+  start: { name: credit.name ?? '', href: credit.href ?? '', npub: null },
 });
 
 // The start of the sheet "Edit a Support Link" (ADR 0146 item 6).
@@ -2134,7 +2139,7 @@ export const addItemsLabel = (n) => addPickLabel(n, 'Item', 'Items');
 
 const trimmed = (text) => String(text ?? '').trim();
 const sameCreditName = (c, item) => trimmed(c.name).toLowerCase() === trimmed(item.name).toLowerCase()
-  && trimmed(c.href) === trimmed(item.href) && trimmed(c.npub).toLowerCase() === trimmed(item.npub).toLowerCase();
+  && trimmed(c.href) === trimmed(item.href);
 const keyParts = (k) => `${k.address || ''}\u0000${k.custom_key || ''}\u0000${k.custom_value || ''}`;
 
 // The keys that a person has for payment: each wallet key and each member
@@ -2148,7 +2153,8 @@ const walletKeys = (person) => new Set((person.wallets || []).flatMap((w) => [
 // `keys` already.
 export function hasItem(person, group, item) {
   if (!person) return false;
-  if (group === 'credits') return (person.credit_names || []).some((c) => sameCreditName(c, item));
+  if (group === 'credits') return (person.credit_names || []).some((c) => sameCreditName(c, item))
+    && (!item.npub || (person.keys || []).some((key) => key.npub === item.npub));
   if (group === 'keys') return (person.keys || []).some((k) => k.npub === item);
   return walletKeys(person).has(keyParts(item.key || {}));
 }

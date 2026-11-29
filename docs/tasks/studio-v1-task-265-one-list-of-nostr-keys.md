@@ -4,7 +4,7 @@ Plan: [Studio v1 phase plan](../plans/studio-v1-phase-plan.md).
 Decision: [ADR 0276](../adr/0276-a-person-has-one-list-of-nostr-keys.md) items 1 to 15.
 Source: [UI findings](../reviews/2026-11-23-ui-findings.md), findings 12 and 16.
 
-Status: open.
+Status: built (265a 84fa0de, 265b). The visual check of the main session passed on 2026-11-29. The human check is open.
 
 - Technical choice (main session): the migration has a Rust step. It runs in the transaction of its SQL, before the SQL drops the column. The current hooks (`RELATIVE_LIBRARY_MIGRATION`, `APP_KEYS_MIGRATION`) run after the commit. This step must not, because a failure must leave the old schema and the old rows.
 - Technical choice (main session): the count "credits" of a name row is the sum of the places of the matching credit rows. A credit row with no place counts as one credit.

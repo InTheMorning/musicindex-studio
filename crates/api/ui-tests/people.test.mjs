@@ -959,8 +959,8 @@ const KEYP = (address, custom_key = null, custom_value = null) => ({ address, cu
 const HAVING = {
   id: 7,
   name: 'Sir HeyCitizen',
-  credit_names: [{ id: 1, identity: 'i1', name: 'Mary Kate Ultra', href: '', npub: 'npub1a' }],
-  keys: [{ id: 2, npub: 'npub1k' }],
+  credit_names: [{ id: 1, identity: 'i1', name: 'Mary Kate Ultra', href: '' }],
+  keys: [{ id: 1, npub: 'npub1a' }, { id: 2, npub: 'npub1k' }],
   wallets: [{ id: 3, key: KEYP('a@x.example'), recipient_type: 'lnaddress', members: [{ key: KEYP('02ab', 'k', 'v') }] }],
   support_links: [{ id: 4, label: 'Tip', url: 'https://t.example' }],
 };
@@ -1037,7 +1037,7 @@ test('the merge sheet gives the links of the other person and the result line', 
   assert.equal(lines([{ id: 1, feeds: 0, title: null, roles: [] }]), 'Credit name');
   const result = mergeResult(HAVING, other);
   assert.equal(result.title, 'Sir HeyCitizen');
-  assert.equal(result.lines[0], '2 Nostr keys · 2 wallets · 2 credit names · 1 support link');
+  assert.equal(result.lines[0], '3 Nostr keys · 2 wallets · 2 credit names · 1 support link');
   assert.match(result.lines[1], /stay as in Sir HeyCitizen/);
   assert.deepEqual(mergeBody('9'), { other: 9 });
   assert.equal(mergeTitle('X'), 'Merge with X');
@@ -1735,34 +1735,48 @@ test('one row is the default address, with the parts of its key', async () => {
   assert.equal(isDefaultAddress(key, ''), false);
 });
 
-test('a credit name row gives one labeled attribute for each value and joins its key', async () => {
-  const { creditNameRows, keyOnlyRow, keysWithNoCreditName, creditFoldSummary, roleText } = await import('../ui/people.js');
+test('the Credited as fold shows separate name and key rows', async () => {
+  const { creditNameRows, keyRows, creditFoldSummary, creditNameEdit, hasItem, roleText } = await import('../ui/people.js');
   const npub = 'npub109pabcdefghijklmnopqrstuvwxyz5aaj';
   const person = {
     name: 'HeyCitizen', usual_role: 'Guitarist',
-    credit_names: [{ id: 1, name: 'HeyCitizen', href: 'https://musicindex.org/', npub }, { id: 2, name: 'H. Citizen', href: '', npub: '' }],
-    credit_name_uses: [{ id: 1, feeds: 3, roles: ['composer', 'guitarist'] }, { id: 2, feeds: 0, roles: [] }],
+    credit_names: [{ id: 1, name: 'HeyCitizen', href: 'https://musicindex.org/' }, { id: 2, name: 'H. Citizen', href: '' }],
+    credit_name_uses: [{ id: 1, feeds: 1, credits: 2, roles: ['composer', 'guitarist'] }, { id: 2, feeds: 0, credits: 0, roles: [] }],
     keys: [{ id: 9, npub }, { id: 10, npub: 'npub1other', evidence: 'user' }],
+    key_uses: [{ id: 9, credits: 1 }, { id: 10, credits: 0 }], credits_with_no_key: 2,
   };
   const profiles = new Map([[npub, { npub, name: 'Sir HeyCitizen' }]]);
-  const [first, second] = creditNameRows(person, profiles);
-  assert.equal(first.title, 'HeyCitizen');
-  assert.equal(first.keyId, 9);
-  assert.deepEqual(first.attributes.map((a) => [a.label, a.value]), [['Used in', '3 feeds'], ['Roles', '[guitarist], composer'], ['Website', 'musicindex.org'], ['Nostr', 'Sir HeyCitizen']]);
+  const [first, second] = creditNameRows(person);
+  assert.equal(first.title, 'HeyCitizen · musicindex.org');
+  assert.equal(first.keyId, undefined);
+  assert.equal(first.npub, undefined);
+  assert.deepEqual(first.attributes.map((a) => [a.label, a.value]), [['Used in', '1 feed · 2 credits'], ['Roles', '[guitarist], composer']]);
   assert.deepEqual(second.attributes.map((a) => [a.label, a.value]), [['Used in', 'No feed yet']]);
-  assert.equal(second.keyId, null);
-  assert.deepEqual(keysWithNoCreditName(person).map((k) => k.id), [10]);
-  const only = keyOnlyRow(person.keys[1], null, person.name);
-  assert.equal(only.keyId, 10);
-  assert.equal(only.title, 'Nostr key');
-  assert.equal(only.attributes[0].mono, true);
-  assert.ok(!only.attributes[0].sub.includes('Added by you'), 'ADR 0228 item 17: a key that the user added shows no source text. Fix keyOnlyRow in people.js.');
-  assert.deepEqual(creditFoldSummary(person), { title: 'Credited as HeyCitizen', line: '2 credit names · 2 Nostr keys' });
+  const [key, unnamedKey] = keyRows(person, profiles);
+  assert.equal(key.title, 'Sir HeyCitizen');
+  assert.deepEqual(key.attributes.map((a) => [a.label, a.value]), [['Used in', '1 credit'], ['Nostr', 'Sir HeyCitizen']]);
+  assert.deepEqual(key.attributes[0].sub, ['2 credits with a name of this person have no key']);
+  assert.equal(unnamedKey.title, 'Nostr key');
+  assert.deepEqual(unnamedKey.attributes[0], { id: 'feeds', icon: 'disc', label: 'Used in', value: 'No credit yet', sub: ['2 credits with a name of this person have no key'] });
+  assert.ok(!unnamedKey.attributes[1].sub.includes('Added by you'));
+  assert.deepEqual(creditFoldSummary(person), { title: 'Credited as HeyCitizen', line: '2 names · 2 Nostr keys' });
   assert.deepEqual(creditFoldSummary({ name: 'Ann', credit_names: [], keys: [{ id: 1, npub: 'a' }] }), { title: 'Credited as Ann', line: '1 Nostr key' });
   assert.equal(creditFoldSummary({ name: 'Ann Lee', credit_names: [{ id: 1, name: 'A. Lee' }, { id: 2, name: 'ann lee' }] }).title, 'Credited as ann lee');
   assert.equal(creditFoldSummary({ name: 'Ann Lee', credit_names: [{ id: 1, name: 'A. Lee' }] }).title, 'Credited as A. Lee');
   assert.equal(roleText(['composer', 'guitarist'], ''), 'composer, guitarist');
   assert.equal(roleText(['composer'], 'Drummer'), 'composer');
+  assert.equal(creditNameEdit({ id: 1, name: 'HeyCitizen', href: 'https://musicindex.org/', npub }).start.npub, null);
+  assert.equal(hasItem({ credit_names: [{ name: 'HeyCitizen', href: 'https://musicindex.org/' }], keys: [] }, 'credits', { name: 'HeyCitizen', href: 'https://musicindex.org/', npub }), false);
+  assert.equal(hasItem({ credit_names: [{ name: 'HeyCitizen', href: 'https://musicindex.org/' }], keys: [{ npub }] }, 'credits', { name: 'HeyCitizen', href: 'https://musicindex.org/', npub }), true);
+});
+
+test('the fold removes a name and a key with separate requests', async () => {
+  const source = readFileSync(new URL('../ui/peoplepages.js', import.meta.url), 'utf8');
+  const fold = source.slice(source.indexOf('creditNameRows(person)'), source.indexOf('${shown.keys.length'));
+  assert.ok(fold.includes('credit-names/${row.creditId}'));
+  assert.ok(fold.includes('keyRows(person, profiles)'));
+  assert.ok(fold.includes("remove('keys', row.keyId)"));
+  assert.ok(!fold.includes('keys/${row.keyId}'));
 });
 
 test('a payee fills the form of Add a Wallet', async () => {

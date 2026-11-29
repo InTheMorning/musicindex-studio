@@ -14,7 +14,7 @@ import { onListKey, onTreeKey } from './listkeys.js';
 import { creditPickRows, supportPickRows, creditChoices, creditFillRows, creditFillValue, creditFillNote, creditFillNoteText, CREDIT_FIELD_LABELS, fundingChoices, nostrChoices, withPersonValues, filterRows, nostrPickRows, feedWord, memberRowLine, memberSectionNote } from './people.js';
 import { withCids, STATUS } from './draft.js';
 import { roleSummary } from './roles.js';
-import { feedKind, releaseKindWord, mediumKind, toolbarStatus, showsChangeSet, ROLES, FIRST_CLASS_ROLES, roleWord, roleHint, keptRoleFolds, relLabel, linkRoleChoices, roleChoice, toggleRole, trackKey, isTrack, isPublisher, isPlaylist, isReadOnly, reviewHost, moveNote, byName, newFeedView, pageLevel, pagePath, publisherGroups, entryFeed, isReleaseEntry, moveRelease, moveTarget } from './shell.js';
+import { feedKind, mediumKind, toolbarStatus, showsChangeSet, ROLES, FIRST_CLASS_ROLES, roleWord, roleHint, keptRoleFolds, relLabel, linkRoleChoices, roleChoice, toggleRole, trackKey, isTrack, isPublisher, isPlaylist, isReadOnly, reviewHost, moveNote, byName, newFeedView, pageLevel, pagePath, publisherGroups, entryFeed, isReleaseEntry, moveRelease, moveTarget } from './shell.js';
 import { MenuControl } from './menu.js';
 import { isLiveItem, liveKey, liveDot, nextAction, canRecord, hasRecording, showSummary, statusLabel, grantActive, grantSummary, grantWriteText, grantBoxState, hostUsesSigner, OTHER_TYPE, typeIsSelected, typeMenuState, filledType, checkLine, checkTypeWarning, hasBadAddress, problemGroup, setLiveStreamType, viewAfterLiveGone, withoutLive } from './live.js';
 import { grantControl, draftBlockedNotice } from './apps.js';
@@ -1283,7 +1283,7 @@ function ImportRow({ row, audioOptions, onRemove, onRetry, onImageUseChange }) {
       <label for=${`import-dest-${row.id}`}>Use for</label>
       <select id=${`import-dest-${row.id}`} value=${row.imageUse}
         onChange=${(e) => onImageUseChange(row, e.target.value)}>
-        <option value="album">Album art</option>
+        <option value="album">Cover image</option>
         ${audioOptions.map((a) => html`<option key=${a.id} value=${`audio-${a.id}`}>${a.file.name}</option>`)}
         <option value="not-used">Not used</option>
       </select>
@@ -1440,7 +1440,7 @@ function ImportSheet({ feedId, open, hasAlbumImage, onClose, onAdd, onAddress })
   const canAdd = !stillGoing && (readyAudio.length > 0 || Boolean(albumArt));
   const addLabel = readyAudio.length > 0 || !albumArt
     ? `＋ Add ${readyAudio.length} Track${readyAudio.length === 1 ? '' : 's'}`
-    : '＋ Add the Album Art';
+    : '＋ Add the Cover Image';
 
   // The add: the audio files in the sequence of their track numbers, then
   // the files with no number in the sequence of selection (ADR 0026 item 3).
@@ -3845,7 +3845,6 @@ function ArtworkList({ id, images, edit, bad, path }) {
 function ArtworkSheet({ feed, model, update, bad, artwork, trackIndex, onClose }) {
   const ref = useSheet(true);
   const isTrackSheet = artwork.kind === 'track';
-  const word = releaseKindWord(feed);
   const item = isTrackSheet ? model.items[trackIndex] : null;
   const path = `items/${trackIndex}/`;
   const editItem = (edit) => update((m) => set(m, 'items', m.items.map((i) => (i._cid === item._cid ? edit(i) : i))));
@@ -3859,7 +3858,7 @@ function ArtworkSheet({ feed, model, update, bad, artwork, trackIndex, onClose }
     </header>
     <div class="body">
       <${ImageThumb} url=${preview} glow=${isTrackSheet ? 'var(--c-track)' : 'var(--c-feed)'} className="artwork-preview" always />
-      ${isTrackSheet && !item.image && html`<p class="hint">Uses the ${word} cover</p>`}
+      ${isTrackSheet && !item.image && html`<p class="hint">Uses the release cover</p>`}
       <div class="group rows">
         ${isTrackSheet
           ? html`<${PickedImageField} field="track-image" subject=${item} apply=${(address) => editItem((i) => set(i, 'image', address))}
@@ -3868,7 +3867,7 @@ function ArtworkSheet({ feed, model, update, bad, artwork, trackIndex, onClose }
           : html`<${CoverField} id="artwork-image" model=${model} update=${update} bad=${bad} />`}
       </div>
       ${isTrackSheet && item.image && html`<div class="actions">
-        <button class="button" type="button" onClick=${() => editItem((i) => set(i, 'image', null))}>Use the ${word.charAt(0).toUpperCase() + word.slice(1)} Cover</button>
+        <button class="button" type="button" onClick=${() => editItem((i) => set(i, 'image', null))}>Use the Release Cover</button>
       </div>`}
       ${hasList && html`<section class="page-section"><h2>More artwork</h2>
         <div class="group rows">${isTrackSheet
@@ -3979,7 +3978,6 @@ function LyricsEntry({ id, list, index, onChange, edit, bad, address }) {
 function TrackPage({ feed, model, update, bad, trackIndex, go, onArtwork }) {
   const items = model.items;
   const item = items[trackIndex];
-  const word = releaseKindWord(feed);
   const id = `track-${item._cid}`;
   const path = `items/${trackIndex}/`;
   const change = (name) => (value) => update((m) => set(m, 'items', setAt(m.items, trackIndex, set(item, name, value))));
@@ -4014,7 +4012,7 @@ function TrackPage({ feed, model, update, bad, trackIndex, go, onArtwork }) {
     // The event target is not valid after the wait, so keep the select.
     const select = e.target;
     if (select.value === 'track') { useTrackCredits(); return; }
-    if (await askConfirm(CONFIRMS.removeTrackCredits(word))) {
+    if (await askConfirm(CONFIRMS.removeTrackCredits())) {
       editItem(withAlbumCredits);
     } else {
       select.value = 'track';
@@ -4027,7 +4025,7 @@ function TrackPage({ feed, model, update, bad, trackIndex, go, onArtwork }) {
   const changeFundings = async (e) => {
     const select = e.target;
     if (select.value === 'track') { useTrackFundings(); return; }
-    if (await askConfirm(CONFIRMS.removeTrackFundings(word))) editItem(withAlbumFundings);
+    if (await askConfirm(CONFIRMS.removeTrackFundings())) editItem(withAlbumFundings);
     else select.value = 'track';
   };
   const openTrack = (i) => go({ name: 'feed', id: feed.id, page: 'track', track: trackKey(items[i]) });
@@ -4045,7 +4043,7 @@ function TrackPage({ feed, model, update, bad, trackIndex, go, onArtwork }) {
           audio: () => html`<${Enclosure} id=${id} path=${path} bad=${bad} enclosure=${item.enclosure} onChange=${change('enclosure')} pick=${pickAudio}
             duration=${{ value: item.duration_seconds, sourceText: item.duration, onChange: change('duration_seconds') }} />`,
           alternates: () => html`<${AlternateEnclosures} list=${item.alternate_enclosures} onChange=${change('alternate_enclosures')} />`,
-          artwork: () => html`<${ArtworkRow} summary=${artworkSummary(item, 'track', word)} image=${artworkPreview(item, 'track', model)} onOpen=${() => onArtwork({ kind: 'track', key: trackKey(item) })} />`,
+          artwork: () => html`<${ArtworkRow} summary=${artworkSummary(item, 'track')} image=${artworkPreview(item, 'track', model)} onOpen=${() => onArtwork({ kind: 'track', key: trackKey(item) })} />`,
           description: () => html`<${TextArea} id=${`${id}-description`} label="Description" value=${item.description} onChange=${change('description')} />`,
         })}
       </div>
@@ -4055,20 +4053,20 @@ function TrackPage({ feed, model, update, bad, trackIndex, go, onArtwork }) {
         <div class="field">
           <label for=${`${id}-credits`}>Credits</label>
           <div class="field-body"><select id=${`${id}-credits`} value=${ownCredits ? 'track' : 'album'} onChange=${changeCredits}>
-            <option value="album">Use the ${word} credits</option>
+            <option value="album">Use the release credits</option>
             <option value="track">Credits for this track</option>
           </select></div>
         </div>
         ${ownCredits
           ? html`<${Persons} prefix=${id} persons=${item.persons} bad=${bad} path=${`${path}persons`}
               onChange=${(persons) => editItem((i) => set(i, 'persons', persons))} />`
-          : html`<p class="hint">This track uses the ${word} credits.</p>`}
+          : html`<p class="hint">This track uses the release credits.</p>`}
         <div class="field"><label for=${`${id}-fundings`}>Support links</label><div class="field-body">
           <select id=${`${id}-fundings`} value=${ownFundings ? 'track' : 'album'} onChange=${changeFundings}>
-            <option value="album">Use the ${word} support links</option><option value="track">Support links for this track</option>
+            <option value="album">Use the release support links</option><option value="track">Support links for this track</option>
           </select></div></div>
         ${ownFundings ? html`<${Fundings} fundings=${item.fundings} bad=${bad} path=${`${path}fundings`}
-          onChange=${(fundings) => editItem((i) => set(i, 'fundings', fundings))} />` : html`<p class="hint">This track uses the ${word} support links.</p>`}
+          onChange=${(fundings) => editItem((i) => set(i, 'fundings', fundings))} />` : html`<p class="hint">This track uses the release support links.</p>`}
       </div>
     </section>`,
     lyrics: () => html`<section class="page-section"><h2>Lyrics</h2>
@@ -4081,7 +4079,7 @@ function TrackPage({ feed, model, update, bad, trackIndex, go, onArtwork }) {
         </button>
       </div>
     </section>`,
-    payments: () => html`<${TrackPayments} id=${id} item=${item} albumBlocks=${model.values} onChange=${change('values')} word=${word} />`,
+    payments: () => html`<${TrackPayments} id=${id} item=${item} albumBlocks=${model.values} onChange=${change('values')} />`,
     more: (s) => html`<section class="page-section"><h2>More</h2>
       <div class="group">
         ${showEach(s.rows, {
@@ -4467,7 +4465,7 @@ function LivePage({ feed, model, update, bad, liveIndex, draft, go }) {
       </div>
     </section>
 
-    <${TrackPayments} id=${id} item=${live.item} albumBlocks=${model.values} onChange=${itemField('values')} noun="show" word=${releaseKindWord(feed)} />
+    <${TrackPayments} id=${id} item=${live.item} albumBlocks=${model.values} onChange=${itemField('values')} noun="show" />
 
     <section class="page-section"><h2>More</h2>
       <div class="group">

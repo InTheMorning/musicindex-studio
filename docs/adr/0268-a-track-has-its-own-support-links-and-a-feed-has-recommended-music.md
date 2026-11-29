@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-11-26
-- Changed by: [ADR 0274](0274-a-text-names-the-kind-of-its-release.md) items 3 and 4, on 2026-11-29. Items 1 to 3: "Use the {kind} support links" names the kind of the feed: album, EP or single.
+- Changed by: [ADR 0274](0274-a-text-names-a-music-feed-a-release.md) item 2, on 2026-11-29. Items 1 to 3: "Use the release support links" replaces "Use the album support links".
 - Owner: operator
 - Accepted: 2026-11-26 by the operator, in a questionnaire with mockups. The operator selected these four options:
   - A menu in the track Credits section for the support links of a track (items 1 to 4).

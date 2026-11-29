@@ -1149,7 +1149,7 @@ export function PersonPage({ id, feeds, go, view, tab: requestedTab }) {
           <button class="button" type="button" onClick=${() => go({ name: 'feed', id: entry.id })}>${openLabel(feedOf(entry.id))}</button></div>`}
       </details>`;
       })}</div></section>`,
-    summary: () => html`<div class="group">${profileRows(person, feeds).map((row) => html`<${ListRow} key=${row.title} title=${row.title} lines=${row.lines} count=${row.count} roving=${true}
+    summary: () => html`<div class="group">${profileRows(person).map((row) => html`<${ListRow} key=${row.title} title=${row.title} lines=${row.lines} count=${row.count} roving=${true}
       onClick=${() => row.tab === 'check' ? go({ name: 'check', id: person.id }) : go({ ...view, tab: row.tab })} />`)}</div>`,
     more: () => (more.length > 0 || moreError) && html`<section class="page-section"><h2>More from your feeds</h2>
       ${moreError && html`<${LoadErrorNotice} list="the suggestions" onRetry=${loadMore} />`}

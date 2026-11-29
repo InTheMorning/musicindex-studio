@@ -2364,7 +2364,7 @@ function ReadOnlyFeed({ feed, onChanged, onRemoved, onListChanged }) {
           ? html`<div class="notice" role="status"><strong>${mediumView.title}</strong><p>${mediumView.text}</p>
             ${mediumView.menu
               ? html`<${Field} id="medium-type" label="Type of this feed" select value=${medium} onChange=${(event) => setMedium(event.target.value)}>
-                  <option value="">Select a type</option><option value="music">Album (music)</option>
+                  <option value="">Select a type</option><option value="music">Release (music)</option>
                   <option value="musicL">Playlist (musicL)</option><option value="publisher">Artist or label page (publisher)</option>
                 <//>
                 <div class="actions"><button class="button primary" type="button" disabled=${busy || !medium || !revision} onClick=${correctMedium}>Review the Change</button></div>`

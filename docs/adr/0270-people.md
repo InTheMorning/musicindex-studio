@@ -13,6 +13,7 @@
 - Uses: [ADR 0217](0217-a-new-artist-sees-the-result-of-a-write-the-payment-types-and-an-undo-of-a-merge.md) items 12 to 17 (the merge sheet and its undo). [ADR 0226](0226-the-typed-start-folder-the-program-name-the-root-order-and-person-tabs.md) items 9 to 11 (the tabs of the page of a person). [ADR 0241](0241-sign-out-and-switch-collection-are-rows-of-the-panel-footer.md) and [ADR 0242](0242-the-collection-row-of-the-footer-opens-switch-collection.md) (the rows of the panel footer).
 - Uses: [ADR 0163](0163-one-sheet-finds-and-links-a-page-on-music-index.md) (the sheet "From Music Index"), [ADR 0169](0169-an-open-credit-can-find-on-music-index.md) (the fill of an open credit), [ADR 0071](0071-settings-is-a-destination-and-each-page-orders-its-sections-by-tier.md) (the tiers), [ADR 0108](0108-people-data-at-rest-stays-plain.md) (the data at rest).
 - Changed by: [ADR 0272](0272-add-to-a-person-write-the-key-and-start-with-what-studio-found.md), on 2026-11-29. Items 38, 39, 96 and 97: no menu "Person" when no person exists. Item 44: the tab Profile starts with three rows. Item 55: **Add to {name}**. Items 59 and 61: "no Nostr key" and **Write the Key in N Credits…**.
+- Changed by: [ADR 0274](0274-a-text-names-a-music-feed-a-release.md) item 8, on 2026-11-29. Item 60: the example is "Paid on the release and 12 tracks".
 
 ## Context
 
@@ -165,7 +166,7 @@
 ### Where This Person Is
 
 59. The section "Where this person is" has one entry for each feed that pays or credits the person. One entry is open at a time (ADR 0028).
-60. The summary line of an entry tells in words where the feed pays and credits the person, for example "Paid on the album and 12 tracks" or "Credited as vocalist on 2 tracks".
+60. The summary line of an entry tells in words where the feed pays and credits the person, for example "Paid on the release and 12 tracks" or "Credited as vocalist on 2 tracks".
 61. An open entry has one line for each place. The line names "Album" for the channel, or the number and the title of the track. It gives the split of the person in that place, for example "15 % split", and the roles of the credits of the person in that place.
 62. The core gives the split of each place in percent, with the rule of musicindex ADR 0075 R-VALUE-5: each recipient gets its share in the total of the shares of all recipients, fee recipients included. The crate `musicindex-value` gives the arithmetic. When many addresses of the person are in one place, the split is their sum.
 63. The row "Check your feeds" gives only the state of the check and the count of feeds: "N feeds need a correction" in the error color, or "Each feed is correct". It opens the page of item 64.

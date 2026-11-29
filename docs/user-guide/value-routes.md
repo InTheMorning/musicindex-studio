@@ -3,17 +3,17 @@
 A value route tells apps who gets the payments for your music.
 Each recipient has a share or percent of the payment.
 
-Studio shows the recipients of one payment block for the album and for each track.
+Studio shows the recipients of one payment block for the release and for each track.
 Studio keeps the payment values that the editor does not show.
 For example, it keeps value time splits and extra payment blocks the same.
 
-## Album recipients
+## Release recipients
 
-1. Open the album.
+1. Open the release.
 2. Select the tab **Value Routes**.
 
-The album recipients get the payments for each track that has no recipients of its own.
-If the album has no recipients, select **Add recipients**.
+The release recipients get the payments for each track that has no recipients of its own.
+If the release has no recipients, select **Add recipients**.
 
 The page has two groups: **Recipients** and **Fees**.
 
@@ -54,12 +54,12 @@ An open recipient also has:
 
 ## Recipients for one track
 
-A track uses the album recipients by default.
+A track uses the release recipients by default.
 To give a track its own recipients:
 
 1. Open the track page.
 2. In **Value routes**, select **Give This Track Its Own Recipients**.
-3. Edit the recipients as for the album.
+3. Edit the recipients as for the release.
 
-The recipients of the track replace the album recipients for that track only.
-To go back, select **Use the Album Recipients**. Studio asks you to confirm.
+The recipients of the track replace the release recipients for that track only.
+To go back, select **Use the Release Recipients**. Studio asks you to confirm.

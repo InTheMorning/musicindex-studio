@@ -68,9 +68,8 @@ test('artworkSummary of a feed', () => {
 });
 
 test('artworkSummary of a track', () => {
-  assert.equal(artworkSummary({ image: null, images: [] }, 'track'), 'Uses the album cover');
-  assert.equal(artworkSummary({ image: null, images: [] }, 'track', 'single'), 'Uses the single cover',
-    'ADR 0274: a track names the kind of its release. Give the kind word to artworkSummary.');
+  assert.equal(artworkSummary({ image: null, images: [] }, 'track'), 'Uses the release cover',
+    'ADR 0274 item 2: a track names its feed "release". Fix artworkSummary in crates/api/ui/artwork.js.');
   assert.equal(artworkSummary({ image: 'https://x/t.jpg', images: [{}] }, 'track'), 'Own image · 1 more image');
 });
 

@@ -18,19 +18,16 @@ test('Profile starts with credits, payment addresses and feed check rows', () =>
     { kind: 'channel', roles: ['host'] }, { kind: 'item', roles: ['vocalist'] },
   ] }], wallets: [{ recipient_type: 'lnaddress' }, { recipient_type: 'node' }] };
   assert.deepEqual(profileRows(person), [
-    { title: 'Credits', lines: ['Host and Vocalist on the album and 1 track of 1 feed'], tab: 'feeds' },
+    { title: 'Credits', lines: ['Host and Vocalist on the release and 1 track of 1 feed'], tab: 'feeds' },
     { title: 'Payment addresses', lines: ['1 LNURL address and 1 node address'], tab: 'payment' },
     { title: 'Check your feeds', lines: [{ text: 'Each feed is correct', error: false }], count: '1 feed', tab: 'check' },
   ], 'ADR 0272 item 10: show the three Profile rows with their summaries and tabs. Fix profileRows in crates/api/ui/people.js.');
   const payeeToo = { ...person, places: [...person.places, { feed_id: 5, places: [{ kind: 'channel', roles: [] }] }] };
-  assert.equal(profileRows(payeeToo)[0].lines[0], 'Host and Vocalist on the album and 1 track of 1 feed',
+  assert.equal(profileRows(payeeToo)[0].lines[0], 'Host and Vocalist on the release and 1 track of 1 feed',
     'ADR 0272 item 10: count only the feeds with a credit. Fix profileRows in crates/api/ui/people.js.');
-  const kinds = [{ id: 4, medium: 'music', kind_shown: 'single' }, { id: 6, medium: 'music', kind_shown: 'ep' }];
-  assert.equal(profileRows(person, kinds)[0].lines[0], 'Host and Vocalist on the single and 1 track of 1 feed',
-    'ADR 0274: one feed with a channel credit names its kind. Fix profileRows in crates/api/ui/people.js.');
   const two = { ...person, places: [...person.places, { feed_id: 6, places: [{ kind: 'channel', roles: ['host'] }] }] };
-  assert.equal(profileRows(two, kinds)[0].lines[0], 'Host and Vocalist on 2 releases and 1 track of 2 feeds',
-    'ADR 0274: more than one feed with a channel credit gives "N releases". Fix profileRows in crates/api/ui/people.js.');
+  assert.equal(profileRows(two)[0].lines[0], 'Host and Vocalist on 2 releases and 1 track of 2 feeds',
+    'ADR 0274 item 2: more than one feed with a channel credit gives "N releases". Fix profileRows in crates/api/ui/people.js.');
   const empty = profileRows({ places: [], wallets: [] });
   assert.equal(empty[0].lines[0], 'No credits yet', 'ADR 0272 item 10: show the empty credits summary. Fix profileRows in crates/api/ui/people.js.');
   assert.equal(empty[1].lines[0], 'No payment address yet', 'ADR 0272 item 10: show the empty address summary. Fix profileRows in crates/api/ui/people.js.');
@@ -1503,7 +1500,8 @@ import {
 } from '../ui/people.js';
 
 test('the word of a release and the summary of an entry (ADR 0203 items 67 and 69)', () => {
-  assert.equal(releaseWord({ medium: 'music' }), 'album');
+  assert.equal(releaseWord({ medium: 'music', kind_shown: 'single' }), 'release',
+    'ADR 0274 item 2: a sentence names a music feed "release". Fix releaseWord in crates/api/ui/people.js.');
   assert.equal(releaseWord({ medium: 'musicl' }), 'playlist');
   assert.equal(releaseWord({ medium: 'publisher', publisher_roles: ['artist'] }), 'artist page');
   assert.equal(releaseWord({ medium: 'publisher', publisher_roles: ['label'] }), 'label page');
@@ -1514,12 +1512,10 @@ test('the word of a release and the summary of an entry (ADR 0203 items 67 and 6
   assert.equal(checkSummary({ findings: [{ kind: 'not_default' }] }, { medium: 'publisher', publisher_roles: ['artist'] }), 'Artist page · 1 payment differs');
   assert.equal(checkSummary({ findings: [{ kind: 'credit_role' }, { kind: 'other_wallet' }] }, { medium: 'publisher', publisher_roles: ['label'] }),
     'Label page · 1 credit and 1 payment differ');
-  assert.equal(openLabel({ medium: 'music' }), 'Open the Album');
-  assert.equal(openLabel({ medium: 'music', kind_shown: 'single' }), 'Open the Single',
-    'ADR 0274: name the kind of the release. Fix releaseWord in crates/api/ui/people.js.');
-  assert.equal(openLabel({ medium: 'music', kind_shown: 'ep' }), 'Open the EP',
-    'ADR 0274: name the kind of the release. Fix releaseWord in crates/api/ui/people.js.');
-  assert.equal(checkSummary(two, { medium: 'music', kind_shown: 'single' }), 'Single · 2 credits differ');
+  assert.equal(openLabel({ medium: 'music', kind_shown: 'single' }), 'Open the Release',
+    'ADR 0274 item 2: a button names a music feed "release". Fix releaseWord in crates/api/ui/people.js.');
+  assert.equal(checkSummary(two, { medium: 'music', kind_shown: 'single' }), 'Single · 2 credits differ',
+    'ADR 0274 item 3: the summary line shows the type label. Fix checkSummary in crates/api/ui/people.js.');
   assert.equal(openLabel({ medium: 'publisher', publisher_roles: ['label'] }), 'Open the Label Page');
   assert.equal(useValuesLabel('DuhLaurien'), "Use DuhLaurien's Values");
 });
@@ -1543,7 +1539,7 @@ test('the blocks of a credit with a picture and an information address (ADR 0203
     place: 'Neon Diner',
     what: 'Credit · Vocals · information address',
     lines: [
-      { label: 'In the album', value: 'None', old: true },
+      { label: 'In the release', value: 'None', old: true },
       { label: 'DuhLaurien', value: 'https://duhlaurien.example', old: false },
     ],
   }]);
@@ -1565,12 +1561,12 @@ test('the blocks of a credit key and a credit role, with None for a missing valu
     place: 'Channel',
     what: 'Credit · Host · Nostr key',
     lines: [
-      { label: 'In the album', value: 'None', old: true },
+      { label: 'In the release', value: 'None', old: true },
       { label: 'Ann', value: 'City Radio', old: false },
     ],
   });
   assert.deepEqual(role.lines, [
-    { label: 'In the album', value: 'None', old: true },
+    { label: 'In the release', value: 'None', old: true },
     { label: 'Ann', value: 'None', old: false },
   ]);
   assert.equal(role.what, 'Credit · No role');
@@ -1583,7 +1579,7 @@ test('the blocks of a payment: the address of the feed and the default address (
     place: 'Payments',
     what: 'Payment · not a wallet of Ann',
     lines: [
-      { label: 'In the album', value: 'LNURL address mk@x.example', old: true },
+      { label: 'In the release', value: 'LNURL address mk@x.example', old: true },
       { label: 'Ann', value: 'None', old: false },
     ],
   }]);
@@ -1707,8 +1703,8 @@ test('a feed entry offers the key action only for credits without a key (ADR 027
     { kind: 'item', title: 'Two', number: 2, no_key: 0, pays: false, percent: null, roles: [] },
   ] }];
   const [entry] = whereEntries(places, feeds, true);
-  assert.equal(whereLine(places[0].places[0], 'album').detail, 'Vocalist · no Nostr key');
-  assert.equal(whereLine(places[0].places[1], 'album').detail, '');
+  assert.equal(whereLine(places[0].places[0], 'release').detail, 'Vocalist · no Nostr key');
+  assert.equal(whereLine(places[0].places[1], 'release').detail, '');
   assert.equal(entry.lines[0].detail, 'Vocalist · no Nostr key');
   assert.equal(entry.lines[1].detail, '');
   assert.equal(entry.noKey, 2);
@@ -1965,12 +1961,12 @@ test('where this person is: the summary in words and one line for each place', (
     { kind: 'item', guid: 'b', title: 'Night Song', number: 2, pays: true, percent: 10, roles: ['vocalist'] },
     { kind: 'item', guid: 'c', title: 'Low Tide', number: 3, pays: false, percent: null, roles: ['vocalist'] },
   ];
-  assert.equal(whereSummary(places, 'album'), 'Paid on the album and 2 tracks · Credited as host and vocalist on the album and 2 tracks');
-  assert.equal(whereSummary([places[3]], 'album'), 'Credited as vocalist on 1 track');
-  assert.deepEqual(whereLine(places[0], 'album'), { label: 'Album', detail: '15.0 % split · Host' });
-  assert.deepEqual(whereLine(places[1], 'album'), { label: "1 It's Christmastime Again!", detail: '15.0 % split' });
-  assert.deepEqual(whereLine(places[3], 'album'), { label: '3 Low Tide', detail: 'Vocalist' });
-  assert.deepEqual(whereLine({ kind: 'item', title: '', pays: true, percent: null, roles: [] }, 'album'), { label: 'Untitled track', detail: 'Paid' });
+  assert.equal(whereSummary(places, 'release'), 'Paid on the release and 2 tracks · Credited as host and vocalist on the release and 2 tracks');
+  assert.equal(whereSummary([places[3]], 'release'), 'Credited as vocalist on 1 track');
+  assert.deepEqual(whereLine(places[0], 'release'), { label: 'Release', detail: '15.0 % split · Host' });
+  assert.deepEqual(whereLine(places[1], 'release'), { label: "1 It's Christmastime Again!", detail: '15.0 % split' });
+  assert.deepEqual(whereLine(places[3], 'release'), { label: '3 Low Tide', detail: 'Vocalist' });
+  assert.deepEqual(whereLine({ kind: 'item', title: '', pays: true, percent: null, roles: [] }, 'release'), { label: 'Untitled track', detail: 'Paid' });
   const feeds = [{ id: 7, title: 'The Heycitizen Experience', medium: 'music' }];
   const [entry] = whereEntries([{ feed_id: 7, places }], feeds);
   assert.equal(entry.title, 'The Heycitizen Experience');
@@ -1990,11 +1986,11 @@ test('a credit of More from your feeds names the release and each role with its 
   const feeds = [{ id: 7, title: 'The Heycitizen Experience', medium: 'music' }];
   const [row] = moreRows([item], new Map([[7, 'The Heycitizen Experience']]), null, 'Mary', feeds);
   assert.equal(row.title, 'The Heycitizen Experience');
-  assert.deepEqual(row.lines, ['Host · the album', 'Vocalist · track 3 "Night Song", track 5 "Low Tide"', 'Credited as "MaryKateUltra"', causeText('same_name')]);
+  assert.deepEqual(row.lines, ['Host · the release', 'Vocalist · track 3 "Night Song", track 5 "Low Tide"', 'Credited as "MaryKateUltra"', causeText('same_name')]);
   const two = moreRows([{ ...item, feeds: [7, 8], feed_places: [...item.feed_places, { feed_id: 8, roles: [{ role: 'host', places: [{ kind: 'channel' }] }] }] }],
     new Map([[7, 'One'], [8, 'Two']]), null, 'Mary', feeds)[0];
   assert.equal(two.title, '2 releases');
-  assert.ok(two.lines.includes('Two: Host · the album'));
+  assert.ok(two.lines.includes('Two: Host · the release'));
 });
 
 // ADR 0203 item 37: the fold of hidden suggestions is last, and only when one
@@ -2025,7 +2021,7 @@ test('a credit row of a suggestion sheet names its release, then each role with 
   const feeds = [{ id: 7, title: 'Test Album', medium: 'music' }];
   const row = creditItemRow(item, new Map([[7, 'Test Album']]), feeds);
   assert.equal(row.title, 'Test Album');
-  assert.deepEqual(row.lines, ['Producer · the album', 'Vocalist · track 2 "Track 2"']);
+  assert.deepEqual(row.lines, ['Producer · the release', 'Vocalist · track 2 "Track 2"']);
   const other = creditItemRow({ ...item, name: 'A. Bell', same_name: false }, new Map([[7, 'Test Album']]), feeds);
   assert.equal(other.lines.at(-1), 'Credited as "A. Bell"');
 });

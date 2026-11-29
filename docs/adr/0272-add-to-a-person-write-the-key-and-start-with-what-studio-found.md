@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-11-29
-- Changed by: [ADR 0274](0274-a-text-names-the-kind-of-its-release.md) item 5, on 2026-11-29. Item 10: the row "Credits" names the kind of one feed with a channel credit, and gives "N releases" for more than one.
+- Changed by: [ADR 0274](0274-a-text-names-a-music-feed-a-release.md) item 4, on 2026-11-29. Item 10: the row "Credits" says "the release" for one feed with a channel credit, and "N releases" for more than one.
 - Owner: operator
 - Accepted: 2026-11-29 by the operator, through the questionnaire with mockups. The operator selected these fixes:
   - Finding 14: the button **Write the Key in N Credits…** in "Where this person is".

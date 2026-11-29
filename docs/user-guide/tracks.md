@@ -1,6 +1,6 @@
 # Add, import and change tracks
 
-Open an album. The outline lists the tracks.
+Open a release. The outline lists the tracks.
 Studio sets the track numbers from the order of the tracks.
 It does not change the publication dates.
 
@@ -9,12 +9,12 @@ It does not change the publication dates.
 Use this method to add audio files from your computer.
 Studio puts the files in the release folder. It sends them to the file host when you write.
 
-1. Select **Add tracks** in the outline or on the album page.
+1. Select **Add tracks** in the outline or on the release page.
 2. Select **＋ Choose Music and Image Files**. You can select many files.
 3. Studio reads each file in turn. Each row shows the file name and a state: "Waiting to send…", "Sending…", "Track ready" or "Image ready".
 4. Check the facts of each track: **Title**, **Track number** and **Duration**.
-5. For an image, use **Use for** to select **Album art**, a track, or **Not used**.
-6. Select **＋ Add N Tracks**. If you only chose album art, select **＋ Add the Album Art**.
+5. For an image, use **Use for** to select **Cover image**, a track, or **Not used**.
+6. Select **＋ Add N Tracks**. If you only chose a cover image, select **＋ Add the Cover Image**.
 
 Studio sends each file in parts of 8 MiB. The row shows the percent that Studio sent.
 If a part fails, Studio tries it again 3 times. The row then shows "A part failed. Trying again…".
@@ -23,7 +23,7 @@ Studio continues from the first part that it does not have.
 
 Studio adds the tracks in the order of their track numbers.
 Files with no track number come after them, in the order that you selected them.
-The first image becomes the album art if the album has no image.
+The first image becomes the cover image if the release has no image.
 
 Studio accepts MP3, M4A, FLAC, OGG, Opus and WAV audio files.
 
@@ -45,7 +45,7 @@ Studio can show these errors:
 Use this method when the audio file is already on a web server.
 Studio does not keep the file.
 
-1. Select **Add tracks** in the outline or on the album page.
+1. Select **Add tracks** in the outline or on the release page.
 2. Select **The Audio Is Already Online**. The sheet **Add a track from an address** opens.
 3. Type a **Title** if you want.
 4. Type the web address of the audio file in **Audio file address**. Studio asks the file host for the size and the type.
@@ -56,11 +56,11 @@ To go back to the files on your computer, select **Choose Files from This Comput
 
 ## Edit a track
 
-Select a track in the outline or on the album page.
+Select a track in the outline or on the release page.
 The track page has these sections:
 
 - **Track**. Fields: **Title** and **Description**. The audio address, player, **Properties** and **Artwork** are here.
-- **Credits**. Select **Use the album credits** or **Credits for this track**. On an EP or a single, the first choice names the EP or the single.
+- **Credits**. Select **Use the release credits** or **Credits for this track**.
 - **Lyrics**. Select **Add a lyrics file**.
 - **Value routes**. See [Value routes](value-routes.md).
 - **More**. **Publication date**, **Explicit** and **Identity** are here. The duration is in **Properties**. Select the date and time with your system picker, in your local time. Type the duration in minutes and seconds, for example `4:21`, or in hours, minutes and seconds, for example `1:02:03`. **Identity** shows the track number and GUID. Studio gives a GUID when it saves a new track.
@@ -106,7 +106,7 @@ Select **Lock Values** to show the values as text again. Your edits stay in the 
 
 Each track has a position menu. Select a number, and the track moves to that position. The tracks between the two positions move one position. Studio then sets the track numbers again.
 
-- On the album page, the menu is at the start of each row in **Tracks**.
+- On the release page, the menu is at the start of each row in **Tracks**.
 - On the track page, the menu **Position** is at the bottom, adjacent to **Remove the Track**.
 
 **Remove the Track** does not ask you to confirm.

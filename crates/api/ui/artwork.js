@@ -75,11 +75,11 @@ export function imageFacts(width, height, mediaType) {
 
 // The summary line of the row "Artwork" (ADR 0070 item 9). `kind` is `feed`
 // or `track`. A feed gives `Cover` or `No cover`. A track gives `Own image`
-// or `Uses the album cover`, with the kind word of its feed (ADR 0274).
-// Other images of `subject.images` follow, as a count.
-export function artworkSummary(subject, kind, word = 'album') {
+// or `Uses the release cover` (ADR 0274). Other images of `subject.images`
+// follow, as a count.
+export function artworkSummary(subject, kind) {
   let first;
-  if (kind === 'track') first = subject.image ? 'Own image' : `Uses the ${word} cover`;
+  if (kind === 'track') first = subject.image ? 'Own image' : 'Uses the release cover';
   else first = coverOf(subject) ? 'Cover' : 'No cover';
   const count = (subject.images || []).length;
   if (count === 0) return first;

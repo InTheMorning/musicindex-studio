@@ -11,6 +11,7 @@
 - Supersedes: [ADR 0247](../archive/adr/0247-studio-restores-a-changed-feed-guid-and-corrects-a-link-with-an-old-guid.md) items 7 to 9, The Link With An Old GUID. ADR 0248 item 1 deleted the other items.
 - Supersedes: [ADR 0250](../archive/adr/0250-studio-corrects-the-type-of-a-feed-with-a-bad-or-missing-medium-tag.md), Studio Corrects The Type Of A Feed With A Bad Or Missing Medium Tag.
 - Supersedes: [ADR 0252](../archive/adr/0252-a-publisher-link-with-no-role-gets-a-repair.md), A Publisher Link With No Role Gets A Repair. [ADR 0271](0271-a-page-link-in-review.md) items 1 and 8 restate its items 2 to 6.
+- Changed by: [ADR 0274](0274-a-text-names-a-music-feed-a-release.md) item 6, on 2026-11-29. Item 62: the first value of the menu is "Release (music)".
 - Changes: [ADR 0217](0217-a-new-artist-sees-the-result-of-a-write-the-payment-types-and-an-undo-of-a-merge.md) items 7 and 11. The menu "Type" selects the fields that show, and each type has its own address field (items 53 to 55).
 - Changes: [ADR 0164](0164-the-releases-of-a-publisher-feed-have-an-add-row.md) item 3. A new release with no track opens with the sheet "Add tracks" (items 56 and 57).
 - Changes: [ADR 0019](0019-select-a-feed-from-the-host.md) item 5. A candidate with a bad or missing medium tag names the cause (item 67).
@@ -181,7 +182,7 @@ ADR 0250 changed ADR 0090 item 1. ADR 0090 already has three "Changed by" lines.
     - The title is "Studio does not know the type of this feed".
     - For a misspelled tag, an other namespace or a misspelled value: "Line {n} has {tag}. Studio reads only `<podcast:medium>`." With no line number, the text starts with "This feed has {tag}.".
     - For no tag: "This feed has no `<podcast:medium>` tag."
-62. The notice has the select menu "Type of this feed", with the values "Album (music)", "Playlist (musicL)" and "Artist or label page (publisher)". The menu starts on the suggested medium of item 59. With no suggested medium, it starts on "Select a type".
+62. The notice has the select menu "Type of this feed", with the values "Release (music)", "Playlist (musicL)" and "Artist or label page (publisher)". The menu starts on the suggested medium of item 59. With no suggested medium, it starts on "Select a type".
 63. The primary button **Review the Change** is disabled until the menu has a type. It makes a repair of item 4 through the draft of the feed, and then opens Review. The API gives one route for this repair. The route refuses a feed with no medium problem.
 64. The repair removes each element of item 58 that caused the problem and writes `<podcast:medium>` with the selected value.
     - For a misspelled tag or an other namespace, the new tag goes in the position of the bad element.

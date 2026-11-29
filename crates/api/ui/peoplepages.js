@@ -33,16 +33,16 @@ import {
   toggledItem, dismissBody, addPersonBody, moreAddLabel, creditRemoveButton,
   checkedIds, toggledRow, reviewLabel, addResultLine, keyValue, keyFromValue, walletGroups, addressOptions, isDefaultAddress, DEFAULT_HINT,
   defaultFirst, walletValues, walletSelected, walletEdit, walletEditNote, creditNameEdit, supportLinkEdit, creditNameRows, keyOnlyRow, keysWithNoCreditName, creditFoldSummary, CREDIT_FOLD_HINT,
-  usedText, keyEvidenceText, findPageButton, checkRow, feedRows, levelRows, feedsHeading, SHEET_TITLES, addIntro, useHint, renameHint,
+  usedText, keyEvidenceText, findPageButton, feedRows, levelRows, feedsHeading, SHEET_TITLES, addIntro, useHint, renameHint,
   removeHint, sheetStart, sheetBody, sheetReady, supportChoices, BUSY_REVIEW, LINK_FORMS, linkFields, linkStart, linkBody,
   changeSetView, linkReady, profileLine, resolveBody, profileMap, withProfiles, keyRow, profileAddressNote,
-  personChoices, addToTitle, ADD_TO_HINT, addToRows, addItemsBody, MORE_HINT,
+  personChoices, addToTitle, ADD_TO_HINT, addToRows, addItemsBody, MORE_HINT, profileRows, linkSection,
   NEW_MEMBER_HINT, NEW_PERSON_HINT, checkSheetTitle, checkSheetStart, checkSheetChoices, checkSheetHint, checkSheetPerson,
   checkSheetLabel, checkSheetReady, NEW_PERSON, SELECT_PERSON, WALLET_TO_PERSON_HINT, walletToPersonStart, walletToPersonReady,
   walletToPersonLabel, correctCount, correctButtonLabel, correctTitle, correctFeedIds, correctStart, correctKeyStart, correctOptions,
   correctKeyChoices, correctBody, correctAnySelected, correctRows, CORRECT_OMITTED, CORRECT_EMPTY,
   moreRows, NO_OTHER_TEXT, mergeTitle, mergeHint, mergeLinks, mergeResult, mergeBody, afterMissing,
-  detailList, LINK_HINT, LINK_EMPTY, linkChoices, linkRows, pickLink, pageSuggestions, addAllPageSuggestions, hasPageSuggestions, hasLinkedPages, linkedPageChanges, linkedPageSelection, linkedPageChangeLines, linkedPageBody, creditPosition, afterCredits, savedValues, pendingKeys, pendingTabs, pendingStatus, isPending, saveBody, nicknameBody, afterNicknameSave, leaveText, checkGroups, checkFeedLines, checkKeys, checkIntro, CHANGE_ROWS, CHANGE_NOTE,
+  detailList, LINK_HINT, linkChoices, linkRows, pickLink, pageSuggestions, addAllPageSuggestions, hasPageSuggestions, hasLinkedPages, linkedPageChanges, linkedPageSelection, linkedPageChangeLines, linkedPageBody, creditPosition, afterCredits, savedValues, pendingKeys, pendingTabs, pendingStatus, isPending, saveBody, nicknameBody, afterNicknameSave, leaveText, checkGroups, checkFeedLines, checkKeys, checkIntro, CHANGE_ROWS, CHANGE_NOTE,
   addPersonValue, removePersonValue, personValueLine, addressMenu,
   CHECK_TITLE, checkSummary, differenceBlocks, openLabel, useValuesLabel,
   recipientChoices, creditChoices, fundingChoices, ALREADY_VALUE, FIND_HINT, FIND_EMPTY, FIND_WAIT, FILL_NOTE, lookupGroups, lookupKind, hasLine, fillRows, splitFillRows, linkName, linkRow, linkFillButton, VALUES_WAIT, ALREADY_LINKED, fillPatch, fillSource, musicindexFeedUrl,
@@ -1099,7 +1099,6 @@ export function PersonPage({ id, feeds, go, view, tab: requestedTab }) {
   const groups = walletGroups(person, recipients);
   const profile = profileLine(person, titles, feeds);
   const findButton = findPageButton(profile, person.pages);
-  const check = checkRow(person);
   const where = whereEntries(person.places, feeds, person.keys.length > 0);
   const fromPages = pageSuggestions(pageNotes, shown);
   // One row of a page suggestion (ADR 0182 item 3).
@@ -1150,8 +1149,8 @@ export function PersonPage({ id, feeds, go, view, tab: requestedTab }) {
           <button class="button" type="button" onClick=${() => go({ name: 'feed', id: entry.id })}>${openLabel(feedOf(entry.id))}</button></div>`}
       </details>`;
       })}</div></section>`,
-    check: () => html`<div class="group"><${ListRow} title=${check.title} lines=${check.lines} count=${check.count} roving=${true}
-      onClick=${() => go({ name: 'check', id: person.id })} /></div>`,
+    summary: () => html`<div class="group">${profileRows(person).map((row) => html`<${ListRow} key=${row.title} title=${row.title} lines=${row.lines} count=${row.count} roving=${true}
+      onClick=${() => row.tab === 'check' ? go({ name: 'check', id: person.id }) : go({ ...view, tab: row.tab })} />`)}</div>`,
     more: () => (more.length > 0 || moreError) && html`<section class="page-section"><h2>More from your feeds</h2>
       ${moreError && html`<${LoadErrorNotice} list="the suggestions" onRetry=${loadMore} />`}
       <p class="hint">${MORE_HINT}</p>
@@ -1228,14 +1227,13 @@ export function PersonPage({ id, feeds, go, view, tab: requestedTab }) {
         <${AddRow} title="Add a Support Link" onClick=${() => withLeave(() => setLinking('support-links'))} /></div></section>`,
     member: () => {
       const rows = linkRows(shown, saved, feeds, person.linked_credits, pageNotes);
-      return html`<section class="page-section"><h2>Linked artist and label pages</h2><p class="hint">${LINK_HINT}</p>
+      const parts = linkSection(rows);
+      return html`<section class="page-section">${parts.heading && html`<h2>Linked artist and label pages</h2>`}${parts.hint && html`<p class="hint">${LINK_HINT}</p>`}
       ${pageNotesError && html`<${LoadErrorNotice} list="the suggestions" onRetry=${() => api(`/people/${id}/page-suggestions`).then((r) => { setPageNotes(r.pages || []); setPageNotesError(null); }, setPageNotesError)} />`}
-      <div class="group">${rows.length === 0
-        ? html`<div class="link-row static"><span class="text"><span class="summary">${LINK_EMPTY}</span></span></div>`
-        : rows.map((row) => html`<div class="link-row static" key=${row.id}><span class=${`dot ${row.dot}`} aria-hidden="true"></span>
+      ${rows.length > 0 && html`<div class="group">${rows.map((row) => html`<div class="link-row static" key=${row.id}><span class=${`dot ${row.dot}`} aria-hidden="true"></span>
           <span class="text"><span class="label">${row.title}</span><span class="summary">${row.line}</span>${row.hostLine && html`<span class="summary">${row.hostLine}</span>`}</span>
           <button class="button destructive" type="button" aria-label=${`Remove the link to ${row.title}`}
-            onClick=${() => update(row.page ? { pages: shown.pages.filter((p) => p.feed_guid !== row.page) } : { members: shown.members.filter((feedId) => feedId !== row.id) })}>Remove</button></div>`)}</div>
+            onClick=${() => update(row.page ? { pages: shown.pages.filter((p) => p.feed_guid !== row.page) } : { members: shown.members.filter((feedId) => feedId !== row.id) })}>Remove</button></div>`)}</div>`}
       ${hasPageSuggestions(fromPages) && html`<div class="actions">
         <button class="button action" type="button" onClick=${() => update(addAllPageSuggestions(pageNotes, shown))}>Add All Suggestions</button>
       </div>`}

@@ -723,6 +723,30 @@ export function checkRow(person) {
   };
 }
 
+// The navigation rows at the start of Profile (ADR 0272 item 10).
+export function profileRows(person) {
+  const credited = (place) => (place.roles || []).length > 0;
+  const feeds = (person.places || []).filter((feed) => (feed.places || []).some(credited)).length;
+  const places = (person.places || []).flatMap((feed) => feed.places || []);
+  const roles = [...new Set(places.flatMap((place) => place.roles || []))].sort((a, b) => a.localeCompare(b));
+  const channels = places.some((place) => place.kind === 'channel' && credited(place));
+  const tracks = places.filter((place) => place.kind !== 'channel' && credited(place)).length;
+  const location = joinList([channels && 'the album', tracks > 0 && plural(tracks, 'track', 'tracks')].filter(Boolean));
+  const credits = location
+    ? `${roles.length ? joinList(roles.map(capital)) : 'Credited'} on ${location} of ${plural(feeds, 'feed', 'feeds')}`
+    : 'No credits yet';
+  const wallets = (person.wallets || []).flatMap((wallet) => wallet.members?.length
+    ? wallet.members : [{ recipient_type: wallet.recipient_type }]);
+  const lnurl = wallets.filter(isLnaddress).length;
+  const node = wallets.length - lnurl;
+  const addresses = joinList([lnurl > 0 && plural(lnurl, 'LNURL address', 'LNURL addresses'), node > 0 && plural(node, 'node address', 'node addresses')].filter(Boolean)) || 'No payment address yet';
+  return [
+    { title: 'Credits', lines: [credits], tab: 'feeds' },
+    { title: 'Payment addresses', lines: [addresses], tab: 'payment' },
+    { ...checkRow(person), tab: 'check' },
+  ];
+}
+
 // ---- The section "Where this person is" (ADR 0203) ----
 
 // The places of a list in words: "the album", "12 tracks", or both.
@@ -1238,8 +1262,8 @@ export function findPageButton(profile, pages = []) {
 // The hint of the links of a person (ADR 0132 item 2, ADR 0146 item 1).
 export const LINK_HINT = 'Add the details of this person to your artist or label page. After Save, you can add a credit to each new feed. A read-only link shows the changes of a page on Music Index here. The links stay in Studio.';
 
-// The row of the section with no link (ADR 0132 item 3).
-export const LINK_EMPTY = 'This person is not linked to an artist or label page yet.';
+// The optional parts of the linked-pages section (ADR 0272 item 12).
+export const linkSection = (rows) => ({ heading: Boolean(rows.length), hint: Boolean(rows.length), empty: false });
 
 // The choices of the menu "Link to an artist or label page" of a person and of
 // a new person (ADR 0132 item 6). `linked` holds the feed IDs as text.

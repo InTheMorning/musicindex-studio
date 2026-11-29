@@ -4,7 +4,9 @@ Plan: [Studio v1 phase plan](../plans/studio-v1-phase-plan.md).
 Decision: [ADR 0272](../adr/0272-add-to-a-person-write-the-key-and-start-with-what-studio-found.md) items 1 to 12.
 Source: [UI load pilot](../research/2026-11-29-ui-load-pilot/README.md), problems 2 and 3. [UI findings](../reviews/2026-11-23-ui-findings.md), findings 14 and 19. Step 3 of the operator order of 2026-11-29.
 
-Status: open.
+Status: built in packets 263a to 263d. The visual checks of the main session passed on 2026-11-29. `$load()` on the tab Profile of the pilot walk gives 1 hint word. The human check of the operator is open.
+
+- Technical choice (main session, 263d): the row "Credits" counts only the feeds with a credit of the person. A feed where the person is only a payee is not in the count.
 
 - Technical choice (main session): the summary of the row "Credits" is "{Roles} on {n} tracks of {m} feeds". `{Roles}` is the roles of the credits of the person, A to Z, with a capital first letter, joined with "and". `{n}` counts the track places with a credit of the person. A channel credit adds "the album" in place of the track count, as `whereText` does. With no role, the word is "Credited".
   - Examples: "Host on 21 tracks of 1 feed", "Vocalist and Guitarist on the album and 3 tracks of 2 feeds", "Credited on 2 tracks of 1 feed".

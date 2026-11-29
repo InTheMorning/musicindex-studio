@@ -9,8 +9,33 @@ import {
   addressMenu, recipientAddressMenu,
   nicknameBody, afterNicknameSave,
   addressErrorView, repairAddressValues, ADDRESS_REPAIR_BUTTON,
+  profileRows, linkSection,
 } from '../ui/people.js';
 import { pageSequence, tierError } from '../ui/pages.js';
+
+test('Profile starts with credits, payment addresses and feed check rows', () => {
+  const person = { feeds: 1, places: [{ feed_id: 4, places: [
+    { kind: 'channel', roles: ['host'] }, { kind: 'item', roles: ['vocalist'] },
+  ] }], wallets: [{ recipient_type: 'lnaddress' }, { recipient_type: 'node' }] };
+  assert.deepEqual(profileRows(person), [
+    { title: 'Credits', lines: ['Host and Vocalist on the album and 1 track of 1 feed'], tab: 'feeds' },
+    { title: 'Payment addresses', lines: ['1 LNURL address and 1 node address'], tab: 'payment' },
+    { title: 'Check your feeds', lines: [{ text: 'Each feed is correct', error: false }], count: '1 feed', tab: 'check' },
+  ], 'ADR 0272 item 10: show the three Profile rows with their summaries and tabs. Fix profileRows in crates/api/ui/people.js.');
+  const payeeToo = { ...person, places: [...person.places, { feed_id: 5, places: [{ kind: 'channel', roles: [] }] }] };
+  assert.equal(profileRows(payeeToo)[0].lines[0], 'Host and Vocalist on the album and 1 track of 1 feed',
+    'ADR 0272 item 10: count only the feeds with a credit. Fix profileRows in crates/api/ui/people.js.');
+  const empty = profileRows({ places: [], wallets: [] });
+  assert.equal(empty[0].lines[0], 'No credits yet', 'ADR 0272 item 10: show the empty credits summary. Fix profileRows in crates/api/ui/people.js.');
+  assert.equal(empty[1].lines[0], 'No payment address yet', 'ADR 0272 item 10: show the empty address summary. Fix profileRows in crates/api/ui/people.js.');
+});
+
+test('an empty linked-pages section has only its add row', () => {
+  assert.deepEqual(linkSection([]), { heading: false, hint: false, empty: false },
+    'ADR 0272 item 12: omit the heading, hint and empty line when no linked page exists. Fix linkSection in crates/api/ui/people.js.');
+  assert.deepEqual(linkSection([{ id: 1 }]), { heading: true, hint: true, empty: false },
+    'ADR 0272 item 12: show the heading and hint when linked pages exist. Fix linkSection in crates/api/ui/people.js.');
+});
 
 test('wallet address menus follow ADR 0207 items 53 and 54', () => {
   assert.deepEqual(addressMenu(false, true), [
@@ -1387,7 +1412,7 @@ test('the source line of a filled field names the kind of the row (ADR 0117 item
 // The credit of a member (ADR 0118 items 2, 4, 6, 9 and 10, task 081b).
 import {
   creditOffers, creditAddTitle, creditRemoveTitle, creditAddNote, creditPublicNote, creditRemoveNote, creditOperation,
-  REMOVE_CREDIT_OPERATION, feedWord, memberSectionNote, memberRowLine, LINK_HINT, LINK_EMPTY, linkChoices, linkRows,
+  REMOVE_CREDIT_OPERATION, feedWord, memberSectionNote, memberRowLine, LINK_HINT, linkChoices, linkRows,
   creditPosition, afterCredits,
 } from '../ui/people.js';
 
@@ -1578,7 +1603,6 @@ test('ADR 0132 items 3 and 4: the rows are A to Z, each with its condition', () 
     ['4', 'Night Owl', 'Label · Not saved yet'],
   ]);
   assert.equal(linkRows({ members: ['5'] }, { members: ['5'] }, LINK_FEEDS)[0].line, 'Only in Studio');
-  assert.equal(LINK_EMPTY, 'This person is not linked to an artist or label page yet.');
 });
 
 test('ADR 0132 item 8: each added and each removed link is one change, and Save sends the list', () => {

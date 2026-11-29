@@ -55,12 +55,12 @@ const PAGES = {
   ],
   person: () => [
     { id: 'profile', tier: 'identity' },
+    { id: 'summary', tier: 'identity', tab: 'profile' },
     // Linked pages give the suggestions below (ADR 0182 item 10).
     { id: 'member', tier: 'identity', tab: 'profile' },
     { id: 'credits', tier: 'identity', tab: 'feeds' },
     // Where the feeds pay and credit the person (ADR 0203 item 59).
     { id: 'where', tier: 'identity', tab: 'feeds' },
-    { id: 'check', tier: 'identity', tab: 'profile' },
     { id: 'more', tier: 'content', tab: 'feeds' },
     { id: 'payment', tier: 'content', tab: 'payment' },
     { id: 'support', tier: 'details', tab: 'payment' },

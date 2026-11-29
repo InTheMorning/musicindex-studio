@@ -154,13 +154,19 @@ test('the person page has more with the tier content before payment (ADR 0182 it
   assert.equal(tierError('person', seq), null);
 });
 
-test('the person page follows ADR 0182 item 10', () => {
+test('the person page follows ADR 0272 item 11', () => {
   const seq = pageSequence('person');
-  assert.deepEqual(seq.map((s) => s.id), ['profile', 'member', 'credits', 'where', 'check', 'more', 'payment', 'support', 'change', 'delete'],
-    'ADR 0182 item 10: set the section sequence. Fix the person page in crates/api/ui/pages.js.');
+  assert.deepEqual(seq.map((s) => s.id), ['profile', 'summary', 'member', 'credits', 'where', 'more', 'payment', 'support', 'change', 'delete'],
+    'ADR 0272 item 11: keep summary before member and the remaining sections in sequence. Fix the person page in crates/api/ui/pages.js.');
   assert.deepEqual(seq.map((s) => s.tier), ['identity', 'identity', 'identity', 'identity', 'identity', 'content', 'content', 'details', 'setup', 'limits'],
-    'ADR 0182 item 10: set each section tier. Fix the person page in crates/api/ui/pages.js.');
+    'ADR 0272 item 11: keep the Profile sections in their required sequence. Fix the person page in crates/api/ui/pages.js.');
   assert.equal(tierError('person', seq), null);
+});
+
+test('Profile summary comes before linked pages', () => {
+  const seq = pageSequence('person').filter((section) => section.tab === 'profile').map((section) => section.id);
+  assert.deepEqual(seq, ['summary', 'member'],
+    'ADR 0272 item 11: put the Profile summary before Linked artist and label pages. Fix the person page in crates/api/ui/pages.js.');
 });
 
 test('Person tabs group the sections by ADR 0226 items 9 to 12', () => {
@@ -169,7 +175,7 @@ test('Person tabs group the sections by ADR 0226 items 9 to 12', () => {
     ['profile', 'Profile'], ['feeds', 'Feeds'], ['payment', 'Payment'], ['settings', 'Settings'],
   ]);
   assert.deepEqual(tabs.map(({ sections }) => sections.map(({ id }) => id)), [
-    ['member', 'check'], ['credits', 'where', 'more'], ['payment', 'support'], ['change', 'delete'],
+    ['summary', 'member'], ['credits', 'where', 'more'], ['payment', 'support'], ['change', 'delete'],
   ]);
   for (const tab of tabs) assert.equal(tierError(`person ${tab.label}`, tab.sections), null);
 });

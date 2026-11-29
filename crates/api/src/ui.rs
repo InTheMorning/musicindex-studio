@@ -22,6 +22,11 @@ const FILES: &[(&str, &str, &[u8])] = &[
         include_bytes!("../ui/addressrow.js"),
     ),
     (
+        "address.js",
+        "text/javascript; charset=utf-8",
+        include_bytes!("../ui/address.js"),
+    ),
+    (
         "menu.js",
         "text/javascript; charset=utf-8",
         include_bytes!("../ui/menu.js"),

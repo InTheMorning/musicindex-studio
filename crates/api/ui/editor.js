@@ -6,7 +6,7 @@ import { html, useState, useEffect, useRef, createContext, useContext } from './
 import { useDeleteUndo, undoNoticeText, CatalogUndoNotice } from './undonotice.js';
 import { CONFIRMS } from './confirms.js';
 import { VIEWS, VIEW_LABELS, VIEW_HINTS, normalizeView, shownLines, localTimeNote, runs, commonIndent, stripIndent, moreLabel, fieldRows, guardRow, changeKeys, MERGE_TITLE, MERGE_INTRO, MERGE_HEADINGS, mergeRows, mergeReady, showsExamine, streamProblemRows } from './review.js';
-import { LoadErrorNotice, FeedCheckRow, ArtWithDot, onSegmentKey, dropAreaClass, useFileDrop, api, saveTicket, useMedia, assetMode, askConfirm, CopyButton, RoleMenu, useRoleList, sendInParts, DateTimeField, DurationField, Field, ChoiceSelect, SearchField, SearchInput, ErrorNotice, useAction, addressSource, ImageThumb, useImage, useHeldFiles, heldFilesNow, SessionContext, Icon, AddFeedRowSheet, inDesktopApp, NavContext } from './app.js';
+import { LoadErrorNotice, FeedCheckRow, ArtWithDot, onSegmentKey, dropAreaClass, useFileDrop, api, repairOnBlur, saveTicket, useMedia, assetMode, askConfirm, CopyButton, RoleMenu, useRoleList, sendInParts, DateTimeField, DurationField, Field, ChoiceSelect, SearchField, SearchInput, ErrorNotice, useAction, addressSource, ImageThumb, useImage, useHeldFiles, heldFilesNow, SessionContext, Icon, AddFeedRowSheet, inDesktopApp, NavContext } from './app.js';
 import { AlbumPayments, TrackPayments } from './values.js';
 import { PickerLayout, PickFillRow, FindOneSheet, PickFold, TakenTag, useFieldList } from './pickers.js';
 import { PersonArt, useProfiles, useReviewFindings, ReviewPanels, ReviewCorrectSheet } from './peoplepages.js';
@@ -79,8 +79,9 @@ const BAD_ADDRESS = 'This is not a full web address. Start it with https://.';
 export function TextField({ id, label, value, onChange, required = false, address, bad = [], error: fieldError = null, ...rest }) {
   const paths = [].concat(address || []);
   const error = fieldError || (paths.some((path) => hasBadAddress(bad, path)) ? BAD_ADDRESS : null);
+  const blur = rest.type === 'url' ? (event) => repairOnBlur(event, (repair) => onChange(repair, null)) : undefined;
   return html`<${Field} id=${id} label=${label} value=${value ?? ''} error=${error} ...${rest}
-    onInput=${(e) => onChange(required ? e.target.value : optional(e.target.value))} />`;
+    onInput=${(e) => onChange(required ? e.target.value : optional(e.target.value))} onBlur=${blur} />`;
 }
 
 function TextArea({ id, label, value, onChange }) {
@@ -306,7 +307,7 @@ function Persons({ prefix, persons, onChange, bad, path = 'persons' }) {
   const roles = useRoleList();
   return html`${persons.length === 0 && html`<p class="hint">No people yet.</p>`}
     ${persons.map((p, i) => {
-      const change = (name) => (value) => onChange(setAt(persons, i, set(p, name, value)));
+      const change = (name) => (value, undoField) => onChange(setAt(persons, i, set(p, name, value)), undoField);
       const changeName = (value) => {
         const result = creditNameChange(p, value);
         setRefusedNames((refused) => ({ ...refused, [p._cid]: result.error ? { text: value, error: result.error } : null }));
@@ -344,7 +345,7 @@ function Fundings({ fundings, onChange, bad, path = 'fundings' }) {
   const [current, setCurrent] = useState(0);
   return html`${fundings.length === 0 && html`<p class="hint">No support links yet.</p>`}
     ${fundings.map((f, i) => {
-      const change = (name) => (value) => onChange(setAt(fundings, i, set(f, name, value)));
+      const change = (name) => (value, undoField) => onChange(setAt(fundings, i, set(f, name, value)), undoField);
       const id = `funding-${f._cid}`;
       const summary = html`<span class="title">${f.label || 'New support link'}</span>
         <span class="sub mono">${f.url || 'No address'}</span>`;
@@ -368,9 +369,9 @@ function Fundings({ fundings, onChange, bad, path = 'fundings' }) {
 function LicenseFields({ license, onChange, bad }) {
   const value = license || { identifier: '', url: null };
   // A license with no identifier and no address is no license.
-  const change = (name) => (text) => {
+  const change = (name) => (text, undoField) => {
     const next = set(value, name, text);
-    onChange(next.identifier === '' && next.url === null ? null : next);
+    onChange(next.identifier === '' && next.url === null ? null : next, undoField);
   };
   return html`<${TextField} id="license-id" label="License" hint="For example cc-by-4.0." required value=${value.identifier} onChange=${change('identifier')} />
     <${TextField} id="license-url" label="License text address" type="url" address="license/url" bad=${bad} value=${value.url} onChange=${change('url')} />`;
@@ -407,9 +408,9 @@ function AudioProperties({ enclosure, duration, errors = [], mustOpen, children 
 function Enclosure({ id, path, enclosure, onChange, bad, pick, duration }) {
   const value = enclosure || { url: null, length: null, media_type: null };
   // An enclosure with no field is no enclosure.
-  const change = (name) => (text) => {
+  const change = (name) => (text, undoField) => {
     const next = set(value, name, text);
-    onChange(next.url === null && next.length === null && next.media_type === null ? null : next);
+    onChange(next.url === null && next.length === null && next.media_type === null ? null : next, undoField);
   };
   // "Properties" opens by itself when a value is empty or has an error, or
   // after a read of the duration that failed (ADR 0130 item 4).
@@ -3308,7 +3309,7 @@ function ReleaseCreditFields({ feed, feeds, draft, model, update, go, onListChan
 }
 
 function ChannelFields({ feedId, draft, model, update, bad, artistLabel, onArtwork, fields, kindField = null, creditsField = null }) {
-  const field = (name) => (value) => update((m) => set(m, name, value));
+  const field = (name) => (value, undoField) => update((m) => set(m, name, value), undoField);
   const shown = {
     title: () => html`<${TextField} id="ch-title" label="Title" value=${model.title} onChange=${field('title')} />`,
     kind: () => kindField,
@@ -3890,16 +3891,16 @@ function ArtworkSheet({ feed, model, update, bad, artwork, trackIndex, onClose }
 function CreditsPage({ model, update, bad, feedId }) {
   return html`<section class="page-section"><h2>People</h2>
       <div class="group"><${Persons} prefix="ch" persons=${model.persons} bad=${bad}
-        onChange=${(persons) => update((m) => set(m, 'persons', persons))} /></div>
+        onChange=${(persons, undoField) => update((m) => set(m, 'persons', persons), undoField)} /></div>
     </section>
     <section class="page-section"><h2>Support links</h2>
       <div class="group"><${Fundings} fundings=${model.fundings} bad=${bad}
-        onChange=${(fundings) => update((m) => set(m, 'fundings', fundings))} /></div>
+        onChange=${(fundings, undoField) => update((m) => set(m, 'fundings', fundings), undoField)} /></div>
     </section>
     <${RecommendedMusic} model=${model} update=${update} feedId=${feedId} feedGuid=${model.podcast_guid} />
     <section class="page-section"><h2>License</h2>
       <div class="group"><${LicenseFields} license=${model.license} bad=${bad}
-        onChange=${(license) => update((m) => set(m, 'license', license))} /></div>
+        onChange=${(license, undoField) => update((m) => set(m, 'license', license), undoField)} /></div>
     </section>`;
 }
 
@@ -3945,7 +3946,7 @@ const addressName = (url) => (url || '').split(/[?#]/)[0].split('/').filter(Bool
 function LyricsEntry({ id, list, index, onChange, edit, bad, address }) {
   const t = list[index];
   const same = (x) => x._cid === t._cid;
-  const change = (name) => (value) => edit((list) => list.map((x) => (same(x) ? set(x, name, value) : x)));
+  const change = (name) => (value, undoField) => edit((list) => list.map((x) => (same(x) ? set(x, name, value) : x)), undoField);
   const apply = (url, facts) => edit((list) => list.map((x) => (same(x) ? { ...x, url, media_type: (facts && facts.media_type) || x.media_type } : x)));
   const types = LYRICS_TYPES.includes(t.media_type) || !t.media_type ? LYRICS_TYPES : [...LYRICS_TYPES, t.media_type];
   const summary = html`<span class="title">${addressName(t.url) || 'New lyrics file'}</span>
@@ -3980,10 +3981,10 @@ function TrackPage({ feed, model, update, bad, trackIndex, go, onArtwork }) {
   const item = items[trackIndex];
   const id = `track-${item._cid}`;
   const path = `items/${trackIndex}/`;
-  const change = (name) => (value) => update((m) => set(m, 'items', setAt(m.items, trackIndex, set(item, name, value))));
+  const change = (name) => (value, undoField) => update((m) => set(m, 'items', setAt(m.items, trackIndex, set(item, name, value))), undoField);
   const changeItems = (nextItems) => update((m) => set(m, 'items', nextItems));
   // A change that works on the current model, also after a long upload.
-  const editItem = (edit) => update((m) => set(m, 'items', m.items.map((i) => (i._cid === item._cid ? edit(i) : i))));
+  const editItem = (edit, undoField) => update((m) => set(m, 'items', m.items.map((i) => (i._cid === item._cid ? edit(i) : i))), undoField);
   const pickAudio = useFilePick(
     'track-audio',
     item,
@@ -4059,14 +4060,14 @@ function TrackPage({ feed, model, update, bad, trackIndex, go, onArtwork }) {
         </div>
         ${ownCredits
           ? html`<${Persons} prefix=${id} persons=${item.persons} bad=${bad} path=${`${path}persons`}
-              onChange=${(persons) => editItem((i) => set(i, 'persons', persons))} />`
+              onChange=${(persons, undoField) => editItem((i) => set(i, 'persons', persons), undoField)} />`
           : html`<p class="hint">This track uses the release credits.</p>`}
         <div class="field"><label for=${`${id}-fundings`}>Support links</label><div class="field-body">
           <select id=${`${id}-fundings`} value=${ownFundings ? 'track' : 'album'} onChange=${changeFundings}>
             <option value="album">Use the release support links</option><option value="track">Support links for this track</option>
           </select></div></div>
         ${ownFundings ? html`<${Fundings} fundings=${item.fundings} bad=${bad} path=${`${path}fundings`}
-          onChange=${(fundings) => editItem((i) => set(i, 'fundings', fundings))} />` : html`<p class="hint">This track uses the release support links.</p>`}
+          onChange=${(fundings, undoField) => editItem((i) => set(i, 'fundings', fundings), undoField)} />` : html`<p class="hint">This track uses the release support links.</p>`}
       </div>
     </section>`,
     lyrics: () => html`<section class="page-section"><h2>Lyrics</h2>
@@ -4186,7 +4187,7 @@ function ContentLinks({ id, links, onChange }) {
   const blank = { href: null, label: '' };
   return html`${links.length === 0 && html`<p class="hint">A content link is recommended. It gives a page for a person, for example a web player.</p>`}
     ${links.map((link, i) => {
-      const change = (name) => (value) => onChange(setAt(links, i, set(link, name, value)));
+      const change = (name) => (value, undoField) => onChange(setAt(links, i, set(link, name, value)), undoField);
       const rowId = `${id}-link-${link._cid}`;
       const summary = html`<span class="title">${link.label || 'New content link'}</span>
         <span class="sub mono">${link.href || 'No address'}</span>`;
@@ -4675,7 +4676,7 @@ function PageGroup({ group, busy, onMove, onOpen, onAddRelease, onAddPage }) {
 // 3). Each link changes the draft of this feed and the draft of the release,
 // so the page loads both drafts and names each release that changed.
 function PublisherPage({ feed, feeds, model, update, bad, draft, go, from, view, onListChanged, onArtwork, onRemoved, connectors }) {
-  const field = (name) => (value) => update((m) => set(m, name, value));
+  const field = (name) => (value, undoField) => update((m) => set(m, name, value), undoField);
   const nav = useContext(NavContext);
   const roleAction = useAction();
   const linkAction = useAction();

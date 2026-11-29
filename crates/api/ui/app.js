@@ -1,4 +1,5 @@
 // Music Index Studio UI (ADR 0016). Preact and htm, with no build step.
+import { addressAfterBlur } from './address.js';
 import { html, render, useState, useEffect, useLayoutEffect, useCallback, useRef, useContext, createContext } from './vendor/htm-preact-standalone.module.js';
 import { releaseChecklist, feedCheckRow, repairAddresses, guidChangeView, OPEN_ACTIONS } from './feedcheck.js';
 import { pageSequence, settingsTabs } from './pages.js';
@@ -211,6 +212,21 @@ export function api(path, options = {}) {
     const headers = serverMode ? { 'X-Studio-CSRF': csrfToken || '' } : { Authorization: `Bearer ${token}` };
     return exchange(`/api/v1${path}`, headers, options);
   });
+}
+
+// ADR 0279 item 13: when the focus leaves an address field, the core gives
+// the repair of a short address. `apply` gets the repair only while the field
+// holds the text that Studio sent. A failed request keeps the text.
+export async function repairOnBlur(event, apply) {
+  const input = event.currentTarget;
+  const sent = input.value;
+  if (!sent) return;
+  try {
+    const repair = addressAfterBlur(input.value, sent, await api('/address/repair', { method: 'POST', body: { text: sent } }));
+    if (repair !== null) apply(repair);
+  } catch (_) {
+    // The field keeps the typed text.
+  }
 }
 
 // ---- Uploads in parts (ADR 0059 items 1 to 6) ----

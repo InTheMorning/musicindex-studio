@@ -4640,6 +4640,46 @@ async fn an_api_request_without_the_token_gives_401() {
 }
 
 #[tokio::test]
+async fn address_repair_uses_the_core_rule_without_unlocking_the_vault() {
+    let app = app();
+    let (status, value, _) = send(
+        &app,
+        request(
+            "POST",
+            "/api/v1/address/repair",
+            Some(json!({ "text": "musicindex.org" })),
+        ),
+    )
+    .await;
+    assert_eq!(
+        status,
+        StatusCode::OK,
+        "ADR 0279 item 13: repair a short address without a vault."
+    );
+    assert_eq!(
+        value,
+        json!({ "repair": "https://musicindex.org" }),
+        "ADR 0279 item 13: return the core repair."
+    );
+    for text in ["has space.org", "https://a.org"] {
+        let (_, value, _) = send(
+            &app,
+            request(
+                "POST",
+                "/api/v1/address/repair",
+                Some(json!({ "text": text })),
+            ),
+        )
+        .await;
+        assert_eq!(
+            value,
+            json!({ "repair": null }),
+            "ADR 0279 item 13: do not repair {text:?}."
+        );
+    }
+}
+
+#[tokio::test]
 async fn a_host_that_is_not_loopback_gives_403() {
     let app = app();
     for host in ["evil.example:4100", "127.0.0.1:9999", "127.0.0.1", ""] {

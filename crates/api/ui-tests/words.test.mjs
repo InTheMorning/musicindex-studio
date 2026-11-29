@@ -124,6 +124,13 @@ const HOST_ALLOWED = [
   'Type the name of the person who hosts',
   // The person of the hosting role on the Welcome page (ADR 0240 item 2).
   'The artists and labels that you host go on it.',
+  // The network name of the host of a page (ADR 0199 items 2 and 3).
+  'New picture from',
+  'New website from',
+  // A comment and a line of code in people.js. The scanner reads them as text
+  // after the removal of the repair button text in task 267b.
+  'The host of a page comes from its suggestion',
+  'const hosts = new Map',
   // The network names of a server (ADR 0092 item 4).
   'Studio uses the host name when you leave this empty.',
   'Studio uses the host name of the first server when you leave this empty.',

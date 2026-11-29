@@ -189,6 +189,18 @@ pub(crate) async fn passphrase_strength(Json(body): Json<Strength>) -> ApiResult
 }
 
 #[derive(Deserialize)]
+pub(crate) struct AddressRepair {
+    text: String,
+}
+
+/// Repair a short address in a field (ADR 0279 item 13).
+pub(crate) async fn repair_address(Json(body): Json<AddressRepair>) -> ApiResult {
+    Ok(Json(
+        json!({ "repair": studio_core::feed::short_address_repair(&body.text) }),
+    ))
+}
+
+#[derive(Deserialize)]
 pub(crate) struct Unlock {
     passphrase: Zeroizing<String>,
 }

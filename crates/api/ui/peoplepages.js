@@ -15,7 +15,7 @@ function personHistory(id) {
   return personHistories.get(key);
 }
 import { PickerLayout, FindOneSheet, PickFold, RowList, TakenTag, useFieldList } from './pickers.js';
-import { LoadErrorNotice, api, assetMode, askConfirm, Bar, SortMenu, LetterBar, useLeaveGuard, ChoiceSelect, CopyButton, Icon, RoleMenu, ErrorNotice, FeedCheckRow, Field, SearchField, useAction, useImage, PageTabs } from './app.js';
+import { LoadErrorNotice, api, repairOnBlur, assetMode, askConfirm, Bar, SortMenu, LetterBar, useLeaveGuard, ChoiceSelect, CopyButton, Icon, RoleMenu, ErrorNotice, FeedCheckRow, Field, SearchField, useAction, useImage, PageTabs } from './app.js';
 import { AddressRow } from './addressrow.js';
 import { CONFIRMS } from './confirms.js';
 import { pageSequence, personTabs } from './pages.js';
@@ -47,7 +47,7 @@ import {
   CHECK_TITLE, checkSummary, differenceBlocks, openLabel, useValuesLabel,
   recipientChoices, creditChoices, fundingChoices, ALREADY_VALUE, FIND_HINT, FIND_EMPTY, FIND_WAIT, FILL_NOTE, lookupGroups, lookupKind, hasLine, fillRows, splitFillRows, linkName, linkRow, linkFillButton, VALUES_WAIT, ALREADY_LINKED, fillPatch, fillSource, musicindexFeedUrl,
   creditOffers, creditAddTitle, creditRemoveTitle, creditAddNote, creditPublicNote, creditRemoveNote, creditOperation, REMOVE_CREDIT_OPERATION,
-  addressErrorView, repairAddressValues, ADDRESS_REPAIR_BUTTON, lookupAddress, showFindEmpty, addPersonView, addPersonSelection, addPersonPlan, findPersonPageModel,
+  addressErrorView, lookupAddress, showFindEmpty, addPersonView, addPersonSelection, addPersonPlan, findPersonPageModel,
 } from './people.js';
 import { addressPanelView, repairAddresses, peoplePanelView } from './feedcheck.js';
 import { eachLimited } from './outsidecheck.js';
@@ -485,8 +485,7 @@ function PersonFields({ values, saved, update, detail, profiles, titles, feeds, 
       setNewValue('');
       setAdding(null);
     };
-    // ADR 0245 item 9: the error of the save shows under the list of the
-    // field, with the button that puts the repair text in the field.
+    // ADR 0279 item 13: the address field repairs short text on blur.
     const refused = addressError && addressError.kind === kind ? addressError : null;
     return html`<p class="hint suggest-heading">${title}</p><div class="group rows">
       ${sorted.length === 0 ? html`<p class="empty">${empty}</p>` : sorted.map((item) => {
@@ -502,15 +501,15 @@ function PersonFields({ values, saved, update, detail, profiles, titles, feeds, 
             : html`<button class="button action" type="button" aria-label=${`Make Default: ${item.value}`} onClick=${() => update({ [field]: item.value })}>Make Default</button>`}
         </div>`;
       })}
-      ${adding === kind ? html`<${Field} id=${addId} label=${addLabel} value=${newValue} onInput=${(event) => setNewValue(event.target.value)}
+      ${adding === kind ? html`<${Field} id=${addId} label=${addLabel} type="url" value=${newValue} onInput=${(event) => setNewValue(event.target.value)}
+        onBlur=${(event) => repairOnBlur(event, setNewValue)}
         onKeyDown=${(event) => { if (event.key === 'Enter') { event.preventDefault(); if (newValue.trim()) commit(); } }} />
         <div class="actions"><button class="button" type="button" onClick=${() => { setAdding(null); setNewValue(''); }}>Cancel</button>
           <button class="button action" type="button" disabled=${!newValue.trim()} onClick=${commit}>Add</button></div>`
         : html`<${AddRow} title=${kind === 'picture' ? 'Add a Picture Address' : 'Add a Website'} onClick=${() => { setNewValue(''); setAdding(kind); }} />`}
     </div>
     ${refused && html`<p class="field-error" role="alert">${refused.message}</p>`}
-    ${refused && refused.repair && html`<div class="actions"><button class="button action" type="button"
-      onClick=${() => update(repairAddressValues(values, refused))}>${ADDRESS_REPAIR_BUTTON}</button></div>`}`;
+    `;
   };
   return html`<div class="group rows">
     ${field('person-name', 'Name', 'name', sources.name || 'Studio puts this name in a new credit.')}
@@ -982,12 +981,12 @@ export function PersonPage({ id, feeds, go, view, tab: requestedTab }) {
   const shown = values || saved;
   const keys = saved ? pendingKeys(saved, shown) : [];
   const dirty = keys.length > 0;
-  const update = (patch) => {
+  const update = (patch, undoField) => {
     setSaveFailure(null);
     setSaveError(null);
     setStepError(null);
     const before = latest.current || values || saved;
-    history.record(before, focusedField(), Date.now());
+    history.record(before, undoField === undefined ? focusedField() : undoField, Date.now());
     latest.current = { ...before, ...patch };
     setValues(latest.current);
   };

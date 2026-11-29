@@ -233,6 +233,7 @@ fn workspace_router_with_shared(workspace: Workspace) -> (Router, WorkspaceHandl
     workspace::spawn_grant_sync(&shared);
     let api = Router::new()
         .route("/status", get(routes::status))
+        .route("/address/repair", post(routes::repair_address))
         .route(
             "/undo",
             post(routes::undo_delete).delete(routes::clear_delete_undo),

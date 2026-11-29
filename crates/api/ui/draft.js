@@ -280,9 +280,9 @@ export function useDraft(feedId) {
     return true;
   }, [feedId]);
 
-  const update = useCallback((change) => {
+  const update = useCallback((change, undoField) => {
     setStepError(null);
-    history.record(current.current, focusedField(), Date.now());
+    history.record(current.current, undoField === undefined ? focusedField() : undoField, Date.now());
     current.current = change(current.current);
     setCanUndo(history.canUndo);
     setCanRedo(history.canRedo);

@@ -7,6 +7,14 @@ Source: [UI findings](../reviews/2026-11-23-ui-findings.md), findings 21, 22, 24
 Status: open. The packets are 267a, 267b and 267c. Do them in this sequence, one packet in each run.
 
 - 267a: done (2026-11-29). The main session added `normal` to `SuggestedCredit`, because the sheet "Check: {name}" did not show "Already in". It put back the causes `SameName` and `SameCreditName` in the test of `more_items`, and it corrected the fold hint and the user guide. A walk with the real data of an old schema ran migrations 54 to 56. The website went into "Websites", and the name row showed "The Doerfels" with "11 feeds · 116 credits". The sheet "Edit a Credit Name" has "Name" and "Nostr key" only, at 1280 px and 390 px, in the two themes. `$edges()` is empty, and the fit at 390 px and 761 px gives no finding.
+- 267b: done (2026-11-29).
+    - The main session moved the blur code of `editor.js` and `peoplepages.js` into one function `repairOnBlur` in `app.js`.
+    - It also changed some helpers, so that they send the Undo field to the draft. These are the helpers of the publisher page, the support links, the license, the credits and the content links. Before this change, a repair that came while the focus stayed in the field went into the step of the typed text.
+    - A walk on the field "Website" of a publisher page gave `https://homegrownhits.xyz` after the focus left `homegrownhits.xyz`. One Undo gave `homegrownhits.xyz`, and a second Undo gave the old address.
+    - On the page of a person, the field "Website address" of **Add a Website** gave the same repair. The screenshots are at 1280 px and 390 px, in the two themes. That field holds a value before **Add**, and thus it has no Undo step.
+    - `$edges()` is empty. With the page at its top, the page of a person gives no fit finding.
+    - The publisher page gives word breaks in the addresses of "Linked releases" at 390 px and 761 px. This packet does not change that list. The defect is finding 26 of the UI findings.
+- Technical choice (main session): the helper `field` of a live item does not send the Undo field. When the focus leaves the field, the repair is a separate step, because the focused field is a different field.
 
 - Technical choice (main session): a credit name loses its column `href`. `Identity::of` gives `Npub` or `Name`, and it has no `NameHref`. Thus the suggestions also ignore the website of a credit (ADR 0279 item 1 and the first consequence).
 - Technical choice (main session): the UI has no copy of the short address rule (ADR 0065). The field asks the core through a new API route when the focus leaves it (packet 267b).

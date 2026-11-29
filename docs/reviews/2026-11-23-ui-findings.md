@@ -272,3 +272,11 @@ The operator asked to fill the address from the Nostr profile when the user adds
 Recommendation: improvement, with findings 21 and 24. Make mockups of one design that shows the difference between "the values that Studio writes" and "the values that find the credits", or that removes the website from a credit name. Mockups come before a decision.
 
 Operator choice (2026-11-29): Studio puts the keys and the websites of a person into the feeds where it can, and the match ignores the website of a credit. A short address gets `https://` in the field, with no button. [ADR 0279](../adr/0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md) owns findings 21, 22, 24 and 25. Status: decided. The task is not written.
+
+## Finding 26: the addresses of "Linked releases" break inside a word
+
+The walk of task 267b on 2026-11-29 opened the publisher page of The Doerfels in the test data. The fit check of musicindex ADR 0065 R-FIT-3 gave 11 findings at 390 px and 3 findings at 761 px. Each finding is a feed address in the list "Linked releases" that breaks inside a word, for example "bloodshot" in `https://www.doerfelverse.com/feeds/bloodshot-lies-album.xml`.
+
+An address can break at any point. Other address texts of Studio have the mark `data-fit-allow-break`, and the fit check then accepts the break. The rows of "Linked releases" do not have that mark. Thus the check cannot tell this list from a text that breaks by mistake.
+
+Recommendation: defect. Add `data-fit-allow-break` to the address text of each row of "Linked releases", or show the title of the release in place of the address. Status: open.

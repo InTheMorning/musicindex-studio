@@ -1,7 +1,7 @@
 # Studio v1 Task 109: The Feed Check
 
 Plan: [Studio v1 phase plan](../plans/studio-v1-phase-plan.md), "Feed Moves".
-Decision: [ADR 0174](../adr/0174-a-feed-check-gives-findings-and-repairs-through-the-draft.md).
+Decision: [ADR 0174](../archive/adr/0174-a-feed-check-gives-findings-and-repairs-through-the-draft.md).
 Source: [research request on a feed check with repairs](../plans/research-feed-check-request.md), item F1.
 
 Status: Complete. The operator accepted ADR 0174 on 2026-11-11. On 2026-11-12 the human test passed in the release build of local `main`: the repair "No self link" went to Review, and the write put the self link on `bastone`. The AppImage part of the human test is open.

@@ -1,6 +1,8 @@
+> Archived: superseded by [ADR 0273](../../adr/0273-feed-check-and-issues.md) on 2026-11-29. ADR 0273 restates each live rule of this ADR. Its item map gives the new item of each item.
+
 # ADR 0224: A Finding That Stops The Write, And A New Release Opens Add Tracks
 
-- Status: Accepted
+- Status: Superseded by ADR 0273
 - Date: 2026-11-19
 - Owner: operator
 - Accepted: 2026-11-19 by the operator, through the questionnaire, from drawings. For O3, the operator selected "Mark + checklist row". For O11, the operator selected "Add tracks sheet".
@@ -8,9 +10,9 @@
 - Bar: opposite choice by mistake. Item 1 adds a level to the findings of ADR 0174, and item 7 changes the page that opens after **Make the Release** (ADR 0164).
 - Changes: [ADR 0174](0174-a-feed-check-gives-findings-and-repairs-through-the-draft.md) item 3. The levels get **Stop** (items 1 to 3).
 - Changes: [ADR 0219](0219-a-release-checklist-and-a-check-of-the-address-type.md) items 6 and 7. The checklist gets the row "Artist page" (items 4 to 6).
-- Changes: [ADR 0164](0164-the-releases-of-a-publisher-feed-have-an-add-row.md) item 3. A new release with no track opens with the sheet "Add tracks" (items 7 and 8).
-- Uses: [ADR 0256](0256-a-release-starts-on-the-page-of-its-artist.md) items 18 and 19, and [ADR 0271](0271-a-page-link-in-review.md) items 1 to 9, for the stop in Review and **Link a Page**. [ADR 0223](0223-a-split-in-shares-or-percent-a-release-search-and-one-tap-on-a-phone.md) item 11 for the kind "Release".
-- Source: [observations of the user journeys](../research/2026-11-18-user-journeys/observations.md) O3 and O11.
+- Changes: [ADR 0164](../../adr/0164-the-releases-of-a-publisher-feed-have-an-add-row.md) item 3. A new release with no track opens with the sheet "Add tracks" (items 7 and 8).
+- Uses: [ADR 0256](../../adr/0256-a-release-starts-on-the-page-of-its-artist.md) items 18 and 19, and [ADR 0271](../../adr/0271-a-page-link-in-review.md) items 1 to 9, for the stop in Review and **Link a Page**. [ADR 0223](../../adr/0223-a-split-in-shares-or-percent-a-release-search-and-one-tap-on-a-phone.md) item 11 for the kind "Release".
+- Source: [observations of the user journeys](../../research/2026-11-18-user-journeys/observations.md) O3 and O11.
 
 ## Context
 

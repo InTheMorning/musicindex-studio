@@ -1,6 +1,6 @@
 # Studio v1 Task 179: The Release Checklist And The Address Mark
 
-Decision: [ADR 0219](../adr/0219-a-release-checklist-and-a-check-of-the-address-type.md) items 6 to 8 and 10.
+Decision: [ADR 0219](../archive/adr/0219-a-release-checklist-and-a-check-of-the-address-type.md) items 6 to 8 and 10.
 
 Status: Done.
 

@@ -1,6 +1,6 @@
 # Studio v1 Task 177: Findings For An Incomplete Release And A Wrong Address Type
 
-Decision: [ADR 0219](../adr/0219-a-release-checklist-and-a-check-of-the-address-type.md) items 1 to 5 and 9. [ADR 0174](../adr/0174-a-feed-check-gives-findings-and-repairs-through-the-draft.md) items 1 to 7.
+Decision: [ADR 0219](../archive/adr/0219-a-release-checklist-and-a-check-of-the-address-type.md) items 1 to 5 and 9. [ADR 0174](../archive/adr/0174-a-feed-check-gives-findings-and-repairs-through-the-draft.md) items 1 to 7.
 
 Status: Done.
 

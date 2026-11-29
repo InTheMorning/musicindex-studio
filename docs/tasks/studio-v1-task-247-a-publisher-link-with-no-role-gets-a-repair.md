@@ -1,6 +1,6 @@
 # Studio v1 Task 247: A Publisher Link With No Role Gets A Repair
 
-Decision: [ADR 0252](../adr/0252-a-publisher-link-with-no-role-gets-a-repair.md) items 1 to 6.
+Decision: [ADR 0252](../archive/adr/0252-a-publisher-link-with-no-role-gets-a-repair.md) items 1 to 6.
 
 Status: Done.
 

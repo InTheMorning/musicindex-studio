@@ -6,8 +6,8 @@
 - Accepted: 2026-11-22. The operator decided that Studio keeps its own feed reader (musicindex ADR 0093). The orchestrator session relayed the decision and the task. The task let the Studio session select where the warning shows.
 - Technical choices: the main session selected a finding of the feed check for the warning (item 2), its level and its texts.
 - Bar: crosses repositories. musicindex ADR 0093 R-FEED-6 gives the rule, and this record gives the location of each part in Studio. Without this record, an agent can put the warning only in the log, where a desktop user does not see it.
-- Changes: [ADR 0219](0219-a-release-checklist-and-a-check-of-the-address-type.md) item 1. The feed check gets the finding kind `unknown_fee`, with the level Warning.
-- Uses: musicindex ADR 0093 R-FEED-6 item 3, musicindex ADR 0093 R-FEED-3 and R-FEED-4 item 5, musicindex ADR 0087 R-WORD-12. [ADR 0174](0174-a-feed-check-gives-findings-and-repairs-through-the-draft.md) for the levels and the Check tab.
+- Changes: [ADR 0219](../archive/adr/0219-a-release-checklist-and-a-check-of-the-address-type.md) item 1. The feed check gets the finding kind `unknown_fee`, with the level Warning.
+- Uses: musicindex ADR 0093 R-FEED-6 item 3, musicindex ADR 0093 R-FEED-3 and R-FEED-4 item 5, musicindex ADR 0087 R-WORD-12. [ADR 0273](0273-feed-check-and-issues.md) for the levels and the Check tab.
 
 ## Context
 

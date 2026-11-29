@@ -1,6 +1,8 @@
+> Archived: superseded by [ADR 0273](../../adr/0273-feed-check-and-issues.md) on 2026-11-29. ADR 0273 restates each live rule of this ADR. Its item map gives the new item of each item.
+
 # ADR 0174: A Feed Check Gives Findings And Repairs Through The Draft
 
-- Status: Accepted
+- Status: Superseded by ADR 0273
 - Date: 2026-11-11
 - Owner: operator
 - Proposed: 2026-11-11 by the planning model, on the operator decision of 2026-11-11 that lifts the stop on F1. The orchestrator session gave that decision.
@@ -8,9 +10,9 @@
 - Technical choices: items 4, 9, 13, 15 and 18 are choices of the planning model.
 - Changed by: [ADR 0219](0219-a-release-checklist-and-a-check-of-the-address-type.md) items 1 to 5, on 2026-11-19. Item 7: five new finding kinds for an incomplete release and a wrong address type.
 - Changed by: [ADR 0224](0224-a-finding-that-stops-the-write-and-a-new-release-opens-add-tracks.md) items 1 to 3, on 2026-11-19. Item 3: the levels get **Stop** for a finding that makes Review refuse the write.
-- Source: [research request on a feed check with repairs](../plans/research-feed-check-request.md), item F1 and the section "A Self Link In Each Feed". Research note `research_notes/studio/improving-the-state-of-feeds.md` in `../musicindex-research`, recommendation 1.
-- Uses: [ADR 0007](0007-draft-diff-write-and-announce.md), [ADR 0008](0008-feed-types-and-feed-identity.md), [ADR 0021](0021-public-address-of-a-feed.md), [ADR 0023](0023-web-addresses-and-audio-file-facts.md), [ADR 0065](0065-the-core-applies-each-feed-rule.md), [ADR 0126](0126-studio-refuses-a-bad-move-link.md), [ADR 0130](0130-the-facts-of-an-audio-file-stay-locked.md), [ADR 0239](0239-the-panel-holds-the-content-and-the-page-has-tabs.md).
-- Changed by: [ADR 0228](0228-undo-in-the-bar-a-notice-that-stays-and-the-rc28-check-findings.md) item 13, on 2026-11-20. Item 17: the tab label is "Issues ({n})".
+- Source: [research request on a feed check with repairs](../../plans/research-feed-check-request.md), item F1 and the section "A Self Link In Each Feed". Research note `research_notes/studio/improving-the-state-of-feeds.md` in `../musicindex-research`, recommendation 1.
+- Uses: [ADR 0007](../../adr/0007-draft-diff-write-and-announce.md), [ADR 0008](../../adr/0008-feed-types-and-feed-identity.md), [ADR 0021](../../adr/0021-public-address-of-a-feed.md), [ADR 0023](../../adr/0023-web-addresses-and-audio-file-facts.md), [ADR 0065](../../adr/0065-the-core-applies-each-feed-rule.md), [ADR 0126](../../adr/0126-studio-refuses-a-bad-move-link.md), [ADR 0130](../../adr/0130-the-facts-of-an-audio-file-stay-locked.md), [ADR 0239](../../adr/0239-the-panel-holds-the-content-and-the-page-has-tabs.md).
+- Changed by: [ADR 0228](../../adr/0228-undo-in-the-bar-a-notice-that-stays-and-the-rc28-check-findings.md) item 13, on 2026-11-20. Item 17: the tab label is "Issues ({n})".
 
 ## Context
 

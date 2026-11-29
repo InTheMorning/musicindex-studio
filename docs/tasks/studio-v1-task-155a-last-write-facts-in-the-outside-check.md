@@ -1,6 +1,6 @@
 # Studio v1 Task 155a: The Outside Check Gives The Facts Of The Last Write
 
-Decision: [ADR 0175](../adr/0175-the-check-shows-what-music-index-holds.md) items 1 and 10. The main session changes item 1 in the commit of task 155b, with a `- Revised:` line. Item 1 then permits the requests of the notice after a write.
+Decision: [ADR 0175](../archive/adr/0175-the-check-shows-what-music-index-holds.md) items 1 and 10. The main session changes item 1 in the commit of task 155b, with a `- Revised:` line. Item 1 then permits the requests of the notice after a write.
 
 Status: Complete on 2026-11-15. The task has no visual criterion. Task 155b has the visual gate.
 
@@ -97,7 +97,7 @@ Implement only this task. Do not redesign the architecture.
 
 Read:
 - `docs/tasks/studio-v1-task-155a-last-write-facts-in-the-outside-check.md` (this file), each section
-- `docs/adr/0175-the-check-shows-what-music-index-holds.md`, items 1 and 10
+- `docs/archive/adr/0175-the-check-shows-what-music-index-holds.md`, items 1 and 10
 - `docs/adr/0184-after-a-move-studio-shows-the-podping-of-the-move.md`
 - `crates/api/src/routes.rs`, `outside_check` and `outside_check_reads`
 - `crates/core/src/outside.rs`

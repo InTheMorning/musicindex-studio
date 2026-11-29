@@ -143,8 +143,6 @@ This is the index of the project documents. The user guide is in the root [READM
 - [ADR 0171: A closed fold is a row, and Enter closes the field list](adr/0171-a-closed-fold-is-a-row-and-enter-closes-the-field-list.md)
 - [ADR 0172: A list is one Tab stop](adr/0172-a-list-is-one-tab-stop.md)
 - [ADR 0173: A live show problem shows at its field](adr/0173-a-live-show-problem-shows-at-its-field.md)
-- [ADR 0174: A feed check gives findings and repairs through the draft](adr/0174-a-feed-check-gives-findings-and-repairs-through-the-draft.md)
-- [ADR 0175: The check shows what Music Index holds](adr/0175-the-check-shows-what-music-index-holds.md) (Proposed)
 - [ADR 0176: The user controls each collection](adr/0176-the-user-controls-each-collection.md)
 - [ADR 0177: The Files page has one way to move](adr/0177-the-files-page-has-one-way-to-move.md)
 - [ADR 0178: A move replaces a file at the feed path in Studio](adr/0178-a-move-replaces-a-file-at-the-feed-path-in-studio.md)
@@ -179,11 +177,9 @@ This is the index of the project documents. The user guide is in the root [READM
 - [ADR 0214: Each sheet fits the window, and the walk opens it](adr/0214-each-sheet-fits-the-window-and-the-walk-opens-it.md)
 - [ADR 0216: The Linux packages of the desktop app](adr/0216-the-linux-packages-of-the-desktop-app.md)
 - [ADR 0217: A new artist sees the result of a write, the payment types and an undo of a merge](adr/0217-a-new-artist-sees-the-result-of-a-write-the-payment-types-and-an-undo-of-a-merge.md)
-- [ADR 0219: A release checklist, and a check of the address type](adr/0219-a-release-checklist-and-a-check-of-the-address-type.md)
 - [ADR 0220: A release page links its page on Music Index](adr/0220-a-release-page-links-its-page-on-music-index.md)
 - [ADR 0222: Errors give a step, terms get a hint, and the first run has two stages](adr/0222-errors-give-a-step-terms-get-a-hint-and-the-first-run-has-two-stages.md)
 - [ADR 0223: A split in shares or percent, a release search, and one tap on a phone](adr/0223-a-split-in-shares-or-percent-a-release-search-and-one-tap-on-a-phone.md)
-- [ADR 0224: A finding that stops the write, and a new release opens Add tracks](adr/0224-a-finding-that-stops-the-write-and-a-new-release-opens-add-tracks.md)
 - [ADR 0225: The first tab of a release is Release](adr/0225-the-first-tab-of-a-release-is-release.md)
 - [ADR 0226: The typed start folder, the program name, the root order and person tabs](adr/0226-the-typed-start-folder-the-program-name-the-root-order-and-person-tabs.md)
 - [ADR 0227: Undo and redo](adr/0227-undo-and-redo.md)
@@ -203,12 +199,9 @@ This is the index of the project documents. The user guide is in the root [READM
 - [ADR 0244: Studio reads the fee value of musicindex ADR 0093](adr/0244-studio-reads-the-fee-value-of-musicindex-adr-0088.md)
 - [ADR 0245: Review repairs short addresses and offers the People values](adr/0245-review-repairs-short-addresses-and-offers-the-people-values.md)
 - [ADR 0246: A link with no medium, equal changes in review and the People button](adr/0246-a-link-with-no-medium-equal-changes-in-review-and-the-people-button.md)
-- [ADR 0247: Studio restores a changed feed GUID and corrects a link with an old GUID](adr/0247-studio-restores-a-changed-feed-guid-and-corrects-a-link-with-an-old-guid.md)
 - [ADR 0248: Music Index changes a feed GUID in place, and Studio restores no GUID](adr/0248-music-index-changes-a-feed-guid-in-place-and-studio-restores-no-guid.md)
 - [ADR 0249: Studio strongly discourages a feed GUID change](adr/0249-studio-strongly-discourages-a-feed-guid-change.md)
-- [ADR 0250: Studio corrects the type of a feed with a bad or missing medium tag](adr/0250-studio-corrects-the-type-of-a-feed-with-a-bad-or-missing-medium-tag.md)
 - [ADR 0251: Review writes the two sides of a changed link](adr/0251-review-writes-the-two-sides-of-a-changed-link.md)
-- [ADR 0252: A publisher link with no role gets a repair](adr/0252-a-publisher-link-with-no-role-gets-a-repair.md)
 - [ADR 0253: The roles of a feed and of each link](adr/0253-the-roles-of-a-feed-and-of-each-link.md)
 - [ADR 0254: The Catalog is a tree, and each change uses music words](adr/0254-the-catalog-is-a-tree-and-each-change-uses-music-words.md)
 - [ADR 0258: The shell and the editor pages](adr/0258-the-shell-and-the-editor-pages.md)
@@ -226,6 +219,7 @@ This is the index of the project documents. The user guide is in the root [READM
 - [ADR 0270: People](adr/0270-people.md)
 - [ADR 0271: A page link in Review](adr/0271-a-page-link-in-review.md)
 - [ADR 0272: Add to a person, write the key, and start with what Studio found](adr/0272-add-to-a-person-write-the-key-and-start-with-what-studio-found.md)
+- [ADR 0273: Feed check and Issues](adr/0273-feed-check-and-issues.md)
 
 
 ## Plans
@@ -642,6 +636,13 @@ Each release candidate after 0.1.0-rc.8 has one notes file ([ADR 0100](adr/0100-
 
 Superseded decisions. Read them for research only. They bind no change.
 
+- [ADR 0174: A feed check gives findings and repairs through the draft](archive/adr/0174-a-feed-check-gives-findings-and-repairs-through-the-draft.md), superseded by ADR 0273
+- [ADR 0175: The check shows what Music Index holds](archive/adr/0175-the-check-shows-what-music-index-holds.md), superseded by ADR 0273
+- [ADR 0219: A release checklist, and a check of the address type](archive/adr/0219-a-release-checklist-and-a-check-of-the-address-type.md), superseded by ADR 0273
+- [ADR 0224: A finding that stops the write, and a new release opens Add tracks](archive/adr/0224-a-finding-that-stops-the-write-and-a-new-release-opens-add-tracks.md), superseded by ADR 0273
+- [ADR 0247: Studio restores a changed feed GUID and corrects a link with an old GUID](archive/adr/0247-studio-restores-a-changed-feed-guid-and-corrects-a-link-with-an-old-guid.md), superseded by ADR 0273
+- [ADR 0250: Studio corrects the type of a feed with a bad or missing medium tag](archive/adr/0250-studio-corrects-the-type-of-a-feed-with-a-bad-or-missing-medium-tag.md), superseded by ADR 0273
+- [ADR 0252: A publisher link with no role gets a repair](archive/adr/0252-a-publisher-link-with-no-role-gets-a-repair.md), superseded by ADR 0273 and ADR 0271
 - [ADR 0182: The page of a person starts with its links and has a nickname](archive/adr/0182-the-page-of-a-person-starts-with-its-links-and-has-a-nickname.md), superseded by ADR 0270
 - [ADR 0203: People](archive/adr/0203-people.md), superseded by ADR 0270
 - [ADR 0218: A page link in Review, and a suggestion starts with no person](archive/adr/0218-a-page-link-in-review-and-a-suggestion-starts-with-no-person.md), superseded by ADR 0271 and ADR 0270

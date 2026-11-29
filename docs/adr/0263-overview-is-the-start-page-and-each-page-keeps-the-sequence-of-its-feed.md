@@ -28,7 +28,7 @@
 - Changes: [ADR 0090](0090-studio-names-the-feeds-that-it-does-not-edit.md) item 2. Overview, not Releases, lists each album and each playlist. "No curator yet" follows "No artist yet" (items 9 to 11).
 - Changes: [ADR 0092](0092-file-hosts-and-the-destination-icons.md) item 5. Overview has the icon of Releases (item 1).
 - Changes: [ADR 0172](0172-a-list-is-one-tab-stop.md) item 3. Overview has no tiles view (item 5).
-- Changes: [ADR 0250](0250-studio-corrects-the-type-of-a-feed-with-a-bad-or-missing-medium-tag.md) item 8. A feed with a corrected type shows in Overview (item 2).
+- Changes: [ADR 0250](../archive/adr/0250-studio-corrects-the-type-of-a-feed-with-a-bad-or-missing-medium-tag.md) item 8. A feed with a corrected type shows in Overview (item 2).
 - Changes: [ADR 0253](0253-the-roles-of-a-feed-and-of-each-link.md) item 9. The type label shows in the list of Overview (item 7).
 - Changes: [ADR 0228](0228-undo-in-the-bar-a-notice-that-stays-and-the-rc28-check-findings.md) items 5 and 11. Studio opens Overview after Remove from Collection (item 2). The button that opens the outline page has the name "‹ Sections" (item 18).
 - Changes: [ADR 0157](0157-the-page-tabs-are-a-segmented-control.md) item 4. Releases has no view icons now. The filters of Overview are a segmented control (item 3).

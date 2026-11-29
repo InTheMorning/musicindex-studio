@@ -1,6 +1,6 @@
 # Studio v1 Task 241: The Type Of A Feed With A Bad Or Missing Medium Tag
 
-Decision: [ADR 0250](../adr/0250-studio-corrects-the-type-of-a-feed-with-a-bad-or-missing-medium-tag.md) items 1 to 10.
+Decision: [ADR 0250](../archive/adr/0250-studio-corrects-the-type-of-a-feed-with-a-bad-or-missing-medium-tag.md) items 1 to 10.
 
 Status: Done.
 

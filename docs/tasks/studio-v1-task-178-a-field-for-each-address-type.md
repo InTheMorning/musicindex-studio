@@ -1,6 +1,6 @@
 # Studio v1 Task 178: A Field For Each Address Type
 
-Decision: [ADR 0219](../adr/0219-a-release-checklist-and-a-check-of-the-address-type.md) items 11 to 13. [ADR 0217](../adr/0217-a-new-artist-sees-the-result-of-a-write-the-payment-types-and-an-undo-of-a-merge.md) items 7 to 11.
+Decision: [ADR 0219](../archive/adr/0219-a-release-checklist-and-a-check-of-the-address-type.md) items 11 to 13. [ADR 0217](../adr/0217-a-new-artist-sees-the-result-of-a-write-the-payment-types-and-an-undo-of-a-merge.md) items 7 to 11.
 
 Status: Done.
 

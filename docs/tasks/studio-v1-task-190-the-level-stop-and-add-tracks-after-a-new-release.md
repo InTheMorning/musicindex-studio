@@ -1,6 +1,6 @@
 # Studio v1 Task 190: The Level Stop And Add Tracks After A New Release
 
-Decision: [ADR 0224](../adr/0224-a-finding-that-stops-the-write-and-a-new-release-opens-add-tracks.md) items 1 to 8.
+Decision: [ADR 0224](../archive/adr/0224-a-finding-that-stops-the-write-and-a-new-release-opens-add-tracks.md) items 1 to 8.
 
 Status: Done. The screenshot visual checks passed.
 

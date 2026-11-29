@@ -1,6 +1,6 @@
 # Studio v1 Task 237: A Link With An Old GUID
 
-Decision: [ADR 0247](../adr/0247-studio-restores-a-changed-feed-guid-and-corrects-a-link-with-an-old-guid.md) items 7 to 9. [ADR 0248](../adr/0248-music-index-changes-a-feed-guid-in-place-and-studio-restores-no-guid.md) item 3 keeps them current. Finding 13 of [the tutorial findings](../reviews/2026-11-22-tj-tutorial-findings.md).
+Decision: [ADR 0247](../archive/adr/0247-studio-restores-a-changed-feed-guid-and-corrects-a-link-with-an-old-guid.md) items 7 to 9. [ADR 0248](../adr/0248-music-index-changes-a-feed-guid-in-place-and-studio-restores-no-guid.md) item 3 keeps them current. Finding 13 of [the tutorial findings](../reviews/2026-11-22-tj-tutorial-findings.md).
 
 Status: Done.
 

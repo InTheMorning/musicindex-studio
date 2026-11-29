@@ -174,7 +174,7 @@ Facts:
 
 - Studio has no such confirmation, and no task for it.
 - The row "Announcement" of "Feed facts" shows the state of the podping in the queue of Studio. It does not show what Music Index did.
-- [ADR 0175](../adr/0175-the-check-shows-what-music-index-holds.md) item 10 gives the one line about this subject. The tab **Check** says "Music Index has not read your last write yet." when the build date of the index is earlier than the date of the last write.
+- [ADR 0175](../archive/adr/0175-the-check-shows-what-music-index-holds.md) item 10 gives the one line about this subject. The tab **Check** says "Music Index has not read your last write yet." when the build date of the index is earlier than the date of the last write.
 - The line shows only the negative state. The requests go out only when the user opens the check or selects **Check Again** (ADR 0175 item 1).
 - ADR 0175 lists two alternatives that the operator did not select on that date: a request some minutes after each write, and a row for a last write that the index has not read.
 - [ADR 0184](../adr/0184-after-a-move-studio-shows-the-podping-of-the-move.md) gives a notice with the podping state after a move only. The notice goes when Music Index gives the new address.

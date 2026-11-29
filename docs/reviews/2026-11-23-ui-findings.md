@@ -55,7 +55,7 @@ After the tag was correct on the server, **Read Again** made the feed a release 
 
 Recommendation: improvement. When a feed has no `podcast:medium` tag and has audio enclosures, tell the user that the tag is missing. When the feed has a `podcast:` tag with a name near `medium`, give that name and the line. Do not change the read-only rule without an ADR.
 
-Operator choice (2026-11-23): [ADR 0250](../adr/0250-studio-corrects-the-type-of-a-feed-with-a-bad-or-missing-medium-tag.md) owns findings 3 and 10. The page of the feed has the select menu "Type of this feed" for a bad tag and for a missing tag. The list of found feeds names the cause. Status: built in task 241. A walk with a debug build showed the cause "misspelled tag" in the found list, the notice with line 18 and the menu on "Album (music)". **Review the Change** opened the feed in the editor, and Review showed "Medium: none → music". The write was not done, because the test host has no public address that Studio accepts.
+Operator choice (2026-11-23): [ADR 0250](../archive/adr/0250-studio-corrects-the-type-of-a-feed-with-a-bad-or-missing-medium-tag.md) owns findings 3 and 10. The page of the feed has the select menu "Type of this feed" for a bad tag and for a missing tag. The list of found feeds names the cause. Status: built in task 241. A walk with a debug build showed the cause "misspelled tag" in the found list, the notice with line 18 and the menu on "Album (music)". **Review the Change** opened the feed in the editor, and Review showed "Medium: none → music". The write was not done, because the test host has no public address that Studio accepts.
 
 ## Finding 4: a 32-bit WAV file gets a general refusal
 
@@ -120,7 +120,7 @@ What the code does:
 
 Recommendation: improvement. Studio offers a correction for a feed with no medium and with audio enclosures. The correction reads "This feed has `podcast:meduim`. Change it to `podcast:medium`?" The change goes through Review and a write, as each other correction does. It also makes the feed a release that Studio can edit. This changes which feeds Studio writes, so it needs an ADR.
 
-Operator choice (2026-11-23): [ADR 0250](../adr/0250-studio-corrects-the-type-of-a-feed-with-a-bad-or-missing-medium-tag.md) owns findings 3 and 10. The page of the feed has the select menu "Type of this feed" for a bad tag and for a missing tag. The list of found feeds names the cause. Status: built in task 241. A walk with a debug build showed the cause "misspelled tag" in the found list, the notice with line 18 and the menu on "Album (music)". **Review the Change** opened the feed in the editor, and Review showed "Medium: none → music". The write was not done, because the test host has no public address that Studio accepts.
+Operator choice (2026-11-23): [ADR 0250](../archive/adr/0250-studio-corrects-the-type-of-a-feed-with-a-bad-or-missing-medium-tag.md) owns findings 3 and 10. The page of the feed has the select menu "Type of this feed" for a bad tag and for a missing tag. The list of found feeds names the cause. Status: built in task 241. A walk with a debug build showed the cause "misspelled tag" in the found list, the notice with line 18 and the menu on "Album (music)". **Review the Change** opened the feed in the editor, and Review showed "Medium: none → music". The write was not done, because the test host has no public address that Studio accepts.
 
 ## Finding 11: the editor head of an artist page is too wide at 761 px
 

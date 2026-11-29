@@ -1,6 +1,6 @@
 # Studio v1 Task 155b: A Notice After A Write With A Podping
 
-Decision: [ADR 0175](../adr/0175-the-check-shows-what-music-index-holds.md) item 1. The main session changes item 1 in the commit of this task, with a `- Revised:` line. Item 1 then permits the requests of this notice. [ADR 0184](../adr/0184-after-a-move-studio-shows-the-podping-of-the-move.md) gives the form of the notice.
+Decision: [ADR 0175](../archive/adr/0175-the-check-shows-what-music-index-holds.md) item 1. The main session changes item 1 in the commit of this task, with a `- Revised:` line. Item 1 then permits the requests of this notice. [ADR 0184](../adr/0184-after-a-move-studio-shows-the-podping-of-the-move.md) gives the form of the notice.
 
 Status: Complete on 2026-11-15. The main session recorded the visual gate.
 

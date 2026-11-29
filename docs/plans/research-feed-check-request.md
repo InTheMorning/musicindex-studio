@@ -179,7 +179,7 @@ These measures are not defects, and a check must not report them as errors:
 Answered by ADR 0174. On 2026-11-04 the operator stopped F1 until Stophammer had its findings.
 On 2026-11-11 the operator lifted the stop. Stophammer ADR 0083 is Accepted, and
 Stophammer release 0.18.1 holds it.
-[ADR 0174](../adr/0174-a-feed-check-gives-findings-and-repairs-through-the-draft.md)
+[ADR 0174](../archive/adr/0174-a-feed-check-gives-findings-and-repairs-through-the-draft.md)
 decides F1, with Form A in the tabs of ADR 0135. The operator accepted it on
 2026-11-11. [Task 109](../tasks/studio-v1-task-109-feed-check.md) gives the
 build.
@@ -274,7 +274,7 @@ Test the result against the ADR 0053 rule.
 
 ## F3: The Index View
 
-Proposed in [ADR 0175](../adr/0175-the-check-shows-what-music-index-holds.md). ADR 0126,
+Proposed in [ADR 0175](../archive/adr/0175-the-check-shows-what-music-index-holds.md). ADR 0126,
 ADR 0127 and ADR 0128 name it as a non-goal.
 F3 does not wait for F1. ADR 0174 item 9 gives F3 the GUID difference between
 the local feed and the index.

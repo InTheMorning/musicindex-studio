@@ -1,18 +1,20 @@
+> Archived: superseded by [ADR 0273](../../adr/0273-feed-check-and-issues.md) on 2026-11-29. ADR 0273 restates each live rule of this ADR. Its item map gives the new item of each item.
+
 # ADR 0175: The Check Shows What Music Index Holds
 
-- Status: Accepted
+- Status: Superseded by ADR 0273
 - Date: 2026-11-11
 - Owner: operator
 - Proposed: 2026-11-11 by the planning model, on the operator answers of 2026-11-11 in the questionnaire. The operator selected F3 as the next item. The operator selected items 1, 3, 5, 6, 8 and 10. The operator selected the rows in the tab **Check**, the level Warning, and no mark outside the tab.
 - Technical choices: items 2, 4, 7, 9 and 11 are choices of the planning model.
 - Accepted: 2026-11-13 by the operator, at the mockup of packet 110c. The operator selected **Show the Ways** for each different address (item 5) through the questionnaire, from a drawing.
 - Changed: 2026-11-14 by the operator, at the human check walk. Item 4 gives a hidden feed the line with no "yet".
-- Revised: 2026-11-15 by operator decision, from the [walk notes of 2026-11-15](../reviews/2026-11-15-walk-notes.md), Note 11. Item 1 permits the requests of the notice after a write with a podping.
-- Source: [research request on a feed check with repairs](../plans/research-feed-check-request.md), item F3.
-- Uses: [ADR 0007](0007-draft-diff-write-and-announce.md), [ADR 0038](../archive/adr/0038-published-feeds-downloads-folder-scan-and-feed-moves.md), [ADR 0045](0045-phase-9-crates-test-servers-and-host-forms.md), [ADR 0065](0065-the-core-applies-each-feed-rule.md), [ADR 0126](0126-studio-refuses-a-bad-move-link.md), [ADR 0127](0127-a-changed-feed-gets-a-new-build-date.md), [ADR 0174](0174-a-feed-check-gives-findings-and-repairs-through-the-draft.md). Stophammer ADR 0052 and ADR 0058 own the rules of the index. This record cites them and does not restate them as rules of Studio.
-- Changed by: [ADR 0228](0228-undo-in-the-bar-a-notice-that-stays-and-the-rc28-check-findings.md) items 8 to 10, on 2026-11-20. Item 1: the notice after a write has **Dismiss**, stays until **Dismiss** and keeps its height.
-- Changed by: [ADR 0248](0248-music-index-changes-a-feed-guid-in-place-and-studio-restores-no-guid.md) item 5, on 2026-11-22. The fact of the Context on a GUID change and the invariant on a GUID change follow Stophammer ADR 0106. Items 4 and 11 apply with no change.
-- Changed by: [ADR 0249](0249-studio-strongly-discourages-a-feed-guid-change.md) item 11, on 2026-11-22. Item 4: an answer 404 with `superseded_by` gives the Warning `index_guid_changed`, not the line "Music Index does not hold this feed yet."
+- Revised: 2026-11-15 by operator decision, from the [walk notes of 2026-11-15](../../reviews/2026-11-15-walk-notes.md), Note 11. Item 1 permits the requests of the notice after a write with a podping.
+- Source: [research request on a feed check with repairs](../../plans/research-feed-check-request.md), item F3.
+- Uses: [ADR 0007](../../adr/0007-draft-diff-write-and-announce.md), [ADR 0038](0038-published-feeds-downloads-folder-scan-and-feed-moves.md), [ADR 0045](../../adr/0045-phase-9-crates-test-servers-and-host-forms.md), [ADR 0065](../../adr/0065-the-core-applies-each-feed-rule.md), [ADR 0126](../../adr/0126-studio-refuses-a-bad-move-link.md), [ADR 0127](../../adr/0127-a-changed-feed-gets-a-new-build-date.md), [ADR 0174](0174-a-feed-check-gives-findings-and-repairs-through-the-draft.md). Stophammer ADR 0052 and ADR 0058 own the rules of the index. This record cites them and does not restate them as rules of Studio.
+- Changed by: [ADR 0228](../../adr/0228-undo-in-the-bar-a-notice-that-stays-and-the-rc28-check-findings.md) items 8 to 10, on 2026-11-20. Item 1: the notice after a write has **Dismiss**, stays until **Dismiss** and keeps its height.
+- Changed by: [ADR 0248](../../adr/0248-music-index-changes-a-feed-guid-in-place-and-studio-restores-no-guid.md) item 5, on 2026-11-22. The fact of the Context on a GUID change and the invariant on a GUID change follow Stophammer ADR 0106. Items 4 and 11 apply with no change.
+- Changed by: [ADR 0249](../../adr/0249-studio-strongly-discourages-a-feed-guid-change.md) item 11, on 2026-11-22. Item 4: an answer 404 with `superseded_by` gives the Warning `index_guid_changed`, not the line "Music Index does not hold this feed yet."
 
 ## Context
 
@@ -28,7 +30,7 @@ These facts of the Stophammer API on 2026-11-11 apply:
 
 - `GET /v1/feeds/{guid}` gives `feed_url` and `last_build_date`.
 - `GET /v1/feeds/{guid}/copies` gives each copy of a feed: a different URL that gives the same GUID (Stophammer ADR 0058). Each row has `url`, `open` and `differs_recipients`.
-- Only the operator of the index can resolve a copy. Studio cannot. Under Stophammer ADR 0106, the index changes a GUID in place when the feed declares a new GUID at the same URL. No operator decides a GUID change ([ADR 0248](0248-music-index-changes-a-feed-guid-in-place-and-studio-restores-no-guid.md)).
+- Only the operator of the index can resolve a copy. Studio cannot. Under Stophammer ADR 0106, the index changes a GUID in place when the feed declares a new GUID at the same URL. No operator decides a GUID change ([ADR 0248](../../adr/0248-music-index-changes-a-feed-guid-in-place-and-studio-restores-no-guid.md)).
 
 ## Decision
 

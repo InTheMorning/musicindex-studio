@@ -5,9 +5,9 @@
 - Owner: operator
 - Accepted: 2026-11-29. The operator accepted the consolidation rule of each changed decision (global decision of 2026-11-14, musicindex-research `df7b823`). This ADR makes no new decision. It restates each live rule of the ADR items that it supersedes, with each change from a subsequent ADR.
 - Supersedes: [ADR 0218](../archive/adr/0218-a-page-link-in-review-and-a-suggestion-starts-with-no-person.md) items 1 to 9, A Page Link In Review. [ADR 0270](0270-people.md) restates items 10 to 14.
-- Uses: [ADR 0255](0255-publisher-feeds-announcements-and-show-grants.md) items 5 to 8 for the links of a publisher feed. [ADR 0174](0174-a-feed-check-gives-findings-and-repairs-through-the-draft.md) for the findings. [ADR 0007](0007-draft-diff-write-and-announce.md) for Review.
+- Uses: [ADR 0255](0255-publisher-feeds-announcements-and-show-grants.md) items 5 to 8 for the links of a publisher feed. [ADR 0273](0273-feed-check-and-issues.md) for the findings. [ADR 0007](0007-draft-diff-write-and-announce.md) for Review.
 - Uses: [ADR 0256](0256-a-release-starts-on-the-page-of-its-artist.md) items 17 to 21 for the page rule, its finding and the stop in Review. [ADR 0217](0217-a-new-artist-sees-the-result-of-a-write-the-payment-types-and-an-undo-of-a-merge.md) item 2 for the result panel.
-- Uses: these current ADRs own a part of this area. This ADR names each one at its item. [ADR 0251](0251-review-writes-the-two-sides-of-a-changed-link.md) item 13 (the choice "New artist page…"), [ADR 0252](0252-a-publisher-link-with-no-role-gets-a-repair.md) items 1 to 6 (a link with no role and a read-only feed), [ADR 0257](0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md) items 2 and 19 (the field **Artist** of a release).
+- Uses: these current ADRs own a part of this area. This ADR names each one at its item. [ADR 0251](0251-review-writes-the-two-sides-of-a-changed-link.md) item 13 (the choice "New artist page…"), [ADR 0273](0273-feed-check-and-issues.md) item 68 (a link with no role), [ADR 0257](0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md) items 2 and 19 (the field **Artist** of a release).
 
 ## Context
 

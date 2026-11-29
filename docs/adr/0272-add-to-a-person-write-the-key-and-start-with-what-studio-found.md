@@ -50,7 +50,7 @@
 ### The Tab Profile
 
 10. The tab Profile of the page of a person starts with one group of three navigation rows. The rows always show:
-    - "Credits", with a summary of the credits of the person in the feeds, for example "Host on 21 tracks of 1 feed". With no credit, the summary is "No credits yet". The row opens the tab Feeds.
+    - "Credits", with a summary of the credits of the person in the feeds, for example "Host on 21 tracks of 1 feed". With no credit, the summary is "No credits yet". The row opens the tab Credits (ADR 0277 item 93).
     - "Payment addresses", with the number of addresses of each type, for example "2 node addresses". With no address, the summary is "No payment address yet". The row opens the tab Payment.
     - "Check your feeds", as ADR 0270 item 63 gives.
 11. Then the tab has "Linked artist and label pages". This sequence changes ADR 0270 item 44 and ADR 0226 item 9 for the tab Profile.

@@ -225,6 +225,8 @@ Recommendation: defect. Rename the tab "Feeds" to "Credits". The section "Where 
 
 Operator choice (2026-11-29): rename the tab to "Credits", after the human check of task 265.
 
+Done (2026-11-29): the tab label is "Credits" ([ADR 0277](../adr/0277-shell-and-navigation.md) item 93). The tab ID stays `feeds`.
+
 ## Finding 21: one address has two names
 
 The sheet "Edit a Credit Name" labels the `href` of a credit "Information address". The shared glossary gives that word (`../musicindex/docs/glossary.md` line 122, musicindex ADR 0087). The fold "Credited as" calls the same value "website": its help text says "this name and website", and the title of a name row is "{name} · {website}" ([ADR 0276](../adr/0276-a-person-has-one-list-of-nostr-keys.md) item 10). The list "Websites" of the person is a different value.

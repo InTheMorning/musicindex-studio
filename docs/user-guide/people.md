@@ -31,7 +31,7 @@ Select **Hide This Suggestion** to hide a suggestion. Studio changes no person a
 
 ## The page of a person
 
-A person has **Profile**, **Feeds**, **Payment** and **Settings** tabs. The page keeps each change until you select **Save**. The toolbar shows how many changes are not saved.
+A person has **Profile**, **Credits**, **Payment** and **Settings** tabs. The page keeps each change until you select **Save**. The toolbar shows how many changes are not saved.
 A control with a change has a mark at its start edge.
 
 - Select **Save** to keep all the changes together. Save changes no feed.
@@ -41,7 +41,7 @@ A control with a change has a mark at its start edge.
 - **Suggestions for the picture** and **Suggestions for the information address** show below those two fields. Studio takes the values from the Nostr profile of a key of the person, from the credits of the feeds and from the artist or label feed. Each line names its source. Select **Add** to keep a suggested picture or website. Select **Make Default** to change the default value, then select **Save**. When the field has a value, the other values are in a line that you open.
 - **More from your feeds** lists items that can belong to this person. Select **Add** for an item. A row can warn that the name of a Nostr profile is not the name of this person. Select **Correct the Feeds** to open **Check your feeds** and replace that key. Select **Add Anyway** when the key is correct, for example for a band or a label.
 - **Payment** shows the wallets. The default address is first, and has the tag **Default**. To change it, open **Actions** on a wallet address, then select **Make Default** or **Edit**. The sheet names each other address that the change removes. A change of a wallet changes no feed. Select **Add a Wallet** to add one. Select **Remove Wallet** below a wallet to remove it from the person.
-- An LNURL address from the Nostr profile of a key of the person shows below the wallets. Select **Add to Wallet** to keep it, or **Dismiss** to hide it for this person. When the key is not the key of this person, open **Feeds** to change the Nostr keys in **Credits**.
+- An LNURL address from the Nostr profile of a key of the person shows below the wallets. Select **Add to Wallet** to keep it, or **Dismiss** to hide it for this person. When the key is not the key of this person, open the tab **Credits** to change the Nostr keys.
 - **Credits** has the fold **Credited as**. Open it to see each credit name with its feeds, its roles, its website and its Nostr key. Brackets mark the usual role. A Nostr key with no credit name has its own row. **Remove** on a row with a credit name and a key removes both from the person. It changes no feed.
 - **Add a Nostr Key** opens the sheet **Find a Nostr profile**. Type a name, an `npub` key or a NIP-05 address in the field. Then select **Search**, and select a result to add the key.
 - The row **Nostr key** of **Add a Credit Name** opens the same sheet.

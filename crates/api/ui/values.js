@@ -618,7 +618,8 @@ export function AlbumPayments({ model, update, openAdd = false, onAddOpened, wro
 // disclosure group (ADR 0029 item 9). They replace the album recipients for
 // that track.
 // `noun` names the item in the texts: "track", or "show" for a live item.
-export function TrackPayments({ id, item, albumBlocks, onChange, noun = 'track' }) {
+// `word` is the kind word of the feed (ADR 0274).
+export function TrackPayments({ id, item, albumBlocks, onChange, noun = 'track', word = 'album' }) {
   const blocks = item.values;
   const [adding, setAdding] = useState(false);
   const temporary = useState(() => withCids([BLANK_BLOCK]))[0];
@@ -629,7 +630,7 @@ export function TrackPayments({ id, item, albumBlocks, onChange, noun = 'track' 
   };
   const saveTemporary = (values) => { setAdding(false); onChange(values); };
   const useAlbum = async () => {
-    if (await askConfirm(CONFIRMS.removeRecipients(noun))) onChange([]);
+    if (await askConfirm(CONFIRMS.removeRecipients(noun, word))) onChange([]);
   };
   return html`<section class="page-section">
     <div class="section-head"><h2>Value routes</h2>
@@ -638,11 +639,11 @@ export function TrackPayments({ id, item, albumBlocks, onChange, noun = 'track' 
       ${blocks.length === 0 && adding
         ? html`<${Payments} id=${`${id}-pay`} blocks=${temporary} onChange=${saveTemporary} openAdd=${true} onEmptyClose=${() => setAdding(false)} />`
         : blocks.length === 0
-        ? html`<p class="hint">This ${noun} uses the album recipients.</p>
+        ? html`<p class="hint">This ${noun} uses the ${word} recipients.</p>
           <div class="actions"><button class="button" type="button" onClick=${copy}>
             Give This ${noun.charAt(0).toUpperCase() + noun.slice(1)} Its Own Recipients</button></div>`
         : html`<div class="actions"><button class="button" type="button" onClick=${useAlbum}>Use the Album Recipients</button></div>
-          <p class="hint">These recipients replace the album recipients for this ${noun} only.</p>
+          <p class="hint">These recipients replace the ${word} recipients for this ${noun} only.</p>
           <${Payments} id=${`${id}-pay`} blocks=${blocks} onChange=${onChange} />`}
     </div>
   </section>`;

@@ -8,7 +8,7 @@ Studio shows the same page on a computer and on a server.
 
 Select a row on the Welcome page.
 
-- **I make music** starts your artist page. Your albums go on it.
+- **I make music** starts your artist page. Your releases go on it.
 - **I run a label** starts your label page. Your artists and releases go on it.
 - **My music is online already** brings in music that is online. See [Add feeds that you already have](add-feeds.md).
 
@@ -29,9 +29,9 @@ Select a file host in the menu. Then select **Make the Page**.
 The steps are the same. Type the name of your label in **Label name**.
 The page of your label page shows three rows: **Add an artist**, **Add a release** and **Find an artist that is online**.
 
-## Add your first album
+## Add your first release
 
-The page of your artist page shows **Add your first album**.
+The page of your artist page shows **Add your first release**.
 Select **Add a Release**. The sheet asks for the same fields as a new release. See [Make a new release](new-release.md).
 
 Studio adds the new album to the releases of your artist page.

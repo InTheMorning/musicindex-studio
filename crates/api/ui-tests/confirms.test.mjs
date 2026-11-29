@@ -149,3 +149,9 @@ test('no row has only destructive buttons', () => {
     }
   }
 });
+
+test('the track confirmations name the kind of the release (ADR 0274)', () => {
+  assert.equal(CONFIRMS.removeTrackCredits('single').text, 'The track then uses the credits of the single.');
+  assert.equal(CONFIRMS.removeTrackFundings('EP').text, 'The track then uses the support links of the EP.');
+  assert.equal(CONFIRMS.removeRecipients('track', 'single').text, 'The track then uses the recipients of the single.');
+});

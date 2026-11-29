@@ -40,13 +40,14 @@ export const CONFIRMS = {
     'Replace the draft with this version?',
     'Studio deletes each change in the draft. Then it starts a new draft from this earlier version.',
     'Replace the Draft'),
-  removeTrackCredits: () => destructive(
+  // `word` is the kind word of the feed (ADR 0274).
+  removeTrackCredits: (word = 'album') => destructive(
     'Remove the credits of this track?',
-    'The track then uses the credits of the album.',
+    `The track then uses the credits of the ${word}.`,
     'Remove the Credits'),
-  removeTrackFundings: () => destructive(
+  removeTrackFundings: (word = 'album') => destructive(
     'Remove the support links of this track?',
-    'The track then uses the support links of the album.',
+    `The track then uses the support links of the ${word}.`,
     'Remove the Support Links'),
   stopGrant: () => destructive(
     'Stop the grant?',
@@ -76,9 +77,9 @@ export const CONFIRMS = {
     role: 'destructive',
     cancel: 'Keep Editing',
   }),
-  removeRecipients: (noun) => destructive(
+  removeRecipients: (noun, word = 'album') => destructive(
     `Remove the recipients of this ${noun}?`,
-    `The ${noun} then uses the recipients of the album.`,
+    `The ${noun} then uses the recipients of the ${word}.`,
     'Remove the Recipients'),
   takeNewFile: () => destructive(
     'Take the new file and discard your edits?',

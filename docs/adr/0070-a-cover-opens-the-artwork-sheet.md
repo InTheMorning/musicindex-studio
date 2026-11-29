@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-10-27
+- Changed by: [ADR 0274](0274-a-text-names-the-kind-of-its-release.md) item 3, on 2026-11-29. Item 6: the text and the button name the kind of the feed, for example "Uses the single cover" and **Use the Single Cover**.
 - Owner: operator
 - Accepted: 2026-10-27 by the operator.
 - Changes: [ADR 0064](../archive/adr/0064-the-editor-edits-the-fields-that-msp-2-0-edits.md) item 10, for the position of the list.

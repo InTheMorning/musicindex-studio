@@ -90,6 +90,13 @@ export function feedKind(feed) {
   return { ...kind, label: labels[feed.kind_shown] || 'Album' };
 }
 
+// The word of the kind of a music feed in a sentence: "album", "EP",
+// "single" or "release" (musicindex ADR 0080 R-WORD-1 item 1, ADR 0274).
+export function releaseKindWord(feed) {
+  const label = feedKind({ ...(feed || {}), medium: 'music' }).label;
+  return label === 'EP' ? label : label.toLowerCase();
+}
+
 export function trackCountText(count) {
   if (typeof count !== 'number') return null;
   return `${count} ${count === 1 ? 'track' : 'tracks'}`;

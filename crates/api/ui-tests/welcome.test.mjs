@@ -32,7 +32,7 @@ test('the Welcome page has the hosting row and the hosting path has three steps 
   assert.equal(welcomeBody('hosting', 'Wrathful Test', 4).role, 'hosting', owner);
   assert.deepEqual(FIRST_STEPS.hosting.map((s) => s.title), ['Add an artist', 'Add a label'], owner);
   assert.deepEqual(FIRST_STEPS.hosting.map((s) => s.line), [
-    'Make a page for an artist on your publisher page. Their albums go on it.',
+    'Make a page for an artist on your publisher page. Their releases go on it.',
     'Make a page for a label on your publisher page. Its artists go on it.',
   ], owner);
   assert.equal(nextStep({ id: 3, medium: 'publisher', publisher_roles: ['hosting'], child_ids: [] }), 'hosting', owner);
@@ -148,15 +148,15 @@ test('nextStep gives null for an artist with a release, and for a feed that is n
 test('the texts of ADR 0260 items 2, 5, 6 and 8 are as decided', () => {
   assert.equal(WELCOME.intro, 'Studio publishes your music so that every music app can play it. What do you want to start with?');
   assert.equal(WELCOME.rows.music.title, 'I make music');
-  assert.equal(WELCOME.rows.music.line, 'Start with your artist page. Your albums go on it.');
+  assert.equal(WELCOME.rows.music.line, 'Start with your artist page. Your releases go on it.');
   assert.equal(WELCOME.rows.label.line, 'Start with your label page. Your artists and releases go on it.');
   assert.equal(WELCOME.rows.online.title, 'My music is online already');
-  assert.equal(WELCOME.rows.online.line, 'Find your artist or albums, and bring them into Studio.');
+  assert.equal(WELCOME.rows.online.line, 'Find your artist or releases, and bring them into Studio.');
   assert.equal(pathTexts('music').hint, 'A band is one artist. Add the members later, in People.');
   assert.equal(pathTexts('music').where, 'Studio does not keep your music. It puts your artist page and your songs on a file host that you choose. You can move them later.');
   assert.equal(pathTexts('label').where, 'Studio does not keep your music. It puts your label page and your songs on a file host that you choose. You can move them later.');
-  assert.equal(FIRST_STEPS.album.title, 'Add your first album');
-  assert.equal(FIRST_STEPS.album.line, 'Drop the songs in. Studio reads their names and order, and makes the album page.');
+  assert.equal(FIRST_STEPS.album.title, 'Add your first release');
+  assert.equal(FIRST_STEPS.album.line, 'Drop the songs in. Studio reads their names and order, and makes the release page.');
   assert.deepEqual(FIRST_STEPS.label.map((s) => s.title), ['Add an artist', 'Add a release']);
   assert.deepEqual(FIRST_STEPS.label.map((s) => s.open), ['publisher', FIRST_STEPS.album.open],
     'ADR 0254 item 46: Add a release opens the release form. Fix FIRST_STEPS in crates/api/ui/welcome.js.');

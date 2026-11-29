@@ -220,6 +220,7 @@ This is the index of the project documents. The user guide is in the root [READM
 - [ADR 0271: A page link in Review](adr/0271-a-page-link-in-review.md)
 - [ADR 0272: Add to a person, write the key, and start with what Studio found](adr/0272-add-to-a-person-write-the-key-and-start-with-what-studio-found.md)
 - [ADR 0273: Feed check and Issues](adr/0273-feed-check-and-issues.md)
+- [ADR 0274: A text names the kind of its release](adr/0274-a-text-names-the-kind-of-its-release.md)
 
 
 ## Plans

@@ -28,7 +28,7 @@ This step is for the desktop only.
 Studio shows "Welcome to Studio" while your collection is empty.
 
 - **I make music** and **I run a label** start your artist page or label page. See [Start your artist page or label page](first-steps.md).
-- **My music is online already** finds your artist or albums by address or by name. See [Add feeds that you already have](add-feeds.md).
+- **My music is online already** finds your artist or releases by address or by name. See [Add feeds that you already have](add-feeds.md).
 
 ### I used MSP 2.0
 

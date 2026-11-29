@@ -92,7 +92,7 @@ Select a feed in **Needs a correction** or **Not your default address** to see i
 Each difference shows the position, the type of value, the value of the feed and the value of the person. A missing value is **None**.
 
 Select **Use {name}'s Values** to correct only that feed. The sheet **Correct the Feeds** opens with that feed.
-Select **Open the Album** to open the feed in the editor. The button names the type of the feed: **Open the Playlist**, **Open the Artist Page** or **Open the Label Page**.
+Select **Open the Album** to open the feed in the editor. The button names the type of the feed: **Open the EP**, **Open the Single**, **Open the Playlist**, **Open the Artist Page** or **Open the Label Page**.
 
 Select a feed in **Correct** to open it in the editor.
 

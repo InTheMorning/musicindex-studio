@@ -60,7 +60,7 @@ Select a track in the outline or on the album page.
 The track page has these sections:
 
 - **Track**. Fields: **Title** and **Description**. The audio address, player, **Properties** and **Artwork** are here.
-- **Credits**. Select **Use the album credits** or **Credits for this track**.
+- **Credits**. Select **Use the album credits** or **Credits for this track**. On an EP or a single, the first choice names the EP or the single.
 - **Lyrics**. Select **Add a lyrics file**.
 - **Value routes**. See [Value routes](value-routes.md).
 - **More**. **Publication date**, **Explicit** and **Identity** are here. The duration is in **Properties**. Select the date and time with your system picker, in your local time. Type the duration in minutes and seconds, for example `4:21`, or in hours, minutes and seconds, for example `1:02:03`. **Identity** shows the track number and GUID. Studio gives a GUID when it saves a new track.

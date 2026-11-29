@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  pageTabs, tabsFit, mediumKind, feedKind, trackCountText, roleChoice, roleHint, keptRoleFolds, linkRoleChoices, toggleRole, isEditable, isReadOnly, reviewHost, moveNote, isPublisher, isPlaylist, trackKey, isTrack,
+  pageTabs, tabsFit, mediumKind, feedKind, releaseKindWord, trackCountText, roleChoice, roleHint, keptRoleFolds, linkRoleChoices, toggleRole, isEditable, isReadOnly, reviewHost, moveNote, isPublisher, isPlaylist, trackKey, isTrack,
   leftPanel, groupDestinations, releasesList, overviewModel, overviewFilter, legacyView, legacyNav, addressSearch, unlinkedPlaylists, sortLabel, sortEntries, compareNames, byName, segmentKey,
   startNav, pushNav, backNav, forwardNav, canBack, canForward, setScroll, overviewView,
   narrowStack, openFeedView, publisherGroups, releaseRows, releaseMoves, moveTarget, moveRelease, isReleaseEntry, entryFeed, placeText, draftLabel, toolbarStatus, showsChangeSet, newFeedView, navAtWidth, rowPath, pagePath, toggleRow, revealRows, widthNav, wideView, publisherArt, mosaicCells, otherFeedText, mediumProblemView, mediumProblemCause,
@@ -1390,4 +1390,11 @@ test('ADR 0267 item 7: a page shows the change set unless it has a draft that th
   assert.equal(showsChangeSet(2, { changed: true }, changeSet), false, message);
   assert.equal(showsChangeSet(1, { changed: true }, { ...changeSet, open: false }), false, message);
   assert.equal(showsChangeSet(1, { changed: true }, null), false, message);
+});
+
+test('releaseKindWord names the kind of a music feed (ADR 0274)', () => {
+  assert.deepEqual(['album', 'ep', 'single', 'release', undefined].map((kind) => releaseKindWord({ medium: 'music', kind_shown: kind })),
+    ['album', 'EP', 'single', 'release', 'album'],
+    'ADR 0274 and musicindex ADR 0080 R-WORD-1 item 1: give the kind word. Fix releaseKindWord in crates/api/ui/shell.js.');
+  assert.equal(releaseKindWord(null), 'album');
 });

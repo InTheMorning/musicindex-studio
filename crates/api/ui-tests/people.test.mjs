@@ -25,6 +25,12 @@ test('Profile starts with credits, payment addresses and feed check rows', () =>
   const payeeToo = { ...person, places: [...person.places, { feed_id: 5, places: [{ kind: 'channel', roles: [] }] }] };
   assert.equal(profileRows(payeeToo)[0].lines[0], 'Host and Vocalist on the album and 1 track of 1 feed',
     'ADR 0272 item 10: count only the feeds with a credit. Fix profileRows in crates/api/ui/people.js.');
+  const kinds = [{ id: 4, medium: 'music', kind_shown: 'single' }, { id: 6, medium: 'music', kind_shown: 'ep' }];
+  assert.equal(profileRows(person, kinds)[0].lines[0], 'Host and Vocalist on the single and 1 track of 1 feed',
+    'ADR 0274: one feed with a channel credit names its kind. Fix profileRows in crates/api/ui/people.js.');
+  const two = { ...person, places: [...person.places, { feed_id: 6, places: [{ kind: 'channel', roles: ['host'] }] }] };
+  assert.equal(profileRows(two, kinds)[0].lines[0], 'Host and Vocalist on 2 releases and 1 track of 2 feeds',
+    'ADR 0274: more than one feed with a channel credit gives "N releases". Fix profileRows in crates/api/ui/people.js.');
   const empty = profileRows({ places: [], wallets: [] });
   assert.equal(empty[0].lines[0], 'No credits yet', 'ADR 0272 item 10: show the empty credits summary. Fix profileRows in crates/api/ui/people.js.');
   assert.equal(empty[1].lines[0], 'No payment address yet', 'ADR 0272 item 10: show the empty address summary. Fix profileRows in crates/api/ui/people.js.');
@@ -1509,6 +1515,11 @@ test('the word of a release and the summary of an entry (ADR 0203 items 67 and 6
   assert.equal(checkSummary({ findings: [{ kind: 'credit_role' }, { kind: 'other_wallet' }] }, { medium: 'publisher', publisher_roles: ['label'] }),
     'Label page · 1 credit and 1 payment differ');
   assert.equal(openLabel({ medium: 'music' }), 'Open the Album');
+  assert.equal(openLabel({ medium: 'music', kind_shown: 'single' }), 'Open the Single',
+    'ADR 0274: name the kind of the release. Fix releaseWord in crates/api/ui/people.js.');
+  assert.equal(openLabel({ medium: 'music', kind_shown: 'ep' }), 'Open the EP',
+    'ADR 0274: name the kind of the release. Fix releaseWord in crates/api/ui/people.js.');
+  assert.equal(checkSummary(two, { medium: 'music', kind_shown: 'single' }), 'Single · 2 credits differ');
   assert.equal(openLabel({ medium: 'publisher', publisher_roles: ['label'] }), 'Open the Label Page');
   assert.equal(useValuesLabel('DuhLaurien'), "Use DuhLaurien's Values");
 });

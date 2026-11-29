@@ -10,10 +10,10 @@ export const WELCOME = {
   title: 'Welcome to Studio',
   intro: 'Studio publishes your music so that every music app can play it. What do you want to start with?',
   rows: {
-    music: { icon: 'music', title: 'I make music', line: 'Start with your artist page. Your albums go on it.' },
+    music: { icon: 'music', title: 'I make music', line: 'Start with your artist page. Your releases go on it.' },
     label: { icon: 'tag', title: 'I run a label', line: 'Start with your label page. Your artists and releases go on it.' },
     hosting: { icon: 'users', title: 'I publish music for other artists', line: 'Start with your publisher page. The artists and labels that you publish go on it.' },
-    online: { icon: 'search', title: 'My music is online already', line: 'Find your artist or albums, and bring them into Studio.' },
+    online: { icon: 'search', title: 'My music is online already', line: 'Find your artist or releases, and bring them into Studio.' },
   },
   mspBefore: 'Moving from MSP 2.0?',
   mspButton: 'Import the Backups',
@@ -182,19 +182,19 @@ export function releaseArtistChoices(feeds) {
 export const FIRST_STEPS = {
   album: {
     icon: 'disc',
-    title: 'Add your first album',
-    line: 'Drop the songs in. Studio reads their names and order, and makes the album page.',
+    title: 'Add your first release',
+    line: 'Drop the songs in. Studio reads their names and order, and makes the release page.',
     action: 'Add a Release',
     open: 'album',
   },
   label: [
-    { icon: 'music', title: 'Add an artist', line: 'Make a page for an artist on your label. Their albums go on it.', open: 'publisher' },
+    { icon: 'music', title: 'Add an artist', line: 'Make a page for an artist on your label. Their releases go on it.', open: 'publisher' },
     { icon: 'disc', title: 'Add a release', line: 'Make a release on your label. Drop the songs in.', open: 'album' },
   ],
   // ADR 0240 item 3: the rows of the page of a new hosting page. `role` is the
   // start role of the form that the row opens.
   hosting: [
-    { icon: 'music', title: 'Add an artist', line: 'Make a page for an artist on your publisher page. Their albums go on it.', open: 'publisher', role: 'artist' },
+    { icon: 'music', title: 'Add an artist', line: 'Make a page for an artist on your publisher page. Their releases go on it.', open: 'publisher', role: 'artist' },
     { icon: 'tag', title: 'Add a label', line: 'Make a page for a label on your publisher page. Its artists go on it.', open: 'publisher', role: 'label' },
   ],
 };

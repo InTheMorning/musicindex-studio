@@ -19,7 +19,7 @@ You keep your albums, your artist page and your label page in Studio. You see ea
 
 This folder is not on the web. To publish your pages, select **Put It Online…** in the notice after the write, or see [Connect a file host](docs/user-guide/hosts.md).
 
-Next, add your first album: see [Start your artist page or label page](docs/user-guide/first-steps.md).
+Next, add your first release: see [Start your artist page or label page](docs/user-guide/first-steps.md).
 To start Studio from the source code, see [Start Studio on your computer](docs/user-guide/start-on-desktop.md).
 
 ## See it

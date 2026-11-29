@@ -5,7 +5,7 @@
 
 import { shortKey } from './nostrkey.js';
 import { titleCase } from './casing.js';
-import { feedKind, isPublisher, isReadOnly, roleWord, compareNames, letterGroups } from './shell.js';
+import { feedKind, releaseKindWord, isPublisher, isReadOnly, roleWord, compareNames, letterGroups } from './shell.js';
 import { placesText, recipientTitle, percentText, WALLET_TYPES, ADDRESS_HINTS, addressField } from './recipients.js';
 
 // The actions of one saved wallet address (ADR 0207 items 53 and 54).
@@ -723,17 +723,22 @@ export function checkRow(person) {
   };
 }
 
-// The navigation rows at the start of Profile (ADR 0272 item 10).
-export function profileRows(person) {
+// The navigation rows at the start of Profile (ADR 0272 item 10). `feeds` is
+// the feed list of the shell. One feed with a channel credit gives its kind
+// word, and more than one gives "N releases" (ADR 0274).
+export function profileRows(person, feeds = []) {
   const credited = (place) => (place.roles || []).length > 0;
-  const feeds = (person.places || []).filter((feed) => (feed.places || []).some(credited)).length;
-  const places = (person.places || []).flatMap((feed) => feed.places || []);
+  const creditFeeds = (person.places || []).filter((feed) => (feed.places || []).some(credited));
+  const places = creditFeeds.flatMap((feed) => feed.places || []);
   const roles = [...new Set(places.flatMap((place) => place.roles || []))].sort((a, b) => a.localeCompare(b));
-  const channels = places.some((place) => place.kind === 'channel' && credited(place));
+  const channelFeeds = creditFeeds.filter((feed) => feed.places.some((place) => place.kind === 'channel' && credited(place)));
+  const byId = new Map((feeds || []).map((f) => [f.id, f]));
+  const channels = channelFeeds.length === 1 ? `the ${releaseWord(byId.get(channelFeeds[0].feed_id))}`
+    : channelFeeds.length > 1 && plural(channelFeeds.length, 'release', 'releases');
   const tracks = places.filter((place) => place.kind !== 'channel' && credited(place)).length;
-  const location = joinList([channels && 'the album', tracks > 0 && plural(tracks, 'track', 'tracks')].filter(Boolean));
+  const location = joinList([channels, tracks > 0 && plural(tracks, 'track', 'tracks')].filter(Boolean));
   const credits = location
-    ? `${roles.length ? joinList(roles.map(capital)) : 'Credited'} on ${location} of ${plural(feeds, 'feed', 'feeds')}`
+    ? `${roles.length ? joinList(roles.map(capital)) : 'Credited'} on ${location} of ${plural(creditFeeds.length, 'feed', 'feeds')}`
     : 'No credits yet';
   const wallets = (person.wallets || []).flatMap((wallet) => wallet.members?.length
     ? wallet.members : [{ recipient_type: wallet.recipient_type }]);
@@ -1594,12 +1599,12 @@ export const CHECK_TITLE = 'Check your feeds';
 
 const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 
-// The word for the type of a feed in the check: "album", "playlist", "artist
-// page" or "label page" (ADR 0203 item 69). A feed with no known type is an
-// album.
+// The word for the type of a feed in the check: "album", "EP", "single",
+// "playlist", "artist page" or "label page" (ADR 0203 item 69, ADR 0274). A
+// feed with no known type is an album.
 export function releaseWord(feed) {
   if (feedKind(feed || {}).label === 'Playlist') return 'playlist';
-  if (!isPublisher(feed || {})) return 'album';
+  if (!isPublisher(feed || {})) return releaseKindWord(feed);
   return (feed.publisher_roles || []).includes('label') ? 'label page' : 'artist page';
 }
 

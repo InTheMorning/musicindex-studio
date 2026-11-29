@@ -522,7 +522,9 @@ export function Field({ id, label, hint, error, children, rootProps, select = fa
       ${hint && !hintAfter && html`<span class="hint" id=${`${id}-hint`}>${hint}</span>`}
       ${select
         ? html`<select id=${id} aria-invalid=${error ? 'true' : undefined} aria-describedby=${described || undefined} ...${input}>${children}</select>`
-        : html`<input id=${id} aria-invalid=${error ? 'true' : undefined} aria-describedby=${described || undefined} ...${input} />`}
+        : input.type === 'search'
+          ? html`<${SearchInput} id=${id} aria-invalid=${error ? 'true' : undefined} aria-describedby=${described || undefined} ...${input} />`
+          : html`<input id=${id} aria-invalid=${error ? 'true' : undefined} aria-describedby=${described || undefined} ...${input} />`}
       ${hint && hintAfter && html`<span class="hint" id=${`${id}-hint`}>${hint}</span>`}
       ${error && html`<span class="field-error" id=${`${id}-error`}>${error}</span>`}
       ${!select && children}
@@ -530,11 +532,17 @@ export function Field({ id, label, hint, error, children, rootProps, select = fa
   </div>`;
 }
 
+// A search input with a search icon at its start, as on musicindex.org.
+// Each search input uses it, so that each search shows the same icon.
+export function SearchInput(input) {
+  return html`<span class="search-input"><${Icon} name="search" /><input ...${input} type="search" /></span>`;
+}
+
 // The search field of a list: one input with the label as its placeholder
 // (ADR 0223 item 9). People and Releases use it.
 export function SearchField({ label, value, onInput }) {
   return html`<div class="field search-field"><div class="field-body">
-    <input type="search" aria-label=${label} placeholder=${label} value=${value} onInput=${onInput} /></div></div>`;
+    <${SearchInput} aria-label=${label} placeholder=${label} value=${value} onInput=${onInput} /></div></div>`;
 }
 
 // A field for a date and a time (ADR 0093). It shows local time with the
@@ -1890,7 +1898,7 @@ function FindFeeds({ onFound }) {
     <form class="form" onSubmit=${runSearch} role="search">
       <div class="field">
         <label for="search">Or search Music Index by name</label>
-        <div class="inline"><input id="search" type="search" value=${query} ...${fields.input}
+        <div class="inline"><${SearchInput} id="search" value=${query} ...${fields.input}
           placeholder="Artist or release name" />
           <button class="button" type="submit" disabled=${search.busy || !query.trim()}>${search.busy ? 'Searching…' : 'Search'}</button></div>
         ${fields.list}

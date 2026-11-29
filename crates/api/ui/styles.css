@@ -1952,6 +1952,21 @@ button.outline-feed {
 /* The example of a text field has the color of the placeholder of a search
    field (musicindex ADR 0058 R-QUERY-11 item 2). */
 .field-list .field-placeholder, input[type="search"]::placeholder { color: var(--muted); }
+/* A search input has a search icon at its start, as on musicindex.org. The
+   icon does not receive a click, so a click on it puts the cursor in the input. */
+.search-input { position: relative; display: block; min-width: 0; }
+.inline .search-input { flex: 1; }
+.search-input > .icon {
+  position: absolute;
+  inset-inline-start: 12px;
+  top: 50%;
+  translate: 0 -50%;
+  width: 16px;
+  height: 16px;
+  color: var(--muted);
+  pointer-events: none;
+}
+.field .search-input > input { padding-inline-start: 36px; }
 /* The error of the field under the cursor is one row of the list (R-QUERY-7
    item 2). The search gives its own error, so this row is not red. */
 .field-list-note { padding: 6px 10px; color: var(--muted); font-size: var(--text-callout); }

@@ -6,7 +6,7 @@ import { html, useState, useEffect, useRef, createContext, useContext } from './
 import { useDeleteUndo, undoNoticeText, CatalogUndoNotice } from './undonotice.js';
 import { CONFIRMS } from './confirms.js';
 import { VIEWS, VIEW_LABELS, VIEW_HINTS, normalizeView, shownLines, localTimeNote, runs, commonIndent, stripIndent, moreLabel, fieldRows, guardRow, changeKeys, MERGE_TITLE, MERGE_INTRO, MERGE_HEADINGS, mergeRows, mergeReady, showsExamine, streamProblemRows } from './review.js';
-import { LoadErrorNotice, FeedCheckRow, ArtWithDot, onSegmentKey, dropAreaClass, useFileDrop, api, saveTicket, useMedia, assetMode, askConfirm, CopyButton, RoleMenu, useRoleList, sendInParts, DateTimeField, DurationField, Field, ChoiceSelect, SearchField, ErrorNotice, useAction, addressSource, ImageThumb, useImage, useHeldFiles, heldFilesNow, SessionContext, Icon, AddFeedRowSheet, inDesktopApp, NavContext } from './app.js';
+import { LoadErrorNotice, FeedCheckRow, ArtWithDot, onSegmentKey, dropAreaClass, useFileDrop, api, saveTicket, useMedia, assetMode, askConfirm, CopyButton, RoleMenu, useRoleList, sendInParts, DateTimeField, DurationField, Field, ChoiceSelect, SearchField, SearchInput, ErrorNotice, useAction, addressSource, ImageThumb, useImage, useHeldFiles, heldFilesNow, SessionContext, Icon, AddFeedRowSheet, inDesktopApp, NavContext } from './app.js';
 import { AlbumPayments, TrackPayments } from './values.js';
 import { PickerLayout, PickFillRow, FindOneSheet, PickFold, TakenTag, useFieldList } from './pickers.js';
 import { PersonArt, useProfiles, useReviewFindings, ReviewPanels, ReviewCorrectSheet } from './peoplepages.js';
@@ -800,7 +800,7 @@ export function NostrSheet({ open, value, feedId, person, offerPeople = true, on
       ${!showCard && html`<form class="form" role="search" onSubmit=${runSearch}>
         <div class="field pinned-form">
           <label for="nostr-query">Name, npub or NIP-05 address</label>
-          <div class="inline"><input id="nostr-query" type="search" value=${query} onInput=${(e) => setQuery(e.target.value)} />
+          <div class="inline"><${SearchInput} id="nostr-query" value=${query} onInput=${(e) => setQuery(e.target.value)} />
             <button class="button" type="submit" disabled=${search.busy || !query.trim()}>${search.busy ? 'Searching…' : 'Search'}</button></div>
         </div>
         ${mine && html`<div class="actions"><button class="button" type="button" onClick=${() => choose(mine, null)}>Use My Key</button></div>`}
@@ -3672,7 +3672,7 @@ function PlaylistPickerSheet({ open, remoteItems, onAdd, onClose, wholeFeeds = f
           <div class="field">
             <label for="playlist-search">Search Music Index</label>
             <div class="inline">
-              <input id="playlist-search" type="search" value=${query} placeholder="Artist or feed name"
+              <${SearchInput} id="playlist-search" value=${query} placeholder="Artist or feed name"
                 ...${fields.input} />
               <button class="button" type="submit" disabled=${search.busy || !query.trim()}>
                 ${search.busy ? 'Searching…' : 'Search'}</button>

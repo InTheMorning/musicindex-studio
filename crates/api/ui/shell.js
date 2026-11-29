@@ -5,7 +5,6 @@
 // in `crates/api/ui-tests/` examine them.
 import { liveKey, isLiveItem, statusLabel } from './live.js';
 import { coverOf } from './cover.js';
-import { tabLabel } from './feedcheck.js';
 import { moveAmong } from './order.js';
 import { catalogChangeCount } from './movepages.js';
 import { writableIds } from './recipients.js';
@@ -252,9 +251,9 @@ function outlineItems(feed, view, model, narrow) {
 
 // The tabs of the page of a feed (ADR 0239 items 2 to 6). A track page has no
 // tabs. The page of one live show keeps the tab "Live Shows". The labels use
-// title case (musicindex ADR 0085 R-CASE-1). The tab Check comes before
-// Settings, and its label has the count of the findings (ADR 0174 item 17).
-export function pageTabs(feed, view, checkCount = 0) {
+// title case (musicindex ADR 0085 R-CASE-1). No page has a tab for the
+// findings (ADR 0275 item 1).
+export function pageTabs(feed, view) {
   if (!isEditable(feed) || view.name !== 'feed') return [];
   const page = view.page || 'album';
   if (page === 'track') return [];
@@ -265,13 +264,12 @@ export function pageTabs(feed, view, checkCount = 0) {
   const routes = { page: 'recipients', label: 'Value Routes' };
   const credits = { page: 'credits', label: 'Credits' };
   const files = { page: 'files', label: 'Files' };
-  const check = { page: 'check', label: tabLabel(checkCount) };
   const settings = { page: 'settings', label: 'Settings' };
   const list = isPublisher(feed)
-    ? [first, routes, credits, files, check, settings]
+    ? [first, routes, credits, files, settings]
     : isPlaylist(feed)
-      ? [first, { page: 'tracks', label: 'Tracks' }, routes, files, check, settings]
-      : [first, { page: 'lives', label: 'Live Shows' }, routes, credits, files, check, settings];
+      ? [first, { page: 'tracks', label: 'Tracks' }, routes, files, settings]
+      : [first, { page: 'lives', label: 'Live Shows' }, routes, credits, files, settings];
   const shown = page === 'live' ? 'lives' : page;
   return list.map((tab) => ({ ...tab, current: tab.page === shown }));
 }

@@ -2,11 +2,11 @@ import { indexWarningView } from '../ui/feedcheck.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  tabLabel, checkCount, checkRows, unreadableRows, repairLabel, hasShowGrant, checkTexts,
+  checkCount, checkRows, unreadableRows, repairLabel, hasShowGrant, checkTexts,
   PAGE_FINDING_TEXT, pageRefusalView, linkedRefusalView, NEW_PAGE_CHOICE, guidChangeView,
   addressPanelView, repairAddresses, peoplePanelView, ADDRESS_WRITE_LINE,
   releaseChecklist, wrongAddressSet, refusalPageCandidates,
-  CHECK_LEAD, CHECK_NONE, CHECK_GRANT, CHECK_READ_ONLY, CHECK_UNREADABLE,
+  CHECK_NONE, CHECK_GRANT, CHECK_READ_ONLY, CHECK_UNREADABLE, RELEASE_KINDS, feedCheckRow,
   COPY_SHEET_TEXT, WAYS_SHEET_TEXT,
 } from '../ui/feedcheck.js';
 
@@ -15,13 +15,13 @@ const finding = (kind, repair, extra = {}) => ({
 });
 
 test('the release checklist uses the five finding kinds and their existing actions', () => {
-  const owner = 'ADR 0219 items 6 to 8: check releaseChecklist in feedcheck.js.';
-  assert.equal(releaseChecklist(check([])), null, owner);
+  const owner = 'ADR 0275 items 16 and 20: check releaseChecklist in feedcheck.js.';
+  assert.equal(releaseChecklist(check([])).rows.length, 5, owner);
   const one = releaseChecklist(check([finding('no_tracks', 'add_tracks')]));
   assert.equal(one.title, 'This release needs 1 thing', owner);
   assert.deepEqual(one.rows.map((row) => [row.label, row.mark, row.open?.button ?? null]), [
     ['Tracks', 'cross', 'Add Tracks'], ['Cover image', 'check', null],
-    ['Audio file of each track', 'check', null], ['Payment recipient', 'check', null], ['Artist page', 'check', null],
+    ['Audio file of each track', 'none', null], ['Payment recipient', 'check', null], ['Artist page', 'check', null],
   ], owner);
   const many = releaseChecklist(check([
     finding('no_tracks', 'add_tracks'), finding('no_cover', 'add_a_cover'),
@@ -29,12 +29,38 @@ test('the release checklist uses the five finding kinds and their existing actio
     finding('no_audio_file', 'open_the_track', { entry: 'track-2' }),
     finding('no_recipient', 'add_a_recipient'),
   ]));
-  assert.equal(many.title, 'This release needs 4 things', owner);
   assert.deepEqual(many.rows.map((row) => [row.label, row.mark, row.open?.button ?? null]), [
     ['Tracks', 'cross', 'Add Tracks'], ['Cover image', 'cross', 'Add a Cover'],
-    ['2 tracks have no audio file', 'cross', 'Open the Track'], ['Payment recipient', 'cross', 'Add a Recipient'], ['Artist page', 'check', null],
-  ], owner);
-  assert.equal(many.rows[2].open.track, 'track-1', owner);
+    ['2 tracks have no audio file', 'none', null], ['Payment recipient', 'cross', 'Add a Recipient'], ['Artist page', 'check', null],
+  ], 'ADR 0275 item 16: with no_tracks the audio row shows "–" and has no button. Check releaseChecklist in feedcheck.js.');
+  assert.equal(many.title, 'This release needs 3 things', 'ADR 0275 item 18: the title counts only the rows with "×".');
+  const audio = releaseChecklist(check([finding('no_audio_file', 'open_the_track', { entry: 'track-1' })]));
+  assert.deepEqual([audio.rows[2].mark, audio.rows[2].open.button, audio.rows[2].open.track], ['cross', 'Open the Track', 'track-1'], owner);
+});
+
+test('the release list shows at all times with six rows (ADR 0275 items 15 to 18)', () => {
+  const owner = 'ADR 0275 items 15 to 18: check releaseChecklist in feedcheck.js.';
+  const before = releaseChecklist(null);
+  assert.equal(before.title, 'Checking this release…', owner);
+  assert.deepEqual(before.rows.map((row) => [row.mark, row.symbol, row.open]), Array(5).fill(['none', '–', null]), owner);
+  assert.deepEqual(before.feed, { mark: 'none', symbol: '–', text: 'Checking…', show: false }, owner);
+  assert.equal(releaseChecklist(null, { failed: true }).feed.text, 'Not checked', owner);
+  const done = releaseChecklist(check([]));
+  assert.equal(done.title, 'This release has each thing it needs.', owner);
+  assert.deepEqual(done.rows.map((row) => row.symbol), ['✓', '✓', '✓', '✓', '✓'], owner);
+  assert.equal(done.feed.text, 'No problem', owner);
+  const mixed = releaseChecklist(check([finding('no_cover', 'add_a_cover'), finding('no_self_link', 'add_the_link')], { unreadable: ['https://a.example/x.mp3'] }));
+  assert.equal(mixed.title, 'This release needs 1 thing', owner);
+  assert.deepEqual(mixed.feed, { mark: 'cross', symbol: '×', text: '1 finding', show: true }, 'ADR 0275 items 6 and 17: the row "Feed check" of a release counts only the other findings, and no unreadable address.');
+  assert.deepEqual(checkRows(check([finding('no_cover', 'add_a_cover'), finding('no_self_link', 'add_the_link')]), { release: true }).map((row) => row.title), ['T no_self_link'], 'ADR 0275 item 17: the sheet of a release leaves out the kinds of the release list.');
+});
+
+test('the artist page row gives one button from the repair (ADR 0275 item 16)', () => {
+  const owner = 'ADR 0275 item 16: check releaseChecklist in feedcheck.js.';
+  const noRole = releaseChecklist(check([finding('no_artist_page', 'make_it_the_artist_link', { second_repair: 'link_a_page' })]));
+  assert.equal(noRole.rows[4].open.button, 'Make It the Artist Link', owner);
+  assert.equal(noRole.rows[4].open.action, 'repair', owner);
+  assert.equal(releaseChecklist(check([finding('no_artist_page', 'link_a_page')])).rows[4].open.button, 'Link a Page', owner);
 });
 
 test('the GUID panel asks for the feed title and accepts trimmed text', () => {
@@ -134,14 +160,18 @@ test('an outside GUID finding gives both repair buttons', () => {
 });
 const check = (findings, extra = {}) => ({ revision: 'r1', read_only: false, read: true, unreadable: [], findings, ...extra });
 
-test('the tab label has the count, and no count for no finding', () => {
-  const owner = 'ADR 0228 item 13: check tabLabel in feedcheck.js.';
-  assert.equal(tabLabel(5), 'Issues (5)', owner);
-  assert.equal(tabLabel(1), 'Issues (1)', owner);
-  assert.equal(tabLabel(0), 'Issues', owner);
-  assert.equal(tabLabel(undefined), 'Issues', owner);
+test('the feed check row and count follow ADR 0275', () => {
+  const owner = 'ADR 0275 items 15 to 18: check feedCheckRow in feedcheck.js.';
   assert.equal(checkCount(null), 0, owner);
   assert.equal(checkCount(check([finding('no_language', 'select_a_language', { level: 'question' })])), 1, owner);
+  assert.deepEqual(feedCheckRow(null), { mark: 'none', symbol: '–', text: 'Checking…', show: false }, owner);
+  assert.deepEqual(feedCheckRow(null, { failed: true }), { mark: 'none', symbol: '–', text: 'Not checked', show: true }, owner);
+  assert.equal(feedCheckRow(check([])).text, 'No problem', owner);
+  assert.equal(feedCheckRow(check([finding('no_tracks', null)])).text, '1 finding', owner);
+  assert.deepEqual(RELEASE_KINDS, ['no_tracks', 'no_cover', 'no_audio_file', 'no_recipient', 'no_artist_page'], owner);
+  assert.equal(checkCount(check([finding('no_tracks', null), finding('no_language', null)]), { release: true }), 1, owner);
+  assert.equal(feedCheckRow(check([finding('no_language', null), finding('no_self_link', null)])).text, '2 findings', owner);
+  assert.equal(feedCheckRow(check([], { unreadable: ['https://a.example/x.mp3'] })).text, 'No problem', 'ADR 0275 item 6: an unreadable address does not count. Check checkCount in feedcheck.js.');
 });
 
 test('the model gives one row for each finding with its level and its button', () => {
@@ -318,6 +348,7 @@ test('each address that a read did not reach gives a notice', () => {
   const rows = unreadableRows(check([], { unreadable: ['https://a.example/x.mp3', 'https://b.example/y.mp3'] }));
   assert.deepEqual(rows.map((r) => r.title), ['https://a.example/x.mp3', 'https://b.example/y.mp3'], 'ADR 0174 item 16');
   assert.equal(rows[0].reason, CHECK_UNREADABLE);
+  assert.equal(rows[0].level, 'Not read');
   assert.equal(CHECK_UNREADABLE, 'Studio could not read this address.');
   assert.deepEqual(unreadableRows(null), []);
 });
@@ -325,16 +356,16 @@ test('each address that a read did not reach gives a notice', () => {
 test('the texts of the page follow items 19 to 21', () => {
   const owner = 'ADR 0174 items 19 to 21: check checkTexts in feedcheck.js.';
   const rows = check([finding('no_self_link', 'add_the_link')]);
-  assert.deepEqual(checkTexts(rows), { lead: CHECK_LEAD, readOnly: null, grant: null, none: null, reading: null }, owner);
+  assert.deepEqual(checkTexts(rows), { readOnly: null, grant: null, none: null, reading: null }, owner);
   assert.equal(checkTexts(check([])).none, CHECK_NONE, owner);
-  assert.equal(checkTexts(check([])).lead, null, owner);
   assert.equal(checkTexts(rows, { grant: true }).grant, CHECK_GRANT, owner);
   assert.equal(checkTexts(check([finding('no_self_link', null)], { read_only: true })).readOnly, CHECK_READ_ONLY, owner);
-  assert.equal(checkTexts(check([finding('no_self_link', null)], { read_only: true })).lead, null, owner);
   assert.equal(checkTexts(check([], { read_only: true }), { grant: true }).grant, null, owner);
   assert.equal(checkTexts(null).none, null, owner);
+  assert.equal(checkTexts(check([], { unreadable: ['https://a.example/x.mp3'] })).none, null, 'ADR 0275 item 8: a "Not read" row is a row of the sheet. Check checkTexts in feedcheck.js.');
+  assert.equal(checkTexts(check([finding('no_cover', 'add_a_cover')]), { release: true }).none, CHECK_NONE, 'ADR 0275 item 17: the sheet of a release has no finding of the release list.');
+  assert.equal('lead' in checkTexts(check([finding('no_self_link', 'add_the_link')])), false, 'ADR 0275 item 9: the sheet has no lead text.');
   assert.notEqual(checkTexts(null).reading, null, owner);
-  assert.equal(CHECK_LEAD, 'Studio does not change the feed until you select a button. Each change goes to the draft, and you review it before the write.');
   assert.equal(CHECK_NONE, 'Studio found no problem in this feed.');
 });
 

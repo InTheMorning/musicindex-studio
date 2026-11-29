@@ -1,12 +1,10 @@
-// The model of the tab Check and its page (ADR 0174 items 17 and 19 to 21).
+// The model of the row "Feed check", the release list and the sheet "Feed
+// Check" (ADR 0275).
 // The core gives each finding (ADR 0065). This module has no feed rule. It
 // only turns the answer of the API into labels and rows.
 
 import { grantActive } from './live.js';
 import { writablePages } from './movepages.js';
-
-// The text above the rows of findings (item 19).
-export const CHECK_LEAD = 'Studio does not change the feed until you select a button. Each change goes to the draft, and you review it before the write.';
 
 // The text of a page with no finding (item 21).
 export const CHECK_NONE = 'Studio found no problem in this feed.';
@@ -271,28 +269,35 @@ export function peoplePanelView(answer, titleOf = () => '') {
   return { title: n === 1 ? '1 feed differs from People' : `${n} feeds differ from People`, groups };
 }
 
-// The label of the tab: "Issues (5)", or "Issues" for no finding and before
-// the first answer (ADR 0228 item 13).
-export function tabLabel(count) {
-  return Number.isInteger(count) && count > 0 ? `Issues (${count})` : 'Issues';
+// The kinds of finding that the first five rows of the release list give
+// (ADR 0275 items 16 and 17).
+export const RELEASE_KINDS = ['no_tracks', 'no_cover', 'no_audio_file', 'no_recipient', 'no_artist_page'];
+
+// The count of the findings, or 0 before the answer. With `release`, the
+// kinds of the release list do not count. An address that a read did not
+// reach does not count (ADR 0275 item 6).
+export function checkCount(check, { release = false } = {}) {
+  return checkRows(check, { release }).length;
 }
 
-// The count of the tab from an answer of the API, or 0 before the answer.
-export function checkCount(check) {
-  return check && Array.isArray(check.findings) ? check.findings.length : 0;
+// The row "Feed check" in its four conditions (ADR 0275 item 4).
+export function feedCheckRow(check, { failed = false, release = false } = {}) {
+  if (!check) return { mark: 'none', symbol: '–', text: failed ? 'Not checked' : 'Checking…', show: failed };
+  const count = checkCount(check, { release });
+  return count === 0
+    ? { mark: 'check', symbol: '✓', text: 'No problem', show: true }
+    : { mark: 'cross', symbol: '×', text: `${count} ${count === 1 ? 'finding' : 'findings'}`, show: true };
 }
 
 // The actions that open a field, a page or a sheet of the release (ADR 0219
-// item 3). The shell does them for the checklist and for the Check page.
+// item 3). The shell does them for the release list and for the sheet.
 export const OPEN_ACTIONS = ['open-track', 'open-tracks', 'open-cover', 'open-recipient'];
 
-// The four release checklist rows come from the findings of the draft
-// (ADR 0219 items 6 to 8).
-export function releaseChecklist(check) {
-  if (!check || !Array.isArray(check.findings)) return null;
-  const kinds = ['no_tracks', 'no_cover', 'no_audio_file', 'no_recipient', 'no_artist_page'];
-  const findings = check.findings.filter((finding) => kinds.includes(finding.kind));
-  if (findings.length === 0) return null;
+// The release list: five rows from the findings of the draft and the row
+// "Feed check", at all times (ADR 0275 items 15 to 20). While the draft has
+// the finding `no_tracks`, the audio row shows "–" and has no button.
+export function releaseChecklist(check, { failed = false } = {}) {
+  const findings = check && Array.isArray(check.findings) ? check.findings.filter((finding) => RELEASE_KINDS.includes(finding.kind)) : [];
   const first = (kind) => findings.find((finding) => finding.kind === kind);
   const noAudio = findings.filter((finding) => finding.kind === 'no_audio_file').length;
   const rows = [
@@ -301,17 +306,23 @@ export function releaseChecklist(check) {
     { label: noAudio > 1 ? `${noAudio} tracks have no audio file` : 'Audio file of each track', finding: first('no_audio_file') },
     { label: 'Payment recipient', finding: first('no_recipient') },
     { label: 'Artist page', finding: first('no_artist_page') },
-  ].map(({ label, finding }) => ({
-    label,
-    mark: finding ? 'cross' : 'check',
-    // The row of the Check page for this finding, with its button and its
-    // action, or null (ADR 0219 item 7).
-    open: finding ? checkRows({ findings: [finding] })[0] : null,
-  }));
+  ].map(({ label, finding }, index) => {
+    const none = !check || (index === 2 && Boolean(first('no_tracks')));
+    return {
+      label,
+      mark: none ? 'none' : finding ? 'cross' : 'check',
+      symbol: none ? '–' : finding ? '×' : '✓',
+      // The row of `checkRows` for this finding, with its button and its
+      // action, or null. For `no_artist_page` the button is **Make It the
+      // Artist Link** or **Link a Page**, as the core gives the repair.
+      open: !none && finding ? checkRows({ findings: [finding] })[0] : null,
+    };
+  });
   // The title counts the rows with a cross, not the findings: three tracks
   // with no audio file are one thing that the release needs.
-  const count = rows.filter((row) => row.open).length;
-  return { title: `This release needs ${count} ${count === 1 ? 'thing' : 'things'}`, rows };
+  const count = rows.filter((row) => row.mark === 'cross').length;
+  const title = !check ? 'Checking this release…' : count === 0 ? 'This release has each thing it needs.' : `This release needs ${count} ${count === 1 ? 'thing' : 'things'}`;
+  return { title, rows, feed: feedCheckRow(check, { failed, release: true }) };
 }
 
 // Addresses with a type finding get a warning mark in the payment page.
@@ -335,9 +346,9 @@ export function findingKey(finding) {
 // (the core then gives no repair), when the finding has no repair, or when
 // **Open the Track** has no track to open. `action` tells the page what the
 // button does. `body` is what the repair route needs, without the revision.
-export function checkRows(check) {
+export function checkRows(check, { release = false } = {}) {
   if (!check || !Array.isArray(check.findings)) return [];
-  return check.findings.map((finding, index) => ({ finding, index })).sort((a, b) => {
+  return check.findings.filter((finding) => !release || !RELEASE_KINDS.includes(finding.kind)).map((finding, index) => ({ finding, index })).sort((a, b) => {
     const rank = { stop: 0, warning: 1, notice: 2, question: 3 };
     return (rank[a.finding.level] ?? 1) - (rank[b.finding.level] ?? 1) || a.index - b.index;
   }).map(({ finding }) => {
@@ -389,7 +400,7 @@ export function checkRows(check) {
 // The notices of the addresses that a read did not reach (item 16).
 export function unreadableRows(check) {
   if (!check || !Array.isArray(check.unreadable)) return [];
-  return check.unreadable.map((url) => ({ key: url, level: 'Notice', title: url, reason: CHECK_UNREADABLE }));
+  return check.unreadable.map((url) => ({ key: url, level: 'Not read', title: url, reason: CHECK_UNREADABLE }));
 }
 
 // Does the feed have an active show grant? `grants` is the list of the
@@ -402,17 +413,17 @@ export function hasShowGrant(grants, liveItems, now) {
   });
 }
 
-// The texts of the page, in the order that the page shows them. `lead` is
-// null when no row follows. `none` is the text of item 21. `reading` is true
+// The texts of the sheet "Feed Check", in the order that the sheet shows them
+// (ADR 0275 item 8). `none` shows when the sheet has no row. `reading` shows
 // before the first answer.
-export function checkTexts(check, { grant = false } = {}) {
-  const rows = checkRows(check);
+export function checkTexts(check, { grant = false, release = false } = {}) {
+  const rows = checkRows(check, { release });
+  const unreadable = unreadableRows(check);
   const answered = Boolean(check);
   return {
-    lead: rows.length > 0 && !check.read_only ? CHECK_LEAD : null,
     readOnly: answered && check.read_only ? CHECK_READ_ONLY : null,
     grant: grant && !(answered && check.read_only) ? CHECK_GRANT : null,
-    none: answered && rows.length === 0 ? CHECK_NONE : null,
+    none: answered && rows.length === 0 && unreadable.length === 0 ? CHECK_NONE : null,
     reading: !answered ? CHECK_READING : null,
   };
 }

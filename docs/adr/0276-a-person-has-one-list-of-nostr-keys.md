@@ -4,6 +4,7 @@
 - Date: 2026-11-29
 - Owner: operator
 - Accepted: 2026-11-29 by the operator, through the questionnaire with mockups. The operator selected one list of Nostr keys for each person. A key from each form goes into that list. The fold "Credited as" shows a name row and a key row separately. A key row tells how many credits with a name of the person have no key.
+- Accepted: 2026-11-29 by the operator, through the questionnaire, for finding 16. A name row gives its website on its title line, and it has no line "Website" (item 10).
 - Technical choices: the main session selected items 2 to 8, 10, 11 and 13 to 15. The operator did not receive them as a question.
 - Bar: difficult to change later, because a migration changes the data of each person. It also crosses modules: the collection schema, the People module of the core, the change sets, the API and the view models of the UI.
 - Changes: [ADR 0270](0270-people.md) items 9, 30 and 52.
@@ -12,7 +13,7 @@
 - Changes: [ADR 0118](0118-member-of-offers-a-credit-on-the-artist-feed.md) item 11, for the key of the linked credit name.
 - Changes: [ADR 0227](0227-undo-and-redo.md) item 16, for the migration only.
 - Uses: [ADR 0270](0270-people.md) items 53 and 65 for the matches of a credit. [ADR 0272](0272-add-to-a-person-write-the-key-and-start-with-what-studio-found.md) items 4 and 5 for a credit with no key. [ADR 0123](0123-one-type-of-value-has-one-picker.md) item 5 for the key field of "Add a Credit Name". [ADR 0262](0262-a-user-can-export-and-import-an-account.md) for an account archive.
-- Source: [UI findings](../reviews/2026-11-23-ui-findings.md), finding 12.
+- Source: [UI findings](../reviews/2026-11-23-ui-findings.md), findings 12 and 16.
 
 ## Context
 
@@ -43,7 +44,7 @@
 
 8. The summary line reads "Credited as {name}", then the number of names and the number of Nostr keys. An example is "1 name · 1 Nostr key". The name follows ADR 0140 item 1. This changes ADR 0140 item 1.
 9. The fold shows a row for each credit name, then a row for each key. A name and a key are never one row. This changes ADR 0140 item 4.
-10. A name row has the name as its title, and the lines "Used in", "Roles" and "Website". It has no line "Nostr". This changes ADR 0140 item 3.
+10. A name row has the name as its title. When the credit name has a website, the title is "{name} · {website}". The row has the lines "Used in" and "Roles". It has no line "Website" and no line "Nostr". The list "Websites" of the person does not change. This changes ADR 0140 item 3.
 11. "Used in" of a name row counts the credits of the feeds with the normal name of the row. When the row has a website, the credit must also have that website. The key of the credit has no effect, as in ADR 0270 item 65. The line gives the feeds and the credits, for example "1 feed · 2 credits", else "No feed yet".
 12. A key row has the profile name of the key as its title, else the short key. It has the line "Nostr" with the profile name and the short key. Its line "Used in" counts the credits of the feeds with this key, else it reads "No credit yet".
 13. Some credits of the person can have no key. Then each key row also has the line "N credits with a name of this person have no key". These credits are the credits of ADR 0272 item 4, in all the feeds. The core gives N.
@@ -81,7 +82,7 @@
 
 - A change of a credit of a feed. Only "Correct the Feeds" writes a key into a feed, through Review.
 - The findings 13 and 15 to 18. They stay open in the findings file. Item 11 changes only the count of "Used in".
-- A website of a credit name in the list "Websites" of the person (finding 16).
+- A copy of the website of a credit name into the list "Websites" of the person. The operator did not choose it for finding 16.
 
 ## Acceptance Criteria
 
@@ -95,7 +96,7 @@ Mechanical:
 - A core test: the migration gives each case of item 15. The cases are a free key and a key of a different person. They are also a credit name with no name, and the same identity at the same person and at a different person. The undo data goes.
 - A core test: the schema has no column `npub` in `person_credit_names` (item 3).
 - A core test: "Used in" of a name row counts a credit with the name and no key, and a credit with the name and a key (item 11). The count of item 13 is the sum of the counts of ADR 0272 item 5.
-- A Node test: the fold model gives the summary line, the name rows and then the key rows, with the lines of items 10 to 13.
+- A Node test: the fold model gives the summary line, the name rows and then the key rows, with the lines of items 10 to 13. A name row with a website has the title "{name} · {website}" and no line "Website".
 - A Node test: **Remove from {name}** of a name row gives the removal of the credit name. Of a key row, it gives the removal of the key (item 14).
 
 Visual, by the main session:

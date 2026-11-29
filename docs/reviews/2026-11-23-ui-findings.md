@@ -189,6 +189,12 @@ The page shows `https://homegrownhits.xyz` in "Websites" ("Added in Studio") and
 
 Recommendation: examine the code. If a credit name website does not go into "Websites", treat it as the same defect as finding 12.
 
+Code check (2026-11-29): **Add a Credit Name** does not copy its website into "Websites". Only the sheet "Check: {name}" copies the website of a credit into "Websites" (`crates/core/src/people.rs`, `make_person`), with the source line "Added in Studio" (ADR 0196 item 9). The two values have different meanings. A value of "Websites" is what Studio writes into a new credit of the person. The website of a credit name is a part of the match. Thus no value is lost, and this is not the defect of finding 12.
+
+Operator choice (2026-11-29): a name row gives its website on its title line, "{name} · {website}", and it has no line "Website". "Websites" does not change.
+
+Decision: [ADR 0276](../adr/0276-a-person-has-one-list-of-nostr-keys.md) item 10. No task builds it yet.
+
 ## Finding 17: "1 other value in your feeds and profiles" does not name the value
 
 The fold at the top of the picture list gives a count and no kind of value. The user must open it to know if it is a picture, a website or a key.

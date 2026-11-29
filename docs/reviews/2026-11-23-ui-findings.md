@@ -150,7 +150,9 @@ What the code does:
 - The fold "Credited as" shows a credit name and a key with the same `npub` as one row ([ADR 0140](../adr/0140-a-credit-name-shows-where-it-is-used.md) item 4). Thus the second entry of the key looks like a merge of two rows.
 - The sheet "Check: {name}" of a suggestion writes both tables (`people.js`, the body of the sheet). Only the manual path writes one table.
 
-Recommendation: defect. A person has one list of Nostr keys. A key from each form is a key of the person, and a credit name refers to that key. This changes ADR 0203 and ADR 0140. Mockups and an ADR are open.
+Recommendation: defect. A person has one list of Nostr keys. A key from each form is a key of the person, and a credit name refers to that key. This changes ADR 0203 and ADR 0140. The mockups are in `.studio-dev/mockup-one-person/shots` at 1100 px and 390 px. An ADR is open.
+
+Operator choice (2026-11-29): one list of Nostr keys for each person. A key from each form goes into that list. The fold shows a name row and a key row separately. A key row tells how many credits with a name of the person have no key.
 
 ## Finding 13: the credit row says "No feed yet" while two feeds credit her
 
@@ -169,7 +171,9 @@ What the code does:
 - **Add** on the credit row of "More from your feeds" links the identity `name:marykateultra` to the person (item 55). The fold then has two rows with the name "MaryKateUltra": one with the key and no feed, and one with the feed and no key.
 - The credits in the feeds still have no key. Only "Check your feeds" and "Correct the Feeds" write the key into the credits (items 64 to 71). The page does not offer that step after **Add**.
 
-Recommendation: improvement. When a matched credit has no key and the person has one key, the row offers **Add and Write Her Key** next to **Add**. That action adds the credit and opens "Correct the Feeds" with only the key change selected. The review before the write stays. This changes ADR 0203 item 55. Mockups and an ADR are open.
+Recommendation: improvement. When a matched credit has no key and the person has one key, the row offers **Add and Write Her Key** next to **Add**. That action adds the credit and opens "Correct the Feeds" with only the key change selected. The review before the write stays. This changes ADR 0203 item 55. The mockups are in `.studio-dev/mockup-one-person/shots` at 1100 px and 390 px. An ADR is open.
+
+Operator choice (2026-11-29): the button is in "Where this person is", not on the row of "More from your feeds", because that row goes away after **Add**. Each line of a place with a credit that has no key ends with "no Nostr key". The entry has **Write the Key in N Credits…** (primary). It opens "Correct the Feeds" with only the key change selected, and the review stays.
 
 ## Finding 15: the help text of the fold "Credited as" is hard to read
 
@@ -201,4 +205,6 @@ The credit row of "More from your feeds" has **Add** (ADR 0203 item 55). The lab
 
 The operator asked if "Link" and "Unlink" are better words. "Link" has a different meaning in Studio already: the link of a person or a release to an artist or label page ([ADR 0146](../adr/0146-link-words-already-marks-and-credit-edits.md) item 1, [ADR 0251](../adr/0251-review-writes-the-two-sides-of-a-changed-link.md)). Studio writes some of those links into feeds. The page of a person also has "Support links".
 
-Recommendation: improvement. Use **Add to {name}** and **Remove from {name}**, with the nickname or the name of the person. **Remove from {name}** uses the normal button style. The label can go to a second line on a narrow screen. The words agree with "Add to a Person" of ADR 0203 item 80. This changes ADR 0203 item 55 and ADR 0140 item 5. Mockups and an ADR are open, with findings 12 and 14.
+Recommendation: improvement. Use **Add to {name}** and **Remove from {name}**, with the nickname or the name of the person. **Remove from {name}** uses the normal button style. The label can go to a second line on a narrow screen. The words agree with "Add to a Person" of ADR 0203 item 80. This changes ADR 0203 item 55 and ADR 0140 item 5. The mockups are in `.studio-dev/mockup-one-person/shots` at 1100 px and 390 px. An ADR is open, with findings 12 and 14.
+
+Operator choice (2026-11-29): **Add to {name}** and **Remove from {name}**. **Remove from {name}** uses the normal button style.

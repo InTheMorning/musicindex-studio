@@ -205,7 +205,6 @@ This is the index of the project documents. The user guide is in the root [READM
 - [ADR 0267: A page sheet can make a new page, and Review has one button](adr/0267-a-page-sheet-can-make-a-new-page-and-review-has-one-button.md)
 - [ADR 0268: A track has its own support links, and a feed has recommended music](adr/0268-a-track-has-its-own-support-links-and-a-feed-has-recommended-music.md)
 - [ADR 0269: A change from outside gives choices by case and names its writer](adr/0269-a-change-from-outside-gives-choices-by-case-and-names-its-writer.md)
-- [ADR 0270: People](adr/0270-people.md)
 - [ADR 0271: A page link in Review](adr/0271-a-page-link-in-review.md)
 - [ADR 0272: Add to a person, write the key, and start with what Studio found](adr/0272-add-to-a-person-write-the-key-and-start-with-what-studio-found.md)
 - [ADR 0273: Feed check and Issues](adr/0273-feed-check-and-issues.md)
@@ -213,6 +212,7 @@ This is the index of the project documents. The user guide is in the root [READM
 - [ADR 0275: A page has one feed check row, and the findings open in a sheet](adr/0275-a-page-has-one-feed-check-row-and-the-findings-open-in-a-sheet.md)
 - [ADR 0276: A person has one list of Nostr keys](adr/0276-a-person-has-one-list-of-nostr-keys.md)
 - [ADR 0277: Shell and navigation](adr/0277-shell-and-navigation.md)
+- [ADR 0278: People](adr/0278-people.md)
 
 
 ## Plans
@@ -523,7 +523,6 @@ This is the index of the project documents. The user guide is in the root [READM
 
 ## Reviews
 
-- [Five ADR consolidations, 2026-11-25](reviews/2026-11-25-five-adr-consolidations.md)
 
 - [Phase 4 visual check, 2026-10-22](reviews/2026-10-22-phase-4-visual-check.md)
 - [Task 009 visual check, 2026-10-22](reviews/2026-10-22-task-009-visual-check.md)
@@ -649,6 +648,7 @@ Superseded decisions. Read them for research only. They bind no change.
 - [ADR 0247: Studio restores a changed feed GUID and corrects a link with an old GUID](archive/adr/0247-studio-restores-a-changed-feed-guid-and-corrects-a-link-with-an-old-guid.md), superseded by ADR 0273
 - [ADR 0250: Studio corrects the type of a feed with a bad or missing medium tag](archive/adr/0250-studio-corrects-the-type-of-a-feed-with-a-bad-or-missing-medium-tag.md), superseded by ADR 0273
 - [ADR 0252: A publisher link with no role gets a repair](archive/adr/0252-a-publisher-link-with-no-role-gets-a-repair.md), superseded by ADR 0273 and ADR 0271
+- [ADR 0270: People](archive/adr/0270-people.md), superseded by ADR 0278
 - [ADR 0182: The page of a person starts with its links and has a nickname](archive/adr/0182-the-page-of-a-person-starts-with-its-links-and-has-a-nickname.md), superseded by ADR 0270
 - [ADR 0203: People](archive/adr/0203-people.md), superseded by ADR 0270
 - [ADR 0218: A page link in Review, and a suggestion starts with no person](archive/adr/0218-a-page-link-in-review-and-a-suggestion-starts-with-no-person.md), superseded by ADR 0271 and ADR 0270

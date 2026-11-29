@@ -30,7 +30,7 @@ A person has one picture and one information address. The page suggestion for th
 
 3. The sheet "Update from Linked Pages" has one check box for each value: the picture, the website, each Nostr key and each wallet. The values of one person stay together below the name of the person.
 4. Each check box starts selected. **Update** saves only the selected values. A person with no selected value does not change. **Update** is not available when no value is selected.
-5. The sheet shows each value as ADR 0270 item 94 gives: a picture shows a small picture and its address, and a website and a wallet show their address.
+5. The sheet shows each value as ADR 0278 item 94 gives: a picture shows a small picture and its address, and a website and a wallet show their address.
 
 ### The Button Of A Suggestion
 

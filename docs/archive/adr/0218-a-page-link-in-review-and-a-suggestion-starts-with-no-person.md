@@ -1,4 +1,4 @@
-> Archived: superseded by [ADR 0271](../../adr/0271-a-page-link-in-review.md) and [ADR 0270](../../adr/0270-people.md) on 2026-11-29. ADR 0271 restates items 1 to 9, and ADR 0270 restates items 10 to 14. Their item maps give the new item of each item.
+> Archived: superseded by [ADR 0271](../../adr/0271-a-page-link-in-review.md) and [ADR 0270](0270-people.md) on 2026-11-29. ADR 0271 restates items 1 to 9, and ADR 0270 restates items 10 to 14. Their item maps give the new item of each item.
 
 # ADR 0218: A Page Link In Review, And A Suggestion Starts With No Person
 

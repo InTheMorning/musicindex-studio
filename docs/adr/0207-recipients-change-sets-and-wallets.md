@@ -8,7 +8,7 @@
 - Supersedes: [ADR 0091](../archive/adr/0091-a-change-set-edits-one-recipient-in-many-feeds.md), A Change Set Edits One Recipient In Many Feeds.
 - Supersedes: [ADR 0095](../archive/adr/0095-a-lightning-address-and-its-node-key-are-one-recipient.md), A Lightning Address And Its Node Key Are One Recipient.
 - Uses: [ADR 0007](0007-draft-diff-write-and-announce.md) for the review and the write. [ADR 0014](0014-collection-in-sqlite.md) for the collection. [ADR 0057](0057-the-private-network-guard-of-the-server.md) for the network policy. [ADR 0065](0065-the-core-applies-each-feed-rule.md) for the feed rules. [ADR 0045](0045-phase-9-crates-test-servers-and-host-forms.md) for the test servers.
-- Uses: these current ADRs own a part of this area. This ADR names each one at its item. [ADR 0030](0030-an-added-recipient-gets-no-split.md) (no split for an added recipient), [ADR 0254](0254-the-catalog-is-a-tree-and-each-change-uses-music-words.md) (the levels), [ADR 0096](0096-add-to-an-artist-or-label.md) (the operation of a level), [ADR 0097](0097-studio-suggests-the-lightning-address-of-a-wallet.md) (the suggested address), [ADR 0138](0138-the-names-of-a-wallet-address-and-the-correction-of-a-wrong-key.md) (the names of an address), [ADR 0144](0144-recipients-use-one-picker-and-sort-by-split.md) (the one picker), [ADR 0148](0148-a-move-keeps-the-old-files-until-the-user-reviews-the-deletion.md) (a move of releases), [ADR 0201](0201-people-opens-before-the-lightning-address-lookups.md) (the lookup route), [ADR 0270](0270-people.md) (People), [ADR 0255](0255-publisher-feeds-announcements-and-show-grants.md) (the announcements), [ADR 0258](0258-the-shell-and-the-editor-pages.md) (the destinations).
+- Uses: these current ADRs own a part of this area. This ADR names each one at its item. [ADR 0030](0030-an-added-recipient-gets-no-split.md) (no split for an added recipient), [ADR 0254](0254-the-catalog-is-a-tree-and-each-change-uses-music-words.md) (the levels), [ADR 0096](0096-add-to-an-artist-or-label.md) (the operation of a level), [ADR 0097](0097-studio-suggests-the-lightning-address-of-a-wallet.md) (the suggested address), [ADR 0138](0138-the-names-of-a-wallet-address-and-the-correction-of-a-wrong-key.md) (the names of an address), [ADR 0144](0144-recipients-use-one-picker-and-sort-by-split.md) (the one picker), [ADR 0148](0148-a-move-keeps-the-old-files-until-the-user-reviews-the-deletion.md) (a move of releases), [ADR 0201](0201-people-opens-before-the-lightning-address-lookups.md) (the lookup route), [ADR 0278](0278-people.md) (People), [ADR 0255](0255-publisher-feeds-announcements-and-show-grants.md) (the announcements), [ADR 0258](0258-the-shell-and-the-editor-pages.md) (the destinations).
 - Changed: 2026-11-15 by the operator, through musicindex ADR 0076 (musicindex `a08dc01`). Item 58 gives a node address the short form of R-ADDRESS-1.
 - Revised: 2026-11-15 by operator decision. Items 53 to 60 give the menu of an address row. The operator selected items 53 to 59 on 2026-11-14 and item 60 on 2026-11-15, from drawings. Items 53 to 59 were in ADR 0210, which is deleted.
 - Changed by: [ADR 0243](0243-a-move-is-a-change-set-and-a-level-gathers-its-pages.md) items 2 and 16, on 2026-11-22. Item 10: the sheet of Use the LNURL Address lists only the feeds that change. Item 27: Discard of a move puts back the kept links.
@@ -17,7 +17,7 @@
 
 - ADR 0027 gave the recipient picker of the value editor. ADR 0091 gave the change set: one operation on one recipient in many feeds, with one review. ADR 0095 made a Lightning address and its node key one wallet.
 - ADR 0095 changes ADR 0091. ADR 0098 and ADR 0099 changed all three ADRs, and ADR 0203 now restates them. ADR 0027 had four changes, ADR 0091 had six and ADR 0095 had five. Global `CLAUDE.md` §Consolidate A Changed Decision permits three.
-- People replaced the Recipients page. A migration made one person from each saved recipient, and `saved_recipients` has no row after it (ADR 0270 item 7). Thus some rules for a saved recipient have no object. They are ADR 0027 item 5, ADR 0091 items 12 and 20 and ADR 0095 item 9. Items 5, 19, 27 and 42 give the current rule.
+- People replaced the Recipients page. A migration made one person from each saved recipient, and `saved_recipients` has no row after it (ADR 0278 item 7). Thus some rules for a saved recipient have no object. They are ADR 0027 item 5, ADR 0091 items 12 and 20 and ADR 0095 item 9. Items 5, 19, 27 and 42 give the current rule.
 - The research note of 2026-10-31 ([`docs/research/2026-10-31-keysend-and-lightning-address-recipients.md`](../research/2026-10-31-keysend-and-lightning-address-recipients.md)) gives the evidence for the wallet. The archived ADR 0095 keeps the corpus counts and the defects that the operator found on 2026-10-31.
 - The current ADRs in the Uses lines own their rules. This ADR restates the result at each item, and names the owner.
 
@@ -25,20 +25,20 @@
 
 ### The Recipient Picker
 
-1. The editor offers a recipient picker for the album and for each track. "Add a recipient" and "Change…" open one sheet ([ADR 0144](0144-recipients-use-one-picker-and-sort-by-split.md) item 2, [ADR 0270](0270-people.md) item 86).
-2. The picker lists "Your people", then "Payees with no person" (ADR 0270 item 86). A person row shows the nickname or the name and the address that it adds, which is the default address. A payee is each recipient of each feed and track that Studio read into the collection.
+1. The editor offers a recipient picker for the album and for each track. "Add a recipient" and "Change…" open one sheet ([ADR 0144](0144-recipients-use-one-picker-and-sort-by-split.md) item 2, [ADR 0278](0278-people.md) item 86).
+2. The picker lists "Your people", then "Payees with no person" (ADR 0278 item 86). A person row shows the nickname or the name and the address that it adds, which is the default address. A payee is each recipient of each feed and track that Studio read into the collection.
 3. A recipient is identified by its address, its custom key and its custom value. The list has each recipient one time. The name and the type come from the most recent read or save. Two addresses of one wallet are one payee (item 37).
 4. The collection keeps the recipients of each feed after each read and each write (`feed_recipients`). A recipient of the collection goes out of the list when no feed of the collection has it.
-5. The user keeps a payee in a person of People, not as a saved recipient (ADR 0270 item 7). "Add to People" makes a person from a recipient of the editor ([ADR 0144](0144-recipients-use-one-picker-and-sort-by-split.md) item 3).
+5. The user keeps a payee in a person of People, not as a saved recipient (ADR 0278 item 7). "Add to People" makes a person from a recipient of the editor ([ADR 0144](0144-recipients-use-one-picker-and-sort-by-split.md) item 3).
 6. The picker can also show the `payment_routes` of a feed or a track in musicindex. The row "Copy from a Feed" opens the musicindex search, with check boxes for many recipients (ADR 0144 item 2).
 7. Only the musicindex search selects many recipients. A selection of a person or a payee fills the form. Studio adds each selected recipient after the recipients that the editor has. It does not replace or remove a recipient. An added recipient gets no split, and the user gives its split. A recipient from musicindex keeps its fee mark ([ADR 0030](0030-an-added-recipient-gets-no-split.md) items 1 and 2).
 
 ### The Destination And The Pages
 
-8. People is the first destination of the bottom group of the left panel, in the place of "Recipients". The sequence is People, File hosts, Settings, then Lock Studio (ADR 0270 item 36, [ADR 0258](0258-the-shell-and-the-editor-pages.md) item 1).
-9. The People page lists each wallet that no person holds in the fold "Payees with no person" (ADR 0270 item 37). The number of feeds of a row comes from the same model of each feed as the feed list of item 10: the draft of the feed, or else its library copy. Thus the two lists give the same number.
-10. A row opens the page of the person or of the wallet. Each sheet of an operation lists the feeds with check boxes, below its own fields, and each check box starts selected. A feed row shows the type and the places of the recipient: "Channel", the number of tracks and the number of live items (ADR 0270 item 74). The page has no list of feeds with check boxes (ADR 0270 item 49).
-11. The page of a wallet with no person has the section "Change your feeds" (ADR 0270 item 80). Its operations are Change Address, Rename, Use the LNURL Address, Add to All Releases and Remove from Feeds. The page of a person has the operations of ADR 0270 item 26.
+8. People is the first destination of the bottom group of the left panel, in the place of "Recipients". The sequence is People, File hosts, Settings, then Lock Studio (ADR 0278 item 36, [ADR 0258](0258-the-shell-and-the-editor-pages.md) item 1).
+9. The People page lists each wallet that no person holds in the fold "Payees with no person" (ADR 0278 item 37). The number of feeds of a row comes from the same model of each feed as the feed list of item 10: the draft of the feed, or else its library copy. Thus the two lists give the same number.
+10. A row opens the page of the person or of the wallet. Each sheet of an operation lists the feeds with check boxes, below its own fields, and each check box starts selected. A feed row shows the type and the places of the recipient: "Channel", the number of tracks and the number of live items (ADR 0278 item 74). The page has no list of feeds with check boxes (ADR 0278 item 49).
+11. The page of a wallet with no person has the section "Change your feeds" (ADR 0278 item 80). Its operations are Change Address, Rename, Use the LNURL Address, Add to All Releases and Remove from Feeds. The page of a person has the operations of ADR 0278 item 26.
 
 ### The Operations And Their Scope
 
@@ -46,10 +46,10 @@
 13. Rename replaces the `name` attribute. Each other attribute stays the same.
 14. Remove deletes the recipient from each value block of its places.
 15. The scope of Change address, Rename and Remove is each selected feed of item 10.
-16. Add to All Releases adds the recipient to each value block of each selected release of a level. A level is a publisher feed and each feed below it ([ADR 0254](0254-the-catalog-is-a-tree-and-each-change-uses-music-words.md) item 4). The scope has only the releases of the level, not its publisher feeds (ADR 0270 item 26). The user selects the artist or label, then the core lists its releases with check boxes, and each check box starts selected. The user gives a percentage from 1 to 99. The operation comes from [ADR 0096](0096-add-to-an-artist-or-label.md), and its name comes from ADR 0270 item 26.
+16. Add to All Releases adds the recipient to each value block of each selected release of a level. A level is a publisher feed and each feed below it ([ADR 0254](0254-the-catalog-is-a-tree-and-each-change-uses-music-words.md) item 4). The scope has only the releases of the level, not its publisher feeds (ADR 0278 item 26). The user selects the artist or label, then the core lists its releases with check boxes, and each check box starts selected. The user gives a percentage from 1 to 99. The operation comes from [ADR 0096](0096-add-to-an-artist-or-label.md), and its name comes from ADR 0278 item 26.
 17. An operation changes each value block of the channel, of each item and of each live item. It does not change a value time split.
 18. A publisher feed is in a scope as each other feed, but not in the scope of Add to All Releases (item 16). Studio copies no recipient from a publisher feed to its releases, or from a release to its publisher feed ([ADR 0075](0075-the-publisher-page-has-payments-and-credits.md) item 4).
-19. A change set does not change a person, and Discard does not change a person. When the change set of Rename changes a feed, the core also changes the name of the person (ADR 0270 item 29).
+19. A change set does not change a person, and Discard does not change a person. When the change set of Rename changes a feed, the core also changes the name of the person (ADR 0278 item 29).
 
 ### The Splits
 
@@ -71,7 +71,7 @@
 
 ### The Review And The Write
 
-28. The review of a change set lists each feed with its outcome. Each changed feed opens its diff. The first changed feed starts open, so the page shows a diff before the first write. The diff of a feed with an earlier draft also shows the earlier edits. The primary button of each sheet reads "Review in N Feeds". The review keeps "Write N Feeds" and "Discard" at its top, and the bar keeps them visible at each scroll position (ADR 0270 item 79).
+28. The review of a change set lists each feed with its outcome. Each changed feed opens its diff. The first changed feed starts open, so the page shows a diff before the first write. The diff of a feed with an earlier draft also shows the earlier edits. The primary button of each sheet reads "Review in N Feeds". The review keeps "Write N Feeds" and "Discard" at its top, and the bar keeps them visible at each scroll position (ADR 0278 item 79).
 29. The review also lists each changed feed that Studio cannot write now, with the cause. For example, a read-only feed has no host ([ADR 0067](0067-a-read-only-feed-opens-in-the-editor.md)), or the vault is locked.
 30. "Write" writes each feed that the user can write, one at a time, through `pipeline::write_draft` with the ID of the diff of that feed. The review shows the status of each feed during the write.
 31. When the write of one feed fails, Studio does not stop the write of the other feeds. A conflict of ADR 0007 item 3 stops only that feed. The draft of a feed that is not written stays, and the change set stays open.
@@ -90,7 +90,7 @@
 
 39. `GET /recipients` gives one entry for each wallet, with the name from the most recent read or save and the key of the wallet. An entry also has the number of feeds that use an address of the wallet, and the list of its addresses. Each address has its type. A Lightning address also has the status of its lookup. The recipient picker lists each address of each entry, so its rows do not change (item 3).
 40. A row of a wallet shows the name as its title. The number of feeds is at the right of the title. Below the title, the row has one line for each address of the wallet, the Lightning addresses first:
-    - A line reads "LNURL address {address}", "{provider} node · account {value}", or "Node address {key} · account {value}" (ADR 0270 item 83, [ADR 0138](0138-the-names-of-a-wallet-address-and-the-correction-of-a-wrong-key.md) item 3). The provider comes from item 49.
+    - A line reads "LNURL address {address}", "{provider} node · account {value}", or "Node address {key} · account {value}" (ADR 0278 item 83, [ADR 0138](0138-the-names-of-a-wallet-address-and-the-correction-of-a-wrong-key.md) item 3). The provider comes from item 49.
     - The key shows its first 8 and its last 4 characters. A node with no custom value has no account part. The accounts of one shared node differ only in the custom value.
     - Thus a name is not an address. An address is only on a line that names its type.
     - The row is a navigation row to the page of the wallet, not an entry of an editor list. The one summary line of ADR 0028 item 1 does not apply to it.
@@ -103,8 +103,8 @@
 44. The page of a wallet with a node key has the operation "Use the LNURL Address" (ADR 0138 item 3). In each selected feed, it replaces each `node` recipient of the wallet with an `lnaddress` recipient: `type="lnaddress"`, the Lightning address as `address`, and no `customKey` and no `customValue`. The `name`, the `split` and `fee` stay. A feed with no `node` recipient of the wallet is "Not changed".
 45. The form of item 44 starts with the Lightning address of the wallet. When the wallet has none, the sheet asks the core for suggestions ([ADR 0097](0097-studio-suggests-the-lightning-address-of-a-wallet.md) items 1 to 5). With no suggestion, the user types an address. The core accepts the address only when a fresh lookup gives the node key and the custom pair of the wallet (ADR 0201 item 7). This also applies to a suggestion (ADR 0097 item 6). Otherwise the core refuses the change set with the cause, and the user can use Change address.
 46. When an operation puts an `lnaddress` recipient into a value block with `method="keysend"` or with no method, the core writes `method="lnaddress"` on that block. This is the form of the specification example and of MSP 2.0. A block that the operation does not change keeps its bytes. An edit in the editor does not change the method.
-47. Change address and Add to All Releases need a type, and the core refuses an operation with no type. The Type menu is the first field of the recipient fields, and it has no empty choice. In Add to All Releases, the artist or label and the percentage come before the recipient fields (ADR 0270 item 80). Its items are "LNURL Address" and "Node Address" (ADR 0270 item 82). The fields below it follow the type. They start at the member of the wallet with that type, not at the key of the wallet:
-    - For a node: "Node address", "Custom key" and "Account". "Account" edits the custom value (ADR 0270 item 82).
+47. Change address and Add to All Releases need a type, and the core refuses an operation with no type. The Type menu is the first field of the recipient fields, and it has no empty choice. In Add to All Releases, the artist or label and the percentage come before the recipient fields (ADR 0278 item 80). Its items are "LNURL Address" and "Node Address" (ADR 0278 item 82). The fields below it follow the type. They start at the member of the wallet with that type, not at the key of the wallet:
+    - For a node: "Node address", "Custom key" and "Account". "Account" edits the custom value (ADR 0278 item 82).
     - For a Lightning address: the address field alone.
     - Change address starts at the node key when the wallet has one, else at the Lightning address.
     - Add to All Releases starts at the Lightning address when the wallet has one, else at the node key.
@@ -113,7 +113,7 @@
 
 ### The Editor
 
-48. In the value editor, an `lnaddress` recipient with the status `none` shows the hint "Studio found no payment details for this address at {domain}. Some apps cannot pay it." (ADR 0270 item 84). The status comes from `GET /recipients`. The editor makes no lookup.
+48. In the value editor, an `lnaddress` recipient with the status `none` shows the hint "Studio found no payment details for this address at {domain}. Some apps cannot pay it." (ADR 0278 item 84). The status comes from `GET /recipients`. The editor makes no lookup.
 
 ### The Provider Of A Node
 
@@ -128,7 +128,7 @@
 ### The Menu Of An Address Row
 
 53. On the page of a person, each address row of a wallet has one menu button. The row has no other button.
-54. The menu has **Make Default**, **Edit** and **Copy**, in that sequence. The default address ([ADR 0270](0270-people.md) item 10) has no **Make Default**.
+54. The menu has **Make Default**, **Edit** and **Copy**, in that sequence. The default address ([ADR 0278](0278-people.md) item 10) has no **Make Default**.
 55. The menu button of a row has two forms. In the narrow layout it is a round icon button with the Lucide icon `ellipsis`. In the wide layout it is the text button **Actions**.
 56. The two forms are one control with one accessible name, which names its row, for example "Actions for hey@getalby.com". The layout selects the form. The label is not the text character "…" (musicindex ADR 0026 R-ELLIPSIS-1, musicindex ADR 0080 R-ACT-2 item 2).
 57. On Touch, the target of the icon button has the default size of musicindex ADR 0068 R-TARGET-1. The control is the menu control of [ADR 0153](0153-the-people-list-has-a-sort-and-names-sort-with-numbers.md).
@@ -171,8 +171,8 @@
 - Batch edits of other fields, for example OP3 or the switch of ADR 0063.
 - A recipient of a value time split.
 - A repair of the one-way links.
-- A link of two addresses by hand, outside a person. A person can hold more than one wallet (ADR 0270 item 9).
-- A Lightning address from the `lud16` of a Nostr profile, outside a person. ADR 0270 items 23 to 25 give the `lud16` suggestion of a person.
+- A link of two addresses by hand, outside a person. A person can hold more than one wallet (ADR 0278 item 9).
+- A Lightning address from the `lud16` of a Nostr profile, outside a person. ADR 0278 items 23 to 25 give the `lud16` suggestion of a person.
 - Two value blocks in one channel or item.
 - The method of a block that the user changes in the editor.
 - A payment by Studio. Studio sends no keysend and requests no invoice.

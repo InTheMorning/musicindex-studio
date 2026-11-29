@@ -20,7 +20,7 @@
 - Changes: [ADR 0010](0010-studio-uses-the-afterglow-direction.md) item 1, for the editor page. The editor page of a feed has a compact header, not the detail hero (item 54).
 - Changes: [ADR 0216](0216-the-linux-packages-of-the-desktop-app.md) item 1 and its consequence on the binary name. The installed program is `musicindex-studio-desktop` (items 101 and 102).
 - Uses: [ADR 0258](0258-the-shell-and-the-editor-pages.md) for the destinations, the narrow stack, the bar of a narrow window and the start values of the page sequences. [ADR 0254](0254-the-catalog-is-a-tree-and-each-change-uses-music-words.md) item 7 for "‹ Catalog". [ADR 0263](0263-overview-is-the-start-page-and-each-page-keeps-the-sequence-of-its-feed.md) items 1, 2 and 9 for Overview and the panel sequence.
-- Uses: [ADR 0270](0270-people.md) items 36 and 44 for the bottom group and the sections of a person. [ADR 0272](0272-add-to-a-person-write-the-key-and-start-with-what-studio-found.md) items 10 and 11 for the tab Profile. [ADR 0242](0242-the-collection-row-of-the-footer-opens-switch-collection.md) for the collection row and its sheet.
+- Uses: [ADR 0278](0278-people.md) items 36 and 44 for the bottom group and the sections of a person. [ADR 0272](0272-add-to-a-person-write-the-key-and-start-with-what-studio-found.md) items 10 and 11 for the tab Profile. [ADR 0242](0242-the-collection-row-of-the-footer-opens-switch-collection.md) for the collection row and its sheet.
 - Uses: [ADR 0157](0157-the-page-tabs-are-a-segmented-control.md) items 1 and 2 and [ADR 0197](0197-the-tabs-and-the-field-rows-follow-the-editor-column.md) for the look of the tabs and the field rows. [ADR 0275](0275-a-page-has-one-feed-check-row-and-the-findings-open-in-a-sheet.md) item 1 for the tab sequences. [ADR 0227](0227-undo-and-redo.md) items 2 and 9 for Undo and Redo. [ADR 0267](0267-a-page-sheet-can-make-a-new-page-and-review-has-one-button.md) item 7 for the bar of a change set.
 - Uses: [ADR 0110](0110-a-connected-app-signs-each-request-with-its-own-key.md) items 12 to 16 and [ADR 0255](0255-publisher-feeds-announcements-and-show-grants.md) item 44 for the `/app/v1/` routes. [ADR 0180](0180-the-files-page-has-a-folder-picker-and-one-step-for-each-copy.md) item 8 for the folder dialog. [ADR 0149](0149-the-desktop-app-has-many-collections.md) for the collections of the desktop app.
 - Uses: [ADR 0016](0016-ui-without-a-build-step.md), [ADR 0058](0058-grant-vaults-and-connected-apps-on-the-server.md), [ADR 0059](0059-uploads-in-parts-and-the-home-screen-app.md), [ADR 0062](0062-a-file-picker-for-each-file-field.md), [ADR 0116](0116-the-page-of-a-person-has-save-and-discard.md) items 8 and 10, and [ADR 0259](0259-studio-checks-each-feed-and-the-left-panel-marks-its-state.md) item 15.
@@ -66,7 +66,7 @@ Items 1 to 13 apply to the local mode. The server shell uses sign-in sessions ([
 
 14. On the root page of a narrow window, Overview comes first (ADR 0263 item 1). Then come the heading "Catalog" with the tree, "No artist yet", "No curator yet" and "Other feeds" (ADR 0263 item 9). Then come People, File hosts and Settings. The root page ends with the collection row, then "Lock Studio" or "Unlock Studio", then "Sign Out" on a server (ADR 0242 item 3).
 15. The wide left panel has the same sequence as item 14.
-16. "Settings" is a destination of the bottom group of the left panel, after File hosts. ADR 0270 item 36 gives the sequence of the group. The bottom group stays at its position while the outline shows (ADR 0258 item 6). At 760 px or less, the root page shows Settings at the same position.
+16. "Settings" is a destination of the bottom group of the left panel, after File hosts. ADR 0278 item 36 gives the sequence of the group. The bottom group stays at its position while the outline shows (ADR 0258 item 6). At 760 px or less, the root page shows Settings at the same position.
 17. On a server, the footer of the left panel has the row "Sign Out" after "Lock Studio" or "Unlock Studio". The row has the Lucide icon `user` of musicindex-assets. The shared set has no `log-out` icon, and this ADR adds no shared icon.
 18. "Sign Out" calls the route `POST /auth/v1/signout`, as the button of Settings does. Then Studio shows the sign-in page. The button of Settings, tab Account, stays.
 19. The collection row of ADR 0242 item 1 opens the sheet "Switch Collection" (ADR 0242 item 2). The sheet has one row for each collection, in the sequence of Settings. The open collection has the text "Open now" and no button. Each other collection has the button **Open**. The footer of the sheet has the link "Manage Collections…" and **Cancel** (ADR 0242 item 4).
@@ -90,7 +90,7 @@ Items 1 to 13 apply to the local mode. The server shell uses sign-in sessions ([
     | Lock Studio | `lock` |
     | Unlock Studio | `lock-open` |
 
-    ADR 0263 item 1 gives Overview the icon of Releases. ADR 0270 item 36 gives People the icon `users`. Item 17 gives the icon of "Sign Out". ADR 0242 item 1 gives the icons of the collection row.
+    ADR 0263 item 1 gives Overview the icon of Releases. ADR 0278 item 36 gives People the icon `users`. Item 17 gives the icon of "Sign Out". ADR 0242 item 1 gives the icons of the collection row.
 27. A row of a publisher feed shows its art, not an icon ([ADR 0089](0089-the-left-panel-shows-the-art-of-each-publisher-feed.md)).
 28. Studio draws each icon inline, with the path of its Lucide icon and `currentColor`. The icon has the line height of the row text (musicindex ADR 0068 R-ICON-1 item 1) and a stroke of 2 (item 3). The icon has `aria-hidden="true"`, and the label gives the accessible name.
 29. The icon of the current destination has the accent color. Its label keeps the text color, because accent text on the gloss fill has less than 4.5:1. The icon of each other destination has the color of its label.
@@ -211,7 +211,7 @@ Items 1 to 13 apply to the local mode. The server shell uses sign-in sessions ([
 
 ### The Person Tabs
 
-93. The person page has four tabs, in this sequence. In each tab, the sections keep the sequence of ADR 0270 item 44, with the change of ADR 0272 items 10 and 11:
+93. The person page has four tabs, in this sequence. In each tab, the sections keep the sequence of ADR 0278 item 44, with the change of ADR 0272 items 10 and 11:
     - **Profile**: the rows "Credits", "Payment addresses" and "Check your feeds", then "Linked artist and label pages".
     - **Credits**: "Credits", "Where this person is" and "More from your feeds".
     - **Payment**: "Payment" and "Support links".
@@ -358,7 +358,7 @@ The map gives the item of this ADR for each old item. "Changed" names the subseq
 | ADR 0071 item 5 | 65 (changed: the page of a person, ADR 0226 item 11. "Hosts" is "File hosts", ADR 0092 item 1) |
 | ADR 0071 item 6 | 66 (the test message in code names ADR 0071 item 1) |
 | ADR 0071 items 7 and 8 | 67 and 68 |
-| ADR 0071 item 9 | 16 (changed: ADR 0270 item 36 and ADR 0258 items 1 and 6, the bottom group) |
+| ADR 0071 item 9 | 16 (changed: ADR 0278 item 36 and ADR 0258 items 1 and 6, the bottom group) |
 | ADR 0071 item 10 | None. ADR 0166 item 1 replaced the sections with tabs. Now item 72 |
 | ADR 0071 item 11 | 71 (changed: ADR 0239 item 2, the tab Settings of a feed) |
 | ADR 0071 item 12 | 90 (changed: ADR 0092 item 2, "file host") |
@@ -369,7 +369,7 @@ The map gives the item of this ADR for each old item. "Changed" names the subseq
 | ADR 0071 invariant of the host cards | 90 |
 | ADR 0071 invariant of the Hosts page | 92 |
 | ADR 0092 items 1 to 4 | 22 to 25 |
-| ADR 0092 item 5 | 26 (changed: ADR 0263 item 1, Overview. Archived ADR 0099 and ADR 0270 item 36, People replaces Recipients) |
+| ADR 0092 item 5 | 26 (changed: ADR 0263 item 1, Overview. Archived ADR 0099 and ADR 0278 item 36, People replaces Recipients) |
 | ADR 0092 items 6 to 10 | 27 to 31 |
 | ADR 0092 invariant of the role heading | 32 |
 | ADR 0092 invariant of the type dot | 30 |

@@ -1,4 +1,4 @@
-> Archived: superseded by [ADR 0270](../../adr/0270-people.md) on 2026-11-29. ADR 0270 restates each live rule of this ADR. Its item map gives the new item of each item.
+> Archived: superseded by [ADR 0270](0270-people.md) on 2026-11-29. ADR 0270 restates each live rule of this ADR. Its item map gives the new item of each item.
 
 # ADR 0182: The Page Of A Person Starts With Its Links And Has A Nickname
 

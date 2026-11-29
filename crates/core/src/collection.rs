@@ -764,6 +764,11 @@ CREATE TABLE catalog_step_kept_levels (
     r"
 ALTER TABLE person_credit_names DROP COLUMN npub;
 ",
+    // ADR 0196 item 9: a value from a Nostr profile keeps the npub of the
+    // profile. The npub is public, so the column holds no secret (ADR 0108).
+    r"
+ALTER TABLE person_values ADD COLUMN source_npub TEXT;
+",
 ];
 
 /// `root` as a relative path under `data_dir`, when it is a folder inside
@@ -5568,7 +5573,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("collection.sqlite");
         let collection = Collection::open(&path).unwrap();
-        assert_eq!(SCHEMA_VERSION, 54);
+        assert_eq!(SCHEMA_VERSION, 55);
         assert_eq!(collection.schema_version().unwrap(), SCHEMA_VERSION);
         collection
             .add_connector("local", "Home", "{}", None)
@@ -5604,6 +5609,7 @@ mod tests {
                 "DROP TABLE catalog_step_feeds;
              DROP TABLE catalog_step_kept_levels;
              DROP TABLE catalog_steps;
+             ALTER TABLE person_values DROP COLUMN source_npub;
              ALTER TABLE person_credit_names ADD COLUMN npub TEXT NOT NULL DEFAULT '';
              PRAGMA user_version = 52;",
             )
@@ -5611,7 +5617,7 @@ mod tests {
         drop(collection);
 
         let collection = Collection::open(&path).unwrap();
-        assert_eq!(collection.schema_version().unwrap(), 54);
+        assert_eq!(collection.schema_version().unwrap(), SCHEMA_VERSION);
         assert_eq!(collection.feeds().unwrap(), before);
         assert_eq!(collection.draft(lower).unwrap(), Some(draft));
         assert_eq!(collection.kept_levels().unwrap(), [(upper, lower)]);
@@ -5689,7 +5695,7 @@ mod tests {
 
         let collection = Collection::open(&path).unwrap();
         let db = collection.db();
-        assert_eq!(collection.schema_version().unwrap(), 54);
+        assert_eq!(collection.schema_version().unwrap(), SCHEMA_VERSION);
         let columns: Vec<String> = db
             .prepare("PRAGMA table_info(person_credit_names)")
             .unwrap()

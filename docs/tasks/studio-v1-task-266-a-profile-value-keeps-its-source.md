@@ -4,7 +4,7 @@ Plan: [Studio v1 phase plan](../plans/studio-v1-phase-plan.md).
 Decision: [ADR 0196](../adr/0196-a-person-keeps-a-list-of-pictures-and-websites-with-a-default.md) item 9, with the operator choice of 2026-11-29.
 Source: the human check of task 265 on 2026-11-29.
 
-Status: open.
+Status: done. The main session checked the saved row by screenshots on 2026-11-29: "From the Nostr profile of npub177fz5…yqx0aaq7", at 1280 px and 390 px. The fit at 390 px and 761 px gives no finding with the page at its top.
 
 - Technical choice (main session): the source of a Nostr profile is a new optional field `profile` of `PersonValue`, with the `npub` of the profile. The page source `source` does not change. A value has a page source, a profile source or no source. It never has both.
 - Technical choice (main session): migration 55 adds the column `source_npub TEXT` to `person_values`. The old rows keep `NULL`, and they keep the line "Added in Studio".

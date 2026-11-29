@@ -11,6 +11,7 @@ import {
   addressErrorView, repairAddressValues, ADDRESS_REPAIR_BUTTON,
   profileRows, linkSection,
 } from '../ui/people.js';
+import { shortKey } from '../ui/nostrkey.js';
 import { pageSequence, tierError } from '../ui/pages.js';
 
 test('Profile starts with credits, payment addresses and feed check rows', () => {
@@ -1215,6 +1216,7 @@ test('ADR 0113: the list of suggestions is open, collapsed or none', async () =>
   assert.equal(open.state, 'open');
   assert.equal(open.heading, 'Suggestions for the picture');
   assert.equal(open.rows.length, 2);
+  assert.equal(open.rows[0].profile, 'npub1abcdefghijklmnop');
   const collapsed = detailList('img', 'https://x.example/p.jpg', detail, null, new Map(), []);
   assert.equal(collapsed.state, 'collapsed');
   assert.equal(collapsed.collapsedLine, '2 other values in your feeds and profiles');
@@ -1373,8 +1375,8 @@ test('a fill makes pending changes, and the save sends the added wallets and key
   const rows = fillRows(values, PENDING);
   const patch = fillPatch(rows, ['img', 'href', 'wallet:0', 'npub'], PENDING);
   assert.deepEqual(patch, {
-    pictures: [{ value: 'https://x.example/p.jpg', source: null }],
-    websites: [{ value: 'https://duh.example', source: null }],
+    pictures: [{ value: 'https://x.example/p.jpg', source: null, profile: null }],
+    websites: [{ value: 'https://duh.example', source: null, profile: null }],
     img: 'https://x.example/p.jpg', href: 'https://duh.example',
     wallets: [{ key: KEY('duh@x.example'), recipient_type: 'lnaddress' }], keys: ['npub1z'],
   });
@@ -1383,8 +1385,8 @@ test('a fill makes pending changes, and the save sends the added wallets and key
   assert.equal(pendingStatus(pendingKeys(PENDING, values2).length), '6 changes not saved');
   assert.deepEqual(saveBody(PENDING, values2), {
     fields: { name: 'Mary Kate', nickname: '', usual_role: 'Vocals', usual_group: '', img: 'https://x.example/p.jpg', href: 'https://duh.example' },
-    pictures: [{ value: 'https://x.example/p.jpg', source: null }],
-    websites: [{ value: 'https://duh.example', source: null }],
+    pictures: [{ value: 'https://x.example/p.jpg', source: null, profile: null }],
+    websites: [{ value: 'https://duh.example', source: null, profile: null }],
     wallets: [{ key: KEY('duh@x.example'), recipient_type: 'lnaddress' }],
     keys: ['npub1z'],
   });
@@ -2045,13 +2047,16 @@ import { pickLink, pageSuggestions, READ_ONLY_LINK, PAGE_MISSING } from '../ui/p
 
 test('person picture and website lists track pending values and defaults (ADR 0196 items 7 and 12)', () => {
   const person = { ...MK, img: 'https://img.example/default.png', href: 'https://site.example',
-    pictures: [{ value: 'https://img.example/default.png', source: null }, { value: 'https://img.example/other.png', source: { title: 'Feed', host: 'feed.example' } }],
-    websites: [{ value: 'https://site.example', source: null }] };
+    pictures: [{ value: 'https://img.example/default.png', source: null, profile: null }, { value: 'https://img.example/other.png', source: { title: 'Feed', host: 'feed.example' }, profile: null }],
+    websites: [{ value: 'https://site.example', source: null, profile: null }] };
   const saved = savedValues(person);
   assert.deepEqual(saved.pictures, person.pictures);
   assert.deepEqual(saved.websites, person.websites);
   const added = addPersonValue(saved, 'picture', ' https://img.example/new.png ', null);
-  assert.deepEqual(added.pictures.at(-1), { value: 'https://img.example/new.png', source: null });
+  assert.deepEqual(added.pictures.at(-1), { value: 'https://img.example/new.png', source: null, profile: null });
+  const fromProfile = addPersonValue(saved, 'website', 'https://profile.example', null, 'npub1ann');
+  assert.equal(fromProfile.websites.at(-1).profile, 'npub1ann');
+  assert.equal(saveBody(saved, fromProfile).websites.at(-1).profile, 'npub1ann');
   assert.equal(added.img, saved.img, 'ADR 0196 item 6: adding a picture keeps a nonempty default. Fix addPersonValue in crates/api/ui/people.js.');
   assert.equal(addPersonValue(added, 'picture', 'https://img.example/new.png'), added, 'ADR 0196 item 6: a duplicate value is ignored. Fix addPersonValue in crates/api/ui/people.js.');
   assert.deepEqual(pendingKeys(saved, added), ['picture'], 'ADR 0196 item 7: one added value gives one pending picture key. Fix pendingKeys in crates/api/ui/people.js.');
@@ -2074,6 +2079,9 @@ test('a person value shows its source (ADR 0196 item 9)', () => {
   assert.equal(personValueLine({ title: 'Page', host: '' }), 'From "Page"');
   assert.equal(personValueLine({ title: '', host: 'index.example' }), 'From "Untitled feed" on index.example');
   assert.equal(personValueLine(null), 'Added in Studio');
+  const profiles = new Map([['npub1ann', { npub: 'npub1ann', name: 'Ann Bell' }]]);
+  assert.equal(personValueLine(null, 'npub1ann', profiles), 'From the Nostr profile of Ann Bell');
+  assert.equal(personValueLine(null, 'npub1unknown', profiles), `From the Nostr profile of ${shortKey('npub1unknown')}`);
 });
 
 const PAGE = { feed_guid: 'g-ann', title: 'Ann Bell Music' };
@@ -2197,8 +2205,8 @@ test('linked page updates add matching wallets and review each changed value', (
     other_recipients: [{ key: { address: 'other@x.example' }, recipient_type: 'lnaddress' }] }];
   assert.deepEqual(addAllPageSuggestions(pages, values), { ...values,
     img: 'https://img.example/a.png', href: 'https://ann.example',
-    pictures: [{ value: 'https://img.example/a.png', source: { feed_guid: 'g-ann', title: 'Ann Bell Music', host: null } }],
-    websites: [{ value: 'https://ann.example', source: { feed_guid: 'g-ann', title: 'Ann Bell Music', host: null } }],
+    pictures: [{ value: 'https://img.example/a.png', source: { feed_guid: 'g-ann', title: 'Ann Bell Music', host: null }, profile: null }],
+    websites: [{ value: 'https://ann.example', source: { feed_guid: 'g-ann', title: 'Ann Bell Music', host: null }, profile: null }],
     keys: ['npub1ann'], wallets: [{ key: { address: 'ann@x.example' }, recipient_type: 'lnaddress' }] });
   const twoPages = [
     { ...PAGE, missing: false, picture: 'https://img.example/a.png', website: null, wallets: [], other_recipients: [] },

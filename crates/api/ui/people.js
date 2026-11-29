@@ -1033,8 +1033,8 @@ export function savedValues(person) {
     usual_group: person.usual_group ?? '',
     img: person.img ?? '',
     href: person.href ?? '',
-    pictures: (person.pictures || []).map((item) => ({ value: item.value, source: item.source ? { ...item.source } : null })),
-    websites: (person.websites || []).map((item) => ({ value: item.value, source: item.source ? { ...item.source } : null })),
+    pictures: (person.pictures || []).map((item) => ({ value: item.value, source: item.source ? { ...item.source } : null, profile: item.profile ?? null })),
+    websites: (person.websites || []).map((item) => ({ value: item.value, source: item.source ? { ...item.source } : null, profile: item.profile ?? null })),
     default_address: person.default_address ? keyValue(person.default_address) : '',
     members: (person.members || []).map(String),
     // The read-only links to pages on Music Index (ADR 0159 item 2).
@@ -1124,8 +1124,8 @@ export function saveBody(saved, values) {
   if (keys.some((key) => FIELD_CONTROLS.includes(key))) {
     body.fields = { name: values.name, nickname: values.nickname, usual_role: values.usual_role, usual_group: values.usual_group, img: values.img, href: values.href };
   }
-  if (keys.includes('picture')) body.pictures = values.pictures.map((item) => ({ value: item.value, source: item.source }));
-  if (keys.includes('website')) body.websites = values.websites.map((item) => ({ value: item.value, source: item.source }));
+  if (keys.includes('picture')) body.pictures = values.pictures.map((item) => ({ value: item.value, source: item.source, profile: item.profile }));
+  if (keys.includes('website')) body.websites = values.websites.map((item) => ({ value: item.value, source: item.source, profile: item.profile }));
   if (keys.includes('default_address')) body.default_address = values.default_address === '' ? null : keyFromValue(values.default_address);
   if (keys.includes('member')) body.members = values.members.map(Number);
   if (keys.includes('page')) body.pages = values.pages;
@@ -1182,14 +1182,14 @@ export const nicknameBody = (saved, nickname) => ({
 // Add a picture or a website to its list. The function does not change its
 // input. The value becomes the default only when the default is empty (ADR
 // 0196 item 6).
-export function addPersonValue(values, kind, value, source = null) {
+export function addPersonValue(values, kind, value, source = null, profile = null) {
   const address = String(value ?? '').trim();
   if (!address) return values;
   const key = kind === 'picture' ? 'pictures' : 'websites';
   const field = kind === 'picture' ? 'img' : 'href';
   const list = values[key] || [];
   if (list.some((item) => item.value === address)) return values;
-  return { ...values, [key]: [...list, { value: address, source }], [field]: values[field] || address };
+  return { ...values, [key]: [...list, { value: address, source, profile }], [field]: values[field] || address };
 }
 
 // Remove a picture or a website from its list. When the value is the default,
@@ -1204,7 +1204,8 @@ export function removePersonValue(values, kind, value) {
 }
 
 // The source line of a picture or a website (ADR 0196 item 9).
-export function personValueLine(source) {
+export function personValueLine(source, profile = null, profiles = null) {
+  if (profile) return `From the Nostr profile of ${profileName(profile, profiles) || shortKey(profile)}`;
   if (!source) return 'Added in Studio';
   const title = source.title || 'Untitled feed';
   return source.host ? `From "${title}" on ${source.host}` : `From "${title}"`;
@@ -1537,7 +1538,11 @@ export function detailSourceLine(sources, field, profiles, titles, feeds = []) {
 export function detailList(field, current, detail, profiles, titles, feeds = [], values = []) {
   const list = (detail && detail[field]) || [];
   const known = new Set((values || []).map((item) => item.value));
-  const rows = list.filter((s) => !known.has(s.value)).map((s) => ({ value: s.value, line: detailSourceLine(s.sources, field, profiles, titles, feeds) }));
+  const rows = list.filter((s) => !known.has(s.value)).map((s) => ({
+    value: s.value,
+    line: detailSourceLine(s.sources, field, profiles, titles, feeds),
+    profile: (s.sources || []).find((source) => source.kind === 'profile')?.npub || null,
+  }));
   let state = 'none';
   if (rows.length > 0) state = String(current ?? '').trim() === '' ? 'open' : 'collapsed';
   return { state, heading: DETAIL_HEADINGS[field], collapsedLine: detailCollapsedLine(rows.length), rows };

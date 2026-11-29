@@ -253,6 +253,9 @@ pub struct PersonValue {
     pub value: String,
     /// The linked page source, when one supplied the value.
     pub source: Option<ValueSource>,
+    /// The Nostr profile key that supplied the value.
+    #[serde(default)]
+    pub profile: Option<String>,
 }
 
 /// The fields of a person that the user edits.
@@ -389,6 +392,7 @@ fn insert_person(db: &Connection, fields: &PersonFields) -> Result<PersonId, Col
         source
             .as_ref()
             .filter(|_| fields.source.as_ref().is_some_and(|s| s.img_source)),
+        None,
     )?;
     add_person_value(
         db,
@@ -398,6 +402,7 @@ fn insert_person(db: &Connection, fields: &PersonFields) -> Result<PersonId, Col
         source
             .as_ref()
             .filter(|_| fields.source.as_ref().is_some_and(|s| s.href_source)),
+        None,
     )?;
     Ok(id)
 }
@@ -481,8 +486,8 @@ fn update_fields(
     if changed == 0 {
         return Err(missing(id));
     }
-    add_person_value(db, id, "picture", &fields.img, None)?;
-    add_person_value(db, id, "website", &fields.href, None)?;
+    add_person_value(db, id, "picture", &fields.img, None, None)?;
+    add_person_value(db, id, "website", &fields.href, None, None)?;
     Ok(())
 }
 
@@ -492,6 +497,7 @@ fn add_person_value(
     kind: &str,
     value: &str,
     source: Option<&ValueSource>,
+    profile: Option<&str>,
 ) -> Result<(), CollectionError> {
     if value.is_empty() {
         return Ok(());
@@ -503,8 +509,8 @@ fn add_person_value(
     )?;
     db.execute(
         "INSERT OR IGNORE INTO person_values
-         (person_id, kind, value, source_guid, source_title, source_host, position, created_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+         (person_id, kind, value, source_guid, source_title, source_host, position, created_at, source_npub)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
         params![
             id.0,
             kind,
@@ -513,7 +519,8 @@ fn add_person_value(
             source.map(|s| s.title.as_str()),
             source.map(|s| s.host.as_str()),
             position,
-            now()
+            now(),
+            profile
         ],
     )?;
     let column = if kind == "picture" { "img" } else { "href" };
@@ -530,7 +537,7 @@ fn person_values_of(
 ) -> Result<(Vec<PersonValue>, Vec<PersonValue>), CollectionError> {
     let read = |kind| -> Result<Vec<PersonValue>, CollectionError> {
         let mut statement = db.prepare(
-            "SELECT value, source_guid, source_title, source_host FROM person_values
+            "SELECT value, source_guid, source_title, source_host, source_npub FROM person_values
              WHERE person_id = ?1 AND kind = ?2 ORDER BY position, id",
         )?;
         Ok(statement
@@ -546,6 +553,7 @@ fn person_values_of(
                 Ok(PersonValue {
                     value: row.get(0)?,
                     source,
+                    profile: row.get(4)?,
                 })
             })?
             .collect::<Result<_, _>>()?)
@@ -1558,6 +1566,11 @@ fn replace_person_values(
     };
     for value in values {
         check_address(field, &value.value)?;
+        if value.source.is_some() && value.profile.is_some() {
+            return Err(CollectionError::invalid(
+                "a person value cannot have a page source and a profile source",
+            ));
+        }
     }
     db.execute(
         "DELETE FROM person_values WHERE person_id = ?1 AND kind = ?2",
@@ -1569,7 +1582,15 @@ fn replace_person_values(
         if value.is_empty() || !unique.insert(value.to_owned()) {
             continue;
         }
-        add_person_value(db, id, kind, value, value_source_for_kind(value, values))?;
+        let item = values.iter().find(|item| item.value.trim() == value);
+        add_person_value(
+            db,
+            id,
+            kind,
+            value,
+            value_source_for_kind(value, values),
+            item.and_then(|item| item.profile.as_deref()),
+        )?;
     }
     let column = if kind == "picture" { "img" } else { "href" };
     let current: String = db.query_row(
@@ -1596,7 +1617,7 @@ fn replace_person_values(
         [id.0],
         |row| row.get(0),
     )?;
-    add_person_value(db, id, kind, &default, None)?;
+    add_person_value(db, id, kind, &default, None, None)?;
     Ok(())
 }
 
@@ -3234,8 +3255,8 @@ pub fn make_person<S: BuildHasher>(
         "UPDATE people SET usual_role = ?2, img = ?3, href = ?4 WHERE id = ?1",
         params![id.0, usual_role, img, href],
     )?;
-    add_person_value(&tx, id, "picture", &img, None)?;
-    add_person_value(&tx, id, "website", &href, None)?;
+    add_person_value(&tx, id, "picture", &img, None, None)?;
+    add_person_value(&tx, id, "website", &href, None, None)?;
 
     if let Some(feed) = request.member_of {
         add_member(collection, id, feed)?;
@@ -4345,6 +4366,7 @@ pub fn page_suggestion_changes(person: &Person, pages: &[PageSuggestion]) -> Pag
             changes.pictures.push(PersonValue {
                 value: value.clone(),
                 source: source.clone(),
+                profile: None,
             });
         }
         if let Some(value) = &page.website
@@ -4353,6 +4375,7 @@ pub fn page_suggestion_changes(person: &Person, pages: &[PageSuggestion]) -> Pag
             changes.websites.push(PersonValue {
                 value: value.clone(),
                 source: source.clone(),
+                profile: None,
             });
         }
         if let Some(npub) = &page.npub
@@ -5991,6 +6014,7 @@ mod tests {
                 vec![PersonValue {
                     value: text.into(),
                     source: None,
+                    profile: None,
                 }]
             }),
             ..PersonSave::default()
@@ -6776,10 +6800,12 @@ mod tests {
         p.pictures.push(PersonValue {
             value: p.img.clone(),
             source: None,
+            profile: None,
         });
         p.websites.push(PersonValue {
             value: p.href.clone(),
             source: None,
+            profile: None,
         });
         let same = page_suggestions(&p, &link, Some(&values()), &lookups);
         assert_eq!(
@@ -6944,10 +6970,12 @@ mod tests {
                 PersonValue {
                     value: "https://img.example/d.png".into(),
                     source: None,
+                    profile: None,
                 },
                 PersonValue {
                     value: "https://img.example/c.png".into(),
                     source: None,
+                    profile: None,
                 },
             ]),
             ..PersonSave::default()
@@ -6958,10 +6986,12 @@ mod tests {
                 PersonValue {
                     value: "https://img.example/b.png".into(),
                     source: None,
+                    profile: None,
                 },
                 PersonValue {
                     value: "https://img.example/c.png".into(),
                     source: None,
+                    profile: None,
                 },
             ]),
             ..PersonSave::default()
@@ -7009,6 +7039,43 @@ mod tests {
                 "https://img.example/d.png",
             ],
             "ADR 0196 item 15: a merge appends the values of the other person, keeps one copy of a shared value, and keeps the default. Fix merge_people in crates/core/src/people.rs."
+        );
+    }
+
+    #[test]
+    fn a_person_value_keeps_its_profile_source() {
+        let collection = Collection::open_in_memory().unwrap();
+        let ann = add_person(&collection, &fields("Ann")).unwrap();
+        let save = PersonSave {
+            websites: Some(vec![PersonValue {
+                value: "https://ann.example".into(),
+                source: None,
+                profile: Some("npub1ann".into()),
+            }]),
+            ..PersonSave::default()
+        };
+        save_person(&collection, ann, &save).unwrap();
+        let saved = person(&collection, ann).unwrap();
+        assert_eq!(
+            saved.websites[0].profile.as_deref(),
+            Some("npub1ann"),
+            "ADR 0196 item 9: a value from a Nostr profile keeps its npub. Read source_npub in person_values_of."
+        );
+        assert_eq!(saved.websites[0].source, None);
+
+        let no_source = PersonSave {
+            websites: Some(vec![PersonValue {
+                value: "https://plain.example".into(),
+                source: None,
+                profile: None,
+            }]),
+            ..PersonSave::default()
+        };
+        save_person(&collection, ann, &no_source).unwrap();
+        assert_eq!(
+            person(&collection, ann).unwrap().websites[0].profile,
+            None,
+            "ADR 0196 item 9: a value with no source has no profile source. Read source_npub in person_values_of."
         );
     }
 
@@ -7103,6 +7170,7 @@ mod tests {
             pictures: vec![PersonValue {
                 value: "https://img.example/a.png".to_owned(),
                 source: None,
+                profile: None,
             }],
             websites: vec![],
             keys: vec!["npub1ann".to_owned()],

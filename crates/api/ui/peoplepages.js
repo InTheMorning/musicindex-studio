@@ -464,7 +464,7 @@ function PersonFields({ values, saved, update, detail, profiles, titles, feeds, 
       ${key === 'img' && html`<${PersonArt} person=${{ img: row.value, name: '' }} />`}
       <span class="text"><span class="summary mono address-text" data-fit-allow-break>${row.value}</span><span class="summary">${row.line}</span></span>
       <button class="button action" type="button" aria-label=${`Add ${row.value}`}
-        onClick=${() => update(addPersonValue(values, valueKind, row.value))}>Add</button></div>`);
+        onClick=${() => update(addPersonValue(values, valueKind, row.value, null, row.profile))}>Add</button></div>`);
     // A collapsed list has no heading: its summary line names the values
     // (ADR 0113 item 6).
     if (list.state === 'collapsed') {
@@ -494,7 +494,7 @@ function PersonFields({ values, saved, update, detail, profiles, titles, feeds, 
         const pending = !savedList.has(item.value) || (isDefault && isPending(saved, values, field));
         return html`<div class=${`link-row static address-row${pending ? ' pending' : ''}`} key=${item.value}>
           ${art && html`<${PersonArt} person=${{ img: item.value, name: '' }} />`}
-          <span class="text"><span class="summary mono address-text" data-fit-allow-break>${item.value}</span><span class="summary">${personValueLine(item.source)}</span></span>
+          <span class="text"><span class="summary mono address-text" data-fit-allow-break>${item.value}</span><span class="summary">${personValueLine(item.source, item.profile, profiles)}</span></span>
           <button class="button destructive" type="button" aria-label=${`Remove ${item.value}`} onClick=${() => update(removePersonValue(values, kind, item.value))}>Remove</button>
           ${isDefault
             // The slot has the width of Make Default, so that each Remove is in one column.

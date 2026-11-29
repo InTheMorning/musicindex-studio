@@ -34,7 +34,7 @@ These choices are fixed. Do not change them.
 
 ### The Sheet
 
-- One component `FilePicker` opens as a sheet ([ADR 0029](../adr/0029-editor-pages-toolbar-and-three-levels.md)). It has the three sources of ADR 0062 item 2 as segments.
+- One component `FilePicker` opens as a sheet ([ADR 0029](../archive/adr/0029-editor-pages-toolbar-and-three-levels.md)). It has the three sources of ADR 0062 item 2 as segments.
 - "This release" calls `GET /feeds/{id}/picker/release`. "Hosts" calls `GET /connectors/{id}/picker` for the host that the user opens. "This computer" uses `sendInParts` and a file input with the accept list of the kind.
 - Each image shows its small copy through `ImageThumb`. A file that `canSelect` refuses shows its reason, and its row is disabled.
 - A selection or an upload gives the address to the field and closes the sheet. A cover field uses `withCover` of `cover.js`. Then the UI sends `delete_unused` with `replacedAddresses`.

@@ -1,6 +1,6 @@
 # Studio v1 Task 014d: The Phone Width
 
-Parent: [task 014](studio-v1-task-014-editor-layout.md). Decision: [ADR 0029](../adr/0029-editor-pages-toolbar-and-three-levels.md) items 15 and 16.
+Parent: [task 014](studio-v1-task-014-editor-layout.md). Decision: [ADR 0029](../archive/adr/0029-editor-pages-toolbar-and-three-levels.md) items 15 and 16.
 Sequence: after [task 014c](studio-v1-task-014c-tree-and-pages.md). It is the last packet.
 
 ## Goal
@@ -75,7 +75,7 @@ Implement only this task. Do not redesign the architecture.
 Read:
 - AGENTS.md
 - docs/tasks/studio-v1-task-014d-phone-width.md
-- docs/adr/0029-editor-pages-toolbar-and-three-levels.md
+- docs/archive/adr/0029-editor-pages-toolbar-and-three-levels.md
 - crates/api/ui/app.js
 - crates/api/ui/styles.css
 - docs/notes/2026-10-22-editor-layout-mockup.html

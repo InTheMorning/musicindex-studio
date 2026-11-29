@@ -13,7 +13,7 @@
 - Bar: crosses modules (the view models of the UI and the sheet "Correct the Feeds" of the core), and an agent can make the opposite choice by mistake. Without this record, an agent can put the key button on the row of "More from your feeds", which goes away after **Add**.
 - Changes: [ADR 0270](0270-people.md) items 38, 39, 44, 55, 59, 61, 96 and 97.
 - Changes: [ADR 0140](0140-a-credit-name-shows-where-it-is-used.md) item 5, for the label and the style of the button.
-- Changes: [ADR 0226](0226-the-typed-start-folder-the-program-name-the-root-order-and-person-tabs.md) item 9, for the tab Profile.
+- Changes: [ADR 0226](../archive/adr/0226-the-typed-start-folder-the-program-name-the-root-order-and-person-tabs.md) item 9, for the tab Profile.
 - Changes: [ADR 0132](0132-a-person-can-be-part-of-many-artists-and-labels.md) items 2 and 3, for a person with no linked page.
 - Uses: [ADR 0270](0270-people.md) items 64 to 73 for "Correct the Feeds". [ADR 0028](0028-summary-lines-and-one-open-entry.md) for the entries.
 - Source: [UI findings](../reviews/2026-11-23-ui-findings.md), findings 14 and 19. [UI load pilot](../research/2026-11-29-ui-load-pilot/README.md), problems 2 and 3.

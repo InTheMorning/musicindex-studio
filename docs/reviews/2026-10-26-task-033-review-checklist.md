@@ -2,7 +2,7 @@
 
 - Date: 2026-10-26
 - Reviewed: each packet of [task 033](../tasks/studio-v1-task-033-live-items.md)
-- Decisions: [ADR 0054](../archive/adr/0054-live-items-connected-apps-and-show-grants.md), [ADR 0007](../adr/0007-draft-diff-write-and-announce.md), [ADR 0017](../adr/0017-local-api-access.md) and [ADR 0052](../archive/adr/0052-announcements-through-the-podcast-index-hub.md)
+- Decisions: [ADR 0054](../archive/adr/0054-live-items-connected-apps-and-show-grants.md), [ADR 0007](../adr/0007-draft-diff-write-and-announce.md), [ADR 0017](../archive/adr/0017-local-api-access.md) and [ADR 0052](../archive/adr/0052-announcements-through-the-podcast-index-hub.md)
 
 The planning model uses this list after each packet, before its commit.
 

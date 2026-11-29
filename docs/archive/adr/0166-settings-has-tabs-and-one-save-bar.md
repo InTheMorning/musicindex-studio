@@ -1,15 +1,17 @@
+> Archived: superseded by [ADR 0277](../../adr/0277-shell-and-navigation.md) on 2026-11-29. ADR 0277 restates each live rule of this ADR. Its item map gives the new item of each item.
+
 # ADR 0166: Settings Has Tabs And One Save Bar
 
-- Status: Accepted
+- Status: Superseded by ADR 0277
 - Date: 2026-11-10
 - Owner: operator
-- Changed by: [ADR 0197](0197-the-tabs-and-the-field-rows-follow-the-editor-column.md). The tabs are a select menu when they do not fit their column, not at a window width of 760 px.
+- Changed by: [ADR 0197](../../adr/0197-the-tabs-and-the-field-rows-follow-the-editor-column.md). The tabs are a select menu when they do not fit their column, not at a window width of 760 px.
 - Accepted: 2026-11-10 by the operator, through the questionnaire. The operator compared the mockups in `.studio-dev/settings-mockup/`, and selected the segmented control, four groups, one Save bar and a preview of the UI scale.
 - Technical choices: items 5, 9, 12, 13 and 14 are choices of the planning model.
 - Applies: musicindex ADR 0059 R-SET-1 to R-SET-5, at musicindex `9c81ccd`.
 - Revised: 2026-11-10. Items 17 and 18 apply musicindex ADR 0059 R-SET-3 item 6.
 - Changes: [ADR 0071](0071-settings-is-a-destination-and-each-page-orders-its-sections-by-tier.md) item 10.
-- Uses: [ADR 0239](0239-the-panel-holds-the-content-and-the-page-has-tabs.md) item 6 for the narrow tabs. [ADR 0116](0116-the-page-of-a-person-has-save-and-discard.md) items 8 and 10 for the leave question. [ADR 0259](0259-studio-checks-each-feed-and-the-left-panel-marks-its-state.md) item 15 for the pencil.
+- Uses: [ADR 0239](0239-the-panel-holds-the-content-and-the-page-has-tabs.md) item 6 for the narrow tabs. [ADR 0116](../../adr/0116-the-page-of-a-person-has-save-and-discard.md) items 8 and 10 for the leave question. [ADR 0259](../../adr/0259-studio-checks-each-feed-and-the-left-panel-marks-its-state.md) item 15 for the pencil.
 
 ## Context
 

@@ -68,7 +68,7 @@ The Tauri pages in S4 to S20 come from the official Tauri 2 documentation. The f
 | --- | --- | --- |
 | R1 | `AGENTS.md` | The desktop shell is a Tauri app under [ADR 0002](../adr/0002-rust-core-json-api-browser-ui.md) item 4. |
 | R2 | `docs/adr/0016-ui-without-a-build-step.md` | The UI is plain HTML, CSS and JavaScript. The UI files are in the Rust binary. The UI loads nothing from a CDN. Item 4 is changed by ADR 0109 for images and audio only. |
-| R3 | `docs/adr/0017-local-api-access.md` | The API listens on a loopback address only. Each start makes a 32-byte token. The UI address has the token in the URL fragment. The API refuses a `Host` that is not a loopback name, with status 403. Item 8: the API sends no CORS headers. |
+| R3 | `docs/archive/adr/0017-local-api-access.md` | The API listens on a loopback address only. Each start makes a 32-byte token. The UI address has the token in the URL fragment. The API refuses a `Host` that is not a loopback name, with status 403. Item 8: the API sends no CORS headers. |
 | R4 | `docs/adr/0109-images-and-audio-load-from-their-hosts.md` | The page rule is `default-src 'self'; img-src 'self' data: https:; media-src 'self' https:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`. Item 3 keeps `Referrer-Policy: no-referrer`. Item 8: on the desktop, the page is on a loopback address with `http`. |
 | R5 | `crates/api/src/ui.rs:283` | The page rule of R4 is set in the Rust code. |
 | R6 | `crates/api/src/access.rs:56` | `ui_url()` gives `http://127.0.0.1:{port}/#token={token}`. |

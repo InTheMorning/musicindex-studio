@@ -44,7 +44,7 @@
 
 ### The Screen Word Of The Role `hosting`
 
-11. The screen word of the role `hosting` is "Publisher", and a sentence says "published by" (musicindex ADR 0097 R-WORD-15). The `rel` word stays `hosting`. No screen uses "host", "hosting" or "Hosting" for this role. The role `host` keeps the word "Host". The file hosts keep the words of ADR 0092.
+11. The screen word of the role `hosting` is "Publisher", and a sentence says "published by" (musicindex ADR 0097 R-WORD-15). The `rel` word stays `hosting`. No screen uses "host", "hosting" or "Hosting" for this role. The role `host` keeps the word "Host". The file hosts keep the words of ADR 0277 items 22 to 25.
 12. The texts of ADR 0240 change:
     - Item 1: the menu **＋ Add** has the value "Publisher". It replaces "Hosting".
     - Item 2: the Welcome row is "I publish music for other artists", with the line "Start with your publisher page. The artists and labels that you publish go on it."

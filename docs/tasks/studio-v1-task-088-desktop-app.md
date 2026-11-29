@@ -1,7 +1,7 @@
 # Studio v1 Task 088: The Desktop App
 
 Plan: [Studio v1 phase plan](../plans/studio-v1-phase-plan.md), "Phase 13: Desktop Shell". [Distribution plan](../plans/distribution-phase-plan.md), milestone 2.
-Decision: [ADR 0124](../adr/0124-the-desktop-app-is-a-tauri-window-on-the-local-api.md).
+Decision: [ADR 0124](../archive/adr/0124-the-desktop-app-is-a-tauri-window-on-the-local-api.md).
 Research: [Tauri desktop shell research](../research/2026-11-03-tauri-desktop-shell-research.md).
 
 Status: Open. Packets 088a, 088b and 088d are complete, with their visual checks. On 2026-11-03 the operator removed the gate of the distribution plan. Packet 088c is complete. Its check passed on the release run of `v0.1.0-rc.16`. The human test of that candidate found the defects of packet 088e.
@@ -83,7 +83,7 @@ Implement only this task. Do not redesign the architecture.
 
 Read:
 - AGENTS.md
-- docs/adr/0124-the-desktop-app-is-a-tauri-window-on-the-local-api.md (items 7 and 11)
+- docs/archive/adr/0124-the-desktop-app-is-a-tauri-window-on-the-local-api.md (items 7 and 11)
 - docs/tasks/studio-v1-task-088-desktop-app.md (the Goal and packet 088a only)
 - ~/.agents/skills/asd-ste100/SKILL.md
 - The files that the Files section of packet 088a names.
@@ -186,7 +186,7 @@ Implement only this task. Do not redesign the architecture.
 
 Read:
 - AGENTS.md
-- docs/adr/0124-the-desktop-app-is-a-tauri-window-on-the-local-api.md (items 1 to 12)
+- docs/archive/adr/0124-the-desktop-app-is-a-tauri-window-on-the-local-api.md (items 1 to 12)
 - docs/adr/0104-key-material-stays-off-the-disk.md (item 1)
 - docs/tasks/studio-v1-task-088-desktop-app.md (the Goal and packet 088b only)
 - docs/research/2026-11-03-tauri-desktop-shell-research.md (the sections about the window, the links, the downloads and the drop)
@@ -316,7 +316,7 @@ Implement only this task. Do not redesign the architecture.
 
 Read:
 - AGENTS.md
-- docs/adr/0124-the-desktop-app-is-a-tauri-window-on-the-local-api.md (items 12 to 15)
+- docs/archive/adr/0124-the-desktop-app-is-a-tauri-window-on-the-local-api.md (items 12 to 15)
 - docs/adr/0100-each-release-candidate-has-a-notes-file.md (item 5)
 - docs/tasks/studio-v1-task-088-desktop-app.md (the Goal and packet 088c only)
 - ~/.agents/skills/asd-ste100/SKILL.md
@@ -415,7 +415,7 @@ Implement only this task. Do not redesign the architecture.
 
 Read:
 - AGENTS.md
-- docs/adr/0124-the-desktop-app-is-a-tauri-window-on-the-local-api.md (items 9 and 16 to 21)
+- docs/archive/adr/0124-the-desktop-app-is-a-tauri-window-on-the-local-api.md (items 9 and 16 to 21)
 - docs/tasks/studio-v1-task-088-desktop-app.md (the Goal and packet 088d only)
 - ~/.agents/skills/asd-ste100/SKILL.md
 - The files that the Files section of packet 088d names.

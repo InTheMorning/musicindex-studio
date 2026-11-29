@@ -1,7 +1,7 @@
 # Studio v1 Task 022: The UI Pass After Milestone 7a
 
 Plan: [Studio v1 phase plan](../plans/studio-v1-phase-plan.md), Phase 7.
-Decisions: [ADR 0037](../adr/0037-button-roles.md), [ADR 0036](../adr/0036-library-records-host-inventory-and-host-operations.md), [ADR 0029](../adr/0029-editor-pages-toolbar-and-three-levels.md).
+Decisions: [ADR 0037](../adr/0037-button-roles.md), [ADR 0036](../adr/0036-library-records-host-inventory-and-host-operations.md), [ADR 0029](../archive/adr/0029-editor-pages-toolbar-and-three-levels.md).
 Source: the ten open items of the [milestone 7a visual check](../reviews/2026-10-23-phase-7a-visual-check.md).
 
 ## Goal

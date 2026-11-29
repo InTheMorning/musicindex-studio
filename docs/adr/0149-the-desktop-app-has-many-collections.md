@@ -5,7 +5,7 @@
 - Owner: operator
 - Accepted: 2026-11-06 by the operator, from a mockup and a questionnaire.
 - Technical choices: items 3, 4, 10, 12, 13, 16, 18 and 19 are choices of the planning model.
-- Changes: [ADR 0107](../archive/adr/0107-a-user-can-export-and-import-an-account.md) item 9 on the desktop app. The data folder of [ADR 0124](0124-the-desktop-app-is-a-tauri-window-on-the-local-api.md).
+- Changes: [ADR 0107](../archive/adr/0107-a-user-can-export-and-import-an-account.md) item 9 on the desktop app. The data folder of [ADR 0124](../archive/adr/0124-the-desktop-app-is-a-tauri-window-on-the-local-api.md).
 - Changed by: [ADR 0176](0176-the-user-controls-each-collection.md). Items 2, 6, 11, 12 and 17: no collection is special, each closed collection has rename, replace and delete, and the export is in "Collections".
 - Source: [findings of local use, findings 12, 13 and 17](../reviews/2026-11-06-local-use-findings.md)
 - Changed by: [ADR 0183](0183-each-collection-row-has-one-actions-menu.md). Item 6: the actions of a collection are in the menu of its row.
@@ -38,7 +38,7 @@ A test of a new start, an import or an export needs a different data folder. The
 
 ### A Change Of Collection
 
-14. "Open" restarts the app on the selected collection. A write that runs follows the "Quit" rules of ADR 0124 items 16 to 21, and the dialog and the tray menu say "Open After Write" and "Open Now". "Cancel" keeps the open collection selected. The vault of the new collection starts locked.
+14. "Open" restarts the app on the selected collection. A write that runs follows the "Quit" rules of ADR 0277 items 118 to 123, and the dialog and the tray menu say "Open After Write" and "Open Now". "Cancel" keeps the open collection selected. The vault of the new collection starts locked.
 15. Only the open collection runs. A granted write to a collection that is not open gets an error, and its queued announcements wait until it opens.
 16. The UI has no code for Tauri. A route of the local API tells the shell which collection to open. The plain `studio-desktop` shell opens the selected collection at its next start, and it does not restart.
 

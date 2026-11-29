@@ -1,6 +1,6 @@
 # Studio v1 Task 193: The Fixed Rows Are At The Bottom Of The Root Page
 
-Decision: [ADR 0226](../adr/0226-the-typed-start-folder-the-program-name-the-root-order-and-person-tabs.md) items 7 and 8.
+Decision: [ADR 0226](../archive/adr/0226-the-typed-start-folder-the-program-name-the-root-order-and-person-tabs.md) items 7 and 8.
 
 Status: Done.
 

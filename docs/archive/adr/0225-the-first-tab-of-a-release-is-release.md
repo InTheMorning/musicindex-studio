@@ -1,12 +1,14 @@
+> Archived: superseded by [ADR 0277](../../adr/0277-shell-and-navigation.md) on 2026-11-29. ADR 0277 restates each live rule of this ADR. Its item map gives the new item of each item.
+
 # ADR 0225: The First Tab Of A Release Is Release
 
-- Status: Accepted
+- Status: Superseded by ADR 0277
 - Date: 2026-11-19
 - Owner: operator
 - Accepted: 2026-11-19 by the operator, in the human check of the AppImage of `98d8bfa`. The operator gave the two labels.
 - Bar: opposite choice by mistake. The first tab used the kind of the release, and the first section used "Album". An agent can make the same choice again.
-- Changes: [ADR 0135](../archive/adr/0135-the-panel-holds-the-content-and-the-page-has-tabs.md) item 2. The first tab of an album is "Release", not "Album" (item 1).
-- Uses: [ADR 0256](0256-a-release-starts-on-the-page-of-its-artist.md) items 13 to 15 and [ADR 0223](0223-a-split-in-shares-or-percent-a-release-search-and-one-tap-on-a-phone.md) item 11, for the kind that Studio shows.
+- Changes: [ADR 0135](0135-the-panel-holds-the-content-and-the-page-has-tabs.md) item 2. The first tab of an album is "Release", not "Album" (item 1).
+- Uses: [ADR 0256](../../adr/0256-a-release-starts-on-the-page-of-its-artist.md) items 13 to 15 and [ADR 0223](../../adr/0223-a-split-in-shares-or-percent-a-release-search-and-one-tap-on-a-phone.md) item 11, for the kind that Studio shows.
 
 ## Context
 

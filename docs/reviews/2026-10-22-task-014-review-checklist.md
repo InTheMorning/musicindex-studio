@@ -1,6 +1,6 @@
 # Task 014 Review Checklist
 
-Reviewed work: the diff of each packet of [task 014](../tasks/studio-v1-task-014-editor-layout.md), against [ADR 0029](../adr/0029-editor-pages-toolbar-and-three-levels.md).
+Reviewed work: the diff of each packet of [task 014](../tasks/studio-v1-task-014-editor-layout.md), against [ADR 0029](../archive/adr/0029-editor-pages-toolbar-and-three-levels.md).
 The planning model uses this list after each packet, before the commit of that packet.
 
 ## Each Packet

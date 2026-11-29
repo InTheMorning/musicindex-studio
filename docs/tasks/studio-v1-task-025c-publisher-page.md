@@ -1,6 +1,6 @@
 # Studio v1 Task 025c: The Publisher Page
 
-Parent: [task 025](studio-v1-task-025-publisher-feeds.md). Decisions: [ADR 0041](../archive/adr/0041-publisher-feeds-and-two-way-links.md) items 1 to 6, 8, 10, 11 and 13, [ADR 0037](../adr/0037-button-roles.md), [ADR 0028](../adr/0028-summary-lines-and-one-open-entry.md), [ADR 0029](../adr/0029-editor-pages-toolbar-and-three-levels.md).
+Parent: [task 025](studio-v1-task-025-publisher-feeds.md). Decisions: [ADR 0041](../archive/adr/0041-publisher-feeds-and-two-way-links.md) items 1 to 6, 8, 10, 11 and 13, [ADR 0037](../adr/0037-button-roles.md), [ADR 0028](../adr/0028-summary-lines-and-one-open-entry.md), [ADR 0029](../archive/adr/0029-editor-pages-toolbar-and-three-levels.md).
 Sequence: the third packet of task 025. It depends on 025b.
 
 ## Goal
@@ -73,7 +73,7 @@ Each new button label is in title case (musicindex ADR 0023 R-CASE-1).
 
 - Each code comment is in ASD-STE100 Simplified Technical English, as the comments in the files are.
 - No build step and no new UI file ([ADR 0016](../adr/0016-ui-without-a-build-step.md)).
-- The page uses the three background levels of [ADR 0029](../adr/0029-editor-pages-toolbar-and-three-levels.md), and the existing classes for a group and a row.
+- The page uses the three background levels of [ADR 0029](../archive/adr/0029-editor-pages-toolbar-and-three-levels.md), and the existing classes for a group and a row.
 - All functions work from the keyboard.
 
 ## Acceptance Criteria

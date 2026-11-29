@@ -1,6 +1,6 @@
 # Studio v1 Task 025b: The Publisher Routes
 
-Parent: [task 025](studio-v1-task-025-publisher-feeds.md). Decisions: [ADR 0041](../archive/adr/0041-publisher-feeds-and-two-way-links.md) items 1, 2, 4, 5, 8 and 11, [ADR 0017](../adr/0017-local-api-access.md).
+Parent: [task 025](studio-v1-task-025-publisher-feeds.md). Decisions: [ADR 0041](../archive/adr/0041-publisher-feeds-and-two-way-links.md) items 1, 2, 4, 5, 8 and 11, [ADR 0017](../archive/adr/0017-local-api-access.md).
 Sequence: the second packet of task 025. It depends on 025a.
 
 ## Goal
@@ -70,7 +70,7 @@ A new helper `ensure_draft(w, id)` starts the draft of a feed with `pipeline::st
 
 - Each code comment is in ASD-STE100 Simplified Technical English, as the comments in the files are.
 - No new crate. Each route uses `blocking`, as the other routes do.
-- Each new route is under `/api/v1/`, so it needs the access token ([ADR 0017](../adr/0017-local-api-access.md)).
+- Each new route is under `/api/v1/`, so it needs the access token ([ADR 0017](../archive/adr/0017-local-api-access.md)).
 
 ## Acceptance Criteria
 

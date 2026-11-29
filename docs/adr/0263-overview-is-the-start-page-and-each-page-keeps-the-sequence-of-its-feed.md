@@ -22,11 +22,11 @@
 - Changes: [ADR 0153](0153-the-people-list-has-a-sort-and-names-sort-with-numbers.md) items 3 and 7. The page of an artist or a label has no sort. Its one sequence is the sequence of the feed (items 12 and 17).
 - Changes: [ADR 0231](0231-a-new-release-writes-its-artist-page-and-the-files-of-a-restored-release.md) item 4. The group Releases has no sort menu, so the name "Page Order" does not show (item 12).
 - Changes: [ADR 0223](0223-a-split-in-shares-or-percent-a-release-search-and-one-tap-on-a-phone.md) items 5, 6 and 8. The search is on Overview, with the text of item 4. The narrow stack starts on Overview.
-- Changes: [ADR 0226](0226-the-typed-start-folder-the-program-name-the-root-order-and-person-tabs.md) item 7. Overview comes first on the root page of a narrow window (item 1).
+- Changes: [ADR 0226](../archive/adr/0226-the-typed-start-folder-the-program-name-the-root-order-and-person-tabs.md) item 7. Overview comes first on the root page of a narrow window (item 1).
 - Changes: [ADR 0072](0072-add-a-feed-opens-from-releases.md) items 1, 2 and 5. Overview is the top row of the panel, and the Add feeds page is a page of Overview (items 1 and 2).
 - Changes: [ADR 0256](0256-a-release-starts-on-the-page-of-its-artist.md) item 1. A release starts from **＋ Add** on Overview or on an artist page (item 2).
 - Changes: [ADR 0090](0090-studio-names-the-feeds-that-it-does-not-edit.md) item 2. Overview, not Releases, lists each album and each playlist. "No curator yet" follows "No artist yet" (items 9 to 11).
-- Changes: [ADR 0092](0092-file-hosts-and-the-destination-icons.md) item 5. Overview has the icon of Releases (item 1).
+- Changes: [ADR 0092](../archive/adr/0092-file-hosts-and-the-destination-icons.md) item 5. Overview has the icon of Releases (item 1).
 - Changes: [ADR 0172](0172-a-list-is-one-tab-stop.md) item 3. Overview has no tiles view (item 5).
 - Changes: [ADR 0250](../archive/adr/0250-studio-corrects-the-type-of-a-feed-with-a-bad-or-missing-medium-tag.md) item 8. A feed with a corrected type shows in Overview (item 2).
 - Changes: [ADR 0253](0253-the-roles-of-a-feed-and-of-each-link.md) item 9. The type label shows in the list of Overview (item 7).

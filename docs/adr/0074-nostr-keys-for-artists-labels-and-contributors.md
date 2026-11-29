@@ -59,7 +59,7 @@ The operator selected each decision of this ADR from a questionnaire on 2026-10-
 
 ### The Search Relay Setting
 
-16. The Settings page gets the field "Nostr search relay", in the tier `setup` ([ADR 0071](0071-settings-is-a-destination-and-each-page-orders-its-sections-by-tier.md)). Its start value is `wss://search.nos.today`.
+16. The Settings page gets the field "Nostr search relay", in the tier `setup` ([ADR 0277](0277-shell-and-navigation.md) item 61). Its start value is `wss://search.nos.today`.
 17. An empty field stops the relay search. The other sources and the key forms continue to work.
 
 ### The UI

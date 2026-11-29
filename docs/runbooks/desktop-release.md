@@ -4,7 +4,7 @@
 
 The desktop workflow builds five archives and nine installers from a version tag.
 It tests each archive on a native GitHub runner and creates a draft GitHub Release.
-The installers are the AppImage, DEB and RPM of each Linux system, the DMG of each macOS system and the MSI of Windows ([ADR 0124](../adr/0124-the-desktop-app-is-a-tauri-window-on-the-local-api.md)).
+The installers are the AppImage, DEB and RPM of each Linux system, the DMG of each macOS system and the MSI of Windows ([ADR 0124](../archive/adr/0124-the-desktop-app-is-a-tauri-window-on-the-local-api.md)).
 The release has no server binary. The server shell is not ready for public use.
 
 ## Before a release

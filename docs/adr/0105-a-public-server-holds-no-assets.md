@@ -55,7 +55,7 @@
 
 ### The Interface
 
-17. With `off`, the Files page starts with the notice "This server keeps no audio and no images." Settings has the section "Files on this server", in the tier `limits` (ADR 0071). It gives the rule for audio and images, the rule for the feed XML, drafts and versions, and the space in use.
+17. With `off`, the Files page starts with the notice "This server keeps no audio and no images." Settings has the section "Files on this server", in the tier `limits` (ADR 0277 item 61). It gives the rule for audio and images, the rule for the feed XML, drafts and versions, and the space in use.
 18. At 760 px or less, the status of a file is on a second line of its row, below the name. The status is the most important information of the row.
 19. The review sheet tells the user that Studio removes its copies of the sent files after the write.
 

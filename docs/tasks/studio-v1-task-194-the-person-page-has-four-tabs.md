@@ -1,6 +1,6 @@
 # Studio v1 Task 194: The Person Page Has Four Tabs
 
-Decision: [ADR 0226](../adr/0226-the-typed-start-folder-the-program-name-the-root-order-and-person-tabs.md) items 9 to 12.
+Decision: [ADR 0226](../archive/adr/0226-the-typed-start-folder-the-program-name-the-root-order-and-person-tabs.md) items 9 to 12.
 
 Status: Done.
 

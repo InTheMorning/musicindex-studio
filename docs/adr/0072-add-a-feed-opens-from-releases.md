@@ -12,7 +12,7 @@
 
 [ADR 0039](../archive/adr/0039-the-shell-releases-and-the-outline.md) item 1 puts Releases and Add a feed at the top of the left panel. Item 11 puts the same two rows on the root page at narrow width.
 
-The other destinations are pages for a set of objects: Releases, Hosts and Settings. Add a feed is a procedure that changes the collection of Releases. The Hosts page gives its procedure in the page: "＋ Add a host" ([ADR 0071](0071-settings-is-a-destination-and-each-page-orders-its-sections-by-tier.md) item 12).
+The other destinations are pages for a set of objects: Releases, Hosts and Settings. Add a feed is a procedure that changes the collection of Releases. The Hosts page gives its procedure in the page: "＋ Add a host" ([ADR 0071](../archive/adr/0071-settings-is-a-destination-and-each-page-orders-its-sections-by-tier.md) item 12).
 
 On 2026-10-28 the operator examined Studio on a phone. Studio opens on Releases. To add a feed, the user goes back to the root page first. The operator asked if Add a feed must be in Releases. The operator selected this decision.
 

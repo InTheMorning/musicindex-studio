@@ -7,7 +7,7 @@
 - Accepted: 2026-11-15 by the operator, through musicindex ADR 0077 (musicindex `ff65fb9`, revised in `d3db352`). The operator selected that a bottom sheet in a narrow window spans the window, with the window margin as its inner padding.
 - Technical choices: the planning model selected items 4 and 6 to 10, and the shape of the list in item 5.
 - Bar: crosses repositories. Studio adopts musicindex ADR 0077, which binds musicindex.org, Studio and HitIt. Without this record, an agent can add a sheet and not add it to the list of item 5.
-- Uses: musicindex ADR 0077 R-SHEET-1 and R-SHEET-2. musicindex ADR 0068 R-SPACE-1 item 2 for the window margin. musicindex ADR 0065 R-FIT-2 and R-FIT-3 for the fit check. [ADR 0029](0029-editor-pages-toolbar-and-three-levels.md) item 16 for the bottom sheet at 760 px or less.
+- Uses: musicindex ADR 0077 R-SHEET-1 and R-SHEET-2. musicindex ADR 0068 R-SPACE-1 item 2 for the window margin. musicindex ADR 0065 R-FIT-2 and R-FIT-3 for the fit check. [ADR 0277](0277-shell-and-navigation.md) item 59 for the bottom sheet at 760 px or less.
 
 ## Context
 
@@ -19,7 +19,7 @@ The fit walk of musicindex ADR 0065 examined the pages only. No walk opened a sh
 
 ### The Width Of A Sheet
 
-1. At a window width of 760 px or less, a sheet is a bottom sheet (ADR 0029 item 16). It spans the window width. Its header, its body and its footer keep each control, picture and text a minimum of 16 px from each side of the window.
+1. At a window width of 760 px or less, a sheet is a bottom sheet (ADR 0277 item 59). It spans the window width. Its header, its body and its footer keep each control, picture and text a minimum of 16 px from each side of the window.
 2. At a window width of more than 760 px, a sheet has the smaller of two widths: its design width, and the window width less 20 px on each side. The design width is 760 px, and 520 px for a small sheet.
 3. Each child of a sheet and of its body can become narrower than its content (`min-width: 0`). The body of a sheet scrolls only vertically.
 4. A menu of `menu.js` is not wider than the window width less 16 px on each side. A menu with its button at the right end of its row opens to the left.

@@ -1,6 +1,6 @@
 # Studio v1 Task 014c: The Sidebar Tree And The Editor Pages
 
-Parent: [task 014](studio-v1-task-014-editor-layout.md). Decision: [ADR 0029](../adr/0029-editor-pages-toolbar-and-three-levels.md) items 5 to 10.
+Parent: [task 014](studio-v1-task-014-editor-layout.md). Decision: [ADR 0029](../archive/adr/0029-editor-pages-toolbar-and-three-levels.md) items 5 to 10.
 Sequence: after [task 014b](studio-v1-task-014b-toolbar-and-sheets.md).
 
 ## Goal
@@ -90,7 +90,7 @@ Implement only this task. Do not redesign the architecture.
 Read:
 - AGENTS.md
 - docs/tasks/studio-v1-task-014c-tree-and-pages.md
-- docs/adr/0029-editor-pages-toolbar-and-three-levels.md
+- docs/archive/adr/0029-editor-pages-toolbar-and-three-levels.md
 - docs/adr/0028-summary-lines-and-one-open-entry.md
 - crates/api/ui/app.js
 - crates/api/ui/editor.js

@@ -19,7 +19,7 @@
 
 The goal of the operator for Phase 12: an artist changes a feed from a phone, away from home.
 
-The API serves one user today. `Workspace` holds one collection, one vault and one library ([ADR 0014](../../adr/0014-collection-in-sqlite.md), [ADR 0035](../../adr/0035-a-release-library-is-the-master-of-each-feed.md)). `local_router` gives each route the shared `Arc<Mutex<Workspace>>`, and `access.rs` checks the token of [ADR 0017](../../adr/0017-local-api-access.md).
+The API serves one user today. `Workspace` holds one collection, one vault and one library ([ADR 0014](../../adr/0014-collection-in-sqlite.md), [ADR 0035](../../adr/0035-a-release-library-is-the-master-of-each-feed.md)). `local_router` gives each route the shared `Arc<Mutex<Workspace>>`, and `access.rs` checks the token of [ADR 0017](0017-local-api-access.md).
 
 Earlier records leave these items to the Server Shell phase:
 

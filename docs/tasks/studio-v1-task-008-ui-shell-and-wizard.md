@@ -1,7 +1,7 @@
 # Studio v1 Task 008: UI Shell, Settings And First-Run Wizard
 
 Plan: [Studio v1 phase plan](../plans/studio-v1-phase-plan.md), Phase 4.
-Decisions: [ADR 0005](../adr/0005-collection-and-first-run-discovery.md), [ADR 0010](../adr/0010-studio-uses-the-afterglow-direction.md), [ADR 0016](../adr/0016-ui-without-a-build-step.md) and [ADR 0017](../adr/0017-local-api-access.md).
+Decisions: [ADR 0005](../adr/0005-collection-and-first-run-discovery.md), [ADR 0010](../adr/0010-studio-uses-the-afterglow-direction.md), [ADR 0016](../adr/0016-ui-without-a-build-step.md) and [ADR 0017](../archive/adr/0017-local-api-access.md).
 
 ## Goal
 

@@ -1,6 +1,6 @@
 # Studio v1 Task 022b: The Button Roles And The Files Page
 
-Parent: [task 022](studio-v1-task-022-ui-pass-after-7a.md). Decisions: [ADR 0037](../adr/0037-button-roles.md), [ADR 0029](../adr/0029-editor-pages-toolbar-and-three-levels.md), [ADR 0028](../adr/0028-summary-lines-and-one-open-entry.md).
+Parent: [task 022](studio-v1-task-022-ui-pass-after-7a.md). Decisions: [ADR 0037](../adr/0037-button-roles.md), [ADR 0029](../archive/adr/0029-editor-pages-toolbar-and-three-levels.md), [ADR 0028](../adr/0028-summary-lines-and-one-open-entry.md).
 Sequence: after [task 022a](studio-v1-task-022a-api-marks-and-host-address.md). It is the last packet of task 022.
 
 ## Goal

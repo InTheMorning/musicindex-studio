@@ -5,7 +5,7 @@
 - Owner: operator
 - Accepted: 2026-11-04 by the operator, through the questionnaire. The operator selected the short hint on a field, a drop area in a sheet, and each target lights up during a file drag.
 - Changes: [ADR 0062](0062-a-file-picker-for-each-file-field.md) item 21. A field also shows with no drag.
-- Uses: [ADR 0124](0124-the-desktop-app-is-a-tauri-window-on-the-local-api.md) items 22 to 24 for the drop on Linux.
+- Uses: [ADR 0277](0277-shell-and-navigation.md) items 124 to 126 for the drop on Linux.
 
 ## Context
 
@@ -50,7 +50,7 @@ Mechanical:
 - A Node test: a target takes a file drag and gives the files of a drop. A busy target takes nothing. A text drag does not change.
 - A Node test: a file drag marks the root, and the mark ends when no `dragover` comes. A drag that no target takes shows a refusal.
 - A Node test: the account drop takes one `.tar` file.
-- A test: the route of ADR 0124 item 22 gives each file of a drop.
+- A test: the route of ADR 0277 item 124 gives each file of a drop.
 
 Visual, by the planning model:
 

@@ -8,7 +8,7 @@
 - Bar: opposite choice by mistake. Without this record, an agent can follow ADR 0241 item 4 and ADR 0149 item 17, and show two rows again.
 - Changes: [ADR 0149](0149-the-desktop-app-has-many-collections.md) item 17. The row opens the sheet "Switch Collection", not Settings.
 - Changes: [ADR 0176](0176-the-user-controls-each-collection.md) item 12. The row also shows with one collection, with the text of item 1.
-- Changes: [ADR 0241](0241-sign-out-and-switch-collection-are-rows-of-the-panel-footer.md) items 3, 4, 5 and 7. One row replaces the two rows, and the sheet gets the link of item 4.
+- Changes: [ADR 0241](../archive/adr/0241-sign-out-and-switch-collection-are-rows-of-the-panel-footer.md) items 3, 4, 5 and 7. One row replaces the two rows, and the sheet gets the link of item 4.
 - Source: [the human check of ADR 0241](../reviews/2026-11-21-adr-0241-human-check.md), finding 1.
 
 ## Context
@@ -18,7 +18,7 @@ ADR 0241 item 4 put the row "Switch Collection…" after the row "Collection: {n
 ## Decision
 
 1. On the desktop with the list of collections, the footer has one collection row, after Settings. With one collection, the row has the text "Switch Collection…" and the Lucide icon `folder-open`. With two or more collections, the row has the text "Collection: {name}" in the accent color and the Lucide icon `folder`.
-2. A click on the row opens the sheet "Switch Collection" of ADR 0241 item 5, with each number of collections.
+2. A click on the row opens the sheet "Switch Collection" of ADR 0277 item 19, with each number of collections.
 3. The root page of a narrow window ends with this row, then "Lock Studio" or "Unlock Studio", then "Sign Out".
 4. The footer of the sheet has the link "Manage Collections…" at the left of **Cancel**. The link closes the sheet and opens Settings, tab Data, which holds the section Collections.
 5. The sheet has no "New Collection…", rename or delete. These stay in Settings, section Collections.

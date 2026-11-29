@@ -1,6 +1,6 @@
 # Studio v1 Task 018d: The Import Sheet
 
-Parent: [task 018](studio-v1-task-018-import-music-files.md). Decisions: [ADR 0026](../adr/0026-import-music-files-through-the-draft.md), [ADR 0032](../adr/0032-new-releases-formats-paths-and-new-feeds.md), [ADR 0029](../adr/0029-editor-pages-toolbar-and-three-levels.md) and [ADR 0024](../adr/0024-track-numbers-follow-the-track-sequence.md).
+Parent: [task 018](studio-v1-task-018-import-music-files.md). Decisions: [ADR 0026](../adr/0026-import-music-files-through-the-draft.md), [ADR 0032](../adr/0032-new-releases-formats-paths-and-new-feeds.md), [ADR 0029](../archive/adr/0029-editor-pages-toolbar-and-three-levels.md) and [ADR 0024](../adr/0024-track-numbers-follow-the-track-sequence.md).
 Sequence: after [task 018c](studio-v1-task-018c-upload-route.md). It is the last packet of task 018.
 
 ## Goal

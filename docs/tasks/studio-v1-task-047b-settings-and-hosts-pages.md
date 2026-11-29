@@ -1,6 +1,6 @@
 # Studio v1 Task 047b: The Settings Page And The Hosts Page
 
-Parent: [task 047](studio-v1-task-047-settings-page-and-tiers.md). Decision: [ADR 0071](../adr/0071-settings-is-a-destination-and-each-page-orders-its-sections-by-tier.md) items 5 and 9 to 14.
+Parent: [task 047](studio-v1-task-047-settings-page-and-tiers.md). Decision: [ADR 0071](../archive/adr/0071-settings-is-a-destination-and-each-page-orders-its-sections-by-tier.md) items 5 and 9 to 14.
 
 Status: Complete - 2026-10-28.
 
@@ -74,7 +74,7 @@ Implement only this task. Do not redesign the architecture.
 
 Read:
 - AGENTS.md
-- docs/adr/0071-settings-is-a-destination-and-each-page-orders-its-sections-by-tier.md
+- docs/archive/adr/0071-settings-is-a-destination-and-each-page-orders-its-sections-by-tier.md
 - docs/tasks/studio-v1-task-047-settings-page-and-tiers.md
 - docs/tasks/studio-v1-task-047b-settings-and-hosts-pages.md
 - ~/.agents/skills/asd-ste100/SKILL.md

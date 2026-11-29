@@ -24,7 +24,7 @@ Musicindex ADR 0064 gives the rule for each app of the ecosystem. The destructiv
 
 1. A row of buttons with a destructive button and one or more other buttons follows musicindex ADR 0064 R-ACT-8. The destructive button is the first button of the row. A select menu or a text in the row is not a button.
 2. Item 1 applies to each row of buttons in Studio. It applies to the footer of a sheet or a dialog and to a bar. It also applies to a row `actions` of a page or a form, and to the buttons of a list entry. One rule for all rows is easier to learn and to test than a list of exceptions.
-3. The **Discard** button of a save bar is a destructive button for item 1. The save bars are on the page of a person (ADR 0116 item 2) and in Settings (ADR 0166 item 8). It keeps the normal role and color. Its place does not change, because it is already the first button.
+3. The **Discard** button of a save bar is a destructive button for item 1. The save bars are on the page of a person (ADR 0116 item 2) and in Settings (ADR 0277 item 79). It keeps the normal role and color. Its place does not change, because it is already the first button.
 4. The space after the destructive button is 12 px larger than the gap of the row. In the footer of a sheet or a dialog, the destructive button goes to the left edge. The other buttons stay at the right edge.
 
 ### The Sheets And Dialogs
@@ -46,7 +46,7 @@ Musicindex ADR 0064 gives the rule for each app of the ecosystem. The destructiv
 ### Out Of Scope
 
 - A menu keeps musicindex ADR 0080 R-ACT-3 item 2: the destructive item is the last item, after a divider.
-- The native quit dialog of the desktop app (ADR 0124 item 18) has no destructive button in a row of the web UI. It does not change.
+- The native quit dialog of the desktop app (ADR 0277 item 120) has no destructive button in a row of the web UI. It does not change.
 
 ## Alternatives Considered
 

@@ -1,6 +1,6 @@
 # Studio v1 Task 014a: The Background Levels
 
-Parent: [task 014](studio-v1-task-014-editor-layout.md). Decision: [ADR 0029](../adr/0029-editor-pages-toolbar-and-three-levels.md) items 11 to 14.
+Parent: [task 014](studio-v1-task-014-editor-layout.md). Decision: [ADR 0029](../archive/adr/0029-editor-pages-toolbar-and-three-levels.md) items 11 to 14.
 Sequence: the first packet of task 014. It changes only the styles and adds one test.
 
 ## Goal
@@ -64,7 +64,7 @@ Implement only this task. Do not redesign the architecture.
 Read:
 - AGENTS.md
 - docs/tasks/studio-v1-task-014a-background-levels.md
-- docs/adr/0029-editor-pages-toolbar-and-three-levels.md
+- docs/archive/adr/0029-editor-pages-toolbar-and-three-levels.md
 - crates/api/ui/styles.css
 - crates/api/src/tests.rs (the last test)
 - crates/api/src/ui.rs

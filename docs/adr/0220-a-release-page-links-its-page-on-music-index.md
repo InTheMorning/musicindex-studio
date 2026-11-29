@@ -6,7 +6,7 @@
 - Accepted: 2026-11-19 by the operator, through the questionnaire, from drawings. The operator selected "Header, when held".
 - Technical choices: the main session selected items 2, 4 and 5.
 - Bar: crosses repositories. The address form belongs to musicindex ADR 0085 R-LINK-1, and HitIt uses the same form. An agent can also make the opposite choice by mistake: a link that shows before Music Index holds the feed.
-- Uses: [ADR 0259](0259-studio-checks-each-feed-and-the-left-panel-marks-its-state.md) for the outside check of the release page. [ADR 0124](0124-the-desktop-app-is-a-tauri-window-on-the-local-api.md) item 5 for a link to another origin. [ADR 0273](0273-feed-check-and-issues.md) items 24 and 25 for the reads of Music Index.
+- Uses: [ADR 0259](0259-studio-checks-each-feed-and-the-left-panel-marks-its-state.md) for the outside check of the release page. [ADR 0277](0277-shell-and-navigation.md) item 107 for a link to another origin. [ADR 0273](0273-feed-check-and-issues.md) items 24 and 25 for the reads of Music Index.
 - Source: [analysis of two journeys for a new independent artist](../research/2026-11-18-user-journeys/analysis.md), theme T1 and observation O8.
 
 ## Context
@@ -21,7 +21,7 @@
 1. The header of a release page shows the link "Open on musicindex.org" under the feed address when Music Index holds the feed.
 2. The fact comes from the outside check of the release page. Its answer gets the field `held`. It is `true` when the index holds the feed, `false` when the index does not hold it, and `null` when the route did not ask the index or the read failed. The link shows only with `true`.
 3. The link address and the link text are the same as on the People page (Context). A feed with no `podcast:guid` shows no link.
-4. The link opens in the system browser (ADR 0124 item 5).
+4. The link opens in the system browser (ADR 0277 item 107).
 5. Studio sends no new request for the link. When the outside check is off in Settings, the link does not show.
 
 ## Alternatives Considered

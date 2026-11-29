@@ -219,7 +219,7 @@ Operator choice (2026-11-29): **Add to {name}** and **Remove from {name}**. **Re
 
 ## Finding 20: the row "Credits" opens the tab "Feeds"
 
-The tab Profile of a person has the row "Credits". It opens the tab "Feeds" (`crates/api/ui/pages.js` line 61), and the section "Credits" is the first section of that tab. The operator thought that the row went to the wrong tab, because the names are different. The tab names are in [ADR 0226](../adr/0226-the-typed-start-folder-the-program-name-the-root-order-and-person-tabs.md) item 9.
+The tab Profile of a person has the row "Credits". It opens the tab "Feeds" (`crates/api/ui/pages.js` line 61), and the section "Credits" is the first section of that tab. The operator thought that the row went to the wrong tab, because the names are different. The tab names are in [ADR 0226](../archive/adr/0226-the-typed-start-folder-the-program-name-the-root-order-and-person-tabs.md) item 9.
 
 Recommendation: defect. Rename the tab "Feeds" to "Credits". The section "Where this person is" also gives where a feed pays the person (ADR 0203 item 59). The tab Payment holds the payment addresses, so this is acceptable.
 

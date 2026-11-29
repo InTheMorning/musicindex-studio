@@ -1,6 +1,6 @@
 # Studio v1 Task 227: Sign Out And Switch Collection In The Panel Footer
 
-Decision: [ADR 0241](../adr/0241-sign-out-and-switch-collection-are-rows-of-the-panel-footer.md) items 1 to 8.
+Decision: [ADR 0241](../archive/adr/0241-sign-out-and-switch-collection-are-rows-of-the-panel-footer.md) items 1 to 8.
 
 Status: Done.
 

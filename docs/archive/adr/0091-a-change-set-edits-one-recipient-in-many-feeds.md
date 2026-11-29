@@ -11,7 +11,7 @@
 - Changed by: [ADR 0098](0098-the-people-module.md) item 20 adds the operations of a person.
 - Changes: [ADR 0039](0039-the-shell-releases-and-the-outline.md) items 1, 5 and 11, for the destinations at the bottom of the left panel.
 - Changes: [ADR 0030](../../adr/0030-an-added-recipient-gets-no-split.md), for a recipient that a change set adds.
-- Changed by: [ADR 0092](../../adr/0092-file-hosts-and-the-destination-icons.md), File Hosts And The Destination Icons.
+- Changed by: [ADR 0092](0092-file-hosts-and-the-destination-icons.md), File Hosts And The Destination Icons.
 - Changed by: [ADR 0096](../../adr/0096-add-to-an-artist-or-label.md), Add To An Artist Or Label.
 - Uses: [ADR 0027](0027-the-recipient-picker.md) for the identity of a recipient, [ADR 0088](0088-the-left-panel-shows-the-levels-of-the-publisher-feeds.md) for the levels, and [ADR 0007](../../adr/0007-draft-diff-write-and-announce.md) for the review and the write.
 - Changed by: [ADR 0148](../../adr/0148-a-move-keeps-the-old-files-until-the-user-reviews-the-deletion.md), A Move Keeps The Old Files Until The User Reviews The Deletion.
@@ -31,7 +31,7 @@
 
 ### The Recipients Page
 
-1. The left panel gets the destination "Recipients" at its bottom, before File hosts. The sequence at the bottom is Recipients, File hosts, Settings, then Lock Studio. The names and the icons of the bottom group are in [ADR 0092](../../adr/0092-file-hosts-and-the-destination-icons.md). This changes ADR 0039 items 1, 5 and 11.
+1. The left panel gets the destination "Recipients" at its bottom, before File hosts. The sequence at the bottom is Recipients, File hosts, Settings, then Lock Studio. The names and the icons of the bottom group are in [ADR 0092](0092-file-hosts-and-the-destination-icons.md). This changes ADR 0039 items 1, 5 and 11.
 2. The Recipients page lists each recipient one time, with the identity of ADR 0027. A row shows the name, the type, and the number of feeds that use the recipient. A saved recipient that no feed uses shows the text "Saved, not used". The number comes from the same model of each feed as the list of item 3: the draft of the feed, or else its library copy. Thus the two pages give the same number. The planning model added this rule on 2026-10-30, after the visual check of task 054c.
 3. A row opens the page of the recipient. That page lists each feed that uses the recipient, with its places: "Channel", the number of tracks, and the number of live items. Each feed has a checkbox, and each checkbox starts selected.
 4. The page of a recipient has four operations: Change address, Rename, Remove, and Add to a level.

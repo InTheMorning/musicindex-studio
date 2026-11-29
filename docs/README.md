@@ -20,7 +20,6 @@ This is the index of the project documents. The user guide is in the root [READM
 - [ADR 0014: The collection is in SQLite](adr/0014-collection-in-sqlite.md)
 - [ADR 0015: The connector interface and the write pipeline](adr/0015-connector-interface-and-write-pipeline.md)
 - [ADR 0016: The UI has no build step](adr/0016-ui-without-a-build-step.md)
-- [ADR 0017: Access to the local API](adr/0017-local-api-access.md)
 - [ADR 0018: Passphrase strength and the error color](adr/0018-passphrase-strength-and-error-color.md)
 - [ADR 0019: Select a feed from the files of a host](adr/0019-select-a-feed-from-the-host.md)
 - [ADR 0020: The first run asks one question](adr/0020-first-run-asks-one-question.md)
@@ -31,7 +30,6 @@ This is the index of the project documents. The user guide is in the root [READM
 - [ADR 0025: Studio serves cover art to the UI](adr/0025-studio-serves-cover-art.md)
 - [ADR 0026: Import music files through the draft](adr/0026-import-music-files-through-the-draft.md)
 - [ADR 0028: Summary lines and one open entry](adr/0028-summary-lines-and-one-open-entry.md)
-- [ADR 0029: Editor pages, the toolbar and three background levels](adr/0029-editor-pages-toolbar-and-three-levels.md)
 - [ADR 0030: An added recipient gets no split](adr/0030-an-added-recipient-gets-no-split.md)
 - [ADR 0031: A new element takes its hosted position](adr/0031-a-new-element-takes-its-hosted-position.md)
 - [ADR 0032: New releases: formats, file paths and new feeds](adr/0032-new-releases-formats-paths-and-new-feeds.md)
@@ -63,9 +61,7 @@ This is the index of the project documents. The user guide is in the root [READM
 - [ADR 0065: The core applies each feed rule](adr/0065-the-core-applies-each-feed-rule.md)
 - [ADR 0066: The server ships as a container image](adr/0066-the-server-ships-as-a-container-image.md)
 - [ADR 0067: A read-only feed opens in the editor](adr/0067-a-read-only-feed-opens-in-the-editor.md)
-- [ADR 0069: The outline head opens the feed page](adr/0069-the-outline-head-opens-the-feed-page.md)
 - [ADR 0070: A cover opens the artwork sheet](adr/0070-a-cover-opens-the-artwork-sheet.md)
-- [ADR 0071: Settings is a destination, and each page orders its sections by tier](adr/0071-settings-is-a-destination-and-each-page-orders-its-sections-by-tier.md)
 - [ADR 0072: Add a feed opens from Releases](adr/0072-add-a-feed-opens-from-releases.md)
 - [ADR 0074: Nostr keys for artists, labels and contributors](adr/0074-nostr-keys-for-artists-labels-and-contributors.md)
 - [ADR 0075: The publisher page has payments and credits](adr/0075-the-publisher-page-has-payments-and-credits.md)
@@ -77,7 +73,6 @@ This is the index of the project documents. The user guide is in the root [READM
 - [ADR 0086: A playlist links to its artist or label](adr/0086-a-playlist-links-to-its-artist-or-label.md)
 - [ADR 0089: The left panel shows the art of each publisher feed](adr/0089-the-left-panel-shows-the-art-of-each-publisher-feed.md)
 - [ADR 0090: Studio names the feeds that it does not edit](adr/0090-studio-names-the-feeds-that-it-does-not-edit.md)
-- [ADR 0092: File hosts and the destination icons](adr/0092-file-hosts-and-the-destination-icons.md)
 - [ADR 0093: Dates and times use a picker in local time](adr/0093-dates-and-times-use-a-picker-in-local-time.md)
 - [ADR 0094: A duration is edited as minutes and seconds](adr/0094-a-duration-is-edited-as-minutes-and-seconds.md)
 - [ADR 0096: Add to an artist or label](adr/0096-add-to-an-artist-or-label.md)
@@ -98,7 +93,6 @@ This is the index of the project documents. The user guide is in the root [READM
 - [ADR 0118: "Member of" offers a credit on the artist feed](adr/0118-member-of-offers-a-credit-on-the-artist-feed.md)
 - [ADR 0122: A new user starts with a default file host](adr/0122-a-new-user-starts-with-a-default-file-host.md)
 - [ADR 0123: One type of value has one picker](adr/0123-one-type-of-value-has-one-picker.md)
-- [ADR 0124: The desktop app is a Tauri window on the local API](adr/0124-the-desktop-app-is-a-tauri-window-on-the-local-api.md)
 - [ADR 0125: Each file target shows that it takes a drop](adr/0125-each-file-target-shows-that-it-takes-a-drop.md)
 - [ADR 0126: Studio refuses a bad move link](adr/0126-studio-refuses-a-bad-move-link.md)
 - [ADR 0127: A changed feed gets a new build date](adr/0127-a-changed-feed-gets-a-new-build-date.md)
@@ -135,7 +129,6 @@ This is the index of the project documents. The user guide is in the root [READM
 - [ADR 0162: Studio fills and checks the stream of a live show](adr/0162-studio-fills-and-checks-the-stream-of-a-live-show.md)
 - [ADR 0163: One sheet finds and links a page on Music Index](adr/0163-one-sheet-finds-and-links-a-page-on-music-index.md)
 - [ADR 0164: The releases of a publisher feed have an add row](adr/0164-the-releases-of-a-publisher-feed-have-an-add-row.md)
-- [ADR 0166: Settings has tabs and one Save bar](adr/0166-settings-has-tabs-and-one-save-bar.md)
 - [ADR 0167: Each release has an editable library folder](adr/0167-each-release-has-an-editable-library-folder.md)
 - [ADR 0168: A search sheet keeps its field still](adr/0168-a-search-sheet-keeps-its-field-still.md)
 - [ADR 0169: An open credit can find on Music Index](adr/0169-an-open-credit-can-find-on-music-index.md)
@@ -180,8 +173,6 @@ This is the index of the project documents. The user guide is in the root [READM
 - [ADR 0220: A release page links its page on Music Index](adr/0220-a-release-page-links-its-page-on-music-index.md)
 - [ADR 0222: Errors give a step, terms get a hint, and the first run has two stages](adr/0222-errors-give-a-step-terms-get-a-hint-and-the-first-run-has-two-stages.md)
 - [ADR 0223: A split in shares or percent, a release search, and one tap on a phone](adr/0223-a-split-in-shares-or-percent-a-release-search-and-one-tap-on-a-phone.md)
-- [ADR 0225: The first tab of a release is Release](adr/0225-the-first-tab-of-a-release-is-release.md)
-- [ADR 0226: The typed start folder, the program name, the root order and person tabs](adr/0226-the-typed-start-folder-the-program-name-the-root-order-and-person-tabs.md)
 - [ADR 0227: Undo and redo](adr/0227-undo-and-redo.md)
 - [ADR 0228: Undo in the bar, a notice that stays, and the rc.28 check findings](adr/0228-undo-in-the-bar-a-notice-that-stays-and-the-rc28-check-findings.md)
 - [ADR 0229: The media host after a follow, a podping again, and empty folders](adr/0229-the-media-host-after-a-follow-a-podping-again-and-empty-folders.md)
@@ -192,8 +183,6 @@ This is the index of the project documents. The user guide is in the root [READM
 - [ADR 0236: The release notes are for testers, and the operator checks are in a review file](adr/0236-the-release-notes-are-for-testers-and-the-operator-checks-are-in-a-review-file.md)
 - [ADR 0237: The README shows a few screenshots in the dark theme](adr/0237-the-readme-shows-a-few-screenshots-in-the-dark-theme.md)
 - [ADR 0238: A found release gives the page of each role](adr/0238-a-found-release-gives-the-page-of-each-role.md)
-- [ADR 0239: The panel holds the content and the page has tabs](adr/0239-the-panel-holds-the-content-and-the-page-has-tabs.md)
-- [ADR 0241: Sign Out and Switch Collection are rows of the panel footer](adr/0241-sign-out-and-switch-collection-are-rows-of-the-panel-footer.md)
 - [ADR 0242: The collection row of the footer opens Switch Collection](adr/0242-the-collection-row-of-the-footer-opens-switch-collection.md)
 - [ADR 0243: A move is a change set, and a level gathers its pages](adr/0243-a-move-is-a-change-set-and-a-level-gathers-its-pages.md)
 - [ADR 0244: Studio reads the fee value of musicindex ADR 0093](adr/0244-studio-reads-the-fee-value-of-musicindex-adr-0088.md)
@@ -223,6 +212,7 @@ This is the index of the project documents. The user guide is in the root [READM
 - [ADR 0274: A text names a music feed a release](adr/0274-a-text-names-a-music-feed-a-release.md)
 - [ADR 0275: A page has one feed check row, and the findings open in a sheet](adr/0275-a-page-has-one-feed-check-row-and-the-findings-open-in-a-sheet.md)
 - [ADR 0276: A person has one list of Nostr keys](adr/0276-a-person-has-one-list-of-nostr-keys.md)
+- [ADR 0277: Shell and navigation](adr/0277-shell-and-navigation.md)
 
 
 ## Plans
@@ -640,6 +630,17 @@ Each release candidate after 0.1.0-rc.8 has one notes file ([ADR 0100](adr/0100-
 
 Superseded decisions. Read them for research only. They bind no change.
 
+- [ADR 0017: Access to the local API](archive/adr/0017-local-api-access.md), superseded by ADR 0277
+- [ADR 0029: Editor pages, the toolbar and three background levels](archive/adr/0029-editor-pages-toolbar-and-three-levels.md), superseded by ADR 0277
+- [ADR 0069: The outline head opens the feed page](archive/adr/0069-the-outline-head-opens-the-feed-page.md), superseded by ADR 0277
+- [ADR 0071: Settings is a destination, and each page orders its sections by tier](archive/adr/0071-settings-is-a-destination-and-each-page-orders-its-sections-by-tier.md), superseded by ADR 0277
+- [ADR 0092: File hosts and the destination icons](archive/adr/0092-file-hosts-and-the-destination-icons.md), superseded by ADR 0277
+- [ADR 0124: The desktop app is a Tauri window on the local API](archive/adr/0124-the-desktop-app-is-a-tauri-window-on-the-local-api.md), superseded by ADR 0277
+- [ADR 0166: Settings has tabs and one Save bar](archive/adr/0166-settings-has-tabs-and-one-save-bar.md), superseded by ADR 0277
+- [ADR 0225: The first tab of a release is Release](archive/adr/0225-the-first-tab-of-a-release-is-release.md), superseded by ADR 0277
+- [ADR 0226: The typed start folder, the program name, the root order and person tabs](archive/adr/0226-the-typed-start-folder-the-program-name-the-root-order-and-person-tabs.md), superseded by ADR 0277
+- [ADR 0239: The panel holds the content and the page has tabs](archive/adr/0239-the-panel-holds-the-content-and-the-page-has-tabs.md), superseded by ADR 0277
+- [ADR 0241: Sign Out and Switch Collection are rows of the panel footer](archive/adr/0241-sign-out-and-switch-collection-are-rows-of-the-panel-footer.md), superseded by ADR 0277
 - [ADR 0174: A feed check gives findings and repairs through the draft](archive/adr/0174-a-feed-check-gives-findings-and-repairs-through-the-draft.md), superseded by ADR 0273
 - [ADR 0175: The check shows what Music Index holds](archive/adr/0175-the-check-shows-what-music-index-holds.md), superseded by ADR 0273
 - [ADR 0219: A release checklist, and a check of the address type](archive/adr/0219-a-release-checklist-and-a-check-of-the-address-type.md), superseded by ADR 0273

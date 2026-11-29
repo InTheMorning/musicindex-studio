@@ -1,7 +1,7 @@
 # Studio v1 Task 007: Local JSON API
 
 Plan: [Studio v1 phase plan](../plans/studio-v1-phase-plan.md), Phase 4.
-Decisions: [ADR 0002](../adr/0002-rust-core-json-api-browser-ui.md), [ADR 0003](../adr/0003-user-unlocked-secret-vault.md), [ADR 0016](../adr/0016-ui-without-a-build-step.md) and [ADR 0017](../adr/0017-local-api-access.md).
+Decisions: [ADR 0002](../adr/0002-rust-core-json-api-browser-ui.md), [ADR 0003](../adr/0003-user-unlocked-secret-vault.md), [ADR 0016](../adr/0016-ui-without-a-build-step.md) and [ADR 0017](../archive/adr/0017-local-api-access.md).
 
 ## Goal
 

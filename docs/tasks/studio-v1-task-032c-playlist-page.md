@@ -1,6 +1,6 @@
 # Studio v1 Task 032c: The Playlist Page And The Picker
 
-Parent: [task 032](studio-v1-task-032-playlists.md). Decisions: [ADR 0053](../adr/0053-playlists-are-musicl-feeds-with-remote-items.md), [ADR 0028](../adr/0028-summary-lines-and-one-open-entry.md), [ADR 0029](../adr/0029-editor-pages-toolbar-and-three-levels.md), [ADR 0037](../adr/0037-button-roles.md) and [ADR 0039](../archive/adr/0039-the-shell-releases-and-the-outline.md).
+Parent: [task 032](studio-v1-task-032-playlists.md). Decisions: [ADR 0053](../adr/0053-playlists-are-musicl-feeds-with-remote-items.md), [ADR 0028](../adr/0028-summary-lines-and-one-open-entry.md), [ADR 0029](../archive/adr/0029-editor-pages-toolbar-and-three-levels.md), [ADR 0037](../adr/0037-button-roles.md) and [ADR 0039](../archive/adr/0039-the-shell-releases-and-the-outline.md).
 Sequence: the third packet of task 032. It depends on 032b.
 
 ## Goal
@@ -54,7 +54,7 @@ The outline of a playlist from 032b gives four pages. `AlbumEditor` shows each p
 - Each code comment and each UI text is in ASD-STE100 Simplified Technical English, as the comments and the texts in the files are.
 - The UI loads nothing from other servers, and it has no build step ([ADR 0016](../adr/0016-ui-without-a-build-step.md)). An image of a search result goes through the image route of Studio, as the recipient picker does.
 - Each control has the target size of its profile. Each function works from the keyboard.
-- The page uses a maximum of three background levels ([ADR 0029](../adr/0029-editor-pages-toolbar-and-three-levels.md)).
+- The page uses a maximum of three background levels ([ADR 0029](../archive/adr/0029-editor-pages-toolbar-and-three-levels.md)).
 
 ## Acceptance Criteria
 

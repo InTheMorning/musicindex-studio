@@ -22,7 +22,7 @@ The planning model uses this list after each packet, before its commit.
 - A deletion uses the stamp from the inventory (ADR 0036 item 16).
 - The library XML has the same bytes as the hosted feed file after each write (ADR 0035 item 9).
 - A read and a write with no edit give the same bytes ([ADR 0012](../adr/0012-lossless-tree-with-a-typed-model.md)).
-- Each `/api/` route needs the access token ([ADR 0017](../adr/0017-local-api-access.md)).
+- Each `/api/` route needs the access token ([ADR 0017](../archive/adr/0017-local-api-access.md)).
 - A schema change is a new migration ([ADR 0014](../adr/0014-collection-in-sqlite.md)).
 - No download starts without a selection of the user (ADR 0038 item 6).
 - The write refuses a draft with an operation that waits for a download (ADR 0038 item 12).

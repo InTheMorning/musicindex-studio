@@ -3,7 +3,8 @@
 - Status: Accepted
 - Date: 2026-10-22
 - Owner: operator
-- Changed by: [ADR 0124](0124-the-desktop-app-is-a-tauri-window-on-the-local-api.md), The Desktop App Is A Tauri Window On The Local API.
+- Changed by: [ADR 0124](../archive/adr/0124-the-desktop-app-is-a-tauri-window-on-the-local-api.md), The Desktop App Is A Tauri Window On The Local API.
+- Changed by: [ADR 0277](0277-shell-and-navigation.md) items 103 to 131, on 2026-11-29. Item 4: ADR 0277 restates the change of the archived ADR 0124. The desktop shell is a Tauri window on the local API.
 
 ## Context
 

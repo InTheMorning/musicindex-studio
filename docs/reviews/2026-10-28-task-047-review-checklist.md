@@ -1,6 +1,6 @@
 # Task 047 Review Checklist, 2026-10-28
 
-Task: [task 047](../tasks/studio-v1-task-047-settings-page-and-tiers.md). Decision: [ADR 0071](../adr/0071-settings-is-a-destination-and-each-page-orders-its-sections-by-tier.md).
+Task: [task 047](../tasks/studio-v1-task-047-settings-page-and-tiers.md). Decision: [ADR 0071](../archive/adr/0071-settings-is-a-destination-and-each-page-orders-its-sections-by-tier.md).
 
 ## Decisions Of The Planning Model
 

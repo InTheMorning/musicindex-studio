@@ -14,7 +14,7 @@ A read-only feed is a feed with no connector ([ADR 0005](0005-collection-and-fir
 On 2026-10-27 the operator examined a read-only album in this view. The view has these defects:
 
 - The hero shows the Music Index mark, not the cover. The outline shows the cover of the same feed.
-- The view keeps the large hero that [ADR 0029](0029-editor-pages-toolbar-and-three-levels.md) removed from the editor page.
+- The view keeps the large hero that [ADR 0029](../archive/adr/0029-editor-pages-toolbar-and-three-levels.md) removed from the editor page.
 - The "File" fact tells the user to connect a folder, also for a feed on a remote host.
 - The view shows no track, and the outline has only "Feed". The user cannot see how Studio edits the feed.
 

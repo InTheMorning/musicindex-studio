@@ -6,8 +6,8 @@
 - Date: 2026-10-28
 - Owner: operator
 - Accepted: 2026-10-28 by the operator.
-- Changes: [ADR 0023](../../adr/0023-web-addresses-and-audio-file-facts.md) item 6, [ADR 0029](../../adr/0029-editor-pages-toolbar-and-three-levels.md) item 8, [ADR 0039](0039-the-shell-releases-and-the-outline.md) item 6 and [ADR 0068](0068-the-sequence-of-the-sections-and-fields-of-an-editor-page.md) item 2.
-- Changes: [ADR 0029](../../adr/0029-editor-pages-toolbar-and-three-levels.md), Editor Pages, The Toolbar And Three Background Levels. ADR 0029 names the changed items.
+- Changes: [ADR 0023](../../adr/0023-web-addresses-and-audio-file-facts.md) item 6, [ADR 0029](0029-editor-pages-toolbar-and-three-levels.md) item 8, [ADR 0039](0039-the-shell-releases-and-the-outline.md) item 6 and [ADR 0068](0068-the-sequence-of-the-sections-and-fields-of-an-editor-page.md) item 2.
+- Changes: [ADR 0029](0029-editor-pages-toolbar-and-three-levels.md), Editor Pages, The Toolbar And Three Background Levels. ADR 0029 names the changed items.
 - Changes: [ADR 0039](0039-the-shell-releases-and-the-outline.md), The Shell, Releases And The Outline Of A Feed. ADR 0039 names the changed items.
 - Changes: [ADR 0068](0068-the-sequence-of-the-sections-and-fields-of-an-editor-page.md), The Sequence Of The Sections And Fields Of An Editor Page. ADR 0068 names the changed items.
 - Changed by: [ADR 0077](0077-a-new-album-can-start-from-an-album.md) adds the select menu "Start from" to the form of items 5 and 6, for the type Album.
@@ -33,7 +33,7 @@ The operator selected each decision of this ADR from a questionnaire.
 1. The Add feeds page holds two groups of rows, and no form:
    - "Make a new feed": Album, Artist or label, Show, Playlist.
    - "Add a feed you have": By address or name, From a host folder, From MSP 2.0 backups.
-2. Each row shows its title, one line of text, and `›`. A group holds rows, as [ADR 0029](../../adr/0029-editor-pages-toolbar-and-three-levels.md) item 11 says.
+2. Each row shows its title, one line of text, and `›`. A group holds rows, as [ADR 0029](0029-editor-pages-toolbar-and-three-levels.md) item 11 says.
 3. A row opens a sheet with the form of that row. The forms of "Add a feed you have" do not change.
 4. With no connected host, "Make a new feed" shows the hint and the button "Connect a Host", and not its rows. The row "From a host folder" does not show.
 

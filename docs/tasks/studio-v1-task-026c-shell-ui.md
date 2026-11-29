@@ -1,6 +1,6 @@
 # Studio v1 Task 026c: The Shell UI
 
-Parent: [task 026](studio-v1-task-026-shell.md). Decisions: [ADR 0039](../archive/adr/0039-the-shell-releases-and-the-outline.md) items 1 to 11, [ADR 0037](../adr/0037-button-roles.md), [ADR 0029](../adr/0029-editor-pages-toolbar-and-three-levels.md) items 1 to 4 and 7 to 9.
+Parent: [task 026](studio-v1-task-026-shell.md). Decisions: [ADR 0039](../archive/adr/0039-the-shell-releases-and-the-outline.md) items 1 to 11, [ADR 0037](../adr/0037-button-roles.md), [ADR 0029](../archive/adr/0029-editor-pages-toolbar-and-three-levels.md) items 1 to 4 and 7 to 9.
 Shared rules: musicindex ADR 0027 R-SHELL-1, R-NAV-2 and R-LIST-1, ADR 0024 R-PROFILE-1, ADR 0023 R-CASE-1.
 Sequence: the third packet of task 026. It depends on 026b.
 
@@ -34,7 +34,7 @@ These choices are fixed. Do not change them.
 - The sort button is a normal button with the name of the current sort and "⌄", for example "Newest ⌄". It opens a menu with "Newest" and "A to Z", and a check mark on the current sort (R-LIST-1 item 1). The menu works from the keyboard, and Escape closes it.
 - The view buttons are two icon buttons, "Rows" and "Tiles", with `aria-pressed`. The current one has the accent tint (R-LIST-1 item 3).
 - With "A to Z", a letter bar shows each letter of `letters`. A letter scrolls its first row into view (R-LIST-1 item 2).
-- A row shows the cover, the title, the type label, the host and the draft label (ADR 0039 item 2). A tile shows the cover, the title and the type label. A click opens the feed over Releases. The marked row has the fill of an open entry ([ADR 0029](../adr/0029-editor-pages-toolbar-and-three-levels.md) item 12).
+- A row shows the cover, the title, the type label, the host and the draft label (ADR 0039 item 2). A tile shows the cover, the title and the type label. A click opens the feed over Releases. The marked row has the fill of an open entry ([ADR 0029](../archive/adr/0029-editor-pages-toolbar-and-three-levels.md) item 12).
 - The sort and the view come from the query of the address with `listQuery`. A change writes `queryText` into the address with `history.replaceState`, and keeps the hash.
 - With no feed, the page shows "No releases yet." and the action button "Add a Feed".
 

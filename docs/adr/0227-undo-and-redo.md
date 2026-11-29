@@ -6,12 +6,12 @@
 - Accepted: 2026-11-19 by the operator, in the human check of rc.27 (`docs/reviews/2026-11-19-rc27-human-check.md`, finding 14). The operator selected the scope, the place of the buttons, the life of the history and the step size from drawings.
 - Technical choices: the main session selected items 5, 6, 9 to 12, 14, 16 and 18 to 22. The operator did not get them as a question.
 - Bar: crosses modules (the feed editor, the person page, Settings, the desktop app and the core). An agent can also add an undo to an operation that reaches an outside service by mistake.
-- Changes: [ADR 0124](0124-the-desktop-app-is-a-tauri-window-on-the-local-api.md) item 25. On a page with an undo history, the undo keys go to the history of the page. This also applies in a text field (item 9).
+- Changes: [ADR 0124](../archive/adr/0124-the-desktop-app-is-a-tauri-window-on-the-local-api.md) item 25. On a page with an undo history, the undo keys go to the history of the page. This also applies in a text field (item 9).
 - Uses:
   - [ADR 0022](0022-the-editor-sends-the-model-with-entry-keys.md) item 9: the automatic save of the draft.
-  - [ADR 0029](0029-editor-pages-toolbar-and-three-levels.md) items 1 to 3: the toolbar of the editor.
+  - [ADR 0277](0277-shell-and-navigation.md) items 33 to 35: the toolbar of the editor.
   - [ADR 0116](0116-the-page-of-a-person-has-save-and-discard.md): Save and Discard of the person page.
-  - [ADR 0166](0166-settings-has-tabs-and-one-save-bar.md) items 7 to 13: the draft and the bar of Settings.
+  - [ADR 0277](0277-shell-and-navigation.md) items 78 to 84: the draft and the bar of Settings.
   - [ADR 0217](0217-a-new-artist-sees-the-result-of-a-write-the-payment-types-and-an-undo-of-a-merge.md) items 14 to 17: the undo of a merge.
   - [ADR 0270](0270-people.md) item 51 and musicindex ADR 0085 R-CONFIRM-1: the confirmation sheets.
 - Changed by: [ADR 0228](0228-undo-in-the-bar-a-notice-that-stays-and-the-rc28-check-findings.md) items 1 to 7, on 2026-11-20. Items 13 to 19: the four operations show no notice. Their undo is a step in the bar.
@@ -37,7 +37,7 @@ Some operations reach an outside service: a write to a file host, a podping and 
 6. A new edit after an Undo deletes the steps that Redo can give.
 7. The history stays while the app is open. It stays when the user opens a different page and comes back.
 8. These events clear the history of a page: a write of the feed, **Discard**, and **Save** of the person page or of Settings. An end of the app also clears it. Studio does not store the history.
-9. On a page with an undo history, the keys of item 3 go to that history, also when the focus is in a text field. The page takes the key before the script of the Linux desktop app, so that the script does not give the undo of the text field (ADR 0124 item 25). A page with no history keeps the undo of the text field.
+9. On a page with an undo history, the keys of item 3 go to that history, also when the focus is in a text field. The page takes the key before the script of the Linux desktop app, so that the script does not give the undo of the text field (ADR 0277 item 127). A page with no history keeps the undo of the text field.
 10. An operation that changes the draft through a route other than the draft save clears the history of that feed. Examples are a role, a link of a release, the listing, a live show, a repair, a merge of the hosted file, a host operation and a move. Studio cannot put back the other records of these operations, so an Undo would make the draft and the records disagree.
 11. The history keeps at most 100 steps for each page. The oldest step goes first.
 12. One base component in the UI keeps the history. The three pages use it.

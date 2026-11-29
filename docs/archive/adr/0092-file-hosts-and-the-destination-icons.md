@@ -1,20 +1,22 @@
+> Archived: superseded by [ADR 0277](../../adr/0277-shell-and-navigation.md) on 2026-11-29. ADR 0277 restates each live rule of this ADR. Its item map gives the new item of each item.
+
 # ADR 0092: File Hosts And The Destination Icons
 
-- Status: Accepted
+- Status: Superseded by ADR 0277
 - Date: 2026-10-30
 - Owner: operator
 - Accepted: 2026-10-30 by the operator.
-- Changed by: [ADR 0099](../archive/adr/0099-the-people-destination-and-the-page-of-a-person.md). Item 1: the first destination of the bottom group is "People", with the icon `users`.
-- Changed by: [ADR 0263](0263-overview-is-the-start-page-and-each-page-keeps-the-sequence-of-its-feed.md) item 5, on 2026-11-25. Overview has the icon of Releases (item 1).
-- Changes: [ADR 0039](../archive/adr/0039-the-shell-releases-and-the-outline.md) items 1, 5 and 11, for the name "Hosts" and for the marker of a destination.
-- Changes: [ADR 0091](../archive/adr/0091-a-change-set-edits-one-recipient-in-many-feeds.md) item 1 uses the name of this record.
+- Changed by: [ADR 0099](0099-the-people-destination-and-the-page-of-a-person.md). Item 1: the first destination of the bottom group is "People", with the icon `users`.
+- Changed by: [ADR 0263](../../adr/0263-overview-is-the-start-page-and-each-page-keeps-the-sequence-of-its-feed.md) item 5, on 2026-11-25. Overview has the icon of Releases (item 1).
+- Changes: [ADR 0039](0039-the-shell-releases-and-the-outline.md) items 1, 5 and 11, for the name "Hosts" and for the marker of a destination.
+- Changes: [ADR 0091](0091-a-change-set-edits-one-recipient-in-many-feeds.md) item 1 uses the name of this record.
 - Uses: musicindex ADR 0022 (the shared Lucide icons), musicindex ADR 0068 R-ICON-1 (the icon size), musicindex ADR 0032 R-DOT-1 (the type dot) and musicindex ADR 0102 R-WORD-3 (the role words).
 
 ## Context
 
-- The destination "Hosts" holds the connectors: a local folder, S3 and R2, SFTP, Blossom and nsite ([ADR 0006](0006-connectors-and-the-v1-set.md)). Each UI text calls a connector "a host".
-- The left panel shows the role heading "Hosts" for the role `host` (`crates/api/ui/shell.js`, [ADR 0088](../archive/adr/0088-the-left-panel-shows-the-levels-of-the-publisher-feeds.md) item 4). The role `hosting` is a different role ([ADR 0083](../archive/adr/0083-hosting-is-a-first-class-role.md)). When the collection has a feed with the role `host`, the left panel shows "Hosts" two times with two meanings.
-- The row "Hosts" shows the type dot of the role `hosting` (`crates/api/ui/app.js`, `LeftPanelFooter`). Task 026 added it in `6ceaddb`. A dot shows the type of a feed (musicindex ADR 0032 R-DOT-1), and an entity color is not a general accent ([ADR 0018](0018-passphrase-strength-and-error-color.md)).
+- The destination "Hosts" holds the connectors: a local folder, S3 and R2, SFTP, Blossom and nsite ([ADR 0006](../../adr/0006-connectors-and-the-v1-set.md)). Each UI text calls a connector "a host".
+- The left panel shows the role heading "Hosts" for the role `host` (`crates/api/ui/shell.js`, [ADR 0088](0088-the-left-panel-shows-the-levels-of-the-publisher-feeds.md) item 4). The role `hosting` is a different role ([ADR 0083](0083-hosting-is-a-first-class-role.md)). When the collection has a feed with the role `host`, the left panel shows "Hosts" two times with two meanings.
+- The row "Hosts" shows the type dot of the role `hosting` (`crates/api/ui/app.js`, `LeftPanelFooter`). Task 026 added it in `6ceaddb`. A dot shows the type of a feed (musicindex ADR 0032 R-DOT-1), and an entity color is not a general accent ([ADR 0018](../../adr/0018-passphrase-strength-and-error-color.md)).
 - The other destination rows have no marker.
 - v4vmm shows a monochrome Lucide icon on each destination of its sidebar. The icon of the current destination has the accent color (`src/ui/shells/library/sidebar.rs` in `../v4vmm`).
 - Studio already draws the Lucide paths of `chevron-left` and `chevron-right` inline (`Chevron` in `app.js`). `musicindex-assets/icons/lucide/` has `library`, `wallet`, `hard-drive`, `settings` and `lock`. It has no `lock-open`.
@@ -44,7 +46,7 @@
    | Lock Studio | `lock` |
    | Unlock Studio | `lock-open` |
 
-6. A row of a publisher feed shows its art, not an icon ([ADR 0089](0089-the-left-panel-shows-the-art-of-each-publisher-feed.md)).
+6. A row of a publisher feed shows its art, not an icon ([ADR 0089](../../adr/0089-the-left-panel-shows-the-art-of-each-publisher-feed.md)).
 7. Studio draws each icon inline, with the path of its Lucide icon and `currentColor`. The icon has the line height of the row text (musicindex ADR 0068 R-ICON-1 item 1) and a stroke of 2 (item 3). The icon has `aria-hidden="true"`, and the label gives the accessible name.
 8. The icon of the current destination has the accent color. Its label keeps the text color, because accent text on the gloss fill has less than 4.5:1. The icon of each other destination has the color of its label.
 9. No destination row shows a type dot.
@@ -54,7 +56,7 @@
 
 - "Storage". Not selected by the operator.
 - "Providers". Not selected by the operator. The S3 form uses "provider" for the company, and "hosting provider" is the usual name of a feed that has the role `hosting`. A local folder is not a provider.
-- "Connections". Not selected. Connected apps ([ADR 0054](../archive/adr/0054-live-items-connected-apps-and-show-grants.md)) and the NIP-46 signer also connect.
+- "Connections". Not selected. Connected apps ([ADR 0054](0054-live-items-connected-apps-and-show-grants.md)) and the NIP-46 signer also connect.
 - Icons on the bottom group only. Not selected by the operator. Releases then has no icon, and v4vmm has an icon on each destination.
 - A monochrome icon that does not change. Not selected by the operator.
 - The accent color on the label of the current destination, as in v4vmm. Not selected by the operator on 2026-10-30, after the contrast measurement of task 056a.

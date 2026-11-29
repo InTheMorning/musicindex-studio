@@ -40,7 +40,7 @@ These choices are fixed. Do not change them.
 
 ## Constraints
 
-- Each route needs the access token, as the other `/api/` routes do ([ADR 0017](../adr/0017-local-api-access.md)). Do not let a route operate with no token.
+- Each route needs the access token, as the other `/api/` routes do ([ADR 0017](../archive/adr/0017-local-api-access.md)). Do not let a route operate with no token.
 - No response contains a secret. The test `no_get_response_contains_a_secret` must include `GET /api/v1/recipients`.
 - Write each code comment in ASD-STE100 Simplified Technical English, as the comments in the files do.
 

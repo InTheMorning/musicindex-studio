@@ -126,7 +126,7 @@ These ADRs have rules in two areas. The area ADR of the first area restates thei
 
 | Area | Area ADR | Condition | Commit |
 | --- | --- | --- | --- |
-| Feed check and Issues | [0273](../adr/0273-feed-check-and-issues.md) | Done | This commit |
+| Feed check and Issues | [0273](../adr/0273-feed-check-and-issues.md) | Done | `3973d12` |
 | Catalog and Overview | — | Open | — |
 | Library and file operations | — | Open | — |
 | Feed moves and retirement | — | Open | — |
@@ -136,7 +136,7 @@ These ADRs have rules in two areas. The area ADR of the first area restates thei
 | Credits, Nostr and recommended music | — | Open | — |
 | Value, recipients and wallets | — | Open | — |
 | Interface components and editing | — | Open | — |
-| Shell and navigation | — | Open | — |
+| Shell and navigation | [0277](../adr/0277-shell-and-navigation.md) | Done | This commit |
 | Collections and account transfer | — | Open | — |
 | Review, write and announcements | — | Open | — |
 | Core and feed identity | — | Open | — |

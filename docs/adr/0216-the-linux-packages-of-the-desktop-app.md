@@ -6,8 +6,9 @@
 - Accepted: 2026-11-18. The orchestrator session relayed the request under musicindex ADR 0084 R-PACKAGE-5, which the operator accepted on 2026-11-18.
 - Bar: crosses repositories. musicindex ADR 0084 R-PACKAGE-5 asks each repository for its own packaging record.
 - Uses: musicindex ADR 0084 (the Linux packages of each suite app). This record cites its rules and does not write them again.
-- Uses: [ADR 0124](0124-the-desktop-app-is-a-tauri-window-on-the-local-api.md) item 26 (the GStreamer plugins of the AppImage).
-- Changed by: [ADR 0226](0226-the-typed-start-folder-the-program-name-the-root-order-and-person-tabs.md) items 5 and 6, on 2026-11-19. The installed program is `musicindex-studio-desktop` (item 1).
+- Uses: [ADR 0277](0277-shell-and-navigation.md) item 128 (the GStreamer plugins of the AppImage).
+- Changed by: [ADR 0226](../archive/adr/0226-the-typed-start-folder-the-program-name-the-root-order-and-person-tabs.md) items 5 and 6, on 2026-11-19. The installed program is `musicindex-studio-desktop` (item 1).
+- Changed by: [ADR 0277](0277-shell-and-navigation.md) items 101 and 102, on 2026-11-29. Item 1: ADR 0277 restates the change of the archived ADR 0226.
 
 ## Context
 
@@ -26,7 +27,7 @@
 2. The PKGBUILD builds with the feature `tauri/custom-protocol`, as `cargo tauri build` does.
 3. R-PACKAGE-4 applies to `xdg-open`. The PKGBUILD lists `xdg-utils` in `optdepends`. `crates/desktop-app/tauri.conf.json` lists `xdg-utils` in `recommends` of the `.deb` and of the `.rpm`.
 4. When no program opens a link, the app shows a dialog with the address and the package `xdg-utils` (R-PACKAGE-4 item 2).
-5. R-PACKAGE-4 does not apply to the GStreamer plugins and their helpers, because Studio does not start them. The AppImage keeps them (ADR 0124 item 26). The PKGBUILD lists `gst-plugins-base` and `gst-plugins-good` in `depends`.
+5. R-PACKAGE-4 does not apply to the GStreamer plugins and their helpers, because Studio does not start them. The AppImage keeps them (ADR 0277 item 128). The PKGBUILD lists `gst-plugins-base` and `gst-plugins-good` in `depends`.
 6. No release workflow builds the PKGBUILD. A user builds it with `makepkg` on the Arch computer (`docs/runbooks/arch-package.md`). The GitHub runners of `desktop-release.yml` are Ubuntu, macOS and Windows runners. An Arch build needs a separate container job. A later record can add it.
 7. The `.rpm`, the `.dmg` and the `.msi` stay (R-PACKAGE-3).
 

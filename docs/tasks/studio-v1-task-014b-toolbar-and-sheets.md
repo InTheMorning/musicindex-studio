@@ -1,6 +1,6 @@
 # Studio v1 Task 014b: The Draft Toolbar And The Sheets
 
-Parent: [task 014](studio-v1-task-014-editor-layout.md). Decision: [ADR 0029](../adr/0029-editor-pages-toolbar-and-three-levels.md) items 1 to 4.
+Parent: [task 014](studio-v1-task-014-editor-layout.md). Decision: [ADR 0029](../archive/adr/0029-editor-pages-toolbar-and-three-levels.md) items 1 to 4.
 Sequence: after [task 014a](studio-v1-task-014a-background-levels.md).
 
 ## Goal
@@ -92,7 +92,7 @@ Implement only this task. Do not redesign the architecture.
 Read:
 - AGENTS.md
 - docs/tasks/studio-v1-task-014b-toolbar-and-sheets.md
-- docs/adr/0029-editor-pages-toolbar-and-three-levels.md
+- docs/archive/adr/0029-editor-pages-toolbar-and-three-levels.md
 - crates/api/ui/app.js
 - crates/api/ui/editor.js
 - crates/api/ui/styles.css

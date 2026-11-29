@@ -18,12 +18,12 @@ The Apple guidance on collections gives no tile size. Studio had a minimum of 16
 2. The factors are those of v4vmm: 0.85, 0.92, 1.0, 1.12 and 1.25.
 3. The level applies with a mouse, in each shell. With touch, Studio shows no menu and applies no factor.
 4. The browser keeps the level, as it keeps the theme. The level is not account data, and it is not in an export.
-5. The level scales the whole page through CSS, so the app needs no Tauri command (ADR 0124).
+5. The level scales the whole page through CSS, so the app needs no Tauri command (ADR 0277 item 104).
 6. A release tile has a minimum width of 200 px, at each level before its factor. This value belongs to Studio.
 
 ## Alternatives Considered
 
-- The zoom of the Tauri window. Not chosen: it needs a command for the page, and ADR 0124 gives the page no Tauri command.
+- The zoom of the Tauri window. Not chosen: it needs a command for the page, and ADR 0277 item 104 gives the page no Tauri command.
 - A factor of 2.0, the ideal of the Apple guidance. Not chosen: the operator asked for the levels of v4vmm.
 
 ## How This Decision Is Checked

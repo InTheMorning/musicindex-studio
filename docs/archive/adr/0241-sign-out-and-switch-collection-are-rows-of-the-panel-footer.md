@@ -1,15 +1,17 @@
+> Archived: superseded by [ADR 0277](../../adr/0277-shell-and-navigation.md) on 2026-11-29. ADR 0277 restates each live rule of this ADR. Its item map gives the new item of each item.
+
 # ADR 0241: Sign Out And Switch Collection Are Rows Of The Panel Footer
 
-- Status: Accepted
+- Status: Superseded by ADR 0277
 - Date: 2026-11-21
 - Owner: operator
 - Accepted: 2026-11-21 by the operator. In the chat, the operator asked for a control to sign out of the public server. The operator also asked for a control on the desktop to change between collections. The operator selected item 1 and item 4 from drawings in the questionnaire.
 - Technical choices: the main session selected items 2, 3 and 5 to 8. The operator did not receive them as a question.
 - Bar: opposite choice by mistake. Without this record, an agent can keep Sign Out only in Settings, where the operator did not find it.
-- Changes: [ADR 0203](../archive/adr/0203-people.md) item 36. The sequence of the bottom group gets the rows of items 1 and 4.
+- Changes: [ADR 0203](0203-people.md) item 36. The sequence of the bottom group gets the rows of items 1 and 4.
 - Changes: [ADR 0226](0226-the-typed-start-folder-the-program-name-the-root-order-and-person-tabs.md) item 7. The root page of a narrow window ends with the rows of item 3.
-- Uses: [ADR 0004](0004-server-sign-in-with-nostr-or-email.md) for the sign-in of a server. [ADR 0149](0149-the-desktop-app-has-many-collections.md) item 14 for "Open" of a collection. [ADR 0176](0176-the-user-controls-each-collection.md) item 12 for the row "Collection: {name}".
-- Changed by: [ADR 0242](0242-the-collection-row-of-the-footer-opens-switch-collection.md). Items 3, 4, 5 and 7: one collection row opens the sheet, and the sheet links to Settings.
+- Uses: [ADR 0004](../../adr/0004-server-sign-in-with-nostr-or-email.md) for the sign-in of a server. [ADR 0149](../../adr/0149-the-desktop-app-has-many-collections.md) item 14 for "Open" of a collection. [ADR 0176](../../adr/0176-the-user-controls-each-collection.md) item 12 for the row "Collection: {name}".
+- Changed by: [ADR 0242](../../adr/0242-the-collection-row-of-the-footer-opens-switch-collection.md). Items 3, 4, 5 and 7: one collection row opens the sheet, and the sheet links to Settings.
 
 ## Context
 

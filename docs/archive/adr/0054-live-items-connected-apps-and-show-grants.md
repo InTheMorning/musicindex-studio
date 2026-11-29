@@ -46,7 +46,7 @@ On 2026-10-26 the operator selected the decisions below.
 
 7. A connected app is a program on the same computer, such as v4vmm or musicindex-live-publisher, that asks Studio to write a live item change. Studio owns the vault, the collection and the write. The other app does not open them.
 8. The user adds a connected app in Studio with a name. Studio makes a token of 32 random bytes, and shows it one time. The collection keeps only the SHA-256 of the token. The user can remove the app at any time.
-9. The routes for connected apps are under `/app/v1/`. They need a loopback `Host` and the token of an app. They do not accept the access token of the UI. The `/api/` routes do not accept the token of an app. Thus the rule of [ADR 0017](../../adr/0017-local-api-access.md) for `/api/` does not change.
+9. The routes for connected apps are under `/app/v1/`. They need a loopback `Host` and the token of an app. They do not accept the access token of the UI. The `/api/` routes do not accept the token of an app. Thus the rule of [ADR 0017](0017-local-api-access.md) for `/api/` does not change.
 10. A connected app can only list its show grants, change the status of a granted live item, and set or remove its `podcast:liveValue`.
 
 ### Show Grants

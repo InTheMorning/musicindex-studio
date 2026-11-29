@@ -10,7 +10,7 @@
 - Changes: [ADR 0148](0148-a-move-keeps-the-old-files-until-the-user-reviews-the-deletion.md) items 7 and 8.
 - Changes: [ADR 0036](0036-library-records-host-inventory-and-host-operations.md) items 8 and 12.
 - Changes: [ADR 0037](0037-button-roles.md), the examples of the action role.
-- Changes: [ADR 0124](0124-the-desktop-app-is-a-tauri-window-on-the-local-api.md) item 3.
+- Changes: [ADR 0124](../archive/adr/0124-the-desktop-app-is-a-tauri-window-on-the-local-api.md) item 3.
 - Changed by: [ADR 0223](0223-a-split-in-shares-or-percent-a-release-search-and-one-tap-on-a-phone.md) item 10, on 2026-11-19. Item 8: the folder dialog also opens from the first-run library sheet.
 - Uses: [ADR 0167](0167-each-release-has-an-editable-library-folder.md) items 1 and 2 for the standard path. [ADR 0105](0105-a-public-server-holds-no-assets.md) for a server with no assets.
 - Source: findings 1, 3 and 5 of the [human checks of 2026-11-11](../reviews/2026-11-11-local-human-test-findings.md).
@@ -42,7 +42,7 @@ The select menu "File host of this file" sets the host of one file (`host_of` in
 5. **Change…** opens a sheet with the current path, **Choose Folder…** and **Default**. **Default** selects the standard path of ADR 0167 item 1.
 6. The sheet shows the selected path, and **Move the Folder** moves the release folder to it. **Cancel** closes the sheet with no change.
 7. In the desktop app, **Choose Folder…** opens the folder dialog of the operating system, at the library folder.
-8. The local router of the desktop app has the route `POST /api/v1/choose-folder`, with the access rule of ADR 0017. It opens the folder dialog and gives the selected path, or no path when the user cancels. The page has no other control that opens a dialog. The routers of `studio-desktop` and `studio-server` do not have this route. ADR 0124 item 2 stays correct: the window exposes no Tauri command.
+8. The local router of the desktop app has the route `POST /api/v1/choose-folder`, with the access rule of ADR 0277 item 5. It opens the folder dialog and gives the selected path, or no path when the user cancels. The page has no other control that opens a dialog. The routers of `studio-desktop` and `studio-server` do not have this route. ADR 0277 item 104 stays correct: the window exposes no Tauri command.
 9. `studio-desktop` in a browser and a server that holds assets show a folder browser in the sheet. It shows the folders of the library folder, one level at a time, and it has **New Folder**.
 10. The core refuses a folder that is not in the library folder, with the cause (ADR 0167 item 6). The folder dialog of the system can select a folder that is not in the library folder, so the check stays in the core.
 11. The sheet has no text field for the path and no select menu "Folders in the library".

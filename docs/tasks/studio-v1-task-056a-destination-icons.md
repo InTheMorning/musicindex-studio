@@ -1,6 +1,6 @@
 # Studio v1 Task 056a: The Destination Icons
 
-Parent: [task 056](studio-v1-task-056-file-hosts-and-icons.md). Decision: [ADR 0092](../adr/0092-file-hosts-and-the-destination-icons.md) items 5 to 10.
+Parent: [task 056](studio-v1-task-056-file-hosts-and-icons.md). Decision: [ADR 0092](../archive/adr/0092-file-hosts-and-the-destination-icons.md) items 5 to 10.
 
 Status: Complete, with its screenshot visual check. A second check on 2026-10-30 showed "Unlock Studio" with `lock-open` on a server. `musicindex-assets` commit `322cf7e` adds `lock-open`.
 

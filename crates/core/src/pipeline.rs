@@ -727,16 +727,10 @@ pub(crate) fn move_unedited_draft(
     bytes: &[u8],
     version: &Version,
 ) -> Result<(), PipelineError> {
-    let Some(draft) = collection.draft(id)? else {
+    if collection.draft(id)?.is_none() {
         return Ok(());
-    };
-    if draft.base_version.is_none()
-        || draft.draft_xml != draft.base_xml
-        || collection.draft_feed_move(id)?.is_some()
-        || !collection.draft_operations(id)?.is_empty()
-        || !collection.draft_files(id)?.is_empty()
-        || !collection.draft_grants(id)?.is_empty()
-    {
+    }
+    if draft_edited(collection, id)? {
         return Ok(());
     }
     collection.remove_signing_plan(id)?;
@@ -749,6 +743,23 @@ pub(crate) fn move_unedited_draft(
         },
     )?;
     Ok(())
+}
+
+/// Tell if a draft has edits that a hosted read must keep (ADR 0007 item 6).
+///
+/// # Errors
+///
+/// Gives a [`PipelineError`] when the collection cannot read the draft state.
+pub fn draft_edited(collection: &Collection, id: FeedId) -> Result<bool, PipelineError> {
+    let Some(draft) = collection.draft(id)? else {
+        return Ok(false);
+    };
+    Ok(draft.base_version.is_none()
+        || draft.draft_xml != draft.base_xml
+        || collection.draft_feed_move(id)?.is_some()
+        || !collection.draft_operations(id)?.is_empty()
+        || !collection.draft_files(id)?.is_empty()
+        || !collection.draft_grants(id)?.is_empty())
 }
 
 /// Read a feed that has no connector from its public address, and keep its

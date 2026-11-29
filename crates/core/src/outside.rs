@@ -18,6 +18,52 @@ use crate::xml::Document;
 
 const SETTING: &str = "check_outside";
 
+/// The app that wrote a hosted feed and its build time.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct Writer {
+    /// The channel `generator` text.
+    pub text: Option<String>,
+    /// The Studio version when the writer is Studio.
+    pub studio_version: Option<String>,
+    /// True when a newer Studio wrote the feed.
+    pub newer: Option<bool>,
+    /// The channel `lastBuildDate` as Unix seconds.
+    pub written_at: Option<i64>,
+}
+
+/// Read the writer details from hosted feed bytes (ADR 0269 items 1 to 4).
+#[must_use]
+pub fn writer(bytes: &[u8]) -> Option<Writer> {
+    writer_for_version(bytes, env!("CARGO_PKG_VERSION"))
+}
+
+/// Read writer details against the version of the running Studio.
+#[must_use]
+pub fn writer_for_version(bytes: &[u8], running_version: &str) -> Option<Writer> {
+    let document = Document::parse_bytes(bytes).ok()?;
+    let feed = Feed::read(&document).ok()?;
+    let studio_version = feed
+        .generator
+        .as_deref()
+        .and_then(|text| text.strip_prefix("Music Index Studio "))
+        .and_then(|version| semver::Version::parse(version).ok());
+    let newer = studio_version.as_ref().and_then(|version| {
+        semver::Version::parse(running_version)
+            .ok()
+            .map(|running| version > &running)
+    });
+    Some(Writer {
+        text: feed.generator,
+        studio_version: studio_version.map(|version| version.to_string()),
+        newer,
+        written_at: feed
+            .last_build_date
+            .as_deref()
+            .and_then(crate::datetime::parse_rfc2822)
+            .map(|date| date.seconds),
+    })
+}
+
 /// The podping state for one address announced by the last move.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 pub struct MoveAnnouncement {
@@ -586,6 +632,75 @@ mod tests {
 
     fn body(extra: &str) -> Vec<u8> {
         FEED.replace("ITEM", extra).into_bytes()
+    }
+
+    #[test]
+    fn writer_compares_studio_versions_and_reads_the_build_date() {
+        let xml = |generator: &str| {
+            format!(
+                "<rss><channel><generator>{generator}</generator><lastBuildDate>Sun, 06 Nov 1994 08:49:37 GMT</lastBuildDate></channel></rss>"
+            )
+        };
+        let current = "0.1.0-rc.32";
+        let answer =
+            writer_for_version(xml("Music Index Studio 0.1.0-rc.33").as_bytes(), current).unwrap();
+        assert_eq!(
+            answer.text.as_deref(),
+            Some("Music Index Studio 0.1.0-rc.33")
+        );
+        assert_eq!(answer.studio_version.as_deref(), Some("0.1.0-rc.33"));
+        assert_eq!(answer.newer, Some(true));
+        assert_eq!(answer.written_at, Some(784_111_777));
+        for version in ["0.1.0-rc.32", "0.1.0-rc.9"] {
+            let answer = writer_for_version(
+                xml(&format!("Music Index Studio {version}")).as_bytes(),
+                current,
+            )
+            .unwrap();
+            assert_eq!(answer.newer, Some(false));
+        }
+    }
+
+    #[test]
+    fn writer_keeps_other_tools_and_missing_tags_unknown() {
+        let other = writer(b"<rss><channel><generator>MSP 2.0 - Music Side Project Studio</generator></channel></rss>").unwrap();
+        assert_eq!(
+            other.text.as_deref(),
+            Some("MSP 2.0 - Music Side Project Studio")
+        );
+        assert_eq!(other.studio_version, None);
+        assert_eq!(other.newer, None);
+        let missing = writer(b"<rss><channel><title>A</title></channel></rss>").unwrap();
+        assert_eq!(missing.text, None);
+    }
+
+    #[test]
+    fn draft_case_uses_the_shared_edit_rule() {
+        let (collection, row) = fixture();
+        let base = body("");
+        let version = crate::connector::Version::new("v1");
+        collection
+            .save_draft(
+                row.id,
+                &crate::collection::DraftRow {
+                    base_version: Some(version),
+                    base_xml: base.clone(),
+                    draft_xml: base.clone(),
+                },
+            )
+            .unwrap();
+        assert!(!crate::pipeline::draft_edited(&collection, row.id).unwrap());
+        collection
+            .save_draft(
+                row.id,
+                &crate::collection::DraftRow {
+                    base_version: Some(crate::connector::Version::new("v1")),
+                    base_xml: base.clone(),
+                    draft_xml: [base.as_slice(), b"<!-- edit -->"].concat(),
+                },
+            )
+            .unwrap();
+        assert!(crate::pipeline::draft_edited(&collection, row.id).unwrap());
     }
 
     #[test]

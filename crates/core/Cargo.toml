@@ -41,6 +41,7 @@ flacenc = { version = "0.5", default-features = false }
 mp3lame-encoder = "0.2"
 claxon = "0.4"
 fs4 = "1.1"
+semver = "1.0.28"
 
 [features]
 # Test helpers for the tests of other workspace crates.

@@ -4915,6 +4915,7 @@ dependencies = [
  "rustix",
  "rusty-s3",
  "secp256k1",
+ "semver",
  "serde",
  "serde_json",
  "sha2 0.11.1",

@@ -2360,11 +2360,13 @@ pub(crate) async fn outside_check(
             "last_write": last_write_json(last_write.as_ref(), None),
             "index_is_move_source": false,
             "held": null,
+            "writer": null,
+            "draft_edited": false,
         })));
     }
     let Some(address) = outside::address_of(&row) else {
         return Ok(Json(
-            json!({ "enabled": true, "state": null, "read": false, "last_move": last_move, "last_write": last_write_json(last_write.as_ref(), None), "index_is_move_source": false, "held": null }),
+            json!({ "enabled": true, "state": null, "read": false, "last_move": last_move, "last_write": last_write_json(last_write.as_ref(), None), "index_is_move_source": false, "held": null, "writer": null, "draft_edited": false }),
         ));
     };
     let ask_index = query.index;
@@ -2391,9 +2393,12 @@ pub(crate) async fn outside_check(
         index_read,
         held,
     } = reads;
+    let writer = hosted.as_deref().and_then(outside::writer);
     blocking(shared, move |w| {
         // True only when this request read the hosted file (ADR 0259 item 20).
         let read = hosted.is_some();
+        // The notice selects its buttons from this value (ADR 0269 item 8).
+        let draft_edited = pipeline::draft_edited(&w.collection, id)?;
         let result = outside_apply_result(
             &w.collection,
             id,
@@ -2423,6 +2428,8 @@ pub(crate) async fn outside_check(
             "last_move": last_move,
             "last_write": last_write_json(last_write.as_ref(), index_read),
             "held": held,
+            "writer": writer,
+            "draft_edited": draft_edited,
         })))
     })
     .await
@@ -5077,6 +5084,12 @@ fn diff_json_with_streams(
     // the same ID (ADR 0127 items 4 and 5).
     let build_date = pipeline::set_build_date(&w.collection, id, checked)?;
     let diff = pipeline::diff_checked(&w.collection, &hosts, &library, streams, id)?;
+    let base = w.collection.draft(id)?.map(|draft| draft.base_xml);
+    let newer_writer = base
+        .as_deref()
+        .and_then(outside::writer)
+        .and_then(|writer| writer.newer)
+        .unwrap_or(false);
     let page_refusal = feed_page_refusal(w, id)?;
     let page_refusal_link = if page_refusal == Some("no_artist_page") {
         let (feed, _) = pipeline::draft_model(&w.collection, id)?;
@@ -5112,6 +5125,7 @@ fn diff_json_with_streams(
         "grants": diff.grants,
         "grant_apps": grant_apps,
         "build_date": build_date,
+        "newer_writer": newer_writer,
         "page_refusal": page_refusal,
         "index_warning": feed_index_warning(w, id)?,
         "page_refusal_link": page_refusal_link,

@@ -20362,6 +20362,62 @@ async fn the_outside_check_finds_a_change_and_a_move_and_keeps_a_result_after_a_
 }
 
 #[tokio::test]
+async fn outside_and_diff_answers_give_writer_and_draft_cases() {
+    let (app, server, id) = outside_app().await;
+    let hosted = FEED.replace(
+        "</channel>",
+        "<generator>MSP 2.0 - Music Side Project Studio</generator></channel>",
+    );
+    server.set("/album.xml", 200, hosted.into_bytes());
+    let (status, outside) = call(&app, "GET", &format!("/api/v1/feeds/{id}/outside"), None).await;
+    assert_eq!(status, StatusCode::OK, "{outside}");
+    assert_eq!(
+        outside["writer"]["text"],
+        "MSP 2.0 - Music Side Project Studio"
+    );
+    assert_eq!(outside["writer"]["studio_version"], Value::Null);
+    assert_eq!(outside["writer"]["newer"], Value::Null);
+    assert_eq!(outside["draft_edited"], false);
+
+    let (_, _) = call(&app, "GET", &format!("/api/v1/feeds/{id}/draft"), None).await;
+    let collection =
+        studio_core::collection::Collection::open(&app.data.path().join("collection.sqlite"))
+            .unwrap();
+    let draft = collection
+        .draft(studio_core::collection::FeedId(id))
+        .unwrap()
+        .unwrap();
+    let base = FEED
+        .replace(
+            "</channel>",
+            "<generator>Music Index Studio 999.0.0</generator></channel>",
+        )
+        .into_bytes();
+    collection
+        .save_draft(
+            studio_core::collection::FeedId(id),
+            &studio_core::collection::DraftRow {
+                base_version: draft.base_version,
+                base_xml: base.clone(),
+                draft_xml: base,
+            },
+        )
+        .unwrap();
+    let library_root = app.data.path().join("library");
+    let (status, library) = call(
+        &app,
+        "PUT",
+        "/api/v1/library",
+        Some(json!({ "root": library_root.to_str().unwrap() })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{library}");
+    let (status, diff) = call(&app, "GET", &format!("/api/v1/feeds/{id}/diff"), None).await;
+    assert_eq!(status, StatusCode::OK, "{diff}");
+    assert_eq!(diff["newer_writer"], true);
+}
+
+#[tokio::test]
 async fn the_outside_check_compares_the_address_of_musicindex_only_on_request() {
     let (app, server, id) = outside_app().await;
     let path = format!("/api/v1/feeds/{id}/outside");

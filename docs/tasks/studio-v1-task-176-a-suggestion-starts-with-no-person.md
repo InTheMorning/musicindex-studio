@@ -1,6 +1,6 @@
 # Studio v1 Task 176: A Suggestion Starts With No Person
 
-Decision: [ADR 0218](../adr/0218-a-page-link-in-review-and-a-suggestion-starts-with-no-person.md) items 10 to 14. [ADR 0203](../adr/0203-people.md) items 38 to 42.
+Decision: [ADR 0218](../archive/adr/0218-a-page-link-in-review-and-a-suggestion-starts-with-no-person.md) items 10 to 14. [ADR 0203](../archive/adr/0203-people.md) items 38 to 42.
 
 Status: Complete.
 

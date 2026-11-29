@@ -150,7 +150,6 @@ This is the index of the project documents. The user guide is in the root [READM
 - [ADR 0178: A move replaces a file at the feed path in Studio](adr/0178-a-move-replaces-a-file-at-the-feed-path-in-studio.md)
 - [ADR 0179: A release keeps one library record for each file](adr/0179-a-release-keeps-one-library-record-for-each-file.md)
 - [ADR 0180: The Files page has a folder picker and one step for each copy](adr/0180-the-files-page-has-a-folder-picker-and-one-step-for-each-copy.md)
-- [ADR 0182: The page of a person starts with its links and has a nickname](adr/0182-the-page-of-a-person-starts-with-its-links-and-has-a-nickname.md)
 - [ADR 0183: Each collection row has one Actions menu](adr/0183-each-collection-row-has-one-actions-menu.md)
 - [ADR 0184: After a move Studio shows the podping of the move](adr/0184-after-a-move-studio-shows-the-podping-of-the-move.md)
 - [ADR 0185: A write gives only real changes of a credit](adr/0185-a-write-gives-only-real-changes-of-a-credit.md)
@@ -171,7 +170,6 @@ This is the index of the project documents. The user guide is in the root [READM
 - [ADR 0200: Studio deletes a feed file only after Music Index removes the entry](adr/0200-studio-deletes-a-feed-file-only-after-music-index-removes-the-entry.md)
 - [ADR 0201: People opens before the Lightning address lookups](adr/0201-people-opens-before-the-lightning-address-lookups.md)
 - [ADR 0202: An http image shows from its https address](adr/0202-an-http-image-shows-from-its-https-address.md)
-- [ADR 0203: People](adr/0203-people.md)
 - [ADR 0204: Feed files, feed moves and the server shell](adr/0204-feed-files-moves-and-the-server.md)
 - [ADR 0255: Publisher feeds, announcements and show grants](adr/0255-publisher-feeds-announcements-and-show-grants.md)
 - [ADR 0207: Recipients, change sets and wallets](adr/0207-recipients-change-sets-and-wallets.md)
@@ -181,7 +179,6 @@ This is the index of the project documents. The user guide is in the root [READM
 - [ADR 0214: Each sheet fits the window, and the walk opens it](adr/0214-each-sheet-fits-the-window-and-the-walk-opens-it.md)
 - [ADR 0216: The Linux packages of the desktop app](adr/0216-the-linux-packages-of-the-desktop-app.md)
 - [ADR 0217: A new artist sees the result of a write, the payment types and an undo of a merge](adr/0217-a-new-artist-sees-the-result-of-a-write-the-payment-types-and-an-undo-of-a-merge.md)
-- [ADR 0218: A page link in Review, and a suggestion starts with no person](adr/0218-a-page-link-in-review-and-a-suggestion-starts-with-no-person.md)
 - [ADR 0219: A release checklist, and a check of the address type](adr/0219-a-release-checklist-and-a-check-of-the-address-type.md)
 - [ADR 0220: A release page links its page on Music Index](adr/0220-a-release-page-links-its-page-on-music-index.md)
 - [ADR 0222: Errors give a step, terms get a hint, and the first run has two stages](adr/0222-errors-give-a-step-terms-get-a-hint-and-the-first-run-has-two-stages.md)
@@ -226,6 +223,8 @@ This is the index of the project documents. The user guide is in the root [READM
 - [ADR 0267: A page sheet can make a new page, and Review has one button](adr/0267-a-page-sheet-can-make-a-new-page-and-review-has-one-button.md)
 - [ADR 0268: A track has its own support links, and a feed has recommended music](adr/0268-a-track-has-its-own-support-links-and-a-feed-has-recommended-music.md)
 - [ADR 0269: A change from outside gives choices by case and names its writer](adr/0269-a-change-from-outside-gives-choices-by-case-and-names-its-writer.md)
+- [ADR 0270: People](adr/0270-people.md)
+- [ADR 0271: A page link in Review](adr/0271-a-page-link-in-review.md)
 
 
 ## Plans
@@ -642,6 +641,9 @@ Each release candidate after 0.1.0-rc.8 has one notes file ([ADR 0100](adr/0100-
 
 Superseded decisions. Read them for research only. They bind no change.
 
+- [ADR 0182: The page of a person starts with its links and has a nickname](archive/adr/0182-the-page-of-a-person-starts-with-its-links-and-has-a-nickname.md), superseded by ADR 0270
+- [ADR 0203: People](archive/adr/0203-people.md), superseded by ADR 0270
+- [ADR 0218: A page link in Review, and a suggestion starts with no person](archive/adr/0218-a-page-link-in-review-and-a-suggestion-starts-with-no-person.md), superseded by ADR 0271 and ADR 0270
 - [ADR 0085: Each artist and label is a destination](archive/adr/0085-each-artist-and-label-is-a-destination.md), superseded by ADR 0254
 - [ADR 0181: A level shows the state of its own feed](archive/adr/0181-a-level-shows-the-state-of-its-own-feed.md), superseded by ADR 0254
 - [ADR 0215: The left panel shows the levels of the publisher feeds](archive/adr/0215-the-left-panel-shows-the-levels-of-the-publisher-feeds.md), superseded by ADR 0254

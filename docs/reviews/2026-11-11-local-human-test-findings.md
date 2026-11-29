@@ -182,7 +182,7 @@ On the **Credits** page, the ring on the first credit row had four edges, but it
 
 ### Finding 12: The Button "Use" Of A Page Suggestion
 
-Decision: [ADR 0182](../adr/0182-the-page-of-a-person-starts-with-its-links-and-has-a-nickname.md).
+Decision: [ADR 0182](../archive/adr/0182-the-page-of-a-person-starts-with-its-links-and-has-a-nickname.md).
 
 Owner: [ADR 0159](../adr/0159-a-person-can-link-to-a-page-on-music-index.md) items 8 and 13 to 15, and [ADR 0170](../adr/0170-update-people-from-their-linked-pages.md) items 1 and 2.
 
@@ -197,7 +197,7 @@ The same row of `peoplepages.js` shows each page suggestion: a picture, a websit
 
 ### Finding 13: Add A Person Has No Search Of Music Index
 
-Decision: [ADR 0182](../adr/0182-the-page-of-a-person-starts-with-its-links-and-has-a-nickname.md).
+Decision: [ADR 0182](../archive/adr/0182-the-page-of-a-person-starts-with-its-links-and-has-a-nickname.md).
 
 Owner: [ADR 0099](../archive/adr/0099-the-people-destination-and-the-page-of-a-person.md) and [ADR 0163](../adr/0163-one-sheet-finds-and-links-a-page-on-music-index.md).
 
@@ -214,7 +214,7 @@ A mockup of the real sheet comes before the ADR.
 
 ### Finding 14: The Linked Pages Are Low On The Page Of A Person
 
-Decision: [ADR 0182](../adr/0182-the-page-of-a-person-starts-with-its-links-and-has-a-nickname.md).
+Decision: [ADR 0182](../archive/adr/0182-the-page-of-a-person-starts-with-its-links-and-has-a-nickname.md).
 
 Owner: [ADR 0099](../archive/adr/0099-the-people-destination-and-the-page-of-a-person.md) and [ADR 0159](../adr/0159-a-person-can-link-to-a-page-on-music-index.md).
 
@@ -229,7 +229,7 @@ After the update of task 102, the operator also asked for these changes:
 
 ### Finding 15: The Update Sheet Does Not Show Each Value
 
-Decision: [ADR 0182](../adr/0182-the-page-of-a-person-starts-with-its-links-and-has-a-nickname.md).
+Decision: [ADR 0182](../archive/adr/0182-the-page-of-a-person-starts-with-its-links-and-has-a-nickname.md).
 
 Owner: [ADR 0170](../adr/0170-update-people-from-their-linked-pages.md) item 5.
 
@@ -255,7 +255,7 @@ Thus the probable cause is a name that the user cleared in an open credit. This 
 
 ### Finding 17: A Fill From Music Index Gives No Sign
 
-Decision: [ADR 0182](../adr/0182-the-page-of-a-person-starts-with-its-links-and-has-a-nickname.md).
+Decision: [ADR 0182](../archive/adr/0182-the-page-of-a-person-starts-with-its-links-and-has-a-nickname.md).
 
 Owner: [ADR 0169](../adr/0169-an-open-credit-can-find-on-music-index.md) item 2.
 

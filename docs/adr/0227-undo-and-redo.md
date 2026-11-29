@@ -13,7 +13,7 @@
   - [ADR 0116](0116-the-page-of-a-person-has-save-and-discard.md): Save and Discard of the person page.
   - [ADR 0166](0166-settings-has-tabs-and-one-save-bar.md) items 7 to 13: the draft and the bar of Settings.
   - [ADR 0217](0217-a-new-artist-sees-the-result-of-a-write-the-payment-types-and-an-undo-of-a-merge.md) items 14 to 17: the undo of a merge.
-  - [ADR 0203](0203-people.md) item 51 and musicindex ADR 0085 R-CONFIRM-1: the confirmation sheets.
+  - [ADR 0270](0270-people.md) item 51 and musicindex ADR 0085 R-CONFIRM-1: the confirmation sheets.
 - Changed by: [ADR 0228](0228-undo-in-the-bar-a-notice-that-stays-and-the-rc28-check-findings.md) items 1 to 7, on 2026-11-20. Items 13 to 19: the four operations show no notice. Their undo is a step in the bar.
 
 ## Context
@@ -48,7 +48,7 @@ Some operations reach an outside service: a write to a file host, a podping and 
     - **Remove from Collection**: "{title} is removed from your collection."
     - The menu **Kind** of a release: "The kind is now {kind}."
     - The nickname of a person: "The nickname is now {nickname}."
-14. The confirmation sheets of Delete Person and Remove from Collection stay (ADR 0203 item 51, musicindex ADR 0085 R-CONFIRM-1). A notice of 10 seconds is easy to miss, so it does not replace a confirmation.
+14. The confirmation sheets of Delete Person and Remove from Collection stay (ADR 0270 item 51, musicindex ADR 0085 R-CONFIRM-1). A notice of 10 seconds is easy to miss, so it does not replace a confirmation.
 15. Only one notice shows at a time. A new operation of item 13 replaces the notice and its undo.
 16. For Delete Person and Remove from Collection, the core stores the deleted rows as one undo record in the collection, in the same transaction as the delete. **Undo** puts back the rows with their IDs in one transaction. The core keeps the record of the last operation only. It deletes the record at the next operation of item 13 and when the notice ends. The undo of a merge (ADR 0217 items 14 to 17) does not change and keeps its own record.
 17. Remove from Collection gives no notice when the feed has pending files or pending host operations. The removal deletes those files, and the core cannot put them back. The confirmation sheet then says "This cannot be undone."

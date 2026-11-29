@@ -146,7 +146,7 @@ On 2026-11-29, the operator made the person MaryKateUltra. Two tracks of "The He
 What the code does:
 
 - A person keeps a key in two tables. **Add a Credit Name** has its own key field and writes only `person_credit_names` (`crates/core/src/people.rs`, `add_credit_name`). **Add a Nostr Key** writes only `person_keys` (`people.rs`, `add_key`).
-- These functions read only `person_keys`: the profile in the head of the page ([ADR 0203](../adr/0203-people.md) item 45), the Lightning address of the profile (item 23), the key of the "Add a Credit" picker (`crates/api/ui/people.js`, `firstKey`), the people list of "Find a Nostr profile" (`nostrPickRows`), the key of "Correct the Feeds" (`firstNpub`) and the key match of "More from your feeds" (`people.rs`, `more_items`).
+- These functions read only `person_keys`: the profile in the head of the page ([ADR 0203](../archive/adr/0203-people.md) item 45), the Lightning address of the profile (item 23), the key of the "Add a Credit" picker (`crates/api/ui/people.js`, `firstKey`), the people list of "Find a Nostr profile" (`nostrPickRows`), the key of "Correct the Feeds" (`firstNpub`) and the key match of "More from your feeds" (`people.rs`, `more_items`).
 - The fold "Credited as" shows a credit name and a key with the same `npub` as one row ([ADR 0140](../adr/0140-a-credit-name-shows-where-it-is-used.md) item 4). Thus the second entry of the key looks like a merge of two rows.
 - The sheet "Check: {name}" of a suggestion writes both tables (`people.js`, the body of the sheet). Only the manual path writes one table.
 
@@ -159,7 +159,7 @@ Operator choice (2026-11-29): one list of Nostr keys for each person. A key from
 What the code does:
 
 - The identity of a credit name with a key is `npub:{npub}` (`people.rs`, `Identity::of`). The credits in the feed have the name and no key, so their identity is `name:marykateultra`. The two identities are different, so "Used in" reads "No feed yet" ([ADR 0140](../adr/0140-a-credit-name-shows-where-it-is-used.md), Consequences, gives this case).
-- "Where this person is" has a feed when a linked wallet pays the person or a linked credit name credits the person ([ADR 0203](../adr/0203-people.md) item 59). Only the wallet is linked, so the entry reads "Paid on 2 tracks" and gives no role.
+- "Where this person is" has a feed when a linked wallet pays the person or a linked credit name credits the person ([ADR 0203](../archive/adr/0203-people.md) item 59). Only the wallet is linked, so the entry reads "Paid on 2 tracks" and gives no role.
 - "More from your feeds" shows the same two tracks again, as a credit that matches by name (item 53). No text tells the user that the two sections show the same tracks.
 
 Recommendation: defect in the words. "Used in" counts only linked credits, and the row must say so. Example: "No linked credit yet. 2 credits in your feeds have this name." "Where this person is" can add a line "Also credited by name on 2 tracks · not added yet" that opens the row of "More from your feeds".

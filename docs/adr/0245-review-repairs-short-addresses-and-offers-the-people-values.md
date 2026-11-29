@@ -9,7 +9,7 @@
 - Bar: crosses modules. It changes the feed check of the core, the save of a person, the review of a draft and the review of a change set. Without this record, an agent can add `https://` at the write with no review, or put the People values into the feeds with no button.
 - Changes: [ADR 0023](0023-web-addresses-and-audio-file-facts.md) items 1, 3 and 4. A person value is an address field, and an address with no scheme gets a repair.
 - Changes: [ADR 0219](0219-a-release-checklist-and-a-check-of-the-address-type.md) item 1. The feed check gets the finding kind `short_address`, with the level Stop.
-- Uses: [ADR 0174](0174-a-feed-check-gives-findings-and-repairs-through-the-draft.md) for findings and repairs. [ADR 0224](0224-a-finding-that-stops-the-write-and-a-new-release-opens-add-tracks.md) item 1 for the level Stop. [ADR 0218](0218-a-page-link-in-review-and-a-suggestion-starts-with-no-person.md) items 1 and 5 for a panel that stops the write. [ADR 0203](0203-people.md) items 64 to 73 for the check of a person and the operation **Correct**. [ADR 0244](0244-studio-reads-the-fee-value-of-musicindex-adr-0088.md) item 4 for the shown words.
+- Uses: [ADR 0174](0174-a-feed-check-gives-findings-and-repairs-through-the-draft.md) for findings and repairs. [ADR 0224](0224-a-finding-that-stops-the-write-and-a-new-release-opens-add-tracks.md) item 1 for the level Stop. [ADR 0271](0271-a-page-link-in-review.md) items 1 and 5 for a panel that stops the write. [ADR 0270](0270-people.md) items 64 to 73 for the check of a person and the operation **Correct**. [ADR 0244](0244-studio-reads-the-fee-value-of-musicindex-adr-0088.md) item 4 for the shown words.
 - Source: [the findings of the tutorial for a hosting user](../reviews/2026-11-22-tj-tutorial-findings.md), findings 10 and 11.
 - Changed by: [ADR 0246](0246-a-link-with-no-medium-equal-changes-in-review-and-the-people-button.md) item 7, on 2026-11-22. Item 11: the button is **Use the People Values in {n} Feeds**.
 
@@ -19,7 +19,7 @@ The release "Bloodshot Lies - The Album" of the tutorial has credits of "The Doe
 
 The Check tab showed no finding for the address. ADR 0023 item 9 has a repair only for a space in an address, and only in the list of the releases of a feed.
 
-The check of a person (ADR 0203 item 64) already finds a credit with an information address that differs from the person. It runs only on the page of a person, and only when the user opens it. The tutorial data has no person, so it gave nothing.
+The check of a person (ADR 0270 item 64) already finds a credit with an information address that differs from the person. It runs only on the page of a person, and only when the user opens it. The tutorial data has no person, so it gave nothing.
 
 People saves a picture and an information address with no check of the address.
 
@@ -41,15 +41,15 @@ People saves a picture and an information address with no check of the address.
 
 5. Each review examines each feed that it writes before the write. This includes the review of one draft and the review of a change set.
 6. When a feed has a `short_address` finding, the review shows a panel at its top with the title "{n} feeds have addresses that are not full", or "1 feed has addresses that are not full". The panel lists each feed with each place, the address and the new address. The panel button reads **Add https:// in {n} Feeds** or **Add https:// in 1 Feed**. The button makes the repair of item 4 for each listed field. Then the review reads the diffs again.
-7. While the panel of item 6 shows, the write button is disabled, and the line "Repair these addresses first." shows above the footer, as in ADR 0218 item 5. Studio writes no feed of the review until the repair.
+7. While the panel of item 6 shows, the write button is disabled, and the line "Repair these addresses first." shows above the footer, as in ADR 0271 item 5. Studio writes no feed of the review until the repair.
 8. An address that is not correct and has no `short_address` finding stops the write as ADR 0023 item 3 gives. The review names it with the place of item 3 and the button **Open the {release word}**. The refusal of the write names each field with its place, not with its model path.
 
 ### People Before The Write
 
 9. ADR 0023 item 1 also covers the picture and the information address of a person in People. The save of a person refuses an address that is not correct. The field shows the error of ADR 0023 item 4. For a text of item 2, the field also has the button **Add https://**, which changes the text in the field.
-10. Each review runs the check of ADR 0203 item 64 for each person with a credit or a payee in the feeds that it writes. It keeps the findings for those feeds only. The neutral finding "Not your default address" does not count.
-11. When item 10 gives findings, the review shows a second panel under the panel of item 6. Its title is "{n} feeds differ from People", or "1 feed differs from People". It lists each person with each finding, as ADR 0203 item 68 gives. Each person has the button **Use {name}'s Values in {n} Feeds** or **Use {name}'s Values in 1 Feed**.
-12. The button of item 11 opens the sheet "Correct the Feeds: {name}" of ADR 0203 item 71 for those feeds only, with the start selections of item 71. In this sheet, the primary button reads **Apply to the Drafts**. The core applies the selected corrections of the operation **Correct** to the drafts of those feeds directly, as a repair of item 6 does. It makes no change set of its own. The user goes back to the same review, which reads the diffs again. **Discard** of the review also removes these corrections (ADR 0207 item 27).
+10. Each review runs the check of ADR 0270 item 64 for each person with a credit or a payee in the feeds that it writes. It keeps the findings for those feeds only. The neutral finding "Not your default address" does not count.
+11. When item 10 gives findings, the review shows a second panel under the panel of item 6. Its title is "{n} feeds differ from People", or "1 feed differs from People". It lists each person with each finding, as ADR 0270 item 68 gives. Each person has the button **Use {name}'s Values in {n} Feeds** or **Use {name}'s Values in 1 Feed**.
+12. The button of item 11 opens the sheet "Correct the Feeds: {name}" of ADR 0270 item 71 for those feeds only, with the start selections of item 71. In this sheet, the primary button reads **Apply to the Drafts**. The core applies the selected corrections of the operation **Correct** to the drafts of those feeds directly, as a repair of item 6 does. It makes no change set of its own. The user goes back to the same review, which reads the diffs again. **Discard** of the review also removes these corrections (ADR 0207 item 27).
 13. The panel of item 11 does not stop the write. A difference can be intentional, for example another picture on one release.
 14. Studio applies no People value and adds no `https://` without a button of the user.
 
@@ -81,4 +81,4 @@ Visual, by the main session with screenshots of the tutorial data:
 - The tutorial for a hosting user can drop its note for "Bloodshot Lies - The Album" when this is built.
 - A person with correct values corrects the feeds at each write, with one button for each person.
 - A review now reads the index of the credits and the payees before it opens. This read makes no request.
-- Open: the page of a person does not offer **Correct the Feeds** at once after a save of a new value. ADR 0203 has three "Changed by" lines, so that change needs a consolidated ADR for People first.
+- Open: the page of a person does not offer **Correct the Feeds** at once after a save of a new value. That change needs a new ADR that changes ADR 0270.

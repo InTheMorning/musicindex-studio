@@ -6,10 +6,10 @@
 - Accepted: 2026-11-18 by the operator, through the questionnaire, from drawings. The operator selected the result panel for T1. For T2, the operator asked for an explanation with a picture, a text and examples. The operator then selected the panel below the menu, and kept the words "LNURL address" and "Node address". For T3, the operator selected no first selection and an undo.
 - Technical choices: the main session selected items 2, 5, 6, 9, 10, 13, 16 and 17.
 - Bar: crosses modules. Item 15 needs an undo in the core, the API and the UI. An agent can also make the opposite choice by mistake: close Review after a write, or select a person at the start of a merge.
-- Changes: [ADR 0203](0203-people.md) item 52. The menu "Person to merge" has no first selection, and a merge has an undo.
-- Changed by: [ADR 0218](0218-a-page-link-in-review-and-a-suggestion-starts-with-no-person.md) item 7, on 2026-11-19. Item 2: the result panel tells a page that a link in Review changed.
+- Changes: [ADR 0203](../archive/adr/0203-people.md) item 52. The menu "Person to merge" has no first selection, and a merge has an undo.
+- Changed by: [ADR 0218](../archive/adr/0218-a-page-link-in-review-and-a-suggestion-starts-with-no-person.md) item 7, on 2026-11-19. Item 2: the result panel tells a page that a link in Review changed.
 - Changed by: [ADR 0219](0219-a-release-checklist-and-a-check-of-the-address-type.md) items 11 to 13, on 2026-11-19. Items 7 and 11: the menu "Type" selects the fields that show, and each type has its own address field.
-- Uses: [ADR 0138](0138-the-names-of-a-wallet-address-and-the-correction-of-a-wrong-key.md) item 3 for the type words. [ADR 0203](0203-people.md) items 31 and 32 for the merge. [ADR 0175](0175-the-check-shows-what-music-index-holds.md) item 1 for the notice of Music Index after a write. [ADR 0191](0191-a-return-warning-has-the-warning-color-and-a-sent-podping-can-go-again.md) item 1 for the warning title. [ADR 0007](0007-draft-diff-write-and-announce.md) for Review.
+- Uses: [ADR 0138](0138-the-names-of-a-wallet-address-and-the-correction-of-a-wrong-key.md) item 3 for the type words. [ADR 0270](0270-people.md) items 31 and 32 for the merge. [ADR 0175](0175-the-check-shows-what-music-index-holds.md) item 1 for the notice of Music Index after a write. [ADR 0191](0191-a-return-warning-has-the-warning-color-and-a-sent-podping-can-go-again.md) item 1 for the warning title. [ADR 0007](0007-draft-diff-write-and-announce.md) for Review.
 - Source: [analysis of two journeys for a new independent artist](../research/2026-11-18-user-journeys/analysis.md), themes T1, T2 and T3, and its section "Operator choices".
 
 ## Context
@@ -50,7 +50,7 @@ Two independent evaluations examined two journeys for a new independent artist. 
 12. The menu "Person to merge" starts on "Select a person". The links and the result show after a selection. **Merge the People** is disabled until the user selects a person.
 13. Each row of a credit name tells where the name is a credit: the feed title and the role, for example "Credit name · Bloodshot Lies · Host". A name with credits in more than one feed tells the count, for example "Credit name · 3 feeds". The API gives these facts from the credits of the collection.
 14. After a merge, the page of the person shows a notice "{other name} is merged into {name}." with the button **Undo**. The notice stays until the user leaves the page.
-15. **Undo** puts back the other person, with its ID, and each row of the two persons that the merge moved, changed or deleted. The core does it in one transaction. An undo changes no feed (ADR 0203 item 32).
+15. **Undo** puts back the other person, with its ID, and each row of the two persons that the merge moved, changed or deleted. The core does it in one transaction. An undo changes no feed (ADR 0270 item 32).
 16. The core keeps the undo data of the last merge only. It deletes the data at the next merge, and at each change of one of the two persons. An undo after that is refused with the text "Studio cannot undo this merge, because a person changed after it."
 17. The undo data stays in the collection, so that it stays after a restart of Studio.
 

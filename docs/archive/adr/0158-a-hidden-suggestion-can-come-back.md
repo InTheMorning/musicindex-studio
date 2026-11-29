@@ -1,4 +1,4 @@
-> Archived: superseded by [ADR 0203](../../adr/0203-people.md) on 2026-11-14. ADR 0203 restates each live rule of this ADR. Its item map gives the new item of each item.
+> Archived: superseded by [ADR 0203](0203-people.md) on 2026-11-14. ADR 0203 restates each live rule of this ADR. Its item map gives the new item of each item.
 
 # ADR 0158: A Hidden Suggestion Can Come Back
 

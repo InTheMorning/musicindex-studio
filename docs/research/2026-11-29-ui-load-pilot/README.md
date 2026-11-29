@@ -43,7 +43,7 @@ The grades are from 1 (clear) to 5 (overwhelming).
 The main agent saw each problem in the screenshot.
 
 1. **The release has two problem counts that disagree.** The checklist says "This release needs 3 things" and the tab says "Issues (4)". The checklist also shows a green check on "Audio file of each track" when the release has no tracks. The green check is a defect.
-2. **The sheet "Check" asks for a person when no person exists.** With no person, the only useful value of the menu is "A new person". The first state shows "Select a person" and a primary button that cannot run. [ADR 0218](../../adr/0218-a-page-link-in-review-and-a-suggestion-starts-with-no-person.md) gives the empty start.
+2. **The sheet "Check" asks for a person when no person exists.** With no person, the only useful value of the menu is "A new person". The first state shows "Select a person" and a primary button that cannot run. [ADR 0218](../../archive/adr/0218-a-page-link-in-review-and-a-suggestion-starts-with-no-person.md) gives the empty start.
 3. **The page of a new person hides what the user collected.** It opens on the tab Profile, with an empty section "Linked artist and label pages" and the red line "2 feeds need a correction". The credits and the payment addresses are on other tabs.
 4. **Technical words stay in artist text.** Examples: "value blocks" in each suggestion row, "podcast:episode and itunes:episode" below the tracks, "Feed facts", "GUID" and "Node address". musicindex ADR 0102 item 6 lets a technical view show an RSS name. These places are not technical views.
 

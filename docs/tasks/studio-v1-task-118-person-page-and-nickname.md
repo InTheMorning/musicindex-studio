@@ -1,6 +1,6 @@
 # Studio v1 Task 118: The Page Of A Person Starts With Its Links And Has A Nickname
 
-Decision: [ADR 0182](../adr/0182-the-page-of-a-person-starts-with-its-links-and-has-a-nickname.md).
+Decision: [ADR 0182](../archive/adr/0182-the-page-of-a-person-starts-with-its-links-and-has-a-nickname.md).
 
 Status: Complete on 2026-11-12, with packet 118e. The mechanical checks and the screenshot visual check passed. Packets 118a to 118e are complete. The human gate passed on 2026-11-12 in the desktop app: the operator linked a person to a page on Music Index, gave a nickname, and saved. The head showed the nickname, the field "Name" kept the official name, and a new credit got the official name. The check found four defects. Commits 8422276, b17cd52 (task 128), 903f404 (task 129) and ab4e61e fixed them. It also gave ADR 0163 item 15 (870f5d2).
 

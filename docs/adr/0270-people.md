@@ -1,30 +1,25 @@
-# ADR 0203: People
+# ADR 0270: People
 
 - Status: Accepted
-- Date: 2026-11-14
+- Date: 2026-11-29
 - Owner: operator
-- Accepted: 2026-11-14. The operator accepted the consolidation of each changed decision (musicindex-research `df7b823`). This ADR makes no new decision. It restates each live rule of the ADRs that it supersedes, with each change from a subsequent ADR.
-- Supersedes: [ADR 0098](../archive/adr/0098-the-people-module.md), The People Module.
-- Supersedes: [ADR 0099](../archive/adr/0099-the-people-destination-and-the-page-of-a-person.md), The People Destination And The Page Of A Person.
-- Supersedes: [ADR 0102](../archive/adr/0102-delete-a-person-changes-no-feed.md), Delete A Person Changes No Feed.
-- Supersedes: [ADR 0103](../archive/adr/0103-one-person-collects-the-items-of-many-suggestions.md), One Person Collects The Items Of Many Suggestions.
-- Supersedes: [ADR 0111](../archive/adr/0111-the-page-of-a-person-checks-the-feeds.md), The Page Of A Person Checks The Feeds.
-- Supersedes: [ADR 0120](../archive/adr/0120-the-check-of-a-person-shows-each-difference.md), The Check Of A Person Shows Each Difference.
-- Supersedes: [ADR 0156](../archive/adr/0156-the-page-of-a-person-lists-where-the-person-is.md), The Page Of A Person Lists Where The Person Is.
-- Supersedes: [ADR 0158](../archive/adr/0158-a-hidden-suggestion-can-come-back.md), A Hidden Suggestion Can Come Back.
-- Changed: 2026-11-15 by the operator, through musicindex ADR 0075 (musicindex `bf58554`). Item 62 uses the shares method of R-VALUE-5. A fee share is a share in the total, not a percent.
-- Changed by: [ADR 0217](0217-a-new-artist-sees-the-result-of-a-write-the-payment-types-and-an-undo-of-a-merge.md) items 12 to 17, on 2026-11-18. Item 52: the menu "Person to merge" has no first selection, and a merge has an undo.
-- Changed by: [ADR 0218](0218-a-page-link-in-review-and-a-suggestion-starts-with-no-person.md) items 10 to 14, on 2026-11-19. Item 39: the menu "Person" starts on "Select a person" when no person has the name of the suggestion.
+- Accepted: 2026-11-29. The operator accepted the consolidation rule of each changed decision (global decision of 2026-11-14, musicindex-research `df7b823`). This ADR makes no new decision. It restates each live rule of the ADRs that it supersedes, with each change from a subsequent ADR.
+- Supersedes: [ADR 0203](../archive/adr/0203-people.md), People.
+- Supersedes: [ADR 0182](../archive/adr/0182-the-page-of-a-person-starts-with-its-links-and-has-a-nickname.md), The Page Of A Person Starts With Its Links And Has A Nickname.
+- Supersedes: [ADR 0218](../archive/adr/0218-a-page-link-in-review-and-a-suggestion-starts-with-no-person.md) items 10 to 14, A Suggestion Starts With No Person. [ADR 0271](0271-a-page-link-in-review.md) restates items 1 to 9.
 - Uses: [ADR 0091](../archive/adr/0091-a-change-set-edits-one-recipient-in-many-feeds.md) for the change sets. [ADR 0095](../archive/adr/0095-a-lightning-address-and-its-node-key-are-one-recipient.md) for the wallets. [ADR 0065](0065-the-core-applies-each-feed-rule.md) for the feed rules. [ADR 0057](0057-the-private-network-guard-of-the-server.md) for the network policy. [ADR 0028](0028-summary-lines-and-one-open-entry.md) for the entries. [ADR 0143](0143-a-feed-row-names-the-tracks-of-a-person.md) for the places.
-- Uses: these current ADRs own a part of the People area. This ADR names each one at its item. [ADR 0112](0112-a-credit-role-comes-from-a-list.md) (the usual role), [ADR 0116](0116-the-page-of-a-person-has-save-and-discard.md) (Save and Discard), [ADR 0123](0123-one-type-of-value-has-one-picker.md) (the pickers), [ADR 0132](0132-a-person-can-be-part-of-many-artists-and-labels.md) (Part of), [ADR 0138](0138-the-names-of-a-wallet-address-and-the-correction-of-a-wrong-key.md) (the address words), [ADR 0139](0139-the-default-address-is-on-its-row.md) (the default address), [ADR 0140](0140-a-credit-name-shows-where-it-is-used.md) (the credit names), [ADR 0141](0141-the-form-of-add-a-wallet-comes-first.md) (Add a Wallet), [ADR 0145](0145-each-sheet-that-adds-a-value-has-one-layout.md) (the sheet layout), [ADR 0146](0146-link-words-already-marks-and-credit-edits.md) (the link words), [ADR 0159](0159-a-person-can-link-to-a-page-on-music-index.md) (the linked pages), [ADR 0170](0170-update-people-from-their-linked-pages.md) (Update from Linked Pages), [ADR 0182](0182-the-page-of-a-person-starts-with-its-links-and-has-a-nickname.md) (the sequence and the nickname), [ADR 0192](0192-add-a-person-has-the-layout-of-the-other-pickers.md) (Add a Person), [ADR 0193](0193-a-destructive-button-is-the-first-button-of-its-row.md) (the button order), [ADR 0196](0196-a-person-keeps-a-list-of-pictures-and-websites-with-a-default.md) (the pictures and the websites), [ADR 0201](0201-people-opens-before-the-lightning-address-lookups.md) (the lookups).
-- Changed by: [ADR 0241](0241-sign-out-and-switch-collection-are-rows-of-the-panel-footer.md). Item 36: the bottom group also has "Switch Collection…" on a desktop with two collections, and "Sign Out" on a server.
-- Revised: 2026-11-22. Item 6 states that equal credits of a feed give one row of the index. The rule was in the Context of ADR 0120 and had no item. The behavior does not change.
+- Uses: musicindex ADR 0075 R-VALUE-5 (musicindex `bf58554`) for the shares method of item 62.
+- Uses: these current ADRs own a part of the People area. This ADR names each one at its item. [ADR 0112](0112-a-credit-role-comes-from-a-list.md) (the usual role), [ADR 0116](0116-the-page-of-a-person-has-save-and-discard.md) (Save and Discard), [ADR 0123](0123-one-type-of-value-has-one-picker.md) (the pickers), [ADR 0132](0132-a-person-can-be-part-of-many-artists-and-labels.md) (Part of), [ADR 0138](0138-the-names-of-a-wallet-address-and-the-correction-of-a-wrong-key.md) (the address words), [ADR 0139](0139-the-default-address-is-on-its-row.md) (the default address), [ADR 0140](0140-a-credit-name-shows-where-it-is-used.md) (the credit names), [ADR 0141](0141-the-form-of-add-a-wallet-comes-first.md) (Add a Wallet), [ADR 0145](0145-each-sheet-that-adds-a-value-has-one-layout.md) (the sheet layout), [ADR 0146](0146-link-words-already-marks-and-credit-edits.md) (the link words), [ADR 0159](0159-a-person-can-link-to-a-page-on-music-index.md) (the linked pages), [ADR 0170](0170-update-people-from-their-linked-pages.md) (Update from Linked Pages), [ADR 0192](0192-add-a-person-has-the-layout-of-the-other-pickers.md) (Add a Person), [ADR 0193](0193-a-destructive-button-is-the-first-button-of-its-row.md) (the button order), [ADR 0194](0194-the-nickname-saves-at-once-and-the-update-sheet-selects-each-value.md) (the save of the nickname and the update sheet), [ADR 0196](0196-a-person-keeps-a-list-of-pictures-and-websites-with-a-default.md) (the pictures and the websites), [ADR 0201](0201-people-opens-before-the-lightning-address-lookups.md) (the lookups).
+- Uses: [ADR 0217](0217-a-new-artist-sees-the-result-of-a-write-the-payment-types-and-an-undo-of-a-merge.md) items 12 to 17 (the merge sheet and its undo). [ADR 0226](0226-the-typed-start-folder-the-program-name-the-root-order-and-person-tabs.md) items 9 to 11 (the tabs of the page of a person). [ADR 0241](0241-sign-out-and-switch-collection-are-rows-of-the-panel-footer.md) and [ADR 0242](0242-the-collection-row-of-the-footer-opens-switch-collection.md) (the rows of the panel footer).
+- Uses: [ADR 0163](0163-one-sheet-finds-and-links-a-page-on-music-index.md) (the sheet "From Music Index"), [ADR 0169](0169-an-open-credit-can-find-on-music-index.md) (the fill of an open credit), [ADR 0071](0071-settings-is-a-destination-and-each-page-orders-its-sections-by-tier.md) (the tiers), [ADR 0108](0108-people-data-at-rest-stays-plain.md) (the data at rest).
 
 ## Context
 
 - People exists so that a user can join the scattered identities of one person: the payees, the credits, the Nostr keys and the support links of the feeds. The [People module design note](../research/2026-11-01-people-module-design-note.md) gives the jobs J1 to J11 and the answers of the operator of 2026-11-01.
-- Eight ADRs from 2026-11-01 to 2026-11-08 made the People area. Each subsequent ADR changed some items of an earlier ADR. On 2026-11-14 a reader had to merge these ADRs item by item to find one rule.
-- The global decision of 2026-11-14 (musicindex-research `df7b823`) sets one current ADR for an area after three changes. This ADR is that ADR for People.
+- ADR 0203 consolidated eight People ADRs on 2026-11-14. ADR 0217, ADR 0218 and ADR 0241 then changed it. ADR 0182 gave the sequence of the page of a person and the nickname. ADR 0192, ADR 0194 and ADR 0196 then changed it.
+- A new change to People needs a fourth "Changed by" line on ADR 0203, ADR 0182 and ADR 0218. The global decision of 2026-11-14 (musicindex-research `df7b823`) permits three. This ADR is the one current ADR for People.
+- Items 1 to 88 keep the numbers of ADR 0203. Items 89 to 97 restate the rules of ADR 0182 and ADR 0218 that ADR 0203 did not restate. [ADR 0271](0271-a-page-link-in-review.md) restates ADR 0218 items 1 to 9.
+- Item 62 includes the change of musicindex ADR 0075 (2026-11-15). Item 6 includes the revision of 2026-11-22: equal credits of a feed give one row of the index.
 - The superseded ADRs keep their context, their alternatives and their checks. They are in `docs/archive/adr/` for research. The item map at the end of this ADR gives the new item of each old item.
 
 ## Decision
@@ -41,7 +36,7 @@
 
 ### A Person
 
-8. A person has a name, a nickname (ADR 0182 items 12 to 18), a usual role with a usual group (ADR 0112 item 7), a list of pictures and a list of websites. Each list has one default value (ADR 0196).
+8. A person has a name, a nickname, a usual role with a usual group (ADR 0112 item 7), a list of pictures and a list of websites. Each list has one default value (ADR 0196). The nickname is empty at the start. Items 31, 34, 45, 92 and 93 give its rules.
 9. A person has these links. The user makes each link:
     - Wallets. A wallet keeps the identity of ADR 0095 item 1, and the keysend lookup links its addresses. A wallet is in a maximum of one person.
     - Nostr keys, in the `npub` form.
@@ -87,32 +82,32 @@
 ### Add, Merge And Delete
 
 30. The core adds the selected items of a suggestion to a person in one transaction. A conflict of one item adds no item. The core changes no name, picture or default address of the person.
-31. A merge moves each link of the other person to this person, then deletes the other person, in one transaction. The name, the usual role, the default picture, the default website and the default address of this person stay. The other values go into the lists of this person, after its values (ADR 0196 item 15). The nickname follows ADR 0182 item 17. The dismissed addresses of item 24 move to this person. A change set of the other person gets this person.
+31. A merge moves each link of the other person to this person, then deletes the other person, in one transaction. The name, the usual role, the default picture, the default website and the default address of this person stay. The other values go into the lists of this person, after its values (ADR 0196 item 15). This person keeps its nickname, or it gets the nickname of the other person when it has no nickname. The dismissed addresses of item 24 move to this person. A change set of the other person gets this person.
 32. A merge changes no feed.
 33. A delete removes the person and its links. It changes no feed. The items of the person can then come back as a suggestion, because they are no longer a link of a person (item 20).
 
 ### The Export
 
-34. The route `GET /people/export` gives a JSON file of the people. Each link has its evidence and the time of the link. The evidence is the statement of the user, the keysend lookup or a Nostr signature. The file gives the nickname (ADR 0182 item 18). It gives the defaults in `img` and `href`, and the lists in `pictures` and `websites` with their sources (ADR 0196 item 16).
+34. The route `GET /people/export` gives a JSON file of the people. Each link has its evidence and the time of the link. The evidence is the statement of the user, the keysend lookup or a Nostr signature. The file gives the nickname. The nickname holds no secret, so it stays plain at rest ([ADR 0108](0108-people-data-at-rest-stays-plain.md) item 2). It gives the defaults in `img` and `href`, and the lists in `pictures` and `websites` with their sources (ADR 0196 item 16).
 35. The export holds no secret. An import of people is not a part of this ADR. [ADR 0262](0262-a-user-can-export-and-import-an-account.md) imports a full account.
 
 ### The People Destination
 
-36. The bottom group of the left panel starts with **People**, with the Lucide icon `users`. The sequence is People, File hosts, Settings, then Lock Studio.
+36. The bottom group of the left panel starts with **People**, with the Lucide icon `users`. The sequence is People, File hosts, Settings, then Lock Studio. On the desktop with the list of collections, the collection row follows Settings ([ADR 0242](0242-the-collection-row-of-the-footer-opens-switch-collection.md) items 1 and 6). On a server, the row "Sign Out" follows "Lock Studio" or "Unlock Studio" ([ADR 0241](0241-sign-out-and-switch-collection-are-rows-of-the-panel-footer.md) items 1 and 8).
 37. The People page shows these sections in this sequence. A section with no data does not show, but "People" always shows:
     - On a server, the line of [ADR 0108](0108-people-data-at-rest-stays-plain.md) item 3.
     - A search field. It finds a person, an address or a key.
     - The buttons **Add a Person** (action), **Update from Linked Pages** (normal, ADR 0170) and **Export People** (normal). **Add a Person** opens the sheet of ADR 0192.
     - "Changes to write", with each change set that is not closed. A row shows the operation, the person or the wallet, and "N feeds to write".
-    - The fold "Suggestions from your feeds". A row shows the name, the counts, for example "Credit in 3 feeds · Payee in 6 feeds", and one line with the evidence. With no person, this fold comes before "People". Else it comes after "People".
+    - The fold "Suggestions from your feeds". A row shows the name, the counts, for example "Credit in 3 feeds · Payee in 6 feeds", and one line with the evidence. With no person, this fold comes before "People". Else it comes after "People". The note of the fold is "Each name is a credit in your feeds. Add it to a person that you have. Make a new person only for a person that is not in the list."
     - "People". A row shows the picture, the nickname or the name, the usual role, "Linked to {feed}, {feed}" (ADR 0146 item 2) and the default address. The number of feeds is at the right. With no person, the section shows "No people yet. Check a suggestion above, or add a person."
     - The fold "Payees with no person". A row is a wallet of ADR 0095, with the address line of item 83.
     - The fold "Hidden suggestions", with its count. It starts closed. Each row shows the suggestion as the list of suggestions shows it, with the normal button **Show Again**.
 
 ### The Sheet "Check: {name}"
 
-38. A suggestion row opens the sheet "Check: {name}". Its first field is the select menu "Person", with "A new person" and each person.
-39. When a person has the normal name of the suggestion, or one of its credit names, the menu starts on that person. Else it starts on "A new person".
+38. A suggestion row opens the sheet "Check: {name}". Its first field is the select menu "Person". The menu choices are "Select a person", then "A new person", then each person from A to Z.
+39. When a person has the normal name of the suggestion, or one of its credit names, the menu starts on that person. Else it starts on "Select a person" (item 96).
 40. With a person in the menu, the sheet lists each item of the suggestion. An item that the person has already shows "Already in {person}" and has no check box. Each other item shows "New" and starts with the selection of item 41. The primary button reads **Add 1 Item** or **Add N Items**, and it adds the items as item 30 gives.
 41. An item with the normal name of the suggestion starts selected. An item with a different name in its feed starts not selected. A key with the warning of item 58 starts not selected.
 42. With "A new person", the sheet has the field "Name" and the select menu "Link to an artist or label page" (ADR 0146 item 1), and the primary button reads **Make the Person**. The menu keeps one feed. Its placeholder is "None", and its hint is "The artist or label page of this person. Studio changes no feed." **Hide This Suggestion** (normal) stays in each state. The sheet changes no feed.
@@ -120,15 +115,35 @@
 
 ### The Page Of A Person
 
-44. The page of a person has the sections and the tiers of ADR 0182 item 10. The page keeps the changes of its fields as pending changes until **Save** (ADR 0116). The nickname saves at once (ADR 0194 item 1).
-45. The head shows the picture, the nickname or the name with the pencil of ADR 0182 item 13, the usual role, and each linked publisher feed with its type dot, its link and its role. Each Nostr key shows its profile (item 57), the result of its check and a copy button.
-46. "Linked artist and label pages" follows ADR 0132, ADR 0146 and ADR 0159. "Credits" holds the field "Name" (ADR 0182 item 15), the usual role, and the groups "Pictures" and "Websites" (ADR 0196). It also holds the fold of the credit names and the Nostr keys (ADR 0140), **Add a Credit Name** and **Add a Nostr Key** (ADR 0123).
+44. The page of a person shows its sections in this sequence:
+    - Identity: the head, then **Find on Music Index**.
+    - Identity: "Linked artist and label pages".
+    - Identity: "Credits".
+    - Identity: "Where this person is", then the row "Check your feeds".
+    - Content: "More from your feeds", then "Payment".
+    - Details: "Support links".
+    - Setup: "Change your feeds".
+    - Limits: **Merge with a Person** and **Delete Person**.
+
+    **Find on Music Index** is alone below the head. **Merge with a Person** and **Delete Person** stay at the bottom of the page. ADR 0226 items 9 to 11 divide this sequence into tabs. The page keeps the changes of its fields as pending changes until **Save** (ADR 0116). The nickname saves at once (item 45).
+45. The head shows the picture, the nickname or the name with a pencil button, the usual role, and each linked publisher feed with its type dot, its link and its role. Each Nostr key shows its profile (item 57), the result of its check and a copy button.
+    - The head shows the nickname. With no nickname, it shows the name.
+    - The pencil button has the accessible name "Change the Nickname". The button opens the sheet "Change the Nickname", with the field "Nickname" and the hint "Only Studio shows the nickname. Studio does not put it in a feed. A new credit uses the field Name in Credits."
+    - **Change** in the sheet saves the nickname at once. The nickname is not a pending change, and the bar of the page does not count it ([ADR 0194](0194-the-nickname-saves-at-once-and-the-update-sheet-selects-each-value.md) item 1).
+    - The save changes only the nickname. Each other pending change of the page stays pending. If the save fails, the sheet stays open and shows the error (ADR 0194 item 2).
+46. "Linked artist and label pages" follows ADR 0132, ADR 0146 and ADR 0159. "Credits" holds the field "Name" (item 93), the usual role, and the groups "Pictures" and "Websites" (ADR 0196). It also holds the fold of the credit names and the Nostr keys (ADR 0140), **Add a Credit Name** and **Add a Nostr Key** (ADR 0123).
 47. "Payment" has the default address on its own row (ADR 0139), one group for each wallet, the `lud16` suggestion of item 24 with its lookup result, and **Add a Wallet** (ADR 0141).
 48. "Support links" has each link with **Remove** and **Edit**, and **Add a Support Link** (ADR 0145 item 14).
 49. "Change your feeds" holds one navigation row for each operation of item 26 except **Correct**. Each row has one line that says what the operation does. Its note is "Each operation shows the feeds and a review before Studio writes." The page has no operation button at its top, and no list of feeds with check boxes.
 50. The last section has **Delete Person** (destructive) first, then **Merge with a Person** (normal) (ADR 0193).
 51. **Delete Person** opens a confirmation sheet with the title "Delete {name} from People?" and the text "Studio deletes this person and its links. Studio changes no feed." The action button reads **Delete the Person**. The text is in `confirms.js`. After the delete, Studio opens the People page.
-52. **Merge with a Person** opens the sheet "Merge with {name}", with the select menu "Person to merge", the links of the selected person, and the result. The merge follows items 31 and 32.
+52. **Merge with a Person** opens the sheet "Merge with {name}", with the select menu "Person to merge", the links of the selected person, and the result. The merge follows items 31 and 32. ADR 0217 items 12 to 17 give these rules:
+    - The menu "Person to merge" starts on "Select a person". The links and the result show after a selection. **Merge the People** is disabled until the user selects a person.
+    - Each row of a credit name tells where the name is a credit: the feed title and the role, for example "Credit name · Bloodshot Lies · Host". A name with credits in more than one feed tells the count, for example "Credit name · 3 feeds". The API gives these facts from the credits of the collection.
+    - After a merge, the page of the person shows a notice "{other name} is merged into {name}." with the button **Undo**. The notice stays until the user leaves the page.
+    - **Undo** puts back the other person, with its ID, and each row of the two persons that the merge moved, changed or deleted. The core does it in one transaction. An undo changes no feed (item 32).
+    - The core keeps the undo data of the last merge only. It deletes the data at the next merge, and at each change of one of the two persons. An undo after that is refused with the text "Studio cannot undo this merge, because a person changed after it."
+    - The undo data stays in the collection, so that it stays after a restart of Studio.
 
 ### More From Your Feeds
 
@@ -197,7 +212,7 @@
 
 ### A Payee With No Person
 
-80. The page of a wallet with no person has the section "Person", with the navigation row "Add to a Person". The row opens a sheet with the menu "Person", as item 38 gives. The operations of the wallet are in a section "Change your feeds", as item 49 gives. In **Add to All Releases**, the recipient details are in one collapsed entry.
+80. The page of a wallet with no person has the section "Person", with the navigation row "Add to a Person". The row opens a sheet with the menu "Person", as item 38 gives, and item 97 gives its start state. The operations of the wallet are in a section "Change your feeds", as item 49 gives. In **Add to All Releases**, the recipient details are in one collapsed entry.
 
 ### The Words
 
@@ -213,17 +228,57 @@
 87. The sheet "Add a Credit" has a list of the people. A person row shows the usual role and the Nostr key. A selection fills the form with the name, the usual role and the usual group of the person. It also fills the default picture, the default website and the key.
 88. The sheet "Add a Support Link" has a list of the support links of each person. A selection fills the form.
 
+### The Suggestions Of A Linked Page
+
+89. Each page suggestion has **Add**: the picture, the website, the Nostr key, each wallet that matches and each row of the fold "N other recipients". The suggestion of a picture and of a website shows the source line of ADR 0196 item 9, and its accessible name is "Add {value}". **Add** puts the picture or the website into the list of the person, and the default does not change (ADR 0196 items 6 and 13).
+90. The button of ADR 0170 item 1 is **Add All Suggestions**. It stays below the rows of the linked pages.
+
+### Add A Person
+
+91. The sheet "Add a Person" follows ADR 0192 items 1 to 7. The field "Name" searches the list "Already in People" while the user types. The search starts after two characters. It finds the name, the nickname and the credit names of each person. With no match, the list has no row.
+
+### The Nickname And The Name
+
+92. The People list and the title bar of the page show the nickname. The pickers of items 86 to 88 also show it. With no nickname, they show the name.
+93. The field "Name" in "Credits" is the official name. Its hint is "Studio puts this name in a new credit." Studio uses the name in each credit and in each payment name. The match of ADR 0159 item 13 also uses the name. Studio does not use the nickname for these.
+
+### The Update Sheet
+
+94. Each row of the sheet "Update from Linked Pages" shows the value that it adds. A picture shows a small picture and its address. A website and a wallet show their address. This applies ADR 0170 item 5. ADR 0194 items 3 and 4 give one check box for each value, and ADR 0196 item 14 gives the source line of each value.
+
+### The Fill Of An Open Credit
+
+95. After **Find on Music Index** fills fields of an open credit, a line below the row names the filled fields, for example "Filled from Music Index: Picture address". The line stays until the next edit of the credit. This adds to ADR 0169 item 2.
+
+### A Suggestion With No Person Selected
+
+96. With "Select a person" in the menu "Person" of the sheet "Check: {name}", the sheet shows the menu and **Hide This Suggestion**. The primary button reads **Add the Items** and is disabled. The other fields show after a selection.
+97. The sheet "Add to a Person: {name}" of a payee (item 80) follows items 38, 39 and 96. Its primary button with no selection reads **Add the Wallet** and is disabled.
+
 ## Alternatives Considered
 
-- Keep the eight ADRs current, each with its "Changed by" lines. Not chosen: the global decision of 2026-11-14 permits three changes at most, and ADR 0099 had eight.
-- Restate also the People rules of ADR 0112, ADR 0116, ADR 0132, ADR 0140, ADR 0182, ADR 0196 and the other ADRs of the second "Uses" line. Not chosen: each of those ADRs also states rules outside the People area, or it has fewer than four changes. This ADR names each one at its item. It does not copy its text.
+- Keep ADR 0203, ADR 0182 and ADR 0218 current, each with its "Changed by" lines. Not chosen: the global decision of 2026-11-14 permits three changes at most, and each of the three ADRs had three.
+- Restate also the People rules of the ADRs of the "Uses" lines, for example ADR 0112, ADR 0192, ADR 0196 and ADR 0217. Not chosen: each of those ADRs also states rules outside the People area, or it has fewer than four changes. This ADR names each one at its item. Item 52 restates ADR 0217 items 12 to 17, because ADR 0217 changed ADR 0203 item 52.
 
-The superseded ADRs give the alternatives of each original decision.
+From ADR 0182:
+
+- Keep **Use** and change "Not used". Not chosen by the operator: **Add** tells what the button does.
+- One row of buttons below the head, with **Merge with a Person** and **Delete Person** (variant B of the mockup). Not chosen by the operator: a destructive button at the top is easy to click by mistake.
+- One name only, with the pencil on the field "Name". Not chosen by the operator: the operator wants a short name in Studio and the official name in a credit.
+
+From ADR 0218 (T6):
+
+- Studio starts on a person that shares a wallet, a key or a website. Not selected. It needs new matching in the core, and a wrong guess adds items to the wrong person with no undo.
+- A better note only. Not selected. The fastest path still makes a new person.
+
+The archived ADRs give the alternatives of each original decision.
 
 ## Consequences
 
 - One ADR gives the People area. A reader finds each item here, or at the item of a named current ADR.
-- 309 code comments cite an item of a superseded ADR. The item map gives the new item. The update of these comments is open.
+- Items 1 to 88 keep the numbers of ADR 0203. A code comment that cites "ADR 0203 item N" cites item N of this ADR. The item map gives the new item of each item of ADR 0182 and ADR 0218. The update of these comments is open.
+- The core keeps a nickname for each person. The user sees the linked pages before the suggestions that they give (from ADR 0182).
+- Each new person from a suggestion needs one more click: the selection of "A new person" (from ADR 0218).
 - A subsequent change to People changes this ADR with a "Changes" line. After three changes, a new current ADR replaces this ADR.
 
 ## Non-Goals
@@ -235,85 +290,60 @@ The superseded ADRs give the alternatives of each original decision.
 
 ## How This Decision Is Checked
 
-Mechanical. The tests of the superseded ADRs enforce these items, and this ADR adds no test:
+Mechanical. The tests of the superseded ADRs and of ADR 0217 enforce these items, and this ADR adds no test:
 
-- `crates/core/src/people.rs`: the migration, the wallet limit, the suggestions (items 13 to 22), the operations (items 26 to 29), add, merge and delete (items 30 to 33), the check and the correction (items 64 to 73), and the places (items 6 and 62).
-- `crates/api/src/tests.rs`: the export (items 34 and 35), the routes of the hidden suggestions and of **Show Again**.
-- `crates/api/ui-tests/people.test.mjs`: the sections of the People page (item 37), the rows, the sheet "Check: {name}", the lines of "Where this person is" and of "More from your feeds", and the words (items 81 to 85).
-- `crates/api/ui-tests/pages.test.mjs`: the sequence of the page of a person (item 44).
+- `crates/core/src/people.rs`: the migration, the wallet limit, the suggestions (items 13 to 22), the operations (items 26 to 29), and add, merge and delete (items 30 to 33). It also examines the merge undo (item 52), the check and the correction (items 64 to 73), and the places (items 6 and 62). The nickname saves and loads, a merge keeps the nickname of item 31, and the export gives the nickname (items 8, 31 and 34).
+- `crates/core/src/collection.rs`: the migration gives each person an empty nickname (item 8), and an upgrade adds the table of the merge undo (item 52).
+- `crates/api/src/tests.rs`: the export (items 34 and 35), the routes of the hidden suggestions and of **Show Again**, and the nickname of the API (item 8).
+- `crates/api/ui-tests/people.test.mjs`: the sections of the People page (item 37), the rows, and the sheet "Check: {name}" with its start state (items 38, 39, 96 and 97). It also examines the lines of "Where this person is" and of "More from your feeds", and the words (items 81 to 85). It also examines the nickname and the name (items 45, 92 and 93) and the page suggestions (items 89 and 90). It also examines the list "Already in People" (item 91), the rows of the update sheet (item 94) and the line after a fill (item 95).
+- `crates/api/ui-tests/pages.test.mjs`: the sequence and the tiers of the page of a person (item 44).
 - `crates/api/ui-tests/confirms.test.mjs`: the delete sheet (item 51).
 
-Visual: no new visual check. The visual checks of the superseded ADRs passed.
+Visual: no new visual check. The archived ADRs give the visual checks of their items.
 
-Human: no new human check.
+Human: no new human check. The human check of ADR 0182 passed on 2026-11-12 (task 118). The operator linked a person to a page on Music Index and gave a nickname. A new credit got the official name.
 
 ## Item Map
 
-The map gives the item of this ADR for each item of a superseded ADR. "Owned" names the current ADR that owns the rule.
+The map gives the item of this ADR for each item of a superseded ADR. "Changed" names the subsequent ADR that gave a change to the item. "Not live" names the ADR that replaced the rule. ADR 0203 has its own item map for the ADRs that it superseded.
 
 | Old item | New item |
 | --- | --- |
-| ADR 0098 items 1 to 4 | 1 to 4 |
-| ADR 0098 item 5 | 8 |
-| ADR 0098 items 6, 7, 8 | 9, 10, 11 |
-| ADR 0098 item 9 | 5 |
-| ADR 0098 item 10 | 6 |
-| ADR 0098 item 11 | 7 |
-| ADR 0098 item 12 | 13 to 17 |
-| ADR 0098 item 13 | 18 |
-| ADR 0098 item 14 | 19 |
-| ADR 0098 item 15 | 21 |
-| ADR 0098 item 16 | 20 |
-| ADR 0098 items 17 to 19 | 23 to 25, and 31 for the merge of item 18 |
-| ADR 0098 items 20 to 23 | 26 to 29 |
-| ADR 0098 items 24, 25 | 34, 35 |
-| ADR 0098 item 26 | 12 |
-| ADR 0099 item 1 | 36 |
-| ADR 0099 item 2 | 37 |
-| ADR 0099 item 3 | 38 to 42 |
-| ADR 0099 item 4 | 44 to 49 |
-| ADR 0099 item 5 | 64, 74 |
-| ADR 0099 item 6 | 49 |
-| ADR 0099 items 7 to 9 | 74 to 76 |
-| ADR 0099 item 10 | 77, 80 |
-| ADR 0099 items 11, 12 | 78, 79 |
-| ADR 0099 items 13 to 17 | 81 to 85 |
-| ADR 0099 item 18 | 26 |
-| ADR 0099 items 19 to 21 | 86 to 88 |
-| ADR 0102 items 1, 2 | 50, 51 |
-| ADR 0102 item 3 | 33, 51 |
-| ADR 0102 item 4 | 78 |
-| ADR 0103 items 1 to 4 | 13 to 16 |
-| ADR 0103 item 5 | 17 |
-| ADR 0103 item 6 | 18 |
-| ADR 0103 item 7 | 41 |
-| ADR 0103 items 8, 9 | 38 to 40 |
-| ADR 0103 item 10 | 30 |
-| ADR 0103 items 11 to 13 | 53 to 56 |
-| ADR 0103 item 14 | 50, 52 |
-| ADR 0103 items 15, 16 | 31, 32 |
-| ADR 0103 items 17, 18 | 57, 58 |
-| ADR 0111 item 1 | 44 (owned: ADR 0182 item 10) |
-| ADR 0111 item 2 | 44 (owned: ADR 0116) |
-| ADR 0111 item 3 | 46 (owned: ADR 0132) |
-| ADR 0111 item 4 | 49 |
-| ADR 0111 items 5 to 7 | 38 to 42 |
-| ADR 0111 item 8 | 80, 47 (owned: ADR 0141) |
-| ADR 0111 items 9 to 11 | 64 to 66 |
-| ADR 0111 item 12 | 63 |
-| ADR 0111 item 13 | 70 |
-| ADR 0111 items 14, 15 | 71 |
-| ADR 0111 items 16, 17 | 72, 73 |
-| ADR 0120 items 1 to 3 | 67 to 69 |
-| ADR 0120 item 4 | 64, 69 |
-| ADR 0120 item 5 | 6 |
-| ADR 0120 item 6 | 70 |
-| ADR 0156 item 1 | 59 (tier owned: ADR 0182 item 10) |
-| ADR 0156 items 2 to 4 | 60 to 62 |
-| ADR 0156 item 5 | 6 |
-| ADR 0156 item 6 | 63 |
-| ADR 0156 items 7, 8 | 54 |
-| ADR 0158 item 1 | 21, 42 |
-| ADR 0158 items 2, 3 | 37, 21 |
-| ADR 0158 item 4 | 21 |
-| ADR 0158 item 5 | 22, 43 |
+| ADR 0203 items 1 to 35 | 1 to 35. Item 8 adds the nickname of ADR 0182 item 12. Item 31 adds the merge rule of ADR 0182 item 17. Item 34 adds the data at rest of ADR 0182 item 18. |
+| ADR 0203 item 36 | 36 (changed: ADR 0241 items 1 and 8, and ADR 0242 items 1 and 6) |
+| ADR 0203 item 37 | 37 (changed: the note of ADR 0218 item 14) |
+| ADR 0203 item 38 | 38 (changed: the choices of ADR 0218 item 11) |
+| ADR 0203 item 39 | 39 (changed: the start on "Select a person" of ADR 0218 item 10) |
+| ADR 0203 items 40 to 43 | 40 to 43 |
+| ADR 0203 item 44 | 44 (the sequence of ADR 0182 items 10 and 11) |
+| ADR 0203 item 45 | 45 (the head and the sheet of ADR 0182 item 13, changed by ADR 0194 items 1 and 2) |
+| ADR 0203 items 46 to 51 | 46 to 51 |
+| ADR 0203 item 52 | 52 (changed: ADR 0217 items 12 to 17) |
+| ADR 0203 items 53 to 61 | 53 to 61 |
+| ADR 0203 item 62 | 62 (changed: musicindex ADR 0075 R-VALUE-5, already in the text of ADR 0203) |
+| ADR 0203 items 63 to 79 | 63 to 79 |
+| ADR 0203 item 80 | 80 (with a pointer to item 97) |
+| ADR 0203 items 81 to 88 | 81 to 88 |
+| ADR 0182 item 1 | 89 (changed: ADR 0194 item 6, then ADR 0196 items 6 and 13) |
+| ADR 0182 item 2 | 90 |
+| ADR 0182 item 3 | Not live. ADR 0194 item 6 changed it. Then ADR 0196 items 6, 8 and 13 replaced it. A page value of a picture or a website goes into a list, and the default does not change. A Nostr key and a wallet are lists. Thus no page suggestion replaces the value of a field. |
+| ADR 0182 item 4 | 91 for the search of People. Not live for the search of Music Index: ADR 0192 items 1 and 3 replace it with the row "Find on Music Index". |
+| ADR 0182 item 5 | 91 (no row with no match) and ADR 0192 item 4 (the row with **Open**) |
+| ADR 0182 items 6 to 8 | Not live. ADR 0192 items 1 to 5 replace them. |
+| ADR 0182 item 9 | 91 |
+| ADR 0182 items 10 and 11 | 44 |
+| ADR 0182 item 12 | 8 |
+| ADR 0182 item 13 | 45 (changed: ADR 0194 items 1 and 2) |
+| ADR 0182 item 14 | 92 |
+| ADR 0182 item 15 | 93 |
+| ADR 0182 item 16 | 26 and 29 |
+| ADR 0182 item 17 | 31 |
+| ADR 0182 item 18 | 34 |
+| ADR 0182 item 19 | 94 |
+| ADR 0182 item 20 | 95 |
+| ADR 0218 items 1 to 9 | [ADR 0271](0271-a-page-link-in-review.md) items 1 to 9 |
+| ADR 0218 item 10 | 39 |
+| ADR 0218 item 11 | 38 |
+| ADR 0218 item 12 | 96 |
+| ADR 0218 item 13 | 97 |
+| ADR 0218 item 14 | 37 |

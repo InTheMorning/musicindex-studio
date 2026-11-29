@@ -3,7 +3,7 @@
 - Date: 2026-11-14
 - Owner: operator
 - Rule: global `CLAUDE.md` §Consolidate A Changed Decision. The operator accepted it on 2026-11-14 (musicindex-research `df7b823`).
-- Pattern: [ADR 0203](../adr/0203-people.md).
+- Pattern: [ADR 0203](../archive/adr/0203-people.md).
 
 ## Goal
 

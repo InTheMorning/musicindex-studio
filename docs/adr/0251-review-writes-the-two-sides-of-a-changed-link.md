@@ -9,7 +9,7 @@
 - Technical choices: the main session selected the condition of item 2 and the removed link in item 3. It also selected the order of item 7, the API field of item 9 and the texts.
 - Changes: [ADR 0231](0231-a-new-release-writes-its-artist-page-and-the-files-of-a-restored-release.md) item 7. The rows are not only in Review of a new release.
 - Changes: [ADR 0234](0234-a-new-release-is-written-with-its-pages-and-a-one-sided-link-is-reported.md) item 3. The locked check box is not only for the first write of a new release.
-- Changes: [ADR 0218](0218-a-page-link-in-review-and-a-suggestion-starts-with-no-person.md) items 3 and 6. The menu of the refusal panel always shows, and its last choice makes an artist page.
+- Changes: [ADR 0218](../archive/adr/0218-a-page-link-in-review-and-a-suggestion-starts-with-no-person.md) items 3 and 6. The menu of the refusal panel always shows, and its last choice makes an artist page.
 - Uses: [ADR 0231](0231-a-new-release-writes-its-artist-page-and-the-files-of-a-restored-release.md) items 8 and 9, one write button and the stop after a failed write. [ADR 0234](0234-a-new-release-is-written-with-its-pages-and-a-one-sided-link-is-reported.md) items 5 to 8, the report of a one-sided link. [ADR 0255](0255-publisher-feeds-announcements-and-show-grants.md) items 6 and 7, a link changes the two drafts. [ADR 0007](0007-draft-diff-write-and-announce.md), the write of a draft.
 - Source: [the UI findings of 2026-11-23](../reviews/2026-11-23-ui-findings.md), finding 9.
 - Bar: crosses modules. Item 2 is in the API, and items 4 to 8 are in the UI. Without this record, an agent can keep the rows only for a new release, and a link of two written feeds then needs two reviews.
@@ -56,7 +56,7 @@
 
 ### The API
 
-9. The diff route gives `also_write` for each review, with the feeds of item 2. Each entry has `id`, `title`, `side` (`page` or `release`), `artist`, `change` (`added` or `removed`), `refusal` and `via`. `refusal` is the page refusal code of the draft of B (`no_artist_page` or `no_publisher_page`, ADR 0218), or `null`. `via` is the `id` of the release of item 12, or `null`. The UI uses `side` for the order of item 7 and `artist` and `change` for the text of item 5.
+9. The diff route gives `also_write` for each review, with the feeds of item 2. Each entry has `id`, `title`, `side` (`page` or `release`), `artist`, `change` (`added` or `removed`), `refusal` and `via`. `refusal` is the page refusal code of the draft of B (`no_artist_page` or `no_publisher_page`, ADR 0271), or `null`. `via` is the `id` of the release of item 12, or `null`. The UI uses `side` for the order of item 7 and `artist` and `change` for the text of item 5.
 
 ### A Linked Release With No Page
 

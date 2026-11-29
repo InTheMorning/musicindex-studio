@@ -1,6 +1,6 @@
 # Studio v1 Task 174: The Merge Sheet And Its Undo
 
-Decision: [ADR 0217](../adr/0217-a-new-artist-sees-the-result-of-a-write-the-payment-types-and-an-undo-of-a-merge.md) items 12 to 17. [ADR 0203](../adr/0203-people.md) items 31, 32 and 52.
+Decision: [ADR 0217](../adr/0217-a-new-artist-sees-the-result-of-a-write-the-payment-types-and-an-undo-of-a-merge.md) items 12 to 17. [ADR 0203](../archive/adr/0203-people.md) items 31, 32 and 52.
 
 Status: Complete.
 

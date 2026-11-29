@@ -319,7 +319,7 @@ function CheckSuggestionSheet({ suggestion, people, feeds, titles, go, onClose, 
 }
 
 function CheckSuggestionForm({ suggestion, people, feeds, titles, go, onCancel, onDismissed }) {
-  const [state, setState] = useState(() => checkSheetStart(suggestion));
+  const [state, setState] = useState(() => checkSheetStart(suggestion, null, people));
   const profiles = useProfiles(state.keys.map((r) => r.item));
   useEffect(() => { if (profiles) setState((current) => withProfiles(current, profiles)); }, [profiles]);
   const { busy, error, run } = useAction();
@@ -358,8 +358,8 @@ function CheckSuggestionForm({ suggestion, people, feeds, titles, go, onCancel, 
     </header>
     <div class="body">
       <div class="group rows">
-        <${ChoiceSelect} id="check-person" label="Person" value=${state.personId} placeholder="Select a person" options=${checkSheetChoices(people)}
-          hint=${checkSheetHint(suggestion, state.personId)} onChange=${(personId) => setState({ ...state, personId })} />
+        ${state.showPerson && html`<${ChoiceSelect} id="check-person" label="Person" value=${state.personId} placeholder="Select a person" options=${checkSheetChoices(people)}
+          hint=${checkSheetHint(suggestion, state.personId)} onChange=${(personId) => setState({ ...state, personId })} />`}
         ${state.personId === NEW_PERSON && html`<${Field} id="check-name" label="Name" required value=${state.name}
           onInput=${(e) => setState({ ...state, name: e.target.value })} />
           <${ChoiceSelect} id="check-member" label="Link to an artist or label page" value=${state.memberOf} placeholder="None"
@@ -1858,9 +1858,10 @@ export function WalletPage({ recipient, feeds, go }) {
   </section></div>`;
 }
 
-// The sheet "Add to a Person: {name}" of a payee with no person (ADR 0203
-// item 8). The menu "Person" picks a new person or a person that exists. The
-// sheet changes no feed. A new person is made first, then the wallet is added.
+// The sheet "Add to a Person: {name}" of a payee with no person. It changes
+// no feed. A new person is made first, then the wallet is added. The sheet
+// starts on the person that matches the payee. With no person, it starts on
+// "A new person" and has no menu "Person" (ADR 0272 item 9).
 function WalletPersonSheet({ open, recipient, go, onClose }) {
   const ref = useSheet(open);
   return html`<dialog ref=${ref} class="sheet small" aria-labelledby="wallet-person-title" onClose=${onClose}>
@@ -1870,10 +1871,18 @@ function WalletPersonSheet({ open, recipient, go, onClose }) {
 
 function WalletPersonForm({ recipient, go, onCancel }) {
   const title = recipientTitle(recipient);
-  const [state, setState] = useState(() => walletToPersonStart(title));
+  const [state, setState] = useState(null);
   const [people, setPeople] = useState(null);
   const { busy, error, run } = useAction();
-  useEffect(() => { run(async () => { setPeople(await api('/people')); }); }, []);
+  useEffect(() => { run(async () => {
+    const foundPeople = await api('/people');
+    let match = null;
+    if (foundPeople.length > 0) {
+      match = await api(`/people/match?name=${encodeURIComponent(title)}`);
+    }
+    setPeople(foundPeople);
+    setState(walletToPersonStart(title, foundPeople, match?.person_id));
+  }); }, []);
   const submit = () => run(async () => {
     let id = Number(state.personId);
     if (state.personId === NEW_PERSON) id = (await api('/people', { method: 'POST', body: addPersonBody(state.name) })).id;
@@ -1886,17 +1895,18 @@ function WalletPersonForm({ recipient, go, onCancel }) {
       <button class="button quiet icon-button" type="button" aria-label="Close" onClick=${onCancel}>✕</button>
     </header>
     <div class="body">
-      <div class="group rows"><${ChoiceSelect} id="wallet-person" label="Person" value=${state.personId} placeholder="Select a person"
-          options=${checkSheetChoices(people || [])} onChange=${(personId) => setState({ ...state, personId })} />
+      ${state && html`<div class="group rows">${state.showPerson && html`<${ChoiceSelect} id="wallet-person" label="Person" value=${state.personId} placeholder="Select a person"
+          options=${checkSheetChoices(people || [])} onChange=${(personId) => setState({ ...state, personId })} />`}
         ${state.personId === NEW_PERSON && html`<${Field} id="wallet-person-name" label="Name" required value=${state.name}
           onInput=${(e) => setState({ ...state, name: e.target.value })} />`}</div>
+      `}
       <div class="group">${row.lines.map((line, i) => html`<div class="link-row static" key=${i}><span class="text">
         <span class="label">${line}</span>${i === 0 && html`<span class="summary">${row.count}</span>`}</span></div>`)}</div>
-      <p class="hint">${WALLET_TO_PERSON_HINT}</p>
+      ${state && html`<p class="hint">${WALLET_TO_PERSON_HINT}</p>`}
       <${ErrorNotice} error=${error} />
     </div>
     <footer>
       <button class="button" type="button" onClick=${onCancel}>Cancel</button>
-      <button class="button primary" type="button" disabled=${busy || people === null || !walletToPersonReady(state)} onClick=${submit}>${busy ? 'Working…' : walletToPersonLabel(state)}</button>
+      <button class="button primary" type="button" disabled=${busy || !state || !walletToPersonReady(state)} onClick=${submit}>${busy ? 'Working…' : state ? walletToPersonLabel(state) : 'Loading…'}</button>
     </footer>`;
 }

@@ -2175,11 +2175,12 @@ export const NEW_MEMBER_HINT = 'The artist or label page of this person. Studio 
 // The hint under the items of a new person.
 export const NEW_PERSON_HINT = 'Select the items that are this person. Studio changes no feed.';
 
-// The start state of the sheet. The menu starts on `person_id` of the
-// suggestion, else on "Select a person".
-export function checkSheetStart(suggestion, profiles = null) {
-  const personId = suggestion.person_id === null || suggestion.person_id === undefined ? SELECT_PERSON : String(suggestion.person_id);
-  return { ...makePersonStart(suggestion, profiles), personId };
+// ADR 0272 items 7 and 8: no person starts this sheet on "A new person".
+export function checkSheetStart(suggestion, profiles = null, people = []) {
+  const hasPeople = (people || []).length > 0;
+  const personId = !hasPeople ? NEW_PERSON
+    : suggestion.person_id === null || suggestion.person_id === undefined ? SELECT_PERSON : String(suggestion.person_id);
+  return { ...makePersonStart(suggestion, profiles), personId, showPerson: hasPeople };
 }
 
 // The choices of the menu "Person": "A new person", then each person A to Z.
@@ -2207,8 +2208,13 @@ export const checkSheetReady = (state, person) => (person ? addSelectedCount(sta
 
 export const WALLET_TO_PERSON_HINT = 'Studio keeps this wallet with the person. Studio changes no feed.';
 
-// The start state: "Select a person", with the name of the payee for a new person.
-export const walletToPersonStart = (name) => ({ personId: SELECT_PERSON, name: String(name ?? '') });
+// ADR 0272 item 9: this sheet starts on "A new person" when none exists.
+export function walletToPersonStart(name, people = [], matchingPersonId = null) {
+  const hasPeople = (people || []).length > 0;
+  const personId = !hasPeople ? NEW_PERSON
+    : matchingPersonId === null || matchingPersonId === undefined ? SELECT_PERSON : String(matchingPersonId);
+  return { personId, name: String(name ?? ''), showPerson: hasPeople };
+}
 
 // True when the primary button works.
 export const walletToPersonReady = (state) => state.personId !== SELECT_PERSON && (state.personId !== NEW_PERSON || trimmed(state.name) !== '');

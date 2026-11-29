@@ -1032,9 +1032,21 @@ const CHECK_PEOPLE = [{ id: 9, name: 'Mary', credit_names: [], keys: [], wallets
 
 test('the sheet Check starts on the person with the name, else asks for a person', () => {
   assert.equal(checkSheetTitle('Mary'), 'Check: Mary');
-  assert.equal(checkSheetStart(CHECK_SUGGESTION).personId, SELECT_PERSON);
-  const match = checkSheetStart({ ...CHECK_SUGGESTION, person_id: 9 });
-  assert.equal(match.personId, '9');
+  const noPeople = checkSheetStart(CHECK_SUGGESTION, null, []);
+  assert.equal(noPeople.personId, NEW_PERSON,
+    'ADR 0272 item 7: start on "A new person" when none exists. Give persons to checkSheetStart.');
+  assert.equal(noPeople.showPerson, false,
+    'ADR 0272 item 7: hide menu "Person" when none exists. Use showPerson from checkSheetStart.');
+  const unmatched = checkSheetStart(CHECK_SUGGESTION, null, CHECK_PEOPLE);
+  assert.equal(unmatched.personId, SELECT_PERSON,
+    'ADR 0272 item 8: without a match, start on "Select a person". Keep the current menu start.');
+  assert.equal(unmatched.showPerson, true,
+    'ADR 0272 item 8: keep menu "Person" when a person exists. Give persons to checkSheetStart.');
+  const match = checkSheetStart({ ...CHECK_SUGGESTION, person_id: 9 }, null, CHECK_PEOPLE);
+  assert.equal(match.personId, '9',
+    'ADR 0272 item 8: start on the person with this name. Give persons to checkSheetStart.');
+  assert.equal(match.showPerson, true,
+    'ADR 0272 item 8: keep menu "Person" when a person exists. Give persons to checkSheetStart.');
   assert.deepEqual(checkSheetChoices(CHECK_PEOPLE), [[NEW_PERSON, 'A new person'], ['4', 'Anna'], ['9', 'Mary']]);
   assert.equal(checkSheetHint({ ...CHECK_SUGGESTION, person_id: 9 }, '9'), 'You have a person with this name. Studio adds the selected items to it.');
   assert.equal(checkSheetHint({ ...CHECK_SUGGESTION, person_id: 9 }, '4'), undefined);
@@ -1042,15 +1054,15 @@ test('the sheet Check starts on the person with the name, else asks for a person
 });
 
 test('the primary button of the sheet Check follows the person selection', () => {
-  const fresh = checkSheetStart(CHECK_SUGGESTION);
+  const fresh = checkSheetStart(CHECK_SUGGESTION, null, []);
   assert.equal(checkSheetPerson(fresh, CHECK_PEOPLE), null);
-  assert.equal(checkSheetLabel(fresh, null), 'Add the Items');
-  assert.equal(checkSheetReady(fresh, null), false);
-  const newPerson = { ...fresh, personId: NEW_PERSON };
+  assert.equal(checkSheetLabel(fresh, null), 'Make the Person');
+  assert.equal(checkSheetReady(fresh, null), true);
+  const newPerson = fresh;
   assert.equal(checkSheetLabel(newPerson, null), 'Make the Person');
   assert.equal(checkSheetReady(newPerson, null), true);
   assert.equal(checkSheetReady({ ...newPerson, name: '  ' }, null), false);
-  const match = checkSheetStart({ ...CHECK_SUGGESTION, person_id: 9 });
+  const match = checkSheetStart({ ...CHECK_SUGGESTION, person_id: 9 }, null, CHECK_PEOPLE);
   const person = checkSheetPerson(match, CHECK_PEOPLE);
   assert.equal(person.name, 'Mary');
   // The credit, the wallet and the key are new: three items.
@@ -1122,11 +1134,20 @@ test('the change line of a correction names the selected changes', () => {
 });
 
 test('the sheet Add to a Person of a payee asks for a person first', () => {
-  const start = walletToPersonStart('DuhLaurien');
-  assert.deepEqual(start, { personId: SELECT_PERSON, name: 'DuhLaurien' });
+  const noPeople = walletToPersonStart('DuhLaurien', []);
+  assert.deepEqual(noPeople, { personId: NEW_PERSON, name: 'DuhLaurien', showPerson: false },
+    'ADR 0272 item 9: start on "A new person" when none exists. Give persons to walletToPersonStart.');
+  const people = [{ id: 4, name: 'Anna' }, { id: 9, name: 'DuhLaurien' }];
+  const unmatched = walletToPersonStart('No Match', people, null);
+  assert.deepEqual(unmatched, { personId: SELECT_PERSON, name: 'No Match', showPerson: true },
+    'ADR 0272 item 9: without a match, keep menu "Person" on "Select a person". Give null as match ID to walletToPersonStart.');
+  const start = walletToPersonStart('DuhLaurien', people, 9);
+  assert.deepEqual(start, { personId: '9', name: 'DuhLaurien', showPerson: true },
+    'ADR 0272 item 9: start on the person from the match API. Give its person_id to walletToPersonStart.');
   assert.equal(walletToPersonLabel(start), 'Add the Wallet');
-  assert.equal(walletToPersonReady(start), false);
-  const newPerson = { ...start, personId: NEW_PERSON };
+  assert.equal(walletToPersonReady(start), true);
+  assert.equal(walletToPersonReady(unmatched), false);
+  const newPerson = { ...unmatched, personId: NEW_PERSON };
   assert.equal(walletToPersonLabel(newPerson), 'Make the Person');
   assert.equal(walletToPersonReady({ ...newPerson, name: ' ' }), false);
   assert.equal(walletToPersonLabel({ ...start, personId: '4' }), 'Add the Wallet');

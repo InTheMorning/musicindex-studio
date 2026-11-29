@@ -151,19 +151,17 @@ pub struct PersonKey {
     pub linked_at: i64,
 }
 
-/// A credit name of a person: the identity of a credit.
+/// A credit name of a person, with no Nostr key.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct CreditName {
     /// The row ID.
     pub id: i64,
-    /// [`Identity::key`] of the credit.
+    /// [`Identity::key`] of the name and information address.
     pub identity: String,
     /// The trimmed name, or empty text.
     pub name: String,
     /// The trimmed `href`, or empty text.
     pub href: String,
-    /// The trimmed `npub`, or empty text.
-    pub npub: String,
     /// `user`, `keysend` or `nostr`.
     pub evidence: String,
     /// The Unix time of the link.
@@ -650,10 +648,6 @@ fn read_person_lists(db: &Connection, id: PersonId) -> Result<PersonLists, Colle
     Ok((wallets_of(db, id)?, pictures, websites))
 }
 
-#[expect(
-    clippy::too_many_lines,
-    reason = "ADR 0196 item 2: reads the person and its ordered value lists"
-)]
 fn read_person(db: &Connection, id: PersonId) -> Result<Person, CollectionError> {
     let mut person = db
         .query_row(
@@ -710,7 +704,7 @@ fn read_person(db: &Connection, id: PersonId) -> Result<Person, CollectionError>
         .collect::<Result<_, _>>()?;
 
     let mut statement = db.prepare(
-        "SELECT id, identity, name, href, npub, evidence, linked_at
+        "SELECT id, identity, name, href, evidence, linked_at
          FROM person_credit_names WHERE person_id = ?1 ORDER BY identity",
     )?;
     person.credit_names = statement
@@ -720,9 +714,8 @@ fn read_person(db: &Connection, id: PersonId) -> Result<Person, CollectionError>
                 identity: r.get(1)?,
                 name: r.get(2)?,
                 href: r.get(3)?,
-                npub: r.get(4)?,
-                evidence: r.get(5)?,
-                linked_at: r.get(6)?,
+                evidence: r.get(4)?,
+                linked_at: r.get(5)?,
             })
         })?
         .collect::<Result<_, _>>()?;
@@ -1126,13 +1119,10 @@ fn insert_credit_name(
     id: PersonId,
     name: &str,
     href: &str,
-    npub: &str,
 ) -> Result<i64, CollectionError> {
     check_person(db, id)?;
-    let Some(identity) = Identity::of(name, href, npub) else {
-        return Err(CollectionError::invalid(
-            "a credit name needs a name or a Nostr key",
-        ));
+    let Some(identity) = Identity::of(name, href, "") else {
+        return Err(CollectionError::invalid("a credit name needs a name"));
     };
     let key = identity.key();
     let owner: Option<(i64, i64)> = db
@@ -1150,9 +1140,9 @@ fn insert_credit_name(
         None => {
             db.execute(
                 "INSERT INTO person_credit_names
-                     (person_id, identity, name, href, npub, evidence, linked_at)
-                 VALUES (?1, ?2, ?3, ?4, ?5, 'user', ?6)",
-                params![id.0, key, name.trim(), href.trim(), npub.trim(), now()],
+                     (person_id, identity, name, href, evidence, linked_at)
+                 VALUES (?1, ?2, ?3, ?4, 'user', ?5)",
+                params![id.0, key, name.trim(), href.trim(), now()],
             )?;
             Ok(db.last_insert_rowid())
         }
@@ -1174,17 +1164,29 @@ pub fn add_credit_name(
     href: &str,
     npub: &str,
 ) -> Result<i64, CollectionError> {
-    clear_merge_undo(collection.db(), id)?;
-    insert_credit_name(collection.db(), id, name, href, npub)
+    let tx = collection.db().unchecked_transaction()?;
+    clear_merge_undo(&tx, id)?;
+    let key_id = if npub.trim().is_empty() {
+        None
+    } else {
+        Some(insert_key(&tx, id, npub)?)
+    };
+    let result = if name.trim().is_empty() {
+        key_id
+            .ok_or_else(|| CollectionError::invalid("a credit name needs a name or a Nostr key"))?
+    } else {
+        insert_credit_name(&tx, id, name, href)?
+    };
+    tx.commit()?;
+    Ok(result)
 }
 
-/// Change a credit name of a person (ADR 0146 item 6). A Nostr key that the
-/// person holds with the old value of the credit name goes with that value.
-/// No feed changes.
+/// Change a credit name of a person (ADR 0276 item 5). A key goes into the
+/// key list. No key is removed, and no feed changes.
 ///
 /// # Errors
 ///
-/// Gives [`CollectionErrorKind::Invalid`] when the credit has no identity,
+/// Gives [`CollectionErrorKind::Invalid`] when the credit has no name,
 /// [`CollectionErrorKind::Conflict`] when a different credit name has the
 /// identity, and [`CollectionErrorKind::NotFound`] when the person has no such
 /// credit name.
@@ -1196,12 +1198,11 @@ pub fn change_credit_name(
     href: &str,
     npub: &str,
 ) -> Result<(), CollectionError> {
-    clear_merge_undo(collection.db(), id)?;
-    let db = collection.db();
-    let Some(identity) = Identity::of(name, href, npub) else {
-        return Err(CollectionError::invalid(
-            "a credit name needs a name or a Nostr key",
-        ));
+    let tx = collection.db().unchecked_transaction()?;
+    clear_merge_undo(&tx, id)?;
+    let db = &tx;
+    let Some(identity) = Identity::of(name, href, "") else {
+        return Err(CollectionError::invalid("a credit name needs a name"));
     };
     let key = identity.key();
     let owner: Option<i64> = db
@@ -1214,32 +1215,16 @@ pub fn change_credit_name(
     if owner.is_some() {
         return Err(conflict("a different credit name has these values"));
     }
-    let old_npub: Option<String> = db
-        .query_row(
-            "SELECT npub FROM person_credit_names WHERE id = ?1 AND person_id = ?2",
-            params![credit_name_id, id.0],
-            |r| r.get(0),
-        )
-        .optional()?;
     let changed = db.execute(
-        "UPDATE person_credit_names SET identity = ?1, name = ?2, href = ?3, npub = ?4
-         WHERE id = ?5 AND person_id = ?6",
-        params![
-            key,
-            name.trim(),
-            href.trim(),
-            npub.trim(),
-            credit_name_id,
-            id.0
-        ],
+        "UPDATE person_credit_names SET identity = ?1, name = ?2, href = ?3
+         WHERE id = ?4 AND person_id = ?5",
+        params![key, name.trim(), href.trim(), credit_name_id, id.0],
     )?;
     check_removed(changed, "credit name", credit_name_id)?;
-    if let Some(old) = old_npub.filter(|old| !old.is_empty() && old != npub.trim()) {
-        db.execute(
-            "DELETE FROM person_keys WHERE person_id = ?1 AND npub = ?2",
-            params![id.0, old],
-        )?;
+    if !npub.trim().is_empty() {
+        insert_key(&tx, id, npub)?;
     }
+    tx.commit()?;
     Ok(())
 }
 
@@ -2345,17 +2330,14 @@ pub fn uses<S: BuildHasher>(
         }
     }
 
-    let identities: HashSet<&str> = person
-        .credit_names
-        .iter()
-        .map(|c| c.identity.as_str())
-        .collect();
     let npubs: HashSet<&str> = person.keys.iter().map(|k| k.npub.as_str()).collect();
     let mut credited = BTreeSet::new();
     let mut credit_places: BTreeMap<i64, Vec<(CreditPlace, String, bool)>> = BTreeMap::new();
     for row in collection.feed_credits()? {
-        let named = Identity::of(&row.name, &row.href, &row.npub)
-            .is_some_and(|i| identities.contains(i.key().as_str()));
+        let named = person
+            .credit_names
+            .iter()
+            .any(|credit| credit_name_matches(credit, &row));
         let keyed = !row.npub.is_empty() && npubs.contains(row.npub.to_lowercase().as_str());
         if named || keyed {
             credited.insert(row.feed_id.0);
@@ -2596,17 +2578,24 @@ pub fn feed_members(
     Ok(list)
 }
 
-/// Where a credit name of a person is in the feeds (ADR 0140 item 3).
+/// Where a credit name of a person is in the feeds (ADR 0276 item 11).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct CreditNameUse {
     /// The ID of the credit name.
     pub id: i64,
     /// The number of feeds with a credit of this identity.
     pub feeds: usize,
+    /// The number of matching credit places.
+    pub credits: usize,
     /// The title when the credit occurs in one feed.
     pub title: Option<String>,
     /// Each role of those credits, in sequence, with no empty role.
     pub roles: Vec<String>,
+}
+
+fn credit_name_matches(credit: &CreditName, row: &CreditRow) -> bool {
+    normal_name(&credit.name) == normal_name(&row.name)
+        && (credit.href.is_empty() || row.href.trim() == credit.href)
 }
 
 /// The use of each credit name of `person`, in the sequence of the credit
@@ -2619,22 +2608,21 @@ pub fn credit_name_uses(
     collection: &Collection,
     person: &Person,
 ) -> Result<Vec<CreditNameUse>, CollectionError> {
-    let mut found: HashMap<String, (HashSet<i64>, BTreeSet<String>)> = HashMap::new();
-    for row in collection.feed_credits()? {
-        let Some(identity) = Identity::of(&row.name, &row.href, &row.npub) else {
-            continue;
-        };
-        let (feeds, roles) = found.entry(identity.key()).or_default();
-        feeds.insert(row.feed_id.0);
-        if !row.role.is_empty() {
-            roles.insert(row.role);
-        }
-    }
+    let rows = collection.feed_credits()?;
     Ok(person
         .credit_names
         .iter()
         .map(|credit| {
-            let (feeds, roles) = found.get(&credit.identity).cloned().unwrap_or_default();
+            let mut feeds = HashSet::new();
+            let mut credits = 0;
+            let mut roles = BTreeSet::new();
+            for row in rows.iter().filter(|row| credit_name_matches(credit, row)) {
+                feeds.insert(row.feed_id.0);
+                credits += row.places.len().max(1);
+                if !row.role.is_empty() {
+                    roles.insert(row.role.clone());
+                }
+            }
             let title = if feeds.len() == 1 {
                 feeds
                     .iter()
@@ -2647,11 +2635,105 @@ pub fn credit_name_uses(
             CreditNameUse {
                 id: credit.id,
                 feeds: feeds.len(),
+                credits,
                 title,
                 roles: roles.into_iter().collect(),
             }
         })
         .collect())
+}
+
+/// One key and its number of matching credit places (ADR 0276 item 1).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct KeyUse {
+    /// The row ID of the key.
+    pub id: i64,
+    /// The number of credit places that use the key.
+    pub credits: usize,
+}
+
+/// Give the credit places that use each key of `person`.
+///
+/// # Errors
+///
+/// Gives a [`CollectionError`] when the collection cannot be read.
+pub fn key_uses(collection: &Collection, person: &Person) -> Result<Vec<KeyUse>, CollectionError> {
+    let mut counts: HashMap<String, usize> = HashMap::new();
+    for row in collection.feed_credits()? {
+        if !row.npub.is_empty() {
+            *counts.entry(row.npub.to_lowercase()).or_default() += row.places.len().max(1);
+        }
+    }
+    Ok(person
+        .keys
+        .iter()
+        .map(|key| KeyUse {
+            id: key.id,
+            credits: counts.get(&key.npub).copied().unwrap_or_default(),
+        })
+        .collect())
+}
+
+/// Move credit name keys into `person_keys` before migration 54 drops the
+/// old column. This runs in the migration transaction (ADR 0276 item 15).
+pub(crate) fn migrate_credit_name_keys(db: &Connection) -> Result<(), CollectionError> {
+    let rows = {
+        let mut statement = db.prepare(
+            "SELECT id, person_id, name, href, npub, evidence, linked_at
+             FROM person_credit_names WHERE trim(npub) <> '' ORDER BY id",
+        )?;
+        statement
+            .query_map([], |row| {
+                Ok((
+                    row.get::<_, i64>(0)?,
+                    row.get::<_, i64>(1)?,
+                    row.get::<_, String>(2)?,
+                    row.get::<_, String>(3)?,
+                    row.get::<_, String>(4)?,
+                    row.get::<_, String>(5)?,
+                    row.get::<_, i64>(6)?,
+                ))
+            })?
+            .collect::<Result<Vec<_>, _>>()?
+    };
+    for (row_id, person_id, name, href, npub, evidence, linked_at) in rows {
+        let npub = npub.trim().to_lowercase();
+        let key_owner: Option<i64> = db
+            .query_row(
+                "SELECT person_id FROM person_keys WHERE npub = ?1",
+                [&npub],
+                |r| r.get(0),
+            )
+            .optional()?;
+        if key_owner.is_none() {
+            db.execute(
+                "INSERT INTO person_keys (person_id, npub, evidence, linked_at)
+                 VALUES (?1, ?2, ?3, ?4)",
+                params![person_id, npub, evidence, linked_at],
+            )?;
+        }
+        let Some(identity) = Identity::of(&name, &href, "") else {
+            db.execute("DELETE FROM person_credit_names WHERE id = ?1", [row_id])?;
+            continue;
+        };
+        let identity = identity.key();
+        let duplicate: bool = db.query_row(
+            "SELECT EXISTS (SELECT 1 FROM person_credit_names WHERE identity = ?1 AND id <> ?2)",
+            params![identity, row_id],
+            |r| r.get(0),
+        )?;
+        if duplicate {
+            db.execute("DELETE FROM person_credit_names WHERE id = ?1", [row_id])?;
+        } else {
+            db.execute(
+                "UPDATE person_credit_names SET identity = ?1 WHERE id = ?2",
+                params![identity, row_id],
+            )?;
+        }
+    }
+    db.execute("DELETE FROM person_merge_undo", [])?;
+    db.execute("DELETE FROM delete_undo WHERE operation = 'person'", [])?;
+    Ok(())
 }
 
 /// The publisher feeds of `person` that have a credit of the person (ADR 0132
@@ -3097,14 +3179,19 @@ pub fn make_person<S: BuildHasher>(
         },
     )?;
 
-    let mut npubs: BTreeSet<String> = BTreeSet::new();
     for (name, href, npub) in &request.credits {
-        insert_credit_name(&tx, id, name, href, npub)?;
         if !npub.trim().is_empty() {
-            npubs.insert(npub.trim().to_lowercase());
+            insert_key(&tx, id, npub)?;
+        }
+        if !name.trim().is_empty() {
+            insert_credit_name(&tx, id, name, href)?;
         }
     }
-    npubs.extend(request.keys.iter().map(|k| k.trim().to_lowercase()));
+    let npubs: BTreeSet<String> = request
+        .keys
+        .iter()
+        .map(|k| k.trim().to_lowercase())
+        .collect();
     for npub in &npubs {
         insert_key(&tx, id, npub)?;
     }
@@ -3211,14 +3298,15 @@ pub fn add_to_person<S: BuildHasher>(
     check_person(&tx, id)?;
     let before = link_count(&tx, id)?;
 
-    let mut npubs: BTreeSet<String> = BTreeSet::new();
     for (name, href, npub) in &items.credits {
-        insert_credit_name(&tx, id, name, href, npub)?;
         if !npub.trim().is_empty() {
-            npubs.insert(npub.trim().to_lowercase());
+            insert_key(&tx, id, npub)?;
+        }
+        if !name.trim().is_empty() {
+            insert_credit_name(&tx, id, name, href)?;
         }
     }
-    npubs.extend(items.keys.iter().map(|k| k.trim().to_lowercase()));
+    let npubs: BTreeSet<String> = items.keys.iter().map(|k| k.trim().to_lowercase()).collect();
     for npub in &npubs {
         insert_key(&tx, id, npub)?;
     }
@@ -5146,12 +5234,20 @@ mod tests {
     }
 
     #[test]
-    fn a_credit_name_gives_its_feeds_and_its_roles() {
+    fn a_credit_name_counts_matching_names_with_or_without_a_key() {
         let collection = Collection::open_in_memory().unwrap();
         credit(&collection, 1, "Ann", "composer", "", "npub1ann");
         credit(&collection, 1, "Ann", "guitarist", "", "npub1ann");
         credit(&collection, 2, "Annie", "", "", "npub1ann");
         credit(&collection, 3, "Ann", "mixer", "", "");
+        credit(
+            &collection,
+            4,
+            "Ann",
+            "writer",
+            "https://credit.example",
+            "",
+        );
         let id = add_person(&collection, &fields("Ann")).unwrap();
         let keyed = add_credit_name(&collection, id, "Ann", "", "npub1ann").unwrap();
         let unused = add_credit_name(&collection, id, "Nobody", "", "").unwrap();
@@ -5160,23 +5256,80 @@ mod tests {
             uses,
             vec![
                 CreditNameUse {
-                    id: unused,
-                    feeds: 0,
+                    id: keyed,
+                    feeds: 3,
+                    credits: 4,
                     title: None,
-                    roles: vec![]
+                    roles: vec![
+                        "composer".into(),
+                        "guitarist".into(),
+                        "mixer".into(),
+                        "writer".into()
+                    ]
                 },
                 CreditNameUse {
-                    id: keyed,
-                    feeds: 2,
+                    id: unused,
+                    feeds: 0,
+                    credits: 0,
                     title: None,
-                    roles: vec!["composer".into(), "guitarist".into()]
+                    roles: vec![]
                 },
             ]
         );
     }
 
     #[test]
-    fn a_change_of_a_credit_name_replaces_its_values_and_its_old_key() {
+    fn add_credit_name_stores_its_key_on_the_person_and_is_atomic() {
+        let collection = Collection::open_in_memory().unwrap();
+        let ann = add_person(&collection, &fields("Ann")).unwrap();
+        let bob = add_person(&collection, &fields("Bob")).unwrap();
+        let key_id = add_credit_name(&collection, ann, "", "", "npub1only").unwrap();
+        assert_eq!(person(&collection, ann).unwrap().keys[0].id, key_id);
+        assert_eq!(person(&collection, ann).unwrap().credit_names, []);
+        let row = add_credit_name(&collection, ann, "Ann Lee", "", "npub1ann").unwrap();
+        let saved = person(&collection, ann).unwrap();
+        assert_eq!(saved.credit_names[0].id, row);
+        assert_eq!(saved.keys.len(), 2);
+        let other = add_credit_name(&collection, bob, "Shared", "", "").unwrap();
+        let before = person(&collection, ann).unwrap();
+        let error = add_credit_name(&collection, ann, "Shared", "", "npub1rollback").unwrap_err();
+        assert_eq!(error.kind(), CollectionErrorKind::Conflict);
+        assert_eq!(person(&collection, ann).unwrap(), before);
+        assert_eq!(person(&collection, bob).unwrap().credit_names[0].id, other);
+        let error = add_credit_name(&collection, ann, " ", "", "").unwrap_err();
+        assert_eq!(error.kind(), CollectionErrorKind::Invalid);
+        assert_eq!(person(&collection, ann).unwrap(), before);
+    }
+
+    #[test]
+    fn name_and_key_use_counts_count_places() {
+        let collection = Collection::open_in_memory().unwrap();
+        credit(&collection, 1, "Ann", "artist", "", "npub1ann");
+        credit(&collection, 1, "Ann", "composer", "", "");
+        let places = serde_json::to_string(&[CreditPlace::Channel]).unwrap();
+        collection
+            .db()
+            .execute("UPDATE feed_credits SET places = ?1", [&places])
+            .unwrap();
+        let ann = add_person(&collection, &fields("Ann")).unwrap();
+        let key_id = add_key(&collection, ann, "npub1ann").unwrap();
+        let name_id = add_credit_name(&collection, ann, "Ann", "", "").unwrap();
+        let p = person(&collection, ann).unwrap();
+        assert_eq!(credit_name_uses(&collection, &p).unwrap()[0].id, name_id);
+        assert_eq!(credit_name_uses(&collection, &p).unwrap()[0].credits, 2);
+        assert_eq!(
+            key_uses(&collection, &p).unwrap(),
+            [KeyUse {
+                id: key_id,
+                credits: 1
+            }]
+        );
+        let found = uses(&collection, &p, &HashMap::new()).unwrap();
+        assert_eq!(found.places[0].places[0].no_key, 1);
+    }
+
+    #[test]
+    fn a_change_of_a_credit_name_keeps_its_keys() {
         let collection = Collection::open_in_memory().unwrap();
         let ann = add_person(&collection, &fields("Ann")).unwrap();
         let bob = add_person(&collection, &fields("Bob")).unwrap();
@@ -5197,8 +5350,18 @@ mod tests {
         assert_eq!(p.credit_names.len(), 1);
         assert_eq!(p.credit_names[0].name, "Anna", "ADR 0146 item 6");
         assert_eq!(p.credit_names[0].href, "https://a.example");
-        assert_eq!(p.credit_names[0].npub, "npub1new");
-        assert!(p.keys.is_empty(), "ADR 0146 item 6: the old key goes");
+        assert_eq!(
+            p.keys.len(),
+            2,
+            "ADR 0276 item 5: keep the old key and add the new key"
+        );
+        assert_eq!(
+            p.keys
+                .iter()
+                .map(|key| key.npub.as_str())
+                .collect::<Vec<_>>(),
+            ["npub1new", "npub1old"]
+        );
 
         let same = change_credit_name(&collection, ann, row, "Bob", "", "");
         assert_eq!(same.unwrap_err().kind(), CollectionErrorKind::Conflict);
@@ -6859,7 +7022,6 @@ mod tests {
             identity: "credit".to_owned(),
             name: "The A.B. Group".to_owned(),
             href: String::new(),
-            npub: String::new(),
             evidence: "user".to_owned(),
             linked_at: 0,
         });

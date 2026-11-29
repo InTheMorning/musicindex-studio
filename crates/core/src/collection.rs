@@ -760,6 +760,10 @@ CREATE TABLE catalog_step_kept_levels (
     FOREIGN KEY (change_set_id, step) REFERENCES catalog_steps(change_set_id, step) ON DELETE CASCADE
 );
 ",
+    // ADR 0276 item 3: a credit name has no Nostr key.
+    r"
+ALTER TABLE person_credit_names DROP COLUMN npub;
+",
 ];
 
 /// `root` as a relative path under `data_dir`, when it is a folder inside
@@ -802,6 +806,9 @@ const RELATIVE_LIBRARY_MIGRATION: usize = 23;
 /// key pair (ADR 0110 items 37 and 38). SQL cannot change a grant vault
 /// file, so Studio removes the wrappers after it, in code.
 const APP_KEYS_MIGRATION: usize = 24;
+
+/// The index of the migration that moves keys out of credit names.
+const PERSON_NOSTR_KEYS_MIGRATION: usize = 53;
 
 /// The index in `MIGRATIONS` of the migration that adds the places of each
 /// credit (ADR 0203 item 6). A run that applies it refills the credit index
@@ -1595,6 +1602,9 @@ impl Collection {
     fn run_migrations(&mut self, current: usize) -> Result<(), CollectionError> {
         for (index, migration) in MIGRATIONS.iter().enumerate().skip(current) {
             let tx = self.db.transaction()?;
+            if index == PERSON_NOSTR_KEYS_MIGRATION {
+                crate::people::migrate_credit_name_keys(&tx)?;
+            }
             tx.execute_batch(migration)?;
             let version = i64::try_from(index + 1)
                 .map_err(|_| CollectionError::new("too many migrations"))?;
@@ -5558,7 +5568,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("collection.sqlite");
         let collection = Collection::open(&path).unwrap();
-        assert_eq!(SCHEMA_VERSION, 53);
+        assert_eq!(SCHEMA_VERSION, 54);
         assert_eq!(collection.schema_version().unwrap(), SCHEMA_VERSION);
         collection
             .add_connector("local", "Home", "{}", None)
@@ -5594,13 +5604,14 @@ mod tests {
                 "DROP TABLE catalog_step_feeds;
              DROP TABLE catalog_step_kept_levels;
              DROP TABLE catalog_steps;
+             ALTER TABLE person_credit_names ADD COLUMN npub TEXT NOT NULL DEFAULT '';
              PRAGMA user_version = 52;",
             )
             .unwrap();
         drop(collection);
 
         let collection = Collection::open(&path).unwrap();
-        assert_eq!(collection.schema_version().unwrap(), 53);
+        assert_eq!(collection.schema_version().unwrap(), 54);
         assert_eq!(collection.feeds().unwrap(), before);
         assert_eq!(collection.draft(lower).unwrap(), Some(draft));
         assert_eq!(collection.kept_levels().unwrap(), [(upper, lower)]);
@@ -5614,6 +5625,134 @@ mod tests {
         );
         assert_eq!(collection.catalog_step_count(set).unwrap(), 0);
         assert_eq!(collection.add_catalog_step(set).unwrap(), 1);
+    }
+
+    #[test]
+    #[expect(
+        clippy::too_many_lines,
+        reason = "ADR 0276 item 15: migration test covers each key and name case"
+    )]
+    fn migration_54_moves_credit_keys_and_clears_person_undo() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("collection.sqlite");
+        let db = Connection::open(&path).unwrap();
+        for migration in &MIGRATIONS[..PERSON_NOSTR_KEYS_MIGRATION] {
+            db.execute_batch(migration).unwrap();
+        }
+        db.pragma_update(None, "user_version", 53).unwrap();
+        for (id, name) in [
+            (1, "Ann"),
+            (2, "Bob"),
+            (3, "Cal"),
+            (4, "Dee"),
+            (5, "Eve"),
+            (6, "Fox"),
+        ] {
+            db.execute(
+                "INSERT INTO people (id, name, created_at) VALUES (?1, ?2, 0)",
+                params![id, name],
+            )
+            .unwrap();
+        }
+        db.execute(
+            "INSERT INTO person_keys (person_id, npub, evidence, linked_at)
+             VALUES (2, 'npub1owned', 'user', 20)",
+            [],
+        )
+        .unwrap();
+        let credit_name = |id: i64, person: i64, identity: &str, name: &str, npub: &str| {
+            db.execute(
+                "INSERT INTO person_credit_names (id, person_id, identity, name, npub, evidence, linked_at)
+                 VALUES (?1, ?2, ?3, ?4, ?5, 'nostr', 11)",
+                params![id, person, identity, name, npub],
+            )
+            .unwrap();
+        };
+        credit_name(1, 1, "npub:npub1free", "Free", "npub1free");
+        credit_name(2, 1, "npub:npub1owned", "Owned", "npub1owned");
+        credit_name(3, 3, "npub:npub1nameless", "", "npub1nameless");
+        credit_name(4, 4, "npub:npub1same", "Same", "npub1same");
+        credit_name(5, 4, "name:same", "same", "");
+        credit_name(6, 5, "npub:npub1taken", "Taken", "npub1taken");
+        credit_name(7, 6, "name:taken", "taken", "");
+        db.execute(
+            "INSERT INTO person_merge_undo (kept_id, other_id, snapshot) VALUES (1, 2, '{}')",
+            [],
+        )
+        .unwrap();
+        db.execute(
+            "INSERT INTO delete_undo (id, operation, snapshot) VALUES (1, 'person', '{}')",
+            [],
+        )
+        .unwrap();
+        drop(db);
+
+        let collection = Collection::open(&path).unwrap();
+        let db = collection.db();
+        assert_eq!(collection.schema_version().unwrap(), 54);
+        let columns: Vec<String> = db
+            .prepare("PRAGMA table_info(person_credit_names)")
+            .unwrap()
+            .query_map([], |row| row.get(1))
+            .unwrap()
+            .collect::<Result<_, _>>()
+            .unwrap();
+        assert!(
+            !columns.iter().any(|column| column == "npub"),
+            "ADR 0276 item 3: drop the key column"
+        );
+        let moved: (i64, String, i64) = db
+            .query_row(
+                "SELECT person_id, evidence, linked_at FROM person_keys WHERE npub = 'npub1free'",
+                [],
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+            )
+            .unwrap();
+        assert_eq!(
+            moved,
+            (1, "nostr".into(), 11),
+            "ADR 0276 item 15: move a free key and keep its evidence and time"
+        );
+        let owner: i64 = db
+            .query_row(
+                "SELECT person_id FROM person_keys WHERE npub = 'npub1owned'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(
+            owner, 2,
+            "ADR 0276 item 15: keep a key with its current owner"
+        );
+        let names: Vec<(i64, String)> = db
+            .prepare("SELECT person_id, identity FROM person_credit_names ORDER BY id")
+            .unwrap()
+            .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))
+            .unwrap()
+            .collect::<Result<_, _>>()
+            .unwrap();
+        assert_eq!(
+            names,
+            [
+                (1, "name:free".into()),
+                (1, "name:owned".into()),
+                (4, "name:same".into()),
+                (6, "name:taken".into())
+            ]
+        );
+        let merge_undo: i64 = db
+            .query_row("SELECT COUNT(*) FROM person_merge_undo", [], |row| {
+                row.get(0)
+            })
+            .unwrap();
+        let delete_undo: i64 = db
+            .query_row("SELECT COUNT(*) FROM delete_undo", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(
+            (merge_undo, delete_undo),
+            (0, 0),
+            "ADR 0276 item 15: clear undo data that can restore old credit names"
+        );
     }
 
     /// The index of the one migration that holds `marker`. A test of a

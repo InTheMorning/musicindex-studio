@@ -107,6 +107,14 @@ fn person_json(
         value["places"] = json!(uses.places);
         // ADR 0140 item 3: where each credit name is in the feeds.
         value["credit_name_uses"] = json!(people::credit_name_uses(collection, person)?);
+        value["key_uses"] = json!(people::key_uses(collection, person)?);
+        value["credits_with_no_key"] = json!(
+            uses.places
+                .iter()
+                .flat_map(|feed| &feed.places)
+                .map(|place| place.no_key)
+                .sum::<usize>()
+        );
         // ADR 0132 item 4: the links with a credit of the person.
         value["linked_credits"] = json!(people::linked_credits(collection, person)?);
         // ADR 0203 item 63: the number of feeds that need a correction.

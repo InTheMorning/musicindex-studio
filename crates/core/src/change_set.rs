@@ -1694,8 +1694,7 @@ pub fn correct_drafts(
 /// name of a different person gives a conflict, and no change is made.
 fn link_credit_name(collection: &Collection, id: PersonId) -> Result<(), PipelineError> {
     let person = people::person(collection, id)?;
-    let npub = person.keys.first().map_or("", |k| k.npub.as_str());
-    people::add_credit_name(collection, id, &person.name, &person.href, npub)?;
+    people::add_credit_name(collection, id, &person.name, &person.href, "")?;
     Ok(())
 }
 

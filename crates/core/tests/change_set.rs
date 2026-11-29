@@ -1368,6 +1368,9 @@ fn credit_feed_adds_one_person_with_the_role_and_its_group() {
     assert_eq!(credit.group.as_deref(), Some("music"));
     assert_eq!(credit.npub.as_deref(), Some("npub1ann"));
     assert_eq!(credit.img.as_deref(), Some("https://img.example/ann.png"));
+    let person = people::person(&s.collection, id).unwrap();
+    assert_eq!(person.keys[0].npub, "npub1ann");
+    assert_eq!(person.credit_names[0].name, "Ann");
 }
 
 #[test]
@@ -1459,7 +1462,7 @@ fn other_person_with_ann_credit(s: &Setup) -> people::PersonId {
         },
     )
     .unwrap();
-    people::add_credit_name(&s.collection, bea, "Ann", "", "npub1ann").unwrap();
+    people::add_credit_name(&s.collection, bea, "Ann", "", "").unwrap();
     bea
 }
 

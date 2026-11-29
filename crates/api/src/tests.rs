@@ -11117,6 +11117,29 @@ async fn a_credit_name_with_no_key_can_be_added_and_changed() {
     assert_eq!(body["id"], row);
     let (_, body) = call(&app, "GET", &format!("/api/v1/people/{person}"), None).await;
     assert_eq!(body["credit_names"][0]["name"], "Anna");
+    assert!(
+        body["credit_names"][0].get("npub").is_none(),
+        "ADR 0276 item 3: omit the credit name key"
+    );
+    let (status, body) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/people/{person}/credit-names"),
+        Some(json!({ "name": "Ann Key", "href": "", "npub": "npub1annkey" })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{body}");
+    let (_, body) = call(&app, "GET", &format!("/api/v1/people/{person}"), None).await;
+    assert_eq!(body["keys"][0]["npub"], "npub1annkey");
+    assert_eq!(body["key_uses"][0]["credits"], 0);
+    assert_eq!(body["credits_with_no_key"], 0);
+    assert!(
+        body["credit_names"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|entry| entry.get("npub").is_none())
+    );
 }
 
 #[tokio::test]

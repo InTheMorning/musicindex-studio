@@ -4,7 +4,9 @@ Plan: [Studio v1 phase plan](../plans/studio-v1-phase-plan.md).
 Decision: [ADR 0269](../adr/0269-a-change-from-outside-gives-choices-by-case-and-names-its-writer.md) items 1 to 20.
 Source: the operator report of 2026-11-27. The hosted Studio showed "Changed outside Studio" on three releases after a write of the desktop Studio.
 
-Status: open.
+Status: built. Packet 262a is 32cfba3, and packet 262b is 89e0a1a. The human check of ADR 0269 is open. It needs a deploy of the hosted Studio.
+
+- Operator choice: the page head has no **Read Again** for a feed with the result "changed". With edits, that button kept the draft and told the user nothing. ADR 0269 item 19 keeps "Read Again" only on a feed with no result.
 
 - Operator choice: the change-set write does not ask the store to check each written feed again (`writeAll` in `crates/api/ui/app.js`, near line 3536). The single-feed write does (`crates/api/ui/editor.js`, line 2217). This is a defect. ADR 0269 item 18 restates the rule, and packet 262b corrects it.
 
@@ -73,3 +75,5 @@ The main session does these checks with screenshots of the harness:
 - The banner on Overview and its sheet.
 
 The human check of the operator is in ADR 0269, "Acceptance Criteria".
+
+Result of 2026-11-28: the main session did each visual check in the harness, at 1280 px and 390 px, in Light and Dark. `$edges()` and `$overflow()` gave no finding. **Take All New Files** read the two feeds with no edits again. Then the banner went, and the feed with edits kept its mark. **Cancel** in the confirm of item 10 stopped the write.

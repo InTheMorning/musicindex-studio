@@ -37,6 +37,11 @@
 // with that option), $click(text),
 // $text() and $small() (the controls lower than 44 px, except a control in
 // a label of 44 px or more, and a control that is hidden on purpose).
+// $load(root) gives the load of one screen for the UI load pilot: the visible
+// controls, the different control labels, the primary and destructive
+// buttons, the h2 sections, the disclosures, the words, the words of the
+// hints and the height in window heights. The scope is `root`, else the open
+// dialog, else `main`. A closed disclosure hides its content from the count.
 // $edges(), $overflow(), $overlaps(), $wordBreaks() and $unsized() are edgeCuts,
 // overflows, overlaps, wordBreaks and unsizedIcons of tools/fit-check.mjs (musicindex ADR 0065
 // R-FIT-5 and R-FIT-7). Each gives
@@ -141,6 +146,17 @@ const helpers = `
   window.$wordBreaks = ${wordBreaks};
   window.$unsized = ${unsizedIcons};
   window.$fieldText = () => [...document.querySelectorAll('input, select, textarea')].filter((e) => !['checkbox', 'radio', 'range', 'file', 'hidden', 'color'].includes(e.type) && (e.checkVisibility ? e.checkVisibility() : e.offsetParent) && parseFloat(getComputedStyle(e).fontSize) < 16).map((e) => getComputedStyle(e).fontSize + ' ' + e.outerHTML.slice(0, 70));
+  window.$load = (root) => { const v = (e) => (e.checkVisibility ? e.checkVisibility() : e.offsetParent);
+    const s = root ? document.querySelector(root) : (document.querySelector('dialog[open]') || document.querySelector('main'));
+    const all = (sel) => [...s.querySelectorAll(sel)].filter(v);
+    const words = (t) => (t.match(/[A-Za-z0-9][^\\s]*/g) || []).length;
+    const controls = all('button, a[href], input:not([type=hidden]), select, textarea, summary, [role=button], [role=tab], [role=menuitem]');
+    return { scope: s.tagName.toLowerCase(), controls: controls.length,
+      labels: new Set(controls.map((e) => (e.getAttribute('aria-label') || e.textContent).trim().replace(/\\s+/g, ' ')).filter(Boolean)).size,
+      primary: all('.button.primary').length, destructive: all('.button.destructive').length,
+      sections: all('h2').length, folds: all('details').length,
+      words: words(s.innerText), hintWords: all('.hint').reduce((n, e) => n + words(e.innerText), 0),
+      screens: Math.round(s.scrollHeight / window.innerHeight * 10) / 10 }; };
   window.$small = () => [...document.querySelectorAll('button, input, select, a')].filter((e) => !e.classList.contains('visually-hidden') && (e.checkVisibility ? e.checkVisibility() : e.offsetParent) && e.getBoundingClientRect().height < 44 && !(e.closest('label') && e.closest('label').getBoundingClientRect().height >= 44)).map((e) => e.outerHTML.slice(0, 70));
 `;
 // The sheet check of musicindex ADR 0230 R-SHEET-1 and R-SHEET-2 item 3. It

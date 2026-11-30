@@ -49,6 +49,16 @@ test('each entity color has a dot class', () => {
   }
 });
 
+test('changed colors match tokens.json in both themes', () => {
+  const changedOwner = 'musicindex ADR 0105 R-CHANGED-3';
+  const names = ['changed', 'changed-tint', 'changed-edge'];
+  for (const name of names) {
+    const expected = new Set([tokens.color.dark[name], tokens.color.light[name]].map((value) => value.toLowerCase()));
+    assert.deepEqual(values(`--${name}`), expected,
+      `${changedOwner}: --${name} differs from tokens.json. Copy the shared token values into styles.css.`);
+  }
+});
+
 test('a live show is red only when it is live now', () => {
   assert.equal(liveDot('live'), 'live');
   assert.equal(liveDot('pending'), 'feed');

@@ -44,6 +44,9 @@
   --text:     #f5f5f7;
   --muted:    #a1a1a6;
   --accent:   #2d7bff;
+  --changed: #4fd3df;
+  --changed-tint: rgba(48, 200, 214, .13);
+  --changed-edge: rgba(48, 200, 214, .45);
   --focus:    #2d7bff;
   /* The gap of the focus ring on a control with the accent fill
      (musicindex ADR 0212 R-FOCUS-2 item 6, focus-ring.studio.filled-offset). */
@@ -145,6 +148,9 @@
   --text:     #1d1d1f;
   --muted:    #5c5c62;
   --accent:   #0a5bd6;
+  --changed: #006b78;
+  --changed-tint: rgba(0, 150, 165, .11);
+  --changed-edge: rgba(0, 125, 140, .45);
   --focus:    #005bd3;
   --check-border: #7c7c80;
   --on-accent: #ffffff;
@@ -393,8 +399,17 @@ code, .mono {
 .field-body > .use-type { justify-self: start; }
 /* A warning uses the Warning color (musicindex ADR 0206 R-STATUS-1, ADR 0161). */
 .field-warning { color: var(--warning); font-size: var(--text-callout); font-weight: 500; }
-/* A control with a pending change has a mark at its start edge (ADR 0116 item 6). */
-.pending { box-shadow: inset 3px 0 0 var(--accent); }
+/* A control with a pending change has the tint and the edge of a changed
+   value (ADR 0116 item 6, musicindex ADR 0105 R-CHANGED-2). A changed field of
+   the editor has the same tint and edge, and its label has the pencil
+   (ADR 0280 item 12). */
+.person-page .pending, .settings-content .pending { box-shadow: inset 3px 0 0 var(--changed-edge); background-color: var(--changed-tint); }
+.changed-label { display: inline-flex; vertical-align: -2px; color: var(--changed); }
+.changed-label .icon { width: 13px; height: 13px; }
+.link-row .changed-label { flex: none; }
+.field.changed-field .field-body { border-radius: 8px; box-shadow: inset 0 0 0 1px var(--changed-edge); }
+.field.changed-field input:not(:where([type="checkbox"])), .field.changed-field textarea, .field.changed-field select { background: var(--changed-tint); }
+.changed-field .link-row { background-color: var(--changed-tint); box-shadow: inset 0 0 0 1px var(--changed-edge); }
 /* A secret value and its eye button (ADR 0078). The value takes the free
    width. The button stays at the top line of a text area. */
 .secret { display: flex; gap: 8px; align-items: center; }
@@ -728,6 +743,7 @@ input[type="checkbox"]:disabled { opacity: .5; cursor: default; }
 .state-mark.error .icon { color: var(--error); }
 .state-mark.warning .icon { color: var(--warning); }
 .state-mark.accent .icon { color: var(--accent); }
+.state-mark.changed .icon { color: var(--changed); }
 .state-mark.muted .icon { color: var(--muted); }
 /* The art of a publisher feed in the left panel, with the type dot on its
    bottom right corner (musicindex ADR 0204 R-DOT-3). The dot has a 2 px

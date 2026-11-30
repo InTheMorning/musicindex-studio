@@ -47,6 +47,38 @@ export function proposalsWithCids(people, model) {
   })).filter((person) => person.proposals.length > 0);
 }
 
+// Change indexed changed-place paths into paths of the sent model (ADR 0280 item 14).
+export function changedPlacesWithCids(changedPlaces, model) {
+  const paths = (values) => (values || []).map((path) => pathWithCids(path, model)).filter((path) => path !== null);
+  return {
+    fields: paths(changedPlaces?.fields),
+    new_entries: paths(changedPlaces?.new_entries),
+    removed_from: paths(changedPlaces?.removed_from),
+  };
+}
+
+// Mark one field path from the core (ADR 0280 items 12 and 14).
+export function isChangedField(path, changedPlaces) {
+  return !!path && (changedPlaces?.fields || []).includes(path);
+}
+
+// Mark an entry when it is new or has a change below it: a changed field, a
+// new entry or a list that lost an entry (ADR 0280 item 13).
+export function isChangedEntry(path, changedPlaces) {
+  if (!path) return false;
+  const prefix = `${path}/`;
+  const below = (values) => (values || []).some((value) => value.startsWith(prefix));
+  return (changedPlaces?.new_entries || []).includes(path)
+    || below(changedPlaces?.fields)
+    || below(changedPlaces?.new_entries)
+    || below(changedPlaces?.removed_from);
+}
+
+// Mark a section when its list lost an entry, including its last entry (ADR 0280 item 13).
+export function isChangedList(path, changedPlaces) {
+  return !!path && (changedPlaces?.removed_from || []).includes(path);
+}
+
 // One list of the proposals of all persons.
 export function flatProposals(people) {
   return (people || []).flatMap((person) => person.proposals || []);

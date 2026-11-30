@@ -12,6 +12,7 @@ export const OUTSIDE_LIMIT = 4;
 
 export const OUTSIDE_SETTING_LABEL = 'Check for outside changes';
 export const OUTSIDE_SETTING_HINT = 'When a page opens, Studio reads the public address of the feed, and a feed page also asks Music Index. The file hosts and Music Index can see these requests. Studio writes nothing because of this check.';
+export const NOT_SAVED_MARK = { icon: 'pencil', tone: 'changed', text: 'Not saved' };
 
 // The mark on a tile or a row of Releases, or null (ADR 0259 items 2, 3 and 5).
 // A different address at musicindex has no mark on the tile.
@@ -301,9 +302,9 @@ export function panelSet(feeds, group) {
 }
 
 // The marks of the left panel, from the most urgent (ADR 0259 item 15).
-const STATE_MARKS = {
+export const STATE_MARKS = {
   outside: { icon: 'cloud-alert', tone: 'warning' },
-  pending: { icon: 'pencil', tone: 'accent', text: 'Changes not written' },
+  pending: { icon: 'pencil', tone: 'changed', text: 'Changes not written' },
   checking: { icon: 'spinner', tone: 'muted', text: 'Checking' },
   unchecked: { icon: 'circle-dashed', tone: 'muted', text: 'Not checked' },
 };

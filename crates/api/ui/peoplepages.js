@@ -1254,7 +1254,7 @@ export function PersonPage({ id, feeds, go, view, tab: requestedTab }) {
     <div class="draft-toolbar"><${UndoButtons} canUndo=${history.canUndo} canRedo=${history.canRedo} undo=${undo} redo=${redo} />
       <span class=${stepError || saveFailure ? 'draft-status field-error' : 'draft-status'} role="status">${stepError || saveFailure || pendingStatus(keys.length)}</span>
       <button class="button discard" type="button" disabled=${!dirty || saving} onClick=${discard}>Discard</button>
-      <button class="button primary" type="button" disabled=${!dirty || saving} onClick=${save}>Save</button></div><//><section class="section">
+      <button class="button primary" type="button" disabled=${!dirty || saving} onClick=${save}>Save</button></div><//><section class="section person-page">
     <${ErrorNotice} error=${error} />
     ${mergeNotice && html`<div class="notice" role="status"><strong>${mergeNotice.name} is merged into ${person.name}.</strong>
       <div class="actions"><button class="button action" type="button" onClick=${undoMerge}>Undo</button></div></div>`}

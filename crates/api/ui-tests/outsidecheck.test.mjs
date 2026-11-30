@@ -271,7 +271,8 @@ test('The mark of a set ranks outside, pending and unchecked (ADR 0259 item 15)'
   assert.equal(stateMark(feeds, results).tone, 'warning');
   assert.equal(stateMark(feeds, { ...results, 1: read('moved') }).text, 'Moved outside Studio');
   const pending = stateMark(feeds, { 1: read(), 2: read(), 3: read() });
-  assert.deepEqual([pending.kind, pending.icon, pending.tone, pending.text], ['pending', 'pencil', 'accent', 'Changes not written']);
+  assert.deepEqual([pending.kind, pending.icon, pending.tone, pending.text], ['pending', 'pencil', 'changed', 'Changes not written'],
+    'ADR 0280 item 15: give the Catalog pencil the changed tone. Set STATE_MARKS.pending to changed.');
   assert.equal(stateMark([feedOf(1, { draft_state: 'changed' })], {}).kind, 'pending');
   const unchecked = stateMark([feedOf(1), feedOf(2)], { 1: read() });
   assert.deepEqual([unchecked.kind, unchecked.icon, unchecked.tone, unchecked.text], ['unchecked', 'circle-dashed', 'muted', 'Not checked']);

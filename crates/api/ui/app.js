@@ -36,7 +36,7 @@ import { DeleteUndoProvider, useDeleteUndo, undoNoticeText, UNDO_COMPLETE, Catal
 const settingsHistory = makeHistory();
 import { PeoplePage, PersonPage, CheckPage, WalletPage, useLookup, useReviewFindings, ReviewPanels, ReviewCorrectSheet } from './peoplepages.js';
 import { deletedNotice } from './feeddelete.js';
-import { OUTSIDE_LIMIT, OUTSIDE_SETTING_LABEL, OUTSIDE_SETTING_HINT, outsideMark, outsideNotice, noticeCheck, readOnlyHostNotice, indexNotice, releaseMusicIndexLink, moveNotice, moveAgainDelay, writeNotice, nextNoticeLoad, eachLimited, panelSet, stateMark, feedsToCheck, newerStudioNotice, outsideBanner, feedsToTakeAll } from './outsidecheck.js';
+import { OUTSIDE_LIMIT, OUTSIDE_SETTING_LABEL, OUTSIDE_SETTING_HINT, NOT_SAVED_MARK, outsideMark, outsideNotice, noticeCheck, readOnlyHostNotice, indexNotice, releaseMusicIndexLink, moveNotice, moveAgainDelay, writeNotice, nextNoticeLoad, eachLimited, panelSet, stateMark, feedsToCheck, newerStudioNotice, outsideBanner, feedsToTakeAll } from './outsidecheck.js';
 import { collectionMark, collectionRow, collectionSectionActions, collectionSheet, collectionAction, switchCollectionRows, CLOSED_EXPORT_HINT, COLLECTIONS_HINT, OPENING_TEXT } from './collectionlist.js';
 import { localInputToIso, isoToLocalInput, zoneHint, nowInput, unreadDateHint } from './datetime.js';
 import { durationText, readDuration, DURATION_ERROR, unreadDurationHint } from './duration.js';
@@ -1414,7 +1414,7 @@ export function useRoleList() {
 // "Other role" goes to `onChange` when the field loses the focus, as the
 // other text fields do. `hint` replaces the hint of an empty role. `status`
 // is an optional `{ text, error }` below the menu.
-export function RoleMenu({ id, label = 'Role', role, group, hint, status, pending = false, onChange }) {
+export function RoleMenu({ id, label = 'Role', role, group, hint, status, pending = false, changed = false, onChange }) {
   const list = useRoleList();
   const [otherPicked, setOtherPicked] = useState(false);
   const [otherText, setOtherText] = useState(role ?? '');
@@ -1428,8 +1428,8 @@ export function RoleMenu({ id, label = 'Role', role, group, hint, status, pendin
     const picked = fromChoice(value, list);
     onChange(picked ? picked.role : '', picked ? picked.group : '');
   };
-  return html`<div class="field">
-      <label for=${id}>${label}</label>
+  return html`<div class=${`field${changed ? ' changed-field' : ''}`}>
+      <label for=${id}>${label}${changed && html` <span class="changed-label" role="img" aria-label="Not saved"><${Icon} name="pencil" /></span>`}</label>
       <div class="field-body">
         ${choice === '' && (hint || NO_ROLE_HINT) && html`<span class="hint" id=${`${id}-hint`}>${hint || NO_ROLE_HINT}</span>`}
         <select id=${id} value=${choice} class=${pending ? 'pending' : undefined} aria-describedby=${choice === '' ? `${id}-hint` : undefined} onChange=${(e) => pick(e.target.value)}>
@@ -3465,7 +3465,6 @@ function SettingsPage({ view, go, version }) {
 
 // The mark of a setting or a tab with a change that is not saved (ADR 0166
 // item 9): the pencil of ADR 0259 item 15.
-const NOT_SAVED_MARK = { icon: 'pencil', tone: 'accent', text: 'Not saved' };
 function SettingsPencil({ pending }) {
   return pending && html` <${StateMark} mark=${NOT_SAVED_MARK} />`;
 }

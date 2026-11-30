@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { applyProposals, flatProposals, fromPeopleSummary, proposalAt, proposalUnder, proposalsWithCids } from '../ui/people.js';
+import { applyProposals, changedPlacesWithCids, flatProposals, fromPeopleSummary, isChangedEntry, isChangedField, isChangedList, proposalAt, proposalUnder, proposalsWithCids } from '../ui/people.js';
 import { makeHistory } from '../ui/undohistory.js';
 
 let nextCid = 1;
@@ -79,4 +79,34 @@ test('the summary of a credit, a track and a live item names From People', () =>
   assert.equal(fromPeopleSummary('Song', proposalUnder('items/t1/', proposals)), 'Song · From People', message);
   assert.equal(fromPeopleSummary('Other', proposalUnder('items/t2/', proposals)), 'Other', message);
   assert.equal(fromPeopleSummary('Show', proposalUnder('live_items/l1/', proposals)), 'Show · From People', message);
+});
+
+test('changed-place paths mark fields, summaries, and removed lists', () => {
+  const sent = { persons: [{ _cid: 'credit-a' }, { _cid: 'credit-b' }], items: [{ _cid: 'track-a', persons: [{ _cid: 'track-credit' }] }] };
+  const places = changedPlacesWithCids({
+    fields: ['title', 'persons/1/href', 'items/0/persons/0/name'],
+    new_entries: ['persons/0'],
+    removed_from: ['persons', 'items/0/persons', 'items'],
+  }, sent);
+  const moved = { ...sent, persons: [...sent.persons].reverse() };
+  const message = 'ADR 0280 items 12 to 14: use changed-place paths from the sent model. Keep each mark on its entry.';
+  assert.deepEqual(places.fields, ['title', 'persons/credit-b/href', 'items/track-a/persons/track-credit/name'], message);
+  assert.equal(isChangedField('persons/credit-b/href', places), true, message);
+  assert.equal(isChangedField('persons/credit-a/href', places), false, message);
+  assert.equal(isChangedEntry('persons/credit-a', places), true, message);
+  assert.equal(isChangedEntry('items/track-a/persons/track-credit', places), true, message);
+  assert.equal(isChangedEntry('items/track-a', places), true, message);
+  assert.equal(isChangedList('items/track-a/persons', places), true, message);
+  assert.equal(isChangedList('persons', places), true, message);
+  assert.equal(isChangedList('items/track-a', places), false, message);
+  assert.equal(moved.persons[0]._cid, 'credit-b');
+  assert.equal(isChangedField(`persons/${moved.persons[0]._cid}/href`, places), true, message);
+});
+
+test('a closed entry shows the pencil when only a list below it lost an entry', () => {
+  const places = { fields: [], new_entries: [], removed_from: ['items/track-a/persons'] };
+  const message = 'ADR 0280 item 13: a closed track with a removed credit must show the pencil in its summary line. Make isChangedEntry in people.js read removed_from below the entry.';
+  assert.equal(isChangedEntry('items/track-a', places), true, message);
+  assert.equal(isChangedEntry('items/track-b', places), false, message);
+  assert.equal(isChangedEntry('items/track-a/persons', places), false, message);
 });

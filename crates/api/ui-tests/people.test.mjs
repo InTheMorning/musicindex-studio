@@ -500,7 +500,7 @@ test('the sheet Check gives its rows and menu', () => {
 import {
   keyValue, keyFromValue, memberLine, memberText, walletGroups, addressOptions, usedText, keyEvidenceText, findPageButton, checkRow,
   savedValues, pendingKeys, pendingStatus, isPending, saveBody, leaveText, checkGroups, findingLine, checkFeedLines, checkKeys,
-  addPersonValue, removePersonValue, personValueLine,
+  addPersonValue, removePersonValue, editPersonValue, personValueLine,
   feedRows, levelRows, feedsHeading, SHEET_TITLES, sheetStart, sheetBody, sheetReady, LINK_FORMS, linkFields,
   linkStart, linkBody, linkReady, profileLine, changeLine, addIntro,
   lookupKind, lookupGroups, LOOKUP_LEVELS, hasLine, fillRows, fillLabel, fillPatch, fillSource, musicindexFeedUrl,
@@ -2108,6 +2108,25 @@ test('a person value shows its source (ADR 0196 item 9)', () => {
   assert.equal(personValueLine(null, 'npub1unknown', profiles), `From the Nostr profile of ${shortKey('npub1unknown')}`);
 });
 
+test('editing a person value keeps its place and default and clears its source (ADR 0281 item 21)', () => {
+  const values = { img: 'https://a.example', pictures: [
+    { value: 'https://a.example', source: { title: 'Feed' }, profile: 'npub1a' },
+    { value: 'https://b.example', source: null, profile: null },
+  ] };
+  const changed = editPersonValue(values, 'picture', 'https://a.example', ' https://c.example ');
+  assert.equal(changed.error, null);
+  assert.deepEqual(changed.values.pictures, [
+    { value: 'https://c.example', source: null, profile: null },
+    { value: 'https://b.example', source: null, profile: null },
+  ]);
+  assert.equal(changed.values.img, 'https://c.example');
+  assert.equal(personValueLine(changed.values.pictures[0].source, changed.values.pictures[0].profile), 'Added in Studio');
+  assert.equal(editPersonValue(values, 'picture', 'https://a.example', 'https://a.example').values, values);
+  const duplicate = editPersonValue(values, 'picture', 'https://a.example', ' https://b.example ');
+  assert.equal(duplicate.values, values);
+  assert.equal(duplicate.error, 'This address is already in the list.');
+});
+
 const PAGE = { feed_guid: 'g-ann', title: 'Ann Bell Music' };
 const PAGE_FEEDS = [{ id: 3, title: 'Our Label', podcast_guid: 'AAAA-1111', publisher_roles: ['label'] }];
 
@@ -2217,7 +2236,8 @@ test('the picture and website groups replace the scalar fields (ADR 0196 items 9
   assert.equal(source.includes('id="person-href"'), false, 'ADR 0196 item 9: remove the old website field. Fix PersonFields in crates/api/ui/peoplepages.js.');
   const remove = source.indexOf('class="button destructive" type="button" aria-label=${`Remove ${item.value}`}');
   const makeDefault = source.indexOf('class="button action" type="button" aria-label=${`Make Default: ${item.value}`}');
-  assert.ok(remove >= 0 && makeDefault > remove, 'ADR 0196 item 10: Remove comes before Make Default. Fix the value rows in crates/api/ui/peoplepages.js.');
+  const edit = source.indexOf('class="button action" type="button" aria-label=${`Edit ${item.value}`}');
+  assert.ok(remove >= 0 && edit > remove && makeDefault > edit, 'ADR 0281 item 20: value rows show Remove, Edit, then Make Default. Fix the value rows in crates/api/ui/peoplepages.js.');
 });
 
 import { addAllPageSuggestions, hasPageSuggestions, hasLinkedPages, linkedPageChanges, linkedPageSelection, linkedPageChangeLines, linkedPageBody } from '../ui/people.js';

@@ -51,7 +51,7 @@ A control with a change has a mark at its start edge.
 - Select **Discard** to put back the saved values.
 - Studio asks before you open a different page with a change that is not saved. Select **Keep Editing** to stay on the page. Select **Discard Changes** to open the other page.
 
-- The tab **Profile** has the groups **Pictures**, **Websites** and **Nostr keys**, in this sequence. Each value shows its source.
+- The tab **Profile** has the groups **Pictures**, **Websites** and **Nostr keys**, in this sequence. Each value shows its source. Select **Edit** to change a picture or website.
 - **Suggestions for the picture** and **Suggestions for the information address** show below their groups. Studio takes values from the person's Nostr profile, feed credits and artist or label feeds. Select **Add** to keep a suggested picture or website. Select **Make Default** to change the default, then select **Save**. Other values show in a closed list when a group has a value.
 - **More from your feeds** lists items that can belong to this person. Select **Add** for an item. A row can warn that the name of a Nostr profile is not the name of this person. Select **Correct the Feeds** to open **Check your feeds** and replace that key. Select **Add Anyway** when the key is correct, for example for a band or a label.
 - **Payment** shows the wallets. The default address is first, and has the tag **Default**. To change it, open **Actions** on a wallet address, then select **Make Default** or **Edit**. The sheet names each other address that the change removes. A change of a wallet changes no feed. Select **Add a Wallet** to add one. Select **Remove Wallet** below a wallet to remove it from the person.

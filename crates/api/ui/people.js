@@ -1313,6 +1313,21 @@ export function addPersonValue(values, kind, value, source = null, profile = nul
   return { ...values, [key]: [...list, { value: address, source, profile }], [field]: values[field] || address };
 }
 
+// Edit one picture or website without changing its place in the list.
+export function editPersonValue(values, kind, oldAddress, newText) {
+  const address = String(newText ?? '').trim();
+  const key = kind === 'picture' ? 'pictures' : 'websites';
+  const field = kind === 'picture' ? 'img' : 'href';
+  const list = values[key] || [];
+  if (address === oldAddress) return { values, error: null };
+  if (list.some((item) => item.value === address)) return { values, error: 'This address is already in the list.' };
+  const index = list.findIndex((item) => item.value === oldAddress);
+  if (index < 0) return { values, error: null };
+  const next = [...list];
+  next[index] = { value: address, source: null, profile: null };
+  return { values: { ...values, [key]: next, [field]: values[field] === oldAddress ? address : values[field] }, error: null };
+}
+
 // Remove a picture or a website from its list. When the value is the default,
 // the first remaining value becomes the default (ADR 0196 item 12).
 export function removePersonValue(values, kind, value) {

@@ -43,7 +43,7 @@ import {
   correctKeyChoices, correctBody, correctAnySelected, correctRows, CORRECT_OMITTED, CORRECT_EMPTY,
   moreRows, NO_OTHER_TEXT, mergeTitle, mergeHint, mergeLinks, mergeResult, mergeBody, afterMissing,
   detailList, LINK_HINT, linkChoices, linkRows, pickLink, pageSuggestions, addAllPageSuggestions, hasPageSuggestions, hasLinkedPages, linkedPageChanges, linkedPageSelection, linkedPageChangeLines, linkedPageBody, creditPosition, afterCredits, savedValues, pendingKeys, pendingTabs, pendingStatus, isPending, saveBody, nicknameBody, afterNicknameSave, leaveText, checkGroups, checkFeedLines, checkKeys, checkIntro, CHANGE_ROWS, CHANGE_NOTE,
-  addPersonValue, removePersonValue, personValueLine, addressMenu,
+  addPersonValue, removePersonValue, editPersonValue, personValueLine, addressMenu,
   CHECK_TITLE, checkSummary, differenceBlocks, openLabel, useValuesLabel,
   recipientChoices, creditChoices, fundingChoices, ALREADY_VALUE, FIND_HINT, FIND_EMPTY, FIND_WAIT, FILL_NOTE, lookupGroups, lookupKind, hasLine, fillRows, splitFillRows, linkName, linkRow, linkFillButton, VALUES_WAIT, ALREADY_LINKED, fillPatch, fillSource, musicindexFeedUrl,
   creditOffers, creditAddTitle, creditRemoveTitle, creditAddNote, creditPublicNote, creditRemoveNote, creditOperation, REMOVE_CREDIT_OPERATION,
@@ -456,8 +456,9 @@ const AddRow = ({ title, onClick }) => html`<button class="link-row add" type="b
 // The fields and value groups of a person. Each change stays pending until
 // Save. A page suggestion adds a value to its list (ADR 0196 items 6 to 13).
 function PersonFields({ values, saved, update, detail, profiles, titles, feeds, sources = {}, pageRows = { img: [], href: [] }, addressError = null, area = 'profile' }) {
-  const [adding, setAdding] = useState(null);
+  const [valueEditor, setValueEditor] = useState(null);
   const [newValue, setNewValue] = useState('');
+  const [valueError, setValueError] = useState(null);
   // A filled field shows the line of its source until Save or Discard (ADR 0117 item 14).
   const field = (id, label, key, hint = sources[key]) => html`<${Field} id=${id} label=${label} value=${values[key]} hint=${hint}
     class=${isPending(saved, values, key) ? 'pending' : undefined}
@@ -491,7 +492,15 @@ function PersonFields({ values, saved, update, detail, profiles, titles, feeds, 
     const commit = () => {
       update(addPersonValue(values, kind, newValue));
       setNewValue('');
-      setAdding(null);
+      setValueEditor(null);
+    };
+    const change = () => {
+      const result = editPersonValue(values, kind, valueEditor.address, newValue);
+      if (result.error) { setValueError(result.error); return; }
+      update(result.values);
+      setNewValue('');
+      setValueEditor(null);
+      setValueError(null);
     };
     // ADR 0279 item 13: the address field repairs short text on blur.
     const refused = addressError && addressError.kind === kind ? addressError : null;
@@ -503,18 +512,19 @@ function PersonFields({ values, saved, update, detail, profiles, titles, feeds, 
           ${art && html`<${PersonArt} person=${{ img: item.value, name: '' }} />`}
           <span class="text"><span class="summary mono address-text" data-fit-allow-break>${item.value}</span><span class="summary">${personValueLine(item.source, item.profile, profiles)}</span></span>
           <button class="button destructive" type="button" aria-label=${`Remove ${item.value}`} onClick=${() => update(removePersonValue(values, kind, item.value))}>Remove</button>
+          <button class="button action" type="button" aria-label=${`Edit ${item.value}`} onClick=${() => { setNewValue(item.value); setValueEditor({ kind, address: item.value }); setValueError(null); }}>Edit</button>
           ${isDefault
             // The slot has the width of Make Default, so that each Remove is in one column.
             ? html`<span class="default-slot"><span class="default-tag"><${Icon} name="check" />Default</span><button class="button action" type="button" tabindex="-1" aria-hidden="true" disabled>Make Default</button></span>`
             : html`<button class="button action" type="button" aria-label=${`Make Default: ${item.value}`} onClick=${() => update({ [field]: item.value })}>Make Default</button>`}
         </div>`;
       })}
-      ${adding === kind ? html`<${Field} id=${addId} label=${addLabel} type="url" value=${newValue} onInput=${(event) => setNewValue(event.target.value)}
+      ${valueEditor?.kind === kind ? html`<${Field} id=${addId} label=${addLabel} type="url" value=${newValue} error=${valueError} onInput=${(event) => { setNewValue(event.target.value); setValueError(null); }}
         onBlur=${(event) => repairOnBlur(event, setNewValue)}
-        onKeyDown=${(event) => { if (event.key === 'Enter') { event.preventDefault(); if (newValue.trim()) commit(); } }} />
-        <div class="actions"><button class="button" type="button" onClick=${() => { setAdding(null); setNewValue(''); }}>Cancel</button>
-          <button class="button action" type="button" disabled=${!newValue.trim()} onClick=${commit}>Add</button></div>`
-        : html`<${AddRow} title=${kind === 'picture' ? 'Add a Picture Address' : 'Add a Website'} onClick=${() => { setNewValue(''); setAdding(kind); }} />`}
+        onKeyDown=${(event) => { if (event.key === 'Enter') { event.preventDefault(); if (newValue.trim()) valueEditor.address ? change() : commit(); } }} />
+        <div class="actions"><button class="button" type="button" onClick=${() => { setValueEditor(null); setNewValue(''); setValueError(null); }}>Cancel</button>
+          <button class="button action" type="button" disabled=${!newValue.trim()} onClick=${valueEditor.address ? change : commit}>${valueEditor.address ? 'Change' : 'Add'}</button></div>`
+        : html`<${AddRow} title=${kind === 'picture' ? 'Add a Picture Address' : 'Add a Website'} onClick=${() => { setNewValue(''); setValueEditor({ kind, address: null }); setValueError(null); }} />`}
     </div>
     ${refused && html`<p class="field-error" role="alert">${refused.message}</p>`}
     `;

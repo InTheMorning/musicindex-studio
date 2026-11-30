@@ -233,7 +233,7 @@ The sheet "Edit a Credit Name" labels the `href` of a credit "Information addres
 
 Recommendation: defect. Use one word for the `href` of a credit in each place. A change of the glossary word needs a record in `../musicindex`. A change of only the fold text needs no record there.
 
-Operator choice (2026-11-29): Studio puts the keys and the websites of a person into the feeds where it can, and the match ignores the website of a credit. A short address gets `https://` in the field, with no button. [ADR 0279](../adr/0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md) owns findings 21, 22, 24 and 25. Status: decided. The task is not written.
+Operator choice (2026-11-29): Studio puts the keys and the websites of a person into the feeds where it can, and the match ignores the website of a credit. A short address gets `https://` in the field, with no button. [ADR 0279](../adr/0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md) owns findings 21, 22, 24 and 25. Status: built in [task 267](../tasks/studio-v1-task-267-a-credit-name-is-a-name-and-review-fills-people-values.md), and its human check passed on 2026-11-29. [ADR 0280](../adr/0280-a-people-value-is-a-proposal-and-a-changed-field-shows-its-change.md) then changed the fill of Review into a proposal, and task 268 built that change.
 
 ## Finding 22: the information address gets no help with `https://`
 
@@ -241,7 +241,7 @@ The field "Information address" of the sheet "Edit a Credit Name" takes a web ad
 
 Recommendation: improvement. Give the credit name sheet the same repair, or a button **Add https://** next to a short address before the save. Studio must not add `https://` without a button of the user (ADR 0245 item 14).
 
-Operator choice (2026-11-29): Studio puts the keys and the websites of a person into the feeds where it can, and the match ignores the website of a credit. A short address gets `https://` in the field, with no button. [ADR 0279](../adr/0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md) owns findings 21, 22, 24 and 25. Status: decided. The task is not written.
+Operator choice (2026-11-29): Studio puts the keys and the websites of a person into the feeds where it can, and the match ignores the website of a credit. A short address gets `https://` in the field, with no button. [ADR 0279](../adr/0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md) owns findings 21, 22, 24 and 25. Status: built in [task 267](../tasks/studio-v1-task-267-a-credit-name-is-a-name-and-review-fills-people-values.md), and its human check passed on 2026-11-29. [ADR 0280](../adr/0280-a-people-value-is-a-proposal-and-a-changed-field-shows-its-change.md) then changed the fill of Review into a proposal, and task 268 built that change.
 
 ## Finding 23: a name row with a website shows the wrong initials
 
@@ -257,7 +257,7 @@ In the human check of task 265, the credit name "MaryKateUltra" had no website a
 
 Recommendation: defect. The rule of the match does not change. Before the save, the sheet tells the user how many credits the change removes from the person, for example "2 credits have this name and a different website. They stop counting as this person." This needs a decision, because the core must give the count (ADR 0270 item 70).
 
-Operator choice (2026-11-29): Studio puts the keys and the websites of a person into the feeds where it can, and the match ignores the website of a credit. A short address gets `https://` in the field, with no button. [ADR 0279](../adr/0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md) owns findings 21, 22, 24 and 25. Status: decided. The task is not written.
+Operator choice (2026-11-29): Studio puts the keys and the websites of a person into the feeds where it can, and the match ignores the website of a credit. A short address gets `https://` in the field, with no button. [ADR 0279](../adr/0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md) owns findings 21, 22, 24 and 25. Status: built in [task 267](../tasks/studio-v1-task-267-a-credit-name-is-a-name-and-review-fills-people-values.md), and its human check passed on 2026-11-29. [ADR 0280](../adr/0280-a-people-value-is-a-proposal-and-a-changed-field-shows-its-change.md) then changed the fill of Review into a proposal, and task 268 built that change.
 
 ## Finding 25: one website shows in three places, for three jobs
 
@@ -271,7 +271,7 @@ The operator asked to fill the address from the Nostr profile when the user adds
 
 Recommendation: improvement, with findings 21 and 24. Make mockups of one design that shows the difference between "the values that Studio writes" and "the values that find the credits", or that removes the website from a credit name. Mockups come before a decision.
 
-Operator choice (2026-11-29): Studio puts the keys and the websites of a person into the feeds where it can, and the match ignores the website of a credit. A short address gets `https://` in the field, with no button. [ADR 0279](../adr/0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md) owns findings 21, 22, 24 and 25. Status: decided. The task is not written.
+Operator choice (2026-11-29): Studio puts the keys and the websites of a person into the feeds where it can, and the match ignores the website of a credit. A short address gets `https://` in the field, with no button. [ADR 0279](../adr/0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md) owns findings 21, 22, 24 and 25. Status: built in [task 267](../tasks/studio-v1-task-267-a-credit-name-is-a-name-and-review-fills-people-values.md), and its human check passed on 2026-11-29. [ADR 0280](../adr/0280-a-people-value-is-a-proposal-and-a-changed-field-shows-its-change.md) then changed the fill of Review into a proposal, and task 268 built that change.
 
 ## Finding 26: the addresses of "Linked releases" break inside a word
 
@@ -385,6 +385,6 @@ Recommendation: decision needed. Option 1: the core gives a count of the fill wi
 
 On 2026-11-30 the operator asked to add "compilation" to the kinds of a release. Now the menu "Kind" gives album, EP and single ([ADR 0274](../adr/0274-a-text-names-a-music-feed-a-release.md) item 3). A compilation collects the tracks of more than one release or artist.
 
-The operator thinks that a compilation is probably a feed with the medium `musicL`, with a curator link to an artist page. Today the curator link of a `musicL` feed is a playlist ([ADR 0086](../adr/0086-a-playlist-links-to-its-artist-or-label.md), [ADR 0266](../adr/0266-a-playlist-shows-below-each-page-that-its-curator-link-names.md)). This is not yet examined.
+The operator thinks that a compilation is probably a feed with the medium `musicL`, with a curator link to an artist page. Today the curator link of a `musicL` feed is a playlist ([ADR 0086](../archive/adr/0086-a-playlist-links-to-its-artist-or-label.md), [ADR 0266](../archive/adr/0266-a-playlist-shows-below-each-page-that-its-curator-link-names.md)). This is not yet examined.
 
 Recommendation: decision needed. Examine how `kind_shown` and `feedKind` read the kind, and how Music Index names a compilation (`../musicindex/docs/glossary.md`, musicindex R-WORD-1). Then decide if a compilation is a kind of an album or a kind of a playlist, and where it shows in the Catalog. Status: open. The operator put this finding aside on 2026-11-30.

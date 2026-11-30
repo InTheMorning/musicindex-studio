@@ -609,14 +609,14 @@ test('pending person changes identify their tabs (ADR 0226 item 12)', () => {
   const fix = 'Fix PENDING_TABS in crates/api/ui/people.js.';
   const tabOf = {
     member: 'profile', page: 'profile',
-    name: 'feeds', usual_role: 'feeds', img: 'feeds', href: 'feeds', picture: 'feeds', website: 'feeds', npub: 'feeds',
+    name: 'feeds', usual_role: 'feeds', img: 'profile', href: 'profile', picture: 'profile', website: 'profile', npub: 'profile',
     default_address: 'payment', wallet: 'payment',
   };
   for (const [key, tab] of Object.entries(tabOf)) {
     assert.deepEqual(pendingTabs([key]), [tab], `ADR 0226 item 12: the tab of the section that edits ${key} is ${tab}. ${fix}`);
   }
   assert.deepEqual(pendingTabs(['nickname']), [], `ADR 0226 item 10: the nickname is in the head, above the tabs. ${fix}`);
-  assert.deepEqual(pendingTabs(['wallet', 'member', 'npub', 'wallet']), ['payment', 'profile', 'feeds']);
+  assert.deepEqual(pendingTabs(['wallet', 'member', 'npub', 'wallet']), ['payment', 'profile']);
 });
 
 test('the leave sheet names each pending control (ADR 0116 item 8)', () => {
@@ -1784,8 +1784,9 @@ test('the Credited as fold shows separate name and key rows', async () => {
   assert.equal(unnamedKey.title, 'Nostr key');
   assert.deepEqual(unnamedKey.attributes[0], { id: 'feeds', icon: 'disc', label: 'Used in', value: 'No credit yet', sub: ['2 credits with a name of this person have no key'] });
   assert.ok(!unnamedKey.attributes[1].sub.includes('Added by you'));
-  assert.deepEqual(creditFoldSummary(person), { title: 'Credited as HeyCitizen', line: '2 names · 2 Nostr keys' });
-  assert.deepEqual(creditFoldSummary({ name: 'Ann', credit_names: [], keys: [{ id: 1, npub: 'a' }] }), { title: 'Credited as Ann', line: '1 Nostr key' });
+  assert.deepEqual(creditFoldSummary(person), { title: 'Credited as HeyCitizen', line: '2 names' });
+  assert.deepEqual(creditFoldSummary({ name: 'Ann', credit_names: [], keys: [{ id: 1, npub: 'a' }] }), { title: 'Credited as Ann', line: '' },
+    'ADR 0281 item 15: the keys are in Profile, so the Credits fold counts only names. Fix creditFoldSummary in crates/api/ui/people.js.');
   assert.equal(creditFoldSummary({ name: 'Ann Lee', credit_names: [{ id: 1, name: 'A. Lee' }, { id: 2, name: 'ann lee' }] }).title, 'Credited as ann lee');
   assert.equal(creditFoldSummary({ name: 'Ann Lee', credit_names: [{ id: 1, name: 'A. Lee' }] }).title, 'Credited as A. Lee');
   assert.equal(roleText(['composer', 'guitarist'], ''), 'composer, guitarist');
@@ -1795,13 +1796,14 @@ test('the Credited as fold shows separate name and key rows', async () => {
   assert.equal(hasItem({ credit_names: [{ name: 'HeyCitizen', normal: 'heycitizen' }], keys: [{ npub }] }, 'credits', { name: 'HeyCitizen', normal: 'heycitizen', npub }), true);
 });
 
-test('the fold removes a name and a key with separate requests', async () => {
+test('the Credits fold removes a name, and Profile removes a key', async () => {
   const source = readFileSync(new URL('../ui/peoplepages.js', import.meta.url), 'utf8');
-  const fold = source.slice(source.indexOf('creditNameRows(person)'), source.indexOf('${shown.keys.length'));
+  const fold = source.slice(source.indexOf('creditNameRows(person)'), source.indexOf('support: () =>'));
   assert.ok(fold.includes('credit-names/${row.creditId}'));
-  assert.ok(fold.includes('keyRows(person, profiles)'));
-  assert.ok(fold.includes("remove('keys', row.keyId)"));
-  assert.ok(!fold.includes('keys/${row.keyId}'));
+  assert.ok(!fold.includes('keyRows(person, profiles)'));
+  const profile = source.slice(source.indexOf("profile: () => html`"), source.indexOf('more: () =>'));
+  assert.ok(profile.includes('keyRows(person, profiles)'));
+  assert.ok(profile.includes("remove('keys', row.keyId)"));
 });
 
 test('a payee fills the form of Add a Wallet', async () => {

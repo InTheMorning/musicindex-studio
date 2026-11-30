@@ -54,7 +54,8 @@ const PAGES = {
     { id: 'add', tier: 'content' },
   ],
   person: () => [
-    { id: 'profile', tier: 'identity' },
+    { id: 'head', tier: 'identity' },
+    { id: 'profile', tier: 'identity', tab: 'profile' },
     { id: 'summary', tier: 'identity', tab: 'profile' },
     // Linked pages give the suggestions below (ADR 0182 item 10).
     { id: 'member', tier: 'identity', tab: 'profile' },

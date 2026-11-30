@@ -455,7 +455,7 @@ const AddRow = ({ title, onClick }) => html`<button class="link-row add" type="b
 
 // The fields and value groups of a person. Each change stays pending until
 // Save. A page suggestion adds a value to its list (ADR 0196 items 6 to 13).
-function PersonFields({ values, saved, update, detail, profiles, titles, feeds, sources = {}, pageRows = { img: [], href: [] }, addressError = null }) {
+function PersonFields({ values, saved, update, detail, profiles, titles, feeds, sources = {}, pageRows = { img: [], href: [] }, addressError = null, area = 'profile' }) {
   const [adding, setAdding] = useState(null);
   const [newValue, setNewValue] = useState('');
   // A filled field shows the line of its source until Save or Discard (ADR 0117 item 14).
@@ -519,13 +519,13 @@ function PersonFields({ values, saved, update, detail, profiles, titles, feeds, 
     ${refused && html`<p class="field-error" role="alert">${refused.message}</p>`}
     `;
   };
-  return html`<div class="group rows">
+  if (area === 'credits') return html`<div class="group rows">
     ${field('person-name', 'Name', 'name', sources.name || 'Studio puts this name in a new credit.')}
     <${RoleMenu} id="person-role" label="Usual role" role=${values.usual_role} group=${values.usual_group} hint="The start value of a new credit."
       pending=${isPending(saved, values, 'usual_role')}
       onChange=${(role, group) => update({ usual_role: role, usual_group: group })} />
-    </div>
-    ${valueGroup('picture', 'Pictures', 'pictures', 'img', 'No picture yet.', true)}
+    </div>`;
+  return html`${valueGroup('picture', 'Pictures', 'pictures', 'img', 'No picture yet.', true)}
     ${pageRows.img.length > 0 && html`<div class="group suggest-gap">${pageRows.img}</div>`}
     ${suggestions('img')}
     <div class="suggest-gap">${valueGroup('website', 'Websites', 'websites', 'href', 'No website yet.', false)}</div>
@@ -1127,12 +1127,10 @@ export function PersonPage({ id, feeds, go, view, tab: requestedTab }) {
     go({ name: 'people' });
   });
   const sections = {
-    profile: () => html`<${Fragment}><header class="person-head"><${PersonArt} person=${person} large />
+    head: () => html`<${Fragment}><header class="person-head"><${PersonArt} person=${person} large />
       <div class="text"><div class="person-name-line"><h1>${displayName(shown || person)}</h1><button class="button quiet icon-button" type="button" aria-label="Change the Nickname" onClick=${() => setNicknameOpen(true)}><${Icon} name="pencil" /></button></div>
         ${(profile.role || profile.members.length > 0 || findButton.inRoleLine) && html`<p class="hint">${profile.role}${profile.role && profile.members.length > 0 && ' · '}${profile.members.map((m, i) =>
           html`${i > 0 && ', '}<span class=${`dot ${m.dot || 'feed'}`} aria-hidden="true"></span><button class="button link" type="button" onClick=${() => go({ name: 'feed', id: m.id })}>${m.title}</button>${m.role && ` · ${m.role}`}`)}${findButton.inRoleLine && html`${(profile.role || profile.members.length > 0) && ' · '}<button class="button link" type="button" onClick=${() => setFinding(person.name)}>${findButton.label}</button>`}</p>`}
-        ${person.keys.map((k) => html`<p class="hint key-hint" key=${k.id}><span class="key-hint-text">Nostr <span class=${keyRow(k.npub, profiles, person.name).mono ? 'mono key-text' : ''}>${keyRow(k.npub, profiles, person.name).title}</span>${keyEvidenceText(k.evidence) && ` · ${keyEvidenceText(k.evidence)}`}</span>
-          <${CopyButton} text=${k.npub} label="the Nostr key" /></p>`)}
       </div></header>
       ${!findButton.inRoleLine && html`<div class="actions"><button class="button action" type="button" onClick=${() => setFinding(person.name)}>${findButton.label}</button></div>`}<//>`,
     // One entry for each feed, and one open at a time (ADR 0203, ADR 0028).
@@ -1157,6 +1155,17 @@ export function PersonPage({ id, feeds, go, view, tab: requestedTab }) {
       })}</div></section>`,
     summary: () => html`<div class="group">${profileRows(person).map((row) => html`<${ListRow} key=${row.title} title=${row.title} lines=${row.lines} count=${row.count} roving=${true}
       onClick=${() => row.tab === 'check' ? go({ name: 'check', id: person.id }) : go({ ...view, tab: row.tab })} />`)}</div>`,
+    profile: () => html`<section class="page-section"><h2>Profile</h2>
+      <${PersonFields} values=${shown} saved=${saved} update=${update} detail=${detail} profiles=${profiles} titles=${titles} feeds=${feeds} sources=${sources} addressError=${saveError}
+        pageRows=${{ img: fromPages.img.map((row) => pageRow(row, () => update(addPersonValue(shown, 'picture', row.value, row.source)), true)), href: fromPages.href.map((row) => pageRow(row, () => update(addPersonValue(shown, 'website', row.value, row.source)))) }} />
+      <p class="hint suggest-heading suggest-gap">Nostr keys</p>
+      ${person.keys.length > 0 && html`<div class="group">
+        ${keyRows(person, profiles).map((row) => { const button = creditRemoveButton(person); return html`<${CreditRow} key=${row.key} row=${row}
+          removeLabel=${button.label} removeClass=${button.className} onRemove=${() => remove('keys', row.keyId)} />`; })}</div>`}
+      ${shown.keys.length > 0 && html`<div class="group">${shown.keys.map((npub) => html`<div class="link-row static" key=${`p${npub}`}>
+        <span class="text"><span class="label">Nostr key</span><span class="summary mono">${shortKey(npub)}</span><span class="summary">Not saved yet</span></span></div>`)}</div>`}
+      ${fromPages.keys.length > 0 && html`<div class="group">${fromPages.keys.map((row) => pageRow(row, () => update({ keys: [...shown.keys, row.value] })))}</div>`}
+      <div class="group"><${AddRow} title="Add a Nostr Key" onClick=${() => withLeave(() => setLinking('keys'))} /></div></section>`,
     more: () => (more.length > 0 || moreError) && html`<section class="page-section"><h2>More from your feeds</h2>
       ${moreError && html`<${LoadErrorNotice} list="the suggestions" onRetry=${loadMore} />`}
       <p class="hint">${MORE_HINT}</p>
@@ -1205,9 +1214,8 @@ export function PersonPage({ id, feeds, go, view, tab: requestedTab }) {
           () => withLeave(() => setEditing({ add: true, start: walletValues({ ...row.key, recipient_type: row.recipient_type }), others: [] }))))} />`)}
       <div class="group"><${AddRow} title="Add a Wallet" onClick=${() => withLeave(() => setLinking('wallets'))} /></div></section>`,
     credits: () => html`<section class="page-section"><h2>Credits</h2>
-      <${PersonFields} values=${shown} saved=${saved} update=${update} detail=${detail} profiles=${profiles} titles=${titles} feeds=${feeds} sources=${sources} addressError=${saveError}
-        pageRows=${{ img: fromPages.img.map((row) => pageRow(row, () => update(addPersonValue(shown, 'picture', row.value, row.source)), true)), href: fromPages.href.map((row) => pageRow(row, () => update(addPersonValue(shown, 'website', row.value, row.source)))) }} />
-      ${(person.credit_names.length > 0 || person.keys.length > 0) && html`<details class="disclosure group credit-fold">
+      <${PersonFields} area="credits" values=${shown} saved=${saved} update=${update} sources=${sources} />
+      ${person.credit_names.length > 0 && html`<details class="disclosure group credit-fold">
         <summary class="link-row"><span class="text"><span class="label">${creditFoldSummary(person).title}</span>
           <span class="summary">${creditFoldSummary(person).line}</span></span></summary>
         <p class="hint">${CREDIT_FOLD_HINT}</p>
@@ -1216,13 +1224,8 @@ export function PersonPage({ id, feeds, go, view, tab: requestedTab }) {
           onRemove=${() => withLeave(() => act(async () => {
             await api(`/people/${id}/credit-names/${row.creditId}`, { method: 'DELETE' });
           }))} />`; })}
-        ${keyRows(person, profiles).map((row) => { const button = creditRemoveButton(person); return html`<${CreditRow} key=${row.key} row=${row}
-          removeLabel=${button.label} removeClass=${button.className} onRemove=${() => remove('keys', row.keyId)} />`; })}</details>`}
-      ${shown.keys.length > 0 && html`<div class="group">${shown.keys.map((npub) => html`<div class="link-row static" key=${`p${npub}`}>
-        <span class="text"><span class="label">Nostr key</span><span class="summary mono">${shortKey(npub)}</span><span class="summary">Not saved yet</span></span></div>`)}</div>`}
-      ${fromPages.keys.length > 0 && html`<div class="group">${fromPages.keys.map((row) => pageRow(row, () => update({ keys: [...shown.keys, row.value] })))}</div>`}
-      <div class="group"><${AddRow} title="Add a Credit Name" onClick=${() => withLeave(() => setLinking('credit-names'))} />
-        <${AddRow} title="Add a Nostr Key" onClick=${() => withLeave(() => setLinking('keys'))} /></div></section>`,
+        </details>`}
+      <div class="group"><${AddRow} title="Add a Credit Name" onClick=${() => withLeave(() => setLinking('credit-names'))} /></div></section>`,
     support: () => html`<section class="page-section"><h2>Support links</h2>
       <div class="group">${person.support_links.map((l) => html`<div class="link-row static more-row" key=${l.id}><span class="text">
           <span class="label">${l.label || 'Support link'}</span><span class="summary address-text" data-fit-allow-break>${l.url}</span></span>

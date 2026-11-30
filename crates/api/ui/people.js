@@ -831,15 +831,12 @@ export function keyRows(person, profiles = null) {
 
 // The summary line of the fold "Credited as" (ADR 0140 item 1).
 export function creditFoldSummary(person) {
+  // The Nostr keys are in the tab Profile, not in this fold (ADR 0281 item 15).
   const names = person.credit_names || [];
-  const keys = person.keys || [];
   const first = names.find((c) => lowerName(c.name) === lowerName(person.name)) || names.find((c) => c.name);
-  const parts = [];
-  if (names.length > 0) parts.push(plural(names.length, 'name', 'names'));
-  if (keys.length > 0) parts.push(keys.length === 1 ? '1 Nostr key' : `${keys.length} Nostr keys`);
-  return { title: `Credited as ${first ? first.name : person.name}`, line: parts.join(' · ') };
+  return { title: `Credited as ${first ? first.name : person.name}`, line: names.length > 0 ? plural(names.length, 'name', 'names') : '' };
 }
-export const CREDIT_FOLD_HINT = 'How Studio recognizes this person in your feeds. A credit with this key or this name counts as this person. This changes no feed. Brackets mark the usual role.';
+export const CREDIT_FOLD_HINT = 'How Studio recognizes this person in your feeds. A credit with one of these names, or with a Nostr key of the tab Profile, counts as this person. This changes no feed. Brackets mark the usual role.';
 
 // The text of the count of feeds of an address.
 export const usedText = (count) => (count > 0 ? feedCount(count) : 'Not used');
@@ -1247,7 +1244,7 @@ export const pendingKeys = (saved, values) => CONTROLS.flatMap((control) => {
 // **Change** saves it at once (ADR 0194), so it has no tab.
 const PENDING_TABS = {
   member: 'profile', page: 'profile',
-  name: 'feeds', usual_role: 'feeds', img: 'feeds', href: 'feeds', picture: 'feeds', website: 'feeds', npub: 'feeds',
+  name: 'feeds', usual_role: 'feeds', img: 'profile', href: 'profile', picture: 'profile', website: 'profile', npub: 'profile',
   default_address: 'payment', wallet: 'payment',
 };
 export function pendingTabs(keys) {

@@ -43,18 +43,20 @@ Select **Hide This Suggestion** to hide a suggestion. Studio changes no person a
 
 ## The page of a person
 
-A person has **Profile**, **Credits**, **Payment** and **Settings** tabs. The page keeps each change until you select **Save**. The toolbar shows how many changes are not saved.
+A person has **Profile**, **Credits**, **Payment** and **Settings** tabs. The **Profile** tab holds pictures, websites and Nostr keys.
+The page keeps each change until you select **Save**. The toolbar shows how many changes are not saved.
 A control with a change has a mark at its start edge.
 
 - Select **Save** to keep all the changes together. Save changes no feed.
 - Select **Discard** to put back the saved values.
 - Studio asks before you open a different page with a change that is not saved. Select **Keep Editing** to stay on the page. Select **Discard Changes** to open the other page.
 
-- **Suggestions for the picture** and **Suggestions for the information address** show below those two fields. Studio takes the values from the Nostr profile of a key of the person, from the credits of the feeds and from the artist or label feed. Each line names its source. Select **Add** to keep a suggested picture or website. Select **Make Default** to change the default value, then select **Save**. When the field has a value, the other values are in a line that you open.
+- The tab **Profile** has the groups **Pictures**, **Websites** and **Nostr keys**, in this sequence. Each value shows its source.
+- **Suggestions for the picture** and **Suggestions for the information address** show below their groups. Studio takes values from the person's Nostr profile, feed credits and artist or label feeds. Select **Add** to keep a suggested picture or website. Select **Make Default** to change the default, then select **Save**. Other values show in a closed list when a group has a value.
 - **More from your feeds** lists items that can belong to this person. Select **Add** for an item. A row can warn that the name of a Nostr profile is not the name of this person. Select **Correct the Feeds** to open **Check your feeds** and replace that key. Select **Add Anyway** when the key is correct, for example for a band or a label.
 - **Payment** shows the wallets. The default address is first, and has the tag **Default**. To change it, open **Actions** on a wallet address, then select **Make Default** or **Edit**. The sheet names each other address that the change removes. A change of a wallet changes no feed. Select **Add a Wallet** to add one. Select **Remove Wallet** below a wallet to remove it from the person.
-- An LNURL address from the Nostr profile of a key of the person shows below the wallets. Select **Add to Wallet** to keep it, or **Dismiss** to hide it for this person. When the key is not the key of this person, open the tab **Credits** to change the Nostr keys.
-- **Credits** has the fold **Credited as**. Open it to see a row for each credit name, with its feeds and its roles, and a row for each Nostr key. A credit with one of these names or keys counts as this person. Brackets mark the usual role. **Remove** on a row removes only that name or that key from the person. It changes no feed. The website of a person is in **Websites**, not on a credit name.
+- An LNURL address from the Nostr profile of a key of the person shows below the wallets. Select **Add to Wallet** to keep it, or **Dismiss** to hide it for this person. Open **Profile** to change the Nostr keys.
+- **Credits** has the field **Name**, the usual role and the fold **Credited as**. Open the fold to see each credit name, its feeds and its roles. A credit with one of these names, or with a Nostr key of the tab **Profile**, counts as this person. Brackets mark the usual role. **Remove** on a row removes only that name from the person. It changes no feed. The website of a person is in **Websites**, not on a credit name.
 - **Add a Nostr Key** opens the sheet **Find a Nostr profile**. Type a name, an `npub` key or a NIP-05 address in the field. Then select **Search**, and select a result to add the key.
 - The row **Nostr key** of **Add a Credit Name** opens the same sheet.
 - **Edit** on a credit name or a support link opens the same sheet with the saved values. **Save** changes no feed.

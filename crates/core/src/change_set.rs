@@ -64,44 +64,22 @@ pub fn fill_drafts(
     left_out: &[PersonId],
 ) -> Result<Vec<FilledPerson>, PipelineError> {
     let excluded: HashSet<PersonId> = left_out.iter().copied().collect();
-    let people = people::people(collection)?;
+    let all_people = people::people(collection)?;
     let mut filled = Vec::new();
-    for person in people
-        .into_iter()
+    for person in all_people
+        .iter()
         .filter(|person| !excluded.contains(&person.id))
     {
-        let default = person.href.trim();
-        let key = (person.keys.len() == 1).then(|| person.keys[0].npub.clone());
         let mut person_filled = Vec::new();
         for &feed_id in feeds {
             if collection.draft(feed_id)?.is_none() {
                 continue;
             }
             let (mut model, _) = pipeline::draft_model(collection, feed_id)?;
+            let picks = person_picks(collection, &all_people, person, feed_id, &model)?;
             let mut changes = Vec::new();
-            for (place, credits) in credit_lists(&mut model) {
-                for (index, credit) in credits.iter_mut().enumerate() {
-                    if is_person_credit(&person, &credit.value) {
-                        fill_credit(
-                            (feed_id, &place, index),
-                            &mut credit.value,
-                            key.as_deref(),
-                            default,
-                            &mut changes,
-                        );
-                    }
-                }
-            }
-            if model.medium.as_deref() == Some("publisher") && person.members.contains(&feed_id) {
-                let members = people::people(collection)?
-                    .into_iter()
-                    .filter(|p| p.members.contains(&feed_id))
-                    .count();
-                let row = collection.feed(feed_id)?;
-                if members == 1 && row.connector_id.is_some() && row.path.is_some() {
-                    fill_publisher(&person, feed_id, &mut model, &mut changes);
-                }
-            }
+            fill_credit(feed_id, &mut model, &picks.credits, &mut changes);
+            fill_publisher(feed_id, &mut model, &picks.publisher, &mut changes);
             if !changes.is_empty() {
                 pipeline::edit_draft(collection, feed_id, |draft| *draft = model)?;
                 person_filled.extend(changes);
@@ -110,7 +88,7 @@ pub fn fill_drafts(
         if !person_filled.is_empty() {
             filled.push(FilledPerson {
                 person_id: person.id,
-                name: person.name,
+                name: person.name.clone(),
                 values: person_filled,
             });
         }
@@ -118,8 +96,233 @@ pub fn fill_drafts(
     Ok(filled)
 }
 
-/// Each credit list of a feed with its place: `channel`, or the GUID of its
-/// item or live item (ADR 0279 item 5).
+/// One value that People can add to a draft (ADR 0280 item 1).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Proposal {
+    /// The feed that receives the value.
+    pub feed_id: FeedId,
+    /// The kind of value: `npub`, `href`, `link` or `alternate`.
+    pub kind: String,
+    /// The credit name, for `npub` and `href`.
+    pub credit_name: Option<String>,
+    /// The path of the place in the model JSON of the draft. It ends in `/-`
+    /// for a value that the user adds at the end of a list.
+    pub path: String,
+    /// A string, or the object of a new `AtomLink` for `alternate`.
+    pub value: serde_json::Value,
+}
+
+/// The proposals of one person (ADR 0280 item 1).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PersonProposals {
+    /// The person that supplies the values.
+    pub person_id: PersonId,
+    /// The name of the person.
+    pub name: String,
+    /// The values that the person can add.
+    pub proposals: Vec<Proposal>,
+}
+
+/// Find the values that People can add to the drafts of `feeds`. The function
+/// reads each draft and changes none (ADR 0280 items 1 and 11). A place that
+/// has a value is not a proposal, and a removed value is one again (ADR 0280
+/// item 9).
+///
+/// # Errors
+///
+/// Gives a [`PipelineError`] when collection data or a draft cannot be read.
+pub fn proposals(
+    collection: &Collection,
+    feeds: &[FeedId],
+) -> Result<Vec<PersonProposals>, PipelineError> {
+    let all_people = people::people(collection)?;
+    let mut by_person: Vec<Vec<Proposal>> = vec![Vec::new(); all_people.len()];
+    for &feed_id in feeds {
+        if collection.draft(feed_id)?.is_none() {
+            continue;
+        }
+        let (model, _) = pipeline::draft_model(collection, feed_id)?;
+        for (person, found) in all_people.iter().zip(&mut by_person) {
+            let picks = person_picks(collection, &all_people, person, feed_id, &model)?;
+            found.extend(picks.proposals(feed_id));
+        }
+    }
+    Ok(all_people
+        .iter()
+        .zip(by_person)
+        .filter(|(_, found)| !found.is_empty())
+        .map(|(person, found)| PersonProposals {
+            person_id: person.id,
+            name: person.name.clone(),
+            proposals: found,
+        })
+        .collect())
+}
+
+/// Put each proposal of one person into the drafts of `feeds` (ADR 0280 items
+/// 4 and 6). The function selects the proposals again, so a place that has a
+/// value now does not change. It gives the feeds that changed.
+///
+/// # Errors
+///
+/// Gives a [`PipelineError`] when the person is unknown, or when collection
+/// data or a draft cannot be read or changed.
+pub fn use_proposals(
+    collection: &Collection,
+    person_id: PersonId,
+    feeds: &[FeedId],
+) -> Result<Vec<FeedId>, PipelineError> {
+    let all_people = people::people(collection)?;
+    let person = all_people
+        .iter()
+        .find(|person| person.id == person_id)
+        .ok_or_else(|| {
+            PipelineError::new(
+                PipelineErrorKind::InvalidModel,
+                format!("person {} is not in People", person_id.0),
+            )
+        })?;
+    let mut changed = Vec::new();
+    for &feed_id in feeds {
+        if collection.draft(feed_id)?.is_none() {
+            continue;
+        }
+        let (model, _) = pipeline::draft_model(collection, feed_id)?;
+        let picks = person_picks(collection, &all_people, person, feed_id, &model)?;
+        if picks.credits.is_empty() && picks.publisher.is_empty() {
+            continue;
+        }
+        pipeline::edit_draft(collection, feed_id, |draft| {
+            let mut applied = Vec::new();
+            fill_credit(feed_id, draft, &picks.credits, &mut applied);
+            fill_publisher(feed_id, draft, &picks.publisher, &mut applied);
+        })?;
+        changed.push(feed_id);
+    }
+    Ok(changed)
+}
+
+/// A credit that People can fill (ADR 0279 items 5 to 8).
+struct CreditPick {
+    /// The index of the credit list in [`credit_slots`].
+    list: usize,
+    /// The index of the credit in its list.
+    index: usize,
+    /// `channel`, or the GUID of the item or live item.
+    place: String,
+    /// The path of the credit list in the model JSON.
+    path: String,
+    /// True for the key, false for the website.
+    is_key: bool,
+    credit_name: String,
+    value: String,
+}
+
+/// A publisher value that People can add (ADR 0279 item 10).
+enum PublisherPick {
+    /// The default website, for an empty `link`.
+    Link(String),
+    /// A website for an `atom:link` with `rel="alternate"`.
+    Alternate(String),
+}
+
+/// Every value that People can add to one feed for one person.
+struct Picks {
+    credits: Vec<CreditPick>,
+    publisher: Vec<PublisherPick>,
+}
+
+impl Picks {
+    /// The picks as proposals (ADR 0280 item 1).
+    fn proposals(&self, feed_id: FeedId) -> Vec<Proposal> {
+        let credits = self.credits.iter().map(|pick| Proposal {
+            feed_id,
+            kind: if pick.is_key { "npub" } else { "href" }.into(),
+            credit_name: Some(pick.credit_name.clone()),
+            path: format!(
+                "{}/{}/{}",
+                pick.path,
+                pick.index,
+                if pick.is_key { "npub" } else { "href" }
+            ),
+            value: pick.value.clone().into(),
+        });
+        let publisher = self.publisher.iter().map(|pick| match pick {
+            PublisherPick::Link(value) => Proposal {
+                feed_id,
+                kind: "link".into(),
+                credit_name: None,
+                path: "link".into(),
+                value: value.clone().into(),
+            },
+            PublisherPick::Alternate(value) => Proposal {
+                feed_id,
+                kind: "alternate".into(),
+                credit_name: None,
+                path: "atom_links/-".into(),
+                value: serde_json::to_value(alternate_link(value)).unwrap_or_default(),
+            },
+        });
+        credits.chain(publisher).collect()
+    }
+}
+
+/// The `atom:link` of a website that is not the channel link.
+fn alternate_link(website: &str) -> AtomLink {
+    AtomLink {
+        href: Some(website.to_owned()),
+        rel: Some("alternate".into()),
+        ..AtomLink::default()
+    }
+}
+
+/// Select the values that one person can add to one feed. The function reads
+/// the model and changes nothing, so [`fill_drafts`] and [`proposals`] share
+/// each rule of ADR 0279 items 5 to 8, 10 and 12.
+fn person_picks(
+    collection: &Collection,
+    all_people: &[people::Person],
+    person: &people::Person,
+    feed_id: FeedId,
+    feed: &Feed,
+) -> Result<Picks, PipelineError> {
+    let publisher = if publisher_is_eligible(collection, all_people, person, feed_id, feed)? {
+        publisher_picks(person, feed)
+    } else {
+        Vec::new()
+    };
+    Ok(Picks {
+        credits: credit_picks(person, feed),
+        publisher,
+    })
+}
+
+/// Each credit list of a feed: its place (`channel`, or the GUID of its item
+/// or live item), its path in the model JSON and its credits (ADR 0279 item 5).
+fn credit_slots(feed: &Feed) -> Vec<(String, String, &[Entry<Person>])> {
+    let mut slots = vec![(
+        "channel".to_owned(),
+        "persons".to_owned(),
+        &feed.persons[..],
+    )];
+    for (index, entry) in feed.items.iter().enumerate() {
+        slots.push((
+            entry.value.guid.clone().unwrap_or_default(),
+            format!("items/{index}/persons"),
+            &entry.value.persons[..],
+        ));
+    }
+    for (index, entry) in feed.live_items.iter().enumerate() {
+        slots.push((
+            entry.value.item.guid.clone().unwrap_or_default(),
+            format!("live_items/{index}/item/persons"),
+            &entry.value.item.persons[..],
+        ));
+    }
+    slots
+}
+
+/// The same lists as [`credit_slots`], to change them.
 fn credit_lists(feed: &mut Feed) -> Vec<(String, &mut Vec<Entry<Person>>)> {
     let mut lists = vec![("channel".to_owned(), &mut feed.persons)];
     for entry in &mut feed.items {
@@ -151,104 +354,142 @@ fn is_person_credit(person: &people::Person, credit: &crate::feed::Person) -> bo
         })
 }
 
-fn fill_credit(
-    (feed_id, place, index): (FeedId, &str, usize),
-    credit: &mut Person,
-    key: Option<&str>,
-    default: &str,
-    values: &mut Vec<Filled>,
-) {
-    let name = credit.name.clone();
-    if credit.npub.as_deref().unwrap_or("").trim().is_empty()
-        && let Some(key) = key
-    {
-        values.push(Filled {
-            feed_id,
-            place: place.to_owned(),
-            kind: "npub".into(),
-            credit_name: Some(name.clone()),
-            value: key.to_owned(),
-            index: Some(index),
-            previous: credit.npub.replace(key.to_owned()),
-        });
+/// The empty keys and websites of the credits of a person (ADR 0279 items 5
+/// to 8). A person with more than one key gives no key (ADR 0279 item 6).
+fn credit_picks(person: &people::Person, feed: &Feed) -> Vec<CreditPick> {
+    let key = (person.keys.len() == 1).then(|| person.keys[0].npub.as_str());
+    let default = person.href.trim();
+    let mut picks = Vec::new();
+    for (list, (place, path, credits)) in credit_slots(feed).into_iter().enumerate() {
+        for (index, credit) in credits.iter().enumerate() {
+            if !is_person_credit(person, &credit.value) {
+                continue;
+            }
+            let pick = |is_key: bool, value: &str| CreditPick {
+                list,
+                index,
+                place: place.clone(),
+                path: path.clone(),
+                is_key,
+                credit_name: credit.value.name.clone(),
+                value: value.to_owned(),
+            };
+            if credit.value.npub.as_deref().unwrap_or("").trim().is_empty()
+                && let Some(key) = key
+            {
+                picks.push(pick(true, key));
+            }
+            if credit.value.href.as_deref().unwrap_or("").trim().is_empty() && !default.is_empty() {
+                picks.push(pick(false, default));
+            }
+        }
     }
-    if credit.href.as_deref().unwrap_or("").trim().is_empty() && !default.is_empty() {
+    picks
+}
+
+/// Put the picks of [`credit_picks`] into a model. `values` gets one
+/// [`Filled`] for each change.
+fn fill_credit(feed_id: FeedId, feed: &mut Feed, picks: &[CreditPick], values: &mut Vec<Filled>) {
+    let mut lists = credit_lists(feed);
+    for pick in picks {
+        let Some(credit) = lists
+            .get_mut(pick.list)
+            .and_then(|(_, credits)| credits.get_mut(pick.index))
+        else {
+            continue;
+        };
+        let field = if pick.is_key {
+            &mut credit.value.npub
+        } else {
+            &mut credit.value.href
+        };
         values.push(Filled {
             feed_id,
-            place: place.to_owned(),
-            kind: "href".into(),
-            credit_name: Some(name),
-            value: default.to_owned(),
-            index: Some(index),
-            previous: credit.href.replace(default.to_owned()),
+            place: pick.place.clone(),
+            kind: if pick.is_key { "npub" } else { "href" }.into(),
+            credit_name: Some(pick.credit_name.clone()),
+            value: pick.value.clone(),
+            index: Some(pick.index),
+            previous: field.replace(pick.value.clone()),
         });
     }
 }
 
-fn fill_publisher(
+/// Can People add websites to this publisher feed? The person is a member,
+/// the only member, and the feed has a file host and a path (ADR 0279 item 10).
+fn publisher_is_eligible(
+    collection: &Collection,
+    all_people: &[people::Person],
     person: &people::Person,
     feed_id: FeedId,
+    feed: &Feed,
+) -> Result<bool, PipelineError> {
+    if feed.medium.as_deref() != Some("publisher") || !person.members.contains(&feed_id) {
+        return Ok(false);
+    }
+    let members = all_people
+        .iter()
+        .filter(|p| p.members.contains(&feed_id))
+        .count();
+    let row = collection.feed(feed_id)?;
+    Ok(members == 1 && row.connector_id.is_some() && row.path.is_some())
+}
+
+/// The websites of a person for a publisher feed (ADR 0279 item 10): the
+/// default website in an empty `link`, and an alternate `atom:link` for each
+/// other website and for a default that is not the `link`. A website that
+/// the feed already names is not a pick.
+fn publisher_picks(person: &people::Person, feed: &Feed) -> Vec<PublisherPick> {
+    let default = person.href.trim();
+    let mut named: HashSet<&str> = feed
+        .atom_links
+        .iter()
+        .filter_map(|link| link.value.href.as_deref())
+        .chain(feed.link.as_deref())
+        .collect();
+    let mut picks = Vec::new();
+    if feed.link.as_deref().unwrap_or("").trim().is_empty() && !default.is_empty() {
+        named.insert(default);
+        picks.push(PublisherPick::Link(default.to_owned()));
+    }
+    for website in person
+        .websites
+        .iter()
+        .map(|website| website.value.trim())
+        .chain([default])
+        .filter(|value| !value.is_empty())
+    {
+        if named.insert(website) {
+            picks.push(PublisherPick::Alternate(website.to_owned()));
+        }
+    }
+    picks
+}
+
+/// Put the picks of [`publisher_picks`] into a model. `values` gets one
+/// [`Filled`] for each change.
+fn fill_publisher(
+    feed_id: FeedId,
     feed: &mut Feed,
+    picks: &[PublisherPick],
     values: &mut Vec<Filled>,
 ) {
-    let default = person.href.trim();
-    if feed.link.as_deref().unwrap_or("").trim().is_empty() && !default.is_empty() {
+    for pick in picks {
+        let (kind, value, previous) = match pick {
+            PublisherPick::Link(value) => ("link", value, feed.link.replace(value.clone())),
+            PublisherPick::Alternate(value) => {
+                feed.atom_links.push(Entry::new(alternate_link(value)));
+                ("alternate", value, None)
+            }
+        };
         values.push(Filled {
             feed_id,
             place: "channel".into(),
-            kind: "link".into(),
+            kind: kind.into(),
             credit_name: None,
-            value: default.to_owned(),
+            value: value.clone(),
             index: None,
-            previous: feed.link.replace(default.to_owned()),
-        });
-    }
-    for website in &person.websites {
-        let value = website.value.trim();
-        if value.is_empty()
-            || feed.link.as_deref() == Some(value)
-            || feed
-                .atom_links
-                .iter()
-                .any(|link| link.value.href.as_deref() == Some(value))
-        {
-            continue;
-        }
-        feed.atom_links.push(Entry::new(AtomLink {
-            href: Some(value.to_owned()),
-            rel: Some("alternate".into()),
-            ..AtomLink::default()
-        }));
-        values.push(Filled {
-            feed_id,
-            place: "channel".into(),
-            kind: "alternate".into(),
-            credit_name: None,
-            value: value.to_owned(),
-            index: None,
-            previous: None,
-        });
-    }
-    if !default.is_empty()
-        && feed.link.as_deref() != Some(default)
-        && !feed
-            .atom_links
-            .iter()
-            .any(|link| link.value.href.as_deref() == Some(default))
-    {
-        feed.atom_links.push(Entry::new(AtomLink {
-            href: Some(default.to_owned()),
-            rel: Some("alternate".into()),
-            ..AtomLink::default()
-        }));
-        values.push(Filled {
-            feed_id,
-            place: "channel".into(),
-            kind: "alternate".into(),
-            credit_name: None,
-            value: default.to_owned(),
-            index: None,
-            previous: None,
+            previous,
         });
     }
 }
@@ -3036,6 +3277,312 @@ mod tests {
                 .is_empty(),
             "ADR 0279 item 10: a publisher feed with two members gets no People websites."
         );
+    }
+
+    const PEOPLE_XMLNS: &str = "xmlns:podcast=\"https://podcastindex.org/namespace/1.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\"";
+
+    /// Save `channel` as the source and the draft of a new feed.
+    fn feed_with_draft(
+        collection: &mut Collection,
+        connector: Option<(crate::collection::ConnectorId, &str)>,
+        channel: &str,
+    ) -> FeedId {
+        let feed_id = collection.add_feed(None, connector).unwrap();
+        let xml =
+            format!("<rss {PEOPLE_XMLNS}><channel><title>Feed</title>{channel}</channel></rss>")
+                .into_bytes();
+        collection
+            .save_draft(
+                feed_id,
+                &DraftRow {
+                    base_version: Some(Version::new("v1")),
+                    base_xml: xml.clone(),
+                    draft_xml: xml,
+                },
+            )
+            .unwrap();
+        feed_id
+    }
+
+    fn ann(collection: &Collection) -> PersonId {
+        let person = people::add_person(
+            collection,
+            &PersonFields {
+                name: "Ann Bell".into(),
+                href: "https://ann.example".into(),
+                ..PersonFields::default()
+            },
+        )
+        .unwrap();
+        people::add_key(collection, person, "npub1ann").unwrap();
+        person
+    }
+
+    #[test]
+    fn proposals_name_each_empty_credit_value_and_change_no_draft() {
+        let owner = "ADR 0280 items 1 and 11: proposals read the drafts and change none. Select the values in person_picks.";
+        let mut collection = Collection::open_in_memory().unwrap();
+        ann(&collection);
+        let feed_id = feed_with_draft(
+            &mut collection,
+            None,
+            "<podcast:person href=\"https://different.example\">Ann Bell</podcast:person>\
+             <item><title>T</title><guid>t-1</guid><podcast:person>Ann Bell</podcast:person></item>\
+             <podcast:liveItem status=\"pending\"><title>Show</title><guid>show-1</guid>\
+             <podcast:person>Ann Bell</podcast:person></podcast:liveItem>",
+        );
+        let before = collection.draft(feed_id).unwrap().unwrap();
+
+        let found = proposals(&collection, &[feed_id]).unwrap();
+        assert_eq!(found.len(), 1, "{owner}");
+        assert_eq!(found[0].name, "Ann Bell", "{owner}");
+        let got: Vec<_> = found[0]
+            .proposals
+            .iter()
+            .map(|p| (p.kind.as_str(), p.path.as_str(), p.value.as_str().unwrap()))
+            .collect();
+        assert_eq!(
+            got,
+            [
+                ("npub", "persons/0/npub", "npub1ann"),
+                ("npub", "items/0/persons/0/npub", "npub1ann"),
+                ("href", "items/0/persons/0/href", "https://ann.example"),
+                ("npub", "live_items/0/item/persons/0/npub", "npub1ann"),
+                (
+                    "href",
+                    "live_items/0/item/persons/0/href",
+                    "https://ann.example"
+                ),
+            ],
+            "{owner}: ADR 0279 items 5 and 7. A different website stays. A track and a live item have proposals."
+        );
+        assert_eq!(
+            found[0].proposals[0].credit_name.as_deref(),
+            Some("Ann Bell"),
+            "{owner}"
+        );
+        assert_eq!(
+            collection.draft(feed_id).unwrap().unwrap(),
+            before,
+            "{owner}"
+        );
+    }
+
+    #[test]
+    fn proposals_name_the_websites_of_a_writable_publisher_feed() {
+        let owner = "ADR 0280 item 1, ADR 0279 item 10: a publisher feed gets its websites as proposals, and the draft stays.";
+        let mut collection = Collection::open_in_memory().unwrap();
+        let person = ann(&collection);
+        let connector = collection
+            .add_connector("local", "Home", "{}", None)
+            .unwrap();
+        collection.db().execute(
+            "INSERT INTO person_values (person_id, kind, value, position, created_at) VALUES (?1, 'website', ?2, 1, 0)",
+            params![person.0, "https://other.example"],
+        ).unwrap();
+        let empty_link = feed_with_draft(
+            &mut collection,
+            Some((connector, "a.xml")),
+            "<podcast:medium>publisher</podcast:medium>",
+        );
+        let with_link = feed_with_draft(
+            &mut collection,
+            Some((connector, "b.xml")),
+            "<link>https://ann.example</link><podcast:medium>publisher</podcast:medium>",
+        );
+        for feed_id in [empty_link, with_link] {
+            collection
+                .set_new_feed(feed_id, "Publisher", "publisher")
+                .unwrap();
+            people::add_member(&collection, person, feed_id).unwrap();
+        }
+        let before: Vec<_> = [empty_link, with_link]
+            .iter()
+            .map(|id| collection.draft(*id).unwrap().unwrap())
+            .collect();
+
+        let found = proposals(&collection, &[empty_link, with_link]).unwrap();
+        let got: Vec<_> = found[0]
+            .proposals
+            .iter()
+            .map(|p| {
+                (
+                    p.feed_id,
+                    p.kind.as_str(),
+                    p.path.as_str(),
+                    p.value
+                        .get("href")
+                        .or(Some(&p.value))
+                        .and_then(|v| v.as_str())
+                        .unwrap(),
+                )
+            })
+            .collect();
+        assert_eq!(
+            got,
+            [
+                (empty_link, "link", "link", "https://ann.example"),
+                (
+                    empty_link,
+                    "alternate",
+                    "atom_links/-",
+                    "https://other.example"
+                ),
+                (
+                    with_link,
+                    "alternate",
+                    "atom_links/-",
+                    "https://other.example"
+                ),
+            ],
+            "{owner}: the default website goes into an empty link once. A link that has it needs no alternate."
+        );
+        for (feed_id, draft) in [empty_link, with_link].into_iter().zip(before) {
+            assert_eq!(
+                collection.draft(feed_id).unwrap().unwrap(),
+                draft,
+                "{owner}"
+            );
+        }
+    }
+
+    #[test]
+    fn an_alternate_proposal_is_the_json_of_an_atom_link_entry() {
+        let owner = "ADR 0280 item 1: the value of an alternate proposal has the keys of an entry of Feed.atom_links. Make it from AtomLink.";
+        let mut collection = Collection::open_in_memory().unwrap();
+        let person = ann(&collection);
+        let connector = collection
+            .add_connector("local", "Home", "{}", None)
+            .unwrap();
+        let feed_id = feed_with_draft(
+            &mut collection,
+            Some((connector, "p.xml")),
+            "<link>https://own.example</link><podcast:medium>publisher</podcast:medium>",
+        );
+        collection
+            .set_new_feed(feed_id, "Publisher", "publisher")
+            .unwrap();
+        people::add_member(&collection, person, feed_id).unwrap();
+        let found = proposals(&collection, &[feed_id]).unwrap();
+        let alternate = found[0]
+            .proposals
+            .iter()
+            .find(|p| p.kind == "alternate")
+            .expect("an alternate proposal");
+        assert_eq!(alternate.path, "atom_links/-", "{owner}");
+        assert!(alternate.value.get("key").is_none(), "{owner}");
+        let (mut model, _) = pipeline::draft_model(&collection, feed_id).unwrap();
+        let mut json = serde_json::to_value(&model).unwrap();
+        json["atom_links"]
+            .as_array_mut()
+            .expect("atom_links is a list")
+            .push(alternate.value.clone());
+        model = serde_json::from_value(json).expect(owner);
+        let added = model.atom_links.last().expect("an added atom link");
+        assert_eq!(
+            (added.value.href.as_deref(), added.value.rel.as_deref()),
+            (Some("https://ann.example"), Some("alternate")),
+            "{owner}"
+        );
+        assert_eq!(added.key(), None, "{owner}");
+    }
+
+    #[test]
+    fn use_proposals_changes_the_drafts_of_its_scope_only() {
+        let owner = "ADR 0280 items 4 and 6: use_proposals puts the proposals of one person into the drafts of its scope only.";
+        let mut collection = Collection::open_in_memory().unwrap();
+        let person = ann(&collection);
+        let morgan = people::add_person(
+            &collection,
+            &PersonFields {
+                name: "Morgan".into(),
+                href: "https://morgan.example".into(),
+                ..PersonFields::default()
+            },
+        )
+        .unwrap();
+        let channel =
+            "<podcast:person>Ann Bell</podcast:person><podcast:person>Morgan</podcast:person>";
+        let in_scope = feed_with_draft(&mut collection, None, channel);
+        let out_of_scope = feed_with_draft(&mut collection, None, channel);
+        let outside_before = collection.draft(out_of_scope).unwrap().unwrap();
+
+        let changed = use_proposals(&collection, person, &[in_scope]).unwrap();
+        assert_eq!(changed, [in_scope], "{owner}");
+        let (draft, _) = pipeline::draft_model(&collection, in_scope).unwrap();
+        assert_eq!(
+            (
+                draft.persons[0].value.npub.as_deref(),
+                draft.persons[0].value.href.as_deref()
+            ),
+            (Some("npub1ann"), Some("https://ann.example")),
+            "{owner}"
+        );
+        assert_eq!(
+            draft.persons[1].value.href, None,
+            "{owner}: the credit of another person stays empty."
+        );
+        assert_eq!(
+            collection.draft(out_of_scope).unwrap().unwrap(),
+            outside_before,
+            "{owner}: a draft out of scope keeps its bytes."
+        );
+        assert!(
+            proposals(&collection, &[in_scope])
+                .unwrap()
+                .iter()
+                .all(|found| found.person_id != person),
+            "{owner}: a second call of proposals gives nothing for that person."
+        );
+        assert!(
+            proposals(&collection, &[out_of_scope])
+                .unwrap()
+                .iter()
+                .any(|found| found.person_id == person),
+            "{owner}: the draft out of scope still has proposals."
+        );
+        assert!(
+            proposals(&collection, &[in_scope])
+                .unwrap()
+                .iter()
+                .any(|found| found.person_id == morgan),
+            "{owner}: the proposals of another person stay."
+        );
+        assert!(
+            use_proposals(&collection, person, &[in_scope])
+                .unwrap()
+                .is_empty(),
+            "{owner}: a second use changes no draft."
+        );
+        assert!(
+            use_proposals(&collection, PersonId(9999), &[in_scope]).is_err(),
+            "{owner}: an unknown person gives an error, not a panic."
+        );
+    }
+
+    #[test]
+    fn a_removed_website_is_proposed_again_and_the_draft_stays_empty() {
+        let owner = "ADR 0280 item 9: a removed website is empty again. Studio proposes it and does not put it back.";
+        let mut collection = Collection::open_in_memory().unwrap();
+        ann(&collection);
+        let feed_id = feed_with_draft(
+            &mut collection,
+            None,
+            "<podcast:person href=\"https://ann.example\" npub=\"npub1ann\">Ann Bell</podcast:person>",
+        );
+        assert!(
+            proposals(&collection, &[feed_id]).unwrap().is_empty(),
+            "{owner}"
+        );
+        pipeline::edit_draft(&collection, feed_id, |draft| {
+            draft.persons[0].value.href = None;
+        })
+        .unwrap();
+        let found = proposals(&collection, &[feed_id]).unwrap();
+        assert_eq!(found[0].proposals.len(), 1, "{owner}");
+        assert_eq!(found[0].proposals[0].path, "persons/0/href", "{owner}");
+        let (draft, _) = pipeline::draft_model(&collection, feed_id).unwrap();
+        assert_eq!(draft.persons[0].value.href, None, "{owner}");
     }
 
     #[test]

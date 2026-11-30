@@ -4,8 +4,10 @@ Plan: [Studio v1 phase plan](../plans/studio-v1-phase-plan.md).
 Decision: [ADR 0280](../adr/0280-a-people-value-is-a-proposal-and-a-changed-field-shows-its-change.md). Shared rules: musicindex ADR 0105 R-CHANGED-1 to R-CHANGED-3.
 Source: [UI findings](../reviews/2026-11-23-ui-findings.md), findings 27, 28, 34 and 39.
 
-Status: not started. Do the packets in this sequence: 268a, 268b, 268c, 268d. Each packet starts after the main session commits the packet before it.
+Status: 268a is done. Do the packets in this sequence: 268a, 268b, 268c, 268d. Each packet starts after the main session commits the packet before it.
 
+- 268a: two runs of gpt-6-luna did not complete the packet. A sonnet subagent completed it. The main session changed `proposals` of the draft answer to a list for each person.
+- Known limit of 268a: `match_entries` pairs two entries only in a block of equal length, as Review does now. Thus a changed credit and a removed credit in one list do not give a changed field. They give a new entry and a removed entry. A credit that moves gives a new entry and a removed entry.
 - Review: gpt-6-astra on 2026-11-29 found 12 gaps in the first text. This text corrects each one.
 - Technical choice (main session): the proposals stay in `change_set.rs`, where the fill of task 267c is. The module `people` writes no feed (ADR 0278 item 1). The selection rules of `fill_credit` and `fill_publisher` move into functions that read a model and change nothing.
 - Technical choice (main session): packet 268a only adds. Packet 268b removes the fill from the core, the API and the UI in one change, so that no commit has a UI that calls a removed route.
@@ -71,7 +73,7 @@ This packet only adds. The fill of task 267c and its routes stay until packet 26
     - `new_entries`: each entry that the base has not, for example `persons/2` or `items/4`.
     - `removed_from`: each list that lost an entry, for example `persons` or `items/1/persons`. An empty list also gets its path.
 6. Extend `match_entries`, `walk_field` and `walk_pair` with an argument that carries the full draft path through each list level, in the form of item 5 of the technical choices. The current `FieldChange` paths of Review do not change. Leave out the fields that `walk_field` skips now, such as `generator` and `lastBuildDate`.
-7. `draft_json` gives `proposals`, the proposals of this feed in the form of item 2, and `changed_places`. A feed with no hosted file gives empty `changed_places` (ADR 0280 item 12). The base is `DraftRow.base_xml`, not a newer file that the check for a change from outside found.
+7. `draft_json` gives `proposals`, a list of `PersonProposals` of item 2 for this feed, and `changed_places`. A feed with no hosted file gives empty `changed_places` (ADR 0280 item 12). The base is `DraftRow.base_xml`, not a newer file that the check for a change from outside found.
 
 Mechanical acceptance criteria (268a):
 

@@ -48,6 +48,7 @@ use studio_core::profiles;
 use studio_core::publisher;
 use studio_core::remote;
 use studio_core::web;
+use studio_core::xml::Document;
 use zeroize::Zeroizing;
 
 use crate::error::ApiError;
@@ -4424,7 +4425,10 @@ pub(crate) async fn set_publisher_role(
 
 /// The draft as the UI edits it: the model, its revision, `changed`,
 /// `bad_addresses`, `bad_keys`, `hidden` and `live_problems` (ADR 0065 item 9,
-/// ADR 0074, ADR 0161 item 6). The value of `changed` is
+/// ADR 0074, ADR 0161 item 6). It also gives `proposals`, the People values
+/// that the user can add to this draft, and `changed_places`, the places that
+/// differ from `DraftRow.base_xml` (ADR 0280 items 1, 12 and 14). A feed with
+/// no hosted file gives empty `changed_places`. The value of `changed` is
 /// true when the draft is different from the live file. Each bad address
 /// stops a write (ADR 0023).
 ///
@@ -4444,6 +4448,17 @@ pub(crate) fn draft_json(w: &Workspace, id: FeedId) -> ApiResult {
     let bad_keys = model.bad_keys();
     let hidden = model.hidden();
     let live_problems = live::problems(&model);
+    // Each person keeps its own list, so the panel "From People" can name the
+    // person and use its proposals (ADR 0280 items 3 and 4).
+    let proposals = change_set::proposals(&w.collection, &[id])?;
+    let changed_places = match w.collection.draft(id)? {
+        Some(draft) if !draft.base_xml.is_empty() => Document::parse_bytes(&draft.base_xml)
+            .ok()
+            .and_then(|document| Feed::read(&document).ok())
+            .map(|base| studio_core::review::changed_places(&base, &model))
+            .unwrap_or_default(),
+        _ => studio_core::review::ChangedPlaces::default(),
+    };
     let op3_tracks = json!({
         "prefixed": model
             .items
@@ -4471,6 +4486,8 @@ pub(crate) fn draft_json(w: &Workspace, id: FeedId) -> ApiResult {
         "grant_blocked_by_draft": grant_blocked_by_draft,
         "op3_tracks": op3_tracks,
         "model": model,
+        "proposals": proposals,
+        "changed_places": changed_places,
         "changed": changed,
         "bad_addresses": bad_addresses,
         "bad_keys": bad_keys,

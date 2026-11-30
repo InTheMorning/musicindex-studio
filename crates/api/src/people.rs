@@ -289,6 +289,41 @@ pub(crate) async fn review_findings(
     .await
 }
 
+/// The feeds of a proposal request (ADR 0280 item 4).
+#[derive(Deserialize)]
+pub(crate) struct ProposalFeeds {
+    feed_ids: Vec<i64>,
+}
+
+/// `POST /api/v1/people/proposals`: the People values for the drafts of the
+/// feeds. It changes no draft and needs no vault (ADR 0280 items 1 and 11).
+pub(crate) async fn proposals(
+    State(shared): State<Shared>,
+    Json(body): Json<ProposalFeeds>,
+) -> ApiResult {
+    blocking(shared, move |w| {
+        let feeds = body.feed_ids.into_iter().map(FeedId).collect::<Vec<_>>();
+        let people = change_set::proposals(&w.collection, &feeds)?;
+        Ok(Json(json!({ "people": people })))
+    })
+    .await
+}
+
+/// `POST /api/v1/people/{id}/proposals/use`: put each proposal of one person
+/// into the drafts of the feeds. It needs no vault (ADR 0280 items 4 and 6).
+pub(crate) async fn use_proposals(
+    State(shared): State<Shared>,
+    Path(id): Path<i64>,
+    Json(body): Json<ProposalFeeds>,
+) -> ApiResult {
+    blocking(shared, move |w| {
+        let feeds = body.feed_ids.into_iter().map(FeedId).collect::<Vec<_>>();
+        let changed = change_set::use_proposals(&w.collection, PersonId(id), &feeds)?;
+        Ok(Json(json!({ "feeds": changed })))
+    })
+    .await
+}
+
 #[derive(Deserialize)]
 pub(crate) struct ReviewFill {
     feed_ids: Vec<i64>,

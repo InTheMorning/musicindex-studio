@@ -103,6 +103,14 @@ pub struct FieldChange {
     /// True when the link has its own title (ADR 0246 item 5).
     #[serde(skip)]
     pub(crate) remote_item_has_title: bool,
+    /// The path of the value in the draft model, with the index of each
+    /// list entry (ADR 0280 item 14). It is the path of a list for a removed
+    /// entry.
+    #[serde(skip)]
+    draft_at: String,
+    /// True for an entry that a list gained or lost (ADR 0280 item 13).
+    #[serde(skip)]
+    list_entry: bool,
 }
 
 /// The changes of one element, such as a title, a credit name or a track.
@@ -603,6 +611,7 @@ fn diff_models(old: &Model, new: &Model) -> (Vec<FieldGroup>, Vec<FieldGroup>) {
                     Some(&old_obj),
                     Some(&new_obj),
                     "",
+                    key,
                     Who::default(),
                     &mut changes,
                 );
@@ -623,6 +632,87 @@ fn diff_models(old: &Model, new: &Model) -> (Vec<FieldGroup>, Vec<FieldGroup>) {
         simplify_hidden_changes(&mut groups, (old, &old_feed), (new, &new_feed));
     }
     (groups, coverage_groups)
+}
+
+/// The places of a draft model that differ from its source (ADR 0280 item
+/// 14). A place is a path in the form of `Feed::bad_addresses`, with the index
+/// of each list entry in the draft model, such as `items/3/persons/1/npub`.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize)]
+pub struct ChangedPlaces {
+    /// Each changed value, as a leaf path. An optional object that only one
+    /// side has gives a path for each of its fields.
+    pub fields: Vec<String>,
+    /// Each entry that the source has not, such as `persons/2` (ADR 0280
+    /// item 13).
+    pub new_entries: Vec<String>,
+    /// Each list that lost an entry, also when it is empty now (ADR 0280
+    /// item 13).
+    pub removed_from: Vec<String>,
+}
+
+/// Find the places where the model of a draft differs from the model of its
+/// source (ADR 0280 items 12 to 14). The walk is the walk of Review, so the
+/// entries of a list match as Review matches them, and an entry that moves
+/// is not a changed field. A change of `generator` or `lastBuildDate` is not a
+/// place, because the user cannot edit these (ADR 0127 item 1, ADR 0265 item 1).
+#[must_use]
+pub fn changed_places(base: &Feed, draft: &Feed) -> ChangedPlaces {
+    let mut places = ChangedPlaces::default();
+    let (Some(old), Some(new)) = (model_json(base), model_json(draft)) else {
+        return places;
+    };
+    let (Some(old_map), Some(new_map)) = (old.as_object(), new.as_object()) else {
+        return places;
+    };
+    let old_obj = Obj {
+        map: old_map,
+        cur: None,
+    };
+    let new_obj = Obj {
+        map: new_map,
+        cur: None,
+    };
+    let mut changes = Vec::new();
+    for field in FEED
+        .iter()
+        .filter(|field| !matches!(field.key, "generator" | "last_build_date"))
+    {
+        walk_field(
+            field,
+            Some(&old_obj),
+            Some(&new_obj),
+            "",
+            "",
+            Who::default(),
+            &mut changes,
+        );
+    }
+    for change in changes {
+        match (change.op, change.list_entry) {
+            (ChangeOp::Changed, _) => places.fields.push(change.draft_at),
+            (ChangeOp::Added, true) => places.new_entries.push(change.draft_at),
+            (ChangeOp::Removed, true) => places.removed_from.push(change.draft_at),
+            (ChangeOp::Added | ChangeOp::Removed, false) => {
+                let object = change.new.or(change.old);
+                let keys = object.as_ref().and_then(Value::as_object);
+                places.fields.extend(
+                    keys.into_iter()
+                        .flatten()
+                        .filter(|(_, value)| !value.is_null())
+                        .map(|(key, _)| join_at(&change.draft_at, key)),
+                );
+            }
+        }
+    }
+    for list in [
+        &mut places.fields,
+        &mut places.new_entries,
+        &mut places.removed_from,
+    ] {
+        list.sort();
+        list.dedup();
+    }
+    places
 }
 
 /// The element at a place of a document.
@@ -693,6 +783,8 @@ fn simplify_hidden_changes(
             remote_item_guid: None,
             remote_item_url: None,
             remote_item_has_title: false,
+            draft_at: String::new(),
+            list_entry: false,
         }],
     });
 }
@@ -766,7 +858,7 @@ fn credit_groups(field: &Field, old: &Obj, new: &Obj, groups: &mut Vec<FieldGrou
             sub,
             &olds,
             &news,
-            "",
+            ("", field.key),
             field.key,
             Who::default(),
             &mut changes,
@@ -779,30 +871,29 @@ fn credit_groups(field: &Field, old: &Obj, new: &Obj, groups: &mut Vec<FieldGrou
     }
 }
 
-fn item_groups(field: &Field, kind: GroupKind, old: &Obj, new: &Obj, groups: &mut Vec<FieldGroup>) {
-    let Via::List(ns, local, sub) = &field.via else {
-        return;
-    };
-    let olds = entries(Some(old), field.key, *ns, local);
-    let news = entries(Some(new), field.key, *ns, local);
-    let guid_of = |obj: &Obj| match kind {
+/// The GUID of a track, or of the item of a live item.
+fn item_guid(kind: GroupKind, obj: &Obj) -> Option<String> {
+    match kind {
         GroupKind::Live => obj
             .map
             .get("item")
             .and_then(Value::as_object)
             .and_then(|item| string_at(item, "guid")),
         _ => string_at(obj.map, "guid"),
+    }
+}
+
+/// Match the tracks or the live items of two files by GUID. An entry with no
+/// GUID matches the entry at the same index when that entry has no GUID.
+/// `list_key` is `live_items` for live items.
+fn match_by_guid(list_key: &str, olds: &[Obj], news: &[Obj]) -> Vec<Match> {
+    let kind = if list_key == "live_items" {
+        GroupKind::Live
+    } else {
+        GroupKind::Track
     };
-    let title_of = |obj: &Obj| match kind {
-        GroupKind::Live => obj
-            .map
-            .get("item")
-            .and_then(Value::as_object)
-            .and_then(|item| string_at(item, "title")),
-        _ => string_at(obj.map, "title"),
-    };
-    let old_guids: Vec<_> = olds.iter().map(guid_of).collect();
-    let new_guids: Vec<_> = news.iter().map(guid_of).collect();
+    let old_guids: Vec<_> = olds.iter().map(|obj| item_guid(kind, obj)).collect();
+    let new_guids: Vec<_> = news.iter().map(|obj| item_guid(kind, obj)).collect();
     let mut used = HashSet::new();
     let mut matches = Vec::new();
     for (j, guid) in new_guids.iter().enumerate() {
@@ -829,14 +920,31 @@ fn item_groups(field: &Field, kind: GroupKind, old: &Obj, new: &Obj, groups: &mu
             .filter(|i| !used.contains(i))
             .map(Match::Removed),
     );
-    for matched in matches {
+    matches
+}
+
+fn item_groups(field: &Field, kind: GroupKind, old: &Obj, new: &Obj, groups: &mut Vec<FieldGroup>) {
+    let Via::List(ns, local, sub) = &field.via else {
+        return;
+    };
+    let olds = entries(Some(old), field.key, *ns, local);
+    let news = entries(Some(new), field.key, *ns, local);
+    let title_of = |obj: &Obj| match kind {
+        GroupKind::Live => obj
+            .map
+            .get("item")
+            .and_then(Value::as_object)
+            .and_then(|item| string_at(item, "title")),
+        _ => string_at(obj.map, "title"),
+    };
+    for matched in match_by_guid(field.key, &olds, &news) {
         let mut changes = Vec::new();
         match_changes(
             &matched,
             sub,
             &olds,
             &news,
-            "",
+            ("", field.key),
             field.key,
             Who::default(),
             &mut changes,
@@ -956,14 +1064,15 @@ fn entry_label(list_key: &str, map: &Map<String, Value>) -> Option<String> {
 }
 
 /// The changes of one match of a list. `path` is the path of the list in
-/// the group.
+/// the group. `draft_at` is the path of the list in the draft model (ADR 0280
+/// item 14).
 #[allow(clippy::too_many_arguments)]
 fn match_changes(
     matched: &Match,
     sub: Table,
     olds: &[Obj],
     news: &[Obj],
-    path: &str,
+    (path, draft_at): (&str, &str),
     list_key: &str,
     inherited: Who,
     out: &mut Vec<FieldChange>,
@@ -988,7 +1097,15 @@ fn match_changes(
                 remote_item_has_title: remote_item_has_title || inherited.remote_item_has_title,
                 index: Some(j),
             };
-            walk_table(sub, Some(&olds[i]), Some(&news[j]), path, who, out);
+            let entry_at = format!("{draft_at}/{j}");
+            walk_table(
+                sub,
+                Some(&olds[i]),
+                Some(&news[j]),
+                (path, &entry_at),
+                who,
+                out,
+            );
         }
         Match::Added(j) => out.push(FieldChange {
             op: ChangeOp::Added,
@@ -1003,6 +1120,8 @@ fn match_changes(
             remote_item_guid: string_at(news[j].map, "feed_guid"),
             remote_item_url: string_at(news[j].map, "feed_url"),
             remote_item_has_title: string_at(news[j].map, "title").is_some(),
+            draft_at: format!("{draft_at}/{j}"),
+            list_entry: true,
         }),
         Match::Removed(i) => out.push(FieldChange {
             op: ChangeOp::Removed,
@@ -1017,6 +1136,8 @@ fn match_changes(
             remote_item_guid: string_at(olds[i].map, "feed_guid"),
             remote_item_url: string_at(olds[i].map, "feed_url"),
             remote_item_has_title: string_at(olds[i].map, "title").is_some(),
+            draft_at: draft_at.to_owned(),
+            list_entry: true,
         }),
     }
 }
@@ -1029,16 +1150,28 @@ fn join(path: &str, key: &str) -> String {
     }
 }
 
+/// The changes of each field of a table. `at` is the path of the object in
+/// the draft model.
 fn walk_table(
     table: Table,
     old: Option<&Obj>,
     new: Option<&Obj>,
-    path: &str,
+    (path, at): (&str, &str),
     who: Who,
     out: &mut Vec<FieldChange>,
 ) {
     for field in table {
-        walk_field(field, old, new, &join(path, field.key), who, out);
+        walk_field(field, old, new, &join(path, field.key), at, who, out);
+    }
+}
+
+/// The path of a key in the draft model (ADR 0280 item 14). The form is the
+/// form of `Feed::bad_addresses`: keys and indexes, with `/` between them.
+fn join_at(at: &str, key: &str) -> String {
+    if at.is_empty() {
+        key.to_owned()
+    } else {
+        format!("{at}/{key}")
     }
 }
 
@@ -1048,11 +1181,13 @@ fn value_at<'a>(obj: Option<&Obj<'a, '_>>, key: &str) -> Option<&'a Value> {
 }
 
 /// The changes of one field. `path` is the path of the field in the group.
+/// `at` is the path of its object in the draft model (ADR 0280 item 14).
 fn walk_field(
     field: &Field,
     old: Option<&Obj>,
     new: Option<&Obj>,
     path: &str,
+    at: &str,
     who: Who,
     out: &mut Vec<FieldChange>,
 ) {
@@ -1060,6 +1195,7 @@ fn walk_field(
     if old_value == new_value {
         return;
     }
+    let field_at = join_at(at, field.key);
     let leaf = |old_at: Option<Place>, new_at: Option<Place>| FieldChange {
         op: ChangeOp::Changed,
         path: path.to_owned(),
@@ -1073,6 +1209,8 @@ fn walk_field(
         remote_item_guid: who.remote_item_guid.map(str::to_owned),
         remote_item_url: who.remote_item_url.map(str::to_owned),
         remote_item_has_title: who.remote_item_has_title,
+        draft_at: field_at.clone(),
+        list_entry: false,
     };
     let whole_of = |obj: Option<&Obj>| obj.and_then(|o| o.cur.as_ref()).map(|c| c.place(true));
     let start_of = |obj: Option<&Obj>| obj.and_then(|o| o.cur.as_ref()).map(|c| c.place(false));
@@ -1096,7 +1234,14 @@ fn walk_field(
                 map,
                 cur: new_child,
             });
-            walk_pair(sub, old_sub.as_ref(), new_sub.as_ref(), path, who, out);
+            walk_pair(
+                sub,
+                old_sub.as_ref(),
+                new_sub.as_ref(),
+                (path, &field_at),
+                who,
+                out,
+            );
         }
         Via::Within(sub) => {
             let old_sub = old_value.and_then(Value::as_object).map(|map| Obj {
@@ -1107,18 +1252,34 @@ fn walk_field(
                 map,
                 cur: new.and_then(|o| o.cur.clone()),
             });
-            walk_pair(sub, old_sub.as_ref(), new_sub.as_ref(), path, who, out);
+            walk_pair(
+                sub,
+                old_sub.as_ref(),
+                new_sub.as_ref(),
+                (path, &field_at),
+                who,
+                out,
+            );
         }
         Via::List(ns, local, sub) => {
             let olds = entries(old, field.key, *ns, local);
             let news = entries(new, field.key, *ns, local);
-            let matches = if field.key == "recipients" {
-                match_recipients(&olds, &news)
-            } else {
-                match_entries(&olds, &news)
+            let matches = match field.key {
+                "recipients" => match_recipients(&olds, &news),
+                "items" | "live_items" => match_by_guid(field.key, &olds, &news),
+                _ => match_entries(&olds, &news),
             };
             for matched in matches {
-                match_changes(&matched, sub, &olds, &news, path, field.key, who, out);
+                match_changes(
+                    &matched,
+                    sub,
+                    &olds,
+                    &news,
+                    (path, &field_at),
+                    field.key,
+                    who,
+                    out,
+                );
             }
         }
     }
@@ -1129,12 +1290,12 @@ fn walk_pair(
     sub: Table,
     old: Option<&Obj>,
     new: Option<&Obj>,
-    path: &str,
+    (path, at): (&str, &str),
     who: Who,
     out: &mut Vec<FieldChange>,
 ) {
     match (old, new) {
-        (Some(_), Some(_)) => walk_table(sub, old, new, path, who, out),
+        (Some(_), Some(_)) => walk_table(sub, old, new, (path, at), who, out),
         (None, Some(new)) => out.push(FieldChange {
             op: ChangeOp::Added,
             path: path.to_owned(),
@@ -1148,6 +1309,8 @@ fn walk_pair(
             remote_item_guid: who.remote_item_guid.map(str::to_owned),
             remote_item_url: who.remote_item_url.map(str::to_owned),
             remote_item_has_title: who.remote_item_has_title,
+            draft_at: at.to_owned(),
+            list_entry: false,
         }),
         (Some(old), None) => out.push(FieldChange {
             op: ChangeOp::Removed,
@@ -1162,6 +1325,8 @@ fn walk_pair(
             remote_item_guid: who.remote_item_guid.map(str::to_owned),
             remote_item_url: who.remote_item_url.map(str::to_owned),
             remote_item_has_title: who.remote_item_has_title,
+            draft_at: at.to_owned(),
+            list_entry: false,
         }),
         (None, None) => {}
     }
@@ -1398,6 +1563,151 @@ mod tests {
     use std::fmt::Write as _;
 
     use super::*;
+    use crate::feed::{Entry, Item, License, Person};
+
+    fn credit(name: &str, href: Option<&str>) -> Entry<Person> {
+        Entry::new(Person {
+            name: name.into(),
+            href: href.map(str::to_owned),
+            ..Person::default()
+        })
+    }
+
+    /// A feed with a title, two channel credits and two tracks. The first
+    /// track has two credits.
+    fn places_base() -> Feed {
+        let track = |guid: &str, persons: Vec<Entry<Person>>| {
+            Entry::new(Item {
+                guid: Some(guid.into()),
+                persons,
+                ..Item::default()
+            })
+        };
+        Feed {
+            title: Some("Title".into()),
+            persons: vec![credit("Ann", None), credit("Dee", None)],
+            items: vec![
+                track(
+                    "t-1",
+                    vec![credit("Ann", Some("https://a.example")), credit("Bo", None)],
+                ),
+                track("t-2", Vec::new()),
+            ],
+            ..Feed::default()
+        }
+    }
+
+    #[test]
+    fn changed_places_name_each_changed_place_and_no_other() {
+        let owner = "ADR 0280 item 14: changed_places names each changed place. Walk the model with walk_field.";
+        let base = places_base();
+        let mut draft = base.clone();
+        draft.title = Some("New title".into());
+        draft.items[0].value.persons[0].value.href = Some("https://b.example".into());
+        draft.items[1].value.persons.push(credit("Cy", None));
+        draft.persons.pop();
+        draft.license = Some(License {
+            identifier: "cc-by-4.0".into(),
+            url: Some("https://license.example".into()),
+        });
+        let places = changed_places(&base, &draft);
+        assert_eq!(
+            places.fields,
+            [
+                "items/0/persons/0/href",
+                "license/identifier",
+                "license/url",
+                "title"
+            ],
+            "{owner}"
+        );
+        assert_eq!(places.new_entries, ["items/1/persons/0"], "{owner}");
+        assert_eq!(places.removed_from, ["persons"], "{owner}");
+    }
+
+    #[test]
+    fn changed_places_name_an_empty_list_that_lost_its_last_credit() {
+        let owner = "ADR 0280 item 13: a list that lost its last entry has a place. Report Removed for the list path.";
+        let mut base = places_base();
+        base.items[1].value.persons.push(credit("Cy", None));
+        let mut draft = base.clone();
+        draft.items[1].value.persons.clear();
+        let places = changed_places(&base, &draft);
+        assert_eq!(places.removed_from, ["items/1/persons"], "{owner}");
+        assert!(
+            places.fields.is_empty() && places.new_entries.is_empty(),
+            "{owner}"
+        );
+    }
+
+    #[test]
+    fn changed_places_name_the_credit_of_a_live_item() {
+        let owner = "ADR 0280 item 14: a credit of a live item has the path live_items/N/item/persons/M/field.";
+        let mut base = places_base();
+        base.live_items.push(Entry::new(crate::feed::LiveItem {
+            item: Item {
+                guid: Some("live-1".into()),
+                persons: vec![credit("Ann", None)],
+                ..Item::default()
+            },
+            ..crate::feed::LiveItem::default()
+        }));
+        let mut draft = base.clone();
+        draft.live_items[0].value.item.persons[0].value.href = Some("https://a.example".into());
+        let places = changed_places(&base, &draft);
+        assert_eq!(
+            places.fields,
+            ["live_items/0/item/persons/0/href"],
+            "{owner}"
+        );
+    }
+
+    #[test]
+    fn changed_places_do_not_mark_a_credit_that_only_changes_its_index() {
+        let owner = "ADR 0280 item 14: an entry that only changes its index is not a changed field. Match the entries with match_entries.";
+        let base = places_base();
+        let mut draft = base.clone();
+        draft.items[0].value.persons.insert(0, credit("New", None));
+        let places = changed_places(&base, &draft);
+        assert!(places.fields.is_empty(), "{owner}: {places:?}");
+        assert_eq!(places.new_entries, ["items/0/persons/0"], "{owner}");
+        assert!(places.removed_from.is_empty(), "{owner}");
+
+        let mut moved = base.clone();
+        moved.items[0].value.persons.swap(0, 1);
+        let places = changed_places(&base, &moved);
+        assert!(places.fields.is_empty(), "{owner}: {places:?}");
+    }
+
+    #[test]
+    fn changed_places_are_empty_after_the_draft_goes_back_to_its_source() {
+        let owner = "ADR 0280 item 14: a draft equal to its source has no changed place.";
+        let base = places_base();
+        let mut draft = base.clone();
+        draft.title = Some("Other".into());
+        draft.persons.clear();
+        assert_ne!(changed_places(&base, &draft), ChangedPlaces::default());
+        draft = base.clone();
+        assert_eq!(
+            changed_places(&base, &draft),
+            ChangedPlaces::default(),
+            "{owner}"
+        );
+    }
+
+    #[test]
+    fn changed_places_skip_generator_and_build_date() {
+        let owner = "ADR 0127 item 1, ADR 0265 item 1: the user cannot edit generator or lastBuildDate. Skip them in changed_places.";
+        let base = places_base();
+        let mut draft = base.clone();
+        draft.generator = Some("Studio".into());
+        draft.last_build_date = Some("Mon, 01 Jan 2026 00:00:00 GMT".into());
+        assert_eq!(
+            changed_places(&base, &draft),
+            ChangedPlaces::default(),
+            "{owner}"
+        );
+    }
 
     const HEAD: &str = "<?xml version=\"1.0\"?>\n\
         <rss version=\"2.0\" xmlns:podcast=\"https://podcastindex.org/namespace/1.0\">\n\

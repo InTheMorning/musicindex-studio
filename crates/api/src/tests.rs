@@ -3856,6 +3856,93 @@ async fn review_findings_of(app: &App, feed: i64) -> (StatusCode, Value) {
     .await
 }
 
+#[tokio::test]
+async fn people_proposals_keep_draft_bytes_and_revision() {
+    let owner = "ADR 0280 item 11: proposals must leave each draft unchanged";
+    let (app, connector) = publisher_app().await;
+    let credit = "<podcast:person role=\"vocalist\">Ann</podcast:person>";
+    let feed_id = add_paid_feed(
+        &app,
+        connector,
+        "proposal.xml",
+        &paid_feed("Ann Release", "g-ann-proposal", &[], &[], credit),
+    )
+    .await;
+    let (status, person) = call(
+        &app,
+        "POST",
+        "/api/v1/people",
+        Some(json!({ "name": "Ann", "href": "https://ann.example" })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{owner}: {person}");
+    let (status, before) = call(&app, "GET", &format!("/api/v1/feeds/{feed_id}/draft"), None).await;
+    assert_eq!(status, StatusCode::OK, "{owner}: {before}");
+    let before_bytes = draft_bytes(&app, feed_id);
+    let (status, answer) = call(
+        &app,
+        "POST",
+        "/api/v1/people/proposals",
+        Some(json!({ "feed_ids": [feed_id] })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{owner}: {answer}");
+    assert_eq!(
+        answer["people"][0]["name"], "Ann",
+        "ADR 0280 item 1: proposal identifies its person"
+    );
+    assert_eq!(
+        answer["people"][0]["proposals"][0]["kind"], "href",
+        "ADR 0279 item 5: proposal gives the empty credit website"
+    );
+    let (_, after) = call(&app, "GET", &format!("/api/v1/feeds/{feed_id}/draft"), None).await;
+    assert!(
+        after.get("proposals").is_some(),
+        "ADR 0280 item 1: draft answer gives proposals"
+    );
+    assert!(
+        after.get("changed_places").is_some(),
+        "ADR 0280 item 14: draft answer gives changed_places"
+    );
+    assert_eq!(before["revision"], after["revision"], "{owner}");
+    assert_eq!(before_bytes, draft_bytes(&app, feed_id), "{owner}");
+    assert_eq!(
+        after["proposals"][0]["proposals"][0]["path"], "persons/0/href",
+        "ADR 0280 item 1: the draft answer names the place of each proposal"
+    );
+    assert_eq!(
+        after["proposals"][0]["person_id"], person["id"],
+        "ADR 0280 item 3: the draft answer groups the proposals by person"
+    );
+    assert_eq!(
+        after["changed_places"],
+        json!({ "fields": [], "new_entries": [], "removed_from": [] }),
+        "ADR 0280 item 12: a draft equal to its source has no changed place"
+    );
+
+    let person_id = person["id"].as_i64().expect("person id");
+    let (status, used) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/people/{person_id}/proposals/use"),
+        Some(json!({ "feed_ids": [feed_id] })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{owner}: {used}");
+    assert_eq!(used["feeds"], json!([feed_id]), "{owner}");
+    let (_, used_draft) = call(&app, "GET", &format!("/api/v1/feeds/{feed_id}/draft"), None).await;
+    assert_eq!(
+        used_draft["changed_places"]["fields"],
+        json!(["persons/0/href"]),
+        "ADR 0280 item 14: a used proposal is a changed place"
+    );
+    assert_eq!(
+        used_draft["proposals"],
+        json!([]),
+        "ADR 0280 item 4: a used proposal is no proposal"
+    );
+}
+
 /// ADR 0245 items 10 and 12: the People values go into the draft of a feed
 /// of an open move change set with no change set of their own. **Discard**
 /// of the move then puts back the draft from before the move.

@@ -1,7 +1,7 @@
 # Studio v1 Task 254: The Sheets Of A Catalog Change, Review, And Drag And Drop
 
 Plan: [Studio v1 phase plan](../plans/studio-v1-phase-plan.md), "Levels And Moves".
-Decisions: [ADR 0254](../adr/0254-the-catalog-is-a-tree-and-each-change-uses-music-words.md) items 18 to 28 and 34 to 39. [ADR 0257](../adr/0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md) items 14 and 15.
+Decisions: [ADR 0254](../archive/adr/0254-the-catalog-is-a-tree-and-each-change-uses-music-words.md) items 18 to 28 and 34 to 39. [ADR 0257](../adr/0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md) items 14 and 15.
 Prototype: `.studio-dev/design-brief/prototype/structure.html`. Git ignores it.
 
 Status: Built. Packets 254a, 254b, 254c and 254d are done. The visual checks of the operator are open.

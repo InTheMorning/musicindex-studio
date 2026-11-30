@@ -5,14 +5,14 @@
 - Owner: operator
 - Accepted: 2026-11-25. The global decision on ADR overuse (musicindex-research `df7b823`) sets one current ADR for an area after three changes. This ADR makes no new decision. It restates each live rule of the ADRs that it supersedes, with each subsequent change.
 - Supersedes: [ADR 0230](../archive/adr/0230-one-add-menu-the-parent-of-a-new-release-and-the-check-after-rc29.md), One Add Menu, The Parent Of A New Release, And The Check After rc.29.
-- Changed by: [ADR 0263](0263-overview-is-the-start-page-and-each-page-keeps-the-sequence-of-its-feed.md) item 1, on 2026-11-25. The button **＋ Add** is in the head of Overview (item 3).
+- Changed by: [ADR 0282](0282-catalog-and-overview.md) items 29 and 108, on 2026-11-30. It restates the change of the archived [ADR 0263](../archive/adr/0263-overview-is-the-start-page-and-each-page-keeps-the-sequence-of-its-feed.md) item 1 of 2026-11-25. The button **＋ Add** is in the head of Overview (item 3).
 - Uses: [ADR 0164](0164-the-releases-of-a-publisher-feed-have-an-add-row.md), the add row of a publisher page. [ADR 0211](0211-studio-follows-a-move-that-a-different-studio-made.md) item 16, the notice **Use This File Host**. [ADR 0036](0036-library-records-host-inventory-and-host-operations.md), the remote records.
 
 ## Context
 
 - ADR 0230 records the operator findings after rc.29. It has three changes from ADR 0231, ADR 0233 and ADR 0240.
 - ADR 0231 corrects the artist selection, the delete notice and the repair of the remote file rows.
-- ADR 0233 replaces the earlier add page and expands a selection from Music Index. ADR 0254 keeps the current Publisher menu words.
+- ADR 0233 replaces the earlier add page and expands a selection from Music Index. ADR 0282 keeps the current Publisher menu words.
 - Item 21 remains open for operator review. ADR 0233 replaced the restricted copy scope of superseded item 16.
 - The archived ADR 0230 keeps the dated findings and their causes. This ADR keeps its live items and the required checks.
 
@@ -20,11 +20,11 @@
 
 ### One Add Menu (Finding 3)
 
-1. The head of the page Releases has one button **＋ Add**. Its menu has these values, in this sequence: Release, Artist, Label, Publisher, Show, Playlist (ADR 0254 item 44). It has no separator and no **Add One You Have…** (ADR 0233 item 1).
+1. The head of the page Releases has one button **＋ Add**. Its menu has these values, in this sequence: Release, Artist, Label, Publisher, Show, Playlist (ADR 0282 item 108). It has no separator and no **Add One You Have…** (ADR 0233 item 1).
 
-2. The head of an artist page has the same button and menu. There, the value Release has that artist as its parent. The menu of a label page or a publisher page has no Release. Artist and Label on a publisher page make pages below it. Artist on a label page makes a page below it. A page-head menu has no role with the same rank or a higher rank (ADR 0254 item 17).
+2. The head of an artist page has the same button and menu. There, the value Release has that artist as its parent. The menu of a label page or a publisher page has no Release. Artist and Label on a publisher page make pages below it. Artist on a label page makes a page below it. A page-head menu has no role with the same rank or a higher rank (ADR 0282 item 77).
 
-3. Release opens the form of items 8 to 12. Artist, Label and Publisher open the publisher-page form with that role as the start value (ADR 0254 item 44). Show and Playlist open their forms of ADR 0212 item 7.
+3. Release opens the form of items 8 to 12. Artist, Label and Publisher open the publisher-page form with that role as the start value (ADR 0282 item 108). Show and Playlist open their forms of ADR 0212 item 7.
 
 
 5. The add row **＋ Add a Release** of ADR 0164 stays in the list of an artist page.
@@ -119,7 +119,7 @@ This consolidation adds no visual or human result. Earlier results stay in their
 ## Open Points
 
 - Item 21 remains open for operator review, as in ADR 0230.
-- Item 7 keeps the button **{Type} Page** of ADR 0230 unchanged. ADR 0254 item 11 says "Open the feed".
+- Item 7 keeps the button **{Type} Page** of ADR 0230 unchanged. ADR 0282 item 66 says "Open the feed".
 - This consolidation does not select between these button labels.
 
 ## Item Map

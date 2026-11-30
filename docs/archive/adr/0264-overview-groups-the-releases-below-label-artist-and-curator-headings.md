@@ -1,6 +1,8 @@
+> Archived: superseded by [ADR 0282](../../adr/0282-catalog-and-overview.md) on 2026-11-30. ADR 0282 restates each live rule of this ADR. Its item map gives the new item of each item.
+
 # ADR 0264: Overview Groups The Releases Below Label, Artist And Curator Headings
 
-- Status: Accepted
+- Status: Superseded by ADR 0282
 - Date: 2026-11-25
 - Owner: operator
 - Accepted: 2026-11-25 by the operator. The operator selected the mockup option A2, a heading for each artist and each label, through the orchestrator session. The operator then selected these values in the questionnaire. A label heading has an artist heading below it. The headings follow the Catalog tree, and the newest release is first in a group. A release shows as a tile. Curator headings for the playlists go after the release headings.
@@ -9,7 +11,7 @@
 - Source: the operator choice of 2026-11-25, sent by the orchestrator session.
 - Changed by: [ADR 0266](0266-a-playlist-shows-below-each-page-that-its-curator-link-names.md) items 1 to 4, on 2026-11-25. The playlist part has a heading for each page that a link with `curator` in its `rel` names, not for each page with the role `curator` (item 5).
 - Changes: [ADR 0263](0263-overview-is-the-start-page-and-each-page-keeps-the-sequence-of-its-feed.md) items 5 and 7. Overview shows headings and tiles, not one list of rows. The rows of ADR 0263 item 7 stay on the list pages of ADR 0263 item 9a.
-- Uses: musicindex ADR 0098 R-LIST-16 and R-LIST-17. [ADR 0254](0254-the-catalog-is-a-tree-and-each-change-uses-music-words.md) items 3 and 5 for the sequence of the tree. [ADR 0257](0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md) for the one artist page and the one label page of a release. ADR 0263 item 6 for the release date.
+- Uses: musicindex ADR 0098 R-LIST-16 and R-LIST-17. [ADR 0254](0254-the-catalog-is-a-tree-and-each-change-uses-music-words.md) items 3 and 5 for the sequence of the tree. [ADR 0257](../../adr/0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md) for the one artist page and the one label page of a release. ADR 0263 item 6 for the release date.
 
 ## Context
 

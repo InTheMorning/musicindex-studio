@@ -7,7 +7,7 @@
 - Owner: operator
 - Accepted: 2026-10-30 by the operator.
 - Changed by: [ADR 0099](0099-the-people-destination-and-the-page-of-a-person.md). Item 1: the first destination of the bottom group is "People", with the icon `users`.
-- Changed by: [ADR 0263](../../adr/0263-overview-is-the-start-page-and-each-page-keeps-the-sequence-of-its-feed.md) item 5, on 2026-11-25. Overview has the icon of Releases (item 1).
+- Changed by: [ADR 0263](0263-overview-is-the-start-page-and-each-page-keeps-the-sequence-of-its-feed.md) item 5, on 2026-11-25. Overview has the icon of Releases (item 1).
 - Changes: [ADR 0039](0039-the-shell-releases-and-the-outline.md) items 1, 5 and 11, for the name "Hosts" and for the marker of a destination.
 - Changes: [ADR 0091](0091-a-change-set-edits-one-recipient-in-many-feeds.md) item 1 uses the name of this record.
 - Uses: musicindex ADR 0022 (the shared Lucide icons), musicindex ADR 0068 R-ICON-1 (the icon size), musicindex ADR 0032 R-DOT-1 (the type dot) and musicindex ADR 0102 R-WORD-3 (the role words).
@@ -46,7 +46,7 @@
    | Lock Studio | `lock` |
    | Unlock Studio | `lock-open` |
 
-6. A row of a publisher feed shows its art, not an icon ([ADR 0089](../../adr/0089-the-left-panel-shows-the-art-of-each-publisher-feed.md)).
+6. A row of a publisher feed shows its art, not an icon ([ADR 0089](0089-the-left-panel-shows-the-art-of-each-publisher-feed.md)).
 7. Studio draws each icon inline, with the path of its Lucide icon and `currentColor`. The icon has the line height of the row text (musicindex ADR 0068 R-ICON-1 item 1) and a stroke of 2 (item 3). The icon has `aria-hidden="true"`, and the label gives the accessible name.
 8. The icon of the current destination has the accent color. Its label keeps the text color, because accent text on the gloss fill has less than 4.5:1. The icon of each other destination has the color of its label.
 9. No destination row shows a type dot.

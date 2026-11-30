@@ -1,7 +1,7 @@
 # Studio v1 Task 253: The Catalog Tree And The Word "Publisher"
 
 Plan: [Studio v1 phase plan](../plans/studio-v1-phase-plan.md), "Levels And Moves".
-Decisions: [ADR 0253](../adr/0253-the-roles-of-a-feed-and-of-each-link.md) items 7 to 14, 16 and 18. [ADR 0254](../adr/0254-the-catalog-is-a-tree-and-each-change-uses-music-words.md) items 1 to 17 and 43 to 46.
+Decisions: [ADR 0253](../archive/adr/0253-the-roles-of-a-feed-and-of-each-link.md) items 7 to 14, 16 and 18. [ADR 0254](../archive/adr/0254-the-catalog-is-a-tree-and-each-change-uses-music-words.md) items 1 to 17 and 43 to 46.
 Prototype: `.studio-dev/design-brief/prototype/structure.html`. Git ignores it. Its words "Hosting" and "Catalog" follow the ADRs, not the prototype, where the two are different.
 
 Status: Done. Screenshots of packets 253b to 253d in Light, Dark and at 390 px passed.

@@ -1,14 +1,16 @@
+> Archived: superseded by [ADR 0282](../../adr/0282-catalog-and-overview.md) on 2026-11-30. ADR 0282 restates each live rule of this ADR. Its item map gives the new item of each item.
+
 # ADR 0267: A Page Sheet Can Make A New Page, And Review Has One Button
 
-- Status: Accepted
+- Status: Superseded by ADR 0282
 - Date: 2026-11-26
 - Owner: operator
-- Accepted: 2026-11-26 by the operator, from the findings of the [walk of 2026-11-26](../reviews/2026-11-26-human-check-walk.md). The operator selected the words "self-published" (finding 1), the warning in Review with the write still available (finding 11), and the two mockups in the questionnaire: the group "New" at the top of a page sheet (finding 3) and one **Review** button in the top bar (finding 12).
+- Accepted: 2026-11-26 by the operator, from the findings of the [walk of 2026-11-26](../../reviews/2026-11-26-human-check-walk.md). The operator selected the words "self-published" (finding 1), the warning in Review with the write still available (finding 11), and the two mockups in the questionnaire: the group "New" at the top of a page sheet (finding 3) and one **Review** button in the top bar (finding 12).
 - Technical choices: the main session selected the text of the warning of item 9, the sequence of item 6 and the count of item 7. The operator did not receive them as a question.
 - Bar: opposite choice by mistake. Without this record, an agent can keep the words and the three buttons of ADR 0254.
 - Changes: [ADR 0254](0254-the-catalog-is-a-tree-and-each-change-uses-music-words.md) items 11, 24, 25, 27, 31, 32, 35 and 36.
-- Changes: [ADR 0257](0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md) item 5. The value "Not published" becomes "Self-published" (item 1).
-- Uses: [ADR 0261](0261-one-add-menu-the-parent-of-a-new-release-and-the-check-after-rc29.md) items 1 to 3 for the form of a new page. [ADR 0191](0191-a-return-warning-has-the-warning-color-and-a-sent-podping-can-go-again.md) item 1 for the warning style. [ADR 0243](0243-a-move-is-a-change-set-and-a-level-gathers-its-pages.md) for the change set.
+- Changes: [ADR 0257](../../adr/0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md) item 5. The value "Not published" becomes "Self-published" (item 1).
+- Uses: [ADR 0261](../../adr/0261-one-add-menu-the-parent-of-a-new-release-and-the-check-after-rc29.md) items 1 to 3 for the form of a new page. [ADR 0191](../../adr/0191-a-return-warning-has-the-warning-color-and-a-sent-podping-can-go-again.md) item 1 for the warning style. [ADR 0243](0243-a-move-is-a-change-set-and-a-level-gathers-its-pages.md) for the change set.
 
 ## Context
 

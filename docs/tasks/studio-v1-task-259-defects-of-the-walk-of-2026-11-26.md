@@ -2,7 +2,7 @@
 
 Plan: [Studio v1 phase plan](../plans/studio-v1-phase-plan.md).
 Findings: [walk of 2026-11-26](../reviews/2026-11-26-human-check-walk.md), findings 2, 4, 5, 6, 8 and 9.
-Decisions: [ADR 0254](../adr/0254-the-catalog-is-a-tree-and-each-change-uses-music-words.md) items 38 and 39, ADR 0131 items 1 to 10, [ADR 0234](../adr/0234-a-release-move-is-a-guided-flow.md) item 7.
+Decisions: [ADR 0254](../archive/adr/0254-the-catalog-is-a-tree-and-each-change-uses-music-words.md) items 38 and 39, ADR 0131 items 1 to 10, [ADR 0234](../adr/0234-a-release-move-is-a-guided-flow.md) item 7.
 
 Status: built. Packet 259a is commit 0b472a9. Packet 259b is the commit "Close a menu on an outside click and correct the Catalog drag (task 259b)".
 

@@ -1,6 +1,6 @@
 # Studio v1 Task 231: The Folder Search Reports What It Did Not Find
 
-Decision: [ADR 0243](../adr/0243-a-move-is-a-change-set-and-a-level-gathers-its-pages.md) items 13 to 15. Findings 7 and 8 of [the tutorial findings](../reviews/2026-11-22-tj-tutorial-findings.md).
+Decision: [ADR 0243](../archive/adr/0243-a-move-is-a-change-set-and-a-level-gathers-its-pages.md) items 13 to 15. Findings 7 and 8 of [the tutorial findings](../reviews/2026-11-22-tj-tutorial-findings.md).
 
 Status: Done.
 

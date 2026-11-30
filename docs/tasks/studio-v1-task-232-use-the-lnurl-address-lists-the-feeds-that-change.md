@@ -1,6 +1,6 @@
 # Studio v1 Task 232: Use The LNURL Address Lists The Feeds That Change
 
-Decision: [ADR 0243](../adr/0243-a-move-is-a-change-set-and-a-level-gathers-its-pages.md) item 16. Finding 6 of [the tutorial findings](../reviews/2026-11-22-tj-tutorial-findings.md).
+Decision: [ADR 0243](../archive/adr/0243-a-move-is-a-change-set-and-a-level-gathers-its-pages.md) item 16. Finding 6 of [the tutorial findings](../reviews/2026-11-22-tj-tutorial-findings.md).
 
 Status: Done. The main session corrected the doc comment of `has_node_recipient`, so that it states the `lnaddress` exception.
 

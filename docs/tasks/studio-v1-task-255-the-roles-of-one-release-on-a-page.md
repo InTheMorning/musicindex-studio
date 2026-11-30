@@ -1,7 +1,7 @@
 # Studio v1 Task 255: The Roles Of One Release On A Page
 
 Plan: [Studio v1 phase plan](../plans/studio-v1-phase-plan.md), "Levels And Moves".
-Decisions: [ADR 0253](../adr/0253-the-roles-of-a-feed-and-of-each-link.md) item 21, [ADR 0251](../adr/0251-review-writes-the-two-sides-of-a-changed-link.md), ADR 0065.
+Decisions: [ADR 0253](../archive/adr/0253-the-roles-of-a-feed-and-of-each-link.md) item 21, [ADR 0251](../adr/0251-review-writes-the-two-sides-of-a-changed-link.md), ADR 0065.
 
 Status: Done. Screenshots in Light, Dark and at 390 px passed.
 

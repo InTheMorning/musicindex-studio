@@ -70,9 +70,6 @@ This is the index of the project documents. The user guide is in the root [READM
 - [ADR 0079: The core writes both track numbers](adr/0079-the-core-writes-both-track-numbers.md)
 - [ADR 0080: The season of a track is an experimental disc setting](adr/0080-the-season-of-a-track-is-an-experimental-disc-setting.md)
 - [ADR 0081: A position menu sets the sequence of a list](adr/0081-a-position-menu-sets-the-sequence-of-a-list.md)
-- [ADR 0086: A playlist links to its artist or label](adr/0086-a-playlist-links-to-its-artist-or-label.md)
-- [ADR 0089: The left panel shows the art of each publisher feed](adr/0089-the-left-panel-shows-the-art-of-each-publisher-feed.md)
-- [ADR 0090: Studio names the feeds that it does not edit](adr/0090-studio-names-the-feeds-that-it-does-not-edit.md)
 - [ADR 0093: Dates and times use a picker in local time](adr/0093-dates-and-times-use-a-picker-in-local-time.md)
 - [ADR 0094: A duration is edited as minutes and seconds](adr/0094-a-duration-is-edited-as-minutes-and-seconds.md)
 - [ADR 0096: Add to an artist or label](adr/0096-add-to-an-artist-or-label.md)
@@ -184,25 +181,18 @@ This is the index of the project documents. The user guide is in the root [READM
 - [ADR 0237: The README shows a few screenshots in the dark theme](adr/0237-the-readme-shows-a-few-screenshots-in-the-dark-theme.md)
 - [ADR 0238: A found release gives the page of each role](adr/0238-a-found-release-gives-the-page-of-each-role.md)
 - [ADR 0242: The collection row of the footer opens Switch Collection](adr/0242-the-collection-row-of-the-footer-opens-switch-collection.md)
-- [ADR 0243: A move is a change set, and a level gathers its pages](adr/0243-a-move-is-a-change-set-and-a-level-gathers-its-pages.md)
 - [ADR 0244: Studio reads the fee value of musicindex ADR 0093](adr/0244-studio-reads-the-fee-value-of-musicindex-adr-0088.md)
 - [ADR 0245: Review repairs short addresses and offers the People values](adr/0245-review-repairs-short-addresses-and-offers-the-people-values.md)
 - [ADR 0246: A link with no medium, equal changes in review and the People button](adr/0246-a-link-with-no-medium-equal-changes-in-review-and-the-people-button.md)
 - [ADR 0248: Music Index changes a feed GUID in place, and Studio restores no GUID](adr/0248-music-index-changes-a-feed-guid-in-place-and-studio-restores-no-guid.md)
 - [ADR 0249: Studio strongly discourages a feed GUID change](adr/0249-studio-strongly-discourages-a-feed-guid-change.md)
 - [ADR 0251: Review writes the two sides of a changed link](adr/0251-review-writes-the-two-sides-of-a-changed-link.md)
-- [ADR 0253: The roles of a feed and of each link](adr/0253-the-roles-of-a-feed-and-of-each-link.md)
-- [ADR 0254: The Catalog is a tree, and each change uses music words](adr/0254-the-catalog-is-a-tree-and-each-change-uses-music-words.md)
 - [ADR 0258: The shell and the editor pages](adr/0258-the-shell-and-the-editor-pages.md)
 - [ADR 0259: Studio checks each feed and the left panel marks its state](adr/0259-studio-checks-each-feed-and-the-left-panel-marks-its-state.md)
 - [ADR 0260: The Welcome page and the first steps](adr/0260-the-welcome-page-and-the-first-steps.md)
 - [ADR 0261: One Add menu, the parent of a new release, and the check after rc.29](adr/0261-one-add-menu-the-parent-of-a-new-release-and-the-check-after-rc29.md)
 - [ADR 0262: A user can export and import an account](adr/0262-a-user-can-export-and-import-an-account.md)
-- [ADR 0263: Overview is the start page, and each page keeps the sequence of its feed](adr/0263-overview-is-the-start-page-and-each-page-keeps-the-sequence-of-its-feed.md)
-- [ADR 0264: Overview groups the releases below label, artist and curator headings](adr/0264-overview-groups-the-releases-below-label-artist-and-curator-headings.md)
 - [ADR 0265: A changed feed names Studio as its generator](adr/0265-a-changed-feed-names-studio-as-its-generator.md)
-- [ADR 0266: A playlist shows below each page that its curator link names](adr/0266-a-playlist-shows-below-each-page-that-its-curator-link-names.md)
-- [ADR 0267: A page sheet can make a new page, and Review has one button](adr/0267-a-page-sheet-can-make-a-new-page-and-review-has-one-button.md)
 - [ADR 0268: A track has its own support links, and a feed has recommended music](adr/0268-a-track-has-its-own-support-links-and-a-feed-has-recommended-music.md)
 - [ADR 0269: A change from outside gives choices by case and names its writer](adr/0269-a-change-from-outside-gives-choices-by-case-and-names-its-writer.md)
 - [ADR 0271: A page link in Review](adr/0271-a-page-link-in-review.md)
@@ -216,6 +206,7 @@ This is the index of the project documents. The user guide is in the root [READM
 - [ADR 0279: A credit name is a name, and Studio fills the key and the website of a credit](adr/0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md)
 - [ADR 0280: A People value is a proposal, and a changed field shows its change](adr/0280-a-people-value-is-a-proposal-and-a-changed-field-shows-its-change.md)
 - [ADR 0281: A track page has tabs, and the profile of a person holds its values](adr/0281-a-track-page-has-tabs-and-the-profile-of-a-person-holds-its-values.md)
+- [ADR 0282: Catalog and Overview](adr/0282-catalog-and-overview.md)
 
 
 ## Plans
@@ -637,6 +628,16 @@ Each release candidate after 0.1.0-rc.8 has one notes file ([ADR 0100](adr/0100-
 
 Superseded decisions. Read them for research only. They bind no change.
 
+- [ADR 0086: A playlist links to its artist or label](archive/adr/0086-a-playlist-links-to-its-artist-or-label.md), superseded by ADR 0282
+- [ADR 0089: The left panel shows the art of each publisher feed](archive/adr/0089-the-left-panel-shows-the-art-of-each-publisher-feed.md), superseded by ADR 0282
+- [ADR 0090: Studio names the feeds that it does not edit](archive/adr/0090-studio-names-the-feeds-that-it-does-not-edit.md), superseded by ADR 0282
+- [ADR 0243: A move is a change set, and a level gathers its pages](archive/adr/0243-a-move-is-a-change-set-and-a-level-gathers-its-pages.md), superseded by ADR 0282
+- [ADR 0253: The roles of a feed and of each link](archive/adr/0253-the-roles-of-a-feed-and-of-each-link.md), superseded by ADR 0282
+- [ADR 0254: The Catalog is a tree, and each change uses music words](archive/adr/0254-the-catalog-is-a-tree-and-each-change-uses-music-words.md), superseded by ADR 0282
+- [ADR 0263: Overview is the start page, and each page keeps the sequence of its feed](archive/adr/0263-overview-is-the-start-page-and-each-page-keeps-the-sequence-of-its-feed.md), superseded by ADR 0282
+- [ADR 0264: Overview groups the releases below label, artist and curator headings](archive/adr/0264-overview-groups-the-releases-below-label-artist-and-curator-headings.md), superseded by ADR 0282
+- [ADR 0266: A playlist shows below each page that its curator link names](archive/adr/0266-a-playlist-shows-below-each-page-that-its-curator-link-names.md), superseded by ADR 0282
+- [ADR 0267: A page sheet can make a new page, and Review has one button](archive/adr/0267-a-page-sheet-can-make-a-new-page-and-review-has-one-button.md), superseded by ADR 0282
 - [ADR 0017: Access to the local API](archive/adr/0017-local-api-access.md), superseded by ADR 0277
 - [ADR 0029: Editor pages, the toolbar and three background levels](archive/adr/0029-editor-pages-toolbar-and-three-levels.md), superseded by ADR 0277
 - [ADR 0069: The outline head opens the feed page](archive/adr/0069-the-outline-head-opens-the-feed-page.md), superseded by ADR 0277

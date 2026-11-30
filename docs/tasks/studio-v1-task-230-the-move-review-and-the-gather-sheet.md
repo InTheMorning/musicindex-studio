@@ -1,6 +1,6 @@
 # Studio v1 Task 230: The Move Review And The Gather Sheet
 
-Decision: [ADR 0243](../adr/0243-a-move-is-a-change-set-and-a-level-gathers-its-pages.md) items 3 to 10.
+Decision: [ADR 0243](../archive/adr/0243-a-move-is-a-change-set-and-a-level-gathers-its-pages.md) items 3 to 10.
 
 Status: Done. ChatGPT built it. The main session read the diff, made the corrections below, and took the screenshots of the visual criteria on a copy of the tutorial data. The shots are dark, at 1280 px and at 390 px. The gather sheet is also in the light theme. It also ran `tools/gate.sh`.
 

@@ -39,7 +39,7 @@ The write of the new hosting page gave `not_reachable` (404) in the test, becaus
 
 ## Open
 
-- [ADR 0243](../adr/0243-a-move-is-a-change-set-and-a-level-gathers-its-pages.md) gives findings 1, 2, 3, 4 and 6. Tasks 229 to 232 build ADR 0243 and findings 5, 7 and 8. They are committed, the last in `9b1a300`.
+- [ADR 0243](../archive/adr/0243-a-move-is-a-change-set-and-a-level-gathers-its-pages.md) gives findings 1, 2, 3, 4 and 6. Tasks 229 to 232 build ADR 0243 and findings 5, 7 and 8. They are committed, the last in `9b1a300`.
 - [ADR 0245](../adr/0245-review-repairs-short-addresses-and-offers-the-people-values.md) gives findings 10 and 11. Each review repairs an address with no `https://` before the write, and offers the values of People. Tasks 233, 234 and 235 build it, one at a time.
 - [ADR 0246](../adr/0246-a-link-with-no-medium-equal-changes-in-review-and-the-people-button.md) gives findings 9 and 12 and the People button label from the choices below.
 - Operator choice (2026-11-22), finding 9: when a link has no `medium`, Studio uses the feed in the collection that the link names. If that feed is a release, the link gets the `rel` and also `medium` with the medium of that feed. A link to a feed that is not in the collection does not change.

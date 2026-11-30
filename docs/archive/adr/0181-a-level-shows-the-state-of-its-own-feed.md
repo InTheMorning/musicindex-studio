@@ -1,4 +1,4 @@
-> Archived: superseded by [ADR 0254](../../adr/0254-the-catalog-is-a-tree-and-each-change-uses-music-words.md) on 2026-11-24. ADR 0254 items 6a and 11a restate its live rules for the Catalog tree. The level tile goes.
+> Archived: superseded by [ADR 0254](0254-the-catalog-is-a-tree-and-each-change-uses-music-words.md) on 2026-11-24. ADR 0254 items 6a and 11a restate its live rules for the Catalog tree. The level tile goes.
 
 # ADR 0181: A Level Shows The State Of Its Own Feed
 

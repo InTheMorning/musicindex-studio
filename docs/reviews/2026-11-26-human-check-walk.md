@@ -10,7 +10,7 @@ The real data has no page "Quiet Pine Records". That page is only in the harness
 
 The notice after the drag said "not published" for HeyCitizen. The operator said that HeyCitizen is self-published.
 
-Correction of the first cause of the main session: on 2026-11-26 the field "Role" of HeyCitizen is "Artist" only. No publisher page is above it. The code follows [ADR 0254](../adr/0254-the-catalog-is-a-tree-and-each-change-uses-music-words.md) items 11, 25, 31 and 32 and [ADR 0257](../adr/0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md) item 5, which use "Not published" for "no publisher page". The fault is in the words. An artist puts the files on a personal file host, and thus publishes the music.
+Correction of the first cause of the main session: on 2026-11-26 the field "Role" of HeyCitizen is "Artist" only. No publisher page is above it. The code follows [ADR 0254](../archive/adr/0254-the-catalog-is-a-tree-and-each-change-uses-music-words.md) items 11, 25, 31 and 32 and [ADR 0257](../adr/0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md) item 5, which use "Not published" for "no publisher page". The fault is in the words. An artist puts the files on a personal file host, and thus publishes the music.
 
 Recommendation: improvement that changes the words of ADR 0254 and ADR 0257. The words are for the operator to select.
 
@@ -28,7 +28,7 @@ The operator opened "Sign to a label…" on the artist page "HeyCitizen" in Dark
 
 With no label in the collection, the sheet gives no next step. The operator wants the sheet to offer a new label.
 
-Cause: the code follows [ADR 0254](../adr/0254-the-catalog-is-a-tree-and-each-change-uses-music-words.md) item 25. That item gives a sheet of a page action no row for a new page. The Add sheet has the group "New" (item 19), and the release sheet has "New Label Page…" (item 30).
+Cause: the code follows [ADR 0254](../archive/adr/0254-the-catalog-is-a-tree-and-each-change-uses-music-words.md) item 25. That item gives a sheet of a page action no row for a new page. The Add sheet has the group "New" (item 19), and the release sheet has "New Label Page…" (item 30).
 
 Recommendation: improvement. A sheet that selects a label or a publisher gets a row "＋ Make a new {label or publisher} page", as the group "New" of the Add sheet. This changes ADR 0254 item 25. Main session opinion: also give the sheet "Sign to a label…" the button **Sign**, not **Change Label**, because the artist has no label now.
 
@@ -95,7 +95,7 @@ The operator selected "Change publisher…" on HeyCitizen and the row "Not publi
 
 The notice, the top of the Catalog panel and the top bar each have a **Review** button. The operator finds the new button at the top of the panel a bad position. The top bar of HeyCitizen says "No changes", but the change set changes the three releases of HeyCitizen.
 
-Cause: the code follows [ADR 0254](../adr/0254-the-catalog-is-a-tree-and-each-change-uses-music-words.md) items 35 and 36. The top bar gives the draft state of the open page only.
+Cause: the code follows [ADR 0254](../archive/adr/0254-the-catalog-is-a-tree-and-each-change-uses-music-words.md) items 35 and 36. The top bar gives the draft state of the open page only.
 
 Recommendation: improvement that changes ADR 0254 items 35 and 36. Main session opinion: one **Review** button in the top bar opens the open change set, and the top bar shows the count, for example "4 changes not written". The notice keeps **Undo** and the close button. Mockups first.
 
@@ -154,7 +154,7 @@ Recommendation: the retire flow of ADR 0131 cannot complete step 2 until Music I
 ## Plan For The Findings
 
 - Defects with no decision: findings 2, 4, 5, 6, 8 and 9, in [task 259](../tasks/studio-v1-task-259-defects-of-the-walk-of-2026-11-26.md).
-- Changes of an ADR: findings 1, 3, 11 and 12, in [ADR 0267](../adr/0267-a-page-sheet-can-make-a-new-page-and-review-has-one-button.md). The operator selected the mockups of findings 3 and 12 on 2026-11-26: the group "New" at the top of a page sheet, and one **Review** button in the top bar.
+- Changes of an ADR: findings 1, 3, 11 and 12, in [ADR 0267](../archive/adr/0267-a-page-sheet-can-make-a-new-page-and-review-has-one-button.md). The operator selected the mockups of findings 3 and 12 on 2026-11-26: the group "New" at the top of a page sheet, and one **Review** button in the top bar.
 
 ## The Human Check Of ADR 0267
 

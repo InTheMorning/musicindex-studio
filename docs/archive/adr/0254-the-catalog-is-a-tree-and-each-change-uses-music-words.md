@@ -1,6 +1,8 @@
+> Archived: superseded by [ADR 0282](../../adr/0282-catalog-and-overview.md) on 2026-11-30. ADR 0282 restates each live rule of this ADR. Its item map gives the new item of each item.
+
 # ADR 0254: The Catalog Is A Tree, And Each Change Uses Music Words
 
-- Status: Accepted
+- Status: Superseded by ADR 0282
 - Date: 2026-11-24
 - Owner: operator
 - Accepted: 2026-11-24 by the operator, after the clickable prototype of the structure (`.studio-dev/design-brief/prototype/structure.html`, which Git ignores). The operator accepted the music words of each action. In the questionnaire, the operator selected the panel name "Catalog" and drag and drop on the desktop only. The operator also selected one row for a feed that publishes its own music, and the Add sheet with three groups.
@@ -9,26 +11,26 @@
 - Operator choice, 2026-11-24: one record replaces ADR 0085, ADR 0181, ADR 0215, ADR 0232 and ADR 0240. The tree changes most of their rules. ADR 0085 and ADR 0232 had three "Changed by" lines. ADR 0181 gave the rules of a level only.
 - Operator choice, 2026-11-25: in Review, a page that is only a publisher shows its name with no "Now" and no "After" (item 36). It has no page above it, so it has no place.
 - Operator choice, 2026-11-25: a tree row moves only from a drag handle at its left side (item 38). The handle shows that the row can move, and it prevents accidental drags. The rule is shared by each app in musicindex ADR 0080 R-LIST-2 and R-LIST-3.
-- Supersedes: [ADR 0085](../archive/adr/0085-each-artist-and-label-is-a-destination.md), Each Artist And Label Is A Destination.
-- Supersedes: [ADR 0181](../archive/adr/0181-a-level-shows-the-state-of-its-own-feed.md), A Level Shows The State Of Its Own Feed.
-- Supersedes: [ADR 0215](../archive/adr/0215-the-left-panel-shows-the-levels-of-the-publisher-feeds.md), The Left Panel Shows The Levels Of The Publisher Feeds.
-- Supersedes: [ADR 0232](../archive/adr/0232-each-group-below-an-open-feed-has-an-add-row.md), Each Group Below An Open Feed Has An Add Row.
-- Supersedes: [ADR 0240](../archive/adr/0240-hosting-is-a-first-role-and-a-stray-release-moves-to-its-pages.md), Hosting Is A First Role, And A Stray Release Moves To Its Pages.
-- Changed by: [ADR 0257](0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md) items 1 to 16, on 2026-11-24. Items 20, 23, 24, 26 to 33: the fields of a release replace the sheet "Artist and label…", a release has one label and one publisher, and "Also on another label…" is removed.
+- Supersedes: [ADR 0085](0085-each-artist-and-label-is-a-destination.md), Each Artist And Label Is A Destination.
+- Supersedes: [ADR 0181](0181-a-level-shows-the-state-of-its-own-feed.md), A Level Shows The State Of Its Own Feed.
+- Supersedes: [ADR 0215](0215-the-left-panel-shows-the-levels-of-the-publisher-feeds.md), The Left Panel Shows The Levels Of The Publisher Feeds.
+- Supersedes: [ADR 0232](0232-each-group-below-an-open-feed-has-an-add-row.md), Each Group Below An Open Feed Has An Add Row.
+- Supersedes: [ADR 0240](0240-hosting-is-a-first-role-and-a-stray-release-moves-to-its-pages.md), Hosting Is A First Role, And A Stray Release Moves To Its Pages.
+- Changed by: [ADR 0257](../../adr/0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md) items 1 to 16, on 2026-11-24. Items 20, 23, 24, 26 to 33: the fields of a release replace the sheet "Artist and label…", a release has one label and one publisher, and "Also on another label…" is removed.
 - Changed by: [ADR 0263](0263-overview-is-the-start-page-and-each-page-keeps-the-sequence-of-its-feed.md) items 2, 3, 5, 6, 13, 13a, 16 and 44, the non-goal "A drag of a release row" and the open point on **＋ Add**, on 2026-11-25. The panel gets Overview, the list pages of item 9a and the playlist rows below a curator row (items 9 to 11). The group Releases has one sequence, a drag handle and three moves (items 12 to 17). The menu **＋ Add** is on Overview.
 - Changed by: [ADR 0267](0267-a-page-sheet-can-make-a-new-page-and-review-has-one-button.md) items 1 to 9, on 2026-11-26. Items 11, 25, 27, 31 and 32: "Self-published" replaces "Not published". Items 24 and 25: a sheet with a list of pages starts with the group "New", and the sign sheet has the button **Sign**. Items 35 and 36: only the top bar has **Review** and the count.
 - Changes: [ADR 0243](0243-a-move-is-a-change-set-and-a-level-gathers-its-pages.md) items 1, 3, 5 and 7 to 12. The changes of the tree go into one change set (item 34). Review does not open after each change (item 35). The Add sheet replaces the menus of the add rows (items 18 to 21).
-- Changes: [ADR 0206](../archive/adr/0206-the-shell-and-the-editor-pages.md) items 6 to 8. A publisher feed has no outline. The first row of an outline is "‹ Catalog" (item 7).
+- Changes: [ADR 0206](0206-the-shell-and-the-editor-pages.md) items 6 to 8. A publisher feed has no outline. The first row of an outline is "‹ Catalog" (item 7).
 - Changes: [ADR 0090](0090-studio-names-the-feeds-that-it-does-not-edit.md) item 2. "No artist yet" replaces "Not linked", and the heading "No role" is a heading of the top rows (items 2 and 3).
-- Changes: [ADR 0165](../archive/adr/0165-the-left-panel-marks-the-state-of-each-feed.md) item 3. The marks of a tree row are in item 6a.
-- Changes: [ADR 0221](../archive/adr/0221-the-welcome-page-and-the-first-steps.md) item 8. The page of a new label has no row "Find an artist that is online" (item 46).
-- Changes: [ADR 0239](../archive/adr/0239-the-panel-holds-the-content-and-the-page-has-tabs.md) item 4. The panel shows the tree for a publisher feed. Only a release and a playlist have an outline (item 7).
-- Uses: [ADR 0253](0253-the-roles-of-a-feed-and-of-each-link.md) items 7, 11, 15, 16 and 20 to 23 for the roles, the levels and the word "Publisher". [ADR 0207](0207-recipients-change-sets-and-wallets.md) items 24 to 33 for a change set. [ADR 0227](0227-undo-and-redo.md) for Undo.
-- Uses: [ADR 0233](0233-each-add-form-finds-on-music-index-and-copies-the-found-feed.md) items 2 to 14 for a search on Music Index. [ADR 0261](0261-one-add-menu-the-parent-of-a-new-release-and-the-check-after-rc29.md) items 1 to 3 and 5 for the menu **＋ Add** and the forms.
-- Uses: [ADR 0089](0089-the-left-panel-shows-the-art-of-each-publisher-feed.md) for the art of a row, and [ADR 0259](0259-studio-checks-each-feed-and-the-left-panel-marks-its-state.md) items 14, 15 and 17 for the marks. [ADR 0090](0090-studio-names-the-feeds-that-it-does-not-edit.md) item 2 for "Other feeds". [ADR 0065](0065-the-core-applies-each-feed-rule.md) for the rules that the core applies.
+- Changes: [ADR 0165](0165-the-left-panel-marks-the-state-of-each-feed.md) item 3. The marks of a tree row are in item 6a.
+- Changes: [ADR 0221](0221-the-welcome-page-and-the-first-steps.md) item 8. The page of a new label has no row "Find an artist that is online" (item 46).
+- Changes: [ADR 0239](0239-the-panel-holds-the-content-and-the-page-has-tabs.md) item 4. The panel shows the tree for a publisher feed. Only a release and a playlist have an outline (item 7).
+- Uses: [ADR 0253](0253-the-roles-of-a-feed-and-of-each-link.md) items 7, 11, 15, 16 and 20 to 23 for the roles, the levels and the word "Publisher". [ADR 0207](../../adr/0207-recipients-change-sets-and-wallets.md) items 24 to 33 for a change set. [ADR 0227](../../adr/0227-undo-and-redo.md) for Undo.
+- Uses: [ADR 0233](../../adr/0233-each-add-form-finds-on-music-index-and-copies-the-found-feed.md) items 2 to 14 for a search on Music Index. [ADR 0261](../../adr/0261-one-add-menu-the-parent-of-a-new-release-and-the-check-after-rc29.md) items 1 to 3 and 5 for the menu **＋ Add** and the forms.
+- Uses: [ADR 0089](0089-the-left-panel-shows-the-art-of-each-publisher-feed.md) for the art of a row, and [ADR 0259](../../adr/0259-studio-checks-each-feed-and-the-left-panel-marks-its-state.md) items 14, 15 and 17 for the marks. [ADR 0090](0090-studio-names-the-feeds-that-it-does-not-edit.md) item 2 for "Other feeds". [ADR 0065](../../adr/0065-the-core-applies-each-feed-rule.md) for the rules that the core applies.
 - Uses: musicindex ADR 0080 R-LIST-2 and R-LIST-3 items 1 to 4 for the drag handle and the drop marks of item 38.
 - Uses: Stophammer ADR 0069 §"A direct link between a label feed and an artist feed" (rejected).
-- Source: observations 6 to 9, 11 and 14 to 19 of the [desktop walk of 2026-11-23](../reviews/2026-11-23-desktop-check-walk.md). The design brief and its two reviews are in `.studio-dev/design-brief/`. The roles are in the [note of 2026-11-24](../notes/2026-11-24-roles-levels-and-words.md).
+- Source: observations 6 to 9, 11 and 14 to 19 of the [desktop walk of 2026-11-23](../../reviews/2026-11-23-desktop-check-walk.md). The design brief and its two reviews are in `.studio-dev/design-brief/`. The roles are in the [note of 2026-11-24](../../notes/2026-11-24-roles-levels-and-words.md).
 
 ## Context
 

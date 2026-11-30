@@ -1,7 +1,7 @@
 # Studio v1 Task 260: Self-Published, New Page Rows And One Review Button
 
 Plan: [Studio v1 phase plan](../plans/studio-v1-phase-plan.md).
-Decision: [ADR 0267](../adr/0267-a-page-sheet-can-make-a-new-page-and-review-has-one-button.md) items 1 to 10.
+Decision: [ADR 0267](../archive/adr/0267-a-page-sheet-can-make-a-new-page-and-review-has-one-button.md) items 1 to 10.
 Findings: [walk of 2026-11-26](../reviews/2026-11-26-human-check-walk.md), findings 1, 3, 11 and 12.
 
 Status: built. Packet 260a is commit 366718a. Packet 260b is the commit "Give page sheets the group New and one Review button (task 260b)".

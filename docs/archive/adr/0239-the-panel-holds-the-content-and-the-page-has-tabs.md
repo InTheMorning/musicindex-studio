@@ -11,7 +11,7 @@
 - Uses: musicindex ADR 0080 R-ACT-1 item 3 and musicindex ADR 0085 R-CASE-1.
 - Source: [findings of local use, finding 4](../../reviews/2026-11-06-local-use-findings.md), and the mockups in `.studio-dev/mockup-outline/`.
 - Changed by: [ADR 0240](0240-hosting-is-a-first-role-and-a-stray-release-moves-to-its-pages.md) item 7, on 2026-11-21. Item 4: the outline of a publisher feed shows the groups of its role.
-- Changed by: [ADR 0254](../../adr/0254-the-catalog-is-a-tree-and-each-change-uses-music-words.md) item 7, on 2026-11-24. Item 4: the panel shows the tree for a publisher feed, so a publisher feed has no outline.
+- Changed by: [ADR 0254](0254-the-catalog-is-a-tree-and-each-change-uses-music-words.md) item 7, on 2026-11-24. Item 4: the panel shows the tree for a publisher feed, so a publisher feed has no outline.
 - Changed by: [ADR 0275](../../adr/0275-a-page-has-one-feed-check-row-and-the-findings-open-in-a-sheet.md) item 1, on 2026-11-29. Item 2: the tab sequences have no tab Check.
 
 ## Context
@@ -26,7 +26,7 @@
 1. The outline of an album holds its head, its tracks and "Add tracks".
 2. The page of a feed has tabs below its head. A feed that the editor does not open has no tabs. The tabs are, in this sequence:
    - A release (medium `music`): Release, Live Shows, Value Routes, Credits, Files, Check and Settings. The first tab is "Release" for each kind ([ADR 0225](0225-the-first-tab-of-a-release-is-release.md) item 1).
-   - A publisher feed (an artist, a label or a publisher, [ADR 0253](../../adr/0253-the-roles-of-a-feed-and-of-each-link.md)): its type word, Value Routes, Credits, Files, Check and Settings.
+   - A publisher feed (an artist, a label or a publisher, [ADR 0253](0253-the-roles-of-a-feed-and-of-each-link.md)): its type word, Value Routes, Credits, Files, Check and Settings.
    - A playlist: Playlist, Tracks, Value Routes, Files, Check and Settings.
 
    The tab Check comes before Settings, and its label has the count of the findings ([ADR 0273](../../adr/0273-feed-check-and-issues.md) item 19).

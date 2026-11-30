@@ -1,18 +1,20 @@
+> Archived: superseded by [ADR 0282](../../adr/0282-catalog-and-overview.md) on 2026-11-30. ADR 0282 restates each live rule of this ADR. Its item map gives the new item of each item.
+
 # ADR 0243: A Move Is A Change Set, And A Level Gathers Its Pages
 
-- Status: Accepted
+- Status: Superseded by ADR 0282
 - Date: 2026-11-22
 - Owner: operator
 - Accepted: 2026-11-22 by the operator. The operator asked the main session to correct the findings of the tutorial for a hosting user before the tutorial. The operator selected three options from drawings in the questionnaire. A move makes one change set and opens its review. A hosting page moves the artists of the collection below it in one sheet. The folder search goes deeper and reports the feeds that it did not find.
 - Technical choices: the main session selected the texts and the start values of item 9. It also selected the depth of 6 and the limit of 5000 files in item 13, and items 6, 7 and 16.
 - Bar: crosses modules. It changes the move route, the change set of the core, the panel add rows, the File hosts page and the wallet sheets. Without this record, an agent can keep a move as many separate drafts.
-- Changes: [ADR 0240](../archive/adr/0240-hosting-is-a-first-role-and-a-stray-release-moves-to-its-pages.md) items 18 and 19. A move refuses with the names of the feeds, and it makes a change set.
-- Changes: [ADR 0207](0207-recipients-change-sets-and-wallets.md) items 10 and 27. The sheet of Use the LNURL Address lists only the feeds that change, and Discard of a move puts back the kept links.
-- Changes: [ADR 0232](../archive/adr/0232-each-group-below-an-open-feed-has-an-add-row.md) item 5. On a hosting level and on a label level, an add row opens a menu.
-- Changes: [ADR 0019](0019-select-a-feed-from-the-host.md) item 3. The depth and the file limit of a list.
+- Changes: [ADR 0240](0240-hosting-is-a-first-role-and-a-stray-release-moves-to-its-pages.md) items 18 and 19. A move refuses with the names of the feeds, and it makes a change set.
+- Changes: [ADR 0207](../../adr/0207-recipients-change-sets-and-wallets.md) items 10 and 27. The sheet of Use the LNURL Address lists only the feeds that change, and Discard of a move puts back the kept links.
+- Changes: [ADR 0232](0232-each-group-below-an-open-feed-has-an-add-row.md) item 5. On a hosting level and on a label level, an add row opens a menu.
+- Changes: [ADR 0019](../../adr/0019-select-a-feed-from-the-host.md) item 3. The depth and the file limit of a list.
 - Changed by: [ADR 0254](0254-the-catalog-is-a-tree-and-each-change-uses-music-words.md) items 18 to 21 and 34 to 36, on 2026-11-24. Items 1 and 3: the changes of the Catalog go into one change set, and Review does not open after each change. Item 5: it applies only to a different open change set (ADR 0254 item 34a). Items 7 to 12: the Add sheet replaces the menus of the add rows.
-- Uses: [ADR 0253](0253-the-roles-of-a-feed-and-of-each-link.md) for the roles. [ADR 0253](0253-the-roles-of-a-feed-and-of-each-link.md) item 15 for the rule "below". [ADR 0222](0222-errors-give-a-step-terms-get-a-hint-and-the-first-run-has-two-stages.md) for the step of an error.
-- Source: [the findings of the tutorial for a hosting user](../reviews/2026-11-22-tj-tutorial-findings.md), findings 1, 2, 3, 4 and 6.
+- Uses: [ADR 0253](0253-the-roles-of-a-feed-and-of-each-link.md) for the roles. [ADR 0253](0253-the-roles-of-a-feed-and-of-each-link.md) item 15 for the rule "below". [ADR 0222](../../adr/0222-errors-give-a-step-terms-get-a-hint-and-the-first-run-has-two-stages.md) for the step of an error.
+- Source: [the findings of the tutorial for a hosting user](../../reviews/2026-11-22-tj-tutorial-findings.md), findings 1, 2, 3, 4 and 6.
 
 ## Context
 

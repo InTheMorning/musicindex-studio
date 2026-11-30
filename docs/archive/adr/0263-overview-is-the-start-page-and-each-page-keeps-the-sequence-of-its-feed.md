@@ -1,6 +1,8 @@
+> Archived: superseded by [ADR 0282](../../adr/0282-catalog-and-overview.md) on 2026-11-30. ADR 0282 restates each live rule of this ADR. Its item map gives the new item of each item.
+
 # ADR 0263: Overview Is The Start Page, And Each Page Keeps The Sequence Of Its Feed
 
-- Status: Accepted
+- Status: Superseded by ADR 0282
 - Date: 2026-11-25
 - Owner: operator
 - Accepted: 2026-11-25 by the operator, after the clickable mockup `.studio-dev/design-brief/prototype/overview.html` (Git ignores it). The operator accepted the mockup and selected these values in the questionnaire: A1 one list for Overview, "Move up / down / top" as the only actions of the menu **⋯** of a release row, and C1 the Catalog heading "No curator yet".
@@ -11,29 +13,29 @@
 - Bar: crosses modules. It changes the core feed list, the left panel, the start page, the address and the page of a publisher feed. Without this record, an agent can keep Releases or the sort menu of a page.
 - Changed by: [ADR 0264](0264-overview-groups-the-releases-below-label-artist-and-curator-headings.md) items 1 to 8, on 2026-11-25. Overview shows label, artist and curator headings with tiles, not the one list of items 5 and 7. The rows of item 7 stay on the list pages of item 9a.
 - Changed by: [ADR 0266](0266-a-playlist-shows-below-each-page-that-its-curator-link-names.md) items 4 to 6, on 2026-11-25. A playlist shows below each page that a link with `curator` in its `rel` names, in the panel and in "No curator yet" (items 10 and 11).
-- Source: findings 4 and 5 of the [check of task 254](../reviews/2026-11-25-task-254-check.md).
-- Changes: [ADR 0258](0258-the-shell-and-the-editor-pages.md) items 1 to 4, 13 and 14. Overview replaces Releases in the panel and as the start page. Overview has no sort and no view, and item 7 gives the full row (items 1 to 8). The narrow stack starts on Overview, and the button "‹ Overview" of a feed page has the name "‹ Sections" (item 18).
+- Source: findings 4 and 5 of the [check of task 254](../../reviews/2026-11-25-task-254-check.md).
+- Changes: [ADR 0258](../../adr/0258-the-shell-and-the-editor-pages.md) items 1 to 4, 13 and 14. Overview replaces Releases in the panel and as the start page. Overview has no sort and no view, and item 7 gives the full row (items 1 to 8). The narrow stack starts on Overview, and the button "‹ Overview" of a feed page has the name "‹ Sections" (item 18).
 - Changes: [ADR 0254](0254-the-catalog-is-a-tree-and-each-change-uses-music-words.md) items 2, 3, 5, 6, 13, 13a, 16 and 44, the non-goal "A drag of a release row" and the open point on **＋ Add**. The panel gets Overview, the list pages of item 9a and the playlist rows below a curator row (items 9 to 11). The group Releases has one sequence, a drag handle and three moves (items 12 to 17). The menu **＋ Add** is on Overview.
-- Changes: [ADR 0255](0255-publisher-feeds-announcements-and-show-grants.md) item 10. A new link goes first, not last (item 15). The user still changes the sequence on the page.
-- Changes: [ADR 0259](0259-studio-checks-each-feed-and-the-left-panel-marks-its-state.md) items 1, 2, 5, 11, 18, 19 and 23. The checks of Releases run when Overview opens, and the row of Overview takes the place of the tile (items 2 and 7).
-- Changes: [ADR 0260](0260-the-welcome-page-and-the-first-steps.md) item 1. The Welcome page shows in the place of an empty Overview (item 1).
-- Changes: [ADR 0261](0261-one-add-menu-the-parent-of-a-new-release-and-the-check-after-rc29.md) item 1. The button **＋ Add** is in the head of Overview (item 3).
-- Changes: [ADR 0262](0262-a-user-can-export-and-import-an-account.md) item 9. An import into an empty collection is on the Welcome page or on Overview (item 2).
-- Changes: [ADR 0155](0155-the-sort-menu-names-both-directions.md) items 1, 3, 4 and 5. Overview and the group Releases of a page have no sort menu, no reversed sequence and no view icons (items 5 and 17). The sort "Feed Order" is not in a menu.
-- Changes: [ADR 0153](0153-the-people-list-has-a-sort-and-names-sort-with-numbers.md) items 3 and 7. The page of an artist or a label has no sort. Its one sequence is the sequence of the feed (items 12 and 17).
-- Changes: [ADR 0231](0231-a-new-release-writes-its-artist-page-and-the-files-of-a-restored-release.md) item 4. The group Releases has no sort menu, so the name "Page Order" does not show (item 12).
-- Changes: [ADR 0223](0223-a-split-in-shares-or-percent-a-release-search-and-one-tap-on-a-phone.md) items 5, 6 and 8. The search is on Overview, with the text of item 4. The narrow stack starts on Overview.
-- Changes: [ADR 0226](../archive/adr/0226-the-typed-start-folder-the-program-name-the-root-order-and-person-tabs.md) item 7. Overview comes first on the root page of a narrow window (item 1).
-- Changes: [ADR 0072](0072-add-a-feed-opens-from-releases.md) items 1, 2 and 5. Overview is the top row of the panel, and the Add feeds page is a page of Overview (items 1 and 2).
-- Changes: [ADR 0256](0256-a-release-starts-on-the-page-of-its-artist.md) item 1. A release starts from **＋ Add** on Overview or on an artist page (item 2).
+- Changes: [ADR 0255](../../adr/0255-publisher-feeds-announcements-and-show-grants.md) item 10. A new link goes first, not last (item 15). The user still changes the sequence on the page.
+- Changes: [ADR 0259](../../adr/0259-studio-checks-each-feed-and-the-left-panel-marks-its-state.md) items 1, 2, 5, 11, 18, 19 and 23. The checks of Releases run when Overview opens, and the row of Overview takes the place of the tile (items 2 and 7).
+- Changes: [ADR 0260](../../adr/0260-the-welcome-page-and-the-first-steps.md) item 1. The Welcome page shows in the place of an empty Overview (item 1).
+- Changes: [ADR 0261](../../adr/0261-one-add-menu-the-parent-of-a-new-release-and-the-check-after-rc29.md) item 1. The button **＋ Add** is in the head of Overview (item 3).
+- Changes: [ADR 0262](../../adr/0262-a-user-can-export-and-import-an-account.md) item 9. An import into an empty collection is on the Welcome page or on Overview (item 2).
+- Changes: [ADR 0155](../../adr/0155-the-sort-menu-names-both-directions.md) items 1, 3, 4 and 5. Overview and the group Releases of a page have no sort menu, no reversed sequence and no view icons (items 5 and 17). The sort "Feed Order" is not in a menu.
+- Changes: [ADR 0153](../../adr/0153-the-people-list-has-a-sort-and-names-sort-with-numbers.md) items 3 and 7. The page of an artist or a label has no sort. Its one sequence is the sequence of the feed (items 12 and 17).
+- Changes: [ADR 0231](../../adr/0231-a-new-release-writes-its-artist-page-and-the-files-of-a-restored-release.md) item 4. The group Releases has no sort menu, so the name "Page Order" does not show (item 12).
+- Changes: [ADR 0223](../../adr/0223-a-split-in-shares-or-percent-a-release-search-and-one-tap-on-a-phone.md) items 5, 6 and 8. The search is on Overview, with the text of item 4. The narrow stack starts on Overview.
+- Changes: [ADR 0226](0226-the-typed-start-folder-the-program-name-the-root-order-and-person-tabs.md) item 7. Overview comes first on the root page of a narrow window (item 1).
+- Changes: [ADR 0072](../../adr/0072-add-a-feed-opens-from-releases.md) items 1, 2 and 5. Overview is the top row of the panel, and the Add feeds page is a page of Overview (items 1 and 2).
+- Changes: [ADR 0256](../../adr/0256-a-release-starts-on-the-page-of-its-artist.md) item 1. A release starts from **＋ Add** on Overview or on an artist page (item 2).
 - Changes: [ADR 0090](0090-studio-names-the-feeds-that-it-does-not-edit.md) item 2. Overview, not Releases, lists each album and each playlist. "No curator yet" follows "No artist yet" (items 9 to 11).
-- Changes: [ADR 0092](../archive/adr/0092-file-hosts-and-the-destination-icons.md) item 5. Overview has the icon of Releases (item 1).
-- Changes: [ADR 0172](0172-a-list-is-one-tab-stop.md) item 3. Overview has no tiles view (item 5).
-- Changes: [ADR 0250](../archive/adr/0250-studio-corrects-the-type-of-a-feed-with-a-bad-or-missing-medium-tag.md) item 8. A feed with a corrected type shows in Overview (item 2).
+- Changes: [ADR 0092](0092-file-hosts-and-the-destination-icons.md) item 5. Overview has the icon of Releases (item 1).
+- Changes: [ADR 0172](../../adr/0172-a-list-is-one-tab-stop.md) item 3. Overview has no tiles view (item 5).
+- Changes: [ADR 0250](0250-studio-corrects-the-type-of-a-feed-with-a-bad-or-missing-medium-tag.md) item 8. A feed with a corrected type shows in Overview (item 2).
 - Changes: [ADR 0253](0253-the-roles-of-a-feed-and-of-each-link.md) item 9. The type label shows in the list of Overview (item 7).
-- Changes: [ADR 0228](0228-undo-in-the-bar-a-notice-that-stays-and-the-rc28-check-findings.md) items 5 and 11. Studio opens Overview after Remove from Collection (item 2). The button that opens the outline page has the name "‹ Sections" (item 18).
-- Changes: [ADR 0157](0157-the-page-tabs-are-a-segmented-control.md) item 4. Releases has no view icons now. The filters of Overview are a segmented control (item 3).
-- Uses: musicindex ADR 0080 R-LIST-2 and R-LIST-3 for the drag handle and the insertion line of item 12. musicindex ADR 0098 R-LIST-15, R-LIST-16 and R-LIST-17 for the lists with no sort and the filters with no count. [ADR 0227](0227-undo-and-redo.md) for Undo. [ADR 0207](0207-recipients-change-sets-and-wallets.md) for a change set.
+- Changes: [ADR 0228](../../adr/0228-undo-in-the-bar-a-notice-that-stays-and-the-rc28-check-findings.md) items 5 and 11. Studio opens Overview after Remove from Collection (item 2). The button that opens the outline page has the name "‹ Sections" (item 18).
+- Changes: [ADR 0157](../../adr/0157-the-page-tabs-are-a-segmented-control.md) item 4. Releases has no view icons now. The filters of Overview are a segmented control (item 3).
+- Uses: musicindex ADR 0080 R-LIST-2 and R-LIST-3 for the drag handle and the insertion line of item 12. musicindex ADR 0098 R-LIST-15, R-LIST-16 and R-LIST-17 for the lists with no sort and the filters with no count. [ADR 0227](../../adr/0227-undo-and-redo.md) for Undo. [ADR 0207](../../adr/0207-recipients-change-sets-and-wallets.md) for a change set.
 
 ## Context
 
@@ -59,7 +61,7 @@
 4. The search field has the placeholder "Search the collection". A row shows when its title, or the name of one of its artist, label or curator pages, has the typed text. The search ignores capital letters. When no row matches, the list shows "Nothing has “{text}”.". This is the search of ADR 0223 item 5 on a new page.
 5. The list holds each album and each playlist of the collection, in one sequence: the newest release date first (item 6). A row with no release date goes after the rows with a date. The compare uses the instant of the date. Rows with the same instant, or with no date, go A to Z. The list has no select menu "Sort", no reversed sequence, no view icons and no letter bar.
 6. The core gives the release date of each album and each playlist in the feed list, as `release_date`. The core reads it from the draft when the feed has one, else from the last file that Studio read. The release date of an album is the earliest item `pubDate` that the core can read (`pub_date_time`, musicindex R-DATE-1 item 1). The release date of a playlist is its channel `pubDate`, which the core reads for this value. When no date can be read, the value is `null`. A new playlist of Studio gets a channel `pubDate` at its first write.
-7. A row shows the art, the title and the artist or the curator. It also shows the type label, the number of tracks, the release date and the state of the draft ([ADR 0259](0259-studio-checks-each-feed-and-the-left-panel-marks-its-state.md)). A click on the row opens the release or the playlist. A row has no menu **⋯**.
+7. A row shows the art, the title and the artist or the curator. It also shows the type label, the number of tracks, the release date and the state of the draft ([ADR 0259](../../adr/0259-studio-checks-each-feed-and-the-left-panel-marks-its-state.md)). A click on the row opens the release or the playlist. A row has no menu **⋯**.
 8. Overview keeps the filter and the search in the navigation record of the session. The address of Overview has no query.
 
 ### The Catalog

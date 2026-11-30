@@ -2780,8 +2780,7 @@ function EditableFeed({ feed, feeds, draft, view, go, adding, onAdding, importin
           ${publisher
             ? html`${headMenu.length > 0 && html`<${MenuControl} buttonLabel="⋯" accessibleName=${`More for ${feed.title || 'Untitled feed'}`}
                 menuLabel="More" items=${headMenu}
-                onSelect=${(entry) => onPageAction({ id: feed.id, action: entry.id, above: view.from ? view.from.group : null })} />`}
-              ${feed.public_url && html`<a class="button" href=${feed.public_url} target="_blank" rel="noopener">Open Feed File</a>`}`
+                onSelect=${(entry) => onPageAction({ id: feed.id, action: entry.id, above: view.from ? view.from.group : null })} />`}`
             : null}
           ${feed.last_version !== null && outside[feed.id]?.state !== 'changed' && html`<button class="button" type="button" disabled=${busy} onClick=${refresh}>
             ${busy ? 'Reading…' : 'Read Again'}</button>`}

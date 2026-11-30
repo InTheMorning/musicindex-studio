@@ -309,7 +309,9 @@ Operator choice (2026-11-30): keep the space of the notice while the page waits 
 
 The header of a publisher page shows the feed address as a link, and the button **Open Feed File** (`crates/api/ui/app.js` near line 2784). The two controls open the same address. The button is large, and it gives no other function.
 
-Recommendation: improvement. Remove the button **Open Feed File**, and keep the address link with its copy button. Examine the release page for the same pair. Status: open.
+Recommendation: improvement. Remove the button **Open Feed File**, and keep the address link with its copy button. Examine the release page for the same pair.
+
+Operator choice (2026-11-30): remove the button. ADR 0282 item 66 and ADR 0261 item 7 are revised in place. The release page has only the address link and its copy button, so it does not have the pair. Status: corrected.
 
 ## Finding 31: the mark "Added from People" shows inside an XML line
 

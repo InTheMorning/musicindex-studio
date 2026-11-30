@@ -15912,7 +15912,7 @@ async fn credit_and_payee_feeds(app: &App, connector: i64) -> (i64, i64) {
         "<rss xmlns:podcast=\"https://podcastindex.org/namespace/1.0\"><channel>\
          <title>One</title><podcast:guid>g-one</podcast:guid>\
          <podcast:medium>music</podcast:medium>\
-         <podcast:person role=\"vocals\">Ann</podcast:person>\
+         <podcast:person role=\"vocals\" href=\"https://ann.example\">Ann</podcast:person>\
          <item><guid>one-t1</guid><title>Track</title></item></channel></rss>",
     )
     .await;
@@ -15940,6 +15940,7 @@ async fn a_suggestion_makes_a_person_that_the_feeds_use() {
     assert_eq!(suggestion["payee_feeds"], 1);
 
     let credits = &suggestion["credits"][0];
+    assert_eq!(credits["website"], "https://ann.example");
     let recipient = &suggestion["recipients"][0];
     let (status, made) = call(
         &app,
@@ -15948,6 +15949,7 @@ async fn a_suggestion_makes_a_person_that_the_feeds_use() {
         Some(json!({
             "name": "Ann",
             "credits": [[credits["name"], credits["href"], credits["npub"]]],
+            "websites": [credits["website"]],
             "recipients": [[recipient["key"], recipient["recipient_type"]]],
         })),
     )
@@ -15962,6 +15964,8 @@ async fn a_suggestion_makes_a_person_that_the_feeds_use() {
     assert_eq!(status, StatusCode::OK, "{person}");
     assert_eq!(person["pays"], json!([payee]));
     assert_eq!(person["credited"], json!([credit]));
+    assert_eq!(person["href"], "https://ann.example");
+    assert_eq!(person["websites"][0]["value"], "https://ann.example");
     // ADR 0203 item 64: the places give the address and the role of each feed.
     let places = person["places"].as_array().unwrap();
     assert_eq!(places.len(), 2, "{person}");
@@ -16064,6 +16068,7 @@ async fn items_are_added_to_a_person_and_a_conflict_gives_409() {
     let bob = new_person(&app, "Bob").await;
     let body = json!({
         "credits": [["Ann", "", "npub1ann"]],
+        "websites": ["https://ann.example"],
         "recipients": [[{ "address": "ann@example.com" }, "lnaddress"]],
     });
     let (status, added) = call(
@@ -16075,6 +16080,8 @@ async fn items_are_added_to_a_person_and_a_conflict_gives_409() {
     .await;
     assert_eq!(status, StatusCode::CREATED, "{added}");
     assert_eq!(added["added"], 3);
+    let (_, person) = call(&app, "GET", &format!("/api/v1/people/{ann}"), None).await;
+    assert_eq!(person["websites"][0]["value"], "https://ann.example");
     let (_, added) = call(
         &app,
         "POST",

@@ -1756,6 +1756,8 @@ pub struct SuggestedCredit {
     pub normal: String,
     /// The trimmed `href`, or empty text.
     pub href: String,
+    /// The trimmed web address, or empty text (ADR 0281 item 8).
+    pub website: String,
     /// The trimmed `npub`, or empty text.
     pub npub: String,
     /// The first `img` that is not empty, or empty text.
@@ -1821,6 +1823,8 @@ pub struct MakePerson {
     pub name: String,
     /// The selected credits: name, `href` and `npub`.
     pub credits: Vec<(String, String, String)>,
+    /// The selected websites of the credits (ADR 0281 item 10).
+    pub websites: Vec<String>,
     /// The selected recipients, each with its recipient type.
     pub recipients: Vec<(RecipientKey, String)>,
     /// The selected Nostr keys, more than the keys of the credits.
@@ -1849,6 +1853,72 @@ fn strings(db: &Connection, sql: &str) -> Result<Vec<String>, CollectionError> {
 
 fn feed_ids(feeds: &BTreeSet<i64>) -> Vec<FeedId> {
     feeds.iter().copied().map(FeedId).collect()
+}
+
+/// The selected websites that are web addresses, trimmed, each one time, in
+/// their sequence (ADR 0281 item 10).
+fn selected_websites(websites: &[String]) -> Vec<String> {
+    let mut selected: Vec<String> = Vec::new();
+    for website in websites {
+        let website = website.trim();
+        if is_web_address(website) && !selected.iter().any(|value| value == website) {
+            selected.push(website.to_owned());
+        }
+    }
+    selected
+}
+
+/// The source of a website from a credit: the first feed of the first
+/// selected credit with that website, with a GUID, a title and a feed
+/// address (ADR 0281 item 12).
+fn website_source(
+    collection: &Collection,
+    rows: &[CreditRow],
+    credits: &[(String, String, String)],
+    website: &str,
+) -> Result<Option<ValueSource>, CollectionError> {
+    for (name, href, npub) in credits {
+        if href.trim() != website {
+            continue;
+        }
+        let selected = (name.trim(), href.trim(), npub.trim());
+        for row in rows
+            .iter()
+            .filter(|r| (r.name.as_str(), r.href.as_str(), r.npub.as_str()) == selected)
+        {
+            let feed = collection.feed(row.feed_id)?;
+            if let (Some(feed_guid), Some(title), Some(feed_url)) =
+                (feed.podcast_guid, feed.title, feed.public_url)
+                && let Some(host) = feed_host(&feed_url)
+            {
+                return Ok(Some(ValueSource {
+                    feed_guid,
+                    title,
+                    host,
+                }));
+            }
+        }
+    }
+    Ok(None)
+}
+
+/// The default website of ADR 0281 item 11: the selected website with the
+/// most selected credits. With the same count, the first one.
+fn selected_website_default<'a>(
+    websites: &'a [String],
+    credits: &[(String, String, String)],
+) -> Option<&'a str> {
+    let mut best: Option<(&str, usize)> = None;
+    for website in websites {
+        let count = credits
+            .iter()
+            .filter(|(_, href, _)| href.trim() == website)
+            .count();
+        if best.is_none_or(|(_, best_count)| count > best_count) {
+            best = Some((website, count));
+        }
+    }
+    best.map(|(website, _)| website)
 }
 
 #[derive(Default)]
@@ -3124,11 +3194,17 @@ fn suggestion_list<S: BuildHasher>(
         let mut credits = Vec::new();
         for ((name, href, npub), agg) in group.credits {
             credit_feeds.extend(agg.feeds.iter().copied());
+            let website = if is_web_address(href.trim()) {
+                href.trim().to_owned()
+            } else {
+                String::new()
+            };
             credits.push(SuggestedCredit {
                 same_name: name.trim().is_empty() || normal_name(&name) == group_name,
                 normal: normal_name(&name),
                 name,
                 href,
+                website,
                 npub,
                 img: agg.img,
                 roles: agg.roles.into_iter().collect(),
@@ -3265,19 +3341,14 @@ pub fn make_person<S: BuildHasher>(
     }
 
     // The most frequent role of the selected credits. With a tie, the first
-    // role A to Z. `img` and `href` come from the first selected credit
-    // that has a correct web address. Studio does not copy an address that is
-    // not correct into People, and does not add https:// itself (ADR 0245
-    // items 9 and 14).
+    // role A to Z. The picture comes from the first selected credit that has
+    // a correct web address (ADR 0245 items 9 and 14).
     let rows = collection.feed_credits()?;
+    let websites = selected_websites(&request.websites);
     let mut roles: BTreeMap<&str, usize> = BTreeMap::new();
     let mut img = String::new();
-    let mut href = String::new();
     for (name, credit_href, npub) in &request.credits {
         let selected = (name.trim(), credit_href.trim(), npub.trim());
-        if href.is_empty() && is_web_address(selected.1) {
-            selected.1.clone_into(&mut href);
-        }
         for row in rows
             .iter()
             .filter(|r| (r.name.as_str(), r.href.as_str(), r.npub.as_str()) == selected)
@@ -3295,12 +3366,17 @@ pub fn make_person<S: BuildHasher>(
         .max_by(|a, b| a.1.cmp(b.1).then_with(|| b.0.cmp(a.0)))
         .map(|(role, _)| (*role).to_owned())
         .unwrap_or_default();
+    let default_website = selected_website_default(&websites, &request.credits)
+        .map_or_else(String::new, str::to_owned);
     tx.execute(
         "UPDATE people SET usual_role = ?2, img = ?3, href = ?4 WHERE id = ?1",
-        params![id.0, usual_role, img, href],
+        params![id.0, usual_role, img, default_website],
     )?;
     add_person_value(&tx, id, "picture", &img, None, None)?;
-    add_person_value(&tx, id, "website", &href, None, None)?;
+    for website in &websites {
+        let source = website_source(collection, &rows, &request.credits, website)?;
+        add_person_value(&tx, id, "website", website, source.as_ref(), None)?;
+    }
 
     if let Some(feed) = request.member_of {
         add_member(collection, id, feed)?;
@@ -3317,6 +3393,8 @@ pub fn make_person<S: BuildHasher>(
 pub struct PersonItems {
     /// The selected credits: name, `href` and `npub`.
     pub credits: Vec<(String, String, String)>,
+    /// The selected websites of the credits (ADR 0281 item 10).
+    pub websites: Vec<String>,
     /// The selected recipients, each with its recipient type.
     pub recipients: Vec<(RecipientKey, String)>,
     /// The selected Nostr keys, more than the keys of the credits.
@@ -3362,6 +3440,10 @@ pub fn add_to_person<S: BuildHasher>(
     let tx = collection.db().unchecked_transaction()?;
     check_person(&tx, id)?;
     let before = link_count(&tx, id)?;
+    let existing_href: String =
+        tx.query_row("SELECT href FROM people WHERE id = ?1", [id.0], |row| {
+            row.get(0)
+        })?;
 
     for (name, _href, npub) in &items.credits {
         if !npub.trim().is_empty() {
@@ -3377,6 +3459,21 @@ pub fn add_to_person<S: BuildHasher>(
     }
     for (key, recipient_type) in &items.recipients {
         insert_wallet(&tx, id, key, recipient_type, LinkEvidence::User, lookups)?;
+    }
+
+    let websites = selected_websites(&items.websites);
+    let rows = collection.feed_credits()?;
+    for website in &websites {
+        let source = website_source(collection, &rows, &items.credits, website)?;
+        add_person_value(&tx, id, "website", website, source.as_ref(), None)?;
+    }
+    if existing_href.is_empty()
+        && let Some(default) = selected_website_default(&websites, &items.credits)
+    {
+        tx.execute(
+            "UPDATE people SET href = ?2 WHERE id = ?1",
+            params![id.0, default],
+        )?;
     }
 
     let added = link_count(&tx, id)?.saturating_sub(before);
@@ -7612,6 +7709,7 @@ mod tests {
                 )],
                 recipients: vec![(key("node-1"), "node".into())],
                 keys: vec!["NPUB1ann".into(), "npub1extra".into()],
+                websites: vec!["https://ann.example".into()],
                 member_of: Some(FeedId(2)),
             },
             &lookups,
@@ -7633,8 +7731,8 @@ mod tests {
     }
 
     #[test]
-    fn a_made_person_skips_an_address_that_is_not_correct() {
-        let owner = "ADR 0245 items 9 and 14: fix make_person in crates/core/src/people.rs";
+    fn a_made_person_skips_a_website_that_is_not_correct() {
+        let owner = "ADR 0281 item 10: make_person adds only selected valid websites.";
         let collection = Collection::open_in_memory().unwrap();
         credit(
             &collection,
@@ -7668,6 +7766,7 @@ mod tests {
                         String::new(),
                     ),
                 ],
+                websites: Vec::new(),
                 recipients: Vec::new(),
                 keys: Vec::new(),
                 member_of: None,
@@ -7676,7 +7775,7 @@ mod tests {
         )
         .unwrap();
         let p = person(&collection, id).unwrap();
-        assert_eq!(p.href, "https://www.doerfelverse.com/", "{owner}");
+        assert!(p.href.is_empty(), "{owner}");
         let error = add_person(
             &collection,
             &PersonFields {
@@ -7691,6 +7790,119 @@ mod tests {
             "href",
             "{owner}"
         );
+    }
+
+    #[test]
+    fn suggestions_give_only_valid_websites() {
+        let collection = Collection::open_in_memory().unwrap();
+        credit(&collection, 1, "Ann", "artist", "https://ann.example", "");
+        credit(&collection, 2, "Ann", "artist", "www.ann.example", "");
+        let suggestion = suggest(&collection).remove(0);
+        assert_eq!(
+            suggestion
+                .credits
+                .iter()
+                .map(|credit| credit.website.as_str())
+                .collect::<Vec<_>>(),
+            ["https://ann.example", ""]
+        );
+    }
+
+    #[test]
+    fn make_person_adds_selected_websites_with_source_and_default() {
+        let collection = Collection::open_in_memory().unwrap();
+        credit(&collection, 1, "Ann", "artist", "https://one.example", "");
+        credit(&collection, 2, "Ann", "artist", "https://one.example", "");
+        credit(&collection, 3, "Ann", "artist", "https://two.example", "");
+        for (id, guid, title, url) in [
+            (1, "guid-one", "One", "https://one.example/feed.xml"),
+            (2, "guid-two", "Two", "https://two.example/feed.xml"),
+            (3, "guid-three", "Three", "https://three.example/feed.xml"),
+        ] {
+            collection
+                .db()
+                .execute(
+                    "UPDATE feeds SET podcast_guid = ?2, title = ?3, public_url = ?4 WHERE id = ?1",
+                    params![id, guid, title, url],
+                )
+                .unwrap();
+        }
+        let id = make_person(
+            &collection,
+            &MakePerson {
+                name: "Ann".into(),
+                credits: vec![
+                    ("Ann".into(), "https://one.example".into(), String::new()),
+                    ("Ann".into(), "https://one.example".into(), String::new()),
+                    ("Ann".into(), "https://two.example".into(), String::new()),
+                ],
+                websites: vec!["https://two.example".into(), "https://one.example".into()],
+                ..MakePerson::default()
+            },
+            &HashMap::new(),
+        )
+        .unwrap();
+        let person = person(&collection, id).unwrap();
+        assert_eq!(person.href, "https://one.example");
+        assert_eq!(
+            person
+                .websites
+                .iter()
+                .map(|value| value.value.as_str())
+                .collect::<Vec<_>>(),
+            ["https://two.example", "https://one.example"]
+        );
+        assert_eq!(
+            person.websites[0].source.as_ref().unwrap().feed_guid,
+            "guid-three"
+        );
+        assert_eq!(person.websites[0].source.as_ref().unwrap().title, "Three");
+        assert_eq!(
+            person.websites[0].source.as_ref().unwrap().host,
+            "three.example"
+        );
+        assert_eq!(
+            person.websites[1].source.as_ref().unwrap().feed_guid,
+            "guid-one"
+        );
+    }
+
+    #[test]
+    fn make_person_uses_first_website_on_a_tie_and_empty_selection_stays_empty() {
+        let collection = Collection::open_in_memory().unwrap();
+        credit(&collection, 1, "Ann", "artist", "https://one.example", "");
+        credit(&collection, 2, "Ann", "artist", "https://two.example", "");
+        let make = |websites| MakePerson {
+            name: "Ann".into(),
+            credits: vec![
+                ("Ann".into(), "https://one.example".into(), String::new()),
+                ("Ann".into(), "https://two.example".into(), String::new()),
+            ],
+            websites,
+            ..MakePerson::default()
+        };
+        let id = make_person(
+            &collection,
+            &make(vec![
+                "https://two.example".into(),
+                "https://one.example".into(),
+            ]),
+            &HashMap::new(),
+        )
+        .unwrap();
+        assert_eq!(person(&collection, id).unwrap().href, "https://two.example");
+        let empty = make_person(
+            &collection,
+            &MakePerson {
+                name: "Empty".into(),
+                ..MakePerson::default()
+            },
+            &HashMap::new(),
+        )
+        .unwrap();
+        let empty = person(&collection, empty).unwrap();
+        assert_eq!(empty.href, "");
+        assert_eq!(empty.websites, []);
     }
 
     #[test]
@@ -8101,6 +8313,7 @@ mod tests {
         set_default_address(&collection, id, Some(&key("node-1"))).unwrap();
         let items = PersonItems {
             credits: vec![("Ann".into(), String::new(), "npub1ann".into())],
+            websites: vec!["https://ann.example".into()],
             recipients: vec![
                 (key("node-1"), "node".into()),
                 (key("node-2"), "node".into()),
@@ -8118,6 +8331,91 @@ mod tests {
         assert_eq!(p.wallets.len(), 2);
         assert_eq!(p.keys.len(), 2);
         assert_eq!(p.credit_names.len(), 1);
+        assert_eq!(
+            p.websites
+                .iter()
+                .map(|value| value.value.as_str())
+                .collect::<Vec<_>>(),
+            ["https://ann.example"]
+        );
+        assert_eq!(p.href, "https://ann.example");
+    }
+
+    #[test]
+    fn add_to_person_sets_default_only_when_missing_and_conflict_adds_no_website() {
+        let collection = Collection::open_in_memory().unwrap();
+        credit(&collection, 1, "Ann", "artist", "https://one.example", "");
+        credit(&collection, 2, "Ann", "artist", "https://two.example", "");
+        let ann = add_person(
+            &collection,
+            &PersonFields {
+                name: "Ann".into(),
+                href: "https://kept.example".into(),
+                ..PersonFields::default()
+            },
+        )
+        .unwrap();
+        let items = PersonItems {
+            credits: vec![
+                ("Ann".into(), "https://one.example".into(), String::new()),
+                ("Ann".into(), "https://two.example".into(), String::new()),
+            ],
+            websites: vec!["https://two.example".into(), "https://one.example".into()],
+            ..PersonItems::default()
+        };
+        add_to_person(&collection, ann, &items, &HashMap::new()).unwrap();
+        let ann_person = person(&collection, ann).unwrap();
+        assert_eq!(ann_person.href, "https://kept.example");
+        assert_eq!(
+            ann_person
+                .websites
+                .iter()
+                .map(|value| value.value.as_str())
+                .collect::<Vec<_>>(),
+            [
+                "https://kept.example",
+                "https://two.example",
+                "https://one.example"
+            ]
+        );
+
+        let empty = add_person(&collection, &fields("Empty")).unwrap();
+        add_to_person(
+            &collection,
+            empty,
+            &PersonItems {
+                websites: items.websites.clone(),
+                ..PersonItems::default()
+            },
+            &HashMap::new(),
+        )
+        .unwrap();
+        assert_eq!(
+            person(&collection, empty).unwrap().href,
+            "https://two.example"
+        );
+
+        let bob = add_person(&collection, &fields("Bob")).unwrap();
+        add_wallet(&collection, ann, &key("node-9"), "node", LinkEvidence::User).unwrap();
+        let before = person(&collection, bob).unwrap();
+        assert_eq!(
+            add_to_person(
+                &collection,
+                bob,
+                &PersonItems {
+                    websites: vec!["https://blocked.example".into()],
+                    recipients: vec![(key("node-9"), "node".into())],
+                    ..PersonItems::default()
+                },
+                &HashMap::new(),
+            )
+            .unwrap_err()
+            .kind(),
+            CollectionErrorKind::Conflict
+        );
+        let after = person(&collection, bob).unwrap();
+        assert_eq!(after.websites, before.websites);
+        assert_eq!(after.href, before.href);
     }
 
     #[test]
@@ -8133,6 +8431,7 @@ mod tests {
             ann,
             &PersonItems {
                 credits: vec![("Ann".into(), String::new(), String::new())],
+                websites: Vec::new(),
                 recipients: vec![(key("node-1"), "node".into())],
                 keys: vec!["npub1bob".into()],
             },

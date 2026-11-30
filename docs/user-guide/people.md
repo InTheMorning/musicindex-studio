@@ -33,7 +33,8 @@ Studio reads your feeds and finds names that can be one person. Each name shows 
 1. Select a suggestion. The sheet **Check: {name}** opens.
 2. Select the person in the menu **Person**. Select **A new person** to make a person.
 3. Remove the mark from the check box of each item that is not this person.
-4. Select **Make the Person**, or **Add 1 Item** or **Add N Items**.
+4. The group **Websites** lists the websites of the selected credits. Each row gives the number of credits with that website.
+5. Select **Make the Person**, or **Add 1 Item** or **Add N Items**.
 
 If you have a person with the same name, the menu starts on that person.
 Studio then adds the selected items to it.

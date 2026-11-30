@@ -311,6 +311,7 @@ export function makePersonStart(suggestion, profiles = null) {
   return {
     name: suggestion.name,
     credits: (suggestion.credits || []).map((item) => ({ item, checked: item.same_name !== false })),
+    websites: websiteRows(suggestion.credits || [], (suggestion.credits || []).filter((item) => item.same_name !== false), null),
     recipients: (suggestion.recipients || []).map((item) => ({ item, checked: item.same_name !== false })),
     keys: npubs.map((item) => ({ item, checked: keyWarning(item, profiles, suggestion.name) === null })),
     memberOf: '',
@@ -330,10 +331,31 @@ export function makePersonBody(state) {
   return {
     name: state.name,
     credits: state.credits.filter((r) => r.checked).map((r) => [r.item.name, r.item.href, r.item.npub]),
+    websites: (state.websites || []).filter((r) => r.checked).map((r) => r.website),
     recipients: state.recipients.filter((r) => r.checked).map((r) => [r.item.key, r.item.recipient_type]),
     keys: state.keys.filter((r) => r.checked).map((r) => r.item),
     member_of: memberOf === '' ? null : Number(memberOf),
   };
+}
+
+// ADR 0281 items 7 and 9: group selected credits by the website the core gave.
+export function websiteRows(credits, selected, person, previous = []) {
+  const selectedItems = new Set(selected || []);
+  const had = new Map((person?.websites || []).map((value) => [typeof value === 'string' ? value : value.value, true]));
+  const counts = new Map();
+  for (const credit of credits || []) {
+    if (!selectedItems.has(credit) || !credit.website || had.has(credit.website)) continue;
+    counts.set(credit.website, (counts.get(credit.website) || 0) + 1);
+  }
+  const old = new Map((previous || []).map((row) => [row.website, row.checked]));
+  const rows = [];
+  for (const credit of credits || []) {
+    const website = credit.website;
+    if (!website || !counts.has(website) || rows.some((row) => row.website === website)) continue;
+    const count = counts.get(website);
+    rows.push({ website, count, title: website, line: `${count} ${count === 1 ? 'credit' : 'credits'}`, checked: old.has(website) ? old.get(website) : true });
+  }
+  return rows;
 }
 
 // The rows of the feeds in a sheet of an operation. Each row starts selected
@@ -2276,19 +2298,24 @@ export function addToRows(state, person, titles = null, profiles = null, feeds =
     // A new person has no flag: no item is in it yet.
     return { group, index: i, already, checked: !already && r.checked, ...row, lines: person ? [...row.lines, flag] : row.lines };
   };
-  return [
+  const groups = [
     ['credits', 'Credits', (item) => creditItemRow(item, titles, feeds)],
     ['recipients', 'Payment addresses', payeeItemRow],
     ['keys', 'Nostr key', (npub) => keyItemRow(npub, profiles, state.name)],
   ].map(([group, title, rowOf]) => ({
     group, title, rows: (state[group] || []).map((r, i) => status(group, r, i, rowOf(r.item))),
-  })).filter((g) => g.rows.length > 0);
+  }));
+  // The group "Websites" is below the credits (ADR 0281 item 7).
+  groups.splice(1, 0, { group: 'websites', title: 'Websites',
+    rows: (state.websites || []).map((row, index) => ({ ...row, group: 'websites', index, already: false, lines: [row.line] })) });
+  return groups.filter((g) => g.rows.length > 0);
 }
 
 // The number of items that the button adds: the checked items that the
 // person does not have.
 export const addSelectedCount = (state, person) => ['credits', 'recipients', 'keys']
-  .reduce((n, group) => n + state[group].filter((r) => r.checked && !hasItem(person, group, r.item)).length, 0);
+  .reduce((n, group) => n + state[group].filter((r) => r.checked && !hasItem(person, group, r.item)).length, 0)
+  + (state.websites || []).filter((row) => row.checked).length;
 
 // The body of `POST /people/{id}/items` from the sheet "Add to a Person".
 export function addItemsBody(state, person) {
@@ -2297,6 +2324,7 @@ export function addItemsBody(state, person) {
     credits: chosen('credits').map((r) => [r.item.name, r.item.href, r.item.npub]),
     recipients: chosen('recipients').map((r) => [r.item.key, r.item.recipient_type]),
     keys: chosen('keys').map((r) => r.item),
+    websites: (state.websites || []).filter((r) => r.checked).map((r) => r.website),
   };
 }
 

@@ -36,9 +36,9 @@ import {
   usedText, keyEvidenceText, findPageButton, feedRows, levelRows, feedsHeading, SHEET_TITLES, addIntro, useHint, renameHint,
   removeHint, sheetStart, sheetBody, sheetReady, supportChoices, BUSY_REVIEW, LINK_FORMS, linkFields, linkStart, linkBody,
   changeSetView, linkReady, profileLine, resolveBody, profileMap, withProfiles, keyRow, profileAddressNote,
-  personChoices, addToTitle, ADD_TO_HINT, addToRows, addItemsBody, MORE_HINT, profileRows, linkSection,
+  personChoices, hasItem, addToTitle, ADD_TO_HINT, addToRows, addItemsBody, MORE_HINT, profileRows, linkSection,
   NEW_MEMBER_HINT, NEW_PERSON_HINT, checkSheetTitle, checkSheetStart, checkSheetChoices, checkSheetHint, checkSheetPerson,
-  checkSheetLabel, checkSheetReady, NEW_PERSON, SELECT_PERSON, WALLET_TO_PERSON_HINT, walletToPersonStart, walletToPersonReady,
+  checkSheetLabel, checkSheetReady, websiteRows, NEW_PERSON, SELECT_PERSON, WALLET_TO_PERSON_HINT, walletToPersonStart, walletToPersonReady,
   walletToPersonLabel, correctCount, correctButtonLabel, correctTitle, correctFeedIds, correctStart, correctKeyStart, correctOptions,
   correctKeyChoices, correctBody, correctAnySelected, correctRows, CORRECT_OMITTED, CORRECT_EMPTY,
   moreRows, NO_OTHER_TEXT, mergeTitle, mergeHint, mergeLinks, mergeResult, mergeBody, afterMissing,
@@ -324,6 +324,12 @@ function CheckSuggestionForm({ suggestion, people, feeds, titles, go, onCancel, 
   useEffect(() => { if (profiles) setState((current) => withProfiles(current, profiles)); }, [profiles]);
   const { busy, error, run } = useAction();
   const person = checkSheetPerson(state, people);
+  const updateState = (next) => {
+    const selectedPerson = checkSheetPerson(next, people);
+    const selected = next.credits.filter((row) => row.checked && !hasItem(selectedPerson, 'credits', row.item)).map((row) => row.item);
+    setState({ ...next, websites: websiteRows(next.credits.map((row) => row.item), selected, selectedPerson, next.websites) });
+  };
+  useEffect(() => { updateState(state); }, [state.personId]);
   const groups = addToRows(state, person, titles, profiles, feeds);
   const submit = () => run(async () => {
     if (person) {
@@ -350,7 +356,7 @@ function CheckSuggestionForm({ suggestion, people, feeds, titles, go, onCancel, 
     const key = `${row.group}${row.index}`;
     if (row.already) return html`<div class=${copy ? 'key-row' : ''} key=${key}><div class="link-row static pick-taken">${lead}${text}</div>${copy}</div>`;
     return html`<div class=${copy ? 'key-row' : ''} key=${key}><label class="link-row use-row">
-      <input type="checkbox" checked=${row.checked} onChange=${() => setState(toggledItem(state, row.group, row.index))} />${lead}${text}</label>${copy}</div>`;
+      <input type="checkbox" checked=${row.checked} onChange=${() => updateState(toggledItem(state, row.group, row.index))} />${lead}${text}</label>${copy}</div>`;
   };
   return html`<header>
       <h2 id="check-suggestion-title">${checkSheetTitle(suggestion.name)}</h2>
@@ -359,14 +365,16 @@ function CheckSuggestionForm({ suggestion, people, feeds, titles, go, onCancel, 
     <div class="body">
       <div class="group rows">
         ${state.showPerson && html`<${ChoiceSelect} id="check-person" label="Person" value=${state.personId} placeholder="Select a person" options=${checkSheetChoices(people)}
-          hint=${checkSheetHint(suggestion, state.personId)} onChange=${(personId) => setState({ ...state, personId })} />`}
+          hint=${checkSheetHint(suggestion, state.personId)} onChange=${(personId) => updateState({ ...state, personId })} />`}
         ${state.personId === NEW_PERSON && html`<${Field} id="check-name" label="Name" required value=${state.name}
           onInput=${(e) => setState({ ...state, name: e.target.value })} />
           <${ChoiceSelect} id="check-member" label="Link to an artist or label page" value=${state.memberOf} placeholder="None"
             hint=${NEW_MEMBER_HINT} options=${linkChoices(feeds)} onChange=${(memberOf) => setState({ ...state, memberOf })} />`}
       </div>
       ${state.personId !== SELECT_PERSON && groups.map((g) => html`<section class="page-section" key=${g.group}><h2>${g.title}</h2>
-        <div class="group rows">${g.rows.map(rowView)}</div></section>`)}
+        <div class="group rows">${g.rows.map((row) => row.group === 'websites' ? html`<label class="link-row use-row" key=${row.website}>
+          <input type="checkbox" checked=${row.checked} onChange=${() => setState({ ...state, websites: state.websites.map((website) => website.website === row.website ? { ...website, checked: !website.checked } : website) })} />
+          <span class="text"><span class="pick-name"><span class="label">${row.website}</span></span><span class="summary">${row.line}</span></span></label>` : rowView(row))}</div></section>`)}
       ${state.personId !== SELECT_PERSON && html`<p class="hint">${person ? ADD_TO_HINT : NEW_PERSON_HINT}</p>`}
       <${ErrorNotice} error=${error} />
     </div>

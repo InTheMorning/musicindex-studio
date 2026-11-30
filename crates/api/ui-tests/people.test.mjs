@@ -193,6 +193,27 @@ test('Make a Person starts an item with a different name not selected', () => {
   assert.equal(start.memberOf, '');
 });
 
+import { websiteRows } from '../ui/people.js';
+test('websiteRows counts selected credit websites, keeps checks, and omits existing and empty websites', () => {
+  const credits = [
+    { name: 'A', website: 'https://a.example' }, { name: 'B', website: 'https://a.example' },
+    { name: 'C', website: 'https://b.example' }, { name: 'D', website: '' },
+  ];
+  const rows = websiteRows(credits, credits, { websites: [{ value: 'https://b.example' }] });
+  assert.deepEqual(rows, [{ website: 'https://a.example', count: 2, title: 'https://a.example', line: '2 credits', checked: true }],
+    'ADR 0281 items 7 to 9: group selected credits by the core website. Add websiteRows in crates/api/ui/people.js.');
+  const kept = websiteRows(credits, credits, null, [{ website: 'https://a.example', checked: false }]);
+  assert.equal(kept[0].checked, false, 'ADR 0281 item 9: retain the check state of a row that stays.');
+  assert.equal(websiteRows(credits, [credits[1]], null)[0].line, '1 credit');
+});
+
+test('the suggestion request bodies send only checked websites in list order', () => {
+  const state = { name: 'Mary', credits: [], recipients: [], keys: [], memberOf: '',
+    websites: [{ website: 'https://a.example', checked: true }, { website: 'https://b.example', checked: false }] };
+  assert.deepEqual(makePersonBody(state).websites, ['https://a.example']);
+  assert.deepEqual(addItemsBody({ ...state, credits: [], recipients: [], keys: [] }, { websites: [] }).websites, ['https://a.example']);
+});
+
 test('the body of Make a Person has only the checked items', () => {
   const state = makePersonStart(SUGGESTION);
   assert.deepEqual(makePersonBody(state), {
@@ -200,6 +221,7 @@ test('the body of Make a Person has only the checked items', () => {
     credits: [['Mary Kate Ultra', '', 'npub1a']],
     recipients: [[SUGGESTION.recipients[0].key, 'lnaddress']],
     keys: ['npub1a'],
+    websites: [],
     member_of: null,
   });
   state.keys[0].checked = false;
@@ -991,7 +1013,7 @@ test('the rows of Add to a Person give New and Already in, with no check for Alr
   assert.ok(flat[1].lines.includes('New'));
   assert.equal(hasItem(HAVING, 'recipients', { key: KEYP('a@x.example') }), true);
   assert.equal(addSelectedCount(state, HAVING), 1);
-  assert.deepEqual(addItemsBody(state, HAVING), { credits: [['MK', '', '']], recipients: [], keys: [] });
+  assert.deepEqual(addItemsBody(state, HAVING), { credits: [['MK', '', '']], recipients: [], keys: [], websites: [] });
   assert.equal(addItemsLabel(1), 'Add 1 Item');
   assert.equal(addItemsLabel(3), 'Add 3 Items');
   assert.equal(addToTitle('X'), 'Add to a Person: X');

@@ -317,7 +317,9 @@ Cause: `DiffView` (`crates/api/ui/editor.js` line 1627) puts the mark in the XML
 
 Also: the core puts the new `<link>` at the end of the channel, after the credits. The XML is correct, but other feeds put `<link>` near `<title>`.
 
-Recommendation: defect of task 267c. Show the mark on its own line below the XML line, as the note "Local time" does. Examine the place of a new `<link>` with the writer rule of [ADR 0012](../adr/0012-lossless-tree-with-a-typed-model.md). Status: open.
+Recommendation: defect of task 267c. Show the mark on its own line below the XML line, as the note "Local time" does. Examine the place of a new `<link>` with the writer rule of [ADR 0012](../adr/0012-lossless-tree-with-a-typed-model.md). Status: corrected on 2026-11-29 for the mark. The mark and the note "Local time" have the class `line-note` and their own line in the muted color. The diff also has `data-fit-allow-break`, because an XML line must break at 390 px. Before this change, the fit check gave 122 findings for the Detailed view at 390 px. [ADR 0280](../adr/0280-a-people-value-is-a-proposal-and-a-changed-field-shows-its-change.md) item 7 removes the mark in task 268.
+
+The position of a new `<link>` is as decided. When the hosted file has no `link`, the channel `link` has no hosted position. Then [ADR 0031](../adr/0031-a-new-element-takes-its-hosted-position.md) item 3 puts it at the end of the channel, before the first `item`. A position near `<title>` needs a decision that changes ADR 0031 item 3. Status of the position: open, not a defect.
 
 ## Finding 32: the Detailed view of Review has no XML colors
 
@@ -345,7 +347,7 @@ Recommendation: decision needed. Option 1: the fill leaves out a place that has 
 
 In the same Review, the Simplified view showed the rows "vocalist" and "host" with the line "Credits · Information address: https://homegrownhits.xyz/ → none". The changed credits were credits of DuhLaurien. No row names DuhLaurien.
 
-Recommendation: defect. The title of a credit row gives the name of the credit and its role, for example "DuhLaurien · vocalist". The rows come from `fieldRows` in `crates/api/ui/review.js`. Status: open.
+Recommendation: defect. The title of a credit row gives the name of the credit and its role, for example "DuhLaurien · vocalist". The rows come from `fieldRows` in `crates/api/ui/review.js`. Status: corrected on 2026-11-29. The cause was in the track groups. The core gives the role in `entry` and the name in `name`. The row label used only `entry`. A credit row that is not in a credits group gives "name · role", also in the fold of equal changes. A credits group keeps the role, because its heading names the person. A Node test in `review.test.mjs` examines the two cases.
 
 ## Finding 36: a new person from a suggestion does not get the websites of the credits
 

@@ -1253,7 +1253,9 @@ textarea:focus { background: var(--fill); }
   line-height: 1.5;
 }
 .diff .line { display: block; padding: 0 14px; border-left: 3px solid transparent; white-space: pre-wrap; overflow-wrap: anywhere; }
-.diff .time-note { color: var(--muted); }
+/* A note on its own line below an XML line: the local time of a date, or a
+   value from People. It is not a part of the XML. */
+.diff .line-note { color: var(--muted); }
 .diff .add { border-left-color: var(--diff-add); background: var(--diff-add-bg); }
 .diff .remove { border-left-color: var(--diff-remove); background: var(--diff-remove-bg); }
 .diff .ins, .diff .del { border-radius: 3px; padding: 0 1px; color: inherit; }

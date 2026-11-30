@@ -103,6 +103,16 @@ test('six changes of one key give a summary, two rows and a collapsed line', () 
   assert.equal(group.more, null, owner);
 });
 
+test('a credit row of a track names the credit and its role', () => {
+  const owner = 'Finding 35 of docs/reviews/2026-11-23-ui-findings.md: a credit row outside a credits group gives "name · role". Fix entryWord in review.js.';
+  const change = (role) => ({ op: 'changed', path: 'persons.href', entry: role, name: 'DuhLaurien', old: 'https://homegrownhits.xyz/', new: null });
+  const [track] = fieldRows([{ kind: 'track', position: 1, name: 'items', changes: [change('vocalist'), change('host')] }]);
+  assert.deepEqual(track.rows.map((row) => row.label), ['DuhLaurien · vocalist', 'DuhLaurien · host'], owner);
+  const [credits] = fieldRows([{ kind: 'credits', name: 'DuhLaurien', changes: [{ ...change('vocalist'), path: 'href' }] }]);
+  assert.equal(credits.label, 'Credits · DuhLaurien', owner);
+  assert.equal(credits.rows[0].label, 'vocalist', owner);
+});
+
 test('18 equal relation changes show a summary and the names in the fold', () => {
   const owner = 'ADR 0246 item 4: check fieldRows in review.js.';
   const changes = Array.from({ length: 18 }, (_, i) => ({

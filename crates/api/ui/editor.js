@@ -1624,7 +1624,7 @@ export function DiffView({ diff, addedValues = [] }) {
     return html`<span key=${key} class=${`line ${row.kind === 'same' ? '' : row.kind}`}>${row.sign} ${
       (indent ? stripIndent(row.parts, indent) : row.parts).map((part, i) => (part.changed
         ? html`<mark key=${i} class=${row.kind === 'remove' ? 'del' : 'ins'}>${part.text}</mark>`
-        : part.text))}${added && html` <span class="line-note">${ADDED_FROM_PEOPLE}</span>`}\n</span>${note && html`<span class="line time-note">  ${note}\n</span>`}`;
+        : part.text))}\n</span>${added && html`<span class="line line-note">  ${ADDED_FROM_PEOPLE}\n</span>`}${note && html`<span class="line line-note">  ${note}\n</span>`}`;
   };
   return html`<div class="review-lines">
     <div class="viewbar">
@@ -1639,7 +1639,7 @@ export function DiffView({ diff, addedValues = [] }) {
     </div>
     ${view === 'simplified' && html`<${FieldView} diff=${diff} addedValues=${addedValues} />`}
     ${view === 'detailed' && html`<section class="page-section">
-    <pre class="diff" tabindex="0" aria-label="Changes between the hosted file and the draft">${segments.map((s, index) => {
+    <pre class="diff" tabindex="0" data-fit-allow-break aria-label="Changes between the hosted file and the draft">${segments.map((s, index) => {
       if (!s.hidden) return line(s.row, `r${index}`);
       if (opened.has(s.id)) return s.rows.map((row, i) => line(row, `o${s.id}-${i}`));
       return html`<span key=${`h${s.id}`} class="line"><a class="more" href=${`#diff-run-${s.id}`}

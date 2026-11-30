@@ -309,11 +309,19 @@ function rowsOf(group, change, profiles) {
   }));
 }
 
+// The word of the entry of a change. A credit outside a group of its own
+// name gives its name and its role, for example "DuhLaurien · vocalist" in a
+// track. A credits group already names the person in its heading.
+function entryWord(group, change) {
+  if (group.kind !== 'credits' && change.name && change.entry) return `${change.name} · ${change.entry}`;
+  return change.entry || null;
+}
+
 // The row of one change: its label, its text and its warning or null.
 export function changeRow(group, change, profiles, zone) {
   const field = group.kind === 'field';
   const word = pathWord(change.path);
-  const label = field ? keyWord(group.name) : (change.entry || word || keyWord(group.name) || 'Entry');
+  const label = field ? keyWord(group.name) : (entryWord(group, change) || word || keyWord(group.name) || 'Entry');
   const lead = field ? word : (change.entry ? word : '');
   // A scalar field of the channel has an empty path, and the group names it.
   const valuePath = field && !change.path ? group.name : change.path;
@@ -430,7 +438,7 @@ export function fieldRows(groups, profiles, added = []) {
         : change.entry ? `entry:${change.entry}` : `change:${i}`;
       if (!seen.has(identity)) {
         seen.add(identity);
-        names.push(change.entry || `Entry ${names.length + 1}`);
+        names.push(entryWord(group, change) || `Entry ${names.length + 1}`);
       }
     });
     // The collapsed line of ADR 0114 item 2 for the set with more than one old value.

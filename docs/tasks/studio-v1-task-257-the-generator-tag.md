@@ -3,7 +3,7 @@
 Plan: [Studio v1 phase plan](../plans/studio-v1-phase-plan.md).
 Decision: [ADR 0265](../adr/0265-a-changed-feed-names-studio-as-its-generator.md) items 1 to 13. Read [ADR 0127](../adr/0127-a-changed-feed-gets-a-new-build-date.md) items 2 to 6 and 21 first. The tag follows the path of the build date.
 
-Status: built. The screenshot check of Review passed. The human check of the operator is open.
+Status: done. The screenshot check of Review passed. The human check passed in the [walk of 2026-11-26](../reviews/2026-11-26-human-check-walk.md).
 
 Operator choices (the main session):
 

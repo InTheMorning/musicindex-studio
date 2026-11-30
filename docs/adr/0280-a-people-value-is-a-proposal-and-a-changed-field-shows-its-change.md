@@ -32,7 +32,7 @@ Also, a field of the editor did not show that its draft value is different from 
 5. In the editor, **Use** and **Use All** put the values of the core into the fields through the draft save. Each button is one step of Undo and Redo (ADR 0227). Undo puts back the earlier value exactly, also an absent attribute.
 6. In Review, **Use All** is a route of the core for each feed of its scope. It is an operation of ADR 0227 item 10, so it clears the history of those feeds. Review then reads each diff again.
 7. A value that the user took with **Use** is an edit like each other edit. Review and its diff do not mark it. The panel "Added from People", the line "Added from People" and the button **Leave Them Out** go away.
-8. Review fills nothing by itself. An open of Review or a new read of its diff does not change a draft. Review shows the panel of item 3 when a feed of its scope has proposals.
+8. Review fills nothing by itself. An open of Review or a new read of its diff does not put a People value into a draft. The diff still sets `generator` and `lastBuildDate` (ADR 0127 item 4, ADR 0265 item 6), and the revision of the draft does not change. Review shows the panel of item 3 when a feed of its scope has proposals.
 9. A value that the user removed is empty again. Studio then proposes it again, and does not put it back by itself.
 10. The panel of ADR 0245 items 10 to 13 stays. It shows a value of a credit that is different from the value of the person. It also shows the menu "Key" for a person with more keys (ADR 0279 item 6), and a picture (ADR 0279 item 12). The panel "From People" shows only the values for an empty place.
 11. The core calculates each proposal and the value of **Use** and **Use All** (ADR 0065). The UI sends the person, the proposal and the scope, and shows the result.
@@ -69,7 +69,7 @@ Mechanical:
 - A core test: the proposals of a feed give the empty key and the empty website of each credit of a person. They also give each website of ADR 0279 item 10 for a publisher feed. The draft does not change (items 1 and 11).
 - A core test: **Use All** in Review puts each proposal of one person into the drafts of its scope, and no other draft. A second calculation gives no proposal for that person (items 4 and 6).
 - A core test: a removed website gives a proposal and stays empty in the draft (item 9).
-- An API test of each Review path, the sheet of one feed and the change set: an open of Review and a new read of the diff keep the bytes and the revision of each draft (item 8).
+- An API test of each Review path, the sheet of one feed and the change set: an open of Review and a new read of the diff keep the revision of each draft and its bytes, other than `generator` and `lastBuildDate` (item 8).
 - A core test: the changed places of a draft name a changed title, a changed credit website, a new credit and a list with a removed credit. They name no other field. After Undo of the draft to its source, the list is empty (items 12 to 14).
 - A Node test of the review model: the rows have no mark "Added from People" (item 7).
 - A Node test of the draft model: **Use All** in the editor is one step of Undo, and Undo gives the earlier draft (item 5).

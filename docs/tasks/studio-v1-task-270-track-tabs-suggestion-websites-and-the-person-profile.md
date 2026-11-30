@@ -4,7 +4,7 @@ Plan: [Studio v1 phase plan](../plans/studio-v1-phase-plan.md).
 Decision: [ADR 0281](../adr/0281-a-track-page-has-tabs-and-the-profile-of-a-person-holds-its-values.md).
 Source: [UI findings](../reviews/2026-11-23-ui-findings.md), findings 33, 36, 37 and 38.
 
-Status: open. The packets are 270a to 270e.
+Status: built. Packets 270a to 270e are committed. The human check is open.
 
 - 270a (the track tabs) and 270b (the core and the API of the websites) change different files. They can run at the same time.
 - 270c starts after the main session commits 270b.

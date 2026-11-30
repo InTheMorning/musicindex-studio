@@ -524,6 +524,7 @@ This is the index of the project documents. The user guide is in the root [READM
 - [Studio v1 task 266: A profile value keeps its source](tasks/studio-v1-task-266-a-profile-value-keeps-its-source.md)
 - [Studio v1 task 267: A credit name is a name, and Review fills the People values](tasks/studio-v1-task-267-a-credit-name-is-a-name-and-review-fills-people-values.md)
 - [Studio v1 task 268: People proposals and the changed field mark](tasks/studio-v1-task-268-people-proposals-and-the-changed-field-mark.md)
+- [Studio v1 task 269: The write notice keeps its space](tasks/studio-v1-task-269-the-write-notice-keeps-its-space.md)
 
 ## Reviews
 

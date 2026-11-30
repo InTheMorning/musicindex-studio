@@ -333,7 +333,7 @@ Recommendation: improvement. Make mockups first. The colors come from tokens of 
 
 The operator asked on 2026-11-29 for tabs below the header of a track page, with the buttons `<` and `>`, as the release page has ([ADR 0157](../adr/0157-the-page-tabs-are-a-segmented-control.md)). With many credits, the sections below them are far down the page.
 
-Recommendation: improvement. Make mockups first. The sections and their sequence come from `crates/api/ui/pages.js` ([ADR 0277](../adr/0277-shell-and-navigation.md) items 61 to 70). Status: open.
+Recommendation: improvement. Make mockups first. The sections and their sequence come from `crates/api/ui/pages.js` ([ADR 0277](../adr/0277-shell-and-navigation.md) items 61 to 70). Operator choice (2026-11-30): the recommendation, from a drawing. Status: decided in [ADR 0281](../adr/0281-a-track-page-has-tabs-and-the-profile-of-a-person-holds-its-values.md) items 1 to 6.
 
 ## Finding 34: Review fills again a website that the user removed, and shows no line for it
 
@@ -357,7 +357,7 @@ In the human check of task 267 on 2026-11-29, the sheet "Check: DuhLaurien" list
 
 This is as decided: [ADR 0278](../adr/0278-people.md) item 30 changes no name, picture or default address of the person, and it takes only the keys of the selected credits. But since [ADR 0279](../adr/0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md), the website of a credit is a value of the person, not a part of the match. Migration 56 moved the websites of the credit names into "Websites", but the websites of the credits in the feeds do not go there.
 
-Recommendation: decision needed, because it changes ADR 0278 item 30. The sheet "Check: {name}" lists each distinct website of the selected credits as an item with a check box. **Make the Person** adds each selected website to "Websites", and the most frequent one becomes the default when the person has no default. The same applies to "Add to a Person", with no change of the default. Mockups come first. Status: open.
+Recommendation: decision needed, because it changes ADR 0278 item 30. The sheet "Check: {name}" lists each distinct website of the selected credits as an item with a check box. **Make the Person** adds each selected website to "Websites", and the most frequent one becomes the default when the person has no default. The same applies to "Add to a Person", with no change of the default. Mockups come first. Operator choice (2026-11-30): the recommendation, from a drawing. Status: decided in [ADR 0281](../adr/0281-a-track-page-has-tabs-and-the-profile-of-a-person-holds-its-values.md) items 7 to 14.
 
 ## Finding 37: the website, the Nostr keys and the picture of a person are in the tab Credits
 
@@ -365,13 +365,13 @@ On 2026-11-29 the operator asked to move the website, the Nostr keys and the pic
 
 Since [ADR 0279](../adr/0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md), these values describe the person, and Review copies them into the credits. They are not values of one credit.
 
-Recommendation: decision needed, because it changes ADR 0277 item 95 and ADR 0278 item 46. The tab **Profile** holds "Pictures", "Websites" and the Nostr keys, above the navigation rows. The tab **Credits** keeps the field "Name", the usual role and the fold of the credit names. Mockups come first. Status: open.
+Recommendation: decision needed, because it changes ADR 0277 item 95 and ADR 0278 item 46. The tab **Profile** holds "Pictures", "Websites" and the Nostr keys, above the navigation rows. The tab **Credits** keeps the field "Name", the usual role and the fold of the credit names. Mockups come first. Operator choice (2026-11-30): the recommendation, from a drawing. Status: decided in [ADR 0281](../adr/0281-a-track-page-has-tabs-and-the-profile-of-a-person-holds-its-values.md) items 15 to 19.
 
 ## Finding 38: a website or a picture of a person cannot be edited
 
 In the human check of task 267 on 2026-11-29, a row of "Websites" on the page of DuhLaurien had only **Remove** and **Make Default**. To correct a website, the user must remove it and add the corrected text. Then the value loses its source line, and a default must be set again. "Pictures" has the same rows. This is as decided: [ADR 0196](../adr/0196-a-person-keeps-a-list-of-pictures-and-websites-with-a-default.md) item 10 says "A row has no **Edit**."
 
-Recommendation: improvement. Each row gets **Edit**, which opens the sheet "Add a Website" or "Add a Picture Address" with the value, as "Edit a Credit Name" does. An edited value keeps its default mark. The address field of [ADR 0279](../adr/0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md) item 13 applies. This needs a decision, because it changes ADR 0196 item 10, and it must give the source line of an edited value. Status: open.
+Recommendation: improvement. Each row gets **Edit**, which opens the sheet "Add a Website" or "Add a Picture Address" with the value, as "Edit a Credit Name" does. An edited value keeps its default mark. The address field of [ADR 0279](../adr/0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md) item 13 applies. This needs a decision, because it changes ADR 0196 item 10, and it must give the source line of an edited value. Operator choice (2026-11-30): the recommendation, from a drawing. Status: decided in [ADR 0281](../adr/0281-a-track-page-has-tabs-and-the-profile-of-a-person-holds-its-values.md) items 20 to 22.
 
 ## Finding 39: the top bar says "No changes", and Review then shows changes from People
 
@@ -387,4 +387,4 @@ On 2026-11-30 the operator asked to add "compilation" to the kinds of a release.
 
 The operator thinks that a compilation is probably a feed with the medium `musicL`, with a curator link to an artist page. Today the curator link of a `musicL` feed is a playlist ([ADR 0086](../adr/0086-a-playlist-links-to-its-artist-or-label.md), [ADR 0266](../adr/0266-a-playlist-shows-below-each-page-that-its-curator-link-names.md)). This is not yet examined.
 
-Recommendation: decision needed. Examine how `kind_shown` and `feedKind` read the kind, and how Music Index names a compilation (`../musicindex/docs/glossary.md`, musicindex R-WORD-1). Then decide if a compilation is a kind of an album or a kind of a playlist, and where it shows in the Catalog. Status: open.
+Recommendation: decision needed. Examine how `kind_shown` and `feedKind` read the kind, and how Music Index names a compilation (`../musicindex/docs/glossary.md`, musicindex R-WORD-1). Then decide if a compilation is a kind of an album or a kind of a playlist, and where it shows in the Catalog. Status: open. The operator put this finding aside on 2026-11-30.

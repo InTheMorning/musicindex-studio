@@ -5,6 +5,7 @@
 - Owner: operator, with the technical choices of the planning model
 - Accepted: 2026-11-12 by the operator. The operator found the defect in the human check of ADR 0194. The operator asked for competing values with a default, as the wallets have. The operator selected "List, default stays" through the questionnaire, from a drawing.
 - Operator choice, 2026-11-29: a value that the user adds from a suggestion of a Nostr profile keeps that source. Its row says "From the Nostr profile of {name}", not "Added in Studio" (item 9). Source: the human check of task 265. [Task 266](../tasks/studio-v1-task-266-a-profile-value-keeps-its-source.md) builds it.
+- Changed by: [ADR 0281](0281-a-track-page-has-tabs-and-the-profile-of-a-person-holds-its-values.md) items 12 and 22, on 2026-11-30. Item 9: a website from a credit has the source line of a page value. Item 10: a row has **Edit**.
 - Technical choices: items 2, 3, 6, 9, 10, 12, 13 and 14 are choices of the planning model.
 - Changes: [ADR 0194](0194-the-nickname-saves-at-once-and-the-update-sheet-selects-each-value.md) items 6 and 7, the button **Use**.
 - Changes: [ADR 0182](../archive/adr/0182-the-page-of-a-person-starts-with-its-links-and-has-a-nickname.md) items 1 and 3, the page suggestion of the picture and the website.

@@ -4,7 +4,7 @@ Plan: [Studio v1 phase plan](../plans/studio-v1-phase-plan.md).
 Decision: [ADR 0279](../adr/0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md).
 Source: [UI findings](../reviews/2026-11-23-ui-findings.md), findings 21, 22, 24 and 25.
 
-Status: done. The packets 267a, 267b and 267c are complete, with their screenshot checks. The human check is open.
+Status: done. The packets 267a, 267b and 267c are complete, with their screenshot checks. The human check passed on 2026-11-29. Review filled the default website of DuhLaurien into 2 empty credits. It also filled the default website of HeyCitizen into the empty Link of the publisher feed. Findings 27, 28, 31 and 35 of the UI findings are defects of 267c, and they are open.
 
 - 267a: done (2026-11-29). The main session added `normal` to `SuggestedCredit`, because the sheet "Check: {name}" did not show "Already in". It put back the causes `SameName` and `SameCreditName` in the test of `more_items`, and it corrected the fold hint and the user guide. A walk with the real data of an old schema ran migrations 54 to 56. The website went into "Websites", and the name row showed "The Doerfels" with "11 feeds · 116 credits". The sheet "Edit a Credit Name" has "Name" and "Nostr key" only, at 1280 px and 390 px, in the two themes. `$edges()` is empty, and the fit at 390 px and 761 px gives no finding.
 - 267b: done (2026-11-29).

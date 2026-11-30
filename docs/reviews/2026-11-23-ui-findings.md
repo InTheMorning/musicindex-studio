@@ -280,3 +280,99 @@ The walk of task 267b on 2026-11-29 opened the publisher page of The Doerfels in
 An address can break at any point. Other address texts of Studio have the mark `data-fit-allow-break`, and the fit check then accepts the break. The rows of "Linked releases" do not have that mark. Thus the check cannot tell this list from a text that breaks by mistake.
 
 Recommendation: defect. Add `data-fit-allow-break` to the address text of each row of "Linked releases", or show the title of the release in place of the address. Status: open.
+
+## Finding 27: a filled value shows as an edit of the user in "Changed outside Studio"
+
+In the human check of task 267 on 2026-11-29, the user made one edit on the HeyCitizen publisher feed and opened Review. The panel "Added from People" showed "HeyCitizen: 1 website in 1 feed" ([ADR 0279](../adr/0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md) item 10). The hosted file had changed outside Studio. The notice of [ADR 0269](../adr/0269-a-change-from-outside-gives-choices-by-case-and-names-its-writer.md) showed "Link `https://musicindex.org`" below "Your edits stay". The user did not edit Link. The fill wrote it into the draft, and the notice counted it as an edit of the user.
+
+Recommendation: defect of task 267c. The fill writes into the draft before the check for a change from outside, so the merge counts the filled value as an edit. Find the cause before a decision on the correction. Status: open.
+
+## Finding 28: the panel "Added from People" names a value that the diff does not change
+
+In the same Review, the Detailed diff showed only the `lastBuildDate` line. It showed no Link line, but the panel said that Studio filled 1 website. The user then selected **Take the File** and **Discard**, so the state of the check is gone.
+
+A first inference was that the newer hosted file already had `<link>https://musicindex.org</link>`. A second Review after **Take the File** disproved it. The Simplified view showed "Link none → https://musicindex.org" with the line "Added from People". Thus the hosted file has no Link, and the fill is correct when the draft has no change from outside. The defect occurs only while the notice "Changed outside Studio" shows.
+
+Recommendation: defect of task 267c, with finding 27. Repeat the case in the harness: a draft with an edit and an empty Link, a hosted file that changed outside, and a person who is the only member of the publisher feed. Compare the diff route with the fill in that state. Status: open.
+
+## Finding 29: the notice "Music Index has not read your write" comes late
+
+In the human check of task 267 on 2026-11-29, the publisher page of TestPublisher showed the notice "Music Index has not read your write of 11/26/2026, 12:25:55 PM yet." The notice came at least 1 second after the page. Then the content below it moved down.
+
+Inference, not proved: the page shows the notice only after the answer of `GET /feeds/{id}/outside?index=true` (`crates/api/ui/app.js` near line 5864). That request asks Music Index. The time of the write is in the collection, so the page can know about the write before that answer.
+
+Recommendation: defect. Measure the time with `$load()` of `tools/drive-ui.mjs`. Then show the notice from the stored write before the answer, or keep its space, as the Music Index link of the header does (`index-link-space`). Status: open.
+
+## Finding 30: the publisher page has two controls that open the feed file
+
+The header of a publisher page shows the feed address as a link, and the button **Open Feed File** (`crates/api/ui/app.js` near line 2784). The two controls open the same address. The button is large, and it gives no other function.
+
+Recommendation: improvement. Remove the button **Open Feed File**, and keep the address link with its copy button. Examine the release page for the same pair. Status: open.
+
+## Finding 31: the mark "Added from People" shows inside an XML line
+
+In the human check of task 267 on 2026-11-29, the Detailed view of Review showed `<link>https://musicindex.org</link> Added from People` on one line. The mark looks like a part of the XML. The note "Local time" of a date shows on its own line below the XML line, with a different color.
+
+Cause: `DiffView` (`crates/api/ui/editor.js` line 1627) puts the mark in the XML line as `<span class="line-note">`. No style has the class `line-note`. The walk of task 267c examined the mark only in the Simplified view.
+
+Also: the core puts the new `<link>` at the end of the channel, after the credits. The XML is correct, but other feeds put `<link>` near `<title>`.
+
+Recommendation: defect of task 267c. Show the mark on its own line below the XML line, as the note "Local time" does. Examine the place of a new `<link>` with the writer rule of [ADR 0012](../adr/0012-lossless-tree-with-a-typed-model.md). Status: open.
+
+## Finding 32: the Detailed view of Review has no XML colors
+
+The operator asked for an XML color theme in the Detailed view of Review on 2026-11-29. Element names, attribute names, attribute values and text then have different colors, so the code is easier to read. The colors must not be green or red, because the diff marks use green and red.
+
+Recommendation: improvement. Make mockups first. The colors come from tokens of the shared rules (musicindex ADR 0068), with a contrast check in the two themes. Compare the code views of musicindex.org and HitIt first. Status: open.
+
+## Finding 33: a track page has no tabs for its sections
+
+The operator asked on 2026-11-29 for tabs below the header of a track page, with the buttons `<` and `>`, as the release page has ([ADR 0157](../adr/0157-the-page-tabs-are-a-segmented-control.md)). With many credits, the sections below them are far down the page.
+
+Recommendation: improvement. Make mockups first. The sections and their sequence come from `crates/api/ui/pages.js` ([ADR 0277](../adr/0277-shell-and-navigation.md) items 61 to 70). Status: open.
+
+## Finding 34: Review fills again a website that the user removed, and shows no line for it
+
+In the human check of task 267 on 2026-11-29, the user removed the information address of the 2 credits of MaryKateUltra on The Heycitizen Experience. Review filled `https://homegrownhits.xyz` again from People. The panel showed "MaryKateUltra: 2 credits in 1 feed". The value is the same as the hosted file, so the diff and the Simplified view have no line for those credits. The user sees no sign that the removal is gone.
+
+[ADR 0279](../adr/0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md) item 5 fills each empty place, and its Consequences say that the next review fills a value again. Thus the fill is as decided. But a user who removes a website from a credit cannot keep the removal, and Review does not tell the user.
+
+The same mechanism can explain finding 28: a filled value that is the same as the hosted file gives a count in the panel and no line in the diff. This is an inference.
+
+Recommendation: decision needed. Option 1: the fill leaves out a place that has a value in the hosted file and is empty in the draft, because the user removed it. Option 2: the panel counts only the values that change the hosted file, and names the others ("put back from People"). Status: open.
+
+## Finding 35: a credit row of the Simplified view names the role, not the person
+
+In the same Review, the Simplified view showed the rows "vocalist" and "host" with the line "Credits · Information address: https://homegrownhits.xyz/ → none". The changed credits were credits of DuhLaurien. No row names DuhLaurien.
+
+Recommendation: defect. The title of a credit row gives the name of the credit and its role, for example "DuhLaurien · vocalist". The rows come from `fieldRows` in `crates/api/ui/review.js`. Status: open.
+
+## Finding 36: a new person from a suggestion does not get the websites of the credits
+
+In the human check of task 267 on 2026-11-29, the sheet "Check: DuhLaurien" listed the 2 credits on The Heycitizen Experience and a node address. The hosted credits have the information address `https://homegrownhits.xyz/`. The sheet did not offer that website, and **Make the Person** does not add it.
+
+This is as decided: [ADR 0278](../adr/0278-people.md) item 30 changes no name, picture or default address of the person, and it takes only the keys of the selected credits. But since [ADR 0279](../adr/0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md), the website of a credit is a value of the person, not a part of the match. Migration 56 moved the websites of the credit names into "Websites", but the websites of the credits in the feeds do not go there.
+
+Recommendation: decision needed, because it changes ADR 0278 item 30. The sheet "Check: {name}" lists each distinct website of the selected credits as an item with a check box. **Make the Person** adds each selected website to "Websites", and the most frequent one becomes the default when the person has no default. The same applies to "Add to a Person", with no change of the default. Mockups come first. Status: open.
+
+## Finding 37: the website, the Nostr keys and the picture of a person are in the tab Credits
+
+On 2026-11-29 the operator asked to move the website, the Nostr keys and the picture of a person from the tab **Credits** to the tab **Profile**. Now the section "Credits" holds the field "Name", the usual role, "Pictures", "Websites", the fold of the credit names and the Nostr keys ([ADR 0278](../adr/0278-people.md) item 46). The tab **Profile** holds only three navigation rows and "Linked artist and label pages" ([ADR 0277](../adr/0277-shell-and-navigation.md) item 95). A new person, such as DuhLaurien, then shows a Profile with no picture, no website and no key.
+
+Since [ADR 0279](../adr/0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md), these values describe the person, and Review copies them into the credits. They are not values of one credit.
+
+Recommendation: decision needed, because it changes ADR 0277 item 95 and ADR 0278 item 46. The tab **Profile** holds "Pictures", "Websites" and the Nostr keys, above the navigation rows. The tab **Credits** keeps the field "Name", the usual role and the fold of the credit names. Mockups come first. Status: open.
+
+## Finding 38: a website or a picture of a person cannot be edited
+
+In the human check of task 267 on 2026-11-29, a row of "Websites" on the page of DuhLaurien had only **Remove** and **Make Default**. To correct a website, the user must remove it and add the corrected text. Then the value loses its source line, and a default must be set again. "Pictures" has the same rows. This is as decided: [ADR 0196](../adr/0196-a-person-keeps-a-list-of-pictures-and-websites-with-a-default.md) item 10 says "A row has no **Edit**."
+
+Recommendation: improvement. Each row gets **Edit**, which opens the sheet "Add a Website" or "Add a Picture Address" with the value, as "Edit a Credit Name" does. An edited value keeps its default mark. The address field of [ADR 0279](../adr/0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md) item 13 applies. This needs a decision, because it changes ADR 0196 item 10, and it must give the source line of an edited value. Status: open.
+
+## Finding 39: the top bar says "No changes", and Review then shows changes from People
+
+In the human check of task 267 on 2026-11-29, the top bar of a release showed "No changes". The user selected **Review**, and Review showed the panel "Added from People" with changes. The top bar gave no sign of these changes before Review.
+
+This is as decided: [ADR 0279](../adr/0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md) item 5 fills the drafts only in Review. The operator did not choose a fill at the save of a person (ADR 0279, Alternatives Considered).
+
+Recommendation: decision needed. Option 1: the core gives a count of the fill without a change of the draft. The top bar then shows "No changes · 2 values from People", and the feed check row names them. Option 2: Review opens with a first line that says that the changes come from People and that the user made no edit. Mockups come first. Status: open.

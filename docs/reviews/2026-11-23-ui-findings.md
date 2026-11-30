@@ -339,7 +339,7 @@ Operator choice (2026-11-30): three new shared code tokens, from a drawing of th
 
 Each color has a contrast of 5.8:1 or more on a plain, added or removed line. On the mark of an inserted part, the text keeps the text token.
 
-Status: open. The tokens are a shared rule, so a musicindex record and the tokens in `../musicindex-assets` come first, through the orchestrator. Then the Studio task uses the copied tokens.
+Status: corrected. musicindex ADR 0108 R-CODE-1 to R-CODE-4 own the code colors, and `crates/api/ui/assets/tokens.json` is a copy of musicindex-assets `2ab82d6`. `codePieces` and `codeRuns` in `crates/api/ui/review.js` give the code type of each part of a line, and the Detailed view shows each type in its token. A changed part is one mark with the text token, because the element and attribute colors do not have sufficient contrast on the mark (R-CODE-3). A walk with a debug build showed the colors in light and in dark, at 1280 px and at 390 px. `$edges()` and the fit checks at 390 px and 761 px gave no finding.
 
 ## Finding 33: a track page has no tabs for its sections
 

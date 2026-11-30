@@ -5,7 +5,7 @@
 import { html, useState, useEffect, useRef, createContext, useContext } from './vendor/htm-preact-standalone.module.js';
 import { useDeleteUndo, undoNoticeText, CatalogUndoNotice } from './undonotice.js';
 import { CONFIRMS } from './confirms.js';
-import { VIEWS, VIEW_LABELS, VIEW_HINTS, normalizeView, shownLines, localTimeNote, runs, commonIndent, stripIndent, moreLabel, fieldRows, guardRow, changeKeys, MERGE_TITLE, MERGE_INTRO, MERGE_HEADINGS, mergeRows, mergeReady, showsExamine, streamProblemRows } from './review.js';
+import { VIEWS, VIEW_LABELS, VIEW_HINTS, normalizeView, shownLines, codePieces, codeRuns, localTimeNote, runs, commonIndent, stripIndent, moreLabel, fieldRows, guardRow, changeKeys, MERGE_TITLE, MERGE_INTRO, MERGE_HEADINGS, mergeRows, mergeReady, showsExamine, streamProblemRows } from './review.js';
 import { LoadErrorNotice, FeedCheckRow, ArtWithDot, onSegmentKey, dropAreaClass, useFileDrop, api, repairOnBlur, saveTicket, useMedia, assetMode, askConfirm, CopyButton, RoleMenu, useRoleList, sendInParts, DateTimeField, DurationField, Field, ChoiceSelect, SearchField, SearchInput, ErrorNotice, useAction, addressSource, ImageThumb, useImage, useHeldFiles, heldFilesNow, SessionContext, Icon, AddFeedRowSheet, inDesktopApp, NavContext, PageTabs } from './app.js';
 import { AlbumPayments, TrackPayments } from './values.js';
 import { PickerLayout, PickFillRow, FindOneSheet, PickFold, TakenTag, useFieldList } from './pickers.js';
@@ -1653,9 +1653,9 @@ export function DiffView({ diff }) {
   const line = (row, key) => {
     const note = localTimeNote(row);
     return html`<span key=${key} class=${`line ${row.kind === 'same' ? '' : row.kind}`}>${row.sign} ${
-      (indent ? stripIndent(row.parts, indent) : row.parts).map((part, i) => (part.changed
-        ? html`<mark key=${i} class=${row.kind === 'remove' ? 'del' : 'ins'}>${part.text}</mark>`
-        : part.text))}\n</span>${note && html`<span class="line line-note">  ${note}\n</span>`}`;
+      codeRuns(codePieces(indent ? stripIndent(row.parts, indent) : row.parts)).map((run, i) => (run.changed
+        ? html`<mark key=${i} class=${row.kind === 'remove' ? 'del' : 'ins'}>${run.text}</mark>`
+        : (run.code === 'text' ? run.text : html`<span key=${i} class=${`code-${run.code}`}>${run.text}</span>`)))}\n</span>${note && html`<span class="line line-note">  ${note}\n</span>`}`;
   };
   return html`<div class="review-lines">
     <div class="viewbar">

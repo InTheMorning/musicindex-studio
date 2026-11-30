@@ -1,7 +1,7 @@
 // The lines of a review (ADR 0114 items 8 to 12).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { shownLines, localTime, localTimeNote, runs, commonIndent, moreLabel, stripIndent, normalizeView, showsExamine, streamProblemRows, keyWord } from '../ui/review.js';
+import { shownLines, localTime, localTimeNote, runs, commonIndent, moreLabel, stripIndent, normalizeView, showsExamine, streamProblemRows, keyWord, codePieces, codeRuns } from '../ui/review.js';
 import { setLiveStreamType } from '../ui/live.js';
 
 const part = (text, changed = false) => ({ text, changed });
@@ -414,4 +414,33 @@ test('ADR 0280 item 7: review rows do not mark values as Added from People', () 
   const [group] = fieldRows([{ kind: 'credits', name: 'Ann', changes: [{ op: 'changed', path: 'href', old: null, new: 'https://ann.example' }] }]);
   assert.equal(group.rows.some((row) => Object.hasOwn(row, 'added')), false,
     'ADR 0280 item 7: Review treats a used proposal as an edit. Remove the Added from People mark.');
+});
+
+// musicindex ADR 0108 R-CODE-1 to R-CODE-3.
+const kinds = (parts) => codePieces(parts).map((piece) => `${piece.code}${piece.changed ? '*' : ''}:${piece.text}`);
+
+test('a line of XML gets a code kind for each part of a tag', () => {
+  assert.deepEqual(kinds([part('  <podcast:person role="vocals">Ana</podcast:person>')]), [
+    'text:  ', 'mark:<', 'element:podcast:person', 'text: ', 'attribute:role', 'mark:=', 'value:"vocals"',
+    'mark:>', 'text:Ana', 'mark:</', 'element:podcast:person', 'mark:>',
+  ]);
+});
+
+test('a line that starts with an attribute continues a tag', () => {
+  assert.deepEqual(kinds([part('    address="03ab"/>')]), ['text:    ', 'attribute:address', 'mark:=', 'value:"03ab"', 'mark:/>']);
+});
+
+test('a comment is a mark and CDATA content is text', () => {
+  assert.deepEqual(kinds([part('<!-- a > b -->x')]), ['mark:<!-- a > b -->', 'text:x']);
+  assert.deepEqual(kinds([part('<![CDATA[<b>]]>')]), ['mark:<![CDATA[', 'text:<b>', 'mark:]]>']);
+});
+
+test('a changed part keeps its flag, and its run is one plain mark', () => {
+  const parts = [part('<link href="'), part('https://a.example">', true), part('x')];
+  assert.deepEqual(kinds(parts), ['mark:<', 'element:link', 'text: ', 'attribute:href', 'mark:=', 'value:"',
+    'value*:https://a.example"', 'mark*:>', 'text:x']);
+  assert.deepEqual(codeRuns(codePieces(parts)).slice(-2), [
+    { text: 'https://a.example">', changed: true, code: 'text' },
+    { text: 'x', changed: false, code: 'text' },
+  ]);
 });

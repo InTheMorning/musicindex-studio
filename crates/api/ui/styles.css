@@ -47,6 +47,9 @@
   --changed: #4fd3df;
   --changed-tint: rgba(48, 200, 214, .13);
   --changed-edge: rgba(48, 200, 214, .45);
+  --code-element: #d2a8ff;
+  --code-attribute: #79c0ff;
+  --code-value: #a5d6ff;
   --focus:    #2d7bff;
   /* The gap of the focus ring on a control with the accent fill
      (musicindex ADR 0212 R-FOCUS-2 item 6, focus-ring.studio.filled-offset). */
@@ -151,6 +154,9 @@
   --changed: #006b78;
   --changed-tint: rgba(0, 150, 165, .11);
   --changed-edge: rgba(0, 125, 140, .45);
+  --code-element: #6639ba;
+  --code-attribute: #0550ae;
+  --code-value: #0a3069;
   --focus:    #005bd3;
   --check-border: #7c7c80;
   --on-accent: #ffffff;
@@ -1273,6 +1279,12 @@ textarea:focus { background: var(--fill); }
 .diff .line-note { color: var(--muted); }
 .diff .add { border-left-color: var(--diff-add); background: var(--diff-add-bg); }
 .diff .remove { border-left-color: var(--diff-remove); background: var(--diff-remove-bg); }
+/* The code colors of the XML (musicindex ADR 0108 R-CODE-1 and R-CODE-2).
+   Text and the text of a changed part keep --text (R-CODE-3). */
+.diff .code-element { color: var(--code-element); }
+.diff .code-attribute { color: var(--code-attribute); }
+.diff .code-value { color: var(--code-value); }
+.diff .code-mark { color: var(--muted); }
 .diff .ins, .diff .del { border-radius: 3px; padding: 0 1px; color: inherit; }
 .diff .ins { background: color-mix(in srgb, var(--diff-add) 38%, transparent); }
 .diff .del { background: color-mix(in srgb, var(--diff-remove) 38%, transparent); text-decoration: line-through; }

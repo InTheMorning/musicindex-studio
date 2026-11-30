@@ -59,6 +59,14 @@ test('changed colors match tokens.json in both themes', () => {
   }
 });
 
+test('code colors match tokens.json in both themes', () => {
+  for (const name of ['code-element', 'code-attribute', 'code-value']) {
+    const expected = new Set([tokens.color.dark[name], tokens.color.light[name]].map((value) => value.toLowerCase()));
+    assert.deepEqual(values(`--${name}`), expected,
+      `musicindex ADR 0108 R-CODE-4: --${name} differs from tokens.json. Copy the shared token values into styles.css.`);
+  }
+});
+
 test('a live show is red only when it is live now', () => {
   assert.equal(liveDot('live'), 'live');
   assert.equal(liveDot('pending'), 'feed');

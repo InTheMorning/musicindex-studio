@@ -472,3 +472,97 @@ export function mergeReady(plan, choices) {
 export function showsExamine({ merge, diff, stale }) {
   return !merge && (!diff || stale);
 }
+
+// The code colors of a line in the Detailed view (musicindex ADR 0108
+// R-CODE-1 to R-CODE-3). Each piece has the text of one part or less, its
+// `changed` flag and its `code` kind: 'element', 'attribute', 'value',
+// 'mark' or 'text'. A line starts as text. A line that starts with an
+// attribute continues a tag from the line before it. The colors are a
+// display aid and they apply no feed rule (ADR 0065).
+const NAME_CHAR = /[^\s<>=/"'?!]/;
+export function codePieces(parts) {
+  const text = parts.map((part) => part.text).join('');
+  const kinds = new Array(text.length);
+  let state = /^\s*[^\s<>=/"'?!]+\s*=\s*["']/.test(text) ? 'tag' : 'text';
+  let quote = '';
+  for (let i = 0; i < text.length; i += 1) {
+    const c = text[i];
+    if (state === 'comment') {
+      kinds[i] = 'mark';
+      if (text.startsWith('-->', i)) {
+        kinds[i + 1] = 'mark';
+        kinds[i + 2] = 'mark';
+        i += 2;
+        state = 'text';
+      }
+    } else if (state === 'cdata') {
+      if (text.startsWith(']]>', i)) {
+        kinds[i] = kinds[i + 1] = kinds[i + 2] = 'mark';
+        i += 2;
+        state = 'text';
+      } else kinds[i] = 'text';
+    } else if (state === 'value') {
+      kinds[i] = 'value';
+      if (c === quote) state = 'tag';
+    } else if (state === 'text') {
+      if (text.startsWith('<!--', i)) {
+        kinds[i] = 'mark';
+        state = 'comment';
+      } else if (text.startsWith('<![CDATA[', i)) {
+        for (let j = 0; j < 9; j += 1) kinds[i + j] = 'mark';
+        i += 8;
+        state = 'cdata';
+      } else if (c === '<') {
+        kinds[i] = 'mark';
+        if (text[i + 1] === '/' || text[i + 1] === '?') {
+          kinds[i + 1] = 'mark';
+          i += 1;
+        }
+        state = 'element';
+      } else kinds[i] = 'text';
+    } else if (state === 'element' && NAME_CHAR.test(c)) {
+      kinds[i] = 'element';
+    } else if (state === 'attribute' && NAME_CHAR.test(c)) {
+      kinds[i] = 'attribute';
+    } else if (c === '"' || c === "'") {
+      kinds[i] = 'value';
+      quote = c;
+      state = 'value';
+    } else if (c === '>') {
+      kinds[i] = 'mark';
+      state = 'text';
+    } else if (NAME_CHAR.test(c)) {
+      kinds[i] = 'attribute';
+      state = 'attribute';
+    } else {
+      kinds[i] = /\s/.test(c) ? 'text' : 'mark';
+      state = 'tag';
+    }
+  }
+  const pieces = [];
+  let at = 0;
+  parts.forEach((part) => {
+    let start = at;
+    for (let i = at; i <= at + part.text.length; i += 1) {
+      if (i === at + part.text.length || (i > start && kinds[i] !== kinds[start])) {
+        if (i > start) pieces.push({ text: text.slice(start, i), changed: part.changed, code: kinds[start] });
+        start = i;
+      }
+    }
+    at += part.text.length;
+  });
+  return pieces;
+}
+
+// The runs of one line: each changed run is one mark, and its text keeps the
+// text color (R-CODE-3). Each other run has one code kind.
+export function codeRuns(pieces) {
+  const out = [];
+  pieces.forEach((piece) => {
+    const last = out[out.length - 1];
+    if (last && last.changed && piece.changed) last.text += piece.text;
+    else if (last && !last.changed && !piece.changed && last.code === piece.code) last.text += piece.text;
+    else out.push({ text: piece.text, changed: piece.changed, code: piece.changed ? 'text' : piece.code });
+  });
+  return out;
+}

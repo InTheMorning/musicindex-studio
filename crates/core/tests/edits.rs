@@ -342,6 +342,39 @@ fn a_description_removed_and_added_again_goes_back_to_its_hosted_position() {
     assert!(description < link, "{after}");
 }
 
+#[test]
+fn a_new_channel_link_goes_directly_after_the_title() {
+    // ADR 0031 item 7: the hosted file has no `link`.
+    let source = "<rss xmlns:podcast=\"https://podcastindex.org/namespace/1.0\">\n<channel>\n  <title>T</title>\n  <description>D</description>\n  <podcast:guid>f</podcast:guid>\n  <podcast:person role=\"vocals\">Ann</podcast:person>\n  <item><guid>g1</guid></item>\n</channel>\n</rss>";
+    let hosted = Document::parse(source).unwrap();
+    let mut doc = Document::parse(source).unwrap();
+    let mut feed = Feed::read(&doc).unwrap();
+    feed.link = Some("https://example.com".into());
+    feed.write_hosted(&mut doc, Some(&hosted)).unwrap();
+    let after = doc.write();
+    assert!(
+        after.contains(
+            "  <title>T</title>\n  <link>https://example.com</link>\n  <description>D</description>"
+        ),
+        "{after}"
+    );
+
+    // A hosted `link` keeps its hosted position (ADR 0031 item 1).
+    let hosted = Document::parse(CHANNEL_SEQUENCE_EXAMPLE).unwrap();
+    let mut doc = Document::parse(CHANNEL_SEQUENCE_EXAMPLE).unwrap();
+    let mut feed = Feed::read(&doc).unwrap();
+    feed.link = None;
+    feed.write(&mut doc).unwrap();
+    let mut feed = Feed::read(&doc).unwrap();
+    feed.link = Some("https://example.org".into());
+    feed.write_hosted(&mut doc, Some(&hosted)).unwrap();
+    let after = doc.write();
+    let description = after.find("<description>").unwrap();
+    let link = after.find("<link>").unwrap();
+    let language = after.find("<language>").unwrap();
+    assert!(description < link && link < language, "{after}");
+}
+
 /// A feed with one item that has `title`, `itunes:image` and `guid`, in that
 /// sequence (ADR 0031).
 const ITEM_SEQUENCE_EXAMPLE: &str = "<rss xmlns:itunes=\"http://www.itunes.com/dtds/podcast-1.0.dtd\">\n<channel>\n  <item>\n    <title>T</title>\n    <itunes:image href=\"https://example.com/a.jpg\"/>\n    <guid>g1</guid>\n  </item>\n</channel>\n</rss>";

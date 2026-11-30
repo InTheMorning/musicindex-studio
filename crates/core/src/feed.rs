@@ -270,7 +270,8 @@ impl Feed {
         let mut c = Children::new(channel, CHANNEL_TAIL, &mut names, channel_hosted);
         c.text(Ns::None, "title", self.title.as_ref());
         c.text(Ns::None, "description", self.description.as_ref());
-        c.text(Ns::None, "link", self.link.as_ref());
+        // A new `link` goes directly after `title` (ADR 0031 item 7).
+        c.text_after(Ns::None, "link", self.link.as_ref(), (Ns::None, "title"));
         c.text(Ns::None, "language", self.language.as_ref());
         c.text(Ns::None, "managingEditor", self.managing_editor.as_ref());
         c.text(Ns::None, "webMaster", self.web_master.as_ref());

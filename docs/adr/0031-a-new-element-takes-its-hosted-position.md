@@ -3,6 +3,7 @@
 - Status: Accepted
 - Date: 2026-10-23
 - Owner: operator
+- Revised: 2026-11-30 by operator decision ([finding 31](../reviews/2026-11-23-ui-findings.md)). Item 7: a new channel `link` with no hosted position goes directly after `title`, not at the end of the channel.
 
 ## Context
 
@@ -22,6 +23,7 @@ Later on 2026-10-23, in the same check, the operator added a track. The new item
 4. The pipeline gives the hosted file of the draft to the writer at each change of the draft.
 5. This rule is for the direct children of the channel and of an item. The children of a nested element, such as `podcast:value`, keep the current rule.
 6. A feed with no hosted item gives a new item no model. The current rule then applies.
+7. A new channel `link` goes directly after the channel `title` when the channel and the hosted channel have no `link`. Most published feeds put `link` there. With no `title`, item 3 applies. Each other new element keeps items 1 to 6.
 
 ## Alternatives Considered
 

@@ -624,6 +624,35 @@ impl<'p, 'n> Children<'p, 'n> {
         xml::format_new(self.parent, after - 1);
     }
 
+    /// Write an optional text child, and put a new one directly after the
+    /// last child of the kind `anchor`. A child of a kind that the parent or
+    /// the hosted parent has takes its usual position. With no `anchor`
+    /// child, the usual rule applies (ADR 0031 item 7).
+    pub(crate) fn text_after(
+        &mut self,
+        ns: Ns,
+        local: &str,
+        value: Option<&String>,
+        anchor: (Ns, &str),
+    ) {
+        let in_parent = !positions(self.parent, |e| e.is(ns, local)).is_empty();
+        let hosted = self
+            .hosted
+            .as_deref()
+            .is_some_and(|types| types.iter().any(|t| t.is(ns, local)));
+        let point = after_last_of(self.parent.children(), &[anchor]);
+        let (Some((start, indent)), Some(text), false, false) = (point, value, in_parent, hosted)
+        else {
+            self.text(ns, local, value);
+            return;
+        };
+        let mut element = self.names.element(ns, local);
+        set_model_text(&mut element, text);
+        let children = self.parent.children_mut();
+        let after = insert(children, start, indent.as_ref(), element);
+        xml::format_new(self.parent, after - 1);
+    }
+
     /// Write the `href` attribute of an optional child, such as `itunes:image`.
     pub(crate) fn href(&mut self, ns: Ns, local: &str, value: Option<&String>) {
         let make =

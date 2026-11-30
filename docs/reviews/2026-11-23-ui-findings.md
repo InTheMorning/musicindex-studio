@@ -325,6 +325,8 @@ Recommendation: defect of task 267c. Show the mark on its own line below the XML
 
 The position of a new `<link>` is as decided. When the hosted file has no `link`, the channel `link` has no hosted position. Then [ADR 0031](../adr/0031-a-new-element-takes-its-hosted-position.md) item 3 puts it at the end of the channel, before the first `item`. A position near `<title>` needs a decision that changes ADR 0031 item 3. Status of the position: open, not a defect.
 
+Operator choice (2026-11-30): a new channel `link` goes directly after `title`. ADR 0031 item 7 gives the rule. The test `a_new_channel_link_goes_directly_after_the_title` examines it. Status of the position: corrected.
+
 ## Finding 32: the Detailed view of Review has no XML colors
 
 The operator asked for an XML color theme in the Detailed view of Review on 2026-11-29. Element names, attribute names, attribute values and text then have different colors, so the code is easier to read. The colors must not be green or red, because the diff marks use green and red.

@@ -8,6 +8,95 @@ import { titleCase } from './casing.js';
 import { feedKind, isPublisher, isReadOnly, roleWord, compareNames, letterGroups } from './shell.js';
 import { placesText, recipientTitle, percentText, WALLET_TYPES, ADDRESS_HINTS, addressField } from './recipients.js';
 
+// The People proposals of a draft (ADR 0280 items 2 to 5). These functions
+// have no Preact and no browser state (ADR 0042), and they know no feed rule.
+
+// Change an indexed path of the core into a path of `_cid` values. The
+// function uses the model that the save sent, so a later local move of an
+// entry keeps the proposal on its entry. It gives null when the sent model has
+// no entry at an index.
+export function pathWithCids(path, model) {
+  let value = model;
+  const result = [];
+  for (const part of path.split('/')) {
+    if (part === '-') {
+      result.push(part);
+      value = undefined;
+    } else if (Array.isArray(value) && /^\d+$/.test(part)) {
+      const entry = value[Number(part)];
+      if (!entry) return null;
+      result.push(String(entry._cid));
+      value = entry;
+    } else {
+      result.push(part);
+      value = value && value[part];
+    }
+  }
+  return result.join('/');
+}
+
+// The `proposals` of a draft answer (a list of persons, each with its
+// proposals), with each path changed into a path of `_cid` values.
+export function proposalsWithCids(people, model) {
+  return (people || []).map((person) => ({
+    ...person,
+    proposals: (person.proposals || []).map((proposal) => {
+      const path = pathWithCids(proposal.path, model);
+      return path === null ? null : { ...proposal, path, person_id: person.person_id };
+    }).filter(Boolean),
+  })).filter((person) => person.proposals.length > 0);
+}
+
+// One list of the proposals of all persons.
+export function flatProposals(people) {
+  return (people || []).flatMap((person) => person.proposals || []);
+}
+
+// Set each `value` at its `path`, or add it at the end of the list for a path
+// that ends in `/-`. `addCids` gives a `_cid` to an added entry. The function
+// changes no other field and keeps each other `_cid` (ADR 0280 item 5).
+export function applyProposals(model, proposals, addCids) {
+  let result = model;
+  for (const proposal of proposals || []) result = applyOne(result, proposal.path.split('/'), proposal.value, addCids);
+  return result;
+}
+
+function applyOne(value, parts, nextValue, addCids) {
+  const [part, ...rest] = parts;
+  if (part === '-') {
+    if (!Array.isArray(value) || rest.length) return value;
+    return [...value, ...addCids([nextValue])];
+  }
+  if (Array.isArray(value)) {
+    const byCid = value.findIndex((entry) => String(entry?._cid) === part);
+    const index = byCid >= 0 ? byCid : (/^\d+$/.test(part) ? Number(part) : -1);
+    if (index < 0) return value;
+    const updated = applyOne(value[index], rest, nextValue, addCids);
+    return updated === value[index] ? value : value.map((entry, i) => i === index ? updated : entry);
+  }
+  if (!value || typeof value !== 'object') return value;
+  if (!rest.length) return { ...value, [part]: nextValue };
+  const updated = applyOne(value[part], rest, nextValue, addCids);
+  return updated === value[part] ? value : { ...value, [part]: updated };
+}
+
+// The proposal at one `_cid` path, or null.
+export function proposalAt(path, proposals) {
+  return (proposals || []).find((proposal) => proposal.path === path) || null;
+}
+
+// True when a proposal is in the entry at `prefix`, for example
+// `items/7/persons/`. A closed entry thus names the proposal (ADR 0280 item 2,
+// ADR 0028).
+export function proposalUnder(prefix, proposals) {
+  return (proposals || []).some((proposal) => proposal.path.startsWith(prefix));
+}
+
+// A summary line with the words "From People" when its entry holds a proposal.
+export function fromPeopleSummary(summary, hasProposal) {
+  return hasProposal ? `${summary} · From People` : summary;
+}
+
 // The actions of one saved wallet address (ADR 0207 items 53 and 54).
 export function addressMenu(isDefault, hasAddress) {
   const items = [];

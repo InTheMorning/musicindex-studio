@@ -5,6 +5,7 @@ import { useState, useEffect, useRef, useCallback } from './vendor/htm-preact-st
 import { api } from './app.js';
 import { withSavedCover } from './cover.js';
 import { makeHistory, focusedField, isOperationStep, positions, rekey, keysOf, restoreKeys, carryCids, carryCidsByContent, clearHistories as clearHistoryMap } from './undohistory.js';
+import { proposalsWithCids } from './people.js';
 
 const histories = new Map();
 
@@ -144,6 +145,7 @@ export function useDraft(feedId) {
   const [draftState, setDraftState] = useState(null);
   // Each address field that is not correct, by its model path (ADR 0023).
   const [bad, setBad] = useState([]);
+  const [proposals, setProposals] = useState([]);
   const [status, setStatus] = useState(feedId === null ? 'idle' : 'loading');
   const [error, setError] = useState(null);
   // The number of user edits. After an edit, a diff is not current.
@@ -182,6 +184,7 @@ export function useDraft(feedId) {
     setHasHost(draft.has_host !== false);
     setDraftState(draft.draft_state ? { id: feedId, state: draft.draft_state } : null);
     setBad(badFields(draft));
+    setProposals(proposalsWithCids(draft.proposals, current.current));
     setStatus('saved');
     setError(null);
     setStepError(null);
@@ -226,6 +229,7 @@ export function useDraft(feedId) {
     setLiveProblems([]);
     setDraftState(null);
     setBad([]);
+    setProposals([]);
     setError(null);
     setEdits(0);
     load(true);
@@ -258,6 +262,7 @@ export function useDraft(feedId) {
     if (saved.has_host !== undefined) setHasHost(saved.has_host);
     if (saved.draft_state) setDraftState({ id: feedId, state: saved.draft_state });
     setBad(badFields(saved));
+    setProposals(proposalsWithCids(saved.proposals, sent));
   };
 
   // Send each change that is not saved. Only one save runs at a time.
@@ -363,5 +368,5 @@ export function useDraft(feedId) {
     timer.current = setTimeout(flush, SAVE_DELAY);
   }, [feedId, flush, history, runStep]);
 
-  return { model, changed, hidden, op3Tracks, grantBlocked, liveProblems, streamTypes, hasHost, draftState, bad, status, error, edits, update, flush, load, show, undo, redo, canUndo, canRedo, recordOperation, forgetOperation, stepError };
+  return { model, changed, hidden, op3Tracks, grantBlocked, liveProblems, streamTypes, hasHost, draftState, bad, proposals, status, error, edits, update, flush, load, show, undo, redo, canUndo, canRedo, recordOperation, forgetOperation, stepError };
 }

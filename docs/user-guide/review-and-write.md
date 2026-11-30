@@ -10,6 +10,12 @@ When you edit a feed, Studio saves each change in a draft.
 The toolbar shows the state of the draft.
 You can close Studio and come back. The draft stays.
 
+The editor can show the key or the website of a person as a proposal.
+Select **Use** for one field, or select **Use All** in **From People**.
+Studio adds the selected values to the draft.
+**Undo** puts back the earlier draft.
+Examine the draft before you write it.
+
 ## Review the changes
 
 1. Select **Review** in the toolbar.

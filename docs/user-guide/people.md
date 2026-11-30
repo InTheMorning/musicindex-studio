@@ -6,6 +6,17 @@ Studio changes no feed when you make or change a person.
 
 Select **People** at the bottom of the left panel to open the page.
 
+## A value from People
+
+Studio can propose the key or the website of a person when a credit has no value.
+The proposal is not in the draft until you select **Use** or **Use All**.
+Select **Use** for one field.
+Select **Use All** in the panel **From People** to add all the values of one person.
+
+The panel names the person and the number of proposals.
+Select **Undo** to put back the earlier draft.
+Examine the draft before you write it.
+
 ## What a person holds
 
 - The name, the usual role, the picture address and the information address.

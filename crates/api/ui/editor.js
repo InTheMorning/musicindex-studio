@@ -11,14 +11,14 @@ import { AlbumPayments, TrackPayments } from './values.js';
 import { PickerLayout, PickFillRow, FindOneSheet, PickFold, TakenTag, useFieldList } from './pickers.js';
 import { PersonArt, useProfiles, useReviewFindings, ReviewPanels, ReviewCorrectSheet } from './peoplepages.js';
 import { onListKey, onTreeKey } from './listkeys.js';
-import { creditPickRows, supportPickRows, creditChoices, creditFillRows, creditFillValue, creditFillNote, creditFillNoteText, CREDIT_FIELD_LABELS, fundingChoices, nostrChoices, withPersonValues, filterRows, nostrPickRows, feedWord, memberRowLine, memberSectionNote } from './people.js';
+import { creditPickRows, supportPickRows, creditChoices, creditFillRows, creditFillValue, creditFillNote, creditFillNoteText, CREDIT_FIELD_LABELS, fundingChoices, nostrChoices, withPersonValues, filterRows, nostrPickRows, feedWord, memberRowLine, memberSectionNote, applyProposals, proposalAt, proposalUnder, flatProposals, fromPeopleSummary } from './people.js';
 import { withCids, STATUS, clearHistories } from './draft.js';
 import { roleSummary } from './roles.js';
 import { feedKind, mediumKind, toolbarStatus, showsChangeSet, ROLES, FIRST_CLASS_ROLES, roleWord, roleHint, keptRoleFolds, relLabel, linkRoleChoices, roleChoice, toggleRole, trackKey, isTrack, isPublisher, isPlaylist, isReadOnly, reviewHost, moveNote, byName, newFeedView, pageLevel, pagePath, publisherGroups, entryFeed, isReleaseEntry, moveRelease, moveTarget } from './shell.js';
 import { MenuControl } from './menu.js';
 import { isLiveItem, liveKey, liveDot, nextAction, canRecord, hasRecording, showSummary, statusLabel, grantActive, grantSummary, grantWriteText, grantBoxState, hostUsesSigner, OTHER_TYPE, typeIsSelected, typeMenuState, filledType, checkLine, checkTypeWarning, hasBadAddress, problemGroup, setLiveStreamType, viewAfterLiveGone, withoutLive } from './live.js';
 import { grantControl, draftBlockedNotice } from './apps.js';
-import { checkRows, unreadableRows, hasShowGrant, checkTexts, pageRefusalView, indexWarningView, refusalPageCandidates, linkedRefusalView, NEW_PAGE_CHOICE, guidChangeView, repairAddresses, wrongAddressSet, COPY_SHEET_TEXT, WAYS_SHEET_TEXT } from './feedcheck.js';
+import { checkRows, unreadableRows, hasShowGrant, checkTexts, pageRefusalView, indexWarningView, refusalPageCandidates, linkedRefusalView, NEW_PAGE_CHOICE, guidChangeView, repairAddresses, wrongAddressSet, COPY_SHEET_TEXT, WAYS_SHEET_TEXT, proposalsPanelView } from './feedcheck.js';
 import { addressParts } from './breaks.js';
 import { buildDateNotices } from './builddate.js';
 import { versionLabel, LOCK_HELP, hasSpace, spaceNotice, ROW_SPACE_NOTE, newFeedAddress, newFeedAddressLine, libraryFolderRow } from './feedfacts.js';
@@ -76,12 +76,17 @@ const BAD_ADDRESS = 'This is not a full web address. Start it with https://.';
 // A text field. An address field gives its model path in `address`. The
 // field then shows red text when the core finds the address not correct
 // (ADR 0023 item 4). `address` can be a list of model paths.
-export function TextField({ id, label, value, onChange, required = false, address, bad = [], error: fieldError = null, ...rest }) {
+export function TextField({ id, label, value, onChange, required = false, address, bad = [], error: fieldError = null, proposal = null, onUseProposal = null, ...rest }) {
   const paths = [].concat(address || []);
   const error = fieldError || (paths.some((path) => hasBadAddress(bad, path)) ? BAD_ADDRESS : null);
   const blur = rest.type === 'url' ? (event) => repairOnBlur(event, (repair) => onChange(repair, null)) : undefined;
-  return html`<${Field} id=${id} label=${label} value=${value ?? ''} error=${error} ...${rest}
-    onInput=${(e) => onChange(required ? e.target.value : optional(e.target.value))} onBlur=${blur} />`;
+  // A People proposal shows as grey text in the empty field, with **Use**
+  // below it (ADR 0280 item 2). The value is not in the draft.
+  return html`<${Field} id=${id} label=${label} ...${rest} placeholder=${proposal ? proposal.value : rest.placeholder} value=${value ?? ''} error=${error}
+    onInput=${(e) => onChange(required ? e.target.value : optional(e.target.value))} onBlur=${blur}>
+    ${proposal && html`<div class="file-choose"><button class="button action" type="button" aria-label=${`Use ${proposal.value}`} onClick=${onUseProposal}>Use</button>
+      <span class="hint">From People</span></div>`}
+  <//>`;
 }
 
 function TextArea({ id, label, value, onChange }) {
@@ -297,8 +302,10 @@ function FundingForm({ fundings, onAdd, onCancel }) {
       onPick=${(found) => setValues((current) => ({ ...current, ...found }))} onClose=${() => setFinding(false)} />`;
 }
 
-function Persons({ prefix, persons, onChange, bad, path = 'persons' }) {
+// `proposalPath` is the `_cid` path of the list, for the People proposals.
+function Persons({ prefix, persons, onChange, bad, path = 'persons', proposalPath = path }) {
   const { feedId } = useContext(PickerContext) || {};
+  const { proposals, useProposal: onUseProposal } = useContext(ProposalContext);
   const [adding, setAdding] = useState(false);
   const [current, setCurrent] = useState(0);
   // The refused text of a name field, by credit (ADR 0185 item 1). The
@@ -314,8 +321,10 @@ function Persons({ prefix, persons, onChange, bad, path = 'persons' }) {
         if (!result.error) onChange(setAt(persons, i, result.person));
       };
       const id = `${prefix}-person-${p._cid}`;
+      const hrefProposal = proposalAt(`${proposalPath}/${p._cid}/href`, proposals);
+      const npubProposal = proposalAt(`${proposalPath}/${p._cid}/npub`, proposals);
       const summary = html`<span class="title">${p.name || 'New person'}</span>
-        <span class="sub">${roleSummary(p.role, p.group, roles || []) || 'host · cast'}</span>`;
+        <span class="sub">${fromPeopleSummary(roleSummary(p.role, p.group, roles || []) || 'host · cast', !!(hrefProposal || npubProposal))}</span>`;
       const currentIndex = Math.min(current, Math.max(0, persons.length - 1));
       return html`<${EntryRow} key=${p._cid} group=${`${prefix}-persons`} cid=${p._cid} summary=${summary}
         listIndex=${i} current=${currentIndex} setCurrent=${setCurrent}>
@@ -324,11 +333,15 @@ function Persons({ prefix, persons, onChange, bad, path = 'persons' }) {
           onChange=${(role, group) => onChange(setAt(persons, i, { ...p, role: role || null, group: group || null }))} />
         <${PersonPicture} url=${p.img} />
         <${TextField} id=${`${id}-img`} label="Picture address" type="url" address=${`${path}/${i}/img`} bad=${bad} value=${p.img} onChange=${change('img')} />
-        <${TextField} id=${`${id}-href`} label="Information address" type="url" address=${`${path}/${i}/href`} bad=${bad} value=${p.href} onChange=${change('href')} />
+        <${TextField} id=${`${id}-href`} label="Information address" type="url" address=${`${path}/${i}/href`} bad=${bad} value=${p.href} onChange=${change('href')}
+          proposal=${hrefProposal} onUseProposal=${() => onUseProposal(hrefProposal)} />
         <${NostrRow} label="Nostr" name=${p.name} value=${p.npub} feedId=${feedId}
           bad=${(bad || []).some((b) => b.field === `${path}/${i}/npub`)}
           person=${{ name: p.name, img: p.img }}
           onSet=${(npub, picked) => onChange(setAt(persons, i, withPersonKey(p, npub, picked)))} />
+        ${npubProposal && html`<div class="link-row static"><span class="text"><span class="label">From People</span>
+          <span class="summary mono">${shortKey(npubProposal.value)}</span></span>
+          <button class="button action" type="button" aria-label=${`Use the Nostr key ${shortKey(npubProposal.value)}`} onClick=${() => onUseProposal(npubProposal)}>Use</button></div>`}
         <${CreditIndexFill} person=${p} onChange=${(next) => onChange(setAt(persons, i, next))} />
         <${EntryActions} list=${persons} index=${i} name=${p.name || 'this person'} onChange=${onChange} />
       <//>`;
@@ -865,6 +878,7 @@ function withNewAudio(item, facts, readsMetadata) {
 // sheet and does the requests. `AlbumEditor` gives the context.
 
 const PickerContext = createContext(null);
+const ProposalContext = createContext({ proposals: [], useProposal: () => {} });
 
 // The title of the sheet for each kind of file.
 const PICKER_TITLE = {
@@ -3330,6 +3344,7 @@ function ReleaseCreditFields({ feed, feeds, draft, model, update, go, onListChan
 }
 
 function ChannelFields({ feedId, draft, model, update, bad, artistLabel, onArtwork, fields, kindField = null, creditsField = null }) {
+  const proposalState = useContext(ProposalContext);
   const field = (name) => (value, undoField) => update((m) => set(m, name, value), undoField);
   const shown = {
     title: () => html`<${TextField} id="ch-title" label="Title" value=${model.title} onChange=${field('title')} />`,
@@ -3339,7 +3354,8 @@ function ChannelFields({ feedId, draft, model, update, bad, artistLabel, onArtwo
     nostr: () => html`<${FeedKeyRow} feedId=${feedId} model=${model} update=${update} bad=${bad} />`,
     description: () => html`<${TextArea} id="ch-description" label="Description" value=${model.description} onChange=${field('description')} />`,
     artwork: () => html`<${ArtworkRow} summary=${artworkSummary(model, 'feed')} image=${artworkPreview(model, 'feed')} onOpen=${() => onArtwork({ kind: 'feed' })} />`,
-    link: () => html`<${TextField} id="ch-link" label="Website" type="url" address="link" bad=${bad} value=${model.link} onChange=${field('link')} />`,
+    link: () => { const proposal = proposalAt('link', proposalState.proposals); return html`<${TextField} id="ch-link" label="Website" type="url" address="link" bad=${bad} value=${model.link} onChange=${field('link')}
+      proposal=${proposal} onUseProposal=${() => proposalState.useProposal(proposal)} />`; },
     listing: () => html`<${ListingField} id="ch-listing" feedId=${feedId} draft=${draft} model=${model} />`,
     explicit: () => html`<${ExplicitField} id="ch-explicit" model=${model} update=${update} />`,
   };
@@ -3517,6 +3533,7 @@ function ListingField({ id, feedId, draft, model }) {
 }
 
 function AlbumPage({ feed, feeds, model, update, bad, draft, go, onAdding, onImporting, onRemoved, onListChanged, onArtwork, release = false }) {
+  const proposalState = useContext(ProposalContext);
   const openPage = (page) => go({ name: 'feed', id: feed.id, ...page });
   // No wrapper: each section is a direct row of .page, with the gap of
   // .page between sections (review of task 014c, defect 2).
@@ -3543,7 +3560,7 @@ function AlbumPage({ feed, feeds, model, update, bad, draft, go, onAdding, onImp
           <${PositionSelect} id=${`track-position-${i}`} index=${i} count=${model.items.length} name=${item.title || 'Untitled track'}
             onMove=${(to) => update((m) => set(m, 'items', moveTo(m.items, i, to)))} />
           <button class="link-row" type="button" onClick=${() => openPage({ page: 'track', track: trackKey(item) })}>
-            <span class="title">${item.title || 'Untitled track'}</span>
+            <span class="title">${fromPeopleSummary(item.title || 'Untitled track', proposalUnder(`items/${item._cid}/`, proposalState.proposals))}</span>
             ${(item.duration_seconds != null ? durationText(item.duration_seconds) : item.duration) && html`<span class="dur">${item.duration_seconds != null ? durationText(item.duration_seconds) : item.duration}</span>`}
             <span class="go" aria-hidden="true">›</span>
           </button>
@@ -4080,7 +4097,7 @@ function TrackPage({ feed, model, update, bad, trackIndex, go, onArtwork }) {
           </select></div>
         </div>
         ${ownCredits
-          ? html`<${Persons} prefix=${id} persons=${item.persons} bad=${bad} path=${`${path}persons`}
+          ? html`<${Persons} prefix=${id} persons=${item.persons} bad=${bad} path=${`${path}persons`} proposalPath=${`items/${item._cid}/persons`}
               onChange=${(persons, undoField) => editItem((i) => set(i, 'persons', persons), undoField)} />`
           : html`<p class="hint">This track uses the release credits.</p>`}
         <div class="field"><label for=${`${id}-fundings`}>Support links</label><div class="field-body">
@@ -4229,13 +4246,14 @@ function ContentLinks({ id, links, onChange }) {
 // The tab "Live Shows" of an album (ADR 0239 item 5): one row for each show,
 // then the button that opens the sheet "Add a live show".
 function LiveShowsPage({ feed, model, go, onAdding }) {
+  const proposalState = useContext(ProposalContext);
   const lives = model.live_items || [];
   return html`<section class="page-section"><h2>Live shows</h2>
     ${lives.length === 0
       ? html`<p class="hint">No live show yet.</p>`
       : html`<div class="group">${lives.map((live) => html`<button key=${live._cid} class="link-row" type="button"
           onClick=${() => go({ name: 'feed', id: feed.id, page: 'live', track: liveKey(live) })}>
-          <span class="label">${live.item.title || 'Untitled show'}</span>
+          <span class="label">${fromPeopleSummary(live.item.title || 'Untitled show', proposalUnder(`live_items/${live._cid}/`, proposalState.proposals))}</span>
           <span class="summary">${statusLabel(live.status)}</span>
           <span class="go" aria-hidden="true">›</span>
         </button>`)}</div>`}
@@ -5875,6 +5893,14 @@ function FeedCheckSheet({ feed, model, check, release, open, onPress, onClose, a
 // useDraft (ADR 0029 item 4).
 export function AlbumEditor({ feed, feeds, draft, view, go, adding, onAdding, importing, onImporting, onRemoved, connectors, onOpsChanged, filesReloadKey, differences, onRescan, onListChanged, artwork, onArtwork, check, addRecipient, onAddRecipientOpened, checkOpen, onCloseCheck, onPressFinding, findingActionBusy, findingActionError, release }) {
   const { model, update } = draft;
+  // **Use** and **Use All** change the draft in one Undo step (ADR 0280
+  // items 4 and 5). **Use All** also adds the proposals with no field.
+  const people = draft.proposals || [];
+  const useProposal = (selected) => update((m) => applyProposals(m, [selected], withCids), null);
+  const useAll = (personId) => {
+    const person = people.find((entry) => entry.person_id === personId);
+    if (person) update((m) => applyProposals(m, person.proposals, withCids), null);
+  };
   const page = view.page || 'album';
   const trackIndex = model && page === 'track' ? model.items.findIndex((item) => isTrack(item, view.track)) : -1;
   const liveIndex = model && page === 'live' ? (model.live_items || []).findIndex((live) => isLiveItem(live, view.track)) : -1;
@@ -5988,11 +6014,16 @@ export function AlbumEditor({ feed, feeds, draft, view, go, adding, onAdding, im
     onImporting(false);
     go({ name: 'feed', id: feed.id });
   };
-  return html`<${PickerContext.Provider} value=${{ feedId: feed.id, connectors, draft, onOpsChanged }}><div class="page">
+  const proposalView = proposalsPanelView({ people });
+  return html`<${PickerContext.Provider} value=${{ feedId: feed.id, connectors, draft, onOpsChanged }}><${ProposalContext.Provider} value=${{ proposals: flatProposals(people), useProposal }}><div class="page">
     ${draft.grantBlocked && (() => {
       const n = draftBlockedNotice(draft.grantBlocked, draft.grantBlocked.start ? timeText(draft.grantBlocked.start) : null);
       return html`<div class="notice" role="status"><strong>${n.title}</strong> ${n.text}</div>`;
     })()}
+    ${proposalView && html`<section class="page-section"><h2>${proposalView.title}</h2><div class="group">
+      ${proposalView.groups.map((group) => html`<div class="link-row static" key=${group.personId}><span class="text">
+        <span class="label">${group.name}</span><span class="summary">${group.summary}</span></span>
+        <button class="button action" type="button" onClick=${() => useAll(group.personId)}>${group.button}</button></div>`)}</div></section>`}
     ${body}
     <${FeedCheckSheet} feed=${feed} model=${model} check=${check} release=${release} open=${checkOpen}
       onPress=${onPressFinding} onClose=${onCloseCheck} actionBusy=${findingActionBusy} actionError=${findingActionError} />
@@ -6007,5 +6038,5 @@ export function AlbumEditor({ feed, feeds, draft, view, go, adding, onAdding, im
       onAddress=${() => { onImporting(false); onAdding(true); }} />`}
     <${MoveReleaseSheet} open=${feedMove !== null} feed=${feed} connectors=${connectors} start=${feedMove && feedMove.start}
       onDone=${async () => { await draft.load(); }} onClose=${() => setFeedMove(null)} />
-  </div><//>`;
+  </div><//><//>`;
 }

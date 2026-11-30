@@ -212,6 +212,13 @@ const writeAge = (write, nowSeconds, since = 0) => nowSeconds - Math.max(write.w
 const writeNotRead = (write) => Boolean(write) && (write.index_read === false
   || (write.index_read === null && (write.announcements || []).length > 0));
 
+// Keep the space of an unconfirmed write while the full check waits.
+export function writeWaitView(localWrite, { loaded, dismissedAt }) {
+  if (!localWrite || localWrite.index_known_read || loaded || localWrite.written_at === dismissedAt
+    || !(localWrite.announcements || []).length) return null;
+  return { text: `Studio asks Music Index if it has your write of ${localTime(localWrite.written_at)}. This can take a few seconds.` };
+}
+
 // The notice after a write with a podping (ADR 0175 item 1). `kind` is
 // 'waiting', 'confirmed' or 'no_reply'. The confirmation shows only when the
 // page showed a different kind before (`confirmedHere`). Each state has the

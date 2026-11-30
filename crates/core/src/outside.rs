@@ -93,6 +93,8 @@ pub struct LastWrittenMove {
 /// The last write of a feed with no move, and the state of its podping.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 pub struct LastWrite {
+    /// The stored confirmation from Music Index.
+    pub index_known_read: bool,
     /// The time of the write, in seconds after the Unix epoch.
     pub written_at: i64,
     /// The `lastBuildDate` of the written file, in seconds after the Unix
@@ -135,6 +137,7 @@ pub fn last_write(
         return Ok(None);
     }
     Ok(Some(LastWrite {
+        index_known_read: write.index_read_at.is_some(),
         written_at: write.written_at,
         build_date: write.build_date,
         announcements,
@@ -1053,6 +1056,47 @@ mod tests {
             now,
         )
         .unwrap();
+    }
+
+    #[test]
+    fn last_write_keeps_the_index_confirmation_until_the_next_write() {
+        let (collection, row) = fixture();
+        collection.record_feed_write(row.id, 100, Some(90)).unwrap();
+        queue_podping(&collection, &row, 100);
+        assert!(
+            !last_write(&collection, &row)
+                .unwrap()
+                .unwrap()
+                .index_known_read
+        );
+        collection
+            .mark_feed_write_index_read(row.id, 100, 110)
+            .unwrap();
+        assert!(
+            last_write(&collection, &row)
+                .unwrap()
+                .unwrap()
+                .index_known_read
+        );
+        collection
+            .record_feed_write(row.id, 200, Some(190))
+            .unwrap();
+        queue_podping(&collection, &row, 200);
+        assert!(
+            !last_write(&collection, &row)
+                .unwrap()
+                .unwrap()
+                .index_known_read
+        );
+        collection
+            .mark_feed_write_index_read(row.id, 100, 210)
+            .unwrap();
+        assert!(
+            !last_write(&collection, &row)
+                .unwrap()
+                .unwrap()
+                .index_known_read
+        );
     }
 
     #[test]

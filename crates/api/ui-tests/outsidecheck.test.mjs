@@ -2,9 +2,23 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { outsideMark, outsideNotice, outsideWriterLine, newerStudioNotice, outsideBanner, feedsToTakeAll, readOnlyHostNotice, indexNotice, releaseMusicIndexLink, moveNotice, moveAgainDelay, tagTime, writeNotice, nextNoticeLoad, LATE_NOTICE_LOAD, WRITE_NOTICE_AGE, eachLimited, OUTSIDE_LIMIT, panelSet, stateMark, feedsToCheck, noticeCheck } from '../ui/outsidecheck.js';
+import { outsideMark, outsideNotice, outsideWriterLine, newerStudioNotice, outsideBanner, feedsToTakeAll, readOnlyHostNotice, indexNotice, releaseMusicIndexLink, moveNotice, moveAgainDelay, tagTime, writeNotice, writeWaitView, localTime, nextNoticeLoad, LATE_NOTICE_LOAD, WRITE_NOTICE_AGE, eachLimited, OUTSIDE_LIMIT, panelSet, stateMark, feedsToCheck, noticeCheck } from '../ui/outsidecheck.js';
 import { pageSequence, tierError } from '../ui/pages.js';
 import { INDEX_READ_AGAIN_MS } from '../ui/releasemove.js';
+
+test('The write space waits only for an unconfirmed write with a podping', () => {
+  const write = { written_at: 100, index_known_read: false, announcements: [{ state: 'sent' }] };
+  const options = { loaded: false, dismissedAt: null };
+  assert.equal(writeWaitView(null, options), null);
+  assert.equal(writeWaitView({ ...write, index_known_read: true }, options), null);
+  assert.equal(writeWaitView(write, { ...options, loaded: true }), null);
+  assert.equal(writeWaitView(write, { ...options, dismissedAt: 100 }), null);
+  assert.equal(writeWaitView({ ...write, announcements: [] }, options), null);
+  assert.deepEqual(writeWaitView(write, options), {
+    text: `Studio asks Music Index if it has your write of ${localTime(100)}. This can take a few seconds.`,
+  });
+  assert.deepEqual(writeWaitView(write, { ...options, dismissedAt: 99 }), writeWaitView(write, options));
+});
 
 test('A tile has a mark for a change and a move, and none for an index difference (ADR 0259 items 2, 3 and 5)', () => {
   assert.equal(outsideMark({ state: 'changed' }).text, 'Changed outside Studio');

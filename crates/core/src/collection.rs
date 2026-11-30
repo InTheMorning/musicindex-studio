@@ -773,6 +773,9 @@ ALTER TABLE person_values ADD COLUMN source_npub TEXT;
     r"
 ALTER TABLE person_credit_names DROP COLUMN href;
 ",
+    r"
+ALTER TABLE feed_writes ADD COLUMN index_read_at INTEGER;
+",
 ];
 
 /// `root` as a relative path under `data_dir`, when it is a folder inside
@@ -1150,6 +1153,8 @@ pub struct OutsideRow {
 /// The last write of a feed (ADR 0175 item 10).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct FeedWrite {
+    /// The first time Music Index confirmed the write, in seconds after the Unix epoch.
+    pub index_read_at: Option<i64>,
     /// The time of the write, in seconds after the Unix epoch.
     pub written_at: i64,
     /// The `lastBuildDate` of the written file, in seconds after the Unix
@@ -2105,8 +2110,29 @@ impl Collection {
         self.db.execute(
             "INSERT INTO feed_writes (feed_id, written_at, build_date)
              VALUES (?1, ?2, ?3)
-             ON CONFLICT (feed_id) DO UPDATE SET written_at = ?2, build_date = ?3",
+             ON CONFLICT (feed_id) DO UPDATE SET written_at = ?2, build_date = ?3, index_read_at = NULL",
             params![feed.0, written_at, build_date],
+        )?;
+        Ok(())
+    }
+
+    /// Record the first confirmation from Music Index for the current write.
+    ///
+    /// An answer for an older write changes nothing.
+    ///
+    /// # Errors
+    ///
+    /// Gives a [`CollectionError`] when SQLite fails.
+    pub fn mark_feed_write_index_read(
+        &self,
+        feed: FeedId,
+        written_at: i64,
+        index_read_at: i64,
+    ) -> Result<(), CollectionError> {
+        self.db.execute(
+            "UPDATE feed_writes SET index_read_at = ?3
+             WHERE feed_id = ?1 AND written_at = ?2 AND index_read_at IS NULL",
+            params![feed.0, written_at, index_read_at],
         )?;
         Ok(())
     }
@@ -2152,12 +2178,13 @@ impl Collection {
         Ok(self
             .db
             .query_row(
-                "SELECT written_at, build_date FROM feed_writes WHERE feed_id = ?1",
+                "SELECT written_at, build_date, index_read_at FROM feed_writes WHERE feed_id = ?1",
                 [feed.0],
                 |row| {
                     Ok(FeedWrite {
                         written_at: row.get(0)?,
                         build_date: row.get(1)?,
+                        index_read_at: row.get(2)?,
                     })
                 },
             )
@@ -5578,11 +5605,77 @@ mod tests {
     use crate::xml::Document;
 
     #[test]
+    fn the_index_read_mark_applies_only_to_the_current_write_and_keeps_its_first_time() {
+        let mut collection = Collection::open_in_memory().unwrap();
+        let feed = collection.add_feed(None, None).unwrap();
+        collection.record_feed_write(feed, 100, Some(90)).unwrap();
+        assert_eq!(
+            collection.feed_write(feed).unwrap().unwrap().index_read_at,
+            None
+        );
+        collection
+            .mark_feed_write_index_read(feed, 100, 110)
+            .unwrap();
+        assert_eq!(
+            collection.feed_write(feed).unwrap().unwrap().index_read_at,
+            Some(110)
+        );
+        collection
+            .mark_feed_write_index_read(feed, 100, 120)
+            .unwrap();
+        assert_eq!(
+            collection.feed_write(feed).unwrap().unwrap().index_read_at,
+            Some(110)
+        );
+        collection.record_feed_write(feed, 200, Some(190)).unwrap();
+        assert_eq!(
+            collection.feed_write(feed).unwrap().unwrap().index_read_at,
+            None
+        );
+        collection
+            .mark_feed_write_index_read(feed, 100, 210)
+            .unwrap();
+        assert_eq!(
+            collection.feed_write(feed).unwrap().unwrap().index_read_at,
+            None
+        );
+        collection
+            .mark_feed_write_index_read(feed, 200, 220)
+            .unwrap();
+        assert_eq!(
+            collection.feed_write(feed).unwrap().unwrap().index_read_at,
+            Some(220)
+        );
+    }
+
+    #[test]
+    fn the_index_read_migration_keeps_an_existing_write() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("collection.sqlite");
+        let mut collection = Collection::open(&path).unwrap();
+        let feed = collection.add_feed(None, None).unwrap();
+        collection.record_feed_write(feed, 100, Some(90)).unwrap();
+        collection
+            .db
+            .execute_batch(
+                "ALTER TABLE feed_writes DROP COLUMN index_read_at;
+             PRAGMA user_version = 56;",
+            )
+            .unwrap();
+        drop(collection);
+        let collection = Collection::open(&path).unwrap();
+        let write = collection.feed_write(feed).unwrap().unwrap();
+        assert_eq!(write.written_at, 100);
+        assert_eq!(write.build_date, Some(90));
+        assert_eq!(write.index_read_at, None);
+    }
+
+    #[test]
     fn a_new_database_gets_the_schema_and_opens_again_with_no_change() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("collection.sqlite");
         let collection = Collection::open(&path).unwrap();
-        assert_eq!(SCHEMA_VERSION, 56);
+        assert_eq!(SCHEMA_VERSION, 57);
         assert_eq!(collection.schema_version().unwrap(), SCHEMA_VERSION);
         collection
             .add_connector("local", "Home", "{}", None)
@@ -5615,7 +5708,8 @@ mod tests {
         collection
             .db
             .execute_batch(
-                "DROP TABLE catalog_step_feeds;
+                "ALTER TABLE feed_writes DROP COLUMN index_read_at;
+             DROP TABLE catalog_step_feeds;
              DROP TABLE catalog_step_kept_levels;
              DROP TABLE catalog_steps;
              ALTER TABLE person_values DROP COLUMN source_npub;
@@ -5883,7 +5977,7 @@ mod tests {
 
         let collection = Collection::open(&path).unwrap();
         let db = collection.db();
-        assert_eq!(collection.schema_version().unwrap(), 56);
+        assert_eq!(collection.schema_version().unwrap(), SCHEMA_VERSION);
         assert_credit_name_website_migration(db);
     }
 

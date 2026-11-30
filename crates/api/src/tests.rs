@@ -20791,6 +20791,49 @@ fn index_record(build_date: i64) -> Vec<u8> {
 }
 
 #[tokio::test]
+async fn the_local_outside_check_gives_the_write_without_network_requests() {
+    let (app, server, id) = outside_app().await;
+    record_write_with_podping(&app, id, 100, 90);
+    let feed_reads = server.requests("/album.xml");
+    let index_reads = server.requests("/index/v1/feeds/-1");
+    for query in ["local=true", "local=true&index=true"] {
+        let (status, body) = call(
+            &app,
+            "GET",
+            &format!("/api/v1/feeds/{id}/outside?{query}"),
+            None,
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body.as_object().unwrap().len(), 1);
+        assert_eq!(body["last_write"]["written_at"], 100);
+        assert_eq!(body["last_write"]["announcements"][0]["state"], "waiting");
+        assert_eq!(body["last_write"]["index_known_read"], false);
+        assert_eq!(body["last_write"]["index_read"], Value::Null);
+    }
+    assert_eq!(server.requests("/album.xml"), feed_reads);
+    assert_eq!(server.requests("/index/v1/feeds/-1"), index_reads);
+}
+
+#[tokio::test]
+async fn the_outside_check_keeps_the_index_confirmation_for_the_local_check() {
+    let (app, server, id) = outside_app().await;
+    record_write_with_podping(&app, id, 100, 90);
+    let local = format!("/api/v1/feeds/{id}/outside?local=true");
+    let path = format!("/api/v1/feeds/{id}/outside?index=true");
+    server.set("/index/v1/feeds/-1", 200, index_record(89));
+    let (_, before) = call(&app, "GET", &path, None).await;
+    assert_eq!(before["last_write"]["index_read"], false);
+    let (_, local_before) = call(&app, "GET", &local, None).await;
+    assert_eq!(local_before["last_write"]["index_known_read"], false);
+    server.set("/index/v1/feeds/-1", 200, index_record(90));
+    let (_, confirmed) = call(&app, "GET", &path, None).await;
+    assert_eq!(confirmed["last_write"]["index_read"], true);
+    let (_, local_after) = call(&app, "GET", &local, None).await;
+    assert_eq!(local_after["last_write"]["index_known_read"], true);
+}
+
+#[tokio::test]
 async fn the_outside_check_tells_if_the_index_read_the_last_write() {
     let (app, server, id) = outside_app().await;
     // The build date of the write is earlier than the time of the write.

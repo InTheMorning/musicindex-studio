@@ -4,7 +4,7 @@ Plan: [Studio v1 phase plan](../plans/studio-v1-phase-plan.md).
 Source: [UI findings](../reviews/2026-11-23-ui-findings.md), finding 29, with its operator choice of 2026-11-30.
 Decisions: [ADR 0228](../adr/0228-undo-in-the-bar-a-notice-that-stays-and-the-rc28-check-findings.md) item 10 (the notice does not change its height) and the notice of the last write of ADR 0175 item 1.
 
-Status: not started. One packet.
+Status: done. One packet. The human check is open.
 
 ## The Defect
 
@@ -59,3 +59,9 @@ Visual acceptance criteria (main session, screenshots at 1280 px and 390 px, in 
 
 Human acceptance criteria:
 - After a real write with a podping, the operator opens the page of the feed again. The space shows, and then the notice takes its place with no movement of the content.
+
+## Note On Packet 269a
+
+- A ChatGPT run (gpt-6.1-sol, high effort) wrote the core, the API, the model and the tests. The main session examined the diff.
+- The main session moved the inline styles of the run into the classes `write-notice`, `write-wait` and `write-body held` in `styles.css`. The space and the hidden notice use the same grid cell, so the box has the height of the larger of the two.
+- Visual check (main session, 2026-11-30): a walk patched `fetch` to hold the answer of `?index=true`. At 1280 px in the light theme and at 390 px in the dark theme, the space showed the animation and the text. After the answer, the notice took its place, and the content below stayed at the same position. `$edges()` was empty, and the fit check at 390 px and 761 px gave no finding. The Node test of `writeWaitView` covers the case of a confirmed write.

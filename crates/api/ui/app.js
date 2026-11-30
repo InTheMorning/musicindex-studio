@@ -36,7 +36,7 @@ import { DeleteUndoProvider, useDeleteUndo, undoNoticeText, UNDO_COMPLETE, Catal
 const settingsHistory = makeHistory();
 import { PeoplePage, PersonPage, CheckPage, WalletPage, useLookup, useReviewFindings, ReviewPanels, ReviewCorrectSheet } from './peoplepages.js';
 import { deletedNotice } from './feeddelete.js';
-import { OUTSIDE_LIMIT, OUTSIDE_SETTING_LABEL, OUTSIDE_SETTING_HINT, NOT_SAVED_MARK, outsideMark, outsideNotice, noticeCheck, readOnlyHostNotice, indexNotice, releaseMusicIndexLink, moveNotice, moveAgainDelay, writeNotice, nextNoticeLoad, eachLimited, panelSet, stateMark, feedsToCheck, newerStudioNotice, outsideBanner, feedsToTakeAll } from './outsidecheck.js';
+import { OUTSIDE_LIMIT, OUTSIDE_SETTING_LABEL, OUTSIDE_SETTING_HINT, NOT_SAVED_MARK, outsideMark, outsideNotice, noticeCheck, readOnlyHostNotice, indexNotice, releaseMusicIndexLink, moveNotice, moveAgainDelay, writeNotice, writeWaitView, nextNoticeLoad, eachLimited, panelSet, stateMark, feedsToCheck, newerStudioNotice, outsideBanner, feedsToTakeAll } from './outsidecheck.js';
 import { collectionMark, collectionRow, collectionSectionActions, collectionSheet, collectionAction, switchCollectionRows, CLOSED_EXPORT_HINT, COLLECTIONS_HINT, OPENING_TEXT } from './collectionlist.js';
 import { localInputToIso, isoToLocalInput, zoneHint, nowInput, unreadDateHint } from './datetime.js';
 import { durationText, readDuration, DURATION_ERROR, unreadDurationHint } from './duration.js';
@@ -5826,6 +5826,8 @@ const knownIndexHeld = new Map();
 
 function OutsideNotices({ feed, draft, busy, onChanged, onCheck, onListChanged }) {
   const [check, setCheck] = useState(null);
+  const [localWrite, setLocalWrite] = useState(null);
+  const loadNumber = useRef(0);
   // False until the first read of this feed gives its answer.
   const [loaded, setLoaded] = useState(false);
   const { results, remember, version } = useContext(OutsideContext);
@@ -5848,29 +5850,38 @@ function OutsideNotices({ feed, draft, busy, onChanged, onCheck, onListChanged }
   // the user left goes only to the panel.
   const shownFeed = useRef(feed.id);
   shownFeed.current = feed.id;
-  const load = () => {
+  const load = (local = false) => {
+    const number = ++loadNumber.current;
     readsRef.current += 1;
     setReads(readsRef.current);
     const id = feed.id;
-    return api(`/feeds/${id}/outside?index=true`).then((answer) => {
+    const start = local === true ? api(`/feeds/${id}/outside?local=true`).then((answer) => {
+      if (shownFeed.current === id && loadNumber.current === number) setLocalWrite(answer.last_write);
+    }, () => {}) : Promise.resolve();
+    return start.then(() => api(`/feeds/${id}/outside?index=true`)).then((answer) => {
       remember(id, answer);
       // A lookup that did not answer (`held` is not true or false) leaves the
       // feed unknown, so the next visit keeps the empty line.
       const held = answer ? answer.held : undefined;
       if (feed.podcast_guid && typeof held === 'boolean') knownIndexHeld.set(feed.podcast_guid, held);
       else if (feed.podcast_guid && answer && answer.enabled !== false) knownIndexHeld.delete(feed.podcast_guid);
-      if (shownFeed.current !== id) return;
+      if (shownFeed.current !== id || loadNumber.current !== number) return;
       setCheck(answer);
       setLoaded(true);
       if (onCheck) onCheck(answer, true);
     }, () => {
-      if (shownFeed.current !== id) return;
+      if (shownFeed.current !== id || loadNumber.current !== number) return;
       setCheck(null);
       setLoaded(true);
       if (onCheck) onCheck(null, true);
     });
   };
-  useEffect(() => { setCheck(null); setLoaded(false); if (onCheck) onCheck(null); setReads(0); readsRef.current = 0; since.current = 0; confirmedHere.current = false; writeHeight.current = 0; load(); }, [feed.id, feed.last_version]);
+  useEffect(() => {
+    setCheck(null); setLocalWrite(null); setLoaded(false); if (onCheck) onCheck(null);
+    setReads(0); readsRef.current = 0; since.current = 0; confirmedHere.current = false; writeHeight.current = 0;
+    load(true);
+    return () => { loadNumber.current += 1; };
+  }, [feed.id, feed.last_version]);
   useEffect(() => { setDismissedWrite(null); }, [feed.id]);
   useEffect(() => {
     window.addEventListener(ANNOUNCE_RELOAD, load);
@@ -5901,24 +5912,29 @@ function OutsideNotices({ feed, draft, busy, onChanged, onCheck, onListChanged }
   const notice = outsideNotice(noticeCheck(check, loaded, results[feed.id]));
   const newer = newerStudioNotice(noticeCheck(check, loaded, results[feed.id])?.writer, version);
   const move = moveNotice(check, Date.now() / 1000);
+  const writeWait = writeWaitView(localWrite, { loaded, dismissedAt: dismissedWrite });
   const writtenNow = writeNotice(check, { reads, nowSeconds: Date.now() / 1000, confirmedHere: confirmedHere.current, since: since.current });
   // The confirmation shows only after the page showed that Music Index had
   // not read the write.
   if (writtenNow && writtenNow.kind !== 'confirmed') confirmedHere.current = true;
   const written = writtenNow && check.last_write.written_at !== dismissedWrite ? writtenNow : null;
+  // The hidden notice reserves its height while the full check waits.
+  const writeLayout = written || (writeWait && writeNotice({ last_write: localWrite }, {
+    reads, nowSeconds: Date.now() / 1000, confirmedHere: false, since: since.current,
+  }));
   // Measure each notice that is not the confirmation. Each later state of the
   // same write then has at least the greatest height, so the notice does not
   // change its height (ADR 0228 item 10, ADR 0229 item 7). A change of the
   // window size starts the measure again.
   useLayoutEffect(() => {
-    if (written && written.kind !== 'confirmed' && writeBox.current) writeHeight.current = Math.max(writeHeight.current, writeBox.current.offsetHeight);
+    if ((writeWait || (written && written.kind !== 'confirmed')) && writeBox.current) writeHeight.current = Math.max(writeHeight.current, writeBox.current.offsetHeight);
   });
   useEffect(() => {
     const reset = () => { writeHeight.current = 0; };
     window.addEventListener('resize', reset);
     return () => window.removeEventListener('resize', reset);
   }, []);
-  const writeStyle = written && writeHeight.current > 0 ? `min-height: ${writeHeight.current}px` : undefined;
+  const writeStyle = (written || writeWait) && writeHeight.current > 0 ? `min-height: ${writeHeight.current}px` : undefined;
   const index = move ? null : indexNotice(check);
   const keep = () => run(async () => {
     await api(`/feeds/${feed.id}/outside/keep`, { method: 'POST' });
@@ -6001,13 +6017,17 @@ function OutsideNotices({ feed, draft, busy, onChanged, onCheck, onListChanged }
       <${PodpingLines} lines=${move.lines} disabled=${busy || sending} send=${sendPodping} />
       <${ErrorNotice} error=${error} />
     </div>`}
-    ${written && !move && html`<div class="notice" role="status" ref=${writeBox} style=${writeStyle}><strong>${written.strong}</strong>
-      <${PodpingLines} lines=${written.lines} disabled=${busy || sending} send=${sendPodping} />
-      <div class="actions">
-        ${written.action && html`<button class="button action" type="button" disabled=${busy || sending} onClick=${checkWriteAgain}>${written.action}</button>`}
-        <button class="button" type="button" onClick=${() => setDismissedWrite(check.last_write.written_at)}>${written.dismiss}</button>
+    ${writeLayout && !move && html`<div class="notice write-notice" role="status" ref=${writeBox} style=${writeStyle}>
+      ${writeWait && html`<div class="write-wait"><span class="player-wait" aria-hidden="true"></span><span>${writeWait.text}</span></div>`}
+      <div class=${writeWait ? 'write-body held' : 'write-body'} aria-hidden=${writeWait ? 'true' : undefined}>
+        <strong>${writeLayout.strong}</strong>
+        <${PodpingLines} lines=${writeLayout.lines} disabled=${busy || sending} send=${sendPodping} />
+        <div class="actions">
+          ${writeLayout.action && html`<button class="button action" type="button" disabled=${busy || sending} onClick=${checkWriteAgain}>${writeLayout.action}</button>`}
+          <button class="button" type="button" onClick=${() => setDismissedWrite(check.last_write.written_at)}>${writeLayout.dismiss}</button>
+        </div>
+        <${ErrorNotice} error=${error} />
       </div>
-      <${ErrorNotice} error=${error} />
     </div>`}`;
 }
 

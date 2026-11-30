@@ -2335,6 +2335,8 @@ pub(crate) async fn refresh_feed(State(shared): State<Shared>, Path(id): Path<i6
 #[derive(Deserialize)]
 pub(crate) struct OutsideQuery {
     #[serde(default)]
+    local: bool,
+    #[serde(default)]
     index: bool,
 }
 
@@ -2342,12 +2344,27 @@ pub(crate) struct OutsideQuery {
 /// the last file that Studio knows (ADR 0259). With `index=true`, the route
 /// also asks musicindex. The network part holds no lock of the workspace, and
 /// the check writes nothing to a host.
+/// With `local=true`, the route gives only the stored last write and makes no network request.
 pub(crate) async fn outside_check(
     State(shared): State<Shared>,
     Path(id): Path<i64>,
     Query(query): Query<OutsideQuery>,
 ) -> ApiResult {
     let id = FeedId(id);
+    if query.local {
+        return blocking(shared, move |w| {
+            let row = w.collection.feed(id)?;
+            let last_write = outside::last_write(&w.collection, &row)?;
+            Ok(Json(
+                json!({ "last_write": last_write_json(last_write.as_ref(), None) }),
+            ))
+        })
+        .await;
+    }
+    outside_full_check(shared, id, query.index).await
+}
+
+async fn outside_full_check(shared: Shared, id: FeedId, ask_index: bool) -> ApiResult {
     let (enabled, row, web, index, last_move, last_write) =
         blocking(Arc::clone(&shared), move |w| {
             let enabled = outside::is_on(&w.collection)?;
@@ -2364,9 +2381,9 @@ pub(crate) async fn outside_check(
             ))
         })
         .await?;
-    if !enabled {
+    let Some(address) = outside::address_of(&row).filter(|_| enabled) else {
         return Ok(Json(json!({
-            "enabled": false,
+            "enabled": enabled,
             "state": null,
             "read": false,
             "last_move": last_move,
@@ -2376,13 +2393,7 @@ pub(crate) async fn outside_check(
             "writer": null,
             "draft_edited": false,
         })));
-    }
-    let Some(address) = outside::address_of(&row) else {
-        return Ok(Json(
-            json!({ "enabled": true, "state": null, "read": false, "last_move": last_move, "last_write": last_write_json(last_write.as_ref(), None), "index_is_move_source": false, "held": null, "writer": null, "draft_edited": false }),
-        ));
     };
-    let ask_index = query.index;
     let (read_row, found) = (row.clone(), address.clone());
     let folder_url = outside::folder_address(&read_row);
     let read_folder_url = folder_url.clone();
@@ -2408,6 +2419,14 @@ pub(crate) async fn outside_check(
     } = reads;
     let writer = hosted.as_deref().and_then(outside::writer);
     blocking(shared, move |w| {
+        let mut last_write = last_write;
+        if index_read == Some(true)
+            && let Some(write) = last_write.as_mut()
+        {
+            w.collection
+                .mark_feed_write_index_read(id, write.written_at, now_seconds())?;
+            write.index_known_read = true;
+        }
         // True only when this request read the hosted file (ADR 0259 item 20).
         let read = hosted.is_some();
         // The notice selects its buttons from this value (ADR 0269 item 8).
@@ -2457,6 +2476,7 @@ fn last_write_json(write: Option<&outside::LastWrite>, index_read: Option<bool>)
             "written_at": write.written_at,
             "announcements": write.announcements,
             "index_read": index_read,
+            "index_known_read": write.index_known_read,
         })
     })
 }

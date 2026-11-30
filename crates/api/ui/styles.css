@@ -2424,6 +2424,14 @@ button.outline-feed {
 .player-wait { display: block; width: 16px; height: 16px; box-sizing: border-box; border: 2px solid var(--fill); border-top-color: currentColor; border-radius: 50%; animation: player-wait 0.8s linear infinite; }
 @keyframes player-wait { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .player-wait { animation: none; } }
+/* The write notice keeps its space while Music Index answers (task 269).
+   The wait text and the held notice use one grid cell, so the held notice
+   gives the height. */
+.write-notice { display: grid; }
+.write-notice > .write-wait, .write-notice > .write-body { grid-area: 1 / 1; }
+.write-wait { display: flex; align-items: flex-start; gap: 8px; }
+.write-wait .player-wait { flex: none; margin-top: 2px; }
+.write-body.held { visibility: hidden; }
 .announce-choice { display: grid; gap: 4px; }
 .announce-choice .hint { margin: 0; }
 .section > .announce-choice { padding: 0 4px; }

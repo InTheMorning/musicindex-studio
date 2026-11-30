@@ -303,7 +303,7 @@ Inference, not proved: the page shows the notice only after the answer of `GET /
 
 Recommendation: defect. Measure the time with `$load()` of `tools/drive-ui.mjs`. Then show the notice from the stored write before the answer, or keep its space, as the Music Index link of the header does (`index-link-space`).
 
-Operator choice (2026-11-30): keep the space of the notice while the page waits for the answer of Music Index. The space shows a short text and a wait animation that tell why the notice comes later. Status: open.
+Operator choice (2026-11-30): keep the space of the notice while the page waits for the answer of Music Index. The space shows a short text and a wait animation that tell why the notice comes later. Status: corrected on 2026-11-30 in [task 269](../tasks/studio-v1-task-269-the-write-notice-keeps-its-space.md). The human check after a real write is open.
 
 ## Finding 30: the publisher page has two controls that open the feed file
 

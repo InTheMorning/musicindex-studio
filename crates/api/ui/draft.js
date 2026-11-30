@@ -4,7 +4,7 @@
 import { useState, useEffect, useRef, useCallback } from './vendor/htm-preact-standalone.module.js';
 import { api } from './app.js';
 import { withSavedCover } from './cover.js';
-import { makeHistory, focusedField, isOperationStep, positions, rekey, keysOf, restoreKeys, carryCids, carryCidsByContent } from './undohistory.js';
+import { makeHistory, focusedField, isOperationStep, positions, rekey, keysOf, restoreKeys, carryCids, carryCidsByContent, clearHistories as clearHistoryMap } from './undohistory.js';
 
 const histories = new Map();
 
@@ -12,6 +12,11 @@ const histories = new Map();
 function historyFor(feedId) {
   if (!histories.has(feedId)) histories.set(feedId, makeHistory());
   return histories.get(feedId);
+}
+
+// Clear the history of each feed changed by a Review route (ADR 0227 item 10).
+export function clearHistories(feedIds) {
+  clearHistoryMap(histories, feedIds);
 }
 
 // The last known server draft of each feed: its revision, its model with

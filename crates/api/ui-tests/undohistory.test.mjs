@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { makeHistory, undoKey, focusedField, keysOf, restoreKeys, carryCids, carryCidsByContent } from '../ui/undohistory.js';
+import { makeHistory, undoKey, focusedField, keysOf, restoreKeys, carryCids, carryCidsByContent, clearHistories } from '../ui/undohistory.js';
 
 test('ADR 0227 item 4: field edits group and undo restores the first value', () => {
   const history = makeHistory();
@@ -247,4 +247,13 @@ test('two changed entries do not match by key, because they can have changed pla
   // A route put C before B and changed both.
   const loaded = { items: [{ _cid: 'n1', key: 0, title: 'A' }, { _cid: 'n2', key: 1, title: 'C2' }, { _cid: 'n3', key: 2, title: 'B2' }] };
   assert.deepEqual(carryCidsByContent(loaded, earlier).items.map((entry) => entry._cid), ['a', 'n2', 'n3']);
+});
+
+test('ADR 0227 item 10: clearHistories clears named feeds only', () => {
+  const histories = new Map([[1, makeHistory()], [2, makeHistory()], [3, makeHistory()]]);
+  for (const history of histories.values()) history.record('before', null, 0);
+  clearHistories(histories, [1, 2]);
+  assert.equal(histories.get(1).canUndo, false, 'ADR 0227 item 10: clear history for the first changed feed.');
+  assert.equal(histories.get(2).canUndo, false, 'ADR 0227 item 10: clear history for the second changed feed.');
+  assert.equal(histories.get(3).canUndo, true, 'ADR 0227 item 10: keep history for a feed outside the route.');
 });

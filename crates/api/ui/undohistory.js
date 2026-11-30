@@ -16,6 +16,11 @@ class OperationStep {
 
 export const isOperationStep = (value) => value instanceof OperationStep;
 
+// Clear the undo history for each feed that a Review route changes (ADR 0227 item 10).
+export function clearHistories(histories, feedIds) {
+  for (const feedId of feedIds || []) histories.get(feedId)?.clear();
+}
+
 export function makeHistory({ limit = 100, pause = 1000 } = {}) {
   const undoSteps = [];
   const redoSteps = [];

@@ -49,7 +49,7 @@ import {
   creditOffers, creditAddTitle, creditRemoveTitle, creditAddNote, creditPublicNote, creditRemoveNote, creditOperation, REMOVE_CREDIT_OPERATION,
   addressErrorView, lookupAddress, showFindEmpty, addPersonView, addPersonSelection, addPersonPlan, findPersonPageModel,
 } from './people.js';
-import { addressPanelView, repairAddresses, peoplePanelView, addedFromPeopleView } from './feedcheck.js';
+import { addressPanelView, repairAddresses, peoplePanelView, proposalsPanelView } from './feedcheck.js';
 import { eachLimited } from './outsidecheck.js';
 
 // The panel explains the selected payment address type (ADR 0217 item 8).
@@ -1667,9 +1667,9 @@ export function useReviewFindings({ feedIds, active, token, titleOf }) {
 // The two panels of a review. The address panel stops the write. The People
 // panel does not (ADR 0245 items 7 and 13). `onRepair` repairs each listed
 // address. `onUse(group)` opens the sheet of the person.
-export function ReviewPanels({ findings, feeds, busy, onRepair, onUse, addedAnswer, onLeaveOut }) {
+export function ReviewPanels({ findings, feeds, busy, onRepair, onUse, proposals, onUseAll }) {
   const { address, people, persons, acting, actError, error } = findings;
-  const added = addedFromPeopleView(addedAnswer);
+  const fromPeople = proposalsPanelView(proposals);
   const feedOf = (feedId) => (feeds || []).find((f) => f.id === feedId);
   return html`<${Fragment}>
     <${ErrorNotice} error=${actError || error} action="Studio could not check the addresses and the People values." />
@@ -1689,11 +1689,11 @@ export function ReviewPanels({ findings, feeds, busy, onRepair, onUse, addedAnsw
           <div class="change-diff">${differenceBlocks(entry.entry, group.name, feedOf(entry.feedId), null, persons.get(group.personId) || {})
             .map((block, i) => html`<${DifferenceBlock} key=${i} block=${block} />`)}</div>
         </details>`)}</div></div>`)}</div>`}
-    ${added && html`<div class="notice" role="status"><strong>${added.title}</strong>
-      ${added.groups.map((group) => html`<div class="actions" key=${group.personId}>
-        <span class="notice-label">${group.name}: ${group.summary}</span>
-        <button class="button action" type="button" disabled=${busy || acting} onClick=${() => onLeaveOut(group)}>${group.button}</button>
-      </div>`)}</div>`}
+    ${fromPeople && html`<section class="page-section"><h2>${fromPeople.title}</h2><div class="group">
+      ${fromPeople.groups.map((group) => html`<div class="link-row static" key=${group.personId}>
+        <span class="text"><span class="label">${group.name}</span><span class="summary">${group.summary}</span></span>
+        <button class="button action" type="button" disabled=${busy || acting} onClick=${() => onUseAll(group)}>${group.button}</button>
+      </div>`)}</div></section>`}
   <//>`;
 }
 

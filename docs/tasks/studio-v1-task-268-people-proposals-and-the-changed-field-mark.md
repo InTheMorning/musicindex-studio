@@ -4,13 +4,14 @@ Plan: [Studio v1 phase plan](../plans/studio-v1-phase-plan.md).
 Decision: [ADR 0280](../adr/0280-a-people-value-is-a-proposal-and-a-changed-field-shows-its-change.md). Shared rules: musicindex ADR 0105 R-CHANGED-1 to R-CHANGED-3.
 Source: [UI findings](../reviews/2026-11-23-ui-findings.md), findings 27, 28, 34 and 39.
 
-Status: 268a is done. Do the packets in this sequence: 268a, 268b, 268c, 268d. Each packet starts after the main session commits the packet before it.
+Status: 268a and 268b are done. Do the packets in this sequence: 268a, 268b, 268c, 268d. Each packet starts after the main session commits the packet before it.
 
 - 268a: two runs of gpt-6-luna did not complete the packet. A sonnet subagent completed it. The main session changed `proposals` of the draft answer to a list for each person.
+- 268b: gpt-6-luna at high effort did the packet. The main session corrected the scope of the proposals in `refreshReviewDiff`, removed a second load of the draft and put back a comment. The walk of 2026-11-30 (`.studio-dev/journeys/runs/t268b`) showed the same draft revision before and during Review. It also showed the panel "From People" in the two themes at 1280 px and 390 px.
 - Known limit of 268a: `match_entries` pairs two entries only in a block of equal length, as Review does now. Thus a changed credit and a removed credit in one list do not give a changed field. They give a new entry and a removed entry. A credit that moves gives a new entry and a removed entry.
 - Review: gpt-6-astra on 2026-11-29 found 12 gaps in the first text. This text corrects each one.
 - Technical choice (main session): the proposals stay in `change_set.rs`, where the fill of task 267c is. The module `people` writes no feed (ADR 0278 item 1). The selection rules of `fill_credit` and `fill_publisher` move into functions that read a model and change nothing.
-- Technical choice (main session): packet 268a only adds. Packet 268b removes the fill from the core, the API and the UI in one change, so that no commit has a UI that calls a removed route.
+- Technical choice (main session): packet 268a only adds. Packet 268b removes the fill from the core, the API and the UI in one change. Thus no commit has a UI that calls a removed route.
 - Technical choice (main session): the draft answer of `draft_json` gives `proposals` and `changed_places` for its revision. The editor thus gets the two lists with no second request. This occurs after each save, Undo, Redo, Discard, merge and Write (ADR 0280 items 11 and 14).
 - Technical choice (main session): a place is a path in the form of `bad_addresses` (`crates/core/src/feed/links.rs`). Examples are `persons/0/href`, `items/3/persons/1/npub` and `live_items/0/item/persons/0/href`. `Entry<T>` flattens its value, so a path has no `/value/`. The index is the index in the model that the save sent.
 - Technical choice (main session): the editor changes each indexed path of an answer into a path of `_cid` values, with the model that the save sent. A later local edit, such as a move of a credit, then cannot put a mark or a proposal on the wrong entry.

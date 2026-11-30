@@ -3943,6 +3943,54 @@ async fn people_proposals_keep_draft_bytes_and_revision() {
     );
 }
 
+#[tokio::test]
+async fn review_diff_reads_do_not_fill_people_values_and_old_routes_are_gone() {
+    let owner = "ADR 0280 item 8: each Review read leaves People values unchanged";
+    let (app, connector) = publisher_app().await;
+    let credit = "<podcast:person>Ann</podcast:person>";
+    let feed_id = add_paid_feed(
+        &app,
+        connector,
+        "review-proposal.xml",
+        &paid_feed("Ann Release", "g-ann-review-proposal", &[], &[], credit),
+    )
+    .await;
+    let (status, person) = call(
+        &app,
+        "POST",
+        "/api/v1/people",
+        Some(json!({ "name": "Ann", "href": "https://ann.example" })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{owner}: {person}");
+    let (status, _) = call(&app, "GET", &format!("/api/v1/feeds/{feed_id}/diff"), None).await;
+    assert_eq!(status, StatusCode::OK, "{owner}: first diff read failed");
+    let after_first = draft_bytes(&app, feed_id);
+    let (status, _) = call(&app, "GET", &format!("/api/v1/feeds/{feed_id}/diff"), None).await;
+    assert_eq!(status, StatusCode::OK, "{owner}: second diff read failed");
+    assert_eq!(
+        after_first,
+        draft_bytes(&app, feed_id),
+        "{owner}: second read changed the draft"
+    );
+    let (status, draft) = call(&app, "GET", &format!("/api/v1/feeds/{feed_id}/draft"), None).await;
+    assert_eq!(status, StatusCode::OK, "{owner}: {draft}");
+    assert!(
+        draft["model"]["persons"][0]["href"].is_null(),
+        "{owner}: Review filled a website"
+    );
+    for path in [
+        "/api/v1/people/review-fill",
+        "/api/v1/people/review-fill/leave-out",
+    ] {
+        let (status, _) = call(&app, "POST", path, Some(json!({ "feed_ids": [feed_id] }))).await;
+        assert!(
+            !status.is_success(),
+            "ADR 0280 item 8: old route accepted a write: {status}"
+        );
+    }
+}
+
 /// ADR 0245 items 10 and 12: the People values go into the draft of a feed
 /// of an open move change set with no change set of their own. **Discard**
 /// of the move then puts back the draft from before the move.

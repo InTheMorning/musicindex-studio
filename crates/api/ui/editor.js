@@ -5,20 +5,20 @@
 import { html, useState, useEffect, useRef, createContext, useContext } from './vendor/htm-preact-standalone.module.js';
 import { useDeleteUndo, undoNoticeText, CatalogUndoNotice } from './undonotice.js';
 import { CONFIRMS } from './confirms.js';
-import { VIEWS, VIEW_LABELS, VIEW_HINTS, normalizeView, shownLines, localTimeNote, runs, commonIndent, stripIndent, moreLabel, fieldRows, guardRow, changeKeys, MERGE_TITLE, MERGE_INTRO, MERGE_HEADINGS, mergeRows, mergeReady, showsExamine, streamProblemRows, linePlaces, addedFromPeople, ADDED_FROM_PEOPLE } from './review.js';
+import { VIEWS, VIEW_LABELS, VIEW_HINTS, normalizeView, shownLines, localTimeNote, runs, commonIndent, stripIndent, moreLabel, fieldRows, guardRow, changeKeys, MERGE_TITLE, MERGE_INTRO, MERGE_HEADINGS, mergeRows, mergeReady, showsExamine, streamProblemRows } from './review.js';
 import { LoadErrorNotice, FeedCheckRow, ArtWithDot, onSegmentKey, dropAreaClass, useFileDrop, api, repairOnBlur, saveTicket, useMedia, assetMode, askConfirm, CopyButton, RoleMenu, useRoleList, sendInParts, DateTimeField, DurationField, Field, ChoiceSelect, SearchField, SearchInput, ErrorNotice, useAction, addressSource, ImageThumb, useImage, useHeldFiles, heldFilesNow, SessionContext, Icon, AddFeedRowSheet, inDesktopApp, NavContext } from './app.js';
 import { AlbumPayments, TrackPayments } from './values.js';
 import { PickerLayout, PickFillRow, FindOneSheet, PickFold, TakenTag, useFieldList } from './pickers.js';
 import { PersonArt, useProfiles, useReviewFindings, ReviewPanels, ReviewCorrectSheet } from './peoplepages.js';
 import { onListKey, onTreeKey } from './listkeys.js';
 import { creditPickRows, supportPickRows, creditChoices, creditFillRows, creditFillValue, creditFillNote, creditFillNoteText, CREDIT_FIELD_LABELS, fundingChoices, nostrChoices, withPersonValues, filterRows, nostrPickRows, feedWord, memberRowLine, memberSectionNote } from './people.js';
-import { withCids, STATUS } from './draft.js';
+import { withCids, STATUS, clearHistories } from './draft.js';
 import { roleSummary } from './roles.js';
 import { feedKind, mediumKind, toolbarStatus, showsChangeSet, ROLES, FIRST_CLASS_ROLES, roleWord, roleHint, keptRoleFolds, relLabel, linkRoleChoices, roleChoice, toggleRole, trackKey, isTrack, isPublisher, isPlaylist, isReadOnly, reviewHost, moveNote, byName, newFeedView, pageLevel, pagePath, publisherGroups, entryFeed, isReleaseEntry, moveRelease, moveTarget } from './shell.js';
 import { MenuControl } from './menu.js';
 import { isLiveItem, liveKey, liveDot, nextAction, canRecord, hasRecording, showSummary, statusLabel, grantActive, grantSummary, grantWriteText, grantBoxState, hostUsesSigner, OTHER_TYPE, typeIsSelected, typeMenuState, filledType, checkLine, checkTypeWarning, hasBadAddress, problemGroup, setLiveStreamType, viewAfterLiveGone, withoutLive } from './live.js';
 import { grantControl, draftBlockedNotice } from './apps.js';
-import { checkRows, unreadableRows, hasShowGrant, checkTexts, pageRefusalView, indexWarningView, refusalPageCandidates, linkedRefusalView, NEW_PAGE_CHOICE, guidChangeView, repairAddresses, mergeAddedAnswer, wrongAddressSet, COPY_SHEET_TEXT, WAYS_SHEET_TEXT } from './feedcheck.js';
+import { checkRows, unreadableRows, hasShowGrant, checkTexts, pageRefusalView, indexWarningView, refusalPageCandidates, linkedRefusalView, NEW_PAGE_CHOICE, guidChangeView, repairAddresses, wrongAddressSet, COPY_SHEET_TEXT, WAYS_SHEET_TEXT } from './feedcheck.js';
 import { addressParts } from './breaks.js';
 import { buildDateNotices } from './builddate.js';
 import { versionLabel, LOCK_HELP, hasSpace, spaceNotice, ROW_SPACE_NOTE, newFeedAddress, newFeedAddressLine, libraryFolderRow } from './feedfacts.js';
@@ -1559,15 +1559,15 @@ function FieldRow({ row }) {
   return html`<div class="link-row static"><span class="text"><span class="label">${row.label}</span>
     <span class="summary">${row.text}</span>
     ${row.warning && html`<span class="summary field-error">${row.warning}</span>`}
-    ${row.added && html`<span class="summary">${ADDED_FROM_PEOPLE}</span>`}</span></div>`;
+</span></div>`;
 }
 
 // "What changes": the field changes of the core in words (ADR 0114 items 1 to
 // 5). The core gives the changes and the count of the lines that it does not
 // explain.
-function FieldView({ diff, addedValues = [] }) {
+function FieldView({ diff }) {
   const profiles = useProfiles(changeKeys(diff.fields));
-  const groups = fieldRows(diff.fields, profiles, addedValues);
+  const groups = fieldRows(diff.fields, profiles);
   const guard = guardRow(diff.uncovered);
   if (groups.length === 0 && !guard) return null;
   // Adjacent groups with no label are rows of one channel field, and they
@@ -1584,7 +1584,7 @@ function FieldView({ diff, addedValues = [] }) {
   const part = (g, i) => html`
     ${g.label && html`<div class="link-row static" key=${`l${i}`}><span class="text"><span class="label">${g.label}</span>
       ${(g.summaries || (g.summary ? [g.summary] : [])).map((summary, j) => html`<span class="summary" key=${j}>${summary}</span>`)}
-      ${g.added && html`<span class="summary">${ADDED_FROM_PEOPLE}</span>`}</span></div>`}
+</span></div>`}
     ${g.rows.map((row, j) => html`<${FieldRow} row=${row} key=${`${i}-${j}`} />`)}
     ${g.more && html`<details class="disclosure" key=${`m${i}`}><summary class="link-row"><span class="summary">${g.more.summary}</span></summary>
       <div class="form">${g.more.rows.map((row, j) => html`<${FieldRow} row=${row} key=${j} />`)}</div></details>`}
@@ -1602,7 +1602,7 @@ function FieldView({ diff, addedValues = [] }) {
 // The lines of a review: the view menu, the lines with the changed parts
 // marked, and the links that open the hidden lines (ADR 0114 items 8 to 13).
 // `diff` is the answer of the diff route.
-export function DiffView({ diff, addedValues = [] }) {
+export function DiffView({ diff }) {
   const [view, chooseView] = useReviewView();
   const [whole, setWhole] = useState(false);
   const [opened, setOpened] = useState(() => new Set());
@@ -1617,14 +1617,12 @@ export function DiffView({ diff, addedValues = [] }) {
   const open = (id) => setOpened((prev) => new Set(prev).add(id));
   const shown = segments.flatMap((s) => (s.hidden ? (opened.has(s.id) ? s.rows : []) : [s.row]));
   const indent = narrow ? commonIndent(shown) : 0;
-  const places = linePlaces(diff.lines);
   const line = (row, key) => {
     const note = localTimeNote(row);
-    const added = addedFromPeople(row, places.get(row.new), addedValues);
     return html`<span key=${key} class=${`line ${row.kind === 'same' ? '' : row.kind}`}>${row.sign} ${
       (indent ? stripIndent(row.parts, indent) : row.parts).map((part, i) => (part.changed
         ? html`<mark key=${i} class=${row.kind === 'remove' ? 'del' : 'ins'}>${part.text}</mark>`
-        : part.text))}\n</span>${added && html`<span class="line line-note">  ${ADDED_FROM_PEOPLE}\n</span>`}${note && html`<span class="line line-note">  ${note}\n</span>`}`;
+        : part.text))}\n</span>${note && html`<span class="line line-note">  ${note}\n</span>`}`;
   };
   return html`<div class="review-lines">
     <div class="viewbar">
@@ -1637,7 +1635,7 @@ export function DiffView({ diff, addedValues = [] }) {
       </div>
       ${view === 'detailed' && html`<button class="button" type="button" onClick=${() => setWhole(!whole)}>${whole ? 'Show Only the Changes' : 'Show the Whole File'}</button>`}
     </div>
-    ${view === 'simplified' && html`<${FieldView} diff=${diff} addedValues=${addedValues} />`}
+    ${view === 'simplified' && html`<${FieldView} diff=${diff} />`}
     ${view === 'detailed' && html`<section class="page-section">
     <pre class="diff" tabindex="0" data-fit-allow-break aria-label="Changes between the hosted file and the draft">${segments.map((s, index) => {
       if (!s.hidden) return line(s.row, `r${index}`);
@@ -2023,10 +2021,7 @@ export async function currentSignerChoice(toSign) {
 function ReviewSheet({ feedId, feedConnectorId, draft, open, mergeRequest = 0, onWritten, onClose, connectors, feeds = [], onListChanged, onMakeArtist, linkedPage, setLinkedPage, onOpenHosts, onOpsChanged, onOpsCleared, go }) {
   const ref = useSheet(open);
   const [diff, setDiff] = useState(null);
-  const [addedAnswer, setAddedAnswer] = useState(null);
-  // The people that the user left out of this review (ADR 0279 item 9). A
-  // ref, so that a listener of an earlier render reads the current set.
-  const leftOut = useRef(new Set());
+  const [proposalAnswer, setProposalAnswer] = useState(null);
   const returnWait = useReturnWait(feedId, diff && diff.feed_move);
   const { busy, error, run, retry } = useAction();
   // The progress of the signer while a write signs the planned events.
@@ -2042,29 +2037,21 @@ function ReviewSheet({ feedId, feedConnectorId, draft, open, mergeRequest = 0, o
   useEffect(() => { if (result) resultTitle.current?.focus(); }, [result]);
   // A diff is for one draft. After a user edit, the diff is not current.
   useEffect(() => { setDiff(null); setLinks(null); }, [draft.edits]);
-  useEffect(() => {
-    if (!open) {
-      leftOut.current = new Set();
-      setAddedAnswer(null);
-    }
-  }, [open]);
   // The check of the links of the draft (ADR 0126 item 13). A request that
   // fails gives no block: the write runs the same check again in the core.
   const [links, setLinks] = useState(null);
   const checkLinks = async () => {
     try { setLinks(await api(`/feeds/${feedId}/link-check`)); } catch (_) { setLinks(null); }
   };
-  const fillPeople = async (excluded = leftOut.current, feedIds = [feedId]) => {
-    // The fill is an aid. When it fails, the review shows the draft as it is,
-    // and the People panel still offers the values (ADR 0279 item 7).
-    let answer;
-    try { answer = await api('/people/review-fill', { method: 'POST', body: { feed_ids: feedIds, left_out: [...excluded] } }); } catch (_) { return null; }
-    setAddedAnswer((before) => mergeAddedAnswer(before, answer, excluded));
-  };
-  const refreshReviewDiff = async (excluded = leftOut.current) => {
-    await fillPeople(excluded);
-    await draft.load();
-    setDiff(await api(`/feeds/${feedId}/diff`));
+  // A new read keeps the Undo history (ADR 0280 item 5). The proposals are
+  // for each feed of the review, also the linked feeds (ADR 0280 item 3).
+  const refreshReviewDiff = async () => {
+    await draft.load(true);
+    const read = await api(`/feeds/${feedId}/diff`);
+    setDiff(read);
+    const scope = [feedId, ...((read && read.also_write) || []).map((page) => page.id)];
+    const answer = await api('/people/proposals', { method: 'POST', body: { feed_ids: scope } }).catch(() => ({ people: [] }));
+    setProposalAnswer(answer);
   };
   const examine = () => { setDiscarding(false); return run(async () => {
     if (!(await draft.flush())) return;
@@ -2086,9 +2073,8 @@ function ReviewSheet({ feedId, feedConnectorId, draft, open, mergeRequest = 0, o
   // A read-only feed has no host to go back to, so "Undo" removes the choice.
   const readOnly = isReadOnly({ connector_id: feedConnectorId });
   const setHost = (connectorId) => run(async () => {
-    setDiff(await api(`/feeds/${feedId}/feed-host`, { method: 'PUT', body: { connector_id: connectorId } }));
-    await fillPeople();
-    setDiff(await api(`/feeds/${feedId}/diff`));
+    await api(`/feeds/${feedId}/feed-host`, { method: 'PUT', body: { connector_id: connectorId } });
+    await refreshReviewDiff();
     onOpsChanged();
     await checkLinks();
   });
@@ -2113,11 +2099,10 @@ function ReviewSheet({ feedId, feedConnectorId, draft, open, mergeRequest = 0, o
   const [correcting, setCorrecting] = useState(null);
   const titleOfFeed = (id) => (feeds.find((f) => f.id === id) || {}).title || 'Untitled feed';
   const findings = useReviewFindings({ feedIds: [feedId], active: open && !!diff, token: `${diff && diff.id}:${reviewTick}`, titleOf: titleOfFeed });
-  const leaveOutPeople = (group) => findings.act(async () => {
-    await api('/people/review-fill/leave-out', { method: 'POST', body: { filled: group.values } });
-    const excluded = new Set(leftOut.current).add(group.personId);
-    leftOut.current = excluded;
-    await refreshReviewDiff(excluded);
+  const useAllPeople = (group) => findings.act(async () => {
+    const used = await api(`/people/${group.personId}/proposals/use`, { method: 'POST', body: { feed_ids: [feedId, ...alsoList.map((page) => page.id)] } });
+    clearHistories(used.feeds || []);
+    await refreshReviewDiff();
     setReviewTick((n) => n + 1);
   });
   // The repair of ADR 0245 item 4 changes the draft in the core. The sheet
@@ -2174,8 +2159,9 @@ function ReviewSheet({ feedId, feedConnectorId, draft, open, mergeRequest = 0, o
     setAlsoError(null);
     if (!alsoKey) { setAlsoDiffs({}); return undefined; }
     setAlsoDiffs(null);
-    fillPeople(leftOut.current, alsoList.map((page) => page.id)).then(() =>
-      Promise.all(alsoList.map(async (page) => [page.id, await api(`/feeds/${page.id}/diff`)])))
+    api('/people/proposals', { method: 'POST', body: { feed_ids: [feedId, ...alsoList.map((page) => page.id)] } })
+      .then(setProposalAnswer, () => {})
+      .then(() => Promise.all(alsoList.map(async (page) => [page.id, await api(`/feeds/${page.id}/diff`)])))
       .then((entries) => { if (current) setAlsoDiffs(Object.fromEntries(entries)); },
         (e) => { if (current) { setAlsoDiffs({}); setAlsoError(e); } });
     return () => { current = false; };
@@ -2452,7 +2438,7 @@ function ReviewSheet({ feedId, feedConnectorId, draft, open, mergeRequest = 0, o
       </div>` : html`
       <p class="hint" role="status">${STATUS[draft.status]}</p>
       ${diff && html`<${ReturnWarning} move=${diff.feed_move} wait=${returnWait} />`}
-      ${diff && html`<${ReviewPanels} findings=${shownFindings} feeds=${feeds} busy=${busy} addedAnswer=${addedAnswer} onLeaveOut=${leaveOutPeople} onRepair=${repairShortAddresses}
+      ${diff && html`<${ReviewPanels} findings=${shownFindings} feeds=${feeds} busy=${busy} proposals=${proposalAnswer} onUseAll=${useAllPeople} onRepair=${repairShortAddresses}
         onUse=${(group) => setCorrecting({ personId: group.personId, feedIds: group.feedIds })} />`}
       ${draft.error && draft.error.code === 'stale_revision'
         ? html`<div class="notice error" role="alert"><strong>The draft changed in a different window.</strong>
@@ -2507,7 +2493,7 @@ function ReviewSheet({ feedId, feedConnectorId, draft, open, mergeRequest = 0, o
           </div>`
         : html`<p class="field-warning" role="status" key=${problem.guid + problem.text}><strong>${problem.title}:</strong> ${problem.text}</p>`)}
       ${diff && (diff.changed
-        ? html`<${DiffView} diff=${diff} addedValues=${(addedAnswer?.people || []).flatMap((person) => person.values || []).filter((value) => value.feed_id === feedId)} />`
+        ? html`<${DiffView} diff=${diff} />`
         : !hasWork && !pageRefusal && !linkedStop && !addressPanel && html`<p>The draft is the same as the hosted file.</p>`)}
       ${diff && alsoShown.length > 0 && html`<div class="group also-write">
         ${alsoShown.map((row) => html`<div key=${row.id} class="also-write-row">

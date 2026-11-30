@@ -87,7 +87,7 @@ Select the title to open the page of the release. The page has tabs:
 - An artist or label feed has **Artist** or **Label**, **Value Routes**, **Credits**, **Files** and **Settings**.
 - A playlist has **Playlist**, **Tracks**, **Value Routes**, **Files**, **Issues** and **Settings**.
 
-In a narrow window, one menu takes the place of the tabs. A track page has no tabs.
+In a narrow window, one menu takes the place of the tabs. A track page has five tabs: **Track**, **Credits**, **Lyrics**, **Payments** and **More**.
 
 Select **Releases** at the top of the outline to go back to the list.
 

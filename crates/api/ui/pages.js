@@ -43,11 +43,11 @@ const PAGES = {
     { id: 'editors', tier: 'setup' },
   ],
   track: () => [
-    { id: 'track', tier: 'identity', fields: ['title', 'audio', 'alternates', 'artwork', 'description'] },
-    { id: 'credits', tier: 'details' },
-    { id: 'lyrics', tier: 'details' },
-    { id: 'payments', tier: 'details' },
-    { id: 'more', tier: 'setup', rows: ['pub_date', 'explicit', 'identity'] },
+    { id: 'track', tier: 'identity', tab: 'track', fields: ['title', 'audio', 'alternates', 'artwork', 'description'] },
+    { id: 'credits', tier: 'details', tab: 'credits' },
+    { id: 'lyrics', tier: 'details', tab: 'lyrics' },
+    { id: 'payments', tier: 'details', tab: 'payments' },
+    { id: 'more', tier: 'setup', tab: 'more', rows: ['pub_date', 'explicit', 'identity'] },
   ],
   hosts: () => [
     { id: 'cards', tier: 'identity' },
@@ -104,6 +104,31 @@ export function pageSequence(name, options = {}) {
 export function settingsTabs(options = {}) {
   const order = options.server ? ['general', 'account', 'nostr', 'apps', 'data'] : ['general', 'nostr', 'apps', 'data'];
   return sectionTabs('studio-settings', order, { general: 'General', account: 'Account', nostr: 'Nostr', apps: 'Apps', data: 'Data' }, options);
+}
+
+// The track tabs follow the sequence of pageSequence('track') (ADR 0281 item 1).
+export function trackTabs() {
+  return sectionTabs('track', ['track', 'credits', 'lyrics', 'payments', 'more'],
+    { track: 'Track', credits: 'Credits', lyrics: 'Lyrics', payments: 'Payments', more: 'More' });
+}
+
+// The tabs with changed fields below one track (ADR 0281 item 3).
+export function trackTabsChanged(changedPlaces, cid) {
+  const prefix = `items/${cid}/`;
+  const fields = {
+    title: 'track', enclosure: 'track', duration: 'track', alternate_enclosures: 'track', image: 'track', images: 'track', description: 'track',
+    persons: 'credits', fundings: 'credits', transcripts: 'lyrics', values: 'payments',
+    pub_date: 'more', explicit: 'more', season: 'more', guid: 'more',
+  };
+  const changed = new Set();
+  for (const paths of [changedPlaces?.fields, changedPlaces?.new_entries, changedPlaces?.removed_from]) {
+    for (const path of paths || []) {
+      if (!path.startsWith(prefix)) continue;
+      const field = path.slice(prefix.length).split('/')[0];
+      if (fields[field]) changed.add(fields[field]);
+    }
+  }
+  return [...changed];
 }
 
 // The tabs of the page `page` in the sequence `order`, each with its label

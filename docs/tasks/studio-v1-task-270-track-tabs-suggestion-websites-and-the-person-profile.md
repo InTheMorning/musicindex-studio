@@ -18,9 +18,9 @@ Status: open. The packets are 270a to 270e.
 - The row "Position" and **Remove the Track** stay below the section of the open tab, on each tab. ADR 0281 does not give a place for them, and this keeps them where the user finds them now.
 - The pencil of a track tab comes from `changedPlaces` of the draft (ADR 0280). A model function gives the tabs of a track from the changed paths below `items/{cid}/`. The first name after `items/{cid}/` selects the tab. This map is a map of model fields to sections, not a feed rule (ADR 0065):
     - `track`: `title`, `enclosure`, `duration`, `alternate_enclosures`, `image`, `images` and `description`.
-    - `credits`: `persons`.
+    - `credits`: `persons` and `fundings`. The section Credits holds the support links of the track.
     - `lyrics`: `transcripts`.
-    - `payments`: `values` and `fundings`.
+    - `payments`: `values`.
     - `more`: `pub_date`, `explicit`, `season` and `guid`.
     - The packet compares each name with the renderers of `TrackPage.shown` in `editor.js`, and reports each name that it adds or changes.
 - The head section of the person page changes its ID from `profile` to `head`. The new section "Profile" of ADR 0281 item 15 takes the ID `profile`, with the tier `identity` and the tab `profile`.

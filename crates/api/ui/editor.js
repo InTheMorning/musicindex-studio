@@ -6,7 +6,7 @@ import { html, useState, useEffect, useRef, createContext, useContext } from './
 import { useDeleteUndo, undoNoticeText, CatalogUndoNotice } from './undonotice.js';
 import { CONFIRMS } from './confirms.js';
 import { VIEWS, VIEW_LABELS, VIEW_HINTS, normalizeView, shownLines, localTimeNote, runs, commonIndent, stripIndent, moreLabel, fieldRows, guardRow, changeKeys, MERGE_TITLE, MERGE_INTRO, MERGE_HEADINGS, mergeRows, mergeReady, showsExamine, streamProblemRows } from './review.js';
-import { LoadErrorNotice, FeedCheckRow, ArtWithDot, onSegmentKey, dropAreaClass, useFileDrop, api, repairOnBlur, saveTicket, useMedia, assetMode, askConfirm, CopyButton, RoleMenu, useRoleList, sendInParts, DateTimeField, DurationField, Field, ChoiceSelect, SearchField, SearchInput, ErrorNotice, useAction, addressSource, ImageThumb, useImage, useHeldFiles, heldFilesNow, SessionContext, Icon, AddFeedRowSheet, inDesktopApp, NavContext } from './app.js';
+import { LoadErrorNotice, FeedCheckRow, ArtWithDot, onSegmentKey, dropAreaClass, useFileDrop, api, repairOnBlur, saveTicket, useMedia, assetMode, askConfirm, CopyButton, RoleMenu, useRoleList, sendInParts, DateTimeField, DurationField, Field, ChoiceSelect, SearchField, SearchInput, ErrorNotice, useAction, addressSource, ImageThumb, useImage, useHeldFiles, heldFilesNow, SessionContext, Icon, AddFeedRowSheet, inDesktopApp, NavContext, PageTabs } from './app.js';
 import { AlbumPayments, TrackPayments } from './values.js';
 import { PickerLayout, PickFillRow, FindOneSheet, PickFold, TakenTag, useFieldList } from './pickers.js';
 import { PersonArt, useProfiles, useReviewFindings, ReviewPanels, ReviewCorrectSheet } from './peoplepages.js';
@@ -32,8 +32,8 @@ import { progressPercent } from './upload.js';
 import { conflictNotice } from './conflict.js';
 import { coverOf, coverConflict } from './cover.js';
 import { platformBlocks } from './listing.js';
+import { pageSequence, trackTabs, trackTabsChanged } from './pages.js';
 import { deleteWrite } from './feeddelete.js';
-import { pageSequence } from './pages.js';
 import { releaseKindOptions, shouldAddTracksAfterNewRelease, addMenuEntries } from './addfeeds.js';
 import { releaseCreditFields, NEW_PAGE_PREFIX, pageSheet, pageNow, pageChoiceRows, pageReleaseRows, previewPath,
   pageChangeBody, startSelection, pageSheetResult, gatherPagesModel } from './movepages.js';
@@ -4048,10 +4048,12 @@ function LyricsEntry({ id, list, index, onChange, edit, bad, address, changedPat
 // The track page: the track before it and the track after it, then its
 // fields, its audio file, its recipients and its other facts (task 014c
 // step 3).
-function TrackPage({ feed, model, update, bad, trackIndex, go, onArtwork }) {
+function TrackPage({ feed, model, update, bad, trackIndex, go, onArtwork, view }) {
   const { changedPlaces } = useContext(ChangeContext);
   const items = model.items;
   const item = items[trackIndex];
+  const tab = trackTabs().some((entry) => entry.id === view.tab) ? view.tab : 'track';
+  const pendingTabs = trackTabsChanged(changedPlaces, item._cid);
   const id = `track-${item._cid}`;
   const path = `items/${trackIndex}/`;
   const changedPath = `items/${item._cid}`;
@@ -4205,7 +4207,9 @@ function TrackPage({ feed, model, update, bad, trackIndex, go, onArtwork }) {
       </div>
     </header>
 
-    ${showSections(pageSequence('track'), shown)}
+    <div class="settings-tabs"><${PageTabs} tabs=${trackTabs().map((entry) => ({ ...entry, pending: pendingTabs.includes(entry.id) }))}
+      current=${tab} onSelect=${(next) => go({ ...view, tab: next })} label="Track tabs" /></div>
+    ${showSections(pageSequence('track').filter((section) => section.tab === tab), shown)}
 
     <div class="actions">
       <label class="position-field" for="track-position">Position
@@ -6009,7 +6013,7 @@ export function AlbumEditor({ feed, feeds, draft, view, go, adding, onAdding, im
   } else if (page === 'track' && trackIndex !== -1) {
     // A key for each entry, so that one track or show does not keep the
     // state of the one before it, for example an open "Properties".
-    body = html`<${TrackPage} key=${model.items[trackIndex]._cid} feed=${feed} model=${model} update=${update} bad=${draft.bad} trackIndex=${trackIndex} go=${go} onArtwork=${onArtwork} />`;
+    body = html`<${TrackPage} key=${model.items[trackIndex]._cid} feed=${feed} model=${model} update=${update} bad=${draft.bad} trackIndex=${trackIndex} go=${go} onArtwork=${onArtwork} view=${view} />`;
   } else if (page === 'live' && liveIndex !== -1 && !publisher && !playlist) {
     body = html`<${LivePage} key=${model.live_items[liveIndex]._cid} feed=${feed} model=${model} update=${update} bad=${draft.bad} liveIndex=${liveIndex} draft=${draft} go=${go} />`;
   } else if (page === 'lives' && !publisher && !playlist) {

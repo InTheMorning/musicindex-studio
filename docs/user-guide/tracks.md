@@ -57,12 +57,13 @@ To go back to the files on your computer, select **Choose Files from This Comput
 ## Edit a track
 
 Select a track in the outline or on the release page.
-The track page has these sections:
+The track page has five tabs: **Track**, **Credits**, **Lyrics**, **Payments** and **More**.
+Select a tab to show its section.
 
 - **Track**. Fields: **Title** and **Description**. The audio address, player, **Properties** and **Artwork** are here.
-- **Credits**. Select **Use the release credits** or **Credits for this track**.
+- **Credits**. Select **Use the release credits** or **Credits for this track**. Support links are also here.
 - **Lyrics**. Select **Add a lyrics file**.
-- **Value routes**. See [Value routes](value-routes.md).
+- **Payments**. See [Value routes](value-routes.md).
 - **More**. **Publication date**, **Explicit** and **Identity** are here. The duration is in **Properties**. Select the date and time with your system picker, in your local time. Type the duration in minutes and seconds, for example `4:21`, or in hours, minutes and seconds, for example `1:02:03`. **Identity** shows the track number and GUID. Studio gives a GUID when it saves a new track.
   - **Disc** is in **Identity**, with the mark **Experimental**. Studio writes the disc as `podcast:season`. The Podcasting 2.0 namespace defines that element for the seasons of a podcast, so apps can show it as a season.
 

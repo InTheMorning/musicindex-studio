@@ -249,10 +249,10 @@ function outlineItems(feed, view, model, narrow) {
   return items;
 }
 
-// The tabs of the page of a feed (ADR 0239 items 2 to 6). A track page has no
-// tabs. The page of one live show keeps the tab "Live Shows". The labels use
-// title case (musicindex ADR 0085 R-CASE-1). No page has a tab for the
-// findings (ADR 0275 item 1).
+// Feed tabs stay on feed pages. Track tabs come from trackTabs.
+// A live show keeps the tab "Live Shows" (ADR 0239 items 3 and 5).
+// The labels use title case (musicindex ADR 0085 R-CASE-1).
+// No page has a tab for the findings (ADR 0275 item 1).
 export function pageTabs(feed, view) {
   if (!isEditable(feed) || view.name !== 'feed') return [];
   const page = view.page || 'album';
@@ -302,6 +302,8 @@ export const PEOPLE_VIEWS = ['people', 'person', 'check', 'wallet', 'change-set'
 // the leave question (ADR 0166 item 10, ADR 0226 item 12).
 export function isTabChange(current, target) {
   if (!current || !target || target.name !== current.name || target.id !== current.id) return false;
+  if (current.name === 'feed' && current.page === 'track' && target.page === 'track'
+    && current.track === target.track) return (current.tab ?? null) !== (target.tab ?? null);
   return ['settings', 'person'].includes(current.name) && (current.tab ?? null) !== (target.tab ?? null);
 }
 

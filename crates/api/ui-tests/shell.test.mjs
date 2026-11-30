@@ -473,17 +473,36 @@ test('page tabs give no check tab', () => {
   assert.deepEqual(current, [], owner);
 });
 
-test('a track page has no tabs, and the page of a show keeps the tab Live Shows', () => {
+test('a track page has no feed tabs, and the page of a show keeps Live Shows', () => {
   const owner = 'ADR 0239 items 3 and 5: check pageTabs in shell.js.';
   assert.deepEqual(pageTabs(album, { name: 'feed', id: 1, page: 'track', track: 'g-1' }), [], owner);
   const current = (page) => pageTabs(album, { name: 'feed', id: 1, page }).filter((tab) => tab.current).map((tab) => tab.page);
-  assert.deepEqual(current(undefined), ['album'], owner);
   assert.deepEqual(current('live'), ['lives'], owner);
+});
+
+test('the feed tabs show the first page and the selected settings page', () => {
+  const owner = 'ADR 0239 item 2: check pageTabs in shell.js.';
+  const current = (page) => pageTabs(album, { name: 'feed', id: 1, page }).filter((tab) => tab.current).map((tab) => tab.page);
+  assert.deepEqual(current(undefined), ['album'], owner);
   assert.deepEqual(current('settings'), ['settings'], owner);
+});
+
+test('the left panel selects the open feed page', () => {
+  const owner = 'ADR 0258 item 6: check the left panel model in shell.js.';
   const panel = (view) => leftPanel({ view: { name: 'feed', id: 1, ...view }, feeds: [album], model, vaultOpen: false }).feed;
   assert.equal(panel({ page: 'settings' }).current, true, owner);
   assert.equal(panel({ page: 'settings' }).first, false, owner);
   assert.equal(panel({ page: 'track', track: 'g-1' }).current, false, owner);
+});
+
+test('a tab change of one track keeps the draft (ADR 0281 item 4)', async () => {
+  const { isTabChange } = await import('../ui/shell.js');
+  const current = { name: 'feed', id: 1, page: 'track', track: 'g-1', tab: 'track' };
+  const fix = 'ADR 0281 item 4: accept same-track tab changes in isTabChange of crates/api/ui/shell.js.';
+  assert.equal(isTabChange(current, { ...current, tab: 'credits' }), true, fix);
+  assert.equal(isTabChange(current, { ...current, track: 'g-2', tab: 'credits' }), false, fix);
+  assert.equal(isTabChange(current, { ...current, id: 2, tab: 'credits' }), false, fix);
+  assert.equal(isTabChange(current, { ...current, page: 'album', tab: 'credits' }), false, fix);
 });
 
 test('a feed row with only rss_image_url gives that address as the cover of the outline and of the release row', () => {

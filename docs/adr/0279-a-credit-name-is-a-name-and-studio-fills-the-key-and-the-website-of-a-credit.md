@@ -13,6 +13,7 @@
 - Changes: [ADR 0278](0278-people.md) items 9 and 65. A credit name is a name, and the information address of a credit has no effect on the match.
 - Changes: [ADR 0276](0276-a-person-has-one-list-of-nostr-keys.md) items 5, 6, 7, 10 and 11. A credit name has no website. The sheets compare the name only, and "Used in" counts by the name only.
 - Changes: [ADR 0245](0245-review-repairs-short-addresses-and-offers-the-people-values.md) items 9 and 14. A field puts `https://` before a short address, and Review fills an empty key and an empty website of a credit.
+- Changed by: [ADR 0280](0280-a-people-value-is-a-proposal-and-a-changed-field-shows-its-change.md) items 1 to 7 and 11, on 2026-11-29. Items 5, 9, 10 and 11: Studio proposes the values with **Use** and **Use All**, and Review fills nothing by itself. Item 15: no People value goes into a feed without a button of the user.
 - Source: [UI findings](../reviews/2026-11-23-ui-findings.md), findings 21, 22, 24 and 25.
 - Bar: crosses modules (the core match, a migration, Review and the UI). Without this record, an agent can keep the website in the match or add a button for `https://`.
 

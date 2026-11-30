@@ -285,7 +285,7 @@ Recommendation: defect. Add `data-fit-allow-break` to the address text of each r
 
 In the human check of task 267 on 2026-11-29, the user made one edit on the HeyCitizen publisher feed and opened Review. The panel "Added from People" showed "HeyCitizen: 1 website in 1 feed" ([ADR 0279](../adr/0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md) item 10). The hosted file had changed outside Studio. The notice of [ADR 0269](../adr/0269-a-change-from-outside-gives-choices-by-case-and-names-its-writer.md) showed "Link `https://musicindex.org`" below "Your edits stay". The user did not edit Link. The fill wrote it into the draft, and the notice counted it as an edit of the user.
 
-Recommendation: defect of task 267c. The fill writes into the draft before the check for a change from outside, so the merge counts the filled value as an edit. Find the cause before a decision on the correction. Status: open.
+Recommendation: defect of task 267c. The fill writes into the draft before the check for a change from outside, so the merge counts the filled value as an edit. Find the cause before a decision on the correction. Status: decided. [ADR 0280](../adr/0280-a-people-value-is-a-proposal-and-a-changed-field-shows-its-change.md) removes the fill of Review, so this finding has no cause after its task.
 
 ## Finding 28: the panel "Added from People" names a value that the diff does not change
 
@@ -293,7 +293,7 @@ In the same Review, the Detailed diff showed only the `lastBuildDate` line. It s
 
 A first inference was that the newer hosted file already had `<link>https://musicindex.org</link>`. A second Review after **Take the File** disproved it. The Simplified view showed "Link none → https://musicindex.org" with the line "Added from People". Thus the hosted file has no Link, and the fill is correct when the draft has no change from outside. The defect occurs only while the notice "Changed outside Studio" shows.
 
-Recommendation: defect of task 267c, with finding 27. Repeat the case in the harness: a draft with an edit and an empty Link, a hosted file that changed outside, and a person who is the only member of the publisher feed. Compare the diff route with the fill in that state. Status: open.
+Recommendation: defect of task 267c, with finding 27. Repeat the case in the harness: a draft with an edit and an empty Link, a hosted file that changed outside, and a person who is the only member of the publisher feed. Compare the diff route with the fill in that state. Status: decided. [ADR 0280](../adr/0280-a-people-value-is-a-proposal-and-a-changed-field-shows-its-change.md) removes the fill of Review, so this finding has no cause after its task.
 
 ## Finding 29: the notice "Music Index has not read your write" comes late
 
@@ -339,7 +339,7 @@ In the human check of task 267 on 2026-11-29, the user removed the information a
 
 The same mechanism can explain finding 28: a filled value that is the same as the hosted file gives a count in the panel and no line in the diff. This is an inference.
 
-Recommendation: decision needed. Option 1: the fill leaves out a place that has a value in the hosted file and is empty in the draft, because the user removed it. Option 2: the panel counts only the values that change the hosted file, and names the others ("put back from People"). Status: open.
+Recommendation: decision needed. Option 1: the fill leaves out a place that has a value in the hosted file and is empty in the draft, because the user removed it. Option 2: the panel counts only the values that change the hosted file, and names the others ("put back from People"). Status: decided. [ADR 0280](../adr/0280-a-people-value-is-a-proposal-and-a-changed-field-shows-its-change.md) removes the fill of Review, so this finding has no cause after its task.
 
 ## Finding 35: a credit row of the Simplified view names the role, not the person
 
@@ -375,4 +375,4 @@ In the human check of task 267 on 2026-11-29, the top bar of a release showed "N
 
 This is as decided: [ADR 0279](../adr/0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md) item 5 fills the drafts only in Review. The operator did not choose a fill at the save of a person (ADR 0279, Alternatives Considered).
 
-Recommendation: decision needed. Option 1: the core gives a count of the fill without a change of the draft. The top bar then shows "No changes · 2 values from People", and the feed check row names them. Option 2: Review opens with a first line that says that the changes come from People and that the user made no edit. Mockups come first. Status: open.
+Recommendation: decision needed. Option 1: the core gives a count of the fill without a change of the draft. The top bar then shows "No changes · 2 values from People", and the feed check row names them. Option 2: Review opens with a first line that says that the changes come from People and that the user made no edit. Mockups come first. Status: decided. [ADR 0280](../adr/0280-a-people-value-is-a-proposal-and-a-changed-field-shows-its-change.md) removes the fill of Review, so this finding has no cause after its task.

@@ -16,6 +16,7 @@
   - [ADR 0278](0278-people.md) item 51 and musicindex ADR 0085 R-CONFIRM-1: the confirmation sheets.
 - Changed by: [ADR 0228](0228-undo-in-the-bar-a-notice-that-stays-and-the-rc28-check-findings.md) items 1 to 7, on 2026-11-20. Items 13 to 19: the four operations show no notice. Their undo is a step in the bar.
 - Changed by: [ADR 0276](0276-a-person-has-one-list-of-nostr-keys.md) item 15, on 2026-11-29. Item 16: the migration of ADR 0276 deletes the undo record of the last deletion of a person.
+- Changed by: [ADR 0280](0280-a-people-value-is-a-proposal-and-a-changed-field-shows-its-change.md) items 5 and 6, on 2026-11-29. **Use** and **Use All** of People in the editor are steps of Undo. **Use All** in Review is an operation of item 10.
 
 ## Context
 

@@ -5,6 +5,7 @@
 - Owner: operator
 - Accepted: 2026-11-29. The operator accepted the consolidation rule of each changed decision (global decision of 2026-11-14, musicindex-research `d6836ee`). On 2026-11-29 the operator selected the consolidation of area 11 before the change of a person tab. This ADR makes no new decision. It restates each live rule of the ADRs that it supersedes, with each change from a subsequent ADR.
 - Operator choice: 2026-11-29, for finding 20 of the [UI findings](../reviews/2026-11-23-ui-findings.md). The person tab "Feeds" has the label "Credits", because the row "Credits" of Profile opens it (item 93). The tab ID stays `feeds`.
+- Changed by: [ADR 0280](0280-a-people-value-is-a-proposal-and-a-changed-field-shows-its-change.md) item 15, on 2026-11-29. Item 80: the pencil uses the color `changed` of musicindex ADR 0105, not `--accent`.
 - Supersedes: [ADR 0017](../archive/adr/0017-local-api-access.md), Access To The Local API.
 - Supersedes: [ADR 0029](../archive/adr/0029-editor-pages-toolbar-and-three-levels.md), Editor Pages, The Toolbar And Three Background Levels.
 - Supersedes: [ADR 0069](../archive/adr/0069-the-outline-head-opens-the-feed-page.md), The Outline Head Opens The Feed Page.

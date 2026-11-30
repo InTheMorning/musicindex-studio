@@ -8,6 +8,7 @@
 - Supersedes: [ADR 0165](../archive/adr/0165-the-left-panel-marks-the-state-of-each-feed.md), The Left Panel Marks The State Of Each Feed.
 - Changed by: [ADR 0263](0263-overview-is-the-start-page-and-each-page-keeps-the-sequence-of-its-feed.md) items 1, 2, 5, 11, 18, 19 and 23, on 2026-11-25. The checks of Releases run when Overview opens, and the row of Overview takes the place of the tile (items 2 and 7).
 - Changed by: [ADR 0269](0269-a-change-from-outside-gives-choices-by-case-and-names-its-writer.md) items 5 to 8, 13 to 18 and 20, on 2026-11-28. The notice "Changed outside Studio" gives buttons by the case of the draft, and Overview gives a banner (items 2 and 8).
+- Changed by: [ADR 0280](0280-a-people-value-is-a-proposal-and-a-changed-field-shows-its-change.md) item 15, on 2026-11-29. Item 15: the pencil of "Changes not written" uses the color `changed` of musicindex ADR 0105, not `--accent`.
 - Uses: [ADR 0150](../archive/adr/0150-studio-shows-a-change-from-outside-when-a-page-opens.md) for the source of items 1 to 13. [ADR 0088](../archive/adr/0088-the-left-panel-shows-the-levels-of-the-publisher-feeds.md) for the earlier panel rows. ADR 0254 owns the Catalog rows. musicindex ADR 0032 R-DOT-1 keeps the dot for the type only.
 
 ## Context

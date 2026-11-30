@@ -214,6 +214,7 @@ This is the index of the project documents. The user guide is in the root [READM
 - [ADR 0277: Shell and navigation](adr/0277-shell-and-navigation.md)
 - [ADR 0278: People](adr/0278-people.md)
 - [ADR 0279: A credit name is a name, and Studio fills the key and the website of a credit](adr/0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md)
+- [ADR 0280: A People value is a proposal, and a changed field shows its change](adr/0280-a-people-value-is-a-proposal-and-a-changed-field-shows-its-change.md)
 
 
 ## Plans

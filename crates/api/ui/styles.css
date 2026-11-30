@@ -407,8 +407,7 @@ code, .mono {
 .changed-label { display: inline-flex; vertical-align: -2px; color: var(--changed); }
 .changed-label .icon { width: 13px; height: 13px; }
 .link-row .changed-label { flex: none; }
-.field.changed-field .field-body { border-radius: 8px; box-shadow: inset 0 0 0 1px var(--changed-edge); }
-.field.changed-field input:not(:where([type="checkbox"])), .field.changed-field textarea, .field.changed-field select { background: var(--changed-tint); }
+.field.changed-field input:not(:where([type="checkbox"])), .field.changed-field textarea, .field.changed-field select { background: var(--changed-tint); box-shadow: inset 0 0 0 1px var(--changed-edge); }
 .changed-field .link-row { background-color: var(--changed-tint); box-shadow: inset 0 0 0 1px var(--changed-edge); }
 /* A secret value and its eye button (ADR 0078). The value takes the free
    width. The button stays at the top line of a text area. */

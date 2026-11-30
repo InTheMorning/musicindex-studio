@@ -279,7 +279,7 @@ The walk of task 267b on 2026-11-29 opened the publisher page of The Doerfels in
 
 An address can break at any point. Other address texts of Studio have the mark `data-fit-allow-break`, and the fit check then accepts the break. The rows of "Linked releases" do not have that mark. Thus the check cannot tell this list from a text that breaks by mistake.
 
-Recommendation: defect. Add `data-fit-allow-break` to the address text of each row of "Linked releases", or show the title of the release in place of the address. Status: open.
+Recommendation: defect. Add `data-fit-allow-break` to the address text of each row of "Linked releases", or show the title of the release in place of the address. Status: corrected. A row with no title shows its address with `breakableText`. The walk of 2026-11-30 gave no fit finding at 390 px and 761 px.
 
 ## Finding 27: a filled value shows as an edit of the user in "Changed outside Studio"
 
@@ -301,7 +301,9 @@ In the human check of task 267 on 2026-11-29, the publisher page of TestPublishe
 
 Inference, not proved: the page shows the notice only after the answer of `GET /feeds/{id}/outside?index=true` (`crates/api/ui/app.js` near line 5864). That request asks Music Index. The time of the write is in the collection, so the page can know about the write before that answer.
 
-Recommendation: defect. Measure the time with `$load()` of `tools/drive-ui.mjs`. Then show the notice from the stored write before the answer, or keep its space, as the Music Index link of the header does (`index-link-space`). Status: open.
+Recommendation: defect. Measure the time with `$load()` of `tools/drive-ui.mjs`. Then show the notice from the stored write before the answer, or keep its space, as the Music Index link of the header does (`index-link-space`).
+
+Operator choice (2026-11-30): keep the space of the notice while the page waits for the answer of Music Index. The space shows a short text and a wait animation that tell why the notice comes later. Status: open.
 
 ## Finding 30: the publisher page has two controls that open the feed file
 

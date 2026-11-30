@@ -565,12 +565,12 @@ export function SearchField({ label, value, onInput }) {
 // native picker. `value` and `onChange` use RFC 3339 text, or null for no
 // time. `sourceText` is the date text of the feed that the core cannot read.
 // `note` is an optional hint below the zone hint.
-export function DateTimeField({ id, label, value, onChange, required = false, sourceText = null, note = null }) {
+export function DateTimeField({ id, label, value, onChange, required = false, sourceText = null, note = null, changed = false }) {
   const unread = !value && sourceText;
   const hint = unread
     ? unreadDateHint(sourceText)
     : zoneHint(value, Intl.DateTimeFormat().resolvedOptions().timeZone, new Date());
-  return html`<${Field} id=${id} label=${label} type="datetime-local" value=${isoToLocalInput(value)}
+  return html`<${Field} id=${id} label=${label} rootProps=${{ class: changed ? 'field changed-field' : 'field' }} type="datetime-local" value=${isoToLocalInput(value)}
     required=${required} aria-describedby=${`${id}-zone`}
     onInput=${(e) => {
       // A value that the user has not completed is empty. It must not remove the time.
@@ -591,12 +591,12 @@ export function DateTimeField({ id, label, value, onChange, required = false, so
 // cannot read. `notice` is a hint that replaces the other hints. The field
 // keeps the typed text while the user types, and shows `value` again when it
 // loses the focus.
-export function DurationField({ id, value, onChange, sourceText = null }) {
+export function DurationField({ id, value, onChange, sourceText = null, label = 'Duration', changed = false }) {
   const [typed, setTyped] = useState(null);
   const [error, setError] = useState(null);
   let hint = 'Minutes and seconds, for example 4:21.';
   if (value == null && sourceText) hint = unreadDurationHint(sourceText);
-  return html`<${Field} id=${id} label="Duration" type="text" autocomplete="off"
+  return html`<${Field} id=${id} label=${label} rootProps=${{ class: changed ? 'field changed-field' : 'field' }} type="text" autocomplete="off"
     value=${typed == null ? durationText(value) : typed} hint=${hint} error=${error}
     onInput=${(e) => {
       const text = e.target.value;

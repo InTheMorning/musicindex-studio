@@ -452,7 +452,7 @@ function Enclosure({ id, path, changedPath = path, enclosure, onChange, bad, pic
     <${AudioProperties} enclosure=${enclosure} duration=${facts} errors=${errors} mustOpen=${mustOpen}>
       <${TextField} id=${`${id}-length`} label="Audio file size in bytes" path=${`${changedPath}enclosure/length`} inputmode="numeric" value=${value.length} onChange=${change('length')} />
       <${TextField} id=${`${id}-type`} label="Audio file type" path=${`${changedPath}enclosure/media_type`} hint="For example audio/mpeg." value=${value.media_type} onChange=${change('media_type')} />
-      ${duration && html`<${DurationField} id=${`${id}-duration`} value=${duration.value} sourceText=${duration.sourceText} onChange=${duration.onChange} />`}
+      ${duration && html`<${DurationField} id=${`${id}-duration`} label=${html`Duration${duration.changed && html` <${ChangedMark} />`}`} changed=${duration.changed} value=${duration.value} sourceText=${duration.sourceText} onChange=${duration.onChange} />`}
     <//>`;
 }
 
@@ -587,11 +587,12 @@ function AudioPlayer({ id, url, pick }) {
 // The alternate enclosures of a track, each as one summary line with a
 // Remove button: its title or its type, and its size. There is no form to
 // edit an alternate enclosure (ADR 0033 item 8).
-function AlternateEnclosures({ list, onChange }) {
+function AlternateEnclosures({ list, onChange, changedPath }) {
+  const { changedPlaces } = useContext(ChangeContext);
   return list.map((enc, i) => {
     const label = enc.title || enc.media_type || 'Alternate file';
     return html`<div class="alt-enclosure" key=${enc._cid}>
-      <span class="title">${label}</span>
+      <span class="title">${label}${isChangedEntry(`${changedPath}/${enc._cid}`, changedPlaces) && html` <${ChangedMark} />`}</span>
       <span class="sub">${enc.length ? fileSize(Number(enc.length)) : '—'}</span>
       <button class="button destructive" type="button"
         aria-label=${`Remove ${label}`} onClick=${() => onChange(list.filter((_, j) => j !== i))}>Remove</button>
@@ -3257,13 +3258,13 @@ function CoverField({ id, model, update, bad }) {
 
 // The row "Artwork" of a page. It opens the Artwork sheet (ADR 0070 item 9)
 // and shows the image of the page (ADR 0147 item 2).
-function ArtworkRow({ summary, image, onOpen }) {
+function ArtworkRow({ summary, image, onOpen, changed = false }) {
   const { src } = useImage(image || null);
-  return html`<button class="link-row" type="button" onClick=${onOpen}>
+  return html`<div class=${changed ? 'changed-field' : undefined}><button class="link-row" type="button" onClick=${onOpen}>
       ${src ? html`<img class="row-preview" src=${src} alt="" />` : image && html`<span class="row-preview" aria-hidden="true"></span>`}
-      <span class="label">Artwork</span><span class="summary">${summary}</span>
+      <span class="label">Artwork${changed && html` <${ChangedMark} />`}</span><span class="summary">${summary}</span>
       <span class="go" aria-hidden="true">›</span>
-    </button>`;
+    </button></div>`;
 }
 
 // The channel fields that the album page and the playlist page share. The
@@ -3272,16 +3273,21 @@ function ArtworkRow({ summary, image, onOpen }) {
 // The row "Nostr profile" of the album, the publisher feed and the playlist:
 // the feed key, a `podcast:txt` with `purpose="npub"` (ADR 0074).
 function FeedKeyRow({ feedId, model, update, bad }) {
+  const { changedPlaces } = useContext(ChangeContext);
   const key = feedKey(model);
-  const path = `txts/${(model.txts || []).findIndex((t) => t.purpose === 'npub')}/value`;
-  return html`<${NostrRow} label="Nostr profile" value=${key} feedId=${feedId}
-    bad=${(bad || []).some((b) => b.field === path)}
-    onSet=${(npub) => update((m) => withFeedKey(m, npub))} />`;
+  const index = (model.txts || []).findIndex((t) => t.purpose === 'npub');
+  const entry = index >= 0 ? model.txts[index] : null;
+  const badPath = `txts/${index}/value`;
+  const changed = entry ? isChangedEntry(`txts/${entry._cid}`, changedPlaces) : false;
+  return html`<div class=${changed ? 'changed-field' : undefined}><${NostrRow} label=${html`Nostr profile${changed && html` <${ChangedMark} />`}`} value=${key} feedId=${feedId}
+    bad=${(bad || []).some((b) => b.field === badPath)}
+    onSet=${(npub) => update((m) => withFeedKey(m, npub))} /></div>`;
 }
 
 // The core supplies each credit and the publisher that follows (ADR 0065).
 function ReleaseCreditFields({ feed, feeds, draft, model, update, go, onListChanged }) {
   const { connectors = [] } = useContext(PickerContext) || {};
+  const { changedPlaces } = useContext(ChangeContext);
   const action = useAction();
   const [credits, setCredits] = useState(null);
   const [alias, setAlias] = useState('');
@@ -3347,8 +3353,8 @@ function ReleaseCreditFields({ feed, feeds, draft, model, update, go, onListChan
         <button class="button action" type="button" disabled=${action.busy || !feed.connector_id || feed.host_deleted}
           onClick=${() => change('/remove-others', 'POST', { role: menu.role })}>Remove the Others</button></div>`}
       ${menu.role === 'artist' && html`<details class="disclosure" open=${aliasOpen} onToggle=${(event) => setAliasOpen(event.currentTarget.open)}>
-        <summary>Release alias</summary>
-        <${TextField} id="release-alias" label="Release alias" labelHidden=${true} value=${alias} hintAfter=${true} placeholder=${view.aliasPlaceholder}
+        <summary>Release alias${isChangedField('author', changedPlaces) && html` <${ChangedMark} />`}</summary>
+        <${TextField} id="release-alias" label="Release alias" path="author" labelHidden=${true} value=${alias} hintAfter=${true} placeholder=${view.aliasPlaceholder}
           disabled=${action.busy || !feed.connector_id || feed.host_deleted} onChange=${editAlias} hint=${view.aliasHint} />
       </details>`}
       ${menu.role === 'hosting' && view.followLabel && html`<div class="actions"><button class="button action" type="button"
@@ -3363,6 +3369,7 @@ function ReleaseCreditFields({ feed, feeds, draft, model, update, go, onListChan
 
 function ChannelFields({ feedId, draft, model, update, bad, artistLabel, onArtwork, fields, kindField = null, creditsField = null }) {
   const proposalState = useContext(ProposalContext);
+  const { changedPlaces } = useContext(ChangeContext);
   const field = (name) => (value, undoField) => update((m) => set(m, name, value), undoField);
   const shown = {
     title: () => html`<${TextField} id="ch-title" label="Title" path="title" value=${model.title} onChange=${field('title')} />`,
@@ -3371,7 +3378,11 @@ function ChannelFields({ feedId, draft, model, update, bad, artistLabel, onArtwo
     author: () => html`<${TextField} id="ch-author" label=${artistLabel} path="author" hint="The artist name that podcast apps show." value=${model.author} onChange=${field('author')} />`,
     nostr: () => html`<${FeedKeyRow} feedId=${feedId} model=${model} update=${update} bad=${bad} />`,
     description: () => html`<${TextArea} id="ch-description" label="Description" path="description" value=${model.description} onChange=${field('description')} />`,
-    artwork: () => html`<${ArtworkRow} summary=${artworkSummary(model, 'feed')} image=${artworkPreview(model, 'feed')} onOpen=${() => onArtwork({ kind: 'feed' })} />`,
+    artwork: () => {
+      const changed = isChangedField('image', changedPlaces) || isChangedField('rss_image/url', changedPlaces)
+        || isChangedEntry('images', changedPlaces) || isChangedList('images', changedPlaces);
+      return html`<${ArtworkRow} summary=${artworkSummary(model, 'feed')} image=${artworkPreview(model, 'feed')} changed=${changed} onOpen=${() => onArtwork({ kind: 'feed' })} />`;
+    },
     link: () => { const proposal = proposalAt('link', proposalState.proposals); return html`<${TextField} id="ch-link" label="Website" type="url" address="link" path="link" bad=${bad} value=${model.link} onChange=${field('link')}
       proposal=${proposal} onUseProposal=${() => proposalState.useProposal(proposal)} />`; },
     listing: () => html`<${ListingField} id="ch-listing" feedId=${feedId} draft=${draft} model=${model} />`,
@@ -3392,10 +3403,12 @@ const showEach = (ids, shown) => ids.map((id) => shown[id]());
 // shows off when the feed has no `itunes:explicit`, and Studio sets no value
 // until the user changes it. A change sends `true` or `false`. The core
 // keeps the form of the feed at the draft save.
-function ExplicitField({ id, model, update }) {
+function ExplicitField({ id, model, update, path = 'explicit' }) {
+  const { changedPlaces } = useContext(ChangeContext);
+  const changed = isChangedField(path, changedPlaces);
   const explicit = isExplicit(model.explicit);
-  return html`<div class="field">
-      <label for=${id}>Explicit</label>
+  return html`<div class=${`field${changed ? ' changed-field' : ''}`}>
+      <label for=${id}>Explicit${changed && html` <${ChangedMark} />`}</label>
       <div class="field-body">
         <label class="check"><input id=${id} type="checkbox" checked=${explicit}
           onChange=${(e) => update((m) => set(m, 'explicit', e.target.checked ? 'true' : 'false'))} /></label>
@@ -3445,6 +3458,7 @@ const isLocked = (locked) => !!locked && (locked.value || '').trim().toLowerCase
 // Studio writes no empty element. No field refuses a value that is not an
 // email address. The core removes the space at the ends of each text.
 function SettingsPage({ model, update, album, op3Tracks }) {
+  const { changedPlaces } = useContext(ChangeContext);
   const field = (name) => (value) => update((m) => set(m, name, value));
   const owner = model.owner || { name: null, email: null };
   const setOwner = (name, value) => update((m) => {
@@ -3463,32 +3477,32 @@ function SettingsPage({ model, update, album, op3Tracks }) {
   const shown = {
     language: () => html`<section class="page-section"><h2>Language</h2>
       <div class="group">
-        <${TextField} id="ch-language" label="Language" hint="For example en or de-AT." value=${model.language} onChange=${field('language')} />
+        <${TextField} id="ch-language" label="Language" path="language" hint="For example en or de-AT." value=${model.language} onChange=${field('language')} />
       </div>
     </section>`,
     owner: () => html`<section class="page-section"><h2>Owner</h2>
       <div class="group">
-        <${TextField} id="set-owner-name" label="Owner name" value=${owner.name} onChange=${(v) => setOwner('name', v)} />
-        <${TextField} id="set-owner-email" label="Owner email" value=${owner.email} onChange=${(v) => setOwner('email', v)} />
+        <${TextField} id="set-owner-name" label="Owner name" path="owner/name" value=${owner.name} onChange=${(v) => setOwner('name', v)} />
+        <${TextField} id="set-owner-email" label="Owner email" path="owner/email" value=${owner.email} onChange=${(v) => setOwner('email', v)} />
       </div>
     </section>`,
     keywords: () => html`<section class="page-section"><h2>Keywords</h2>
       <div class="group">
         <${TextField} id="set-keywords" label="Keywords" hint="Words that apps can search for, with a comma between them."
-          value=${model.keywords} onChange=${field('keywords')} />
+          path="keywords" value=${model.keywords} onChange=${field('keywords')} />
       </div>
     </section>`,
     locked: () => html`<section class="page-section"><h2>Lock against import</h2>
       <div class="group">
-        <div class="field">
-          <label for="set-locked">Lock against import</label>
+        <div class=${`field${isChangedField('locked/value', changedPlaces) ? ' changed-field' : ''}`}>
+          <label for="set-locked">Lock against import${isChangedField('locked/value', changedPlaces) && html` <${ChangedMark} />`}</label>
           <div class="field-body">
             <label class="check"><input id="set-locked" type="checkbox" checked=${isLocked(locked)}
               onChange=${(e) => setLocked(e.target.checked)} /></label>
             <span class="hint">${LOCK_HELP}</span>
           </div>
         </div>
-        ${locked && html`<${TextField} id="set-lock-owner" label="Lock owner email" hint="Optional. A platform can use this address to confirm that you own the feed. The address is public in the feed." value=${locked.owner} onChange=${setLockOwner} />`}
+        ${locked && html`<${TextField} id="set-lock-owner" label="Lock owner email" path="locked/owner" hint="Optional. A platform can use this address to confirm that you own the feed. The address is public in the feed." value=${locked.owner} onChange=${setLockOwner} />`}
       </div>
     </section>`,
     op3: () => html`<section class="page-section"><h2>OP3 statistics</h2>
@@ -3507,8 +3521,8 @@ function SettingsPage({ model, update, album, op3Tracks }) {
     </section>`,
     editors: () => html`<section class="page-section"><h2>Editors</h2>
       <div class="group">
-        <${TextField} id="set-managing-editor" label="Managing editor" value=${model.managing_editor} onChange=${field('managing_editor')} />
-        <${TextField} id="set-web-master" label="Webmaster" value=${model.web_master} onChange=${field('web_master')} />
+        <${TextField} id="set-managing-editor" label="Managing editor" path="managing_editor" value=${model.managing_editor} onChange=${field('managing_editor')} />
+        <${TextField} id="set-web-master" label="Webmaster" path="web_master" value=${model.web_master} onChange=${field('web_master')} />
       </div>
     </section>`,
   };
@@ -4001,6 +4015,7 @@ const addressName = (url) => (url || '').split(/[?#]/)[0].split('/').filter(Bool
 // One lyrics file of a track. `onChange` sets the list. `edit(change)` changes the transcript list of
 // the item, also after a long upload. `address` is the model path of the entry.
 function LyricsEntry({ id, list, index, onChange, edit, bad, address, changedPath = null }) {
+  const { changedPlaces } = useContext(ChangeContext);
   const t = list[index];
   const same = (x) => x._cid === t._cid;
   const change = (name) => (value, undoField) => edit((list) => list.map((x) => (same(x) ? set(x, name, value) : x)), undoField);
@@ -4011,16 +4026,16 @@ function LyricsEntry({ id, list, index, onChange, edit, bad, address, changedPat
   return html`<${EntryRow} group=${`${id}-lyrics`} cid=${t._cid} summary=${summary} changedPath=${changedPath && `${changedPath}/${t._cid}`}>
     <${PickedFileField} field="lyrics" subject=${t} apply=${apply} id=${`${id}-url`} label="Lyrics file address"
       address=${`${address}/url`} path=${changedPath && `${changedPath}/${t._cid}/url`} bad=${bad} value=${t.url} onChange=${change('url')} />
-    <div class="field">
-      <label for=${`${id}-type`}>Type</label>
+    <div class=${`field${isChangedField(changedPath && `${changedPath}/${t._cid}/media_type`, changedPlaces) ? ' changed-field' : ''}`}>
+      <label for=${`${id}-type`}>Type${isChangedField(changedPath && `${changedPath}/${t._cid}/media_type`, changedPlaces) && html` <${ChangedMark} />`}</label>
       <div class="field-body"><select id=${`${id}-type`} value=${t.media_type || 'text/plain'}
         onChange=${(e) => change('media_type')(e.target.value)}>
         ${types.map((type) => html`<option value=${type}>${type}</option>`)}
       </select></div>
     </div>
     <${TextField} id=${`${id}-language`} label="Language" path=${changedPath && `${changedPath}/${t._cid}/language`} hint="For example en or de-AT." value=${t.language} onChange=${change('language')} />
-    <div class="field">
-      <label for=${`${id}-captions`}>Captions</label>
+    <div class=${`field${isChangedField(changedPath && `${changedPath}/${t._cid}/rel`, changedPlaces) ? ' changed-field' : ''}`}>
+      <label for=${`${id}-captions`}>Captions${isChangedField(changedPath && `${changedPath}/${t._cid}/rel`, changedPlaces) && html` <${ChangedMark} />`}</label>
       <div class="field-body"><label class="check"><input id=${`${id}-captions`} type="checkbox" checked=${t.rel === 'captions'}
         onChange=${(e) => change('rel')(e.target.checked ? 'captions' : null)} />
         <span>These are captions</span></label>
@@ -4034,6 +4049,7 @@ function LyricsEntry({ id, list, index, onChange, edit, bad, address, changedPat
 // fields, its audio file, its recipients and its other facts (task 014c
 // step 3).
 function TrackPage({ feed, model, update, bad, trackIndex, go, onArtwork }) {
+  const { changedPlaces } = useContext(ChangeContext);
   const items = model.items;
   const item = items[trackIndex];
   const id = `track-${item._cid}`;
@@ -4100,9 +4116,14 @@ function TrackPage({ feed, model, update, bad, trackIndex, go, onArtwork }) {
         ${showEach(s.fields, {
           title: () => html`<${TextField} id=${`${id}-title`} label="Title" path=${`${changedPath}/title`} value=${item.title} onChange=${change('title')} />`,
           audio: () => html`<${Enclosure} id=${id} path=${path} changedPath=${`items/${item._cid}/`} bad=${bad} enclosure=${item.enclosure} onChange=${change('enclosure')} pick=${pickAudio}
-            duration=${{ value: item.duration_seconds, sourceText: item.duration, onChange: change('duration_seconds') }} />`,
-          alternates: () => html`<${AlternateEnclosures} list=${item.alternate_enclosures} onChange=${change('alternate_enclosures')} />`,
-          artwork: () => html`<${ArtworkRow} summary=${artworkSummary(item, 'track')} image=${artworkPreview(item, 'track', model)} onOpen=${() => onArtwork({ kind: 'track', key: trackKey(item) })} />`,
+            duration=${{ value: item.duration_seconds, sourceText: item.duration, changed: isChangedField(`${changedPath}/duration`, changedPlaces), onChange: change('duration_seconds') }} />`,
+          alternates: () => html`<${AlternateEnclosures} list=${item.alternate_enclosures} changedPath=${`${changedPath}/alternate_enclosures`} onChange=${change('alternate_enclosures')} />`,
+          artwork: () => {
+            const imagesPath = `${changedPath}/images`;
+            const changed = isChangedField(`${changedPath}/image`, changedPlaces)
+              || isChangedEntry(imagesPath, changedPlaces) || isChangedList(imagesPath, changedPlaces);
+            return html`<${ArtworkRow} summary=${artworkSummary(item, 'track')} image=${artworkPreview(item, 'track', model)} changed=${changed} onOpen=${() => onArtwork({ kind: 'track', key: trackKey(item) })} />`;
+          },
           description: () => html`<${TextArea} id=${`${id}-description`} label="Description" path=${`${changedPath}/description`} value=${item.description} onChange=${change('description')} />`,
         })}
       </div>
@@ -4142,13 +4163,13 @@ function TrackPage({ feed, model, update, bad, trackIndex, go, onArtwork }) {
     more: (s) => html`<section class="page-section"><h2>More</h2>
       <div class="group">
         ${showEach(s.rows, {
-          pub_date: () => html`<${DateTimeField} id=${`${id}-date`} label="Publication date"
+          pub_date: () => html`<${DateTimeField} id=${`${id}-date`} label=${html`Publication date${isChangedField(`${changedPath}/pub_date`, changedPlaces) && html` <${ChangedMark} />`}`} changed=${isChangedField(`${changedPath}/pub_date`, changedPlaces)}
               value=${item.pub_date_time} sourceText=${item.pub_date} onChange=${change('pub_date_time')}
               note="Some apps sort the tracks by this date." />`,
-          explicit: () => html`<${ExplicitField} id=${`${id}-explicit`} model=${item} update=${editItem} />`,
+          explicit: () => html`<${ExplicitField} id=${`${id}-explicit`} model=${item} update=${editItem} path=${`${changedPath}/explicit`} />`,
           identity: () => html`<details class="disclosure">
           <summary class="link-row"><span class="label">Identity</span>
-            <span class="summary">Track ${item.episode || item.itunes_episode || '—'}${item.season ? ` · Disc ${item.season.value || item.season.name}` : ''}</span></summary>
+            <span class="summary">Track ${item.episode || item.itunes_episode || '—'}${item.season ? ` · Disc ${item.season.value || item.season.name}` : ''}</span>${isChangedEntry(`${changedPath}/season`, changedPlaces) && html`<${ChangedMark} />`}</summary>
           <div class="form">
             <dl class="facts">
               <dt>Track number</dt><dd>${item.episode || item.itunes_episode || '—'}</dd>
@@ -4160,8 +4181,8 @@ function TrackPage({ feed, model, update, bad, trackIndex, go, onArtwork }) {
               <div class="form">
                 <p class="hint">Studio writes this as <code>podcast:season</code>. The Podcasting 2.0 namespace defines it for the seasons of a podcast, so apps can show it as a season.</p>
                 <div class="grid2">
-                  <${TextField} id=${`${id}-season-number`} label="Disc number" inputmode="numeric" value=${item.season && item.season.value} onChange=${changeSeason('value')} />
-                  <${TextField} id=${`${id}-season-name`} label="Disc name" value=${item.season && item.season.name} onChange=${changeSeason('name')} />
+                  <${TextField} id=${`${id}-season-number`} label="Disc number" path=${`${changedPath}/season/value`} inputmode="numeric" value=${item.season && item.season.value} onChange=${changeSeason('value')} />
+                  <${TextField} id=${`${id}-season-name`} label="Disc name" path=${`${changedPath}/season/name`} value=${item.season && item.season.name} onChange=${changeSeason('name')} />
                 </div>
               </div>
             </details>
@@ -4933,7 +4954,7 @@ function PublisherPage({ feed, feeds, model, update, bad, draft, go, from, view,
           <div class="order-line">
             <${PositionSelect} id=${`release-position-${position}`} index=${position} count=${rows.length}
               name=${row.entry.title || 'this release'} disabled=${linkAction.busy} onMove=${(to) => moveRow(position, to)} />
-            <span class="title">${row.entry.title || row.entry.feed_url}</span>
+            <span class="title">${row.entry.title || breakableText(row.entry.feed_url)}</span>
           </div>
           <span class="sub">${row.match ? 'In the collection' : 'Not in the collection'}</span>
           <span class="sub">${relLabel(row.entry.rel)}</span>

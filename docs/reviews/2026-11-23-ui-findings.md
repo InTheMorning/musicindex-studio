@@ -331,7 +331,15 @@ Operator choice (2026-11-30): a new channel `link` goes directly after `title`. 
 
 The operator asked for an XML color theme in the Detailed view of Review on 2026-11-29. Element names, attribute names, attribute values and text then have different colors, so the code is easier to read. The colors must not be green or red, because the diff marks use green and red.
 
-Recommendation: improvement. Make mockups first. The colors come from tokens of the shared rules (musicindex ADR 0068), with a contrast check in the two themes. Compare the code views of musicindex.org and HitIt first. Status: open.
+Recommendation: improvement. Make mockups first. The colors come from tokens of the shared rules (musicindex ADR 0068), with a contrast check in the two themes. Compare the code views of musicindex.org and HitIt first.
+
+Code views, examined on 2026-11-30: only the API console of musicindex.org colors code, and only in dark. HitIt and musicindex-assets have no code colors. musicindex ADR 0032 R-DOT-1 item 6 forbids text in an entity color. The teal of `color.changed` is the draft mark of ADR 0280, and orange is a status color. Thus no current token is correct for code. The accent blue has a contrast of 4.2:1 on an added line in dark, and that is less than 4.5:1.
+
+Operator choice (2026-11-30): three new shared code tokens, from a drawing of three options. Element names are purple (`#6639ba` light, `#d2a8ff` dark). Attribute names are blue (`#0550ae`, `#79c0ff`). Attribute values are navy or light blue (`#0a3069`, `#a5d6ff`). The marks `<`, `>`, `=` and `/` use the muted token, and text uses the text token.
+
+Each color has a contrast of 5.8:1 or more on a plain, added or removed line. On the mark of an inserted part, the text keeps the text token.
+
+Status: open. The tokens are a shared rule, so a musicindex record and the tokens in `../musicindex-assets` come first, through the orchestrator. Then the Studio task uses the copied tokens.
 
 ## Finding 33: a track page has no tabs for its sections
 

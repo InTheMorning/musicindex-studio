@@ -378,3 +378,11 @@ In the human check of task 267 on 2026-11-29, the top bar of a release showed "N
 This is as decided: [ADR 0279](../adr/0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md) item 5 fills the drafts only in Review. The operator did not choose a fill at the save of a person (ADR 0279, Alternatives Considered).
 
 Recommendation: decision needed. Option 1: the core gives a count of the fill without a change of the draft. The top bar then shows "No changes · 2 values from People", and the feed check row names them. Option 2: Review opens with a first line that says that the changes come from People and that the user made no edit. Mockups come first. Status: decided. [ADR 0280](../adr/0280-a-people-value-is-a-proposal-and-a-changed-field-shows-its-change.md) removes the fill of Review, so this finding has no cause after its task.
+
+## Finding 40: the menu "Kind" has no compilation
+
+On 2026-11-30 the operator asked to add "compilation" to the kinds of a release. Now the menu "Kind" gives album, EP and single ([ADR 0274](../adr/0274-a-text-names-a-music-feed-a-release.md) item 3). A compilation collects the tracks of more than one release or artist.
+
+The operator thinks that a compilation is probably a feed with the medium `musicL`, with a curator link to an artist page. Today the curator link of a `musicL` feed is a playlist ([ADR 0086](../adr/0086-a-playlist-links-to-its-artist-or-label.md), [ADR 0266](../adr/0266-a-playlist-shows-below-each-page-that-its-curator-link-names.md)). This is not yet examined.
+
+Recommendation: decision needed. Examine how `kind_shown` and `feedKind` read the kind, and how Music Index names a compilation (`../musicindex/docs/glossary.md`, musicindex R-WORD-1). Then decide if a compilation is a kind of an album or a kind of a playlist, and where it shows in the Catalog. Status: open.

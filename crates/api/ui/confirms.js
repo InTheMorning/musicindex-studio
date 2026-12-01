@@ -16,6 +16,10 @@ export const CONFIRMS = {
     `Remove “${name}” from your collection?`,
     `The feed file on its file host does not change. You can add the feed again later.${cannotUndo ? ' This cannot be undone.' : ''}`,
     'Remove from Collection'),
+  discardFeed: (name, type = 'Feed') => destructive(
+    `Discard “${name}”?`,
+    `Studio has not written this ${type.toLowerCase()}. Nothing on the file host changes.`,
+    `Discard the ${type.charAt(0).toUpperCase()}${type.slice(1)}`),
   removeApp: (name) => destructive(
     `Remove the app “${name}”?`,
     'The grants of the app end at once. The app can no longer change your live shows.',

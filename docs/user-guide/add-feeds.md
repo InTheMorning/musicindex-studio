@@ -57,9 +57,11 @@ If you have no vault, Studio asks you to make one. See [Passphrase, unlock and l
 
 ## Remove a feed from your collection
 
-Open the feed. Select **Remove from Collection** below **Feed facts**. You do not need to open the fold.
+Open the feed. For a written feed, select **Remove from Collection** below **Feed facts**.
 For a read-only feed, select **Remove from Collection** on its page.
 Studio asks you to confirm. The feed file on the file host does not change.
+
+For a new release that Studio has not written, select **Discard the Release…**. Studio asks before it discards the release. Nothing on the file host changes.
 
 ## Read a feed again
 

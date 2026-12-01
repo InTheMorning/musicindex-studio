@@ -9,6 +9,7 @@ import { LOCK_HINT, START_HINT, lockChoiceText } from './vaultlock.js';
 import { serverFilesRows, sizeText, SERVER_FILES_NOTE } from './assets.js';
 import { failedLine } from './failures.js';
 import { OPEN_REVIEW, OPEN_MERGE, OPEN_FEED_MOVE, PublisherPath, MoveAllSheet, MoveRefusal, PageChangeSheet, GatherPagesSheet, AlbumEditor, DraftToolbar, OpenChangeSetContext, useSheet, DiffView, IndexWarning, signPlanned, currentSignerChoice, ANNOUNCE_RELOAD, OUTSIDE_RECHECK, restoreDeletedFile, AnnounceChoice, UndoButtons, useUndoKeys, DeleteUndoBar, removeFeedFromCollection } from './editor.js';
+import { removeLabel } from './writeresult.js';
 import {
   recipientKey,
   outcomeText, blockedText, operationLine, nameOf, writableIds, firstOpenId, initialStatuses, refreshedStatuses, startWrite,
@@ -2389,7 +2390,7 @@ function ReadOnlyFeed({ feed, onChanged, onRemoved, onListChanged }) {
           : html`<p class="hint">${otherFeedText(feed)}</p>`}
         <${OutsideNotices} feed=${feed} busy=${busy} onChanged=${onChanged} />
         <div class="actions">
-          <button class="button destructive" type="button" disabled=${busy} onClick=${remove}>Remove from Collection</button>
+          <button class="button destructive" type="button" disabled=${busy} onClick=${remove}>${removeLabel(feed)}</button>
           <button class="button primary" type="button" disabled=${busy || !(feed.connector_id || feed.public_url)} onClick=${refresh}>
             ${busy ? 'Reading…' : 'Read Again'}</button>
         </div>

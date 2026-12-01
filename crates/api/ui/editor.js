@@ -53,7 +53,7 @@ import { MOVE_SCOPES, fileHostRows, planRows, stayRows, deleteLabel, deleteAllLa
 import { PURPOSES, purposeTokens, withPurpose, imageFacts, artworkSummary, artworkPreview } from './artwork.js';
 import { fieldKind, sources, hostTree, canSelect, reasonText, acceptsFile, dropResult, addsAsTrackFile, refusedText, wrongKindText, replacedAddresses, selectedFacts, TRACK_FILES_ACCEPT } from './picker.js';
 import { deleteChoices, leftoverLine, deleteButtonEnabled, retireSteps, retireHeadLine, retireBlockShown, domainLine, DELETE_POINTS, operationNote, refusedDelete } from './feeddelete.js';
-import { writeResult, alsoRows, rowsToWrite, pageWriteFailed, writeInOrder, reviewRemoveLabel, discardFailureTitle, ALSO_WRITE_HINT } from './writeresult.js';
+import { writeResult, alsoRows, rowsToWrite, pageWriteFailed, writeInOrder, neverWritten, removeLabel, typeWord, reviewRemoveLabel, discardFailureTitle, ALSO_WRITE_HINT } from './writeresult.js';
 import { undoKey } from './undohistory.js';
 
 // A text where only each web address can break inside a word (musicindex ADR
@@ -1975,7 +1975,10 @@ export const OPEN_REVIEW = 'studio-open-review';
 export async function removeFeedFromCollection(feed, deleteUndo, onRemoved) {
   const name = feed.title || feed.path || 'this feed';
   const info = await api(`/feeds/${feed.id}/remove-info`);
-  if (!await askConfirm(CONFIRMS.removeFeed(name, info.pending))) return false;
+  const confirmation = neverWritten(feed)
+    ? CONFIRMS.discardFeed(name, typeWord(feed))
+    : CONFIRMS.removeFeed(name, info.pending);
+  if (!await askConfirm(confirmation)) return false;
   const result = await api(`/feeds/${feed.id}`, { method: 'DELETE' });
   if (result.undoable) deleteUndo.record(undoNoticeText.feedRemoved(feed.title || 'Untitled feed'),
     () => api(`/feeds/${feed.id}`, { method: 'DELETE' }));
@@ -2282,7 +2285,7 @@ function ReviewSheet({ feedId, feedConnectorId, draft, open, mergeRequest = 0, o
   }); };
   const discard = async () => {
     const feed = feeds.find((item) => item.id === feedId) || {};
-    if (reviewRemoveLabel(feed.draft_state) === 'Remove from Collection…') {
+    if (neverWritten(feed)) {
       setDiscarding(false);
       run(async () => {
         const removed = await removeFeedFromCollection(feed, deleteUndo, onListChanged);
@@ -2577,7 +2580,7 @@ function ReviewSheet({ feedId, feedConnectorId, draft, open, mergeRequest = 0, o
       ${diff && hasWork && !addressesBlocked && !choosing && html`<${AnnounceFooterChoice} choice=${announce} skip=${announceSkipLine(diff)} />`}
       ${deletion && diff && hasWork && !addressesBlocked && !choosing && html`<button class="button destructive" type="button" disabled=${busy || waiting || needsSigner || streamRefusal || alsoPending || blocksWrite(links)} onClick=${write}>
         ${progress ? signProgressLabel(progress) : busy ? 'Writing…' : deletion.label}</button>`}
-      <button class=${`button${deletion ? '' : ' destructive'}`} type="button" disabled=${busy || (!deletion && !draft.changed)} onClick=${discard}>${deletion && deletion.cancel ? deletion.cancel : reviewRemoveLabel((feeds.find((f) => f.id === feedId) || {}).draft_state)}</button>
+      <button class=${`button${deletion ? '' : ' destructive'}`} type="button" disabled=${busy || (!deletion && !draft.changed)} onClick=${discard}>${deletion && deletion.cancel ? deletion.cancel : reviewRemoveLabel(feeds.find((f) => f.id === feedId) || {})}</button>
       ${!deletion && diff && (pageRefusal || linkedStop || addressPanel) && html`<button class="button primary" type="button" disabled>${busy ? 'Writing…' : 'Write to the File Host'}</button>`}
       ${!deletion && diff && hasWork && !addressesBlocked && !choosing && html`<button class="button primary" type="button" disabled=${busy || waiting || needsSigner || streamRefusal || alsoPending || blocksWrite(links) || (guid && !guid.confirmed)} onClick=${write}>
         ${progress ? signProgressLabel(progress) : busy ? 'Writing…' : 'Write to the File Host'}</button>`}
@@ -2788,7 +2791,7 @@ function FeedFacts({ feed, draft, onRemoved, onListChanged }) {
     </div>
   </details>
   <${FeedDelete} feed=${feed} draft=${draft} onListChanged=${onListChanged} />
-  <div class="actions"><button class="button destructive" type="button" disabled=${busy} onClick=${remove}>Remove from Collection</button></div>
+  <div class="actions"><button class="button destructive" type="button" disabled=${busy} onClick=${remove}>${removeLabel(feed)}</button></div>
   <${ErrorNotice} error=${error} />`;
 }
 
@@ -2908,7 +2911,7 @@ function FeedDelete({ feed, draft, onListChanged }) {
   const steps = retire && retireSteps(retire, retireCheckedAt);
   const activeRetire = !feed.host_deleted && retireBlockShown(retire);
   // During a retire, step 3 is the only way to the delete (ADR 0284 item 6).
-  const showDeleteAction = feed.connector_id != null && !feed.host_deleted && !retiring && !activeRetire;
+  const showDeleteAction = !neverWritten(feed) && feed.connector_id != null && !feed.host_deleted && !retiring && !activeRetire;
   return html`
     ${feed.host_deleted
       ? html`<div class="retire-domain"><${DomainLine} domain=${feed.address_host} deleted /></div>`

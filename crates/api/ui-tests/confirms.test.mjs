@@ -103,6 +103,15 @@ test('Remove from Collection warns when pending files or host operations cannot 
   assert.doesNotMatch(CONFIRMS.removeFeed('Album').text, /This cannot be undone/);
 });
 
+test('ADR 0285 item 5 confirms the discard of a release that was never written', () => {
+  assert.deepEqual(CONFIRMS.discardFeed('Songs', 'Release'), {
+    title: 'Discard “Songs”?',
+    text: 'Studio has not written this release. Nothing on the file host changes.',
+    action: 'Discard the Release',
+    role: 'destructive',
+  }, 'ADR 0285 item 5: confirm the discard with the release type. Fix discardFeed in crates/api/ui/confirms.js.');
+});
+
 test('no destructive button is a submit button', () => {
   for (const name of readdirSync(uiDir).filter((file) => file.endsWith('.js'))) {
     const text = readFileSync(new URL(name, uiDir), 'utf8');

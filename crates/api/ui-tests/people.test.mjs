@@ -1763,7 +1763,7 @@ test('one row is the default address, with the parts of its key', async () => {
 });
 
 test('the Credited as fold shows separate name and key rows', async () => {
-  const { creditNameRows, keyRows, creditFoldSummary, creditNameEdit, hasItem, roleText } = await import('../ui/people.js');
+  const { creditNameRows, keyRows, creditFoldSummary, creditFoldHint, creditNameEdit, hasItem, roleText } = await import('../ui/people.js');
   const npub = 'npub109pabcdefghijklmnopqrstuvwxyz5aaj';
   const person = {
     name: 'HeyCitizen', usual_role: 'Guitarist',
@@ -1788,6 +1788,10 @@ test('the Credited as fold shows separate name and key rows', async () => {
   assert.deepEqual(unnamedKey.attributes[0], { id: 'feeds', icon: 'disc', label: 'Used in', value: 'No credit yet', sub: ['2 credits with a name of this person have no key'] });
   assert.ok(!unnamedKey.attributes[1].sub.includes('Added by you'));
   assert.deepEqual(creditFoldSummary(person), { title: 'Credited as HeyCitizen', line: '2 names' });
+  assert.match(creditFoldHint(person), /Brackets mark the usual role\./,
+    'Finding 15: explain brackets when a credit row has the usual role. Fix creditFoldHint in crates/api/ui/people.js.');
+  assert.doesNotMatch(creditFoldHint({ ...person, usual_role: 'Drummer' }), /Brackets mark the usual role/,
+    'Finding 15: omit the bracket hint when no credit row has the usual role. Fix creditFoldHint in crates/api/ui/people.js.');
   assert.deepEqual(creditFoldSummary({ name: 'Ann', credit_names: [], keys: [{ id: 1, npub: 'a' }] }), { title: 'Credited as Ann', line: '' },
     'ADR 0281 item 15: the keys are in Profile, so the Credits fold counts only names. Fix creditFoldSummary in crates/api/ui/people.js.');
   assert.equal(creditFoldSummary({ name: 'Ann Lee', credit_names: [{ id: 1, name: 'A. Lee' }, { id: 2, name: 'ann lee' }] }).title, 'Credited as ann lee');

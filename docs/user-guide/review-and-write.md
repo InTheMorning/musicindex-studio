@@ -164,7 +164,7 @@ Select **Apply to the Draft**. Nothing changes on a file host. Examine the chang
 
 ## Discard the draft
 
-For a new release, select **Remove from Collection…** in Review to remove the release.
+For a new release that Studio has not written, select **Discard the Release…** in Review. Studio asks before it discards the release. Nothing on the file host changes.
 
 Select **Discard the Draft** in the sheet. Studio asks you to confirm.
 Each change that you did not write goes out. The hosted file does not change.

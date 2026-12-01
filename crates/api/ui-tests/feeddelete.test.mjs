@@ -195,10 +195,10 @@ test('ADR 0255 item 19 puts the podping choice in the footer and refused deletes
     'ADR 0036 item 13: refused deletion is a warning status row. Fix BlockedDeleteRow in crates/api/ui/editor.js.');
 });
 
-test('ADR 0284 item 6 hides the separate delete action during a retire', () => {
+test('ADR 0285 item 2 and ADR 0284 item 6 hide Delete from File Host for a new feed and during a retire', () => {
   const editor = readFileSync(new URL('../ui/editor.js', import.meta.url), 'utf8');
-  assert.ok(editor.includes('showDeleteAction = feed.connector_id != null && !feed.host_deleted && !retiring && !activeRetire'),
-    'ADR 0284 item 6: show Delete from File Host only outside the Retire block. Fix FeedDelete in crates/api/ui/editor.js.');
+  assert.ok(editor.includes('showDeleteAction = !neverWritten(feed) && feed.connector_id != null && !feed.host_deleted && !retiring && !activeRetire'),
+    'ADR 0285 item 2 and ADR 0284 item 6: hide Delete from File Host for a new feed and during a retire. Fix FeedDelete in crates/api/ui/editor.js.');
   assert.ok(editor.includes('!feed.host_deleted && candidates.length > 0'),
     'ADR 0198 item 7: hide the linked page picker after the delete.');
   assert.ok(editor.includes('!feed.host_deleted && candidates.length === 0'),

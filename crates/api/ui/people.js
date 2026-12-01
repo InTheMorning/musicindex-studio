@@ -836,7 +836,12 @@ export function creditFoldSummary(person) {
   const first = names.find((c) => lowerName(c.name) === lowerName(person.name)) || names.find((c) => c.name);
   return { title: `Credited as ${first ? first.name : person.name}`, line: names.length > 0 ? plural(names.length, 'name', 'names') : '' };
 }
-export const CREDIT_FOLD_HINT = 'How Studio recognizes this person in your feeds. A credit with one of these names, or with a Nostr key of the tab Profile, counts as this person. This changes no feed. Brackets mark the usual role.';
+export function creditFoldHint(person) {
+  const base = 'How Studio recognizes this person in your feeds. A credit with one of these names, or with a Nostr key of the tab Profile, counts as this person. This changes no feed.';
+  const hasBracketedRole = creditNameRows(person).some((row) => row.attributes.some((attribute) =>
+    attribute.id === 'roles' && attribute.value.startsWith('[')));
+  return hasBracketedRole ? `${base} Brackets mark the usual role.` : base;
+}
 
 // The text of the count of feeds of an address.
 export const usedText = (count) => (count > 0 ? feedCount(count) : 'Not used');

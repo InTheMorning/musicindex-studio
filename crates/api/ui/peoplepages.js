@@ -32,7 +32,7 @@ import {
   filterPeople, filterPayees, payeesWithNoPerson, peopleOrder, openChanges, whereEntries, changeRow, memberChoices,
   toggledItem, dismissBody, addPersonBody, moreAddLabel, creditRemoveButton,
   checkedIds, toggledRow, reviewLabel, addResultLine, keyValue, keyFromValue, walletGroups, addressOptions, isDefaultAddress, DEFAULT_HINT,
-  defaultFirst, walletValues, walletSelected, walletEdit, walletEditNote, creditNameEdit, supportLinkEdit, creditNameRows, keyRows, creditFoldSummary, CREDIT_FOLD_HINT,
+  defaultFirst, walletValues, walletSelected, walletEdit, walletEditNote, creditNameEdit, supportLinkEdit, creditNameRows, keyRows, creditFoldSummary, creditFoldHint,
   usedText, keyEvidenceText, findPageButton, feedRows, levelRows, feedsHeading, SHEET_TITLES, addIntro, useHint, renameHint,
   removeHint, sheetStart, sheetBody, sheetReady, supportChoices, BUSY_REVIEW, LINK_FORMS, linkFields, linkStart, linkBody,
   changeSetView, linkReady, profileLine, resolveBody, profileMap, withProfiles, keyRow, profileAddressNote,
@@ -1228,7 +1228,7 @@ export function PersonPage({ id, feeds, go, view, tab: requestedTab }) {
       ${person.credit_names.length > 0 && html`<details class="disclosure group credit-fold">
         <summary class="link-row"><span class="text"><span class="label">${creditFoldSummary(person).title}</span>
           <span class="summary">${creditFoldSummary(person).line}</span></span></summary>
-        <p class="hint">${CREDIT_FOLD_HINT}</p>
+        <p class="hint">${creditFoldHint(person)}</p>
         ${creditNameRows(person).map((row) => { const button = creditRemoveButton(person); return html`<${CreditRow} key=${row.key} row=${row} removeLabel=${button.label} removeClass=${button.className}
           onEdit=${() => withLeave(() => setEditing(creditNameEdit(person.credit_names.find((c) => c.id === row.creditId))))}
           onRemove=${() => withLeave(() => act(async () => {

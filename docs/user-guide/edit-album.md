@@ -105,7 +105,7 @@ The tabs **Credits** and **Value Routes** open the credits and the payment recip
 
 When a release has no tracks, cover image, audio file, payment recipient or artist page, the page shows the checklist "This release needs N things". Select the button of a row to add that detail.
 
-- **Feed facts** is in the section **Feed**. It shows the address source, feed GUID, file, version and last announcement. It also has **Remove from Collection**.
+- **Feed facts** is in the section **Feed**. It shows the address source, feed GUID, file, version and last announcement. It also has **Remove from Collection** for a written release. A new release has **Discard the Release…**.
 
 ### Linked artist and label pages
 

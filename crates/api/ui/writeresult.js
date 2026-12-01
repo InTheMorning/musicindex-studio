@@ -1,3 +1,5 @@
+import { feedWord } from './people.js';
+
 // The result of a write to one feed (ADR 0217 items 2 to 4). `writtenIds` are
 // the IDs of the pages that Review wrote after the feed (ADR 0231 item 8). A
 // page that is written has no "also changed" line.
@@ -76,8 +78,27 @@ export function rowsToWrite(rows) {
   return rows.filter((row) => row.checked);
 }
 
-export function reviewRemoveLabel(draftState) {
-  return draftState === 'new' ? 'Remove from Collection…' : 'Discard the Draft';
+export function neverWritten(feed) {
+  return feed?.draft_state === 'new';
+}
+
+export function typeWord(feed) {
+  const medium = (feed?.medium || '').toLowerCase();
+  if (medium === 'music') return 'Release';
+  if (medium === 'musicl') return 'Playlist';
+  if (medium === 'publisher') {
+    const word = feedWord(feed);
+    return word.charAt(0).toUpperCase() + word.slice(1);
+  }
+  return 'Feed';
+}
+
+export function removeLabel(feed) {
+  return neverWritten(feed) ? `Discard the ${typeWord(feed)}…` : 'Remove from Collection';
+}
+
+export function reviewRemoveLabel(feed) {
+  return neverWritten(feed) ? removeLabel(feed) : 'Discard the Draft';
 }
 
 export function discardFailureTitle() {

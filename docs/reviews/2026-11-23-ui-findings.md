@@ -431,10 +431,22 @@ Operator choices of 2026-11-30, from mockups:
 
 [ADR 0284](../adr/0284-the-buttons-of-the-retire-block-are-on-their-steps.md) records items 1 to 4 and item 6. [Task 271](../tasks/studio-v1-task-271-the-buttons-of-the-retire-block-are-on-their-steps.md) builds them.
 
-## Finding 42: TestLabel left TestPublisher in the Catalog after a write
+## Finding 42: TestLabel left TestPublisher in the Catalog after its role changed
 
 Before the retire write of 2026-12-01, TestLabel was below TestPublisher in the Catalog, and TestPublisher had the count 1. After the write, the label had the title "TestLabel2" and was at the top level, and TestPublisher had the count 0.
 
-The main session did not examine the cause. Possibly the write removed the link to TestPublisher. This is an inference.
+The main session examined a copy of the collection of 2026-11-29 and a copy of 2026-12-01. Cause: the role of TestLabel changed from `label` to `hosting` ("Publisher"). The write did not change a link.
 
-Recommendation: examine the written file and the links of the two feeds. Status: open.
+- No release connected the two pages. The hosted files `test.xml`, `lofi.xml` and `the_heycitizen_experience.xml` of 2026-11-26 17:25:37 UTC name only HeyCitizen. The hosted `testpublisher.xml` lists only "check 212", which is not in the collection.
+- Only the kept level `(10, 11)` of ADR 0232 item 10 put TestLabel below TestPublisher. `link_levels` in `crates/core/src/publisher.rs` counts a kept level only when the upper page has a higher rank than the lower page.
+- On 2026-11-29 the row of TestLabel had the confirmed role `label`. On 2026-12-01 it had the confirmed role `hosting`. The kept level `(10, 11)` was in both copies. Two pages with the role `hosting` have the same rank, so the kept level stopped counting.
+- The written file of 2026-12-01 00:01:48 UTC has no `podcast:remoteItem`. Thus the write could not change the tree.
+- Two API tests repeated the retire write, the title change and the delete, with a shared release and with only a kept level. TestLabel stayed below TestPublisher in each step.
+
+Only the route `PUT /feeds/{id}/role` changed the role. The select menu "Role" of the page calls it, and so do Undo and Redo of a role change. The Catalog path sets a role only on a page with no role. TestLabel had no linked release, so the role change changed no draft, made no line in Review and gave no notice.
+
+How the select menu changed is an inference. The section "Role" is first on the page, directly above "Title". When the select menu has the focus, the Down Arrow key selects the next option, and "Publisher" is the option after "Label". A Down Arrow to scroll the page to the Retire block would give this change. The main session did not repeat this in the app.
+
+Recommendation: defect. A role change that moves a page in the Catalog changes no draft and shows nothing. ADR 0282 items 41 to 55 ask one question for each change of a page, and the role control does not. A correction needs a decision. Option 1: the role control asks before a change that moves the page in the tree. Option 2: the role is only in a sheet.
+
+Status: cause found. The correction is open.

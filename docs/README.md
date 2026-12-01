@@ -198,6 +198,8 @@ This is the index of the project documents. The user guide is in the root [READM
 - [ADR 0282: Catalog and Overview](adr/0282-catalog-and-overview.md)
 - [ADR 0283: Feed moves and retirement](adr/0283-feed-moves-and-retirement.md)
 - [ADR 0284: The buttons of the Retire block are on their steps](adr/0284-the-buttons-of-the-retire-block-are-on-their-steps.md)
+- [ADR 0285: A release that was never written is discarded](adr/0285-a-release-that-was-never-written-is-discarded.md)
+- [ADR 0286: A role change that moves a page asks first](adr/0286-a-role-change-that-moves-a-page-asks-first.md)
 
 
 ## Plans
@@ -510,6 +512,8 @@ This is the index of the project documents. The user guide is in the root [READM
 - [Studio v1 task 269: The write notice keeps its space](tasks/studio-v1-task-269-the-write-notice-keeps-its-space.md)
 - [Studio v1 task 270: Track tabs, the websites of a suggestion and the profile of a person](tasks/studio-v1-task-270-track-tabs-suggestion-websites-and-the-person-profile.md)
 - [Studio v1 task 271: The buttons of the Retire block are on their steps](tasks/studio-v1-task-271-the-buttons-of-the-retire-block-are-on-their-steps.md)
+- [Studio v1 task 272: Discard a release that was never written](tasks/studio-v1-task-272-discard-a-release-that-was-never-written.md)
+- [Studio v1 task 273: A role change that moves a page asks first](tasks/studio-v1-task-273-a-role-change-that-moves-a-page-asks-first.md)
 
 ## Reviews
 

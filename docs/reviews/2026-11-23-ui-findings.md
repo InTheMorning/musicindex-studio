@@ -22,6 +22,8 @@ Recommendation:
 
 Items 2 and 3 change ADR 0234 item 1. The operator asked for a note only. A mockup and an ADR are open.
 
+Operator choice (2026-12-01): the recommendation, items 1 to 4. [ADR 0285](../adr/0285-a-release-that-was-never-written-is-discarded.md) owns finding 1. Status: decided. [Task 272](../tasks/studio-v1-task-272-discard-a-release-that-was-never-written.md) builds it.
+
 ## Findings 2 to 10: the White Triangles tutorial walk
 
 These findings come from the walk of rc.32 for the White Triangles tutorial. The walk used a test SFTP server and test copies of the two feeds. The operator did not see these findings in use.
@@ -190,6 +192,8 @@ Operator choice (2026-11-29): the button is in "Where this person is", not on th
 The hint `CREDIT_FOLD_HINT` (`people.js`) says "Brackets mark the usual role". A row with no role has no brackets, so the sentence refers to nothing. The match rule "this name and website" comes before the user knows what a credit name is.
 
 Recommendation: improvement. Use one sentence: "Studio counts a credit in your feeds as this person when it has one of these names or keys. This changes no feed." Show the brackets sentence only when a row has brackets.
+
+Operator choice (2026-12-01): the hint keeps its current text and shows "Brackets mark the usual role." only when a row has brackets. Status: decided. [Task 272](../tasks/studio-v1-task-272-discard-a-release-that-was-never-written.md) item 7 builds it.
 
 ## Finding 16: the website shows in two places
 
@@ -463,4 +467,6 @@ Recommendation: not a defect of the tree. A possible improvement: a role change 
 
 The operator also said that the operator removed TestLabel and TestPublisher from the three releases on 2026-11-26.
 
-Status: not a defect. The improvement of the role control waits for an operator choice.
+Status: not a defect.
+
+Operator choice (2026-12-01): option 1, "Ask first", from a drawing. [ADR 0286](../adr/0286-a-role-change-that-moves-a-page-asks-first.md) owns the improvement. Status: decided. [Task 273](../tasks/studio-v1-task-273-a-role-change-that-moves-a-page-asks-first.md) builds it.

@@ -13,7 +13,7 @@ scenario numbers S7 to S23 come from
 `research_notes/aggregation/itunes-new-feed-url.md` in that repository.
 
 This document binds nothing in Studio. Studio records each decision in its own
-ADR. [ADR 0126](../adr/0126-studio-refuses-a-bad-move-link.md) gives the decision
+ADR. [ADR 0126](../archive/adr/0126-studio-refuses-a-bad-move-link.md) gives the decision
 for F0. It differs from this request in items 5, 7, 12 and 26.
 
 The research examined Studio at commit `a1b8220` and the Stophammer backup

@@ -12,7 +12,6 @@ This is the index of the project documents. The user guide is in the root [READM
 - [ADR 0006: Connectors and the v1 set](adr/0006-connectors-and-the-v1-set.md)
 - [ADR 0007: Draft, diff, write and announce](adr/0007-draft-diff-write-and-announce.md)
 - [ADR 0008: Feed types and feed identity](adr/0008-feed-types-and-feed-identity.md)
-- [ADR 0009: Studio connects to hosts and moves files between them](adr/0009-studio-connects-to-hosts-and-moves-files.md)
 - [ADR 0010: Studio uses the Afterglow visual direction](adr/0010-studio-uses-the-afterglow-direction.md)
 - [ADR 0011: AGPL-3.0 license](adr/0011-agpl-license.md)
 - [ADR 0012: A lossless XML tree with a typed model](adr/0012-lossless-tree-with-a-typed-model.md)
@@ -23,7 +22,6 @@ This is the index of the project documents. The user guide is in the root [READM
 - [ADR 0018: Passphrase strength and the error color](adr/0018-passphrase-strength-and-error-color.md)
 - [ADR 0019: Select a feed from the files of a host](adr/0019-select-a-feed-from-the-host.md)
 - [ADR 0020: The first run asks one question](adr/0020-first-run-asks-one-question.md)
-- [ADR 0021: The public address of a feed](adr/0021-public-address-of-a-feed.md)
 - [ADR 0022: The editor sends the model with entry keys](adr/0022-the-editor-sends-the-model-with-entry-keys.md)
 - [ADR 0023: Web addresses and the facts of an audio file](adr/0023-web-addresses-and-audio-file-facts.md)
 - [ADR 0024: Track numbers follow the track sequence](adr/0024-track-numbers-follow-the-track-sequence.md)
@@ -60,7 +58,6 @@ This is the index of the project documents. The user guide is in the root [READM
 - [ADR 0063: One switch hides a feed from apps](adr/0063-one-switch-hides-a-feed-from-apps.md)
 - [ADR 0065: The core applies each feed rule](adr/0065-the-core-applies-each-feed-rule.md)
 - [ADR 0066: The server ships as a container image](adr/0066-the-server-ships-as-a-container-image.md)
-- [ADR 0067: A read-only feed opens in the editor](adr/0067-a-read-only-feed-opens-in-the-editor.md)
 - [ADR 0070: A cover opens the artwork sheet](adr/0070-a-cover-opens-the-artwork-sheet.md)
 - [ADR 0072: Add a feed opens from Releases](adr/0072-add-a-feed-opens-from-releases.md)
 - [ADR 0074: Nostr keys for artists, labels and contributors](adr/0074-nostr-keys-for-artists-labels-and-contributors.md)
@@ -91,12 +88,9 @@ This is the index of the project documents. The user guide is in the root [READM
 - [ADR 0122: A new user starts with a default file host](adr/0122-a-new-user-starts-with-a-default-file-host.md)
 - [ADR 0123: One type of value has one picker](adr/0123-one-type-of-value-has-one-picker.md)
 - [ADR 0125: Each file target shows that it takes a drop](adr/0125-each-file-target-shows-that-it-takes-a-drop.md)
-- [ADR 0126: Studio refuses a bad move link](adr/0126-studio-refuses-a-bad-move-link.md)
 - [ADR 0127: A changed feed gets a new build date](adr/0127-a-changed-feed-gets-a-new-build-date.md)
-- [ADR 0128: A moved feed names its own address](adr/0128-a-moved-feed-names-its-own-address.md)
 - [ADR 0129: A draft takes a change of the hosted file and keeps its edits](adr/0129-a-draft-takes-a-change-of-the-hosted-file.md)
 - [ADR 0130: The facts of an audio file stay locked behind Advanced](adr/0130-the-facts-of-an-audio-file-stay-locked.md)
-- [ADR 0131: Delete a feed from its file host](adr/0131-delete-a-feed-from-its-file-host.md)
 - [ADR 0132: A person can be part of many artists and labels](adr/0132-a-person-can-be-part-of-many-artists-and-labels.md)
 - [ADR 0133: The share bar shows the divisions of a payment](adr/0133-the-share-bar-shows-the-divisions-of-a-payment.md)
 - [ADR 0134: A UI scale and larger release tiles](adr/0134-a-ui-scale-and-larger-release-tiles.md)
@@ -112,7 +106,6 @@ This is the index of the project documents. The user guide is in the root [READM
 - [ADR 0145: Each sheet that adds a value has one layout](adr/0145-each-sheet-that-adds-a-value-has-one-layout.md)
 - [ADR 0146: Link words, the mark of a value that is already there, edits of a person and credits of a feed](adr/0146-link-words-already-marks-and-credit-edits.md)
 - [ADR 0147: The Nostr and Artwork rows show a preview](adr/0147-the-nostr-and-artwork-rows-show-a-preview.md)
-- [ADR 0148: A move keeps the old files until the user reviews the deletion](adr/0148-a-move-keeps-the-old-files-until-the-user-reviews-the-deletion.md)
 - [ADR 0149: The desktop app has many collections](adr/0149-the-desktop-app-has-many-collections.md)
 - [ADR 0151: The search fields read the shared query text](adr/0151-the-search-fields-read-the-shared-query-text.md)
 - [ADR 0152: Text names the product "Music Index"](adr/0152-text-names-the-product-music-index.md)
@@ -135,7 +128,6 @@ This is the index of the project documents. The user guide is in the root [READM
 - [ADR 0173: A live show problem shows at its field](adr/0173-a-live-show-problem-shows-at-its-field.md)
 - [ADR 0176: The user controls each collection](adr/0176-the-user-controls-each-collection.md)
 - [ADR 0177: The Files page has one way to move](adr/0177-the-files-page-has-one-way-to-move.md)
-- [ADR 0178: A move replaces a file at the feed path in Studio](adr/0178-a-move-replaces-a-file-at-the-feed-path-in-studio.md)
 - [ADR 0179: A release keeps one library record for each file](adr/0179-a-release-keeps-one-library-record-for-each-file.md)
 - [ADR 0180: The Files page has a folder picker and one step for each copy](adr/0180-the-files-page-has-a-folder-picker-and-one-step-for-each-copy.md)
 - [ADR 0183: Each collection row has one Actions menu](adr/0183-each-collection-row-has-one-actions-menu.md)
@@ -153,9 +145,7 @@ This is the index of the project documents. The user guide is in the root [READM
 - [ADR 0195: Restore the hosted copy is destructive](adr/0195-restore-the-hosted-copy-is-destructive.md)
 - [ADR 0196: A person keeps a list of pictures and websites, with a default](adr/0196-a-person-keeps-a-list-of-pictures-and-websites-with-a-default.md)
 - [ADR 0197: The tabs and the field rows follow the width of the editor column](adr/0197-the-tabs-and-the-field-rows-follow-the-editor-column.md)
-- [ADR 0198: The review of a delete names the delete, and a deleted feed shows only what it can do](adr/0198-the-review-of-a-delete-names-the-delete-and-a-deleted-feed-shows-only-what-it-can-do.md)
 - [ADR 0199: A linked page row names its host, and Add a Person keeps the source of its values](adr/0199-a-linked-page-row-names-its-host-and-add-a-person-keeps-the-source-of-its-values.md)
-- [ADR 0200: Studio deletes a feed file only after Music Index removes the entry](adr/0200-studio-deletes-a-feed-file-only-after-music-index-removes-the-entry.md)
 - [ADR 0201: People opens before the Lightning address lookups](adr/0201-people-opens-before-the-lightning-address-lookups.md)
 - [ADR 0202: An http image shows from its https address](adr/0202-an-http-image-shows-from-its-https-address.md)
 - [ADR 0204: Feed files, feed moves and the server shell](adr/0204-feed-files-moves-and-the-server.md)
@@ -172,7 +162,6 @@ This is the index of the project documents. The user guide is in the root [READM
 - [ADR 0223: A split in shares or percent, a release search, and one tap on a phone](adr/0223-a-split-in-shares-or-percent-a-release-search-and-one-tap-on-a-phone.md)
 - [ADR 0227: Undo and redo](adr/0227-undo-and-redo.md)
 - [ADR 0228: Undo in the bar, a notice that stays, and the rc.28 check findings](adr/0228-undo-in-the-bar-a-notice-that-stays-and-the-rc28-check-findings.md)
-- [ADR 0229: The media host after a follow, a podping again, and empty folders](adr/0229-the-media-host-after-a-follow-a-podping-again-and-empty-folders.md)
 - [ADR 0231: A new release writes its artist page, and the files of a restored release](adr/0231-a-new-release-writes-its-artist-page-and-the-files-of-a-restored-release.md)
 - [ADR 0233: Each add form finds on Music Index and copies the found feed](adr/0233-each-add-form-finds-on-music-index-and-copies-the-found-feed.md)
 - [ADR 0234: A new release is written with its pages, and a one-sided link is reported](adr/0234-a-new-release-is-written-with-its-pages-and-a-one-sided-link-is-reported.md)
@@ -207,6 +196,7 @@ This is the index of the project documents. The user guide is in the root [READM
 - [ADR 0280: A People value is a proposal, and a changed field shows its change](adr/0280-a-people-value-is-a-proposal-and-a-changed-field-shows-its-change.md)
 - [ADR 0281: A track page has tabs, and the profile of a person holds its values](adr/0281-a-track-page-has-tabs-and-the-profile-of-a-person-holds-its-values.md)
 - [ADR 0282: Catalog and Overview](adr/0282-catalog-and-overview.md)
+- [ADR 0283: Feed moves and retirement](adr/0283-feed-moves-and-retirement.md)
 
 
 ## Plans
@@ -628,6 +618,17 @@ Each release candidate after 0.1.0-rc.8 has one notes file ([ADR 0100](adr/0100-
 
 Superseded decisions. Read them for research only. They bind no change.
 
+- [ADR 0009: Studio connects to hosts and moves files between them](archive/adr/0009-studio-connects-to-hosts-and-moves-files.md), superseded by ADR 0283
+- [ADR 0021: The public address of a feed](archive/adr/0021-public-address-of-a-feed.md), superseded by ADR 0283
+- [ADR 0067: A read-only feed opens in the editor](archive/adr/0067-a-read-only-feed-opens-in-the-editor.md), superseded by ADR 0283
+- [ADR 0126: Studio refuses a bad move link](archive/adr/0126-studio-refuses-a-bad-move-link.md), superseded by ADR 0283
+- [ADR 0128: A moved feed names its own address](archive/adr/0128-a-moved-feed-names-its-own-address.md), superseded by ADR 0283
+- [ADR 0131: Delete a feed from its file host](archive/adr/0131-delete-a-feed-from-its-file-host.md), superseded by ADR 0283
+- [ADR 0148: A move keeps the old files until the user reviews the deletion](archive/adr/0148-a-move-keeps-the-old-files-until-the-user-reviews-the-deletion.md), superseded by ADR 0283
+- [ADR 0178: A move replaces a file at the feed path in Studio](archive/adr/0178-a-move-replaces-a-file-at-the-feed-path-in-studio.md), superseded by ADR 0283
+- [ADR 0198: The review of a delete names the delete, and a deleted feed shows only what it can do](archive/adr/0198-the-review-of-a-delete-names-the-delete-and-a-deleted-feed-shows-only-what-it-can-do.md), superseded by ADR 0283
+- [ADR 0200: Studio deletes a feed file only after Music Index removes the entry](archive/adr/0200-studio-deletes-a-feed-file-only-after-music-index-removes-the-entry.md), superseded by ADR 0283
+- [ADR 0229: The media host after a follow, a podping again, and empty folders](archive/adr/0229-the-media-host-after-a-follow-a-podping-again-and-empty-folders.md), superseded by ADR 0283
 - [ADR 0086: A playlist links to its artist or label](archive/adr/0086-a-playlist-links-to-its-artist-or-label.md), superseded by ADR 0282
 - [ADR 0089: The left panel shows the art of each publisher feed](archive/adr/0089-the-left-panel-shows-the-art-of-each-publisher-feed.md), superseded by ADR 0282
 - [ADR 0090: Studio names the feeds that it does not edit](archive/adr/0090-studio-names-the-feeds-that-it-does-not-edit.md), superseded by ADR 0282

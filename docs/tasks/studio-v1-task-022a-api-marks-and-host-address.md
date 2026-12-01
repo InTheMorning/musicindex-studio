@@ -24,7 +24,7 @@ These choices are fixed. Do not change them.
   - Each host file in "other files" gets `in_use: bool` and `url`.
   - Each copy and each other file gets `pending: null | { kind: "copy" | "delete", operation_id }` from the draft operations with the same host and path.
   - Each library file gets `pending_copies`: each draft copy operation of the file, with its host, its path and its `operation_id`.
-- `PUT /api/v1/connectors/{id}` with `{ name?, base_url? }` changes the name and the public address of a local folder host. An empty `base_url` removes the address. A `base_url` that is not an http or https address gives 422 `invalid_address`. It sets `base_url_inferred` to false. Each feed address of the folder source changes as after a folder match ([ADR 0021](../adr/0021-public-address-of-a-feed.md)).
+- `PUT /api/v1/connectors/{id}` with `{ name?, base_url? }` changes the name and the public address of a local folder host. An empty `base_url` removes the address. A `base_url` that is not an http or https address gives 422 `invalid_address`. It sets `base_url_inferred` to false. Each feed address of the folder source changes as after a folder match ([ADR 0021](../archive/adr/0021-public-address-of-a-feed.md)).
 
 ## Steps
 

@@ -1,6 +1,6 @@
 # Studio v1 Task 134: A Deleted Feed Opens From Its Last Copy
 
-Decision: [ADR 0131](../adr/0131-delete-a-feed-from-its-file-host.md) item 14. This task corrects a defect. It makes no new rule.
+Decision: [ADR 0131](../archive/adr/0131-delete-a-feed-from-its-file-host.md) item 14. This task corrects a defect. It makes no new rule.
 
 Status: Complete. The mechanical criteria pass. The human check passed on 2026-11-13 with a local build that has commit `f775c21`. "HeyCitizen's Test Feed" opened as read-only with its tracks and no error, and the Retire block showed the three steps as done.
 

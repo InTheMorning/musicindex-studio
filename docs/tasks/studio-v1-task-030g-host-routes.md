@@ -1,6 +1,6 @@
 # Studio v1 Task 030g: The nsite And Blossom Host Routes
 
-Parent: [task 030](studio-v1-task-030-nsite-and-blossom.md). Decisions: [ADR 0048](../adr/0048-the-nsite-and-blossom-connectors.md) items 1 to 5, [ADR 0050](../adr/0050-nsite-and-blossom-signer-environment-and-plan.md) items 2 and 3, [ADR 0044](../adr/0044-the-nsite-signer.md) items 1, 2 and 6, [ADR 0003](../adr/0003-user-unlocked-secret-vault.md), [ADR 0021](../adr/0021-public-address-of-a-feed.md).
+Parent: [task 030](studio-v1-task-030-nsite-and-blossom.md). Decisions: [ADR 0048](../adr/0048-the-nsite-and-blossom-connectors.md) items 1 to 5, [ADR 0050](../adr/0050-nsite-and-blossom-signer-environment-and-plan.md) items 2 and 3, [ADR 0044](../adr/0044-the-nsite-signer.md) items 1, 2 and 6, [ADR 0003](../adr/0003-user-unlocked-secret-vault.md), [ADR 0021](../archive/adr/0021-public-address-of-a-feed.md).
 Sequence: the seventh packet of task 030. It depends on 030f.
 
 ## Goal

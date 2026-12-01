@@ -1,15 +1,17 @@
+> Archived: superseded by [ADR 0283](../../adr/0283-feed-moves-and-retirement.md) on 2026-12-01. ADR 0283 restates each live rule of this ADR. Its item map gives the new item of each item.
+
 # ADR 0128: A Moved Feed Names Its Own Address
 
-- Status: Accepted
+- Status: Superseded by ADR 0283
 - Date: 2026-11-04
 - Owner: operator, with the technical choices of the planning model
 - Accepted: 2026-11-04 by the operator. The operator selected the tag at each move, and a warning at each return.
-- Revised: on 2026-11-05 the operator added item 12, so that a person who reads the file finds the tag first. This changes [ADR 0012](0012-lossless-tree-with-a-typed-model.md) item 3 for this tag.
+- Revised: on 2026-11-05 the operator added item 12, so that a person who reads the file finds the tag first. This changes [ADR 0012](../../adr/0012-lossless-tree-with-a-typed-model.md) item 3 for this tag.
 - Source: the handoff note of the Stophammer session of 2026-11-04, `.idea/studio/stophammer-feed-contract-handoff.md` in `../stophammer`. Stophammer ADR 0083 owns the rule of the index.
-- Changes: [ADR 0038](../archive/adr/0038-published-feeds-downloads-folder-scan-and-feed-moves.md) item 19, for the feed on the new host.
+- Changes: [ADR 0038](0038-published-feeds-downloads-folder-scan-and-feed-moves.md) item 19, for the feed on the new host.
 - Changes: [ADR 0126](0126-studio-refuses-a-bad-move-link.md) "Alternatives Considered", which left the tag in the new feed open.
-- Changed by: [ADR 0190](0190-review-gives-the-return-wait-of-music-index.md). Items 7, 8 and 10: the warning gives the time of the return wait from Music Index.
-- Uses: [ADR 0007](0007-draft-diff-write-and-announce.md), [ADR 0052](../archive/adr/0052-announcements-through-the-podcast-index-hub.md) and [ADR 0065](0065-the-core-applies-each-feed-rule.md).
+- Changed by: [ADR 0190](../../adr/0190-review-gives-the-return-wait-of-music-index.md). Items 7, 8 and 10: the warning gives the time of the return wait from Music Index.
+- Uses: [ADR 0007](../../adr/0007-draft-diff-write-and-announce.md), [ADR 0052](0052-announcements-through-the-podcast-index-hub.md) and [ADR 0065](../../adr/0065-the-core-applies-each-feed-rule.md).
 
 ## Context
 
@@ -51,7 +53,7 @@ A move, a first return and a later write reach the index. A second return waits 
 
 ### The Position Of The Tag
 
-12. When Studio adds the tag, the tag goes directly after `<channel>`. A tag that the feed already has stays in its position, and a tag of the hosted file gets its hosted position ([ADR 0031](0031-a-new-element-takes-its-hosted-position.md)).
+12. When Studio adds the tag, the tag goes directly after `<channel>`. A tag that the feed already has stays in its position, and a tag of the hosted file gets its hosted position ([ADR 0031](../../adr/0031-a-new-element-takes-its-hosted-position.md)).
 
 ## Alternatives Considered
 

@@ -48,7 +48,7 @@ The row of `feed.xml` says "Studio deletes it after the feed is written". That t
 
 ### 5. The Write Button Of A Delete
 
-The review of a delete shows **Write to the File Host** in the primary color. The write deletes five files. ADR 0193 gives the order of the buttons and does not say if this button is destructive. This item is a question for the operator. On 2026-11-14 the operator selected the destructive style. [ADR 0198](../adr/0198-the-review-of-a-delete-names-the-delete-and-a-deleted-feed-shows-only-what-it-can-do.md) items 1 to 4 give the change, and task 137 does it.
+The review of a delete shows **Write to the File Host** in the primary color. The write deletes five files. ADR 0193 gives the order of the buttons and does not say if this button is destructive. This item is a question for the operator. On 2026-11-14 the operator selected the destructive style. [ADR 0198](../archive/adr/0198-the-review-of-a-delete-names-the-delete-and-a-deleted-feed-shows-only-what-it-can-do.md) items 1 to 4 give the change, and task 137 does it.
 
 ### 6. A Deleted Feed Does Not Open
 

@@ -14,7 +14,7 @@ The research is in [the baseline research note](../research/2026-10-22-studio-ba
 
 ## Decision
 
-1. A connector is a core module that reads and writes the files of one host type. The files are feed files, audio and art ([ADR 0009](0009-studio-connects-to-hosts-and-moves-files.md)).
+1. A connector is a core module that reads and writes the files of one host type. The files are feed files, audio and art ([ADR 0283](0283-feed-moves-and-retirement.md) items 1 to 4).
 2. Each connector can:
    - read a file and give a version marker, such as an ETag, a hash or a commit.
    - write a file only if the version marker has not changed.
@@ -25,7 +25,7 @@ The research is in [the baseline research note](../research/2026-10-22-studio-ba
    - object storage through the S3 API, which includes Cloudflare R2.
    - Git-based pages, such as GitHub Pages and Codeberg Pages.
    - Nostr hosts: Blossom and nsite.
-   - the optional self-hosted file host that Studio sets up ([ADR 0009](0009-studio-connects-to-hosts-and-moves-files.md)).
+   - the optional self-hosted file host that Studio sets up ([ADR 0283](0283-feed-moves-and-retirement.md) item 2).
 4. MSP 2.0 hosting is not a v1 connector.
 5. A host without researched write access has no connector. Its feeds are read-only in Studio.
 

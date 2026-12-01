@@ -1,7 +1,7 @@
 # Studio v1 Task 090: Bad Move Links
 
 Plan: [Studio v1 phase plan](../plans/studio-v1-phase-plan.md), "Feed Moves".
-Decision: [ADR 0126](../adr/0126-studio-refuses-a-bad-move-link.md).
+Decision: [ADR 0126](../archive/adr/0126-studio-refuses-a-bad-move-link.md).
 Source: [research request on a feed check with repairs](../plans/research-feed-check-request.md), item F0.
 
 Status: Complete, with its screenshot visual check. The human test is open. Condition 5 stays open (see "Open Items That This Task Does Not Close").

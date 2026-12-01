@@ -65,14 +65,14 @@
 
 20. **Add to the Draft** of **Move This Release…** keeps the earlier value of `files_connector_id` with the draft. Then it changes the value.
 21. A discard of the draft puts back the earlier value. A write clears the kept value. Open for a review by the operator: a value that only the write sets is cleaner, but `host_operations` must then read the pending value for "Media files only". This ADR selects the kept value because it is the smaller change.
-22. The move plan counts the old copies of each media file that the move uses on the target host. This includes a file that is there ("Already on {host}"). The sheet then shows "Old files" and the check box of ADR 0148 item 5 for these copies.
+22. The move plan counts the old copies of each media file that the move uses on the target host. This includes a file that is there ("Already on {host}"). The sheet then shows "Old files" and the check box of ADR 0283 item 80 for these copies.
 23. When the plan has no old copy, the route keeps no hold, also when the request has `delete_later`.
 24. The first sheet of **Delete from File Host…** clears the error of the last try when it opens.
 
 ### The Text About Music Index (Finding 7)
 
 25. The third row of the sheet "What do you want to do?" has the text "Music Index does not hold this feed." It replaces "Music Index removed the entry.".
-26. The state point of the sheet "Delete the Feed File" has the same text. The rule of ADR 0200 does not change: Studio deletes a feed file only when Music Index does not hold the feed.
+26. The state point of the sheet "Delete the Feed File" has the same text. The rule of ADR 0283 items 101 and 106 does not change: Studio deletes a feed file only when Music Index does not hold the feed.
 
 ### After A Delete (Findings 10 To 12)
 

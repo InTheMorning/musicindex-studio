@@ -1,6 +1,6 @@
 # Studio v1 Task 027c: The Confirmation Before The Deletions
 
-Parent: [task 027](studio-v1-task-027-connector-interface.md). Decisions: [ADR 0043](../adr/0043-phase-9-connectors-and-the-interface-change.md) items 7 to 9, [ADR 0036](../adr/0036-library-records-host-inventory-and-host-operations.md) items 14 to 16, [ADR 0021](../adr/0021-public-address-of-a-feed.md) and [ADR 0007](../adr/0007-draft-diff-write-and-announce.md).
+Parent: [task 027](studio-v1-task-027-connector-interface.md). Decisions: [ADR 0043](../adr/0043-phase-9-connectors-and-the-interface-change.md) items 7 to 9, [ADR 0036](../adr/0036-library-records-host-inventory-and-host-operations.md) items 14 to 16, [ADR 0021](../archive/adr/0021-public-address-of-a-feed.md) and [ADR 0007](../adr/0007-draft-diff-write-and-announce.md).
 Sequence: the third packet of task 027. It depends on 027a.
 
 ## Goal

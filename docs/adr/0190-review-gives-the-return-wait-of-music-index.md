@@ -5,7 +5,7 @@
 - Owner: operator, with the technical choices of the planning model
 - Accepted: 2026-11-12 by the operator, through the questionnaire, after the human check of ADR 0128. The operator selected "Ask Music Index": Studio reads the end of the wait from the index.
 - Technical choices: items 3 to 7 are choices of the planning model.
-- Changes: [ADR 0128](0128-a-moved-feed-names-its-own-address.md) items 7, 8 and 10. The warning now gives the time from the index.
+- Changes: [ADR 0128](../archive/adr/0128-a-moved-feed-names-its-own-address.md) items 7, 8 and 10. The warning now gives the time from the index.
 - Changed by: [ADR 0191](0191-a-return-warning-has-the-warning-color-and-a-sent-podping-can-go-again.md). The warnings of items 2 and 4 have the warning style, and the warning is at the top of Review.
 - Uses: Stophammer ADR 0097 (commit `96c4141` in `../stophammer`, not released on 2026-11-12) for the field `return_wait_until`. Stophammer ADR 0083 and ADR 0096 for the wait. [ADR 0052](../archive/adr/0052-announcements-through-the-podcast-index-hub.md) for the queue, and [ADR 0189](0189-a-move-sends-one-podping-of-the-old-address.md) for the podping of a move.
 
@@ -23,7 +23,7 @@ Stophammer ADR 0097 answers the Studio request:
 
 ### The Warning
 
-1. When Review shows the return warning of ADR 0128, Studio reads `return_wait_until` of the feed from the Music Index API of the workspace.
+1. When Review shows the return warning of ADR 0283 item 71, Studio reads `return_wait_until` of the feed from the Music Index API of the workspace.
 2. With a time in the future, the warning says: "Music Index waits until {time} before it follows this return. Studio sends the podping after that time." The time is local, as in the notice of ADR 0184.
 3. With `null`, or a time that is not in the future, the warning says: "Music Index follows this return at once. Each return in one day makes the wait for the next return longer."
 4. With no key, or when the read fails, the warning says: "Music Index can wait before it follows a return, and the wait grows with each return. After the wait, send the podping again." The text does not say "you do not need to do more".

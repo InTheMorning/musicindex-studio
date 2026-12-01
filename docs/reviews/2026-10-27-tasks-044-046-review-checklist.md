@@ -1,6 +1,6 @@
 # Tasks 044 To 046 Review Checklist, 2026-10-27
 
-This record holds the orchestration of [task 044](../tasks/studio-v1-task-044-outline-head.md), [task 045](../tasks/studio-v1-task-045-page-sequence-and-artwork.md) and [task 046](../tasks/studio-v1-task-046-read-only-editor.md). It records each packet, each review result, and each decision that the planning model made in the limits of the ADRs. It states no rule. [ADR 0067](../adr/0067-a-read-only-feed-opens-in-the-editor.md) to [ADR 0070](../adr/0070-a-cover-opens-the-artwork-sheet.md) own the rules.
+This record holds the orchestration of [task 044](../tasks/studio-v1-task-044-outline-head.md), [task 045](../tasks/studio-v1-task-045-page-sequence-and-artwork.md) and [task 046](../tasks/studio-v1-task-046-read-only-editor.md). It records each packet, each review result, and each decision that the planning model made in the limits of the ADRs. It states no rule. [ADR 0067](../archive/adr/0067-a-read-only-feed-opens-in-the-editor.md) to [ADR 0070](../adr/0070-a-cover-opens-the-artwork-sheet.md) own the rules.
 
 ## Sequence
 

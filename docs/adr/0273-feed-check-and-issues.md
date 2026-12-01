@@ -17,9 +17,9 @@
 - Changes: [ADR 0164](0164-the-releases-of-a-publisher-feed-have-an-add-row.md) item 3. A new release with no track opens with the sheet "Add tracks" (items 56 and 57).
 - Changes: [ADR 0019](0019-select-a-feed-from-the-host.md) item 5. A candidate with a bad or missing medium tag names the cause (item 67).
 - Uses: [ADR 0007](0007-draft-diff-write-and-announce.md) for Review. [ADR 0008](0008-feed-types-and-feed-identity.md) for the feed types and the source bytes. [ADR 0012](0012-lossless-tree-with-a-typed-model.md) for the unknown elements. [ADR 0065](0065-the-core-applies-each-feed-rule.md) for the feed rules in the core.
-- Uses: [ADR 0023](0023-web-addresses-and-audio-file-facts.md) item 5 for the `HEAD` request. [ADR 0126](0126-studio-refuses-a-bad-move-link.md) for a bad move link and the chain reader. [ADR 0127](0127-a-changed-feed-gets-a-new-build-date.md) for the build date. [ADR 0130](0130-the-facts-of-an-audio-file-stay-locked.md) for a locked fact.
+- Uses: [ADR 0023](0023-web-addresses-and-audio-file-facts.md) item 5 for the `HEAD` request. [ADR 0283](0283-feed-moves-and-retirement.md) items 28 to 55 for a bad move link and the chain reader. [ADR 0127](0127-a-changed-feed-gets-a-new-build-date.md) for the build date. [ADR 0130](0130-the-facts-of-an-audio-file-stay-locked.md) for a locked fact.
 - Uses: [ADR 0138](0138-the-names-of-a-wallet-address-and-the-correction-of-a-wrong-key.md) for the words of the two address types. [ADR 0070](0070-a-cover-opens-the-artwork-sheet.md) for the artwork sheet. [ADR 0277](0277-shell-and-navigation.md) items 46 to 52 for the tabs of a page.
-- Uses: these current ADRs own a part of this area. This ADR names each one at its item. [ADR 0228](0228-undo-in-the-bar-a-notice-that-stays-and-the-rc28-check-findings.md) items 8 to 10 (the notice after a write). [ADR 0229](0229-the-media-host-after-a-follow-a-podping-again-and-empty-folders.md) items 4 and 5 (the button of a podping line). [ADR 0244](0244-studio-reads-the-fee-value-of-musicindex-adr-0088.md) item 2 (`unknown_fee`).
+- Uses: these current ADRs own a part of this area. This ADR names each one at its item. [ADR 0228](0228-undo-in-the-bar-a-notice-that-stays-and-the-rc28-check-findings.md) items 8 to 10 (the notice after a write). [ADR 0283](0283-feed-moves-and-retirement.md) items 144 and 145 (the button of a podping line). [ADR 0244](0244-studio-reads-the-fee-value-of-musicindex-adr-0088.md) item 2 (`unknown_fee`).
 - Uses: these current ADRs also own a part of this area. [ADR 0245](0245-review-repairs-short-addresses-and-offers-the-people-values.md) items 1 to 4 (`short_address`). [ADR 0249](0249-studio-strongly-discourages-a-feed-guid-change.md) item 11 (`index_guid_changed`). [ADR 0256](0256-a-release-starts-on-the-page-of-its-artist.md) items 17 to 19 (the page rule and its finding). [ADR 0271](0271-a-page-link-in-review.md) items 1 and 8 (a link with no role and a read-only feed).
 - Source: [research request on a feed check with repairs](../plans/research-feed-check-request.md), items F1 and F3. [Analysis of two journeys for a new independent artist](../research/2026-11-18-user-journeys/analysis.md), theme T7 and observation O2. [Observations of the user journeys](../research/2026-11-18-user-journeys/observations.md) O3 and O11. [The UI findings of 2026-11-23](../reviews/2026-11-23-ui-findings.md), findings 3 and 10.
 
@@ -35,7 +35,7 @@ ADR 0250 changed ADR 0090 item 1. ADR 0090 is archived, and ADR 0282 item 64 res
 
 ### The Check
 
-1. The core module `feed_check` has one function. It takes a feed, its public address and the facts of its reads, and it gives a list of findings. The function sends no request. It applies to each feed that Studio opens in the editor, also a read-only feed (ADR 0067).
+1. The core module `feed_check` has one function. It takes a feed, its public address and the facts of its reads, and it gives a list of findings. The function sends no request. It applies to each feed that Studio opens in the editor, also a read-only feed (ADR 0283 items 15 to 27).
 2. Each finding has a kind, a level, a title, a reason and the entry that it is about. It has a repair when one exists.
 3. The core gathers the facts in a different step from the check. The local facts come from the draft and the collection. The network facts come from reads with `NetPolicy::Public` (items 15 and 16).
 4. The check changes no feed. A repair changes the draft only when the user selects its button. Each repair goes through the draft and the diff (ADR 0007), and the user reviews it before the write. A read and a write with no edit keep the bytes of the source (ADR 0008).
@@ -44,7 +44,7 @@ ADR 0250 changed ADR 0090 item 1. ADR 0090 is archived, and ADR 0282 item 64 res
     - A media type other than `audio/mpeg`.
     - A track with no image.
     - An absent optional element, such as `podcast:locked`.
-6. The findings of item 11 give no finding for a GUID that differs between the local feed and the index. Such a difference needs a lookup of a feed by URL in Stophammer, as ADR 0126 condition 5 does. Items 24 to 38 give what Music Index holds.
+6. The findings of item 11 give no finding for a GUID that differs between the local feed and the index. Such a difference needs a lookup of a feed by URL in Stophammer, as condition 5 of ADR 0283 item 36 does. Items 24 to 38 give what Music Index holds.
 
 ### The Levels
 
@@ -53,7 +53,7 @@ ADR 0250 changed ADR 0090 item 1. ADR 0090 is archived, and ADR 0282 item 64 res
     - A new finding that stops the write must get the level Stop.
     - A notice has a repair or a button that opens the field.
     - A question needs a value from the user, and it has no repair.
-8. Only a finding with the level Stop stops a write, and Review stops it (item 7). A finding with a different level never stops a write. The check itself stops no write. One condition has one level. When ADR 0126 refuses a write for a link, the check gives no finding for that link, and Review shows the refusal.
+8. Only a finding with the level Stop stops a write, and Review stops it (item 7). A finding with a different level never stops a write. The check itself stops no write. One condition has one level. When ADR 0283 items 36 to 39 refuse a write for a link, the check gives no finding for that link, and Review shows the refusal.
 9. The tab **Issues** shows each stop finding first. Each warning comes next, and then each notice and each question. The mark of a stop finding is "Stops the write". The level label of a stop finding and of a warning uses the error color of the theme. The tab count includes each stop finding and each warning.
 10. The text and the repair of a stop finding do not change. **Link a Page** stays its button (ADR 0256 item 19). The stop in Review does not change (ADR 0271). On a read-only feed, ADR 0271 item 8 gives the page findings the level Notice.
 
@@ -65,7 +65,7 @@ ADR 0250 changed ADR 0090 item 1. ADR 0090 is archived, and ADR 0282 item 64 res
 |---|---|---|---|
 | `no_self_link` | Notice | The feed has a public address and no self link. | **Add the Link** (item 12) |
 | `self_link_differs` | Notice | The self link differs from the public address, and the draft does not change it. | **Use the Public Address** (item 12) |
-| `self_link_spelling` | Notice | The self link or the tag differs from the public address only in its spelling (item 14). | **Use the Public Address** (item 12). The repair keeps the tag, because ADR 0128 gives a moved feed a tag that names its own address. |
+| `self_link_spelling` | Notice | The self link or the tag differs from the public address only in its spelling (item 14). | **Use the Public Address** (item 12). The repair keeps the tag, because ADR 0283 item 64 gives a moved feed a tag that names its own address. |
 | `http_file` | Notice | An enclosure or an image has an `http` address, and the `https` address gives the same file (item 16). | **Use the https Address** |
 | `no_file_size` | Notice | An enclosure has no `length`, or `length` is 0. | **Read the Size** (item 17) |
 | `wrong_file_size` | Notice | The host gives a `Content-Length` that differs from `length`. | **Read the Size** (item 17) |
@@ -77,11 +77,11 @@ ADR 0250 changed ADR 0090 item 1. ADR 0090 is archived, and ADR 0282 item 64 res
 
 12. **Add the Link** and **Use the Public Address** first read the public address. **Use the Public Address** sets each link of its finding to the exact text of the public address. The repair changes the draft only when the body there is an RSS feed with the `podcast:guid` of the draft. Otherwise the repair changes nothing and gives the reason. A wrong self link can move a record in Stophammer, so Studio does not write a link that it did not confirm.
 13. A new feed with a public address gets a self link when `pipeline::new_feed` makes it. The link has the exact text of the public address. A feed with a placeholder GUID keeps the rule of ADR 0122 item 8. A copy keeps the rule of `copy_feed`.
-14. The self link has the exact spelling of the public address. The core compares two URLs as exact text (ADR 0126 item 2). Two URLs differ only in spelling when they are equal after these changes: lowercase the scheme and the host, remove the default port, and give an empty path the path `/`.
+14. The self link has the exact spelling of the public address. The core compares two URLs as exact text (ADR 0283 item 29). Two URLs differ only in spelling when they are equal after these changes: lowercase the scheme and the host, remove the default port, and give an empty path the path `/`.
 
 ### The Reads
 
-15. `move_not_confirmed` reads the URL of the tag with the chain reader of ADR 0126, with its limit of 10 hops. The finding shows when the chain has an end at a URL that is not the URL of the tag.
+15. `move_not_confirmed` reads the URL of the tag with the chain reader of ADR 0283 items 28 to 36, with its limit of 10 hops. The finding shows when the chain has an end at a URL that is not the URL of the tag.
 16. `http_file` reads the `https` address of the file. The two addresses give the same file when the two `Content-Length` values are equal and the first 64 KiB of each are equal. When a server does not answer a range request, the check gives no finding for that file.
 17. **Read the Size** sends the `HEAD` request of ADR 0023 item 5, and it puts `Content-Length` into `length`. The value goes into the draft as a locked fact (ADR 0130).
 18. The local findings come again at each change of the draft. The reads run when the user opens the check, and when the user selects **Check Again**. A failed read gives no finding and a notice: "Studio could not read this address."
@@ -97,7 +97,7 @@ ADR 0250 changed ADR 0090 item 1. ADR 0090 is archived, and ADR 0282 item 64 res
 ### What Music Index Holds
 
 24. The reads of item 18 also send `GET /v1/feeds/{guid}` and `GET /v1/feeds/{guid}/copies` to the Music Index API of Studio. For the check, they go out only when the user opens the check and when the user selects **Check Again**. A failed read gives the line of item 18 with the address of the request.
-25. After a write with a podping, the feed page shows a notice with the state of the podping. For that notice, Studio also sends `GET /v1/feeds/{guid}` at intervals, until Music Index has read the write. A limit stops the requests, and **Check Again** on the notice starts them again. A write with a move shows only the notice of ADR 0184. ADR 0228 items 8 to 10 give the **Dismiss** button, the time that the notice stays and its height. ADR 0228 item 9 and ADR 0229 items 4 and 5 give the button of a podping line.
+25. After a write with a podping, the feed page shows a notice with the state of the podping. For that notice, Studio also sends `GET /v1/feeds/{guid}` at intervals, until Music Index has read the write. A limit stops the requests, and **Check Again** on the notice starts them again. A write with a move shows only the notice of ADR 0184. ADR 0228 items 8 to 10 give the **Dismiss** button, the time that the notice stays and its height. ADR 0228 item 9 and ADR 0283 items 144 and 145 give the button of a podping line.
 26. The facts of the index stay in memory with the other facts of item 20. A feed with no `podcast:guid` gives no request.
 27. The finding `index_address_differs` has the level Notice. It shows when the `feed_url` of the index is not the public address of the feed.
 28. A difference of spelling only (item 14) gives no finding. When the index does not hold the feed, the check gives no finding, and the line of item 34 says "Music Index does not hold this feed yet." For a draft that is hidden from apps, the line says "Music Index does not hold this feed.", because Music Index does not take a hidden feed. An answer 404 with `superseded_by` gives the finding `index_guid_changed` of ADR 0249 item 11 in place of this line.

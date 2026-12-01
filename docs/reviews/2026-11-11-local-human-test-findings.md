@@ -52,7 +52,7 @@ The planning model keeps ADR 0167 item 6: the core refuses a folder that is not 
 
 Decision: [ADR 0184](../adr/0184-after-a-move-studio-shows-the-podping-of-the-move.md).
 
-Owner: [ADR 0128](../adr/0128-a-moved-feed-names-its-own-address.md).
+Owner: [ADR 0128](../archive/adr/0128-a-moved-feed-names-its-own-address.md).
 
 After a move of only the media files, the **Files** page showed "The feed file names the new feed address `https://files.heycitizen.xyz/Songs/Albums/TestAlbum/test.xml`." That address is the current address, and it did not change. The word "new" tells the user that the address changed.
 
@@ -60,7 +60,7 @@ After a move of only the media files, the **Files** page showed "The feed file n
 
 Decision: [ADR 0180](../adr/0180-the-files-page-has-a-folder-picker-and-one-step-for-each-copy.md).
 
-Owner: [ADR 0148](../adr/0148-a-move-keeps-the-old-files-until-the-user-reviews-the-deletion.md) item 8, and [ADR 0177](../adr/0177-the-files-page-has-one-way-to-move.md) item 10.
+Owner: [ADR 0148](../archive/adr/0148-a-move-keeps-the-old-files-until-the-user-reviews-the-deletion.md) item 8, and [ADR 0177](../adr/0177-the-files-page-has-one-way-to-move.md) item 10.
 
 The move is complete when the section shows. Only the deletion of the old copies waits. The operator did not know what the name "Moves that wait" means.
 
@@ -68,9 +68,9 @@ The operator selected the name "Old files to delete" in the questionnaire.
 
 ### Finding 4: A Move Refuses An Old Copy Of The Same Feed
 
-Decision: [ADR 0178](../adr/0178-a-move-replaces-a-file-at-the-feed-path-in-studio.md). Task 114 gives the work, and it is complete.
+Decision: [ADR 0178](../archive/adr/0178-a-move-replaces-a-file-at-the-feed-path-in-studio.md). Task 114 gives the work, and it is complete.
 
-Owner: [ADR 0126](../adr/0126-studio-refuses-a-bad-move-link.md) items 19 and 21.
+Owner: [ADR 0126](../archive/adr/0126-studio-refuses-a-bad-move-link.md) items 19 and 21.
 
 The operator moved only the feed file of "HeyCitizen's Test Album" from `bastone` to `heycitizen`. The move sheet showed "Something went wrong." and "a file exists at TestAlbum/test.xml on the new file host already".
 
@@ -137,7 +137,7 @@ Right after the move of the feed file, the release page showed "Music Index read
 
 Decision: [ADR 0179](../adr/0179-a-release-keeps-one-library-record-for-each-file.md). Task 115 gives the work, and it is complete.
 
-Owner: [ADR 0148](../adr/0148-a-move-keeps-the-old-files-until-the-user-reviews-the-deletion.md) items 2 and 3, and [ADR 0177](../adr/0177-the-files-page-has-one-way-to-move.md) item 3.
+Owner: [ADR 0148](../archive/adr/0148-a-move-keeps-the-old-files-until-the-user-reviews-the-deletion.md) items 2 and 3, and [ADR 0177](../adr/0177-the-files-page-has-one-way-to-move.md) item 3.
 
 After step 2b, the feed and the four media files of "HeyCitizen's Test Album" were on `heycitizen`. The operator then moved "The feed file and the release files" to `bastone`. The feed part of Review was correct, with the return warning. The media part was not correct:
 

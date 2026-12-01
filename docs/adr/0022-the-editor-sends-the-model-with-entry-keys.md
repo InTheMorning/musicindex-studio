@@ -46,7 +46,7 @@ ADR 0007 leaves the snapshot retention limit open. Phase 5 shows the snapshot li
 ## Consequences
 
 - The model types of the core get JSON forms. An entry with a key carries its key, and a new entry carries none.
-- A new track in an album needs an enclosure URL that the user types, because Studio does not host files ([ADR 0009](0009-studio-connects-to-hosts-and-moves-files.md)).
+- A new track in an album needs an enclosure URL that the user types, because Studio does not host files ([ADR 0283](0283-feed-moves-and-retirement.md) item 1).
 - The UI must wait for the response of a save before it sends the next save. Each response gives new keys and a new revision.
 - The collection database grows with each write. No limit applies.
 

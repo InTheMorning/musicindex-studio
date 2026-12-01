@@ -40,7 +40,7 @@ On 2026-10-25 the operator selected the method, the settings, the queue and the 
 
 ### The Addresses
 
-7. Studio announces the public address of the feed ([ADR 0021](../../adr/0021-public-address-of-a-feed.md)).
+7. Studio announces the public address of the feed ([ADR 0021](0021-public-address-of-a-feed.md)).
 8. A write with a move of the feed XML announces two addresses: the new address, then the address before the move. An index that knows only the address from before then reads the redirect or the `itunes:new-feed-url` file.
 9. A feed with no public address gets no announcement. A write is not blocked for this reason.
 10. The first write of a new release or a new publisher feed gets an announcement, as each other write does.

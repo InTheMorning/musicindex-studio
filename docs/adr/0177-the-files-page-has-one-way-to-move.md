@@ -5,7 +5,7 @@
 - Owner: operator
 - Accepted: 2026-11-11 by the operator, from the drawings of two questionnaires.
 - Technical choices: items 3, 8 and 10 are choices of the planning model.
-- Changes: [ADR 0148](0148-a-move-keeps-the-old-files-until-the-user-reviews-the-deletion.md) item 1.
+- Changes: [ADR 0148](../archive/adr/0148-a-move-keeps-the-old-files-until-the-user-reviews-the-deletion.md) item 1.
 - Changes: [ADR 0167](0167-each-release-has-an-editable-library-folder.md) items 5, 7, 10 and 12.
 - Uses: [ADR 0036](0036-library-records-host-inventory-and-host-operations.md) item 8 for the default file host of a release.
 - Source: the human checks of 2026-11-11.

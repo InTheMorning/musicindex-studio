@@ -129,7 +129,7 @@ These ADRs have rules in two areas. The area ADR of the first area restates thei
 | Feed check and Issues | [0273](../adr/0273-feed-check-and-issues.md) | Done | `3973d12` |
 | Catalog and Overview | [0282](../adr/0282-catalog-and-overview.md) | Done | the commit that adds ADR 0282 |
 | Library and file operations | — | Open | — |
-| Feed moves and retirement | — | Open | — |
+| Feed moves and retirement | [0283](../adr/0283-feed-moves-and-retirement.md) | Done | the commit that adds ADR 0283 |
 | Add and release fields | — | Open | — |
 | Tracks, audio, artwork and import | — | Open | — |
 | Vault and keys | — | Open | — |

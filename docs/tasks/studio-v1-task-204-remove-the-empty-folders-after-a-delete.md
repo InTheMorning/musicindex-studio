@@ -1,6 +1,6 @@
 # Studio v1 Task 204: Remove The Empty Folders After A Delete
 
-Decision: [ADR 0229](../adr/0229-the-media-host-after-a-follow-a-podping-again-and-empty-folders.md) items 8 to 11.
+Decision: [ADR 0229](../archive/adr/0229-the-media-host-after-a-follow-a-podping-again-and-empty-folders.md) items 8 to 11.
 
 Status: Done.
 

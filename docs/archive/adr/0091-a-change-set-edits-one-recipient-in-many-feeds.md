@@ -14,7 +14,7 @@
 - Changed by: [ADR 0092](0092-file-hosts-and-the-destination-icons.md), File Hosts And The Destination Icons.
 - Changed by: [ADR 0096](../../adr/0096-add-to-an-artist-or-label.md), Add To An Artist Or Label.
 - Uses: [ADR 0027](0027-the-recipient-picker.md) for the identity of a recipient, [ADR 0088](0088-the-left-panel-shows-the-levels-of-the-publisher-feeds.md) for the levels, and [ADR 0007](../../adr/0007-draft-diff-write-and-announce.md) for the review and the write.
-- Changed by: [ADR 0148](../../adr/0148-a-move-keeps-the-old-files-until-the-user-reviews-the-deletion.md), A Move Keeps The Old Files Until The User Reviews The Deletion.
+- Changed by: [ADR 0148](0148-a-move-keeps-the-old-files-until-the-user-reviews-the-deletion.md), A Move Keeps The Old Files Until The User Reviews The Deletion.
 
 ## Context
 
@@ -68,7 +68,7 @@
 ### The Review And The Write
 
 21. The review of a change set lists each feed with its outcome. Each changed feed opens its diff. The first changed feed starts open, so the page shows a diff before the first write ([findings of local use, finding 22](../../reviews/2026-11-06-local-use-findings.md)). The diff of a feed with an earlier draft also shows the earlier edits.
-22. The review also lists each changed feed that Studio cannot write now, with the cause. For example, a read-only feed has no host ([ADR 0067](../../adr/0067-a-read-only-feed-opens-in-the-editor.md)), or the vault is locked.
+22. The review also lists each changed feed that Studio cannot write now, with the cause. For example, a read-only feed has no host ([ADR 0067](0067-a-read-only-feed-opens-in-the-editor.md)), or the vault is locked.
 23. "Write" writes each feed that the user can write, one at a time, through `pipeline::write_draft` with the ID of the diff of that feed. The review shows the status of each feed during the write.
 24. When the write of one feed fails, Studio does not stop the write of the other feeds. A conflict of ADR 0007 item 3 stops only that feed. The draft of a feed that is not written stays, and the change set stays open.
 25. Each write announces its feed as each other write does ([ADR 0052](0052-announcements-through-the-podcast-index-hub.md)).

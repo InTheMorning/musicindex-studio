@@ -1,6 +1,6 @@
 # Studio v1 Task 029d: The Host Key Confirmation And The SFTP Host Route
 
-Parent: [task 029](studio-v1-task-029-sftp-connector.md). Decisions: [ADR 0047](../adr/0047-the-sftp-connector.md) items 1 to 4 and 6, [ADR 0003](../adr/0003-user-unlocked-secret-vault.md) and [ADR 0021](../adr/0021-public-address-of-a-feed.md).
+Parent: [task 029](studio-v1-task-029-sftp-connector.md). Decisions: [ADR 0047](../adr/0047-the-sftp-connector.md) items 1 to 4 and 6, [ADR 0003](../adr/0003-user-unlocked-secret-vault.md) and [ADR 0021](../archive/adr/0021-public-address-of-a-feed.md).
 Sequence: the fourth packet of task 029. It depends on 029c.
 
 ## Goal

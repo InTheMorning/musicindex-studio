@@ -26,7 +26,7 @@ The operator selected each decision of this ADR from a questionnaire on 2026-10-
 
 1. When "Type" is Album and the collection has an album, the form shows the select menu "Start from", after "Type". The first value is "Empty album". Each album of the collection follows, by title.
 2. A selected album gives the start value of "Artist". "Album title" stays empty. "Feed file" gets its start value from the title, as ADR 0212 item 10 says.
-3. A read-only album can be the source ([ADR 0067](../../adr/0067-a-read-only-feed-opens-in-the-editor.md)).
+3. A read-only album can be the source ([ADR 0067](0067-a-read-only-feed-opens-in-the-editor.md)).
 
 ### The Copy
 

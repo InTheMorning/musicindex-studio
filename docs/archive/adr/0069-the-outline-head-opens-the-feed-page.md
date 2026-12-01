@@ -47,7 +47,7 @@ musicindex ADR 0028 R-PAGE-1 gives the outline of an editor in this sequence: th
 
 - The outline model gives the head as the first item of the outline, with its `current` value. It gives no row for the first page.
 - The chevron of the link to Releases and the back control of the bar look almost the same. The link has a word, and the back control has no word. The visual check examines this.
-- The read-only feed of [ADR 0067](../../adr/0067-a-read-only-feed-opens-in-the-editor.md) loses its row "Feed" too.
+- The read-only feed of [ADR 0067](0067-a-read-only-feed-opens-in-the-editor.md) loses its row "Feed" too.
 
 ## Invariants
 

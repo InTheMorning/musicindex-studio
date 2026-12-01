@@ -1,6 +1,6 @@
 # Studio v1 Task 136: The Delete Sheet Stays Still And The Review Texts Are Correct
 
-Decision: [ADR 0131](../adr/0131-delete-a-feed-from-its-file-host.md) items 10 to 12. This task corrects defects. It makes no new rule.
+Decision: [ADR 0131](../archive/adr/0131-delete-a-feed-from-its-file-host.md) items 10 to 12. This task corrects defects. It makes no new rule.
 
 Status: Complete. It needs no human check.
 

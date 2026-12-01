@@ -13,7 +13,7 @@
 - Changed by: [ADR 0234](0234-a-new-release-is-written-with-its-pages-and-a-one-sided-link-is-reported.md) items 3 and 4, on 2026-11-20. Item 10: the check box is on and disabled for the first write of a new release.
 - Changed by: [ADR 0251](0251-review-writes-the-two-sides-of-a-changed-link.md) items 1 and 2, on 2026-11-23. Item 7: the rows are in Review of each feed with a linked feed, not only of a new release.
 - Changed by: [ADR 0282](0282-catalog-and-overview.md) item 72, on 2026-11-30. It restates the change of the archived [ADR 0263](../archive/adr/0263-overview-is-the-start-page-and-each-page-keeps-the-sequence-of-its-feed.md) item 4 of 2026-11-25. The group Releases has no sort menu, so the name "Page Order" does not show (item 12).
-- Uses: [ADR 0007](0007-draft-diff-write-and-announce.md), the write of a draft. [ADR 0036](0036-library-records-host-inventory-and-host-operations.md), the planned address of a library file. [ADR 0148](0148-a-move-keeps-the-old-files-until-the-user-reviews-the-deletion.md) items 2 and 3, the files of a move plan. [ADR 0198](0198-the-review-of-a-delete-names-the-delete-and-a-deleted-feed-shows-only-what-it-can-do.md), the Retire block. [ADR 0256](0256-a-release-starts-on-the-page-of-its-artist.md) item 17, the link to an artist page.
+- Uses: [ADR 0007](0007-draft-diff-write-and-announce.md), the write of a draft. [ADR 0036](0036-library-records-host-inventory-and-host-operations.md), the planned address of a library file. [ADR 0283](0283-feed-moves-and-retirement.md) items 77 and 78, the files of a move plan, and items 122 to 129, the Retire block. [ADR 0256](0256-a-release-starts-on-the-page-of-its-artist.md) item 17, the link to an artist page.
 
 ## Context
 
@@ -67,7 +67,7 @@ The operator did the desktop check of tasks 205 to 209 on 2026-11-20, with the r
 
 ### A Move Plan Does Not Download A File That Is Gone (Finding 7)
 
-15. A remote file with an address on a connected file host, and with no copy on that host, has no download source. `download::source_of` gives none for it, and the move plan does not download it. The plan says "Not on {host}. Studio cannot download it.", and the file does not move (ADR 0148 item 3).
+15. A remote file with an address on a connected file host, and with no copy on that host, has no download source. `download::source_of` gives none for it, and the move plan does not download it. The plan says "Not on {host}. Studio cannot download it.", and the file does not move (ADR 0283 item 78).
 16. A file that item 12 joins to a local row moves from the library. The plan says "Not on a file host. Studio sends it from the library." The source of a move is "The library", not "the feed".
 17. The repair of ADR 0230 item 31 stays: **Move This Release…** with "Media files only" to "bastone". For the test album it copies no file. For "new Feed" it sends the two media files from the library. This corrects ADR 0230 item 31.
 

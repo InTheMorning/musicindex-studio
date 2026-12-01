@@ -32,7 +32,7 @@
 
 4. The warning says "A different Studio moved this feed." It gives the new address and the connected file host that gives it, when one does. It says "The old address has a pointer file." It has **Follow the Move**, **Move It Back…**, **Show the Difference** and **Keep This File Host** (ADR 0211 items 6 to 8). **Show the Difference** opens the comparison of ADR 0129. **Move It Back…** shows only in the conditions of ADR 0211 item 18. **Keep This File Host** hides the notice until the hosted file changes again.
 
-5. The check asks Music Index for the feed address of each feed page. A different address gives a notice on the feed page, with the two addresses, and no mark on the tile. With no answer, or with no entry for this feed, the page shows nothing. The source address of the last written move by this Studio gives the move notice of ADR 0184 items 3 to 9. That notice gives the podping state. ADR 0189 items 3 to 7, ADR 0191 item 4 and ADR 0229 item 6 give its current line and send buttons.
+5. The check asks Music Index for the feed address of each feed page. A different address gives a notice on the feed page, with the two addresses, and no mark on the tile. With no answer, or with no entry for this feed, the page shows nothing. The source address of the last written move by this Studio gives the move notice of ADR 0184 items 3 to 9. That notice gives the podping state. ADR 0189 items 3 to 7, ADR 0191 item 4 and ADR 0283 item 146 give its current line and send buttons.
 
 6. The check reads only public addresses, so it needs no vault. A feed with no public address has no check.
 7. A read that fails shows nothing, and it does not change an earlier result. A page does not wait for a check.
@@ -109,7 +109,7 @@ This consolidation adds no test or visual pass. The visual checks above remain r
 | ADR 0150 item 2 | 2 | ADR 0211 items 20 and 22: Warning color and triangle. |
 | ADR 0150 item 3 | 3 | ADR 0211 items 1 to 5 and 20: pointer file, precedence and Warning color. |
 | ADR 0150 item 4 | 4 | ADR 0211 items 6 to 8: one move warning and its actions. |
-| ADR 0150 item 5 | 5 | ADR 0184 items 3 to 9, with ADR 0189, ADR 0191 and ADR 0229. |
+| ADR 0150 item 5 | 5 | ADR 0184 items 3 to 9, with ADR 0189, ADR 0191 and ADR 0283 items 144 to 147. |
 | ADR 0150 items 6 to 13 | 6 to 13 | None. |
 | ADR 0165 item 1 | 14 | None. |
 | ADR 0165 item 2 | 15 | ADR 0211 items 20 and 21, and ADR 0230 items 17 to 19. |

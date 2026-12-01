@@ -1,13 +1,15 @@
+> Archived: superseded by [ADR 0283](../../adr/0283-feed-moves-and-retirement.md) on 2026-12-01. ADR 0283 restates each live rule of this ADR. Its item map gives the new item of each item.
+
 # ADR 0200: Studio Deletes A Feed File Only After Music Index Removes The Entry
 
-- Status: Accepted
+- Status: Superseded by ADR 0283
 - Date: 2026-11-14
 - Owner: operator, with the technical choices of the planning model
 - Accepted: 2026-11-14 by the operator, during the human check of ADR 0198. The operator selected "Only a held feed" for the scope, and "No text" for a hint about a delete outside the app.
 - Technical choices: the planning model selected items 3 to 8. The operator closed the note "consider 'retire it first'" on 2026-11-14 with no change.
 - Changes: [ADR 0131](0131-delete-a-feed-from-its-file-host.md) items 1, 4, 6 and 9.
 - Uses: [ADR 0198](0198-the-review-of-a-delete-names-the-delete-and-a-deleted-feed-shows-only-what-it-can-do.md) item 4: the UI adds no rule that the core holds.
-- Changed by: [ADR 0228](0228-undo-in-the-bar-a-notice-that-stays-and-the-rc28-check-findings.md) items 20 to 22, on 2026-11-20. Items 4 and 6: a leftover copy at an address that Music Index does not read gets `removal_done: true`.
+- Changed by: [ADR 0228](../../adr/0228-undo-in-the-bar-a-notice-that-stays-and-the-rc28-check-findings.md) items 20 to 22, on 2026-11-20. Items 4 and 6: a leftover copy at an address that Music Index does not read gets `removal_done: true`.
 
 ## Context
 

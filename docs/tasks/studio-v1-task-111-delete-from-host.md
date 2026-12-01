@@ -1,7 +1,7 @@
 # Studio v1 Task 111: Delete A Feed From Its File Host
 
 Plan: [Studio v1 phase plan](../plans/studio-v1-phase-plan.md), "Feed Moves".
-Decision: [ADR 0131](../adr/0131-delete-a-feed-from-its-file-host.md).
+Decision: [ADR 0131](../archive/adr/0131-delete-a-feed-from-its-file-host.md).
 
 Status: Complete. ADR 0131 is Accepted. Packets 111a, 111b, 111c and 111d are complete. The operator confirmed the mockup of packet 111c on 2026-11-13. The footer of the final sheet puts **Delete** first, as ADR 0193 requires. The screenshot visual check of 111c passed at 1280 px in the light theme and at 390 px in the dark theme.
 
@@ -84,7 +84,7 @@ Visual, by the planning model:
 
 Human, by the operator. On 2026-11-13 the retire and the delete passed. The restore did not run:
 
-- The human criteria of ADR 0131. The human gate of [ADR 0198](../adr/0198-the-review-of-a-delete-names-the-delete-and-a-deleted-feed-shows-only-what-it-can-do.md) items 9 to 11 has the restore, with its button **Put the File Back**.
+- The human criteria of ADR 0131. The human gate of [ADR 0198](../archive/adr/0198-the-review-of-a-delete-names-the-delete-and-a-deleted-feed-shows-only-what-it-can-do.md) items 9 to 11 has the restore, with its button **Put the File Back**.
 
 ## Stop And Ask When
 

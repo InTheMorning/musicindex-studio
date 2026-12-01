@@ -6,7 +6,7 @@
 - Accepted: 2026-11-12 by the operator, through the questionnaire of the human checks.
 - Technical choices: items 1, 2, 4 and 6 are choices of the planning model.
 - Changes: [ADR 0038](../archive/adr/0038-published-feeds-downloads-folder-scan-and-feed-moves.md) item 1. A host that Studio cannot read no longer gives a remote row.
-- Uses: [ADR 0036](0036-library-records-host-inventory-and-host-operations.md) items 7 and 12, [ADR 0148](0148-a-move-keeps-the-old-files-until-the-user-reviews-the-deletion.md) items 2 to 5, [ADR 0177](0177-the-files-page-has-one-way-to-move.md) item 3.
+- Uses: [ADR 0036](0036-library-records-host-inventory-and-host-operations.md) items 7 and 12, [ADR 0283](0283-feed-moves-and-retirement.md) items 77 to 80, [ADR 0177](0177-the-files-page-has-one-way-to-move.md) item 3.
 - Source: finding 9 of the [human checks of 2026-11-11](../reviews/2026-11-11-local-human-test-findings.md).
 - Changed by: [ADR 0231](0231-a-new-release-writes-its-artist-page-and-the-files-of-a-restored-release.md) items 12 to 14, on 2026-11-20. Items 3 and 4: a remote row at the planned address or a copy address of a local row is the same file, and Studio removes it.
 
@@ -32,7 +32,7 @@ The move plan also made an upload of one file to a host that had a copy of it. T
 
 ### A Move Uses A Copy On The New Host
 
-5. When the new host of a move has a copy of a file (ADR 0036 item 7), the move makes no upload of that file. The draft uses the address of that copy (ADR 0036 item 12). The deletion choice of ADR 0148 item 5 applies to the old copies of the file.
+5. When the new host of a move has a copy of a file (ADR 0036 item 7), the move makes no upload of that file. The draft uses the address of that copy (ADR 0036 item 12). The deletion choice of ADR 0283 item 80 applies to the old copies of the file.
 6. Review shows this file in the row of the files that are on the new host.
 
 ## Alternatives Considered

@@ -1,6 +1,6 @@
 # Studio v1 Task 203: Send The Podping Again Only When It Helps
 
-Decision: [ADR 0229](../adr/0229-the-media-host-after-a-follow-a-podping-again-and-empty-folders.md) items 4 to 7.
+Decision: [ADR 0229](../archive/adr/0229-the-media-host-after-a-follow-a-podping-again-and-empty-folders.md) items 4 to 7.
 
 Status: Done.
 

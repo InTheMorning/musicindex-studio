@@ -124,7 +124,7 @@ This function also gives finding 12 a solution, and it changes the rule of ADR 0
 
 ### 14. The Journey To Move A Release To A Different File Host
 
-Corrected ([ADR 0148](../adr/0148-a-move-keeps-the-old-files-until-the-user-reviews-the-deletion.md), task 096), except the redirect gap below. The steps below describe the state before that correction. This trace comes from the code and the user guide. No person ran it on a real file host.
+Corrected ([ADR 0148](../archive/adr/0148-a-move-keeps-the-old-files-until-the-user-reviews-the-deletion.md), task 096), except the redirect gap below. The steps below describe the state before that correction. This trace comes from the code and the user guide. No person ran it on a real file host.
 
 1. The user connects the new file host in **File hosts**.
 2. The user opens the release and selects **Files**.

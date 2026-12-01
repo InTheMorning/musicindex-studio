@@ -1,14 +1,16 @@
+> Archived: superseded by [ADR 0283](../../adr/0283-feed-moves-and-retirement.md) on 2026-12-01. ADR 0283 restates each live rule of this ADR. Its item map gives the new item of each item.
+
 # ADR 0131: Delete A Feed From Its File Host
 
-- Status: Accepted
+- Status: Superseded by ADR 0283
 - Date: 2026-11-05
 - Owner: operator, with the technical choices of the planning model
 - Accepted: 2026-11-05 by the operator, through the questionnaire. The operator asked that the warnings say what a loss of control of a feed means.
 - Changed by: [ADR 0198](0198-the-review-of-a-delete-names-the-delete-and-a-deleted-feed-shows-only-what-it-can-do.md) items 8 and 12 for a feed with a done delete.
 - Changed by: [ADR 0200](0200-studio-deletes-a-feed-file-only-after-music-index-removes-the-entry.md) items 1, 4, 6 and 9: no delete of a feed that Music Index holds.
-- Changed by: [ADR 0230](../archive/adr/0230-one-add-menu-the-parent-of-a-new-release-and-the-check-after-rc29.md) items 25 and 26, on 2026-11-20. Items 4 and 10: the text is "Music Index does not hold this feed."
+- Changed by: [ADR 0230](0230-one-add-menu-the-parent-of-a-new-release-and-the-check-after-rc29.md) items 25 and 26, on 2026-11-20. Items 4 and 10: the text is "Music Index does not hold this feed."
 - Revised: 2026-11-15 by operator decision. Items 1 to 4, 7 and 10 have the texts that the operator selected on 2026-11-14, from drawings. Items 15 to 19 give the domain line. Item 16 has the words that the operator selected on 2026-11-15 for a feed with a done delete. These rules were in ADR 0208, which is deleted.
-- Uses: [ADR 0007](0007-draft-diff-write-and-announce.md) for the review. [ADR 0038](../archive/adr/0038-published-feeds-downloads-folder-scan-and-feed-moves.md) for a move. [ADR 0063](0063-one-switch-hides-a-feed-from-apps.md) for the block tags. Stophammer ADR 0052, ADR 0056, ADR 0057, ADR 0067 and ADR 0079 own the rules of the index. This record cites them and does not restate them as rules of Studio.
+- Uses: [ADR 0007](../../adr/0007-draft-diff-write-and-announce.md) for the review. [ADR 0038](0038-published-feeds-downloads-folder-scan-and-feed-moves.md) for a move. [ADR 0063](../../adr/0063-one-switch-hides-a-feed-from-apps.md) for the block tags. Stophammer ADR 0052, ADR 0056, ADR 0057, ADR 0067 and ADR 0079 own the rules of the index. This record cites them and does not restate them as rules of Studio.
 
 ## Context
 
@@ -58,7 +60,7 @@ Two risks are conclusions from these facts, and no test has shown them. The next
 
 15. The domain line is one warning with these words: "Keep the domain {host}. If it expires, its new owner can take over this feed and its payments." `{host}` is the host of the public address of the feed.
 16. For a feed with a done delete, the words are: "Keep the domain {host}. If it expires, its new owner can publish a feed with the same GUID and collect the payments that apps still send to it." The user has no feed at the address then, so the words of item 15 do not give the danger.
-17. The domain line has the style of a warning: the triangle icon and the Warning color ([ADR 0191](0191-a-return-warning-has-the-warning-color-and-a-sent-podping-can-go-again.md) item 1, musicindex ADR 0068 R-STATUS-1).
+17. The domain line has the style of a warning: the triangle icon and the Warning color ([ADR 0191](../../adr/0191-a-return-warning-has-the-warning-color-and-a-sent-podping-can-go-again.md) item 1, musicindex ADR 0068 R-STATUS-1).
 18. The core gives the host as `address_host` on the feed row of the API. The UI does not get a host from an address. A feed with no public address, or with a placeholder address, has no `address_host`, and the line does not show.
 19. The domain line shows in four places: the first sheet, the final sheet, the Retire block and the move sheet. The sheet "Move This Release…" ([ADR 0148](0148-a-move-keeps-the-old-files-until-the-user-reviews-the-deletion.md)) shows it below the plan when the plan moves the feed file (`plan.feed.moves`). The host there is the host of the address before the move.
 
@@ -98,7 +100,7 @@ Mechanical:
 - A Node test: the domain line has the words of item 15 for a host, and no line for no host. The three points of item 10 are there, and the UI has no "You lose these things".
 - A Node scan test: the two sheets, the Retire block and the move sheet use the domain line function.
 - A Rust test: the feed row gives `address_host` for a public address, and none for a placeholder address.
-- No test examines the words of item 16 at this date. The task for Note 8 of the [walk notes of 2026-11-15](../reviews/2026-11-15-walk-notes.md) adds it.
+- No test examines the words of item 16 at this date. The task for Note 8 of the [walk notes of 2026-11-15](../../reviews/2026-11-15-walk-notes.md) adds it.
 
 Visual, by the planning model: each sheet and the retire page, at 1280 px and at 390 px with touch.
 

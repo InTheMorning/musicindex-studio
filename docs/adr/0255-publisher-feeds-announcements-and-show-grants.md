@@ -71,7 +71,7 @@
 
 ### The Addresses
 
-21. Studio announces the public address of the feed ([ADR 0021](0021-public-address-of-a-feed.md)).
+21. Studio announces the public address of the feed ([ADR 0283](0283-feed-moves-and-retirement.md) items 5 to 14).
 22. A write with a move of the feed XML announces one address: the address before the move. A move with no address before the move announces the new address (ADR 0189 items 1 and 2).
 23. A feed with no public address gets no announcement. A write is not blocked for this reason.
 24. The first write of a new release or a new publisher feed gets an announcement, as each other write does.

@@ -1,13 +1,15 @@
+> Archived: superseded by [ADR 0283](../../adr/0283-feed-moves-and-retirement.md) on 2026-12-01. ADR 0283 restates each live rule of this ADR. Its item map gives the new item of each item.
+
 # ADR 0178: A Move Replaces A File At The Feed Path In Studio
 
-- Status: Accepted
+- Status: Superseded by ADR 0283
 - Date: 2026-11-11
 - Owner: operator
 - Accepted: 2026-11-11 by the operator, through the questionnaire of the human checks. The operator said that Studio must do this work. The user must not use a different tool.
 - Technical choices: items 2, 4, 6 and 7 are choices of the planning model.
 - Changes: [ADR 0126](0126-studio-refuses-a-bad-move-link.md) items 19 and 21. A file at the feed path with no record no longer stops a move.
-- Uses: [ADR 0007](0007-draft-diff-write-and-announce.md) (no write without a diff), [ADR 0148](0148-a-move-keeps-the-old-files-until-the-user-reviews-the-deletion.md) for the move sheet.
-- Source: finding 4 of the [human checks of 2026-11-11](../reviews/2026-11-11-local-human-test-findings.md).
+- Uses: [ADR 0007](../../adr/0007-draft-diff-write-and-announce.md) (no write without a diff), [ADR 0148](0148-a-move-keeps-the-old-files-until-the-user-reviews-the-deletion.md) for the move sheet.
+- Source: finding 4 of the [human checks of 2026-11-11](../../reviews/2026-11-11-local-human-test-findings.md).
 
 ## Context
 

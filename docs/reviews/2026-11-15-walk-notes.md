@@ -134,7 +134,7 @@ Facts:
 
 Operator choice, from the questionnaire of 2026-11-15: "Name the GUID and the payments". After a done delete, the second sentence of the line is "If it expires, its new owner can publish a feed with the same GUID and collect the payments that apps still send to it."
 
-Decided: [ADR 0131](../adr/0131-delete-a-feed-from-its-file-host.md) item 16 gives these words, and `domainLine` in `crates/api/ui/feeddelete.js` shows them. ADR 0131 items 15 to 19 own the domain line.
+Decided: [ADR 0131](../archive/adr/0131-delete-a-feed-from-its-file-host.md) item 16 gives these words, and `domainLine` in `crates/api/ui/feeddelete.js` shows them. ADR 0131 items 15 to 19 own the domain line.
 
 ### Note 9: The Review Sheet Has No Row **Announce**, And The Check Box Moves
 

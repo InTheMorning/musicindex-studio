@@ -13,7 +13,7 @@ On 2026-10-22 the operator did the first visual check of the album editor ([task
 
 In the same check, the operator added a track with only its audio address. The new `enclosure` had no `length` and no `type`. RSS 2.0 requires the two attributes, and apps and indexes can refuse an enclosure without them.
 
-Studio does not host files ([ADR 0009](0009-studio-connects-to-hosts-and-moves-files.md)). The host of the audio file knows its size and its media type.
+Studio does not host files ([ADR 0283](0283-feed-moves-and-retirement.md) item 1). The host of the audio file knows its size and its media type.
 
 ## Decision
 

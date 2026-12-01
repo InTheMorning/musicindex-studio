@@ -1,6 +1,6 @@
 # Studio v1 Task 202: The Media Host After A Follow
 
-Decision: [ADR 0229](../adr/0229-the-media-host-after-a-follow-a-podping-again-and-empty-folders.md) items 1 to 3.
+Decision: [ADR 0229](../archive/adr/0229-the-media-host-after-a-follow-a-podping-again-and-empty-folders.md) items 1 to 3.
 
 Status: Done.
 

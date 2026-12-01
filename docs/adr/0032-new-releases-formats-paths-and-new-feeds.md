@@ -30,7 +30,7 @@ On 2026-10-23 the operator answered three questions about the formats, the file 
 
 6. To make a new album feed, the user gives a connected folder and the path of the feed file in that folder. The user also gives the album title and the artist.
 7. Studio sets `podcast:guid` from the public address of the feed ([ADR 0008](0008-feed-types-and-feed-identity.md) item 2), `podcast:medium` to `music`, and `language` to `en`. The user changes the other fields in the editor.
-8. A new feed needs a folder with a public address, because the GUID and the file addresses come from it ([ADR 0021](0021-public-address-of-a-feed.md)). Studio refuses a path where a file exists.
+8. A new feed needs a folder with a public address, because the GUID and the file addresses come from it ([ADR 0283](0283-feed-moves-and-retirement.md) items 5 to 14). Studio refuses a path where a file exists.
 9. Studio makes the new feed as a draft with no hosted file. The user examines the diff of the full file and writes it. The write puts the file only when no file exists at the path ([ADR 0007](0007-draft-diff-write-and-announce.md)).
 
 ### Pending Files

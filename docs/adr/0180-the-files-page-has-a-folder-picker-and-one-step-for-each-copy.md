@@ -7,7 +7,7 @@
 - Technical choices: items 6, 8, 9, 15 and 17 are choices of the planning model.
 - Changes: [ADR 0177](0177-the-files-page-has-one-way-to-move.md) items 1, 3, 6 and 10.
 - Changes: [ADR 0167](0167-each-release-has-an-editable-library-folder.md) items 6, 7 and 10.
-- Changes: [ADR 0148](0148-a-move-keeps-the-old-files-until-the-user-reviews-the-deletion.md) items 7 and 8.
+- Changes: [ADR 0148](../archive/adr/0148-a-move-keeps-the-old-files-until-the-user-reviews-the-deletion.md) items 7 and 8.
 - Changes: [ADR 0036](0036-library-records-host-inventory-and-host-operations.md) items 8 and 12.
 - Changes: [ADR 0037](0037-button-roles.md), the examples of the action role.
 - Changes: [ADR 0124](../archive/adr/0124-the-desktop-app-is-a-tauri-window-on-the-local-api.md) item 3.

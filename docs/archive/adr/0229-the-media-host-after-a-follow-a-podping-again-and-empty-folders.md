@@ -1,15 +1,17 @@
+> Archived: superseded by [ADR 0283](../../adr/0283-feed-moves-and-retirement.md) on 2026-12-01. ADR 0283 restates each live rule of this ADR. Its item map gives the new item of each item.
+
 # ADR 0229: The Media Host After A Follow, A Podping Again, And Empty Folders
 
-- Status: Accepted
+- Status: Superseded by ADR 0283
 - Date: 2026-11-20
 - Owner: operator
 - Accepted: 2026-11-20 by the operator, in the human check of rc.29 (`docs/reviews/2026-11-20-rc29-human-check.md`, findings 1 to 3). The operator selected "Failed or no reply" for items 4 to 7 from a drawing in the questionnaire. The operator said in the chat that the button **Send the Podping Again** must not change the height of the notice.
 - Technical choices: the main session selected items 1 to 3, item 7 and items 8 to 11. The operator did not receive them as a question.
 - Bar: crosses modules (the core follow, the host connectors and the notices). An agent can also give a sent podping line the button again by mistake, because ADR 0191 item 4 gave it.
-- Changes: [ADR 0211](0211-studio-follows-a-move-that-a-different-studio-made.md) items 11 and 16, the host of the media files after a follow (items 1 to 3).
-- Changes: [ADR 0191](0191-a-return-warning-has-the-warning-color-and-a-sent-podping-can-go-again.md) item 4 and [ADR 0228](0228-undo-in-the-bar-a-notice-that-stays-and-the-rc28-check-findings.md) item 9, the button of a sent podping line (items 4 to 7).
-- Changes: [ADR 0184](0184-after-a-move-studio-shows-the-podping-of-the-move.md) item 7, the button of a sent line of the move notice (item 6).
-- Uses: [ADR 0036](0036-library-records-host-inventory-and-host-operations.md) item 16, the delete of one file with its stamp. [ADR 0228](0228-undo-in-the-bar-a-notice-that-stays-and-the-rc28-check-findings.md) item 10, the height of the notice.
+- Changes: [ADR 0211](../../adr/0211-studio-follows-a-move-that-a-different-studio-made.md) items 11 and 16, the host of the media files after a follow (items 1 to 3).
+- Changes: [ADR 0191](../../adr/0191-a-return-warning-has-the-warning-color-and-a-sent-podping-can-go-again.md) item 4 and [ADR 0228](../../adr/0228-undo-in-the-bar-a-notice-that-stays-and-the-rc28-check-findings.md) item 9, the button of a sent podping line (items 4 to 7).
+- Changes: [ADR 0184](../../adr/0184-after-a-move-studio-shows-the-podping-of-the-move.md) item 7, the button of a sent line of the move notice (item 6).
+- Uses: [ADR 0036](../../adr/0036-library-records-host-inventory-and-host-operations.md) item 16, the delete of one file with its stamp. [ADR 0228](../../adr/0228-undo-in-the-bar-a-notice-that-stays-and-the-rc28-check-findings.md) item 10, the height of the notice.
 
 ## Context
 

@@ -1,6 +1,6 @@
 # Studio v1 Task 028c: The Provider Test And The Host Route
 
-Parent: [task 028](studio-v1-task-028-s3-connector.md). Decisions: [ADR 0046](../adr/0046-the-s3-and-r2-connector.md) items 1, 2 and 4 to 6, [ADR 0003](../adr/0003-user-unlocked-secret-vault.md), [ADR 0021](../adr/0021-public-address-of-a-feed.md) and [ADR 0020](../adr/0020-first-run-asks-one-question.md).
+Parent: [task 028](studio-v1-task-028-s3-connector.md). Decisions: [ADR 0046](../adr/0046-the-s3-and-r2-connector.md) items 1, 2 and 4 to 6, [ADR 0003](../adr/0003-user-unlocked-secret-vault.md), [ADR 0021](../archive/adr/0021-public-address-of-a-feed.md) and [ADR 0020](../adr/0020-first-run-asks-one-question.md).
 Sequence: the third packet of task 028. It depends on 028b.
 
 ## Goal

@@ -1,6 +1,6 @@
 # Studio v1 Task 139: Studio Deletes A Feed File Only After Music Index Removes The Entry
 
-Decision: [ADR 0200](../adr/0200-studio-deletes-a-feed-file-only-after-music-index-removes-the-entry.md).
+Decision: [ADR 0200](../archive/adr/0200-studio-deletes-a-feed-file-only-after-music-index-removes-the-entry.md).
 
 Status: Complete on 2026-11-14. The human check of ADR 0200 passed on 2026-11-14.
 

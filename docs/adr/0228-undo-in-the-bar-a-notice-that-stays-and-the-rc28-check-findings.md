@@ -12,9 +12,9 @@
 - Changes: [ADR 0174](../archive/adr/0174-a-feed-check-gives-findings-and-repairs-through-the-draft.md) item 17, the tab label (item 13).
 - Changes: [ADR 0205](../archive/adr/0205-publisher-feeds-announcements-and-show-grants.md) item 19, the order of the Review sheet (items 14 to 16).
 - Changes: [ADR 0117](0117-the-page-of-a-person-finds-values-on-musicindex.md) item 1, for a linked person (item 18).
-- Changes: [ADR 0200](0200-studio-deletes-a-feed-file-only-after-music-index-removes-the-entry.md) items 4 and 6, for a leftover copy (items 19 to 21).
+- Changes: [ADR 0200](../archive/adr/0200-studio-deletes-a-feed-file-only-after-music-index-removes-the-entry.md) items 4 and 6, for a leftover copy (items 19 to 21).
 - Uses: [ADR 0227](0227-undo-and-redo.md) items 1 to 12 and 20 to 22: the history of a page and the operations with no undo.
-- Changed by: [ADR 0229](0229-the-media-host-after-a-follow-a-podping-again-and-empty-folders.md) items 4 and 5, on 2026-11-20. Item 9: a waiting line has no **Send the Podping Again**.
+- Changed by: [ADR 0283](0283-feed-moves-and-retirement.md) items 144 and 145, on 2026-12-01. It restates the change of the archived [ADR 0229](../archive/adr/0229-the-media-host-after-a-follow-a-podping-again-and-empty-folders.md) items 4 and 5 of 2026-11-20. Item 9: a waiting line has no **Send the Podping Again**.
 - Changed by: [ADR 0282](0282-catalog-and-overview.md) items 28 and 112, on 2026-11-30. It restates the change of the archived [ADR 0263](../archive/adr/0263-overview-is-the-start-page-and-each-page-keeps-the-sequence-of-its-feed.md) items 5 and 11 of 2026-11-25. Studio opens Overview after Remove from Collection (item 2). The button that opens the outline page has the name "‹ Sections" (item 18).
 - Changed by: [ADR 0275](0275-a-page-has-one-feed-check-row-and-the-findings-open-in-a-sheet.md) item 1, on 2026-11-29. Item 13 is deleted: the page has no tab **Issues**.
 
@@ -72,7 +72,7 @@ The operator did the human check of rc.28 on 2026-11-20. These findings need a d
 
 20. When Music Index holds the GUID of the feed at an address that is not the address of this file, the file is a leftover copy. The core gives `removal_done: true` for it. The sheet then shows the row of the delete, with the text "Music Index reads this feed from {address}. This file is a leftover copy."
 21. Item 20 does not apply when Studio moved the feed from the address of Music Index to this file. Music Index then reads the earlier address until it follows the move (ADR 0184), and this file is the current feed.
-22. The core compares the two addresses after the same normalization that the core uses for a feed address. The core refuses the delete draft as before for each other answer (ADR 0200 item 6).
+22. The core compares the two addresses after the same normalization that the core uses for a feed address. The core refuses the delete draft as before for each other answer (ADR 0283 item 106).
 
 ## Consequences
 

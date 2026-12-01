@@ -57,9 +57,7 @@ These checks are for the tasks after the tag `v0.1.0-rc.34`.
 
 ## Outside Services
 
-1. The retire of TestLabel. It waits for the deploy of stophammer `ff9bb60` and stophammer-crawler `79bcc74`.
-   - Owner: [the checks of rc.33](../reviews/2026-11-26-rc33-checks.md), step 8.
-2. Check E items 1 and 3: a new picture on a Music Index page with a read-only link shows with **Add**. The sandbox of the agents cannot load pictures from outside hosts.
+1. Check E items 1 and 3: a new picture on a Music Index page with a read-only link shows with **Add**. The sandbox of the agents cannot load pictures from outside hosts.
    - Owner: [the walk of 2026-11-14](../reviews/2026-11-14-human-check-walk.md) and [the checks of rc.30](../reviews/2026-11-21-rc30-checks.md), step 11.
 
 ## Older Open Human Tests

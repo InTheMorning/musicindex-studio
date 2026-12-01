@@ -400,3 +400,33 @@ On 2026-11-30 the operator asked to add "compilation" to the kinds of a release.
 The operator thinks that a compilation is probably a feed with the medium `musicL`, with a curator link to an artist page. Today the curator link of a `musicL` feed is a playlist ([ADR 0086](../archive/adr/0086-a-playlist-links-to-its-artist-or-label.md), [ADR 0266](../archive/adr/0266-a-playlist-shows-below-each-page-that-its-curator-link-names.md)). This is not yet examined.
 
 Recommendation: decision needed. Examine how `kind_shown` and `feedKind` read the kind, and how Music Index names a compilation (`../musicindex/docs/glossary.md`, musicindex R-WORD-1). Then decide if a compilation is a kind of an album or a kind of a playlist, and where it shows in the Catalog. Status: open. The operator put this finding aside on 2026-11-30.
+
+## Finding 41: the Retire block has its buttons far from their steps, and it repeats the notice of a deleted feed
+
+In the retire of TestLabel on 2026-11-30 and 2026-12-01, the operator examined the section "Feed" of the page. The Retire block (`FeedDelete` in `crates/api/ui/editor.js`) has these problems:
+
+1. **Check Again** is in one row with **Stop Retiring**, below the three steps. It reads only Music Index, so it changes only step 2 (ADR 0131 item 6).
+2. **Stop Retiring** shows also when the draft has "Hide from apps" off and only the last write hides the feed. Then the button does nothing (`retireActions` in `crates/api/ui/feeddelete.js`).
+3. The head of the block says "Studio cannot check Podcast Index." (ADR 0131 item 7). This line does not give the state of the retire.
+4. During a retire, **Delete from File Host…** opens the sheet "What do you want to do?". That sheet offers "Take the feed out of the apps" again. Step 3 has **Delete the File**, which opens the same last sheet. The action also has four names: "Delete from File Host…", "Remove the file", "Delete the File" and "Delete the Feed File".
+5. **Feed facts** was below **Stop Retiring**, so it looked like a part of the retire.
+6. After the delete, the Retire block shows **Put the File Back** and **Check Again**. The notice below the page head shows the same two buttons ([ADR 0261](../adr/0261-one-add-menu-the-parent-of-a-new-release-and-the-check-after-rc29.md) item 27).
+
+Recommendation: improvement. Main session opinion: **Check Again** and the line "Checked at …" go on the row of step 2. **Stop Retiring** goes in the head row of the block, and shows only when it can change the draft. The head line gives the state of the retire. During a retire, **Delete from File Host…** does not show, and the choice "Remove the file" has the name "Delete the file".
+
+Operator choices of 2026-12-01:
+
+- Item 5: **Feed facts** comes before the Retire block. Status: corrected on 2026-12-01.
+- Item 6: the Retire block shows only from the start of the retire until the delete. After the delete, only the notice below the page head shows. Status: open.
+  - This changes ADR 0261 item 27, ADR 0198 item 9 and the places of the domain line in ADR 0131 item 19.
+  - ADR 0131 has three "Changed by" lines. Thus area 4 of the [ADR consolidation plan](../plans/adr-consolidation-plan.md) comes first.
+
+Items 1 to 4 are open. Mockups come first.
+
+## Finding 42: TestLabel left TestPublisher in the Catalog after a write
+
+Before the retire write of 2026-12-01, TestLabel was below TestPublisher in the Catalog, and TestPublisher had the count 1. After the write, the label had the title "TestLabel2" and was at the top level, and TestPublisher had the count 0.
+
+The main session did not examine the cause. Possibly the write removed the link to TestPublisher. This is an inference.
+
+Recommendation: examine the written file and the links of the two feeds. Status: open.

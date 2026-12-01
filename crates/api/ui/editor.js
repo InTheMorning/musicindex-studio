@@ -2780,10 +2780,10 @@ function FeedFacts({ feed, draft, onRemoved, onListChanged }) {
     : 'Not loaded yet.';
   const remove = () => run(() => removeFeedFromCollection(feed, deleteUndo, onRemoved));
   const tag = newFeedAddress(feed);
-  // "Remove from Collection" is a row of its own below the facts, so that it
-  // shows with the facts closed.
-  return html`<${FeedDelete} feed=${feed} draft=${draft} onListChanged=${onListChanged} />
-  <details class="disclosure">
+  // Feed facts comes before the Retire block, so that it keeps its place in
+  // each state (operator choice of 2026-12-01). "Remove from Collection" is a
+  // row of its own below them, so that it shows with the facts closed.
+  return html`<details class="disclosure">
     <summary class="link-row"><span class="label">Feed facts</span><span class="summary">GUID, file, version and announcement</span></summary>
     <div class="form">
       <dl class="facts">
@@ -2798,6 +2798,7 @@ function FeedFacts({ feed, draft, onRemoved, onListChanged }) {
       </dl>
     </div>
   </details>
+  <${FeedDelete} feed=${feed} draft=${draft} onListChanged=${onListChanged} />
   <div class="actions"><button class="button destructive" type="button" disabled=${busy} onClick=${remove}>Remove from Collection</button></div>
   ${feed.connector_id != null && html`<div class="actions"><button class="button destructive" type="button"
     onClick=${() => window.dispatchEvent(new CustomEvent('studio-open-feed-delete', { detail: feed.id }))}>Delete from File Host…</button></div>`}

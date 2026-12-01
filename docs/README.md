@@ -197,6 +197,7 @@ This is the index of the project documents. The user guide is in the root [READM
 - [ADR 0281: A track page has tabs, and the profile of a person holds its values](adr/0281-a-track-page-has-tabs-and-the-profile-of-a-person-holds-its-values.md)
 - [ADR 0282: Catalog and Overview](adr/0282-catalog-and-overview.md)
 - [ADR 0283: Feed moves and retirement](adr/0283-feed-moves-and-retirement.md)
+- [ADR 0284: The buttons of the Retire block are on their steps](adr/0284-the-buttons-of-the-retire-block-are-on-their-steps.md)
 
 
 ## Plans
@@ -508,6 +509,7 @@ This is the index of the project documents. The user guide is in the root [READM
 - [Studio v1 task 268: People proposals and the changed field mark](tasks/studio-v1-task-268-people-proposals-and-the-changed-field-mark.md)
 - [Studio v1 task 269: The write notice keeps its space](tasks/studio-v1-task-269-the-write-notice-keeps-its-space.md)
 - [Studio v1 task 270: Track tabs, the websites of a suggestion and the profile of a person](tasks/studio-v1-task-270-track-tabs-suggestion-websites-and-the-person-profile.md)
+- [Studio v1 task 271: The buttons of the Retire block are on their steps](tasks/studio-v1-task-271-the-buttons-of-the-retire-block-are-on-their-steps.md)
 
 ## Reviews
 

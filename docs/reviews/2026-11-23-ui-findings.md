@@ -429,7 +429,7 @@ Operator choices of 2026-11-30, from mockups:
 - Item 4: during a retire, **Delete from File Host…** does not show. Only step 3 opens the delete, and **Move This Release…** stays. The row "Remove the file" of the sheet "What do you want to do?" becomes "Delete the file". The last sheet keeps the title "Delete the Feed File".
   - Status: open.
 
-These choices change ADR 0283 items 95, 98, 110 and 111. A new ADR records them with item 6, and a task builds them.
+[ADR 0284](../adr/0284-the-buttons-of-the-retire-block-are-on-their-steps.md) records items 1 to 4 and item 6. [Task 271](../tasks/studio-v1-task-271-the-buttons-of-the-retire-block-are-on-their-steps.md) builds them.
 
 ## Finding 42: TestLabel left TestPublisher in the Catalog after a write
 

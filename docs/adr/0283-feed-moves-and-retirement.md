@@ -15,6 +15,7 @@
 - Supersedes: [ADR 0198](../archive/adr/0198-the-review-of-a-delete-names-the-delete-and-a-deleted-feed-shows-only-what-it-can-do.md), The Review Of A Delete Names The Delete, And A Deleted Feed Shows Only What It Can Do.
 - Supersedes: [ADR 0200](../archive/adr/0200-studio-deletes-a-feed-file-only-after-music-index-removes-the-entry.md), Studio Deletes A Feed File Only After Music Index Removes The Entry.
 - Supersedes: [ADR 0229](../archive/adr/0229-the-media-host-after-a-follow-a-podping-again-and-empty-folders.md), The Media Host After A Follow, A Podping Again, And Empty Folders.
+- Changed by: [ADR 0284](0284-the-buttons-of-the-retire-block-are-on-their-steps.md), on 2026-11-30. The buttons of the Retire block are on their steps, and the head line gives the state (items 109 to 111). During a retire, the action of item 95 does not show, and the third row of item 98 is "Delete the file". A feed with a done delete shows no Retire block, and its notice has only **Put the File Back** (items 123, 124, 127 and 140).
 - Changes: [ADR 0035](0035-a-release-library-is-the-master-of-each-feed.md) items 19 and 20. A move from a read-only feed sets no redirect and writes no pointer file (item 22).
 - Changes: [ADR 0036](0036-library-records-host-inventory-and-host-operations.md) item 12, the deletion of a move (items 80 to 89).
 - Changes: [ADR 0043](0043-phase-9-connectors-and-the-interface-change.md) item 9, for a move that stage 2 refuses (item 45).

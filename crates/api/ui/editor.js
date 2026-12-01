@@ -52,7 +52,7 @@ import { shortType as formatLabel, propertiesSummary, propertiesOpen, propertyRo
 import { MOVE_SCOPES, fileHostRows, planRows, stayRows, deleteLabel, deleteAllLabel, DELETE_NOTE_ON, DELETE_NOTE_OFF, waitLabel, waitingView, readyNotice, partMoveNotice, existsRefusalView, addDisabled, replacesCopyNote, replaceWarning, indexNeedsRead, INDEX_READ_AGAIN_MS } from './releasemove.js';
 import { PURPOSES, purposeTokens, withPurpose, imageFacts, artworkSummary, artworkPreview } from './artwork.js';
 import { fieldKind, sources, hostTree, canSelect, reasonText, acceptsFile, dropResult, addsAsTrackFile, refusedText, wrongKindText, replacedAddresses, selectedFacts, TRACK_FILES_ACCEPT } from './picker.js';
-import { deleteChoices, leftoverLine, deleteButtonEnabled, retireSteps, retireCheckedLine, retireActions, retireBlockShown, domainLine, DELETE_POINTS, operationNote, refusedDelete } from './feeddelete.js';
+import { deleteChoices, leftoverLine, deleteButtonEnabled, retireSteps, retireHeadLine, retireBlockShown, domainLine, DELETE_POINTS, operationNote, refusedDelete } from './feeddelete.js';
 import { writeResult, alsoRows, rowsToWrite, pageWriteFailed, writeInOrder, reviewRemoveLabel, discardFailureTitle, ALSO_WRITE_HINT } from './writeresult.js';
 import { undoKey } from './undohistory.js';
 
@@ -1987,26 +1987,15 @@ export async function removeFeedFromCollection(feed, deleteUndo, onRemoved) {
 export const OPEN_MERGE = 'studio-open-merge';
 export const OPEN_FEED_MOVE = 'studio-open-feed-move';
 export const OPEN_DELETE_REVIEW = 'studio-open-delete-review';
-// The notice under the head of a deleted feed sends the new retire state in
-// `detail.state` and the ID of the feed in `detail.id`. The Retire block
-// shows that state (ADR 0231 item 1).
-export const RETIRE_STATE = 'studio-retire-state';
-
 // Put the file of a deleted feed back. The route gives the feed its file host
-// again, so the feed list loads before Review opens. The Retire block and the
-// notice under the head both use this function (ADR 0231 item 1).
+// again, so the feed list loads before Review opens. Only the notice under the
+// head uses this function (ADR 0284 item 8).
 export async function restoreDeletedFile(feedId, onListChanged) {
   await api(`/feeds/${feedId}/delete/restore`, { method: 'POST' });
   if (onListChanged) await onListChanged();
   window.dispatchEvent(new Event(OPEN_DELETE_REVIEW));
 }
 
-// Read the retire state again. The Retire block shows the answer through
-// `RETIRE_STATE`.
-export async function checkDeletedAgain(feedId) {
-  const state = await api(`/feeds/${feedId}/retire/state`, { method: 'POST' });
-  window.dispatchEvent(new CustomEvent(RETIRE_STATE, { detail: { id: feedId, state } }));
-}
 // Sent after a write, with the ID of the written feed in `detail.id`. The
 // outside checks read that feed again (task 210 item 3).
 export const OUTSIDE_RECHECK = 'studio-outside-recheck';
@@ -2800,8 +2789,6 @@ function FeedFacts({ feed, draft, onRemoved, onListChanged }) {
   </details>
   <${FeedDelete} feed=${feed} draft=${draft} onListChanged=${onListChanged} />
   <div class="actions"><button class="button destructive" type="button" disabled=${busy} onClick=${remove}>Remove from Collection</button></div>
-  ${feed.connector_id != null && html`<div class="actions"><button class="button destructive" type="button"
-    onClick=${() => window.dispatchEvent(new CustomEvent('studio-open-feed-delete', { detail: feed.id }))}>Delete from File Host…</button></div>`}
   <${ErrorNotice} error=${error} />`;
 }
 
@@ -2849,7 +2836,7 @@ function FeedDelete({ feed, draft, onListChanged }) {
       .catch(() => { if (request === deleteStateRequest.current) setDeleteState(null); });
     return () => { deleteStateRequest.current += 1; };
   }, [firstOpen, feed.id]);
-  const retiring = retireOpen || Boolean(draft && draft.hidden) || Boolean(feed.host_deleted);
+  const retiring = !feed.host_deleted && (retireOpen || Boolean(draft && draft.hidden));
   // A write changes the version of the feed, and a delete sets
   // `host_deleted`. Each of them reads the retire state again, so the steps
   // do not show the state before the write (finding 6 of the rc.22 test).
@@ -2873,16 +2860,6 @@ function FeedDelete({ feed, draft, onListChanged }) {
     if (!retiring) { retireRequest.current += 1; setRetire(null); return; }
     loadRetire();
   }, [retiring, feed.id, written]);
-  // The notice under the head checks again and gives the state here.
-  useEffect(() => {
-    const show = (event) => {
-      if (event.detail.id !== feed.id) return;
-      retireRequest.current += 1;
-      showRetire(event.detail.state);
-    };
-    window.addEventListener(RETIRE_STATE, show);
-    return () => window.removeEventListener(RETIRE_STATE, show);
-  }, [feed.id]);
   const loadPreview = (include) => action.run(async () => {
     // The old preview stays while the request runs. The sheet keeps its
     // height, and the check box and Delete are off (`action.busy`).
@@ -2909,11 +2886,6 @@ function FeedDelete({ feed, draft, onListChanged }) {
     if (draft) draft.show(answer);
     setRetireOpen(false);
   });
-  // The restore draft brings the file back through a usual write (ADR 0198
-  // item 10). The route gives the feed its file host again, so the feed
-  // list loads before Review opens. Review then shows a usual write, not
-  // a move of a read-only feed. `OPEN_DELETE_REVIEW` loads the draft.
-  const restoreFile = () => action.run(() => restoreDeletedFile(feed.id, onListChanged));
   const discardDelete = async () => {
     if (keepDeleteDraft.current) { keepDeleteDraft.current = false; return; }
     if (!deleteDraftStarted.current) { setFinalOpen(false); return; }
@@ -2933,23 +2905,25 @@ function FeedDelete({ feed, draft, onListChanged }) {
   const pointerStays = rows ? rows.stays.filter((file) => file.reason === 'pointer_file').length : 0;
   const usedStays = rows ? rows.stays.filter((file) => file.reason === 'used_by_feeds').length : 0;
   const fileNoun = (count, singular, plural) => `${count} ${count === 1 ? singular : plural}`;
-  const steps = retire && retireSteps(retire);
-  const checkedLine = retireCheckedLine(retireCheckedAt);
-  const activeRetire = retireBlockShown(retire, feed.host_deleted);
+  const steps = retire && retireSteps(retire, retireCheckedAt);
+  const activeRetire = !feed.host_deleted && retireBlockShown(retire);
+  // During a retire, step 3 is the only way to the delete (ADR 0284 item 6).
+  const showDeleteAction = feed.connector_id != null && !feed.host_deleted && !retiring && !activeRetire;
   return html`
-    ${activeRetire && html`<div class="retire-head"><span class="label">Retire</span><span class="summary">Studio cannot check Podcast Index.</span></div>
-      <div class="retire-domain"><${DomainLine} domain=${feed.address_host} deleted=${Boolean(feed.host_deleted)} /></div>
+    ${feed.host_deleted
+      ? html`<div class="retire-domain"><${DomainLine} domain=${feed.address_host} deleted /></div>`
+      : activeRetire && html`<div class="retire-head"><span class="label">Retire</span><span class="summary">${retireHeadLine(retire)}</span></div>
+      <div class="retire-domain"><${DomainLine} domain=${feed.address_host} /></div>
       ${steps.map((row) => html`<div class=${`delete-step${row.done ? ' done' : ''}`} key=${row.number}>
-          <span class="num">${row.done ? '✓' : row.number}</span><span class="text"><span class="label">${row.title}</span><span class="summary">${row.text}</span></span>
-          ${row.button && html`<button class="button destructive" type="button" disabled=${action.busy} onClick=${openFinal}>${row.button}</button>`}
+          <span class="num">${row.done ? '✓' : row.number}</span><span class="text"><span class="label">${row.title}</span><span class="summary">${row.text}</span>
+            ${row.note && html`<span class="summary" role="status">${row.note}</span>`}</span>
+          ${row.button === 'Delete the File' && html`<button class="button destructive" type="button" disabled=${action.busy} onClick=${openFinal}>${row.button}</button>`}
+          ${row.button === 'Check Again' && html`<button class="button" type="button" disabled=${action.busy} onClick=${loadRetire}>${row.button}</button>`}
+          ${row.button === 'Stop Retiring' && html`<button class="button" type="button" disabled=${action.busy} onClick=${stopRetire}>${row.button}</button>`}
         </div>`)}
-      ${checkedLine && html`<p class="hint" role="status">${checkedLine}</p>`}
-      <div class="actions">${retireActions(retire).map((key) => key === 'restore'
-        ? html`<button class="button" type="button" key=${key} disabled=${action.busy} onClick=${restoreFile}>Put the File Back</button>`
-        : key === 'check'
-          ? html`<button class="button" type="button" key=${key} disabled=${action.busy} onClick=${loadRetire}>Check Again</button>`
-          : html`<button class="button" type="button" key=${key} disabled=${action.busy} onClick=${stopRetire}>Stop Retiring</button>`)}</div>
       <${ErrorNotice} error=${action.error} />`}
+    ${showDeleteAction && html`<div class="actions"><button class="button destructive" type="button"
+      onClick=${() => window.dispatchEvent(new CustomEvent('studio-open-feed-delete', { detail: feed.id }))}>Delete from File Host…</button></div>`}
     <dialog ref=${firstRef} class="sheet small" aria-labelledby="delete-host-title" onClose=${() => setFirstOpen(false)}>
       <header><h2 id="delete-host-title">What do you want to do?</h2><button class="button quiet icon-button" type="button" aria-label="Close" onClick=${() => firstRef.current.close()}>✕</button></header>
       <div class="body">${leftoverLine(deleteState) && html`<p class="hint">${leftoverLine(deleteState)}</p>`}<div class="group rows">

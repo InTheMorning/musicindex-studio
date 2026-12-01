@@ -4,7 +4,7 @@ Plan: [Studio v1 phase plan](../plans/studio-v1-phase-plan.md).
 Source: [UI findings](../reviews/2026-11-23-ui-findings.md), finding 41, with its operator choices of 2026-11-30 and 2026-12-01.
 Decisions: [ADR 0284](../adr/0284-the-buttons-of-the-retire-block-are-on-their-steps.md). It changes [ADR 0283](../adr/0283-feed-moves-and-retirement.md) items 95, 98, 109 to 111, 123, 124, 127 and 140.
 
-Status: open. One packet.
+Status: done. Packet 271a is in the code. The human check is open.
 
 ## Base components
 
@@ -66,3 +66,10 @@ Visual acceptance criteria (main session, screenshots at 1280 px and 390 px, in 
 Human acceptance criteria:
 
 - The operator retires a test feed on a real file host and examines the block at each step.
+
+## Result
+
+- Packet 271a: the main session examined the diff and ran `tools/gate.sh`. The gate passed.
+- The main session made screenshots at 1280 px and 390 px, in the two themes, of each state of the visual list. Each state was correct, and `$edges()` gave no finding.
+- The fit check at 390 px of the 1280 px walk gave eight overlaps of the Role select with the top bar. The walk scrolled the page, and the select was below the fixed top bar. Task 271 does not change the Role section or the top bar.
+- Open: the human check.

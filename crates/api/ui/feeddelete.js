@@ -18,13 +18,13 @@ const DELETE_CHOICES = [
   },
   {
     action: 'delete',
-    title: 'Remove the file',
+    title: 'Delete the file',
     text: 'Music Index does not hold this feed.',
     destructive: true,
   },
 ];
 
-// The row "Remove the file" shows only after Music Index removed the entry
+// The row "Delete the file" shows only after Music Index removed the entry
 // (ADR 0200 item 4).
 export function deleteChoices(state) {
   if (state?.removal_done === true) return DELETE_CHOICES;
@@ -60,12 +60,11 @@ export const DELETE_POINTS = [
   { mark: '↺', text: 'You can put the file back later with', button: 'Put the File Back', after: 'on this feed' },
 ];
 
-// The Retire block shows when the feed asks to be removed, and for each feed
-// with a done delete, also when its draft does not hide the feed (ADR 0261
-// item 27).
-export function retireBlockShown(state, hostDeleted) {
+// The Retire block shows when the feed asks to be removed, until the delete
+// (ADR 0284 item 1).
+export function retireBlockShown(state) {
   if (!state) return false;
-  return state.ask !== 'no' || hostDeleted === true || state.delete === 'done';
+  return state.ask !== 'no' && state.delete !== 'done';
 }
 
 // The notice under the head of a deleted feed, on each tab (ADR 0231 item
@@ -75,13 +74,8 @@ export function deletedNotice(feed) {
   if (feed?.host_deleted !== true) return null;
   return {
     text: 'The feed file of this release is deleted from its file host.',
-    actions: ['restore', 'check'],
+    actions: ['restore'],
   };
-}
-
-// The buttons of the Retire block, in their sequence (ADR 0198 item 9).
-export function retireActions(state) {
-  return state?.delete === 'done' ? ['restore', 'check'] : ['check', 'stop'];
 }
 
 const step = (number, title, text, done, button = null) => ({ number, title, text, done, button });
@@ -90,7 +84,15 @@ export function retireCheckedLine(time) {
   return time ? `Checked at ${time}` : null;
 }
 
-export function retireSteps(state) {
+// The state line of the head of the Retire block (ADR 0284 item 4).
+export function retireHeadLine(state) {
+  if (state?.ask === 'written_cleared') return 'Write the draft to stop';
+  if (state?.ask === 'draft_only') return 'Write the draft to start';
+  if (state?.removal_done === true) return 'Ready to delete the file';
+  return 'Waiting for Music Index';
+}
+
+export function retireSteps(state, checkedAt) {
   const askDone = state.ask === 'draft_only' || state.ask === 'written';
   const askText = state.ask === 'draft_only'
     ? 'Hide from apps is on in the draft.'
@@ -109,9 +111,10 @@ export function retireSteps(state) {
   const deleted = state.delete === 'done';
   const deleteButton = state.removal_done ? 'Delete the File' : null;
   return [
-    step(1, 'The feed asks to be removed', askText, askDone),
-    step(2, 'Music Index removes the entry', removalText, removed),
-    step(3, 'Delete the file', deleted ? 'The file is deleted.' : removed
+    step(1, 'The feed asks to be removed', askText, askDone,
+      state.ask === 'draft_only' || state.ask === 'written' ? 'Stop Retiring' : null),
+    { ...step(2, 'Music Index removes the entry', `${removalText} Studio cannot check Podcast Index.`, removed, 'Check Again'), note: retireCheckedLine(checkedAt) },
+    step(3, 'Delete the file', removed
       ? 'Music Index removed the entry. You can delete the file now.'
       : 'Wait until Music Index removes the entry.', deleted, deleted ? null : deleteButton),
   ];

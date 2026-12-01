@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { deleteChoices, deleteButtonEnabled, deleteWrite, refusedDelete, retireSteps, retireCheckedLine, leftoverLine, operationNote, domainLine, DELETE_POINTS, retireActions, retireBlockShown, deletedNotice } from '../ui/feeddelete.js';
+import { deleteChoices, deleteButtonEnabled, deleteWrite, refusedDelete, retireSteps, retireCheckedLine, retireHeadLine, leftoverLine, operationNote, domainLine, DELETE_POINTS, retireBlockShown, deletedNotice } from '../ui/feeddelete.js';
 import { readFileSync } from 'node:fs';
 
 test('the choice sheet gives the goals of ADR 0131 items 2 to 4 and the third row only after removal', () => {
@@ -9,7 +9,7 @@ test('the choice sheet gives the goals of ADR 0131 items 2 to 4 and the third ro
   assert.deepEqual(all.map(({ action, title, text, destructive }) => [action, title, text, destructive]), [
     ['move', 'Put the feed on a different file host', 'Apps and Music Index follow. Nothing is lost.', false],
     ['retire', 'Take the feed out of the apps', 'The file stays. You can stop this later.', false],
-    ['delete', 'Remove the file', 'Music Index does not hold this feed.', true],
+    ['delete', 'Delete the file', 'Music Index does not hold this feed.', true],
   ], `ADR 0131 items 2 to 4: with removal_done, the sheet has three goal rows. ${fix}`);
   assert.ok(all.every((choice) => !('recommended' in choice)),
     `ADR 0131 item 1: no row has a tag. ${fix}`);
@@ -44,13 +44,21 @@ test('the last sheet gives the three state points of ADR 0131 item 10', () => {
   ], 'ADR 0131 item 10: three state points. Fix DELETE_POINTS in crates/api/ui/feeddelete.js.');
 });
 
-test('the Retire block gives Put the File Back only for a done delete', () => {
-  assert.deepEqual(retireActions({ delete: 'done' }), ['restore', 'check'],
-    'ADR 0198 item 9: a done delete shows restore before check. Fix retireActions in crates/api/ui/feeddelete.js.');
-  for (const value of ['not_done', 'pending', undefined]) {
-    assert.deepEqual(retireActions({ delete: value }), ['check', 'stop'],
-      'ADR 0198 item 9: only a done delete shows restore. Fix retireActions in crates/api/ui/feeddelete.js.');
-  }
+test('ADR 0284 items 2 and 3 put each action on its step', () => {
+  for (const ask of ['draft_only', 'written']) assert.equal(retireSteps(state({ ask }))[0].button, 'Stop Retiring', 'ADR 0284 item 3: show Stop Retiring for this draft state. Fix retireSteps in crates/api/ui/feeddelete.js.');
+  assert.equal(retireSteps(state({ ask: 'written_cleared' }))[0].button, null, 'ADR 0284 item 3: hide Stop Retiring when written_cleared. Fix retireSteps in crates/api/ui/feeddelete.js.');
+  assert.equal(retireSteps(state())[1].button, 'Check Again', 'ADR 0284 item 2: put Check Again on step 2. Fix retireSteps in crates/api/ui/feeddelete.js.');
+  assert.equal(retireSteps(state({ removal_done: true }))[2].button, 'Delete the File', 'ADR 0284 item 2: put Delete the File on step 3. Fix retireSteps in crates/api/ui/feeddelete.js.');
+  assert.equal(retireSteps(state(), '11:06:23')[1].note, 'Checked at 11:06:23', 'ADR 0284 item 2: put the check time in the step 2 note. Fix retireSteps in crates/api/ui/feeddelete.js.');
+  assert.match(retireSteps(state())[1].text, /Studio cannot check Podcast Index\.$/, 'ADR 0284 item 5: end step 2 with the Podcast Index line. Fix retireSteps in crates/api/ui/feeddelete.js.');
+});
+
+test('ADR 0284 item 4 gives the head line for each retire state', () => {
+  const fix = 'ADR 0284 item 4: give the head line of this state. Fix retireHeadLine in crates/api/ui/feeddelete.js.';
+  assert.equal(retireHeadLine(state({ ask: 'written_cleared', removal_done: true })), 'Write the draft to stop', fix);
+  assert.equal(retireHeadLine(state({ ask: 'draft_only', removal_done: true })), 'Write the draft to start', fix);
+  assert.equal(retireHeadLine(state({ removal_done: true })), 'Ready to delete the file', fix);
+  assert.equal(retireHeadLine(state()), 'Waiting for Music Index', fix);
 });
 
 test('editor.js has no loss list and uses DomainLine in the four places', () => {
@@ -88,7 +96,7 @@ test('Walk 2026-11-26 finding 9: the Retire check line uses the given local time
 test('retire steps show the state of each step', () => {
   const steps = retireSteps(state({ removal: { answer: 'removed' }, removal_done: true, delete: 'done' }));
   assert.deepEqual(steps.map(({ done }) => done), [true, true, true]);
-  assert.equal(steps[1].text, 'Music Index does not hold this feed.');
+  assert.match(steps[1].text, /^Music Index does not hold this feed\./);
   assert.equal(steps[2].button, null);
 });
 
@@ -100,7 +108,7 @@ test('step three has no button before removal and offers Delete the File after r
 
 test('step three has no button when Music Index holds a replaced GUID', () => {
   const result = retireSteps(state({ removal: { answer: 'held_with_other_guid', new_guid: 'new-guid' } }));
-  assert.equal(result[1].text, 'Music Index holds this feed with a different GUID.');
+  assert.match(result[1].text, /^Music Index holds this feed with a different GUID\./);
   assert.equal(result[2].button, null,
     'ADR 0200 items 3 and 5: a GUID that Music Index replaced gives no delete. Fix retireSteps in crates/api/ui/feeddelete.js.');
 });
@@ -187,12 +195,10 @@ test('ADR 0255 item 19 puts the podping choice in the footer and refused deletes
     'ADR 0036 item 13: refused deletion is a warning status row. Fix BlockedDeleteRow in crates/api/ui/editor.js.');
 });
 
-test('ADR 0198 hides actions that a deleted feed cannot use', () => {
+test('ADR 0284 item 6 hides the separate delete action during a retire', () => {
   const editor = readFileSync(new URL('../ui/editor.js', import.meta.url), 'utf8');
-  assert.ok(editor.includes('retireActions(retire).map(') && editor.includes('onClick=${stopRetire}>Stop Retiring</button>'),
-    'ADR 0198 item 6: the Retire block takes its buttons from retireActions, which hides Stop Retiring after the delete. Fix FeedDelete in crates/api/ui/editor.js.');
-  assert.ok(!retireActions({ delete: 'done' }).includes('stop'),
-    'ADR 0198 item 6: hide Stop Retiring after the delete. Fix retireActions in crates/api/ui/feeddelete.js.');
+  assert.ok(editor.includes('showDeleteAction = feed.connector_id != null && !feed.host_deleted && !retiring && !activeRetire'),
+    'ADR 0284 item 6: show Delete from File Host only outside the Retire block. Fix FeedDelete in crates/api/ui/editor.js.');
   assert.ok(editor.includes('!feed.host_deleted && candidates.length > 0'),
     'ADR 0198 item 7: hide the linked page picker after the delete.');
   assert.ok(editor.includes('!feed.host_deleted && candidates.length === 0'),
@@ -209,8 +215,8 @@ test('ADR 0198 reads the retire state again after a write', () => {
     'ADR 0198 item 6: the Retire block must read its state again after a write. Add the version of the feed and host_deleted to the dependencies of the retire state effect in FeedDelete.');
   assert.ok(editor.includes('if (request === retireRequest.current) showRetire(state);'),
     'ADR 0198 item 6: a late answer must not show the state before the write. Set the retire state only from the answer of the last request.');
-  assert.ok(editor.includes('onClick=${loadRetire}>Check Again</button>') && !editor.includes('setRetire(await api('),
-    'ADR 0198 item 6: Check Again must use loadRetire. Do not set the retire state directly from an API answer.');
+  assert.ok(editor.includes("row.button === 'Check Again' && html`<button class=\"button\" type=\"button\" disabled=${action.busy} onClick=${loadRetire}>${row.button}</button>`") && !editor.includes('setRetire(await api('),
+    'ADR 0284 item 2: Check Again must use loadRetire on step 2. Do not set the retire state directly from an API answer.');
 });
 
 test('a leftover copy shows the row of the delete and the line of ADR 0228 item 20', () => {
@@ -242,24 +248,20 @@ test('ADR 0261 items 25 and 26: the sheets say that Music Index does not hold th
   }
 });
 
-test('ADR 0261 item 27: the Retire block shows for a feed with a done delete that is not hidden', () => {
+test('ADR 0284 item 1: the Retire block hides after delete and when ask is no', () => {
   const fix = 'Fix retireBlockShown in crates/api/ui/feeddelete.js and its use in crates/api/ui/editor.js.';
-  assert.equal(retireBlockShown({ ask: 'no', delete: 'done' }, true), true,
-    `ADR 0261 item 27: Put the File Back must show for a deleted feed that the draft does not hide. ${fix}`);
-  assert.equal(retireBlockShown({ ask: 'no', delete: 'not_done' }, false), false,
-    `ADR 0261 item 27: a feed that is not retiring and not deleted has no block. ${fix}`);
-  assert.equal(retireBlockShown(null, true), false,
-    `ADR 0261 item 27: the block waits for the retire state. ${fix}`);
-  assert.deepEqual(retireActions({ ask: 'no', delete: 'done' }), ['restore', 'check'],
-    `ADR 0198 item 6 and ADR 0261 item 27: a deleted feed has no Stop Retiring. ${fix}`);
+  assert.equal(retireBlockShown({ ask: 'no', delete: 'done' }), false, `ADR 0284 item 1: hide the block after delete. ${fix}`);
+  assert.equal(retireBlockShown({ ask: 'no', delete: 'not_done' }), false, `ADR 0284 item 1: hide the block when ask is no. ${fix}`);
+  assert.equal(retireBlockShown({ ask: 'written', delete: 'not_done' }), true, `ADR 0284 item 1: show an active retire. ${fix}`);
+  assert.equal(retireBlockShown(null), false, `ADR 0284 item 1: wait for retire state. ${fix}`);
 });
 
-test('ADR 0231 item 1: a deleted feed has a notice with two actions, a feed that is not deleted has none', () => {
+test('ADR 0284 items 8 and 9: a deleted feed notice offers only restore', () => {
   const fix = 'Fix deletedNotice in crates/api/ui/feeddelete.js and its use in OutsideNotices in crates/api/ui/app.js.';
   assert.deepEqual(deletedNotice({ host_deleted: true }), {
     text: 'The feed file of this release is deleted from its file host.',
-    actions: ['restore', 'check'],
-  }, `ADR 0231 item 1: the notice has the text and the actions Put the File Back and Check Again. ${fix}`);
+    actions: ['restore'],
+  }, `ADR 0284 items 8 and 9: the notice has only Put the File Back. ${fix}`);
   for (const feed of [{ host_deleted: false }, {}, null, undefined]) {
     assert.equal(deletedNotice(feed), null, `ADR 0231 item 1: a feed that is not deleted has no notice. ${fix}`);
   }

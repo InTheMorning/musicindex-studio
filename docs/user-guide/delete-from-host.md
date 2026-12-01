@@ -9,18 +9,20 @@ Studio cannot examine Podcast Index. The entry can keep its last payment recipie
 2. Select **Delete from File Host…**. A sheet opens.
    - Select **Put the feed on a different file host** to move it.
    - Select **Take the feed out of the apps** to retire it.
-   - **Remove the file** shows only when Studio confirms that removal can proceed.
+   - **Delete the file** shows only when Studio confirms that removal can proceed.
 
 ## Retire the feed
 
-Studio shows three steps in the section **Feed**. It reads Music Index when this page opens and when you select **Check Again**.
-Keep the feed address after you remove the file. A different address does not give the entry back.
+Studio shows three steps in the section **Feed**. Each step has its action button.
+Studio reads Music Index when this page opens and when you select **Check Again** on step 2.
+Keep the feed address after you delete the file. A different address does not restore the entry.
 
 1. Review and write the change that hides the feed from apps.
-2. Select **Check Again** to read the current answer from Music Index.
+2. Select **Check Again** to read the current answer from Music Index. Studio cannot check Podcast Index.
 3. When Music Index removes the entry, select **Delete the File**.
 
-Wait until Studio confirms removal before you select **Delete the File**. Select **Stop Retiring** to turn off the hide switch in the draft.
+Wait until Music Index confirms removal before you select **Delete the File** on step 3.
+Select **Stop Retiring** on step 1 to turn off the hide setting in the draft.
 Review and write that change through the usual write flow.
 
 ## Delete the file
@@ -35,4 +37,4 @@ Select **Delete** to open Review. Examine the diff and write it to remove the fi
 Select **Cancel**, close the sheet, or press Escape to discard the delete draft.
 
 After the write, Studio keeps the feed in the collection as read-only.
-Select **Put the File Back**, examine Review, then write the draft to put the file back.
+Select **Put the File Back**, examine Review, then write the draft to restore the file.

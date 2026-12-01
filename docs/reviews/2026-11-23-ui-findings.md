@@ -445,8 +445,8 @@ The main session examined a copy of the collection of 2026-11-29 and a copy of 2
 
 Only the route `PUT /feeds/{id}/role` changed the role. The select menu "Role" of the page calls it, and so do Undo and Redo of a role change. The Catalog path sets a role only on a page with no role. TestLabel had no linked release, so the role change changed no draft, made no line in Review and gave no notice.
 
-How the select menu changed is an inference. The section "Role" is first on the page, directly above "Title". When the select menu has the focus, the Down Arrow key selects the next option, and "Publisher" is the option after "Label". A Down Arrow to scroll the page to the Retire block would give this change. The main session did not repeat this in the app.
+On 2026-12-01 the operator said that the operator possibly changed the role on purpose. Then the place of TestLabel in the Catalog is correct. Two pages with the role `hosting` have the same rank, so neither page is below the other.
 
-Recommendation: defect. A role change that moves a page in the Catalog changes no draft and shows nothing. ADR 0282 items 41 to 55 ask one question for each change of a page, and the role control does not. A correction needs a decision. Option 1: the role control asks before a change that moves the page in the tree. Option 2: the role is only in a sheet.
+Recommendation: not a defect of the tree. A possible improvement: a role change that moves a page in the Catalog changes no draft and shows nothing. ADR 0282 items 41 to 55 ask one question for each change of a page, and the role control does not. Option 1: the role control asks before a change that moves the page in the tree. Option 2: the role is only in a sheet.
 
-Status: cause found. The correction is open.
+Status: cause found. The improvement waits for an operator choice.

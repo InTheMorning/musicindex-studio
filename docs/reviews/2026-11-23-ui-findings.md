@@ -166,6 +166,14 @@ What the code does:
 
 Recommendation: defect in the words. "Used in" counts only linked credits, and the row must say so. Example: "No linked credit yet. 2 credits in your feeds have this name." "Where this person is" can add a line "Also credited by name on 2 tracks · not added yet" that opens the row of "More from your feeds".
 
+Status (2026-12-01): no defect remains. [Task 267](../tasks/studio-v1-task-267-a-credit-name-is-a-name-and-review-fills-people-values.md) (95c1c22, [ADR 0279](../adr/0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md)) removed the cause. A credit name is only a name, and the core matches each credit by name:
+
+- "Used in" counts each credit with the same name, also a credit with no key (`credit_name_uses` in `crates/core/src/people.rs`). "No feed yet" thus shows only when no credit in the feeds has the name.
+- "Where this person is" includes each credit with the name, with its role (`uses`).
+- "More from your feeds" leaves out a credit that has a credit name of a person (`more_items`). The two sections thus do not show the same tracks.
+
+Operator choice (2026-12-01): no word change.
+
 ## Finding 14: Add makes a second credit name, and the feeds keep no key
 
 What the code does:
@@ -200,6 +208,8 @@ Decision: [ADR 0276](../adr/0276-a-person-has-one-list-of-nostr-keys.md) item 10
 The fold at the top of the picture list gives a count and no kind of value. The user must open it to know if it is a picture, a website or a key.
 
 Recommendation: improvement. Name the kind, for example "1 other picture in your feeds and profiles".
+
+Operator choice (2026-12-01): the line names the kind of value. The list of the picture says "picture" or "pictures". The list of the website says "website" or "websites", as the list "Websites" of the tab **Profile** does. Status: built in `detailCollapsedLine` of `crates/api/ui/people.js`, with a Node test. The walk of 2026-12-01 showed "2 other websites in your feeds and profiles" at 1280 px and 390 px.
 
 ## Finding 18: the row buttons are stronger than the row
 
@@ -417,19 +427,19 @@ Recommendation: improvement. Main session opinion: **Check Again** and the line 
 Operator choices of 2026-12-01:
 
 - Item 5: **Feed facts** comes before the Retire block. Status: corrected on 2026-12-01.
-- Item 6: the Retire block shows only from the start of the retire until the delete. After the delete, only the notice below the page head shows. Status: open.
+- Item 6: the Retire block shows only from the start of the retire until the delete. After the delete, only the notice below the page head shows. Status: built in task 271 (1b58e42). The operator check is open.
   - This changes ADR 0261 item 27, ADR 0198 item 9 and the places of the domain line in ADR 0131 item 19.
   - ADR 0131 has three "Changed by" lines. Thus area 4 of the [ADR consolidation plan](../plans/adr-consolidation-plan.md) comes first.
 
 Operator choices of 2026-11-30, from mockups:
 
 - Items 1 and 2: each button is on the row of its step. **Stop Retiring** is on step 1, and it shows only when it can change the draft. **Check Again** is on step 2, and the line "Checked at …" is below the text of step 2. No row of buttons is below the steps.
-  - Status: open.
-- Item 3: the head line gives the state in words: "Write the draft to start", "Waiting for Music Index" or "Ready to delete the file". The line "Studio cannot check Podcast Index." moves into the text of step 2. Status: open.
+  - Status: built in task 271 (1b58e42). The operator check is open.
+- Item 3: the head line gives the state in words: "Write the draft to start", "Waiting for Music Index" or "Ready to delete the file". The line "Studio cannot check Podcast Index." moves into the text of step 2. Status: built in task 271 (1b58e42). The operator check is open.
 - Item 4: during a retire, **Delete from File Host…** does not show. Only step 3 opens the delete, and **Move This Release…** stays. The row "Remove the file" of the sheet "What do you want to do?" becomes "Delete the file". The last sheet keeps the title "Delete the Feed File".
-  - Status: open.
+  - Status: built in task 271 (1b58e42). The operator check is open.
 
-[ADR 0284](../adr/0284-the-buttons-of-the-retire-block-are-on-their-steps.md) records items 1 to 4 and item 6. [Task 271](../tasks/studio-v1-task-271-the-buttons-of-the-retire-block-are-on-their-steps.md) builds them.
+[ADR 0284](../adr/0284-the-buttons-of-the-retire-block-are-on-their-steps.md) records items 1 to 4 and item 6. [Task 271](../tasks/studio-v1-task-271-the-buttons-of-the-retire-block-are-on-their-steps.md) built them.
 
 ## Finding 42: TestLabel left TestPublisher in the Catalog after its role changed
 

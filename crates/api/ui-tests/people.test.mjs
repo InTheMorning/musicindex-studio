@@ -1241,12 +1241,15 @@ test('ADR 0113: the list of suggestions is open, collapsed or none', async () =>
   assert.equal(open.rows[0].profile, 'npub1abcdefghijklmnop');
   const collapsed = detailList('img', 'https://x.example/p.jpg', detail, null, new Map(), []);
   assert.equal(collapsed.state, 'collapsed');
-  assert.equal(collapsed.collapsedLine, '2 other values in your feeds and profiles');
-  assert.equal(detailList('img', 'x', { img: [detail.img[0]] }, null, new Map(), []).collapsedLine, '1 other value in your feeds and profiles');
+  assert.equal(collapsed.collapsedLine, '2 other pictures in your feeds and profiles');
+  assert.equal(detailList('img', 'x', { img: [detail.img[0]] }, null, new Map(), []).collapsedLine, '1 other picture in your feeds and profiles');
   const none = detailList('href', '', detail, null, new Map(), []);
   assert.equal(none.state, 'none');
   assert.equal(none.heading, 'Suggestions for the information address');
   assert.equal(detailList('href', '', null, null, new Map(), []).state, 'none');
+  const sites = { href: [{ value: 'https://a.example', sources: [] }, { value: 'https://b.example', sources: [] }] };
+  assert.equal(detailList('href', 'https://c.example', sites, null, new Map(), []).collapsedLine, '2 other websites in your feeds and profiles');
+  assert.equal(detailList('href', 'x', { href: [sites.href[0]] }, null, new Map(), []).collapsedLine, '1 other website in your feeds and profiles');
 });
 
 test('ADR 0113: the source lines name each source and join with a dot', async () => {

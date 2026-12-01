@@ -1633,10 +1633,12 @@ export const DETAIL_HEADINGS = {
   href: 'Suggestions for the information address',
 };
 
-// The collapsed line of a list of N values.
-export const detailCollapsedLine = (count) => (count === 1
-  ? '1 other value in your feeds and profiles'
-  : `${count} other values in your feeds and profiles`);
+// The collapsed line of a list of N values. `field` is `img` or `href`, and
+// the line names the kind of value.
+export const detailCollapsedLine = (count, field) => {
+  const [one, many] = field === 'img' ? ['picture', 'pictures'] : ['website', 'websites'];
+  return `${count} other ${count === 1 ? one : many} in your feeds and profiles`;
+};
 
 // The line of one source of a suggestion. `field` is `img` or `href`.
 // `profiles` is the `profileMap` or null, `titles` maps a feed ID to its
@@ -1681,7 +1683,7 @@ export function detailList(field, current, detail, profiles, titles, feeds = [],
   }));
   let state = 'none';
   if (rows.length > 0) state = String(current ?? '').trim() === '' ? 'open' : 'collapsed';
-  return { state, heading: DETAIL_HEADINGS[field], collapsedLine: detailCollapsedLine(rows.length), rows };
+  return { state, heading: DETAIL_HEADINGS[field], collapsedLine: detailCollapsedLine(rows.length, field), rows };
 }
 
 // ---- The page "Check your feeds" (ADR 0203 items 64, 65, 66, 63 and 70) ----

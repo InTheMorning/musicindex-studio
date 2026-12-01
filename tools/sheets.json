@@ -1232,6 +1232,22 @@
           "wait": 800
         }
       ]
+    },
+    {
+      "name": "Role change moves a page",
+      "source": "editor.js RoleMoveSheet",
+      "open": [
+        {
+          "js": "$go('Label A')"
+        },
+        {
+          "wait": 1000,
+          "js": "const role = document.querySelector('#pub-role'); role.value = 'hosting'; role.dispatchEvent(new Event('change', { bubbles: true })); 'Role change requested'"
+        },
+        {
+          "wait": 1000
+        }
+      ]
     }
   ]
 }

@@ -390,7 +390,7 @@ export function leftPanel({ view, feeds, model, vaultOpen, vaultLocked = false, 
 
 // The four role headings follow ADR 0253 item 16. A feed with no level role
 // goes below "No role" (ADR 0254 item 3).
-const HEADINGS = [
+export const HEADINGS = [
   ['hosting', 'Publishers'], ['label', 'Labels'], ['curator', 'Curators'], ['artist', 'Artists'],
 ];
 

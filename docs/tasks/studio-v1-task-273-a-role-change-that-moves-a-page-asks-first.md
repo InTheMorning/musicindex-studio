@@ -4,7 +4,9 @@ Plan: [Studio v1 phase plan](../plans/studio-v1-phase-plan.md).
 Source: [UI findings](../reviews/2026-11-23-ui-findings.md), finding 42, with the operator choice of 2026-12-01.
 Decisions: [ADR 0286](../adr/0286-a-role-change-that-moves-a-page-asks-first.md). It changes [ADR 0282](../adr/0282-catalog-and-overview.md) item 13.
 
-Status: open.
+Status: done. Packet 273a is in 23c34ed. Packet 273b and a correction of the route are in the next commit. The screenshot walk of the main session proved each visual criterion.
+
+Correction of the route: the catalog before the change now reads the drafts that the route starts. Before the correction, a draft that started from a changed file on the file host counted as a move. Thus the addition of a credit role opened the sheet.
 
 ## Base components
 

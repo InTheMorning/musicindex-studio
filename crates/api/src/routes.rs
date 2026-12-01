@@ -4466,7 +4466,6 @@ pub(crate) async fn preview_publisher_role_moves(
             let catalogs = publisher::catalogs_with_kept(&feeds, &kept);
             Ok((feeds, catalogs))
         };
-        let (before_feeds, before_catalogs) = snapshot(w)?;
         let moves = w.collection.rollback_transaction(|| {
             ensure_draft(w, page)?;
             let mut releases = publisher::linked_releases(&w.collection, page)?;
@@ -4474,6 +4473,9 @@ pub(crate) async fn preview_publisher_role_moves(
             for release in &releases {
                 ensure_draft(w, *release)?;
             }
+            // The catalog before the change reads the same drafts as the
+            // catalog after it. Thus only the role change gives a move.
+            let (before_feeds, before_catalogs) = snapshot(w)?;
             publisher::set_roles(&w.collection, page, &roles)?;
             let (after_feeds, after_catalogs) = snapshot(w)?;
             Ok::<_, ApiError>(publisher::role_moves(

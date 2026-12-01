@@ -55,6 +55,7 @@ import { fieldKind, sources, hostTree, canSelect, reasonText, acceptsFile, dropR
 import { deleteChoices, leftoverLine, deleteButtonEnabled, retireSteps, retireHeadLine, retireBlockShown, domainLine, DELETE_POINTS, operationNote, refusedDelete } from './feeddelete.js';
 import { writeResult, alsoRows, rowsToWrite, pageWriteFailed, writeInOrder, neverWritten, removeLabel, typeWord, reviewRemoveLabel, discardFailureTitle, ALSO_WRITE_HINT } from './writeresult.js';
 import { undoKey } from './undohistory.js';
+import { roleMovesModel } from './rolemoves.js';
 
 // A text where only each web address can break inside a word (musicindex ADR
 // 0065 R-FIT-3 item 3).
@@ -4629,6 +4630,28 @@ function LinkRolesSheet({ row, pageRoles, onSave, onClose }) {
   </dialog>`;
 }
 
+function RoleMoveSheet({ move, busy, error, onApply, onClose }) {
+  const ref = useSheet(!!move);
+  const apply = async () => {
+    if (busy) return;
+    if (await onApply()) ref.current?.close();
+  };
+  return move && html`<dialog ref=${ref} class="sheet small" aria-labelledby="role-move-title" onClose=${onClose}
+    onCancel=${(event) => { if (busy) event.preventDefault(); }}>
+    <header><h2 id="role-move-title">${move.sheet.title}</h2>
+      <button class="button quiet icon-button" type="button" aria-label="Close" disabled=${busy}
+        onClick=${() => ref.current.close()}>✕</button></header>
+    <div class="body"><div class="form">
+      ${move.sheet.lines.map((line, index) => html`<p class="hint" key=${index}>${line === 'Undo in the bar puts back the role.'
+        ? html`<strong>Undo</strong> in the bar puts back the role.` : line}</p>`)}
+      <${ErrorNotice} error=${error} action="Studio could not change the role." />
+      <div class="actions"><button class="button" type="button" disabled=${busy}
+        onClick=${() => ref.current.close()}>Cancel</button>
+        <button class="button primary" type="button" disabled=${busy} onClick=${apply}>${move.sheet.action}</button></div>
+    </div></div>
+  </dialog>`;
+}
+
 // The path above the head of a publisher page (ADR 0254 items 12 and 12a).
 // Each name opens its page, with " › " between two names. A feed with no feed
 // above it shows "Top level".
@@ -4824,6 +4847,7 @@ function PublisherPage({ feed, feeds, model, update, bad, draft, go, from, view,
   // Save and confirm a set of roles (ADR 0082 items 5 and 8).
   // The releases that keep a page of a role (ADR 0257 item 10a).
   const [keptFolds, setKeptFolds] = useState([]);
+  const [roleMove, setRoleMove] = useState(null);
   const putRoles = async (list) => {
     const response = await api(`/feeds/${feed.id}/role`, { method: 'PUT', body: { roles: list } });
     setKeptFolds(keptRoleFolds(response.kept_role_releases));
@@ -4840,15 +4864,25 @@ function PublisherPage({ feed, feeds, model, update, bad, draft, go, from, view,
     await onListChanged();
     setRoleChanged(named);
   };
-  const setRoles = async (next) => {
-    if (next.length === 0) return;
+  const applyRoleSet = async (next) => {
+    if (next.length === 0) return false;
     const before = roles;
     setKeptFolds([]);
     const done = await changeTwoDrafts(roleAction, { feedId: feed.id, draft, onListChanged, setChanged: setRoleChanged, call: () => putRoles(next) });
     if (done) draft.recordOperation({ undo: () => applyRoles(before), redo: () => applyRoles(next) });
+    return done;
+  };
+  const setRoles = async (next, customChange = false) => {
+    if (next.length === 0) return;
+    const result = await roleAction.run(() => api(`/feeds/${feed.id}/role/moves`, { method: 'POST', body: { roles: next } }));
+    if (result === undefined) return;
+    const sheet = roleMovesModel(result, feeds, feed, next, customChange);
+    if (sheet) setRoleMove({ sheet, next });
+    else await applyRoleSet(next);
   };
   const choose = (value) => {
-    setCustom(value === 'custom');
+    if (value === 'custom') { setCustom(true); return; }
+    setCustom(false);
     if (FIRST_CLASS_ROLES.includes(value)) setRoles([value]);
   };
   const addRelease = async () => {
@@ -4912,7 +4946,7 @@ function PublisherPage({ feed, feeds, model, update, bad, draft, go, from, view,
             ${choice === 'custom' && html`<div class="role-choices" role="group" aria-label="Roles">
               ${ROLES.map((role) => html`<label class="check"><input type="checkbox" id=${`pub-role-${role}`}
                 checked=${roles.includes(role)} disabled=${roleAction.busy || readOnly || (roles.length === 1 && roles[0] === role)}
-                onChange=${(e) => setRoles(toggleRole(roles, role, e.target.checked))} /> ${roleWord(role)}</label>`)}
+                onChange=${(e) => setRoles(toggleRole(roles, role, e.target.checked), true)} /> ${roleWord(role)}</label>`)}
             </div>
             <span class="hint">The first role in this list gives the type of the feed. A feed has one or more roles.</span>`}
           </div>
@@ -5020,7 +5054,9 @@ function PublisherPage({ feed, feeds, model, update, bad, draft, go, from, view,
     ${groups.map((group) => html`<${PageGroup} key=${group.id} group=${group} busy=${linkAction.busy} onMove=${moveInGroup}
       onOpen=${(target) => go(target)} onAddRelease=${() => openReleaseForm(more && more.start)}
       onAddPage=${(add) => nav.addCatalogPage({ id: feed.id, role: add.id === 'publish-label' ? 'label' : 'artist' })} />`)}
-    ${showSections(pageSequence('publisher'), shown)}`;
+    ${showSections(pageSequence('publisher'), shown)}
+    <${RoleMoveSheet} move=${roleMove} busy=${roleAction.busy} error=${roleAction.error}
+      onApply=${() => applyRoleSet(roleMove.next)} onClose=${() => { setRoleMove(null); setCustom(roleChoice(roles) === 'custom'); }} />`;
 }
 
 // ---- The Files page (task 021g, ADR 0036 items 4, 7 to 14) ----

@@ -4,7 +4,7 @@ Plan: [Studio v1 phase plan](../plans/studio-v1-phase-plan.md).
 Source: [UI findings](../reviews/2026-11-23-ui-findings.md), findings 1 and 15, with the operator choices of 2026-12-01.
 Decisions: [ADR 0285](../adr/0285-a-release-that-was-never-written-is-discarded.md). It changes [ADR 0234](../adr/0234-a-new-release-is-written-with-its-pages-and-a-one-sided-link-is-reported.md) item 1. Finding 15 is an operator choice on one text, with no ADR.
 
-Status: open.
+Status: done. Packet 272a is in 030504f. The screenshot walk of the main session proved each visual criterion.
 
 ## Base components
 

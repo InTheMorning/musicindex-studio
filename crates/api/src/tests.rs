@@ -22429,3 +22429,67 @@ async fn role_moves_route_previews_without_changing_collection_or_drafts() {
         "ADR 0286 item 6: the preview must preserve kept links. Fix rollback_transaction."
     );
 }
+
+#[tokio::test]
+async fn role_moves_route_ignores_external_catalog_changes_for_a_role_addition() {
+    let (app, connector) = publisher_app().await;
+    let page = make_feed(
+        &app,
+        new_feed_body(
+            connector,
+            "label.xml",
+            "Label",
+            Some("publisher"),
+            Some("label"),
+        ),
+    )
+    .await;
+    let page_id = page["id"].as_i64().unwrap();
+    let artist = make_artist_page(&app, connector, "artist.xml", "Artist").await;
+    let artist_id = artist["id"].as_i64().unwrap();
+    let release = make_release(
+        &app,
+        connector,
+        "release.xml",
+        "Release",
+        "Artist",
+        artist_id,
+    )
+    .await;
+    let release_id = release["id"].as_i64().unwrap();
+    let release_guid = draft_model(&app, release_id).await["podcast_guid"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    assert_eq!(write_with_own_diff(&app, page_id).await.0, StatusCode::OK);
+    assert_eq!(write_with_own_diff(&app, artist_id).await.0, StatusCode::OK);
+    let (release_status, release_write) = write_with_own_diff(&app, release_id).await;
+    assert_eq!(release_status, StatusCode::OK, "{release_write}");
+    assert_eq!(move_draft_rows(&app, &[page_id]), vec![None]);
+
+    let path = app.feeds.path().join("label.xml");
+    let mut hosted = std::fs::read_to_string(&path).unwrap();
+    let remote_item = format!(
+        "<podcast:remoteItem medium=\"music\" rel=\"label\" feedGuid=\"{release_guid}\" feedUrl=\"https://music.example/release.xml\"/>"
+    );
+    hosted = hosted.replace("</channel>", &format!("{remote_item}</channel>"));
+    std::fs::write(path, hosted).unwrap();
+
+    let (status, body) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/feeds/{page_id}/role/moves"),
+        Some(json!({"roles": ["label", "producer"]})),
+    )
+    .await;
+    assert_eq!(
+        status,
+        StatusCode::OK,
+        "ADR 0286 items 3 and 4: adding a credit role must not count an outside catalog change as a move. Fix preview_publisher_role_moves by snapshotting after ensure_draft. {body}"
+    );
+    assert_eq!(
+        body,
+        Value::Null,
+        "ADR 0286 items 3 and 4: adding a credit role must not count an outside catalog change as a move. Fix preview_publisher_role_moves by snapshotting after ensure_draft."
+    );
+}

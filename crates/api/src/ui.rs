@@ -67,6 +67,11 @@ const FILES: &[(&str, &str, &[u8])] = &[
         include_bytes!("../ui/writeresult.js"),
     ),
     (
+        "rolemoves.js",
+        "text/javascript; charset=utf-8",
+        include_bytes!("../ui/rolemoves.js"),
+    ),
+    (
         "conflict.js",
         "text/javascript; charset=utf-8",
         include_bytes!("../ui/conflict.js"),

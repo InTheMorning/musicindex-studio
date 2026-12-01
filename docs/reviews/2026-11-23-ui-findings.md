@@ -217,6 +217,8 @@ The red **Remove** on each website row and credit row is the strongest item of t
 
 Recommendation: improvement. **Remove** uses the normal button style or the row menu. **Default** goes adjacent to the address. Compare the other two apps before a change of a button style.
 
+Operator choice (2026-12-01): the operator put this finding aside. Status: open, with no decision.
+
 ## Finding 19: "Add" and "Remove" do not name the person
 
 The credit row of "More from your feeds" has **Add** (ADR 0203 item 55). The label does not tell if Studio adds the credit to the feed or to the person. Each row of the fold "Credited as" has a red **Remove** ([ADR 0140](../adr/0140-a-credit-name-shows-where-it-is-used.md) item 5). It looks like a removal from the feed, but it changes no feed.

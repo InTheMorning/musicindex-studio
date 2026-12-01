@@ -22364,3 +22364,68 @@ async fn release_credit_routes_start_missing_drafts_and_roll_back_a_refusal() {
             .all(Option::is_some)
     );
 }
+
+#[tokio::test]
+async fn role_moves_route_previews_without_changing_collection_or_drafts() {
+    let (app, connector) = publisher_app().await;
+    let label = make_feed(
+        &app,
+        new_feed_body(
+            connector,
+            "label.xml",
+            "Label",
+            Some("publisher"),
+            Some("label"),
+        ),
+    )
+    .await;
+    let page = label["id"].as_i64().unwrap();
+    let before = move_draft_rows(&app, &[page]);
+    let before_workspace = Workspace::open(app.data.path()).unwrap();
+    let before_roles = before_workspace
+        .collection
+        .feed(studio_core::collection::FeedId(page))
+        .unwrap()
+        .publisher_roles;
+    let before_kept = before_workspace.collection.kept_levels().unwrap();
+    let (status, body) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/feeds/{page}/role/moves"),
+        Some(json!({"roles": ["hosting"]})),
+    )
+    .await;
+    assert_eq!(
+        status,
+        StatusCode::OK,
+        "ADR 0286 item 6: the preview route must return the proposed role move. Fix preview_publisher_role_moves."
+    );
+    assert_eq!(
+        body["role_before"], "label",
+        "ADR 0286 item 5: the route must give the old role rank. Fix role_moves."
+    );
+    assert_eq!(
+        body["role_after"], "hosting",
+        "ADR 0286 item 5: the route must give the new role rank. Fix role_moves."
+    );
+    let after = move_draft_rows(&app, &[page]);
+    let after_workspace = Workspace::open(app.data.path()).unwrap();
+    assert_eq!(
+        after, before,
+        "ADR 0286 item 6: the preview must roll back drafts. Fix rollback_transaction."
+    );
+    assert_eq!(
+        after_workspace
+            .collection
+            .feed(studio_core::collection::FeedId(page))
+            .unwrap()
+            .publisher_roles,
+        before_roles,
+        "ADR 0286 item 6: the preview must roll back the role set. Fix rollback_transaction."
+    );
+    assert_eq!(
+        after_workspace.collection.kept_levels().unwrap(),
+        before_kept,
+        "ADR 0286 item 6: the preview must preserve kept links. Fix rollback_transaction."
+    );
+}

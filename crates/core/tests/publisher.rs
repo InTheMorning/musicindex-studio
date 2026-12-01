@@ -2956,3 +2956,110 @@ fn a_new_playlist_has_a_channel_pub_date_and_a_new_album_has_none() {
     );
     assert_eq!(model(&s, album).pub_date, None);
 }
+
+#[test]
+fn role_moves_report_rank_changes_and_ignore_credit_roles() {
+    let mut s = setup();
+    let page = new_feed(&mut s, "label.xml", "Label", "publisher");
+    s.collection
+        .set_publisher_roles(page, &[PublisherRole::Label], true)
+        .unwrap();
+    let before_feeds = s
+        .collection
+        .feeds()
+        .unwrap()
+        .into_iter()
+        .map(|row| {
+            let model = model(&s, row.id);
+            (row, Some(model))
+        })
+        .collect::<Vec<_>>();
+    let catalogs = publisher::catalogs_with_kept(&before_feeds, &[]);
+    let mut after_feeds = before_feeds.clone();
+    after_feeds
+        .iter_mut()
+        .find(|(row, _)| row.id == page)
+        .unwrap()
+        .0
+        .publisher_roles = vec![PublisherRole::Artist];
+    let result =
+        publisher::role_moves(&before_feeds, &after_feeds, &catalogs, &catalogs, page).unwrap();
+    assert_eq!(
+        result.role_before,
+        Some(PublisherRole::Label),
+        "ADR 0286 item 5: the move result must give the old level role. Fix role_moves."
+    );
+    assert_eq!(
+        result.role_after,
+        Some(PublisherRole::Artist),
+        "ADR 0286 item 5: the move result must give the new level role. Fix role_moves."
+    );
+    assert!(
+        result.parents.is_empty(),
+        "ADR 0286 item 5: a rank-only change must have no parent moves. Fix role_moves."
+    );
+
+    after_feeds
+        .iter_mut()
+        .find(|(row, _)| row.id == page)
+        .unwrap()
+        .0
+        .publisher_roles = vec![PublisherRole::Label, PublisherRole::Producer];
+    assert!(
+        publisher::role_moves(&before_feeds, &after_feeds, &catalogs, &catalogs, page).is_none(),
+        "ADR 0286 items 1 and 3: a credit-role change must give no Catalog move. Fix role_moves."
+    );
+}
+
+#[test]
+fn role_moves_report_a_kept_parent_link_that_stops_counting() {
+    let mut s = setup();
+    let upper = new_feed(&mut s, "hosting.xml", "Hosting", "publisher");
+    let page = new_feed(&mut s, "label.xml", "Label", "publisher");
+    s.collection
+        .set_publisher_roles(upper, &[PublisherRole::Hosting], true)
+        .unwrap();
+    s.collection
+        .set_publisher_roles(page, &[PublisherRole::Label], true)
+        .unwrap();
+    s.collection.add_kept_level(upper, page).unwrap();
+    let before_feeds = s
+        .collection
+        .feeds()
+        .unwrap()
+        .into_iter()
+        .map(|row| {
+            let model = model(&s, row.id);
+            (row, Some(model))
+        })
+        .collect::<Vec<_>>();
+    let kept = s.collection.kept_levels().unwrap();
+    let before = publisher::catalogs_with_kept(&before_feeds, &kept);
+    let mut after_feeds = before_feeds.clone();
+    after_feeds
+        .iter_mut()
+        .find(|(row, _)| row.id == page)
+        .unwrap()
+        .0
+        .publisher_roles = vec![PublisherRole::Hosting];
+    let after = publisher::catalogs_with_kept(&after_feeds, &kept);
+    let result = publisher::role_moves(&before_feeds, &after_feeds, &before, &after, page).unwrap();
+    assert_eq!(
+        result.parents.len(),
+        1,
+        "ADR 0286 item 5: the result must identify a publisher feed whose parent list changes. Fix role_moves."
+    );
+    assert_eq!(
+        result.parents[0].feed, page,
+        "ADR 0286 item 5: the result must identify the moved feed. Fix role_moves."
+    );
+    assert_eq!(
+        result.parents[0].no_longer_below,
+        [upper],
+        "ADR 0286 item 5: the result must name the lost parent. Fix role_moves."
+    );
+    assert!(
+        result.parents[0].now_below.is_empty(),
+        "ADR 0286 item 5: the result must not invent a new parent. Fix role_moves."
+    );
+}

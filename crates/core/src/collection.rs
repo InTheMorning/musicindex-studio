@@ -3168,6 +3168,26 @@ impl Collection {
         Ok(result)
     }
 
+    /// Run a preview in one transaction, then put back each database change
+    /// (ADR 0286 item 6).
+    ///
+    /// # Errors
+    ///
+    /// Gives the error of the preview, or a [`CollectionError`] when SQLite
+    /// fails.
+    pub fn rollback_transaction<T, E>(&self, preview: impl FnOnce() -> Result<T, E>) -> Result<T, E>
+    where
+        E: From<CollectionError>,
+    {
+        let tx = self
+            .db
+            .unchecked_transaction()
+            .map_err(CollectionError::from)?;
+        let result = preview();
+        tx.rollback().map_err(CollectionError::from)?;
+        result
+    }
+
     /// Save the drafts of several feeds in one transaction (ADR 0122 item 8).
     ///
     /// # Errors

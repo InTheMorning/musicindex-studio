@@ -4443,6 +4443,52 @@ pub(crate) async fn set_publisher_role(
     .await
 }
 
+/// Preview the Catalog effects of a publisher role change (ADR 0286 item 6).
+pub(crate) async fn preview_publisher_role_moves(
+    State(shared): State<Shared>,
+    Path(id): Path<i64>,
+    Json(body): Json<RoleBody>,
+) -> ApiResult {
+    blocking(shared, move |w| {
+        let roles = parse_role_body(&body)?;
+        let page = FeedId(id);
+        check_mediums(w, page, None)?;
+        let snapshot = |w: &Workspace| -> Result<_, ApiError> {
+            let rows = w.collection.feeds()?;
+            let feeds = rows
+                .into_iter()
+                .map(|row| {
+                    let model = files_feed(w, row.id).ok().flatten();
+                    (row, model)
+                })
+                .collect::<Vec<_>>();
+            let kept = w.collection.kept_levels()?;
+            let catalogs = publisher::catalogs_with_kept(&feeds, &kept);
+            Ok((feeds, catalogs))
+        };
+        let (before_feeds, before_catalogs) = snapshot(w)?;
+        let moves = w.collection.rollback_transaction(|| {
+            ensure_draft(w, page)?;
+            let mut releases = publisher::linked_releases(&w.collection, page)?;
+            releases.sort_by_key(|release| release.0);
+            for release in &releases {
+                ensure_draft(w, *release)?;
+            }
+            publisher::set_roles(&w.collection, page, &roles)?;
+            let (after_feeds, after_catalogs) = snapshot(w)?;
+            Ok::<_, ApiError>(publisher::role_moves(
+                &before_feeds,
+                &after_feeds,
+                &before_catalogs,
+                &after_catalogs,
+                page,
+            ))
+        })?;
+        Ok(Json(json!(moves)))
+    })
+    .await
+}
+
 /// The draft as the UI edits it: the model, its revision, `changed`,
 /// `bad_addresses`, `bad_keys`, `hidden` and `live_problems` (ADR 0065 item 9,
 /// ADR 0074, ADR 0161 item 6). It also gives `proposals`, the People values

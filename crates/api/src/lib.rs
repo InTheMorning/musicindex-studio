@@ -446,6 +446,10 @@ fn workspace_router_with_shared(workspace: Workspace) -> (Router, WorkspaceHandl
         )
         .route("/catalog/undo", post(routes::undo_catalog))
         .route("/feeds/{id}/role", put(routes::set_publisher_role))
+        .route(
+            "/feeds/{id}/role/moves",
+            post(routes::preview_publisher_role_moves),
+        )
         .route("/feeds/{id}/refresh", post(routes::refresh_feed))
         .route("/feeds/{id}/outside", get(routes::outside_check))
         .route("/feeds/{id}/outside/keep", post(routes::outside_keep))

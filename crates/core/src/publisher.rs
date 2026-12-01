@@ -916,6 +916,89 @@ pub struct Catalog {
     pub parents: Vec<FeedId>,
 }
 
+/// A publisher feed whose direct Catalog parents change after a role edit.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct CatalogParentMove {
+    /// The publisher feed whose direct parents change.
+    pub feed: FeedId,
+    /// The feed IDs removed from its parent list.
+    pub no_longer_below: Vec<FeedId>,
+    /// The feed IDs added to its parent list.
+    pub now_below: Vec<FeedId>,
+}
+
+/// The Catalog effects of changing one page's role set (ADR 0286 items 2 and 5).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct RoleMoves {
+    /// The first level role before the change, if present.
+    pub role_before: Option<PublisherRole>,
+    /// The first level role after the change, if present.
+    pub role_after: Option<PublisherRole>,
+    /// The publisher feeds whose direct parent lists change.
+    pub parents: Vec<CatalogParentMove>,
+}
+
+/// Compare the Catalog before and after a role change (ADR 0286 items 2 and 5).
+#[must_use]
+pub fn role_moves(
+    before_feeds: &[(FeedRow, Option<Feed>)],
+    after_feeds: &[(FeedRow, Option<Feed>)],
+    before: &[Catalog],
+    after: &[Catalog],
+    page: FeedId,
+) -> Option<RoleMoves> {
+    if !before_feeds.iter().any(|(row, _)| row.id == page) {
+        return None;
+    }
+    let first_role = |feeds: &[(FeedRow, Option<Feed>)]| {
+        let roles = &feeds
+            .iter()
+            .find(|(row, _)| row.id == page)?
+            .0
+            .publisher_roles;
+        let role_rank = rank(roles)?;
+        PublisherRole::ALL
+            .into_iter()
+            .find(|role| rank(&[*role]) == Some(role_rank))
+    };
+    let role_before = first_role(before_feeds);
+    let role_after = first_role(after_feeds);
+    let parents = before_feeds
+        .iter()
+        .enumerate()
+        .filter_map(|(i, (row, _))| {
+            if row.medium.as_deref() != Some("publisher") {
+                return None;
+            }
+            let old = &before.get(i)?.parents;
+            let new_index = after_feeds
+                .iter()
+                .position(|(new_row, _)| new_row.id == row.id)?;
+            let new = &after.get(new_index)?.parents;
+            let no_longer_below = old
+                .iter()
+                .copied()
+                .filter(|id| !new.contains(id))
+                .collect::<Vec<_>>();
+            let now_below = new
+                .iter()
+                .copied()
+                .filter(|id| !old.contains(id))
+                .collect::<Vec<_>>();
+            (!no_longer_below.is_empty() || !now_below.is_empty()).then_some(CatalogParentMove {
+                feed: row.id,
+                no_longer_below,
+                now_below,
+            })
+        })
+        .collect::<Vec<_>>();
+    (role_before != role_after || !parents.is_empty()).then_some(RoleMoves {
+        role_before,
+        role_after,
+        parents,
+    })
+}
+
 /// Give the rank of the first level role in the set (ADR 0253 item 15).
 /// Credit roles have no rank. The role sequence follows `PublisherRole::ALL`.
 #[must_use]

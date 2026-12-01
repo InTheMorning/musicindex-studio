@@ -449,4 +449,6 @@ On 2026-12-01 the operator said that the operator possibly changed the role on p
 
 Recommendation: not a defect of the tree. A possible improvement: a role change that moves a page in the Catalog changes no draft and shows nothing. ADR 0282 items 41 to 55 ask one question for each change of a page, and the role control does not. Option 1: the role control asks before a change that moves the page in the tree. Option 2: the role is only in a sheet.
 
-Status: cause found. The improvement waits for an operator choice.
+The operator also said that the operator removed TestLabel and TestPublisher from the three releases on 2026-11-26.
+
+Status: not a defect. The improvement of the role control waits for an operator choice.

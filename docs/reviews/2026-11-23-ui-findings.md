@@ -421,7 +421,15 @@ Operator choices of 2026-12-01:
   - This changes ADR 0261 item 27, ADR 0198 item 9 and the places of the domain line in ADR 0131 item 19.
   - ADR 0131 has three "Changed by" lines. Thus area 4 of the [ADR consolidation plan](../plans/adr-consolidation-plan.md) comes first.
 
-Items 1 to 4 are open. Mockups come first.
+Operator choices of 2026-11-30, from mockups:
+
+- Items 1 and 2: each button is on the row of its step. **Stop Retiring** is on step 1, and it shows only when it can change the draft. **Check Again** is on step 2, and the line "Checked at …" is below the text of step 2. No row of buttons is below the steps.
+  - Status: open.
+- Item 3: the head line gives the state in words: "Write the draft to start", "Waiting for Music Index" or "Ready to delete the file". The line "Studio cannot check Podcast Index." moves into the text of step 2. Status: open.
+- Item 4: during a retire, **Delete from File Host…** does not show. Only step 3 opens the delete, and **Move This Release…** stays. The row "Remove the file" of the sheet "What do you want to do?" becomes "Delete the file". The last sheet keeps the title "Delete the Feed File".
+  - Status: open.
+
+These choices change ADR 0283 items 95, 98, 110 and 111. A new ADR records them with item 6, and a task builds them.
 
 ## Finding 42: TestLabel left TestPublisher in the Catalog after a write
 

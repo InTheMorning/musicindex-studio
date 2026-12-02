@@ -177,7 +177,7 @@ pub fn import(source: &Path, name: &str) -> Result<Imported, MediaError> {
     let size = file_size(source, name)?;
     let tag = tagged_file.first_tag();
     let title = title_or_file_name(tag, name);
-    let track_number = tag.and_then(Tag::track);
+    let track_number = track_number_or_file_name(tag, name);
     let duration = format_duration(tagged_file.properties().duration());
 
     Ok(Imported {
@@ -261,7 +261,7 @@ fn convert_wav(source: &Path, name: &str) -> Result<Imported, MediaError> {
     let album = source_tag
         .and_then(Tag::album)
         .map(std::borrow::Cow::into_owned);
-    let track_number = source_tag.and_then(Tag::track);
+    let track_number = track_number_or_file_name(source_tag, name);
 
     let mut flac_tag = Tag::new(TagType::VorbisComments);
     flac_tag.set_title(title.clone());
@@ -328,7 +328,7 @@ fn convert_flac(source: &Path, name: &str) -> Result<Imported, MediaError> {
     let title = title_or_file_name(tag, name);
     let artist = tag.and_then(Tag::artist).map(std::borrow::Cow::into_owned);
     let album = tag.and_then(Tag::album).map(std::borrow::Cow::into_owned);
-    let track_number = tag.and_then(Tag::track);
+    let track_number = track_number_or_file_name(tag, name);
     let duration = format_duration(tagged_file.properties().duration());
 
     let mp3_path = source.with_extension("mp3");
@@ -613,21 +613,36 @@ fn title_from_file_name(name: &str) -> String {
 /// `text` with no leading track number and separator, such as `01 - `.
 /// Gives `text` with no change when it has no such prefix.
 fn strip_leading_track_number(text: &str) -> &str {
+    leading_track_number(text).map_or(text, |(_, rest)| rest)
+}
+
+/// The leading track number of `text` and the text after its separator,
+/// such as `01 - `. Gives `None` when `text` has no number with a separator.
+/// The number is `None` when it is 0 or too large.
+fn leading_track_number(text: &str) -> Option<(Option<u32>, &str)> {
     let digits_end = text
         .find(|c: char| !c.is_ascii_digit())
         .unwrap_or(text.len());
     if digits_end == 0 {
-        return text;
+        return None;
     }
     let after_digits = text[digits_end..].trim_start();
-    let after_separator = after_digits
+    let rest = after_digits
         .strip_prefix('-')
         .or_else(|| after_digits.strip_prefix('.'))
-        .or_else(|| after_digits.strip_prefix('_'));
-    match after_separator {
-        Some(rest) => rest.trim_start(),
-        None => text,
-    }
+        .or_else(|| after_digits.strip_prefix('_'))?;
+    let number = text[..digits_end].parse::<u32>().ok().filter(|n| *n > 0);
+    Some((number, rest.trim_start()))
+}
+
+/// The track tag, or, with no track tag, the leading track number of the
+/// file name, such as `01` of `01-song.wav` (finding 53 of
+/// `docs/reviews/2026-11-23-ui-findings.md`).
+fn track_number_or_file_name(tag: Option<&Tag>, name: &str) -> Option<u32> {
+    tag.and_then(Tag::track).or_else(|| {
+        let stem = Path::new(name).file_stem()?.to_string_lossy();
+        leading_track_number(&stem).and_then(|(number, _)| number)
+    })
 }
 
 /// `name` with its extension replaced by `extension`.
@@ -911,6 +926,22 @@ mod tests {
         assert_eq!(strip_leading_track_number("3_Song"), "Song");
         assert_eq!(strip_leading_track_number("Song"), "Song");
         assert_eq!(strip_leading_track_number("42"), "42");
+    }
+
+    #[test]
+    fn a_file_name_gives_the_track_number_when_the_file_has_no_track_tag() {
+        assert_eq!(track_number_or_file_name(None, "01-new-song.wav"), Some(1));
+        assert_eq!(track_number_or_file_name(None, "12 - Song.mp3"), Some(12));
+        assert_eq!(track_number_or_file_name(None, "3_Song.flac"), Some(3));
+        assert_eq!(track_number_or_file_name(None, "Song.mp3"), None);
+        assert_eq!(track_number_or_file_name(None, "1999.mp3"), None);
+        assert_eq!(track_number_or_file_name(None, "00-intro.mp3"), None);
+        let mut tag = Tag::new(TagType::Id3v2);
+        tag.set_track(7);
+        assert_eq!(
+            track_number_or_file_name(Some(&tag), "01-new-song.mp3"),
+            Some(7)
+        );
     }
 
     #[test]

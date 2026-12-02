@@ -28,7 +28,7 @@ import { moveTo, moveAmong } from './order.js';
 import { announceSkipLine, announceStatus, announceHint, isWaiting, ANNOUNCE_FOOTER_LABEL } from './announce.js';
 import { npubOf, eventsToSign, signAll, signErrorText, signSummary, signProgressLabel, SignError, remoteSigner, signerChoice } from './signing.js';
 import { SignerConnect } from './signer.js';
-import { progressPercent } from './upload.js';
+import { progressPercent, sharedTitles, sharedTitleText } from './upload.js';
 import { conflictNotice } from './conflict.js';
 import { coverOf, coverConflict } from './cover.js';
 import { platformBlocks } from './listing.js';
@@ -1468,6 +1468,7 @@ function ImportSheet({ feedId, open, hasAlbumImage, onClose, onAdd, onAddress })
   };
 
   const readyAudio = rows.filter((r) => r.state === 'ready' && r.facts.kind === 'audio');
+  const shared = sharedTitles(readyAudio.map((r) => r.facts.title));
   const audioOptions = rows.filter(
     (r) => r.state !== 'failed' && (r.facts ? r.facts.kind === 'audio' : guessKind(r.file) === 'audio'),
   );
@@ -1546,6 +1547,7 @@ function ImportSheet({ feedId, open, hasAlbumImage, onClose, onAdd, onAddress })
         ${rows.map((row) => html`<${ImportRow} key=${row.id} row=${row} audioOptions=${audioOptions}
           onRemove=${removeRow} onRetry=${(failed) => { updateRow(failed.id, { state: 'waiting', error: null }); sendQueue(); }} onImageUseChange=${changeImageUse} />`)}
       </div>`}
+      ${shared.map((entry) => html`<div class="notice" role="status" key=${entry.title}>${sharedTitleText(entry)}</div>`)}
     </div>
     <footer>
       <button class="button" type="button" onClick=${() => ref.current.close()}>Cancel</button>

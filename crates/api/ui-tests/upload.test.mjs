@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   PART_SIZE, partCount, missingParts, partRange, findUpload, receivedBytes, progressPercent,
+  sharedTitles, sharedTitleText,
 } from '../ui/upload.js';
 
 const MIB = 1024 * 1024;
@@ -58,4 +59,12 @@ test('the progress is the sum of the received parts', () => {
   assert.equal(progressPercent(12 * MIB, 20 * MIB), 60);
   assert.equal(progressPercent(0, 0), 0);
   assert.equal(progressPercent(20 * MIB, 20 * MIB), 100);
+});
+
+test('Add tracks names each title that two ready tracks share', () => {
+  const owner = 'Finding 53: check sharedTitles in crates/api/ui/upload.js.';
+  assert.deepEqual(sharedTitles(['new-song', 'new-song', 'Other']), [{ title: 'new-song', count: 2 }], owner);
+  assert.deepEqual(sharedTitles(['A', 'B', null, '', null]), [], owner);
+  assert.equal(sharedTitleText({ title: 'new-song', count: 2 }),
+    '2 tracks have the title "new-song". Change the title of a track after the add.', owner);
 });

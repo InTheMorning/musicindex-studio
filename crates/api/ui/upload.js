@@ -58,3 +58,19 @@ export function progressPercent(sent, size) {
   if (size <= 0) return 0;
   return Math.min(100, Math.floor((sent / size) * 100));
 }
+
+// The titles that two or more ready audio rows of the import sheet "Add
+// tracks" share, in the sequence of their first row. A shared title is a
+// warning, not a refusal (finding 53 of docs/reviews/2026-11-23-ui-findings.md).
+// `titles` is the title of each ready audio row, or null.
+export function sharedTitles(titles) {
+  const counts = new Map();
+  for (const title of titles) {
+    const key = (title || '').trim();
+    if (key !== '') counts.set(key, (counts.get(key) || 0) + 1);
+  }
+  return [...counts].filter(([, count]) => count > 1).map(([title, count]) => ({ title, count }));
+}
+
+// The text of a shared title in "Add tracks".
+export const sharedTitleText = ({ title, count }) => `${count} tracks have the title "${title}". Change the title of a track after the add.`;

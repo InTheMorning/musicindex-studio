@@ -584,7 +584,7 @@ The walk dropped `01-new-song.wav` and `02-new-song.wav` on **Add tracks**. The 
 
 Recommendation: improvement. A number at the start of a file name gives the track number, and the title does not include it. Two tracks with the same title get a warning in **Add tracks**. The kind of a release with two or more tracks is not "Single" (inference: the kind comes from a count rule, and the code was not read).
 
-Status: open.
+Status: corrected on 2026-12-02. The title already left out the number. `track_number_or_file_name` in `crates/core/src/media.rs` now gives the leading number of the file name when the file has no track tag, on each import path. `sharedTitles` in `crates/api/ui/upload.js` gives the notice "2 tracks have the title …" in **Add tracks**. Tests in `media.rs` and `upload.test.mjs` examine them. The kind "Single" for two tracks is not a defect: ADR 0256 item 11 gives 1 to 3 tracks the kind "single". A walk with a release build imported `01-new-song.wav` and `02-new-song.wav`. The sheet showed the track numbers 1 and 2 and the notice, and the sheet check gave no finding.
 
 ### Finding 54: the undo notice moves the top bar down
 

@@ -18,7 +18,8 @@ import { feedKind, mediumKind, toolbarStatus, showsChangeSet, ROLES, FIRST_CLASS
 import { MenuControl } from './menu.js';
 import { isLiveItem, liveKey, liveDot, nextAction, canRecord, hasRecording, showSummary, statusLabel, grantActive, grantSummary, grantWriteText, grantBoxState, hostUsesSigner, OTHER_TYPE, typeIsSelected, typeMenuState, filledType, checkLine, checkTypeWarning, hasBadAddress, problemGroup, setLiveStreamType, viewAfterLiveGone, withoutLive } from './live.js';
 import { grantControl, draftBlockedNotice } from './apps.js';
-import { checkRows, unreadableRows, hasShowGrant, checkTexts, pageRefusalView, indexWarningView, refusalPageCandidates, linkedRefusalView, NEW_PAGE_CHOICE, guidChangeView, repairAddresses, wrongAddressSet, COPY_SHEET_TEXT, WAYS_SHEET_TEXT, proposalsPanelView } from './feedcheck.js';
+import { checkRows, unreadableRows, hasShowGrant, checkTexts, pageRefusalView, indexWarningView, refusalPageCandidates, linkedRefusalView, NEW_PAGE_CHOICE, guidChangeView, repairAddresses, wrongAddressSet, COPY_SHEET_TEXT, WAYS_SHEET_TEXT, proposalsPanelView, durationRow, durationReadText, withDurations } from './feedcheck.js';
+import { plainAddress } from './media.js';
 import { addressParts } from './breaks.js';
 import { buildDateNotices } from './builddate.js';
 import { versionLabel, LOCK_HELP, hasSpace, spaceNotice, ROW_SPACE_NOTE, newFeedAddress, newFeedAddressLine, libraryFolderRow } from './feedfacts.js';
@@ -5888,13 +5889,63 @@ function FilesPage({ feed, connectors, onOpsChanged, reloadKey, differences, onR
     </section>`}`;
 }
 
+// Read the duration of one audio file in the browser, from its metadata
+// only. Gives whole seconds, or null when the file does not load in 20
+// seconds or gives no finite duration (ADR 0290 items 2, 4 and 5).
+function readAudioDuration(address) {
+  return new Promise((resolve) => {
+    const audio = new Audio();
+    let done = false;
+    const finish = (seconds) => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      audio.removeEventListener('loadedmetadata', loaded);
+      audio.removeEventListener('error', failed);
+      audio.src = '';
+      resolve(seconds);
+    };
+    const loaded = () => finish(Number.isFinite(audio.duration) ? Math.floor(audio.duration) : null);
+    const failed = () => finish(null);
+    const timer = setTimeout(failed, 20000);
+    audio.preload = 'metadata';
+    audio.addEventListener('loadedmetadata', loaded, { once: true });
+    audio.addEventListener('error', failed, { once: true });
+    audio.src = address;
+    audio.load();
+  });
+}
+
+// Read the durations of the tracks of `entries` (item GUIDs), at most 3
+// files at the same time. The address has no OP3 prefix (ADR 0076 item 3).
+async function readDurations(model, entries) {
+  const queue = entries.slice();
+  const seconds = new Map();
+  let failed = 0;
+  const worker = async () => {
+    while (queue.length) {
+      const guid = queue.shift();
+      const item = model.items.find((candidate) => candidate.guid === guid);
+      const address = item?.enclosure?.url ? plainAddress(item.enclosure.url) : null;
+      const value = address ? await readAudioDuration(address) : null;
+      if (value == null) failed += 1;
+      else seconds.set(guid, value);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(3, queue.length) }, worker));
+  return { seconds, result: { read: seconds.size, failed } };
+}
+
 // The sheet "Feed Check" (ADR 0275 items 7 to 13). The rows come from the
-// core. The reads run when the sheet opens and at **Check Again**. **Show
-// What to Do** and **Show the Ways** open their sheet in place of this one,
-// with **‹ Feed Check**.
-function FeedCheckSheet({ feed, model, check, release, open, onPress, onClose, actionBusy, actionError }) {
+// core. The check runs when the sheet opens and at **Check Again**. The
+// duration read runs only after its button (ADR 0290 item 6). **Show What to
+// Do** and **Show the Ways** open their sheet in place of this one, with
+// **‹ Feed Check**.
+function FeedCheckSheet({ feed, model, update, check, release, open, onPress, onClose, actionBusy, actionError }) {
   const [nested, setNested] = useState(null);
   const [copied, setCopied] = useState(false);
+  const [durationResult, setDurationResult] = useState(null);
+  const [readingDurations, setReadingDurations] = useState(false);
   const sheetRef = useRef(null);
   useEffect(() => {
     if (open && !sheetRef.current?.open) sheetRef.current?.showModal();
@@ -5909,10 +5960,23 @@ function FeedCheckSheet({ feed, model, check, release, open, onPress, onClose, a
   const grant = hasShowGrant(grants, model.live_items, Date.now() / 1000);
   const texts = checkTexts(answer, { grant, release });
   const rows = checkRows(answer, { release });
+  const duration = durationRow(answer, durationResult);
   const unreadable = unreadableRows(answer);
   const busy = check.reading || check.repairing !== null;
   const closeSheet = () => { setNested(null); onClose(); };
   const showNested = (row) => { setCopied(false); setNested(row); };
+  const startDurationRead = async () => {
+    if (readingDurations || !duration) return;
+    setReadingDurations(true);
+    try {
+      const read = await readDurations(model, duration.entries);
+      // One edit, so one Undo removes each duration (ADR 0290 item 3).
+      if (read.seconds.size > 0) update((current) => withDurations(current, read.seconds));
+      setDurationResult(read.result);
+    } finally {
+      setReadingDurations(false);
+    }
+  };
   const copyReport = (report) => {
     if (navigator.clipboard) navigator.clipboard.writeText(report).then(() => setCopied(true), () => {});
   };
@@ -5938,6 +6002,12 @@ function FeedCheckSheet({ feed, model, check, release, open, onPress, onClose, a
       <${ErrorNotice} error=${check.error} />
       ${texts.reading && html`<p class="hint" role="status">${texts.reading}</p>`}
       ${texts.none && html`<p class="hint">${texts.none}</p>`}
+      ${duration && html`<div class="host-op-row duration-row">
+        <span class="text"><span class="title">${duration.title}</span>${duration.text && html`<span class="sub" role="status">${duration.text}</span>`}</span>
+        <button class="button" type="button" disabled=${busy || actionBusy || readingDurations}
+          onClick=${startDurationRead}>${readingDurations ? 'Reading…' : duration.button}</button>
+      </div>`}
+      ${!duration && durationResult && html`<p class="hint" role="status">${durationReadText(durationResult)}</p>`}
       ${(rows.length > 0 || unreadable.length > 0) && html`<div class="group host-ops">
         ${rows.map((row) => html`<div class="host-op-row" key=${row.key}>
           <span class=${`kind${row.warning ? ' warning' : ''}${row.stop ? ' stop' : ''}`}>${row.level}</span>
@@ -6100,7 +6170,7 @@ export function AlbumEditor({ feed, feeds, draft, view, go, adding, onAdding, im
         <span class="label">${group.name}</span><span class="summary">${group.summary}</span></span>
         <button class="button action" type="button" onClick=${() => useAll(group.personId)}>${group.button}</button></div>`)}</div></section>`}
     ${body}
-    <${FeedCheckSheet} feed=${feed} model=${model} check=${check} release=${release} open=${checkOpen}
+    <${FeedCheckSheet} feed=${feed} model=${model} update=${update} check=${check} release=${release} open=${checkOpen}
       onPress=${onPressFinding} onClose=${onCloseCheck} actionBusy=${findingActionBusy} actionError=${findingActionError} />
     ${artwork && !staleArtwork && html`<${ArtworkSheet} feed=${feed} model=${model} update=${update} bad=${draft.bad} artwork=${artwork}
       trackIndex=${artworkTrack} onClose=${() => onArtwork(null)} />`}

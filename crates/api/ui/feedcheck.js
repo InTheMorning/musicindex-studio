@@ -412,6 +412,34 @@ export function checkRows(check, { release = false } = {}) {
   });
 }
 
+// The text after a read of the durations (ADR 0290 item 4). `result` is
+// `{ read, failed }`.
+export const durationReadText = (result) => `Studio read ${result.read} ${result.read === 1 ? 'duration' : 'durations'}.${result.failed > 0 ? ` ${result.failed} ${result.failed === 1 ? 'file did' : 'files did'} not load.` : ''}`;
+
+// Give the row for duration findings and its read result (ADR 0290 items 1 and 4).
+export function durationRow(answer, result = null) {
+  const entries = (answer?.findings || []).filter((finding) => finding.kind === 'no_duration').map((finding) => finding.entry);
+  if (!entries.length) return null;
+  const count = entries.length;
+  return {
+    title: count === 1 ? '1 track has no duration' : `${count} tracks have no duration`,
+    button: 'Read the Durations',
+    entries,
+    text: result ? durationReadText(result) : null,
+  };
+}
+
+// Put file durations into the matching draft items (ADR 0290 item 3).
+export function withDurations(model, seconds) {
+  const values = seconds instanceof Map ? seconds : new Map(Object.entries(seconds || {}));
+  return {
+    ...model,
+    items: (model.items || []).map((item) => values.has(item.guid)
+      ? { ...item, duration_seconds: values.get(item.guid) }
+      : item),
+  };
+}
+
 // The notices of the addresses that a read did not reach (item 16).
 export function unreadableRows(check) {
   if (!check || !Array.isArray(check.unreadable)) return [];

@@ -608,7 +608,7 @@ On the TJ data, the row "Middle Season(mixing and mastering)" of **Payees with n
 
 Recommendation: improvement. The first line shows the address that the feeds pay. The found address shows as a proposal, for example "Can use middleseasonmusic@fountain.fm", near **Use the LNURL Address**.
 
-Operator choice (2026-12-02): the recommendation, from a drawing. It changes ADR 0207 item 40, so it needed a decision. Status: decided in [ADR 0290](../adr/0290-durations-from-the-files-undo-in-the-bar-paid-addresses-first-and-a-shorter-catalog-review.md). Not built yet.
+Operator choice (2026-12-02): the recommendation, from a drawing. It changes ADR 0207 item 40, so it needed a decision. Status: decided in [ADR 0290](../adr/0290-durations-from-the-files-undo-in-the-bar-paid-addresses-first-and-a-shorter-catalog-review.md). Built in task 275a on 2026-12-02. Correction of the cause: in the TJ data, 2 feeds pay `middleseasonmusic@fountain.fm` and 7 feeds pay the node, so the row has 9 feeds. Each address of this wallet is paid, so the LNURL line stays first under ADR 0290, and a walk with a release build showed it so. The case of a wallet with an unpaid address has Node tests in `recipients.test.mjs`. The walk data has no such wallet, because Studio builds the recipient table again from the feeds at each start. The visual check of that case is open.
 
 ### Finding 57: "Different addresses" does not tell the user what to do
 
@@ -634,4 +634,12 @@ The White Triangles feed has no `itunes:duration` on its five tracks. The feed c
 
 Recommendation: improvement. The finding gives one button, for example **Read the Durations**, that reads each audio file and puts the durations in the draft.
 
-Operator choice (2026-12-02): the recommendation, from a drawing. It is a new action of the feed check, so it needed a drawing. Status: decided in [ADR 0290](../adr/0290-durations-from-the-files-undo-in-the-bar-paid-addresses-first-and-a-shorter-catalog-review.md). Not built yet.
+Operator choice (2026-12-02): the recommendation, from a drawing. It is a new action of the feed check, so it needed a drawing. Status: decided in [ADR 0290](../adr/0290-durations-from-the-files-undo-in-the-bar-paid-addresses-first-and-a-shorter-catalog-review.md). Built in task 275b on 2026-12-02. A walk with a release build opened the feed check of "White Triangles". It showed "5 tracks have no duration" with **Read the Durations**. The walk browser has no internet in the sandbox, so the first read gave "Studio read 0 durations. 5 files did not load." The walk then served the files over local https. The read gave "Studio read 5 durations.", the five rows went away, and Review showed "Duration: none → 00:00:25" for each track. The sheet check and the fit check gave no finding in the sheet.
+
+## Finding 60: a changed file address in Review breaks inside a word
+
+Observed on 2026-12-02 in the walk of task 275b. The Simplified view of Review shows a changed audio file address as "Audio file · Address" with the old and the new address on one line. At 390 px, the address breaks inside a word, for example "%20Rings" (musicindex ADR 0065 R-FIT-3). The line has no `data-fit-allow-break`. The walk changed the addresses for the check, but a real change of a file address gives the same line.
+
+Recommendation: defect. Give the address parts of a Review line `data-fit-allow-break`.
+
+Status: open.

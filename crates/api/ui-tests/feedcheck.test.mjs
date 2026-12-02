@@ -8,6 +8,7 @@ import {
   releaseChecklist, wrongAddressSet, refusalPageCandidates,
   CHECK_NONE, CHECK_GRANT, CHECK_READ_ONLY, CHECK_UNREADABLE, RELEASE_KINDS, feedCheckRow,
   COPY_SHEET_TEXT, WAYS_SHEET_TEXT,
+  durationRow, withDurations,
 } from '../ui/feedcheck.js';
 
 const finding = (kind, repair, extra = {}) => ({
@@ -294,6 +295,26 @@ test('the copy finding carries the complete report text', () => {
 test('Open the Track has no button for a track with no GUID', () => {
   const rows = checkRows(check([finding('no_duration', 'open_the_track')]));
   assert.equal(rows[0].button, null, 'ADR 0174 item 7: check checkRows in feedcheck.js.');
+});
+
+test('durationRow gives singular and plural rows and the read result', () => {
+  const owner = 'ADR 0290 items 1 and 4: fix durationRow in feedcheck.js.';
+  assert.deepEqual(durationRow(check([finding('no_duration', 'open_the_track', { entry: 'g1' })])), {
+    title: '1 track has no duration', button: 'Read the Durations', entries: ['g1'], text: null,
+  }, owner);
+  assert.equal(durationRow(check(Array.from({ length: 5 }, (_, index) => finding('no_duration', 'open_the_track', { entry: `g${index}` })))).title,
+    '5 tracks have no duration', owner);
+  assert.equal(durationRow(check([finding('no_duration', 'open_the_track', { entry: 'g1' })]), { read: 4, failed: 1 }).text,
+    'Studio read 4 durations. 1 file did not load.', owner);
+  assert.equal(durationRow(check([])), null, owner);
+});
+
+test('withDurations sets matching item values and leaves other model data unchanged', () => {
+  const owner = 'ADR 0290 item 3: fix withDurations in feedcheck.js.';
+  const model = { title: 'Album', items: [{ guid: 'g1', duration_seconds: null }, { guid: 'g2', duration_seconds: null }], image: 'cover' };
+  assert.deepEqual(withDurations(model, new Map([['g1', 31], ['g2', 42]])), {
+    title: 'Album', items: [{ guid: 'g1', duration_seconds: 31 }, { guid: 'g2', duration_seconds: 42 }], image: 'cover',
+  }, owner);
 });
 
 test('the repair labels follow the core names', () => {

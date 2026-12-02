@@ -4,7 +4,9 @@ Plan: [Studio v1 phase plan](../plans/studio-v1-phase-plan.md).
 Source: [UI findings](../reviews/2026-11-23-ui-findings.md), findings 49, 54, 56 and 59.
 Decisions: [ADR 0290](../adr/0290-durations-from-the-files-undo-in-the-bar-paid-addresses-first-and-a-shorter-catalog-review.md). It changes [ADR 0273](../adr/0273-feed-check-and-issues.md) (the row `no_duration`), [ADR 0282](../adr/0282-catalog-and-overview.md) items 95 and 97, and [ADR 0207](../adr/0207-recipients-change-sets-and-wallets.md) item 40.
 
-Status: open.
+Status: in progress. Packet 275a is in c2236f0. Packet 275b is in the next commit. Packets 275c and 275d are open.
+
+Corrections of the main session: in 275a, "Can use" applies only in a wallet that also has a paid address. In 275b, the result text also shows after the last finding goes, a read with no result does not change the draft, and `durationReadText` gives the text.
 
 Read ADR 0290 first. Each item number below is an item of ADR 0290.
 

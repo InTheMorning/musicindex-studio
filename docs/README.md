@@ -33,8 +33,6 @@ This is the index of the project documents. The user guide is in the root [READM
 - [ADR 0032: New releases: formats, file paths and new feeds](adr/0032-new-releases-formats-paths-and-new-feeds.md)
 - [ADR 0033: A lossless import gives an MP3 enclosure](adr/0033-a-lossless-import-gives-an-mp3-enclosure.md)
 - [ADR 0034: An import reuses the same file on the host](adr/0034-an-import-reuses-the-same-file-on-the-host.md)
-- [ADR 0035: A release library is the master of each feed](adr/0035-a-release-library-is-the-master-of-each-feed.md)
-- [ADR 0036: Library records, the host inventory and host operations](adr/0036-library-records-host-inventory-and-host-operations.md)
 - [ADR 0037: Button roles](adr/0037-button-roles.md)
 - [ADR 0040: Replace the audio of a track](adr/0040-replace-the-audio-of-a-track.md)
 - [ADR 0042: UI models with Node tests](adr/0042-ui-models-with-node-tests.md)
@@ -73,7 +71,6 @@ This is the index of the project documents. The user guide is in the root [READM
 - [ADR 0097: Studio suggests the Lightning address of a wallet](adr/0097-studio-suggests-the-lightning-address-of-a-wallet.md)
 - [ADR 0100: Each release candidate has a notes file](adr/0100-each-release-candidate-has-a-notes-file.md)
 - [ADR 0104: Key material stays off the disk](adr/0104-key-material-stays-off-the-disk.md)
-- [ADR 0105: A public server holds no assets](adr/0105-a-public-server-holds-no-assets.md)
 - [ADR 0106: A sensitive account change needs a recent unlock](adr/0106-a-sensitive-account-change-needs-a-recent-unlock.md)
 - [ADR 0108: People data at rest stays plain](adr/0108-people-data-at-rest-stays-plain.md)
 - [ADR 0109: Images and audio load from their hosts](adr/0109-images-and-audio-load-from-their-hosts.md)
@@ -119,7 +116,6 @@ This is the index of the project documents. The user guide is in the root [READM
 - [ADR 0162: Studio fills and checks the stream of a live show](adr/0162-studio-fills-and-checks-the-stream-of-a-live-show.md)
 - [ADR 0163: One sheet finds and links a page on Music Index](adr/0163-one-sheet-finds-and-links-a-page-on-music-index.md)
 - [ADR 0164: The releases of a publisher feed have an add row](adr/0164-the-releases-of-a-publisher-feed-have-an-add-row.md)
-- [ADR 0167: Each release has an editable library folder](adr/0167-each-release-has-an-editable-library-folder.md)
 - [ADR 0168: A search sheet keeps its field still](adr/0168-a-search-sheet-keeps-its-field-still.md)
 - [ADR 0169: An open credit can find on Music Index](adr/0169-an-open-credit-can-find-on-music-index.md)
 - [ADR 0170: Update people from their linked pages](adr/0170-update-people-from-their-linked-pages.md)
@@ -127,9 +123,6 @@ This is the index of the project documents. The user guide is in the root [READM
 - [ADR 0172: A list is one Tab stop](adr/0172-a-list-is-one-tab-stop.md)
 - [ADR 0173: A live show problem shows at its field](adr/0173-a-live-show-problem-shows-at-its-field.md)
 - [ADR 0176: The user controls each collection](adr/0176-the-user-controls-each-collection.md)
-- [ADR 0177: The Files page has one way to move](adr/0177-the-files-page-has-one-way-to-move.md)
-- [ADR 0179: A release keeps one library record for each file](adr/0179-a-release-keeps-one-library-record-for-each-file.md)
-- [ADR 0180: The Files page has a folder picker and one step for each copy](adr/0180-the-files-page-has-a-folder-picker-and-one-step-for-each-copy.md)
 - [ADR 0183: Each collection row has one Actions menu](adr/0183-each-collection-row-has-one-actions-menu.md)
 - [ADR 0184: After a move Studio shows the podping of the move](adr/0184-after-a-move-studio-shows-the-podping-of-the-move.md)
 - [ADR 0185: A write gives only real changes of a credit](adr/0185-a-write-gives-only-real-changes-of-a-credit.md)
@@ -142,7 +135,6 @@ This is the index of the project documents. The user guide is in the root [READM
 - [ADR 0192: "Add a Person" has the layout of the other pickers](adr/0192-add-a-person-has-the-layout-of-the-other-pickers.md)
 - [ADR 0193: A destructive button is the first button of its row](adr/0193-a-destructive-button-is-the-first-button-of-its-row.md)
 - [ADR 0194: The nickname saves at once, and the update sheet selects each value](adr/0194-the-nickname-saves-at-once-and-the-update-sheet-selects-each-value.md)
-- [ADR 0195: Restore the hosted copy is destructive](adr/0195-restore-the-hosted-copy-is-destructive.md)
 - [ADR 0196: A person keeps a list of pictures and websites, with a default](adr/0196-a-person-keeps-a-list-of-pictures-and-websites-with-a-default.md)
 - [ADR 0197: The tabs and the field rows follow the width of the editor column](adr/0197-the-tabs-and-the-field-rows-follow-the-editor-column.md)
 - [ADR 0199: A linked page row names its host, and Add a Person keeps the source of its values](adr/0199-a-linked-page-row-names-its-host-and-add-a-person-keeps-the-source-of-its-values.md)
@@ -162,7 +154,6 @@ This is the index of the project documents. The user guide is in the root [READM
 - [ADR 0223: A split in shares or percent, a release search, and one tap on a phone](adr/0223-a-split-in-shares-or-percent-a-release-search-and-one-tap-on-a-phone.md)
 - [ADR 0227: Undo and redo](adr/0227-undo-and-redo.md)
 - [ADR 0228: Undo in the bar, a notice that stays, and the rc.28 check findings](adr/0228-undo-in-the-bar-a-notice-that-stays-and-the-rc28-check-findings.md)
-- [ADR 0231: A new release writes its artist page, and the files of a restored release](adr/0231-a-new-release-writes-its-artist-page-and-the-files-of-a-restored-release.md)
 - [ADR 0233: Each add form finds on Music Index and copies the found feed](adr/0233-each-add-form-finds-on-music-index-and-copies-the-found-feed.md)
 - [ADR 0234: A new release is written with its pages, and a one-sided link is reported](adr/0234-a-new-release-is-written-with-its-pages-and-a-one-sided-link-is-reported.md)
 - [ADR 0235: The desktop app can open the vault from the keyring of the computer](adr/0235-the-desktop-app-can-open-the-vault-from-the-keyring-of-the-computer.md)
@@ -200,6 +191,7 @@ This is the index of the project documents. The user guide is in the root [READM
 - [ADR 0284: The buttons of the Retire block are on their steps](adr/0284-the-buttons-of-the-retire-block-are-on-their-steps.md)
 - [ADR 0285: A release that was never written is discarded](adr/0285-a-release-that-was-never-written-is-discarded.md)
 - [ADR 0286: A role change that moves a page asks first](adr/0286-a-role-change-that-moves-a-page-asks-first.md)
+- [ADR 0287: Library and file operations](adr/0287-library-and-file-operations.md)
 
 
 ## Plans
@@ -624,6 +616,15 @@ Each release candidate after 0.1.0-rc.8 has one notes file ([ADR 0100](adr/0100-
 
 Superseded decisions. Read them for research only. They bind no change.
 
+- [ADR 0035: A release library is the master of each feed](archive/adr/0035-a-release-library-is-the-master-of-each-feed.md), superseded by ADR 0287
+- [ADR 0036: Library records, the host inventory and host operations](archive/adr/0036-library-records-host-inventory-and-host-operations.md), superseded by ADR 0287
+- [ADR 0105: A public server holds no assets](archive/adr/0105-a-public-server-holds-no-assets.md), superseded by ADR 0287
+- [ADR 0167: Each release has an editable library folder](archive/adr/0167-each-release-has-an-editable-library-folder.md), superseded by ADR 0287
+- [ADR 0177: The Files page has one way to move](archive/adr/0177-the-files-page-has-one-way-to-move.md), superseded by ADR 0287
+- [ADR 0179: A release keeps one library record for each file](archive/adr/0179-a-release-keeps-one-library-record-for-each-file.md), superseded by ADR 0287
+- [ADR 0180: The Files page has a folder picker and one step for each copy](archive/adr/0180-the-files-page-has-a-folder-picker-and-one-step-for-each-copy.md), superseded by ADR 0287
+- [ADR 0195: Restore the hosted copy is destructive](archive/adr/0195-restore-the-hosted-copy-is-destructive.md), superseded by ADR 0287
+- [ADR 0231: A new release writes its artist page, and the files of a restored release](archive/adr/0231-a-new-release-writes-its-artist-page-and-the-files-of-a-restored-release.md), superseded by ADR 0287
 - [ADR 0009: Studio connects to hosts and moves files between them](archive/adr/0009-studio-connects-to-hosts-and-moves-files.md), superseded by ADR 0283
 - [ADR 0021: The public address of a feed](archive/adr/0021-public-address-of-a-feed.md), superseded by ADR 0283
 - [ADR 0067: A read-only feed opens in the editor](archive/adr/0067-a-read-only-feed-opens-in-the-editor.md), superseded by ADR 0283

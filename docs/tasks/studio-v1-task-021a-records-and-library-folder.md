@@ -1,6 +1,6 @@
 # Studio v1 Task 021a: The Records And The Library Folder
 
-Parent: [task 021](studio-v1-task-021-release-library-7a.md). Decision: [ADR 0036](../adr/0036-library-records-host-inventory-and-host-operations.md) items 1 to 5 and 16.
+Parent: [task 021](studio-v1-task-021-release-library-7a.md). Decision: [ADR 0036](../archive/adr/0036-library-records-host-inventory-and-host-operations.md) items 1 to 5 and 16.
 Sequence: the first packet of task 021.
 
 ## Goal

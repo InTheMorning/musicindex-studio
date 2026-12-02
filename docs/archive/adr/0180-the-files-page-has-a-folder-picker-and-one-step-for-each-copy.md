@@ -7,13 +7,13 @@
 - Technical choices: items 6, 8, 9, 15 and 17 are choices of the planning model.
 - Changes: [ADR 0177](0177-the-files-page-has-one-way-to-move.md) items 1, 3, 6 and 10.
 - Changes: [ADR 0167](0167-each-release-has-an-editable-library-folder.md) items 6, 7 and 10.
-- Changes: [ADR 0148](../archive/adr/0148-a-move-keeps-the-old-files-until-the-user-reviews-the-deletion.md) items 7 and 8.
+- Changes: [ADR 0148](0148-a-move-keeps-the-old-files-until-the-user-reviews-the-deletion.md) items 7 and 8.
 - Changes: [ADR 0036](0036-library-records-host-inventory-and-host-operations.md) items 8 and 12.
-- Changes: [ADR 0037](0037-button-roles.md), the examples of the action role.
-- Changes: [ADR 0124](../archive/adr/0124-the-desktop-app-is-a-tauri-window-on-the-local-api.md) item 3.
-- Changed by: [ADR 0223](0223-a-split-in-shares-or-percent-a-release-search-and-one-tap-on-a-phone.md) item 10, on 2026-11-19. Item 8: the folder dialog also opens from the first-run library sheet.
+- Changes: [ADR 0037](../../adr/0037-button-roles.md), the examples of the action role.
+- Changes: [ADR 0124](0124-the-desktop-app-is-a-tauri-window-on-the-local-api.md) item 3.
+- Changed by: [ADR 0223](../../adr/0223-a-split-in-shares-or-percent-a-release-search-and-one-tap-on-a-phone.md) item 10, on 2026-11-19. Item 8: the folder dialog also opens from the first-run library sheet.
 - Uses: [ADR 0167](0167-each-release-has-an-editable-library-folder.md) items 1 and 2 for the standard path. [ADR 0105](0105-a-public-server-holds-no-assets.md) for a server with no assets.
-- Source: findings 1, 3 and 5 of the [human checks of 2026-11-11](../reviews/2026-11-11-local-human-test-findings.md).
+- Source: findings 1, 3 and 5 of the [human checks of 2026-11-11](../../reviews/2026-11-11-local-human-test-findings.md).
 
 ## Context
 

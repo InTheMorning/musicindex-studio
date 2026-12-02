@@ -1,7 +1,7 @@
 # Studio v1 Task 021: The Release Library, Milestone 7a
 
 Plan: [Studio v1 phase plan](../plans/studio-v1-phase-plan.md), Phase 7.
-Decisions: [ADR 0035](../adr/0035-a-release-library-is-the-master-of-each-feed.md) and [ADR 0036](../adr/0036-library-records-host-inventory-and-host-operations.md).
+Decisions: [ADR 0035](../archive/adr/0035-a-release-library-is-the-master-of-each-feed.md) and [ADR 0036](../archive/adr/0036-library-records-host-inventory-and-host-operations.md).
 Depends on: Phase 6.
 
 ## Goal

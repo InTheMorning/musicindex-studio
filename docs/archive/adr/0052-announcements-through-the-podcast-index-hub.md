@@ -1,4 +1,4 @@
-> Archived: superseded by [ADR 0205](../../adr/0205-publisher-feeds-announcements-and-show-grants.md) on 2026-11-14. ADR 0205 restates each live rule of this ADR. Its item map gives the new item of each item.
+> Archived: superseded by [ADR 0205](0205-publisher-feeds-announcements-and-show-grants.md) on 2026-11-14. ADR 0205 restates each live rule of this ADR. Its item map gives the new item of each item.
 
 # ADR 0052: Announcements Through The Podcast Index Hub
 
@@ -13,7 +13,7 @@
 
 ## Context
 
-[ADR 0007](../../adr/0007-draft-diff-write-and-announce.md) item 5 tells Studio to send a podping and a Podcast Index pubnotify after a write, with a setting for each. ADR 0007 did not decide the send method. [ADR 0035](../../adr/0035-a-release-library-is-the-master-of-each-feed.md) item 21 tells Studio to give the new address of a moved feed to the musicindex API and Podcast Index. [ADR 0038](0038-published-feeds-downloads-folder-scan-and-feed-moves.md) item 21 keeps ADR 0035 item 21 out of force until Phase 10, and puts the announcement in the same diff. [ADR 0041](0041-publisher-feeds-and-two-way-links.md) leaves the announcement of a publisher feed to Phase 10.
+[ADR 0007](../../adr/0007-draft-diff-write-and-announce.md) item 5 tells Studio to send a podping and a Podcast Index pubnotify after a write, with a setting for each. ADR 0007 did not decide the send method. [ADR 0035](0035-a-release-library-is-the-master-of-each-feed.md) item 21 tells Studio to give the new address of a moved feed to the musicindex API and Podcast Index. [ADR 0038](0038-published-feeds-downloads-folder-scan-and-feed-moves.md) item 21 keeps ADR 0035 item 21 out of force until Phase 10, and puts the announcement in the same diff. [ADR 0041](0041-publisher-feeds-and-two-way-links.md) leaves the announcement of a publisher feed to Phase 10.
 
 The research gives these observations:
 

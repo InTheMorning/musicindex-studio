@@ -1,6 +1,6 @@
 # Studio v1 Task 212: Review Of A New Release Also Writes Its Artist Page
 
-Decision: [ADR 0231](../adr/0231-a-new-release-writes-its-artist-page-and-the-files-of-a-restored-release.md) items 7 to 11.
+Decision: [ADR 0231](../archive/adr/0231-a-new-release-writes-its-artist-page-and-the-files-of-a-restored-release.md) items 7 to 11.
 
 Status: Done. The human check is open.
 

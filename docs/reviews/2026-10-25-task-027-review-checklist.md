@@ -2,7 +2,7 @@
 
 - Date: 2026-10-25
 - Reviewed: each packet of [task 027](../tasks/studio-v1-task-027-connector-interface.md)
-- Decisions: [ADR 0043](../adr/0043-phase-9-connectors-and-the-interface-change.md), [ADR 0015](../adr/0015-connector-interface-and-write-pipeline.md) and [ADR 0036](../adr/0036-library-records-host-inventory-and-host-operations.md)
+- Decisions: [ADR 0043](../adr/0043-phase-9-connectors-and-the-interface-change.md), [ADR 0015](../adr/0015-connector-interface-and-write-pipeline.md) and [ADR 0036](../archive/adr/0036-library-records-host-inventory-and-host-operations.md)
 
 The planning model uses this list after each packet, before its commit.
 

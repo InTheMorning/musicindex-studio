@@ -8,7 +8,7 @@
 - Changed by: [ADR 0282](0282-catalog-and-overview.md) items 29 and 108, on 2026-11-30. It restates the change of the archived [ADR 0263](../archive/adr/0263-overview-is-the-start-page-and-each-page-keeps-the-sequence-of-its-feed.md) item 1 of 2026-11-25. The button **＋ Add** is in the head of Overview (item 3).
 - Changed by: [ADR 0284](0284-the-buttons-of-the-retire-block-are-on-their-steps.md) items 1 and 8 to 10, on 2026-11-30. A feed with a done delete does not show the Retire block. Its notice has only **Put the File Back** (item 27).
 - Revised: 2026-11-30 by operator decision ([finding 30](../reviews/2026-11-23-ui-findings.md)). Item 7: the button **{Type} Page** goes, and the feed address opens the feed file.
-- Uses: [ADR 0164](0164-the-releases-of-a-publisher-feed-have-an-add-row.md), the add row of a publisher page. [ADR 0211](0211-studio-follows-a-move-that-a-different-studio-made.md) item 16, the notice **Use This File Host**. [ADR 0036](0036-library-records-host-inventory-and-host-operations.md), the remote records.
+- Uses: [ADR 0164](0164-the-releases-of-a-publisher-feed-have-an-add-row.md), the add row of a publisher page. [ADR 0211](0211-studio-follows-a-move-that-a-different-studio-made.md) item 16, the notice **Use This File Host**. [ADR 0287](0287-library-and-file-operations.md) items 14 to 17, the remote records.
 
 ## Context
 
@@ -39,12 +39,12 @@
 ### The Parent Of A New Release (Findings 3 And 4)
 
 8. The title of the sheet is "New release for {parent}". With no parent, it is "New release".
-9. The first row of the form is a parent card. It shows the artwork, the name and the type of the parent page, and the button **Change…**. **Change…** opens only the artist pages of the collection, with no label page (ADR 0231 item 6).
+9. The first row of the form is a parent card. It shows the artwork, the name and the type of the parent page, and the button **Change…**. **Change…** opens only the artist pages of the collection, with no label page (ADR 0287 item 102).
 
 10. With no start parent, the card says "No artist page" and has the button **Select…**. The form cannot make the release until the user selects a parent. This keeps ADR 0256 item 17.
 11. The row "Find on Music Index" with the summary "Fill the form from a release." follows the parent card. Each add form has this search (ADR 0233 item 2). For a release, it shows releases and artists. An artist selection shows its releases, with **‹ Results** (ADR 0233 item 13). 
 
-    The group title is "Releases". A result says "Release · {artist}", or "Release" with no artist (ADR 0231 item 3). ADR 0233 items 3 to 12 give the folder and backup rows, address input, import and copy.
+    The group title is "Releases". A result says "Release · {artist}", or "Release" with no artist (ADR 0287 item 99). ADR 0233 items 3 to 12 give the folder and backup rows, address input, import and copy.
 
 12. The fields follow the row: "Title", "Kind", "Artist name", "File host" and "Feed file". "Artist name" is the name that podcast apps show. Its start value is the name of the parent.
 13. The form has no "Start from". The copy of a release of the collection goes, with its route field `from` and its core code.
@@ -77,7 +77,7 @@
 
 ### After A Delete (Findings 10 To 12)
 
-27. Each feed with a done delete shows the Retire block, also when its draft does not hide the feed. A notice below the page head shows on each tab (ADR 0231 items 1 and 2). It says "The feed file of this release is deleted from its file host." It has **Put the File Back** and **Check Again**, with the same actions as the Retire block.
+27. Each feed with a done delete shows the Retire block, also when its draft does not hide the feed. A notice below the page head shows on each tab (the archived [ADR 0231](../archive/adr/0231-a-new-release-writes-its-artist-page-and-the-files-of-a-restored-release.md) items 1 and 2). It says "The feed file of this release is deleted from its file host." It has **Put the File Back** and **Check Again**, with the same actions as the Retire block.
 
 28. A feed with a done delete does not show the notice **Use This File Host**. The API gives `host_for_address` false for it.
 29. The write of a delete and each start of Studio make no remote records for a feed with a done delete.
@@ -85,7 +85,7 @@
 
 ### Repair Of The Data
 
-31. The task of items 20 to 24 does not change the collection of the operator. To repair findings 6 and 9, the operator uses **Move This Release…** with "Media files only" to "bastone". For the test album it copies no file. For "new Feed" it sends the two media files from the library (ADR 0231 item 17).
+31. The task of items 20 to 24 does not change the collection of the operator. To repair findings 6 and 9, the operator uses **Move This Release…** with "Media files only" to "bastone". For the test album it copies no file. For "new Feed" it sends the two media files from the library (ADR 0287 item 91).
 
 
 ### What Does Not Change

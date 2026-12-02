@@ -5,12 +5,12 @@
 - Status: Superseded by ADR 0204
 - Date: 2026-10-26
 - Owner: operator
-- Changed by: [ADR 0105](../../adr/0105-a-public-server-holds-no-assets.md), for a server with `--hold-assets off`. Item 21: the storage limit counts the pending files, the files that no host has, the temporary files and the databases.
+- Changed by: [ADR 0105](0105-a-public-server-holds-no-assets.md), for a server with `--hold-assets off`. Item 21: the storage limit counts the pending files, the files that no host has, the temporary files and the databases.
 - Changed by: [ADR 0107](0107-a-user-can-export-and-import-an-account.md). Items 2 and 3: the collection keeps the library as a relative path. Item 7: a sign-up can import an account.
 - Changed by: [ADR 0142](../../adr/0142-a-user-selects-the-time-before-the-vault-locks.md), A User Selects The Time Before The Vault Locks.
 - Changes: [ADR 0013](../../adr/0013-vault-format-and-cryptography.md), Vault Format And Cryptography. ADR 0013 names the changed items.
 - Changes: [ADR 0014](../../adr/0014-collection-in-sqlite.md), The Collection Is In SQLite. ADR 0014 names the changed items.
-- Changes: [ADR 0035](../../adr/0035-a-release-library-is-the-master-of-each-feed.md), A Release Library Is The Master Of Each Feed. ADR 0035 names the changed items.
+- Changes: [ADR 0035](0035-a-release-library-is-the-master-of-each-feed.md), A Release Library Is The Master Of Each Feed. ADR 0035 names the changed items.
 - Changed by: [ADR 0106](../../adr/0106-a-sensitive-account-change-needs-a-recent-unlock.md) item 5. Item 23: the limits of failed sign-ins.
 
 ## Context
@@ -19,7 +19,7 @@
 
 The goal of the operator for Phase 12: an artist changes a feed from a phone, away from home.
 
-The API serves one user today. `Workspace` holds one collection, one vault and one library ([ADR 0014](../../adr/0014-collection-in-sqlite.md), [ADR 0035](../../adr/0035-a-release-library-is-the-master-of-each-feed.md)). `local_router` gives each route the shared `Arc<Mutex<Workspace>>`, and `access.rs` checks the token of [ADR 0017](0017-local-api-access.md).
+The API serves one user today. `Workspace` holds one collection, one vault and one library ([ADR 0014](../../adr/0014-collection-in-sqlite.md), [ADR 0035](0035-a-release-library-is-the-master-of-each-feed.md)). `local_router` gives each route the shared `Arc<Mutex<Workspace>>`, and `access.rs` checks the token of [ADR 0017](0017-local-api-access.md).
 
 Earlier records leave these items to the Server Shell phase:
 

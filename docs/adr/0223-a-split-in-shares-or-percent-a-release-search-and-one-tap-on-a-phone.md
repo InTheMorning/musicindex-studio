@@ -9,8 +9,8 @@
 - Changes: [ADR 0144](0144-recipients-use-one-picker-and-sort-by-split.md) item 1. The split has the label "Split" and a mode menu (items 1 to 4).
 - Changes: [ADR 0206](../archive/adr/0206-the-shell-and-the-editor-pages.md) items 13 and 14. The fixed destinations come first on the root page, and a release opens in one tap (items 7 and 8).
 - Changes: [ADR 0213](../archive/adr/0213-a-release-starts-on-the-page-of-its-artist.md) item 11. A release with no track and no live item has the kind "Release" (item 11).
-- Changes: [ADR 0180](0180-the-files-page-has-a-folder-picker-and-one-step-for-each-copy.md) item 8. The folder dialog also opens from the first-run library sheet (item 10).
-- Uses: musicindex ADR 0075 R-VALUE-5 for the percentage of a recipient. [ADR 0091](../archive/adr/0091-a-change-set-edits-one-recipient-in-many-feeds.md) item 13 and the core function `scale` for the scale of the other splits. [ADR 0222](0222-errors-give-a-step-terms-get-a-hint-and-the-first-run-has-two-stages.md) item 7 for the split hint. [ADR 0036](0036-library-records-host-inventory-and-host-operations.md) item 1 for the library folder.
+- Changes: [ADR 0180](../archive/adr/0180-the-files-page-has-a-folder-picker-and-one-step-for-each-copy.md) item 8. The folder dialog also opens from the first-run library sheet (item 10).
+- Uses: musicindex ADR 0075 R-VALUE-5 for the percentage of a recipient. [ADR 0091](../archive/adr/0091-a-change-set-edits-one-recipient-in-many-feeds.md) item 13 and the core function `scale` for the scale of the other splits. [ADR 0222](0222-errors-give-a-step-terms-get-a-hint-and-the-first-run-has-two-stages.md) item 7 for the split hint. [ADR 0287](0287-library-and-file-operations.md) item 4 for the library folder.
 - Source: [observations of the user journeys](../research/2026-11-18-user-journeys/observations.md) O10, O12, O13, O14, O15 and O16.
 - Changed by: [ADR 0226](../archive/adr/0226-the-typed-start-folder-the-program-name-the-root-order-and-person-tabs.md) items 1 to 4, 7 and 8, on 2026-11-19. Item 7: People, File hosts and Settings are at the bottom in both layouts. Item 10: the folder dialog starts at the typed folder.
 - Changed by: [ADR 0228](0228-undo-in-the-bar-a-notice-that-stays-and-the-rc28-check-findings.md) items 11 and 12, on 2026-11-20. Item 8: the button is "‹ Overview", at the left of the select menu of the tabs.
@@ -22,7 +22,7 @@
 - **O13.** Releases has sort, view and add controls, and no search (`app.js:3480`). ADR 0206 records the search of the collection as open (O-9).
 - **O14.** On the root page of a phone, People, File hosts and Settings are below each feed group (`app.js:3387`). A user with many feeds must scroll to the end.
 - **O15.** On a phone, a tap on a release opens the outline page, and a second tap opens the release page (`shell.js:840`).
-- **O10.** The first-run library sheet has a text field only (`app.js:1804`). The desktop app has a folder dialog for the Files page (ADR 0180 item 8), but its route needs a library folder that is set.
+- **O10.** The first-run library sheet has a text field only (`app.js:1804`). The desktop app has a folder dialog for the Files page (ADR 0287 item 55), but its route needs a library folder that is set.
 - **O12.** A new release with the kind "From the tracks" shows "ALBUM" with no track, and "SINGLE" after the first track. The rule of ADR 0213 item 11 gives an album for each count that is not 1 to 6, 0 included.
 
 ## Decision

@@ -1,6 +1,6 @@
 # Studio v1 Task 021b: The Host Inventory And The Addresses
 
-Parent: [task 021](studio-v1-task-021-release-library-7a.md). Decision: [ADR 0036](../adr/0036-library-records-host-inventory-and-host-operations.md) items 6 to 9, and [ADR 0035](../adr/0035-a-release-library-is-the-master-of-each-feed.md) items 12, 13 and 16.
+Parent: [task 021](studio-v1-task-021-release-library-7a.md). Decision: [ADR 0036](../archive/adr/0036-library-records-host-inventory-and-host-operations.md) items 6 to 9, and [ADR 0035](../archive/adr/0035-a-release-library-is-the-master-of-each-feed.md) items 12, 13 and 16.
 Sequence: after [task 021a](studio-v1-task-021a-records-and-library-folder.md).
 
 ## Goal

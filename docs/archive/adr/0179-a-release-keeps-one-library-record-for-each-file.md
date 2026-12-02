@@ -5,9 +5,9 @@
 - Owner: operator
 - Accepted: 2026-11-12 by the operator, through the questionnaire of the human checks.
 - Technical choices: items 1, 2, 4 and 6 are choices of the planning model.
-- Changes: [ADR 0038](../archive/adr/0038-published-feeds-downloads-folder-scan-and-feed-moves.md) item 1. A host that Studio cannot read no longer gives a remote row.
-- Uses: [ADR 0036](0036-library-records-host-inventory-and-host-operations.md) items 7 and 12, [ADR 0283](0283-feed-moves-and-retirement.md) items 77 to 80, [ADR 0177](0177-the-files-page-has-one-way-to-move.md) item 3.
-- Source: finding 9 of the [human checks of 2026-11-11](../reviews/2026-11-11-local-human-test-findings.md).
+- Changes: [ADR 0038](0038-published-feeds-downloads-folder-scan-and-feed-moves.md) item 1. A host that Studio cannot read no longer gives a remote row.
+- Uses: [ADR 0036](0036-library-records-host-inventory-and-host-operations.md) items 7 and 12, [ADR 0283](../../adr/0283-feed-moves-and-retirement.md) items 77 to 80, [ADR 0177](0177-the-files-page-has-one-way-to-move.md) item 3.
+- Source: finding 9 of the [human checks of 2026-11-11](../../reviews/2026-11-11-local-human-test-findings.md).
 - Changed by: [ADR 0231](0231-a-new-release-writes-its-artist-page-and-the-files-of-a-restored-release.md) items 12 to 14, on 2026-11-20. Items 3 and 4: a remote row at the planned address or a copy address of a local row is the same file, and Studio removes it.
 
 ## Context

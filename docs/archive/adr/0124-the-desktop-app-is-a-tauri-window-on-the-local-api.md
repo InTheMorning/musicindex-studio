@@ -13,7 +13,7 @@
 - Revised: on 2026-11-04 the operator added items 22 to 25 and changed items 3 and 4, through the questionnaire, after the human test of `0.1.0-rc.16`. On Linux a drop did not reach the field, and Ctrl+Z did nothing. [WebKit bug 323277](https://bugs.webkit.org/show_bug.cgi?id=323277) gives the cause of the drop.
 - Changes: [ADR 0002](../../adr/0002-rust-core-json-api-browser-ui.md) item 4, the form of the Tauri shell. The [distribution plan](../../plans/distribution-phase-plan.md), milestone 2.
 - Uses: [ADR 0016](../../adr/0016-ui-without-a-build-step.md), [ADR 0017](0017-local-api-access.md), [ADR 0058](../../adr/0058-grant-vaults-and-connected-apps-on-the-server.md) for the granted writes, and the [Tauri desktop shell research](../../research/2026-11-03-tauri-desktop-shell-research.md).
-- Changed by: [ADR 0180](../../adr/0180-the-files-page-has-a-folder-picker-and-one-step-for-each-copy.md). Item 3: the local router of the app also has `POST /api/v1/choose-folder`.
+- Changed by: [ADR 0180](0180-the-files-page-has-a-folder-picker-and-one-step-for-each-copy.md). Item 3: the local router of the app also has `POST /api/v1/choose-folder`.
 - Changed by: [ADR 0227](../../adr/0227-undo-and-redo.md). Item 25: on a page with an undo history, the page takes the undo keys first, also in a text field. The script then does nothing.
 - Revised: 2026-11-14. Item 27 no longer cites musicindex ADR 0003. No current musicindex rule states a translucent bar. Item 27 records a Studio behavior on Linux. No rule changes.
 

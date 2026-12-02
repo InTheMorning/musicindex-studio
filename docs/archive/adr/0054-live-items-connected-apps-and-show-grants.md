@@ -1,4 +1,4 @@
-> Archived: superseded by [ADR 0205](../../adr/0205-publisher-feeds-announcements-and-show-grants.md) on 2026-11-14. ADR 0205 restates each live rule of this ADR. Its item map gives the new item of each item.
+> Archived: superseded by [ADR 0205](0205-publisher-feeds-announcements-and-show-grants.md) on 2026-11-14. ADR 0205 restates each live rule of this ADR. Its item map gives the new item of each item.
 
 # ADR 0054: Live Items, Connected Apps And Show Grants
 

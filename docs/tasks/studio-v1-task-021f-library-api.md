@@ -1,6 +1,6 @@
 # Studio v1 Task 021f: The API Of The Library
 
-Parent: [task 021](studio-v1-task-021-release-library-7a.md). Decision: [ADR 0036](../adr/0036-library-records-host-inventory-and-host-operations.md) items 1, 6, 8, 11 to 13 and 17.
+Parent: [task 021](studio-v1-task-021-release-library-7a.md). Decision: [ADR 0036](../archive/adr/0036-library-records-host-inventory-and-host-operations.md) items 1, 6, 8, 11 to 13 and 17.
 Sequence: after [task 021e](studio-v1-task-021e-move-into-the-library.md).
 
 ## Goal

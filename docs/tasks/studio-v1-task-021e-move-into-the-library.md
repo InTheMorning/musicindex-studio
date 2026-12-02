@@ -1,6 +1,6 @@
 # Studio v1 Task 021e: The Move Of The Current Collection Into The Library
 
-Parent: [task 021](studio-v1-task-021-release-library-7a.md). Decision: [ADR 0035](../adr/0035-a-release-library-is-the-master-of-each-feed.md) item 22, and [ADR 0036](../adr/0036-library-records-host-inventory-and-host-operations.md) items 1 to 5.
+Parent: [task 021](studio-v1-task-021-release-library-7a.md). Decision: [ADR 0035](../archive/adr/0035-a-release-library-is-the-master-of-each-feed.md) item 22, and [ADR 0036](../archive/adr/0036-library-records-host-inventory-and-host-operations.md) items 1 to 5.
 Sequence: after [task 021d](studio-v1-task-021d-write-with-host-operations.md).
 
 ## Goal

@@ -1,6 +1,6 @@
 # Studio v1 Task 021d: The Write With Host Operations
 
-Parent: [task 021](studio-v1-task-021-release-library-7a.md). Decision: [ADR 0036](../adr/0036-library-records-host-inventory-and-host-operations.md) items 3, 13, 15 and 16, and [ADR 0035](../adr/0035-a-release-library-is-the-master-of-each-feed.md) items 14 to 17.
+Parent: [task 021](studio-v1-task-021-release-library-7a.md). Decision: [ADR 0036](../archive/adr/0036-library-records-host-inventory-and-host-operations.md) items 3, 13, 15 and 16, and [ADR 0035](../archive/adr/0035-a-release-library-is-the-master-of-each-feed.md) items 14 to 17.
 Sequence: after [task 021c](studio-v1-task-021c-library-import-and-diff.md).
 
 ## Goal

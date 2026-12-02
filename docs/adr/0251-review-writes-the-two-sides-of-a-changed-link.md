@@ -7,10 +7,10 @@
 - Changed: 2026-11-23, items 10 and 11 added after observation 2 of [the desktop check walk of 2026-11-23](../reviews/2026-11-23-desktop-check-walk.md). The operator selected the Stop in Review from drawings in the questionnaire. Item 9 gets the field `refusal`.
 - Changed: 2026-11-23, after the check of task 243, item 10 gets the choice "New artist page…". Items 12 and 13 are new. The operator asked for the row of the new page with a check box, and for a choice that makes an artist page in the menu. Item 9 gets the field `via`.
 - Technical choices: the main session selected the condition of item 2 and the removed link in item 3. It also selected the order of item 7, the API field of item 9 and the texts.
-- Changes: [ADR 0231](0231-a-new-release-writes-its-artist-page-and-the-files-of-a-restored-release.md) item 7. The rows are not only in Review of a new release.
+- Changes: [ADR 0231](../archive/adr/0231-a-new-release-writes-its-artist-page-and-the-files-of-a-restored-release.md) item 7. The rows are not only in Review of a new release.
 - Changes: [ADR 0234](0234-a-new-release-is-written-with-its-pages-and-a-one-sided-link-is-reported.md) item 3. The locked check box is not only for the first write of a new release.
 - Changes: [ADR 0218](../archive/adr/0218-a-page-link-in-review-and-a-suggestion-starts-with-no-person.md) items 3 and 6. The menu of the refusal panel always shows, and its last choice makes an artist page.
-- Uses: [ADR 0231](0231-a-new-release-writes-its-artist-page-and-the-files-of-a-restored-release.md) items 8 and 9, one write button and the stop after a failed write. [ADR 0234](0234-a-new-release-is-written-with-its-pages-and-a-one-sided-link-is-reported.md) items 5 to 8, the report of a one-sided link. [ADR 0255](0255-publisher-feeds-announcements-and-show-grants.md) items 6 and 7, a link changes the two drafts. [ADR 0007](0007-draft-diff-write-and-announce.md), the write of a draft.
+- Uses: [ADR 0287](0287-library-and-file-operations.md) items 104 and 105, one write button and the stop after a failed write. [ADR 0234](0234-a-new-release-is-written-with-its-pages-and-a-one-sided-link-is-reported.md) items 5 to 8, the report of a one-sided link. [ADR 0255](0255-publisher-feeds-announcements-and-show-grants.md) items 6 and 7, a link changes the two drafts. [ADR 0007](0007-draft-diff-write-and-announce.md), the write of a draft.
 - Source: [the UI findings of 2026-11-23](../reviews/2026-11-23-ui-findings.md), finding 9.
 - Bar: crosses modules. Item 2 is in the API, and items 4 to 8 are in the UI. Without this record, an agent can keep the rows only for a new release, and a link of two written feeds then needs two reviews.
 
@@ -26,7 +26,7 @@
 
 ### The Linked Feeds Of A Review
 
-1. Review of a feed shows a row for each linked feed of item 2. The page of a link and the release of a link both get the rows. A new release keeps its rows (ADR 0231 item 7).
+1. Review of a feed shows a row for each linked feed of item 2. The page of a link and the release of a link both get the rows. A new release keeps its rows (ADR 0287 item 103).
 2. A feed B is a linked feed of the review of feed A when these conditions are true:
    - A is a page and B is a release, or A is a release and B is a page.
    - B has a draft.
@@ -52,7 +52,7 @@
 ### The Order Of The Writes
 
 7. One press of **Write to the File Host** writes each release first and each page after it. In Review of a page, Studio writes the release rows, then the page. In Review of a release, Studio writes the release, then the page rows. Each feed keeps its own diff, its own signed events and its own write (ADR 0007).
-8. ADR 0231 item 9 applies to each write. When a write fails, Studio writes no feed after it, and Review names the feed of the error. The feeds before it stay written. A release is first, so a failed page write gives the one-sided link of ADR 0234 item 5, with its report and its repair.
+8. ADR 0287 item 105 applies to each write. When a write fails, Studio writes no feed after it, and Review names the feed of the error. The feeds before it stay written. A release is first, so a failed page write gives the one-sided link of ADR 0234 item 5, with its report and its repair.
 
 ### The API
 
@@ -99,7 +99,7 @@
 - The check box is on at the start, and the user can turn it off. Not chosen by the operator: then a link goes out on one side, with no report.
 - The check box is locked only when the draft of B has only the link. Not chosen by the operator: one more rule to learn.
 - The rule applies only to Review of a page. Not chosen by the operator: the second review then stays for a link made from the release.
-- The rows for each linked feed with a draft change, as in ADR 0231 item 7. Not chosen: an unrelated draft of an artist page then goes out with each release write.
+- The rows for each linked feed with a draft change, as in the archived ADR 0231 item 7. Not chosen: an unrelated draft of an artist page then goes out with each release write.
 
 ## Checks
 

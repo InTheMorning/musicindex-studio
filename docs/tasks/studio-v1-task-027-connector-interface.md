@@ -1,7 +1,7 @@
 # Studio v1 Task 027: The Connector Interface Change
 
 Plan: [Studio v1 phase plan](../plans/studio-v1-phase-plan.md), Phase 9, the first task.
-Decisions: [ADR 0043](../adr/0043-phase-9-connectors-and-the-interface-change.md) items 1 to 9, [ADR 0015](../adr/0015-connector-interface-and-write-pipeline.md) and [ADR 0036](../adr/0036-library-records-host-inventory-and-host-operations.md) items 6, 15 and 16.
+Decisions: [ADR 0043](../adr/0043-phase-9-connectors-and-the-interface-change.md) items 1 to 9, [ADR 0015](../adr/0015-connector-interface-and-write-pipeline.md) and [ADR 0036](../archive/adr/0036-library-records-host-inventory-and-host-operations.md) items 6, 15 and 16.
 
 ## Goal
 

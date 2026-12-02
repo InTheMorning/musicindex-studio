@@ -269,7 +269,7 @@ Correction: the name row has `name`, and `CreditRow` uses it for the initials. A
 
 ## Finding 24: a website on a credit name can remove each credit of the person
 
-In the human check of task 265, the credit name "MaryKateUltra" had no website and "1 feed · 2 credits". After the user added `https://homegrownhits.xyz` in "Edit a Credit Name", the row showed "No feed yet". The credits of the feed have no website, so they no longer match ([ADR 0270](../adr/0270-people.md) item 9, [ADR 0276](../adr/0276-a-person-has-one-list-of-nostr-keys.md) item 11). The key of the person is in no credit, so the person then has no credit in the feeds. The sheet gave no warning.
+In the human check of task 265, the credit name "MaryKateUltra" had no website and "1 feed · 2 credits". After the user added `https://homegrownhits.xyz` in "Edit a Credit Name", the row showed "No feed yet". The credits of the feed have no website, so they no longer match ([ADR 0270](../archive/adr/0270-people.md) item 9, [ADR 0276](../adr/0276-a-person-has-one-list-of-nostr-keys.md) item 11). The key of the person is in no credit, so the person then has no credit in the feeds. The sheet gave no warning.
 
 Recommendation: defect. The rule of the match does not change. Before the save, the sheet tells the user how many credits the change removes from the person, for example "2 credits have this name and a different website. They stop counting as this person." This needs a decision, because the core must give the count (ADR 0270 item 70).
 
@@ -280,7 +280,7 @@ Operator choice (2026-11-29): Studio puts the keys and the websites of a person 
 In the human check of task 265, the page of MaryKateUltra showed `homegrownhits.xyz` in two places, and her Nostr profile holds the same address. The places have different jobs:
 
 - "Websites" holds the values of the person. Studio puts the default into a new credit ([ADR 0196](../adr/0196-a-person-keeps-a-list-of-pictures-and-websites-with-a-default.md) item 1).
-- "Credited as" holds the values that find the current credits of the person in the feeds ([ADR 0270](../adr/0270-people.md) item 9, [ADR 0276](../adr/0276-a-person-has-one-list-of-nostr-keys.md)). A website there makes the match narrower (finding 24).
+- "Credited as" holds the values that find the current credits of the person in the feeds ([ADR 0270](../archive/adr/0270-people.md) item 9, [ADR 0276](../adr/0276-a-person-has-one-list-of-nostr-keys.md)). A website there makes the match narrower (finding 24).
 - The Nostr profile of a key gives suggestions. The profile website becomes a suggestion for "Websites" when it is not in the list (ADR 0196 items 6 and 8, the core test `a_profile_with_a_picture_and_a_website_gives_profile_sources_and_a_silent_relay_keeps_the_others`). Here it was in the list, so no suggestion showed. Studio applies no profile value without a button of the user ([ADR 0245](../adr/0245-review-repairs-short-addresses-and-offers-the-people-values.md) item 14).
 
 The operator asked to fill the address from the Nostr profile when the user adds a key. For "Websites", Studio gives that suggestion already. A fill of the information address of a credit name is not recommended, because finding 24 shows that a website on a credit name can remove the credits of the person.

@@ -1,8 +1,9 @@
 # ADR 0034: An Import Reuses The Same File On The Host
 
-- Status: Accepted. [ADR 0035](0035-a-release-library-is-the-master-of-each-feed.md) replaces item 3 when Phase 7 implements it.
+- Status: Accepted
 - Date: 2026-10-23
 - Owner: operator
+- Changed by: [ADR 0287](0287-library-and-file-operations.md) item 109, on 2026-12-01. It restates the change of the archived [ADR 0035](../archive/adr/0035-a-release-library-is-the-master-of-each-feed.md) of 2026-10-23. Item 3: a different file at the host path gets a new name, and the upload does not give 409.
 
 ## Context
 

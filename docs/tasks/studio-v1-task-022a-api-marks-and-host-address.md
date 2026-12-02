@@ -1,6 +1,6 @@
 # Studio v1 Task 022a: The API Marks And The Host Address
 
-Parent: [task 022](studio-v1-task-022-ui-pass-after-7a.md). Decision: [ADR 0036](../adr/0036-library-records-host-inventory-and-host-operations.md) items 11 to 14.
+Parent: [task 022](studio-v1-task-022-ui-pass-after-7a.md). Decision: [ADR 0036](../archive/adr/0036-library-records-host-inventory-and-host-operations.md) items 11 to 14.
 Sequence: the first packet of task 022.
 
 ## Goal

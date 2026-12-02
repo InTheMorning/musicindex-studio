@@ -2,7 +2,7 @@
 
 - Date: 2026-10-23
 - Reviewed: each packet of [task 021](../tasks/studio-v1-task-021-release-library-7a.md) and of [task 023](../tasks/studio-v1-task-023-release-library-7b.md)
-- Decisions: [ADR 0035](../adr/0035-a-release-library-is-the-master-of-each-feed.md), [ADR 0036](../adr/0036-library-records-host-inventory-and-host-operations.md) and [ADR 0038](../archive/adr/0038-published-feeds-downloads-folder-scan-and-feed-moves.md)
+- Decisions: [ADR 0035](../archive/adr/0035-a-release-library-is-the-master-of-each-feed.md), [ADR 0036](../archive/adr/0036-library-records-host-inventory-and-host-operations.md) and [ADR 0038](../archive/adr/0038-published-feeds-downloads-folder-scan-and-feed-moves.md)
 
 The planning model uses this list after each packet, before its commit.
 
@@ -17,7 +17,7 @@ The planning model uses this list after each packet, before its commit.
 ## Invariants
 
 - No upload, copy or deletion on a host occurs without a diff that the user saw ([ADR 0007](../adr/0007-draft-diff-write-and-announce.md)).
-- Studio does not write over a file on a host ([ADR 0035](../adr/0035-a-release-library-is-the-master-of-each-feed.md) item 16).
+- Studio does not write over a file on a host ([ADR 0035](../archive/adr/0035-a-release-library-is-the-master-of-each-feed.md) item 16).
 - Studio does not delete a host file while a feed of the library refers to its address (ADR 0035 item 17).
 - A deletion uses the stamp from the inventory (ADR 0036 item 16).
 - The library XML has the same bytes as the hosted feed file after each write (ADR 0035 item 9).

@@ -7,12 +7,12 @@
 - Owner: operator
 - Accepted: 2026-11-06 by the operator, from a mockup and two questionnaires.
 - Technical choices: items 8, 9, 13, 17 (the publisher feed) and 19 are choices of the planning model.
-- Changes: the deletion of a move in [ADR 0036](../../adr/0036-library-records-host-inventory-and-host-operations.md) item 12.
+- Changes: the deletion of a move in [ADR 0036](0036-library-records-host-inventory-and-host-operations.md) item 12.
 - Changes: [ADR 0091](0091-a-change-set-edits-one-recipient-in-many-feeds.md). It now also holds a move of releases.
 - Changes: the open question of [ADR 0009](0009-studio-connects-to-hosts-and-moves-files.md) about the old copy of a moved file. This ADR answers it.
-- Changed by: [ADR 0177](../../adr/0177-the-files-page-has-one-way-to-move.md). Item 1: the sheet has "What moves", and the button is in the section "File hosts".
+- Changed by: [ADR 0177](0177-the-files-page-has-one-way-to-move.md). Item 1: the sheet has "What moves", and the button is in the section "File hosts".
 - Source: [findings of local use, finding 14](../../reviews/2026-11-06-local-use-findings.md)
-- Changed by: [ADR 0180](../../adr/0180-the-files-page-has-a-folder-picker-and-one-step-for-each-copy.md). Item 7: one file has no **Move to**. Item 8: the section has the name "Old files to delete".
+- Changed by: [ADR 0180](0180-the-files-page-has-a-folder-picker-and-one-step-for-each-copy.md). Item 7: one file has no **Move to**. Item 8: the section has the name "Old files to delete".
 - Changed by: [ADR 0230](0230-one-add-menu-the-parent-of-a-new-release-and-the-check-after-rc29.md) items 20 to 23, on 2026-11-20. Item 4: a discard puts back the media host. Item 5: the plan counts the old copies of a file that is already on the target.
 
 ## Context

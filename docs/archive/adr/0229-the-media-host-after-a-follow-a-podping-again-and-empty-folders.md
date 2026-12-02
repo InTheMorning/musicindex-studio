@@ -11,7 +11,7 @@
 - Changes: [ADR 0211](../../adr/0211-studio-follows-a-move-that-a-different-studio-made.md) items 11 and 16, the host of the media files after a follow (items 1 to 3).
 - Changes: [ADR 0191](../../adr/0191-a-return-warning-has-the-warning-color-and-a-sent-podping-can-go-again.md) item 4 and [ADR 0228](../../adr/0228-undo-in-the-bar-a-notice-that-stays-and-the-rc28-check-findings.md) item 9, the button of a sent podping line (items 4 to 7).
 - Changes: [ADR 0184](../../adr/0184-after-a-move-studio-shows-the-podping-of-the-move.md) item 7, the button of a sent line of the move notice (item 6).
-- Uses: [ADR 0036](../../adr/0036-library-records-host-inventory-and-host-operations.md) item 16, the delete of one file with its stamp. [ADR 0228](../../adr/0228-undo-in-the-bar-a-notice-that-stays-and-the-rc28-check-findings.md) item 10, the height of the notice.
+- Uses: [ADR 0036](0036-library-records-host-inventory-and-host-operations.md) item 16, the delete of one file with its stamp. [ADR 0228](../../adr/0228-undo-in-the-bar-a-notice-that-stays-and-the-rc28-check-findings.md) item 10, the height of the notice.
 
 ## Context
 

@@ -12,7 +12,7 @@
 - MSP 2.0 has one switch for each feed (`origin/master:src/types/feed.ts:245`). When it is on, MSP 2.0 adds `https://op3.dev/e,pg=GUID/` to the enclosure of each track, at each write (`origin/master:src/utils/xmlGenerator.ts:443-450,497`). It does not add a second prefix.
 - The corpus has OP3 addresses in 7 of 28 files, with and without `pg=`.
 - `https://op3.dev/show/d5c805fb-6016-4038-9cda-2e68d2b8dcc4`, the page of a corpus feed, gave HTTP 200 on 2026-10-28.
-- The core compares each enclosure address with the address of a file on a host: in the confirmation (`crates/core/src/pipeline.rs:1626`), in the inventory and in the file moves. A prefix stops each of these comparisons. [ADR 0035](0035-a-release-library-is-the-master-of-each-feed.md) item 17 deletes a file only when no feed refers to its address.
+- The core compares each enclosure address with the address of a file on a host: in the confirmation (`crates/core/src/pipeline.rs:1626`), in the inventory and in the file moves. A prefix stops each of these comparisons. [ADR 0287](0287-library-and-file-operations.md) item 33 deletes a file only when no feed refers to its address.
 - The audio player and the media facts of the core read the enclosure address ([ADR 0023](0023-web-addresses-and-audio-file-facts.md), route `/media/audio`). Through the prefix, each of these reads is a download for OP3.
 
 The operator selected the scope of the switch from a questionnaire on 2026-10-28.
@@ -22,7 +22,7 @@ The operator selected the scope of the switch from a questionnaire on 2026-10-28
 ### The Plain Address
 
 1. The core has one function that gives the plain address of an enclosure address. It removes `https://op3.dev/e`, an optional `,pg=…` and the `/` after it. When the remaining text has no scheme, it adds `https://`.
-2. Each comparison of a feed address with a file address uses the plain address: the confirmation, the inventory, the file moves, and the deletion check of ADR 0035 item 17.
+2. Each comparison of a feed address with a file address uses the plain address: the confirmation, the inventory, the file moves, and the deletion check of ADR 0287 item 33.
 3. Each read of an enclosure by the core uses the plain address: the media facts, the audio player and the downloads of [ADR 0038](../archive/adr/0038-published-feeds-downloads-folder-scan-and-feed-moves.md).
 4. A file move changes the plain address in the feed, and keeps the prefix.
 

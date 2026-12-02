@@ -1,6 +1,6 @@
 # Studio v1 Task 027b: The Test Module Of The Trait
 
-Parent: [task 027](studio-v1-task-027-connector-interface.md). Decisions: [ADR 0043](../adr/0043-phase-9-connectors-and-the-interface-change.md) item 2, [ADR 0015](../adr/0015-connector-interface-and-write-pipeline.md) items 2 to 4 and [ADR 0036](../adr/0036-library-records-host-inventory-and-host-operations.md) items 6 and 16.
+Parent: [task 027](studio-v1-task-027-connector-interface.md). Decisions: [ADR 0043](../adr/0043-phase-9-connectors-and-the-interface-change.md) item 2, [ADR 0015](../adr/0015-connector-interface-and-write-pipeline.md) items 2 to 4 and [ADR 0036](../archive/adr/0036-library-records-host-inventory-and-host-operations.md) items 6 and 16.
 Sequence: the second packet of task 027. It depends on 027a.
 
 ## Goal

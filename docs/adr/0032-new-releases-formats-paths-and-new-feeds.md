@@ -1,6 +1,6 @@
 # ADR 0032: New Releases: Formats, File Paths And New Feeds
 
-- Status: Accepted. [ADR 0033](0033-a-lossless-import-gives-an-mp3-enclosure.md) replaces the WAV conversion of items 2 and 5 on 2026-10-23. [ADR 0035](0035-a-release-library-is-the-master-of-each-feed.md) replaces items 4 and 10 to 12 when Phase 7 implements it.
+- Status: Accepted. [ADR 0033](0033-a-lossless-import-gives-an-mp3-enclosure.md) replaces the WAV conversion of items 2 and 5 on 2026-10-23. [ADR 0287](0287-library-and-file-operations.md) items 15 and 108 replace items 4 and 10 to 12. They restate the change of the archived [ADR 0035](../archive/adr/0035-a-release-library-is-the-master-of-each-feed.md).
 - Date: 2026-10-23
 - Owner: operator
 - Changed by: [ADR 0054](../archive/adr/0054-live-items-connected-apps-and-show-grants.md) item 18 adds one exception to the invariant: a change that a show grant of the user covers.

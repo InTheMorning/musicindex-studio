@@ -1,11 +1,11 @@
 # ADR 0036: Library Records, The Host Inventory And Host Operations
 
-- Status: Accepted. [ADR 0043](0043-phase-9-connectors-and-the-interface-change.md) replaces the confirmation of item 15 on 2026-10-25.
+- Status: Accepted. [ADR 0043](../../adr/0043-phase-9-connectors-and-the-interface-change.md) replaces the confirmation of item 15 on 2026-10-25.
 - Date: 2026-10-23
 - Owner: operator, with the technical choices of the planning model
 - Changed by: [ADR 0180](0180-the-files-page-has-a-folder-picker-and-one-step-for-each-copy.md). Item 8: a library file has no host of its own. Item 12: the Files page names "Reference" **Use This Copy**, and has no "Move" for one file.
 - Changed by: [ADR 0167](0167-each-release-has-an-editable-library-folder.md), Each Release Has An Editable Library Folder.
-- Changed by: [ADR 0283](0283-feed-moves-and-retirement.md) items 80 to 89, on 2026-12-01. It restates the change of the archived [ADR 0148](../archive/adr/0148-a-move-keeps-the-old-files-until-the-user-reviews-the-deletion.md) items 5 to 14 of 2026-11-06. Item 12: a move keeps the old files until the user reviews the deletion.
+- Changed by: [ADR 0283](../../adr/0283-feed-moves-and-retirement.md) items 80 to 89, on 2026-12-01. It restates the change of the archived [ADR 0148](0148-a-move-keeps-the-old-files-until-the-user-reviews-the-deletion.md) items 5 to 14 of 2026-11-06. Item 12: a move keeps the old files until the user reviews the deletion.
 - Revised: 2026-11-15 by operator decision. Item 13 gives the row of a refused deletion, and item 14 gives the text colors of a row. The operator selected them on 2026-11-14, from drawings. These rules were in ADR 0209, which is deleted.
 
 ## Context
@@ -26,8 +26,8 @@ The planning model added the technical choices below.
 ### The Library Folder
 
 1. At the first start with the library, a sheet proposes `~/musicindex/studio`. The user can type a different path. Studio makes the folder, writes a test file, and removes it. Studio keeps the path in a new `settings` table.
-2. A release folder has the name of the feed file with no extension, as in [ADR 0032](0032-new-releases-formats-paths-and-new-feeds.md) item 4. When that name is in use, Studio adds ` 2`, ` 3` and so on. The feed XML is in the release folder with its file name, for example `my-album/my-album.xml`.
-3. After each write, and after each read of the hosted file, Studio puts the hosted feed XML into the release folder. The draft stays in the collection ([ADR 0014](0014-collection-in-sqlite.md)).
+2. A release folder has the name of the feed file with no extension, as in [ADR 0032](../../adr/0032-new-releases-formats-paths-and-new-feeds.md) item 4. When that name is in use, Studio adds ` 2`, ` 3` and so on. The feed XML is in the release folder with its file name, for example `my-album/my-album.xml`.
+3. After each write, and after each read of the hosted file, Studio puts the hosted feed XML into the release folder. The draft stays in the collection ([ADR 0014](../../adr/0014-collection-in-sqlite.md)).
 
 ### The Records
 
@@ -37,7 +37,7 @@ The planning model added the technical choices below.
    - `library_files`: each file of a release folder, with its path in the folder, its size, its SHA-256 and its media type. It also has the address that the file came from. `local` is true when the bytes are in the library.
    - `host_files`: the inventory. Each file that Studio saw on each host, with its path, its size, its version, and its SHA-256 when Studio read it. A row refers to the library file with the same SHA-256, when there is one.
    - `draft_operations`: each host operation that the user started in the draft: a copy of a library file to a host, or a deletion of a host file.
-5. `library_files` and the release folder replace the pending files: the `draft_files` table and the store of [ADR 0032](0032-new-releases-formats-paths-and-new-feeds.md) items 10 to 12. An imported file goes into its release folder immediately.
+5. `library_files` and the release folder replace the pending files: the `draft_files` table and the store of [ADR 0032](../../adr/0032-new-releases-formats-paths-and-new-feeds.md) items 10 to 12. An imported file goes into its release folder immediately.
 
 ### The Inventory
 
@@ -60,7 +60,7 @@ The planning model added the technical choices below.
     - Move: copy, reference the new copy, and delete the copy from before.
     - Delete: remove a copy from a host.
 13. Studio refuses a deletion of a host file while a feed of the library refers to its address. The diff names each feed that refers to it. The row of a refused deletion in the review has these properties:
-    - It has the style of a warning: the triangle icon and the Warning color ([ADR 0191](0191-a-return-warning-has-the-warning-color-and-a-sent-podping-can-go-again.md) item 1, musicindex ADR 0068 R-STATUS-1). Its kind is "Not deleted". It is not an alert.
+    - It has the style of a warning: the triangle icon and the Warning color ([ADR 0191](../../adr/0191-a-return-warning-has-the-warning-color-and-a-sent-podping-can-go-again.md) item 1, musicindex ADR 0068 R-STATUS-1). Its kind is "Not deleted". It is not an alert.
     - For a pointer file, the text is "Studio does not delete this file. It tells the apps the new address of the feed."
     - For a file that feeds refer to, the text is "Studio does not delete this file. These feeds use it: {titles}".
     - **Undo** stays. It removes the refused deletion from the draft.
@@ -71,7 +71,7 @@ The planning model added the technical choices below.
     - A value has the normal text color. A value is an address, a path or the name of a file host. A label, such as "From" and "To", and a note have the muted color.
     - The row of a feed move shows "From" and "To", each with its address. The name of the file host is on its own line below the address that it belongs to.
     - The UI shows the file host of the address before the move only when the diff gives it. The UI adds no rule.
-15. The write puts the uploads and the copies first, then the feed XML, then the deletions. Before the deletions, Studio reads each new address through its connector, to confirm that the file is there ([ADR 0283](0283-feed-moves-and-retirement.md) item 152).
+15. The write puts the uploads and the copies first, then the feed XML, then the deletions. Before the deletions, Studio reads each new address through its connector, to confirm that the file is there ([ADR 0283](../../adr/0283-feed-moves-and-retirement.md) item 152).
 16. `Connector` gets `stat(path)`, which gives the size and the stamp of one file, and `delete(path, stamp)`. A deletion uses the stamp from the inventory, so Studio does not delete a file that changed after the scan.
 
 ### Download Limits
@@ -96,7 +96,7 @@ The planning model added the technical choices below.
 
 - The import route writes into the release folder, not into the store.
 - Each write updates the inventory of the hosts that it touched.
-- The list of a large host takes time. [ADR 0019](0019-select-a-feed-from-the-host.md) limits the depth and the number of files of a list.
+- The list of a large host takes time. [ADR 0019](../../adr/0019-select-a-feed-from-the-host.md) limits the depth and the number of files of a list.
 
 ## Invariants
 

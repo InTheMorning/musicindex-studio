@@ -1,6 +1,6 @@
 # Studio v1 Task 070: A Server That Holds No Assets
 
-Decision: [ADR 0105](../adr/0105-a-public-server-holds-no-assets.md). It uses ADR 0007, ADR 0033 and ADR 0036 items 6, 7 and 15. It also uses ADR 0040, ADR 0059 item 4, ADR 0062 item 29 and ADR 0071.
+Decision: [ADR 0105](../archive/adr/0105-a-public-server-holds-no-assets.md). It uses ADR 0007, ADR 0033 and ADR 0036 items 6, 7 and 15. It also uses ADR 0040, ADR 0059 item 4, ADR 0062 item 29 and ADR 0071.
 
 Status: Complete, in four packets, with the screenshot visual check of 070c on 2026-11-01. The human test is open. Notes from 070c:
 

@@ -6,8 +6,8 @@
 - Accepted: 2026-11-14. The operator accepted the consolidation of each changed decision (musicindex-research `df7b823`). This ADR makes no new decision. It restates each live rule of the ADRs that it supersedes, with each change from a subsequent ADR.
 - Supersedes: [ADR 0038](../archive/adr/0038-published-feeds-downloads-folder-scan-and-feed-moves.md), Published Feeds, Downloads, The Folder Scan And Feed Moves.
 - Supersedes: [ADR 0055](../archive/adr/0055-the-server-shell-user-folders-sessions-and-the-vault-window.md), The Server Shell: User Folders, Accounts, Sessions And The Vault Window.
-- Uses: [ADR 0035](0035-a-release-library-is-the-master-of-each-feed.md) and [ADR 0036](0036-library-records-host-inventory-and-host-operations.md) for the library and its records. [ADR 0255](0255-publisher-feeds-announcements-and-show-grants.md) for the announcement of a move. [ADR 0013](0013-vault-format-and-cryptography.md), [ADR 0014](0014-collection-in-sqlite.md), [ADR 0277](0277-shell-and-navigation.md) items 1 to 13 and [ADR 0056](0056-server-sign-in-methods-and-vault-wrappers.md) for the vault, the collection, the local access and the sign-in methods.
-- Uses: these current ADRs own a part of this area. This ADR names each one at its item. [ADR 0105](0105-a-public-server-holds-no-assets.md) (a server that holds no assets), [ADR 0106](0106-a-sensitive-account-change-needs-a-recent-unlock.md) (the limits of failed sign-ins), [ADR 0262](0262-a-user-can-export-and-import-an-account.md) (the export and the import of an account), [ADR 0110](0110-a-connected-app-signs-each-request-with-its-own-key.md) (the index of the apps), [ADR 0283](0283-feed-moves-and-retirement.md) (the check of a move link, items 28 to 55, and the tag of a moved feed, items 64 to 75), [ADR 0142](0142-a-user-selects-the-time-before-the-vault-locks.md) (the lock time), [ADR 0179](0179-a-release-keeps-one-library-record-for-each-file.md) (one record for each file), [ADR 0189](0189-a-move-sends-one-podping-of-the-old-address.md) (the address that a move announces). [ADR 0255](0255-publisher-feeds-announcements-and-show-grants.md) and [ADR 0058](0058-grant-vaults-and-connected-apps-on-the-server.md) give the exceptions for a granted write.
+- Uses: [ADR 0287](0287-library-and-file-operations.md) items 1 to 17 for the library and its records. [ADR 0255](0255-publisher-feeds-announcements-and-show-grants.md) for the announcement of a move. [ADR 0013](0013-vault-format-and-cryptography.md), [ADR 0014](0014-collection-in-sqlite.md), [ADR 0277](0277-shell-and-navigation.md) items 1 to 13 and [ADR 0056](0056-server-sign-in-methods-and-vault-wrappers.md) for the vault, the collection, the local access and the sign-in methods.
+- Uses: these current ADRs own a part of this area. This ADR names each one at its item. [ADR 0287](0287-library-and-file-operations.md) items 66 to 83 (a server that holds no assets), [ADR 0106](0106-a-sensitive-account-change-needs-a-recent-unlock.md) (the limits of failed sign-ins), [ADR 0262](0262-a-user-can-export-and-import-an-account.md) (the export and the import of an account), [ADR 0110](0110-a-connected-app-signs-each-request-with-its-own-key.md) (the index of the apps), [ADR 0283](0283-feed-moves-and-retirement.md) (the check of a move link, items 28 to 55, and the tag of a moved feed, items 64 to 75), [ADR 0142](0142-a-user-selects-the-time-before-the-vault-locks.md) (the lock time), [ADR 0287](0287-library-and-file-operations.md) items 84 to 88 (one record for each file), [ADR 0189](0189-a-move-sends-one-podping-of-the-old-address.md) (the address that a move announces). [ADR 0255](0255-publisher-feeds-announcements-and-show-grants.md) and [ADR 0058](0058-grant-vaults-and-connected-apps-on-the-server.md) give the exceptions for a granted write.
 
 ## Context
 
@@ -25,8 +25,8 @@
     - Studio reads the planned address and the copies of each local file. When one of these reads fails, Studio adds no remote row for that feed in that pass. It writes the error to the log. The next record time of item 3 tries again (ADR 0179 item 1).
     - A feed address that is not on a connected file host still gets a remote row (ADR 0179 item 2).
 2. The path of a remote file in its release folder is the last segment of its address, with the percent encoding decoded. When that path is in use, Studio adds ` 2`, ` 3` and so on before the extension. The size is the enclosure length when the feed gives one, otherwise 0. The media type is the enclosure type, otherwise the type of the extension.
-3. Studio records the remote files at these times: when the user adds a published feed, after each read of the hosted file and after each write. At the start, it records them for each feed with a release folder. A remote row whose address is no longer in the hosted feed goes out, because it has no bytes. ADR 0179 items 3 and 4 give the removal of a second record of one file at these times.
-4. A published feed gets its release folder and its feed XML when the user adds it, as in ADR 0035 item 5. This applies to a read-only feed and to a feed that a folder match links.
+3. Studio records the remote files at these times: when the user adds a published feed, after each read of the hosted file and after each write. At the start, it records them for each feed with a release folder. A remote row whose address is no longer in the hosted feed goes out, because it has no bytes. ADR 0287 items 84 and 86 give the removal of a second record of one file at these times.
+4. A published feed gets its release folder and its feed XML when the user adds it, as in ADR 0287 item 26. This applies to a read-only feed and to a feed that a folder match links.
 5. A copy of a remote file is each host file with the `source_url` as its public address. When Studio knows the SHA-256, each host file with the same SHA-256 is also a copy.
 
 ### Downloads
@@ -35,7 +35,7 @@
 7. Studio downloads two files at a time for all feeds. The Files page shows the progress of each file, with "Stop".
 8. When a connected host has a copy of the file, Studio reads it through the connector. Otherwise it uses HTTP. An HTTP download writes into a hidden partial file in the release folder. After a stop or a restart, it continues from the end of the partial file with a range request.
 9. The collection records each download that is not complete. At the start, Studio continues each one.
-10. Studio refuses a download when the size is more than `download_max_file_bytes`, or when the free space after the download is less than `download_min_free_bytes` (ADR 0036 item 17). The error names the setting.
+10. Studio refuses a download when the size is more than `download_max_file_bytes`, or when the free space after the download is less than `download_min_free_bytes` (ADR 0287 item 65). The error names the setting.
 11. After a download, the row gets `local` true, its size and its SHA-256. When the size is different from the enclosure length in the feed, the Files page shows the two values. Studio does not change the feed for it.
 12. A copy or a move of a remote file asks the user first, with the size of the download. Studio then adds the draft operation and starts the download. The diff marks the operation as "Waiting for the download", and the write refuses the draft until each download of the draft is complete.
 
@@ -49,11 +49,11 @@
 15. Studio scans at the start and when the user asks. It changes nothing without a decision of the user. The actions are:
     - New: "Add to the library" gives a library file that the feed does not use.
     - Missing: "Download again" when a copy or a `source_url` is known. "Forget the file" sets `local` false, or removes the row when Studio knows no copy and no address.
-    - Changed: "Use the new file" records the new size, stamp and SHA-256. Each address of the file in the draft changes to its planned address, which is the hash name of ADR 0035 item 16 when a different file is at the clean path. Each copy of the bytes from before that the draft referred to gets a deletion in the draft. "Restore" downloads the recorded bytes from a copy, and puts them back into the release folder.
+    - Changed: "Use the new file" records the new size, stamp and SHA-256. Each address of the file in the draft changes to its planned address, which is the hash name of ADR 0287 item 32 when a different file is at the clean path. Each copy of the bytes from before that the draft referred to gets a deletion in the draft. "Restore" downloads the recorded bytes from a copy, and puts them back into the release folder.
 
 ### A Move Of The Feed XML
 
-16. The Files page has "Host of the feed XML". A different host puts a feed move into the draft. The feed XML keeps its path on the new host, so the files of the release keep their paths too (ADR 0035 item 13).
+16. The Files page has "Host of the feed XML". A different host puts a feed move into the draft. The feed XML keeps its path on the new host, so the files of the release keep their paths too (ADR 0287 item 20).
 17. `Connector` has `can_redirect()` and `set_redirect(path, to_url)`. A connector that cannot make an HTTP 301 redirect gives false. The local folder connector cannot.
 18. The diff shows the new address, and the method at the address from before: a redirect, or a pointer file with `itunes:new-feed-url`.
 19. Each move gives the feed on the new host an `itunes:new-feed-url` with the URL of the destination (ADR 0283 items 64 to 70). The write does these steps in this sequence (ADR 0283 item 43):
@@ -64,11 +64,11 @@
     5. The new host, path and address of the feed in the collection.
     6. The check of ADR 0043 items 7 and 8.
     7. The deletions.
-20. The collection records each pointer file. Studio refuses a deletion of a pointer file, as ADR 0035 item 20 says. A move can go back to a host with a pointer file of this feed at the path. That pointer file then becomes the feed, and the host from before gets its own pointer file (ADR 0283 items 48 and 49).
+20. The collection records each pointer file. Studio refuses a deletion of a pointer file, as ADR 0287 item 61 says. A move can go back to a host with a pointer file of this feed at the path. That pointer file then becomes the feed, and the host from before gets its own pointer file (ADR 0283 items 48 and 49).
 
 ### Announcement
 
-21. The write of a move announces the feed as [ADR 0255](0255-publisher-feeds-announcements-and-show-grants.md) gives. ADR 0255 item 18 puts ADR 0035 item 21 in force: Stophammer reads the podping, so Studio sends no separate notice to the musicindex API. A write with a move announces one address: the address before the move. A move with no address before the move announces the new address (ADR 0255 item 22, from [ADR 0189](0189-a-move-sends-one-podping-of-the-old-address.md) items 1 and 2).
+21. The write of a move announces the feed as [ADR 0255](0255-publisher-feeds-announcements-and-show-grants.md) gives. ADR 0255 item 18 puts ADR 0287 item 62 in force: Stophammer reads the podping, so Studio sends no separate notice to the musicindex API. A write with a move announces one address: the address before the move. A move with no address before the move announces the new address (ADR 0255 item 22, from [ADR 0189](0189-a-move-sends-one-podping-of-the-old-address.md) items 1 and 2).
 
 ### A Server That Holds No Assets
 

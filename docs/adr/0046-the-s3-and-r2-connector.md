@@ -57,7 +57,7 @@ On 2026-10-25 the operator selected a test of the provider when the user adds th
 ## Consequences
 
 - A provider that refuses the test cannot be a host. Some S3 providers are thus not available, and the message tells the user why.
-- The same bytes in a multipart upload and in a single PUT give different ETags. The inventory uses the SHA-256 for content identity, so this has no effect on the library ([ADR 0036](0036-library-records-host-inventory-and-host-operations.md) item 6).
+- The same bytes in a multipart upload and in a single PUT give different ETags. The inventory uses the SHA-256 for content identity, so this has no effect on the library ([ADR 0287](0287-library-and-file-operations.md) item 16).
 - The R2 conditional delete and multipart upload stay open research items. A human test with a real bucket checks them.
 
 ## Invariants

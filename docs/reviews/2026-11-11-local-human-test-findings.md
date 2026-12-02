@@ -30,9 +30,9 @@ The operator built `studio-desktop-app` in the release profile from local `main`
 
 ### Finding 1: The Files Page Of A Release
 
-Decision: [ADR 0180](../adr/0180-the-files-page-has-a-folder-picker-and-one-step-for-each-copy.md).
+Decision: [ADR 0180](../archive/adr/0180-the-files-page-has-a-folder-picker-and-one-step-for-each-copy.md).
 
-Owner: [ADR 0177](../adr/0177-the-files-page-has-one-way-to-move.md) and [ADR 0167](../adr/0167-each-release-has-an-editable-library-folder.md).
+Owner: [ADR 0177](../archive/adr/0177-the-files-page-has-one-way-to-move.md) and [ADR 0167](../archive/adr/0167-each-release-has-an-editable-library-folder.md).
 
 The operator found three defects on the **Files** page:
 
@@ -58,9 +58,9 @@ After a move of only the media files, the **Files** page showed "The feed file n
 
 ### Finding 3: The Name "Moves That Wait"
 
-Decision: [ADR 0180](../adr/0180-the-files-page-has-a-folder-picker-and-one-step-for-each-copy.md).
+Decision: [ADR 0180](../archive/adr/0180-the-files-page-has-a-folder-picker-and-one-step-for-each-copy.md).
 
-Owner: [ADR 0148](../archive/adr/0148-a-move-keeps-the-old-files-until-the-user-reviews-the-deletion.md) item 8, and [ADR 0177](../adr/0177-the-files-page-has-one-way-to-move.md) item 10.
+Owner: [ADR 0148](../archive/adr/0148-a-move-keeps-the-old-files-until-the-user-reviews-the-deletion.md) item 8, and [ADR 0177](../archive/adr/0177-the-files-page-has-one-way-to-move.md) item 10.
 
 The move is complete when the section shows. Only the deletion of the old copies waits. The operator did not know what the name "Moves that wait" means.
 
@@ -82,9 +82,9 @@ The sheet also kept **Add to the Draft** available after the refusal.
 
 ### Finding 5: The Controls Of One Copy Of A File
 
-Decision: [ADR 0180](../adr/0180-the-files-page-has-a-folder-picker-and-one-step-for-each-copy.md).
+Decision: [ADR 0180](../archive/adr/0180-the-files-page-has-a-folder-picker-and-one-step-for-each-copy.md).
 
-Owner: [ADR 0036](../adr/0036-library-records-host-inventory-and-host-operations.md) item 13, [ADR 0037](../adr/0037-button-roles.md) and [ADR 0177](../adr/0177-the-files-page-has-one-way-to-move.md).
+Owner: [ADR 0036](../archive/adr/0036-library-records-host-inventory-and-host-operations.md) item 13, [ADR 0037](../adr/0037-button-roles.md) and [ADR 0177](../archive/adr/0177-the-files-page-has-one-way-to-move.md).
 
 On the **Files** page, a copy that the feed does not use has the button **Reference**. The operator did not know what it does. It puts the address of that copy in the feed, in place of the current address.
 
@@ -135,9 +135,9 @@ Right after the move of the feed file, the release page showed "Music Index read
 
 ### Finding 9: A Move Back Gives Duplicate Uploads With New Names
 
-Decision: [ADR 0179](../adr/0179-a-release-keeps-one-library-record-for-each-file.md). Task 115 gives the work, and it is complete.
+Decision: [ADR 0179](../archive/adr/0179-a-release-keeps-one-library-record-for-each-file.md). Task 115 gives the work, and it is complete.
 
-Owner: [ADR 0148](../archive/adr/0148-a-move-keeps-the-old-files-until-the-user-reviews-the-deletion.md) items 2 and 3, and [ADR 0177](../adr/0177-the-files-page-has-one-way-to-move.md) item 3.
+Owner: [ADR 0148](../archive/adr/0148-a-move-keeps-the-old-files-until-the-user-reviews-the-deletion.md) items 2 and 3, and [ADR 0177](../archive/adr/0177-the-files-page-has-one-way-to-move.md) item 3.
 
 After step 2b, the feed and the four media files of "HeyCitizen's Test Album" were on `heycitizen`. The operator then moved "The feed file and the release files" to `bastone`. The feed part of Review was correct, with the return warning. The media part was not correct:
 

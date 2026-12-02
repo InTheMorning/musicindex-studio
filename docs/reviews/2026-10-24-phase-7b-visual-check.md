@@ -2,7 +2,7 @@
 
 - Date: 2026-10-24
 - Reviewed: the visual criterion of Phase 7 in the [phase plan](../plans/studio-v1-phase-plan.md), for milestone 7b ([task 023](../tasks/studio-v1-task-023-release-library-7b.md)). The operator adds a published feed, downloads its files, puts a file on two hosts, changes one audio file, and writes the release. The operator then moves the feed XML to a different host.
-- Decisions: [ADR 0035](../adr/0035-a-release-library-is-the-master-of-each-feed.md), [ADR 0036](../adr/0036-library-records-host-inventory-and-host-operations.md) and [ADR 0038](../archive/adr/0038-published-feeds-downloads-folder-scan-and-feed-moves.md)
+- Decisions: [ADR 0035](../archive/adr/0035-a-release-library-is-the-master-of-each-feed.md), [ADR 0036](../archive/adr/0036-library-records-host-inventory-and-host-operations.md) and [ADR 0038](../archive/adr/0038-published-feeds-downloads-folder-scan-and-feed-moves.md)
 - Data: the data of the [milestone 7a visual check](2026-10-23-phase-7a-visual-check.md) in `.studio-dev/phase-7a/`, and the published feed "Live Check" in `.studio-dev/phase-7b/`. A local web server gives `hostC` at `http://127.0.0.1:8766`. A second web server at `http://127.0.0.1:8767` gives one audio file, and Studio has no host for it.
 - Checker: operator for steps 1 to 12. The planning model did the light theme check and the check of the corrections with `tools/drive-ui.mjs`.
 - Result: pass after four corrections
@@ -30,7 +30,7 @@ After each write, the planning model compared the host folders with the library.
 ## Defects Found During The Check
 
 - Step 1: after "Add the folder", the panel of the feeds that Studio found in the folder was at the top of the Hosts page. The form is at the bottom, so the panel was out of view. The Hosts page now brings the result of a new host and that panel into view.
-- Step 4: Studio did not list the files of a new host until the user clicked "Scan the hosts". The Files page then did not show the copies on `hostC` that the feed uses. Studio now lists a new host when the user adds it, and [ADR 0036](../adr/0036-library-records-host-inventory-and-host-operations.md) item 6 adds this time.
+- Step 4: Studio did not list the files of a new host until the user clicked "Scan the hosts". The Files page then did not show the copies on `hostC` that the feed uses. Studio now lists a new host when the user adds it, and [ADR 0036](../archive/adr/0036-library-records-host-inventory-and-host-operations.md) item 6 adds this time.
 - Step 11: the feed move row in the review sheet did not show the address from before. Thus the operator could not see the address of the pointer file. The hint in "Hosts" did not show the new address. The two texts now show the two addresses.
 - Step 12: after the move, "Default host of the release files" changed to `hostB`. The release had no default host of its own, so it used the host of the feed XML. ADR 0038 item 16 says that the files stay on their host. The write of a move now gives the release the host from before as its default host of the files, when it has none. A test of the pipeline enforces this.
 

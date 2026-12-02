@@ -23,7 +23,7 @@
 - Changes: [ADR 0262](../../adr/0262-a-user-can-export-and-import-an-account.md) item 9. An import into an empty collection is on the Welcome page or on Overview (item 2).
 - Changes: [ADR 0155](../../adr/0155-the-sort-menu-names-both-directions.md) items 1, 3, 4 and 5. Overview and the group Releases of a page have no sort menu, no reversed sequence and no view icons (items 5 and 17). The sort "Feed Order" is not in a menu.
 - Changes: [ADR 0153](../../adr/0153-the-people-list-has-a-sort-and-names-sort-with-numbers.md) items 3 and 7. The page of an artist or a label has no sort. Its one sequence is the sequence of the feed (items 12 and 17).
-- Changes: [ADR 0231](../../adr/0231-a-new-release-writes-its-artist-page-and-the-files-of-a-restored-release.md) item 4. The group Releases has no sort menu, so the name "Page Order" does not show (item 12).
+- Changes: [ADR 0231](0231-a-new-release-writes-its-artist-page-and-the-files-of-a-restored-release.md) item 4. The group Releases has no sort menu, so the name "Page Order" does not show (item 12).
 - Changes: [ADR 0223](../../adr/0223-a-split-in-shares-or-percent-a-release-search-and-one-tap-on-a-phone.md) items 5, 6 and 8. The search is on Overview, with the text of item 4. The narrow stack starts on Overview.
 - Changes: [ADR 0226](0226-the-typed-start-folder-the-program-name-the-root-order-and-person-tabs.md) item 7. Overview comes first on the root page of a narrow window (item 1).
 - Changes: [ADR 0072](../../adr/0072-add-a-feed-opens-from-releases.md) items 1, 2 and 5. Overview is the top row of the panel, and the Add feeds page is a page of Overview (items 1 and 2).

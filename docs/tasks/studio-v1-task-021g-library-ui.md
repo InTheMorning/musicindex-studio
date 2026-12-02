@@ -1,6 +1,6 @@
 # Studio v1 Task 021g: The Library UI
 
-Parent: [task 021](studio-v1-task-021-release-library-7a.md). Decisions: [ADR 0036](../adr/0036-library-records-host-inventory-and-host-operations.md) items 1, 11 to 14 and 17, [ADR 0029](../archive/adr/0029-editor-pages-toolbar-and-three-levels.md) and [ADR 0028](../adr/0028-summary-lines-and-one-open-entry.md).
+Parent: [task 021](studio-v1-task-021-release-library-7a.md). Decisions: [ADR 0036](../archive/adr/0036-library-records-host-inventory-and-host-operations.md) items 1, 11 to 14 and 17, [ADR 0029](../archive/adr/0029-editor-pages-toolbar-and-three-levels.md) and [ADR 0028](../adr/0028-summary-lines-and-one-open-entry.md).
 Sequence: after [task 021f](studio-v1-task-021f-library-api.md). It is the last packet of task 021.
 
 ## Goal

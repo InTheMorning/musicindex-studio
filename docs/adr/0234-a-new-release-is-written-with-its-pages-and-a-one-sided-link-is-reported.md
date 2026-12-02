@@ -6,7 +6,7 @@
 - Accepted: 2026-11-20 by the operator, after the desktop check of 9af319b (`docs/reviews/2026-11-20-rc29-human-check.md`, section "Desktop Check Of 9af319b", findings 1 to 5). The operator selected items 1, 3, 5 and 8 from drawings in the questionnaire.
 - Technical choices: the main session selected items 2, 4, 6, 7 and 9 to 13. The operator did not receive them as a question. On 2026-11-20, before the first push, the main session added the kept bytes of the last write to item 7. A test showed that a feed made in Studio had no written copy.
 - Bar: crosses modules. It changes the core remove, the move route, the feed list, the check, the Review sheet and the level rows. Without this record, an agent can keep ADR 0231 item 10 and let a release go out with no link on its artist page.
-- Changes: [ADR 0231](0231-a-new-release-writes-its-artist-page-and-the-files-of-a-restored-release.md) item 10, the write of a new release without its pages (items 3 and 4).
+- Changes: [ADR 0231](../archive/adr/0231-a-new-release-writes-its-artist-page-and-the-files-of-a-restored-release.md) item 10, the write of a new release without its pages (items 3 and 4).
 - Changes: [ADR 0233](0233-each-add-form-finds-on-music-index-and-copies-the-found-feed.md) item 15, the remove of a release that was never written (item 10).
 - Changed by: [ADR 0251](0251-review-writes-the-two-sides-of-a-changed-link.md) items 4 and 6, on 2026-11-23. Item 3: the check box is on and locked for each linked feed, and the text under the rows changes.
 - Changed by: [ADR 0275](0275-a-page-has-one-feed-check-row-and-the-findings-open-in-a-sheet.md) items 8 and 11, on 2026-11-29. Item 5: the finding shows in the sheet "Feed Check", and its button closes the sheet first.
@@ -32,8 +32,8 @@ The operator did the desktop check of 9af319b on 2026-11-20. These findings need
 
 ### The First Write Of A New Release (Finding 2)
 
-3. The first write of a new release writes each linked page that has a draft with the link to the release (ADR 0231 item 7). Each check box "Also write {title}" is on and disabled for this write. The text under the rows is "A new release is written with its pages."
-4. ADR 0231 item 9 stays. When the write of the release fails, Studio writes no page. When the write of a page fails, the release stays written, and Review shows the error of that page. Item 5 then reports the link.
+3. The first write of a new release writes each linked page that has a draft with the link to the release (ADR 0287 item 103). Each check box "Also write {title}" is on and disabled for this write. The text under the rows is "A new release is written with its pages."
+4. ADR 0287 item 105 stays. When the write of the release fails, Studio writes no page. When the write of a page fails, the release stays written, and Review shows the error of that page. Item 5 then reports the link.
 
 ### A One-Sided Link Is Reported (Finding 2)
 

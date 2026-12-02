@@ -6,7 +6,7 @@
 - Accepted: 2026-11-25. The global decision on ADR overuse (musicindex-research `df7b823`) sets one current ADR for an area after three changes. This ADR makes no new decision. It restates each live rule of the ADRs that it supersedes, with each subsequent change.
 - Supersedes: [ADR 0107](../archive/adr/0107-a-user-can-export-and-import-an-account.md), A User Can Export And Import An Account.
 - Changed by: [ADR 0282](0282-catalog-and-overview.md) item 28, on 2026-11-30. It restates the change of the archived [ADR 0263](../archive/adr/0263-overview-is-the-start-page-and-each-page-keeps-the-sequence-of-its-feed.md) item 9 of 2026-11-25. An import into an empty collection is on the Welcome page or on Overview (item 2).
-- Uses: [ADR 0003](0003-user-unlocked-secret-vault.md) item 5 (one vault format in the two shells), [ADR 0013](0013-vault-format-and-cryptography.md), [ADR 0056](0056-server-sign-in-methods-and-vault-wrappers.md) (the sign-in methods and the wrappers), [ADR 0058](0058-grant-vaults-and-connected-apps-on-the-server.md) (grant vaults and the index of app tokens), [ADR 0059](0059-uploads-in-parts-and-the-home-screen-app.md) (uploads in parts) and [ADR 0105](0105-a-public-server-holds-no-assets.md) (a server that holds no assets).
+- Uses: [ADR 0003](0003-user-unlocked-secret-vault.md) item 5 (one vault format in the two shells), [ADR 0013](0013-vault-format-and-cryptography.md), [ADR 0056](0056-server-sign-in-methods-and-vault-wrappers.md) (the sign-in methods and the wrappers), [ADR 0058](0058-grant-vaults-and-connected-apps-on-the-server.md) (grant vaults and the index of app tokens), [ADR 0059](0059-uploads-in-parts-and-the-home-screen-app.md) (uploads in parts) and [ADR 0287](0287-library-and-file-operations.md) items 66 to 83 (a server that holds no assets).
 
 ## Context
 
@@ -20,7 +20,7 @@
 
 ### The User Folder Is The Account
 
-1. The collection keeps the library folder as a path relative to the data folder when the library is in the data folder. The desktop keeps an absolute path for a library outside the data folder (ADR 0036 item 1).
+1. The collection keeps the library folder as a path relative to the data folder when the library is in the data folder. The desktop keeps an absolute path for a library outside the data folder (ADR 0287 item 4).
 2. A user folder holds each part of an account that can move to a different server. `server.sqlite` holds the server parts: sessions, passkeys, challenges, invite codes and the app index. The index maps each app public key to its account, and each code hash to its waiting app. The server makes the index again from the collections at each start (ADR 0110 item 39).
 
 ### The Export
@@ -35,7 +35,7 @@
    - `manifest.json`: the archive format version, the Studio version, the schema version of the collection and the time of the export. It also holds the email of the account and the public key of each Nostr method. It holds no secret and no wrapper.
    - `vault.json` and `grants/`, as they are.
    - `collection.sqlite`, from the SQLite backup command, so that a write during the export does not damage the copy.
-   - `library/`, with each feed XML. With `--hold-assets on` and on the desktop, the sheet has "Include the audio and images", which starts selected. With `--hold-assets off`, the library has only the files that the server keeps (ADR 0105 items 8 and 12).
+   - `library/`, with each feed XML. With `--hold-assets on` and on the desktop, the sheet has "Include the audio and images", which starts selected. With `--hold-assets off`, the library has only the files that the server keeps (ADR 0287 items 73 and 77).
 7. The server sends the archive as a stream, and writes no copy of it to the disk.
 8. The export changes nothing. The account, its sessions and its feeds stay. The user deletes the account in a different step ([ADR 0204](0204-feed-files-moves-and-the-server.md) item 31).
 

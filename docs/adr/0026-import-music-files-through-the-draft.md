@@ -1,8 +1,9 @@
 # ADR 0026: Import Music Files Through The Draft
 
-- Status: Accepted. [ADR 0035](0035-a-release-library-is-the-master-of-each-feed.md) replaces items 5, 8 and 9 when Phase 7 implements it.
+- Status: Accepted
 - Date: 2026-10-22
 - Owner: operator
+- Changed by: [ADR 0287](0287-library-and-file-operations.md) item 107, on 2026-12-01. It restates the change of the archived [ADR 0035](../archive/adr/0035-a-release-library-is-the-master-of-each-feed.md) of 2026-10-23. Items 5, 8 and 9: an imported file goes into the release folder and stays there.
 
 ## Context
 

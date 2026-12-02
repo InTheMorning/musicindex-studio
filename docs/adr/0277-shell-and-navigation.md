@@ -24,7 +24,7 @@
 - Uses: [ADR 0258](0258-the-shell-and-the-editor-pages.md) for the destinations, the narrow stack, the bar of a narrow window and the start values of the page sequences. [ADR 0282](0282-catalog-and-overview.md) item 51 for "‹ Catalog". [ADR 0282](0282-catalog-and-overview.md) items 27, 28 and 42 for Overview and the panel sequence.
 - Uses: [ADR 0278](0278-people.md) items 36 and 44 for the bottom group and the sections of a person. [ADR 0272](0272-add-to-a-person-write-the-key-and-start-with-what-studio-found.md) items 10 and 11 for the tab Profile. [ADR 0242](0242-the-collection-row-of-the-footer-opens-switch-collection.md) for the collection row and its sheet.
 - Uses: [ADR 0157](0157-the-page-tabs-are-a-segmented-control.md) items 1 and 2 and [ADR 0197](0197-the-tabs-and-the-field-rows-follow-the-editor-column.md) for the look of the tabs and the field rows. [ADR 0275](0275-a-page-has-one-feed-check-row-and-the-findings-open-in-a-sheet.md) item 1 for the tab sequences. [ADR 0227](0227-undo-and-redo.md) items 2 and 9 for Undo and Redo. [ADR 0282](0282-catalog-and-overview.md) item 96 for the bar of a change set.
-- Uses: [ADR 0110](0110-a-connected-app-signs-each-request-with-its-own-key.md) items 12 to 16 and [ADR 0255](0255-publisher-feeds-announcements-and-show-grants.md) item 44 for the `/app/v1/` routes. [ADR 0180](0180-the-files-page-has-a-folder-picker-and-one-step-for-each-copy.md) item 8 for the folder dialog. [ADR 0149](0149-the-desktop-app-has-many-collections.md) for the collections of the desktop app.
+- Uses: [ADR 0110](0110-a-connected-app-signs-each-request-with-its-own-key.md) items 12 to 16 and [ADR 0255](0255-publisher-feeds-announcements-and-show-grants.md) item 44 for the `/app/v1/` routes. [ADR 0287](0287-library-and-file-operations.md) item 55 for the folder dialog. [ADR 0149](0149-the-desktop-app-has-many-collections.md) for the collections of the desktop app.
 - Uses: [ADR 0016](0016-ui-without-a-build-step.md), [ADR 0058](0058-grant-vaults-and-connected-apps-on-the-server.md), [ADR 0059](0059-uploads-in-parts-and-the-home-screen-app.md), [ADR 0062](0062-a-file-picker-for-each-file-field.md), [ADR 0116](0116-the-page-of-a-person-has-save-and-discard.md) items 8 and 10, and [ADR 0259](0259-studio-checks-each-feed-and-the-left-panel-marks-its-state.md) item 15.
 - Uses: musicindex ADR 0022 (the shared Lucide icons), musicindex ADR 0032 R-DOT-1 (the type dot) and musicindex ADR 0059 R-SET-1 to R-SET-5 (the layout of Settings).
 - Uses: musicindex ADR 0068 R-ICON-1 (the icon size), musicindex ADR 0080 (the shared shell) and musicindex ADR 0085 R-CASE-1 (title case on a button).
@@ -224,7 +224,7 @@ Items 1 to 13 apply to the local mode. The server shell uses sign-in sessions ([
 
 ### The Start Folder Of "Choose Folder…"
 
-97. When the field has an absolute path of a folder that exists, the dialog starts at that folder. Items 97 to 99 apply to each field with "Choose Folder…": the first-run library sheet and the folder sheet of the Files page (ADR 0180 item 8).
+97. When the field has an absolute path of a folder that exists, the dialog starts at that folder. Items 97 to 99 apply to each field with "Choose Folder…": the first-run library sheet and the folder sheet of the Files page (ADR 0287 item 55).
 98. When the typed folder does not exist, the dialog starts at its nearest parent folder that exists.
 99. In these conditions, the dialog starts at the library folder when it is set, else at the home folder of the user:
     - The field is empty.
@@ -241,7 +241,7 @@ Items 1 to 13 apply to the local mode. The server shell uses sign-in sessions ([
 
 103. The crate `crates/desktop-app` is the Tauri app. Tauri 2 is the version, with the Rust pin of `rust-toolchain.toml`.
 104. The app runs the `studio-api` router in its own process on the loopback address, with the access token of item 2. It opens one window at `http://127.0.0.1:PORT/#token=…`. The window exposes no Tauri command to the page, so the app has no `remote` capability.
-105. The UI and the access rules of the API do not change for the app. The UI has no code for Tauri. The local router of the app has two more routes: the route of item 124, and `POST /api/v1/choose-folder` (ADR 0180 item 8).
+105. The UI and the access rules of the API do not change for the app. The UI has no code for Tauri. The local router of the app has two more routes: the route of item 124, and `POST /api/v1/choose-folder` (ADR 0287 item 55).
 106. On macOS and on Windows, the window turns off the drop handler of Tauri. Thus the drop of a file goes to the page (ADR 0062). Items 124 to 126 give the drop on Linux.
 107. A link that leaves the origin of the window, or a link with `target="_blank"`, opens in the system browser. The window does not go to it.
 108. A download of the page goes to the downloads folder of the user, and the app tells the user the name of the file.

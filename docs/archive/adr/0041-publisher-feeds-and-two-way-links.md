@@ -1,4 +1,4 @@
-> Archived: superseded by [ADR 0205](../../adr/0205-publisher-feeds-announcements-and-show-grants.md) on 2026-11-14. ADR 0205 restates each live rule of this ADR. Its item map gives the new item of each item.
+> Archived: superseded by [ADR 0205](0205-publisher-feeds-announcements-and-show-grants.md) on 2026-11-14. ADR 0205 restates each live rule of this ADR. Its item map gives the new item of each item.
 
 # ADR 0041: Publisher Feeds And Two-Way Links
 
@@ -31,7 +31,7 @@ On 2026-10-25 the operator decided the questions of items 5, 8, 9 and 11.
 ### Publisher Feeds
 
 1. A publisher feed has `podcast:medium` `publisher`. It has a role, `artist` or `label`. The collection keeps the role of each publisher feed.
-2. The user makes a new publisher feed in "Add feeds", with a host, a file name, a name and a role. The feed GUID is the UUIDv5 of its address ([ADR 0008](../../adr/0008-feed-types-and-feed-identity.md) item 2). The draft gives the name to `title` and to `itunes:author`. The feed gets a release folder ([ADR 0035](../../adr/0035-a-release-library-is-the-master-of-each-feed.md) item 1).
+2. The user makes a new publisher feed in "Add feeds", with a host, a file name, a name and a role. The feed GUID is the UUIDv5 of its address ([ADR 0008](../../adr/0008-feed-types-and-feed-identity.md) item 2). The draft gives the name to `title` and to `itunes:author`. The feed gets a release folder ([ADR 0035](0035-a-release-library-is-the-master-of-each-feed.md) item 1).
 3. A publisher feed on a connected host is editable. Its page has the title, the name, the description, the image, the website, the role and the list of releases. It has a Files page, as a release has.
 4. A publisher feed from a host can have no recorded role. Then Studio takes the `rel` of its `medium="music"` items when each one gives the same value, `artist` or `label`. If not, the user selects the role before the first change of a link.
 

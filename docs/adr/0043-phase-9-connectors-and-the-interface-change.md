@@ -10,7 +10,7 @@
 Phase 9 adds the remote connectors of [ADR 0006](0006-connectors-and-the-v1-set.md). The [research request on the Phase 9 connectors](../plans/research-phase-9-connectors-request.md) examined Studio at commit `6ceaddb`. It found these limits in the connector interface:
 
 - The upload step reads the full library file into memory, because `write` takes `&[u8]`.
-- The confirmation step of [ADR 0036](0036-library-records-host-inventory-and-host-operations.md) item 15 calls `read`, so it downloads each new file again.
+- The confirmation step of [ADR 0036](../archive/adr/0036-library-records-host-inventory-and-host-operations.md) item 15 calls `read`, so it downloads each new file again.
 - `from_row` accepts only `local`, and it does not use the vault.
 - No test examines a connector through the trait only.
 - `ConnectorErrorKind` has no type for refused credentials or for a network that is not available.
@@ -41,7 +41,7 @@ The planning model added the technical choices below. [ADR 0044](0044-the-nsite-
 
 ### The Confirmation Before The Deletions
 
-This section replaces the confirmation of [ADR 0036](0036-library-records-host-inventory-and-host-operations.md) item 15. The sequence of item 15 does not change: the uploads and the copies, then the feed XML, then the deletions.
+This section replaces the confirmation of [ADR 0036](../archive/adr/0036-library-records-host-inventory-and-host-operations.md) item 15. The sequence of item 15 does not change: the uploads and the copies, then the feed XML, then the deletions.
 
 7. Studio calls `stat` on each new file through its connector. The step passes when the size is the size of the library file. Studio does not read the file again.
 8. Then Studio requests the public address of each new file and of the feed XML. The step passes when the host gives a success status. A host with no public address skips this step.

@@ -11,7 +11,7 @@
 - Changes: [ADR 0232](../archive/adr/0232-each-group-below-an-open-feed-has-an-add-row.md) item 8, the page **Add One You Have** as a start of a new feed (item 3).
 - Changed by: [ADR 0234](0234-a-new-release-is-written-with-its-pages-and-a-one-sided-link-is-reported.md) item 11, on 2026-11-20. Item 15: the remove also clears a link that only a draft has for a written release.
 - Changed by: [ADR 0238](0238-a-found-release-gives-the-page-of-each-role.md) items 1 to 9, on 2026-11-21. Items 6 to 9: in the Artist, Label and Hosting forms, a found release gives the page of the form role.
-- Uses: [ADR 0227](0227-undo-and-redo.md), the undo of a remove. [ADR 0231](0231-a-new-release-writes-its-artist-page-and-the-files-of-a-restored-release.md) items 7 and 11, the link of a new release to its artist page.
+- Uses: [ADR 0227](0227-undo-and-redo.md), the undo of a remove. [ADR 0287](0287-library-and-file-operations.md) items 103 and 106, the link of a new release to its artist page.
 
 ## Context
 
@@ -51,7 +51,7 @@ The operator did the desktop check of rc.30 on 2026-11-20. Four findings need a 
 
 ### The Remove Of An Unwritten Release (Finding 5)
 
-15. **Remove from Collection** of a release that was never written also removes the changes that its make put in the drafts of other feeds. These are the remote item in the draft of its artist page (ADR 0231 item 11) and its link to the label page. When such a draft then has no change except the build date, the draft goes. **Undo** gives back the release and these changes (ADR 0227).
+15. **Remove from Collection** of a release that was never written also removes the changes that its make put in the drafts of other feeds. These are the remote item in the draft of its artist page (ADR 0287 item 106) and its link to the label page. When such a draft then has no change except the build date, the draft goes. **Undo** gives back the release and these changes (ADR 0227).
 
 ## Item Map
 

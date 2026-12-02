@@ -1,6 +1,6 @@
 # Studio v1 Task 213: One Row For Each File Of A Restored Release, And No Download Of A File That Is Gone
 
-Decision: [ADR 0231](../adr/0231-a-new-release-writes-its-artist-page-and-the-files-of-a-restored-release.md) items 12 to 16.
+Decision: [ADR 0231](../archive/adr/0231-a-new-release-writes-its-artist-page-and-the-files-of-a-restored-release.md) items 12 to 16.
 
 Status: Done. The human check is open.
 

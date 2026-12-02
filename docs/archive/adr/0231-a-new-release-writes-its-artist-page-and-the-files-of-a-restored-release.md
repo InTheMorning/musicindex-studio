@@ -6,14 +6,14 @@
 - Accepted: 2026-11-20 by the operator, after the desktop check of tasks 205 to 209 (`docs/reviews/2026-11-20-rc29-human-check.md`, section "Desktop Check Of Tasks 205 To 209", findings 2, 3, 4, 7 and 8). The operator selected items 1 to 10 from drawings in the questionnaire.
 - Technical choices: the main session selected items 11 to 17 from the causes that a research agent found. The main session examined each code citation. The operator did not receive them as a question.
 - Bar: crosses modules. It changes the core links, the remote records, the download source, the move plan, the routes and the UI. Without this record, an agent can use ADR 0230 item 9 against item 6, or ADR 0205 item 8 against item 7.
-- Changes: [ADR 0230](../archive/adr/0230-one-add-menu-the-parent-of-a-new-release-and-the-check-after-rc29.md) items 9, 11, 27, 31 and 32 (items 1 to 6 and items 14 to 17).
-- Changes: [ADR 0205](../archive/adr/0205-publisher-feeds-announcements-and-show-grants.md) item 8, the write of the two feeds of a link (items 7 to 10).
+- Changes: [ADR 0230](0230-one-add-menu-the-parent-of-a-new-release-and-the-check-after-rc29.md) items 9, 11, 27, 31 and 32 (items 1 to 6 and items 14 to 17).
+- Changes: [ADR 0205](0205-publisher-feeds-announcements-and-show-grants.md) item 8, the write of the two feeds of a link (items 7 to 10).
 - Changes: [ADR 0179](0179-a-release-keeps-one-library-record-for-each-file.md) items 3 and 4, the join of a remote row and a local row (items 11 to 13).
-- Changes: [ADR 0155](0155-the-sort-menu-names-both-directions.md) item 1 and [ADR 0153](0153-the-people-list-has-a-sort-and-names-sort-with-numbers.md) item 7, the name of the sort "Feed Order" (items 4 and 5).
-- Changed by: [ADR 0234](0234-a-new-release-is-written-with-its-pages-and-a-one-sided-link-is-reported.md) items 3 and 4, on 2026-11-20. Item 10: the check box is on and disabled for the first write of a new release.
-- Changed by: [ADR 0251](0251-review-writes-the-two-sides-of-a-changed-link.md) items 1 and 2, on 2026-11-23. Item 7: the rows are in Review of each feed with a linked feed, not only of a new release.
-- Changed by: [ADR 0282](0282-catalog-and-overview.md) item 72, on 2026-11-30. It restates the change of the archived [ADR 0263](../archive/adr/0263-overview-is-the-start-page-and-each-page-keeps-the-sequence-of-its-feed.md) item 4 of 2026-11-25. The group Releases has no sort menu, so the name "Page Order" does not show (item 12).
-- Uses: [ADR 0007](0007-draft-diff-write-and-announce.md), the write of a draft. [ADR 0036](0036-library-records-host-inventory-and-host-operations.md), the planned address of a library file. [ADR 0283](0283-feed-moves-and-retirement.md) items 77 and 78, the files of a move plan, and items 122 to 129, the Retire block. [ADR 0256](0256-a-release-starts-on-the-page-of-its-artist.md) item 17, the link to an artist page.
+- Changes: [ADR 0155](../../adr/0155-the-sort-menu-names-both-directions.md) item 1 and [ADR 0153](../../adr/0153-the-people-list-has-a-sort-and-names-sort-with-numbers.md) item 7, the name of the sort "Feed Order" (items 4 and 5).
+- Changed by: [ADR 0234](../../adr/0234-a-new-release-is-written-with-its-pages-and-a-one-sided-link-is-reported.md) items 3 and 4, on 2026-11-20. Item 10: the check box is on and disabled for the first write of a new release.
+- Changed by: [ADR 0251](../../adr/0251-review-writes-the-two-sides-of-a-changed-link.md) items 1 and 2, on 2026-11-23. Item 7: the rows are in Review of each feed with a linked feed, not only of a new release.
+- Changed by: [ADR 0282](../../adr/0282-catalog-and-overview.md) item 72, on 2026-11-30. It restates the change of the archived [ADR 0263](0263-overview-is-the-start-page-and-each-page-keeps-the-sequence-of-its-feed.md) item 4 of 2026-11-25. The group Releases has no sort menu, so the name "Page Order" does not show (item 12).
+- Uses: [ADR 0007](../../adr/0007-draft-diff-write-and-announce.md), the write of a draft. [ADR 0036](0036-library-records-host-inventory-and-host-operations.md), the planned address of a library file. [ADR 0283](../../adr/0283-feed-moves-and-retirement.md) items 77 and 78, the files of a move plan, and items 122 to 129, the Retire block. [ADR 0256](../../adr/0256-a-release-starts-on-the-page-of-its-artist.md) item 17, the link to an artist page.
 
 ## Context
 
@@ -28,7 +28,7 @@ The operator did the desktop check of tasks 205 to 209 on 2026-11-20, with the r
   The cause: `record_remote_files` in `crates/core/src/remote.rs` removes a remote row only when its address leaves the feed. ADR 0179 item 3 joins two records only by SHA-256, and a remote row has no SHA-256. A local row knows only its planned address on the media host of the feed. The rows thus stay when the media host of the draft is not the host of the address.
 - Finding 7: the move plan of "new Feed" offers to download and send 2 media files that are on no host. The plan uses the remote rows of finding 4. `download::source_of` gives the address of a remote row when no connected host has a copy, and `check_download` accepts it.
 - Finding 8: the sheet **Find on Music Index** has the group title "FEEDS" and the row text "Feed · {artist}".
-- The sort "Feed Order" on the page of an artist or a label has the word "feed". [ADR 0054 of musicindex](../../../musicindex/docs/adr/0054-the-sort-menu-names-both-directions.md) gives this name to Studio, HitIt and the website.
+- The sort "Feed Order" on the page of an artist or a label has the word "feed". [ADR 0054 of musicindex](../../../../musicindex/docs/adr/0054-the-sort-menu-names-both-directions.md) gives this name to Studio, HitIt and the website.
 - ADR 0230 item 9 lists the label pages as a parent of a new release. ADR 0213 item 17 and ADR 0230 item 33 need a link to an artist page.
 
 ## Decision

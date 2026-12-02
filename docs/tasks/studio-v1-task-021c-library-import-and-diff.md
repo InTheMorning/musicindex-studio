@@ -1,6 +1,6 @@
 # Studio v1 Task 021c: The Import Into The Library, And The Diff
 
-Parent: [task 021](studio-v1-task-021-release-library-7a.md). Decision: [ADR 0036](../adr/0036-library-records-host-inventory-and-host-operations.md) items 5, 10, 12 and 14.
+Parent: [task 021](studio-v1-task-021-release-library-7a.md). Decision: [ADR 0036](../archive/adr/0036-library-records-host-inventory-and-host-operations.md) items 5, 10, 12 and 14.
 Sequence: after [task 021b](studio-v1-task-021b-inventory-and-addresses.md).
 
 ## Goal

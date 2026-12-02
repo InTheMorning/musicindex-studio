@@ -20,7 +20,7 @@ The editor has these file controls on 2026-10-27 (`crates/api/ui/editor.js`):
 
 No field lets the user select a file that the release folder or a host already holds. The Files page lists the files of a release, but the user cannot put one of them into a field.
 
-Each connector can list the files of its host, to a folder depth of 4 and a maximum of 1000 files ([ADR 0019](0019-select-a-feed-from-the-host.md) items 2 and 3). A file of a feed can be on any connected host ([ADR 0035](0035-a-release-library-is-the-master-of-each-feed.md)). Studio records each file of each host ([ADR 0036](0036-library-records-host-inventory-and-host-operations.md)).
+Each connector can list the files of its host, to a folder depth of 4 and a maximum of 1000 files ([ADR 0019](0019-select-a-feed-from-the-host.md) items 2 and 3). A file of a feed can be on any connected host ([ADR 0287](0287-library-and-file-operations.md) item 19). Studio records each file of each host ([ADR 0287](0287-library-and-file-operations.md) item 16).
 
 ## Decision
 
@@ -64,7 +64,7 @@ Each connector can list the files of its host, to a folder depth of 4 and a maxi
 ### The File From Before
 
 17. A selection or an upload replaces the address of the field. Then the file from before can have no address in the draft. Its copies on hosts then get a deletion in the draft, as ADR 0040 item 6 says. This applies to images and to audio files.
-18. Studio adds no deletion for a file that another feed of the collection refers to ([ADR 0036](0036-library-records-host-inventory-and-host-operations.md) item 7).
+18. Studio adds no deletion for a file that another feed of the collection refers to ([ADR 0287](0287-library-and-file-operations.md) item 17).
 19. "Undo" in the review sheet keeps the copy. The file from before stays in the release folder (ADR 0040 item 7).
 
 ### Drop A File On A Field

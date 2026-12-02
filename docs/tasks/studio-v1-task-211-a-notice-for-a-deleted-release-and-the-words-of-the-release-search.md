@@ -1,6 +1,6 @@
 # Studio v1 Task 211: A Notice For A Deleted Release, And The Words Of The Release Search
 
-Decision: [ADR 0231](../adr/0231-a-new-release-writes-its-artist-page-and-the-files-of-a-restored-release.md) items 1 to 3 and item 6.
+Decision: [ADR 0231](../archive/adr/0231-a-new-release-writes-its-artist-page-and-the-files-of-a-restored-release.md) items 1 to 3 and item 6.
 
 Status: Done.
 

@@ -1,6 +1,6 @@
 # Studio v1 Task 116: The Files Page Has A Folder Picker And One Step For Each Copy
 
-Decision: [ADR 0180](../adr/0180-the-files-page-has-a-folder-picker-and-one-step-for-each-copy.md).
+Decision: [ADR 0180](../archive/adr/0180-the-files-page-has-a-folder-picker-and-one-step-for-each-copy.md).
 
 Status: In progress. Packets 116a to 116d are complete on 2026-11-12, with their screenshot visual checks. The screenshots of 116c show a written copy and a pending copy with **Use This Copy** and **Delete**. They do not show a copy that the feed uses. Packet 116d is complete: the core has no host of one file, and `LibraryFile` has no `connector_id`. In 116b, the browser and the server show a list of folder rows. The desktop app shows **Choose Folder…**. The human test of the folder dialog of the system is open. The row "Media files", the three values of "What moves", the heading "Old files to delete" and the release folder row with only the path and **Change…** show.
 

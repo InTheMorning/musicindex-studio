@@ -1,6 +1,6 @@
 # Studio v1 Task 158: The Address Of A Recipient Row At A Narrow Width
 
-Decision: musicindex ADR 0069 R-VALUE-2 item 1. A row of a split shows the name, the percentage and the address in a monospace font. [ADR 0105](../adr/0105-a-public-server-holds-no-assets.md) item 18 gives the method: at a narrow width, a value goes on a second line below the name.
+Decision: musicindex ADR 0069 R-VALUE-2 item 1. A row of a split shows the name, the percentage and the address in a monospace font. [ADR 0105](../archive/adr/0105-a-public-server-holds-no-assets.md) item 18 gives the method: at a narrow width, a value goes on a second line below the name.
 
 Status: Complete on 2026-11-15. The main session made the change and recorded the visual gate.
 

@@ -483,7 +483,7 @@ Cause: task 268c (`2af6591`) gave `TextField` in `crates/api/ui/editor.js` its o
 
 Recommendation: defect. `TextField` shows the children of its caller after the proposal block. An agent check opens a track page and a cover field, and finds `button[id^=choose-]`.
 
-Status: open.
+Status: corrected on 2026-12-02. `TextField` takes `children` out of `rest` and shows them after the proposal block. The test "TextField keeps the children of its caller" in `crates/api/ui-tests/filedrop.test.mjs` examines it. A walk with a release build on the Sara Jade data found `choose-track-audio` on a track page and `choose-cover` in the sheet Artwork. The sheet check and the fit check at 390 px and at 761 px gave no finding.
 
 ### Finding 44: a copied release opens Add tracks
 

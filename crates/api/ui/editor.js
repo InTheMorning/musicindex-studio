@@ -77,7 +77,7 @@ const BAD_ADDRESS = 'This is not a full web address. Start it with https://.';
 // A text field. An address field gives its model path in `address`. The
 // field then shows red text when the core finds the address not correct
 // (ADR 0023 item 4). `address` can be a list of model paths.
-export function TextField({ id, label, value, onChange, required = false, address, path = null, bad = [], error: fieldError = null, proposal = null, onUseProposal = null, rootProps: suppliedRootProps = {}, ...rest }) {
+export function TextField({ id, label, value, onChange, required = false, address, path = null, bad = [], error: fieldError = null, proposal = null, onUseProposal = null, rootProps: suppliedRootProps = {}, children = null, ...rest }) {
   const changeState = useContext(ChangeContext);
   const marked = isChangedField(path, changeState.changedPlaces);
   const shownLabel = marked ? html`${label} <${ChangedMark} />` : label;
@@ -85,11 +85,13 @@ export function TextField({ id, label, value, onChange, required = false, addres
   const error = fieldError || (paths.some((path) => hasBadAddress(bad, path)) ? BAD_ADDRESS : null);
   const blur = rest.type === 'url' ? (event) => repairOnBlur(event, (repair) => onChange(repair, null)) : undefined;
   // A People proposal shows as grey text in the empty field, with **Use**
-  // below it (ADR 0280 item 2). The value is not in the draft.
+  // below it (ADR 0280 item 2). The value is not in the draft. The children
+  // of the caller, such as Choose… of a file field, come after it.
   return html`<${Field} id=${id} label=${shownLabel} rootProps=${{ ...suppliedRootProps, class: ['field', suppliedRootProps.class, marked ? 'changed-field' : ''].filter(Boolean).join(' ') }} ...${rest} placeholder=${proposal ? proposal.value : rest.placeholder} value=${value ?? ''} error=${error}
     onInput=${(e) => onChange(required ? e.target.value : optional(e.target.value))} onBlur=${blur}>
     ${proposal && html`<div class="file-choose"><button class="button action" type="button" aria-label=${`Use ${proposal.value}`} onClick=${onUseProposal}>Use</button>
       <span class="hint">From People</span></div>`}
+    ${children}
   <//>`;
 }
 

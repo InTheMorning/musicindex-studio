@@ -1,6 +1,7 @@
 // The Node tests of the file drop (ADR 0125).
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
   hasFiles, dropHandlers, watchFileDrags, accountDropResult, FILE_DRAG_ATTRIBUTE,
   ACCOUNT_DROP_ONE, ACCOUNT_DROP_KIND,
@@ -136,4 +137,17 @@ test('the account drop takes one .tar file', () => {
   assert.deepEqual(accountDropResult([file, file]), { error: ACCOUNT_DROP_ONE });
   assert.deepEqual(accountDropResult([]), { error: ACCOUNT_DROP_ONE });
   assert.deepEqual(accountDropResult([{ name: 'a.zip' }]), { error: ACCOUNT_DROP_KIND });
+});
+
+// Finding 43 of docs/reviews/2026-11-23-ui-findings.md: task 268c gave
+// TextField its own children, and they replaced Choose… of each file field.
+test('TextField keeps the children of its caller', () => {
+  const text = readFileSync(new URL('../ui/editor.js', import.meta.url), 'utf8');
+  const start = text.indexOf('export function TextField(');
+  const end = text.indexOf('\nfunction ', start + 1);
+  const body = text.slice(start, end);
+  assert.match(body.slice(0, body.indexOf(')')), /\bchildren\b/,
+    'ADR 0125: TextField must take `children` out of `rest`. Name it in the parameter list.');
+  assert.ok(body.includes('${children}'),
+    'ADR 0125: TextField must show the children of its caller (Choose… of a file field). Put ${children} after the proposal block.');
 });

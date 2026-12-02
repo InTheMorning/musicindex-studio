@@ -4,6 +4,7 @@
 - Date: 2026-11-28
 - Owner: operator
 - Accepted: 2026-11-28 by the operator, through the questionnaire with mockups. The operator selected the notice with options by case and the confirm before a write from an older Studio. The operator also selected the banner on Overview and the line with the name and the version of the writer.
+- Changed by: [ADR 0288](0288-studio-takes-each-change-from-outside-at-the-start.md) items 1 to 4 and 9 to 14, on 2026-12-02. The start step takes or merges each changed feed, and one Overview notice replaces the banner (items 5, 6, 13 to 17 and the invariant).
 - Technical choices: the main session selected items 3, 4, 8, 11, 15, 17, 18 and 20. The operator did not receive them as a question.
 - Bar: crosses modules (core, API and UI), and an agent can make the opposite choice by mistake. Without this record, "Read Again" keeps a draft with edits and tells the user nothing (ADR 0007 item 6).
 - Changes: [ADR 0259](0259-studio-checks-each-feed-and-the-left-panel-marks-its-state.md) items 2 and 8, for the actions of the notice "Changed outside Studio".

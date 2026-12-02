@@ -192,6 +192,7 @@ This is the index of the project documents. The user guide is in the root [READM
 - [ADR 0285: A release that was never written is discarded](adr/0285-a-release-that-was-never-written-is-discarded.md)
 - [ADR 0286: A role change that moves a page asks first](adr/0286-a-role-change-that-moves-a-page-asks-first.md)
 - [ADR 0287: Library and file operations](adr/0287-library-and-file-operations.md)
+- [ADR 0288: Studio takes each change from outside at the start](adr/0288-studio-takes-each-change-from-outside-at-the-start.md)
 
 
 ## Plans
@@ -506,6 +507,7 @@ This is the index of the project documents. The user guide is in the root [READM
 - [Studio v1 task 271: The buttons of the Retire block are on their steps](tasks/studio-v1-task-271-the-buttons-of-the-retire-block-are-on-their-steps.md)
 - [Studio v1 task 272: Discard a release that was never written](tasks/studio-v1-task-272-discard-a-release-that-was-never-written.md)
 - [Studio v1 task 273: A role change that moves a page asks first](tasks/studio-v1-task-273-a-role-change-that-moves-a-page-asks-first.md)
+- [Studio v1 task 274: Take each change from outside at the start](tasks/studio-v1-task-274-take-each-change-from-outside-at-the-start.md)
 
 ## Reviews
 

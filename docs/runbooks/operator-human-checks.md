@@ -9,7 +9,7 @@ When a check passes, record the result in its owner and remove the item here in 
 ## State On 2026-11-30
 
 - The tag `v0.1.0-rc.34` is on `7f3811e`. The server runs `0.1.0-rc.34`.
-- Local `main` has tasks 263 to 271 after the tag. These commits are not pushed. For the checks of those tasks, the main session builds a release binary of local `main`.
+- Local `main` has tasks 263 to 274 after the tag. These commits are not pushed. For the checks of those tasks, the main session builds a release binary of local `main`.
 - The agent environment has no GitHub login and no SSH access to GitHub. The operator does each push, each release and each deploy.
 
 ## Desktop App, Release Binary Of Local Main
@@ -26,6 +26,8 @@ These checks are for the tasks after the tag `v0.1.0-rc.34`.
    - Owner: [task 270](../tasks/studio-v1-task-270-track-tabs-suggestion-websites-and-the-person-profile.md), "Human Acceptance Criteria".
 5. Task 271: retire a test feed on a real file host. At each step, the head line gives the state, and each button is on the row of its step. During the retire, **Delete from File Host…** does not show. After the delete, only the notice below the page head shows, with **Put the File Back**.
    - Owner: [task 271](../tasks/studio-v1-task-271-the-buttons-of-the-retire-block-are-on-their-steps.md), "Human acceptance criteria".
+6. Task 274: write a publisher feed from the hosted Studio. Then start the desktop Studio and add a playlist below that publisher. Overview says "Studio took 1 newer file from outside Studio." Review writes the playlist and the publisher feed with no refusal.
+   - Owner: [task 274](../tasks/studio-v1-task-274-take-each-change-from-outside-at-the-start.md), "Human acceptance criteria".
 
 ## Desktop App, Release Binary Of rc.34 Or Later
 

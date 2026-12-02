@@ -80,25 +80,40 @@ export function newerStudioNotice(writer, version) {
   return { tone: 'warning', strong: `A newer Studio wrote this feed (${writer.studio_version}). This Studio is ${current}. A write from here can use older rules.` };
 }
 
-// The Overview banner and the changed feeds for its actions (ADR 0269 items 13 to 15).
-export function outsideBanner(feeds, results) {
-  const changed = (feeds || []).filter((feed) => results?.[feed.id]?.state === 'changed');
-  if (changed.length < 2) return null;
-  const releases = changed.filter((feed) => feed.medium === 'music' || feed.type === 'release');
-  const playlists = changed.filter((feed) => feed.medium === 'musicL' || feed.medium === 'playlist');
-  const pages = changed.length - releases.length - playlists.length;
+// The words of a set of feeds by kind, for example "2 releases and 1 page"
+// (ADR 0274: a text names a music feed "release").
+function kindsText(feeds) {
+  const releases = feeds.filter((feed) => feed.medium === 'music' || feed.type === 'release');
+  const playlists = feeds.filter((feed) => feed.medium === 'musicL' || feed.medium === 'playlist');
+  const pages = feeds.length - releases.length - playlists.length;
   const parts = [];
   if (releases.length) parts.push(`${releases.length} ${releases.length === 1 ? 'release' : 'releases'}`);
   if (playlists.length) parts.push(`${playlists.length} ${playlists.length === 1 ? 'playlist' : 'playlists'}`);
   if (pages) parts.push(`${pages} ${pages === 1 ? 'page' : 'pages'}`);
-  const list = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}` : parts[0];
-  const edited = changed.filter((feed) => results[feed.id].draft_edited === true).length;
-  return { text: `${list} changed outside Studio.`, feeds: changed, take: feedsToTakeAll(feeds, results), edited };
+  return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}` : parts[0];
 }
 
-// Take only the changed feeds that have a draft with no edits (ADR 0269 item 14).
-export function feedsToTakeAll(feeds, results) {
-  return (feeds || []).filter((feed) => results?.[feed.id]?.state === 'changed' && results[feed.id].draft_edited === false);
+// The Overview notice of the start step, or null (ADR 0288 item 9). `takes`
+// gives the answer of the start step for each feed ID. The answer `chosen`
+// is a merge that the user applied, so it is in no notice.
+export function startNotice(feeds, takes) {
+  const completed = (feeds || []).filter((feed) => ['taken', 'merged'].includes(takes?.[feed.id]));
+  const choose = (feeds || []).filter((feed) => takes?.[feed.id] === 'choose');
+  if (!completed.length && !choose.length) return null;
+  return {
+    completedText: completed.length ? `Studio took ${completed.length} newer ${completed.length === 1 ? 'file' : 'files'} from outside Studio. Your edits stay.` : null,
+    chooseText: choose.length ? `${kindsText(choose)} changed outside Studio and here. Select the values to keep.` : null,
+    feeds: [...completed, ...choose], choose,
+  };
+}
+
+// True when a check result starts the start step of its feed (ADR 0288
+// items 1, 8 and 13). The first check of a feed in this page load starts
+// it. A feed that waited for the vault starts again after an unlock. A later
+// check starts nothing.
+export function startsNow(check, { initial, attempted, waiting }) {
+  if (check?.state !== 'changed') return false;
+  return (initial && !attempted) || waiting;
 }
 
 // The check that gives the notice of the hosted file. Until the read of the

@@ -35,7 +35,7 @@
 
 9. After the start step, Overview shows one notice when a feed changed:
     - With one or more taken or merged feeds: "Studio took N newer files from outside Studio. Your edits stay." with **Show the List**.
-    - With one or more feeds that wait for a choice: "N feeds changed outside Studio and on this computer. Select the values to keep." with **Show the List**.
+    - With one or more feeds that wait for a choice: "KINDS changed outside Studio and here. Select the values to keep." with **Show the List**. KINDS gives the count of each kind in the words of ADR 0274, for example "1 release and 1 page".
 10. **Show the List** opens the list sheet of ADR 0269 item 16. A feed that waits for a choice opens the merge of ADR 0129 in Review.
 11. The notice of the feed page for a draft with edits (ADR 0269 item 6) shows only for a feed that waits for a choice, or for a change after the start step.
 12. The Review sheet of a feed that waits for a choice shows the merge choices of ADR 0129 before the diff. **Write** is off until the merge is applied.

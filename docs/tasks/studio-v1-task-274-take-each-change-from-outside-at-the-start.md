@@ -4,7 +4,9 @@ Plan: [Studio v1 phase plan](../plans/studio-v1-phase-plan.md).
 Source: the operator report of 2026-12-02. The write of a publisher feed stopped at the end because a different Studio wrote that feed before.
 Decisions: [ADR 0288](../adr/0288-studio-takes-each-change-from-outside-at-the-start.md). It changes [ADR 0007](../adr/0007-draft-diff-write-and-announce.md) item 6, [ADR 0129](../adr/0129-a-draft-takes-a-change-of-the-hosted-file.md) item 2 and [ADR 0269](../adr/0269-a-change-from-outside-gives-choices-by-case-and-names-its-writer.md) items 5, 6 and 13 to 17.
 
-Status: open.
+Status: done. Packet 274a is in 7e312ad. Packet 274b is in the next commit. The screenshot walk of the main session proved each visual criterion. The human check is open.
+
+Corrections of the main session in packet 274b: the start rule is in the model function `startsNow`, and the hook calls it. The notice names the kinds of ADR 0274. The event `OUTSIDE_TAKE` replaces a view with an editor page that does not exist. An open merge turns **Write** off (item 12).
 
 ## Base components
 

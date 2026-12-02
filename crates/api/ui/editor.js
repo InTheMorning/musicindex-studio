@@ -2003,6 +2003,10 @@ export async function restoreDeletedFile(feedId, onListChanged) {
 // Sent after a write, with the ID of the written feed in `detail.id`. The
 // outside checks read that feed again (task 210 item 3).
 export const OUTSIDE_RECHECK = 'studio-outside-recheck';
+// The event that sets the answer of the start step of one feed (ADR 0288).
+// The detail gives `id` and `result`. A page write with a conflict gives
+// `choose`, and a merge of the user gives `chosen`.
+export const OUTSIDE_TAKE = 'studio-outside-take';
 
 // A sheet opens with showModal() when `open` turns true, and closes with
 // close() when `open` turns false. The close event covers the Escape key,
@@ -2234,7 +2238,7 @@ function ReviewSheet({ feedId, feedConnectorId, draft, open, mergeRequest = 0, o
       } catch (e) {
         // After a conflict, the diff is not against the hosted file. Hide it
         // and its write button.
-        if (e.code === 'conflict') setDiff(null);
+        if (e.code === 'conflict') { setDiff(null); await startMerge(); }
         // After an expired plan, the new diff has a new plan.
         if (e.code === 'plan_expired') await refreshReviewDiff();
         // After a refusal of stage 2, the diff is not the same: the move
@@ -2254,9 +2258,9 @@ function ReviewSheet({ feedId, feedConnectorId, draft, open, mergeRequest = 0, o
     // The release is written first. When it fails, no page is written. When
     // a page fails, the release stays written (ADR 0231 item 9).
     const { feed, beforeFeeds, pageFeeds } = await writeInOrder({
-      before: beforeRows.map((row) => ({ title: row.title, run: () => writePage(row) })),
+      before: beforeRows.map((row) => ({ id: row.id, title: row.title, run: () => writePage(row) })),
       release: writeRelease,
-      pages: pageRows.map((row) => ({ title: row.title, run: () => writePage(row) })),
+      pages: pageRows.map((row) => ({ id: row.id, title: row.title, run: () => writePage(row) })),
       onReleaseWritten: async (feed) => {
         setDiff(null);
         await draft.load();
@@ -2309,7 +2313,8 @@ function ReviewSheet({ feedId, feedConnectorId, draft, open, mergeRequest = 0, o
     });
   };
   // A merge keeps each edit of the draft (ADR 0129). The Review sheet then
-  // examines the new draft.
+  // examines the new draft. An open merge keeps Write off until the user
+  // applies it (ADR 0288 item 12).
   const [merge, setMerge] = useState(null);
   const startMerge = () => run(async () => {
     await draft.flush();
@@ -2326,6 +2331,8 @@ function ReviewSheet({ feedId, feedConnectorId, draft, open, mergeRequest = 0, o
       throw e;
     }
     setMerge(null);
+    // The feed no longer waits for a choice (ADR 0288 item 12).
+    window.dispatchEvent(new CustomEvent(OUTSIDE_TAKE, { detail: { id: feedId, result: 'chosen' } }));
     await refreshReviewDiff();
     await checkLinks();
   });
@@ -2430,7 +2437,8 @@ function ReviewSheet({ feedId, feedConnectorId, draft, open, mergeRequest = 0, o
   // The error of a write shows in the footer, directly above the check box
   // "Send a podping" (ADR 0228 item 16).
   const writeError = pageFailure
-    ? html`<${ErrorNotice} error=${pageFailure} action=${pageWriteFailed(pageFailure.pageTitle)} />`
+    ? html`<div><${ErrorNotice} error=${pageFailure} action=${pageWriteFailed(pageFailure.pageTitle)} />
+        ${pageFailure.code === 'conflict' && pageFailure.pageId != null && html`<div class="actions"><button class="button" type="button" onClick=${() => { window.dispatchEvent(new CustomEvent(OUTSIDE_TAKE, { detail: { id: pageFailure.pageId, result: 'choose' } })); go({ name: 'feed', id: pageFailure.pageId }); }}>Open ${pageFailure.pageTitle}</button></div>`}</div>`
     : conflict
     ? html`<div class="notice error" role="alert"><strong>${conflictText.heading}</strong>
         ${conflictText.times.map((line) => html`<div>${line}</div>`)}
@@ -2583,7 +2591,7 @@ function ReviewSheet({ feedId, feedConnectorId, draft, open, mergeRequest = 0, o
         ${progress ? signProgressLabel(progress) : busy ? 'Writing…' : deletion.label}</button>`}
       <button class=${`button${deletion ? '' : ' destructive'}`} type="button" disabled=${busy || (!deletion && !draft.changed)} onClick=${discard}>${deletion && deletion.cancel ? deletion.cancel : reviewRemoveLabel(feeds.find((f) => f.id === feedId) || {})}</button>
       ${!deletion && diff && (pageRefusal || linkedStop || addressPanel) && html`<button class="button primary" type="button" disabled>${busy ? 'Writing…' : 'Write to the File Host'}</button>`}
-      ${!deletion && diff && hasWork && !addressesBlocked && !choosing && html`<button class="button primary" type="button" disabled=${busy || waiting || needsSigner || streamRefusal || alsoPending || blocksWrite(links) || (guid && !guid.confirmed)} onClick=${write}>
+      ${!deletion && diff && hasWork && !addressesBlocked && !choosing && html`<button class="button primary" type="button" disabled=${busy || waiting || needsSigner || streamRefusal || alsoPending || blocksWrite(links) || (guid && !guid.confirmed) || Boolean(merge)} onClick=${write}>
         ${progress ? signProgressLabel(progress) : busy ? 'Writing…' : 'Write to the File Host'}</button>`}
       `}
       ${result && html`<button class="button primary" type="button" onClick=${() => ref.current.close()}>Close</button>`}
@@ -2649,7 +2657,7 @@ const ARTIST_PAGE_FORM = 'publisher';
 
 // The toolbar of the editor: the draft status, and the buttons that open
 // the review sheet and the versions sheet (ADR 0029 items 1 to 3).
-export function DraftToolbar({ feedId, feedConnectorId, draft, onWritten, connectors, feeds, onListChanged, onOpenHosts, onOpsChanged, onOpsCleared, go }) {
+export function DraftToolbar({ feedId, feedConnectorId, draft, onWritten, connectors, feeds, onListChanged, onOpenHosts, onOpsChanged, onOpsCleared, go, needsMerge = false }) {
   // null, 'review' or 'versions': the sheet that is open now.
   const [open, setOpen] = useState(null);
   const [mergeRequest, setMergeRequest] = useState(0);
@@ -2699,7 +2707,7 @@ export function DraftToolbar({ feedId, feedConnectorId, draft, onWritten, connec
     <${UndoButtons} canUndo=${draft.canUndo} canRedo=${draft.canRedo} undo=${draft.undo} redo=${draft.redo} />
     <span class=${`draft-status${status.error ? ' error' : ''}`} role="status">${status.text}</span>
     <button class="button" type="button" onClick=${() => setOpen('versions')}>Versions</button>
-    <button class="button primary" type="button" onClick=${() => (showSet ? go({ name: 'change-set', id: changeSet.id }) : setOpen('review'))}>Review</button>
+    <button class="button primary" type="button" onClick=${() => { if (showSet) go({ name: 'change-set', id: changeSet.id }); else { setOpen('review'); if (needsMerge) setMergeRequest((n) => n + 1); } }}>Review</button>
     <${ReviewSheet} feedId=${feedId} feedConnectorId=${feedConnectorId} draft=${draft} open=${open === 'review'} mergeRequest=${mergeRequest}
       onWritten=${onWritten} onClose=${() => setOpen(null)} connectors=${connectors} onOpenHosts=${onOpenHosts}
       feeds=${feeds} onListChanged=${onListChanged} onMakeArtist=${(request) => setMaking(request || {})} linkedPage=${linkedPage} setLinkedPage=${setLinkedPage}

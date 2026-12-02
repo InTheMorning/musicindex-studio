@@ -131,6 +131,7 @@ export async function writeInOrder({ before = [], release, pages, onReleaseWritt
     } catch (e) {
       const error = e && typeof e === 'object' ? e : new Error(String(e));
       error.pageTitle = item.title;
+      error.pageId = item.id;
       throw error;
     }
   }
@@ -145,6 +146,7 @@ export async function writeInOrder({ before = [], release, pages, onReleaseWritt
     } catch (e) {
       const error = e && typeof e === 'object' ? e : new Error(String(e));
       error.pageTitle = page.title;
+      error.pageId = page.id;
       throw error;
     }
   }

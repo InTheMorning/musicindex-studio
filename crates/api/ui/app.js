@@ -8,7 +8,7 @@ import { UI_SCALES, SCALE_KEY, normalizeScale, measureWindowUnits } from './uisc
 import { LOCK_HINT, START_HINT, lockChoiceText } from './vaultlock.js';
 import { serverFilesRows, sizeText, SERVER_FILES_NOTE } from './assets.js';
 import { failedLine } from './failures.js';
-import { OPEN_REVIEW, OPEN_MERGE, OPEN_FEED_MOVE, PublisherPath, MoveAllSheet, MoveRefusal, PageChangeSheet, GatherPagesSheet, AlbumEditor, DraftToolbar, OpenChangeSetContext, useSheet, DiffView, IndexWarning, signPlanned, currentSignerChoice, ANNOUNCE_RELOAD, OUTSIDE_RECHECK, restoreDeletedFile, AnnounceChoice, UndoButtons, useUndoKeys, DeleteUndoBar, removeFeedFromCollection } from './editor.js';
+import { OPEN_REVIEW, OPEN_MERGE, OPEN_FEED_MOVE, PublisherPath, MoveAllSheet, MoveRefusal, PageChangeSheet, GatherPagesSheet, AlbumEditor, DraftToolbar, OpenChangeSetContext, useSheet, DiffView, IndexWarning, signPlanned, currentSignerChoice, ANNOUNCE_RELOAD, OUTSIDE_RECHECK, OUTSIDE_TAKE, restoreDeletedFile, AnnounceChoice, UndoButtons, useUndoKeys, DeleteUndoBar, removeFeedFromCollection } from './editor.js';
 import { removeLabel } from './writeresult.js';
 import {
   recipientKey,
@@ -37,7 +37,7 @@ import { DeleteUndoProvider, useDeleteUndo, undoNoticeText, UNDO_COMPLETE, Catal
 const settingsHistory = makeHistory();
 import { PeoplePage, PersonPage, CheckPage, WalletPage, useLookup, useReviewFindings, ReviewPanels, ReviewCorrectSheet } from './peoplepages.js';
 import { deletedNotice } from './feeddelete.js';
-import { OUTSIDE_LIMIT, OUTSIDE_SETTING_LABEL, OUTSIDE_SETTING_HINT, NOT_SAVED_MARK, outsideMark, outsideNotice, noticeCheck, readOnlyHostNotice, indexNotice, releaseMusicIndexLink, moveNotice, moveAgainDelay, writeNotice, writeWaitView, nextNoticeLoad, eachLimited, panelSet, stateMark, feedsToCheck, newerStudioNotice, outsideBanner, feedsToTakeAll } from './outsidecheck.js';
+import { OUTSIDE_LIMIT, OUTSIDE_SETTING_LABEL, OUTSIDE_SETTING_HINT, NOT_SAVED_MARK, outsideMark, outsideNotice, noticeCheck, readOnlyHostNotice, indexNotice, releaseMusicIndexLink, moveNotice, moveAgainDelay, writeNotice, writeWaitView, nextNoticeLoad, eachLimited, panelSet, stateMark, feedsToCheck, newerStudioNotice, startNotice, startsNow } from './outsidecheck.js';
 import { collectionMark, collectionRow, collectionSectionActions, collectionSheet, collectionAction, switchCollectionRows, CLOSED_EXPORT_HINT, COLLECTIONS_HINT, OPENING_TEXT } from './collectionlist.js';
 import { localInputToIso, isoToLocalInput, zoneHint, nowInput, unreadDateHint } from './datetime.js';
 import { durationText, readDuration, DURATION_ERROR, unreadDurationHint } from './duration.js';
@@ -2623,6 +2623,7 @@ function Crumb({ feed, view, draft }) {
 // An editable album: the compact header, not the hero (ADR 0029 item 10).
 // The toolbar stays in view at each scroll position (ADR 0029 item 1).
 function EditableFeed({ feed, feeds, draft, view, go, adding, onAdding, importing, onImporting, onChanged, onListChanged, onRemoved, connectors, differences, onRescan }) {
+  const { takes = {} } = useContext(OutsideContext);
   const { busy, error, run } = useAction();
   const [outsideCheck, setOutsideCheck] = useState(null);
   // The ID of the feed whose page read ended, or null while it runs.
@@ -2757,7 +2758,7 @@ function EditableFeed({ feed, feeds, draft, view, go, adding, onAdding, importin
   return html`<div>
     <${Bar}>
       <${Crumb} feed=${feed} view=${view} draft=${draft} />
-      <${DraftToolbar} key=${feed.id} feedId=${feed.id} feedConnectorId=${feed.connector_id} draft=${draft} onWritten=${onChanged} connectors=${connectors} feeds=${feeds} onListChanged=${onListChanged}
+      <${DraftToolbar} key=${feed.id} feedId=${feed.id} feedConnectorId=${feed.connector_id} draft=${draft} onWritten=${onChanged} connectors=${connectors} feeds=${feeds} onListChanged=${onListChanged} needsMerge=${takes[feed.id] === 'choose'}
         onOpenHosts=${() => go({ name: 'hosts' })}
         onOpsChanged=${() => { opsChanged(); reloadFiles(); }} onOpsCleared=${reloadFiles} go=${go} />
     <//>
@@ -4162,24 +4163,9 @@ function GroupPage({ feeds, connectors, marked, group, changedFeeds, onOpen }) {
 // `onChange` replaces them. A collection with no feed starts at the Welcome
 // page (ADR 0260 item 1, ADR 0263 item 1).
 function OverviewPage({ feeds, connectors, marked, filter, query, changedFeeds, onChange, onOpen, onAddedFeed, onConnect, catalogSet }) {
-  const { results: outside } = useContext(OutsideContext);
+  const { results: outside, takes = {} } = useContext(OutsideContext);
   const [outsideList, setOutsideList] = useState(false);
-  const banner = outsideBanner(feeds, outside);
-  const [taking, setTaking] = useState(false);
-  const takeAll = async () => {
-    const selected = feedsToTakeAll(feeds, outside);
-    // A feed with no edits takes the new file as Read Again does (ADR 0269
-    // item 14). No draft is discarded.
-    setTaking(true);
-    try {
-      await eachLimited(selected, OUTSIDE_LIMIT, async (feed) => {
-        await api(`/feeds/${feed.id}/refresh`, { method: 'POST' });
-        window.dispatchEvent(new CustomEvent(OUTSIDE_RECHECK, { detail: { id: feed.id } }));
-      });
-    } finally {
-      setTaking(false);
-    }
-  };
+  const notice = startNotice(feeds, takes);
   const [adding, setAdding] = useState(null);
   if (showWelcome(feeds)) return html`<${WelcomePage} connectors=${connectors} feeds=${feeds} onAdded=${onAddedFeed} />`;
   const model = overviewModel({ feeds, filter, query, marked });
@@ -4227,9 +4213,11 @@ function OverviewPage({ feeds, connectors, marked, filter, query, changedFeeds, 
         <div class="releases-tools"><${AddMenu} release=${more} head=${null} from=${undefined} onOpenForm=${setAdding} /></div>
       </div>
       ${model.countsText && html`<p class="overview-counts">${model.countsText}</p>`}
-      ${banner && html`<div class="notice warning outside-banner" role="status"><strong><${Icon} name="alert" />${banner.text}</strong>
-        ${banner.edited > 0 && html`<p>${banner.edited} ${banner.edited === 1 ? 'feed has' : 'feeds have'} edits. Open each one to select.</p>`}
-        <div class="actions"><button class="button action" type="button" disabled=${taking || banner.take.length === 0} onClick=${takeAll}>${taking ? 'Reading…' : 'Take All New Files'}</button><button class="button" type="button" onClick=${() => setOutsideList(true)}>Show the List</button></div>
+      ${notice?.completedText && html`<div class="notice outside-banner" role="status"><p>${notice.completedText}</p>
+        <div class="actions"><button class="button" type="button" onClick=${() => setOutsideList(true)}>Show the List</button></div>
+      </div>`}
+      ${notice?.chooseText && html`<div class="notice warning outside-banner" role="status"><strong><${Icon} name="alert" />${notice.chooseText}</strong>
+        <div class="actions"><button class="button" type="button" onClick=${() => setOutsideList(true)}>Show the List</button></div>
       </div>`}
       ${model.notices.length > 0 && html`<div class="group overview-notices">
         ${model.notices.map((notice) => html`<button key=${notice.id} class="link-row overview-notice" type="button" onClick=${() => onOpen(notice.view)}>
@@ -4251,7 +4239,7 @@ function OverviewPage({ feeds, connectors, marked, filter, query, changedFeeds, 
     </section>
     ${adding && html`<${AddFeedRowSheet} open=${adding.open} connectors=${connectors} feeds=${feeds}
       start=${adding.start} onAdded=${addedRelease} onConnect=${onConnect} onClose=${() => setAdding(null)} />`}
-    ${outsideList && html`<${OutsideListSheet} feeds=${banner?.feeds || []} onOpen=${(feed) => { setOutsideList(false); onOpen({ name: 'feed', id: feed.id }); }} onClose=${() => setOutsideList(false)} />`}
+    ${outsideList && html`<${OutsideListSheet} feeds=${notice?.feeds || []} onOpen=${(feed) => { setOutsideList(false); onOpen({ name: 'feed', id: feed.id }); }} onClose=${() => setOutsideList(false)} />`}
   </div>`;
 }
 
@@ -4780,8 +4768,8 @@ function Shell({ vault, onLock, version }) {
   const releasesOpened = useRef({ shown: false, count: 0 });
   if (view.name === 'overview' && !releasesOpened.current.shown) releasesOpened.current.count += 1;
   releasesOpened.current.shown = view.name === 'overview';
-  const { results, running, check, remember } = useOutsideChecks(feeds, releasesOpened.current.count);
-  const outsideValue = { feeds: feeds || [], results, running, check, remember, version };
+  const { results, takes, running, check, remember } = useOutsideChecks(feeds, releasesOpened.current.count, load);
+  const outsideValue = { feeds: feeds || [], results, takes, running, check, remember, version };
   const panel = leftPanel({
     view, feeds: feeds || [], model: draft.model, vaultOpen: vault === 'open',
     vaultLocked: serverMode && vault === 'locked', narrow, collection, serverMode,
@@ -5770,50 +5758,73 @@ function WindowPanel({ draft, draftState, changed, causes }) {
 // each time the Releases page opens (`key` changes). At most 4 reads run at
 // one time (ADR 0259 item 11). No worker runs. A failed request keeps the
 // result before it.
-function useOutsideChecks(feeds, key) {
+function useOutsideChecks(feeds, key, onListChanged) {
   const [results, setResults] = useState({});
+  const [takes, setTakes] = useState({});
   const [running, setRunning] = useState(() => new Set());
   const runningRef = useRef(new Set());
+  // The feeds that had a start step in this page load, and the feeds that
+  // wait for an unlock of the vault (ADR 0288 items 1 and 8).
+  const attemptedRef = useRef(new Set());
+  const waitingRef = useRef(new Set());
   // A feed with a done delete has no file, so the load check does not read it
   // (task 210 item 1).
   const signature = feeds === null ? null : feeds.filter((feed) => feed.host_deleted !== true).map((feed) => feed.id).join(',');
+  const read = async (ids, initial = false) => eachLimited(ids, OUTSIDE_LIMIT, async (id) => {
+    const check = await api(`/feeds/${id}/outside`);
+    setResults((old) => ({ ...old, [id]: check }));
+    if (startsNow(check, { initial, attempted: attemptedRef.current.has(id), waiting: waitingRef.current.has(id) })) {
+      attemptedRef.current.add(id);
+      try {
+        const answer = await api(`/feeds/${id}/outside/take`, { method: 'POST' });
+        waitingRef.current.delete(id);
+        setTakes((old) => ({ ...old, [id]: answer.result }));
+        if (answer.result === 'taken' || answer.result === 'merged') {
+          const fresh = await api(`/feeds/${id}/outside`);
+          setResults((old) => ({ ...old, [id]: fresh }));
+        }
+        if (answer.result === 'merged') await onListChanged?.();
+      } catch (error) {
+        if (error.code === 'vault_locked') waitingRef.current.add(id);
+      }
+    }
+  });
   useEffect(() => {
     if (signature === null || signature === '') return undefined;
-    let live = true;
-    eachLimited(signature.split(',').map(Number), OUTSIDE_LIMIT, async (id) => {
-      const check = await api(`/feeds/${id}/outside`);
-      if (live) setResults((old) => ({ ...old, [id]: check }));
-    });
-    return () => { live = false; };
+    read(signature.split(',').map(Number), true).catch(() => {});
+    return undefined;
   }, [signature, key]);
   // The check that a click on a row with the mark "Not checked" starts (ADR
   // 0230 item 17). A feed that a check reads now is not read again.
   const check = (list) => {
     const ids = list.map((feed) => feed.id).filter((id) => !runningRef.current.has(id));
-    if (ids.length === 0) return;
+    if (!ids.length) return;
     ids.forEach((id) => runningRef.current.add(id));
     setRunning(new Set(runningRef.current));
-    eachLimited(ids, OUTSIDE_LIMIT, async (id) => {
-      try {
-        const answer = await api(`/feeds/${id}/outside`);
-        setResults((old) => ({ ...old, [id]: answer }));
-      } finally {
-        runningRef.current.delete(id);
-        setRunning(new Set(runningRef.current));
-      }
-    });
+    read(ids).finally(() => { ids.forEach((id) => runningRef.current.delete(id)); setRunning(new Set(runningRef.current)); });
   };
-  // A write sends the ID of the written feed. The feed is checked again, so
-  // the result from before the write does not stay (task 210 item 3).
   useEffect(() => {
+    const unlocked = () => {
+      const ids = [...waitingRef.current];
+      read(ids).catch(() => {});
+    };
+    // A write sends the ID of the written feed. The feed is checked again, so
+    // the result from before the write does not stay (task 210 item 3).
     const recheck = (event) => check([{ id: event.detail.id }]);
+    const take = (event) => setTakes((old) => ({ ...old, [event.detail.id]: event.detail.result }));
+    window.addEventListener(UNLOCKED, unlocked);
     window.addEventListener(OUTSIDE_RECHECK, recheck);
-    return () => window.removeEventListener(OUTSIDE_RECHECK, recheck);
+    window.addEventListener(OUTSIDE_TAKE, take);
+    return () => {
+      window.removeEventListener(UNLOCKED, unlocked);
+      window.removeEventListener(OUTSIDE_RECHECK, recheck);
+      window.removeEventListener(OUTSIDE_TAKE, take);
+    };
   }, []);
   // A feed page gives the answer of its own read, so that the panel does not
   // keep an earlier result. `null` removes the result.
   const remember = (id, answer) => setResults((old) => ({ ...old, [id]: answer }));
-  return { results, running, check, remember };
+  return { results, takes, running, check, remember };
 }
 
 // For each podcast GUID, true when the last page read found the feed held by

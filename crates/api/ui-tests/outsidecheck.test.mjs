@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { outsideMark, outsideNotice, outsideWriterLine, newerStudioNotice, outsideBanner, feedsToTakeAll, readOnlyHostNotice, indexNotice, releaseMusicIndexLink, moveNotice, moveAgainDelay, tagTime, writeNotice, writeWaitView, localTime, nextNoticeLoad, LATE_NOTICE_LOAD, WRITE_NOTICE_AGE, eachLimited, OUTSIDE_LIMIT, panelSet, stateMark, feedsToCheck, noticeCheck } from '../ui/outsidecheck.js';
+import { outsideMark, outsideNotice, outsideWriterLine, newerStudioNotice, startNotice, startsNow, readOnlyHostNotice, indexNotice, releaseMusicIndexLink, moveNotice, moveAgainDelay, tagTime, writeNotice, writeWaitView, localTime, nextNoticeLoad, LATE_NOTICE_LOAD, WRITE_NOTICE_AGE, eachLimited, OUTSIDE_LIMIT, panelSet, stateMark, feedsToCheck, noticeCheck } from '../ui/outsidecheck.js';
 import { pageSequence, tierError } from '../ui/pages.js';
 import { INDEX_READ_AGAIN_MS } from '../ui/releasemove.js';
 
@@ -48,17 +48,32 @@ test('The changed notice selects buttons from draft_edited and names its writer 
   assert.equal(outsideWriterLine(null), 'Written by an unknown app');
 });
 
-test('Newer Studio and Overview models follow ADR 0269 items 9 and 13 to 15', () => {
+test('Newer Studio notice follows ADR 0269 item 9', () => {
   assert.match(newerStudioNotice({ newer: true, studio_version: '0.2.0' }, 'Music Index Studio 0.1.0').strong, /A newer Studio wrote this feed \(0\.2\.0\)/);
   assert.equal(newerStudioNotice({ newer: false }, '0.1.0'), null);
   assert.match(newerStudioNotice({ newer: true, studio_version: '0.1.0-rc.33' }, 'Music Index Studio 0.1.0-rc.32 (abc1234, 2026-11-28)').strong, /This Studio is 0\.1\.0-rc\.32\. /, 'ADR 0269 item 9: show only the version of the version line.');
-  assert.equal(outsideBanner([{ id: 1, medium: 'music' }, { id: 2, medium: 'music' }, { id: 5, medium: 'publisher' }], { 1: { state: 'changed' }, 2: { state: 'changed' }, 5: { state: 'changed' } }).text, '2 releases and 1 page changed outside Studio.', 'ADR 0269 item 13: one sentence gives the count of each kind.');
-  const feeds = [{ id: 1, medium: 'music' }, { id: 2, medium: 'music' }, { id: 3, medium: 'music' }];
-  const results = { 1: { state: 'changed', draft_edited: false }, 2: { state: 'changed', draft_edited: true }, 3: { state: 'changed', draft_edited: false } };
-  assert.equal(outsideBanner(feeds.slice(0, 1), results), null, 'ADR 0269 item 17: one changed feed has no banner.');
-  assert.equal(outsideBanner(feeds, results).text, '3 releases changed outside Studio.');
-  assert.deepEqual(feedsToTakeAll(feeds, results).map((feed) => feed.id), [1, 3], 'ADR 0269 item 14: take only changed feeds with no draft edits.');
-  assert.deepEqual(feedsToTakeAll([{ id: 4 }], { 4: { state: 'changed' } }), [], 'ADR 0269 item 14: take only when the core says the draft has no edits.');
+});
+
+test('Start notices follow ADR 0288 item 9', () => {
+  const feeds = [{ id: 1, medium: 'music' }, { id: 2, medium: 'musicL' }, { id: 3, medium: 'publisher' }];
+  const notice = startNotice(feeds, { 1: 'taken', 2: 'merged', 3: 'choose' });
+  assert.equal(notice.completedText, 'Studio took 2 newer files from outside Studio. Your edits stay.', 'ADR 0288 item 9: count taken and merged feeds. Fix startNotice in outsidecheck.js.');
+  assert.equal(notice.chooseText, '1 page changed outside Studio and here. Select the values to keep.', 'ADR 0288 item 9 and ADR 0274: name the kind, not "feed". Fix startNotice in outsidecheck.js.');
+  assert.deepEqual(notice.feeds.map((feed) => feed.id), [1, 2, 3]);
+  assert.equal(startNotice(feeds, {}), null, 'ADR 0288 item 9: no notice when the start step changed no feed. Fix startNotice in outsidecheck.js.');
+  assert.equal(startNotice(feeds, { 1: 'same', 3: 'chosen' }), null, 'ADR 0288 item 9: same and a merge of the user give no notice. Fix startNotice in outsidecheck.js.');
+  assert.equal(startNotice(feeds, { 1: 'taken' }).completedText, 'Studio took 1 newer file from outside Studio. Your edits stay.', 'ADR 0288 item 9: singular for one file. Fix startNotice in outsidecheck.js.');
+  assert.equal(startNotice(feeds, { 1: 'choose', 2: 'choose', 3: 'choose' }).chooseText, '1 release, 1 playlist and 1 page changed outside Studio and here. Select the values to keep.', 'ADR 0288 item 9: give the count of each kind. Fix startNotice in outsidecheck.js.');
+});
+
+test('The start step runs once for each changed feed, and again after an unlock (ADR 0288 items 1, 8 and 13)', () => {
+  const changed = { state: 'changed' };
+  assert.equal(startsNow(changed, { initial: true, attempted: false, waiting: false }), true, 'ADR 0288 item 1: the first check of a changed feed starts the step. Fix startsNow in outsidecheck.js.');
+  assert.equal(startsNow(changed, { initial: true, attempted: true, waiting: false }), false, 'ADR 0288 item 13: a feed gets one start step. Fix startsNow in outsidecheck.js.');
+  assert.equal(startsNow(changed, { initial: false, attempted: false, waiting: false }), false, 'ADR 0288 item 13: a later check starts nothing. Fix startsNow in outsidecheck.js.');
+  assert.equal(startsNow(changed, { initial: false, attempted: true, waiting: true }), true, 'ADR 0288 item 8: a feed that waited for the vault starts again. Fix startsNow in outsidecheck.js.');
+  assert.equal(startsNow({ state: 'moved' }, { initial: true, attempted: false, waiting: false }), false, 'ADR 0288 item 5: a moved feed gets no start step. Fix startsNow in outsidecheck.js.');
+  assert.equal(startsNow(null, { initial: true, attempted: false, waiting: false }), false);
 });
 
 test('Review and each change-set write use the newer-writer confirm and outside recheck', () => {

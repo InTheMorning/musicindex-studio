@@ -716,10 +716,14 @@ const isLnaddress = (m) => (m.recipient_type ? m.recipient_type === 'lnaddress' 
 // node key in full. A node of a shared provider names the provider.
 export function memberLine(member, full = true) {
   const account = member.custom_value || null;
-  if (isLnaddress(member)) return { label: 'LNURL address', address: member.address, account: null };
-  if (member.provider) return { label: `${member.provider} node`, address: full ? member.address : null, account };
+  const label = isLnaddress(member) && member.canUse ? 'Can use' : null;
+  const suffix = Number(member.feeds) > 0 && member.showFeedCount
+    ? ` · ${member.feeds} ${member.feeds === 1 ? 'feed pays' : 'feeds pay'} this` : null;
+  const withSuffix = (line) => suffix ? { ...line, suffix } : line;
+  if (isLnaddress(member)) return withSuffix({ label: label || 'LNURL address', address: member.address, account: null });
+  if (member.provider) return withSuffix({ label: `${member.provider} node`, address: full ? member.address : null, account });
   // The account names the wallet on a shared node, so the line keeps it.
-  return { label: 'Node address', address: full ? member.address : shortKey(member.address), account };
+  return withSuffix({ label: 'Node address', address: full ? member.address : shortKey(member.address), account });
 }
 
 // One line of text for an address, for a select menu.
@@ -728,8 +732,8 @@ export function memberLine(member, full = true) {
 export const withFee = (text, member) => `${text}${member && member.fee ? ' · fee' : ''}`;
 
 export function memberText(member) {
-  const { label, address, account } = memberLine(member, false);
-  return `${label}${address ? ` ${address}` : ''}${account ? ` · account ${account}` : ''}`;
+  const { label, address, account, suffix } = memberLine(member, false);
+  return `${label}${address ? ` ${address}` : ''}${account ? ` · account ${account}` : ''}${suffix || ''}`;
 }
 
 const sameParts = (a, b) => a.address === b.address && (a.custom_key || '') === (b.custom_key || '')

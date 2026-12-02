@@ -170,10 +170,19 @@ export function recipientTitle(recipient) {
   return first ? first.address : recipient.address;
 }
 
-// The members of a wallet, the Lightning addresses first (ADR 0207 item 40).
-// An entry with no `addresses` is its own single member.
-const membersOf = (entry) => ((entry.addresses || []).length > 0 ? entry.addresses : [entry])
-  .slice().sort((a, b) => (b.recipient_type === 'lnaddress') - (a.recipient_type === 'lnaddress'));
+// The members of a wallet: first the addresses that the feeds pay, then the
+// others. In each group the Lightning addresses come first (ADR 0290 items 11
+// and 12). An entry with no `addresses` is its own single member. Only a
+// wallet with a paid and an unpaid address gets "Can use" and the counts
+// (ADR 0290 items 12 and 13).
+const membersOf = (entry) => {
+  const members = (entry.addresses || []).length > 0 ? entry.addresses : [entry];
+  const paid = (member) => Number(member.feeds) > 0;
+  const mixed = members.some(paid) && members.some((member) => !paid(member));
+  return members.map((member) => ({ ...member, showFeedCount: mixed, canUse: mixed && !paid(member) }))
+    .sort((a, b) => (Number(b.feeds) > 0) - (Number(a.feeds) > 0)
+      || (b.recipient_type === 'lnaddress') - (a.recipient_type === 'lnaddress'));
+};
 
 // One line for each member of a wallet, for the header of its page. The
 // lines come from `memberLine` of `people.js`, with a node key in full

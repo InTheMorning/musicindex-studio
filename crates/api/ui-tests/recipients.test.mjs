@@ -7,6 +7,7 @@ import {
   initialStatuses, refreshedStatuses, addressLines, lnaddressOf, nodeOf, recipientTitle, lookupHint, memberStart, startType, operationLine, suggestionField, breakParts, OTHER_ADDRESS, startWrite, finishWrite, nextToWrite, statusText, writableIds, writeLabel, retryStatuses, nameOf, statusError,
   walletActions, walletSheet, walletSheetStart, walletTypeChange, walletDetailsLine, walletSheetBody, walletSheetReady, WALLET_TYPES, addressProblem, CUSTOM_KEY_HINT, shareParts, percentages, feeLine, percentText, startSplits,
 } from '../ui/recipients.js';
+import { memberLine } from '../ui/people.js';
 
 const equalParts = (count) => Array.from({ length: count }, (_, i) => ({ name: `R${i}`, address: `r${i}`, split: '1' }));
 const VALUE_5 = 'musicindex ADR 0075 R-VALUE-5: each recipient gets n / S x 100, and S includes the fee shares. Fix percentages in recipients.js.';
@@ -217,6 +218,45 @@ test('rowLines gives a provider node with its domain and its account', () => {
     'ADR 0207 item 40: a provider node shows its domain and no key.');
   assert.deepEqual(addressLines(entry)[1], { label: 'fountain.fm node', address: keyA, account: '01IMQkt4BFzAiSynxcQQqd' },
     'ADR 0207 item 41: the header shows the full key of a provider node, after the LNURL address.');
+});
+
+test('a wallet puts paid addresses first and names an unused Lightning address', () => {
+  const entry = { addresses: [
+    { address: 'free@example.com', recipient_type: 'lnaddress', feeds: 0 },
+    { address: '02paid', recipient_type: 'node', provider: 'fountain.fm', feeds: 7 },
+    { address: 'paid@example.com', recipient_type: 'lnaddress', feeds: 1 },
+  ] };
+  assert.deepEqual(rowLines(entry), [
+    'LNURL address paid@example.com · 1 feed pays this',
+    'fountain.fm node · 7 feeds pay this',
+    'Can use free@example.com',
+  ], 'ADR 0290 items 11 to 13: sort paid members first and label unused Lightning addresses. Fix membersOf and memberText.');
+  assert.deepEqual(addressLines(entry), [
+    { label: 'LNURL address', address: 'paid@example.com', account: null, suffix: ' · 1 feed pays this' },
+    { label: 'fountain.fm node', address: '02paid', account: null, suffix: ' · 7 feeds pay this' },
+    { label: 'Can use', address: 'free@example.com', account: null },
+  ], 'ADR 0290 items 11 to 14: use the same order and count text in the wallet page head. Fix addressLines.');
+});
+
+test('an unused address alone is not a "Can use" line', () => {
+  assert.deepEqual(rowLines({ addresses: [{ address: 'saved@example.com', recipient_type: 'lnaddress', feeds: 0 }] }),
+    ['LNURL address saved@example.com'],
+    'ADR 0290 item 12: "Can use" applies only in a wallet that has a paid address. Fix membersOf.');
+  assert.equal(memberLine({ address: 'x@example.com', recipient_type: 'lnaddress', feeds: 0 }).label, 'LNURL address',
+    'ADR 0290 item 12: memberLine outside a wallet row keeps "LNURL address". Fix memberLine.');
+});
+
+test('a wallet with paid addresses only has no feed count text', () => {
+  const entry = { addresses: [
+    { address: 'node', recipient_type: 'node', feeds: 2 },
+    { address: 'paid@example.com', recipient_type: 'lnaddress', feeds: 1 },
+  ] };
+  assert.deepEqual(rowLines(entry), ['LNURL address paid@example.com', 'Node address node'],
+    'ADR 0290 item 13: omit feed counts when all wallet addresses have feeds. Fix membersOf and memberText.');
+  assert.deepEqual(addressLines(entry).map(({ label, address, account }) => ({ label, address, account })), [
+    { label: 'LNURL address', address: 'paid@example.com', account: null },
+    { label: 'Node address', address: 'node', account: null },
+  ], 'ADR 0290 item 14: keep the paid-first order in the wallet page head. Fix addressLines.');
 });
 
 test('rowLines gives a node with no provider and no account', () => {

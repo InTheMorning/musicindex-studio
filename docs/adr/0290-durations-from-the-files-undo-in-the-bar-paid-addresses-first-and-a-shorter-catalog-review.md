@@ -42,7 +42,7 @@ The walks of the White Triangles and TJ tutorials of 2026-12-02 found four probl
 ### The Address That The Feeds Pay Comes First (Finding 56)
 
 11. A wallet row has one line for each address that one or more feeds pay, first. The Lightning addresses come first in this group, as before.
-12. Then the row has one line for each address that no feed pays. A Lightning address that no feed pays reads "Can use {address}". A node that no feed pays keeps the words of ADR 0207 item 40.
+12. Then the row has one line for each address that no feed pays. When the wallet also has an address that the feeds pay, a Lightning address that no feed pays reads "Can use {address}". A node that no feed pays keeps the words of ADR 0207 item 40. An address outside a wallet row keeps its words.
 13. When a wallet has an address that no feed pays, each line of an address that the feeds pay ends with "· {n} feeds pay this", or "· 1 feed pays this".
 14. The count of each address comes from the field `feeds` of each address of `GET /recipients`. The page of a wallet uses the same sequence in its head. The button **Use the LNURL Address** does not change.
 

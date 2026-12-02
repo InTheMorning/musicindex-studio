@@ -520,3 +520,118 @@ Status: open.
 The fit check of the walk gave a fault at 761 px. The content of the control "Payments" is 67 px in a box of 65 px (musicindex ADR 0065 R-FIT-3).
 
 Status: open.
+
+## Findings 48 to 59: the walks of the White Triangles and TJ tutorials
+
+These findings come from two walks of rc.35 (`2293211`) on 2026-12-02. The walks updated the White Triangles tutorial and the TJ tutorial to rc.35. Each walk used a test SFTP server and copies of the live feeds of the artist. The White Triangles walk wrote to the test server. The TJ walk stopped at the end of each Review, because a write sends a podping for the public feeds. The operator did not see these findings in use.
+
+A finding with "Observed" comes from a screenshot or from the text of the page. A finding with "Inference" gives a result that no screenshot shows.
+
+### Finding 48: the sheet "New Artist Page…" of a release starts with an empty name
+
+On the tab **Release** of an album with no artist page, **Artist** > **New Artist Page…** opens "Make a new artist page" with an empty **Name**. The release has the author "White Triangles", and the user must type the same name again. Observed.
+
+Recommendation: improvement. The sheet starts with the author of the release in **Name**.
+
+Status: open.
+
+### Finding 49: the page "Changes in the Catalog" gives rows that change nothing, and the same row two times
+
+Observed in the White Triangles walk, after **New Artist Page…**:
+
+- Two rows have the same title "White Triangles": one row for the release and one row for the new artist page. Only the type line tells them apart.
+- The row of the release gives "Now: Independent, self-published" and "After: Independent, self-published". The row of "Tjukebox Records" gives "Now: Self-published" and "After: Self-published". These rows show no change.
+
+Observed in the TJ walk, after **＋ Publish an artist** with three artists: the list has 38 rows with the same two lines, "Now: Independent, self-published" and "After: Independent, published by Doerfel-Verse". The user must scroll through them to find **Add https:// in 1 Feed** and **Write**.
+
+Recommendation: improvement. Do not show a row with the same Now and After. Put the rows of the releases below the row of their artist, in a closed fold with a count, for example "21 releases of The Doerfels". Give each row its type in the title line.
+
+Status: open.
+
+### Finding 50: the left panel marks People while "Changes in the Catalog" shows
+
+When the Review of a Catalog change shows, the left panel marks **People** as the current page. Observed in the two walks. The Review is not a People page.
+
+Recommendation: defect. The left panel marks the page that opened Review, or marks no row.
+
+Status: open.
+
+### Finding 51: one button has three labels
+
+The button that adds a payment recipient has three labels:
+
+- "＋ Add recipients" in the empty tab **Value Routes** (`crates/api/ui/values.js` line 611).
+- "Add a Recipient" in the list "This release needs 1 thing" (`crates/api/ui/feedcheck.js` line 61).
+- "＋ Add a recipient" below a list that has recipients (`crates/api/ui/values.js` line 271).
+
+The sheet that opens is "Add a Recipient" each time. Observed.
+
+Recommendation: improvement. Use one label, "＋ Add a Recipient", in all places. musicindex ADR 0085 R-CASE-1 asks for title case on a button label.
+
+Status: open.
+
+### Finding 52: one recipient shows "Give a split." and 100 % at the same time
+
+After **Add the Recipient** on a new release, the row of the recipient shows "Give a split." and "—". The split bar shows 100.0 %, Review shows 100 %, and the checklist shows ✓. Observed. The text is in `crates/api/ui/values.js` line 238, when the recipient has no split.
+
+Recommendation: improvement. When a release has one recipient, the sheet "Add a Recipient" puts the split 100. Then the row, the bar and Review agree.
+
+Status: open.
+
+### Finding 53: imported track files lose their number and get the same title
+
+The walk dropped `01-new-song.wav` and `02-new-song.wav` on **Add tracks**. The two tracks got the title "new-song" and no track number. A release with two tracks got the kind "Single". Observed.
+
+Recommendation: improvement. A number at the start of a file name gives the track number, and the title does not include it. Two tracks with the same title get a warning in **Add tracks**. The kind of a release with two or more tracks is not "Single" (inference: the kind comes from a count rule, and the code was not read).
+
+Status: open.
+
+### Finding 54: the undo notice moves the top bar down
+
+After **Sign** and after **Publish**, the notice with **Undo** shows above the top bar. The top bar and the page move down. With three artists, the notice has three sentences on two lines. Observed.
+
+Recommendation: improvement. The notice shows below the top bar or at the bottom of the window, and it does not move the page. A notice for many changes gives one short sentence, for example "3 artists are now published by Doerfel-Verse".
+
+Status: open.
+
+### Finding 55: "Independent, published by" is not clear
+
+The notice and Review use "Independent, published by Doerfel-Verse" after **Publish**. "Independent" means "no label", but a reader can think that it means "no publisher". Observed text. The word comes from ADR 0282.
+
+Recommendation: improvement. Use "No label · published by Doerfel-Verse", or show only the part that changes. This needs an operator decision, because ADR 0282 gives the words.
+
+Status: open.
+
+### Finding 56: a payee row names an LNURL address that the feeds do not pay
+
+On the TJ data, the row "Middle Season(mixing and mastering)" of **Payees with no person** shows "LNURL address middleseasonmusic@fountain.fm" on its first line. The 7 feeds of this row pay the fountain.fm node with keysend. The wallet page shows the same first line. Observed. Inference: the first line shows the address that the lookup found, not the address in the feeds.
+
+Recommendation: improvement. The first line shows the address that the feeds pay. The found address shows as a proposal, for example "Can use middleseasonmusic@fountain.fm", near **Use the LNURL Address**.
+
+Status: open.
+
+### Finding 57: "Different addresses" does not tell the user what to do
+
+The card of a file host shows **Different addresses** for a feed that has an address with no `www`, for example "Come Back To Me" at `https://doerfelverse.com/feeds/come-back-to-me.xml`. The public address of the folder is `https://www.doerfelverse.com/`. The card gives no step. Observed.
+
+The address in this row breaks inside a word at 390 px and at 761 px (musicindex ADR 0065 R-FIT-3). The element has no `data-fit-allow-break`. The row is in `crates/api/ui/app.js` near line 3236. Observed in the fit check.
+
+Recommendation: defect for the fit fault. Improvement for the text: say that the two addresses name the same folder when only `www` is different, and give one step. This needs an operator decision, because [ADR 0283](../adr/0283-feed-moves-and-retirement.md) item 8 gives the rule that compares the public addresses.
+
+Status: open.
+
+### Finding 58: a write replaces the generator text with no note
+
+The White Triangles feed had the generator "Handcrafted by Tjunta from Demu Open Source Template v0.1.1". The TJ feeds had "Sovereign Feeds". Each write puts "Music Index Studio 0.1.0-rc.35" ([ADR 0265](../adr/0265-a-changed-feed-names-studio-as-its-generator.md)). Review shows it as one of the changes. An artist who made the feed by hand can remove a credit by accident. Observed.
+
+Recommendation: improvement. Review names the old generator one time, for example "Studio replaces the generator Handcrafted by Tjunta…". This needs an operator decision, because ADR 0265 owns the tag.
+
+Status: open.
+
+### Finding 59: the feed check of an imported release asks for durations that Studio can read
+
+The White Triangles feed has no `itunes:duration` on its five tracks. The feed check shows five rows "no duration", each with **Open the Track**. The user must type each duration by hand. Observed. Inference: Studio can read the duration from the audio file, because **Add tracks** reads it for a new track.
+
+Recommendation: improvement. The finding gives one button, for example **Read the Durations**, that reads each audio file and puts the durations in the draft.
+
+Status: open.

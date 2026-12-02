@@ -317,15 +317,41 @@ export function catalogChangeCount(set) {
   return set?.open ? `${countWords(writableIds(set).length, 'change', 'changes')} not written` : null;
 }
 
+// The group "What changes" of the Catalog Review (ADR 0290 items 15 to 20).
+// The core gives each row with its place, its type fields and its artist
+// page. A release row goes into the fold of its artist row when that row is
+// in the list. A music feed has the type word "Release" (ADR 0274).
 export function catalogReview(set) {
   if (set?.operation?.kind !== 'catalog') return null;
+  const source = set.catalog_changes || [];
+  const typeWord = (row) => ((row.medium || '').toLowerCase() === 'music' ? 'Release' : feedKind(row).label);
+  const rows = source.map((row) => ({
+    id: row.feed_id,
+    title: `${row.title || 'Untitled feed'} · ${typeWord(row)}`,
+    artistTitle: row.title || 'Untitled feed',
+    now: row.now == null ? null : `Now: ${row.now}`,
+    after: row.after == null ? null : `After: ${row.after}`,
+    releases: [],
+  }));
+  const byId = new Map(rows.map((row) => [row.id, row]));
+  const visible = [];
+  source.forEach((entry, index) => {
+    const row = rows[index];
+    const artist = byId.get(entry.artist_page_id);
+    if ((entry.medium || '').toLowerCase() === 'music' && artist && artist !== row) {
+      artist.releases.push(row);
+    } else {
+      visible.push(row);
+    }
+  });
+  for (const row of rows) {
+    if (row.releases.length > 0) {
+      row.foldTitle = `${row.releases.length} ${row.releases.length === 1 ? 'release' : 'releases'} of ${row.artistTitle}`;
+    }
+  }
   return {
     title: 'What changes',
     feedsTitle: 'Feeds that Studio writes',
-    rows: (set.catalog_changes || []).map((row) => ({
-      id: row.feed_id, title: row.title || 'Untitled feed',
-      // A page that is only a publisher has no place (ADR 0254 item 36).
-      now: row.now == null ? null : `Now: ${row.now}`, after: row.after == null ? null : `After: ${row.after}`,
-    })),
+    rows: visible,
   };
 }

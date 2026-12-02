@@ -21906,11 +21906,26 @@ async fn catalog_review_gives_saved_and_current_places_after_two_changes() {
             "ADR 0267 item 1: use self-published. Change catalog_place. {review}"
         );
         assert_eq!(row["after"], after, "{review}");
+        if id == release {
+            assert_eq!(
+                row["artist_page_id"], artist,
+                "ADR 0290 item 20: give a release its artist page ID. Fix catalog_review_json. {review}"
+            );
+            assert_eq!(row["medium"], "music", "{review}");
+        }
     }
     // A page that is only a publisher has no place (ADR 0254 item 36).
     let row = rows.iter().find(|row| row["feed_id"] == host).unwrap();
     assert_eq!(row["now"], Value::Null, "{review}");
     assert_eq!(row["after"], Value::Null, "{review}");
+    assert!(
+        review["feeds"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|feed| feed["feed_id"] == host),
+        "ADR 0290 items 15 and 16: keep written feeds and show a written page with no place. Fix catalog_review_json. {review}"
+    );
     assert_eq!(
         move_draft_rows(&app, &[artist, label, host, release]),
         before_read

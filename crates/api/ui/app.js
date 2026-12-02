@@ -3606,6 +3606,9 @@ function ChangeSetPage({ id, go, onChanged, feeds, catalogUndo }) {
     if (isOpen && !diffs[feedId]) loadDiff(feedId);
   };
   const catalog = catalogReview(set);
+  const catalogRow = (row) => html`<div class="link-row static" key=${row.id}><span class="text">
+    <span class="label">${row.title}</span>${row.now && html`<span class="summary">${row.now}</span>`}${row.after && html`<span class="summary">${row.after}</span>`}
+  </span></div>`;
   const order = set ? writableIds(set) : [];
   // The address panel and the People panel of the review (ADR 0245 items 5
   // to 7 and 11 to 13). A change of `reviewTick` reads the findings again.
@@ -3691,9 +3694,12 @@ function ChangeSetPage({ id, go, onChanged, feeds, catalogUndo }) {
     ${set && html`<header class="recipient-head"><h1>${changeTitle(set.operation)}</h1>
       <p class="hint">${set.person_id != null ? changeLine(set, personName) : operationLine(set.operation, nameOf(known, set.recipient))}</p></header>
       ${catalog && html`<section class="page-section"><h2>${catalog.title}</h2><div class="group rows">
-        ${catalog.rows.map((row) => html`<div class="link-row static" key=${row.id}><span class="text">
-          <span class="label">${row.title}</span>${row.now && html`<span class="summary">${row.now}</span>`}${row.after && html`<span class="summary">${row.after}</span>`}
-        </span></div>`)}
+        ${catalog.rows.map((row) => html`<div key=${row.id}>${catalogRow(row)}
+          ${row.releases.length > 0 && html`<details class="disclosure">
+            <summary class="link-row"><span class="text"><span class="label">${row.foldTitle}</span></span></summary>
+            <div class="group rows">${row.releases.map(catalogRow)}</div>
+          </details>`}
+        </div>`)}
       </div></section>`}
       <${ReviewPanels} findings=${findings} feeds=${feeds} busy=${busy || writing} proposals=${proposalAnswer} onUseAll=${useAllPeople} onRepair=${repairShortAddresses}
         onUse=${(group) => setCorrecting({ personId: group.personId, feedIds: group.feedIds })} />

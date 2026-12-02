@@ -4,9 +4,9 @@ Plan: [Studio v1 phase plan](../plans/studio-v1-phase-plan.md).
 Source: [UI findings](../reviews/2026-11-23-ui-findings.md), findings 49, 54, 56 and 59.
 Decisions: [ADR 0290](../adr/0290-durations-from-the-files-undo-in-the-bar-paid-addresses-first-and-a-shorter-catalog-review.md). It changes [ADR 0273](../adr/0273-feed-check-and-issues.md) (the row `no_duration`), [ADR 0282](../adr/0282-catalog-and-overview.md) items 95 and 97, and [ADR 0207](../adr/0207-recipients-change-sets-and-wallets.md) item 40.
 
-Status: in progress. Packet 275a is in c2236f0, and packet 275b is in 44ff818. Packet 275c is in the next commit. Packet 275d is open.
+Status: done. Packet 275a is in c2236f0, packet 275b is in 44ff818, packet 275c is in 9844e71, and packet 275d is in the next commit.
 
-Corrections of the main session: in 275a, "Can use" applies only in a wallet that also has a paid address. In 275b, the result text also shows after the last finding goes, a read with no result does not change the draft, and `durationReadText` gives the text. In 275c, three template lines in `app.js` had no closing backtick, and the UI did not load. The Node tests do not load `app.js`, so only the walk found it. The release fields record a draft step that calls `/catalog/undo`, because the notice was their only Undo. `pageChangeNotice` and `gatherChangeNotice` had no caller, and they are deleted with their tests.
+Corrections of the main session: in 275a, "Can use" applies only in a wallet that also has a paid address. In 275b, the result text also shows after the last finding goes, a read with no result does not change the draft, and `durationReadText` gives the text. In 275c, three template lines in `app.js` had no closing backtick, and the UI did not load. The Node tests do not load `app.js`, so only the walk found it. The release fields record a draft step that calls `/catalog/undo`, because the notice was their only Undo. `pageChangeNotice` and `gatherChangeNotice` had no caller, and they are deleted with their tests. In 275d, the type word of a release is "Release" (ADR 0274), not the kind of the release, and an API assertion used `assert!` for the clippy lint.
 
 Read ADR 0290 first. Each item number below is an item of ADR 0290.
 

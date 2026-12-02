@@ -355,19 +355,23 @@ test('ADR 0254 item 36: the Catalog count uses API values', () => {
   assert.equal(catalogChangeCount(null), null);
 });
 
-test('ADR 0254 item 36: What changes shows the API places without a feed rule', () => {
+test('ADR 0290 items 17 to 19: What changes groups releases below artist rows and names each type', () => {
+  const message = 'ADR 0290 items 17 to 19: group releases under their listed artist and name each row type. Fix catalogReview.';
   const view = catalogReview({ operation: { kind: 'catalog' }, catalog_changes: [
-    { feed_id: 1, title: 'Artist', now: 'On Old, self-published', after: 'On New, published by Publisher' },
-    { feed_id: 2, title: 'Release', now: 'On Old, self-published', after: 'On New, published by Publisher' },
-    { feed_id: 3, title: 'Publisher', now: null, after: null },
+    { feed_id: 1, title: 'Artist', medium: 'publisher', publisher_roles: ['artist'], now: 'On Old, self-published', after: 'On New, published by Publisher' },
+    { feed_id: 2, title: 'Release', medium: 'music', artist_page_id: 1, now: 'On Old, self-published', after: 'On New, published by Publisher' },
+    { feed_id: 3, title: 'Publisher', medium: 'publisher', publisher_roles: ['hosting'], now: null, after: null },
+    { feed_id: 4, title: 'Other Release', medium: 'music', artist_page_id: null, now: 'Independent, self-published', after: 'Independent, self-published' },
   ] });
   assert.equal(view.title, 'What changes');
   assert.equal(view.feedsTitle, 'Feeds that Studio writes');
-  assert.deepEqual(view.rows, [
-    { id: 1, title: 'Artist', now: 'Now: On Old, self-published', after: 'After: On New, published by Publisher' },
-    { id: 2, title: 'Release', now: 'Now: On Old, self-published', after: 'After: On New, published by Publisher' },
-    { id: 3, title: 'Publisher', now: null, after: null },
-  ]);
+  assert.deepEqual(view.rows.map((row) => [row.id, row.title]), [
+    [1, 'Artist · Artist'], [3, 'Publisher · Publisher'], [4, 'Other Release · Release'],
+  ], message);
+  assert.equal(view.rows[0].foldTitle, '1 release of Artist', message);
+  assert.equal(view.rows[0].releases[0].title, 'Release · Release', message);
+  assert.equal(view.rows[0].releases[0].now, 'Now: On Old, self-published', message);
+  assert.equal(view.rows[1].now, null, message);
   assert.equal(catalogReview({ operation: { kind: 'add' } }), null);
 });
 

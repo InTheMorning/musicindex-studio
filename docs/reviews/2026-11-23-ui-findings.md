@@ -546,7 +546,7 @@ Observed in the TJ walk, after **＋ Publish an artist** with three artists: the
 
 Recommendation: improvement. Do not show a row with the same Now and After. Put the rows of the releases below the row of their artist, in a closed fold with a count, for example "21 releases of The Doerfels". Give each row its type in the title line.
 
-Operator choice (2026-12-02): the recommendation, from a drawing. Status: decided in [ADR 0290](../adr/0290-durations-from-the-files-undo-in-the-bar-paid-addresses-first-and-a-shorter-catalog-review.md). Not built yet.
+Operator choice (2026-12-02): the recommendation, from a drawing. Status: decided in [ADR 0290](../adr/0290-durations-from-the-files-undo-in-the-bar-paid-addresses-first-and-a-shorter-catalog-review.md). Built in task 275d on 2026-12-02. The core gives each row of `catalog_changes` its `medium` and its `artist_page_id`, and the list has only the rows whose place changes. A walk with a release build on the TJ data opened the Review after **＋ Publish an artist** with three artists. "What changes" showed four rows: "The Doerfels · Artist", "Elijah Lied · Artist", "Middle Season · Artist" and "Doerfel-Verse · Publisher". Each artist row had a closed fold, for example "22 releases of The Doerfels". The fit check at 390 px and at 761 px gave no finding.
 
 ### Finding 50: the left panel marks People while "Changes in the Catalog" shows
 

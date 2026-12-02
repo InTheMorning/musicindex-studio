@@ -9107,12 +9107,17 @@ fn catalog_review_json(w: &Workspace, set: &change_set::ChangeSet) -> Result<Val
     let now = catalog_places(&before, &before_kept);
     let after_places = catalog_places(&after, &after_kept);
     value["catalog_changes"] = json!(after.iter().enumerate().filter(|(index, (row, _))| {
-        now[*index] != after_places[*index] || set.feeds.iter().any(|feed| feed.feed_id == row.id)
+        now[*index] != after_places[*index]
+            || (!publisher::has_catalog_place(row)
+                && set.feeds.iter().any(|feed| feed.feed_id == row.id))
     }).map(|(index, (row, model))| json!({
         "feed_id": row.id.0,
         "title": model.as_ref().and_then(|feed| feed.title.clone()).or_else(|| row.title.clone()),
+        "medium": row.medium,
+        "publisher_roles": row.publisher_roles,
         "now": now[index],
         "after": after_places[index],
+        "artist_page_id": publisher::artist_page(&after, &after_kept, row.id).map(|id| id.0),
     })).collect::<Vec<_>>());
     Ok(value)
 }

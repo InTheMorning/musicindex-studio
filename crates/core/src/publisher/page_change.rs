@@ -528,6 +528,21 @@ pub fn has_catalog_place(row: &FeedRow) -> bool {
             .any(|role| matches!(role, PublisherRole::Artist | PublisherRole::Label))
 }
 
+/// Give the first artist page of a release in Catalog order.
+#[must_use]
+pub fn artist_page(
+    feeds: &[(FeedRow, Option<Feed>)],
+    kept: &[(FeedId, FeedId)],
+    release: FeedId,
+) -> Option<FeedId> {
+    let catalogs = catalogs_with_kept(feeds, kept);
+    catalogs.iter().enumerate().find_map(|(index, catalog)| {
+        (catalog.releases.contains(&release)
+            && super::link_roles(feeds, release, index).contains(&PublisherRole::Artist))
+        .then_some(feeds[index].0.id)
+    })
+}
+
 /// The place of a page or a release in music words, for example
 /// "On Harbor Records, published by Northwind" (ADR 0254 items 25 and 36).
 #[must_use]

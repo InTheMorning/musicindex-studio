@@ -510,6 +510,7 @@ This is the index of the project documents. The user guide is in the root [READM
 - [Studio v1 task 272: Discard a release that was never written](tasks/studio-v1-task-272-discard-a-release-that-was-never-written.md)
 - [Studio v1 task 273: A role change that moves a page asks first](tasks/studio-v1-task-273-a-role-change-that-moves-a-page-asks-first.md)
 - [Studio v1 task 274: Take each change from outside at the start](tasks/studio-v1-task-274-take-each-change-from-outside-at-the-start.md)
+- [Studio v1 task 275: Durations, Undo in the bar, paid addresses and "What changes"](tasks/studio-v1-task-275-durations-undo-in-the-bar-paid-addresses-and-what-changes.md)
 
 ## Reviews
 

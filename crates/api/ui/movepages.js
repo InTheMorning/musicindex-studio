@@ -241,11 +241,6 @@ export function pageSheetResult(page, action, selected, preview) {
   };
 }
 
-// The text of the notice after a change (ADR 0254 item 35).
-export function pageChangeNotice(page, change) {
-  return `${pageTitle(page)} is now ${lowerFirst(change.place)}. Not written yet.`;
-}
-
 // The Add sheet shows writable pages and starts with no selection (ADR 0254 items 18 to 21).
 // Each page below the sheet page has no row, because the core refuses it.
 export function gatherPagesModel(feeds, level, role, selected = [], query = '') {
@@ -333,10 +328,4 @@ export function catalogReview(set) {
       now: row.now == null ? null : `Now: ${row.now}`, after: row.after == null ? null : `After: ${row.after}`,
     })),
   };
-}
-
-// The Add notice uses the places of the API for the selected pages.
-export function gatherChangeNotice(answer, ids) {
-  return (answer.change_set?.catalog_changes || []).filter((row) => ids.includes(row.feed_id))
-    .map((row) => pageChangeNotice({ title: row.title }, { place: row.after })).join(' ');
 }

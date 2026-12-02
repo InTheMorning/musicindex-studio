@@ -29,8 +29,8 @@ import { appRowLines, pairingPhase, pairingNotice, doneRemovesApp } from './apps
 import { CONFIRMS, confirmButtons } from './confirms.js';
 import { changeTitle, afterDiscard, changeLine, changeSetView, openLabel } from './people.js';
 import { makeSettingsDraft, changeSetting, settingsDraftView, discardSettings, saveSettings, asksSettingsLeave, lockStartMenu } from './settingsdraft.js';
-import { makeHistory } from './undohistory.js';
-import { DeleteUndoProvider, useDeleteUndo, undoNoticeText, UNDO_COMPLETE, CatalogUndoNotice } from './undonotice.js';
+import { makeHistory, catalogUndoButtons } from './undohistory.js';
+import { DeleteUndoProvider, useDeleteUndo, undoNoticeText, UNDO_COMPLETE } from './undonotice.js';
 
 // The undo history of the Settings draft. It stays when the user opens a
 // different page and comes back (ADR 0227 item 7).
@@ -58,7 +58,7 @@ import {
   placeText, draftLabel, toolbarStatus, leftPanel, releasesList, overviewModel, overviewFilter, legacyNav, addressSearch, sortLabel, sortEntries, mosaicCells, otherFeedText, mediumProblemView, mediumProblemCause, feedCover,
   startNav, pushNav, backNav, forwardNav, overviewView, canBack, canForward, setScroll,
   isFeedView, openFeedView, newFeedView, navAtWidth, toggleRow, revealRows, pageTabs, tabsFit, showsRootButtons, rootNav, segmentKey, isTabChange } from './shell.js';
-import { pageActions, pageChangeNotice, catalogReview, gatherChangeNotice,
+import { pageActions, catalogReview,
   pageDropRows, pageDropDecision, topDropChanges, leaveAllBody, previewPath, startSelection, pageChangeBody } from './movepages.js';
 import {
   eventsToSign, signErrorText,
@@ -3543,7 +3543,7 @@ function writeFailText(e) {
 // reads it again.
 const UNLOCKED = 'studio-unlocked';
 
-function ChangeSetPage({ id, go, onChanged, feeds }) {
+function ChangeSetPage({ id, go, onChanged, feeds, catalogUndo }) {
   const [set, setSet] = useState(null);
   const [known, setKnown] = useState([]);
   const [personName, setPersonName] = useState('');
@@ -3681,6 +3681,7 @@ function ChangeSetPage({ id, go, onChanged, feeds }) {
       ${(pendingWrite || catalog) && html`<button class="button primary" type="button" disabled=${writing || busy || addressBlocked || guidBlocked || !pendingWrite} onClick=${writeAll}>
         ${writing ? 'Writing…' : catalog ? 'Write' : writeLabel(pending)}</button>`}</div>`;
   return html`<div><${Bar}><span class="bar-title">Review the changes</span>
+    ${catalog && catalogUndo?.canUndo && html`<${UndoButtons} canUndo=${catalogUndo.canUndo} canRedo=${false} undo=${catalogUndo.undo} redo=${() => {}} />`}
     ${!catalog && controls}<//><section class="section">
     ${notFound
       ? html`<div class="notice" role="status"><strong>Studio did not find these changes.</strong>It is written or discarded.
@@ -3742,7 +3743,7 @@ function ChangeSetPage({ id, go, onChanged, feeds }) {
 }
 
 // The left panel (ADR 0258 items 1, 6 and 7). It shows the destinations, or
-// the outline of the open feed, and Hosts, Settings and Lock Studio at the
+// the outline of the open feed, and file hosts, Settings and Lock Studio at the
 // bottom. `panel` is the value of `leftPanel()`. Only the scroll area scrolls,
 // so that the brand and the footer stay in view (visual check of task 022).
 // At 760 px or less the left panel is not shown: its content is the root
@@ -4069,7 +4070,7 @@ function RootPage({ panel, go, onLock, collections }) {
 // The outline page of a narrow window (ADR 0258 item 14). Its bar has the
 // back control, the title of the feed and the draft toolbar of the feed.
 function OutlinePage({ feed, panel, draft, changedFeeds, feeds, go, onAdding, onImporting, onAddFeedRow, onChanged, onListChanged, connectors }) {
-  // A host operation can change the draft XML. After it, the shell saves the
+  // A file host operation can change the draft XML. After it, the shell saves the
   // edits of the user and loads the draft again (ADR 0036 item 14).
   const opsChanged = async () => {
     if (await draft.flush()) await draft.load();
@@ -4116,7 +4117,7 @@ export function LetterBar({ letters, idOf }) {
 // 0263 item 9a, musicindex ADR 0080 R-LIST-1). `marked` is the feed that the
 // last Back selection left marked. The page has the sequence of Overview, the
 // search and no sort.
-function GroupPage({ feeds, connectors, marked, group, changedFeeds, onOpen }) {
+function GroupPage({ feeds, connectors, marked, group, changedFeeds, onOpen, catalogUndo }) {
   // The search text stays in the page and not in the address (ADR 0223
   // item 6). A different feed group starts with no text.
   const [query, setQuery] = useState('');
@@ -4128,7 +4129,8 @@ function GroupPage({ feeds, connectors, marked, group, changedFeeds, onOpen }) {
   const title = head ? head.title : 'Releases';
   const hasRows = releases.rows.length > 0;
   return html`<div>
-    <${Bar}><span class="bar-title">${title}</span><${DeleteUndoBar} /><//>
+    <${Bar}><span class="bar-title">${title}</span><${DeleteUndoBar} />
+      ${catalogUndo?.canUndo && html`<${UndoButtons} canUndo=${catalogUndo.canUndo} canRedo=${false} undo=${catalogUndo.undo} redo=${() => {}} />`}<//>
     <section class="releases">
       <div class="releases-head">
         <h1>${title}</h1>
@@ -4162,7 +4164,7 @@ function GroupPage({ feeds, connectors, marked, group, changedFeeds, onOpen }) {
 // tiles (`overviewModel`). The filter and the search are part of the view, and
 // `onChange` replaces them. A collection with no feed starts at the Welcome
 // page (ADR 0260 item 1, ADR 0263 item 1).
-function OverviewPage({ feeds, connectors, marked, filter, query, changedFeeds, onChange, onOpen, onAddedFeed, onConnect, catalogSet }) {
+function OverviewPage({ feeds, connectors, marked, filter, query, changedFeeds, onChange, onOpen, onAddedFeed, onConnect, catalogSet, catalogUndo }) {
   const { results: outside, takes = {} } = useContext(OutsideContext);
   const [outsideList, setOutsideList] = useState(false);
   const notice = startNotice(feeds, takes);
@@ -4204,6 +4206,7 @@ function OverviewPage({ feeds, connectors, marked, filter, query, changedFeeds, 
   };
   return html`<div>
     <${Bar}><span class="bar-title">Overview</span><${DeleteUndoBar} />
+      ${catalogUndo?.canUndo && html`<${UndoButtons} canUndo=${catalogUndo.canUndo} canRedo=${false} undo=${catalogUndo.undo} redo=${() => {}} />`}
       ${catalogSet?.open && html`<div class="draft-toolbar"><span class="draft-status" role="status">${toolbarStatus({}, catalogSet).text}</span>
         <button class="button primary" type="button" onClick=${() => onOpen(changeSetView(catalogSet))}>Review</button></div>`}
     <//>
@@ -4304,7 +4307,7 @@ function WelcomeRow({ row, primary = false, selected = null, onClick }) {
   </button>`;
 }
 
-// The sheet of a musician, a label or a host (ADR 0240 item 3, ADR 0260 items 4 to 7, ADR 0122 item 2).
+// The sheet of a musician, a label, or a publisher (ADR 0240 item 3, ADR 0260 items 4 to 7, ADR 0122 item 2).
 // Step 1 asks the name. Step 2 always shows. It has the select menu of the
 // connected file hosts, when one exists, and the rows of the file host types.
 // Then the draft of the publisher feed is made. Studio writes nothing (ADR 0007).
@@ -4437,7 +4440,7 @@ function Shell({ vault, onLock, version }) {
   const [openRows, setOpenRows] = useState(() => new Set());
   const toggleOpenRow = (key) => setOpenRows((open) => toggleRow(open, key));
   const [catalogSet, setCatalogSet] = useState(null);
-  const [catalogNotice, setCatalogNotice] = useState(null);
+  const [, setCatalogRevision] = useState(0);
   const catalogHistory = useRef(makeHistory());
   const catalogRecords = useRef(new Set());
   const catalogDraft = useRef(null);
@@ -4468,7 +4471,6 @@ function Shell({ vault, onLock, version }) {
   // The scroll area of the page. Each new view starts at its own scroll.
   const mainRef = useRef(null);
   const view = nav.entries[nav.index];
-  useEffect(() => { setCatalogNotice(null); }, [view]);
 
   // Saves the scroll of the page into the current entry.
   const withScroll = () => {
@@ -4661,7 +4663,6 @@ function Shell({ vault, onLock, version }) {
       if (!catalog || catalog.feeds.some((feed) => feed.written_at != null)) {
         for (const forget of catalogRecords.current) forget();
         catalogHistory.current.clear();
-        setCatalogNotice(null);
       }
       setFeeds(f);
       setConnectors(c);
@@ -4725,12 +4726,12 @@ function Shell({ vault, onLock, version }) {
   const draftFeedId = selected && isEditable(selected) ? selected.id : null;
   const draft = useDraft(draftFeedId);
   catalogDraft.current = { id: draftFeedId, draft };
-  useEffect(() => { setCatalogNotice(null); }, [draft.edits]);
   const undoCatalog = async () => {
     if (catalogWorking.current) return;
     const history = catalogHistory.current;
     const step = history.undo(null);
     if (!step) return;
+    setCatalogRevision((value) => value + 1);
     catalogWorking.current = true;
     setCatalogBusy(true);
     setCatalogError(null);
@@ -4770,6 +4771,7 @@ function Shell({ vault, onLock, version }) {
   releasesOpened.current.shown = view.name === 'overview';
   const { results, takes, running, check, remember } = useOutsideChecks(feeds, releasesOpened.current.count, load);
   const outsideValue = { feeds: feeds || [], results, takes, running, check, remember, version };
+  const catalogUndo = catalogUndoButtons(catalogHistory.current.canUndo, view.name, catalogSet?.operation?.kind === 'catalog');
   const panel = leftPanel({
     view, feeds: feeds || [], model: draft.model, vaultOpen: vault === 'open',
     vaultLocked: serverMode && vault === 'locked', narrow, collection, serverMode,
@@ -4793,7 +4795,7 @@ function Shell({ vault, onLock, version }) {
   };
   const openChangeSet = (id) => go(changeSetView({ id, operation: { kind: 'catalog' } }));
   // Record each Catalog change with no Redo (ADR 0254 item 37).
-  const catalogChanged = async (answer, notice) => {
+  const catalogChanged = async (answer) => {
     if (answer.nothing_changes || answer.change_set_id == null) return;
     await load();
     if (draftFeedId !== null) await draft.load(true);
@@ -4820,16 +4822,16 @@ function Shell({ vault, onLock, version }) {
         await load();
         const shown = catalogDraft.current;
         if (shown.id !== null) await shown.draft.load(true);
-      } finally { forget(); setCatalogNotice(null); }
+      } finally { forget(); }
     } };
     catalogStep = catalogHistory.current.recordOperation(operation);
     if (pageOwner) pageStep = pageOwner.recordOperation(operation);
     catalogRecords.current.add(forget);
-    setCatalogNotice({ ...answer, notice, undo: undoCatalog });
+    setCatalogRevision((value) => value + 1);
   };
   const gathered = async (answer, ids) => {
     setGather(null);
-    await catalogChanged(answer, gatherChangeNotice(answer, ids));
+    await catalogChanged(answer);
   };
   const gatherFoundPage = async (id) => {
     if (draftFeedId !== null && !(await draft.flush())) return;
@@ -4839,7 +4841,7 @@ function Shell({ vault, onLock, version }) {
   // The change closes the sheet and keeps the current page open.
   const pageChanged = async (answer, changed = sheetFeed) => {
     setPageSheet(null);
-    await catalogChanged(answer, pageChangeNotice(changed, answer));
+    await catalogChanged(answer);
   };
   const endCatalogDrag = () => { setCatalogDrag(null); setCatalogOver(null); };
   const dropTargets = !narrow && catalogDrag ? pageDropRows(feeds, catalogDrag.page, catalogDrag.above) : [];
@@ -4897,7 +4899,7 @@ function Shell({ vault, onLock, version }) {
   } else if (view.name === 'wallet') {
     main = html`<${WalletPage} key=${JSON.stringify(recipientKey(view.recipient))} recipient=${view.recipient} feeds=${feeds} go=${go} />`;
   } else if (view.name === 'change-set') {
-    main = html`<${ChangeSetPage} key=${view.id} id=${view.id} go=${go} feeds=${feeds} onChanged=${() => load()} />`;
+    main = html`<${ChangeSetPage} key=${view.id} id=${view.id} go=${go} feeds=${feeds} onChanged=${() => load()} catalogUndo=${{ ...catalogUndo, undo: undoCatalog }} />`;
   } else if (selected && view.name === 'outline' && panel.kind === 'outline') {
     main = html`<${OutlinePage} feed=${selected} panel=${panel} draft=${draft} changedFeeds=${changedFeeds} feeds=${feeds} go=${go}
       onAdding=${setAdding} onImporting=${setImporting} onAddFeedRow=${openAddFeedRow}
@@ -4911,9 +4913,9 @@ function Shell({ vault, onLock, version }) {
   } else if (view.name === 'releases' && view.group !== undefined) {
     main = html`<${GroupPage} feeds=${feeds} connectors=${connectors} marked=${view.marked}
       group=${view.group} changedFeeds=${changedFeeds}
-      onOpen=${(id) => go(openFeedView(id, narrow, undefined))} />`;
+      onOpen=${(id) => go(openFeedView(id, narrow, undefined))} catalogUndo=${{ ...catalogUndo, undo: undoCatalog }} />`;
   } else {
-    main = html`<${OverviewPage} feeds=${feeds} connectors=${connectors} marked=${view.marked} catalogSet=${catalogSet}
+    main = html`<${OverviewPage} feeds=${feeds} connectors=${connectors} marked=${view.marked} catalogSet=${catalogSet} catalogUndo=${{ ...catalogUndo, undo: undoCatalog }}
       filter=${overviewFilter(view)} query=${typeof view.query === 'string' ? view.query : ''}
       changedFeeds=${changedFeeds} onChange=${changeOverview}
       onOpen=${(target) => go(target)}
@@ -4934,8 +4936,6 @@ function Shell({ vault, onLock, version }) {
       <${LeftPanel} ...${panelProps} />
     </nav>`}
     <main class="main" ref=${mainRef}>
-      ${catalogNotice && html`<${CatalogUndoNotice} key=${`${catalogNotice.change_set_id}-${catalogNotice.change_set.catalog_steps}`} answer=${catalogNotice} onUndo=${catalogNotice.undo}
-        onClose=${() => setCatalogNotice(null)} />`}
       <${MoveRefusal} error=${catalogError} feeds=${feeds}
         onAddHost=${() => { setCatalogError(null); go({ name: 'hosts', add: true }); }}
         onOpenChanges=${(id) => { setCatalogError(null); openChangeSet(id); }} />

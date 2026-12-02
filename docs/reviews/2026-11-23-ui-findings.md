@@ -592,7 +592,7 @@ After **Sign** and after **Publish**, the notice with **Undo** shows above the t
 
 Recommendation: improvement. The notice shows below the top bar or at the bottom of the window, and it does not move the page. A notice for many changes gives one short sentence, for example "3 artists are now published by Doerfel-Verse".
 
-Operator choice (2026-12-02): the recommendation, from a drawing. It changes ADR 0228 and ADR 0282 item 95, so it needed a decision. Status: decided in [ADR 0290](../adr/0290-durations-from-the-files-undo-in-the-bar-paid-addresses-first-and-a-shorter-catalog-review.md). Not built yet.
+Operator choice (2026-12-02): the recommendation, from a drawing. It changes ADR 0228 and ADR 0282 item 95, so it needed a decision. Status: decided in [ADR 0290](../adr/0290-durations-from-the-files-undo-in-the-bar-paid-addresses-first-and-a-shorter-catalog-review.md). Built in task 275c on 2026-12-02. A walk with a release build signed "New Shapes" to "Tjukebox Records" from Overview. No notice showed, the page did not move, and the bar showed **Undo** with **Redo** off. **Undo** put the artist back. A change of **Label** on the tab **Release** showed no notice, and the Undo of the page put back "Independent (no label)".
 
 ### Finding 55: "Independent, published by" is not clear
 

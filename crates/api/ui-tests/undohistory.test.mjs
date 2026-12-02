@@ -1,7 +1,20 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { makeHistory, undoKey, focusedField, keysOf, restoreKeys, carryCids, carryCidsByContent, clearHistories } from '../ui/undohistory.js';
+import { makeHistory, catalogUndoButtons, undoKey, focusedField, keysOf, restoreKeys, carryCids, carryCidsByContent, clearHistories } from '../ui/undohistory.js';
+
+test('ADR 0290 items 8 and 9: Catalog undo buttons appear only on Catalog pages', () => {
+  assert.deepEqual(catalogUndoButtons(false, 'overview'), { canUndo: false, canRedo: false },
+    'ADR 0290 item 8: show no buttons without a Catalog step; fix catalogUndoButtons in crates/api/ui/undohistory.js.');
+  assert.deepEqual(catalogUndoButtons(true, 'overview'), { canUndo: true, canRedo: false },
+    'ADR 0290 item 8: show Undo without Redo on Overview; fix catalogUndoButtons in crates/api/ui/undohistory.js.');
+  assert.deepEqual(catalogUndoButtons(true, 'releases'), { canUndo: true, canRedo: false },
+    'ADR 0290 item 8: show Undo without Redo on Catalog list pages; fix catalogUndoButtons in crates/api/ui/undohistory.js.');
+  assert.deepEqual(catalogUndoButtons(true, 'change-set', true), { canUndo: true, canRedo: false },
+    'ADR 0290 item 8: show Undo without Redo on Catalog Review; fix catalogUndoButtons in crates/api/ui/undohistory.js.');
+  assert.deepEqual(catalogUndoButtons(true, 'feed'), { canUndo: false, canRedo: false },
+    'ADR 0290 item 9: keep the feed page draft Undo; fix catalogUndoButtons in crates/api/ui/undohistory.js.');
+});
 
 test('ADR 0227 item 4: field edits group and undo restores the first value', () => {
   const history = makeHistory();

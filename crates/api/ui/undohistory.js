@@ -16,6 +16,15 @@ class OperationStep {
 
 export const isOperationStep = (value) => value instanceof OperationStep;
 
+// The Undo and Redo buttons of the bar for a Catalog step (ADR 0290 items 8
+// and 9). Overview, a list page of the Catalog and the Review of the Catalog
+// show Undo. A feed page uses the Undo of its draft. A Catalog step has no
+// Redo.
+export function catalogUndoButtons(canUndo, viewName, isCatalogChangeSet = false) {
+  const applies = viewName === 'overview' || viewName === 'releases' || (viewName === 'change-set' && isCatalogChangeSet);
+  return { canUndo: Boolean(canUndo && applies), canRedo: false };
+}
+
 // Clear the undo history for each feed that a Review route changes (ADR 0227 item 10).
 export function clearHistories(histories, feedIds) {
   for (const feedId of feedIds || []) histories.get(feedId)?.clear();

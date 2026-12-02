@@ -99,29 +99,3 @@ export function DeleteUndoProvider({ api, children }) {
   const value = { model, ...actions.current };
   return html`<${DeleteUndoContext.Provider} value=${value}>${children}<//>`;
 }
-
-// Show the Catalog step with Undo and Close (ADR 0267 item 6).
-export function CatalogUndoNotice({ answer, api, prepare, onUndone, onUndo, onClose }) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(null);
-  const undo = async () => {
-    setBusy(true);
-    setError(null);
-    try {
-      if (onUndo) await onUndo();
-      else {
-        if (prepare && !(await prepare())) return;
-        await api('/catalog/undo', { method: 'POST' });
-        await onUndone();
-      }
-    } catch (failure) {
-      setError(failure);
-    } finally { setBusy(false); }
-  };
-  return html`<div class="notice" role="status"><span>${answer.notice}</span>
-    <div class="actions"><button class="button" type="button" disabled=${busy} onClick=${undo}>Undo</button>
-      ${onClose && html`<button class="button quiet icon-button" type="button" aria-label="Close" disabled=${busy} onClick=${onClose}>✕</button>`}</div>
-    ${error && html`<div class="error" role="alert">Studio could not undo the change. Try Undo again.
-      <details class="disclosure"><summary>Details</summary><pre>${error.message}</pre></details></div>`}
-  </div>`;
-}

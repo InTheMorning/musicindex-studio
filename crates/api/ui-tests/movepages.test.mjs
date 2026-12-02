@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   NEW_PAGE_PREFIX, releaseCreditFields,
   pageActions, pageSheet, pageNow, pageChoiceRows, pageReleaseRows, previewPath, pageChangeBody,
-  startSelection, pageSheetResult, pageChangeNotice, gatherPagesModel, catalogChangeCount, catalogReview, gatherChangeNotice,
+  startSelection, pageSheetResult, gatherPagesModel, catalogChangeCount, catalogReview,
   pageDropRows, pageDropDecision, topDropChanges, leaveAllBody,
 } from '../ui/movepages.js';
 
@@ -191,7 +191,6 @@ test('the hints and the result texts come from the preview (ADR 0254 item 25)', 
   assert.equal(two.changes, 'Changes 0 releases.', owner254);
   assert.equal(two.keeps, 'A, B and C keep their publisher.', owner254);
   assert.equal(pageSheetResult(zed, 'change_label', 11, null).ready, false, owner254);
-  assert.equal(pageChangeNotice(zed, { place: 'On Label B, self-published' }), 'Zed is now on Label B, self-published. Not written yet.', owner254);
 });
 
 const ownerDrop = 'ADR 0254 items 38 and 39: desktop drops use the row rank and the core preview.';
@@ -341,7 +340,7 @@ test('the alias section and its hint use the alias that the core gives', () => {
   assert.equal(alias.aliasHint, 'The artist name of this release in podcast apps and music files: “Zed feat. Amy”. The release stays in the catalog of the artist page above.');
 });
 
-test('ADR 0254 items 35 and 36: Catalog notices and the count use API values', () => {
+test('ADR 0254 item 36: the Catalog count uses API values', () => {
   const answer = { change_set_id: 7, change_set: { id: 7, open: true, operation: { kind: 'catalog' }, catalog_steps: 9,
     feeds: [1, 2].map((feed_id) => ({ feed_id, outcome: { outcome: 'changed' } })),
     catalog_changes: [
@@ -349,11 +348,6 @@ test('ADR 0254 items 35 and 36: Catalog notices and the count use API values', (
       { feed_id: 2, title: 'Second', now: 'Independent, self-published', after: 'On Label, self-published' },
     ],
   } };
-  assert.equal(pageChangeNotice({ title: 'First' }, { place: 'On Label, published by Publisher' }),
-    'First is now on Label, published by Publisher. Not written yet.');
-  assert.equal(gatherChangeNotice(answer, [1, 2]),
-    'First is now on Label, published by Publisher. Not written yet. Second is now on Label, self-published. Not written yet.');
-  assert.equal(gatherChangeNotice(answer, [2]), 'Second is now on Label, self-published. Not written yet.');
   assert.equal(catalogChangeCount(answer.change_set), '2 changes not written');
   assert.equal(catalogChangeCount({ ...answer.change_set, feeds: answer.change_set.feeds.slice(0, 1) }), '1 change not written');
   assert.equal(catalogChangeCount({ ...answer.change_set, open: false }), null);

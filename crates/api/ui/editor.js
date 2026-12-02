@@ -3,7 +3,7 @@
 // edits the typed model of the draft. Each list entry carries its key, and
 // the draft saves automatically.
 import { html, useState, useEffect, useRef, createContext, useContext } from './vendor/htm-preact-standalone.module.js';
-import { useDeleteUndo, undoNoticeText, CatalogUndoNotice } from './undonotice.js';
+import { useDeleteUndo, undoNoticeText } from './undonotice.js';
 import { CONFIRMS } from './confirms.js';
 import { VIEWS, VIEW_LABELS, VIEW_HINTS, normalizeView, shownLines, codePieces, codeRuns, localTimeNote, runs, commonIndent, stripIndent, moreLabel, fieldRows, guardRow, changeKeys, MERGE_TITLE, MERGE_INTRO, MERGE_HEADINGS, mergeRows, mergeReady, showsExamine, streamProblemRows } from './review.js';
 import { LoadErrorNotice, FeedCheckRow, ArtWithDot, onSegmentKey, dropAreaClass, useFileDrop, api, repairOnBlur, saveTicket, useMedia, assetMode, askConfirm, CopyButton, RoleMenu, useRoleList, sendInParts, DateTimeField, DurationField, Field, ChoiceSelect, SearchField, SearchInput, ErrorNotice, useAction, addressSource, ImageThumb, useImage, useHeldFiles, heldFilesNow, SessionContext, Icon, AddFeedRowSheet, inDesktopApp, NavContext, PageTabs } from './app.js';
@@ -3287,7 +3287,6 @@ function ReleaseCreditFields({ feed, feeds, draft, model, update, go, onListChan
   const [alias, setAlias] = useState('');
   const [aliasOpen, setAliasOpen] = useState(false);
   const [making, setMaking] = useState(null);
-  const [notice, setNotice] = useState(null);
   const changing = useRef(false);
   const [readError, setReadError] = useState(null);
   const accept = (value) => {
@@ -3315,8 +3314,17 @@ function ReleaseCreditFields({ feed, feeds, draft, model, update, go, onListChan
         if (!(await draft.flush())) return;
         const answer = await api(`/feeds/${feed.id}/credits${suffix}`, { method, body });
         accept(answer.credits);
-        setNotice(answer);
         await reload();
+        // The change is a Catalog step. The Undo of the page puts it back,
+        // because no notice shows (ADR 0290 items 7 and 9). A Catalog step
+        // has no Redo.
+        if (!answer.nothing_changes && answer.change_set_id != null) {
+          draft.recordOperation({ undo: async () => {
+            if (!(await draft.flush())) throw new Error('Studio could not save the edits. Save them before Undo.');
+            await api('/catalog/undo', { method: 'POST' });
+            await reload();
+          } });
+        }
       } finally { changing.current = false; }
     });
   };
@@ -3355,8 +3363,6 @@ function ReleaseCreditFields({ feed, feeds, draft, model, update, go, onListChan
         disabled=${action.busy || view.followDisabled || !feed.connector_id || feed.host_deleted}
         onClick=${() => change('', 'PUT', { role: 'hosting', page: view.follows })}>${view.followLabel}</button></div>`}
     <//>`)}
-    ${notice && html`<${CatalogUndoNotice} key=${notice.notice} answer=${notice} api=${api} prepare=${() => draft.flush()}
-      onUndone=${async () => { setNotice(null); await reload(); }} onClose=${() => setNotice(null)} />`}
     ${making && html`<${AddFeedRowSheet} open=${ARTIST_PAGE_FORM} connectors=${connectors} feeds=${feeds}
       start=${{ role: making, ...(making === 'artist' && model?.author ? { title: model.author } : {}) }}
       onAdded=${made} onConnect=${() => go({ name: 'hosts' })} onClose=${() => setMaking(null)} />`}`;

@@ -194,6 +194,7 @@ This is the index of the project documents. The user guide is in the root [READM
 - [ADR 0287: Library and file operations](adr/0287-library-and-file-operations.md)
 - [ADR 0288: Studio takes each change from outside at the start](adr/0288-studio-takes-each-change-from-outside-at-the-start.md)
 - [ADR 0289: The only recipient of a block starts with the split 100](adr/0289-the-only-recipient-of-a-block-starts-with-the-split-100.md)
+- [ADR 0290: Durations from the files, Undo in the bar, paid addresses first, and a shorter Catalog Review](adr/0290-durations-from-the-files-undo-in-the-bar-paid-addresses-first-and-a-shorter-catalog-review.md)
 
 
 ## Plans

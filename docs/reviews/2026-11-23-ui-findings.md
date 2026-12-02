@@ -546,7 +546,7 @@ Observed in the TJ walk, after **＋ Publish an artist** with three artists: the
 
 Recommendation: improvement. Do not show a row with the same Now and After. Put the rows of the releases below the row of their artist, in a closed fold with a count, for example "21 releases of The Doerfels". Give each row its type in the title line.
 
-Status: open.
+Operator choice (2026-12-02): the recommendation, from a drawing. Status: decided in [ADR 0290](../adr/0290-durations-from-the-files-undo-in-the-bar-paid-addresses-first-and-a-shorter-catalog-review.md). Not built yet.
 
 ### Finding 50: the left panel marks People while "Changes in the Catalog" shows
 
@@ -592,7 +592,7 @@ After **Sign** and after **Publish**, the notice with **Undo** shows above the t
 
 Recommendation: improvement. The notice shows below the top bar or at the bottom of the window, and it does not move the page. A notice for many changes gives one short sentence, for example "3 artists are now published by Doerfel-Verse".
 
-Status: open.
+Operator choice (2026-12-02): the recommendation, from a drawing. It changes ADR 0228 and ADR 0282 item 95, so it needed a decision. Status: decided in [ADR 0290](../adr/0290-durations-from-the-files-undo-in-the-bar-paid-addresses-first-and-a-shorter-catalog-review.md). Not built yet.
 
 ### Finding 55: "Independent, published by" is not clear
 
@@ -608,7 +608,7 @@ On the TJ data, the row "Middle Season(mixing and mastering)" of **Payees with n
 
 Recommendation: improvement. The first line shows the address that the feeds pay. The found address shows as a proposal, for example "Can use middleseasonmusic@fountain.fm", near **Use the LNURL Address**.
 
-Status: open.
+Operator choice (2026-12-02): the recommendation, from a drawing. It changes ADR 0207 item 40, so it needed a decision. Status: decided in [ADR 0290](../adr/0290-durations-from-the-files-undo-in-the-bar-paid-addresses-first-and-a-shorter-catalog-review.md). Not built yet.
 
 ### Finding 57: "Different addresses" does not tell the user what to do
 
@@ -634,4 +634,4 @@ The White Triangles feed has no `itunes:duration` on its five tracks. The feed c
 
 Recommendation: improvement. The finding gives one button, for example **Read the Durations**, that reads each audio file and puts the durations in the draft.
 
-Status: open.
+Operator choice (2026-12-02): the recommendation, from a drawing. It is a new action of the feed check, so it needed a drawing. Status: decided in [ADR 0290](../adr/0290-durations-from-the-files-undo-in-the-bar-paid-addresses-first-and-a-shorter-catalog-review.md). Not built yet.

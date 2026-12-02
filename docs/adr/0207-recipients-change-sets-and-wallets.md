@@ -12,6 +12,7 @@
 - Changed: 2026-11-15 by the operator, through musicindex ADR 0076 (musicindex `a08dc01`). Item 58 gives a node address the short form of R-ADDRESS-1.
 - Revised: 2026-11-15 by operator decision. Items 53 to 60 give the menu of an address row. The operator selected items 53 to 59 on 2026-11-14 and item 60 on 2026-11-15, from drawings. Items 53 to 59 were in ADR 0210, which is deleted.
 - Changed by: [ADR 0282](0282-catalog-and-overview.md) items 92 and 113, on 2026-11-30. It restates the change of the archived [ADR 0243](../archive/adr/0243-a-move-is-a-change-set-and-a-level-gathers-its-pages.md) items 2 and 16 of 2026-11-22. Item 10: the sheet of Use the LNURL Address lists only the feeds that change. Item 27: Discard of a move puts back the kept links.
+- Changed by: [ADR 0290](0290-durations-from-the-files-undo-in-the-bar-paid-addresses-first-and-a-shorter-catalog-review.md) items 11 to 14, on 2026-12-02. Item 40: the addresses that the feeds pay come first, and a Lightning address that no feed pays reads "Can use {address}".
 
 ## Context
 

@@ -815,6 +815,104 @@ fn a_merge_keeps_the_edit_takes_the_outside_change_and_the_write_passes() {
 }
 
 #[test]
+fn taking_an_outside_change_handles_each_start_case() {
+    let mut s = setup();
+    assert_eq!(
+        pipeline::take_outside_change(&mut s.collection, s.connector.as_ref(), s.feed)
+            .unwrap()
+            .0,
+        pipeline::OutsideTake::Same,
+        "ADR 0288 item 1: an unchanged file gives same. Fix: compare the hosted version with the recorded version."
+    );
+
+    let path = s.dir.path().join("album.xml");
+    let outside = FEED.replace("<title>Album</title>", "<title>Outside</title>");
+    fs::write(&path, &outside).unwrap();
+    assert_eq!(
+        pipeline::take_outside_change(&mut s.collection, s.connector.as_ref(), s.feed)
+            .unwrap()
+            .0,
+        pipeline::OutsideTake::Taken,
+        "ADR 0288 item 2: a feed with no draft takes the file. Fix: call refresh."
+    );
+    assert!(
+        s.collection.feed(s.feed).unwrap().last_version.is_some(),
+        "ADR 0288 item 2: the taken file version is recorded. Fix: refresh the collection state."
+    );
+
+    pipeline::start_draft(&s.collection, s.connector.as_ref(), s.feed).unwrap();
+    pipeline::edit_draft(&s.collection, s.feed, |feed| {
+        feed.title = Some("Mine".into());
+    })
+    .unwrap();
+    let outside = outside.replace("Track One", "Track One outside");
+    fs::write(&path, &outside).unwrap();
+    assert_eq!(
+        pipeline::take_outside_change(&mut s.collection, s.connector.as_ref(), s.feed)
+            .unwrap()
+            .0,
+        pipeline::OutsideTake::Merged,
+        "ADR 0288 item 3: non-conflicting edits merge at the start. Fix: apply the merge and refresh the feed."
+    );
+    let draft = s.collection.draft(s.feed).unwrap().unwrap();
+    assert_eq!(
+        draft.base_xml,
+        outside.as_bytes(),
+        "ADR 0288 item 3: the hosted file becomes the base. Fix: save the hosted version as the draft base."
+    );
+    assert!(
+        String::from_utf8(draft.draft_xml.clone())
+            .unwrap()
+            .contains("Track One outside"),
+        "ADR 0288 item 3: the hosted edit enters the draft. Fix: apply the merge."
+    );
+    assert!(
+        String::from_utf8(draft.draft_xml.clone())
+            .unwrap()
+            .contains("<title>Mine</title>"),
+        "ADR 0288 item 3: the edit of the user stays. Fix: apply the merge with the draft side of each edit."
+    );
+
+    let changed = outside.replace("<title>Outside</title>", "<title>Theirs</title>");
+    fs::write(&path, changed).unwrap();
+    let before = s.collection.draft(s.feed).unwrap().unwrap();
+    assert_eq!(
+        pipeline::take_outside_change(&mut s.collection, s.connector.as_ref(), s.feed)
+            .unwrap()
+            .0,
+        pipeline::OutsideTake::Choose,
+        "ADR 0288 item 4: a conflict waits for a choice. Fix: leave the draft unchanged and give choose."
+    );
+    assert_eq!(
+        s.collection.draft(s.feed).unwrap().unwrap(),
+        before,
+        "ADR 0288 item 4: a conflict changes nothing. Fix: do not save the read or the draft."
+    );
+}
+
+#[test]
+fn the_start_merge_keeps_a_feed_move() {
+    let mut s = setup();
+    pipeline::start_draft(&s.collection, s.connector.as_ref(), s.feed).unwrap();
+    s.collection
+        .set_draft_feed_move(s.feed, ConnectorId(1), "new-album.xml", None)
+        .unwrap();
+    let outside = FEED.replace("Track One", "Track One outside");
+    fs::write(s.dir.path().join("album.xml"), &outside).unwrap();
+    assert_eq!(
+        pipeline::take_outside_change(&mut s.collection, s.connector.as_ref(), s.feed)
+            .unwrap()
+            .0,
+        pipeline::OutsideTake::Merged,
+        "ADR 0288 item 3 and ADR 0129 item 7: a feed move stays through a merge. Fix: keep move state when saving the merged draft."
+    );
+    assert!(
+        s.collection.draft_feed_move(s.feed).unwrap().is_some(),
+        "ADR 0129 item 7: the feed move stays. Fix: do not clear the move when applying the merge."
+    );
+}
+
+#[test]
 fn a_merge_with_a_field_that_both_sides_changed_needs_a_choice() {
     let s = setup();
     pipeline::start_draft(&s.collection, s.connector.as_ref(), s.feed).unwrap();

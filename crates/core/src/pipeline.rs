@@ -8,6 +8,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fmt;
 use std::path::Path;
 
+use serde::Serialize;
 use similar::TextDiff;
 
 use crate::address::AddressSource;
@@ -704,6 +705,18 @@ pub fn refresh(
             format!("{path} does not exist on the file host"),
         )
     })?;
+    refresh_from(collection, connector, id, path, &file)
+}
+
+/// The part of [`refresh`] after the read: keep the facts of `file`, which
+/// Studio read from `path`.
+fn refresh_from(
+    collection: &mut Collection,
+    connector: &dyn Connector,
+    id: FeedId,
+    path: &str,
+    file: &crate::connector::FileRead,
+) -> Result<Feed, PipelineError> {
     let feed = Feed::read(&Document::parse_bytes(&file.bytes)?)?;
     collection.record_state(id, &feed, &file.version)?;
     crate::outside::record_read(collection, id, &file.bytes)?;
@@ -790,6 +803,96 @@ pub fn refresh_public(
     Ok(read.feed)
 }
 
+/// The result of taking a change from outside Studio (ADR 0288).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum OutsideTake {
+    /// The hosted file became the feed state.
+    Taken,
+    /// The hosted file merged into the draft.
+    Merged,
+    /// The draft needs a choice of the user.
+    Choose,
+    /// The hosted file is the recorded state.
+    Same,
+}
+
+/// Take a hosted change at the start of a Studio session (ADR 0288 items 1
+/// to 4). Studio reads the hosted file one time. With `Taken` or `Merged`,
+/// the answer also gives the hosted feed.
+///
+/// # Errors
+///
+/// Gives a [`PipelineError`] when the hosted file cannot be read or merged.
+pub fn take_outside_change(
+    collection: &mut Collection,
+    connector: &dyn Connector,
+    id: FeedId,
+) -> Result<(OutsideTake, Option<Feed>), PipelineError> {
+    let row = collection.feed(id)?;
+    let (_, path) = writable(&row)?;
+    let file = connector.read(path)?.ok_or_else(|| {
+        PipelineError::new(
+            PipelineErrorKind::NotFound,
+            format!("{path} does not exist on the file host"),
+        )
+    })?;
+    let draft = collection.draft(id)?;
+    if row.last_version.as_ref() == Some(&file.version)
+        && draft
+            .as_ref()
+            .is_none_or(|draft| draft.base_version.as_ref() == Some(&file.version))
+    {
+        return Ok((OutsideTake::Same, None));
+    }
+    let edited = match draft {
+        Some(draft) if draft_edited(collection, id)? => draft,
+        _ => {
+            // No draft, or a draft with no edits (item 2). `refresh_from`
+            // moves a draft with no edits.
+            let feed = refresh_from(collection, connector, id, path, &file)?;
+            return Ok((OutsideTake::Taken, Some(feed)));
+        }
+    };
+    // A field that both sides changed waits for the user (item 4). The read
+    // is not recorded, so that the check still gives "changed".
+    let choices = BTreeMap::new();
+    if !merged(&edited, &file.bytes, &choices)?
+        .plan
+        .conflicts
+        .is_empty()
+    {
+        return Ok((OutsideTake::Choose, None));
+    }
+    apply_merge(collection, id, &edited, file.clone(), &choices)?;
+    let feed = refresh_from(collection, connector, id, path, &file)?;
+    Ok((OutsideTake::Merged, Some(feed)))
+}
+
+/// Take a public change when the feed has no connector (ADR 0288 item 5).
+///
+/// # Errors
+///
+/// Gives a [`PipelineError`] when the public feed cannot be read.
+pub fn take_outside_change_public(
+    collection: &mut Collection,
+    web: &crate::web::Web,
+    id: FeedId,
+) -> Result<OutsideTake, PipelineError> {
+    let row = collection.feed(id)?;
+    if draft_edited(collection, id)? {
+        return Ok(OutsideTake::Same);
+    }
+    let previous = row.last_version;
+    refresh_public(collection, web, id)?;
+    let current = collection.feed(id)?.last_version;
+    if previous == current {
+        Ok(OutsideTake::Same)
+    } else {
+        Ok(OutsideTake::Taken)
+    }
+}
+
 /// The bytes, the version and the draft of a merge (ADR 0129).
 fn merge_inputs(
     collection: &Collection,
@@ -865,7 +968,18 @@ pub fn merge_draft(
             "the hosted file changed again; examine the changes again",
         ));
     }
-    let result = merged(&draft, &file.bytes, choices)?;
+    apply_merge(collection, id, &draft, file, choices)
+}
+
+/// The part of [`merge_draft`] after the read and the version check.
+fn apply_merge(
+    collection: &Collection,
+    id: FeedId,
+    draft: &DraftRow,
+    file: crate::connector::FileRead,
+    choices: &std::collections::BTreeMap<String, crate::merge::Side>,
+) -> Result<DraftRow, PipelineError> {
+    let result = merged(draft, &file.bytes, choices)?;
     if let Some(open) = result
         .plan
         .conflicts

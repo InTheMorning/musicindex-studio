@@ -2332,6 +2332,40 @@ pub(crate) async fn refresh_feed(State(shared): State<Shared>, Path(id): Path<i6
     .await
 }
 
+/// `POST /feeds/{id}/outside/take`: the start step of one feed (ADR 0288
+/// items 1 to 8). The answer gives `taken`, `merged`, `choose` or `same`.
+pub(crate) async fn take_outside_change(
+    State(shared): State<Shared>,
+    Path(id): Path<i64>,
+) -> ApiResult {
+    blocking(shared, move |w| {
+        let id = FeedId(id);
+        let row = w.collection.feed(id)?;
+        let Some(connector_id) = row.connector_id else {
+            let result = pipeline::take_outside_change_public(&mut w.collection, &w.web, id)?;
+            return Ok(Json(json!({ "result": result })));
+        };
+        let connector_row = w.collection.connector(connector_id)?;
+        if connector_row.secret_ref.is_some() && w.vault.is_none() {
+            return Err(ApiError::vault_locked());
+        }
+        let made = w.connector_of(&connector_row)?;
+        let (result, feed) = pipeline::take_outside_change(&mut w.collection, made.as_ref(), id)?;
+        // A feed that the user added from a host folder gets its release
+        // folder at its first read (ADR 0204 item 4).
+        if let Some(feed) = feed {
+            if row.folder.is_none()
+                && let Some(path) = row.path.as_deref()
+            {
+                give_linked_feed_folder(w, made.as_ref(), id, path);
+            }
+            w.record_remote_files(id, &feed);
+        }
+        Ok(Json(json!({ "result": result })))
+    })
+    .await
+}
+
 #[derive(Deserialize)]
 pub(crate) struct OutsideQuery {
     #[serde(default)]

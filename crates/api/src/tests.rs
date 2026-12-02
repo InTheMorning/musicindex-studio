@@ -676,6 +676,64 @@ async fn connectors_and_feeds_are_added_listed_and_read() {
 }
 
 #[tokio::test]
+async fn the_outside_take_route_returns_the_start_result() {
+    let app = app();
+    let id = set_up(&app).await;
+    let file = app.feeds.path().join("album.xml");
+    std::fs::write(
+        &file,
+        FEED.replace("<title>Album</title>", "<title>Outside</title>"),
+    )
+    .unwrap();
+    let (status, body) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/feeds/{id}/outside/take"),
+        None,
+    )
+    .await;
+    assert_eq!(
+        status,
+        StatusCode::OK,
+        "ADR 0288 item 6: the start route must take a changed file. Fix: register and call the start route."
+    );
+    assert_eq!(
+        body["result"], "taken",
+        "ADR 0288 item 2: a feed with no draft gives taken. Fix: return the core start result."
+    );
+}
+
+#[tokio::test]
+async fn the_outside_take_route_waits_for_a_locked_vault() {
+    let server = studio_core::testing::fake_s3::FakeS3::start("bk");
+    let app = app();
+    make_vault(&app).await;
+    let (status, connector) =
+        call(&app, "POST", "/api/v1/connectors", Some(s3_body(&server))).await;
+    assert_eq!(status, StatusCode::CREATED, "{connector}");
+    let (status, feed) = call(
+        &app,
+        "POST",
+        "/api/v1/feeds/new",
+        Some(json!({ "connector_id": connector["id"], "path": "a.xml", "title": "A", "author": "B" })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{feed}");
+    call(&app, "POST", "/api/v1/vault/lock", None).await;
+    let (status, body) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/feeds/{}/outside/take", feed["id"]),
+        None,
+    )
+    .await;
+    assert_eq!(
+        body["error"]["code"], "vault_locked",
+        "ADR 0288 item 8: a file host with a secret waits for the vault. Fix: give vault_locked before the read. {status} {body}"
+    );
+}
+
+#[tokio::test]
 async fn an_external_guid_change_appears_in_diff_and_stops_an_unconfirmed_write() {
     let app = app();
     let id = set_up(&app).await;

@@ -3274,6 +3274,8 @@ function FeedKeyRow({ feedId, model, update, bad }) {
 }
 
 // The core supplies each credit and the publisher that follows (ADR 0065).
+// **New Artist Page…** starts with the author of the release as its name, as a
+// start value (finding 48 of docs/reviews/2026-11-23-ui-findings.md).
 function ReleaseCreditFields({ feed, feeds, draft, model, update, go, onListChanged }) {
   const { connectors = [] } = useContext(PickerContext) || {};
   const { changedPlaces } = useContext(ChangeContext);
@@ -3352,7 +3354,8 @@ function ReleaseCreditFields({ feed, feeds, draft, model, update, go, onListChan
     <//>`)}
     ${notice && html`<${CatalogUndoNotice} key=${notice.notice} answer=${notice} api=${api} prepare=${() => draft.flush()}
       onUndone=${async () => { setNotice(null); await reload(); }} onClose=${() => setNotice(null)} />`}
-    ${making && html`<${AddFeedRowSheet} open=${ARTIST_PAGE_FORM} connectors=${connectors} feeds=${feeds} start=${{ role: making }}
+    ${making && html`<${AddFeedRowSheet} open=${ARTIST_PAGE_FORM} connectors=${connectors} feeds=${feeds}
+      start=${{ role: making, ...(making === 'artist' && model?.author ? { title: model.author } : {}) }}
       onAdded=${made} onConnect=${() => go({ name: 'hosts' })} onClose=${() => setMaking(null)} />`}`;
 }
 
@@ -5037,7 +5040,7 @@ function PublisherPage({ feed, feeds, model, update, bad, draft, go, from, view,
       await onListChanged();
     }
     // A new release with no track opens the import sheet (ADR 0224 item 7).
-    if (f && makeInfo && nav && shouldAddTracksAfterNewRelease(makeInfo.type)) nav.addTracksNext(f.id);
+    if (f && nav && shouldAddTracksAfterNewRelease(makeInfo)) nav.addTracksNext(f.id);
     go(f ? newFeedView(f.id, from) : { name: 'overview' });
   };
   return html`<${ChangedNotices} changed=${changed} go=${go} onClose=${(id) => setChanged((list) => list.filter((c) => c.id !== id))} />

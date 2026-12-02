@@ -4780,7 +4780,7 @@ function Shell({ vault, onLock, version }) {
   const addedFeed = async (f, makeInfo, from = view.from) => {
     await load();
     if (makeInfo?.copyFailed) setCopyNotice(`Studio could not read the feed file of ${makeInfo.copyTitle || f?.title || 'the found feed'}. No tracks and no payment recipients are copied.`);
-    if (f && makeInfo && !makeInfo.copied && shouldAddTracksAfterNewRelease(makeInfo.type)) setPendingAddTracks(f.id);
+    if (f && shouldAddTracksAfterNewRelease(makeInfo)) setPendingAddTracks(f.id);
     if (f && from) setOpenRows((open) => revealRows(open, from));
     go(f ? newFeedView(f.id, from) : { name: 'overview' });
   };

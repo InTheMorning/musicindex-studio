@@ -491,7 +491,7 @@ After **Make the Release** with a found feed, Studio opens the sheet **Add track
 
 Recommendation: improvement. Do not open **Add tracks** after a copy that has tracks.
 
-Status: open.
+Status: corrected on 2026-12-02. `shouldAddTracksAfterNewRelease` in `crates/api/ui/addfeeds.js` takes the make information. A copy that has its tracks does not open **Add tracks**, and a copy that failed opens it. The add from Overview and the add row of an artist page both use it. A test in `new-release-flow.test.mjs` examines it. A walk with a release build copied "Overboard" from the artist page, and no sheet opened.
 
 ### Finding 45: Studio cannot bring the files of a copied release to the file host
 
@@ -533,7 +533,7 @@ On the tab **Release** of an album with no artist page, **Artist** > **New Artis
 
 Recommendation: improvement. The sheet starts with the author of the release in **Name**.
 
-Status: open.
+Status: corrected on 2026-12-02. **New Artist Page…** of the release fields starts the sheet with the author of the release as a start value ([ADR 0065](../adr/0065-the-core-applies-each-feed-rule.md)). A walk with a release build opened the sheet on "Overboard", and **Name** showed "Sara Jade".
 
 ### Finding 49: the page "Changes in the Catalog" gives rows that change nothing, and the same row two times
 
@@ -568,7 +568,7 @@ The sheet that opens is "Add a Recipient" each time. Observed.
 
 Recommendation: improvement. Use one label, "＋ Add a Recipient", in all places. musicindex ADR 0085 R-CASE-1 asks for title case on a button label.
 
-Status: open.
+Status: corrected on 2026-12-02. The two add rows say "Add a recipient". An add row uses sentence case, and the casing test exempts it. The checklist button keeps "Add a Recipient" in title case, because it is a button (musicindex ADR 0085 R-CASE-1). Thus the three places have the same words. The guide page `docs/user-guide/value-routes.md` uses the new words.
 
 ### Finding 52: one recipient shows "Give a split." and 100 % at the same time
 

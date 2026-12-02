@@ -13,7 +13,7 @@ For example, it keeps value time splits and extra payment blocks the same.
 2. Select the tab **Value Routes**.
 
 The release recipients get the payments for each track that has no recipients of its own.
-If the release has no recipients, select **Add recipients**.
+If the release has no recipients, select **Add a recipient**.
 
 The page has two groups: **Recipients** and **Fees**.
 
@@ -21,7 +21,7 @@ The page has two groups: **Recipients** and **Fees**.
 
 1. Select **Add a recipient**. The sheet **Add a Recipient** opens.
 2. Fill in the form. You can also select a row from **Your people** or **Payees with no person**, and the form gets its values. A long list starts closed: select its heading to open it.
-3. Select **Add the Recipient**, then type the split in the row.
+3. Select **Add the Recipient**. The first recipient of an empty list starts with the split 100. For each other recipient, type the split in its row.
 
 The form has these fields:
 

@@ -608,7 +608,7 @@ export function AlbumPayments({ model, update, openAdd = false, onAddOpened, wro
         : model.values.length === 0
         ? html`<p class="hint">This feed has no recipients.</p>
           <button class="link-row add" type="button"
-            onClick=${() => setAdding(true)}><span class="num">＋</span><span class="title">Add recipients</span></button>`
+            onClick=${() => setAdding(true)}><span class="num">＋</span><span class="title">Add a recipient</span></button>`
         : html`<${Payments} id="ch-pay" blocks=${model.values} onChange=${onChange} openAdd=${openAdd} onAddOpened=${onAddOpened} wrongAddresses=${wrongAddresses} />`}
     </div>
   </section>`;

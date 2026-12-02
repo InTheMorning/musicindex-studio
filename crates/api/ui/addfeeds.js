@@ -217,7 +217,11 @@ export function feedFileStart(title) {
   return stem === '' ? '' : `${stem}.xml`;
 }
 
-// A new release has no track, so it needs its first track at once.
-export function shouldAddTracksAfterNewRelease(type) {
-  return type === 'album';
+// A new release has no track, so it needs its first track at once. A copy of
+// a found feed has the tracks of that feed, except when the copy failed
+// (finding 44 of docs/reviews/2026-11-23-ui-findings.md). `makeInfo` is the
+// second value of `onAdded`: `{ type, copied, copyFailed }`.
+export function shouldAddTracksAfterNewRelease(makeInfo) {
+  if (!makeInfo || makeInfo.type !== 'album') return false;
+  return !makeInfo.copied || makeInfo.copyFailed === true;
 }

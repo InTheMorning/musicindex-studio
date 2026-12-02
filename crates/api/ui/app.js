@@ -3222,9 +3222,9 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
                 : isNostr
                   ? html`<dt>Public key</dt><dd class="mono">${npubOf(config.public_key) || config.public_key}</dd>
                     ${isNsite && html`<dt>Site name</dt><dd class="mono">${config.d}</dd>
-                      <dt>Address</dt><dd class="mono">${siteAddress(config) || '—'}</dd>
-                      <dt>Relays</dt><dd><ul class="address-list">${(config.relays || []).map((r) => html`<li class="mono">${r}</li>`)}</ul></dd>`}
-                    <dt>Blossom servers</dt><dd><ul class="address-list">${(config.servers || []).map((r) => html`<li class="mono">${r}</li>`)}</ul></dd>
+                      <dt>Address</dt><dd class="mono" data-fit-allow-break>${siteAddress(config) || '—'}</dd>
+                      <dt>Relays</dt><dd><ul class="address-list">${(config.relays || []).map((r) => html`<li class="mono" data-fit-allow-break>${r}</li>`)}</ul></dd>`}
+                    <dt>Blossom servers</dt><dd><ul class="address-list">${(config.servers || []).map((r) => html`<li class="mono" data-fit-allow-break>${r}</li>`)}</ul></dd>
                     <dt>Signing</dt><dd>${signingText}</dd>`
                   : isTemporary ? null : html`<dt>Folder</dt><dd class="mono" data-fit-allow-break>${config.root}</dd>`}
             ${!isNostr && !isTemporary && html`<dt>Public address</dt><dd><span class="mono" data-fit-allow-break>${config.base_url || '—'}</span>
@@ -3238,7 +3238,7 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
               These feeds have an address that does not agree with the folder.
               <ul class="address-list">
                 ${disagreeing.map((f) => html`<li><button class="button link" type="button" onClick=${() => onOpen(f.id)}>${f.title || f.path}</button>
-                  <span class="mono">${f.public_url}</span></li>`)}
+                  <span class="mono" data-fit-allow-break>${f.public_url}</span></li>`)}
               </ul></dd>`}
           </dl>
           ${isNsite && html`<div class="actions">
@@ -4205,7 +4205,7 @@ function OverviewPage({ feeds, connectors, marked, filter, query, changedFeeds, 
   return html`<div>
     <${Bar}><span class="bar-title">Overview</span><${DeleteUndoBar} />
       ${catalogSet?.open && html`<div class="draft-toolbar"><span class="draft-status" role="status">${toolbarStatus({}, catalogSet).text}</span>
-        <button class="button primary" type="button" onClick=${() => onOpen({ name: 'change-set', id: catalogSet.id })}>Review</button></div>`}
+        <button class="button primary" type="button" onClick=${() => onOpen(changeSetView(catalogSet))}>Review</button></div>`}
     <//>
     <section class="releases overview">
       <div class="releases-head">
@@ -4791,7 +4791,7 @@ function Shell({ vault, onLock, version }) {
     setAddingFeed({ open: 'publisher', start: { role: gather.role, below_id: gather.id, title, pick }, from: view });
     setGather(null);
   };
-  const openChangeSet = (id) => go({ name: 'change-set', id });
+  const openChangeSet = (id) => go(changeSetView({ id, operation: { kind: 'catalog' } }));
   // Record each Catalog change with no Redo (ADR 0254 item 37).
   const catalogChanged = async (answer, notice) => {
     if (answer.nothing_changes || answer.change_set_id == null) return;

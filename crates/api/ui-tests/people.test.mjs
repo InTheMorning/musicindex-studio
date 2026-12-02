@@ -1673,6 +1673,8 @@ test('changeSetView routes a file move to File hosts and a page move to Releases
   assert.deepEqual(changeSetView({ id: 6, operation: { kind: 'move_pages' } }), { name: 'change-set', id: 6, area: 'releases' },
     'ADR 0243 item 3: fix changeSetView in crates/api/ui/people.js.');
   assert.deepEqual(changeSetView({ id: 5, operation: { kind: 'rename' } }), { name: 'change-set', id: 5 });
+  assert.deepEqual(changeSetView({ id: 7, operation: { kind: 'catalog' } }), { name: 'change-set', id: 7, area: 'releases' },
+    'Finding 50: the Review of a Catalog change belongs to Overview, not to People. Fix changeSetView in crates/api/ui/people.js.');
 });
 
 test('a move pages change set has one or many page titles and returns to its target', () => {

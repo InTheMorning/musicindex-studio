@@ -519,7 +519,7 @@ Status: open.
 
 The fit check of the walk gave a fault at 761 px. The content of the control "Payments" is 67 px in a box of 65 px (musicindex ADR 0065 R-FIT-3).
 
-Status: open.
+Status: corrected on 2026-12-02. musicindex ADR 0051 R-SEG-1 item 5 gives a label of a control that fills its width a minimum of 4 px at each side, and `tabsFit` uses that 4 px. The segments had 12 px. `.page-tabs .segment` in `crates/api/ui/styles.css` now has 4 px. A walk with a release build opened the tab **Payments** of a track, and the fit check at 390 px and at 761 px gave no finding.
 
 ## Findings 48 to 59: the walks of the White Triangles and TJ tutorials
 
@@ -554,7 +554,7 @@ When the Review of a Catalog change shows, the left panel marks **People** as th
 
 Recommendation: defect. The left panel marks the page that opened Review, or marks no row.
 
-Status: open.
+Status: corrected on 2026-12-02. `changeSetView` in `crates/api/ui/people.js` gives a change set of the Catalog the area of Overview, and each place that opens that Review uses it. A test in `people.test.mjs` examines it. A walk with a release build on the TJ data opened the Review from Overview, and the left panel marked **Overview**.
 
 ### Finding 51: one button has three labels
 
@@ -618,7 +618,7 @@ The address in this row breaks inside a word at 390 px and at 761 px (musicindex
 
 Recommendation: defect for the fit fault. Improvement for the text: say that the two addresses name the same folder when only `www` is different, and give one step. This needs an operator decision, because [ADR 0283](../adr/0283-feed-moves-and-retirement.md) item 8 gives the rule that compares the public addresses.
 
-Status: open.
+Status of the fit fault: corrected on 2026-12-02. Each address of the card has `data-fit-allow-break`, also the address, the relays and the Blossom servers of an nsite card. A walk with a release build on the TJ data showed the row, and the fit check at 390 px and at 761 px gave no finding. Status of the text: open.
 
 ### Finding 58: a write replaces the generator text with no note
 

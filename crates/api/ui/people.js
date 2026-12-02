@@ -554,11 +554,13 @@ export function changeRow(set, people = [], payees = []) {
 }
 
 // The view of a change set. A move belongs to File hosts (ADR 0148 item 17).
+// A page move and a change in the Catalog belong to Overview (finding 50 of
+// docs/reviews/2026-11-23-ui-findings.md).
 export function changeSetView(set) {
-  const move = set.operation && set.operation.kind === 'move_releases';
-  const pageMove = set.operation && set.operation.kind === 'move_pages';
-  return move ? { name: 'change-set', id: set.id, area: 'hosts' }
-    : pageMove ? { name: 'change-set', id: set.id, area: 'releases' } : { name: 'change-set', id: set.id };
+  const kind = set.operation && set.operation.kind;
+  return kind === 'move_releases' ? { name: 'change-set', id: set.id, area: 'hosts' }
+    : kind === 'move_pages' || kind === 'catalog' ? { name: 'change-set', id: set.id, area: 'releases' }
+      : { name: 'change-set', id: set.id };
 }
 
 // The view that opens after Discard: the page of the person of a person

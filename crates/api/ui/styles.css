@@ -1681,6 +1681,10 @@ select.position:focus { background: var(--fill); }
 }
 /* The tabs of the page of a feed (ADR 0239). */
 .page-tabs { margin: 0 32px 8px; max-width: 816px; }
+/* The tabs fill the column, so a label has the minimum of 4 px at each side
+   (musicindex ADR 0051 R-SEG-1 item 5). `tabsFit` uses the same 4 px. A
+   centered label of a wide segment keeps its space. */
+.page-tabs .segment { padding: 0 4px; }
 /* The closed menu is as wide as its longest option, and its left edge is the
    left edge of the tabs (ADR 0197 item 4). `.page-tabs-host` is the column
    that the hook measures. `.page-tabs-probe` holds hidden labels, in the font

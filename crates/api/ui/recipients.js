@@ -35,6 +35,15 @@ export const shares = (r) => {
   return r.split !== null && r.split !== '' && Number.isFinite(n) && n >= 0 ? n : null;
 };
 
+// The recipients of an add, with their start splits. An add to an empty block
+// of one recipient gives it the split 100 (ADR 0289 item 1). Each other added
+// recipient keeps the split that it has, which is empty (ADR 0030 item 1).
+// `existing` is the list of the block before the add.
+export function startSplits(existing, added) {
+  if (existing.length > 0 || added.length !== 1 || shares(added[0]) !== null) return added;
+  return [{ ...added[0], split: '100' }];
+}
+
 export function percentages(recipients) {
   // R-VALUE-5 item 5: one recipient gets 100 %, whatever its share.
   if (recipients.length === 1) return [100];

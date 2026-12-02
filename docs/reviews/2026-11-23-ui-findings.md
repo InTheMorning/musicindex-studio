@@ -576,7 +576,7 @@ After **Add the Recipient** on a new release, the row of the recipient shows "Gi
 
 Recommendation: improvement. When a release has one recipient, the sheet "Add a Recipient" puts the split 100. Then the row, the bar and Review agree.
 
-Status: open.
+Operator choice (2026-12-02): "Start at 100", from a drawing. [ADR 0289](../adr/0289-the-only-recipient-of-a-block-starts-with-the-split-100.md) owns it. Status: corrected on 2026-12-02. `startSplits` in `crates/api/ui/recipients.js` gives the split 100 to the one recipient of an add to an empty block, and a test in `recipients.test.mjs` examines it. A walk with a release build removed the recipient of "First Light" and added it again. The row showed 100, "One recipient gets each payment." and 100.0 %, and the fit check at 390 px and at 761 px gave no finding.
 
 ### Finding 53: imported track files lose their number and get the same title
 

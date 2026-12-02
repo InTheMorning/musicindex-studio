@@ -5,7 +5,7 @@ import {
   isFee,
   recipientRow, rowLines, placesText, useRow, outcomeText, causeText, blockedText,
   initialStatuses, refreshedStatuses, addressLines, lnaddressOf, nodeOf, recipientTitle, lookupHint, memberStart, startType, operationLine, suggestionField, breakParts, OTHER_ADDRESS, startWrite, finishWrite, nextToWrite, statusText, writableIds, writeLabel, retryStatuses, nameOf, statusError,
-  walletActions, walletSheet, walletSheetStart, walletTypeChange, walletDetailsLine, walletSheetBody, walletSheetReady, WALLET_TYPES, addressProblem, CUSTOM_KEY_HINT, shareParts, percentages, feeLine, percentText,
+  walletActions, walletSheet, walletSheetStart, walletTypeChange, walletDetailsLine, walletSheetBody, walletSheetReady, WALLET_TYPES, addressProblem, CUSTOM_KEY_HINT, shareParts, percentages, feeLine, percentText, startSplits,
 } from '../ui/recipients.js';
 
 const equalParts = (count) => Array.from({ length: count }, (_, i) => ({ name: `R${i}`, address: `r${i}`, split: '1' }));
@@ -404,4 +404,15 @@ test('the correction of a type moves the text to the field of the other type (AD
 test('a fee is true, 1 or yes, as FeeReading in the core reads it (musicindex ADR 0215 R-FEED-6, ADR 0244 item 1)', () => {
   for (const fee of ['true', ' TRUE ', '1', 'Yes']) assert.equal(isFee({ fee }), true, `ADR 0244 item 1: "${fee}" is a fee. Fix isFee in crates/api/ui/recipients.js`);
   for (const fee of ['false', '0', 'no', '', '  ', 'maybe', null, undefined]) assert.equal(isFee({ fee }), false, `ADR 0244 item 1: "${fee}" is not a fee. Fix isFee in crates/api/ui/recipients.js`);
+});
+
+test('only the one recipient of an empty block starts with the split 100', () => {
+  const owner = 'ADR 0289 items 1 and 2: check startSplits in crates/api/ui/recipients.js.';
+  const ann = { address: 'ann@example.com', split: '' };
+  const bob = { address: 'bob@example.com', split: '' };
+  assert.deepEqual(startSplits([], [ann]), [{ ...ann, split: '100' }], owner);
+  assert.deepEqual(startSplits([], [ann, bob]), [ann, bob], owner);
+  assert.deepEqual(startSplits([{ address: 'old', split: '50' }], [ann]), [ann], owner);
+  const given = { ...ann, split: '7' };
+  assert.deepEqual(startSplits([], [given]), [given], owner);
 });

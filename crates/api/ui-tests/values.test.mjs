@@ -13,7 +13,7 @@ test('the album open paths show a temporary block and update only after a recipi
   assert.match(album, /onClick=\$\{\(\) => setAdding\(true\)\}/);
   assert.match(album, /onChange=\$\{saveTemporary\}/);
   assert.match(album, /const saveTemporary = \(values\) => \{ setAdding\(false\); onChange\(values\); \}/);
-  assert.match(recipients, /const added = withCids\(\[\{ \.\.\.blank, \.\.\.values \}\]\)\[0\];[\s\S]*onChange\(\[\.\.\.recipients, added\]\)/);
+  assert.match(recipients, /const added = withCids\(startSplits\(recipients, \[\{ \.\.\.blank, \.\.\.values \}\]\)\)\[0\];[\s\S]*onChange\(\[\.\.\.recipients, added\]\)/);
   assert.match(album, /blocks=\$\{temporary\} onChange=\$\{saveTemporary\} openAdd=\$\{openAdd \|\| adding\}/);
   assert.match(album, /onEmptyClose=\$\{\(\) => setAdding\(false\)\}/);
 });

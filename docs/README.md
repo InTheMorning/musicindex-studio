@@ -193,6 +193,7 @@ This is the index of the project documents. The user guide is in the root [READM
 - [ADR 0286: A role change that moves a page asks first](adr/0286-a-role-change-that-moves-a-page-asks-first.md)
 - [ADR 0287: Library and file operations](adr/0287-library-and-file-operations.md)
 - [ADR 0288: Studio takes each change from outside at the start](adr/0288-studio-takes-each-change-from-outside-at-the-start.md)
+- [ADR 0289: The only recipient of a block starts with the split 100](adr/0289-the-only-recipient-of-a-block-starts-with-the-split-100.md)
 
 
 ## Plans

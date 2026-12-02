@@ -4,6 +4,7 @@
 - Date: 2026-10-23
 - Owner: operator
 - Changed by: [ADR 0091](../archive/adr/0091-a-change-set-edits-one-recipient-in-many-feeds.md), A Change Set Edits One Recipient In Many Feeds.
+- Changed by: [ADR 0289](0289-the-only-recipient-of-a-block-starts-with-the-split-100.md), The Only Recipient Of A Block Starts With The Split 100. It changes item 1 for an add that leaves a block with one recipient.
 - Changes: [ADR 0027](../archive/adr/0027-the-recipient-picker.md), The Recipient Picker. ADR 0027 names the changed items.
 
 ## Context

@@ -3,7 +3,7 @@
 import { html, useState, useEffect, useRef } from './vendor/htm-preact-standalone.module.js';
 import { TextField, set, setAt, withCids, startOpen, openOnce, useSheet } from './editor.js';
 import { CONFIRMS } from './confirms.js';
-import { percentText, lookupHint, WALLET_TYPES, ADDRESS_HINTS, addressField, takeOtherType, addressProblem, CUSTOM_KEY_HINT, percentages, feeLine, isFee, shares, shareParts, splitOrder, recipientFields, recipientFromFields, setPercent } from './recipients.js';
+import { percentText, lookupHint, WALLET_TYPES, ADDRESS_HINTS, addressField, takeOtherType, addressProblem, CUSTOM_KEY_HINT, percentages, feeLine, isFee, shares, shareParts, splitOrder, recipientFields, recipientFromFields, setPercent, startSplits } from './recipients.js';
 import { recipientPickRows, recipientChoices, recipientIdentity, personKeys, memberText, addRecipientsLabel, trackHeading, recipientAddressMenu } from './people.js';
 import { PickerLayout, PickFillRow, FindOneSheet, PickFold, SearchResults, TakenTag, useFieldList } from './pickers.js';
 import { PersonArt, TypePanel, UseTypeButton, useLookup } from './peoplepages.js';
@@ -153,13 +153,13 @@ function Recipients({ id, recipients, defaultType, onChange, openAdd = false, on
     if (changing) {
       onChange(recipients.map((r) => (r._cid === changing._cid ? { ...r, ...values } : r)));
     } else {
-      const added = withCids([{ ...blank, ...values }])[0];
+      const added = withCids(startSplits(recipients, [{ ...blank, ...values }]))[0];
       startOpen.add(added._cid);
       onChange([...recipients, added]);
     }
   };
   const addCopied = (added) => {
-    onChange([...recipients, ...added]);
+    onChange([...recipients, ...startSplits(recipients, added)]);
     setCopying(false);
   };
   // The rows stay where they are while the focus is in a row. They sort when

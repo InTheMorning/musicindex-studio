@@ -470,3 +470,53 @@ The operator also said that the operator removed TestLabel and TestPublisher fro
 Status: not a defect.
 
 Operator choice (2026-12-01): option 1, "Ask first", from a drawing. [ADR 0286](../adr/0286-a-role-change-that-moves-a-page-asks-first.md) owns the improvement. Status: decided. [Task 273](../tasks/studio-v1-task-273-a-role-change-that-moves-a-page-asks-first.md) builds it.
+
+## Findings 43 to 47: the Sara Jade tutorial walk
+
+These findings come from the walk of rc.35 (`2293211`) for the Sara Jade tutorial of 2026-12-02. The walk used a test SFTP server, the live Music Index search and the public Wavlake feeds of Sara Jade. The walk copied "Sink or Swim (EP)" into a new release and stopped at the end of Review. The operator did not see these findings in use.
+
+### Finding 43: the file fields have no button Choose…
+
+On a track page, the field "Audio file address" has no **Choose…** and no text "or drop a file here". The cover field of the sheet Artwork also has none. A drop of a file on the field operates correctly.
+
+Cause: task 268c (`2af6591`) gave `TextField` in `crates/api/ui/editor.js` its own children, the block of a People proposal. These children replace the children that a caller gives through `rest`. `Enclosure`, `PickedImageField` and `PickedFileField` give `ChooseFile` as children. Thus no file field shows its button. The first tag with this commit is `v0.1.0-rc.35`.
+
+Recommendation: defect. `TextField` shows the children of its caller after the proposal block. An agent check opens a track page and a cover field, and finds `button[id^=choose-]`.
+
+Status: open.
+
+### Finding 44: a copied release opens Add tracks
+
+After **Make the Release** with a found feed, Studio opens the sheet **Add tracks** with "Add 0 Tracks". The copy has its tracks, five in the walk. The user must select **Cancel**.
+
+Recommendation: improvement. Do not open **Add tracks** after a copy that has tracks.
+
+Status: open.
+
+### Finding 45: Studio cannot bring the files of a copied release to the file host
+
+[ADR 0233](../adr/0233-each-add-form-finds-on-music-index-and-copies-the-found-feed.md) item 11 says that **Move This Release…** can copy the files after the make. In the walk, the move plan of the copy gave `nothing_to_move: true`. It gave the cause `not_in_library` for each audio file and the cover. Also, **Move This Release…** shows only when two file hosts are connected (`crates/api/ui/editor.js` near line 5810). The user must drop each audio file and each cover from the computer.
+
+For an artist who leaves a host such as Wavlake, the files are the primary part of the move. ADR 0287 item 26 offers a download of each file when the user adds a published feed, but a copy gets no such offer.
+
+Recommendation: improvement. A copy offers the download of ADR 0287 item 26. A subsequent move can then send the files to the file host of the release. This needs an operator decision, because it changes ADR 0233 item 11.
+
+Status: open.
+
+### Finding 46: a copy keeps the OP3 prefix, the website and the recipients of the source
+
+The copy keeps each value of the found feed (ADR 0233 item 9). For a feed from Wavlake this gives three values that point to Wavlake:
+
+- Each enclosure keeps `https://op3.dev/e,pg={GUID of the source}/…`. OP3 then counts the plays of the copy for the Wavlake feed, until the user changes the file.
+- The website is `https://wavlake.com/sara-jade`.
+- Each value block has the Wavlake node with `customKey` 16180339 and the Wavlake ID of the item as `customValue`. A payment then goes to the Wavlake account.
+
+Review shows these values as added values, with no note. Recommendation: improvement. The sheet of a copy names the values that point to the host of the source. A possible rule: the copy puts the new GUID in an OP3 prefix. This needs an operator decision.
+
+Status: open.
+
+### Finding 47: the tab Payments of a track does not fit at 761 px
+
+The fit check of the walk gave a fault at 761 px. The content of the control "Payments" is 67 px in a box of 65 px (musicindex ADR 0065 R-FIT-3).
+
+Status: open.

@@ -792,3 +792,31 @@ Inference, not examined in the code: the remove of the default website also chan
 Recommendation: defect to examine. The group of a list with a removed value shows the mark, and the count of the top bar agrees with the actions of the person. Examine the count in the code first.
 
 Status: open. Make no change until the operator check of rc.35 ends.
+
+### Finding 75: the counts of a Catalog row have no words
+
+Observed on 2026-12-03 in the operator check of rc.35. In the left panel, "HeyCitizen" shows "3 · 0", and "TestLabel2" and "TestPublisher" show "0". The first number of "HeyCitizen" is its releases, and the second number is the pages that it publishes. A page with only the role `hosting` shows only the count of the pages below it. Only `countLabel` in `crates/api/ui/shell.js`, the label for a screen reader and the hover text, gives the words. The screen shows the numbers with no words.
+
+Operator choice (2026-12-03): record the finding. Recommendation: show what each number counts, or show one number with a clear meaning. Show drawings first.
+
+Status: open. Make no change until the operator check of rc.35 ends.
+
+### Finding 76: the track list of a release uses a position menu, and has no track art
+
+Observed on 2026-12-03 in the operator check of rc.35, on "The Heycitizen Experience". Each track row has a position menu (1, 2, 3 …), the title and the duration. The release list of a page has a drag handle (finding 65).
+
+Operator proposal: show a small art of each track, and use a handle to change the sequence, not the numbers in a menu.
+
+Recommendation: improvement. Show drawings first. Each function works from the keyboard ([ADR 0010](../adr/0010-studio-uses-the-afterglow-direction.md)), so a handle needs a keyboard move, for example the moves of the **…** menu of a release row. [ADR 0081](../adr/0081-a-position-menu-sets-the-sequence-of-a-list.md) gives the position menu, so an ADR must change it. A track with no art of its own shows the release cover.
+
+Status: open. Make no change until the operator check of rc.35 ends.
+
+### Finding 77: "Information address" of a credit, and a picture address with no help
+
+Observed on 2026-12-03 in the operator check of rc.35, in the credit "MaryKateUltra · Vocalist" of track 4. The field of the `href` of `podcast:person` has the label "Information address". The field "Picture address" is empty, but the Nostr profile of the person has a picture.
+
+Operator proposal: name the field "Website", if possible. The field "Picture address" helps to find a picture, in this example from the Nostr profile.
+
+Recommendation: improvement. The glossary of `../musicindex` gives "Information address" for the `href` of `podcast:person`, with Studio as owner. Thus a new word also changes that glossary row, through the orchestrator. The people of Studio already use "Websites" for these values. For the picture, the field offers the picture of the Nostr profile of the key of the credit, as a proposal with **Use** ([ADR 0280](../adr/0280-a-people-value-is-a-proposal-and-a-changed-field-shows-its-change.md)). Show a drawing first.
+
+Status: open. Make no change until the operator check of rc.35 ends.

@@ -9107,19 +9107,45 @@ fn catalog_review_json(w: &Workspace, set: &change_set::ChangeSet) -> Result<Val
     }
     let now = catalog_places(&before, &before_kept);
     let after_places = catalog_places(&after, &after_kept);
+    let before_parts: Vec<_> = before
+        .iter()
+        .map(|(row, _)| publisher::catalog_place_parts(&before, &before_kept, row.id))
+        .collect();
+    let after_parts: Vec<_> = after
+        .iter()
+        .map(|(row, _)| publisher::catalog_place_parts(&after, &after_kept, row.id))
+        .collect();
     value["catalog_changes"] = json!(after.iter().enumerate().filter(|(index, (row, _))| {
         now[*index] != after_places[*index]
             || (!publisher::has_catalog_place(row)
                 && set.feeds.iter().any(|feed| feed.feed_id == row.id))
-    }).map(|(index, (row, model))| json!({
+    }).map(|(index, (row, model))| {
+        let mut place_changes = Vec::new();
+        if publisher::has_catalog_place(row)
+            && before_parts[index].labels != after_parts[index].labels
+        {
+            place_changes.push(json!({
+                "part": "label", "now": before_parts[index].labels, "after": after_parts[index].labels,
+            }));
+        }
+        if publisher::has_catalog_place(row)
+            && before_parts[index].publishers != after_parts[index].publishers
+        {
+            place_changes.push(json!({
+                "part": "publisher", "now": before_parts[index].publishers, "after": after_parts[index].publishers,
+            }));
+        }
+        json!({
         "feed_id": row.id.0,
         "title": model.as_ref().and_then(|feed| feed.title.clone()).or_else(|| row.title.clone()),
         "medium": row.medium,
         "publisher_roles": row.publisher_roles,
         "now": now[index],
         "after": after_places[index],
+        "place_changes": place_changes,
         "artist_page_id": publisher::artist_page(&after, &after_kept, row.id).map(|id| id.0),
-    })).collect::<Vec<_>>());
+        })
+    }).collect::<Vec<_>>());
     Ok(value)
 }
 

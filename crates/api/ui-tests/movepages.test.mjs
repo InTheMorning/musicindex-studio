@@ -358,9 +358,9 @@ test('ADR 0254 item 36: the Catalog count uses API values', () => {
 test('ADR 0290 items 17 to 19: What changes groups releases below artist rows and names each type', () => {
   const message = 'ADR 0290 items 17 to 19: group releases under their listed artist and name each row type. Fix catalogReview.';
   const view = catalogReview({ operation: { kind: 'catalog' }, catalog_changes: [
-    { feed_id: 1, title: 'Artist', medium: 'publisher', publisher_roles: ['artist'], now: 'On Old, self-published', after: 'On New, published by Publisher' },
-    { feed_id: 2, title: 'Release', medium: 'music', artist_page_id: 1, now: 'On Old, self-published', after: 'On New, published by Publisher' },
-    { feed_id: 3, title: 'Publisher', medium: 'publisher', publisher_roles: ['hosting'], now: null, after: null },
+    { feed_id: 1, title: 'Artist', medium: 'publisher', publisher_roles: ['artist'], now: 'On Old, self-published', after: 'On New, published by Publisher', place_changes: [{ part: 'label', now: ['Old'], after: ['New'] }, { part: 'publisher', now: [], after: ['Publisher'] }] },
+    { feed_id: 2, title: 'Release', medium: 'music', artist_page_id: 1, now: 'On Old, self-published', after: 'On New, published by Publisher', place_changes: [{ part: 'publisher', now: [], after: ['Publisher'] }] },
+    { feed_id: 3, title: 'Publisher', medium: 'publisher', publisher_roles: ['hosting'], now: null, after: null, place_changes: [] },
     { feed_id: 4, title: 'Other Release', medium: 'music', artist_page_id: null, now: 'Independent, self-published', after: 'Independent, self-published' },
   ] });
   assert.equal(view.title, 'What changes');
@@ -370,9 +370,23 @@ test('ADR 0290 items 17 to 19: What changes groups releases below artist rows an
   ], message);
   assert.equal(view.rows[0].foldTitle, '1 release of Artist', message);
   assert.equal(view.rows[0].releases[0].title, 'Release · Release', message);
-  assert.equal(view.rows[0].releases[0].now, 'Now: On Old, self-published', message);
-  assert.equal(view.rows[1].now, null, message);
+  assert.deepEqual(view.rows[0].placeChanges, ['Label: Old → New', 'Publisher: self-published → Publisher'], message);
+  assert.deepEqual(view.rows[0].releases[0].placeChanges, ['Publisher: self-published → Publisher'], message);
+  assert.deepEqual(view.rows[1].placeChanges, [], message);
   assert.equal(catalogReview({ operation: { kind: 'add' } }), null);
+});
+
+test('ADR 0291 items 12 to 14: Catalog Review names only changed place parts', () => {
+  const message = 'ADR 0291 items 12 to 14: show changed place parts and use none, self-published, and and. Fix catalogReview.';
+  const view = catalogReview({ operation: { kind: 'catalog' }, catalog_changes: [
+    { feed_id: 1, title: 'Artist', medium: 'publisher', publisher_roles: ['artist'], place_changes: [
+      { part: 'label', now: [], after: ['A', 'B'] },
+      { part: 'publisher', now: ['Old'], after: [] },
+    ] },
+    { feed_id: 2, title: 'Host', medium: 'publisher', publisher_roles: ['hosting'], place_changes: [] },
+  ] });
+  assert.deepEqual(view.rows[0].placeChanges, ['Label: none → A and B', 'Publisher: Old → self-published'], message);
+  assert.deepEqual(view.rows[1].placeChanges, [], message);
 });
 
 

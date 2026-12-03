@@ -21906,6 +21906,20 @@ async fn catalog_review_gives_saved_and_current_places_after_two_changes() {
             "ADR 0267 item 1: use self-published. Change catalog_place. {review}"
         );
         assert_eq!(row["after"], after, "{review}");
+        if id == artist {
+            assert_catalog_place_change(row, 0, "label", &json!([]), &json!(["Label"]), &review);
+            assert_catalog_place_change(
+                row,
+                1,
+                "publisher",
+                &json!([]),
+                &json!(["Hosting"]),
+                &review,
+            );
+        }
+        if id == release {
+            assert_catalog_place_change(row, 0, "label", &json!([]), &json!(["Label"]), &review);
+        }
         if id == release {
             assert_eq!(
                 row["artist_page_id"], artist,
@@ -21941,6 +21955,22 @@ async fn catalog_review_gives_saved_and_current_places_after_two_changes() {
         .unwrap();
     assert_eq!(row["now"], "Independent, self-published");
     assert_eq!(row["after"], "On Label, self-published");
+}
+
+fn assert_catalog_place_change(
+    row: &Value,
+    index: usize,
+    part: &str,
+    now: &Value,
+    after: &Value,
+    review: &Value,
+) {
+    let message = format!(
+        "ADR 0291 items 12 and 13: give the changed {part} names. Fix catalog_review_json. {review}"
+    );
+    assert_eq!(row["place_changes"][index]["part"], part, "{message}");
+    assert_eq!(&row["place_changes"][index]["now"], now, "{message}");
+    assert_eq!(&row["place_changes"][index]["after"], after, "{message}");
 }
 
 #[tokio::test]

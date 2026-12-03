@@ -543,14 +543,22 @@ pub fn artist_page(
     })
 }
 
-/// The place of a page or a release in music words, for example
-/// "On Harbor Records, published by Northwind" (ADR 0254 items 25 and 36).
+/// The label and publisher names in a Catalog place (ADR 0291 item 13).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CatalogPlaceParts {
+    /// The label names in Catalog order.
+    pub labels: Vec<String>,
+    /// The publisher names in Catalog order.
+    pub publishers: Vec<String>,
+}
+
+/// Give the label and publisher names of a page or release (ADR 0291 items 12 and 13).
 #[must_use]
-pub fn catalog_place(
+pub fn catalog_place_parts(
     feeds: &[(FeedRow, Option<Feed>)],
     kept: &[(FeedId, FeedId)],
     page: FeedId,
-) -> String {
+) -> CatalogPlaceParts {
     let catalogs = catalogs_with_kept(feeds, kept);
     let mut above = vec![page];
     let mut labels = Vec::new();
@@ -621,17 +629,41 @@ pub fn catalog_place(
         }
         index += 1;
     }
-    labels.sort_by_key(|title| title.to_lowercase());
-    publishers.sort_by_key(|title| title.to_lowercase());
-    // A label page or a publisher page is not on a label, so its place names
+    labels.sort_by_key(|name| name.to_lowercase());
+    publishers.sort_by_key(|name| name.to_lowercase());
+    // A label page or a publisher page is not on a label, so its place has
     // only its publishers.
-    let is_label = matches!(
+    if is_label_page(feeds, page) {
+        labels.clear();
+    }
+    CatalogPlaceParts { labels, publishers }
+}
+
+/// True when the highest role of the page is label or hosting.
+fn is_label_page(feeds: &[(FeedRow, Option<Feed>)], page: FeedId) -> bool {
+    matches!(
         feeds
             .iter()
             .find(|(row, _)| row.id == page)
             .and_then(|(row, _)| row.publisher_roles.iter().min()),
         Some(PublisherRole::Label | PublisherRole::Hosting)
-    );
+    )
+}
+
+/// The place of a page or a release in music words, for example
+/// "On Harbor Records, published by Northwind" (ADR 0254 items 25 and 36).
+#[must_use]
+pub fn catalog_place(
+    feeds: &[(FeedRow, Option<Feed>)],
+    kept: &[(FeedId, FeedId)],
+    page: FeedId,
+) -> String {
+    let parts = catalog_place_parts(feeds, kept, page);
+    let labels = parts.labels;
+    let publishers = parts.publishers;
+    // A label page or a publisher page is not on a label, so its place names
+    // only its publishers.
+    let is_label = is_label_page(feeds, page);
     if is_label {
         return if publishers.is_empty() {
             "Self-published".to_owned()

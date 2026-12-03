@@ -4,7 +4,9 @@ Plan: [Studio v1 phase plan](../plans/studio-v1-phase-plan.md).
 Source: [UI findings](../reviews/2026-11-23-ui-findings.md), findings 45, 46, 55, 57 and 58.
 Decisions: [ADR 0291](../adr/0291-a-copy-brings-its-files-and-names-the-values-of-its-source-host.md). It changes [ADR 0233](../adr/0233-each-add-form-finds-on-music-index-and-copies-the-found-feed.md) items 9 and 11, [ADR 0282](../adr/0282-catalog-and-overview.md) item 97, [ADR 0265](../adr/0265-a-changed-feed-names-studio-as-its-generator.md) item 12 and [ADR 0283](../adr/0283-feed-moves-and-retirement.md) item 12.
 
-Status: in progress. Packet 276a is in the next commit.
+Status: in progress. Packet 276a is in 1393ef1. Packet 276b is in the next commit.
+
+Corrections of the main session: in 276b, three code comments that the packet deleted are back, and a label page gets no label part, because its place names only its publishers.
 
 Read ADR 0291 first. Each item number below is an item of ADR 0291. The packets change the same files (`routes.rs`, `app.js`). Start each packet only after the packet before it is committed.
 

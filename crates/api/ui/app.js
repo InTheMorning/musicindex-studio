@@ -3607,7 +3607,7 @@ function ChangeSetPage({ id, go, onChanged, feeds, catalogUndo }) {
   };
   const catalog = catalogReview(set);
   const catalogRow = (row) => html`<div class="link-row static" key=${row.id}><span class="text">
-    <span class="label">${row.title}</span>${row.now && html`<span class="summary">${row.now}</span>`}${row.after && html`<span class="summary">${row.after}</span>`}
+    <span class="label">${row.title}</span>${row.placeChanges.map((change) => html`<span class="summary">${change}</span>`)}
   </span></div>`;
   const order = set ? writableIds(set) : [];
   // The address panel and the People panel of the review (ADR 0245 items 5

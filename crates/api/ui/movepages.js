@@ -325,12 +325,15 @@ export function catalogReview(set) {
   if (set?.operation?.kind !== 'catalog') return null;
   const source = set.catalog_changes || [];
   const typeWord = (row) => ((row.medium || '').toLowerCase() === 'music' ? 'Release' : feedKind(row).label);
+  const names = (values, empty) => values.length === 0 ? empty : values.length === 1 ? values[0] : `${values.slice(0, -1).join(', ')} and ${values.at(-1)}`;
   const rows = source.map((row) => ({
     id: row.feed_id,
     title: `${row.title || 'Untitled feed'} · ${typeWord(row)}`,
     artistTitle: row.title || 'Untitled feed',
-    now: row.now == null ? null : `Now: ${row.now}`,
-    after: row.after == null ? null : `After: ${row.after}`,
+    placeChanges: (row.place_changes || []).map((change) => {
+      const label = change.part === 'label';
+      return `${label ? 'Label' : 'Publisher'}: ${names(change.now, label ? 'none' : 'self-published')} → ${names(change.after, label ? 'none' : 'self-published')}`;
+    }),
     releases: [],
   }));
   const byId = new Map(rows.map((row) => [row.id, row]));

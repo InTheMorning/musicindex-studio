@@ -600,7 +600,7 @@ The notice and Review use "Independent, published by Doerfel-Verse" after **Publ
 
 Recommendation: improvement. Use "No label · published by Doerfel-Verse", or show only the part that changes. This needs an operator decision, because ADR 0282 gives the words.
 
-Operator choice (2026-12-02): the recommendation, from a drawing. Status: decided in [ADR 0291](../adr/0291-a-copy-brings-its-files-and-names-the-values-of-its-source-host.md). [Task 276](../tasks/studio-v1-task-276-copy-files-source-host-values-place-parts-generator-and-www.md) builds it.
+Operator choice (2026-12-02): the recommendation, from a drawing. Status: decided in [ADR 0291](../adr/0291-a-copy-brings-its-files-and-names-the-values-of-its-source-host.md). Built in task 276b on 2026-12-03. A walk with a release build on the TJ data opened the Review after **＋ Publish an artist** with three artists. Each artist row and each release row said "Publisher: self-published → Doerfel-Verse". The fit check at 390 px and at 761 px gave no finding.
 
 ### Finding 56: a payee row names an LNURL address that the feeds do not pay
 

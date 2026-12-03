@@ -694,3 +694,27 @@ Recommendation: improvement. Keep one list, the group **Releases**. Its **…** 
 Show mockups first. An ADR then closes ADR 0282 item 118.
 
 Operator choice (2026-12-03): the recommendation. Status: open. Make no change until the operator check of rc.35 ends.
+
+### Finding 66: two rows of the tab Profile of a person repeat a tab
+
+Observed on 2026-12-03 in the operator check of rc.35, on the person "MaryKateUltra". The tab **Profile** has the rows "Credits" and "Payment addresses". Each row only opens the tab with the same name (`crates/api/ui/people.js`, `tab: 'feeds'` and `tab: 'payment'`). [ADR 0281](../adr/0281-a-track-page-has-tabs-and-the-profile-of-a-person-holds-its-values.md) item 15 and [ADR 0278](../adr/0278-people.md) item 124 give the rows. The row "Check your feeds" opens its own page, and no tab opens that page.
+
+Recommendation: improvement. Remove the rows "Credits" and "Payment addresses" from the tab **Profile**, and keep the row "Check your feeds". The summary lines of the two rows go away, and the tabs show the full values. Show a drawing first. An ADR then changes ADR 0281 item 15 and ADR 0278 item 124.
+
+Status: open. Make no change until the operator check of rc.35 ends.
+
+### Finding 67: "Link to an Artist or Label Page" does not say which page, and a person links to an unrelated page with one click
+
+Observed on 2026-12-03 in the operator check of rc.35, on the person "MaryKateUltra". The text of the add row is "Link to an Artist or Label Page". The text does not say that the page is the artist or label page that this person already has. The sheet "Find on Music Index: MaryKateUltra" found no feed with the name. But the group "Your artist and label pages" offered "HeyCitizen · Artist", a page of a different artist. One selection links the person to that page and fills the fields.
+
+Recommendation: improvement, in two parts:
+
+- A new text that names the page that this person already has, for example "Link to This Person's Artist or Label Page". The operator gave the idea "link to this artist/label's existing page".
+- Make an accidental link to an unrelated page less probable. Examples are:
+  - Show the pages that match the name first.
+  - Put the other pages in a closed fold.
+  - Ask a confirmation that gives the two names when they are different.
+
+Show drawings first. The operator wants to think about the second part.
+
+Status: open. Make no change until the operator check of rc.35 ends.

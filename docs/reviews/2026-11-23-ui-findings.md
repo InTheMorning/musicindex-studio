@@ -739,7 +739,19 @@ Status: open. Make no change until the operator check of rc.35 ends.
 
 Observed on 2026-12-03 in the operator check of rc.35. In "Find a Nostr profile", a search for "marykateultra" gave "Studio found no profile". A search for the npub of the same profile found "marykateultra", with its picture.
 
-Recommendation: defect to examine. Find out how the search by name works, which relays it asks, and why it did not find this profile. Then make the search more reliable.
+Research on 2026-12-03 (the research note `research_notes/studio/nostr-profile-name-search.md` of `../musicindex-research`, research commit 2690d0e, on Studio commit 1abaeef):
+
+- The default search relay `wss://search.nos.today` sent the first event for "marykateultra" after approximately 14.5 s, and EOSE after 17.9 s to 18.8 s. The result had the correct key. Studio stops the relay request after `SOURCE_LIMIT`, 5 s, in `crates/core/src/profiles.rs`.
+- At the deadline, `fetch_until` in `crates/core/src/connector/relay.rs` gives `Ok` with no events. `name_sources` adds "relay" to the failed list only for an `Err`. Thus the sheet said "Studio found no profile", and not that the relay did not answer.
+- The musicindex feed search gave no feed for the name. In one measurement, `wss://relay.ditto.pub` gave the correct profile and EOSE after 1.2 s.
+
+The main session read `SOURCE_LIMIT`, `DEFAULT_SEARCH_RELAY` and the failed list of `name_sources` in the code. The times come only from the research note.
+
+Recommendation: defect. Options from the note, for a decision of Studio:
+
+- A faster default search relay, or two search relays at the same time.
+- A longer limit for the relay source.
+- A mark "the relay did not answer" when the deadline comes before EOSE.
 
 Status: open. Make no change until the operator check of rc.35 ends.
 

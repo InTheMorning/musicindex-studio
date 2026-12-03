@@ -4,7 +4,7 @@ Plan: [Studio v1 phase plan](../plans/studio-v1-phase-plan.md).
 Decision: [ADR 0280](../adr/0280-a-people-value-is-a-proposal-and-a-changed-field-shows-its-change.md). Shared rules: musicindex ADR 0105 R-CHANGED-1 to R-CHANGED-3.
 Source: [UI findings](../reviews/2026-11-23-ui-findings.md), findings 27, 28, 34 and 39.
 
-Status: 268a to 268d are done. The human check is open. Do the packets in this sequence: 268a, 268b, 268c, 268d. Each packet starts after the main session commits the packet before it.
+Status: 268a to 268d are done. The human check passed on 2026-12-03. Do the packets in this sequence: 268a, 268b, 268c, 268d. Each packet starts after the main session commits the packet before it.
 
 - 268a: two runs of gpt-6-luna did not complete the packet. A sonnet subagent completed it. The main session changed `proposals` of the draft answer to a list for each person.
 - 268b: gpt-6-luna at high effort did the packet. The main session corrected the scope of the proposals in `refreshReviewDiff`, removed a second load of the draft and put back a comment. The walk of 2026-11-30 (`.studio-dev/journeys/runs/t268b`) showed the same draft revision before and during Review. It also showed the panel "From People" in the two themes at 1280 px and 390 px.
@@ -154,3 +154,5 @@ Mechanical acceptance criteria (268d):
 ## Human Acceptance Criteria
 
 - The operator adds a website to a person and opens a release of that person. The operator sees the proposal in the credits, selects **Use All**, and sees the changed fields marked before Review.
+
+On 2026-12-03 the operator did the check with the rc.35 release binary on the operator's data, and it passed. The credit "MaryKateUltra · Vocalist" of track 4 of "The Heycitizen Experience" already had the website of the person. Thus the operator cleared the field in the draft, with no write (ADR 0280 item 9). The field stayed empty with the change mark, and the website showed as a proposal with **Use**. After **Use**, the field had the website again. Then the operator discarded the draft. The check used **Use**, not **Use All**. Findings 74 to 77 of the [UI findings](../reviews/2026-11-23-ui-findings.md) record what the operator saw on the way.

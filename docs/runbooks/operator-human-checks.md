@@ -16,13 +16,11 @@ When a check passes, record the result in its owner and remove the item here in 
 
 These checks are for the tasks after the tag `v0.1.0-rc.34`.
 
-1. Task 268: add a website to a person, and open a release of that person. The credits show the proposal. Select **Use All**. The changed fields show the mark of a change before Review.
-   - Owner: [task 268](../tasks/studio-v1-task-268-people-proposals-and-the-changed-field-mark.md), "Human Acceptance Criteria".
-2. Task 269: do a real write with a podping. Then open the page of the feed again. The space shows, then the notice takes its place, and the content below does not move.
+1. Task 269: do a real write with a podping. Then open the page of the feed again. The space shows, then the notice takes its place, and the content below does not move.
    - Owner: [task 269](../tasks/studio-v1-task-269-the-write-notice-keeps-its-space.md), "Human acceptance criteria".
-3. Task 270: make a person from a suggestion that has a website in its credits. The website shows in the tab **Profile** of the person.
+2. Task 270: make a person from a suggestion that has a website in its credits. The website shows in the tab **Profile** of the person.
    - Owner: [task 270](../tasks/studio-v1-task-270-track-tabs-suggestion-websites-and-the-person-profile.md), "Human Acceptance Criteria".
-4. Task 271: retire a test feed on a real file host. At each step, the head line gives the state, and each button is on the row of its step. During the retire, **Delete from File Host…** does not show. After the delete, only the notice below the page head shows, with **Put the File Back**.
+3. Task 271: retire a test feed on a real file host. At each step, the head line gives the state, and each button is on the row of its step. During the retire, **Delete from File Host…** does not show. After the delete, only the notice below the page head shows, with **Put the File Back**.
    - Owner: [task 271](../tasks/studio-v1-task-271-the-buttons-of-the-retire-block-are-on-their-steps.md), "Human acceptance criteria".
 
 ## Desktop App, Release Binary Of rc.34 Or Later

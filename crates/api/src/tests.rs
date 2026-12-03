@@ -30,6 +30,50 @@ const FEED_WITH_RECIPIENTS: &str = "<rss xmlns:podcast=\"https://podcastindex.or
     </podcast:value>\
     <item><guid>t-1</guid></item></channel></rss>";
 
+#[test]
+fn copy_asset_names_follow_track_titles_and_media_extensions() {
+    use std::collections::HashSet;
+
+    let mut names = HashSet::new();
+    let first = crate::routes::unique_copy_asset_name(
+        crate::routes::copy_asset_name("https://host/audio", "audio/mpeg", "01-all-apology"),
+        &mut names,
+    );
+    assert_eq!(
+        first, "01-all-apology.mp3",
+        "ADR 0292 item 4: name audio from its track title and media type. Build the track file name."
+    );
+    let duplicate = crate::routes::unique_copy_asset_name(
+        crate::routes::copy_asset_name("https://host/other.mp3", "audio/mpeg", "02-all-apology"),
+        &mut names,
+    );
+    assert_eq!(
+        duplicate, "02-all-apology.mp3",
+        "ADR 0292 item 4: give each track its two-digit position. Use its track position."
+    );
+    let same_title = crate::routes::unique_copy_asset_name(
+        crate::routes::copy_asset_name("https://host/third.mp3", "audio/mpeg", "02-all-apology"),
+        &mut names,
+    );
+    assert_eq!(
+        same_title, "02-all-apology-2.mp3",
+        "ADR 0292 item 7: disambiguate same names with -2. Add a numeric suffix."
+    );
+    let cover = crate::routes::unique_copy_asset_name(
+        crate::routes::copy_asset_name("https://host/image", "image/jpeg", "cover"),
+        &mut names,
+    );
+    assert_eq!(
+        cover, "cover.jpg",
+        "ADR 0292 items 5 and 6: name the channel image cover and infer its extension. Use its media type."
+    );
+    assert_eq!(
+        crate::routes::slug_track_title("All! Apology (Live)"),
+        "all-apology-live",
+        "ADR 0292 item 4: replace other character runs with one hyphen. Normalize the track title."
+    );
+}
+
 /// An address check that passes each address, so that no test sends a
 /// request to the network.
 struct PassAll;
@@ -5761,6 +5805,18 @@ async fn a_copy_brings_files_to_its_file_host_before_the_first_write() {
         files.len(),
         2,
         "ADR 0291 item 3: the first write must put the downloaded files on the file host. Apply each planned copy before the feed write."
+    );
+    let file_names: Vec<_> = files
+        .iter()
+        .filter_map(|path| path.file_name().and_then(|name| name.to_str()))
+        .collect();
+    assert!(
+        file_names.contains(&"01-track.mp3"),
+        "ADR 0292 item 4: name the brought audio from its track title. Use the track file name."
+    );
+    assert!(
+        file_names.contains(&"cover.jpg"),
+        "ADR 0292 items 5 and 6: name the channel image cover with its source extension. Use the cover file name."
     );
     let uploaded: Vec<_> = files
         .iter()

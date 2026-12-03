@@ -2306,40 +2306,44 @@ struct CopyAsset {
 fn copy_assets(feed: &Feed) -> Vec<CopyAsset> {
     let mut assets = Vec::new();
     let mut seen = std::collections::HashSet::new();
-    let mut add = |url: &str, media_type: &str, size: u64| {
+    let mut names = std::collections::HashSet::new();
+    let mut image_number = 0;
+    let mut add = |url: &str, media_type: &str, size: u64, name: String| {
         // The download and the move use the plain address. A download through
         // the OP3 prefix counts a play (ADR 0076 item 3, ADR 0291 item 2).
         let url = media::plain_address(url).into_owned();
         if !seen.insert(url.clone()) {
             return;
         }
-        let source_name = url
-            .split(['?', '#'])
-            .next()
-            .unwrap_or_default()
-            .rsplit('/')
-            .next()
-            .filter(|name| !name.is_empty())
-            .unwrap_or("file");
-        let name = upload_file_name(source_name).unwrap_or_else(|_| "file".to_owned());
+        let name = unique_copy_asset_name(name, &mut names);
         assets.push(CopyAsset {
-            path: format!("{:02}-{name}", assets.len() + 1),
+            path: name,
             size,
             media_type: media_type.to_owned(),
             url,
         });
     };
     if let Some(url) = feed.image.as_deref() {
-        add(url, "image/jpeg", 0);
+        add(
+            url,
+            "image/jpeg",
+            0,
+            copy_asset_name(url, "image/jpeg", "cover"),
+        );
     }
     if let Some(url) = feed
         .rss_image
         .as_ref()
         .and_then(|image| image.url.as_deref())
     {
-        add(url, "image/jpeg", 0);
+        add(
+            url,
+            "image/jpeg",
+            0,
+            copy_asset_name(url, "image/jpeg", "cover"),
+        );
     }
-    for item in &feed.items {
+    for (track_index, item) in feed.items.iter().enumerate() {
         if let Some(enclosure) = &item.value.enclosure
             && let Some(url) = enclosure.url.as_deref()
         {
@@ -2348,26 +2352,118 @@ fn copy_assets(feed: &Feed) -> Vec<CopyAsset> {
                 .as_deref()
                 .and_then(|length| length.trim().parse::<u64>().ok())
                 .unwrap_or(0);
+            let title = item.value.title.as_deref().unwrap_or("track");
             add(
                 url,
                 enclosure.media_type.as_deref().unwrap_or("audio/mpeg"),
                 size,
+                copy_asset_name(
+                    url,
+                    enclosure.media_type.as_deref().unwrap_or("audio/mpeg"),
+                    &format!("{:02}-{}", track_index + 1, slug_track_title(title)),
+                ),
             );
         }
         if let Some(url) = item.value.image.as_deref() {
-            add(url, "image/jpeg", 0);
+            image_number += 1;
+            add(
+                url,
+                "image/jpeg",
+                0,
+                copy_asset_name(url, "image/jpeg", &format!("image-{image_number}")),
+            );
         }
         for image in &item.value.images {
             if let Some(url) = image.value.href.as_deref() {
+                image_number += 1;
+                let media_type = image.value.media_type.as_deref().unwrap_or("image/jpeg");
                 add(
                     url,
-                    image.value.media_type.as_deref().unwrap_or("image/jpeg"),
+                    media_type,
                     0,
+                    copy_asset_name(url, media_type, &format!("image-{image_number}")),
                 );
             }
         }
     }
     assets
+}
+
+/// The title of a track in lower case, with each run of other characters than
+/// letters and digits replaced by one `-` (ADR 0292 item 4).
+pub(crate) fn slug_track_title(title: &str) -> String {
+    let mut slug = String::new();
+    let mut separator = false;
+    for character in title.chars().flat_map(char::to_lowercase) {
+        if character.is_alphanumeric() {
+            if separator && !slug.is_empty() {
+                slug.push('-');
+            }
+            slug.push(character);
+            separator = false;
+        } else {
+            separator = true;
+        }
+    }
+    if slug.is_empty() {
+        "track".to_owned()
+    } else {
+        slug
+    }
+}
+
+/// The name of a brought file: the stem and the extension of the source
+/// address, or an extension from the media type (ADR 0292 items 4 to 6).
+pub(crate) fn copy_asset_name(url: &str, media_type: &str, stem: &str) -> String {
+    let address_path = url.split(['?', '#']).next().unwrap_or_default();
+    let extension = address_path
+        .rsplit('/')
+        .next()
+        .and_then(|file| file.rsplit_once('.').map(|(_, extension)| extension))
+        .filter(|extension| {
+            !extension.is_empty() && extension.chars().all(|c| c.is_ascii_alphanumeric())
+        })
+        .map_or_else(
+            || {
+                match media_type.split(';').next().unwrap_or_default().trim() {
+                    "audio/mpeg" => "mp3",
+                    "audio/mp4" => "m4a",
+                    "audio/flac" => "flac",
+                    "audio/ogg" => "ogg",
+                    "image/jpeg" => "jpg",
+                    "image/png" => "png",
+                    "image/webp" => "webp",
+                    "image/gif" => "gif",
+                    _ => "bin",
+                }
+                .to_owned()
+            },
+            str::to_ascii_lowercase,
+        );
+    format!("{stem}.{extension}")
+}
+
+/// Add `-2`, `-3` and so on to a name that is already in use (ADR 0292 item 7).
+pub(crate) fn unique_copy_asset_name(
+    name: String,
+    seen: &mut std::collections::HashSet<String>,
+) -> String {
+    if seen.insert(name.clone()) {
+        return name;
+    }
+    let (stem, extension) = name.rsplit_once('.').unwrap_or((&name, ""));
+    let mut number = 2;
+    loop {
+        let candidate = if extension.is_empty() {
+            format!("{stem}-{number}")
+        } else {
+            format!("{stem}-{number}.{extension}")
+        };
+        if seen.insert(candidate.clone()) {
+            return candidate;
+        }
+        number += 1;
+    }
 }
 
 fn queue_copied_files(w: &mut Workspace, id: FeedId, target: ConnectorId) -> Result<(), ApiError> {

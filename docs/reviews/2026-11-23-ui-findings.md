@@ -780,3 +780,15 @@ Observed on 2026-12-03 in the same sheet. "Role" showed, but both credits had a 
 Recommendation: improvement. A row shows only when the core finds a change for it in the selected feeds (ADR 0278 item 70). Show a drawing first.
 
 Status: open. Make no change until the operator check of rc.35 ends.
+
+### Finding 74: a removed website of a person has no mark in its group, and one remove counts as 2 changes
+
+Observed on 2026-12-03 in the operator check of rc.35, on the person "MaryKateUltra". The person had one website, `https://homegrownhits.xyz`, the default. After **Remove**, the group "Websites" said "No website yet." with no mark of the change. Only the tab **Profile** had the pencil. The top bar said "2 changes not saved" after one action of the operator.
+
+[ADR 0280](../adr/0280-a-people-value-is-a-proposal-and-a-changed-field-shows-its-change.md) item 13 gives the pencil to the summary line of a list with a removed entry. [ADR 0281](../adr/0281-a-track-page-has-tabs-and-the-profile-of-a-person-holds-its-values.md) item 19 gives the pencil to the tab **Profile**.
+
+Inference, not examined in the code: the remove of the default website also changes the default, and the top bar counts the two.
+
+Recommendation: defect to examine. The group of a list with a removed value shows the mark, and the count of the top bar agrees with the actions of the person. Examine the count in the code first.
+
+Status: open. Make no change until the operator check of rc.35 ends.

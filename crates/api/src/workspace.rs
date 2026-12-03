@@ -1813,7 +1813,14 @@ impl Workspace {
         if row.secret_ref.is_some() && self.vault.is_some() {
             self.touch_vault();
         }
-        connector::from_row_in(row, &self.host_env())
+        let mut env = self.host_env();
+        env.manual = self.manual_reads(row).map_err(|error| {
+            studio_core::connector::ConnectorError::new(
+                studio_core::connector::ConnectorErrorKind::Io,
+                format!("Studio could not read the feeds of the file host: {error}"),
+            )
+        })?;
+        connector::from_row_in(row, &env)
     }
 
     /// The host environment of a connector of this workspace: the vault,
@@ -1826,6 +1833,29 @@ impl Workspace {
             temporary_root: self.temporary_root(),
             ..HostEnv::default()
         }
+    }
+
+    /// The reads of a `manual` file host: the web client and the known
+    /// public address of each feed file on it (ADR 0293 item 2). Empty for
+    /// each other kind.
+    fn manual_reads(
+        &self,
+        row: &studio_core::collection::ConnectorRow,
+    ) -> Result<connector::ManualReads, studio_core::collection::CollectionError> {
+        if row.kind != connector::MANUAL_KIND {
+            return Ok(connector::ManualReads::default());
+        }
+        let addresses = self
+            .collection
+            .feeds()?
+            .into_iter()
+            .filter(|feed| feed.connector_id == Some(row.id))
+            .filter_map(|feed| Some((feed.path?, feed.public_url?)))
+            .collect();
+        Ok(connector::ManualReads {
+            web: Some(self.web.clone()),
+            addresses,
+        })
     }
 
     /// The connector of each host, like [`Workspace::hosts`], with the
@@ -1866,6 +1896,7 @@ impl Workspace {
                 signing: signing.clone(),
                 policy: self.net_policy.clone(),
                 temporary_root: self.temporary_root(),
+                manual: self.manual_reads(&row)?,
             };
             let made = connector::from_row_in(&row, &env)?;
             hosts.insert(row.id, made);
@@ -1901,6 +1932,7 @@ impl Workspace {
                 signing: signing.clone(),
                 policy: self.net_policy.clone(),
                 temporary_root: self.temporary_root(),
+                manual: self.manual_reads(&row)?,
             };
             hosts.insert(row.id, connector::from_row_in(&row, &env)?);
         }

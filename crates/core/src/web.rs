@@ -92,6 +92,17 @@ impl fmt::Display for WebError {
 
 impl std::error::Error for WebError {}
 
+/// The facts of a file that [`Web::hash_file`] read.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HashedFile {
+    /// The number of bytes.
+    pub size: u64,
+    /// The SHA-256 of the bytes, as lowercase hexadecimal.
+    pub sha256: String,
+    /// The media type of the answer, when the host gives one.
+    pub media_type: Option<String>,
+}
+
 /// A file that [`Web::get`] read.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct WebFile {
@@ -643,6 +654,67 @@ impl Web {
             ));
         }
         Ok(done)
+    }
+
+    /// Read the full file at `url` in blocks of 64 KiB and give its size, its
+    /// SHA-256 and the media type of the answer. The function keeps no full
+    /// file in memory, so it also reads a large audio file (ADR 0293 items 16
+    /// and 17).
+    ///
+    /// # Errors
+    ///
+    /// Gives a [`WebError`] for an address that is not `http` or `https`, a
+    /// status that is not 200, a file that is larger than `max_bytes`, or a
+    /// failure of the network.
+    pub fn hash_file(&self, url: &str, max_bytes: u64) -> Result<HashedFile, WebError> {
+        let lower = url.trim().to_ascii_lowercase();
+        if !(lower.starts_with("http://") || lower.starts_with("https://")) {
+            return Err(WebError::new(
+                WebErrorKind::InvalidAddress,
+                format!("{url} is not an http or https address"),
+            ));
+        }
+        let mut response = self.request_from(url, 0)?;
+        let status = response.status().as_u16();
+        if status != 200 {
+            return Err(WebError {
+                kind: WebErrorKind::Status,
+                status: Some(status),
+                message: format!("{url} answered with status {status}"),
+                body: Vec::new(),
+            });
+        }
+        let media_type = header(&response, "content-type")
+            .as_deref()
+            .and_then(media_type);
+        let too_large = || {
+            WebError::new(
+                WebErrorKind::TooLarge,
+                format!("{url} is larger than {max_bytes} bytes"),
+            )
+        };
+        let mut reader = response.body_mut().with_config().limit(u64::MAX).reader();
+        let mut hash = <sha2::Sha256 as sha2::Digest>::new();
+        let mut size = 0_u64;
+        let mut block = vec![0_u8; BLOCK_BYTES];
+        loop {
+            let read = reader
+                .read(&mut block)
+                .map_err(|e| WebError::new(WebErrorKind::Network, format!("{url}: {e}")))?;
+            if read == 0 {
+                break;
+            }
+            sha2::Digest::update(&mut hash, &block[..read]);
+            size += read as u64;
+            if size > max_bytes {
+                return Err(too_large());
+            }
+        }
+        Ok(HashedFile {
+            size,
+            sha256: crate::digest::finish_hex(hash),
+            media_type,
+        })
     }
 
     fn request_from(

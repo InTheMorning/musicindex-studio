@@ -574,6 +574,22 @@ fn workspace_router_with_shared(workspace: Workspace) -> (Router, WorkspaceHandl
         .route("/feeds/{id}/diff", get(routes::get_diff))
         .route("/feeds/{id}/keep-known-guid", post(routes::keep_known_guid))
         .route("/feeds/{id}/write", post(routes::write_feed))
+        .route(
+            "/feeds/{id}/upload-session",
+            get(routes::get_manual_upload_session).post(routes::start_manual_upload_session),
+        )
+        .route(
+            "/feeds/{id}/upload-session/rows/{row}/address",
+            post(routes::check_manual_upload_address),
+        )
+        .route(
+            "/feeds/{id}/upload-session/rows/{row}/accept",
+            post(routes::accept_manual_upload_file),
+        )
+        .route(
+            "/feeds/{id}/upload-session/feed/address",
+            post(routes::write_manual_upload_feed),
+        )
         .route("/feeds/{id}/snapshots", get(routes::list_snapshots))
         .route(
             "/feeds/{id}/snapshots/{snapshot}/draft",

@@ -401,6 +401,11 @@ impl DiffId {
     }
 }
 
+/// Give the local library files that need a hand upload for this draft.
+///
+/// # Errors
+///
+/// Gives a [`PipelineError`] when the feed, collection, or host cannot be read.
 /// A library file that an upload of the write will put on a host
 /// (ADR 0036 item 10). The UI review sheet reads [`Diff::files`].
 ///
@@ -1860,7 +1865,7 @@ fn clear_self_link(feed: &mut Feed) {
 /// Replace each placeholder address of `feed` with its public address (ADR
 /// 0122 item 15). The OP3 switch is off for a feed with placeholder tracks,
 /// because `Feed::read` reads it from the enclosures, so no prefix is added here.
-fn replace_placeholder_addresses(feed: &mut Feed, changes: &[(String, String)]) {
+pub(crate) fn replace_placeholder_addresses(feed: &mut Feed, changes: &[(String, String)]) {
     if changes.is_empty() {
         return;
     }
@@ -1970,7 +1975,7 @@ fn swap_op3_prefixes(feed: &mut Feed, old_guid: Option<&str>, new_guid: &str) {
 ///
 /// Gives none when `base_xml` is empty or is not a feed that the core can
 /// parse. The writer then uses the current rules, with no hosted position.
-fn hosted_document(draft: &DraftRow) -> Option<Document> {
+pub(crate) fn hosted_document(draft: &DraftRow) -> Option<Document> {
     if draft.base_xml.is_empty() {
         return None;
     }
@@ -2048,7 +2053,7 @@ fn same_model_without_entry_identity_or_date(a: &Feed, b: &Feed) -> bool {
 /// # Errors
 ///
 /// Gives a [`PipelineError`] when the draft is not a feed.
-fn dated_like_base(draft: DraftRow, before: &[u8]) -> Result<DraftRow, PipelineError> {
+pub(crate) fn dated_like_base(draft: DraftRow, before: &[u8]) -> Result<DraftRow, PipelineError> {
     if same_apart_from_stamp(&draft.draft_xml, before) {
         return Ok(draft);
     }
@@ -3140,6 +3145,7 @@ fn diff_planned(
     granted: bool,
     streams: Option<&dyn crate::stream::StreamCheck>,
 ) -> Result<Diff, PipelineError> {
+    ensure_manual_self_link(collection, id)?;
     let feed_row = collection.feed(id)?;
     let draft = one_cover(current_draft(collection, id)?)?;
     let feed = Feed::read(&Document::parse_bytes(&draft.draft_xml)?)?;
@@ -3224,6 +3230,44 @@ fn diff_planned(
         replaced_generator: review.replaced_generator,
         stream_problems,
     })
+}
+
+/// Set the self link before Review when a manual host keeps its verified address.
+fn ensure_manual_self_link(collection: &Collection, id: FeedId) -> Result<(), PipelineError> {
+    let row = collection.feed(id)?;
+    let Some(connector_id) = row.connector_id else {
+        return Ok(());
+    };
+    let connector = collection.connector(connector_id)?;
+    if connector.kind != crate::connector::MANUAL_KIND {
+        return Ok(());
+    }
+    let config: crate::connector::ManualHostConfig = serde_json::from_str(&connector.config)
+        .map_err(|_| {
+            PipelineError::new(
+                PipelineErrorKind::Connector,
+                "the manual file host configuration is not valid",
+            )
+        })?;
+    if !config.keeps_address_on_replace {
+        return Ok(());
+    }
+    let Some(address) = row.public_url else {
+        return Ok(());
+    };
+    let mut draft = current_draft(collection, id)?;
+    let mut feed = Feed::read(&Document::parse_bytes(&draft.draft_xml)?)?;
+    if feed.self_url() == Some(address.as_str()) {
+        return Ok(());
+    }
+    set_self_link(&mut feed, &address);
+    let mut document = Document::parse_bytes(&draft.draft_xml)?;
+    let hosted = hosted_document(&draft);
+    feed.write_hosted(&mut document, hosted.as_ref())?;
+    let base = draft.base_xml.clone();
+    draft.draft_xml = document.write().into_bytes();
+    collection.save_draft(id, &dated_like_base(draft, &base)?)?;
+    Ok(())
 }
 
 /// Each live item of `draft` that `base` does not have, or that differs
@@ -4337,6 +4381,11 @@ fn host_operations(
     // host uses that copy, so it needs no upload.
     for file in collection.library_files(feed_row.id)? {
         for planning_row in &planning_rows {
+            if let Some(connector_id) = crate::inventory::host_of(planning_row)
+                && hosts.get(connector_id)?.is_manual()
+            {
+                continue;
+            }
             let planned = match inventory::planned_path(collection, hosts, planning_row, &file) {
                 Ok(planned) => planned,
                 Err(error)
@@ -7382,6 +7431,18 @@ pub fn draft_from_snapshot(
     Ok(draft)
 }
 
+/// The bytes that [`write_draft`] writes for the current draft of a feed.
+/// The upload sheet of a `manual` file host saves these bytes (ADR 0293
+/// items 19 and 20).
+///
+/// # Errors
+///
+/// Gives a [`PipelineError`] when the feed has no draft or its XML is not
+/// valid.
+pub fn written_bytes(collection: &Collection, id: FeedId) -> Result<Vec<u8>, PipelineError> {
+    Ok(one_cover(current_draft(collection, id)?)?.draft_xml)
+}
+
 /// The draft with one channel cover (ADR 0060 item 8). When the channel
 /// `itunes:image` and the `url` of the RSS `<image>` are two different
 /// addresses, the `url` gets the address of `itunes:image`. The diff and
@@ -7402,7 +7463,10 @@ fn one_cover(mut draft: DraftRow) -> Result<DraftRow, PipelineError> {
     Ok(draft)
 }
 
-fn current_draft(collection: &Collection, id: FeedId) -> Result<DraftRow, PipelineError> {
+pub(crate) fn current_draft(
+    collection: &Collection,
+    id: FeedId,
+) -> Result<DraftRow, PipelineError> {
     collection.draft(id)?.ok_or_else(|| {
         PipelineError::new(
             PipelineErrorKind::NoDraft,

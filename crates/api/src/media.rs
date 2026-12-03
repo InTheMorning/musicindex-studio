@@ -42,6 +42,11 @@ const BLOCK_BYTES: usize = 64 * 1024;
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum Target {
     File(i64),
+    /// The approved feed file of a manual upload session.
+    ManualFeed {
+        feed: i64,
+        diff_id: String,
+    },
     /// The archive of the account (ADR 0262 item 7). The flag says if the
     /// archive holds the audio and the images. `folder` is the folder of a
     /// collection that is not open (ADR 0176 item 7), or `None` for the
@@ -80,6 +85,26 @@ impl Tickets {
     /// holds the file ID.
     pub(crate) fn issue_file(&mut self, file: i64, now: Instant) -> Result<String, ApiError> {
         self.insert(Target::File(file), now)
+    }
+
+    /// Make a ticket for the approved feed bytes of a manual session.
+    pub(crate) fn issue_manual_feed(
+        &mut self,
+        feed: i64,
+        diff_id: String,
+        now: Instant,
+    ) -> Result<String, ApiError> {
+        self.insert(Target::ManualFeed { feed, diff_id }, now)
+    }
+
+    /// The approved manual feed target of a live ticket.
+    pub(crate) fn manual_feed(&self, ticket: &str, now: Instant) -> Option<(i64, String)> {
+        match self.tickets.get(ticket) {
+            Some((Target::ManualFeed { feed, diff_id }, expires)) if now < *expires => {
+                Some((*feed, diff_id.clone()))
+            }
+            _ => None,
+        }
     }
 
     /// Make a ticket for the archive of the account (ADR 0262 item 7), or
@@ -398,6 +423,10 @@ fn attachment(name: &str) -> String {
 /// local bytes, or the copy on a host through its connector. It writes no
 /// file. The route is outside the access layer: the ticket is the access,
 /// and a ticket belongs to the workspace of one user.
+#[expect(
+    clippy::too_many_lines,
+    reason = "The route checks the archive, manual feed, and library file tickets in sequence"
+)]
 pub(crate) async fn download(
     State(shared): State<Shared>,
     Query(query): Query<AudioQuery>,
@@ -414,6 +443,47 @@ pub(crate) async fn download(
     };
     if let Some(job) = job {
         return Ok(archive_response(job));
+    }
+    let (manual_shared, ticket) = (Arc::clone(&shared), query.ticket.clone());
+    let manual = tokio::task::spawn_blocking(move || {
+        let w = lock_workspace(&manual_shared)?;
+        let Some((feed_id, diff_id)) = w.tickets.manual_feed(&ticket, Instant::now()) else {
+            return Ok::<_, ApiError>(None);
+        };
+        let hosts = w.hosts()?;
+        let library = w.library()?;
+        // ADR 0293 item 19: the core repeats the checks of item 13 before
+        // it gives the approved bytes.
+        studio_core::manual_upload::feed_download(
+            &w.collection,
+            &hosts,
+            &library,
+            &w.web,
+            studio_core::collection::FeedId(feed_id),
+            &diff_id,
+        )
+        .map(Some)
+        .map_err(|error| match error {
+            studio_core::manual_upload::UploadError::NoSession => ticket_not_valid(),
+            error => crate::routes::upload_error(error),
+        })
+    })
+    .await
+    .map_err(|error| ApiError::internal(error.to_string()))??;
+    if let Some((bytes, name)) = manual {
+        let mut response = Response::new(Body::from(bytes));
+        set_header(
+            response.headers_mut(),
+            header::CONTENT_TYPE,
+            "application/rss+xml",
+        );
+        set_header(
+            response.headers_mut(),
+            header::CONTENT_DISPOSITION,
+            &attachment(&name),
+        );
+        set_header(response.headers_mut(), header::CACHE_CONTROL, "no-store");
+        return Ok(response);
     }
     // A connector cannot move between threads, so one blocking task reads
     // the host. It drops the workspace lock before the read.

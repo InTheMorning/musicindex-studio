@@ -7516,6 +7516,423 @@ async fn an_upload_of_an_mp3_gives_its_release_address_and_facts_with_no_change_
     assert_eq!(diff["files"], json!([]));
 }
 
+#[tokio::test]
+async fn a_manual_upload_session_saves_the_approved_feed_as_a_download_ticket() {
+    let app = app();
+    let id = set_up(&app).await;
+    let (status, _) = call(&app, "GET", &format!("/api/v1/feeds/{id}/draft"), None).await;
+    assert_eq!(status, StatusCode::OK);
+    let db = rusqlite::Connection::open(app.data.path().join("collection.sqlite")).unwrap();
+    db.execute(
+        "INSERT INTO connectors (kind, name, config, created_at)
+         VALUES ('manual', 'By Hand', '{\"keeps_address_on_replace\":false}', 1)",
+        [],
+    )
+    .unwrap();
+    let connector = db.last_insert_rowid();
+    db.execute(
+        "UPDATE feeds SET connector_id = ?2, files_connector_id = ?2,
+         public_url = NULL, address_source = NULL WHERE id = ?1",
+        rusqlite::params![id, connector],
+    )
+    .unwrap();
+    db.execute("DELETE FROM feed_addresses WHERE feed_id = ?1", [id])
+        .unwrap();
+    let (status, diff) = call(&app, "GET", &format!("/api/v1/feeds/{id}/diff"), None).await;
+    assert_eq!(status, StatusCode::OK, "{diff}");
+    let (status, started) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/feeds/{id}/upload-session"),
+        Some(json!({ "diff_id": diff["id"] })),
+    )
+    .await;
+    assert_eq!(
+        status,
+        StatusCode::OK,
+        "ADR 0293 item 13: start the session for an approved diff. Check the live feed and save its snapshot. {started}"
+    );
+    let (status, session) = call(
+        &app,
+        "GET",
+        &format!("/api/v1/feeds/{id}/upload-session"),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{session}");
+    let ticket = session["feed"]["ticket"].as_str().unwrap();
+    let (status, headers, bytes) = send_raw(&app, download_request(ticket)).await;
+    assert_eq!(
+        status,
+        StatusCode::OK,
+        "ADR 0293 item 19: a feed ticket must save the approved diff bytes. Check the current diff first."
+    );
+    assert_eq!(bytes, FEED.as_bytes());
+    assert!(
+        headers[header::CONTENT_DISPOSITION]
+            .to_str()
+            .unwrap()
+            .contains("album.xml")
+    );
+}
+
+#[tokio::test]
+async fn a_manual_feed_ticket_rechecks_the_local_live_feed_before_saving() {
+    let (app, server, id) = outside_app().await;
+    set_library_root(&app);
+    let (_, _) = call(&app, "GET", &format!("/api/v1/feeds/{id}/draft"), None).await;
+    let db = rusqlite::Connection::open(app.data.path().join("collection.sqlite")).unwrap();
+    db.execute(
+        "UPDATE connectors SET kind = 'manual', config =
+         '{\"keeps_address_on_replace\":false}' WHERE id =
+         (SELECT connector_id FROM feeds WHERE id = ?1)",
+        [id],
+    )
+    .unwrap();
+    let draft = FEED.replace("<title>Album</title>", "<title>Changed</title>");
+    db.execute(
+        "UPDATE drafts SET draft_xml = ?2 WHERE feed_id = ?1",
+        rusqlite::params![id, draft.as_bytes()],
+    )
+    .unwrap();
+    let (status, diff) = call(&app, "GET", &format!("/api/v1/feeds/{id}/diff"), None).await;
+    assert_eq!(status, StatusCode::OK, "{diff}");
+    let (status, _) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/feeds/{id}/upload-session"),
+        Some(json!({ "diff_id": diff["id"] })),
+    )
+    .await;
+    assert_eq!(
+        status,
+        StatusCode::OK,
+        "ADR 0293 item 13: start after the hosted file matches the draft base. Save its snapshot."
+    );
+    let (_, session) = call(
+        &app,
+        "GET",
+        &format!("/api/v1/feeds/{id}/upload-session"),
+        None,
+    )
+    .await;
+    let ticket = session["feed"]["ticket"].as_str().unwrap();
+    let (saved_status, _, saved) = send_raw(&app, download_request(ticket)).await;
+    assert_eq!(saved_status, StatusCode::OK);
+    server.set("/new.xml", 200, saved.clone());
+    let (status, changed_address) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/feeds/{id}/upload-session/feed/address"),
+        Some(json!({
+            "address": server.url("/new.xml"),
+            "diff_id": diff["id"],
+        })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CONFLICT, "{changed_address}");
+    assert_eq!(changed_address["error"]["code"], "new_address");
+    assert_eq!(
+        changed_address["error"]["details"]["before"],
+        server.url("/album.xml")
+    );
+    assert_eq!(
+        changed_address["error"]["details"]["now"],
+        server.url("/new.xml")
+    );
+    server.set(
+        "/album.xml",
+        200,
+        b"<rss><channel><title>Outside</title></channel></rss>".to_vec(),
+    );
+    let (status, body, _) = send(&app, download_request(ticket)).await;
+    assert_eq!(
+        status,
+        StatusCode::CONFLICT,
+        "ADR 0293 item 19: a feed ticket must repeat the live-file check. Stop when it changed. {body}"
+    );
+    assert_eq!(body["error"]["code"], "live_feed_changed");
+}
+
+#[tokio::test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "the test walks one row through each status of ADR 0293 items 16 to 18 in order"
+)]
+async fn a_manual_session_checks_shared_files_and_accepts_different_bytes() {
+    let (app, server, id) = outside_app().await;
+    set_library_root(&app);
+    let audio = std::fs::read(media_path("tagged.mp3")).unwrap();
+    let (status, file) = upload(&app, id, "tagged.mp3", audio.clone()).await;
+    assert_eq!(status, StatusCode::CREATED, "{file}");
+    let (_, _) = call(&app, "GET", &format!("/api/v1/feeds/{id}/draft"), None).await;
+    let db = rusqlite::Connection::open(app.data.path().join("collection.sqlite")).unwrap();
+    db.execute(
+        "UPDATE connectors SET kind = 'manual', config =
+         '{\"keeps_address_on_replace\":false}' WHERE id =
+         (SELECT connector_id FROM feeds WHERE id = ?1)",
+        [id],
+    )
+    .unwrap();
+    let enclosure = format!(
+        "<enclosure url=\"pending:album/tagged.mp3\" length=\"{}\" type=\"audio/mpeg\"/>",
+        audio.len()
+    );
+    let draft = FEED
+        .replace("</item>", &format!("{enclosure}</item>"))
+        .replace(
+            "</channel>",
+            &format!("<item><guid>t-2</guid>{enclosure}</item></channel>"),
+        );
+    db.execute(
+        "UPDATE drafts SET draft_xml = ?2 WHERE feed_id = ?1",
+        rusqlite::params![id, draft.as_bytes()],
+    )
+    .unwrap();
+    let (status, diff) = call(&app, "GET", &format!("/api/v1/feeds/{id}/diff"), None).await;
+    assert_eq!(status, StatusCode::OK, "{diff}");
+    let (status, started) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/feeds/{id}/upload-session"),
+        Some(json!({ "diff_id": diff["id"] })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{started}");
+    assert_eq!(
+        started["rows"].as_array().unwrap().len(),
+        1,
+        "ADR 0293 item 14: one shared library file gets one upload row. Deduplicate by file ID."
+    );
+    let row = started["rows"][0]["file_id"].as_i64().unwrap();
+    let (status, session) = call(
+        &app,
+        "GET",
+        &format!("/api/v1/feeds/{id}/upload-session"),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{session}");
+    assert!(
+        session["feed"]["ticket"].is_null(),
+        "ADR 0293 items 18 and 19: the feed row gives no Save File while a file row is open, because the feed still has placeholder addresses. Give the feed ticket only when manual_upload::view says feed_ready."
+    );
+    let (status, failed) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/feeds/{id}/upload-session/rows/{row}/address"),
+        Some(json!({ "address": server.url("/missing.mp3") })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{failed}");
+    assert_eq!(failed["status"], "read_failed");
+    // Review of 278b, finding 2: a file larger than the feed limit of 5 MiB
+    // must pass the read.
+    server.set("/different.mp3", 200, vec![7_u8; 6 * 1024 * 1024]);
+    let (status, different) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/feeds/{id}/upload-session/rows/{row}/address"),
+        Some(json!({ "address": server.url("/different.mp3") })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{different}");
+    assert_eq!(different["status"], "different");
+    let (status, accepted) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/feeds/{id}/upload-session/rows/{row}/accept"),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{accepted}");
+    assert_eq!(accepted["status"], "accepted");
+    assert!(accepted["diff_id"].is_string());
+    let applied = draft_xml_of(&app, id);
+    assert!(
+        applied.contains(&server.url("/different.mp3")),
+        "ADR 0293 item 18: the settle puts the accepted address into the draft. Fix manual_upload::settle_rows."
+    );
+    server.set("/same.mp3", 200, audio.clone());
+    let (status, again) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/feeds/{id}/upload-session/rows/{row}/address"),
+        Some(json!({ "address": server.url("/same.mp3") })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{again}");
+    assert_eq!(again["status"], "checked");
+    assert!(again["diff_id"].is_string());
+    let replaced = draft_xml_of(&app, id);
+    assert!(
+        replaced.contains(&server.url("/same.mp3"))
+            && !replaced.contains(&server.url("/different.mp3")),
+        "ADR 0293 item 18: a second paste on a settled row replaces the address that the first settle applied. Keep applied_address on the row and replace it in manual_upload::apply_addresses."
+    );
+}
+
+/// The draft XML of a feed, as text.
+fn draft_xml_of(app: &App, id: i64) -> String {
+    let db = rusqlite::Connection::open(app.data.path().join("collection.sqlite")).unwrap();
+    let xml: Vec<u8> = db
+        .query_row(
+            "SELECT draft_xml FROM drafts WHERE feed_id = ?1",
+            [id],
+            |row| row.get(0),
+        )
+        .unwrap();
+    String::from_utf8(xml).unwrap()
+}
+
+#[tokio::test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "the test does a first write and a second write at the same address in order"
+)]
+async fn a_verified_manual_feed_write_uses_the_approved_diff() {
+    let (app, server, id) = outside_app().await;
+    set_library_root(&app);
+    let (_, _) = call(&app, "GET", &format!("/api/v1/feeds/{id}/draft"), None).await;
+    let feed_xml = b"<rss xmlns:podcast=\"https://podcastindex.org/namespace/1.0\"><channel><title>Upload</title><podcast:guid>g-1</podcast:guid><podcast:medium>music</podcast:medium></channel></rss>";
+    let db = rusqlite::Connection::open(app.data.path().join("collection.sqlite")).unwrap();
+    db.execute(
+        "UPDATE connectors SET kind = 'manual', config =
+         '{\"keeps_address_on_replace\":false}' WHERE id =
+         (SELECT connector_id FROM feeds WHERE id = ?1)",
+        [id],
+    )
+    .unwrap();
+    db.execute("DELETE FROM feed_addresses WHERE feed_id = ?1", [id])
+        .unwrap();
+    db.execute(
+        "UPDATE feeds SET public_url = NULL, address_source = NULL WHERE id = ?1",
+        [id],
+    )
+    .unwrap();
+    db.execute(
+        "UPDATE drafts SET base_version = NULL, base_xml = X'', draft_xml = ?2 WHERE feed_id = ?1",
+        rusqlite::params![id, feed_xml],
+    )
+    .unwrap();
+    let (status, diff) = call(&app, "GET", &format!("/api/v1/feeds/{id}/diff"), None).await;
+    assert_eq!(status, StatusCode::OK, "{diff}");
+    let (status, started) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/feeds/{id}/upload-session"),
+        Some(json!({ "diff_id": diff["id"] })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{started}");
+    let (_, session) = call(
+        &app,
+        "GET",
+        &format!("/api/v1/feeds/{id}/upload-session"),
+        None,
+    )
+    .await;
+    let ticket = session["feed"]["ticket"].as_str().unwrap();
+    let (status, _, saved) = send_raw(&app, download_request(ticket)).await;
+    assert_eq!(status, StatusCode::OK);
+    server.set(
+        "/wrong.xml",
+        200,
+        b"<rss><channel><title>Wrong</title></channel></rss>".to_vec(),
+    );
+    let (status, different) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/feeds/{id}/upload-session/feed/address"),
+        Some(json!({
+            "address": server.url("/wrong.xml"),
+            "diff_id": diff["id"],
+        })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CONFLICT, "{different}");
+    assert_eq!(different["error"]["code"], "different_file");
+    server.set("/uploaded.xml", 200, saved.clone());
+    let (status, written) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/feeds/{id}/upload-session/feed/address"),
+        Some(json!({
+            "address": server.url("/uploaded.xml"),
+            "diff_id": diff["id"],
+        })),
+    )
+    .await;
+    assert_eq!(
+        status,
+        StatusCode::OK,
+        "ADR 0293 item 20: record only the verified approved bytes through write_draft. {written}"
+    );
+    assert_eq!(written["written"], true);
+    let row = db
+        .query_row("SELECT public_url FROM feeds WHERE id = ?1", [id], |row| {
+            row.get::<_, Option<String>>(0)
+        })
+        .unwrap();
+    assert_eq!(row.as_deref(), Some(server.url("/uploaded.xml").as_str()));
+    let recorded = db
+        .query_row(
+            "SELECT written_xml FROM feed_writes WHERE feed_id = ?1",
+            [id],
+            |row| row.get::<_, Option<Vec<u8>>>(0),
+        )
+        .unwrap();
+    assert_eq!(recorded.as_deref(), Some(saved.as_ref()));
+
+    // Review of 278b, finding 1: a second write replaces the file at the
+    // known address. The write must not read that address again as the
+    // live file, because it holds the new upload now.
+    let (status, opened) = call(&app, "GET", &format!("/api/v1/feeds/{id}/draft"), None).await;
+    assert_eq!(status, StatusCode::OK, "{opened}");
+    let draft = draft_xml_of(&app, id).replace("<title>Upload</title>", "<title>Upload 2</title>");
+    db.execute(
+        "UPDATE drafts SET draft_xml = ?2 WHERE feed_id = ?1",
+        rusqlite::params![id, draft.as_bytes()],
+    )
+    .unwrap();
+    let (status, diff) = call(&app, "GET", &format!("/api/v1/feeds/{id}/diff"), None).await;
+    assert_eq!(status, StatusCode::OK, "{diff}");
+    let (status, started) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/feeds/{id}/upload-session"),
+        Some(json!({ "diff_id": diff["id"] })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{started}");
+    let (_, session) = call(
+        &app,
+        "GET",
+        &format!("/api/v1/feeds/{id}/upload-session"),
+        None,
+    )
+    .await;
+    let ticket = session["feed"]["ticket"].as_str().unwrap();
+    let (status, _, second) = send_raw(&app, download_request(ticket)).await;
+    assert_eq!(status, StatusCode::OK);
+    server.set("/uploaded.xml", 200, second.clone());
+    let (status, rewritten) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/feeds/{id}/upload-session/feed/address"),
+        Some(json!({
+            "address": server.url("/uploaded.xml"),
+            "diff_id": diff["id"],
+        })),
+    )
+    .await;
+    assert_eq!(
+        status,
+        StatusCode::OK,
+        "ADR 0293 items 19 and 20: the write after a replace at the known address uses the snapshot of item 13 as the live file. Do not read the address again in manual_upload::write_feed. {rewritten}"
+    );
+}
+
 /// The name of an upload comes from the browser. A file goes only into
 /// the folder of its release, so the route keeps only the last part of the
 /// name, and refuses a name that is no file name.

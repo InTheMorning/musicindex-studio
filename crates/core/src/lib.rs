@@ -34,6 +34,7 @@ pub mod keysend;
 pub mod library;
 pub mod live;
 pub mod lookup;
+pub mod manual_upload;
 pub mod media;
 pub mod medium_problem;
 pub mod merge;

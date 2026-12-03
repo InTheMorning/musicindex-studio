@@ -32,6 +32,7 @@ use studio_core::inventory::{self, Hosts, planned_path_on};
 use studio_core::keysend::{self, GuessSource, Lookup, LookupStatus};
 use studio_core::library::{self, Library};
 use studio_core::live::{self, LiveStatus};
+use studio_core::manual_upload;
 use studio_core::media;
 use studio_core::migrate;
 use studio_core::move_link;
@@ -5796,6 +5797,217 @@ pub(crate) struct Write {
     /// diff (ADR 0050 item 12).
     #[serde(default)]
     signed_events: Vec<Value>,
+}
+
+/// The API error of a step of an upload session (ADR 0293 items 12 to 28).
+pub(crate) fn upload_error(error: manual_upload::UploadError) -> ApiError {
+    use manual_upload::UploadError as E;
+    let conflict =
+        |code: &'static str, message: &str| ApiError::new(StatusCode::CONFLICT, code, message);
+    match error {
+        E::NotManualHost => conflict(
+            "not_manual_host",
+            "the feed does not use a manual file host",
+        ),
+        E::NoSession => ApiError::new(
+            StatusCode::NOT_FOUND,
+            "no_upload_session",
+            "start the upload session first",
+        ),
+        E::DiffNotApproved => conflict(
+            "diff_not_approved",
+            "the draft changed after Review; review the feed again",
+        ),
+        E::LiveReadFailed => conflict(
+            "live_feed_unavailable",
+            "Studio could not read the live feed; check its address and try again",
+        ),
+        E::LiveChanged => conflict(
+            "live_feed_changed",
+            "the live feed changed after the draft started; review the feed again",
+        ),
+        E::RowNotFound => ApiError::new(
+            StatusCode::NOT_FOUND,
+            "upload_row_not_found",
+            "this file is not in the upload session",
+        ),
+        E::FileNotDifferent => conflict(
+            "file_not_different",
+            "check the pasted address before you accept it",
+        ),
+        E::AddressMissing => conflict("address_missing", "paste the file address again"),
+        E::ReadFailed => ApiError::new(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "read_failed",
+            "Studio could not read this address",
+        ),
+        E::FilesNotChecked => conflict(
+            "files_not_checked",
+            "check each file row before you save the feed",
+        ),
+        E::DifferentFile => conflict(
+            "different_file",
+            "the file at this address is not the file that Studio saved. Upload the saved file again.",
+        ),
+        E::NewAddress { before, now } => conflict(
+            "new_address",
+            &format!("the feed address changed: before {before}; now {now}"),
+        )
+        .with_details(json!({ "before": before, "now": now })),
+        E::Pipeline(error) => error.into(),
+    }
+}
+
+#[derive(Deserialize)]
+pub(crate) struct ManualSessionRequest {
+    diff_id: String,
+}
+
+/// Start or restart the upload session of the approved diff (ADR 0293 item 13).
+pub(crate) async fn start_manual_upload_session(
+    State(shared): State<Shared>,
+    Path(id): Path<i64>,
+    Json(body): Json<ManualSessionRequest>,
+) -> ApiResult {
+    blocking(shared, move |w| {
+        let id = FeedId(id);
+        let hosts = w.hosts()?;
+        let library = w.library()?;
+        let rows = manual_upload::start(&w.collection, &hosts, &library, &w.web, id, &body.diff_id)
+            .map_err(upload_error)?;
+        let feed = w.collection.feed(id)?;
+        Ok(Json(json!({
+            "feed_id": id.0,
+            "rows": rows,
+            "feed": { "path": feed.path, "status": "ready" }
+        })))
+    })
+    .await
+}
+
+/// Give the rows of the upload session with a save ticket for each row
+/// (ADR 0293 items 14, 15 and 19).
+pub(crate) async fn get_manual_upload_session(
+    State(shared): State<Shared>,
+    Path(id): Path<i64>,
+) -> ApiResult {
+    blocking(shared, move |w| {
+        let id = FeedId(id);
+        let hosts = w.hosts()?;
+        let library = w.library()?;
+        let view = manual_upload::view(&w.collection, &hosts, &library, id).map_err(upload_error)?;
+        let now = std::time::Instant::now();
+        let rows = view
+            .rows
+            .iter()
+            .map(|row| {
+                Ok(json!({
+                    "file_id": row.file_id,
+                    "path": row.path,
+                    "size": row.size,
+                    "media_type": row.media_type,
+                    "address": row.address,
+                    "status": row.status,
+                    "needed": row.needed,
+                    "ticket": w.tickets.issue_file(row.file_id, now)?,
+                }))
+            })
+            .collect::<Result<Vec<_>, ApiError>>()?;
+        let session = w.collection.manual_upload_session(id)?;
+        let feed_ticket = match session.filter(|_| view.feed_ready) {
+            Some(session) => Some(w.tickets.issue_manual_feed(id.0, session.approved_diff_id, now)?),
+            None => None,
+        };
+        let feed = w.collection.feed(id)?;
+        Ok(Json(json!({
+            "feed_id": id.0,
+            "rows": rows,
+            "feed": { "path": feed.path, "ticket": feed_ticket, "review_required": feed_ticket.is_none() }
+        })))
+    })
+    .await
+}
+
+#[derive(Deserialize)]
+pub(crate) struct ManualAddressRequest {
+    address: String,
+}
+
+#[derive(Deserialize)]
+pub(crate) struct ManualFeedAddressRequest {
+    address: String,
+    diff_id: String,
+}
+
+/// Check one pasted file address (ADR 0293 items 16 to 18).
+pub(crate) async fn check_manual_upload_address(
+    State(shared): State<Shared>,
+    Path((id, row_id)): Path<(i64, i64)>,
+    Json(body): Json<ManualAddressRequest>,
+) -> ApiResult {
+    blocking(shared, move |w| {
+        let hosts = w.hosts()?;
+        let library = w.library()?;
+        let result = manual_upload::paste(
+            &w.collection,
+            &hosts,
+            &library,
+            &w.web,
+            FeedId(id),
+            row_id,
+            &body.address,
+        )
+        .map_err(upload_error)?;
+        Ok(Json(
+            json!({ "status": result.status, "diff_id": result.diff_id }),
+        ))
+    })
+    .await
+}
+
+/// **Use It Anyway** for one row with different bytes (ADR 0293 item 17).
+pub(crate) async fn accept_manual_upload_file(
+    State(shared): State<Shared>,
+    Path((id, row_id)): Path<(i64, i64)>,
+) -> ApiResult {
+    blocking(shared, move |w| {
+        let hosts = w.hosts()?;
+        let library = w.library()?;
+        let result =
+            manual_upload::accept(&w.collection, &hosts, &library, &w.web, FeedId(id), row_id)
+                .map_err(upload_error)?;
+        Ok(Json(
+            json!({ "status": result.status, "diff_id": result.diff_id }),
+        ))
+    })
+    .await
+}
+
+/// Verify the pasted feed address and record the write (ADR 0293 items 19
+/// to 22, 26 and 27).
+pub(crate) async fn write_manual_upload_feed(
+    State(shared): State<Shared>,
+    Path(id): Path<i64>,
+    Json(body): Json<ManualFeedAddressRequest>,
+) -> ApiResult {
+    blocking(shared, move |w| {
+        let hosts = w.hosts()?;
+        let library = w.library()?;
+        manual_upload::write_feed(
+            &mut w.collection,
+            hosts,
+            &library,
+            &w.web,
+            w.link_reader.0.as_ref(),
+            FeedId(id),
+            &body.address,
+            &body.diff_id,
+        )
+        .map_err(upload_error)?;
+        w.announcer.wake();
+        Ok(Json(json!({ "written": true, "address": body.address })))
+    })
+    .await
 }
 
 pub(crate) async fn keep_known_guid(

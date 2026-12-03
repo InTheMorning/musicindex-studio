@@ -1,0 +1,845 @@
+//! The upload sessions of a `manual` file host (ADR 0293 items 12 to 27).
+//!
+//! The core keeps each step of a session: the rows, the check of each pasted
+//! address, the live check, the settle of item 18 and the verified write of
+//! item 20. The API routes only parse a request, call a function here and
+//! make the JSON (ADR 0002).
+
+use serde::{Deserialize, Serialize};
+
+use crate::collection::{
+    Collection, CollectionError, ConnectorId, ConnectorRow, FeedId, LibraryFile, LibraryFileId,
+    ManualUploadSession,
+};
+use crate::connector::{FileRead, ManualHost, Version};
+use crate::feed::Feed;
+use crate::inventory::{self, Hosts};
+use crate::library::Library;
+use crate::move_link::FeedReader;
+use crate::pipeline::{self, PipelineError};
+use crate::web::{HashedFile, Web};
+use crate::xml::Document;
+
+/// The outcome of the live feed check for an upload session.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LiveCheckError {
+    /// Studio could not read the live feed.
+    ReadFailed,
+    /// The live feed bytes differ from the saved session bytes.
+    Changed,
+}
+
+/// Check the live feed bytes for an upload session.
+///
+/// # Errors
+///
+/// Gives `ReadFailed` when the address cannot be read. Gives `Changed` when
+/// the current bytes differ from the expected bytes.
+pub fn check_live(
+    web: &Web,
+    address: Option<&str>,
+    expected: Option<&[u8]>,
+) -> Result<Option<Vec<u8>>, LiveCheckError> {
+    match (address, expected) {
+        (None, None) => Ok(None),
+        (None, Some(_)) => Err(LiveCheckError::Changed),
+        (Some(address), expected) => {
+            let bytes =
+                crate::outside::read_hosted(web, address).ok_or(LiveCheckError::ReadFailed)?;
+            if expected.is_some_and(|expected| expected != bytes) {
+                return Err(LiveCheckError::Changed);
+            }
+            Ok(Some(bytes))
+        }
+    }
+}
+
+/// The condition of one file in a manual upload session.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RowStatus {
+    /// The address needs a check.
+    Open,
+    /// The address has the library file bytes.
+    Checked,
+    /// The address has different bytes.
+    Different,
+    /// The user accepted the different bytes.
+    Accepted,
+    /// Studio could not read the address.
+    ReadFailed,
+}
+
+/// The largest file that a check reads at a pasted address. It is the
+/// limit of a file that Studio takes in an upload.
+const MAX_FILE_BYTES: u64 = 2 * 1024 * 1024 * 1024;
+
+/// The result of checking one pasted file address.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AddressCheck {
+    /// The status to save for the upload row.
+    pub status: RowStatus,
+    /// The size, the SHA-256 and the media type of the hosted file, when
+    /// the read succeeds.
+    pub hosted: Option<HashedFile>,
+}
+
+/// Read the full file at a pasted address and compare its SHA-256 with the
+/// library file (items 16 and 17). The read keeps no full file in memory,
+/// so a large audio file passes.
+#[must_use]
+pub fn check_address(web: &Web, address: &str, expected_sha256: &str) -> AddressCheck {
+    let Ok(hosted) = web.hash_file(address, MAX_FILE_BYTES) else {
+        return AddressCheck {
+            status: RowStatus::ReadFailed,
+            hosted: None,
+        };
+    };
+    let status = if hosted.sha256 == expected_sha256 {
+        RowStatus::Checked
+    } else {
+        RowStatus::Different
+    };
+    AddressCheck {
+        status,
+        hosted: Some(hosted),
+    }
+}
+
+/// One library file row of a manual upload session.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct UploadRow {
+    /// The library file ID.
+    pub file_id: i64,
+    /// The file path in the release.
+    pub path: String,
+    /// The expected number of bytes.
+    pub size: u64,
+    /// The expected media type.
+    pub media_type: String,
+    /// The expected SHA-256.
+    pub sha256: String,
+    /// The address entered by the user.
+    pub address: Option<String>,
+    /// The result of the address check.
+    pub status: RowStatus,
+    /// The number of bytes read from the address.
+    pub actual_size: Option<u64>,
+    /// The media type read from the address.
+    pub actual_media_type: Option<String>,
+    /// The SHA-256 read from the address.
+    pub actual_sha256: Option<String>,
+    /// This file still needs an upload.
+    #[serde(default)]
+    pub needed: bool,
+    /// The address that the settle of item 18 put into the draft. A later
+    /// paste on the row replaces this address.
+    #[serde(default)]
+    pub applied_address: Option<String>,
+}
+
+/// Give the content version of the given bytes.
+#[must_use]
+pub fn version(bytes: &[u8]) -> Version {
+    crate::digest::content_version(bytes)
+}
+
+/// Give the SHA-256 of the given bytes.
+#[must_use]
+pub fn sha256(bytes: &[u8]) -> String {
+    crate::digest::sha256_hex(&[bytes])
+}
+
+/// Give the local files that need an upload for the approved draft.
+///
+/// # Errors
+///
+/// Gives a pipeline error when Studio cannot read the feed or its files.
+pub fn files(
+    collection: &Collection,
+    hosts: &Hosts,
+    feed: FeedId,
+) -> Result<Vec<LibraryFile>, PipelineError> {
+    let row = collection.feed(feed)?;
+    let connector_id = row.connector_id.ok_or_else(|| {
+        PipelineError::new(
+            pipeline::PipelineErrorKind::ReadOnly,
+            "the feed has no file host",
+        )
+    })?;
+    if !hosts.get(connector_id)?.is_manual() {
+        return Err(PipelineError::new(
+            pipeline::PipelineErrorKind::InvalidOperation,
+            "the feed does not use a manual file host",
+        ));
+    }
+    let (model, _) = pipeline::draft_model(collection, feed)?;
+    let addresses = pipeline::feed_addresses(&model);
+    let mut result = Vec::new();
+    for file in collection.library_files(feed)? {
+        if !file.local || file.sha256.is_none() {
+            continue;
+        }
+        let planned = inventory::planned_path(collection, hosts, &row, &file)?;
+        if !planned
+            .url
+            .as_deref()
+            .is_some_and(inventory::is_placeholder_address)
+            || !addresses
+                .iter()
+                .any(|address| Some(address.as_ref()) == planned.url.as_deref())
+        {
+            continue;
+        }
+        result.push(file);
+    }
+    Ok(result)
+}
+
+/// One address change of the draft: the library file, the address that the
+/// draft has now (the placeholder, or the address of an earlier settle) and
+/// the pasted address.
+pub struct AddressChange {
+    /// The library file of the row.
+    pub file: LibraryFileId,
+    /// The address of an earlier settle, or `None` for the placeholder.
+    pub applied: Option<String>,
+    /// The pasted address.
+    pub address: String,
+}
+
+/// Put the pasted addresses into the draft (item 18). Each change replaces
+/// the placeholder of its file, or the address that an earlier settle put
+/// there. A change whose address is already in the draft does nothing.
+///
+/// # Errors
+///
+/// Gives a pipeline error when an upload row is not a local file of the feed.
+pub fn apply_addresses(
+    collection: &Collection,
+    feed: FeedId,
+    changes: &[AddressChange],
+) -> Result<(), PipelineError> {
+    let row = collection.feed(feed)?;
+    let draft = pipeline::current_draft(collection, feed)?;
+    let mut model = Feed::read(&Document::parse_bytes(&draft.draft_xml)?)?;
+    let present = pipeline::feed_addresses(&model);
+    let mut replaced = Vec::new();
+    for change in changes {
+        let file = collection.library_file(change.file)?;
+        if file.feed_id != feed || !file.local {
+            return Err(PipelineError::new(
+                pipeline::PipelineErrorKind::InvalidOperation,
+                "the upload row is not a local file of this feed",
+            ));
+        }
+        let from = change.applied.clone().unwrap_or_else(|| {
+            format!(
+                "{}{}",
+                inventory::PLACEHOLDER_ADDRESS_PREFIX,
+                pipeline::release_path(row.path.as_deref().unwrap_or(""), &file.path)
+            )
+        });
+        if from == change.address || !present.iter().any(|current| current.as_ref() == from) {
+            continue;
+        }
+        replaced.push((from, change.address.clone()));
+    }
+    if replaced.is_empty() {
+        return Ok(());
+    }
+    pipeline::replace_placeholder_addresses(&mut model, &replaced);
+    let base = draft.base_xml.clone();
+    let mut updated = draft;
+    let mut document = Document::parse_bytes(&updated.draft_xml)?;
+    let hosted = pipeline::hosted_document(&updated);
+    model.write_hosted(&mut document, hosted.as_ref())?;
+    updated.draft_xml = document.write().into_bytes();
+    let updated = pipeline::dated_like_base(updated, &base)?;
+    collection.save_draft(feed, &updated)?;
+    Ok(())
+}
+
+/// Refresh upload rows from the current draft and library.
+///
+/// # Errors
+///
+/// Gives a pipeline error when Studio cannot read the feed or its files.
+pub fn refresh_rows(
+    collection: &Collection,
+    hosts: &Hosts,
+    feed: FeedId,
+    mut rows: Vec<UploadRow>,
+) -> Result<Vec<UploadRow>, PipelineError> {
+    rows.retain(|row| collection.library_file(LibraryFileId(row.file_id)).is_ok());
+    for row in &mut rows {
+        row.needed = false;
+        if let Ok(file) = collection.library_file(LibraryFileId(row.file_id))
+            && file.sha256.as_deref() != Some(row.sha256.as_str())
+        {
+            row.path = file.path;
+            row.size = file.size;
+            row.media_type = file.media_type;
+            row.sha256 = file.sha256.unwrap_or_default();
+            row.address = None;
+            row.status = RowStatus::Open;
+            row.actual_size = None;
+            row.actual_media_type = None;
+            row.actual_sha256 = None;
+        }
+    }
+    for file in files(collection, hosts, feed)? {
+        if let Some(old) = rows.iter_mut().find(|row| row.file_id == file.id.0) {
+            if old.sha256 == file.sha256.as_deref().unwrap_or_default() {
+                old.needed = true;
+                continue;
+            }
+            *old = UploadRow {
+                file_id: file.id.0,
+                path: file.path,
+                size: file.size,
+                media_type: file.media_type,
+                sha256: file.sha256.unwrap_or_default(),
+                address: None,
+                status: RowStatus::Open,
+                actual_size: None,
+                actual_media_type: None,
+                actual_sha256: None,
+                needed: true,
+                applied_address: None,
+            };
+        } else {
+            rows.push(UploadRow {
+                file_id: file.id.0,
+                path: file.path,
+                size: file.size,
+                media_type: file.media_type,
+                sha256: file.sha256.unwrap_or_default(),
+                address: None,
+                status: RowStatus::Open,
+                actual_size: None,
+                actual_media_type: None,
+                actual_sha256: None,
+                needed: true,
+                applied_address: None,
+            });
+        }
+    }
+    Ok(rows)
+}
+
+/// When each row that the draft needs is done, put the pasted addresses
+/// into the draft and give the new diff ID (item 18). A row that an earlier
+/// settle applied counts too, so a second paste on it replaces its address.
+/// Each applied row keeps its address in `applied_address`.
+///
+/// # Errors
+///
+/// Gives a pipeline error when Studio cannot update or read the draft.
+pub fn settle_rows(
+    collection: &Collection,
+    hosts: &Hosts,
+    library: &Library,
+    feed: FeedId,
+    rows: &mut [UploadRow],
+) -> Result<Option<String>, PipelineError> {
+    if !files_done(rows) {
+        return Ok(None);
+    }
+    let changes: Vec<_> = rows
+        .iter()
+        .filter(|row| counts(row))
+        .filter_map(|row| {
+            row.address.as_ref().map(|address| AddressChange {
+                file: LibraryFileId(row.file_id),
+                applied: row.applied_address.clone(),
+                address: address.clone(),
+            })
+        })
+        .collect();
+    apply_addresses(collection, feed, &changes)?;
+    for row in rows.iter_mut().filter(|row| counts(row)) {
+        row.applied_address.clone_from(&row.address);
+    }
+    let diff = pipeline::diff(collection, hosts, library, feed)?;
+    Ok(Some(diff.id.as_str().to_owned()))
+}
+
+/// True when the draft needs the row: its file still has a placeholder, or
+/// an earlier settle put its address into the draft.
+fn counts(row: &UploadRow) -> bool {
+    row.needed || row.applied_address.is_some()
+}
+
+/// Why a step of an upload session stops.
+#[derive(Debug)]
+pub enum UploadError {
+    /// The feed has no file host, or its file host is not `manual`.
+    NotManualHost,
+    /// The feed has no upload session, or the session is for a different
+    /// diff.
+    NoSession,
+    /// The diff changed after Review (ADR 0293 item 23).
+    DiffNotApproved,
+    /// Studio could not read the live feed (items 13 and 19).
+    LiveReadFailed,
+    /// The live feed changed (items 13 and 19).
+    LiveChanged,
+    /// The row is not in the session.
+    RowNotFound,
+    /// **Use It Anyway** needs a row with different bytes (item 17).
+    FileNotDifferent,
+    /// The row has no pasted address.
+    AddressMissing,
+    /// Studio could not read the pasted address.
+    ReadFailed,
+    /// A file row is not checked yet (item 18).
+    FilesNotChecked,
+    /// The bytes at the pasted feed address are not the approved bytes
+    /// (item 22).
+    DifferentFile,
+    /// The feed is at a different address now (item 28).
+    NewAddress {
+        /// The known address of the feed.
+        before: String,
+        /// The pasted address.
+        now: String,
+    },
+    /// A step of the pipeline or of the collection failed.
+    Pipeline(PipelineError),
+}
+
+impl From<PipelineError> for UploadError {
+    fn from(error: PipelineError) -> Self {
+        Self::Pipeline(error)
+    }
+}
+
+impl From<CollectionError> for UploadError {
+    fn from(error: CollectionError) -> Self {
+        Self::Pipeline(error.into())
+    }
+}
+
+impl From<LiveCheckError> for UploadError {
+    fn from(error: LiveCheckError) -> Self {
+        match error {
+            LiveCheckError::ReadFailed => Self::LiveReadFailed,
+            LiveCheckError::Changed => Self::LiveChanged,
+        }
+    }
+}
+
+/// The result of a paste or of **Use It Anyway** on one row.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RowResult {
+    /// The status of the row after the step.
+    pub status: RowStatus,
+    /// The new diff ID when each file row is done (item 18).
+    pub diff_id: Option<String>,
+}
+
+/// The rows of a session and the state of its feed row.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SessionView {
+    /// The file rows.
+    pub rows: Vec<UploadRow>,
+    /// True when each file row is done and the approved diff is the current
+    /// diff. Only then can the person save the feed file (items 18 and 19).
+    pub feed_ready: bool,
+}
+
+/// Give the `manual` file host of a feed.
+///
+/// # Errors
+///
+/// Gives [`UploadError::NotManualHost`] when the feed has no `manual` file
+/// host.
+pub fn manual_host(
+    collection: &Collection,
+    feed: FeedId,
+) -> Result<(ConnectorId, ConnectorRow), UploadError> {
+    let row = collection.feed(feed)?;
+    let connector_id = row.connector_id.ok_or(UploadError::NotManualHost)?;
+    let connector = collection.connector(connector_id)?;
+    if connector.kind != crate::connector::MANUAL_KIND {
+        return Err(UploadError::NotManualHost);
+    }
+    Ok((connector_id, connector))
+}
+
+fn current_diff_id(
+    collection: &Collection,
+    hosts: &Hosts,
+    library: &Library,
+    feed: FeedId,
+) -> Result<String, UploadError> {
+    Ok(pipeline::diff(collection, hosts, library, feed)?
+        .id
+        .as_str()
+        .to_owned())
+}
+
+fn files_done(rows: &[UploadRow]) -> bool {
+    rows.iter()
+        .all(|row| !counts(row) || matches!(row.status, RowStatus::Checked | RowStatus::Accepted))
+}
+
+fn unix_seconds() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |elapsed| {
+            i64::try_from(elapsed.as_secs()).unwrap_or(i64::MAX)
+        })
+}
+
+fn rows_of(session: &ManualUploadSession) -> Result<Vec<UploadRow>, UploadError> {
+    serde_json::from_str(&session.rows_json).map_err(|error| {
+        UploadError::Pipeline(PipelineError::new(
+            pipeline::PipelineErrorKind::InvalidOperation,
+            format!("the rows of the upload session are not valid: {error}"),
+        ))
+    })
+}
+
+fn load_session(
+    collection: &Collection,
+    feed: FeedId,
+) -> Result<(ManualUploadSession, Vec<UploadRow>), UploadError> {
+    let session = collection
+        .manual_upload_session(feed)?
+        .ok_or(UploadError::NoSession)?;
+    let rows = rows_of(&session)?;
+    Ok((session, rows))
+}
+
+fn save_session(
+    collection: &Collection,
+    session: &mut ManualUploadSession,
+    rows: &[UploadRow],
+) -> Result<(), UploadError> {
+    session.rows_json = serde_json::to_string(rows).map_err(|error| {
+        UploadError::Pipeline(PipelineError::new(
+            pipeline::PipelineErrorKind::InvalidOperation,
+            format!("the rows of the upload session cannot be saved: {error}"),
+        ))
+    })?;
+    session.updated_at = unix_seconds();
+    collection.put_manual_upload_session(session)?;
+    Ok(())
+}
+
+/// Start or restart the upload session of the approved diff (item 13).
+///
+/// The core reads the feed at its known address and compares it with the
+/// base of the draft, and keeps a snapshot of it. The rows of an earlier
+/// session stay. After the settle of item 18, the UI starts the session
+/// again with the new diff ID after **Review the Feed**.
+///
+/// # Errors
+///
+/// Gives [`UploadError::DiffNotApproved`] when `diff_id` is not the current
+/// diff, and the errors of the live check.
+pub fn start(
+    collection: &Collection,
+    hosts: &Hosts,
+    library: &Library,
+    web: &Web,
+    feed: FeedId,
+    diff_id: &str,
+) -> Result<Vec<UploadRow>, UploadError> {
+    manual_host(collection, feed)?;
+    if current_diff_id(collection, hosts, library, feed)? != diff_id {
+        return Err(UploadError::DiffNotApproved);
+    }
+    let draft = pipeline::current_draft(collection, feed)?;
+    let row = collection.feed(feed)?;
+    let live = check_live(
+        web,
+        row.public_url.as_deref(),
+        row.public_url.as_deref().map(|_| draft.base_xml.as_slice()),
+    )?;
+    if let Some(live) = &live {
+        collection.add_snapshot(feed, &version(live), live)?;
+    }
+    let previous = match collection.manual_upload_session(feed)? {
+        Some(session) => rows_of(&session)?,
+        None => Vec::new(),
+    };
+    let rows = refresh_rows(collection, hosts, feed, previous)?;
+    let mut session = ManualUploadSession {
+        feed_id: feed,
+        approved_diff_id: diff_id.to_owned(),
+        feed_xml: pipeline::written_bytes(collection, feed)?,
+        live_version: live.as_deref().map(version),
+        live_xml: live,
+        rows_json: String::new(),
+        updated_at: 0,
+    };
+    save_session(collection, &mut session, &rows)?;
+    Ok(rows)
+}
+
+/// Give the rows of the session of a feed, refreshed from the draft and the
+/// library (items 14 and 15).
+///
+/// # Errors
+///
+/// Gives [`UploadError::NoSession`] when the feed has no session.
+pub fn view(
+    collection: &Collection,
+    hosts: &Hosts,
+    library: &Library,
+    feed: FeedId,
+) -> Result<SessionView, UploadError> {
+    manual_host(collection, feed)?;
+    let (mut session, previous) = load_session(collection, feed)?;
+    let rows = refresh_rows(collection, hosts, feed, previous)?;
+    save_session(collection, &mut session, &rows)?;
+    let feed_ready = files_done(&rows)
+        && current_diff_id(collection, hosts, library, feed)? == session.approved_diff_id;
+    Ok(SessionView { rows, feed_ready })
+}
+
+fn row_index(rows: &[UploadRow], row_id: i64) -> Result<usize, UploadError> {
+    rows.iter()
+        .position(|row| row.file_id == row_id)
+        .ok_or(UploadError::RowNotFound)
+}
+
+/// Check one pasted file address (items 16 and 17). A checked row gets the
+/// record of item 3. When each file row is done, the core puts the
+/// addresses into the draft and gives the new diff ID (item 18).
+///
+/// # Errors
+///
+/// Gives [`UploadError::NoSession`] or [`UploadError::RowNotFound`]. A read
+/// that fails is a row status, not an error.
+pub fn paste(
+    collection: &Collection,
+    hosts: &Hosts,
+    library: &Library,
+    web: &Web,
+    feed: FeedId,
+    row_id: i64,
+    address: &str,
+) -> Result<RowResult, UploadError> {
+    let (connector_id, _) = manual_host(collection, feed)?;
+    let (mut session, mut rows) = load_session(collection, feed)?;
+    let index = row_index(&rows, row_id)?;
+    let check = check_address(web, address, &rows[index].sha256);
+    let row = &mut rows[index];
+    row.address = Some(address.to_owned());
+    row.status = check.status;
+    row.actual_size = check.hosted.as_ref().map(|hosted| hosted.size);
+    row.actual_media_type = check.hosted.as_ref().map(|hosted| {
+        hosted
+            .media_type
+            .clone()
+            .unwrap_or_else(|| row.media_type.clone())
+    });
+    row.actual_sha256 = check.hosted.as_ref().map(|hosted| hosted.sha256.clone());
+    if check.status == RowStatus::Checked
+        && let Some(hosted) = &check.hosted
+    {
+        collection.put_manual_host_file(
+            connector_id,
+            LibraryFileId(row_id),
+            address,
+            hosted.size,
+            &row.media_type,
+            &hosted.sha256,
+        )?;
+    }
+    let diff_id = if check.status == RowStatus::Checked {
+        settle_rows(collection, hosts, library, feed, &mut rows)?
+    } else {
+        None
+    };
+    save_session(collection, &mut session, &rows)?;
+    Ok(RowResult {
+        status: check.status,
+        diff_id,
+    })
+}
+
+/// **Use It Anyway**: record the hosted file of a row with different bytes,
+/// with its own length and SHA-256 (item 17).
+///
+/// # Errors
+///
+/// Gives [`UploadError::FileNotDifferent`], [`UploadError::AddressMissing`]
+/// or [`UploadError::ReadFailed`].
+pub fn accept(
+    collection: &Collection,
+    hosts: &Hosts,
+    library: &Library,
+    web: &Web,
+    feed: FeedId,
+    row_id: i64,
+) -> Result<RowResult, UploadError> {
+    let (connector_id, _) = manual_host(collection, feed)?;
+    let (mut session, mut rows) = load_session(collection, feed)?;
+    let index = row_index(&rows, row_id)?;
+    let row = &mut rows[index];
+    if row.status != RowStatus::Different {
+        return Err(UploadError::FileNotDifferent);
+    }
+    let address = row.address.clone().ok_or(UploadError::AddressMissing)?;
+    let hosted = web
+        .hash_file(&address, MAX_FILE_BYTES)
+        .map_err(|_| UploadError::ReadFailed)?;
+    // Item 17: the record has the length, the type and the SHA-256 of the
+    // hosted file.
+    let media_type = hosted
+        .media_type
+        .clone()
+        .unwrap_or_else(|| row.media_type.clone());
+    row.status = RowStatus::Accepted;
+    row.actual_size = Some(hosted.size);
+    row.actual_media_type = Some(media_type.clone());
+    row.actual_sha256 = Some(hosted.sha256.clone());
+    collection.put_manual_host_file(
+        connector_id,
+        LibraryFileId(row_id),
+        &address,
+        hosted.size,
+        &media_type,
+        &hosted.sha256,
+    )?;
+    let diff_id = settle_rows(collection, hosts, library, feed, &mut rows)?;
+    save_session(collection, &mut session, &rows)?;
+    Ok(RowResult {
+        status: RowStatus::Accepted,
+        diff_id,
+    })
+}
+
+/// The checks before each use of the approved feed bytes: each file row is
+/// done, and `diff_id` is the diff of the session and the current diff
+/// (items 18 and 23).
+fn approved_session(
+    collection: &Collection,
+    hosts: &Hosts,
+    library: &Library,
+    feed: FeedId,
+    diff_id: &str,
+) -> Result<ManualUploadSession, UploadError> {
+    let (session, rows) = load_session(collection, feed)?;
+    if session.approved_diff_id != diff_id {
+        return Err(UploadError::NoSession);
+    }
+    if !files_done(&rows) {
+        return Err(UploadError::FilesNotChecked);
+    }
+    if current_diff_id(collection, hosts, library, feed)? != diff_id {
+        return Err(UploadError::DiffNotApproved);
+    }
+    Ok(session)
+}
+
+/// Give the approved feed bytes for **Save File** of the feed row, with the
+/// name of the feed file (item 19).
+///
+/// # Errors
+///
+/// Gives the errors of the checks of item 19.
+pub fn feed_download(
+    collection: &Collection,
+    hosts: &Hosts,
+    library: &Library,
+    web: &Web,
+    feed: FeedId,
+    diff_id: &str,
+) -> Result<(Vec<u8>, String), UploadError> {
+    manual_host(collection, feed)?;
+    let session = approved_session(collection, hosts, library, feed, diff_id)?;
+    // Item 19: before Save File, the core repeats the live check of item 13.
+    let row = collection.feed(feed)?;
+    check_live(web, row.public_url.as_deref(), session.live_xml.as_deref())?;
+    let name = collection
+        .feed(feed)?
+        .path
+        .as_deref()
+        .and_then(|path| path.rsplit('/').next())
+        .filter(|name| !name.is_empty())
+        .unwrap_or("feed.xml")
+        .to_owned();
+    Ok((session.feed_xml, name))
+}
+
+/// Verify the pasted feed address and record the write (items 19 to 22, 26
+/// and 27).
+///
+/// The core reads the pasted address and compares the SHA-256 with the
+/// approved bytes. It then writes through `pipeline::write_draft` with a
+/// verified [`ManualHost`] in place of the `manual` connector, so the
+/// conflict check, the snapshot and the record of the write stay as for
+/// each host. The connector writes nothing. After the write, the feed gets
+/// the verified address, and the core queues its announcement. The caller
+/// wakes the announcer.
+///
+/// # Errors
+///
+/// Gives the errors of the checks of item 19, [`UploadError::ReadFailed`],
+/// [`UploadError::DifferentFile`], [`UploadError::NewAddress`] and the
+/// errors of the write.
+#[expect(
+    clippy::too_many_arguments,
+    reason = "the write needs the collection, the hosts, the library, the web, the reader and the request"
+)]
+pub fn write_feed(
+    collection: &mut Collection,
+    mut hosts: Hosts,
+    library: &Library,
+    web: &Web,
+    reader: &dyn FeedReader,
+    feed: FeedId,
+    address: &str,
+    diff_id: &str,
+) -> Result<(), UploadError> {
+    let (connector_id, connector_row) = manual_host(collection, feed)?;
+    let session = approved_session(collection, &hosts, library, feed, diff_id)?;
+    // The live check ran before Save File (item 19). The address can now hold
+    // the new upload, so the write does not read it again. The verified
+    // connector gives the snapshot of item 13 as the live file.
+    let live = session.live_xml.clone();
+    let bytes = crate::outside::read_hosted(web, address).ok_or(UploadError::ReadFailed)?;
+    let approved_sha = sha256(&session.feed_xml);
+    if sha256(&bytes) != approved_sha {
+        return Err(UploadError::DifferentFile);
+    }
+    let row = collection.feed(feed)?;
+    if let Some(before) = row.public_url.as_deref()
+        && before != address
+    {
+        return Err(UploadError::NewAddress {
+            before: before.to_owned(),
+            now: address.to_owned(),
+        });
+    }
+    let path = row.path.clone().unwrap_or_else(|| "feed.xml".to_owned());
+    let live = live.map(|bytes| FileRead {
+        version: version(&bytes),
+        bytes,
+        last_modified: None,
+    });
+    let verified = ManualHost::from_config(&connector_row.config)
+        .map_err(PipelineError::from)?
+        .verified(path.clone(), live, approved_sha);
+    hosts.insert(connector_id, Box::new(verified));
+    let approved = pipeline::DiffId::new(diff_id.to_owned());
+    pipeline::write_draft(collection, &hosts, library, web, reader, feed, &approved)?;
+    collection.set_feed_location(feed, connector_id, &path, Some(address))?;
+    let settings = crate::announce::AnnounceSettings::load(collection)?;
+    let (planned, _) = crate::announce::plan(&settings, &[address.to_owned()]);
+    crate::announce::queue(
+        collection,
+        feed,
+        &planned,
+        &crate::announce::Timing::DEFAULT,
+        u64::try_from(unix_seconds()).unwrap_or(0),
+    )?;
+    collection.remove_manual_upload_session(feed)?;
+    Ok(())
+}

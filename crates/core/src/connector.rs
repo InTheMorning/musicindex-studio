@@ -246,16 +246,56 @@ pub struct ManualHostConfig {
 }
 
 /// A connector for a file host that the person updates by hand.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone)]
 pub struct ManualHost {
     config: ManualHostConfig,
+    verified: Option<VerifiedManualWrite>,
+    reads: ManualReads,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct VerifiedManualWrite {
+    path: String,
+    live: Option<FileRead>,
+    sha256: String,
 }
 
 impl ManualHost {
     /// Make a manual file host with `config`.
     #[must_use]
     pub const fn new(config: ManualHostConfig) -> Self {
-        Self { config }
+        Self {
+            config,
+            verified: None,
+            reads: ManualReads {
+                web: None,
+                addresses: Vec::new(),
+            },
+        }
+    }
+
+    /// Give the connector the reads of `reads`: a read of a path with a
+    /// known public address reads that address (ADR 0293 item 2).
+    #[must_use]
+    pub fn reading(mut self, reads: ManualReads) -> Self {
+        self.reads = reads;
+        self
+    }
+
+    /// Make a connector that verifies one approved manual feed write.
+    #[must_use]
+    pub fn verified(
+        mut self,
+        path: impl Into<String>,
+        live: Option<FileRead>,
+        sha256: impl Into<String>,
+    ) -> Self {
+        self.verified = Some(VerifiedManualWrite {
+            path: path.into(),
+            live,
+            sha256: sha256.into(),
+        });
+        self
     }
 
     /// The connector kind.
@@ -288,17 +328,47 @@ impl ManualHost {
 }
 
 impl Connector for ManualHost {
-    fn read(&self, _path: &str) -> Result<Option<FileRead>, ConnectorError> {
-        Err(manual_unsupported())
+    /// A verified write gives its snapshot. Each other read reads the known
+    /// public address of the path. A path with no known address has no file
+    /// yet, because Studio knows each address that the person pasted
+    /// (ADR 0293 items 2 and 20).
+    fn read(&self, path: &str) -> Result<Option<FileRead>, ConnectorError> {
+        if let Some(verified) = self.verified.as_ref().filter(|v| v.path == path) {
+            return Ok(verified.live.clone());
+        }
+        let Some((_, address)) = self.reads.addresses.iter().find(|(known, _)| known == path)
+        else {
+            return Ok(None);
+        };
+        let Some(web) = &self.reads.web else {
+            return Err(manual_unsupported());
+        };
+        let bytes = crate::outside::read_hosted(web, address).ok_or_else(|| {
+            ConnectorError::new(
+                ConnectorErrorKind::Unavailable,
+                format!("Studio could not read {address}"),
+            )
+        })?;
+        Ok(Some(FileRead {
+            version: crate::digest::content_version(&bytes),
+            bytes,
+            last_modified: None,
+        }))
     }
 
     fn write(
         &self,
-        _path: &str,
-        _bytes: &[u8],
+        path: &str,
+        bytes: &[u8],
         _expected: &Expected,
     ) -> Result<Version, ConnectorError> {
-        Err(manual_unsupported())
+        let Some(verified) = &self.verified else {
+            return Err(manual_unsupported());
+        };
+        if verified.path != path || crate::digest::sha256_hex(&[bytes]) != verified.sha256 {
+            return Err(manual_unsupported());
+        }
+        Ok(crate::digest::content_version(bytes))
     }
 
     fn public_url(&self, _path: &str) -> Option<String> {
@@ -354,6 +424,19 @@ pub struct HostEnv<'a> {
     /// The folder of the temporary area. `None` on the desktop, where the
     /// kind `temporary` is not available (ADR 0122 item 1).
     pub temporary_root: Option<PathBuf>,
+    /// The reads of a `manual` file host (ADR 0293 item 2). Empty for each
+    /// other kind.
+    pub manual: ManualReads,
+}
+
+/// The reads of a `manual` file host: the web client and the public address
+/// of each feed file that Studio knows (ADR 0293 item 2).
+#[derive(Debug, Clone, Default)]
+pub struct ManualReads {
+    /// The web client. `None` gives no read.
+    pub web: Option<crate::web::Web>,
+    /// The path of each feed file on the host, with its public address.
+    pub addresses: Vec<(String, String)>,
 }
 
 /// Read and write the files of one host.
@@ -635,6 +718,7 @@ pub fn from_row(
             signing: nostr_events::Signing::default(),
             policy: policy.clone(),
             temporary_root: None,
+            manual: ManualReads::default(),
         },
     )
 }
@@ -655,7 +739,9 @@ pub fn from_row_in(
                 "a manual file host cannot have a secret",
             ));
         }
-        return Ok(Box::new(ManualHost::from_config(&row.config)?));
+        return Ok(Box::new(
+            ManualHost::from_config(&row.config)?.reading(env.manual.clone()),
+        ));
     }
     // The local folder kind ignores the secret. A remote kind uses it.
     let secret = secret_of(row, env.vault)?;
@@ -860,9 +946,9 @@ mod tests {
             "ADR 0293 item 1: a manual connector has no public URL. Fix ManualHost::public_url."
         );
         assert_eq!(
-            host.read("feed.xml").unwrap_err().kind(),
-            ConnectorErrorKind::Unsupported,
-            "ADR 0293 item 2: a manual host read must be unsupported; fix ManualHost::read."
+            host.read("feed.xml").unwrap(),
+            None,
+            "ADR 0293 item 2: Studio reads a manual host only at a known public address, so a path with no known address has no file yet. Fix ManualHost::read."
         );
         assert_eq!(
             host.list().unwrap_err().kind(),
@@ -882,6 +968,45 @@ mod tests {
                 .kind(),
             ConnectorErrorKind::Unsupported,
             "ADR 0293 item 2: a manual host delete must be unsupported; fix ManualHost::delete."
+        );
+    }
+
+    #[test]
+    fn a_verified_manual_host_reads_its_live_file_and_accepts_only_approved_bytes() {
+        let bytes = b"<rss/>".to_vec();
+        let sha256 = crate::digest::sha256_hex(&[&bytes]);
+        let live = FileRead {
+            version: crate::digest::content_version(&bytes),
+            bytes: bytes.clone(),
+            last_modified: None,
+        };
+        let host = ManualHost::new(ManualHostConfig {
+            keeps_address_on_replace: false,
+        })
+        .verified("feed.xml", Some(live.clone()), sha256);
+        assert_eq!(
+            host.read("feed.xml").unwrap(),
+            Some(live),
+            "ADR 0293 item 20: the verified connector must read the checked live file. Return its snapshot."
+        );
+        assert_eq!(
+            host.write("feed.xml", &bytes, &Expected::Absent).unwrap(),
+            crate::digest::content_version(&bytes),
+            "ADR 0293 item 20: the verified connector must accept the approved bytes. Return their version."
+        );
+        assert_eq!(
+            host.write("other.xml", &bytes, &Expected::Absent)
+                .unwrap_err()
+                .kind(),
+            ConnectorErrorKind::Unsupported,
+            "ADR 0293 item 20: the verified connector must refuse a different path. Check the feed path."
+        );
+        assert_eq!(
+            host.write("feed.xml", b"<rss>other</rss>", &Expected::Absent)
+                .unwrap_err()
+                .kind(),
+            ConnectorErrorKind::Unsupported,
+            "ADR 0293 item 20: the verified connector must refuse different bytes. Check the approved SHA-256."
         );
     }
 

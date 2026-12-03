@@ -69,6 +69,9 @@ pub struct Candidates {
 /// Gives a [`ConnectorError`] when the file list fails. A file that cannot
 /// be read is not a candidate.
 pub fn feed_candidates(connector: &dyn Connector) -> Result<Candidates, ConnectorError> {
+    if connector.is_manual() {
+        return Ok(Candidates::default());
+    }
     let list = connector.list()?;
     let feeds = list
         .files

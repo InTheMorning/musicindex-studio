@@ -177,6 +177,9 @@ pub fn scan(
     connector_id: ConnectorId,
 ) -> Result<ScanResult, InventoryError> {
     let connector = hosts.get(connector_id)?;
+    if connector.is_manual() {
+        return Ok(ScanResult::default());
+    }
     let list = connector.list()?;
     let before: HashMap<String, Stamp> = collection
         .host_files(connector_id)?

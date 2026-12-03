@@ -205,7 +205,10 @@ pub fn expire_pending(
     let mut removed = Vec::new();
     for (folder, file) in local_assets(collection, None)? {
         let pending = file.imported_at >= since && now - file.imported_at > PENDING_SECONDS;
-        if !pending || recorded_copy(collection, &file)?.is_some() {
+        if !pending
+            || recorded_copy(collection, &file)?.is_some()
+            || collection.manual_upload_keeps(&file)?
+        {
             continue;
         }
         remove_bytes(library, &folder, &file)?;

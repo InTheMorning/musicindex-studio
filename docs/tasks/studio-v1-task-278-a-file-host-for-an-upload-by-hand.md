@@ -7,6 +7,15 @@ Decisions: [ADR 0293](../adr/0293-a-file-host-for-an-upload-by-hand.md). Each it
 Status: in progress.
 
 - Packet 278a is built. The records of item 3 are the table `manual_host_files` in `collection.rs`. `ManualHost` refuses each read, list, stat, write and delete with the kind "unsupported", and `Connector::is_manual` gives the kind to the pipeline. Item 10 is not built, because the address of a feed is known only after packet 278b.
+- Packet 278b is built. The session is in the core module `manual_upload.rs`, and the routes only call it. A review by `gpt-6-astra` found six defects, and the main session corrected each one:
+  - The write read the known address again after the person replaced the file there. The write now uses the snapshot of item 13 as the live file.
+  - A file larger than 5 MiB failed the check. `Web::hash_file` now reads a file in blocks and gives its size, SHA-256 and media type.
+  - The session kept the raw draft, but the write applies `one_cover`. The session now keeps `pipeline::written_bytes`.
+  - With `--hold-assets off`, the expiry could remove the local file of an open session or of an accepted file. `Collection::manual_upload_keeps` now stops that.
+  - A second paste on a settled row did not change the draft. Each row now keeps `applied_address`, and the settle replaces it.
+  - **Use It Anyway** recorded the local media type. It now records the media type of the answer.
+- The main session also corrected these defects: the feed row gave **Save File** before each file row was checked, and the editor could not open a feed after a manual write, because `ManualHost::read` refused each read. `ManualHost::read` now reads the known public address of a path (item 2), with `ManualReads` in `HostEnv`.
+- Item 25 (a draft with the bytes of the hosted file has no session) is not built. Packet 278c does not need it.
 
 Read ADR 0293 first, with ADR 0007, ADR 0015, ADR 0255 items 5 to 12 and ADR 0283 items 108 to 116. The packets change the same files. Start each packet only after the packet before it is committed.
 

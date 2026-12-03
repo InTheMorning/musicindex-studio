@@ -790,6 +790,17 @@ CREATE TABLE manual_host_files (
     PRIMARY KEY (connector_id, library_file_id)
 );
 ",
+    r"
+CREATE TABLE manual_upload_sessions (
+    feed_id INTEGER PRIMARY KEY,
+    approved_diff_id TEXT NOT NULL,
+    feed_xml BLOB NOT NULL,
+    live_version TEXT,
+    live_xml BLOB,
+    rows_json TEXT NOT NULL,
+    updated_at INTEGER NOT NULL
+);
+",
 ];
 
 /// `root` as a relative path under `data_dir`, when it is a folder inside
@@ -1337,6 +1348,25 @@ pub struct LibraryFile {
     /// The time that Studio removed the bytes of a pending file at the end
     /// of its 7 days (ADR 0105 item 10). `None` for each other file.
     pub removed_at: Option<i64>,
+}
+
+/// The saved upload session for a manual file host (ADR 0293 items 13 to 24).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ManualUploadSession {
+    /// The feed that owns the session.
+    pub feed_id: FeedId,
+    /// The diff that the user approved for the feed row.
+    pub approved_diff_id: String,
+    /// The exact feed bytes of the approved diff.
+    pub feed_xml: Vec<u8>,
+    /// The version of the live feed that the session checked.
+    pub live_version: Option<Version>,
+    /// The live bytes that the session read, when a feed already existed.
+    pub live_xml: Option<Vec<u8>>,
+    /// The rows and their checked addresses, as JSON.
+    pub rows_json: String,
+    /// The time of the last session change.
+    pub updated_at: i64,
 }
 
 /// A download that is not complete (ADR 0204 item 9).
@@ -3778,6 +3808,129 @@ impl Collection {
             })
     }
 
+    /// Keep one manual upload session for a feed.
+    ///
+    /// # Errors
+    ///
+    /// Gives a [`CollectionError`] when SQLite fails.
+    pub fn put_manual_upload_session(
+        &self,
+        session: &ManualUploadSession,
+    ) -> Result<(), CollectionError> {
+        self.db.execute(
+            "INSERT INTO manual_upload_sessions
+             (feed_id, approved_diff_id, feed_xml, live_version, live_xml, rows_json, updated_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
+             ON CONFLICT(feed_id) DO UPDATE SET approved_diff_id = excluded.approved_diff_id,
+             feed_xml = excluded.feed_xml, live_version = excluded.live_version,
+             live_xml = excluded.live_xml, rows_json = excluded.rows_json,
+             updated_at = excluded.updated_at",
+            params![
+                session.feed_id.0,
+                session.approved_diff_id,
+                session.feed_xml,
+                session.live_version.as_ref().map(Version::as_str),
+                session.live_xml,
+                session.rows_json,
+                session.updated_at,
+            ],
+        )?;
+        Ok(())
+    }
+
+    /// Read the saved manual upload session of a feed.
+    ///
+    /// # Errors
+    ///
+    /// Gives a [`CollectionError`] when SQLite fails.
+    pub fn manual_upload_session(
+        &self,
+        feed: FeedId,
+    ) -> Result<Option<ManualUploadSession>, CollectionError> {
+        Ok(self
+            .db
+            .query_row(
+                "SELECT feed_id, approved_diff_id, feed_xml, live_version, live_xml,
+                        rows_json, updated_at
+                 FROM manual_upload_sessions WHERE feed_id = ?1",
+                [feed.0],
+                |row| {
+                    Ok(ManualUploadSession {
+                        feed_id: FeedId(row.get(0)?),
+                        approved_diff_id: row.get(1)?,
+                        feed_xml: row.get(2)?,
+                        live_version: row.get::<_, Option<String>>(3)?.map(Version::new),
+                        live_xml: row.get(4)?,
+                        rows_json: row.get(5)?,
+                        updated_at: row.get(6)?,
+                    })
+                },
+            )
+            .optional()?)
+    }
+
+    /// True when a `manual` file host needs the local bytes of a library
+    /// file: its feed has an open upload session, or the person accepted a
+    /// hosted file with other bytes (ADR 0293 item 17).
+    ///
+    /// # Errors
+    ///
+    /// Gives a [`CollectionError`] when SQLite fails.
+    pub fn manual_upload_keeps(&self, file: &LibraryFile) -> Result<bool, CollectionError> {
+        Ok(self.db.query_row(
+            "SELECT EXISTS (SELECT 1 FROM manual_upload_sessions WHERE feed_id = ?1)
+                 OR EXISTS (SELECT 1 FROM manual_host_files
+                            WHERE library_file_id = ?2 AND sha256 IS NOT ?3)",
+            params![file.feed_id.0, file.id.0, file.sha256],
+            |row| row.get(0),
+        )?)
+    }
+
+    /// Remove the saved manual upload session of a feed.
+    ///
+    /// # Errors
+    ///
+    /// Gives a [`CollectionError`] when SQLite fails.
+    pub fn remove_manual_upload_session(&self, feed: FeedId) -> Result<(), CollectionError> {
+        self.db.execute(
+            "DELETE FROM manual_upload_sessions WHERE feed_id = ?1",
+            [feed.0],
+        )?;
+        Ok(())
+    }
+
+    /// Record a verified file on a manual host.
+    ///
+    /// # Errors
+    ///
+    /// Gives a [`CollectionError`] when SQLite fails.
+    pub fn put_manual_host_file(
+        &self,
+        connector: ConnectorId,
+        file: LibraryFileId,
+        address: &str,
+        length: u64,
+        media_type: &str,
+        sha256: &str,
+    ) -> Result<(), CollectionError> {
+        self.db.execute(
+            "INSERT INTO manual_host_files
+             (connector_id, library_file_id, address, length, media_type, sha256)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6)
+             ON CONFLICT(connector_id, library_file_id) DO UPDATE SET address = excluded.address,
+             length = excluded.length, media_type = excluded.media_type, sha256 = excluded.sha256",
+            params![
+                connector.0,
+                file.0,
+                address,
+                i64::try_from(length).unwrap_or(i64::MAX),
+                media_type,
+                sha256
+            ],
+        )?;
+        Ok(())
+    }
+
     /// Record that the bytes of a library file are in the library now:
     /// `local` becomes true, with the size, the SHA-256 and the stamp of
     /// the file (ADR 0204 item 11).
@@ -5713,6 +5866,7 @@ mod tests {
                 "ALTER TABLE feed_writes DROP COLUMN index_read_at;
              ALTER TABLE outside_checks DROP COLUMN folder_result;
              DROP TABLE manual_host_files;
+             DROP TABLE manual_upload_sessions;
              PRAGMA user_version = 56;",
             )
             .unwrap();
@@ -5729,7 +5883,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("collection.sqlite");
         let collection = Collection::open(&path).unwrap();
-        assert_eq!(SCHEMA_VERSION, 59);
+        assert_eq!(SCHEMA_VERSION, 60);
         assert_eq!(collection.schema_version().unwrap(), SCHEMA_VERSION);
         collection
             .add_connector("local", "Home", "{}", None)
@@ -5791,6 +5945,7 @@ mod tests {
              ALTER TABLE person_credit_names ADD COLUMN href TEXT NOT NULL DEFAULT '';
              ALTER TABLE person_credit_names ADD COLUMN npub TEXT NOT NULL DEFAULT '';
              DROP TABLE manual_host_files;
+             DROP TABLE manual_upload_sessions;
              PRAGMA user_version = 52;",
             )
             .unwrap();

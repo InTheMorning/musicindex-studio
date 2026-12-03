@@ -197,7 +197,7 @@ test('ADR 0255 item 19 puts the podping choice in the footer and refused deletes
     'ADR 0255 item 19: the body of the review sheet has no check box of the announcement. Fix ReviewSheet in crates/api/ui/editor.js.');
   assert.ok(!editor.includes('AnnounceLines') && !editor.includes('announce-lines'),
     'ADR 0255 item 19: the review sheet has no row Announce. Remove it from crates/api/ui/editor.js.');
-  assert.ok(footer.includes('skip=${announceSkipLine(diff)}'),
+  assert.ok(footer.includes('skip=${announceSkipLine(diff, manualHost)}'),
     'ADR 0255 item 19: the footer gives the cause of no podping in the position of the check box. Fix ReviewSheet in crates/api/ui/editor.js.');
   assert.ok(footer.includes('<${AnnounceFooterChoice}') && editor.includes('<span>${ANNOUNCE_FOOTER_LABEL}</span>'),
     'ADR 0255 item 19: put the labeled choice in the footer. Fix ReviewSheet in crates/api/ui/editor.js.');

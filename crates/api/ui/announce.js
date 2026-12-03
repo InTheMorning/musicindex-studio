@@ -21,9 +21,11 @@ export const ANNOUNCE_FOOTER_LABEL = 'Send a podping';
 
 // The cause of no podping, or null. The footer of the review sheet shows it
 // in the position of the check box (ADR 0255 item 19). `diff` is the diff of
-// the API.
-export function announceSkipLine(diff) {
+// the API. On a `manual` file host, the write announces the address that the
+// person pastes (ADR 0293 item 27).
+export function announceSkipLine(diff, manual = false) {
   const skip = diff ? diff.announce_skip : null;
+  if (skip === 'no_address' && manual) return 'Studio announces the address that you paste.';
   if (skip === 'no_address') return 'No podping: this feed has no public address.';
   if (skip === 'feed_deleted') return 'No podping: this write deletes the feed file.';
   if (skip === 'feed_unchanged') return 'No podping: this write does not change the feed.';

@@ -40,7 +40,7 @@ Files: `crates/core/src/connector.rs`, `crates/core/src/pipeline.rs` (only `new_
 
 ## Packet 278b: The Upload Session In The Core And The API (Items 12 To 27)
 
-Files: `crates/core/src/pipeline.rs` (the session and the verify step), `crates/core/src/collection.rs` (the session table), `crates/api/src/routes.rs`, `crates/api/src/lib.rs` (the routes), `crates/api/src/tests.rs`.
+Files: `crates/core/src/pipeline.rs` (the session and the verify step), `crates/core/src/collection.rs` (the session table), `crates/core/src/inventory.rs` and `crates/core/src/discover.rs` (only the skip of step 9), `crates/api/src/routes.rs`, `crates/api/src/lib.rs` (the routes), `crates/api/src/tests.rs`.
 
 1. `POST /api/v1/feeds/{id}/upload-session` starts a session for the approved diff (item 13). It checks the live file and keeps the snapshot. It gives the rows of item 14 and the feed row.
 2. `GET` of the session gives its rows, with a media ticket for **Save File** of each row (item 15).

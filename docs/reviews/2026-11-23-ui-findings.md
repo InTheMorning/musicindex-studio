@@ -838,3 +838,21 @@ Cause: the line of the third row gives the reason why Studio permits the delete 
 Recommendation: improvement. The line of the delete says what happens to the apps, for example "Apps that still list this feed lose it with no notice." When the feed is not retired, the sheet says that the retire tells the other apps first. Show drawings first. An ADR then changes ADR 0283 items 97 and 98.
 
 Status: open. Make no change until the operator check of rc.35 ends.
+
+### Finding 80: "Feed facts" holds the domain warning and Remove from Collection
+
+Observed on 2026-12-03 in the operator check of rc.35. The fold "Feed facts" of a release holds the address source, the feed GUID, the file, the version and the announcement. The same fold holds the domain warning "Keep the domain …" and **Remove from Collection**. A person who opens the fold to copy the GUID sees a destructive button. A person who wants to remove the feed must know that the button is in a fold with a different name.
+
+Operator choice (2026-12-03): the recommendation. Recommendation: "Feed facts" keeps only the facts. A separate section at the end of the page, for example "Leave this feed", holds the domain warning, the Retire steps of a feed with a file host and **Remove from Collection**. Show a drawing first. An ADR then gives the section.
+
+Status: open. Make no change until the operator check of rc.35 ends.
+
+### Finding 81: a required field has no mark
+
+Observed on 2026-12-03 in the operator check of rc.35, in the sheet "New release". The title, the artist page and the other values that the release needs have no mark. **Make the Release** stays off until they have values, and the sheet does not say which field is missing.
+
+Operator proposal: follow the usual rule of apps and web forms: a required field has a mark in red text.
+
+Recommendation: improvement for the three apps. The rule is shared, so a record in `../musicindex` owns it (musicindex ADR 0085). The main session told the orchestrator on 2026-12-03. Studio uses the `--error` token for the red ([ADR 0018](../adr/0018-passphrase-strength-and-error-color.md)). Show drawings first.
+
+Status: open. Make no change until the operator check of rc.35 ends and the shared record exists.

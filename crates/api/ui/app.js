@@ -22,7 +22,7 @@ import {
   prfOutputOf, passkeyBrowserCode, defaultPasskeyName,
   nip46State, nip46ErrorText, isBunkerAddress, qrSource, UNLOCK_AGAIN_TEXT, needsRecentUnlock,
 } from './account.js';
-import { addMenuEntries, addSearchRows, addRowIsArtist, addSheetRows, addResultMark, addFoundValues, foundPageValues, foundPages, foundIndexPage, MAKE_TYPES, RELEASE_KINDS, makeFields, makeTitle, feedFileStart, parentCard, shouldAddTracksAfterNewRelease, makeTypeVisible, folderMatchReport } from './addfeeds.js';
+import { addMenuEntries, addSearchRows, addRowIsArtist, addSheetRows, addResultMark, addFoundValues, foundPageValues, foundPages, foundIndexPage, MAKE_TYPES, RELEASE_KINDS, makeFields, makeTitle, feedFileStart, parentCard, shouldAddTracksAfterNewRelease, makeTypeVisible, folderMatchReport, copyValueLabel, sourceHostValueIds, sourceHostLine, sourceHostTitle, copyLine } from './addfeeds.js';
 import { WELCOME, HOST_STEP, showWelcome, welcomeSteps, pathTexts, hostStepModel, hostTypeOptions, welcomeBody, releaseAdd, releaseArtistChoices, libraryResult } from './welcome.js';
 import { isLiveItem } from './live.js';
 import { appRowLines, pairingPhase, pairingNotice, doneRemovesApp } from './apps.js';
@@ -1671,6 +1671,7 @@ function MakeFeedForm({ connectors, feeds, startType, start = {}, onAdded, onKin
   const [finding, setFinding] = useState(false);
   const [copyFrom, setCopyFrom] = useState(null);
   const [copyPreview, setCopyPreview] = useState(null);
+  const [leaveOut, setLeaveOut] = useState([]);
   // ADR 0238 items 5 and 6: the found feed that starts a page.
   const [foundPage, setFoundPage] = useState(null);
   const [foundValues, setFoundValues] = useState({});
@@ -1706,6 +1707,7 @@ function MakeFeedForm({ connectors, feeds, startType, start = {}, onAdded, onKin
     if (values.author) { setAuthor(values.author); setAuthorTyped(true); }
     setCopyFrom(row.feed_url);
     setCopyPreview(preview);
+    setLeaveOut(sourceHostValueIds(preview.source_values));
     setFoundValues(values);
   };
   // The Add sheet can supply the same result as the search of this form.
@@ -1726,6 +1728,7 @@ function MakeFeedForm({ connectors, feeds, startType, start = {}, onAdded, onKin
       }
       for (const key of ['description', 'image', 'website']) if (foundValues[key]) body[key] = foundValues[key];
       if (copyFrom) body.copy_from = copyFrom;
+      if (copyFrom) body.leave_out = leaveOut;
       // ADR 0238 items 1 and 6: the address and the Music Index values of the found feed.
       if (foundPage) {
         if (foundPage.found.url) body.from_found = foundPage.found.url;
@@ -1757,7 +1760,14 @@ function MakeFeedForm({ connectors, feeds, startType, start = {}, onAdded, onKin
     ${foundPage && html`<p class="hint">${foundPage.page.line}</p>`}
     ${foundPage && foundPage.page.copiesRecipients && html`<p class="hint">${`The payments go to the recipients of ${foundPage.found.title}. Examine them on Value Routes before the write.`}</p>`}
     ${foundPage && foundPage.page.emptyLine && html`<p class="hint">${foundPage.page.emptyLine}</p>`}
-    ${copyPreview && !copyPreview.failed && html`<p class="hint">${`Copies ${copyPreview.tracks} tracks and ${copyPreview.recipients} payment recipients from ${copyPreview.title || ''}.`}</p>`}
+    ${copyPreview && !copyPreview.failed && html`<p class="hint">${copyLine(copyPreview)}</p>`}
+    ${copyPreview && !copyPreview.failed && copyPreview.op3 && html`<p class="hint">${sourceHostLine()}</p>`}
+    ${copyPreview && !copyPreview.failed && copyPreview.source_values?.length > 0 && html`<section class="page-section">
+      <h3>${sourceHostTitle(copyPreview.source_values.length, copyPreview.source_host)}</h3>
+      <div class="group rows">${copyPreview.source_values.map((value) => html`<label class="link-row" key=${value.id}>
+        <span class="text"><span class="label">${copyValueLabel(value)}</span></span>
+        <input type="checkbox" checked=${leaveOut.includes(value.id)} onChange=${() => setLeaveOut(leaveOut.includes(value.id) ? leaveOut.filter((id) => id !== value.id) : [...leaveOut, value.id])} />
+      </label>`)}</div></section>`}
     ${copyPreview && copyPreview.failed && html`<p class="hint">${`Studio could not read the feed file of ${copyPreview.title || ''}. No tracks and no payment recipients are copied.`}</p>`}
     ${copyPreview && !copyPreview.failed && card && copyPreview.author && copyPreview.author !== card.title
       && html`<p class="hint">${`The payments go to the recipients of ${copyPreview.title || ''}. Examine them on Value Routes before the write.`}</p>`}

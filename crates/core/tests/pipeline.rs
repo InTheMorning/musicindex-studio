@@ -1141,6 +1141,106 @@ fn a_new_feed_makes_a_draft_with_no_hosted_file() {
     );
 }
 
+#[test]
+fn a_copy_replaces_op3_and_leaves_out_source_host_values() {
+    let source = format!(
+        "<rss version=\"2.0\" xmlns:podcast=\"https://podcastindex.org/namespace/1.0\"><channel><title>Source</title><link>https://www.wavlake.com/artist</link><podcast:guid>{OP3_GUID}</podcast:guid><item><title>One</title><enclosure url=\"https://op3.dev/e,pg={OP3_GUID}/one.mp3\"/><podcast:value><podcast:valueRecipient name=\"Wavlake\" type=\"node\" address=\"03ae\" customKey=\"16180339\" customValue=\"one\" split=\"100\"/><podcast:valueRecipient name=\"Artist\" type=\"node\" address=\"02bb\" customKey=\"artist\" customValue=\"same\" split=\"20\"/></podcast:value></item><item><title>Two</title><enclosure url=\"https://op3.dev/e,pg={OP3_GUID}/two.mp3\"/><podcast:value><podcast:valueRecipient name=\"Wavlake\" type=\"node\" address=\"03ae\" customKey=\"16180339\" customValue=\"two\" split=\"100\"/><podcast:valueRecipient name=\"Artist\" type=\"node\" address=\"02bb\" customKey=\"artist\" customValue=\"same\" split=\"20\"/></podcast:value></item></channel></rss>"
+    );
+    let doc = Document::parse(&source).unwrap();
+    let source_feed = Feed::read(&doc).unwrap();
+    let values = pipeline::source_host_values(&source_feed, "https://www.wavlake.com/feed.xml");
+    assert_eq!(
+        values.len(),
+        2,
+        "ADR 0291 item 7: find the website and the per-track Wavlake recipient; fix source_host_values."
+    );
+    assert_eq!(
+        values[0].id, "website",
+        "ADR 0291 item 7: identify the source website; fix source_host_values."
+    );
+    assert_eq!(
+        values[1].track_count, 2,
+        "ADR 0291 item 7: count tracks for the source recipient; fix source_host_values."
+    );
+    assert_eq!(
+        values[1].text, "Wavlake",
+        "ADR 0291 item 9: name the recipient by its name; fix source_host_values."
+    );
+    let one_track = Feed::read(
+        &Document::parse(
+            &source
+                .replacen("<item><title>Two</title>", "<skip><title>Two</title>", 1)
+                .replace(
+                    "</podcast:value></item></channel>",
+                    "</podcast:value></skip></channel>",
+                ),
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    assert!(
+        pipeline::source_host_values(&one_track, "https://www.wavlake.com/feed.xml")
+            .iter()
+            .all(|value| value.id == "website"),
+        "ADR 0291 item 7: one track cannot show a different customValue in each track; fix source_host_values."
+    );
+    assert!(
+        !values.iter().any(|value| value.text.contains("02bb")),
+        "ADR 0291 item 7: keep an account with one customValue per track outside the source group; fix source_host_values."
+    );
+
+    let (_dir, mut collection, connector, connector_id, _hosts, _library) = new_setup();
+    let first = pipeline::FirstValues {
+        copy: Some(source_feed),
+        leave_out: vec!["website".to_owned(), values[1].id.clone()],
+        ..pipeline::FirstValues::default()
+    };
+    let id = pipeline::new_feed_with(
+        &mut collection,
+        connector.as_ref(),
+        connector_id,
+        "copied.xml",
+        "Copy",
+        "Artist",
+        "music",
+        &first,
+    )
+    .unwrap();
+    let (copy, _) = pipeline::draft_model(&collection, id).unwrap();
+    let new_guid = copy.podcast_guid.as_deref().unwrap();
+    for item in &copy.items {
+        let url = item
+            .value
+            .enclosure
+            .as_ref()
+            .and_then(|enclosure| enclosure.url.as_deref())
+            .unwrap();
+        assert!(
+            url.contains(&format!("pg={new_guid}/")),
+            "ADR 0291 item 8: replace the source GUID in each OP3 prefix; fix new_feed_with."
+        );
+        assert!(
+            !url.contains(OP3_GUID),
+            "ADR 0291 item 8: do not keep the source GUID in an OP3 prefix; fix new_feed_with."
+        );
+        let recipients = &item.value.values[0].value.recipients;
+        assert_eq!(
+            recipients.len(),
+            1,
+            "ADR 0291 item 10: leave out only the selected recipient and keep other recipients; fix new_feed_with."
+        );
+        assert_eq!(
+            recipients[0].value.address.as_deref(),
+            Some("02bb"),
+            "ADR 0291 item 10: preserve the split and recipient that the user keeps; fix new_feed_with."
+        );
+    }
+    assert_eq!(
+        copy.link, None,
+        "ADR 0291 item 10: leave out the selected website; fix new_feed_with."
+    );
+}
+
 /// The configuration of a bucket with no base address. The bucket is on the
 /// fake server, so no test sends a request to the network.
 fn bucket_config(server: &FakeS3) -> S3Config {

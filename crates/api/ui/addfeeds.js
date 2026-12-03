@@ -75,6 +75,32 @@ export function addFoundValues(row, preview = {}, values = {}) {
   return Object.fromEntries(Object.entries(found).filter(([, value]) => value !== ''));
 }
 
+// The source-host values in a copy form (ADR 0291 items 7 to 10).
+export function copyValueLabel(value) {
+  if (value.kind === 'website') return `Leave out the website ${value.text}`;
+  return `Leave out the recipient ${value.text} in ${value.track_count} tracks`;
+}
+
+export function sourceHostValueIds(values) {
+  return (values || []).map((value) => value.id);
+}
+
+export function sourceHostLine() {
+  return 'Play counter: OP3 counts the plays of the new release.';
+}
+
+// The title of the group of the source host values (ADR 0291 item 9).
+export function sourceHostTitle(count, host) {
+  return count === 1 ? `1 value points to ${host}` : `${count} values point to ${host}`;
+}
+
+// The line of a copy (ADR 0233 item 8).
+export function copyLine(preview) {
+  const tracks = preview.tracks === 1 ? '1 track' : `${preview.tracks} tracks`;
+  const recipients = preview.recipients === 1 ? '1 payment recipient' : `${preview.recipients} payment recipients`;
+  return `Copies ${tracks} and ${recipients} from ${preview.title || ''}.`;
+}
+
 // The start values and the lines of a page form for a found feed (ADR 0238
 // items 4, 5 and 7). `found` is the copy preview with the `title` of the feed.
 // `row` is the row of the search. Only the Artist form gets a value. A feed

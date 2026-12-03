@@ -1308,6 +1308,8 @@ pub struct FirstValues {
     pub website: Option<String>,
     /// The selected feed values and items to copy into the first draft.
     pub copy: Option<Feed>,
+    /// The source-host values to leave out of a copied feed (ADR 0291 item 10).
+    pub leave_out: Vec<String>,
     /// The `podcast:value` blocks of the channel. A page that a found feed
     /// starts gets the payment recipients of that feed here (ADR 0238
     /// items 4 and 8).
@@ -1315,6 +1317,141 @@ pub struct FirstValues {
     /// The link to the found feed. A page that a found feed starts gets it
     /// when the feed is not in the collection (ADR 0238 item 6).
     pub remote_item: Option<RemoteItem>,
+}
+
+/// A value that points to the host of a copied feed (ADR 0291 item 7).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SourceHostValue {
+    /// The stable identifier sent by the copy form.
+    pub id: String,
+    /// The text shown by the copy form.
+    pub text: String,
+    /// The number of tracks that use this recipient.
+    pub track_count: usize,
+}
+
+/// Find the website and recipients that point to the source host.
+#[must_use]
+pub fn source_host_values(feed: &Feed, source_address: &str) -> Vec<SourceHostValue> {
+    let Some(host) = crate::web::host_of(source_address)
+        .map(|host| host.strip_prefix("www.").unwrap_or(&host).to_owned())
+    else {
+        return Vec::new();
+    };
+    let mut values = Vec::new();
+    if feed
+        .link
+        .as_deref()
+        .and_then(crate::web::host_of)
+        .is_some_and(|website_host| {
+            website_host.strip_prefix("www.").unwrap_or(&website_host) == host
+        })
+    {
+        values.push(SourceHostValue {
+            id: "website".to_owned(),
+            text: feed.link.clone().unwrap_or_default(),
+            track_count: 0,
+        });
+    }
+    let mut recipients = BTreeMap::<String, (String, usize, HashSet<String>)>::new();
+    for item in &feed.items {
+        let mut seen = HashSet::new();
+        for recipient in item
+            .value
+            .values
+            .iter()
+            .flat_map(|block| &block.value.recipients)
+        {
+            let value = &recipient.value;
+            let (Some(address), Some(key), Some(custom_key), Some(custom_value)) = (
+                value.address.as_deref(),
+                value.recipient_type.as_deref(),
+                value.custom_key.as_deref(),
+                value.custom_value.as_deref(),
+            ) else {
+                continue;
+            };
+            let identity = format!("{key}\0{address}\0{custom_key}");
+            if seen.insert(identity.clone()) {
+                // The form names the recipient by its name. A recipient with no
+                // name gives the start of its address.
+                let text = value
+                    .name
+                    .clone()
+                    .filter(|name| !name.trim().is_empty())
+                    .unwrap_or_else(|| {
+                        let start: String = address.chars().take(8).collect();
+                        format!("{key} {start}…")
+                    });
+                let entry = recipients
+                    .entry(identity)
+                    .or_insert_with(|| (text, 0, HashSet::new()));
+                entry.1 += 1;
+                entry.2.insert(custom_value.to_owned());
+            }
+        }
+    }
+    for (identity, (text, count, custom_values)) in recipients {
+        // One track cannot show a different customValue in each track, so the
+        // pattern needs two or more tracks.
+        if count == feed.items.len() && custom_values.len() == count && count > 1 {
+            values.push(SourceHostValue {
+                id: format!("recipient:{identity}"),
+                text,
+                track_count: count,
+            });
+        }
+    }
+    values
+}
+
+fn copied_value_block(block: &ValueBlock, leave_out: &[String]) -> Option<Entry<ValueBlock>> {
+    let mut block = block.clone();
+    block.recipients.retain(|recipient| {
+        let value = &recipient.value;
+        let (Some(address), Some(kind), Some(key)) = (
+            value.address.as_deref(),
+            value.recipient_type.as_deref(),
+            value.custom_key.as_deref(),
+        ) else {
+            return true;
+        };
+        !leave_out
+            .iter()
+            .any(|id| id == &format!("recipient:{kind}\0{address}\0{key}"))
+    });
+    (!block.recipients.is_empty() || !block.time_splits.is_empty()).then(|| Entry::new(block))
+}
+
+fn copied_items(copy: &Feed, leave_out: &[String]) -> Vec<Entry<Item>> {
+    copy.items
+        .iter()
+        .map(|entry| {
+            let mut item = Item {
+                title: entry.value.title.clone(),
+                enclosure: entry.value.enclosure.clone(),
+                duration: entry.value.duration.clone(),
+                image: entry.value.image.clone(),
+                images: entry
+                    .value
+                    .images
+                    .iter()
+                    .map(|image| Entry::new(image.value.clone()))
+                    .collect(),
+                description: entry.value.description.clone(),
+                values: entry
+                    .value
+                    .values
+                    .iter()
+                    .filter_map(|value| copied_value_block(&value.value, leave_out))
+                    .collect(),
+                guid: Some(uuid::Uuid::new_v4().to_string()),
+                ..Item::default()
+            };
+            item.duration_seconds = entry.value.duration_seconds;
+            Entry::new(item)
+        })
+        .collect()
 }
 
 /// Make a new feed as [`new_feed`] does, with the values of `values` in the
@@ -1366,8 +1503,13 @@ pub fn new_feed_with(
         feed.values = copy
             .values
             .iter()
-            .map(|entry| Entry::new(entry.value.clone()))
+            .filter_map(|entry| copied_value_block(&entry.value, &values.leave_out))
             .collect();
+        feed.link = if values.leave_out.iter().any(|id| id == "website") {
+            None
+        } else {
+            copy.link.clone()
+        };
         if medium == "publisher" {
             feed.remote_items = copy
                 .remote_items
@@ -1375,35 +1517,8 @@ pub fn new_feed_with(
                 .map(|entry| Entry::new(entry.value.clone()))
                 .collect();
         }
-        feed.items = copy
-            .items
-            .iter()
-            .map(|entry| {
-                let mut item = crate::feed::Item {
-                    title: entry.value.title.clone(),
-                    enclosure: entry.value.enclosure.clone(),
-                    duration: entry.value.duration.clone(),
-                    image: entry.value.image.clone(),
-                    images: entry
-                        .value
-                        .images
-                        .iter()
-                        .map(|image| Entry::new(image.value.clone()))
-                        .collect(),
-                    description: entry.value.description.clone(),
-                    values: entry
-                        .value
-                        .values
-                        .iter()
-                        .map(|value| Entry::new(value.value.clone()))
-                        .collect(),
-                    guid: Some(uuid::Uuid::new_v4().to_string()),
-                    ..crate::feed::Item::default()
-                };
-                item.duration_seconds = entry.value.duration_seconds;
-                Entry::new(item)
-            })
-            .collect();
+        feed.items = copied_items(copy, &values.leave_out);
+        swap_op3_prefixes(&mut feed, copy.podcast_guid.as_deref(), &guid);
     }
     // ADR 0238 items 4 and 6: the values and the link of a found feed.
     feed.values.extend(

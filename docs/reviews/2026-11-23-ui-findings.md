@@ -513,7 +513,7 @@ The copy keeps each value of the found feed (ADR 0233 item 9). For a feed from W
 
 Review shows these values as added values, with no note. Recommendation: improvement. The sheet of a copy names the values that point to the host of the source. A possible rule: the copy puts the new GUID in an OP3 prefix. This needs an operator decision.
 
-Operator choice (2026-12-02): the recommendation, from a drawing. Status: decided in [ADR 0291](../adr/0291-a-copy-brings-its-files-and-names-the-values-of-its-source-host.md). [Task 276](../tasks/studio-v1-task-276-copy-files-source-host-values-place-parts-generator-and-www.md) builds it.
+Operator choice (2026-12-02): the recommendation, from a drawing. Status: decided in [ADR 0291](../adr/0291-a-copy-brings-its-files-and-names-the-values-of-its-source-host.md). Built in task 276d on 2026-12-03. A walk with a release build copied "Sink or Swim (EP)" (5 tracks) from Music Index. The form showed "2 values point to wavlake.com" with "Leave out the website https://wavlake.com/sara-jade" and "Leave out the recipient Sara Jade via Wavlake in 5 tracks", each selected. The draft had the new GUID in each OP3 prefix, no website and no Wavlake node. The sheet check at 390 px and at 761 px gave no finding. A release with one track lists only the website, because one track cannot show a different `customValue` in each track.
 
 ### Finding 47: the tab Payments of a track does not fit at 761 px
 
@@ -643,3 +643,19 @@ Observed on 2026-12-02 in the walk of task 275b. The Simplified view of Review s
 Recommendation: defect. Give the address parts of a Review line `data-fit-allow-break`.
 
 Status: corrected on 2026-12-03. `FieldRow` in `crates/api/ui/editor.js` gives the text of a Review line through `breakableText`, so each address part has `data-fit-allow-break` and other words do not break. A walk with a release build opened the Review of "White Triangles" with five changed audio addresses. The fit check at 390 px and at 761 px gave no finding.
+
+### Finding 61: a copy that leaves out the host node can have no payment recipient
+
+Observed on 2026-12-03 in the walk of task 276d. In "Sink or Swim (EP)" on Wavlake, the Wavlake node is the only recipient of each track and of the channel. With the selected checkbox, the copy has no payment recipient. The form does not say this. The release checklist asks for a recipient after the make.
+
+Recommendation: improvement. When the selection leaves no recipient, the form says so and names the next step, for example "The release then has no payment recipient. Add one on Value Routes." This needs a drawing, because ADR 0291 does not give the text.
+
+Status: open.
+
+### Finding 62: a new release can get the file name of a different feed on the same file host
+
+Observed on 2026-12-03 in the walk of task 276d. The walk data had a copy of "Sink or Swim (EP)" at `sink-or-swim-ep.xml`. A second copy of the same release got the same file name and the same public address on the same file host. `feedFileStart` in `crates/api/ui/addfeeds.js` makes the name from the title only. The first write of one feed then replaces the file of the other feed.
+
+Recommendation: defect. The form or the core refuses a file name that a feed of the same file host already has, or proposes a free name, for example `sink-or-swim-ep-2.xml`. Examine first if the core refuses it at the write.
+
+Status: open.

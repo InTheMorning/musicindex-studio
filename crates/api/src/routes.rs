@@ -1755,6 +1755,9 @@ pub(crate) struct NewAlbumFeed {
     website: Option<String>,
     /// The feed address to copy.
     copy_from: Option<String>,
+    /// The source-host values to leave out of a copied feed (ADR 0291 item 10).
+    #[serde(default)]
+    leave_out: Vec<String>,
     /// The address of a found feed that gives the values of a new page
     /// (ADR 0238 items 1 and 7).
     from_found: Option<String>,
@@ -1971,6 +1974,35 @@ pub(crate) async fn feed_copy_preview(
             "recipients": recipients,
             "yours": yours,
         });
+        if !found {
+            // The form names the play counter only when a track has an OP3
+            // prefix with the GUID of the source (ADR 0291 item 8).
+            preview["op3"] = json!(feed.feed.podcast_guid.as_deref().is_some_and(|guid| {
+                let prefix = format!("https://op3.dev/e,pg={guid}/");
+                feed.feed.items.iter().any(|item| {
+                    item.value
+                        .enclosure
+                        .as_ref()
+                        .and_then(|enclosure| enclosure.url.as_deref())
+                        .is_some_and(|url| url.starts_with(&prefix))
+                })
+            }));
+            preview["source_host"] = json!(
+                studio_core::web::host_of(&query.url)
+                    .map(|host| host.strip_prefix("www.").unwrap_or(&host).to_owned())
+            );
+            preview["source_values"] = json!(
+                pipeline::source_host_values(&feed.feed, &query.url)
+                    .iter()
+                    .map(|value| json!({
+                        "id": value.id,
+                        "text": value.text,
+                        "track_count": value.track_count,
+                        "kind": if value.id == "website" { "website" } else { "recipient" },
+                    }))
+                    .collect::<Vec<_>>()
+            );
+        }
         if found {
             // ADR 0238 items 2 and 4: the values of the found feed for a
             // page, and the pages that it names.
@@ -2040,6 +2072,7 @@ fn first_values_of(
         image: body.image.clone().filter(|_| !copied),
         website: body.website.clone().filter(|_| !copied),
         copy,
+        leave_out: body.leave_out.clone(),
         ..pipeline::FirstValues::default()
     };
     Ok((first, None))

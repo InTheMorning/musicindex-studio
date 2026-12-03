@@ -4,7 +4,7 @@ Plan: [Studio v1 phase plan](../plans/studio-v1-phase-plan.md).
 Decision: [ADR 0281](../adr/0281-a-track-page-has-tabs-and-the-profile-of-a-person-holds-its-values.md).
 Source: [UI findings](../reviews/2026-11-23-ui-findings.md), findings 33, 36, 37 and 38.
 
-Status: built. Packets 270a to 270e are committed. The human check is open.
+Status: built. Packets 270a to 270e are committed. The human check passed on 2026-12-03.
 
 - 270a (the track tabs) and 270b (the core and the API of the websites) change different files. They can run at the same time.
 - 270c starts after the main session commits 270b.
@@ -176,3 +176,5 @@ Mechanical acceptance criteria (270e):
 ## Human Acceptance Criteria
 
 - The operator makes a person from a suggestion with a website in its credits, and sees the website in **Profile**.
+
+On 2026-12-03 the operator did the check with the rc.35 release binary on the operator's data, and it passed. The sheet "Check: Richard M Stallman" with "A new person" listed two credits of track 7 and the group "Websites" with `https://stallman.org/`, selected. After **Make the Person**, the tab **Profile** showed the website with the line "From "The Heycitizen Experience" on files.heycitizen.xyz" and the mark **Default**. The picture of the credits also showed, with the line "Added in Studio". Finding 78 of the [UI findings](../reviews/2026-11-23-ui-findings.md) records that line.

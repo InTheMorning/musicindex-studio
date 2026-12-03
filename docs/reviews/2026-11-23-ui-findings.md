@@ -820,3 +820,11 @@ Operator proposal: name the field "Website", if possible. The field "Picture add
 Recommendation: improvement. The glossary of `../musicindex` gives "Information address" for the `href` of `podcast:person`, with Studio as owner. Thus a new word also changes that glossary row, through the orchestrator. The people of Studio already use "Websites" for these values. For the picture, the field offers the picture of the Nostr profile of the key of the credit, as a proposal with **Use** ([ADR 0280](../adr/0280-a-people-value-is-a-proposal-and-a-changed-field-shows-its-change.md)). Show a drawing first.
 
 Status: open. Make no change until the operator check of rc.35 ends.
+
+### Finding 78: a picture from the credits says "Added in Studio"
+
+Observed on 2026-12-03 in the operator check of task 270. The person "Richard M Stallman" came from a suggestion. Both credits of the suggestion have the picture `https://stallman.org/Richard_Stallman_at_LibrePlanet_2019.jpg`. On the tab **Profile**, the website of the same credits has the line "From "The Heycitizen Experience" on files.heycitizen.xyz". The picture has the line "Added in Studio", but the person did not add it. The sheet "Check: Richard M Stallman" did not list the picture as an item.
+
+Recommendation: defect to examine. The picture gets the source line of the credits, as the website does. Examine also why the sheet lists the website but not the picture.
+
+Status: open. Make no change until the operator check of rc.35 ends.

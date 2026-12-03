@@ -4,7 +4,7 @@ Plan: [Studio v1 phase plan](../plans/studio-v1-phase-plan.md).
 Decision: [ADR 0272](../adr/0272-add-to-a-person-write-the-key-and-start-with-what-studio-found.md) items 1 to 12.
 Source: [UI load pilot](../research/2026-11-29-ui-load-pilot/README.md), problems 2 and 3. [UI findings](../reviews/2026-11-23-ui-findings.md), findings 14 and 19. Step 3 of the operator order of 2026-11-29.
 
-Status: built in packets 263a to 263d. The visual checks of the main session passed on 2026-11-29. `$load()` on the tab Profile of the pilot walk gives 1 hint word. The human check of the operator is open.
+Status: built in packets 263a to 263d. The visual checks of the main session passed on 2026-11-29. `$load()` on the tab Profile of the pilot walk gives 1 hint word. The human check of the operator passed on 2026-12-03.
 
 - Technical choice (main session, 263d): the row "Credits" counts only the feeds with a credit of the person. A feed where the person is only a payee is not in the count.
 
@@ -113,3 +113,5 @@ Visual, by the main session:
 Human, by the operator:
 
 - On the page of a person with a key, **Write the Key in N Credits…** opens the sheet with only "Nostr key" selected, and Review writes the key.
+
+On 2026-12-03 the operator did the check with the rc.35 release binary on the operator's data, and it passed. The operator added the key of "MaryKateUltra" to the person. On the tab **Credits**, **Write the Key in 2 Credits…** opened "Correct the Feeds: MaryKateUltra" with only "Nostr key" selected. Review of "The Heycitizen Experience" gave the build date, the generator and the key in the credits of tracks 4 and 19, and the write ended with "Written". Findings 66 to 73 of the [UI findings](../reviews/2026-11-23-ui-findings.md) record what the operator saw on the way.

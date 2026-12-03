@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { outsideMark, outsideNotice, outsideWriterLine, newerStudioNotice, startNotice, startsNow, readOnlyHostNotice, indexNotice, releaseMusicIndexLink, moveNotice, moveAgainDelay, tagTime, writeNotice, writeWaitView, localTime, nextNoticeLoad, LATE_NOTICE_LOAD, WRITE_NOTICE_AGE, eachLimited, OUTSIDE_LIMIT, panelSet, stateMark, feedsToCheck, noticeCheck } from '../ui/outsidecheck.js';
+import { addressDifferenceRows, outsideMark, outsideNotice, outsideWriterLine, newerStudioNotice, startNotice, startsNow, readOnlyHostNotice, indexNotice, releaseMusicIndexLink, moveNotice, moveAgainDelay, tagTime, writeNotice, writeWaitView, localTime, nextNoticeLoad, LATE_NOTICE_LOAD, WRITE_NOTICE_AGE, eachLimited, OUTSIDE_LIMIT, panelSet, stateMark, feedsToCheck, noticeCheck } from '../ui/outsidecheck.js';
 import { pageSequence, tierError } from '../ui/pages.js';
 import { INDEX_READ_AGAIN_MS } from '../ui/releasemove.js';
 
@@ -443,4 +443,18 @@ test('a moved feed keeps its notice buttons', () => {
   assert.equal(notice.buttons, undefined, 'ADR 0269 item 7: the moved notice keeps the buttons of ADR 0259 item 4. Give a moved notice no buttons list.');
   const app = readFileSync(new URL('../ui/app.js', import.meta.url), 'utf8');
   assert.ok(app.includes('Show the Difference') && app.includes("'Keep This File Host'"), 'ADR 0269 item 7: the moved notice keeps Show the Difference and Keep This File Host. Restore them in OutsideNotices.');
+});
+
+test('ADR 0291 item 21: a file host card names the cause of each address difference', () => {
+  const message = 'ADR 0291 item 21: the card takes the objects of disagreeing_feeds and gives the text of each cause. Fix addressDifferenceRows.';
+  const rows = addressDifferenceRows([
+    { id: 1, title: 'A', address: 'https://a.test/f.xml', folder_address: 'https://www.a.test/f.xml', cause: 'different_files' },
+    { id: 2, title: null, path: 'b.xml', address: 'https://b.test/b.xml', folder_address: 'https://www.b.test/b.xml', cause: 'read_failed' },
+    { id: 3, title: 'C', address: 'https://c.test/c.xml', folder_address: 'https://d.test/c.xml', cause: 'different_address' },
+  ]);
+  assert.deepEqual(rows.map((r) => [r.id, r.title, r.folderAddress]), [[1, 'A', 'https://www.a.test/f.xml'], [2, 'b.xml', 'https://www.b.test/b.xml'], [3, 'C', 'https://d.test/c.xml']], message);
+  assert.equal(rows[0].text, 'The two addresses give different files. Open the release and examine its address.', message);
+  assert.equal(rows[1].text, 'Studio could not read https://b.test/b.xml. Open the release and examine its address.', message);
+  assert.equal(rows[2].text, 'Open the release and examine its address.', message);
+  assert.deepEqual(addressDifferenceRows(undefined), [], message);
 });

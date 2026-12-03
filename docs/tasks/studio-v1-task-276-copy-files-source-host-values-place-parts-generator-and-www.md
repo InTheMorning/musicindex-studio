@@ -4,9 +4,9 @@ Plan: [Studio v1 phase plan](../plans/studio-v1-phase-plan.md).
 Source: [UI findings](../reviews/2026-11-23-ui-findings.md), findings 45, 46, 55, 57 and 58.
 Decisions: [ADR 0291](../adr/0291-a-copy-brings-its-files-and-names-the-values-of-its-source-host.md). It changes [ADR 0233](../adr/0233-each-add-form-finds-on-music-index-and-copies-the-found-feed.md) items 9 and 11, [ADR 0282](../adr/0282-catalog-and-overview.md) item 97, [ADR 0265](../adr/0265-a-changed-feed-names-studio-as-its-generator.md) item 12 and [ADR 0283](../adr/0283-feed-moves-and-retirement.md) item 12.
 
-Status: in progress. Packet 276a is in 1393ef1. Packet 276b is in the next commit.
+Status: in progress. Packet 276a is in 1393ef1, packet 276b is in 874281d, and packet 276c is in the next commit.
 
-Corrections of the main session: in 276b, three code comments that the packet deleted are back, and a label page gets no label part, because its place names only its publishers.
+Corrections of the main session: in 276b, three code comments that the packet deleted are back, and a label page gets no label part, because its place names only its publishers. In 276c, step 5 of the packet asked for no folder read when more than `www.` is different. That was an error of the task: the move check of ADR 0283 uses that read, so the read stays. The comparison moved from `routes.rs` into `outside::folder_result` in the core. The core gives each feed `folder_agrees`, and the notice "Other sources give a different address." leaves out the folder line when it is true. The card still compared IDs with `includes` after the answer changed to objects, so the row did not show. `addressDifferenceRows` in `outsidecheck.js` now gives the row, with a Node test. The server line of the card can break, because it is an address.
 
 Read ADR 0291 first. Each item number below is an item of ADR 0291. The packets change the same files (`routes.rs`, `app.js`). Start each packet only after the packet before it is committed.
 
@@ -57,7 +57,7 @@ Files: `crates/core/src/address.rs`, `crates/core/src/outside.rs`, the collectio
 2. The same bytes: the core records that the addresses agree. `folder_disagreements` then leaves out the feed, and the feed has no mark of a difference.
 3. Different bytes or a failed read: the card answer gives for each feed the feed address, the folder address and a cause: `different_files`, `read_failed` or `different_address`.
 4. `app.js`: each feed of the row gives "Feed: {address}", "Folder: {address}" and the text of item 21 for its cause. Each address keeps `data-fit-allow-break`.
-5. Tests: same bytes give no disagreement, different bytes give `different_files`, and a difference of more than `www.` reads nothing. Each failure message names ADR 0291 with its item and the fix.
+5. Tests: same bytes give no disagreement, different bytes give `different_files`, and a difference of more than `www.` gives `different_address`. The folder read of ADR 0283 stays as it is, because a move check uses it. Each failure message names ADR 0291 with its item and the fix.
 
 ## Packet 276d: The Values Of The Source Host (Items 7 To 11)
 

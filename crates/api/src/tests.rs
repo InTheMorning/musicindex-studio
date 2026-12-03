@@ -20275,6 +20275,128 @@ async fn outside_set_move(
 }
 
 #[tokio::test]
+async fn a_recorded_same_folder_read_removes_the_card_disagreement() {
+    let (app, server, id) = outside_app().await;
+    server.set("/folder/album.xml", 200, FEED.as_bytes().to_vec());
+    let mut collection =
+        studio_core::collection::Collection::open(&app.data.path().join("collection.sqlite"))
+            .unwrap();
+    let feed_id = studio_core::collection::FeedId(id);
+    let connector_id = collection.feed(feed_id).unwrap().connector_id.unwrap();
+    let connector = collection.connector(connector_id).unwrap();
+    let mut config: Value = serde_json::from_str(&connector.config).unwrap();
+    config["base_url"] = json!(server.url("/folder"));
+    collection
+        .set_connector_config(connector_id, &config.to_string())
+        .unwrap();
+    studio_core::address::apply_folder_address(
+        &mut collection,
+        connector_id,
+        &studio_core::connector::HostEnv::default(),
+    )
+    .unwrap();
+    collection
+        .set_address(
+            feed_id,
+            studio_core::address::AddressSource::Read,
+            Some(&server.url("/album.xml")),
+        )
+        .unwrap();
+    // A local test server has no www. host name. The core test of
+    // `outside::folder_result` compares the reads, and this test records its
+    // result "same" (ADR 0291 items 19 and 20).
+    studio_core::outside::record_folder_result(
+        &collection,
+        feed_id,
+        Some(studio_core::outside::FOLDER_SAME),
+    )
+    .unwrap();
+    let (status, feeds) = call(&app, "GET", "/api/v1/feeds", None).await;
+    assert_eq!(status, StatusCode::OK, "{feeds}");
+    let feed = feeds
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|feed| feed["id"] == id)
+        .unwrap();
+    assert_eq!(
+        feed["folder_agrees"], true,
+        "ADR 0291 item 20: the feed answer tells that the folder gives the same file. Fix: fill folder_agrees in fill_addresses. {feed}"
+    );
+    let (status, connectors) = call(&app, "GET", "/api/v1/connectors", None).await;
+    assert_eq!(status, StatusCode::OK, "{connectors}");
+    assert!(
+        connectors
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|connector| connector["disagreeing_feeds"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .all(|feed| feed["id"] != id)),
+        "ADR 0291 item 20: hide equal files from the card. Fix: filter recorded agreements."
+    );
+}
+
+#[tokio::test]
+async fn an_outside_check_names_a_difference_of_more_than_www() {
+    let (app, server, id) = outside_app().await;
+    let mut collection =
+        studio_core::collection::Collection::open(&app.data.path().join("collection.sqlite"))
+            .unwrap();
+    let feed_id = studio_core::collection::FeedId(id);
+    let connector_id = collection.feed(feed_id).unwrap().connector_id.unwrap();
+    let connector = collection.connector(connector_id).unwrap();
+    let mut config: Value = serde_json::from_str(&connector.config).unwrap();
+    config["base_url"] = json!(format!("http://127.0.0.2:{}", server.port()));
+    collection
+        .set_connector_config(connector_id, &config.to_string())
+        .unwrap();
+    studio_core::address::apply_folder_address(
+        &mut collection,
+        connector_id,
+        &studio_core::connector::HostEnv::default(),
+    )
+    .unwrap();
+    collection
+        .set_address(
+            feed_id,
+            studio_core::address::AddressSource::Read,
+            Some(&server.url("/album.xml")),
+        )
+        .unwrap();
+    assert!(
+        collection
+            .feed(feed_id)
+            .unwrap()
+            .address_differences
+            .iter()
+            .any(|address| address.source == studio_core::address::AddressSource::Folder),
+        "ADR 0291 item 21: keep the folder address difference. Fix: refresh its address source."
+    );
+    let (status, _) = call(&app, "GET", &format!("/api/v1/feeds/{id}/outside"), None).await;
+    assert_eq!(
+        status,
+        StatusCode::OK,
+        "ADR 0291 item 22: check the feed address. Fix: keep the outside check available."
+    );
+    let (status, connectors) = call(&app, "GET", "/api/v1/connectors", None).await;
+    assert_eq!(status, StatusCode::OK, "{connectors}");
+    let disagreement = connectors
+        .as_array()
+        .unwrap()
+        .iter()
+        .flat_map(|connector| connector["disagreeing_feeds"].as_array().unwrap())
+        .find(|feed| feed["id"] == id)
+        .expect("ADR 0291 item 21: list the feed address difference. Fix: include the feed in the card answer.");
+    assert_eq!(
+        disagreement["cause"], "different_address",
+        "ADR 0291 item 21: report a different address. Fix: include its cause in the card answer."
+    );
+}
+
+#[tokio::test]
 async fn the_outside_follow_route_uses_a_connected_file_host() {
     let (app, server, id) = outside_app().await;
     let new_url = server.url("/new/album.xml");

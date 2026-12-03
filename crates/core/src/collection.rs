@@ -776,6 +776,9 @@ ALTER TABLE person_credit_names DROP COLUMN href;
     r"
 ALTER TABLE feed_writes ADD COLUMN index_read_at INTEGER;
 ",
+    r"
+ALTER TABLE outside_checks ADD COLUMN folder_result TEXT;
+",
 ];
 
 /// `root` as a relative path under `data_dir`, when it is a folder inside
@@ -1148,6 +1151,8 @@ pub struct OutsideRow {
     pub changed: bool,
     /// The new address when the last check found a move.
     pub moved_url: Option<String>,
+    /// The result of the last comparison with the folder address.
+    pub folder_result: Option<String>,
 }
 
 /// The last write of a feed (ADR 0175 item 10).
@@ -1183,6 +1188,9 @@ pub struct FeedRow {
     /// Each address of a different source that is different from the public
     /// address (ADR 0021 items 3 and 4).
     pub address_differences: Vec<Address>,
+    /// True when the last outside check read the same bytes at the feed
+    /// address and at the folder address (ADR 0291 item 20).
+    pub folder_agrees: bool,
     /// The value of `itunes:new-feed-url` in the file that Studio last read or
     /// wrote, also when it names the public address (ADR 0021 item 4).
     pub new_feed_url: Option<String>,
@@ -4564,7 +4572,7 @@ impl Collection {
         Ok(self
             .db
             .query_row(
-                "SELECT seen_sha, previous_sha, kept_sha, result_sha, changed, moved_url
+                "SELECT seen_sha, previous_sha, kept_sha, result_sha, changed, moved_url, folder_result
                  FROM outside_checks WHERE feed_id = ?1",
                 [id.0],
                 |r| {
@@ -4575,6 +4583,7 @@ impl Collection {
                         result_sha: r.get(3)?,
                         changed: r.get(4)?,
                         moved_url: r.get(5)?,
+                        folder_result: r.get(6)?,
                     })
                 },
             )
@@ -4589,8 +4598,8 @@ impl Collection {
     pub fn set_outside_check(&self, id: FeedId, row: &OutsideRow) -> Result<(), CollectionError> {
         self.db.execute(
             "INSERT OR REPLACE INTO outside_checks
-             (feed_id, seen_sha, previous_sha, kept_sha, result_sha, changed, moved_url)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+             (feed_id, seen_sha, previous_sha, kept_sha, result_sha, changed, moved_url, folder_result)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
             params![
                 id.0,
                 row.seen_sha,
@@ -4598,7 +4607,8 @@ impl Collection {
                 row.kept_sha,
                 row.result_sha,
                 row.changed,
-                row.moved_url
+                row.moved_url,
+                row.folder_result
             ],
         )?;
         Ok(())
@@ -5497,6 +5507,16 @@ fn addresses(db: &Connection, id: FeedId) -> Result<Vec<Address>, CollectionErro
 fn fill_addresses(db: &Connection, row: &mut FeedRow) -> Result<(), CollectionError> {
     let all = addresses(db, row.id)?;
     row.address_differences = address::differences(&all);
+    row.folder_agrees = db
+        .query_row(
+            "SELECT folder_result FROM outside_checks WHERE feed_id = ?1",
+            [row.id.0],
+            |r| r.get::<_, Option<String>>(0),
+        )
+        .optional()?
+        .flatten()
+        .as_deref()
+        == Some(crate::outside::FOLDER_SAME);
     row.new_feed_url = all
         .into_iter()
         .find(|a| a.source == AddressSource::NewFeedUrl)
@@ -5557,6 +5577,7 @@ fn feed_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<FeedRow> {
             .as_deref()
             .and_then(AddressSource::parse),
         address_differences: Vec::new(),
+        folder_agrees: false,
         new_feed_url: None,
         folder: r.get(9)?,
         files_connector_id: r.get::<_, Option<i64>>(10)?.map(ConnectorId),
@@ -5679,6 +5700,7 @@ mod tests {
             .db
             .execute_batch(
                 "ALTER TABLE feed_writes DROP COLUMN index_read_at;
+             ALTER TABLE outside_checks DROP COLUMN folder_result;
              PRAGMA user_version = 56;",
             )
             .unwrap();
@@ -5695,7 +5717,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("collection.sqlite");
         let collection = Collection::open(&path).unwrap();
-        assert_eq!(SCHEMA_VERSION, 57);
+        assert_eq!(SCHEMA_VERSION, 58);
         assert_eq!(collection.schema_version().unwrap(), SCHEMA_VERSION);
         collection
             .add_connector("local", "Home", "{}", None)
@@ -5729,6 +5751,7 @@ mod tests {
             .db
             .execute_batch(
                 "ALTER TABLE feed_writes DROP COLUMN index_read_at;
+             ALTER TABLE outside_checks DROP COLUMN folder_result;
              DROP TABLE catalog_step_feeds;
              DROP TABLE catalog_step_kept_levels;
              DROP TABLE catalog_steps;

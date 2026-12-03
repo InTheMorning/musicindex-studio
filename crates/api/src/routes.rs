@@ -362,10 +362,31 @@ pub(crate) async fn list_connectors(State(shared): State<Shared>) -> ApiResult {
                 .collect();
             let has_address = studio_core::address::folder_url(&row).is_some();
             let mut value = serde_json::to_value(&row).unwrap_or(Value::Null);
-            value["disagreeing_feeds"] = json!(studio_core::address::folder_disagreements(
-                has_address,
-                &linked
-            ));
+            let ids = studio_core::address::folder_disagreements(has_address, &linked);
+            let mut disagreeing = Vec::new();
+            for feed_id in ids {
+                let Some(feed) = linked.iter().find(|feed| feed.id == feed_id) else {
+                    continue;
+                };
+                // The same file at the two addresses gives no row (ADR 0291
+                // item 20).
+                if feed.folder_agrees {
+                    continue;
+                }
+                let check = w.collection.outside_check(feed_id)?;
+                disagreeing.push(json!({
+                    "id": feed_id.0,
+                    "title": feed.title,
+                    "path": feed.path,
+                    "address": feed.public_url,
+                    "folder_address": feed.address_differences.iter()
+                        .find(|address| address.source == AddressSource::Folder)
+                        .map(|address| address.url.clone()),
+                    "cause": check.and_then(|check| check.folder_result)
+                        .unwrap_or_else(|| "different_address".to_owned()),
+                }));
+            }
+            value["disagreeing_feeds"] = json!(disagreeing);
             list.push(value);
         }
         Ok(Json(Value::Array(list)))
@@ -2444,17 +2465,10 @@ async fn outside_full_check(shared: Shared, id: FeedId, ask_index: bool) -> ApiR
         ))
     })
     .await?;
-    let OutsideCheckReads {
-        hosted,
-        folder_hosted,
-        index_url,
-        index_read,
-        held,
-    } = reads;
-    let writer = hosted.as_deref().and_then(outside::writer);
+    let writer = reads.hosted.as_deref().and_then(outside::writer);
     blocking(shared, move |w| {
         let mut last_write = last_write;
-        if index_read == Some(true)
+        if reads.index_read == Some(true)
             && let Some(write) = last_write.as_mut()
         {
             w.collection
@@ -2462,16 +2476,16 @@ async fn outside_full_check(shared: Shared, id: FeedId, ask_index: bool) -> ApiR
             write.index_known_read = true;
         }
         // True only when this request read the hosted file (ADR 0259 item 20).
-        let read = hosted.is_some();
+        let read = reads.hosted.is_some();
         // The notice selects its buttons from this value (ADR 0269 item 8).
         let draft_edited = pipeline::draft_edited(&w.collection, id)?;
-        let result = outside_apply_result(
+        let result = outside_apply_and_record(
             &w.collection,
             id,
             &row,
-            hosted.as_deref(),
-            folder_hosted.as_deref(),
+            &address,
             folder_url.as_deref(),
+            &reads,
         )?;
         let (state, new_url) = match result {
             outside::OutsideResult::Same => (None, None),
@@ -2479,7 +2493,7 @@ async fn outside_full_check(shared: Shared, id: FeedId, ask_index: bool) -> ApiR
             outside::OutsideResult::Moved { ref url } => (Some("moved"), Some(url.clone())),
         };
         let index_is_move_source =
-            outside::index_is_move_source(index_url.as_deref(), last_move.as_ref());
+            outside::index_is_move_source(reads.index_url.as_deref(), last_move.as_ref());
         let new_host = result_new_host(w, &result);
         Ok(Json(json!({
             "enabled": true,
@@ -2487,18 +2501,44 @@ async fn outside_full_check(shared: Shared, id: FeedId, ask_index: bool) -> ApiR
             "read": read,
             "new_url": new_url,
             "new_host": new_host,
-            "index_url": index_url,
+            "index_url": reads.index_url,
             "index_is_move_source": index_is_move_source,
             "own_url": address,
             "connected": row.connector_id.is_some(),
             "last_move": last_move,
-            "last_write": last_write_json(last_write.as_ref(), index_read),
-            "held": held,
+            "last_write": last_write_json(last_write.as_ref(), reads.index_read),
+            "held": reads.held,
             "writer": writer,
             "draft_edited": draft_edited,
         })))
     })
     .await
+}
+
+fn outside_apply_and_record(
+    collection: &Collection,
+    id: FeedId,
+    row: &FeedRow,
+    address: &str,
+    folder_url: Option<&str>,
+    reads: &OutsideCheckReads,
+) -> Result<outside::OutsideResult, ApiError> {
+    let result = outside_apply_result(
+        collection,
+        id,
+        row,
+        reads.hosted.as_deref(),
+        reads.folder_hosted.as_deref(),
+        folder_url,
+    )?;
+    let folder_result = outside::folder_result(
+        address,
+        folder_url,
+        reads.hosted.as_deref(),
+        reads.folder_hosted.as_deref(),
+    );
+    outside::record_folder_result(collection, id, folder_result)?;
+    Ok(result)
 }
 
 /// The key `last_write` of the outside check. `index_read` tells if Music

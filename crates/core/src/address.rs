@@ -288,6 +288,27 @@ pub fn folder_disagreements(has_folder_address: bool, linked: &[FeedRow]) -> Vec
         .collect()
 }
 
+/// True when two web addresses differ only by a starting `www.` in the host.
+#[must_use]
+pub fn differs_only_by_www(left: &str, right: &str) -> bool {
+    let (Ok(left), Ok(right)) = (url::Url::parse(left), url::Url::parse(right)) else {
+        return false;
+    };
+    if left.scheme() != right.scheme()
+        || left.port_or_known_default() != right.port_or_known_default()
+        || left.path() != right.path()
+        || left.query() != right.query()
+        || left.fragment() != right.fragment()
+    {
+        return false;
+    }
+    let (Some(left_host), Some(right_host)) = (left.host_str(), right.host_str()) else {
+        return false;
+    };
+    left_host.strip_prefix("www.") == Some(right_host)
+        || right_host.strip_prefix("www.") == Some(left_host)
+}
+
 /// An error from [`apply_folder_address`].
 #[derive(Debug)]
 #[non_exhaustive]
@@ -352,6 +373,31 @@ mod tests {
         assert_eq!(differences(std::slice::from_ref(&moved)), Vec::new());
         let read = address(AddressSource::Read, "https://a.example/f.xml");
         assert_eq!(differences(&[read, moved.clone()]), [moved]);
+    }
+
+    #[test]
+    fn only_a_starting_www_in_the_host_is_ignored_for_comparison() {
+        assert!(
+            differs_only_by_www(
+                "https://example.test/feed.xml",
+                "https://www.example.test/feed.xml"
+            ),
+            "ADR 0291 item 19: read both www addresses. Fix: compare only a starting www in the host."
+        );
+        assert!(
+            !differs_only_by_www(
+                "https://example.test/feed.xml",
+                "https://www.example.test/other.xml"
+            ),
+            "ADR 0291 item 21: a different path is more than www. Fix: compare the full address."
+        );
+        assert!(
+            !differs_only_by_www(
+                "https://example.test/feed.xml",
+                "https://sub.example.test/feed.xml"
+            ),
+            "ADR 0291 item 21: a different host is more than www. Fix: compare the full host."
+        );
     }
 
     /// A folder with no address and three linked feeds. Two feeds have read

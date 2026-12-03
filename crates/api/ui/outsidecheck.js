@@ -368,3 +368,19 @@ export function stateMark(feeds, results, running) {
   if (list.some((feed) => isUnchecked(results, feed))) return { kind: 'unchecked', ...STATE_MARKS.unchecked };
   return null;
 }
+
+// The rows of "Different addresses" on a file host card (ADR 0291 item 21).
+// The core gives each feed with its address, its folder address and the cause.
+// This function gives only the words.
+export function addressDifferenceRows(differences) {
+  const step = 'Open the release and examine its address.';
+  return (differences || []).map((d) => ({
+    id: d.id,
+    title: d.title || d.path,
+    address: d.address,
+    folderAddress: d.folder_address,
+    text: d.cause === 'different_files' ? `The two addresses give different files. ${step}`
+      : d.cause === 'read_failed' ? `Studio could not read ${d.address}. ${step}`
+      : step,
+  }));
+}

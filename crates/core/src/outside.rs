@@ -302,6 +302,46 @@ pub fn folder_address(row: &FeedRow) -> Option<String> {
         .then(|| plain_address(url).into_owned())
 }
 
+/// The folder result when the feed address and the folder address give the
+/// same bytes (ADR 0291 item 20).
+pub const FOLDER_SAME: &str = "same";
+
+/// Compare the reads of the feed address and of the folder address (ADR 0291
+/// items 19 to 22). The result is `None` when the feed has no folder address.
+/// A difference of more than `www.` gives `different_address`.
+#[must_use]
+pub fn folder_result(
+    address: &str,
+    folder_url: Option<&str>,
+    hosted: Option<&[u8]>,
+    folder_hosted: Option<&[u8]>,
+) -> Option<&'static str> {
+    let url = folder_url?;
+    if !crate::address::differs_only_by_www(address, url) {
+        return Some("different_address");
+    }
+    Some(match (hosted, folder_hosted) {
+        (Some(feed), Some(folder)) if feed == folder => FOLDER_SAME,
+        (Some(_), Some(_)) => "different_files",
+        _ => "read_failed",
+    })
+}
+
+/// Record the result of a comparison with the folder address.
+///
+/// # Errors
+///
+/// Gives a [`CollectionError`] when SQLite fails.
+pub fn record_folder_result(
+    collection: &Collection,
+    id: FeedId,
+    result: Option<&str>,
+) -> Result<(), CollectionError> {
+    let mut row = collection.outside_check(id)?.unwrap_or_default();
+    row.folder_result = result.map(str::to_owned);
+    collection.set_outside_check(id, &row)
+}
+
 /// Find a connected file host and the path on it that give `url`. The
 /// function uses the folder address of each file host, so it opens no file
 /// host and needs no vault (ADR 0211 items 2 and 11).
@@ -630,6 +670,37 @@ mod tests {
     use super::*;
     use crate::connector::LocalFolder;
     use std::fmt::Write as _;
+
+    #[test]
+    fn folder_result_names_equal_different_failed_and_other_addresses() {
+        let address = "https://example.test/feed.xml";
+        let folder = "https://www.example.test/feed.xml";
+        assert_eq!(
+            folder_result(address, Some(folder), Some(b"same"), Some(b"same")),
+            Some("same"),
+            "ADR 0291 item 20: record equal reads. Fix: compare the bytes."
+        );
+        assert_eq!(
+            folder_result(address, Some(folder), Some(b"feed"), Some(b"folder")),
+            Some("different_files"),
+            "ADR 0291 item 21: report different bytes. Fix: name different_files."
+        );
+        assert_eq!(
+            folder_result(address, Some(folder), Some(b"feed"), None),
+            Some("read_failed"),
+            "ADR 0291 item 21: report a failed read. Fix: name read_failed."
+        );
+        assert_eq!(
+            folder_result(
+                address,
+                Some("https://other.test/feed.xml"),
+                Some(b"feed"),
+                None
+            ),
+            Some("different_address"),
+            "ADR 0291 item 21: report another address difference. Fix: name different_address."
+        );
+    }
 
     const FEED: &str = "<rss xmlns:podcast=\"https://podcastindex.org/namespace/1.0\" xmlns:itunes=\"http://www.itunes.com/dtds/podcast-1.0.dtd\"><channel><title>A</title><podcast:guid>g</podcast:guid>ITEM</channel></rss>";
 

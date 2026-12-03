@@ -37,7 +37,8 @@ import { DeleteUndoProvider, useDeleteUndo, undoNoticeText, UNDO_COMPLETE } from
 const settingsHistory = makeHistory();
 import { PeoplePage, PersonPage, CheckPage, WalletPage, useLookup, useReviewFindings, ReviewPanels, ReviewCorrectSheet } from './peoplepages.js';
 import { deletedNotice } from './feeddelete.js';
-import { OUTSIDE_LIMIT, OUTSIDE_SETTING_LABEL, OUTSIDE_SETTING_HINT, NOT_SAVED_MARK, outsideMark, outsideNotice, noticeCheck, readOnlyHostNotice, indexNotice, releaseMusicIndexLink, moveNotice, moveAgainDelay, writeNotice, writeWaitView, nextNoticeLoad, eachLimited, panelSet, stateMark, feedsToCheck, newerStudioNotice, startNotice, startsNow } from './outsidecheck.js';
+import { addressParts } from './breaks.js';
+import { addressDifferenceRows, OUTSIDE_LIMIT, OUTSIDE_SETTING_LABEL, OUTSIDE_SETTING_HINT, NOT_SAVED_MARK, outsideMark, outsideNotice, noticeCheck, readOnlyHostNotice, indexNotice, releaseMusicIndexLink, moveNotice, moveAgainDelay, writeNotice, writeWaitView, nextNoticeLoad, eachLimited, panelSet, stateMark, feedsToCheck, newerStudioNotice, startNotice, startsNow } from './outsidecheck.js';
 import { collectionMark, collectionRow, collectionSectionActions, collectionSheet, collectionAction, switchCollectionRows, CLOSED_EXPORT_HINT, COLLECTIONS_HINT, OPENING_TEXT } from './collectionlist.js';
 import { localInputToIso, isoToLocalInput, zoneHint, nowInput, unreadDateHint } from './datetime.js';
 import { durationText, readDuration, DURATION_ERROR, unreadDurationHint } from './duration.js';
@@ -716,7 +717,9 @@ export function addressSource(source) {
 function AddressDifferences({ feed }) {
   const { results } = useContext(OutsideContext);
   if (results[feed.id]?.state === 'moved') return null;
-  const differences = feed.address_differences || [];
+  // The core reads the feed at the folder address. The same file there gives
+  // no folder line (ADR 0291 item 20).
+  const differences = (feed.address_differences || []).filter((d) => !(feed.folder_agrees && d.source === 'folder'));
   if (differences.length === 0) return null;
   return html`<div class="notice" role="status">
     <strong>Other sources give a different address.</strong>
@@ -3100,7 +3103,7 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
   const [movingAll, setMovingAll] = useState(false);
   const config = JSON.parse(connector.config);
   const written = feeds.filter((f) => f.connector_id === connector.id);
-  const disagreeing = feeds.filter((f) => (connector.disagreeing_feeds || []).includes(f.id));
+  const disagreeing = addressDifferenceRows(connector.disagreeing_feeds);
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(connector.name);
   const [baseUrl, setBaseUrl] = useState(config.base_url || '');
@@ -3215,7 +3218,7 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
                 <dt>Bucket</dt><dd class="mono">${config.bucket}</dd>
                 <dt>Folder in the bucket</dt><dd class="mono">${config.prefix || '—'}</dd>`
               : isSftp
-                ? html`<dt>Server</dt><dd class="mono">${`${config.user}@${config.host}:${config.port}`}</dd>
+                ? html`<dt>Server</dt><dd class="mono" data-fit-allow-break>${`${config.user}@${config.host}:${config.port}`}</dd>
                   <dt>Folder</dt><dd class="mono" data-fit-allow-break>${config.root}</dd>
                   <dt>Login</dt><dd>${{ key: 'Private key', password: 'Password', agent: 'ssh-agent' }[config.login] || config.login}</dd>
                   <dt>Host key</dt><dd class="mono" data-fit-allow-break>${config.host_key}</dd>`
@@ -3237,8 +3240,10 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
             ${disagreeing.length > 0 && html`<dt>Different addresses</dt><dd>
               These feeds have an address that does not agree with the folder.
               <ul class="address-list">
-                ${disagreeing.map((f) => html`<li><button class="button link" type="button" onClick=${() => onOpen(f.id)}>${f.title || f.path}</button>
-                  <span class="mono" data-fit-allow-break>${f.public_url}</span></li>`)}
+                ${disagreeing.map((f) => html`<li class="feed-line" key=${f.id}><button class="button link" type="button" onClick=${() => onOpen(f.id)}>${f.title}</button>
+                  <span>Feed: <span class="mono" data-fit-allow-break>${f.address}</span></span>
+                  <span>Folder: <span class="mono" data-fit-allow-break>${f.folderAddress}</span></span>
+                  <span>${addressParts(f.text).map((part) => (part.address ? html`<span data-fit-allow-break>${part.text}</span>` : part.text))}</span></li>`)}
               </ul></dd>`}
           </dl>
           ${isNsite && html`<div class="actions">

@@ -750,7 +750,12 @@ pub fn plain_address(url: &str) -> Cow<'_, str> {
         return Cow::Borrowed(url);
     };
     let rest = &url[length..];
-    if rest.starts_with("http://") || rest.starts_with("https://") {
+    // A placeholder of a file that is not on a file host yet keeps its form
+    // (ADR 0122 item 15, ADR 0293 item 36).
+    if rest.starts_with("http://")
+        || rest.starts_with("https://")
+        || rest.starts_with(crate::inventory::PLACEHOLDER_ADDRESS_PREFIX)
+    {
         Cow::Borrowed(rest)
     } else {
         Cow::Owned(format!("https://{rest}"))

@@ -102,6 +102,11 @@ const FILES: &[(&str, &str, &[u8])] = &[
         include_bytes!("../ui/upload.js"),
     ),
     (
+        "manualupload.js",
+        "text/javascript; charset=utf-8",
+        include_bytes!("../ui/manualupload.js"),
+    ),
+    (
         "live.js",
         "text/javascript; charset=utf-8",
         include_bytes!("../ui/live.js"),

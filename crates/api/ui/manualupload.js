@@ -1,0 +1,32 @@
+// Text and rows for the upload sheet (ADR 0293 items 14 to 22).
+
+export const MANUAL_UPLOAD_TEXT = {
+  title: (host) => `Upload by hand · ${host}`,
+  progress: (done, count) => `${done} of ${count}`,
+  upload: (host) => `Upload it to ${host}, then paste its address:`,
+  different: (host) => `The file at this address is not the same file. ${host} can change a file.`,
+  readFailed: 'Studio could not read this address.',
+  feedDifferent: 'The file at this address is not the file that Studio saved. Upload the saved file again.',
+  review: 'Review the Feed',
+  reviewHint: 'Each file is on the file host. Studio put their addresses into the feed. Review the feed, then save it.',
+  filesNotChecked: 'Check each file row before you save the feed.',
+};
+
+// Give each upload row its text and status (ADR 0293 items 14 to 22).
+export function manualUploadRows(rows = [], feed = {}, host = '') {
+  const all = rows.map((row) => ({ ...row, kind: 'file', label: row.path,
+    text: row.status === 'different' ? MANUAL_UPLOAD_TEXT.different(host)
+      : row.status === 'read_failed' ? MANUAL_UPLOAD_TEXT.readFailed
+        : row.status === 'open' ? MANUAL_UPLOAD_TEXT.upload(host) : null }));
+  // The feed row waits for the file rows. When they are done, the draft has
+  // new addresses, and the person reviews the feed before its file is ready
+  // (ADR 0293 item 18).
+  const feedStatus = (state) => (!state.files_done ? 'waiting' : state.review_required ? 'review_required' : 'ready');
+  if (feed?.path) {
+    const status = feedStatus(feed);
+    all.push({ ...feed, kind: 'feed', label: feed.path, status,
+      text: status === 'waiting' ? MANUAL_UPLOAD_TEXT.filesNotChecked : status === 'review_required' ? MANUAL_UPLOAD_TEXT.reviewHint : MANUAL_UPLOAD_TEXT.upload(host) });
+  }
+  const done = rows.filter((row) => ['checked', 'accepted'].includes(row.status)).length;
+  return { rows: all, done, count: all.length, progress: MANUAL_UPLOAD_TEXT.progress(done, all.length) };
+}

@@ -44,8 +44,8 @@ test('the Welcome page has the hosting row and the hosting path has three steps 
 
 test('HOST_ROWS gives the desktop rows, with the folder as the first row', () => {
   const desktop = HOST_ROWS(false);
-  assert.deepEqual(desktop.map((r) => r.title), ['Folder on this computer', 'Nostr site (nsite)', 'S3 or Cloudflare R2', 'SFTP server']);
-  assert.deepEqual(desktop.map((r) => r.type), ['local', 'nsite', 's3', 'sftp']);
+  assert.deepEqual(desktop.map((r) => r.title), ['Folder on this computer', 'Nostr site (nsite)', 'S3 or Cloudflare R2', 'SFTP server', 'Upload by hand']);
+  assert.deepEqual(desktop.map((r) => r.type), ['local', 'nsite', 's3', 'sftp', 'manual']);
   assert.equal(desktop[0].primary, true);
   assert.equal(desktop[1].primary, undefined);
   assert.equal(desktop[1].line, 'A site on Nostr. Its pages and songs go to Blossom servers, the file servers of Nostr, signed with your Nostr key.');
@@ -56,15 +56,15 @@ test('HOST_ROWS gives the desktop rows, with the folder as the first row', () =>
 
 test('HOST_ROWS gives the server rows, with the temporary area as the first row', () => {
   const server = HOST_ROWS(true);
-  assert.deepEqual(server.map((r) => r.title), ['Try it here (temporary)', 'Nostr site (nsite)', 'S3 or Cloudflare R2', 'SFTP server']);
-  assert.deepEqual(server.map((r) => r.type), ['temporary', 'nsite', 's3', 'sftp']);
+  assert.deepEqual(server.map((r) => r.title), ['Try it here (temporary)', 'Nostr site (nsite)', 'S3 or Cloudflare R2', 'SFTP server', 'Upload by hand']);
+  assert.deepEqual(server.map((r) => r.type), ['temporary', 'nsite', 's3', 'sftp', 'manual']);
   assert.equal(server[0].primary, true);
 });
 
 test('hostTypeOptions gives the shell default and offers only one temporary area (ADR 0122 items 3 and 9)', () => {
   assert.deepEqual(hostTypeOptions(false, []), [
     ['local', 'Folder on this computer'], ['s3', 'S3 or R2 bucket'], ['sftp', 'SFTP server'],
-    ['nsite', 'nsite site'], ['blossom', 'Blossom server'],
+    ['nsite', 'nsite site'], ['blossom', 'Blossom server'], ['manual', 'Upload by hand'],
   ]);
   assert.deepEqual(hostTypeOptions(true, [])[0], ['temporary', 'Temporary area (7 days)']);
   assert.equal(hostTypeOptions(true, [{ kind: 'temporary' }]).some(([kind]) => kind === 'temporary'), false);
@@ -74,18 +74,18 @@ test('hostStepModel selects the first row, or the menu with a connected file hos
   const desk = hostStepModel([], false);
   assert.equal(desk.menu, null);
   assert.equal(desk.selected, 'local');
-  assert.deepEqual(desk.rows.map((r) => r.type), ['local', 'nsite', 's3', 'sftp']);
+  assert.deepEqual(desk.rows.map((r) => r.type), ['local', 'nsite', 's3', 'sftp', 'manual']);
   assert.equal(hostStepModel([], true).selected, 'temporary');
   const server = hostStepModel([{ id: 4, name: 'Bucket' }, { id: 9, name: 'Other' }], true);
   assert.equal(server.selected, null, 'the menu is selected, so no row form shows a second primary button');
-  assert.deepEqual(server.rows.map((r) => r.type), ['temporary', 'nsite', 's3', 'sftp']);
+  assert.deepEqual(server.rows.map((r) => r.type), ['temporary', 'nsite', 's3', 'sftp', 'manual']);
   assert.deepEqual(server.menu, { value: '4', options: [['4', 'Bucket'], ['9', 'Other']] });
   assert.equal(hostStepModel(undefined, false).menu, null);
 });
 
 test('hostStepModel removes the temporary row when the account has the temporary area (ADR 0122 item 9)', () => {
   const server = hostStepModel([{ id: 3, name: 'Temporary area', kind: 'temporary' }], true);
-  assert.deepEqual(server.rows.map((r) => r.type), ['nsite', 's3', 'sftp'],
+  assert.deepEqual(server.rows.map((r) => r.type), ['nsite', 's3', 'sftp', 'manual'],
     'ADR 0122 item 9: an account has one temporary area only. Select the area in the menu, not in a second row.');
   assert.deepEqual(server.menu, { value: '3', options: [['3', 'Temporary area']] });
   assert.equal(server.selected, null);

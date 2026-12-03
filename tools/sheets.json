@@ -1248,6 +1248,26 @@
           "wait": 1000
         }
       ]
+    },
+    {
+      "name": "Upload by hand",
+      "source": "editor.js ManualUploadSheet",
+      "open": [
+        {
+          "js": "$go('Album 2')"
+        },
+        {
+          "wait": 1000,
+          "js": "$go('Review', 'main')"
+        },
+        {
+          "wait": 1000,
+          "js": "Array.from(document.querySelectorAll('dialog[open] button')).find((button) => button.textContent.includes('Upload by Hand'))?.click()"
+        },
+        {
+          "wait": 800
+        }
+      ]
     }
   ]
 }

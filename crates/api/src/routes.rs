@@ -408,6 +408,10 @@ pub(crate) enum NewConnector {
     Nsite(NewNsite),
     Blossom(NewBlossom),
     Temporary {},
+    Manual {
+        name: String,
+        keeps_address_on_replace: bool,
+    },
 }
 
 /// Who signs the events of a new nsite or Blossom host (ADR 0044 item 1).
@@ -1186,6 +1190,22 @@ pub(crate) async fn add_connector(
             NewConnector::Nsite(body) => return add_nsite_connector(w, &body),
             NewConnector::Blossom(body) => return add_blossom_connector(w, &body),
             NewConnector::Temporary {} => return add_temporary_connector(w),
+            NewConnector::Manual {
+                name,
+                keeps_address_on_replace,
+            } => {
+                let config = connector::ManualHostConfig {
+                    keeps_address_on_replace,
+                };
+                let id = w.collection.add_connector(
+                    connector::MANUAL_KIND,
+                    &name,
+                    &serde_json::to_string(&config)
+                        .map_err(|error| ApiError::internal(error.to_string()))?,
+                    None,
+                )?;
+                return Ok((StatusCode::CREATED, to_json(w.collection.connector(id)?)?));
+            }
         };
         let root = expand_home(root.trim());
         if !std::path::Path::new(&root).is_absolute() {
@@ -5895,7 +5915,8 @@ pub(crate) async fn get_manual_upload_session(
         let id = FeedId(id);
         let hosts = w.hosts()?;
         let library = w.library()?;
-        let view = manual_upload::view(&w.collection, &hosts, &library, id).map_err(upload_error)?;
+        let view =
+            manual_upload::view(&w.collection, &hosts, &library, id).map_err(upload_error)?;
         let now = std::time::Instant::now();
         let rows = view
             .rows
@@ -5913,16 +5934,25 @@ pub(crate) async fn get_manual_upload_session(
                 }))
             })
             .collect::<Result<Vec<_>, ApiError>>()?;
-        let session = w.collection.manual_upload_session(id)?;
-        let feed_ticket = match session.filter(|_| view.feed_ready) {
-            Some(session) => Some(w.tickets.issue_manual_feed(id.0, session.approved_diff_id, now)?),
-            None => None,
+        let feed_ticket = if view.feed_ready {
+            Some(
+                w.tickets
+                    .issue_manual_feed(id.0, view.diff_id.clone(), now)?,
+            )
+        } else {
+            None
         };
         let feed = w.collection.feed(id)?;
         Ok(Json(json!({
             "feed_id": id.0,
             "rows": rows,
-            "feed": { "path": feed.path, "ticket": feed_ticket, "review_required": feed_ticket.is_none() }
+            "feed": {
+                "path": feed.path,
+                "ticket": feed_ticket,
+                "files_done": view.files_done,
+                "review_required": view.files_done && !view.feed_ready,
+                "diff_id": view.diff_id,
+            }
         })))
     })
     .await
@@ -5991,6 +6021,8 @@ pub(crate) async fn write_manual_upload_feed(
     Json(body): Json<ManualFeedAddressRequest>,
 ) -> ApiResult {
     blocking(shared, move |w| {
+        // The write counts as work until it ends (ADR 0124 item 17).
+        let _work = w.work().write();
         let hosts = w.hosts()?;
         let library = w.library()?;
         manual_upload::write_feed(
@@ -6005,7 +6037,10 @@ pub(crate) async fn write_manual_upload_feed(
         )
         .map_err(upload_error)?;
         w.announcer.wake();
-        Ok(Json(json!({ "written": true, "address": body.address })))
+        let feed = to_json(w.collection.feed(FeedId(id))?)?;
+        Ok(Json(
+            json!({ "written": true, "address": body.address, "feed": feed.0 }),
+        ))
     })
     .await
 }
@@ -7297,10 +7332,14 @@ fn reference_url(
         return Ok(url);
     }
     // The reference replaces each address of the file in the draft, so a
-    // placeholder would replace a public address. The route refuses it.
+    // placeholder would replace a public address. The route refuses it,
+    // except on a `manual` file host: there the placeholder gives the row of
+    // the upload sheet, and the sheet puts the pasted address in its place
+    // (ADR 0293 items 14 and 33).
+    let manual = hosts.get(connector_id)?.is_manual();
     planned_path_on(collection, hosts, feed_row, file, connector_id)?
         .url
-        .filter(|url| !inventory::is_placeholder_address(url))
+        .filter(|url| manual || !inventory::is_placeholder_address(url))
         .ok_or_else(|| {
             ApiError::new(
                 StatusCode::UNPROCESSABLE_ENTITY,
@@ -7930,6 +7969,10 @@ fn apply_release_move(
     replace: bool,
 ) -> Result<(), ApiError> {
     ensure_draft(w, id)?;
+    // A `manual` file host gets each file through the upload sheet, so the
+    // move adds no copy and no hold. No file on the old host goes before the
+    // sheet verifies its new copy (ADR 0293 item 33, ADR 0043).
+    let manual = hosts.get(plan.target)?.is_manual();
     if plan.feed_moves {
         let library = w.library().ok();
         pipeline::set_feed_host_replacing(
@@ -7974,19 +8017,21 @@ fn apply_release_move(
         }
     }
     for file_move in &plan.files {
-        w.collection.add_draft_operation(
-            id,
-            DraftOperationKind::Copy,
-            Some(file_move.file.id),
-            plan.target,
-            &file_move.to_path,
-        )?;
+        if !manual {
+            w.collection.add_draft_operation(
+                id,
+                DraftOperationKind::Copy,
+                Some(file_move.file.id),
+                plan.target,
+                &file_move.to_path,
+            )?;
+        }
         pipeline::edit_draft(&w.collection, id, |feed| {
             for from in &file_move.old_addresses {
                 reference_feed(feed, from, &file_move.to_url);
             }
         })?;
-        if let Some(wait_days) = wait_days {
+        if let Some(wait_days) = wait_days.filter(|_| !manual) {
             for copy in &file_move.old_copies {
                 w.collection.add_hold_operation(
                     id,

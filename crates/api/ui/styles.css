@@ -1021,6 +1021,12 @@ dialog.sheet > *, .sheet .body > * { min-width: 0; }
    Each row has the inner space of a group row, so that the rows have the
    same distance from the edge as on a page (ADR 0029 items 11 and 12). */
 .sheet .group.rows { padding: 0; }
+/* A row of the upload sheet of ADR 0293 items 14 to 22. */
+.sheet .group.upload-row { display: grid; gap: 8px; padding: 12px 16px; margin-bottom: 12px; }
+.sheet .group.upload-row > *::before { display: none; }
+.sheet .group.upload-row p { margin: 0; }
+.upload-row-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.upload-row-done { color: var(--success); }
 .icon-button { width: var(--target); padding: 0; }
 
 /* In a narrow window, a sheet is a bottom sheet that spans the window. Its

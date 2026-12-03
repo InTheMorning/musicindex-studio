@@ -1,0 +1,34 @@
+// The upload sheet model (ADR 0293 items 14 to 22).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { manualUploadRows, MANUAL_UPLOAD_TEXT } from '../ui/manualupload.js';
+
+test('the row model gives progress and adds the feed as the last row', () => {
+  const model = manualUploadRows([
+    { file_id: 1, path: 'track.mp3', size: 10, status: 'checked' },
+    { file_id: 2, path: 'cover.jpg', size: 20, status: 'open' },
+  ], { path: 'album.xml', files_done: false, review_required: false }, 'Bandzoogle');
+  assert.equal(model.progress, '1 of 3', 'ADR 0293 item 14: show completed rows and the feed row. Fix manualUploadRows.');
+  assert.deepEqual(model.rows.map((row) => row.kind), ['file', 'file', 'feed'], 'ADR 0293 item 14: put the feed last. Fix manualUploadRows.');
+  assert.equal(model.rows[1].text, 'Upload it to Bandzoogle, then paste its address:', 'ADR 0293 item 15: name the host. Fix MANUAL_UPLOAD_TEXT.');
+  assert.equal(model.rows[2].status, 'waiting', 'ADR 0293 item 18: the feed row waits while a file row is open. Fix manualUploadRows.');
+});
+
+test('the feed row asks for Review after the files, and is ready after it', () => {
+  const rows = [{ file_id: 1, path: 'track.mp3', status: 'checked' }];
+  const review = manualUploadRows(rows, { path: 'album.xml', files_done: true, review_required: true }, 'Bandzoogle').rows[1];
+  assert.equal(review.status, 'review_required', 'ADR 0293 item 18: when each file is checked, the feed row shows Review the Feed. Fix manualUploadRows.');
+  const ready = manualUploadRows(rows, { path: 'album.xml', files_done: true, review_required: false, ticket: 't' }, 'Bandzoogle').rows[1];
+  assert.equal(ready.status, 'ready', 'ADR 0293 item 19: after Review, the feed row gives Save File and an address field. Fix manualUploadRows.');
+  assert.equal(ready.text, 'Upload it to Bandzoogle, then paste its address:', 'ADR 0293 item 15: the feed row names the host. Fix manualUploadRows.');
+});
+
+test('the row model shows different and failed reads with the ADR text', () => {
+  const model = manualUploadRows([
+    { file_id: 1, path: 'track.mp3', status: 'different' },
+    { file_id: 2, path: 'cover.jpg', status: 'read_failed' },
+  ], null, 'Bandzoogle');
+  assert.equal(model.rows[0].text, 'The file at this address is not the same file. Bandzoogle can change a file.', 'ADR 0293 item 17: explain different bytes. Fix MANUAL_UPLOAD_TEXT.');
+  assert.equal(model.rows[1].text, 'Studio could not read this address.', 'ADR 0293 item 17: explain a failed read. Fix MANUAL_UPLOAD_TEXT.');
+  assert.equal(MANUAL_UPLOAD_TEXT.review, 'Review the Feed', 'ADR 0293 item 18: require a feed review. Fix MANUAL_UPLOAD_TEXT.');
+});

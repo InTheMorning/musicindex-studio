@@ -1919,11 +1919,19 @@ fn replace_item_addresses(item: &mut Item, changes: &[(String, String)]) {
 }
 
 /// The public address of the placeholder `url`, when `changes` has one.
+/// The new address of `url`, when `changes` names it. An address behind an
+/// OP3 prefix keeps the prefix in front of its new address (ADR 0293 item
+/// 36).
 fn public_of(url: &str, changes: &[(String, String)]) -> Option<String> {
-    changes
-        .iter()
-        .find(|(placeholder, _)| placeholder == url)
-        .map(|(_, public)| public.clone())
+    changes.iter().find_map(|(placeholder, public)| {
+        if placeholder == url {
+            return Some(public.clone());
+        }
+        (plain_address(url) == placeholder.as_str())
+            .then(|| url.strip_suffix(placeholder.as_str()))
+            .flatten()
+            .map(|prefix| format!("{prefix}{public}"))
+    })
 }
 
 /// Change each remote item that names the placeholder GUID of `change`.
@@ -7511,6 +7519,30 @@ fn diff_id(draft: &DraftRow, extra: &[u8]) -> DiffId {
 mod sort_tests {
     use super::*;
     use crate::xml::Document;
+
+    #[test]
+    fn a_placeholder_behind_an_op3_prefix_gets_its_new_address_with_the_prefix() {
+        let prefix = "https://op3.dev/e,pg=b9ca4e25-5caf-44d8-bc7a-f4d821f44c1d/";
+        let changes = vec![(
+            "pending:album/01-a.mp3".to_owned(),
+            "https://site.example/files/01-a.mp3".to_owned(),
+        )];
+        assert_eq!(
+            public_of(&format!("{prefix}pending:album/01-a.mp3"), &changes),
+            Some(format!("{prefix}https://site.example/files/01-a.mp3")),
+            "ADR 0293 item 36: a copied track keeps its OP3 prefix, and the pasted address goes behind it. Fix public_of and media::plain_address."
+        );
+        assert_eq!(
+            public_of("pending:album/01-a.mp3", &changes),
+            Some("https://site.example/files/01-a.mp3".to_owned()),
+            "ADR 0122 item 15: a placeholder with no prefix gets the new address. Fix public_of."
+        );
+        assert_eq!(
+            public_of("https://other.example/01-a.mp3", &changes),
+            None,
+            "a different address does not change. Fix public_of."
+        );
+    }
 
     fn feed(channel: &str, item: &str) -> Feed {
         let xml = format!(

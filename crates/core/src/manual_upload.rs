@@ -444,9 +444,13 @@ pub struct RowResult {
 pub struct SessionView {
     /// The file rows.
     pub rows: Vec<UploadRow>,
+    /// True when each file row is done (item 18).
+    pub files_done: bool,
     /// True when each file row is done and the approved diff is the current
     /// diff. Only then can the person save the feed file (items 18 and 19).
     pub feed_ready: bool,
+    /// The ID of the approved diff of the session.
+    pub diff_id: String,
 }
 
 /// Give the `manual` file host of a feed.
@@ -596,9 +600,15 @@ pub fn view(
     let (mut session, previous) = load_session(collection, feed)?;
     let rows = refresh_rows(collection, hosts, feed, previous)?;
     save_session(collection, &mut session, &rows)?;
-    let feed_ready = files_done(&rows)
-        && current_diff_id(collection, hosts, library, feed)? == session.approved_diff_id;
-    Ok(SessionView { rows, feed_ready })
+    let done = files_done(&rows);
+    let feed_ready =
+        done && current_diff_id(collection, hosts, library, feed)? == session.approved_diff_id;
+    Ok(SessionView {
+        rows,
+        files_done: done,
+        feed_ready,
+        diff_id: session.approved_diff_id,
+    })
 }
 
 fn row_index(rows: &[UploadRow], row_id: i64) -> Result<usize, UploadError> {

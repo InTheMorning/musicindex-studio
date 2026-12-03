@@ -24,6 +24,7 @@ export const WELCOME = {
 // The texts of the file host step (ADR 0122 items 3, 6 and 10). The text of
 // item 10 has no caller yet. Task 086c shows it on an expired feed.
 export const HOST_STEP = {
+  manual: 'For a site with no API, such as Bandzoogle. You upload each file, and Studio tells you which.',
   temporary: 'Kept for 7 days. Pick a real file host to keep your pages.',
   placeholderGuid: 'Studio cannot make the GUID yet. A GUID comes from the public address of the feed, and this file host has none. Studio sets the GUID when the feed gets a public address.',
   expired: 'The temporary area has expired. Move this feed to a real file host.',
@@ -107,6 +108,7 @@ export function HOST_ROWS(serverMode) {
     { type: 'nsite', icon: 'upload', title: 'Nostr site (nsite)', line: 'A site on Nostr. Its pages and songs go to Blossom servers, the file servers of Nostr, signed with your Nostr key.' },
     { type: 's3', icon: 'cloud', title: 'S3 or Cloudflare R2', line: 'A storage bucket, an online folder at Amazon S3, Cloudflare R2 or a similar provider.' },
     { type: 'sftp', icon: 'hard-drive', title: 'SFTP server', line: 'Your own server or web hosting account, which you reach with SFTP.' },
+    { type: 'manual', icon: 'upload', title: 'Upload by hand', line: HOST_STEP.manual },
   ];
 }
 
@@ -120,6 +122,7 @@ export function hostTypeOptions(serverMode, connectors) {
     ['sftp', 'SFTP server'],
     ['nsite', 'nsite site'],
     ['blossom', 'Blossom server'],
+    ['manual', 'Upload by hand'],
   ];
 }
 

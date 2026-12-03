@@ -57,6 +57,7 @@ import { deleteChoices, leftoverLine, deleteButtonEnabled, retireSteps, retireHe
 import { writeResult, alsoRows, rowsToWrite, pageWriteFailed, writeInOrder, neverWritten, removeLabel, typeWord, reviewRemoveLabel, discardFailureTitle, ALSO_WRITE_HINT } from './writeresult.js';
 import { undoKey } from './undohistory.js';
 import { roleMovesModel } from './rolemoves.js';
+import { manualUploadRows, MANUAL_UPLOAD_TEXT } from './manualupload.js';
 
 // A text where only each web address can break inside a word (musicindex ADR
 // 0065 R-FIT-3 item 3).
@@ -2069,6 +2070,7 @@ function ReviewSheet({ feedId, feedConnectorId, draft, open, mergeRequest = 0, o
   const [selectedLinkedPages, setSelectedLinkedPages] = useState({});
   const [guidText, setGuidText] = useState('');
   const [discarding, setDiscarding] = useState(false);
+  const [manualUploadOpen, setManualUploadOpen] = useState(false);
   const deleteUndo = useDeleteUndo();
   const resultTitle = useRef(null);
   useEffect(() => { if (result) resultTitle.current?.focus(); }, [result]);
@@ -2170,6 +2172,17 @@ function ReviewSheet({ feedId, feedConnectorId, draft, open, mergeRequest = 0, o
   // The host of the feed XML after the write: the target of a move, or the
   // host of the feed now.
   const hostId = diff && diff.feed_move ? diff.feed_move.connector_id : feedConnectorId;
+  const manualHost = (connectors || []).find((connector) => connector.id === hostId)?.kind === 'manual';
+  // A verified upload by hand ends as a write does (ADR 0293 item 20).
+  const manualWritten = async (feed) => {
+    setDiff(null);
+    await draft.load();
+    onOpsCleared();
+    onWritten(feed);
+    window.dispatchEvent(new Event(ANNOUNCE_RELOAD));
+    window.dispatchEvent(new CustomEvent(OUTSIDE_RECHECK, { detail: { id: feed.id } }));
+    ref.current.close();
+  };
   const signerHost = hostUsesSigner((connectors || []).find((c) => c.id === hostId));
   // The signer of the write: the NIP-07 signer of the browser, or else the
   // NIP-46 signer of the workspace (ADR 0056 items 17 and 18).
@@ -2598,12 +2611,96 @@ function ReviewSheet({ feedId, feedConnectorId, draft, open, mergeRequest = 0, o
         ${progress ? signProgressLabel(progress) : busy ? 'Writing…' : deletion.label}</button>`}
       <button class=${`button${deletion ? '' : ' destructive'}`} type="button" disabled=${busy || (!deletion && !draft.changed)} onClick=${discard}>${deletion && deletion.cancel ? deletion.cancel : reviewRemoveLabel(feeds.find((f) => f.id === feedId) || {})}</button>
       ${!deletion && diff && (pageRefusal || linkedStop || addressPanel) && html`<button class="button primary" type="button" disabled>${busy ? 'Writing…' : 'Write to the File Host'}</button>`}
-      ${!deletion && diff && hasWork && !addressesBlocked && !choosing && html`<button class="button primary" type="button" disabled=${busy || waiting || needsSigner || streamRefusal || alsoPending || blocksWrite(links) || (guid && !guid.confirmed) || Boolean(merge)} onClick=${write}>
-        ${progress ? signProgressLabel(progress) : busy ? 'Writing…' : 'Write to the File Host'}</button>`}
+      ${!deletion && diff && hasWork && !addressesBlocked && !choosing && html`<button class="button primary" type="button" disabled=${busy || waiting || needsSigner || streamRefusal || alsoPending || blocksWrite(links) || (guid && !guid.confirmed) || Boolean(merge)} onClick=${manualHost ? () => setManualUploadOpen(true) : write}>
+        ${progress ? signProgressLabel(progress) : busy ? 'Writing…' : manualHost ? 'Upload by Hand…' : 'Write to the File Host'}</button>`}
       `}
       ${result && html`<button class="button primary" type="button" onClick=${() => ref.current.close()}>Close</button>`}
     </footer>
     <${ReviewCorrectSheet} target=${correcting} feeds=${feeds} onApplied=${afterCorrection} onClose=${() => setCorrecting(null)} />
+    <${ManualUploadSheet} feedId=${feedId} hostName=${(connectors || []).find((connector) => connector.id === hostId)?.name || 'file host'} diff=${diff}
+      open=${manualUploadOpen} onClose=${() => setManualUploadOpen(false)} onReview=${async () => { await refreshReviewDiff(); }}
+      onWritten=${manualWritten} />
+  </dialog>`;
+}
+
+// Show each file and keep its session.
+// The tickets let the person keep each file (ADR 0293 items 14 to 22).
+function ManualUploadSheet({ feedId, hostName, diff, open, onClose, onReview, onWritten }) {
+  const ref = useSheet(open);
+  const [view, setView] = useState(null);
+  const [addresses, setAddresses] = useState({});
+  const [error, setError] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const startedDiff = useRef(null);
+  const load = async () => setView(await api(`/feeds/${feedId}/upload-session`));
+  const start = async (diffId) => {
+    setBusy(true); setError(null);
+    try {
+      await api(`/feeds/${feedId}/upload-session`, { method: 'POST', body: { diff_id: diffId } });
+      await load();
+    } catch (problem) { setError(problem); }
+    finally { setBusy(false); }
+  };
+  useEffect(() => {
+    if (!open) { startedDiff.current = null; return; }
+    if (diff?.id && startedDiff.current !== diff.id) {
+      startedDiff.current = diff.id;
+      setView(null);
+      start(diff.id);
+    }
+  }, [open, diff?.id]);
+  const check = async (row) => {
+    setBusy(true); setError(null);
+    try { await api(`/feeds/${feedId}/upload-session/rows/${row.file_id}/address`, { method: 'POST', body: { address: addresses[row.file_id] || row.address || '' } }); await load(); }
+    catch (problem) { setError(problem); await load().catch(() => {}); }
+    finally { setBusy(false); }
+  };
+  const accept = async (row) => {
+    setBusy(true); setError(null);
+    try { await api(`/feeds/${feedId}/upload-session/rows/${row.file_id}/accept`, { method: 'POST' }); await load(); }
+    catch (problem) { setError(problem); await load().catch(() => {}); }
+    finally { setBusy(false); }
+  };
+  const review = async () => {
+    setBusy(true);
+    try {
+      await onReview();
+      const latest = await api(`/feeds/${feedId}/diff`);
+      startedDiff.current = latest.id;
+      await start(latest.id);
+    } finally { setBusy(false); }
+  };
+  const saveFeed = async () => {
+    setBusy(true); setError(null);
+    try {
+      const answer = await api(`/feeds/${feedId}/upload-session/feed/address`, { method: 'POST', body: { address: addresses.feed || '', diff_id: view.feed.diff_id } });
+      ref.current.close();
+      await onWritten(answer.feed);
+    }
+    catch (problem) { setError(problem); await load().catch(() => {}); }
+    finally { setBusy(false); }
+  };
+  const model = manualUploadRows(view?.rows, view?.feed, hostName);
+  return html`<dialog ref=${ref} class="sheet" aria-labelledby="manual-upload-title" onClose=${onClose}>
+    <header><h2 id="manual-upload-title">${MANUAL_UPLOAD_TEXT.title(hostName)}</h2>
+      <button class="button quiet icon-button" type="button" aria-label="Close" onClick=${() => ref.current.close()}>✕</button></header>
+    <div class="body"><p class="hint" role="status">${model.progress}</p><${ErrorNotice} error=${error} />
+      ${model.rows.map((row) => html`<section class="group upload-row" key=${row.kind === 'feed' ? 'feed' : row.file_id}>
+        <div class="upload-row-head"><strong>${breakableText(row.label)}</strong>
+          ${row.kind === 'file' && html`<span class="hint">${fileSize(row.size)}</span>`}
+          ${['checked', 'accepted'].includes(row.status) && html`<span class="upload-row-done" role="status">✓ ${row.status}</span>`}</div>
+        ${row.kind === 'file' ? html`<div class="actions"><button class="button" type="button" disabled=${busy} onClick=${() => saveTicket(row.ticket, row.path)}>Save File</button></div>
+          <p class=${row.status === 'different' || row.status === 'read_failed' ? 'notice' : 'hint'}>${row.text || MANUAL_UPLOAD_TEXT.upload(hostName)}</p>
+          <${Field} id=${`manual-address-${row.file_id}`} label="Address" type="url" value=${addresses[row.file_id] ?? row.address ?? ''} onInput=${(event) => setAddresses({ ...addresses, [row.file_id]: event.target.value })} />
+          <div class="actions">${row.status === 'different' && html`<button class="button" type="button" disabled=${busy} onClick=${() => accept(row)}>Use It Anyway</button>`}
+          <button class="button action" type="button" disabled=${busy} onClick=${() => check(row)}>${row.status === 'open' ? 'Check Address' : 'Paste Again'}</button></div>`
+          : html`<p>${row.text}</p>
+            ${row.status === 'review_required' && html`<button class="button primary" type="button" disabled=${busy} onClick=${review}>${MANUAL_UPLOAD_TEXT.review}</button>`}
+            ${row.status === 'ready' && html`${row.ticket && html`<button class="button" type="button" disabled=${busy} onClick=${() => saveTicket(row.ticket, row.path)}>Save File</button>`}
+              <${Field} id="manual-feed-address" label="Address" type="url" value=${addresses.feed || ''} onInput=${(event) => setAddresses({ ...addresses, feed: event.target.value })} />
+              <button class="button primary" type="button" disabled=${busy || !(addresses.feed || '').trim()} onClick=${saveFeed}>Save the Feed</button>`}`}
+      </section>`)}
+    </div><footer><button class="button" type="button" onClick=${() => ref.current.close()}>Close</button></footer>
   </dialog>`;
 }
 

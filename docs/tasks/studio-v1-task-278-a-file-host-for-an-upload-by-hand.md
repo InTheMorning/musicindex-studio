@@ -16,6 +16,15 @@ Status: in progress.
   - **Use It Anyway** recorded the local media type. It now records the media type of the answer.
 - The main session also corrected these defects: the feed row gave **Save File** before each file row was checked, and the editor could not open a feed after a manual write, because `ManualHost::read` refused each read. `ManualHost::read` now reads the known public address of a path (item 2), with `ManualReads` in `HostEnv`.
 - Item 25 (a draft with the bytes of the hosted file has no session) is not built. Packet 278c does not need it.
+- Packet 278c is built. The main session corrected these defects of the ChatGPT diff:
+  - The feed row showed **Review the Feed** before each file row was checked. The session answer now gives `files_done`, and the feed row has three states: it waits, it asks for Review, or it is ready.
+  - **Save the Feed** sent the diff ID of the Review props. It now sends the approved diff ID of the session.
+  - A verified upload did not end as a write does. It now clears the diff, loads the draft, calls `onWritten` with the feed row and closes Review.
+  - The rows touched the left edge of their group (R-FIT-3). Each row now has the class `upload-row`.
+- The walk of packet 278c found two defects in the core, and the main session corrected them in the same commit:
+  - A copy to a `manual` file host kept the addresses of the source, because `reference_url` refused a placeholder. A move to a `manual` file host now gives each file its placeholder and adds no copy and no hold (item 33, first sentence).
+  - A copied track has an OP3 prefix in front of its placeholder, and the sheet did not find it. `media::plain_address` keeps a placeholder, and the replace keeps the OP3 prefix in front of the pasted address (item 36).
+- The walk of 278c: "Sink or Swim (EP)" copied to the file host "Bandzoogle" gives seven rows. A local web server serves the first track, and its row shows "✓ checked". The add form and the sheet pass the fit check at 390 px and 761 px.
 
 Read ADR 0293 first, with ADR 0007, ADR 0015, ADR 0255 items 5 to 12 and ADR 0283 items 108 to 116. The packets change the same files. Start each packet only after the packet before it is committed.
 
@@ -89,7 +98,7 @@ Files: `crates/core/src/publisher.rs`, `crates/core/src/pipeline.rs` (only the m
 1. The warning of item 28 with **Paste Again** and **Use the New Address**, and the move of item 29.
 2. A link to a feed with no known address has no `feedUrl` (item 31). The fill of item 32 after a verified address.
 3. A change set with a feed on a `manual` file host shows **Upload by Hand…** for it, the release first (item 30).
-4. The move away from a `manual` file host and **Save the Pointer File** (item 33).
+4. The move away from a `manual` file host and **Save the Pointer File** (item 33). Packet 278c built the move to a `manual` file host.
 5. The retire and the delete list of items 34 and 35.
 6. Tests of items 28, 29, 31, 32 and 35 of "How This Decision Is Checked".
 

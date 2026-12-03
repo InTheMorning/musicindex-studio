@@ -863,6 +863,28 @@ function LocalHostForm({ onAdded, startRoot = '', submitLabel = 'Add the Folder'
   </form>`;
 }
 
+// Add a file host that the person manages by hand (ADR 0293 item 1).
+function ManualHostForm({ onAdded, submitLabel = 'Add the File Host', busyLabel = 'Adding…' }) {
+  const [name, setName] = useState('');
+  const [keepsAddress, setKeepsAddress] = useState(false);
+  const action = useAction();
+  const submit = (event) => {
+    event.preventDefault();
+    action.run(async () => onAdded(await api('/connectors', { method: 'POST', body: {
+      kind: 'manual', name: name.trim(), keeps_address_on_replace: keepsAddress,
+    } })));
+  };
+  return html`<form class="form" onSubmit=${submit}>
+    <p class="hint">${HOST_STEP.manual}</p>
+    <${Field} id="manual-host-name" label="Name" required value=${name} onInput=${(event) => setName(event.target.value)} />
+    <label class="check"><input type="checkbox" checked=${keepsAddress} onChange=${(event) => setKeepsAddress(event.target.checked)} />
+      This site keeps the address when I replace a file</label>
+    <${ErrorNotice} error=${action.error} action="Studio could not add the file host." onRetry=${action.retry} />
+    <div class="actions"><button class="button primary" type="submit" disabled=${action.busy || !name.trim()}>
+      ${action.busy ? busyLabel : submitLabel}</button></div>
+  </form>`;
+}
+
 // The fields of an S3 or R2 bucket (ADR 0046). The secret access key goes
 // to the vault. The form never shows it again.
 function S3HostForm({ onAdded, submitLabel = 'Add the Bucket', busyLabel = 'Testing the Bucket…' }) {
@@ -1483,7 +1505,9 @@ function AddHostForm({ feeds, connectors = [], onAdded, start, showType = true, 
               busyLabel=${busyLabel || 'Adding…'} />`
           : type === 'blossom'
             ? html`<${BlossomHostForm} onAdded=${onAdded} />`
-            : html`<${LocalHostForm} onAdded=${onAdded} startRoot=${startRoot} submitLabel=${submitLabel || 'Add the Folder'}
+            : type === 'manual'
+              ? html`<${ManualHostForm} onAdded=${onAdded} submitLabel=${submitLabel || 'Add the File Host'} busyLabel=${busyLabel || 'Adding…'} />`
+              : html`<${LocalHostForm} onAdded=${onAdded} startRoot=${startRoot} submitLabel=${submitLabel || 'Add the Folder'}
                 busyLabel=${busyLabel || 'Adding…'} />`}
   </div>`;
 }

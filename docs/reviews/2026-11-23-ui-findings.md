@@ -974,3 +974,13 @@ Operator choice (2026-12-03): the Catalog shows "HeyCitizen" two times: one time
 Recommendation: show a drawing first. An ADR then changes ADR 0282 item 44. The count of each row gives the releases of that place.
 
 Status: open. Make no change until the operator check of rc.35 ends.
+
+### Finding 92: Discard in Review opened People, and the label page stays after the discard
+
+Observed on 2026-12-03 in the operator check of rc.33 step 4. The operator gave "HeyCitizen's Test Album" the label "Nathan Abbott" in the fields of the release, then discarded the drafts in Review: first the release, then "Nathan Abbott". After a **Discard**, Studio opened the page People. After the two discards, the Catalog still showed "Labels › Nathan Abbott" with the pencil mark and the count 0. "HeyCitizen" was back under "Artists" with "3 · 0".
+
+The headings "Publishers" with "TestLabel2" and "TestPublisher" were not in the Catalog after the label change and after the discards.
+
+Recommendation: defect to examine. A discard keeps the page of the person, or opens the page above. Examine where "Nathan Abbott" came from, why it keeps a pencil after its discard, and why "TestLabel2" and "TestPublisher" are not in the Catalog.
+
+Status: open. Make no change until the operator check of rc.35 ends.

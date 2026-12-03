@@ -674,3 +674,11 @@ Possible causes (inference, not confirmed with the operator):
 Recommendation: improvement. Get the cause from the operator, then show drawings of two or three texts before a change. ADR 0288 item 9 gives the notice, thus a change of the text can make an amended ADR necessary.
 
 Status: open. Make no change until the operator check of rc.35 ends.
+
+### Finding 64: the list of the start notice names the feeds, but not their changes
+
+Observed on 2026-12-03 in the operator check of rc.35. **Show the List** of the start notice opened "Changed Feeds" with "HeyCitizen's Test Album" and "HeyCitizen". A row opened the page of the feed with "No changes" in the top bar. The person expected to see what changed. ADR 0288 item 10 gives only the list sheet of ADR 0269 item 16. No screen shows the difference between the earlier copy of Studio and the hosted file that Studio took.
+
+Recommendation: improvement. The list or the page shows the changes that Studio took, for example as the lines of a Review in a read-only sheet. Show drawings first. This needs an amended ADR 0288, and the core must keep the earlier copy to calculate the difference (ADR 0278 item 70: the UI calculates no difference).
+
+Status: open. Make no change until the operator check of rc.35 ends.

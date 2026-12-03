@@ -907,6 +907,14 @@ Status: open. Make no change until the operator check of rc.35 ends.
 
 Observed on 2026-12-03 in the operator check of task 271. After the write of the delete of "Retire Check", **Review** in the top bar was still on. Review said "The draft is the same as the hosted file." and "Studio cannot write to the file host of this feed. Connect that file host, or move the feed to a file host that you connected." with **Connect the File Host of This File**, **Move to This File Host** and **Discard the Draft**. The hosted file does not exist after the delete, and the file host is connected.
 
+The page of the deleted feed has more states that do not agree with the delete:
+
+- The head says "Single · Read-only", but the file host is connected.
+- The release checklist says "This release has each thing it needs." with a check mark for "Cover image" and "Audio file of each track". The delete also deleted the cover and the audio file.
+- **Review** in the top bar stays on.
+
+The notice "The feed file of this release is deleted from its file host." with **Put the File Back** is correct.
+
 Recommendation: defect. After a delete, Review says that the file is deleted, and it offers **Put the File Back** ([ADR 0283](../adr/0283-feed-moves-and-retirement.md) items 122, 123 and 127). Examine first which state of the API gives the panel of a read-only feed.
 
 Status: open. Make no change until the operator check of rc.35 ends.

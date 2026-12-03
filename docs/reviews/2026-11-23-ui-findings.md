@@ -501,7 +501,7 @@ For an artist who leaves a host such as Wavlake, the files are the primary part 
 
 Recommendation: improvement. A copy offers the download of ADR 0287 item 26. A subsequent move can then send the files to the file host of the release. This needs an operator decision, because it changes ADR 0233 item 11.
 
-Status: open.
+Operator choice (2026-12-02): the recommendation, from a drawing. Status: decided in [ADR 0291](../adr/0291-a-copy-brings-its-files-and-names-the-values-of-its-source-host.md). [Task 276](../tasks/studio-v1-task-276-copy-files-source-host-values-place-parts-generator-and-www.md) builds it.
 
 ### Finding 46: a copy keeps the OP3 prefix, the website and the recipients of the source
 
@@ -513,7 +513,7 @@ The copy keeps each value of the found feed (ADR 0233 item 9). For a feed from W
 
 Review shows these values as added values, with no note. Recommendation: improvement. The sheet of a copy names the values that point to the host of the source. A possible rule: the copy puts the new GUID in an OP3 prefix. This needs an operator decision.
 
-Status: open.
+Operator choice (2026-12-02): the recommendation, from a drawing. Status: decided in [ADR 0291](../adr/0291-a-copy-brings-its-files-and-names-the-values-of-its-source-host.md). [Task 276](../tasks/studio-v1-task-276-copy-files-source-host-values-place-parts-generator-and-www.md) builds it.
 
 ### Finding 47: the tab Payments of a track does not fit at 761 px
 
@@ -600,7 +600,7 @@ The notice and Review use "Independent, published by Doerfel-Verse" after **Publ
 
 Recommendation: improvement. Use "No label · published by Doerfel-Verse", or show only the part that changes. This needs an operator decision, because ADR 0282 gives the words.
 
-Status: open.
+Operator choice (2026-12-02): the recommendation, from a drawing. Status: decided in [ADR 0291](../adr/0291-a-copy-brings-its-files-and-names-the-values-of-its-source-host.md). [Task 276](../tasks/studio-v1-task-276-copy-files-source-host-values-place-parts-generator-and-www.md) builds it.
 
 ### Finding 56: a payee row names an LNURL address that the feeds do not pay
 
@@ -618,7 +618,7 @@ The address in this row breaks inside a word at 390 px and at 761 px (musicindex
 
 Recommendation: defect for the fit fault. Improvement for the text: say that the two addresses name the same folder when only `www` is different, and give one step. This needs an operator decision, because [ADR 0283](../adr/0283-feed-moves-and-retirement.md) item 8 gives the rule that compares the public addresses.
 
-Status of the fit fault: corrected on 2026-12-02. Each address of the card has `data-fit-allow-break`, also the address, the relays and the Blossom servers of an nsite card. A walk with a release build on the TJ data showed the row, and the fit check at 390 px and at 761 px gave no finding. Status of the text: open.
+Status of the fit fault: corrected on 2026-12-02. Each address of the card has `data-fit-allow-break`, also the address, the relays and the Blossom servers of an nsite card. A walk with a release build on the TJ data showed the row, and the fit check at 390 px and at 761 px gave no finding. Status of the text: Operator choice (2026-12-02): the recommendation, from a drawing. Status: decided in [ADR 0291](../adr/0291-a-copy-brings-its-files-and-names-the-values-of-its-source-host.md). [Task 276](../tasks/studio-v1-task-276-copy-files-source-host-values-place-parts-generator-and-www.md) builds it.
 
 ### Finding 58: a write replaces the generator text with no note
 
@@ -626,7 +626,7 @@ The White Triangles feed had the generator "Handcrafted by Tjunta from Demu Open
 
 Recommendation: improvement. Review names the old generator one time, for example "Studio replaces the generator Handcrafted by Tjunta…". This needs an operator decision, because ADR 0265 owns the tag.
 
-Status: open.
+Operator choice (2026-12-02): the recommendation, from a drawing. Status: decided in [ADR 0291](../adr/0291-a-copy-brings-its-files-and-names-the-values-of-its-source-host.md). [Task 276](../tasks/studio-v1-task-276-copy-files-source-host-values-place-parts-generator-and-www.md) builds it.
 
 ### Finding 59: the feed check of an imported release asks for durations that Studio can read
 

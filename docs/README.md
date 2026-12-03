@@ -195,6 +195,7 @@ This is the index of the project documents. The user guide is in the root [READM
 - [ADR 0288: Studio takes each change from outside at the start](adr/0288-studio-takes-each-change-from-outside-at-the-start.md)
 - [ADR 0289: The only recipient of a block starts with the split 100](adr/0289-the-only-recipient-of-a-block-starts-with-the-split-100.md)
 - [ADR 0290: Durations from the files, Undo in the bar, paid addresses first, and a shorter Catalog Review](adr/0290-durations-from-the-files-undo-in-the-bar-paid-addresses-first-and-a-shorter-catalog-review.md)
+- [ADR 0291: A copy brings its files and names the values of its source host, Review names the changed parts and the old generator, and Studio checks a www difference](adr/0291-a-copy-brings-its-files-and-names-the-values-of-its-source-host.md)
 
 
 ## Plans
@@ -511,6 +512,7 @@ This is the index of the project documents. The user guide is in the root [READM
 - [Studio v1 task 273: A role change that moves a page asks first](tasks/studio-v1-task-273-a-role-change-that-moves-a-page-asks-first.md)
 - [Studio v1 task 274: Take each change from outside at the start](tasks/studio-v1-task-274-take-each-change-from-outside-at-the-start.md)
 - [Studio v1 task 275: Durations, Undo in the bar, paid addresses and "What changes"](tasks/studio-v1-task-275-durations-undo-in-the-bar-paid-addresses-and-what-changes.md)
+- [Studio v1 task 276: Copy files, source host values, place parts, old generator and the www check](tasks/studio-v1-task-276-copy-files-source-host-values-place-parts-generator-and-www.md)
 
 ## Reviews
 

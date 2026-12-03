@@ -626,7 +626,7 @@ The White Triangles feed had the generator "Handcrafted by Tjunta from Demu Open
 
 Recommendation: improvement. Review names the old generator one time, for example "Studio replaces the generator Handcrafted by Tjunta…". This needs an operator decision, because ADR 0265 owns the tag.
 
-Operator choice (2026-12-02): the recommendation, from a drawing. Status: decided in [ADR 0291](../adr/0291-a-copy-brings-its-files-and-names-the-values-of-its-source-host.md). [Task 276](../tasks/studio-v1-task-276-copy-files-source-host-values-place-parts-generator-and-www.md) builds it.
+Operator choice (2026-12-02): the recommendation, from a drawing. Status: decided in [ADR 0291](../adr/0291-a-copy-brings-its-files-and-names-the-values-of-its-source-host.md). Built in task 276a on 2026-12-03. A walk with a release build opened the Review of "White Triangles". The notice named "Handcrafted by Tjunta from Demu Open Source Template v0.1.1" above the changes, at 1280 px and at 390 px.
 
 ### Finding 59: the feed check of an imported release asks for durations that Studio can read
 

@@ -1,7 +1,7 @@
 // The lines of a review (ADR 0114 items 8 to 12).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { shownLines, localTime, localTimeNote, runs, commonIndent, moreLabel, stripIndent, normalizeView, showsExamine, streamProblemRows, keyWord, codePieces, codeRuns } from '../ui/review.js';
+import { shownLines, localTime, localTimeNote, runs, commonIndent, moreLabel, stripIndent, normalizeView, showsExamine, streamProblemRows, keyWord, codePieces, codeRuns, replacedGeneratorNotice } from '../ui/review.js';
 import { setLiveStreamType } from '../ui/live.js';
 
 const part = (text, changed = false) => ({ text, changed });
@@ -408,6 +408,16 @@ test('ADR 0247 item 8: Review names the GUID of a link', () => {
 test('ADR 0265 item 12: the field name of generator is Generator', () => {
   assert.equal(keyWord('generator'), 'Generator', 'ADR 0265 item 12: the field view names the tag "Generator". Add generator to KEY_WORDS in ui/review.js.');
   assert.equal(keyWord('podroll'), 'Recommended music (podroll)', 'ADR 0268 item 13: show the review word for podroll.');
+});
+
+test('ADR 0291 item 16: Review explains how to keep a replaced generator credit', () => {
+  assert.equal(
+    replacedGeneratorNotice('Handcrafted by Tjunta from Demu Open Source Template v0.1.1'),
+    'Studio replaces the generator "Handcrafted by Tjunta from Demu Open Source Template v0.1.1". Copy it into the description if you want to keep the credit.',
+    'ADR 0291 item 16: show the old generator and explain how to keep its credit. Fix: add the notice model to review.js.',
+  );
+  assert.equal(replacedGeneratorNotice(null), null,
+    'ADR 0291 item 16: show no notice when the core gives no old generator. Fix: return null for an empty value.');
 });
 
 test('ADR 0280 item 7: review rows do not mark values as Added from People', () => {

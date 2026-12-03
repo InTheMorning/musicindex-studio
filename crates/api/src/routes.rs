@@ -5245,6 +5245,7 @@ fn diff_json_with_streams(
         "fields": diff.fields,
         "lines": diff.lines,
         "uncovered": diff.uncovered,
+        "replaced_generator": diff.replaced_generator,
         "stream_problems": diff.stream_problems,
         "changed": diff.changed,
         "files": diff.files,

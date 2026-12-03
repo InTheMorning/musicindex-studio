@@ -174,6 +174,8 @@ pub struct Review {
     pub lines: Vec<DiffLine>,
     /// The number of changes that no field change explains.
     pub uncovered: usize,
+    /// The old generator when Studio replaces a generator from another tool (ADR 0291 item 17).
+    pub replaced_generator: Option<String>,
 }
 
 /// Review a draft: compare the live file `base` with the draft `draft`.
@@ -191,6 +193,18 @@ pub fn review(base: &[u8], draft: &[u8]) -> Review {
         (Some(old), Some(new)) => diff_models(old, new),
         _ => (Vec::new(), Vec::new()),
     };
+    let replaced_generator = match (&old, &new) {
+        (Some(old), Some(new)) => {
+            let old_generator = old.json.get("generator").and_then(Value::as_str);
+            let new_generator = new.json.get("generator").and_then(Value::as_str);
+            let names_studio =
+                crate::outside::writer(base).is_some_and(|writer| writer.studio_version.is_some());
+            (old_generator != new_generator && !names_studio)
+                .then(|| old_generator.map(str::to_owned))
+                .flatten()
+        }
+        _ => None,
+    };
     let mut lines = diff_lines(&base_text, &draft_text);
     cover(
         &mut lines,
@@ -204,6 +218,7 @@ pub fn review(base: &[u8], draft: &[u8]) -> Review {
         fields,
         lines,
         uncovered,
+        replaced_generator,
     }
 }
 
@@ -1707,6 +1722,30 @@ mod tests {
             ChangedPlaces::default(),
             "{owner}"
         );
+    }
+
+    #[test]
+    fn review_names_a_replaced_generator_from_another_tool() {
+        let owner = "ADR 0291 items 16 and 17: show the replaced generator text. Fix: give Review the old generator when it changes.";
+        let base = feed(
+            "<generator>Handcrafted by Tjunta from Demu Open Source Template v0.1.1</generator>",
+        );
+        let draft = feed("<generator>Music Index Studio 0.1.0-rc.34</generator>");
+        let result = review(base.as_bytes(), draft.as_bytes());
+        assert_eq!(
+            result.replaced_generator.as_deref(),
+            Some("Handcrafted by Tjunta from Demu Open Source Template v0.1.1"),
+            "{owner}"
+        );
+    }
+
+    #[test]
+    fn review_does_not_name_a_replaced_studio_generator() {
+        let owner = "ADR 0291 items 16 and 17: do not show a Studio generator notice. Fix: use the ADR 0269 Studio name check.";
+        let base = feed("<generator>Music Index Studio 0.1.0-rc.34</generator>");
+        let draft = feed("<generator>Music Index Studio 0.1.0-rc.35</generator>");
+        let result = review(base.as_bytes(), draft.as_bytes());
+        assert_eq!(result.replaced_generator, None, "{owner}");
     }
 
     const HEAD: &str = "<?xml version=\"1.0\"?>\n\

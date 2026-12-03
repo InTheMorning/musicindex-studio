@@ -5,7 +5,7 @@
 import { html, useState, useEffect, useRef, createContext, useContext } from './vendor/htm-preact-standalone.module.js';
 import { useDeleteUndo, undoNoticeText } from './undonotice.js';
 import { CONFIRMS } from './confirms.js';
-import { VIEWS, VIEW_LABELS, VIEW_HINTS, normalizeView, shownLines, codePieces, codeRuns, localTimeNote, runs, commonIndent, stripIndent, moreLabel, fieldRows, guardRow, changeKeys, MERGE_TITLE, MERGE_INTRO, MERGE_HEADINGS, mergeRows, mergeReady, showsExamine, streamProblemRows } from './review.js';
+import { VIEWS, VIEW_LABELS, VIEW_HINTS, normalizeView, shownLines, codePieces, codeRuns, localTimeNote, runs, commonIndent, stripIndent, moreLabel, fieldRows, guardRow, changeKeys, MERGE_TITLE, MERGE_INTRO, MERGE_HEADINGS, mergeRows, mergeReady, showsExamine, streamProblemRows, replacedGeneratorNotice } from './review.js';
 import { LoadErrorNotice, FeedCheckRow, ArtWithDot, onSegmentKey, dropAreaClass, useFileDrop, api, repairOnBlur, saveTicket, useMedia, assetMode, askConfirm, CopyButton, RoleMenu, useRoleList, sendInParts, DateTimeField, DurationField, Field, ChoiceSelect, SearchField, SearchInput, ErrorNotice, useAction, addressSource, ImageThumb, useImage, useHeldFiles, heldFilesNow, SessionContext, Icon, AddFeedRowSheet, inDesktopApp, NavContext, PageTabs } from './app.js';
 import { AlbumPayments, TrackPayments } from './values.js';
 import { PickerLayout, PickFillRow, FindOneSheet, PickFold, TakenTag, useFieldList } from './pickers.js';
@@ -1663,7 +1663,9 @@ export function DiffView({ diff }) {
         ? html`<mark key=${i} class=${row.kind === 'remove' ? 'del' : 'ins'}>${run.text}</mark>`
         : (run.code === 'text' ? run.text : html`<span key=${i} class=${`code-${run.code}`}>${run.text}</span>`)))}\n</span>${note && html`<span class="line line-note">  ${note}\n</span>`}`;
   };
+  const generatorNotice = replacedGeneratorNotice(diff.replaced_generator);
   return html`<div class="review-lines">
+    ${generatorNotice && html`<div class="notice" role="status">${generatorNotice}</div>`}
     <div class="viewbar">
       <div class="field">
         <div class="segmented" role="group" aria-label="View" aria-describedby=${`${idRef.current}-hint`} onKeyDown=${onSegmentKey}>

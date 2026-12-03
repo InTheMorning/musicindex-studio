@@ -510,6 +510,8 @@ pub struct Diff {
     /// The number of changes that the field changes do not explain
     /// (ADR 0114 item 4).
     pub uncovered: usize,
+    /// The generator text that Studio replaces, when it belongs to another tool (ADR 0291 item 17).
+    pub replaced_generator: Option<String>,
     /// The stream checks of changed live items (ADR 0187).
     pub stream_problems: Vec<crate::live::LiveProblem>,
 }
@@ -3045,6 +3047,7 @@ fn diff_planned(
         fields: review.fields,
         lines: review.lines,
         uncovered: review.uncovered,
+        replaced_generator: review.replaced_generator,
         stream_problems,
     })
 }

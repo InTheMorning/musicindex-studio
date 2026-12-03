@@ -18,6 +18,13 @@ export const VIEW_HINTS = {
 };
 export const CONTEXT_LINES = 3;
 
+// The notice for a generator from another tool (ADR 0291 item 16).
+export function replacedGeneratorNotice(text) {
+  return typeof text === 'string' && text.length > 0
+    ? `Studio replaces the generator "${text}". Copy it into the description if you want to keep the credit.`
+    : null;
+}
+
 // The stream check rows that Review shows for changed live items (ADR 0187).
 export function streamProblemRows(problems, liveItems = []) {
   return (problems || []).map((problem) => {

@@ -1755,6 +1755,9 @@ pub(crate) struct NewAlbumFeed {
     website: Option<String>,
     /// The feed address to copy.
     copy_from: Option<String>,
+    /// Whether Studio should bring copied media files to the file host.
+    #[serde(default)]
+    bring_files: bool,
     /// The source-host values to leave out of a copied feed (ADR 0291 item 10).
     #[serde(default)]
     leave_out: Vec<String>,
@@ -1774,6 +1777,7 @@ pub(crate) struct FeedCopyPreviewQuery {
     /// True for a found feed of a page form. The route then reads the feed
     /// file also on a connected host (ADR 0238 item 2).
     found: Option<bool>,
+    connector_id: Option<i64>,
 }
 
 /// The pages that a feed names in `podcast:publisher` (ADR 0238 item 2).
@@ -1948,11 +1952,15 @@ pub(crate) async fn feed_copy_preview(
     // the mark "Yours" of a found feed comes from this preview.
     let url = query.url.clone();
     let found = query.found.unwrap_or(false);
-    let (web, yours) = blocking(shared, move |w| {
+    let (web, yours, file_host) = blocking(shared, move |w| {
         let connectors = w.collection.connectors()?;
         Ok((
             w.web.clone(),
             studio_core::outside::host_for_address(&connectors, &url).is_some(),
+            query
+                .connector_id
+                .map(|id| w.collection.connector(ConnectorId(id)).map(|row| row.name))
+                .transpose()?,
         ))
     })
     .await?;
@@ -1968,11 +1976,16 @@ pub(crate) async fn feed_copy_preview(
             )
         })?;
         let (tracks, recipients) = copy_counts(&feed.feed);
+        let (audio_files, images, total_length) = copy_asset_summary(&feed.feed);
         let mut preview = json!({
             "author": feed.feed.author,
             "tracks": tracks,
             "recipients": recipients,
             "yours": yours,
+            "audio_files": audio_files,
+            "images": images,
+            "total_length": total_length,
+            "file_host": file_host,
         });
         if !found {
             // The form names the play counter only when a track has an OP3
@@ -2014,6 +2027,48 @@ pub(crate) async fn feed_copy_preview(
         Ok(Json(preview))
     })
     .await
+}
+
+fn copy_asset_summary(feed: &Feed) -> (usize, usize, Option<u64>) {
+    let mut audio_urls = std::collections::HashSet::new();
+    let mut image_urls = std::collections::HashSet::new();
+    let mut lengths = Vec::new();
+    for item in &feed.items {
+        if let Some(enclosure) = &item.value.enclosure
+            && let Some(url) = enclosure.url.as_deref()
+            && audio_urls.insert(media::plain_address(url).into_owned())
+        {
+            lengths.push(
+                enclosure
+                    .length
+                    .as_deref()
+                    .and_then(|length| length.trim().parse::<u64>().ok()),
+            );
+        }
+        if let Some(url) = item.value.image.as_deref() {
+            image_urls.insert(media::plain_address(url).into_owned());
+        }
+        image_urls.extend(item.value.images.iter().filter_map(|image| {
+            image
+                .value
+                .href
+                .as_deref()
+                .map(|url| media::plain_address(url).into_owned())
+        }));
+    }
+    if let Some(url) = feed.image.as_deref() {
+        image_urls.insert(media::plain_address(url).into_owned());
+    }
+    if let Some(url) = feed
+        .rss_image
+        .as_ref()
+        .and_then(|image| image.url.as_deref())
+    {
+        image_urls.insert(media::plain_address(url).into_owned());
+    }
+    let total_length = (!lengths.is_empty() && lengths.iter().all(Option::is_some))
+        .then(|| lengths.into_iter().flatten().sum());
+    (audio_urls.len(), image_urls.len(), total_length)
 }
 
 /// Link a new page and a found release of the collection (ADR 0238 item 6).
@@ -2100,6 +2155,7 @@ pub(crate) async fn new_album_feed(
     Json(body): Json<NewAlbumFeed>,
 ) -> Result<(StatusCode, Json<Value>), ApiError> {
     check_found_request(&body)?;
+    check_bring_files_request(&body)?;
     let copy = copy_unlocked(&shared, body.copy_from.clone()).await?;
     let found = copy_unlocked(&shared, body.from_found.clone()).await?;
     blocking(shared, move |w| {
@@ -2167,6 +2223,7 @@ pub(crate) async fn new_album_feed(
         let made = w.connector_of(&row)?;
         // A copy gives the description, the artwork and the website of the
         // found feed file (ADR 0233 item 9).
+        check_bring_files_library(w, body.bring_files, copy.feed.as_ref())?;
         let (first, linked_release) = first_values_of(w, &body, copy.feed, &found, role)?;
         // A second page of one role is refused before the page exists, so a
         // refusal makes no page (ADR 0257 item 10).
@@ -2184,6 +2241,7 @@ pub(crate) async fn new_album_feed(
             &first,
         )?;
         finish_new_feed(w, id, medium, kind, role, artist_id)?;
+        queue_copied_files_if_selected(w, id, &body)?;
         if let (Some(release), Some(role), Some(address)) =
             (linked_release, role, body.from_found.as_deref())
         {
@@ -2200,6 +2258,173 @@ pub(crate) async fn new_album_feed(
         Ok((StatusCode::CREATED, result))
     })
     .await
+}
+
+fn check_bring_files_request(body: &NewAlbumFeed) -> Result<(), ApiError> {
+    if body.bring_files && body.copy_from.is_none() {
+        return Err(ApiError::new(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "invalid_feed",
+            "select a feed to copy before you bring its files",
+        ));
+    }
+    Ok(())
+}
+
+fn queue_copied_files_if_selected(
+    w: &mut Workspace,
+    id: FeedId,
+    body: &NewAlbumFeed,
+) -> Result<(), ApiError> {
+    if body.bring_files {
+        queue_copied_files(w, id, ConnectorId(body.connector_id))?;
+    }
+    Ok(())
+}
+
+fn check_bring_files_library(
+    w: &Workspace,
+    bring_files: bool,
+    feed: Option<&Feed>,
+) -> Result<(), ApiError> {
+    if bring_files && feed.is_some_and(|feed| !copy_assets(feed).is_empty()) {
+        w.library()?;
+    }
+    Ok(())
+}
+
+struct CopyAsset {
+    path: String,
+    size: u64,
+    media_type: String,
+    url: String,
+}
+
+fn copy_assets(feed: &Feed) -> Vec<CopyAsset> {
+    let mut assets = Vec::new();
+    let mut seen = std::collections::HashSet::new();
+    let mut add = |url: &str, media_type: &str, size: u64| {
+        // The download and the move use the plain address. A download through
+        // the OP3 prefix counts a play (ADR 0076 item 3, ADR 0291 item 2).
+        let url = media::plain_address(url).into_owned();
+        if !seen.insert(url.clone()) {
+            return;
+        }
+        let source_name = url
+            .split(['?', '#'])
+            .next()
+            .unwrap_or_default()
+            .rsplit('/')
+            .next()
+            .filter(|name| !name.is_empty())
+            .unwrap_or("file");
+        let name = upload_file_name(source_name).unwrap_or_else(|_| "file".to_owned());
+        assets.push(CopyAsset {
+            path: format!("{:02}-{name}", assets.len() + 1),
+            size,
+            media_type: media_type.to_owned(),
+            url,
+        });
+    };
+    if let Some(url) = feed.image.as_deref() {
+        add(url, "image/jpeg", 0);
+    }
+    if let Some(url) = feed
+        .rss_image
+        .as_ref()
+        .and_then(|image| image.url.as_deref())
+    {
+        add(url, "image/jpeg", 0);
+    }
+    for item in &feed.items {
+        if let Some(enclosure) = &item.value.enclosure
+            && let Some(url) = enclosure.url.as_deref()
+        {
+            let size = enclosure
+                .length
+                .as_deref()
+                .and_then(|length| length.trim().parse::<u64>().ok())
+                .unwrap_or(0);
+            add(
+                url,
+                enclosure.media_type.as_deref().unwrap_or("audio/mpeg"),
+                size,
+            );
+        }
+        if let Some(url) = item.value.image.as_deref() {
+            add(url, "image/jpeg", 0);
+        }
+        for image in &item.value.images {
+            if let Some(url) = image.value.href.as_deref() {
+                add(
+                    url,
+                    image.value.media_type.as_deref().unwrap_or("image/jpeg"),
+                    0,
+                );
+            }
+        }
+    }
+    assets
+}
+
+fn queue_copied_files(w: &mut Workspace, id: FeedId, target: ConnectorId) -> Result<(), ApiError> {
+    let feed_row = w.collection.feed(id)?;
+    give_release_folder(w, id, &feed_row)?;
+    let draft = w
+        .collection
+        .draft(id)?
+        .ok_or_else(|| ApiError::internal("the copied feed has no draft"))?;
+    let document = Document::parse_bytes(&draft.draft_xml)
+        .map_err(|error| ApiError::internal(error.to_string()))?;
+    let feed = Feed::read(&document).map_err(|error| ApiError::internal(error.to_string()))?;
+    let assets = copy_assets(&feed);
+    if assets.is_empty() {
+        return Ok(());
+    }
+    let files = assets
+        .iter()
+        .map(|asset| {
+            w.collection
+                .add_library_file(
+                    id,
+                    &asset.path,
+                    asset.size,
+                    None,
+                    &asset.media_type,
+                    false,
+                    Some(&asset.url),
+                    None,
+                )
+                .map_err(ApiError::from)
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+    let rows = files
+        .iter()
+        .map(|file| w.collection.library_file(*file).map_err(ApiError::from))
+        .collect::<Result<Vec<_>, _>>()?;
+    let hosts = w.hosts()?;
+    let needed = rows
+        .iter()
+        .map(|file| check_download(w, &hosts, file))
+        .collect::<Result<Vec<_>, _>>()?;
+    w.downloads
+        .add_copy_group(id, target, files.iter().copied());
+    for (file, needed) in rows.iter().zip(needed) {
+        start_download(w, file, needed)?;
+    }
+    Ok(())
+}
+
+pub(crate) fn finish_copy_files(
+    w: &Workspace,
+    id: FeedId,
+    target: ConnectorId,
+) -> Result<(), ApiError> {
+    let hosts = w.hosts()?;
+    let feed_row = w.collection.feed(id)?;
+    let mut plan = release_move_plan(w, &hosts, &feed_row, target)?;
+    plan.files.retain(|file| file.file.local);
+    apply_release_move(w, &hosts, id, &plan, None, false)
 }
 
 fn validate_below_page(

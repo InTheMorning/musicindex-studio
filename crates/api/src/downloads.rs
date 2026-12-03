@@ -59,8 +59,16 @@ struct Inner {
     /// The files that a worker transfers now, so that two workers never
     /// write the same partial file.
     active: HashSet<i64>,
+    copy_groups: HashMap<i64, CopyGroup>,
     /// True after the first start of the workers.
     started: bool,
+}
+
+#[derive(Debug)]
+struct CopyGroup {
+    feed_id: FeedId,
+    target: studio_core::collection::ConnectorId,
+    files: HashSet<i64>,
 }
 
 /// The queue of downloads. The workspace keeps it in an `Arc`.
@@ -128,6 +136,27 @@ impl DownloadQueue {
         self.start_workers();
         self.wake.notify_one();
         true
+    }
+
+    /// Place the successful files of a copied release on its file host.
+    pub(crate) fn add_copy_group(
+        &self,
+        feed_id: FeedId,
+        target: studio_core::collection::ConnectorId,
+        files: impl IntoIterator<Item = LibraryFileId>,
+    ) {
+        let files: HashSet<i64> = files.into_iter().map(|file| file.0).collect();
+        if files.is_empty() {
+            return;
+        }
+        self.inner().copy_groups.insert(
+            feed_id.0,
+            CopyGroup {
+                feed_id,
+                target,
+                files,
+            },
+        );
     }
 
     /// Stop a download and take it out of the queue. The partial file stays.
@@ -216,9 +245,42 @@ impl DownloadQueue {
         while let Some(file) = self.next() {
             if let Some(workspace) = self.workspace() {
                 self.download(&workspace, file);
+                self.finish_copy_group(&workspace, file);
             }
             self.inner().active.remove(&file.0);
             self.wake.notify_all();
+        }
+    }
+
+    fn finish_copy_group(&self, workspace: &Arc<Mutex<Workspace>>, file: LibraryFileId) {
+        let group = {
+            let mut inner = self.inner();
+            let Some(feed_id) = inner
+                .copy_groups
+                .iter()
+                .find_map(|(id, group)| group.files.contains(&file.0).then_some(*id))
+            else {
+                return;
+            };
+            let Some(group) = inner.copy_groups.get_mut(&feed_id) else {
+                return;
+            };
+            group.files.remove(&file.0);
+            if !group.files.is_empty() {
+                return;
+            }
+            inner.copy_groups.remove(&feed_id)
+        };
+        if let Some(group) = group
+            && let Ok(w) = workspace.lock()
+        {
+            // The downloaded files stay in the library when the plan fails,
+            // and the draft keeps the addresses of the source (ADR 0291 item 4).
+            if let Err(error) = crate::routes::finish_copy_files(&w, group.feed_id, group.target) {
+                eprintln!(
+                    "studio: the files of a copied release were not put on the file host: {error:?}"
+                );
+            }
         }
     }
 

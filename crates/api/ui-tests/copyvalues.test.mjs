@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { copyValueLabel, sourceHostValueIds, sourceHostLine, sourceHostTitle, copyLine } from '../ui/addfeeds.js';
+import { copyValueLabel, sourceHostValueIds, sourceHostLine, sourceHostTitle, copyLine, bringFilesLabel } from '../ui/addfeeds.js';
 
 test('ADR 0291 items 7 and 9: the copy form names each value of the source host', () => {
   const owner = 'ADR 0291 items 7 and 9: the copy form names each source-host value. Fix crates/api/ui/addfeeds.js.';
@@ -20,4 +20,20 @@ test('ADR 0291 item 9 and ADR 0233 item 8: the copy form uses the singular for o
   assert.equal(sourceHostTitle(2, 'wavlake.com'), '2 values point to wavlake.com', owner);
   assert.equal(copyLine({ tracks: 1, recipients: 1, title: 'Overboard' }), 'Copies 1 track and 1 payment recipient from Overboard.', owner);
   assert.equal(copyLine({ tracks: 9, recipients: 2, title: 'Sink or Swim' }), 'Copies 9 tracks and 2 payment recipients from Sink or Swim.', owner);
+});
+
+test('ADR 0291 item 1: the copy form names its files, size, and file host', () => {
+  const owner = 'ADR 0291 item 1: name the copied media, total length, and file host. Fix bringFilesLabel in crates/api/ui/addfeeds.js.';
+  assert.deepEqual(
+    bringFilesLabel({ audio_files: 5, images: 1, total_length: 52_300_000, file_host: 'My SFTP' }),
+    { label: 'Bring the 5 audio files and the cover to my file host', line: 'Studio downloads them now (52.3 MB). The first write puts them on "My SFTP".' },
+    owner,
+  );
+  assert.deepEqual(
+    bringFilesLabel({ audio_files: 1, images: 2, total_length: null, file_host: 'Home' }),
+    { label: 'Bring the audio file and the 2 images to my file host', line: 'Studio downloads them now. The first write puts them on "Home".' },
+    owner,
+  );
+  assert.equal(bringFilesLabel({ audio_files: 0, images: 0, file_host: 'Music' }), null, owner);
+  assert.equal(bringFilesLabel({ audio_files: 1, images: 0 }), null, owner);
 });

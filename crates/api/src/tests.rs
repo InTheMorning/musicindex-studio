@@ -5607,6 +5607,175 @@ async fn a_new_feed_copies_items_and_reports_a_failed_copy_without_refusing_the_
 
 const FOUND_FEED: &str = r#"<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd" xmlns:podcast="https://podcastindex.org/namespace/1.0"><channel><title>Found Album</title><itunes:author>Found Artist</itunes:author><itunes:owner><itunes:name>Found Owner</itunes:name></itunes:owner><link>https://found.example</link><itunes:image href="https://img.example/cover.png"/><podcast:guid>FOUND_GUID</podcast:guid><podcast:medium>music</podcast:medium><podcast:value type="lightning" method="keysend"><podcast:valueRecipient name="A" type="node" address="02aa" split="100"/></podcast:value><item><guid>i1</guid><title>Track A</title><enclosure url="https://audio.example/a.mp3" type="audio/mpeg"/></item></channel></rss>"#;
 
+fn copied_host_files(path: &std::path::Path) -> Vec<std::path::PathBuf> {
+    std::fs::read_dir(path)
+        .unwrap()
+        .filter_map(Result::ok)
+        .flat_map(|entry| {
+            if entry.path().is_dir() {
+                copied_host_files(&entry.path())
+            } else {
+                vec![entry.path()]
+            }
+        })
+        .collect()
+}
+
+#[expect(clippy::too_many_lines)]
+#[tokio::test]
+async fn a_copy_brings_files_to_its_file_host_before_the_first_write() {
+    let source = web_feeds();
+    let audio = b"local audio bytes".to_vec();
+    let cover = b"local cover bytes".to_vec();
+    source.set("/track.mp3", 200, audio.clone());
+    source.set("/cover.jpg", 200, cover.clone());
+    source.set(
+        "/copy.xml",
+        200,
+        format!(
+            "<rss version=\"2.0\" xmlns:itunes=\"http://www.itunes.com/dtds/podcast-1.0.dtd\" xmlns:podcast=\"https://podcastindex.org/namespace/1.0\"><channel><title>Source</title><itunes:author>Artist</itunes:author><itunes:image href=\"{}/cover.jpg\"/><podcast:guid>source-guid</podcast:guid><podcast:medium>music</podcast:medium><item><title>Track</title><itunes:image href=\"{}/missing.jpg\"/><enclosure url=\"{}/track.mp3\" type=\"audio/mpeg\" length=\"{}\"/></item></channel></rss>",
+            source.url(""),
+            source.url(""),
+            source.url(""),
+            audio.len()
+        )
+        .into_bytes(),
+    );
+    let app = app_with_index(&source.url(""));
+    let host_root = tempfile::tempdir().unwrap();
+    let host_id = add_host(&app, "Music", host_root.path(), "https://music.example").await;
+    let artist = make_artist_page(&app, host_id, "artist.xml", "Artist").await;
+    let library_root = app.data.path().join("library");
+    let (status, _) = call(
+        &app,
+        "PUT",
+        "/api/v1/library",
+        Some(json!({ "root": library_root.to_str().unwrap() })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    let address = format!("{}/copy.xml", source.url(""));
+    let (status, preview) = call(
+        &app,
+        "GET",
+        &format!("/api/v1/feeds/copy-preview?url={address}&connector_id={host_id}"),
+        None,
+    )
+    .await;
+    assert_eq!(
+        status,
+        StatusCode::OK,
+        "ADR 0291 item 1: the copy preview must return its media summary. Add the copy summary fields."
+    );
+    assert_eq!(
+        preview["audio_files"], 1,
+        "ADR 0291 item 1: count each enclosure. Add the audio file count."
+    );
+    assert_eq!(
+        preview["images"], 2,
+        "ADR 0291 item 1: count each image. Add the image count."
+    );
+    assert_eq!(
+        preview["total_length"],
+        audio.len(),
+        "ADR 0291 item 1: sum known enclosure lengths. Add the total length."
+    );
+    assert_eq!(
+        preview["file_host"], "Music",
+        "ADR 0291 item 1: name the new release file host. Add its name to the copy preview."
+    );
+
+    let (status, created) = call(
+        &app,
+        "POST",
+        "/api/v1/feeds/new",
+        Some(json!({
+            "connector_id": host_id,
+            "path": "copied.xml",
+            "title": "Copied Release",
+            "author": "Artist",
+            "publisher_id": artist["id"],
+            "copy_from": address,
+            "bring_files": true
+        })),
+    )
+    .await;
+    assert_eq!(
+        status,
+        StatusCode::CREATED,
+        "ADR 0291 item 2: accept the bring_files choice. Queue copied files after the make."
+    );
+    let id = created["id"].as_i64().unwrap();
+    loop {
+        let (_, downloads) =
+            call(&app, "GET", &format!("/api/v1/feeds/{id}/downloads"), None).await;
+        if !downloads["downloads"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|entry| matches!(entry["state"].as_str(), Some("queued" | "running")))
+        {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+    }
+    let (_, draft) = call(&app, "GET", &format!("/api/v1/feeds/{id}/draft"), None).await;
+    let model = &draft["model"];
+    assert!(
+        model["items"][0]["enclosure"]["url"]
+            .as_str()
+            .unwrap()
+            .starts_with("https://music.example/"),
+        "ADR 0291 item 3: downloaded audio must use the release file host. Apply the release move plan after downloads."
+    );
+    assert!(
+        model["image"]
+            .as_str()
+            .unwrap()
+            .starts_with("https://music.example/"),
+        "ADR 0291 item 3: downloaded artwork must use the release file host. Apply the release move plan after downloads."
+    );
+    assert_eq!(
+        model["items"][0]["image"],
+        format!("{}/missing.jpg", source.url("")),
+        "ADR 0291 item 4: a failed download must keep its source address. Skip that file in the release move plan."
+    );
+    let (_, diff) = call(&app, "GET", &format!("/api/v1/feeds/{id}/diff"), None).await;
+    let (status, written) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/feeds/{id}/write"),
+        Some(json!({ "diff_id": diff["id"] })),
+    )
+    .await;
+    assert_eq!(
+        status,
+        StatusCode::OK,
+        "ADR 0291 item 3: write the copies before the feed. Apply the approved draft operations. {written}"
+    );
+    let files: Vec<_> = copied_host_files(host_root.path())
+        .into_iter()
+        .filter(|path| path.file_name().is_some_and(|name| name != "copied.xml"))
+        .collect();
+    assert_eq!(
+        files.len(),
+        2,
+        "ADR 0291 item 3: the first write must put the downloaded files on the file host. Apply each planned copy before the feed write."
+    );
+    let uploaded: Vec<_> = files
+        .iter()
+        .map(|path| std::fs::read(path).unwrap())
+        .collect();
+    assert!(
+        uploaded.contains(&audio),
+        "ADR 0291 item 3: write the downloaded audio bytes to the file host. Apply the audio copy."
+    );
+    assert!(
+        uploaded.contains(&cover),
+        "ADR 0291 item 3: write the downloaded cover bytes to the file host. Apply the image copy."
+    );
+}
+
 async fn found_draft(app: &App, id: &Value) -> Value {
     let (_, draft) = call(app, "GET", &format!("/api/v1/feeds/{id}/draft"), None).await;
     draft

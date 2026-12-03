@@ -101,6 +101,23 @@ export function copyLine(preview) {
   return `Copies ${tracks} and ${recipients} from ${preview.title || ''}.`;
 }
 
+// The checkbox of a copy that brings its files, and the line below it
+// (ADR 0291 item 1). Null when the copy has no file or no file host.
+export function bringFilesLabel(preview) {
+  const audio = Number(preview?.audio_files) || 0;
+  const images = Number(preview?.images) || 0;
+  if ((!audio && !images) || !preview?.file_host) return null;
+  const parts = [];
+  if (audio > 0) parts.push(audio === 1 ? 'the audio file' : `the ${audio} audio files`);
+  if (images > 0) parts.push(images === 1 ? 'the cover' : `the ${images} images`);
+  const megabytes = Number.isSafeInteger(preview.total_length) && preview.total_length > 0
+    ? ` (${(preview.total_length / 1e6).toFixed(1)} MB)` : '';
+  return {
+    label: `Bring ${parts.join(' and ')} to my file host`,
+    line: `Studio downloads them now${megabytes}. The first write puts them on "${preview.file_host}".`,
+  };
+}
+
 // The start values and the lines of a page form for a found feed (ADR 0238
 // items 4, 5 and 7). `found` is the copy preview with the `title` of the feed.
 // `row` is the row of the search. Only the Artist form gets a value. A feed

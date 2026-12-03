@@ -22,7 +22,7 @@ import {
   prfOutputOf, passkeyBrowserCode, defaultPasskeyName,
   nip46State, nip46ErrorText, isBunkerAddress, qrSource, UNLOCK_AGAIN_TEXT, needsRecentUnlock,
 } from './account.js';
-import { addMenuEntries, addSearchRows, addRowIsArtist, addSheetRows, addResultMark, addFoundValues, foundPageValues, foundPages, foundIndexPage, MAKE_TYPES, RELEASE_KINDS, makeFields, makeTitle, feedFileStart, parentCard, shouldAddTracksAfterNewRelease, makeTypeVisible, folderMatchReport, copyValueLabel, sourceHostValueIds, sourceHostLine, sourceHostTitle, copyLine } from './addfeeds.js';
+import { addMenuEntries, addSearchRows, addRowIsArtist, addSheetRows, addResultMark, addFoundValues, foundPageValues, foundPages, foundIndexPage, MAKE_TYPES, RELEASE_KINDS, makeFields, makeTitle, feedFileStart, parentCard, shouldAddTracksAfterNewRelease, makeTypeVisible, folderMatchReport, copyValueLabel, sourceHostValueIds, sourceHostLine, sourceHostTitle, copyLine, bringFilesLabel } from './addfeeds.js';
 import { WELCOME, HOST_STEP, showWelcome, welcomeSteps, pathTexts, hostStepModel, hostTypeOptions, welcomeBody, releaseAdd, releaseArtistChoices, libraryResult } from './welcome.js';
 import { isLiveItem } from './live.js';
 import { appRowLines, pairingPhase, pairingNotice, doneRemovesApp } from './apps.js';
@@ -1523,7 +1523,7 @@ function ParentSheet({ choices, onChoose, onClose }) {
 
 // Find a feed to add to a form (ADR 0233 items 2 to 14). The results are the
 // one search of `SearchResults`, with the rows of the kind of the form.
-function AddFindSheet({ open, type, role, parent, connectors, onPick, onAdded, onOpen, onImport, onClose, embedded = false, query: sharedQuery }) {
+function AddFindSheet({ open, type, role, parent, connectors, connectorId, onPick, onAdded, onOpen, onImport, onClose, embedded = false, query: sharedQuery }) {
   const ref = useSheet(open && !embedded);
   const [localQuery, setQuery] = useState('');
   const query = embedded ? sharedQuery : localQuery;
@@ -1566,7 +1566,8 @@ function AddFindSheet({ open, type, role, parent, connectors, onPick, onAdded, o
     let preview;
     try {
       if (!url) throw Object.assign(new Error('no address'), { code: 'copy_failed' });
-      preview = { ...(await api(`/feeds/copy-preview?url=${encodeURIComponent(url)}`)), title };
+      const hostQuery = connectorId == null ? '' : `&connector_id=${encodeURIComponent(connectorId)}`;
+      preview = { ...(await api(`/feeds/copy-preview?url=${encodeURIComponent(url)}${hostQuery}`)), title };
       if (preview.yours) { await addAddress(url); return; }
     } catch (error) {
       if (error.code !== 'copy_failed') throw error;
@@ -1672,6 +1673,7 @@ function MakeFeedForm({ connectors, feeds, startType, start = {}, onAdded, onKin
   const [copyFrom, setCopyFrom] = useState(null);
   const [copyPreview, setCopyPreview] = useState(null);
   const [leaveOut, setLeaveOut] = useState([]);
+  const [bringFiles, setBringFiles] = useState(true);
   // ADR 0238 items 5 and 6: the found feed that starts a page.
   const [foundPage, setFoundPage] = useState(null);
   const [foundValues, setFoundValues] = useState({});
@@ -1679,6 +1681,8 @@ function MakeFeedForm({ connectors, feeds, startType, start = {}, onAdded, onKin
   const { busy, error, run, retry } = useAction();
   const card = parentCard(feeds, parentId);
   const isRelease = type === 'album';
+  const selectedFileHost = connectors.find((connector) => Number(connector.id) === Number(connectorId))?.name;
+  const bringFilesText = bringFilesLabel(copyPreview && { ...copyPreview, file_host: selectedFileHost });
   useEffect(() => { if (onKind) onKind({ type, role, parent: card ? card.title : null }); }, [type, role, card && card.title]);
   const fields = makeFields(type);
   const path = typedPath ?? feedFileStart(title);
@@ -1708,6 +1712,7 @@ function MakeFeedForm({ connectors, feeds, startType, start = {}, onAdded, onKin
     setCopyFrom(row.feed_url);
     setCopyPreview(preview);
     setLeaveOut(sourceHostValueIds(preview.source_values));
+    setBringFiles(true);
     setFoundValues(values);
   };
   // The Add sheet can supply the same result as the search of this form.
@@ -1729,6 +1734,7 @@ function MakeFeedForm({ connectors, feeds, startType, start = {}, onAdded, onKin
       for (const key of ['description', 'image', 'website']) if (foundValues[key]) body[key] = foundValues[key];
       if (copyFrom) body.copy_from = copyFrom;
       if (copyFrom) body.leave_out = leaveOut;
+      if (copyFrom) body.bring_files = bringFiles;
       // ADR 0238 items 1 and 6: the address and the Music Index values of the found feed.
       if (foundPage) {
         if (foundPage.found.url) body.from_found = foundPage.found.url;
@@ -1762,6 +1768,10 @@ function MakeFeedForm({ connectors, feeds, startType, start = {}, onAdded, onKin
     ${foundPage && foundPage.page.emptyLine && html`<p class="hint">${foundPage.page.emptyLine}</p>`}
     ${copyPreview && !copyPreview.failed && html`<p class="hint">${copyLine(copyPreview)}</p>`}
     ${copyPreview && !copyPreview.failed && copyPreview.op3 && html`<p class="hint">${sourceHostLine()}</p>`}
+    ${copyPreview && !copyPreview.failed && bringFilesText && html`<label class="link-row">
+      <span class="text"><span class="label">${bringFilesText.label}</span><span class="summary">${bringFilesText.line}</span></span>
+      <input type="checkbox" checked=${bringFiles} onChange=${(event) => setBringFiles(event.target.checked)} />
+    </label>`}
     ${copyPreview && !copyPreview.failed && copyPreview.source_values?.length > 0 && html`<section class="page-section">
       <h3>${sourceHostTitle(copyPreview.source_values.length, copyPreview.source_host)}</h3>
       <div class="group rows">${copyPreview.source_values.map((value) => html`<label class="link-row" key=${value.id}>
@@ -1783,7 +1793,7 @@ function MakeFeedForm({ connectors, feeds, startType, start = {}, onAdded, onKin
   const findRow = html`<button class="link-row" type="button" onClick=${() => setFinding(true)}>
     <${Icon} name="search" />
     <span class="text"><span class="label">Find on Music Index</span></span><span class="go">›</span></button>`;
-  const findSheet = html`<${AddFindSheet} open=${finding} type=${type} role=${role} parent=${card?.title} connectors=${connectors}
+  const findSheet = html`<${AddFindSheet} open=${finding} type=${type} role=${role} parent=${card?.title} connectors=${connectors} connectorId=${connectorId}
     onPick=${pick} onAdded=${onAdded} onOpen=${(id) => onAdded({ id }, { openId: id })}
     onImport=${setImportMode} onClose=${() => setFinding(false)} />`;
   if (isRelease) {

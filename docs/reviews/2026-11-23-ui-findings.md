@@ -501,7 +501,7 @@ For an artist who leaves a host such as Wavlake, the files are the primary part 
 
 Recommendation: improvement. A copy offers the download of ADR 0287 item 26. A subsequent move can then send the files to the file host of the release. This needs an operator decision, because it changes ADR 0233 item 11.
 
-Operator choice (2026-12-02): the recommendation, from a drawing. Status: decided in [ADR 0291](../adr/0291-a-copy-brings-its-files-and-names-the-values-of-its-source-host.md). [Task 276](../tasks/studio-v1-task-276-copy-files-source-host-values-place-parts-generator-and-www.md) builds it.
+Operator choice (2026-12-02): the recommendation, from a drawing. Status: decided in [ADR 0291](../adr/0291-a-copy-brings-its-files-and-names-the-values-of-its-source-host.md). Built in task 276e on 2026-12-03. A walk with a release build copied "Sink or Swim (EP)" from Music Index with "Bring the 5 audio files and the cover to my file host" selected. Studio downloaded the six files (19.6 MB) from their plain addresses. The draft then had six file operations, and each enclosure and the cover named the file host of the release, with the OP3 prefix of the new release. An API test examines the write to a local file host. Open: the new file names keep the file name of the source, for example `02-b9471140-0674-4884-bbb5-39ce9c4a000f.mp3`. ADR 0291 gives no rule for the names.
 
 ### Finding 46: a copy keeps the OP3 prefix, the website and the recipients of the source
 

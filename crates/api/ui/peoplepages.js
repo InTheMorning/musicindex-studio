@@ -504,7 +504,9 @@ function PersonFields({ values, saved, update, detail, profiles, titles, feeds, 
     };
     // ADR 0279 item 13: the address field repairs short text on blur.
     const refused = addressError && addressError.kind === kind ? addressError : null;
-    return html`<p class="hint suggest-heading">${title}</p><div class="group rows">
+    // ADR 0280 item 13: the group heading shows the mark of a list change.
+    const listChanged = isPending(saved, values, key);
+    return html`<p class="hint suggest-heading">${title}${listChanged && html` <${Icon} name="pencil" />`}</p><div class="group rows">
       ${sorted.length === 0 ? html`<p class="empty">${empty}</p>` : sorted.map((item) => {
         const isDefault = item.value === values[field];
         const pending = !savedList.has(item.value) || (isDefault && isPending(saved, values, field));

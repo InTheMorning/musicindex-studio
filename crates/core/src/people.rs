@@ -1902,6 +1902,38 @@ fn website_source(
     Ok(None)
 }
 
+fn credit_picture_source(
+    collection: &Collection,
+    rows: &[CreditRow],
+    credits: &[(String, String, String)],
+    picture: &str,
+) -> Result<Option<ValueSource>, CollectionError> {
+    if picture.is_empty() {
+        return Ok(None);
+    }
+    for (name, href, npub) in credits {
+        let selected = (name.trim(), href.trim(), npub.trim());
+        for row in rows
+            .iter()
+            .filter(|row| (row.name.as_str(), row.href.as_str(), row.npub.as_str()) == selected)
+            .filter(|row| row.img.trim() == picture)
+        {
+            let feed = collection.feed(row.feed_id)?;
+            if let (Some(feed_guid), Some(title), Some(feed_url)) =
+                (feed.podcast_guid, feed.title, feed.public_url)
+                && let Some(host) = feed_host(&feed_url)
+            {
+                return Ok(Some(ValueSource {
+                    feed_guid,
+                    title,
+                    host,
+                }));
+            }
+        }
+    }
+    Ok(None)
+}
+
 /// The default website of ADR 0281 item 11: the selected website with the
 /// most selected credits. With the same count, the first one.
 fn selected_website_default<'a>(
@@ -3372,7 +3404,8 @@ pub fn make_person<S: BuildHasher>(
         "UPDATE people SET usual_role = ?2, img = ?3, href = ?4 WHERE id = ?1",
         params![id.0, usual_role, img, default_website],
     )?;
-    add_person_value(&tx, id, "picture", &img, None, None)?;
+    let picture_source = credit_picture_source(collection, &rows, &request.credits, &img)?;
+    add_person_value(&tx, id, "picture", &img, picture_source.as_ref(), None)?;
     for website in &websites {
         let source = website_source(collection, &rows, &request.credits, website)?;
         add_person_value(&tx, id, "website", website, source.as_ref(), None)?;
@@ -7814,6 +7847,13 @@ mod tests {
         credit(&collection, 1, "Ann", "artist", "https://one.example", "");
         credit(&collection, 2, "Ann", "artist", "https://one.example", "");
         credit(&collection, 3, "Ann", "artist", "https://two.example", "");
+        collection
+            .db()
+            .execute(
+                "UPDATE feed_credits SET img = 'https://img.example/img.png'",
+                [],
+            )
+            .unwrap();
         for (id, guid, title, url) in [
             (1, "guid-one", "One", "https://one.example/feed.xml"),
             (2, "guid-two", "Two", "https://two.example/feed.xml"),
@@ -7844,6 +7884,11 @@ mod tests {
         .unwrap();
         let person = person(&collection, id).unwrap();
         assert_eq!(person.href, "https://one.example");
+        assert_eq!(person.pictures[0].value, "https://img.example/img.png");
+        assert_eq!(
+            person.pictures[0].source.as_ref().unwrap().feed_guid,
+            "guid-one"
+        );
         assert_eq!(
             person
                 .websites

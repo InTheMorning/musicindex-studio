@@ -26,6 +26,7 @@ export function usesAlbumFundings(item) {
 
 export function withTrackFundings(item, albumFundings) {
   const fundings = albumFundings.map(({ _cid, key, ...funding }) => ({ ...funding }));
+  if (fundings.length === 0) fundings.push({ label: '', url: '' });
   return { ...item, fundings };
 }
 

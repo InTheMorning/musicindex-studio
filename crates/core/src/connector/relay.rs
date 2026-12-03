@@ -36,6 +36,19 @@ pub(crate) struct Published {
     pub message: String,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum FetchEnd {
+    Eose,
+    Deadline,
+    Closed,
+}
+
+#[derive(Debug)]
+pub(crate) struct FetchUntil {
+    pub events: Vec<Event>,
+    pub end: FetchEnd,
+}
+
 /// The result of one relay in [`newest`].
 #[derive(Debug)]
 pub(crate) struct RelayRead {
@@ -323,13 +336,23 @@ pub(crate) fn fetch_until(
     filter: &Filter,
     limit: Duration,
     policy: &NetPolicy,
-) -> Result<Vec<Event>, ConnectorError> {
+) -> Result<FetchUntil, ConnectorError> {
     let mut connection = connect(relay_url, limit, policy)?;
     let id = uuid::Uuid::new_v4().simple().to_string();
     let mut events = Vec::new();
-    if connection.send(&json!(["REQ", id, filter])).is_ok() {
+    let end = if connection.send(&json!(["REQ", id, filter])).is_ok() {
         // Each failure of the read ends the wait. The events stay.
-        while let Ok(message) = connection.receive() {
+        let end = loop {
+            let message = match connection.receive() {
+                Ok(message) => message,
+                Err(error) => {
+                    break if error.to_string().contains("closed") {
+                        FetchEnd::Closed
+                    } else {
+                        FetchEnd::Deadline
+                    };
+                }
+            };
             if message.get(1).and_then(Value::as_str) != Some(id.as_str()) {
                 continue;
             }
@@ -344,14 +367,22 @@ pub(crate) fn fetch_until(
                         events.push(event);
                     }
                 }
-                Some("EOSE" | "CLOSED") => break,
+                Some("EOSE") => {
+                    break FetchEnd::Eose;
+                }
+                Some("CLOSED") => {
+                    break FetchEnd::Closed;
+                }
                 _ => {}
             }
-        }
+        };
         let _ = connection.send(&json!(["CLOSE", id]));
-    }
+        end
+    } else {
+        FetchEnd::Closed
+    };
     connection.finish();
-    Ok(events)
+    Ok(FetchUntil { events, end })
 }
 
 /// Publish an event to one relay and wait for the `OK` answer.
@@ -821,14 +852,15 @@ mod tests {
             while socket.read().is_ok() {}
         });
         let started = Instant::now();
-        let events = fetch_until(
+        let result = fetch_until(
             &format!("ws://127.0.0.1:{port}"),
             &filter(&a),
             Duration::from_millis(600),
             &NetPolicy::Open,
         )
         .expect("events");
-        assert_eq!(events, vec![one]);
+        assert_eq!(result.events, vec![one]);
+        assert_eq!(result.end, FetchEnd::Deadline);
         assert!(started.elapsed() >= Duration::from_millis(500));
         assert!(started.elapsed() < Duration::from_secs(4));
         server.join().expect("the server thread");
@@ -841,9 +873,10 @@ mod tests {
         let mine = event(&a, 100, "site", "mine");
         relay.insert(mine.clone());
         let started = Instant::now();
-        let events =
+        let result =
             fetch_until(&relay.url(), &filter(&a), SHORT, &NetPolicy::Open).expect("events");
-        assert_eq!(events, vec![mine]);
+        assert_eq!(result.events, vec![mine]);
+        assert_eq!(result.end, FetchEnd::Eose);
         assert!(started.elapsed() < Duration::from_secs(3));
         let error = fetch_until(&dead_address(), &filter(&a), SHORT, &NetPolicy::Open).unwrap_err();
         assert_eq!(error.kind(), ConnectorErrorKind::Unavailable);

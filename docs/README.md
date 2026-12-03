@@ -517,6 +517,7 @@ This is the index of the project documents. The user guide is in the root [READM
 - [Studio v1 task 276: Copy files, source host values, place parts, old generator and the www check](tasks/studio-v1-task-276-copy-files-source-host-values-place-parts-generator-and-www.md)
 - [Studio v1 task 277: A missing recipient, track file names and the sheet line](tasks/studio-v1-task-277-missing-recipient-track-file-names-and-the-sheet-line.md)
 - [Studio v1 task 278: A file host for an upload by hand](tasks/studio-v1-task-278-a-file-host-for-an-upload-by-hand.md)
+- [Studio v1 task 279: Defects of the rc.35 check](tasks/studio-v1-task-279-defects-of-the-rc35-check.md)
 
 ## Reviews
 

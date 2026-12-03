@@ -1342,14 +1342,27 @@ mod tests {
     /// new folder below the root of one server.
     fn suite_check(check: fn(&dyn Fn() -> Box<dyn Connector>)) {
         let server = RefCell::new(TestSshd::start());
-        check(&|| {
-            let root = server.borrow_mut().root();
-            let server = server.borrow();
-            let credentials = key_credentials(&server.key_path(), None);
-            let host = SftpHost::new(config(&server, &root, SftpLogin::Key), credentials)
-                .expect("a connector");
-            Box::new(host)
-        });
+        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            check(&|| {
+                let root = server.borrow_mut().root();
+                let server = server.borrow();
+                let credentials = key_credentials(&server.key_path(), None);
+                let host = SftpHost::new(config(&server, &root, SftpLogin::Key), credentials)
+                    .expect("a connector");
+                Box::new(host)
+            });
+        }));
+        if let Err(payload) = result {
+            let message = payload
+                .downcast_ref::<String>()
+                .map(String::as_str)
+                .or_else(|| payload.downcast_ref::<&str>().copied())
+                .unwrap_or("the SFTP suite failed");
+            panic!(
+                "The SFTP suite failed (the flaky test of the rc.35 gate). TestSshd waits for the SSH banner. Read the sshd log below.\n{message}\n{}",
+                server.borrow_mut().failure_details()
+            );
+        }
     }
 
     #[test]

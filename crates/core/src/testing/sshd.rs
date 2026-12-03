@@ -5,7 +5,7 @@
 //! works. It sends no request to another computer.
 
 use std::fs;
-use std::io::Read;
+use std::io::{BufRead, BufReader, Read};
 use std::net::{Ipv4Addr, SocketAddr, TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
@@ -211,8 +211,16 @@ impl TestSshd {
         let address = SocketAddr::from((Ipv4Addr::LOCALHOST, self.port));
         let end = Instant::now() + Duration::from_secs(10);
         loop {
-            if TcpStream::connect_timeout(&address, Duration::from_millis(200)).is_ok() {
-                break;
+            if let Ok(stream) = TcpStream::connect_timeout(&address, Duration::from_millis(200)) {
+                let left = end.saturating_duration_since(Instant::now());
+                let _ = stream.set_read_timeout(Some(left.min(Duration::from_millis(200))));
+                let mut banner = String::new();
+                if BufReader::new(stream).read_line(&mut banner).is_ok()
+                    && banner.starts_with("SSH-2.0-")
+                {
+                    self.child = Some(child);
+                    return Ok(());
+                }
             }
             let exited = child.try_wait().expect("the sshd state").is_some();
             if exited || Instant::now() > end {
@@ -220,12 +228,24 @@ impl TestSshd {
                 let _ = child.wait();
                 let mut text = String::new();
                 let _ = fs::File::open(&errors).and_then(|mut file| file.read_to_string(&mut text));
-                return Err(text);
+                let status = child.try_wait().ok().flatten();
+                return Err(format!("sshd exit status: {status:?}\nsshd log:\n{text}"));
             }
             thread::sleep(Duration::from_millis(50));
         }
-        self.child = Some(child);
-        Ok(())
+    }
+
+    /// Give the child status and log for a failed connector check.
+    #[cfg(test)]
+    pub(crate) fn failure_details(&mut self) -> String {
+        let status = self
+            .child
+            .as_mut()
+            .and_then(|child| child.try_wait().ok().flatten());
+        let mut log = String::new();
+        let _ = fs::File::open(self.folder.join("sshd.log"))
+            .and_then(|mut file| file.read_to_string(&mut log));
+        format!("sshd exit status: {status:?}\nsshd log:\n{log}")
     }
 
     /// Stop the child process and wait for its end.

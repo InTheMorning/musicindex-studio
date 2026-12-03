@@ -8,7 +8,7 @@ import { CONFIRMS } from './confirms.js';
 import { VIEWS, VIEW_LABELS, VIEW_HINTS, normalizeView, shownLines, codePieces, codeRuns, localTimeNote, runs, commonIndent, stripIndent, moreLabel, fieldRows, guardRow, changeKeys, MERGE_TITLE, MERGE_INTRO, MERGE_HEADINGS, mergeRows, mergeReady, showsExamine, streamProblemRows, replacedGeneratorNotice } from './review.js';
 import { LoadErrorNotice, FeedCheckRow, ArtWithDot, onSegmentKey, dropAreaClass, useFileDrop, api, repairOnBlur, saveTicket, useMedia, assetMode, askConfirm, CopyButton, RoleMenu, useRoleList, sendInParts, DateTimeField, DurationField, Field, ChoiceSelect, SearchField, SearchInput, ErrorNotice, useAction, addressSource, ImageThumb, useImage, useHeldFiles, heldFilesNow, SessionContext, Icon, AddFeedRowSheet, inDesktopApp, NavContext, PageTabs } from './app.js';
 import { AlbumPayments, TrackPayments } from './values.js';
-import { PickerLayout, PickFillRow, FindOneSheet, PickFold, TakenTag, useFieldList } from './pickers.js';
+import { PickerLayout, PickFillRow, FindOneSheet, PickFold, TakenTag, SearchResults, useFieldList } from './pickers.js';
 import { PersonArt, useProfiles, useReviewFindings, ReviewPanels, ReviewCorrectSheet } from './peoplepages.js';
 import { onListKey, onTreeKey } from './listkeys.js';
 import { creditPickRows, supportPickRows, creditChoices, creditFillRows, creditFillValue, creditFillNote, creditFillNoteText, CREDIT_FIELD_LABELS, fundingChoices, nostrChoices, withPersonValues, filterRows, nostrPickRows, feedWord, memberRowLine, memberSectionNote, applyProposals, proposalAt, proposalUnder, flatProposals, fromPeopleSummary, isChangedField, isChangedEntry, isChangedList, changeSetView } from './people.js';
@@ -3957,11 +3957,15 @@ function PlaylistPickerSheet({ open, remoteItems, onAdd, onClose, wholeFeeds = f
         ${note && html`<p class="hint" role="status">${note.message}</p>`}
         ${hits && hits.length === 0 && !note && html`<p class="hint">Music Index found no feed with that name.</p>`}
         ${hits && hits.length > 0 && html`<div class="group">
-          ${wholeFeeds ? hits.filter((h) => !excluded(h)).map((h) => feedRow({ feed_guid: h.feed_guid, feed_url: h.feed_url, title: h.title })) : null}
-          ${!wholeFeeds && hits.map((h) => html`<div key=${h.feed_guid}>
+          <${SearchResults} query=${query} search=${{ rows: [], feeds: hits.filter((h) => !excluded(h)), note: null, error: null }} listOpen=${false}
+            onPick=${(h) => wholeFeeds
+              ? onAdd({ feed_guid: h.feed_guid, feed_url: h.feed_url, title: h.title })
+              : openFeed(h.feed_guid)}
+            renderFeed=${wholeFeeds ? null : (h) => html`<div key=${h.feed_guid}>
             <button class="link-row playlist-feed" type="button" disabled=${load.busy} aria-expanded=${opened && opened.guid === h.feed_guid ? 'true' : 'false'}
               onClick=${() => openFeed(h.feed_guid)}>
-              <span class="dot feed"></span><span class="title">${h.title || h.feed_guid}</span>
+              <${PersonArt} person=${{ img: h.image_url, name: h.title || '' }} />
+              <span class="text"><span class="title">${h.title || h.feed_guid}</span><span class="summary">${h.artist || ''}</span></span>
               <span class=${opened && opened.guid === h.feed_guid ? 'go open' : 'go'} aria-hidden="true">›</span>
             </button>
             ${!wholeFeeds && opened && opened.guid === h.feed_guid && html`<div>
@@ -3969,7 +3973,7 @@ function PlaylistPickerSheet({ open, remoteItems, onAdd, onClose, wholeFeeds = f
               ${opened.tracks.map((t) => html`<${PickerTrack} key=${t.track_guid} pick=${pickFromIndex(opened, t)}
                 remoteItems=${remoteItems} onAdd=${onAdd} />`)}
             </div>`}
-          </div>`)}
+          </div>`} />
         </div>`}
       </section>`}
       ${tab === 'mine' && html`<section class="page-section">
@@ -4344,7 +4348,7 @@ function TrackPage({ feed, model, update, bad, trackIndex, go, onArtwork, view }
           : html`<p class="hint">This track uses the release credits.</p>`}
         <div class="field"><label for=${`${id}-fundings`}>Support links</label><div class="field-body">
           <select id=${`${id}-fundings`} value=${ownFundings ? 'track' : 'album'} onChange=${changeFundings}>
-            <option value="album">Use the release support links</option><option value="track">Support links for this track</option>
+            <option value="album">Same as the release</option><option value="track">Support links of this track</option>
           </select></div></div>
         ${ownFundings ? html`<${Fundings} fundings=${item.fundings} bad=${bad} path=${`${path}fundings`} changedPath=${`items/${item._cid}/fundings`}
           onChange=${(fundings, undoField) => editItem((i) => set(i, 'fundings', fundings), undoField)} />` : html`<p class="hint">This track uses the release support links.</p>`}

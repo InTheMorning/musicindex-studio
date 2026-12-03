@@ -265,7 +265,7 @@ export function PickFillRow({ title, line, lead, after, taken, selected, onSelec
 // it gets `true` as its second argument. `listOpen` is true while the field
 // list of the search field is open. `markOf` gives the mark of a feed row, or
 // null (ADR 0233 items 6 and 7).
-export function SearchResults({ query, search, listOpen, disabled, onPick, markOf = () => null }) {
+export function SearchResults({ query, search, listOpen, disabled, onPick, markOf = () => null, renderFeed = null }) {
   const words = feedWords();
   const { rows, feeds, note, error } = search;
   const searching = query.trim() !== '';
@@ -278,7 +278,7 @@ export function SearchResults({ query, search, listOpen, disabled, onPick, markO
       <${RowList}>${group.rows.map((row) => html`<${LookupRow} key=${row.feed_guid} row=${row} onClick=${() => onPick(row, false)} />`)}<//>
     </section>`)}
     ${feeds.length > 0 && html`<section class="page-section"><h2>${words.group}</h2>
-      <${RowList}>${feeds.map((h) => html`<button class="link-row" type="button" key=${h.feed_guid} aria-disabled=${disabled ? 'true' : undefined}
+      <${RowList} selector=${renderFeed ? ':scope > div > button.link-row' : undefined}>${feeds.map((h) => renderFeed ? renderFeed(h) : html`<button class="link-row" type="button" key=${h.feed_guid} aria-disabled=${disabled ? 'true' : undefined}
         onClick=${disabled ? undefined : () => onPick(h, true)}>
         <${PersonArt} person=${{ img: h.image_url, name: h.title || '' }} />
         <span class="text"><span class="label">${h.title || h.feed_guid}</span>

@@ -1239,6 +1239,12 @@ export function isPending(saved, values, control) {
 // added Nostr key and each added or removed link is one entry of its own
 // (ADR 0132 item 8).
 export const pendingKeys = (saved, values) => CONTROLS.flatMap((control) => {
+  // Removing the default also changes its field. Count that single action
+  // with the list change, while `saveBody` still sends both values.
+  if (control === 'img' && saved.img && isPending(saved, values, 'img') && isPending(saved, values, 'pictures')
+    && !(values.pictures || []).some((item) => item.value === saved.img)) return [];
+  if (control === 'href' && saved.href && isPending(saved, values, 'href') && isPending(saved, values, 'websites')
+    && !(values.websites || []).some((item) => item.value === saved.href)) return [];
   if (control === 'members') return changedLinks(saved, values).map(() => 'member');
   if (control === 'pages') return changedPages(saved, values).map(() => 'page');
   if (control in PERSON_VALUE_LISTS) return changedValues(saved[control], values[control]).map(() => PERSON_VALUE_LISTS[control]);
@@ -1271,7 +1277,7 @@ export function saveBody(saved, values) {
   const keys = pendingKeys(saved, values);
   if (keys.length === 0) return null;
   const body = {};
-  if (keys.some((key) => FIELD_CONTROLS.includes(key))) {
+  if (FIELD_CONTROLS.some((key) => isPending(saved, values, key))) {
     body.fields = { name: values.name, nickname: values.nickname, usual_role: values.usual_role, usual_group: values.usual_group, img: values.img, href: values.href };
   }
   if (keys.includes('picture')) body.pictures = values.pictures.map((item) => ({ value: item.value, source: item.source, profile: item.profile }));

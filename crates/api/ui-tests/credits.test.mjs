@@ -54,3 +54,9 @@ test('track support links use album links by default and copy without entry keys
   assert.ok(own.fundings.every((funding) => !('_cid' in funding) && !('key' in funding)));
   assert.deepEqual(withAlbumFundings(own).fundings, []);
 });
+
+test('track support links start with one open entry when the release has none', () => {
+  const own = withTrackFundings({ fundings: [] }, []);
+  assert.deepEqual(own.fundings, [{ label: '', url: '' }]);
+  assert.equal(usesAlbumFundings(own), false);
+});

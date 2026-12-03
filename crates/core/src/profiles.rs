@@ -16,7 +16,7 @@ use serde::Serialize;
 use serde_json::Value;
 
 use crate::collection::{Collection, CollectionError};
-use crate::connector::relay::fetch_until;
+use crate::connector::relay::{FetchEnd, fetch_until};
 use crate::feed::{Entry, Feed, Person};
 use crate::musicindex::MusicIndex;
 use crate::net::NetPolicy;
@@ -384,13 +384,17 @@ fn musicindex_keys(index: &MusicIndex, text: &str) -> Option<Vec<IndexKey>> {
     Some(feeds.into_iter().flatten().collect())
 }
 
-/// The events of the search relay for a name (ADR 0074 item 9).
-fn relay_events(cx: &Context<'_>, relay: &str, text: &str) -> Result<Vec<Event>, ()> {
+/// The events of the search relay for a name (ADR 0074 item 9), and true
+/// when the relay sent EOSE. A request that ends before EOSE keeps its events,
+/// but the search names the relay as failed (UI finding 70).
+fn relay_events(cx: &Context<'_>, relay: &str, text: &str) -> Result<(Vec<Event>, bool), ()> {
     let filter = Filter::new()
         .kind(Kind::Metadata)
         .search(text)
         .limit(RELAY_RESULTS);
-    fetch_until(relay, &filter, cx.limit, cx.policy).map_err(|_| ())
+    fetch_until(relay, &filter, cx.limit, cx.policy)
+        .map(|result| (result.events, result.end == FetchEnd::Eose))
+        .map_err(|_| ())
 }
 
 /// The three sources of a name search, at the same time. Gives the
@@ -437,10 +441,13 @@ fn name_sources(cx: &Context<'_>, text: &str) -> (Vec<Candidate>, Vec<Event>, Ve
     }
     let mut events = Vec::new();
     match relay_result {
-        Some(Ok(found)) => {
+        Some(Ok((found, complete))) => {
             for event in found.into_iter().filter(|e| e.kind == Kind::Metadata) {
                 add_candidate(&mut candidates, event.pubkey, None, Some(Source::Relay));
                 events.push(event);
+            }
+            if !complete {
+                failed.push("relay".to_owned());
             }
         }
         Some(Err(())) => failed.push("relay".to_owned()),
@@ -552,7 +559,9 @@ fn newest_metadata(
                 .map(|relay| {
                     let filter = &filter;
                     scope.spawn(move || {
-                        fetch_until(relay, filter, limit, policy).unwrap_or_default()
+                        fetch_until(relay, filter, limit, policy)
+                            .map(|result| result.events)
+                            .unwrap_or_default()
                     })
                 })
                 .collect();
@@ -1077,6 +1086,56 @@ mod tests {
             limit: SOURCE_LIMIT,
         };
         resolve(&cx, npubs)
+    }
+
+    #[test]
+    fn a_search_relay_that_sends_no_eose_keeps_its_events_and_is_named_as_failed() {
+        use tungstenite::Message;
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("a port");
+        let port = listener.local_addr().expect("an address").port();
+        let (_, event) = kind_0(7, 100, r#"{"name":"ann"}"#);
+        let ann = event.pubkey;
+        let event_json = serde_json::to_value(&event).expect("JSON");
+        let server = thread::spawn(move || {
+            let (stream, _) = listener.accept().expect("a client");
+            let mut socket = tungstenite::accept(stream).expect("a handshake");
+            let Message::Text(text) = socket.read().expect("a REQ") else {
+                panic!("not text");
+            };
+            let request: Value = serde_json::from_str(text.as_str()).expect("JSON");
+            socket
+                .send(Message::text(
+                    serde_json::json!(["EVENT", request[1], event_json]).to_string(),
+                ))
+                .expect("sent");
+            // No EOSE. The connection stays open until the client ends it.
+            while socket.read().is_ok() {}
+        });
+        let web = Web::new();
+        let index = MusicIndex::new(Web::new(), "http://127.0.0.1:9");
+        let relay = format!("ws://127.0.0.1:{port}");
+        let cx = Context {
+            web: &web,
+            policy: &NetPolicy::Open,
+            lookup_relays: &[],
+            search_relay: Some(relay.as_str()),
+            index: &index,
+            collection_keys: &[],
+            nip05_scheme: "http",
+            limit: Duration::from_millis(600),
+        };
+        let (candidates, events, failed) = name_sources(&cx, "ann");
+        assert_eq!(
+            events.len(),
+            1,
+            "UI finding 70: a relay request that ends at the deadline keeps its events. Keep the events of fetch_until in relay_events."
+        );
+        assert!(candidates.iter().any(|c| c.key == ann));
+        assert!(
+            failed.contains(&"relay".to_owned()),
+            "UI finding 70: a relay request that ends at the deadline before EOSE is a failed source. Name the relay as failed in name_sources."
+        );
+        server.join().expect("the server thread");
     }
 
     #[test]

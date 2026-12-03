@@ -2083,6 +2083,21 @@ test('person picture and website lists track pending values and defaults (ADR 01
     pictures: [{ value: 'https://img.example/default.png', source: null, profile: null }, { value: 'https://img.example/other.png', source: { title: 'Feed', host: 'feed.example' }, profile: null }],
     websites: [{ value: 'https://site.example', source: null, profile: null }] };
   const saved = savedValues(person);
+  const removedOnlyWebsite = removePersonValue(saved, 'website', 'https://site.example');
+  assert.deepEqual(pendingKeys(saved, removedOnlyWebsite), ['website'],
+    'Finding 74 and ADR 0280 item 13: one remove counts once. Count the default with its list change in crates/api/ui/people.js.');
+  assert.equal(pendingStatus(pendingKeys(saved, removedOnlyWebsite).length), '1 change not saved',
+    'Finding 74: one website remove says one change not saved. Count the action once in crates/api/ui/people.js.');
+  assert.deepEqual(saveBody(saved, removedOnlyWebsite), { fields: { name: saved.name, nickname: saved.nickname, usual_role: saved.usual_role, usual_group: saved.usual_group, img: saved.img, href: '' }, websites: [] },
+    'Finding 74: save both values changed by a remove. Keep the field and list in saveBody in crates/api/ui/people.js.');
+  assert.equal(isPending(saved, removedOnlyWebsite, 'websites'), true,
+    'ADR 0280 item 13: a group with no entry left after a remove shows the mark. Give the heading isPending of its list in crates/api/ui/peoplepages.js.');
+  const twoWebsites = { ...saved, websites: [...saved.websites, { value: 'https://other.example', source: null, profile: null }] };
+  const removedDefaultWebsite = removePersonValue(twoWebsites, 'website', 'https://site.example');
+  assert.deepEqual(pendingKeys(twoWebsites, removedDefaultWebsite), ['website'],
+    'Finding 74: removing a default with another website counts once. Count the action once in crates/api/ui/people.js.');
+  assert.deepEqual(pendingKeys(saved, { ...saved, href: 'https://other.example' }), ['href'],
+    'Finding 74: Make Default without a remove counts once. Keep the default field as one change in crates/api/ui/people.js.');
   assert.deepEqual(saved.pictures, person.pictures);
   assert.deepEqual(saved.websites, person.websites);
   const added = addPersonValue(saved, 'picture', ' https://img.example/new.png ', null);

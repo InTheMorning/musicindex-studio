@@ -671,6 +671,8 @@ Possible causes (inference, not confirmed with the operator):
 - "Your edits stay" also shows when no feed of the notice had edits. The answer `taken` (no edits) and the answer `merged` (edits kept) get one text.
 - The text does not say who or what changed the feeds, or that the person must make no selection.
 
+The notice also stayed on Overview for some hours after the start, during the whole check.
+
 Recommendation: improvement. Get the cause from the operator, then show drawings of two or three texts before a change. ADR 0288 item 9 gives the notice, thus a change of the text can make an amended ADR necessary.
 
 Status: open. Make no change until the operator check of rc.35 ends.

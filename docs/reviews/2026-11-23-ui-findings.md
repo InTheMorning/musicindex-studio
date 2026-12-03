@@ -935,6 +935,6 @@ Observed on 2026-12-03 in the operator check of rc.35. The tab of the `podcast:v
 
 Operator choice (2026-12-03): "Payments" on both pages.
 
-Recommendation: the glossary of `../musicindex` gives "Value routes" for `podcast:value` (musicindex ADR 0085 R-WORD-2). Thus the change of the release tab needs a shared record first, through the orchestrator. Then the two tabs use one word.
+Shared record: musicindex ADR 0085 R-WORD-2 (`../musicindex` commit 562689e, not pushed). The section or tab of `podcast:value` is "Payments" on a release and on a track. The Studio page "Recipients" also becomes "Payments". The frame name `TXXX:Podcast Value Routes` does not change.
 
 Status: open. Make no change until the operator check of rc.35 ends.

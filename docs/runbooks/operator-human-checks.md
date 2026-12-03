@@ -6,10 +6,10 @@ This runbook makes no rule. Each check names its owner: a task file, a review fi
 
 When a check passes, record the result in its owner and remove the item here in the same change. When a task adds a human check, add the item here in the same change.
 
-## State On 2026-11-30
+## State On 2026-12-03
 
 - The tag `v0.1.0-rc.34` is on `7f3811e`. The server runs `0.1.0-rc.34`.
-- Local `main` has tasks 263 to 274 after the tag. These commits are not pushed. For the checks of those tasks, the main session builds a release binary of local `main`.
+- Local `main` has tasks 263 to 278 after the tag. These commits are not pushed. For the checks of those tasks, the main session builds a release binary of local `main`.
 - The agent environment has no GitHub login and no SSH access to GitHub. The operator does each push, each release and each deploy.
 
 ## Desktop App, Release Binary Of Local Main
@@ -80,6 +80,10 @@ These checks need a device that the operator does not have:
 - Android.
 - A second Apple device.
 - macOS and Windows installers.
+
+This check needs an account that the operator does not have:
+
+- Task 278: a Bandzoogle account. Upload one file, copy its address, and replace the file. Record if the address stays the same. Owner: [task 278](../tasks/studio-v1-task-278-a-file-host-for-an-upload-by-hand.md), "Status".
 
 ## What Only The Operator Can Supply
 

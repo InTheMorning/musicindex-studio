@@ -14,7 +14,7 @@ When a check passes, record the result in its owner and remove the item here in 
 
 ## Desktop App, Release Binary Of rc.34 Or Later
 
-1. rc.34 steps 4 and 5: Studio opens on Overview with no error. A release shows "Recommended music", and the track Credits section has the support links.
+1. rc.34 step 5: the track Credits section has the support links, after the correction of finding 87. Step 4 and "Recommended music" passed on 2026-12-03.
    - Owner: [the checks of rc.34](../reviews/2026-11-28-rc34-checks.md).
 2. Task 261: the track Credits section and "Recommended music" in Light and in Dark, at 1280 px and at 390 px. **Find the GUID** with the public Music Index. Task 264 removed the tab **Issues**, so open the row "Feed check" and its sheet for the Warning.
    - Owner: [task 261](../tasks/studio-v1-task-261-track-support-links-and-recommended-music.md), "Visual checks".

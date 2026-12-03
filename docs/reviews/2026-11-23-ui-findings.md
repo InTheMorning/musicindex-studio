@@ -938,3 +938,27 @@ Operator choice (2026-12-03): "Payments" on both pages.
 Shared record: musicindex ADR 0085 R-WORD-2 (`../musicindex` commit 562689e, not pushed). The section or tab of `podcast:value` is "Payments" on a release and on a track. The Studio page "Recipients" also becomes "Payments". The frame name `TXXX:Podcast Value Routes` does not change.
 
 Status: open. Make no change until the operator check of rc.35 ends.
+
+### Finding 89: the results of "Recommend music" show no cover and no artist
+
+Observed on 2026-12-03 in the operator check of rc.34 step 5. A search for "tj" in "Recommend music" gave rows with only a title and **Add**, for example "Wrathodies" and "Gh".
+
+Cause, read in the code: `SearchHit` in `crates/core/src/musicindex.rs` gives `artist` and `image_url`. `PlaylistPickerSheet` in `crates/api/ui/editor.js` gives `feedRow` only the GUID, the address and the title of each hit.
+
+Recommendation: defect. Each result row shows the cover and the artist, as the other search rows of Studio do. The cover loads from its host ([ADR 0109](../adr/0109-images-and-audio-load-from-their-hosts.md)).
+
+Status: open. Make no change until the operator check of rc.35 ends.
+
+### Finding 90: the support links of a release are in Credits
+
+Observed on 2026-12-03 in the operator check of rc.34 step 5. The release tab **Credits** holds "People", "Support links", "Recommended music" and "License". A track has its menu "Support links" in its tab **Credits**.
+
+Operator choice (2026-12-03):
+
+- The support links of a release go to the tab **Payments** (finding 88).
+- The support links of a track stay in its tab **Credits**, because there they belong to the credit of the artist. The label can get a clearer name.
+- "Recommended music" and "License" go to the tab **Settings** of the release.
+
+Recommendation: show a drawing first. `pages.js` owns the sequence of each editor page ([ADR 0258](../adr/0258-the-shell-and-the-editor-pages.md) items 30 to 41), so an ADR gives the new places.
+
+Status: open. Make no change until the operator check of rc.35 ends.

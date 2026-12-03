@@ -682,3 +682,15 @@ Observed on 2026-12-03 in the operator check of rc.35. **Show the List** of the 
 Recommendation: improvement. The list or the page shows the changes that Studio took, for example as the lines of a Review in a read-only sheet. Show drawings first. This needs an amended ADR 0288, and the core must keep the earlier copy to calculate the difference (ADR 0278 item 70: the UI calculates no difference).
 
 Status: open. Make no change until the operator check of rc.35 ends.
+
+### Finding 65: a page shows its release links in two places
+
+Observed on 2026-12-03 in the operator check of rc.35, on the artist page "HeyCitizen". The group **Releases** and the section "Linked releases" show the same three releases.
+
+The two show one list: the `podcast:remoteItem` links of the page. The group gives the cover, the facts and the drag handle. The section gives a position menu, **Remove**, **Change…** and **Add a Release**. Two controls change one sequence. [ADR 0282](../adr/0282-catalog-and-overview.md) item 118 keeps this as an open point.
+
+Recommendation: improvement. Keep one list, the group **Releases**. Its **…** menu gets the remove of the link and the change of the roles. The group gets a row for a link to a release that is not in the collection. Then remove the section "Linked releases". 
+
+Show mockups first. An ADR then closes ADR 0282 item 118.
+
+Operator choice (2026-12-03): the recommendation. Status: open. Make no change until the operator check of rc.35 ends.

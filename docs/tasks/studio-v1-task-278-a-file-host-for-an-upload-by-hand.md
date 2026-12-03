@@ -4,7 +4,7 @@ Plan: [Studio v1 phase plan](../plans/studio-v1-phase-plan.md).
 Source: the Sara Jade tutorial of 2026-12-02 and the operator request of 2026-12-03.
 Decisions: [ADR 0293](../adr/0293-a-file-host-for-an-upload-by-hand.md). Each item number below is an item of ADR 0293.
 
-Status: in progress.
+Status: built, except item 25. The points that start with "Open" below stay open. The operator check is a walk with a real Bandzoogle account: the upload of each file, the copy of its address, and whether a replaced file keeps its address.
 
 - Packet 278a is built. The records of item 3 are the table `manual_host_files` in `collection.rs`. `ManualHost` refuses each read, list, stat, write and delete with the kind "unsupported", and `Connector::is_manual` gives the kind to the pipeline. Item 10 is not built, because the address of a feed is known only after packet 278b.
 - Packet 278b is built. The session is in the core module `manual_upload.rs`, and the routes only call it. A review by `gpt-6-astra` found six defects, and the main session corrected each one:
@@ -32,6 +32,7 @@ Status: in progress.
   - Items 34 and 35: the retire write is an upload of the feed file by hand. The delete sheet lists the addresses that `manual_upload::delete_addresses` gives, and **I Deleted These Files** reads each address with `manual_upload::check_deleted`.
   - The main session corrected these defects of the ChatGPT diff. The start of a draft on a `manual` file host did not read the hosted address (item 13). Now it reads it, and it uses the last verified write only when the address gives no file. The notice of item 33 did not say what to do with the pointer file. After a check, the delete sheet did not say that the listed files are still on the host. The addresses of the list broke inside words at 390 px.
   - The walk scripts `p278f` and `p278g` in `.studio-dev/sj-f46` examined the notice of item 33 and the save of the pointer file. They also examined the retire by hand, the list of item 35 before and after a check, and the deleted state after the person deleted the files. The fit is clean at 390 px and 761 px. The walk also corrected a break of the line "Announcement" of the feed facts at 761 px.
+- Packet 278e: step 2 to step 7 of the Sara Jade tutorial page use Bandzoogle, with the screenshots of the walk below.
 - The tutorial walk of packet 278e in `.studio-dev/sj-bz`, script `t1`, starts from empty data. It adds Bandzoogle as the first file host, makes the artist page and copies "Sink or Swim (EP)", both on Bandzoogle. The main session corrected these defects:
   - The card of a `manual` file host showed the fields of a folder on this computer and **Find Other Feeds**. It now shows "Upload by hand", the text of item 1 and the line "A replaced file", and its edit form has only the name.
   - After the upload of a release, Review closed and did not write the linked pages (item 30). Now Review continues with the pages after the upload. A page whose draft got the new address of the release (item 32) has a new change. Review then stops with the notice "The release is written. Its address is now in “{page}”, …" and the button **Open {page}**.

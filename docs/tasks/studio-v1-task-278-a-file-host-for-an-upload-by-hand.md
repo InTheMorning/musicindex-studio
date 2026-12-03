@@ -53,7 +53,17 @@ Files: `crates/core/src/pipeline.rs` (the session and the verify step), `crates/
 9. A `manual` file host has no file list. Each caller of `Connector::list` and `Connector::stat` (`inventory.rs` and `discover.rs`) and each refresh of the file host card must skip a `manual` file host, or use the records of item 3. A manual file host must not show an error for an unsupported list.
 10. Tests: each API test of "How This Decision Is Checked" for items 2, 10, 13, 14, 16 to 20, 22 and 23, with a local web server. No test sends a request to a host outside the computer (ADR 0045).
 
-## Packet 278c: The Upload Sheet And The Add Form (Items 1, 4, 5 And 12 To 25)
+### Corrections Of The First 278b Diff
+
+The main session examined the first diff of packet 278b and asks for these corrections before the commit:
+
+1. Move the session logic into a new core module `crates/core/src/manual_upload.rs`: the typed row and its status (an enum, not a text), the refresh of the rows, the check of a pasted file address, **Use It Anyway**, the settle of item 18, the live check of items 13 and 19, and the verify of item 20 with the verified `ManualHost` and `pipeline::write_draft`. The core reads each address with `outside::read_hosted`. Each route and `/media/download` only parse the request, call the core and make the JSON. The live check is one core function, used by the start, the feed ticket and the write.
+2. Remove the record with `LibraryFileId(-feed_id)`. The address of the feed is `public_url` of the feed row after `set_feed_location`. `ensure_manual_self_link` reads it there. `manual_host_files` holds library files only.
+3. Remove each `let _ = connector_id;` and each unused value.
+4. Give each new public function and type a doc comment in Simplified Technical English.
+5. Keep the tests, and move each test of the session logic to the core where it does not need HTTP. Keep the API tests of the routes.
+6. The flow of item 18 needs the UI of packet 278c to start the session again with the new diff ID after **Review the Feed**. Keep this. Write it in the doc comment of the start function.
+ The Upload Sheet And The Add Form (Items 1, 4, 5 And 12 To 25)
 
 Files: `crates/api/ui/app.js` (only `AddHostForm` and the host card), `crates/api/ui/welcome.js`, `crates/api/ui/editor.js` (only Review and the new sheet), a new model module `crates/api/ui/manualupload.js` (`upload.js` is the import of music files), Node tests, `tools/sheets.json`.
 

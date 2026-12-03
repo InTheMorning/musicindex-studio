@@ -967,7 +967,7 @@ Cause, read in the code: `useTrackFundings` in `crates/api/ui/editor.js` copies 
 
 Recommendation: defect. The track gets an open empty support link when the release has none, as the credits do. A Node test examines the case of a release with no support links.
 
-Status: built. [Task 279](../tasks/studio-v1-task-279-defects-of-the-rc35-check.md) corrects it. The operator check with the release binary is open.
+Status: built. [Task 279](../tasks/studio-v1-task-279-defects-of-the-rc35-check.md) corrects it. The operator check passed on 2026-12-03.
 
 ### Finding 88: the payment tab is "Payments" on a track and "Value Routes" on a release
 

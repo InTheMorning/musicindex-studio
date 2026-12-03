@@ -3,7 +3,7 @@
 Plan: [Studio v1 phase plan](../plans/studio-v1-phase-plan.md).
 Source: [UI findings](../reviews/2026-11-23-ui-findings.md), findings 70, 74, 78, 82, 86, 87, 89 and 92, and the flaky SFTP test of the rc.35 gate.
 
-Status: done. The main session did the visual check of each packet on 2026-12-03 with a copy of the TJ walk data. The operator check of finding 87 with the release binary is open.
+Status: done. The main session did the visual check of each packet on 2026-12-03 with a copy of the TJ walk data. The operator check of finding 87 passed on 2026-12-03 with the release binary of `88e72fb`.
 
 - Packet 279a: the main session changed `relay_events`, because the first version dropped the events of a request that ended at the deadline. The guard of finding 70 is a core test of `name_sources` with a relay that sends one event and no EOSE. The first API test used a relay with no port, and it passed before the fix. The SFTP suite passed five runs in sequence.
 - Packet 279b: the group heading uses `isPending` of its list, so the page makes no comparison of its own.

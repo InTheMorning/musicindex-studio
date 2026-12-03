@@ -9,24 +9,22 @@ When a check passes, record the result in its owner and remove the item here in 
 ## State On 2026-12-03
 
 - The tag `v0.1.0-rc.34` is on `7f3811e`. The server runs `0.1.0-rc.34`.
-- Local `main` has tasks 263 to 278 after the tag. These commits are not pushed. On 2026-12-03 the operator passed the six desktop checks of tasks 263, 268, 269, 270, 271 and 274 with the rc.35 release binary.
+- Local `main` has tasks 263 to 279 after the tag. These commits are not pushed. On 2026-12-03 the operator passed the six desktop checks of tasks 263, 268, 269, 270, 271 and 274 with the rc.35 release binary. The check of finding 87 (rc.34 step 5) passed with the release binary of `88e72fb`.
 - The agent environment has no GitHub login and no SSH access to GitHub. The operator does each push, each release and each deploy.
 
 ## Desktop App, Release Binary Of rc.34 Or Later
 
-1. rc.34 step 5: the track Credits section has the support links, after the correction of finding 87. Step 4 and "Recommended music" passed on 2026-12-03.
-   - Owner: [the checks of rc.34](../reviews/2026-11-28-rc34-checks.md).
-2. Task 261: the track Credits section and "Recommended music" in Light and in Dark, at 1280 px and at 390 px. **Find the GUID** with the public Music Index. Task 264 removed the tab **Issues**, so open the row "Feed check" and its sheet for the Warning.
+1. Task 261: the track Credits section and "Recommended music" in Light and in Dark, at 1280 px and at 390 px. **Find the GUID** with the public Music Index. Task 264 removed the tab **Issues**, so open the row "Feed check" and its sheet for the Warning.
    - Owner: [task 261](../tasks/studio-v1-task-261-track-support-links-and-recommended-music.md), "Visual checks".
-3. Task 252: the first tab of a release with the alias open, in Light and in Dark, at 1280 px and at 390 px. A change of **Label**, then of **Publisher**, the notice, then **Undo**.
+2. Task 252: the first tab of a release with the alias open, in Light and in Dark, at 1280 px and at 390 px. A change of **Label**, then of **Publisher**, the notice, then **Undo**.
    - Owner: [task 252](../tasks/studio-v1-task-252-the-artist-label-and-publisher-fields-of-a-release.md), "Visual".
-4. Task 253: the Catalog tree in Light and in Dark, at 1280 px and at 390 px. It shows an open publisher, a label and an artist below two labels. The page of a label with its path, its head and its groups.
+3. Task 253: the Catalog tree in Light and in Dark, at 1280 px and at 390 px. It shows an open publisher, a label and an artist below two labels. The page of a label with its path, its head and its groups.
    - Owner: [task 253](../tasks/studio-v1-task-253-the-catalog-tree-and-the-word-publisher.md), "Visual".
-5. Task 254: step 4 items 2 to 5 of [the walk of 2026-11-26](../reviews/2026-11-26-human-check-walk.md). The sheet "Change label…" in Light and in Dark, at 1280 px and at 390 px. The Add sheet with three groups.
+4. Task 254: step 4 items 2 to 5 of [the walk of 2026-11-26](../reviews/2026-11-26-human-check-walk.md). The sheet "Change label…" in Light and in Dark, at 1280 px and at 390 px. The Add sheet with three groups.
    - Owner: [task 254](../tasks/studio-v1-task-254-the-sheets-of-a-catalog-change-review-and-drag-and-drop.md) and [the check of task 254](../reviews/2026-11-25-task-254-check.md), "State Of The Check".
-6. Tasks 256 and 258: Overview with label, artist and curator headings, in Light and in Dark, at 1280 px and at 390 px. A drag of a release row with the insertion line. A curator row with its playlists, and "No curator yet". The menu **⋯** of a release row at 390 px.
+5. Tasks 256 and 258: Overview with label, artist and curator headings, in Light and in Dark, at 1280 px and at 390 px. A drag of a release row with the insertion line. A curator row with its playlists, and "No curator yet". The menu **⋯** of a release row at 390 px.
    - Owner: [task 256](../tasks/studio-v1-task-256-overview-and-the-sequence-of-a-page.md), "Visual", and [task 258](../tasks/studio-v1-task-258-a-curator-link-holds-a-playlist.md).
-7. rc.30 step 8: in the installed app, KeePassXC shows the program path.
+6. rc.30 step 8: in the installed app, KeePassXC shows the program path.
    - Owner: [the checks of rc.30](../reviews/2026-11-21-rc30-checks.md) and [the desktop walk of 2026-11-23](../reviews/2026-11-23-desktop-check-walk.md), row 14.
 
 ## Server

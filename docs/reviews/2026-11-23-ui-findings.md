@@ -779,6 +779,8 @@ Operator choice (2026-12-03): the change mark gets a different icon, and the pen
 
 Orchestrator note (2026-12-03): in musicindex ADR 0105 R-CHANGED-2 item 4, the pencil with the accessible name "Not saved" is the necessary mark, and the tint and the edge only help. Thus the new mark also has that accessible name. The orchestrator owns the research and the record.
 
+Research (orchestrator, 2026-12-03, `../musicindex-research` commit 1f08ef1): no design system gives a standard icon for one changed field. The pattern with the most examples is a bar at the left of the field (VS Code Settings, Sanity Studio, Unity Inspector). A return arrow (Unreal, Godot) is also the action that removes the change. A text "Not saved" takes space in each row. The orchestrator recommends a teal bar of 3 px at the left of the field in the token `changed`, with the accessible name "Not saved". A changed tab can show a count, for example "General (2)". After the rc.35 check, the main session makes one drawing with the bar, the return arrow and the text, in the two themes, with a changed tab, for the operator.
+
 Status: open. Make no change until the operator check of rc.35 ends.
 
 ### Finding 72: the lines of the sheet "Correct the Feeds" state a result, not an action
@@ -867,6 +869,8 @@ Recommendation: improvement. The line of the delete says what happens to the app
 
 Shared words (orchestrator, 2026-12-03): the sheet names the result of the action (musicindex ADR 0085 R-CONFIRM-1 item 2). The sheet and ADR 0283 item 98 use the same word.
 
+Operator choice (2026-12-03): the short text. The delete row says "The feed stops working in each app."
+
 Status: open. Make no change until the operator check of rc.35 ends.
 
 ### Finding 80: "Feed facts" holds the domain warning and Remove from Collection
@@ -910,6 +914,8 @@ Observed on 2026-12-03 in the operator check of task 271, on the release "Retire
 Operator choice (2026-12-03): the first row says "Move the feed to a different file host". The head line names **Review**, for example "Select Review to start". Step 1 also gets its own **Review** button before the write, in addition to the button of the top bar.
 
 Recommendation: improvement. Step 1 gets the done mark only after the write. Show a drawing first. An ADR then changes ADR 0283 item 96 and [ADR 0284](../adr/0284-the-buttons-of-the-retire-block-are-on-their-steps.md) item 4.
+
+Operator choice (2026-12-03) for the text: the head line says "Review and write to start", and step 1 has **Review**. Step 1 also says "Not written yet." until the write.
 
 Status: open. Make no change until the operator check of rc.35 ends.
 
@@ -1054,6 +1060,8 @@ Status: open. Make no change until the operator check of rc.35 ends.
 Observed on 2026-12-03 in the operator check of rc.33 step 4. In "Find on Music Index" of "Make a new label page", the operator selected "Hookah", then "Make a new label page from Hookah". The sheet "Make a new label page" came back with an empty field "Name" and **Make the Page** off. At the bottom, the sheet said "Takes the label of Hookah. Links Hookah to this page." and "Hookah does not name its label. Type the name." The operator saw only a return to the first sheet.
 
 Recommendation: improvement. When the release names no label, the row does not offer to make the page from it, or the sheet puts the line "Hookah does not name its label. Type the name." next to the field "Name", with the red mark of musicindex ADR 0111 R-REQUIRED-6. Show a drawing first, with finding 94.
+
+Operator choice (2026-12-03): hide the row when the release names no label. The operator added a direction: the person uses a label page that Studio can write. Thus Studio makes a label page only from a feed that is already in the collection and writable, or as a new page. The main session reads this as: the search of a label page does not offer a feed that Studio cannot write. This changes ADR 0238 items 1, 2 and 7, and the main session confirms the reading with the operator before the ADR.
 
 Status: open. Make no change until the operator check of rc.35 ends.
 

@@ -685,6 +685,8 @@ Observed on 2026-12-03 in the operator check of rc.35. **Show the List** of the 
 
 Recommendation: improvement. The list or the page shows the changes that Studio took, for example as the lines of a Review in a read-only sheet. Show drawings first. This needs an amended ADR 0288, and the core must keep the earlier copy to calculate the difference (ADR 0278 item 70: the UI calculates no difference).
 
+Operator choice (2026-12-03): the recommendation. Each row of the list names the count of changes and the writer, and opens a read-only sheet with the lines of a Review: before and after. The core keeps the earlier copy to calculate the difference.
+
 Status: open. Make no change until the operator check of rc.35 ends.
 
 ### Finding 65: a page shows its release links in two places
@@ -771,6 +773,8 @@ Recommendation: decision. Select a different icon for one of the two. Show drawi
 
 Operator choice (2026-12-03): the change mark gets a different icon, and the pencil stays for an edit. The operator asked for research first: is there a usual mark for a change that is not saved that is not a dot and not a pencil? The change mark is musicindex ADR 0105, so the main session sent the choice to the orchestrator. Note: musicindex ADR 0111 gives the asterisk to a required field, so the asterisk cannot also be the change mark.
 
+Orchestrator note (2026-12-03): in musicindex ADR 0105 R-CHANGED-2 item 4, the pencil with the accessible name "Not saved" is the necessary mark, and the tint and the edge only help. Thus the new mark also has that accessible name. The orchestrator owns the research and the record.
+
 Status: open. Make no change until the operator check of rc.35 ends.
 
 ### Finding 72: the lines of the sheet "Correct the Feeds" state a result, not an action
@@ -790,6 +794,8 @@ Observed on 2026-12-03 in the same sheet. "Role" showed, but both credits had a 
 Recommendation: improvement. A row shows only when the core finds a change for it in the selected feeds (ADR 0278 item 70). Show a drawing first.
 
 Operator note (2026-12-03): the texts of the rows use neutral words, for example "their", and not "her" or "his". The operator did not select an option yet.
+
+Operator choice (2026-12-03): the recommendation. A row shows only when the core finds a change for it in the selected feeds.
 
 Status: open. Make no change until the operator check of rc.35 ends.
 
@@ -910,6 +916,8 @@ Cause: Studio reads Music Index only when the page opens and when the person sel
 Recommendation: improvement. After a write of the retire, Studio checks again by itself at intervals for a limited time, and the step says so, for example "Music Index reads the feed after the podping. Studio checks again by itself." **Check Again** stays for a later visit. Show a drawing first. An ADR then changes ADR 0283 item 109.
 
 Shared words (orchestrator, 2026-12-03): the text follows musicindex ADR 0085 R-MSG-1.
+
+Operator choice (2026-12-03): the recommendation. After the write of a retire, Studio checks again by itself, for example each 30 seconds for 10 minutes, and the step says so. **Check Again** stays. The operator also chose not to add a Podcast Index key: the text "Studio cannot check Podcast Index." stays.
 
 Status: open. Make no change until the operator check of rc.35 ends.
 

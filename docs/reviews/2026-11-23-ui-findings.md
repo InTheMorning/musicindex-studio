@@ -855,7 +855,9 @@ Operator proposal: follow the usual rule of apps and web forms: a required field
 
 Recommendation: improvement for the three apps. The rule is shared, so a record in `../musicindex` owns it (musicindex ADR 0085). The main session told the orchestrator on 2026-12-03. Studio uses the `--error` token for the red ([ADR 0018](../adr/0018-passphrase-strength-and-error-color.md)). Show drawings first.
 
-Status: open. Make no change until the operator check of rc.35 ends and the shared record exists.
+Shared record: musicindex ADR 0111 (`../musicindex` commits a4c082a and eaadc30, not pushed). The task after the check builds R-REQUIRED-1 to R-REQUIRED-4 and R-REQUIRED-6 in "New release" and in each other form of Studio with a required field. R-REQUIRED-6 gives a missing field a red edge and a red error line, and the submit button stays off. ADR 0111 open point 1 gives the time when the red shows, and the task builds the recommended time.
+
+Status: open. Make no change until the operator check of rc.35 ends.
 
 ### Finding 82: the success notice of a write has no check mark, and its box changes height
 

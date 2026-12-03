@@ -1,7 +1,7 @@
 // The upload sheet model (ADR 0293 items 14 to 22).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { manualUploadRows, MANUAL_UPLOAD_TEXT } from '../ui/manualupload.js';
+import { manualUploadRows, manualNewAddressWarning, MANUAL_UPLOAD_TEXT } from '../ui/manualupload.js';
 
 test('the row model gives progress and adds the feed as the last row', () => {
   const model = manualUploadRows([
@@ -31,4 +31,17 @@ test('the row model shows different and failed reads with the ADR text', () => {
   assert.equal(model.rows[0].text, 'The file at this address is not the same file. Bandzoogle can change a file.', 'ADR 0293 item 17: explain different bytes. Fix MANUAL_UPLOAD_TEXT.');
   assert.equal(model.rows[1].text, 'Studio could not read this address.', 'ADR 0293 item 17: explain a failed read. Fix MANUAL_UPLOAD_TEXT.');
   assert.equal(MANUAL_UPLOAD_TEXT.review, 'Review the Feed', 'ADR 0293 item 18: require a feed review. Fix MANUAL_UPLOAD_TEXT.');
+});
+
+test('the new-address warning gives both addresses and the two actions', () => {
+  const warning = manualNewAddressWarning({ before: 'https://site/old.xml', now: 'https://site/new.xml' }, 'Bandzoogle');
+  assert.deepEqual(warning, {
+    before: 'Before: https://site/old.xml',
+    now: 'Now: https://site/new.xml',
+    text: 'If Bandzoogle can replace the earlier upload, do that and paste its address.',
+    pasteAgain: 'Paste Again',
+    useNewAddress: 'Use the New Address',
+  }, 'ADR 0293 item 28: show both addresses and the required choices. Fix manualNewAddressWarning.');
+  assert.equal(manualNewAddressWarning({ before: 'https://site/old.xml' }, 'Bandzoogle'), null,
+    'ADR 0293 item 28: show the warning only when both addresses exist. Fix manualNewAddressWarning.');
 });

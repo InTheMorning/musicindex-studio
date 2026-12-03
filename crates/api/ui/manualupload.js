@@ -10,7 +10,24 @@ export const MANUAL_UPLOAD_TEXT = {
   review: 'Review the Feed',
   reviewHint: 'Each file is on the file host. Studio put their addresses into the feed. Review the feed, then save it.',
   filesNotChecked: 'Check each file row before you save the feed.',
+  addressBefore: (address) => `Before: ${address}`,
+  addressNow: (address) => `Now: ${address}`,
+  newAddress: (host) => `If ${host} can replace the earlier upload, do that and paste its address.`,
+  pasteAgain: 'Paste Again',
+  useNewAddress: 'Use the New Address',
 };
+
+// Give the warning for a feed address that changed (ADR 0293 item 28).
+export function manualNewAddressWarning(details, host = '') {
+  if (!details?.before || !details?.now) return null;
+  return {
+    before: MANUAL_UPLOAD_TEXT.addressBefore(details.before),
+    now: MANUAL_UPLOAD_TEXT.addressNow(details.now),
+    text: MANUAL_UPLOAD_TEXT.newAddress(host),
+    pasteAgain: MANUAL_UPLOAD_TEXT.pasteAgain,
+    useNewAddress: MANUAL_UPLOAD_TEXT.useNewAddress,
+  };
+}
 
 // Give each upload row its text and status (ADR 0293 items 14 to 22).
 export function manualUploadRows(rows = [], feed = {}, host = '') {

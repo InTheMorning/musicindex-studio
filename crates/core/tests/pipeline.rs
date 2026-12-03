@@ -397,6 +397,48 @@ fn a_link_without_a_title_uses_the_title_of_its_collection_feed() {
 }
 
 #[test]
+fn a_link_to_an_addressless_feed_gets_its_address_after_the_verified_upload() {
+    let s = setup();
+    let mut draft = pipeline::start_draft(&s.collection, s.connector.as_ref(), s.feed).unwrap();
+    let xml = String::from_utf8(draft.draft_xml).unwrap().replace(
+        "  </channel>",
+        "    <podcast:remoteItem feedGuid=\"manual-feed-guid\" medium=\"music\" />\n  </channel>",
+    );
+    draft.draft_xml = xml.into_bytes();
+    let before =
+        studio_core::feed::Feed::read(&Document::parse_bytes(&draft.draft_xml).unwrap()).unwrap();
+    assert_eq!(
+        before.remote_items[0].value.feed_url, None,
+        "ADR 0293 item 31: a link without a known address has no feedUrl. Keep the address optional in the core."
+    );
+    s.collection.save_draft(s.feed, &draft).unwrap();
+
+    let changed = pipeline::fill_feed_url(
+        &s.collection,
+        "manual-feed-guid",
+        "https://site.example/new.xml",
+    )
+    .unwrap();
+    assert_eq!(
+        changed,
+        vec![s.feed],
+        "ADR 0293 item 32: report each draft that now needs its own Review. Fix pipeline::fill_feed_url."
+    );
+    let after = s.collection.draft(s.feed).unwrap().unwrap();
+    let after =
+        studio_core::feed::Feed::read(&Document::parse_bytes(&after.draft_xml).unwrap()).unwrap();
+    assert_eq!(
+        after.remote_items[0].value.feed_url.as_deref(),
+        Some("https://site.example/new.xml"),
+        "ADR 0293 item 32: fill each matching draft link when the address is verified. Fix pipeline::fill_feed_url."
+    );
+    assert!(
+        s.collection.draft(s.feed).unwrap().is_some(),
+        "ADR 0293 item 32: keep each changed draft for its own Review. Do not write it."
+    );
+}
+
+#[test]
 fn a_link_that_loses_its_title_uses_the_named_collection_feed_title() {
     let publisher_xml = FEED.replace(
         "  </channel>",

@@ -7772,6 +7772,207 @@ async fn a_manual_session_checks_shared_files_and_accepts_different_bytes() {
     );
 }
 
+#[tokio::test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "the test checks ADR 0293 items 28, 29, 31 and 32 in one local-server flow"
+)]
+async fn a_manual_feed_can_move_to_a_verified_new_address() {
+    let (app, server, id) = outside_app().await;
+    set_library_root(&app);
+    let page_xml = "<rss version=\"2.0\" xmlns:podcast=\"https://podcastindex.org/namespace/1.0\"><channel><title>Artist</title><podcast:guid>artist-guid</podcast:guid><podcast:medium>publisher</podcast:medium></channel></rss>";
+    std::fs::write(app.feeds.path().join("page.xml"), page_xml).unwrap();
+    server.set("/page.xml", 200, page_xml.as_bytes().to_vec());
+    let db = rusqlite::Connection::open(app.data.path().join("collection.sqlite")).unwrap();
+    let connector_id = db
+        .query_row(
+            "SELECT connector_id FROM feeds WHERE id = ?1",
+            [id],
+            |row| row.get::<_, i64>(0),
+        )
+        .unwrap();
+    let (status, page) = call(
+        &app,
+        "POST",
+        "/api/v1/feeds",
+        Some(json!({ "connector_id": connector_id, "path": "page.xml" })),
+    )
+    .await;
+    assert_eq!(
+        status,
+        StatusCode::CREATED,
+        "ADR 0293 item 31: make the feed used by the link test. Add the publisher feed. {page}"
+    );
+    let page_id = page["id"].as_i64().unwrap();
+    let (status, refreshed) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/feeds/{page_id}/refresh"),
+        None,
+    )
+    .await;
+    assert_eq!(
+        status,
+        StatusCode::OK,
+        "ADR 0293 item 31: read the publisher feed before adding its link. Refresh the feed. {refreshed}"
+    );
+    let guid: String = db
+        .query_row(
+            "SELECT podcast_guid FROM feeds WHERE id = ?1",
+            [id],
+            |row| row.get(0),
+        )
+        .unwrap();
+    let _ = draft_model(&app, page_id).await;
+    let page_draft = draft_xml_of(&app, page_id).replace(
+        "</channel>",
+        &format!("<podcast:remoteItem feedGuid=\"{guid}\" medium=\"music\"/></channel>"),
+    );
+    db.execute(
+        "UPDATE drafts SET draft_xml = ?2 WHERE feed_id = ?1",
+        rusqlite::params![page_id, page_draft.as_bytes()],
+    )
+    .unwrap();
+    let page_model = draft_model(&app, page_id).await;
+    assert_eq!(
+        page_model["remote_items"][0]["feed_url"],
+        Value::Null,
+        "ADR 0293 item 31: a link to a feed without a known address has no feedUrl. Keep it absent in the core."
+    );
+    let (_, _) = call(&app, "GET", &format!("/api/v1/feeds/{id}/draft"), None).await;
+    db.execute(
+        "UPDATE connectors SET kind = 'manual', config =
+         '{\"keeps_address_on_replace\":false}' WHERE id =
+         (SELECT connector_id FROM feeds WHERE id = ?1)",
+        [id],
+    )
+    .unwrap();
+    let edited = FEED.replace("<title>Album</title>", "<title>Moved Album</title>");
+    db.execute(
+        "UPDATE drafts SET draft_xml = ?2 WHERE feed_id = ?1",
+        rusqlite::params![id, edited.as_bytes()],
+    )
+    .unwrap();
+    let (status, diff) = call(&app, "GET", &format!("/api/v1/feeds/{id}/diff"), None).await;
+    assert_eq!(
+        status,
+        StatusCode::OK,
+        "ADR 0293 item 28: get the approved diff before starting the upload session. Fix the diff route. {diff}"
+    );
+    let (status, started) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/feeds/{id}/upload-session"),
+        Some(json!({ "diff_id": diff["id"] })),
+    )
+    .await;
+    assert_eq!(
+        status,
+        StatusCode::OK,
+        "ADR 0293 item 28: start the session for the approved diff. Fix the upload-session route. {started}"
+    );
+    let (_, session) = call(
+        &app,
+        "GET",
+        &format!("/api/v1/feeds/{id}/upload-session"),
+        None,
+    )
+    .await;
+    let ticket = session["feed"]["ticket"].as_str().unwrap();
+    let (status, _, bytes) = send_raw(&app, download_request(ticket)).await;
+    assert_eq!(
+        status,
+        StatusCode::OK,
+        "ADR 0293 item 28: save the approved feed file before address checks. Fix the feed ticket."
+    );
+    let new_address = server.url("/new.xml");
+    server.set("/new.xml", 200, bytes.clone());
+
+    let body = json!({ "address": new_address, "diff_id": diff["id"] });
+    let (status, warning) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/feeds/{id}/upload-session/feed/address"),
+        Some(body.clone()),
+    )
+    .await;
+    assert_eq!(
+        status,
+        StatusCode::CONFLICT,
+        "ADR 0293 item 28: report a changed feed address before the user accepts it. Fix write_feed. {warning}"
+    );
+    assert_eq!(
+        warning["error"]["code"], "new_address",
+        "ADR 0293 item 28: return the new_address error with both addresses. Fix upload_error."
+    );
+    assert_eq!(
+        warning["error"]["details"]["before"],
+        server.url("/album.xml"),
+        "ADR 0293 item 28: include the known address in the warning. Fix upload_error."
+    );
+    assert_eq!(
+        warning["error"]["details"]["now"], new_address,
+        "ADR 0293 item 28: include the pasted address in the warning. Fix upload_error."
+    );
+
+    let (status, moved) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/feeds/{id}/upload-session/feed/new-address"),
+        Some(body),
+    )
+    .await;
+    assert_eq!(
+        status,
+        StatusCode::OK,
+        "ADR 0293 items 28 and 29: verify the new address, record the move, and announce it. Fix use_new_address. {moved}"
+    );
+    let current = db
+        .query_row("SELECT public_url FROM feeds WHERE id = ?1", [id], |row| {
+            row.get::<_, Option<String>>(0)
+        })
+        .unwrap();
+    assert_eq!(
+        current.as_deref(),
+        Some(new_address.as_str()),
+        "ADR 0293 item 29: set the feed location to the verified new address. Fix use_new_address."
+    );
+    let from = db
+        .query_row(
+            "SELECT from_url FROM written_feed_moves WHERE feed_id = ?1",
+            [id],
+            |row| row.get::<_, Option<String>>(0),
+        )
+        .unwrap();
+    assert_eq!(
+        from.as_deref(),
+        Some(server.url("/album.xml").as_str()),
+        "ADR 0293 item 29: record the prior feed address as the move source. Fix use_new_address."
+    );
+    let announced = db
+        .query_row(
+            "SELECT COUNT(*) FROM announcements WHERE feed_id = ?1 AND url = ?2",
+            rusqlite::params![id, new_address],
+            |row| row.get::<_, i64>(0),
+        )
+        .unwrap();
+    assert_eq!(
+        announced, 1,
+        "ADR 0293 item 29: queue the verified new address for announcement. Fix use_new_address."
+    );
+    let page_model = draft_model(&app, page_id).await;
+    assert_eq!(
+        page_model["remote_items"][0]["feed_url"], new_address,
+        "ADR 0293 item 32: fill the link in its own draft after the address is verified. Keep Review open."
+    );
+    assert!(
+        !String::from_utf8(bytes)
+            .unwrap()
+            .contains("itunes:new-feed-url"),
+        "ADR 0293 item 29: do not add itunes:new-feed-url to the old file. Studio cannot change it."
+    );
+}
+
 /// The draft XML of a feed, as text.
 fn draft_xml_of(app: &App, id: i64) -> String {
     let db = rusqlite::Connection::open(app.data.path().join("collection.sqlite")).unwrap();

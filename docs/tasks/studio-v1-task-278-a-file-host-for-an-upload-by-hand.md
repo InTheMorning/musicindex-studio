@@ -25,6 +25,7 @@ Status: in progress.
   - A copy to a `manual` file host kept the addresses of the source, because `reference_url` refused a placeholder. A move to a `manual` file host now gives each file its placeholder and adds no copy and no hold (item 33, first sentence).
   - A copied track has an OP3 prefix in front of its placeholder, and the sheet did not find it. `media::plain_address` keeps a placeholder, and the replace keeps the OP3 prefix in front of the pasted address (item 36).
 - The walk of 278c: "Sink or Swim (EP)" copied to the file host "Bandzoogle" gives seven rows. A local web server serves the first track, and its row shows "✓ checked". The add form and the sheet pass the fit check at 390 px and 761 px.
+- Packet 278d, steps 1, 2 and 6, is built: the warning of item 28, the move of item 29 (`manual_upload::use_new_address`) and the fill of item 32 (`pipeline::fill_feed_url`). A verified address replaces a different `feedUrl` of a link with the same `feedGuid`. Steps 3 to 5 are open.
 
 Read ADR 0293 first, with ADR 0007, ADR 0015, ADR 0255 items 5 to 12 and ADR 0283 items 108 to 116. The packets change the same files. Start each packet only after the packet before it is committed.
 

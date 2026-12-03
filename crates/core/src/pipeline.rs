@@ -1953,6 +1953,47 @@ fn relink(feed: &mut Feed, change: &FeedChange) {
     }
 }
 
+/// Add a feed address to drafts that link to its GUID (ADR 0293 item 32).
+///
+/// Each changed draft keeps its own Review. Studio does not write those
+/// drafts.
+///
+/// # Errors
+///
+/// Gives a [`PipelineError`] when a draft is not a feed or SQLite fails.
+pub fn fill_feed_url(
+    collection: &Collection,
+    guid: &str,
+    address: &str,
+) -> Result<Vec<FeedId>, PipelineError> {
+    let mut saved = Vec::new();
+    for row in collection.feeds()? {
+        let Some(draft) = collection.draft(row.id)? else {
+            continue;
+        };
+        let changed = changed_draft(draft.clone(), |feed| {
+            let items = feed.remote_items.iter_mut().chain(
+                feed.publisher
+                    .iter_mut()
+                    .flat_map(|links| links.remote_items.iter_mut()),
+            );
+            for entry in items {
+                if entry.value.feed_guid.as_deref() == Some(guid)
+                    && entry.value.feed_url.as_deref() != Some(address)
+                {
+                    entry.value.feed_url = Some(address.to_owned());
+                }
+            }
+        })?;
+        if changed.draft_xml != draft.draft_xml {
+            saved.push((row.id, dated_like_base(changed, &draft.draft_xml)?));
+        }
+    }
+    let ids = saved.iter().map(|(id, _)| *id).collect();
+    collection.save_drafts(&saved)?;
+    Ok(ids)
+}
+
 /// Change the OP3 prefix of each enclosure from the old GUID to the new
 /// GUID (ADR 0076). A URL with another prefix keeps its text.
 fn swap_op3_prefixes(feed: &mut Feed, old_guid: Option<&str>, new_guid: &str) {

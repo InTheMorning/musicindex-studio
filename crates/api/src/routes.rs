@@ -6045,6 +6045,36 @@ pub(crate) async fn write_manual_upload_feed(
     .await
 }
 
+/// Verify the pasted new feed address and record its move (ADR 0293 items 28 and 29).
+pub(crate) async fn use_new_manual_upload_address(
+    State(shared): State<Shared>,
+    Path(id): Path<i64>,
+    Json(body): Json<ManualFeedAddressRequest>,
+) -> ApiResult {
+    blocking(shared, move |w| {
+        let _work = w.work().write();
+        let hosts = w.hosts()?;
+        let library = w.library()?;
+        manual_upload::use_new_address(
+            &mut w.collection,
+            hosts,
+            &library,
+            &w.web,
+            w.link_reader.0.as_ref(),
+            FeedId(id),
+            &body.address,
+            &body.diff_id,
+        )
+        .map_err(upload_error)?;
+        w.announcer.wake();
+        let feed = to_json(w.collection.feed(FeedId(id))?)?;
+        Ok(Json(
+            json!({ "written": true, "address": body.address, "feed": feed.0 }),
+        ))
+    })
+    .await
+}
+
 pub(crate) async fn keep_known_guid(
     State(shared): State<Shared>,
     Path(id): Path<i64>,

@@ -57,7 +57,7 @@ import { deleteChoices, leftoverLine, deleteButtonEnabled, retireSteps, retireHe
 import { writeResult, alsoRows, rowsToWrite, pageWriteFailed, writeInOrder, neverWritten, removeLabel, typeWord, reviewRemoveLabel, discardFailureTitle, ALSO_WRITE_HINT } from './writeresult.js';
 import { undoKey } from './undohistory.js';
 import { roleMovesModel } from './rolemoves.js';
-import { manualUploadRows, MANUAL_UPLOAD_TEXT } from './manualupload.js';
+import { manualUploadRows, manualNewAddressWarning, MANUAL_UPLOAD_TEXT } from './manualupload.js';
 
 // A text where only each web address can break inside a word (musicindex ADR
 // 0065 R-FIT-3 item 3).
@@ -2680,11 +2680,22 @@ function ManualUploadSheet({ feedId, hostName, diff, open, onClose, onReview, on
     catch (problem) { setError(problem); await load().catch(() => {}); }
     finally { setBusy(false); }
   };
+  const useNewAddress = async () => {
+    setBusy(true); setError(null);
+    try {
+      const answer = await api(`/feeds/${feedId}/upload-session/feed/new-address`, { method: 'POST', body: { address: error.details.now, diff_id: view.feed.diff_id } });
+      ref.current.close();
+      await onWritten(answer.feed);
+    }
+    catch (problem) { setError(problem); await load().catch(() => {}); }
+    finally { setBusy(false); }
+  };
   const model = manualUploadRows(view?.rows, view?.feed, hostName);
+  const addressWarning = manualNewAddressWarning(error?.code === 'new_address' ? error.details : null, hostName);
   return html`<dialog ref=${ref} class="sheet" aria-labelledby="manual-upload-title" onClose=${onClose}>
     <header><h2 id="manual-upload-title">${MANUAL_UPLOAD_TEXT.title(hostName)}</h2>
       <button class="button quiet icon-button" type="button" aria-label="Close" onClick=${() => ref.current.close()}>✕</button></header>
-    <div class="body"><p class="hint" role="status">${model.progress}</p><${ErrorNotice} error=${error} />
+    <div class="body"><p class="hint" role="status">${model.progress}</p><${ErrorNotice} error=${error?.code === 'new_address' ? null : error} />
       ${model.rows.map((row) => html`<section class="group upload-row" key=${row.kind === 'feed' ? 'feed' : row.file_id}>
         <div class="upload-row-head"><strong>${breakableText(row.label)}</strong>
           ${row.kind === 'file' && html`<span class="hint">${fileSize(row.size)}</span>`}
@@ -2694,7 +2705,13 @@ function ManualUploadSheet({ feedId, hostName, diff, open, onClose, onReview, on
           <${Field} id=${`manual-address-${row.file_id}`} label="Address" type="url" value=${addresses[row.file_id] ?? row.address ?? ''} onInput=${(event) => setAddresses({ ...addresses, [row.file_id]: event.target.value })} />
           <div class="actions">${row.status === 'different' && html`<button class="button" type="button" disabled=${busy} onClick=${() => accept(row)}>Use It Anyway</button>`}
           <button class="button action" type="button" disabled=${busy} onClick=${() => check(row)}>${row.status === 'open' ? 'Check Address' : 'Paste Again'}</button></div>`
-          : html`<p>${row.text}</p>
+          : html`${addressWarning && html`<div class="notice warning" role="status">
+              <strong><${Icon} name="alert" />${breakableText(addressWarning.before)}</strong>
+              <p>${breakableText(addressWarning.now)}</p><p>${addressWarning.text}</p>
+              <div class="actions"><button class="button" type="button" disabled=${busy} onClick=${() => { setAddresses({ ...addresses, feed: '' }); setError(null); }}>${addressWarning.pasteAgain}</button>
+                <button class="button primary" type="button" disabled=${busy} onClick=${useNewAddress}>${addressWarning.useNewAddress}</button></div>
+            </div>`}
+            <p>${row.text}</p>
             ${row.status === 'review_required' && html`<button class="button primary" type="button" disabled=${busy} onClick=${review}>${MANUAL_UPLOAD_TEXT.review}</button>`}
             ${row.status === 'ready' && html`${row.ticket && html`<button class="button" type="button" disabled=${busy} onClick=${() => saveTicket(row.ticket, row.path)}>Save File</button>`}
               <${Field} id="manual-feed-address" label="Address" type="url" value=${addresses.feed || ''} onInput=${(event) => setAddresses({ ...addresses, feed: event.target.value })} />

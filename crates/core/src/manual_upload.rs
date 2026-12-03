@@ -800,6 +800,49 @@ pub fn feed_download(
 )]
 pub fn write_feed(
     collection: &mut Collection,
+    hosts: Hosts,
+    library: &Library,
+    web: &Web,
+    reader: &dyn FeedReader,
+    feed: FeedId,
+    address: &str,
+    diff_id: &str,
+) -> Result<(), UploadError> {
+    write_feed_verified(
+        collection, hosts, library, web, reader, feed, address, diff_id, false,
+    )
+}
+
+/// Write the verified feed at a new address and record the move (ADR 0293 items 28 and 29).
+///
+/// # Errors
+///
+/// Gives the errors of [`write_feed`] when the address or approved diff fails.
+#[expect(
+    clippy::too_many_arguments,
+    reason = "the write needs the collection, the hosts, the library, the web, the reader and the request"
+)]
+pub fn use_new_address(
+    collection: &mut Collection,
+    hosts: Hosts,
+    library: &Library,
+    web: &Web,
+    reader: &dyn FeedReader,
+    feed: FeedId,
+    address: &str,
+    diff_id: &str,
+) -> Result<(), UploadError> {
+    write_feed_verified(
+        collection, hosts, library, web, reader, feed, address, diff_id, true,
+    )
+}
+
+#[expect(
+    clippy::too_many_arguments,
+    reason = "the verified write needs the collection, the hosts, the library, the web, the reader and the request"
+)]
+fn write_feed_verified(
+    collection: &mut Collection,
     mut hosts: Hosts,
     library: &Library,
     web: &Web,
@@ -807,6 +850,7 @@ pub fn write_feed(
     feed: FeedId,
     address: &str,
     diff_id: &str,
+    allow_new_address: bool,
 ) -> Result<(), UploadError> {
     let (connector_id, connector_row) = manual_host(collection, feed)?;
     let session = approved_session(collection, &hosts, library, feed, diff_id)?;
@@ -820,8 +864,10 @@ pub fn write_feed(
         return Err(UploadError::DifferentFile);
     }
     let row = collection.feed(feed)?;
-    if let Some(before) = row.public_url.as_deref()
+    let before = row.public_url.clone();
+    if let Some(before) = before.as_deref()
         && before != address
+        && !allow_new_address
     {
         return Err(UploadError::NewAddress {
             before: before.to_owned(),
@@ -841,6 +887,9 @@ pub fn write_feed(
     let approved = pipeline::DiffId::new(diff_id.to_owned());
     pipeline::write_draft(collection, &hosts, library, web, reader, feed, &approved)?;
     collection.set_feed_location(feed, connector_id, &path, Some(address))?;
+    if allow_new_address && before.as_deref().is_some_and(|before| before != address) {
+        collection.record_written_feed_move(feed, before.as_deref(), unix_seconds())?;
+    }
     let settings = crate::announce::AnnounceSettings::load(collection)?;
     let (planned, _) = crate::announce::plan(&settings, &[address.to_owned()]);
     crate::announce::queue(
@@ -850,6 +899,9 @@ pub fn write_feed(
         &crate::announce::Timing::DEFAULT,
         u64::try_from(unix_seconds()).unwrap_or(0),
     )?;
+    if let Some(guid) = collection.feed(feed)?.podcast_guid.as_deref() {
+        pipeline::fill_feed_url(collection, guid, address)?;
+    }
     collection.remove_manual_upload_session(feed)?;
     Ok(())
 }

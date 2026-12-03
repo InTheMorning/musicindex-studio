@@ -590,6 +590,10 @@ fn workspace_router_with_shared(workspace: Workspace) -> (Router, WorkspaceHandl
             "/feeds/{id}/upload-session/feed/address",
             post(routes::write_manual_upload_feed),
         )
+        .route(
+            "/feeds/{id}/upload-session/feed/new-address",
+            post(routes::use_new_manual_upload_address),
+        )
         .route("/feeds/{id}/snapshots", get(routes::list_snapshots))
         .route(
             "/feeds/{id}/snapshots/{snapshot}/draft",

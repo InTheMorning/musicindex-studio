@@ -9,15 +9,8 @@ When a check passes, record the result in its owner and remove the item here in 
 ## State On 2026-12-03
 
 - The tag `v0.1.0-rc.34` is on `7f3811e`. The server runs `0.1.0-rc.34`.
-- Local `main` has tasks 263 to 278 after the tag. These commits are not pushed. For the checks of those tasks, the main session builds a release binary of local `main`.
+- Local `main` has tasks 263 to 278 after the tag. These commits are not pushed. On 2026-12-03 the operator passed the six desktop checks of tasks 263, 268, 269, 270, 271 and 274 with the rc.35 release binary.
 - The agent environment has no GitHub login and no SSH access to GitHub. The operator does each push, each release and each deploy.
-
-## Desktop App, Release Binary Of Local Main
-
-These checks are for the tasks after the tag `v0.1.0-rc.34`.
-
-1. Task 271: retire a test feed on a real file host. At each step, the head line gives the state, and each button is on the row of its step. During the retire, **Delete from File Host…** does not show. After the delete, only the notice below the page head shows, with **Put the File Back**.
-   - Owner: [task 271](../tasks/studio-v1-task-271-the-buttons-of-the-retire-block-are-on-their-steps.md), "Human acceptance criteria".
 
 ## Desktop App, Release Binary Of rc.34 Or Later
 

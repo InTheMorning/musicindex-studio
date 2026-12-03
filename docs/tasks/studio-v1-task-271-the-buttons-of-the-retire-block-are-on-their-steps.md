@@ -4,7 +4,7 @@ Plan: [Studio v1 phase plan](../plans/studio-v1-phase-plan.md).
 Source: [UI findings](../reviews/2026-11-23-ui-findings.md), finding 41, with its operator choices of 2026-11-30 and 2026-12-01.
 Decisions: [ADR 0284](../adr/0284-the-buttons-of-the-retire-block-are-on-their-steps.md). It changes [ADR 0283](../adr/0283-feed-moves-and-retirement.md) items 95, 98, 109 to 111, 123, 124, 127 and 140.
 
-Status: done. Packet 271a is in the code. The human check is open.
+Status: done. Packet 271a is in the code. The human check passed on 2026-12-03.
 
 ## Base components
 
@@ -66,6 +66,8 @@ Visual acceptance criteria (main session, screenshots at 1280 px and 390 px, in 
 Human acceptance criteria:
 
 - The operator retires a test feed on a real file host and examines the block at each step.
+
+On 2026-12-03 the operator did the check with the rc.35 release binary on the operator's data, and it passed. The operator made the release "Retire Check" on the file host CloudFlare (`music.cancelbandcamp.com`) and wrote it with a podping. Then **Take the feed out of the apps** gave the head line "Write the draft to start", **Stop Retiring** on step 1, **Check Again** on step 2 and no button on step 3. **Delete from File Host…** did not show. After the write, the head line said "Waiting for Music Index". After Music Index removed the entry, it said "Ready to delete the file", and step 3 had **Delete the File**. After the delete, the notice below the page head had **Put the File Back**, and the section "Feed" had no Retire block and no delete button. Findings 82 to 86 of the [UI findings](../reviews/2026-11-23-ui-findings.md) record what the operator saw on the way.
 
 ## Result
 

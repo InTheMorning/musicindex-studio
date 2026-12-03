@@ -981,7 +981,7 @@ Observed on 2026-12-03 in the operator check of rc.33 step 4. The operator gave 
 
 The headings "Publishers" with "TestLabel2" and "TestPublisher" were not in the Catalog after the label change and after the discards.
 
-The operator answered two questions. "Nathan Abbott" is a page that exists on Music Index. After the discards, it was no longer in the collection, so the pencil row did not stay. The operator removed "TestLabel2" and "TestPublisher" from the collection earlier on the same day, so their absence is correct.
+The operator answered two questions. "Nathan Abbott" is a page that exists on Music Index. Directly after the discards, its row showed with the pencil. Some minutes later, it was no longer in the collection. The operator removed "TestLabel2" and "TestPublisher" from the collection earlier on the same day, so their absence is correct.
 
 Recommendation: defect to examine. A discard keeps the page of the person, or opens the page above. Examine why "Nathan Abbott" keeps a pencil after its discard.
 

@@ -856,3 +856,13 @@ Operator proposal: follow the usual rule of apps and web forms: a required field
 Recommendation: improvement for the three apps. The rule is shared, so a record in `../musicindex` owns it (musicindex ADR 0085). The main session told the orchestrator on 2026-12-03. Studio uses the `--error` token for the red ([ADR 0018](../adr/0018-passphrase-strength-and-error-color.md)). Show drawings first.
 
 Status: open. Make no change until the operator check of rc.35 ends and the shared record exists.
+
+### Finding 82: the success notice of a write has no check mark, and its box changes height
+
+Observed on 2026-12-03 in the operator check of rc.35, after the first write of the release "Retire Check" with a podping. The notice said "Music Index has your write of 12/3/2026, 3:19:53 PM." with **Dismiss**. The success line has no green check mark. The step "Sent" of the earlier state had one. The box kept an empty space below **Dismiss**. The operator saw the box become smaller when the state changed, so the content below it moved.
+
+[Task 269](../tasks/studio-v1-task-269-the-write-notice-keeps-its-space.md) keeps a space for the notice when the page opens. It does not give the height of the box when the state changes from "not read yet" to "has your write".
+
+Recommendation: defect to examine. The success line gets the check mark of the other success states. The box does not change height when the state changes, and it has no empty space. Examine first which state gives which height.
+
+Status: open. Make no change until the operator check of rc.35 ends.

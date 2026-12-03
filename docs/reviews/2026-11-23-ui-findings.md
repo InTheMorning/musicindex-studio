@@ -718,3 +718,35 @@ Recommendation: improvement, in two parts:
 Show drawings first. The operator wants to think about the second part.
 
 Status: open. Make no change until the operator check of rc.35 ends.
+
+### Finding 68: the menu "Usual role" does not put the roles of the person first
+
+Observed on 2026-12-03 in the operator check of rc.35, on the person "MaryKateUltra". The feeds give the person two roles, host and vocalist. The menu "Usual role" selected one of the two, "Host". The other role has no special place in the menu, and the full role list ([ADR 0112](../adr/0112-a-credit-role-comes-from-a-list.md)) does not put the music roles first.
+
+Recommendation: improvement. The menu shows first the roles that the feeds give the person, then the music roles, then the other roles of the list. Show a drawing first.
+
+Status: open. Make no change until the operator check of rc.35 ends.
+
+### Finding 69: the sheet "Find a Nostr profile" starts with an empty field
+
+Observed on 2026-12-03 in the operator check of rc.35. **Add a Nostr Key** on the person "MaryKateUltra" opened "Find a Nostr profile" with an empty field "Name, npub or NIP-05 address".
+
+Recommendation: improvement. The field starts with the name of the person.
+
+Status: open. Make no change until the operator check of rc.35 ends.
+
+### Finding 70: a search for the name of a Nostr profile does not find it
+
+Observed on 2026-12-03 in the operator check of rc.35. In "Find a Nostr profile", a search for "marykateultra" gave "Studio found no profile". A search for the npub of the same profile found "marykateultra", with its picture.
+
+Recommendation: defect to examine. Find out how the search by name works, which relays it asks, and why it did not find this profile. Then make the search more reliable.
+
+Status: open. Make no change until the operator check of rc.35 ends.
+
+### Finding 71: one pencil icon has two meanings
+
+Observed on 2026-12-03 in the operator check of rc.35. The head of a person shows a pencil that edits the nickname. A changed field shows a pencil as the mark of a change that is not saved ([ADR 0280](../adr/0280-a-people-value-is-a-proposal-and-a-changed-field-shows-its-change.md)).
+
+Recommendation: decision. Select a different icon for one of the two. Show drawings first. The change mark is a shared rule (musicindex ADR 0105), so a change of that mark needs a record in `../musicindex`.
+
+Status: open. Make no change until the operator check of rc.35 ends.

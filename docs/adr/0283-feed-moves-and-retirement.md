@@ -17,6 +17,7 @@
 - Supersedes: [ADR 0229](../archive/adr/0229-the-media-host-after-a-follow-a-podping-again-and-empty-folders.md), The Media Host After A Follow, A Podping Again, And Empty Folders.
 - Changed by: [ADR 0284](0284-the-buttons-of-the-retire-block-are-on-their-steps.md), on 2026-11-30. The buttons of the Retire block are on their steps, and the head line gives the state (items 109 to 111). During a retire, the action of item 95 does not show, and the third row of item 98 is "Delete the file". A feed with a done delete shows no Retire block, and its notice has only **Put the File Back** (items 123, 124, 127 and 140).
 - Changed by: [ADR 0291](0291-a-copy-brings-its-files-and-names-the-values-of-its-source-host.md) items 19 to 22, on 2026-12-02. Item 12: when only `www.` is different, Studio reads the feed at the two addresses, and the same bytes give no row.
+- Changed by: [ADR 0293](0293-a-file-host-for-an-upload-by-hand.md) items 9 to 11, 29 and 33 to 35, on 2026-12-03. Items 64 and 162: no tag that names the own address on a `manual` file host with no address on a replace.
 - Changes: [ADR 0035](../archive/adr/0035-a-release-library-is-the-master-of-each-feed.md) items 19 and 20. A move from a read-only feed sets no redirect and writes no pointer file (item 22).
 - Changes: [ADR 0036](../archive/adr/0036-library-records-host-inventory-and-host-operations.md) item 12, the deletion of a move (items 80 to 89).
 - Changes: [ADR 0043](0043-phase-9-connectors-and-the-interface-change.md) item 9, for a move that stage 2 refuses (item 45).

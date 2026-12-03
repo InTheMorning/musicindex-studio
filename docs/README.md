@@ -196,6 +196,8 @@ This is the index of the project documents. The user guide is in the root [READM
 - [ADR 0289: The only recipient of a block starts with the split 100](adr/0289-the-only-recipient-of-a-block-starts-with-the-split-100.md)
 - [ADR 0290: Durations from the files, Undo in the bar, paid addresses first, and a shorter Catalog Review](adr/0290-durations-from-the-files-undo-in-the-bar-paid-addresses-first-and-a-shorter-catalog-review.md)
 - [ADR 0291: A copy brings its files and names the values of its source host, Review names the changed parts and the old generator, and Studio checks a www difference](adr/0291-a-copy-brings-its-files-and-names-the-values-of-its-source-host.md)
+- [ADR 0292: A copy names a missing recipient, brought files get track names, and the sheet line names the change](adr/0292-a-copy-names-a-missing-recipient-brought-files-get-track-names-and-the-sheet-line-names-the-change.md)
+- [ADR 0293: A file host for an upload by hand](adr/0293-a-file-host-for-an-upload-by-hand.md)
 
 
 ## Plans
@@ -513,6 +515,8 @@ This is the index of the project documents. The user guide is in the root [READM
 - [Studio v1 task 274: Take each change from outside at the start](tasks/studio-v1-task-274-take-each-change-from-outside-at-the-start.md)
 - [Studio v1 task 275: Durations, Undo in the bar, paid addresses and "What changes"](tasks/studio-v1-task-275-durations-undo-in-the-bar-paid-addresses-and-what-changes.md)
 - [Studio v1 task 276: Copy files, source host values, place parts, old generator and the www check](tasks/studio-v1-task-276-copy-files-source-host-values-place-parts-generator-and-www.md)
+- [Studio v1 task 277: A missing recipient, track file names and the sheet line](tasks/studio-v1-task-277-missing-recipient-track-file-names-and-the-sheet-line.md)
+- [Studio v1 task 278: A file host for an upload by hand](tasks/studio-v1-task-278-a-file-host-for-an-upload-by-hand.md)
 
 ## Reviews
 

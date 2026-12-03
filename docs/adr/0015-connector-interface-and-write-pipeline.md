@@ -3,6 +3,7 @@
 - Status: Accepted. [ADR 0043](0043-phase-9-connectors-and-the-interface-change.md) adds a streaming write, two error types and a test module of the trait on 2026-10-25. [ADR 0048](0048-the-nsite-and-blossom-connectors.md) adds `finish` to the trait on 2026-10-25.
 - Date: 2026-10-22
 - Owner: operator
+- Changed by: [ADR 0293](0293-a-file-host-for-an-upload-by-hand.md) items 13 and 19 to 21, on 2026-12-03. Items 8 and 9: for a `manual` file host, the write step is a comparison of the bytes at the pasted address.
 
 ## Context
 

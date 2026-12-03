@@ -650,7 +650,7 @@ Observed on 2026-12-03 in the walk of task 276d. In "Sink or Swim (EP)" on Wavla
 
 Recommendation: improvement. When the selection leaves no recipient, the form says so and names the next step, for example "The release then has no payment recipient. Add one on Value Routes." This needs a drawing, because ADR 0291 does not give the text.
 
-Status: open.
+Operator choice (2026-12-03): the recommendation, from a drawing. Status: decided in [ADR 0292](../adr/0292-a-copy-names-a-missing-recipient-brought-files-get-track-names-and-the-sheet-line-names-the-change.md) items 1 to 3. [Task 277](../tasks/studio-v1-task-277-missing-recipient-track-file-names-and-the-sheet-line.md) builds it.
 
 ### Finding 62: a new release can get the file name of a different feed on the same file host
 

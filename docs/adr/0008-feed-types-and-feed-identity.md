@@ -5,6 +5,7 @@
 - Owner: operator
 - Changed by: [ADR 0127](0127-a-changed-feed-gets-a-new-build-date.md). A change of a feed also sets `lastBuildDate`.
 - Changed by: [ADR 0265](0265-a-changed-feed-names-studio-as-its-generator.md). A change of a feed also sets the channel `generator`.
+- Changed by: [ADR 0293](0293-a-file-host-for-an-upload-by-hand.md) items 6 to 8, on 2026-12-03. Item 2: a new feed on a `manual` file host gets a random GUID.
 
 ## Context
 

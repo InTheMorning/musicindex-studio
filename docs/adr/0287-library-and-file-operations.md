@@ -25,6 +25,7 @@
 - Uses: [ADR 0234](0234-a-new-release-is-written-with-its-pages-and-a-one-sided-link-is-reported.md) items 3 to 5 and [ADR 0251](0251-review-writes-the-two-sides-of-a-changed-link.md) items 1 to 8 for the rows of the linked feeds in Review. [ADR 0282](0282-catalog-and-overview.md) for the Catalog and the group Releases. [ADR 0283](0283-feed-moves-and-retirement.md) for the moves, the old files of a move and the delete. [ADR 0284](0284-the-buttons-of-the-retire-block-are-on-their-steps.md) items 1, 8 and 9 for the Retire block and the notice of a deleted feed.
 - Uses: musicindex ADR 0080 R-ACT-3 and musicindex ADR 0064 R-ACT-8 for a destructive button. musicindex ADR 0054 R-LIST-13 and R-LIST-14 for the sort names. musicindex ADR 0068 R-STATUS-1 for the warning style.
 - Source: the archived ADRs keep their context, their sources, their alternatives and the operator selection of each rule.
+- Changed by: [ADR 0293](0293-a-file-host-for-an-upload-by-hand.md) items 3, 9 to 11, 17 and 24, on 2026-12-03. Item 59: no self link on a `manual` file host with no address on a replace. A hosted file keeps its own record.
 
 ## Context
 

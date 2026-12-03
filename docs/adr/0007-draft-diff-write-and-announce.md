@@ -5,6 +5,7 @@
 - Owner: operator
 - Changed by: [ADR 0054](../archive/adr/0054-live-items-connected-apps-and-show-grants.md) item 18 adds one exception to the invariant: a change that a show grant of the user covers.
 - Changed by: [ADR 0288](0288-studio-takes-each-change-from-outside-at-the-start.md) items 1 to 4, on 2026-12-02. At the start, a draft with edits moves to the hosted file by a merge with no field that both sides changed (item 6).
+- Changed by: [ADR 0293](0293-a-file-host-for-an-upload-by-hand.md) items 13, 19 and 21, on 2026-12-03. For a `manual` file host, the check of the live file and the snapshot occur before the save of the feed file.
 
 ## Context
 

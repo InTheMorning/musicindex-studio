@@ -1,0 +1,100 @@
+# Studio v1 Task 278: A File Host For An Upload By Hand
+
+Plan: [Studio v1 phase plan](../plans/studio-v1-phase-plan.md).
+Source: the Sara Jade tutorial of 2026-12-02 and the operator request of 2026-12-03.
+Decisions: [ADR 0293](../adr/0293-a-file-host-for-an-upload-by-hand.md). Each item number below is an item of ADR 0293.
+
+Status: open. Start only after task 277 is committed, because both change the copy and `routes.rs`.
+
+Read ADR 0293 first, with ADR 0007, ADR 0015, ADR 0255 items 5 to 12 and ADR 0283 items 108 to 116. The packets change the same files. Start each packet only after the packet before it is committed.
+
+## Base components
+
+| Component | Status | Location | Reason |
+| --- | --- | --- | --- |
+| Connector kinds | extend | crates/core/src/connector.rs | The factory near line 556 makes a connector from its kind. Add the kind `manual`. |
+| Write pipeline | extend | crates/core/src/pipeline.rs | `write_draft` near line 4802 checks the live file, keeps a snapshot, uploads and records. Add the verify step of item 20. |
+| New feed | extend | crates/core/src/pipeline.rs | `new_feed_with` gives the GUID and the self link of a new feed. |
+| Host records | extend | crates/core/src/inventory.rs | The inventory records the copies of a file on a host. Add the records of item 3. |
+| Collection | extend | crates/core/src/collection.rs | The tables of connectors, files and sessions. Add the upload session of item 24. |
+| Outside check | reuse | crates/core/src/outside.rs | `read_hosted` reads a public address. Use it for each read of a pasted address. |
+| Links | extend | crates/core/src/publisher.rs | The links of ADR 0255. Add the link with no `feedUrl` and its fill (items 31 and 32). |
+| Save to the computer | reuse | crates/api/src/media.rs | The media ticket and `/media/download` save a file in the browser and in the desktop app. `saveTicket` in `crates/api/ui/app.js` starts it. |
+| Add a file host | extend | crates/api/ui/app.js | `AddHostForm` near line 1459 gives the types of file host. |
+| Welcome step 2 | extend | crates/api/ui/welcome.js | `hostTypeOptions` gives the rows of step 2. |
+| Retire and delete | extend | crates/api/ui/feeddelete.js | `retireSteps` and `deleteChoices` give the Retire block and the delete sheet. |
+| Review | extend | crates/api/ui/editor.js | The Review sheet and its write button. |
+| Sheet fit list | extend | tools/sheets.json | Each new sheet goes into this list in the commit that adds it (ADR 0214). |
+
+## Packet 278a: The Kind `manual`, The GUID And The Self Link (Items 1 To 3 And 6 To 11)
+
+Files: `crates/core/src/connector.rs`, `crates/core/src/pipeline.rs` (only `new_feed_with` and the self link), `crates/core/src/collection.rs` (only the connector config and a new table for item 3), `crates/core/src/inventory.rs`, tests in `crates/core`.
+
+1. The connector kind `manual` with the config `{ "keeps_address_on_replace": false }`. It has no secret. Its read of a path, its list, its write and its delete give an error of the kind "unsupported". Its public address of a path is none.
+2. A table for the files of a `manual` file host (item 3): the library file, the pasted address, the length, the media type and the SHA-256.
+3. `new_feed_with` gives a feed on a `manual` file host a random version 4 GUID (item 6). A move keeps a GUID (item 7). A placeholder GUID that moves to a `manual` file host gets a random GUID, with the change of each `feedGuid` that names it (item 8, as ADR 0122 item 8 does).
+4. The self link of a feed on a `manual` file host follows items 9 and 10.
+5. Tests of the items "Items 6 to 8" and "Items 9 and 10" of "How This Decision Is Checked". Each failure message names ADR 0293 with its item and the fix.
+
+## Packet 278b: The Upload Session In The Core And The API (Items 12 To 27)
+
+Files: `crates/core/src/pipeline.rs` (the session and the verify step), `crates/core/src/collection.rs` (the session table), `crates/api/src/routes.rs`, `crates/api/src/lib.rs` (the routes), `crates/api/src/tests.rs`.
+
+1. `POST /api/v1/feeds/{id}/upload-session` starts a session for the approved diff (item 13). It checks the live file and keeps the snapshot. It gives the rows of item 14 and the feed row.
+2. `GET` of the session gives its rows, with a media ticket for **Save File** of each row (item 15).
+3. `POST .../rows/{row}/address` with the pasted address reads the file and gives `checked`, `different` or `read_failed` (items 16 and 17). `POST .../rows/{row}/accept` is **Use It Anyway**.
+4. When each file row is checked, the core puts the addresses into the draft and gives the new diff ID (item 18).
+5. `POST .../feed/address` checks the live file again (item 19), reads the pasted address and compares the SHA-256 with the approved bytes. The same bytes record the write through `pipeline::write_draft` with the approved diff ID (item 20). A different address gives `new_address` with the two addresses (item 28). Different bytes give `different_file` (item 22).
+6. An edit of the draft ends the approval of the feed row (item 23). The session stays in the collection (item 24). A draft with the bytes of the hosted file has no session (item 25).
+7. After the write: the announcement of the verified address (item 27) and the record of the bytes for the outside check (item 26).
+8. Tests: each API test of "How This Decision Is Checked" for items 2, 13, 14, 16 to 20, 22 and 23, with a local web server. No test sends a request to a host outside the computer (ADR 0045).
+
+## Packet 278c: The Upload Sheet And The Add Form (Items 1, 4, 5 And 12 To 25)
+
+Files: `crates/api/ui/app.js` (only `AddHostForm` and the host card), `crates/api/ui/welcome.js`, `crates/api/ui/editor.js` (only Review and the new sheet), a new model module `crates/api/ui/manualupload.js` (`upload.js` is the import of music files), Node tests, `tools/sheets.json`.
+
+1. "Upload by hand" in **Add a File Host** and in the Welcome step 2, with the text and the check box of item 1.
+2. The write button of Review reads **Upload by Hand…** for a feed on a `manual` file host.
+3. The sheet "Upload by hand · {host}" of items 14 to 22, with the words of the ADR. A model function gives the rows, the head "{done} of {n}" and each row text. The Preact code only renders it.
+4. The sheet goes into `tools/sheets.json`.
+5. Node tests of the row model. Each failure message names ADR 0293 with its item and the fix.
+
+## Packet 278d: A New Address, Links, Moves And Retirement (Items 28 To 36)
+
+Files: `crates/core/src/publisher.rs`, `crates/core/src/pipeline.rs` (only the move and the link fill), `crates/api/src/routes.rs`, `crates/api/ui/editor.js` (only the warning of item 28 and the move text), `crates/api/ui/feeddelete.js`, tests.
+
+1. The warning of item 28 with **Paste Again** and **Use the New Address**, and the move of item 29.
+2. A link to a feed with no known address has no `feedUrl` (item 31). The fill of item 32 after a verified address.
+3. A change set with a feed on a `manual` file host shows **Upload by Hand…** for it, the release first (item 30).
+4. The move away from a `manual` file host and **Save the Pointer File** (item 33).
+5. The retire and the delete list of items 34 and 35.
+6. Tests of items 28, 29, 31, 32 and 35 of "How This Decision Is Checked".
+
+## Packet 278e: The Tutorial
+
+The main session does this packet. It walks a copy of "Sink or Swim (EP)" to a `manual` file host named "Bandzoogle" with a local web server in place of Bandzoogle, and changes step 2 of the Sara Jade tutorial page.
+
+## Constraints
+
+- No feed rule in the UI (ADR 0065). The core reads the addresses, compares the bytes, sets the GUID, the self link and the links. The UI makes the words only.
+- A write goes only through `pipeline::write_draft` with the ID of an approved diff (ADR 0007, ADR 0015).
+- No secret goes into a log, an API answer or the collection database (ADR 0003). The kind `manual` has no secret.
+- A button label uses title case, and each other text uses sentence case (musicindex ADR 0085 R-CASE-1).
+- Each function works from the keyboard.
+- No test sends a request to a host outside the computer (ADR 0045).
+- Do not commit. Do not change a file outside the files of the packet. Keep each existing code comment. When an API answer changes its shape, change each UI reader of it. Leave the change in the working tree and report it.
+- Write each code comment in Simplified Technical English (`/home/citizen/.agents/skills/asd-ste100/SKILL.md`).
+- If a step needs a decision that ADR 0293 does not give, stop and report. Do not decide it.
+
+## Mechanical Acceptance Criteria
+
+- Each packet: `cargo test -p studio-core`, `cargo test -p studio-api`, `cargo clippy --all-targets -- -D warnings` and `tools/node --test crates/api/ui-tests/*.test.mjs` pass, with the new tests of the packet.
+- `tools/gate.sh` passes after each packet.
+
+## Visual Acceptance Criteria
+
+The main session checks these with screenshots at 1280 px and 390 px and with the sheet check at 390 px and 761 px. They are open until that check runs.
+
+- Packet 278c: the add form with "Upload by hand", and the upload sheet with one checked row and one open row.
+- Packet 278d: the warning of item 28.
+- Packet 278e: a full walk from the copy to a verified upload of the feed file on the local web server.

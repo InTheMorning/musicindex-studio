@@ -877,8 +877,18 @@ Observed on 2026-12-03 in the operator check of task 271, on the release "Retire
 - After **Take the feed out of the apps**, the head line of the Retire block said "Write the draft to start" (`retireHeadLine` in `crates/api/ui/feeddelete.js`). The text does not say that the person selects **Review** in the top bar to start.
 - Step 1 "The feed asks to be removed" had the done mark, with "Hide from apps is on in the draft." `retireSteps` gives the mark for the state `draft_only` as for `written`. No app knows about the retire before the write. This item is an observation of the main session.
 
-Operator choice (2026-12-03): the first row says "Move the feed to a different file host". The head line names **Review**, for example "Select Review to start".
+Operator choice (2026-12-03): the first row says "Move the feed to a different file host". The head line names **Review**, for example "Select Review to start". Step 1 also gets its own **Review** button before the write, in addition to the button of the top bar.
 
 Recommendation: improvement. Step 1 gets the done mark only after the write. Show a drawing first. An ADR then changes ADR 0283 item 96 and [ADR 0284](../adr/0284-the-buttons-of-the-retire-block-are-on-their-steps.md) item 4.
+
+Status: open. Make no change until the operator check of rc.35 ends.
+
+### Finding 84: step 2 of the retire asks for a check that the person cannot judge
+
+Observed on 2026-12-03 in the operator check of task 271. The retire of "Retire Check" was written at 3:30:03 PM, with a podping. Step 2 said "Music Index still holds this feed." with "Checked at 03:30:04 PM" and **Check Again**. Studio checked one second after the write, before Music Index could read the podping. The operator asked why a second check is necessary when the step says that Studio checked.
+
+Cause: Studio reads Music Index only when the page opens and when the person selects **Check Again** ([ADR 0283](../adr/0283-feed-moves-and-retirement.md) item 109). Music Index removes the entry only after it reads the new feed. The step does not say that Music Index needs time, or when to check again.
+
+Recommendation: improvement. After a write of the retire, Studio checks again by itself at intervals for a limited time, and the step says so, for example "Music Index reads the feed after the podping. Studio checks again by itself." **Check Again** stays for a later visit. Show a drawing first. An ADR then changes ADR 0283 item 109.
 
 Status: open. Make no change until the operator check of rc.35 ends.

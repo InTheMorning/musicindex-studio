@@ -677,6 +677,8 @@ Recommendation: improvement. Get the cause from the operator, then show drawings
 
 Shared words (orchestrator, 2026-12-03): the text follows musicindex ADR 0085 R-MSG-1.
 
+Operator choice (2026-12-03): the notice names the feeds in music words and says that the person must do nothing. The button opens the changes of finding 64. Example without edits: "1 release and 1 page changed outside Studio. Studio now shows the new versions." with **What Changed**. Example with edits: "1 release changed outside Studio. Studio added the changes to your edits." The count words come from `kindsText`.
+
 Status: open. Make no change until the operator check of rc.35 ends.
 
 ### Finding 64: the list of the start notice names the feeds, but not their changes
@@ -818,6 +820,8 @@ Observed on 2026-12-03 in the operator check of rc.35. In the left panel, "HeyCi
 Operator choice (2026-12-03): record the finding. Recommendation: show what each number counts, or show one number with a clear meaning. Show drawings first.
 
 Shared words (orchestrator, 2026-12-03): a count of releases follows musicindex ADR 0085 R-WORD-9, for example "2 albums · 5 singles", or "17 releases". Studio gives a word for the count of pages.
+
+Operator choice (2026-12-03): short words, and no zero count. Examples: "3 releases", "1 artist", "no pages" for a publisher with nothing below it.
 
 Status: open. Make no change until the operator check of rc.35 ends.
 
@@ -991,6 +995,8 @@ Recommendation: show a drawing first. `pages.js` owns the sequence of each edito
 
 Shared words (orchestrator, 2026-12-03): Studio owns the text of the track menu while it keeps the term "Support links", for example "Support links of this track". A text that replaces the term needs the orchestrator first (glossary row 141, musicindex ADR 0100).
 
+Operator choice (2026-12-03) for the track menu: "Same as the release" and "Support links of this track".
+
 Status: open. Make no change until the operator check of rc.35 ends.
 
 ### Finding 91: an artist with releases on a label and independent releases shows only below the label in the Catalog
@@ -1044,5 +1050,20 @@ Status: open. Make no change until the operator check of rc.35 ends.
 Observed on 2026-12-03 in the operator check of rc.33 step 4. In "Find on Music Index" of "Make a new label page", the operator selected "Hookah", then "Make a new label page from Hookah". The sheet "Make a new label page" came back with an empty field "Name" and **Make the Page** off. At the bottom, the sheet said "Takes the label of Hookah. Links Hookah to this page." and "Hookah does not name its label. Type the name." The operator saw only a return to the first sheet.
 
 Recommendation: improvement. When the release names no label, the row does not offer to make the page from it, or the sheet puts the line "Hookah does not name its label. Type the name." next to the field "Name", with the red mark of musicindex ADR 0111 R-REQUIRED-6. Show a drawing first, with finding 94.
+
+Status: open. Make no change until the operator check of rc.35 ends.
+
+### Finding 96: one button name starts four different jobs
+
+Observed on 2026-12-03 in the operator check of rc.35, in the explanation of the main session. "Find on Music Index" opens four different sheets:
+
+- `FindOneSheet` in `crates/api/ui/pickers.js`: pick one feed, then pick values from it to fill a form. Seven places use it, for example a recipient, a credit, a support link and a Nostr key.
+- `AddFindSheet` in `crates/api/ui/app.js`: pick a feed to copy, or a page that a feed names, in "New release", a new page and **Change label…** (findings 93 to 95).
+- `FindSheet` in `crates/api/ui/peoplepages.js`: link a person to a page (finding 67).
+- `PlaylistPickerSheet` in `crates/api/ui/editor.js`: "Recommend music" and "Add tracks", with its own result row (finding 89).
+
+Three sheets use the result row `SearchResults`, and the fourth does not.
+
+Operator choice (2026-12-03): the recommendation. One search and one result row with covers in each sheet. The button and the sheet title say the job, for example "Find a label page", "Find a release to copy", "Fill this credit from a feed", "Find music to recommend" and "Find a page for {name}". An ADR records it with findings 89 and 93 to 95.
 
 Status: open. Make no change until the operator check of rc.35 ends.

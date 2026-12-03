@@ -2004,8 +2004,11 @@ pub(crate) async fn feed_copy_preview(
                 studio_core::web::host_of(&query.url)
                     .map(|host| host.strip_prefix("www.").unwrap_or(&host).to_owned())
             );
+            let source_values = pipeline::source_host_values(&feed.feed, &query.url);
+            preview["other_recipients"] =
+                json!(pipeline::other_recipient_count(&feed.feed, &source_values));
             preview["source_values"] = json!(
-                pipeline::source_host_values(&feed.feed, &query.url)
+                source_values
                     .iter()
                     .map(|value| json!({
                         "id": value.id,

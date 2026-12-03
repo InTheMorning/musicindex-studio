@@ -1405,20 +1405,37 @@ pub fn source_host_values(feed: &Feed, source_address: &str) -> Vec<SourceHostVa
     values
 }
 
+/// The ID of a recipient in the group of the source host (ADR 0291 item 7).
+fn source_recipient_id(value: &Recipient) -> Option<String> {
+    let (Some(address), Some(kind), Some(key)) = (
+        value.address.as_deref(),
+        value.recipient_type.as_deref(),
+        value.custom_key.as_deref(),
+    ) else {
+        return None;
+    };
+    Some(format!("recipient:{kind}\0{address}\0{key}"))
+}
+
+/// Count the recipients of the channel and of each track that are not in the
+/// group of the source host (ADR 0292 items 1 and 2).
+#[must_use]
+pub fn other_recipient_count(feed: &Feed, values: &[SourceHostValue]) -> usize {
+    feed.values
+        .iter()
+        .chain(feed.items.iter().flat_map(|item| &item.value.values))
+        .flat_map(|block| &block.value.recipients)
+        .filter(|recipient| {
+            source_recipient_id(&recipient.value)
+                .is_none_or(|id| !values.iter().any(|value| value.id == id))
+        })
+        .count()
+}
+
 fn copied_value_block(block: &ValueBlock, leave_out: &[String]) -> Option<Entry<ValueBlock>> {
     let mut block = block.clone();
     block.recipients.retain(|recipient| {
-        let value = &recipient.value;
-        let (Some(address), Some(kind), Some(key)) = (
-            value.address.as_deref(),
-            value.recipient_type.as_deref(),
-            value.custom_key.as_deref(),
-        ) else {
-            return true;
-        };
-        !leave_out
-            .iter()
-            .any(|id| id == &format!("recipient:{kind}\0{address}\0{key}"))
+        source_recipient_id(&recipient.value).is_none_or(|id| !leave_out.contains(&id))
     });
     (!block.recipients.is_empty() || !block.time_splits.is_empty()).then(|| Entry::new(block))
 }

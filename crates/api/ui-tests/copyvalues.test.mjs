@@ -1,6 +1,17 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { copyValueLabel, sourceHostValueIds, sourceHostLine, sourceHostTitle, copyLine, bringFilesLabel } from '../ui/addfeeds.js';
+import { copyValueLabel, sourceHostValueIds, sourceHostLine, sourceHostTitle, copyLine, bringFilesLabel, missingRecipientLine } from '../ui/addfeeds.js';
+
+test('ADR 0292 items 1 and 2: the copy form names a missing recipient', () => {
+  const owner = 'ADR 0292 items 1 and 2: show the hint only when all grouped recipients are left out and no other recipients remain. Fix missingRecipientLine in crates/api/ui/addfeeds.js.';
+  const preview = {
+    other_recipients: 0,
+    source_values: [{ id: 'recipient:a', kind: 'recipient' }, { id: 'recipient:b', kind: 'recipient' }],
+  };
+  assert.equal(missingRecipientLine(preview, ['recipient:a', 'recipient:b']), 'The release then has no payment recipient. Add your address on Value Routes after the make.', owner);
+  assert.equal(missingRecipientLine(preview, ['recipient:a']), null, owner);
+  assert.equal(missingRecipientLine({ ...preview, other_recipients: 1 }, ['recipient:a', 'recipient:b']), null, owner);
+});
 
 test('ADR 0291 items 7 and 9: the copy form names each value of the source host', () => {
   const owner = 'ADR 0291 items 7 and 9: the copy form names each source-host value. Fix crates/api/ui/addfeeds.js.';

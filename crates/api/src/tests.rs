@@ -11635,6 +11635,34 @@ async fn the_copy_preview_of_an_address_on_a_connected_host_is_yours() {
 }
 
 #[tokio::test]
+async fn the_copy_preview_counts_recipients_outside_the_source_host_group() {
+    let server = web_feeds();
+    server.set(
+        "/copy.xml",
+        200,
+        br#"<rss xmlns:podcast="https://podcastindex.org/namespace/1.0"><channel>
+            <title>Copy</title><podcast:guid>copy-guid</podcast:guid>
+            <podcast:value><podcast:valueRecipient name="Channel" type="lnaddress" address="channel@example.com" split="10"/></podcast:value>
+            <item><title>One</title><podcast:value><podcast:valueRecipient name="Source" type="lnaddress" address="pay@127.0.0.1" customKey="custom" customValue="value-1" split="90"/></podcast:value></item>
+            <item><title>Two</title><podcast:value><podcast:valueRecipient name="Source" type="lnaddress" address="pay@127.0.0.1" customKey="custom" customValue="value-2" split="90"/><podcast:valueRecipient name="Track" type="lnaddress" address="track@example.com" split="10"/></podcast:value></item>
+        </channel></rss>"#.to_vec(),
+    );
+    let app = app_with_index(&server.url(""));
+    let (status, body) = call(
+        &app,
+        "GET",
+        &format!("/api/v1/feeds/copy-preview?url={}", server.url("/copy.xml")),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "ADR 0292 item 1: {body}");
+    assert_eq!(
+        body["other_recipients"], 2,
+        "ADR 0292 item 1: count channel and track recipients outside the source host group. Add this count to the copy preview."
+    );
+}
+
+#[tokio::test]
 async fn the_musicindex_search_marks_connected_and_collected_feeds() {
     let server = web_feeds();
     server.set(

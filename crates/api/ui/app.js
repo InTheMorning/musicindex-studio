@@ -22,7 +22,7 @@ import {
   prfOutputOf, passkeyBrowserCode, defaultPasskeyName,
   nip46State, nip46ErrorText, isBunkerAddress, qrSource, UNLOCK_AGAIN_TEXT, needsRecentUnlock,
 } from './account.js';
-import { addMenuEntries, addSearchRows, addRowIsArtist, addSheetRows, addResultMark, addFoundValues, foundPageValues, foundPages, foundIndexPage, MAKE_TYPES, RELEASE_KINDS, makeFields, makeTitle, feedFileStart, freeFeedFile, parentCard, shouldAddTracksAfterNewRelease, makeTypeVisible, folderMatchReport, copyValueLabel, sourceHostValueIds, sourceHostLine, sourceHostTitle, copyLine, bringFilesLabel } from './addfeeds.js';
+import { addMenuEntries, addSearchRows, addRowIsArtist, addSheetRows, addResultMark, addFoundValues, foundPageValues, foundPages, foundIndexPage, MAKE_TYPES, RELEASE_KINDS, makeFields, makeTitle, feedFileStart, freeFeedFile, parentCard, shouldAddTracksAfterNewRelease, makeTypeVisible, folderMatchReport, copyValueLabel, sourceHostValueIds, sourceHostLine, sourceHostTitle, copyLine, bringFilesLabel, missingRecipientLine } from './addfeeds.js';
 import { WELCOME, HOST_STEP, showWelcome, welcomeSteps, pathTexts, hostStepModel, hostTypeOptions, welcomeBody, releaseAdd, releaseArtistChoices, libraryResult } from './welcome.js';
 import { isLiveItem } from './live.js';
 import { appRowLines, pairingPhase, pairingNotice, doneRemovesApp } from './apps.js';
@@ -1778,6 +1778,7 @@ function MakeFeedForm({ connectors, feeds, startType, start = {}, onAdded, onKin
         <span class="text"><span class="label">${copyValueLabel(value)}</span></span>
         <input type="checkbox" checked=${leaveOut.includes(value.id)} onChange=${() => setLeaveOut(leaveOut.includes(value.id) ? leaveOut.filter((id) => id !== value.id) : [...leaveOut, value.id])} />
       </label>`)}</div></section>`}
+    ${copyPreview && !copyPreview.failed && missingRecipientLine(copyPreview, leaveOut) && html`<p class="hint">${missingRecipientLine(copyPreview, leaveOut)}</p>`}
     ${copyPreview && copyPreview.failed && html`<p class="hint">${`Studio could not read the feed file of ${copyPreview.title || ''}. No tracks and no payment recipients are copied.`}</p>`}
     ${copyPreview && !copyPreview.failed && card && copyPreview.author && copyPreview.author !== card.title
       && html`<p class="hint">${`The payments go to the recipients of ${copyPreview.title || ''}. Examine them on Value Routes before the write.`}</p>`}

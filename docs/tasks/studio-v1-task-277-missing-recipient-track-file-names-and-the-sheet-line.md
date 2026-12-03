@@ -4,7 +4,7 @@ Plan: [Studio v1 phase plan](../plans/studio-v1-phase-plan.md).
 Source: [UI findings](../reviews/2026-11-23-ui-findings.md), finding 61, and the walk of task 276.
 Decisions: [ADR 0292](../adr/0292-a-copy-names-a-missing-recipient-brought-files-get-track-names-and-the-sheet-line-names-the-change.md). It changes [ADR 0291](../adr/0291-a-copy-brings-its-files-and-names-the-values-of-its-source-host.md) items 2 and 15.
 
-Status: open.
+Status: in progress. Packet 277a is built. The main session moved the recipient count into the core (`pipeline::other_recipient_count`), because the copy preview function was longer than the clippy limit. The walk of the copy form of "Sink or Swim (EP)" showed the hint line, and the sheet check was clean.
 
 Read ADR 0292 first. Each item number below is an item of ADR 0292. The packets change the same files. Start each packet only after the packet before it is committed.
 

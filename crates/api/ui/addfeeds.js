@@ -89,6 +89,14 @@ export function sourceHostLine() {
   return 'Play counter: OP3 counts the plays of the new release.';
 }
 
+// ADR 0292 items 1 and 2: Show this hint when no payment recipient remains.
+export function missingRecipientLine(preview, leaveOut) {
+  const recipients = (preview?.source_values || []).filter((value) => value.kind === 'recipient');
+  if (Number(preview?.other_recipients) !== 0 || recipients.length === 0) return null;
+  if (!recipients.every((value) => (leaveOut || []).includes(value.id))) return null;
+  return 'The release then has no payment recipient. Add your address on Value Routes after the make.';
+}
+
 // The title of the group of the source host values (ADR 0291 item 9).
 export function sourceHostTitle(count, host) {
   return count === 1 ? `1 value points to ${host}` : `${count} values point to ${host}`;

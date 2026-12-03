@@ -2452,7 +2452,11 @@ button.outline-feed {
 /* The write notice keeps its space while Music Index answers (task 269).
    The wait text and the held notice use one grid cell, so the held notice
    gives the height. */
-.write-notice { display: grid; }
+.write-notice { display: grid; align-content: center; }
+/* UI finding 82: the confirmation keeps the height of the earlier states,
+   with its content in the middle, and its line has the check of "Sent". */
+.write-notice strong.write-confirmed { display: flex; align-items: center; gap: 6px; }
+.write-confirmed .icon { color: var(--success); flex: none; width: 1.1em; height: 1.1em; stroke-width: 3; }
 .write-notice > .write-wait, .write-notice > .write-body { grid-area: 1 / 1; }
 .write-wait { display: flex; align-items: flex-start; gap: 8px; }
 .write-wait .player-wait { flex: none; margin-top: 2px; }

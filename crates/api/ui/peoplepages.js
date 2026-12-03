@@ -2,7 +2,7 @@
 // the pages and call the API. The functions of `people.js` give each text
 // and each state, and the core applies each rule (ADR 0042, ADR 0065).
 import { html, useState, useEffect, useRef } from './vendor/htm-preact-standalone.module.js';
-import { useSheet, NostrKeyRow, NostrSheet, UndoButtons, useUndoKeys, DeleteUndoBar } from './editor.js';
+import { useSheet, NostrKeyRow, NostrSheet, UndoButtons, useUndoKeys, DeleteUndoBar, ChangedMark } from './editor.js';
 import { makeHistory, focusedField, isOperationStep } from './undohistory.js';
 import { useDeleteUndo, undoNoticeText, UNDO_COMPLETE } from './undonotice.js';
 
@@ -506,7 +506,7 @@ function PersonFields({ values, saved, update, detail, profiles, titles, feeds, 
     const refused = addressError && addressError.kind === kind ? addressError : null;
     // ADR 0280 item 13: the group heading shows the mark of a list change.
     const listChanged = isPending(saved, values, key);
-    return html`<p class="hint suggest-heading">${title}${listChanged && html` <${Icon} name="pencil" />`}</p><div class="group rows">
+    return html`<p class="hint suggest-heading">${title}${listChanged && html` <${ChangedMark} />`}</p><div class="group rows">
       ${sorted.length === 0 ? html`<p class="empty">${empty}</p>` : sorted.map((item) => {
         const isDefault = item.value === values[field];
         const pending = !savedList.has(item.value) || (isDefault && isPending(saved, values, field));

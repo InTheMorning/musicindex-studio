@@ -896,7 +896,7 @@ function withNewAudio(item, facts, readsMetadata) {
 const PickerContext = createContext(null);
 const ProposalContext = createContext({ proposals: [], useProposal: () => {} });
 const ChangeContext = createContext({ changedPlaces: { fields: [], new_entries: [], removed_from: [] } });
-function ChangedMark() {
+export function ChangedMark() {
   return html`<span class="changed-label" role="img" aria-label="Not saved"><${Icon} name="pencil" /></span>`;
 }
 function ChangedHeading({ path, label }) {
@@ -2240,7 +2240,7 @@ function ReviewSheet({ feed, feedId, feedConnectorId, draft, open, mergeRequest 
     const candidates = pageLinkCandidates(feeds, null).filter((page) => page.id !== feedId);
     return { row, candidates, view: linkedRefusalView(row) };
   }).filter((entry) => entry.view);
-  const linkedStop = linkedStopViews.length > 0;
+  const linkedStop = !deleted && linkedStopViews.length > 0;
   const toggleAlso = (id, on) => setAlsoOff((prev) => {
     const next = new Set(prev);
     if (on) next.delete(id); else next.add(id);
@@ -2427,7 +2427,7 @@ function ReviewSheet({ feed, feedId, feedConnectorId, draft, open, mergeRequest 
   // The addresses with a finding `short_address` show in the address panel
   // and not in this list (ADR 0245 item 6).
   // A deletion writes no address, so it shows no panel.
-  const addressPanel = diff && !deleteWrite(diff) ? findings.address : null;
+  const addressPanel = !deleted && diff && !deleteWrite(diff) ? findings.address : null;
   const shownFindings = diff && deleteWrite(diff) ? { ...findings, address: null, people: null } : findings;
   const panelFields = new Set(addressPanel ? addressPanel.rows.map((row) => row.field) : []);
   const otherBad = draft.bad.filter((b) => !panelFields.has(b.field));
@@ -2443,7 +2443,9 @@ function ReviewSheet({ feed, feedId, feedConnectorId, draft, open, mergeRequest 
   const thisFeed = feeds.find((f) => f.id === feedId) || {};
   const isRelease = mediumOf(thisFeed) === 'music';
   const pageCandidates = refusalPageCandidates(feeds, thisFeed.medium, pageLinkCandidates(feeds, draft.model));
-  const pageRefusal = diff && pageRefusalView(diff.page_refusal, Boolean(selectedPage), diff.page_refusal_link);
+  // A feed with a done delete and no change has nothing to write, so it
+  // shows no panel that stops a write (UI finding 86).
+  const pageRefusal = !deleted && diff && pageRefusalView(diff.page_refusal, Boolean(selectedPage), diff.page_refusal_link);
   const guid = diff && guidChangeView(diff.guid_change, guidText);
   const keepKnownGuid = () => run(async () => {
     draft.show(await api(`/feeds/${feedId}/keep-known-guid`, { method: 'POST' }));
@@ -2568,7 +2570,7 @@ function ReviewSheet({ feed, feedId, feedConnectorId, draft, open, mergeRequest 
         <div class="actions"><button class="button action" type="button" disabled=${busy || pageRefusal.linkDisabled}
           onClick=${selectedPage === NEW_PAGE_CHOICE ? () => chooseNewArtist() : linkAndContinue}>${pageRefusal.button}</button></div>
       </div>`}
-      ${linkedStopViews.map(({ row: linkedRow, candidates, view }) => html`<div class="notice error" role="alert" key=${`linked-stop-${linkedRow.id}`}>
+      ${linkedStop && linkedStopViews.map(({ row: linkedRow, candidates, view }) => html`<div class="notice error" role="alert" key=${`linked-stop-${linkedRow.id}`}>
         <strong>${view.title}</strong><p>${view.line}</p>
         ${view.menu && html`<div class="group rows"><${ChoiceSelect} id=${`review-linked-page-${linkedRow.id}`} label=${view.label}
           value=${selectedLinkedPages[linkedRow.id] || ''} placeholder=${view.placeholder}
@@ -2658,7 +2660,7 @@ function ReviewSheet({ feed, feedId, feedConnectorId, draft, open, mergeRequest 
       </div>`}
       `}
       ${!result && pageRefusal && html`<p class="hint" role="status">${pageRefusal.write}</p>`}
-      ${!result && linkedStopViews.map(({ row, view }) => html`<p class="hint" role="status" key=${row.id}>${view.write}</p>`)}
+      ${!result && linkedStop && linkedStopViews.map(({ row, view }) => html`<p class="hint" role="status" key=${row.id}>${view.write}</p>`)}
       ${!result && addressPanel && html`<p class="hint" role="status">${addressPanel.write}</p>`}
     </div>
     <footer>
@@ -3962,8 +3964,7 @@ function PlaylistPickerSheet({ open, remoteItems, onAdd, onClose, wholeFeeds = f
         <${ErrorNotice} error=${load.error} />
         ${note && html`<p class="hint" role="status">${note.message}</p>`}
         ${hits && hits.length === 0 && !note && html`<p class="hint">Music Index found no feed with that name.</p>`}
-        ${hits && hits.length > 0 && html`<div class="group">
-          <${SearchResults} query=${query} search=${{ rows: [], feeds: hits.filter((h) => !excluded(h)), note: null, error: null }} listOpen=${false}
+        ${hits && hits.length > 0 && html`<${SearchResults} query=${query} search=${{ rows: [], feeds: hits.filter((h) => !excluded(h)), note: null, error: null }} listOpen=${false}
             onPick=${(h) => wholeFeeds
               ? onAdd({ feed_guid: h.feed_guid, feed_url: h.feed_url, title: h.title })
               : openFeed(h.feed_guid)}
@@ -3979,8 +3980,7 @@ function PlaylistPickerSheet({ open, remoteItems, onAdd, onClose, wholeFeeds = f
               ${opened.tracks.map((t) => html`<${PickerTrack} key=${t.track_guid} pick=${pickFromIndex(opened, t)}
                 remoteItems=${remoteItems} onAdd=${onAdd} />`)}
             </div>`}
-          </div>`} />
-        </div>`}
+          </div>`} />`}
       </section>`}
       ${tab === 'mine' && html`<section class="page-section">
         <${ErrorNotice} error=${own.error} />

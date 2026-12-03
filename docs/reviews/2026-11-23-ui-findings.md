@@ -767,7 +767,7 @@ Recommendation: defect. Options from the note, for a decision of Studio:
 - A longer limit for the relay source.
 - A mark "the relay did not answer" when the deadline comes before EOSE.
 
-Status: open. Make no change until the operator check of rc.35 ends.
+Status: built. [Task 279](../tasks/studio-v1-task-279-defects-of-the-rc35-check.md) corrects it, and the other options stay open.
 
 ### Finding 71: one pencil icon has two meanings
 
@@ -815,7 +815,7 @@ Inference, not examined in the code: the remove of the default website also chan
 
 Recommendation: defect to examine. The group of a list with a removed value shows the mark, and the count of the top bar agrees with the actions of the person. Examine the count in the code first.
 
-Status: open. Make no change until the operator check of rc.35 ends.
+Status: built. [Task 279](../tasks/studio-v1-task-279-defects-of-the-rc35-check.md) corrects it.
 
 ### Finding 75: the counts of a Catalog row have no words
 
@@ -857,7 +857,7 @@ Observed on 2026-12-03 in the operator check of task 270. The person "Richard M 
 
 Recommendation: defect to examine. The picture gets the source line of the credits, as the website does. Examine also why the sheet lists the website but not the picture.
 
-Status: open. Make no change until the operator check of rc.35 ends.
+Status: built. [Task 279](../tasks/studio-v1-task-279-defects-of-the-rc35-check.md) corrects it. The sheet "Check: {name}" offers no picture yet, and that stays open.
 
 ### Finding 79: the delete sheet "What do you want to do?" looks like it contradicts itself
 
@@ -901,7 +901,7 @@ Observed on 2026-12-03 in the operator check of rc.35, after the first write of 
 
 Recommendation: defect to examine. The success line gets the check mark of the other success states. The box does not change height when the state changes, and it has no empty space. Examine first which state gives which height.
 
-Status: open. Make no change until the operator check of rc.35 ends.
+Status: built. [Task 279](../tasks/studio-v1-task-279-defects-of-the-rc35-check.md) corrects it.
 
 ### Finding 83: the words of the retire, and step 1 is marked done before the write
 
@@ -957,7 +957,7 @@ The notice "The feed file of this release is deleted from its file host." with *
 
 Recommendation: defect. After a delete, Review says that the file is deleted, and it offers **Put the File Back** ([ADR 0283](../adr/0283-feed-moves-and-retirement.md) items 122, 123 and 127). Examine first which state of the API gives the panel of a read-only feed.
 
-Status: open. Make no change until the operator check of rc.35 ends.
+Status: built. [Task 279](../tasks/studio-v1-task-279-defects-of-the-rc35-check.md) corrects it.
 
 ### Finding 87: "Support links for this track" goes back to the release support links
 
@@ -967,7 +967,7 @@ Cause, read in the code: `useTrackFundings` in `crates/api/ui/editor.js` copies 
 
 Recommendation: defect. The track gets an open empty support link when the release has none, as the credits do. A Node test examines the case of a release with no support links.
 
-Status: open. Make no change until the operator check of rc.35 ends.
+Status: built. [Task 279](../tasks/studio-v1-task-279-defects-of-the-rc35-check.md) corrects it. The operator check with the release binary is open.
 
 ### Finding 88: the payment tab is "Payments" on a track and "Value Routes" on a release
 
@@ -987,7 +987,7 @@ Cause, read in the code: `SearchHit` in `crates/core/src/musicindex.rs` gives `a
 
 Recommendation: defect. Each result row shows the cover and the artist, as the other search rows of Studio do. The cover loads from its host ([ADR 0109](../adr/0109-images-and-audio-load-from-their-hosts.md)).
 
-Status: open. Make no change until the operator check of rc.35 ends.
+Status: built. [Task 279](../tasks/studio-v1-task-279-defects-of-the-rc35-check.md) corrects it.
 
 ### Finding 90: the support links of a release are in Credits
 
@@ -1029,7 +1029,7 @@ The operator answered two questions. "Nathan Abbott" is a page that exists on Mu
 
 Recommendation: defect to examine. A discard keeps the page of the person, or opens the page above. Examine why "Nathan Abbott" keeps a pencil after its discard.
 
-Status: open. Make no change until the operator check of rc.35 ends.
+Status: built. [Task 279](../tasks/studio-v1-task-279-defects-of-the-rc35-check.md) corrects it.
 
 ### Finding 93: "Find on Music Index" for a label page shows releases, and no publisher feed first
 

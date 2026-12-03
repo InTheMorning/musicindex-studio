@@ -6142,7 +6142,7 @@ function OutsideNotices({ feed, draft, busy, onChanged, onCheck, onListChanged }
     ${writeLayout && !move && html`<div class="notice write-notice" role="status" ref=${writeBox} style=${writeStyle}>
       ${writeWait && html`<div class="write-wait"><span class="player-wait" aria-hidden="true"></span><span>${writeWait.text}</span></div>`}
       <div class=${writeWait ? 'write-body held' : 'write-body'} aria-hidden=${writeWait ? 'true' : undefined}>
-        <strong>${writeLayout.strong}</strong>
+        <strong class=${writeLayout.kind === 'confirmed' ? 'write-confirmed' : undefined}>${writeLayout.kind === 'confirmed' && html`<${Icon} name="check" />`}${writeLayout.strong}</strong>
         <${PodpingLines} lines=${writeLayout.lines} disabled=${busy || sending} send=${sendPodping} />
         <div class="actions">
           ${writeLayout.action && html`<button class="button action" type="button" disabled=${busy || sending} onClick=${checkWriteAgain}>${writeLayout.action}</button>`}

@@ -981,7 +981,7 @@ Observed on 2026-12-03 in the operator check of rc.33 step 4. The operator gave 
 
 The headings "Publishers" with "TestLabel2" and "TestPublisher" were not in the Catalog after the label change and after the discards.
 
-The operator answered two questions. "Nathan Abbott" is a page that was in the collection before. The operator removed "TestLabel2" and "TestPublisher" from the collection earlier on the same day, so their absence is correct.
+The operator answered two questions. "Nathan Abbott" is a page that exists on Music Index. After the discards, it was no longer in the collection, so the pencil row did not stay. The operator removed "TestLabel2" and "TestPublisher" from the collection earlier on the same day, so their absence is correct.
 
 Recommendation: defect to examine. A discard keeps the page of the person, or opens the page above. Examine why "Nathan Abbott" keeps a pencil after its discard.
 
@@ -1004,5 +1004,13 @@ Observed on 2026-12-03 in the same sheet. The operator selected the release "Tea
 Meaning, read in `crates/api/ui/app.js` (ADR 0238 items 1, 2 and 7): the address row is the publisher feed that "Tea Song" names, and it adds that feed as the label page. "Make a new label page from Tea Song" makes a new label page from the values of the release. The two "Add from" rows are the other add rows of the sheet, and they do not belong to "Tea Song".
 
 Recommendation: improvement. The sheet gives one line of text, for example "Tea Song names this publisher feed. Use it as the label page, or make a new one." The address row shows the title and the art of the publisher feed. The two "Add from" rows do not show in this step. Show a drawing first.
+
+Status: open. Make no change until the operator check of rc.35 ends.
+
+### Finding 95: "Make a new label page from {release}" seems to do nothing
+
+Observed on 2026-12-03 in the operator check of rc.33 step 4. In "Find on Music Index" of "Make a new label page", the operator selected "Hookah", then "Make a new label page from Hookah". The sheet "Make a new label page" came back with an empty field "Name" and **Make the Page** off. At the bottom, the sheet said "Takes the label of Hookah. Links Hookah to this page." and "Hookah does not name its label. Type the name." The operator saw only a return to the first sheet.
+
+Recommendation: improvement. When the release names no label, the row does not offer to make the page from it, or the sheet puts the line "Hookah does not name its label. Type the name." next to the field "Name", with the red mark of musicindex ADR 0111 R-REQUIRED-6. Show a drawing first, with finding 94.
 
 Status: open. Make no change until the operator check of rc.35 ends.

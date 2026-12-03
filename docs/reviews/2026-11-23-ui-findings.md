@@ -928,3 +928,13 @@ Cause, read in the code: `useTrackFundings` in `crates/api/ui/editor.js` copies 
 Recommendation: defect. The track gets an open empty support link when the release has none, as the credits do. A Node test examines the case of a release with no support links.
 
 Status: open. Make no change until the operator check of rc.35 ends.
+
+### Finding 88: the payment tab is "Payments" on a track and "Value Routes" on a release
+
+Observed on 2026-12-03 in the operator check of rc.35. The tab of the `podcast:value` blocks of a track is **Payments**. The same tab of a release is **Value Routes**.
+
+Operator choice (2026-12-03): "Payments" on both pages.
+
+Recommendation: the glossary of `../musicindex` gives "Value routes" for `podcast:value` (musicindex ADR 0085 R-WORD-2). Thus the change of the release tab needs a shared record first, through the orchestrator. Then the two tabs use one word.
+
+Status: open. Make no change until the operator check of rc.35 ends.

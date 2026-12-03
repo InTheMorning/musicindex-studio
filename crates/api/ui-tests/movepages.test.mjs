@@ -172,25 +172,28 @@ test('the preview gives the start selection (ADR 0254 item 28)', () => {
   assert.deepEqual(pageChangeBody('change_label', 11, [101]), { action: 'change_label', page: 11, releases: [101] }, owner254);
 });
 
-test('the hints and the result texts come from the preview (ADR 0254 item 25)', () => {
+test('the sheet shows changed place parts from the preview (ADR 0292 item 8)', () => {
+  const owner292 = 'ADR 0292 item 8: show each changed place part with its names. Fix pageSheetResult.';
   const zed = byId(1);
-  const preview = (extra) => ({ start_selection: [101], result: { place: 'On Label B, published by Host A', changed_releases: 1,
+  const preview = (extra) => ({ start_selection: [101], result: { place: 'On Label B, published by Host A', place_changes: [
+    { part: 'label', now: [], after: ['Label B'] }, { part: 'publisher', now: [], after: ['Host A'] }], changed_releases: 1,
     kept_release_titles: [], nothing_changes: false, ...extra } });
-  assert.deepEqual(pageSheetResult(zed, 'change_label', undefined, preview()), { hint: 'Select a label.', after: null, changes: null, keeps: null, ready: false }, owner254);
-  assert.equal(pageSheetResult(zed, 'change_publisher', undefined, preview()).hint, 'Select a publisher.', owner254);
+  assert.deepEqual(pageSheetResult(zed, 'change_label', undefined, preview()), { hint: 'Select a label.', after: null, changes: null, keeps: null, ready: false }, owner292);
+  assert.equal(pageSheetResult(zed, 'change_publisher', undefined, preview()).hint, 'Select a publisher.', owner292);
   assert.equal(pageSheetResult(zed, 'change_publisher', null, preview({ nothing_changes: true })).hint,
-    'Nothing changes. Select a different one or a release.', owner254);
-  assert.equal(pageSheetResult(zed, 'change_publisher', null, preview({ nothing_changes: true })).ready, false, owner254);
+    'Nothing changes. Select a different one or a release.', owner292);
+  assert.equal(pageSheetResult(zed, 'change_publisher', null, preview({ nothing_changes: true })).ready, false, owner292);
   assert.equal(pageSheetResult(zed, 'go_independent', undefined, preview({ nothing_changes: true })).hint,
-    'Nothing changes. Select a different one or a release.', owner254);
+    'Nothing changes. Select a different one or a release.', owner292);
   const one = pageSheetResult(zed, 'change_label', 11, preview({ kept_release_titles: ['Second'] }));
-  assert.deepEqual(one, { hint: null, after: 'After: Zed is on Label B, published by Host A.', changes: 'Changes 1 release.',
-    keeps: 'Second keeps its label.', ready: true }, owner254);
-  const two = pageSheetResult(zed, 'change_publisher', 21, preview({ changed_releases: 0, place: 'Independent, published by Host B', kept_release_titles: ['A', 'B', 'C'] }));
-  assert.equal(two.after, 'After: Zed is independent, published by Host B.', owner254);
-  assert.equal(two.changes, 'Changes 0 releases.', owner254);
-  assert.equal(two.keeps, 'A, B and C keep their publisher.', owner254);
-  assert.equal(pageSheetResult(zed, 'change_label', 11, null).ready, false, owner254);
+  assert.deepEqual(one, { hint: null, after: ['After: Label: none → Label B', 'After: Publisher: self-published → Host A'], changes: 'Changes 1 release.',
+    keeps: 'Second keeps its label.', ready: true }, owner292);
+  const two = pageSheetResult(zed, 'change_publisher', 21, preview({ changed_releases: 0, place: 'Independent, published by Host B',
+    place_changes: [{ part: 'publisher', now: ['Host A'], after: ['Host B'] }], kept_release_titles: ['A', 'B', 'C'] }));
+  assert.deepEqual(two.after, ['After: Publisher: Host A → Host B'], owner292);
+  assert.equal(two.changes, 'Changes 0 releases.', owner292);
+  assert.equal(two.keeps, 'A, B and C keep their publisher.', owner292);
+  assert.equal(pageSheetResult(zed, 'change_label', 11, null).ready, false, owner292);
 });
 
 const ownerDrop = 'ADR 0254 items 38 and 39: desktop drops use the row rank and the core preview.';

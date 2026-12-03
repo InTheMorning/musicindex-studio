@@ -210,12 +210,16 @@ export function leaveAllBody(page) {
   return pageChangeBody('leave_all', null, [...(page.release_ids || [])]);
 }
 
-function lowerFirst(text) {
-  return text ? `${text[0].toLowerCase()}${text.slice(1)}` : text;
-}
-
 function andNames(names) {
   return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+}
+
+function placePartWord(part) {
+  return part === 'label' ? 'Label' : 'Publisher';
+}
+
+function placeNames(names, part) {
+  return names.length ? andNames(names) : part === 'label' ? 'none' : 'self-published';
 }
 
 // The result part of the sheet (ADR 0254 item 25). The texts come from the
@@ -232,9 +236,11 @@ export function pageSheetResult(page, action, selected, preview) {
   const result = preview.result;
   if (result.nothing_changes) return { ...none, hint: 'Nothing changes. Select a different one or a release.' };
   const kept = result.kept_release_titles || [];
+  const placeChanges = (result.place_changes || []).map((change) =>
+    `${placePartWord(change.part)}: ${placeNames(change.now || [], change.part)} → ${placeNames(change.after || [], change.part)}`);
   return {
     hint: null,
-    after: `After: ${pageTitle(page)} is ${lowerFirst(result.place)}.`,
+    after: placeChanges.length ? placeChanges.map((line) => `After: ${line}`) : null,
     changes: (page.release_ids || []).length > 0 ? `Changes ${countWords(result.changed_releases, 'release', 'releases')}.` : null,
     keeps: kept.length > 0 ? `${andNames(kept)} ${kept.length === 1 ? 'keeps its' : 'keep their'} ${sheet.keeps}.` : null,
     ready: true,
@@ -325,14 +331,12 @@ export function catalogReview(set) {
   if (set?.operation?.kind !== 'catalog') return null;
   const source = set.catalog_changes || [];
   const typeWord = (row) => ((row.medium || '').toLowerCase() === 'music' ? 'Release' : feedKind(row).label);
-  const names = (values, empty) => values.length === 0 ? empty : values.length === 1 ? values[0] : `${values.slice(0, -1).join(', ')} and ${values.at(-1)}`;
   const rows = source.map((row) => ({
     id: row.feed_id,
     title: `${row.title || 'Untitled feed'} · ${typeWord(row)}`,
     artistTitle: row.title || 'Untitled feed',
     placeChanges: (row.place_changes || []).map((change) => {
-      const label = change.part === 'label';
-      return `${label ? 'Label' : 'Publisher'}: ${names(change.now, label ? 'none' : 'self-published')} → ${names(change.after, label ? 'none' : 'self-published')}`;
+      return `${placePartWord(change.part)}: ${placeNames(change.now, change.part)} → ${placeNames(change.after, change.part)}`;
     }),
     releases: [],
   }));

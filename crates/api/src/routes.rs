@@ -9517,21 +9517,11 @@ fn catalog_review_json(w: &Workspace, set: &change_set::ChangeSet) -> Result<Val
             || (!publisher::has_catalog_place(row)
                 && set.feeds.iter().any(|feed| feed.feed_id == row.id))
     }).map(|(index, (row, model))| {
-        let mut place_changes = Vec::new();
-        if publisher::has_catalog_place(row)
-            && before_parts[index].labels != after_parts[index].labels
-        {
-            place_changes.push(json!({
-                "part": "label", "now": before_parts[index].labels, "after": after_parts[index].labels,
-            }));
-        }
-        if publisher::has_catalog_place(row)
-            && before_parts[index].publishers != after_parts[index].publishers
-        {
-            place_changes.push(json!({
-                "part": "publisher", "now": before_parts[index].publishers, "after": after_parts[index].publishers,
-            }));
-        }
+        let place_changes = if publisher::has_catalog_place(row) {
+            before_parts[index].changes_to(&after_parts[index])
+        } else {
+            Vec::new()
+        };
         json!({
         "feed_id": row.id.0,
         "title": model.as_ref().and_then(|feed| feed.title.clone()).or_else(|| row.title.clone()),

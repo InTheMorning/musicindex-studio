@@ -41,12 +41,25 @@ impl PageAction {
 pub struct PageChangeResult {
     /// The `place` of the page after the change, in music words.
     pub place: String,
+    /// The parts of the place that changed, with names before and after.
+    pub place_changes: Vec<CatalogPlaceChange>,
     /// The number of selected releases with changed links.
     pub changed_releases: usize,
     /// The titles of the releases that were not selected.
     pub kept_release_titles: Vec<String>,
     /// The value is `true` if no release link or kept link changed.
     pub nothing_changes: bool,
+}
+
+/// One part of a Catalog place that changed in a preview.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct CatalogPlaceChange {
+    /// The part of the place.
+    pub part: &'static str,
+    /// The names before the change.
+    pub now: Vec<String>,
+    /// The names after the change.
+    pub after: Vec<String>,
 }
 
 /// Give the start selection of ADR 0254 item 28, in feed sequence.
@@ -190,6 +203,7 @@ fn change_page_inner(
     }
     let feeds = models(collection, library)?;
     let kept = collection.kept_levels()?;
+    let now_parts = catalog_place_parts(&feeds, &kept, page);
     let catalog = catalogs_with_kept(&feeds, &kept);
     let index = feeds
         .iter()
@@ -247,8 +261,11 @@ fn change_page_inner(
     }
     let after_kept = collection.kept_levels()?;
     let place = catalog_place(&after_feeds, &after_kept, page);
+    let after_parts = catalog_place_parts(&after_feeds, &after_kept, page);
+    let place_changes = now_parts.changes_to(&after_parts);
     Ok(PageChangeResult {
         place,
+        place_changes,
         changed_releases,
         kept_release_titles,
         nothing_changes: changed_releases == 0 && kept == after_kept,
@@ -552,6 +569,30 @@ pub struct CatalogPlaceParts {
     pub publishers: Vec<String>,
 }
 
+impl CatalogPlaceParts {
+    /// Give the parts that are different in `after`, with the names before
+    /// and after (ADR 0291 item 13, ADR 0292 item 9).
+    #[must_use]
+    pub fn changes_to(&self, after: &Self) -> Vec<CatalogPlaceChange> {
+        let mut changes = Vec::new();
+        if self.labels != after.labels {
+            changes.push(CatalogPlaceChange {
+                part: "label",
+                now: self.labels.clone(),
+                after: after.labels.clone(),
+            });
+        }
+        if self.publishers != after.publishers {
+            changes.push(CatalogPlaceChange {
+                part: "publisher",
+                now: self.publishers.clone(),
+                after: after.publishers.clone(),
+            });
+        }
+        changes
+    }
+}
+
 /// Give the label and publisher names of a page or release (ADR 0291 items 12 and 13).
 #[must_use]
 pub fn catalog_place_parts(
@@ -749,6 +790,7 @@ where
     {
         let result = PageChangeResult {
             place: now.clone(),
+            place_changes: Vec::new(),
             changed_releases: 0,
             kept_release_titles: Vec::new(),
             nothing_changes: true,

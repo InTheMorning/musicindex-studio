@@ -22100,11 +22100,20 @@ async fn catalog_preview_uses_the_tree_parent_and_changes_no_draft() {
     assert_eq!(status, StatusCode::OK, "{body}");
     assert_eq!(body["result"]["changed_releases"], 2);
     assert_eq!(body["result"]["kept_release_titles"], json!(["Second"]));
+    assert_page_preview_place_changes(&body);
     assert_eq!(move_draft_rows(&app, &ids), before);
     assert_eq!(workspace.collection.kept_levels().unwrap(), kept);
     assert_eq!(
         studio_core::change_set::change_sets(&workspace.collection).unwrap(),
         Vec::<studio_core::change_set::ChangeSet>::new()
+    );
+}
+
+fn assert_page_preview_place_changes(body: &Value) {
+    assert_eq!(
+        body["result"]["place_changes"],
+        json!([{ "part": "publisher", "now": [], "after": ["Hosting"] }]),
+        "ADR 0292 items 8 and 9: give the preview changed place parts. Fix preview_page_change."
     );
 }
 

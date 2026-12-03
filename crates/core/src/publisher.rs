@@ -26,9 +26,9 @@ pub use credits::{
 
 mod page_change;
 pub use page_change::{
-    CatalogPlaceParts, PageAction, PageChangePreview, PageChangeRequest, PageChangeResult,
-    artist_page, catalog_place, catalog_place_parts, change_page, gather_pages_with_drafts,
-    has_catalog_place, page_change_selection, page_change_with_drafts,
+    CatalogPlaceChange, CatalogPlaceParts, PageAction, PageChangePreview, PageChangeRequest,
+    PageChangeResult, artist_page, catalog_place, catalog_place_parts, change_page,
+    gather_pages_with_drafts, has_catalog_place, page_change_selection, page_change_with_drafts,
 };
 
 /// The side of the linked feed (ADR 0251 item 2).

@@ -3071,7 +3071,7 @@ export function PageChangeSheet({ page, action, above, startSelected, feeds, con
           onChange=${() => toggle(row.id)} />`)}</div>`}
       <div class="page-change-result" aria-live="polite">
         ${result.hint && html`<p class="hint">${result.hint}</p>`}
-        ${result.after && html`<p>${result.after}</p>`}
+        ${result.after && result.after.map((line) => html`<p key=${line}>${line}</p>`)}
         ${result.changes && html`<p>${result.changes}</p>`}
         ${result.keeps && html`<p class="hint">${result.keeps}</p>`}
       </div>

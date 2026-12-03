@@ -1596,7 +1596,7 @@ function useReviewView() {
 // One row of the field view. The warning of a key shows in the error color.
 function FieldRow({ row }) {
   return html`<div class="link-row static"><span class="text"><span class="label">${row.label}</span>
-    <span class="summary">${row.text}</span>
+    <span class="summary">${breakableText(row.text)}</span>
     ${row.warning && html`<span class="summary field-error">${row.warning}</span>`}
 </span></div>`;
 }

@@ -636,10 +636,10 @@ Recommendation: improvement. The finding gives one button, for example **Read th
 
 Operator choice (2026-12-02): the recommendation, from a drawing. It is a new action of the feed check, so it needed a drawing. Status: decided in [ADR 0290](../adr/0290-durations-from-the-files-undo-in-the-bar-paid-addresses-first-and-a-shorter-catalog-review.md). Built in task 275b on 2026-12-02. A walk with a release build opened the feed check of "White Triangles". It showed "5 tracks have no duration" with **Read the Durations**. The walk browser has no internet in the sandbox, so the first read gave "Studio read 0 durations. 5 files did not load." The walk then served the files over local https. The read gave "Studio read 5 durations.", the five rows went away, and Review showed "Duration: none → 00:00:25" for each track. The sheet check and the fit check gave no finding in the sheet.
 
-## Finding 60: a changed file address in Review breaks inside a word
+### Finding 60: a changed file address in Review breaks inside a word
 
 Observed on 2026-12-02 in the walk of task 275b. The Simplified view of Review shows a changed audio file address as "Audio file · Address" with the old and the new address on one line. At 390 px, the address breaks inside a word, for example "%20Rings" (musicindex ADR 0065 R-FIT-3). The line has no `data-fit-allow-break`. The walk changed the addresses for the check, but a real change of a file address gives the same line.
 
 Recommendation: defect. Give the address parts of a Review line `data-fit-allow-break`.
 
-Status: open.
+Status: corrected on 2026-12-03. `FieldRow` in `crates/api/ui/editor.js` gives the text of a Review line through `breakableText`, so each address part has `data-fit-allow-break` and other words do not break. A walk with a release build opened the Review of "White Triangles" with five changed audio addresses. The fit check at 390 px and at 761 px gave no finding.

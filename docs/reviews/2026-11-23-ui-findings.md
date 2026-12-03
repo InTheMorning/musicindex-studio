@@ -750,3 +750,21 @@ Observed on 2026-12-03 in the operator check of rc.35. The head of a person show
 Recommendation: decision. Select a different icon for one of the two. Show drawings first. The change mark is a shared rule (musicindex ADR 0105), so a change of that mark needs a record in `../musicindex`.
 
 Status: open. Make no change until the operator check of rc.35 ends.
+
+### Finding 72: the lines of the sheet "Correct the Feeds" state a result, not an action
+
+Observed on 2026-12-03 in the operator check of rc.35, in "Correct the Feeds: MaryKateUltra". Each line of a change states a result, for example "Each credit of MaryKateUltra gets the Nostr key of marykateultra". The feed row gives "No Nostr key in the credit" two times. That line gives the state of the feed, and it does not name the track or the change. `correctOptions` in `crates/api/ui/people.js` makes the lines.
+
+Operator choice (2026-12-03): each line names the action, for example "Put their Nostr key into each credit", and not the result "X gets the Nostr key of Y". The main session proposed a count and a value in each line, and the operator did not select it.
+
+Recommendation: show a drawing with an action line for each change and an action line for each track of the feed row. Then an ADR gives the texts.
+
+Status: open. Make no change until the operator check of rc.35 ends.
+
+### Finding 73: the sheet "Correct the Feeds" shows changes that change nothing
+
+Observed on 2026-12-03 in the same sheet. "Role" showed, but both credits had a role. "Picture and information address" showed, but the person had no picture. "Replace other addresses named" showed a warning for a payment that Studio did not find. `correctAvailable` in `crates/api/ui/people.js` shows a row when the person has the type of value, not when a selected feed needs the change.
+
+Recommendation: improvement. A row shows only when the core finds a change for it in the selected feeds (ADR 0278 item 70). Show a drawing first.
+
+Status: open. Make no change until the operator check of rc.35 ends.

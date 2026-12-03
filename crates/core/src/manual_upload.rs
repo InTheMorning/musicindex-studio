@@ -6,6 +6,7 @@
 //! make the JSON (ADR 0002).
 
 use serde::{Deserialize, Serialize};
+use std::borrow::Cow;
 
 use crate::collection::{
     Collection, CollectionError, ConnectorId, ConnectorRow, FeedId, LibraryFile, LibraryFileId,
@@ -16,7 +17,7 @@ use crate::feed::Feed;
 use crate::inventory::{self, Hosts};
 use crate::library::Library;
 use crate::move_link::FeedReader;
-use crate::pipeline::{self, PipelineError};
+use crate::pipeline::{self, PipelineError, PipelineErrorKind};
 use crate::web::{HashedFile, Web};
 use crate::xml::Document;
 
@@ -835,6 +836,142 @@ pub fn use_new_address(
     write_feed_verified(
         collection, hosts, library, web, reader, feed, address, diff_id, true,
     )
+}
+
+/// Give the last written feed with a pointer to `new_address` (ADR 0293 item 33).
+///
+/// # Errors
+///
+/// Gives a pipeline error when Studio has no saved write or cannot read its XML.
+pub fn pointer_file(
+    collection: &Collection,
+    feed: FeedId,
+    new_address: &str,
+) -> Result<(Vec<u8>, String), PipelineError> {
+    let row = collection.feed(feed)?;
+    let bytes = collection.written_xml(feed)?.ok_or_else(|| {
+        PipelineError::new(
+            PipelineErrorKind::NotFound,
+            "the collection has no saved copy of the last write",
+        )
+    })?;
+    let mut document = Document::parse_bytes(&bytes)?;
+    let mut model = Feed::read(&document)?;
+    model.new_feed_url = Some(new_address.to_owned());
+    model.write_hosted(&mut document, None)?;
+    let name = row
+        .path
+        .as_deref()
+        .and_then(|path| path.rsplit('/').next())
+        .filter(|name| !name.is_empty())
+        .unwrap_or("feed.xml")
+        .to_owned();
+    Ok((document.write().into_bytes(), name))
+}
+
+/// Give the manual-host addresses that the user must delete by hand.
+///
+/// # Errors
+///
+/// Gives a pipeline error when the feed does not use a manual host or Studio cannot read a feed.
+pub fn delete_addresses(
+    collection: &Collection,
+    hosts: &Hosts,
+    feed: FeedId,
+    with_files: bool,
+) -> Result<Vec<String>, PipelineError> {
+    let row = collection.feed(feed)?;
+    let connector = row.connector_id.ok_or_else(|| {
+        PipelineError::new(PipelineErrorKind::ReadOnly, "the feed has no file host")
+    })?;
+    if !hosts.get(connector)?.is_manual() {
+        return Err(PipelineError::new(
+            PipelineErrorKind::InvalidOperation,
+            "the feed does not use a manual file host",
+        ));
+    }
+    let feed_model = match pipeline::draft_model(collection, feed) {
+        Ok((model, _)) => Some(model),
+        Err(error) if error.kind() == PipelineErrorKind::NoDraft => collection
+            .written_xml(feed)?
+            .map(|bytes| Document::parse_bytes(&bytes).map_err(PipelineError::from))
+            .transpose()?
+            .map(|document| Feed::read(&document))
+            .transpose()?,
+        Err(error) => return Err(error),
+    };
+    let feed_addresses = feed_model
+        .as_ref()
+        .map(pipeline::feed_addresses)
+        .unwrap_or_default();
+    let mut addresses = vec![row.public_url.clone()]
+        .into_iter()
+        .flatten()
+        .collect::<Vec<_>>();
+    if with_files {
+        for file in collection.manual_host_files(connector)? {
+            let library_file = collection.library_file(file.library_file_id)?;
+            if library_file.feed_id == feed
+                && feed_addresses
+                    .iter()
+                    .any(|address| address == &file.address)
+                && !addresses.contains(&file.address)
+            {
+                addresses.push(file.address);
+            }
+        }
+    }
+    let mut used_by_other = std::collections::HashSet::new();
+    for other in collection.feeds()? {
+        if other.id == feed {
+            continue;
+        }
+        let model = match pipeline::draft_model(collection, other.id) {
+            Ok((model, _)) => Some(model),
+            Err(error) if error.kind() == PipelineErrorKind::NoDraft => collection
+                .written_xml(other.id)?
+                .and_then(|bytes| Document::parse_bytes(&bytes).ok())
+                .and_then(|document| Feed::read(&document).ok()),
+            Err(error) => return Err(error),
+        };
+        if let Some(model) = model {
+            used_by_other.extend(
+                pipeline::feed_addresses(&model)
+                    .into_iter()
+                    .map(Cow::into_owned),
+            );
+        }
+    }
+    addresses.retain(|address| !used_by_other.contains(address));
+    Ok(addresses)
+}
+
+/// Read each manual-host address after the user confirms its deletion.
+///
+/// # Errors
+///
+/// Gives a pipeline error when the feed does not use a manual host.
+pub fn check_deleted(
+    collection: &mut Collection,
+    hosts: &Hosts,
+    web: &Web,
+    feed: FeedId,
+    with_files: bool,
+) -> Result<Vec<String>, PipelineError> {
+    let addresses = delete_addresses(collection, hosts, feed, with_files)?;
+    let mut still_answers = Vec::new();
+    for address in addresses {
+        if crate::outside::read_hosted(web, &address).is_some() {
+            still_answers.push(address);
+        }
+    }
+    if still_answers.is_empty() {
+        let row = collection.feed(feed)?;
+        if let (Some(connector), Some(path)) = (row.connector_id, row.path.as_deref()) {
+            collection.record_feed_host_delete(feed, connector, path)?;
+        }
+    }
+    Ok(still_answers)
 }
 
 #[expect(

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {
   isFee,
   recipientRow, rowLines, placesText, useRow, outcomeText, causeText, blockedText,
-  initialStatuses, refreshedStatuses, addressLines, lnaddressOf, nodeOf, recipientTitle, lookupHint, memberStart, startType, operationLine, suggestionField, breakParts, OTHER_ADDRESS, startWrite, finishWrite, nextToWrite, statusText, writableIds, writeLabel, retryStatuses, nameOf, statusError,
+  initialStatuses, refreshedStatuses, addressLines, lnaddressOf, nodeOf, recipientTitle, lookupHint, memberStart, startType, operationLine, suggestionField, breakParts, OTHER_ADDRESS, startWrite, finishWrite, nextToWrite, statusText, writableIds, writeLabel, retryStatuses, nameOf, statusError, changeSetWriteOrder,
   walletActions, walletSheet, walletSheetStart, walletTypeChange, walletDetailsLine, walletSheetBody, walletSheetReady, WALLET_TYPES, addressProblem, CUSTOM_KEY_HINT, shareParts, percentages, feeLine, percentText, startSplits,
 } from '../ui/recipients.js';
 import { memberLine } from '../ui/people.js';
@@ -160,6 +160,15 @@ test('only a changed feed that is not blocked needs a write', () => {
   // A button label uses title case (musicindex ADR 0085 R-CASE-1, ADR 0203 item 79).
   assert.equal(writeLabel(2), 'Write 2 Feeds');
   assert.equal(writeLabel(1), 'Write 1 Feed');
+});
+
+test('ADR 0293 item 30 writes a release before its linked pages', () => {
+  const changeSet = { feeds: [
+    { feed_id: 1, medium: 'publisher', outcome: { outcome: 'changed' }, blocked: null, written_at: null },
+    { feed_id: 2, medium: 'music', outcome: { outcome: 'changed' }, blocked: null, written_at: null },
+    { feed_id: 3, medium: 'publisher', outcome: { outcome: 'changed' }, blocked: null, written_at: null },
+  ] };
+  assert.deepEqual(changeSetWriteOrder(changeSet), [2, 1, 3], 'ADR 0293 item 30: write the release first. Fix changeSetWriteOrder in recipients.js.');
 });
 
 test('the write status after one failure keeps the next feed Waiting', () => {

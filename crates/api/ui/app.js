@@ -8,12 +8,12 @@ import { UI_SCALES, SCALE_KEY, normalizeScale, measureWindowUnits } from './uisc
 import { LOCK_HINT, START_HINT, lockChoiceText } from './vaultlock.js';
 import { serverFilesRows, sizeText, SERVER_FILES_NOTE } from './assets.js';
 import { failedLine } from './failures.js';
-import { OPEN_REVIEW, OPEN_MERGE, OPEN_FEED_MOVE, PublisherPath, MoveAllSheet, MoveRefusal, PageChangeSheet, GatherPagesSheet, AlbumEditor, DraftToolbar, OpenChangeSetContext, useSheet, DiffView, IndexWarning, signPlanned, currentSignerChoice, ANNOUNCE_RELOAD, OUTSIDE_RECHECK, OUTSIDE_TAKE, restoreDeletedFile, AnnounceChoice, UndoButtons, useUndoKeys, DeleteUndoBar, removeFeedFromCollection } from './editor.js';
+import { OPEN_REVIEW, OPEN_MERGE, OPEN_FEED_MOVE, PublisherPath, MoveAllSheet, MoveRefusal, PageChangeSheet, GatherPagesSheet, AlbumEditor, DraftToolbar, OpenChangeSetContext, useSheet, DiffView, IndexWarning, signPlanned, currentSignerChoice, ANNOUNCE_RELOAD, OUTSIDE_RECHECK, OUTSIDE_TAKE, restoreDeletedFile, AnnounceChoice, UndoButtons, useUndoKeys, DeleteUndoBar, removeFeedFromCollection, ManualUploadSheet } from './editor.js';
 import { removeLabel } from './writeresult.js';
 import {
   recipientKey,
   outcomeText, blockedText, operationLine, nameOf, writableIds, firstOpenId, initialStatuses, refreshedStatuses, startWrite,
-  finishWrite, nextToWrite, retryStatuses, statusText, statusError, writeLabel, hasWrittenFeed,
+  finishWrite, nextToWrite, retryStatuses, statusText, statusError, writeLabel, hasWrittenFeed, changeSetWriteOrder,
 } from './recipients.js';
 import {
   bootView, signInEvent, normalEmail, authErrorText, unlockMethods, accountName, deleteConfirmation,
@@ -3593,7 +3593,7 @@ function writeFailText(e) {
 // reads it again.
 const UNLOCKED = 'studio-unlocked';
 
-function ChangeSetPage({ id, go, onChanged, feeds, catalogUndo }) {
+function ChangeSetPage({ id, go, onChanged, feeds, connectors, catalogUndo }) {
   const [set, setSet] = useState(null);
   const [known, setKnown] = useState([]);
   const [personName, setPersonName] = useState('');
@@ -3603,6 +3603,8 @@ function ChangeSetPage({ id, go, onChanged, feeds, catalogUndo }) {
   const [proposalAnswer, setProposalAnswer] = useState(null);
   const [guidTexts, setGuidTexts] = useState({});
   const [writing, setWriting] = useState(false);
+  const [manualUpload, setManualUpload] = useState(null);
+  const manualFinish = useRef(null);
   // The feeds that a write refused with `bad_address` (ADR 0245 item 8).
   const [badFeeds, setBadFeeds] = useState(() => new Set());
   const { busy, error, run } = useAction();
@@ -3665,6 +3667,15 @@ function ChangeSetPage({ id, go, onChanged, feeds, catalogUndo }) {
   const [reviewTick, setReviewTick] = useState(0);
   const [correcting, setCorrecting] = useState(null);
   const titleOfFeed = (feedId) => ((set && set.feeds.find((f) => f.feed_id === feedId)) || {}).title || 'Untitled feed';
+  const manualHostFor = (feedId) => {
+    const owner = (feeds || []).find((feed) => feed.id === feedId);
+    return (connectors || []).find((connector) => connector.id === owner?.connector_id && connector.kind === 'manual');
+  };
+  const openManualUpload = async (feedId, batch = false) => {
+    const host = manualHostFor(feedId);
+    const diff = diffs[feedId]?.diff || await api(`/feeds/${feedId}/diff`);
+    setManualUpload({ feedId, diff, hostName: host?.name || 'file host', batch });
+  };
   const findings = useReviewFindings({ feedIds: order, active: set !== null, token: reviewTick, titleOf: titleOfFeed });
   // After a repair or a correction, the drafts are not the same, so the
   // diffs are read again (ADR 0245 items 6 and 12).
@@ -3695,16 +3706,28 @@ function ChangeSetPage({ id, go, onChanged, feeds, catalogUndo }) {
     setWriting(true);
     let current = retryStatuses(statuses);
     setStatuses(current);
-    for (let feedId = nextToWrite(current, order); feedId !== null; feedId = nextToWrite(current, order)) {
+    const writeOrder = changeSetWriteOrder(set);
+    for (let feedId = nextToWrite(current, writeOrder); feedId !== null; feedId = nextToWrite(current, writeOrder)) {
       current = startWrite(current, feedId);
       setStatuses(current);
       let failure = null;
       try {
-        await writeChangeSetFeed(feedId, guidTexts[feedId] || '');
+        const host = manualHostFor(feedId);
+        if (host?.kind === 'manual') {
+          const diff = known[order.indexOf(feedId)] || await api(`/feeds/${feedId}/diff`);
+          const uploaded = await new Promise((resolve) => {
+            manualFinish.current = resolve;
+            setManualUpload({ feedId, diff, hostName: host.name, batch: true });
+          });
+          if (!uploaded) failure = 'Upload by hand was not completed.';
+        } else {
+          await writeChangeSetFeed(feedId, guidTexts[feedId] || '');
+        }
+        if (failure) throw new Error(failure);
         window.dispatchEvent(new CustomEvent(OUTSIDE_RECHECK, { detail: { id: feedId } }));
         window.dispatchEvent(new Event(ANNOUNCE_RELOAD));
       } catch (e) {
-        failure = writeFailText(e);
+        failure = e.message === 'Upload by hand was not completed.' ? e.message : writeFailText(e);
         if (e.code === 'bad_address') setBadFeeds((before) => new Set(before).add(feedId));
       }
       current = finishWrite(current, feedId, failure);
@@ -3790,11 +3813,31 @@ function ChangeSetPage({ id, go, onChanged, feeds, catalogUndo }) {
               ? html`<${DiffView} diff=${shown.diff} />`
               : html`<p class="hint">The draft is the same as the hosted file.</p>`)}
           </div>
-        </details>`, html`<${IndexWarning} key=${`warning-${feed.feed_id}`} reason=${shown?.diff ? shown.diff.index_warning : feed.index_warning} title=${feed.title} />`, openFeed];
+        </details>`, manualHostFor(feed.feed_id) && html`<div class="actions" key=${`manual-${feed.feed_id}`}>
+          <button class="button primary" type="button" disabled=${writing || busy || status?.state === 'written'
+            || (feed.medium !== 'music' && set.feeds.some((item) => item.medium === 'music' && item.outcome?.outcome === 'changed' && statuses[item.feed_id]?.state !== 'written'))}
+            onClick=${() => run(async () => openManualUpload(feed.feed_id))}>Upload by Hand…</button></div>`,
+        html`<${IndexWarning} key=${`warning-${feed.feed_id}`} reason=${shown?.diff ? shown.diff.index_warning : feed.index_warning} title=${feed.title} />`, openFeed];
       })}</div></section>
       ${catalog && controls}
       ${addressBlocked && html`<p class="hint" role="status">${findings.address.write}</p>`}
-      <${ReviewCorrectSheet} target=${correcting} feeds=${feeds} onApplied=${() => findings.act(readAgain)} onClose=${() => setCorrecting(null)} />`}
+      <${ReviewCorrectSheet} target=${correcting} feeds=${feeds} onApplied=${() => findings.act(readAgain)} onClose=${() => setCorrecting(null)} />
+      ${manualUpload && html`<${ManualUploadSheet} feedId=${manualUpload.feedId} hostName=${manualUpload.hostName} diff=${manualUpload.diff}
+        open=${true} onClose=${() => { setManualUpload(null); manualFinish.current?.(false); manualFinish.current = null; }}
+        onReview=${async () => { await loadDiff(manualUpload.feedId); }}
+        onWritten=${async () => {
+          window.dispatchEvent(new CustomEvent(OUTSIDE_RECHECK, { detail: { id: manualUpload.feedId } }));
+          window.dispatchEvent(new Event(ANNOUNCE_RELOAD));
+          if (!manualUpload.batch) {
+            const current = statuses;
+            setStatuses(finishWrite(current, manualUpload.feedId, null));
+            await onChanged();
+            setSet(await api(`/change-sets/${id}`).catch(() => null));
+          }
+          setManualUpload(null);
+          manualFinish.current?.(true);
+          manualFinish.current = null;
+        }} />`}`}
   </section></div>`;
 }
 
@@ -4955,7 +4998,7 @@ function Shell({ vault, onLock, version }) {
   } else if (view.name === 'wallet') {
     main = html`<${WalletPage} key=${JSON.stringify(recipientKey(view.recipient))} recipient=${view.recipient} feeds=${feeds} go=${go} />`;
   } else if (view.name === 'change-set') {
-    main = html`<${ChangeSetPage} key=${view.id} id=${view.id} go=${go} feeds=${feeds} onChanged=${() => load()} catalogUndo=${{ ...catalogUndo, undo: undoCatalog }} />`;
+    main = html`<${ChangeSetPage} key=${view.id} id=${view.id} go=${go} feeds=${feeds} connectors=${connectors} onChanged=${() => load()} catalogUndo=${{ ...catalogUndo, undo: undoCatalog }} />`;
   } else if (selected && view.name === 'outline' && panel.kind === 'outline') {
     main = html`<${OutlinePage} feed=${selected} panel=${panel} draft=${draft} changedFeeds=${changedFeeds} feeds=${feeds} go=${go}
       onAdding=${setAdding} onImporting=${setImporting} onAddFeedRow=${openAddFeedRow}

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { deleteChoices, deleteButtonEnabled, deleteWrite, refusedDelete, retireSteps, retireCheckedLine, retireHeadLine, leftoverLine, operationNote, domainLine, DELETE_POINTS, retireBlockShown, deletedNotice } from '../ui/feeddelete.js';
+import { deleteChoices, deleteButtonEnabled, deleteWrite, refusedDelete, retireSteps, retireCheckedLine, retireHeadLine, leftoverLine, operationNote, domainLine, DELETE_POINTS, retireBlockShown, deletedNotice, manualDeleteView } from '../ui/feeddelete.js';
 import { readFileSync } from 'node:fs';
 
 test('the choice sheet gives the goals of ADR 0131 items 2 to 4 and the third row only after removal', () => {
@@ -19,6 +19,17 @@ test('the choice sheet gives the goals of ADR 0131 items 2 to 4 and the third ro
     assert.deepEqual(deleteChoices(value).map(({ action }) => action), ['move', 'retire'],
       `ADR 0131 item 4 and ADR 0200 items 2 and 3: a feed that Music Index may hold has no delete row. ${fix}`);
   }
+});
+
+test('ADR 0293 item 35 gives hand-delete text and only the core address list', () => {
+  const view = manualDeleteView('Bandzoogle', ['https://site.example/feed.xml']);
+  assert.deepEqual(view, {
+    text: 'Delete these files by hand on Bandzoogle.',
+    addresses: ['https://site.example/feed.xml'],
+  }, 'ADR 0293 item 35: render the host and the core address list. Fix manualDeleteView in feeddelete.js.');
+  assert.equal(manualDeleteView('Bandzoogle', ['https://site.example/a.mp3'], true).text,
+    'These files are still on Bandzoogle. Delete them by hand, then select I Deleted These Files again.',
+    'ADR 0293 item 35: after the check, say that the listed files still answer. Fix manualDeleteView in feeddelete.js.');
 });
 
 test('the domain line gives the words of ADR 0131 items 15 and 16 or null', () => {

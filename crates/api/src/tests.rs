@@ -7577,6 +7577,91 @@ async fn a_manual_upload_session_saves_the_approved_feed_as_a_download_ticket() 
 }
 
 #[tokio::test]
+async fn a_manual_delete_keeps_addresses_that_still_answer_and_records_done_after_they_stop() {
+    let (app, server, id) = outside_app().await;
+    let db = rusqlite::Connection::open(app.data.path().join("collection.sqlite")).unwrap();
+    db.execute(
+        "UPDATE connectors SET kind = 'manual', config = '{\"keeps_address_on_replace\":false}' WHERE id = (SELECT connector_id FROM feeds WHERE id = ?1)",
+        [id],
+    ).unwrap();
+    db.execute(
+        "INSERT INTO feed_writes (feed_id, written_at, written_xml) VALUES (?1, 1, ?2)",
+        rusqlite::params![id, FEED.as_bytes()],
+    )
+    .unwrap();
+    let url = server.url("/album.xml");
+    let (status, first) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/feeds/{id}/delete/manual-confirm"),
+        Some(json!({ "with_files": false })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{first}");
+    assert_eq!(
+        first["still_answers"],
+        json!([url]),
+        "ADR 0293 item 35: keep an address that still answers."
+    );
+    assert_eq!(
+        first["done"], false,
+        "ADR 0293 item 35: do not mark the feed deleted while its address answers."
+    );
+
+    server.set("/album.xml", 404, Vec::new());
+    let (status, second) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/feeds/{id}/delete/manual-confirm"),
+        Some(json!({ "with_files": false })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{second}");
+    assert_eq!(
+        second["still_answers"],
+        json!([]),
+        "ADR 0293 item 35: return no address after it stops answering."
+    );
+    assert_eq!(
+        second["done"], true,
+        "ADR 0293 item 35: record the completed manual delete."
+    );
+}
+
+#[tokio::test]
+async fn retiring_a_manual_feed_starts_the_upload_session_for_its_hide_update() {
+    let (app, _server, id) = outside_app().await;
+    set_library_root(&app);
+    let db = rusqlite::Connection::open(app.data.path().join("collection.sqlite")).unwrap();
+    db.execute(
+        "UPDATE connectors SET kind = 'manual', config = '{\"keeps_address_on_replace\":false}' WHERE id = (SELECT connector_id FROM feeds WHERE id = ?1)",
+        [id],
+    ).unwrap();
+    db.execute(
+        "INSERT INTO feed_writes (feed_id, written_at, written_xml) VALUES (?1, 1, ?2)",
+        rusqlite::params![id, FEED.as_bytes()],
+    )
+    .unwrap();
+
+    let (status, draft) = call(&app, "POST", &format!("/api/v1/feeds/{id}/retire"), None).await;
+    assert_eq!(status, StatusCode::OK, "{draft}");
+    let (status, diff) = call(&app, "GET", &format!("/api/v1/feeds/{id}/diff"), None).await;
+    assert_eq!(status, StatusCode::OK, "{diff}");
+    let (status, session) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/feeds/{id}/upload-session"),
+        Some(json!({ "diff_id": diff["id"] })),
+    )
+    .await;
+    assert_eq!(
+        status,
+        StatusCode::OK,
+        "ADR 0293 item 34: start the manual upload sheet with the approved hide update. {session}"
+    );
+}
+
+#[tokio::test]
 async fn a_manual_feed_ticket_rechecks_the_local_live_feed_before_saving() {
     let (app, server, id) = outside_app().await;
     set_library_root(&app);

@@ -540,6 +540,14 @@ fn workspace_router_with_shared(workspace: Workspace) -> (Router, WorkspaceHandl
         )
         .route("/feeds/{id}/delete/draft", post(feed_retire::delete_draft))
         .route(
+            "/feeds/{id}/delete/manual-confirm",
+            post(feed_retire::confirm_manual_delete),
+        )
+        .route(
+            "/feeds/{id}/pointer-file-ticket",
+            post(media::pointer_ticket),
+        )
+        .route(
             "/feeds/{id}/delete/restore",
             post(feed_retire::restore_draft),
         )

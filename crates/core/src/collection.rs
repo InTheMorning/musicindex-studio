@@ -1350,6 +1350,15 @@ pub struct LibraryFile {
     pub removed_at: Option<i64>,
 }
 
+/// A file address recorded for a manual host.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ManualHostFile {
+    /// The library file ID.
+    pub library_file_id: LibraryFileId,
+    /// The address that Studio checked.
+    pub address: String,
+}
+
 /// The saved upload session for a manual file host (ADR 0293 items 13 to 24).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ManualUploadSession {
@@ -3929,6 +3938,27 @@ impl Collection {
             ],
         )?;
         Ok(())
+    }
+
+    /// Give the recorded files of a manual host.
+    ///
+    /// # Errors
+    ///
+    /// Gives a [`CollectionError`] when SQLite fails.
+    pub fn manual_host_files(
+        &self,
+        connector: ConnectorId,
+    ) -> Result<Vec<ManualHostFile>, CollectionError> {
+        let mut statement = self.db.prepare(
+            "SELECT library_file_id, address FROM manual_host_files WHERE connector_id = ?1 ORDER BY library_file_id",
+        )?;
+        let rows = statement.query_map([connector.0], |row| {
+            Ok(ManualHostFile {
+                library_file_id: LibraryFileId(row.get(0)?),
+                address: row.get(1)?,
+            })
+        })?;
+        rows.collect::<Result<Vec<_>, _>>().map_err(Into::into)
     }
 
     /// Record that the bytes of a library file are in the library now:

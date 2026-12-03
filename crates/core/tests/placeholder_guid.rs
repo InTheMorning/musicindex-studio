@@ -307,6 +307,116 @@ fn a_feed_with_a_real_guid_keeps_it_when_moved_to_a_manual_host() {
 }
 
 #[test]
+fn a_manual_host_move_pointer_uses_the_last_written_feed() {
+    let mut s = setup();
+    let id = new_album(&mut s, "artist/album.xml");
+    let written = s.collection.draft(id).unwrap().unwrap().draft_xml;
+    s.collection.record_feed_write(id, 1, None).unwrap();
+    s.collection.record_written_xml(id, &written).unwrap();
+
+    let (bytes, name) = studio_core::manual_upload::pointer_file(
+        &s.collection,
+        id,
+        "https://new.example/artist/album.xml",
+    )
+    .unwrap();
+    let document = studio_core::xml::Document::parse_bytes(&bytes).unwrap();
+    let feed = Feed::read(&document).unwrap();
+    assert_eq!(
+        name, "album.xml",
+        "ADR 0293 item 33: use the feed file name."
+    );
+    assert_eq!(
+        feed.new_feed_url.as_deref(),
+        Some("https://new.example/artist/album.xml"),
+        "ADR 0293 item 33: derive the pointer from the last written feed. Fix manual_upload::pointer_file."
+    );
+}
+
+#[test]
+fn a_move_from_a_manual_host_keeps_its_old_file_and_writes_the_new_host() {
+    let mut s = setup();
+    let id = new_album(&mut s, "manual.xml");
+    write_new(&mut s, id);
+    let manual = add_manual_host(&mut s);
+    s.collection
+        .set_feed_location(
+            id,
+            manual,
+            "manual.xml",
+            Some("https://hand.example/manual.xml"),
+        )
+        .unwrap();
+    pipeline::start_draft(&s.collection, s.hosts.get(manual).unwrap(), id).unwrap();
+
+    pipeline::set_feed_host(&s.collection, &s.hosts, Some(&s.library), id, s.public).unwrap();
+    let diff = pipeline::diff(&s.collection, &s.hosts, &s.library, id).unwrap();
+    let reader = serving(&s, id);
+    pipeline::write_draft(
+        &mut s.collection,
+        &s.hosts,
+        &s.library,
+        &PassAll,
+        &reader,
+        id,
+        &diff.id,
+    )
+    .unwrap();
+    assert_eq!(s.collection.feed(id).unwrap().connector_id, Some(s.public));
+    assert!(s.dir.path().join("private/manual.xml").exists());
+    assert!(s.dir.path().join("public/manual.xml").exists());
+}
+
+#[test]
+fn manual_delete_addresses_skip_a_file_used_by_another_feed() {
+    let mut s = setup();
+    let feed = new_album(&mut s, "feed.xml");
+    let other = new_album(&mut s, "other.xml");
+    let manual = add_manual_host(&mut s);
+    s.collection
+        .set_feed_location(
+            feed,
+            manual,
+            "feed.xml",
+            Some("https://manual.example/feed.xml"),
+        )
+        .unwrap();
+    let audio = "https://manual.example/shared.mp3";
+    let xml = format!(
+        "<rss><channel><title>Album</title><item><enclosure url=\"{audio}\" length=\"1\" type=\"audio/mpeg\"/></item></channel></rss>"
+    );
+    for id in [feed, other] {
+        s.collection.record_feed_write(id, 1, None).unwrap();
+        s.collection.record_written_xml(id, xml.as_bytes()).unwrap();
+        s.collection.delete_draft(id).unwrap();
+    }
+    let file = s
+        .collection
+        .add_library_file(
+            feed,
+            "shared.mp3",
+            1,
+            Some("sha"),
+            "audio/mpeg",
+            true,
+            Some(audio),
+            None,
+        )
+        .unwrap();
+    s.collection
+        .put_manual_host_file(manual, file, audio, 1, "audio/mpeg", "sha")
+        .unwrap();
+
+    let addresses =
+        studio_core::manual_upload::delete_addresses(&s.collection, &s.hosts, feed, true).unwrap();
+    assert_eq!(
+        addresses,
+        ["https://manual.example/feed.xml"],
+        "ADR 0293 item 35: omit an asset that another feed uses and do not include pointer files. Fix manual_upload::delete_addresses."
+    );
+}
+
+#[test]
 fn a_write_of_a_placeholder_feed_puts_the_file_and_queues_no_announcement() {
     let mut s = setup();
     let id = new_album(&mut s, "my-album.xml");

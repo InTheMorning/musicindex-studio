@@ -31,6 +31,17 @@ export function deleteChoices(state) {
   return DELETE_CHOICES.slice(0, 2);
 }
 
+// The list for a manual-host delete uses only addresses that the core gives.
+// After a check, each address in the list still answers (ADR 0293 item 35).
+export function manualDeleteView(host, addresses, checked = false) {
+  return {
+    text: checked
+      ? `These files are still on ${host}. Delete them by hand, then select I Deleted These Files again.`
+      : `Delete these files by hand on ${host}.`,
+    addresses: Array.isArray(addresses) ? addresses : [],
+  };
+}
+
 // The line above the rows when this file is a leftover copy (ADR 0228
 // item 20). The core gives the address of Music Index.
 export function leftoverLine(state) {

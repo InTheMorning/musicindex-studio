@@ -47,6 +47,8 @@ enum Target {
         feed: i64,
         diff_id: String,
     },
+    /// The pointer file for a manual-host move.
+    PointerFile(i64),
     /// The archive of the account (ADR 0262 item 7). The flag says if the
     /// archive holds the audio and the images. `folder` is the folder of a
     /// collection that is not open (ADR 0176 item 7), or `None` for the
@@ -103,6 +105,23 @@ impl Tickets {
             Some((Target::ManualFeed { feed, diff_id }, expires)) if now < *expires => {
                 Some((*feed, diff_id.clone()))
             }
+            _ => None,
+        }
+    }
+
+    /// Make a ticket for the pointer file of a feed.
+    pub(crate) fn issue_pointer_file(
+        &mut self,
+        feed: i64,
+        now: Instant,
+    ) -> Result<String, ApiError> {
+        self.insert(Target::PointerFile(feed), now)
+    }
+
+    /// The feed ID of a live pointer-file ticket.
+    pub(crate) fn pointer_file(&self, ticket: &str, now: Instant) -> Option<i64> {
+        match self.tickets.get(ticket) {
+            Some((Target::PointerFile(feed), expires)) if now < *expires => Some(*feed),
             _ => None,
         }
     }
@@ -190,6 +209,32 @@ pub(crate) async fn make_ticket(
             "give the ID of a library file: a ticket holds no address",
         )),
     }
+}
+
+/// Make a ticket for the pointer file of a manual-host move.
+pub(crate) async fn pointer_ticket(
+    State(shared): State<Shared>,
+    axum::extract::Path(id): axum::extract::Path<i64>,
+) -> ApiResult {
+    blocking(shared, move |w| {
+        let feed = studio_core::collection::FeedId(id);
+        let row = w.collection.feed(feed)?;
+        let manual = row
+            .connector_id
+            .and_then(|connector| w.collection.connector(connector).ok())
+            .is_some_and(|connector| connector.kind == "manual");
+        let movement = w.collection.draft_feed_move(feed)?;
+        if !manual || movement.is_none() {
+            return Err(ApiError::new(
+                StatusCode::CONFLICT,
+                "pointer_file_unavailable",
+                "the feed has no manual-host move",
+            ));
+        }
+        let ticket = w.tickets.issue_pointer_file(id, Instant::now())?;
+        Ok(Json(json!({ "ticket": ticket })))
+    })
+    .await
 }
 
 /// Make a ticket for a library file (ADR 0109 item 5).
@@ -471,6 +516,43 @@ pub(crate) async fn download(
     .await
     .map_err(|error| ApiError::internal(error.to_string()))??;
     if let Some((bytes, name)) = manual {
+        let mut response = Response::new(Body::from(bytes));
+        set_header(
+            response.headers_mut(),
+            header::CONTENT_TYPE,
+            "application/rss+xml",
+        );
+        set_header(
+            response.headers_mut(),
+            header::CONTENT_DISPOSITION,
+            &attachment(&name),
+        );
+        set_header(response.headers_mut(), header::CACHE_CONTROL, "no-store");
+        return Ok(response);
+    }
+    let (pointer_shared, ticket) = (Arc::clone(&shared), query.ticket.clone());
+    let pointer = tokio::task::spawn_blocking(move || {
+        let w = lock_workspace(&pointer_shared)?;
+        let Some(feed) = w.tickets.pointer_file(&ticket, Instant::now()) else {
+            return Ok::<_, ApiError>(None);
+        };
+        let id = studio_core::collection::FeedId(feed);
+        let movement = w
+            .collection
+            .draft_feed_move(id)?
+            .ok_or_else(ticket_not_valid)?;
+        let address = w
+            .hosts()?
+            .get(movement.connector_id)?
+            .public_url(&movement.path)
+            .ok_or_else(ticket_not_valid)?;
+        studio_core::manual_upload::pointer_file(&w.collection, id, &address)
+            .map(Some)
+            .map_err(|error| ApiError::internal(error.to_string()))
+    })
+    .await
+    .map_err(|error| ApiError::internal(error.to_string()))??;
+    if let Some((bytes, name)) = pointer {
         let mut response = Response::new(Body::from(bytes));
         set_header(
             response.headers_mut(),

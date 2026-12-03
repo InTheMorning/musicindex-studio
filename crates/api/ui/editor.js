@@ -53,7 +53,7 @@ import { shortType as formatLabel, propertiesSummary, propertiesOpen, propertyRo
 import { MOVE_SCOPES, fileHostRows, planRows, stayRows, deleteLabel, deleteAllLabel, DELETE_NOTE_ON, DELETE_NOTE_OFF, waitLabel, waitingView, readyNotice, partMoveNotice, existsRefusalView, addDisabled, replacesCopyNote, replaceWarning, indexNeedsRead, INDEX_READ_AGAIN_MS } from './releasemove.js';
 import { PURPOSES, purposeTokens, withPurpose, imageFacts, artworkSummary, artworkPreview } from './artwork.js';
 import { fieldKind, sources, hostTree, canSelect, reasonText, acceptsFile, dropResult, addsAsTrackFile, refusedText, wrongKindText, replacedAddresses, selectedFacts, TRACK_FILES_ACCEPT } from './picker.js';
-import { deleteChoices, leftoverLine, deleteButtonEnabled, retireSteps, retireHeadLine, retireBlockShown, domainLine, DELETE_POINTS, operationNote, refusedDelete } from './feeddelete.js';
+import { deleteChoices, leftoverLine, deleteButtonEnabled, retireSteps, retireHeadLine, retireBlockShown, domainLine, DELETE_POINTS, operationNote, refusedDelete, manualDeleteView } from './feeddelete.js';
 import { writeResult, alsoRows, rowsToWrite, pageWriteFailed, writeInOrder, neverWritten, removeLabel, typeWord, reviewRemoveLabel, discardFailureTitle, ALSO_WRITE_HINT } from './writeresult.js';
 import { undoKey } from './undohistory.js';
 import { roleMovesModel } from './rolemoves.js';
@@ -2071,6 +2071,8 @@ function ReviewSheet({ feedId, feedConnectorId, draft, open, mergeRequest = 0, o
   const [guidText, setGuidText] = useState('');
   const [discarding, setDiscarding] = useState(false);
   const [manualUploadOpen, setManualUploadOpen] = useState(false);
+  const [linkedManualUpload, setLinkedManualUpload] = useState(null);
+  const linkedManualFinish = useRef(null);
   const deleteUndo = useDeleteUndo();
   const resultTitle = useRef(null);
   useEffect(() => { if (result) resultTitle.current?.focus(); }, [result]);
@@ -2173,6 +2175,7 @@ function ReviewSheet({ feedId, feedConnectorId, draft, open, mergeRequest = 0, o
   // host of the feed now.
   const hostId = diff && diff.feed_move ? diff.feed_move.connector_id : feedConnectorId;
   const manualHost = (connectors || []).find((connector) => connector.id === hostId)?.kind === 'manual';
+  const manualSourceHost = (connectors || []).find((connector) => connector.id === feedConnectorId && connector.kind === 'manual');
   // A verified upload by hand ends as a write does (ADR 0293 item 20).
   const manualWritten = async (feed) => {
     setDiff(null);
@@ -2232,6 +2235,14 @@ function ReviewSheet({ feedId, feedConnectorId, draft, open, mergeRequest = 0, o
   });
   // The write of one artist page signs its own planned events.
   const writePage = async (row) => {
+    const linkedFeed = feeds.find((feed) => feed.id === row.id);
+    const linkedHost = (connectors || []).find((connector) => connector.id === linkedFeed?.connector_id);
+    if (linkedHost?.kind === 'manual') {
+      return new Promise((resolve, reject) => {
+        linkedManualFinish.current = { resolve, reject };
+        setLinkedManualUpload({ row, hostName: linkedHost.name });
+      });
+    }
     const pageSign = eventsToSign(row.diff);
     try {
       if (pageSign.length > 0) setProgress({ done: 0, total: pageSign.length });
@@ -2583,6 +2594,15 @@ function ReviewSheet({ feedId, feedConnectorId, draft, open, mergeRequest = 0, o
       </div>`}
       ${diff && host.kind === 'move' && html`<div class="notice" role="status">
         The file at the address before the move stays and does not change. Apps that read that address continue to get the version from before the move.</div>`}
+      ${diff?.feed_move && manualSourceHost && html`<div class="notice" role="status">
+        <p><strong>The old files stay on ${manualSourceHost.name}.</strong> Studio cannot change or delete them. If ${manualSourceHost.name} can replace a file, save the pointer file and upload it in place of the old feed file. The pointer file tells apps the new address.</p>
+        <button class="button action" type="button" disabled=${busy} onClick=${async () => {
+          try {
+            const answer = await api(`/feeds/${feedId}/pointer-file-ticket`, { method: 'POST' });
+            saveTicket(answer.ticket);
+          } catch (problem) { setError(problem); }
+        }}>Save the Pointer File</button>
+      </div>`}
       ${hasWork && draft.model && draft.hidden && html`<div class="notice" role="status">
         <strong>This feed will be hidden from apps.</strong> Apps and directories do not list it after the write.</div>`}
       <${ErrorNotice} error=${announce.error} />
@@ -2620,12 +2640,20 @@ function ReviewSheet({ feedId, feedConnectorId, draft, open, mergeRequest = 0, o
     <${ManualUploadSheet} feedId=${feedId} hostName=${(connectors || []).find((connector) => connector.id === hostId)?.name || 'file host'} diff=${diff}
       open=${manualUploadOpen} onClose=${() => setManualUploadOpen(false)} onReview=${async () => { await refreshReviewDiff(); }}
       onWritten=${manualWritten} />
+    ${linkedManualUpload && html`<${ManualUploadSheet} feedId=${linkedManualUpload.row.id} hostName=${linkedManualUpload.hostName}
+      diff=${linkedManualUpload.row.diff} open=${true} onReview=${async () => { await checkLinks(); }}
+      onClose=${() => { setLinkedManualUpload(null); linkedManualFinish.current?.reject(new Error('Upload by hand was canceled.')); linkedManualFinish.current = null; }}
+      onWritten=${async (feed) => {
+        setLinkedManualUpload(null);
+        linkedManualFinish.current?.resolve(feed);
+        linkedManualFinish.current = null;
+      }} />`}
   </dialog>`;
 }
 
 // Show each file and keep its session.
 // The tickets let the person keep each file (ADR 0293 items 14 to 22).
-function ManualUploadSheet({ feedId, hostName, diff, open, onClose, onReview, onWritten }) {
+export function ManualUploadSheet({ feedId, hostName, diff, open, onClose, onReview, onWritten }) {
   const ref = useSheet(open);
   const [view, setView] = useState(null);
   const [addresses, setAddresses] = useState({});
@@ -2681,8 +2709,8 @@ function ManualUploadSheet({ feedId, hostName, diff, open, onClose, onReview, on
     setBusy(true); setError(null);
     try {
       const answer = await api(`/feeds/${feedId}/upload-session/feed/address`, { method: 'POST', body: { address: addresses.feed || '', diff_id: view.feed.diff_id } });
-      ref.current.close();
       await onWritten(answer.feed);
+      ref.current?.close();
     }
     catch (problem) { setError(problem); await load().catch(() => {}); }
     finally { setBusy(false); }
@@ -2691,8 +2719,8 @@ function ManualUploadSheet({ feedId, hostName, diff, open, onClose, onReview, on
     setBusy(true); setError(null);
     try {
       const answer = await api(`/feeds/${feedId}/upload-session/feed/new-address`, { method: 'POST', body: { address: error.details.now, diff_id: view.feed.diff_id } });
-      ref.current.close();
       await onWritten(answer.feed);
+      ref.current?.close();
     }
     catch (problem) { setError(problem); await load().catch(() => {}); }
     finally { setBusy(false); }
@@ -2923,7 +2951,7 @@ function FeedFacts({ feed, draft, onRemoved, onListChanged }) {
         ${feed.placeholder_guid && html`<dd class="facts-note">${HOST_STEP.placeholderGuid}</dd>`}
         <dt>File</dt><dd class="mono">${feed.path || 'Read-only. Connect the folder that holds this file in File hosts.'}</dd>
         <dt>Version</dt><dd class="mono">${feed.last_version ? versionLabel(feed.last_version) : 'Not read yet'}</dd>
-        <dt>Announcement</dt><dd>${announcementText.split('\n').map((line, i) => html`${i > 0 && html`<br />`}${line}`)}</dd>
+        <dt>Announcement</dt><dd data-fit-allow-break>${announcementText.split('\n').map((line, i) => html`${i > 0 && html`<br />`}${line}`)}</dd>
       </dl>
     </div>
   </details>
@@ -3005,7 +3033,7 @@ function FeedDelete({ feed, draft, onListChanged }) {
     // height, and the check box and Delete are off (`action.busy`).
     setWithFiles(include);
     const answer = await api(`/feeds/${feed.id}/delete/draft`, { method: 'POST', body: { with_files: include } });
-    deleteDraftStarted.current = true;
+    deleteDraftStarted.current = !answer.manual;
     setPreview(answer);
   });
   const openFinal = () => {
@@ -3036,6 +3064,18 @@ function FeedDelete({ feed, draft, onListChanged }) {
   };
   const startDelete = () => action.run(async () => {
     if (!preview || !deleteButtonEnabled(preview.names.confirm_text, typed)) return;
+    if (preview.manual) {
+      const answer = await api(`/feeds/${feed.id}/delete/manual-confirm`, {
+        method: 'POST', body: { with_files: withFiles },
+      });
+      if (answer.done) {
+        setFinalOpen(false);
+        await onListChanged?.();
+      } else {
+        setPreview((current) => ({ ...current, manual_remaining: answer.still_answers }));
+      }
+      return;
+    }
     keepDeleteDraft.current = true;
     window.dispatchEvent(new Event(OPEN_DELETE_REVIEW));
     setFinalOpen(false);
@@ -3043,6 +3083,7 @@ function FeedDelete({ feed, draft, onListChanged }) {
   const rows = preview && preview.summary;
   const removedFiles = rows ? Math.max(0, rows.deletes.length - 1) : 0;
   const pointerStays = rows ? rows.stays.filter((file) => file.reason === 'pointer_file').length : 0;
+  const manualDelete = preview?.manual ? manualDeleteView(preview.names.host_name, preview.manual_remaining || rows?.deletes?.map((file) => file.path) || [], Boolean(preview.manual_remaining)) : null;
   const usedStays = rows ? rows.stays.filter((file) => file.reason === 'used_by_feeds').length : 0;
   const fileNoun = (count, singular, plural) => `${count} ${count === 1 ? singular : plural}`;
   const steps = retire && retireSteps(retire, retireCheckedAt);
@@ -3081,14 +3122,16 @@ function FeedDelete({ feed, draft, onListChanged }) {
         ${preview && html`<div class="group rows"><div class="facts delete-facts"><span class="label">File host</span><span>${preview.names.host_name}</span><span class="label">Path</span><span class="mono">${preview.names.path}</span></div></div>`}
         <ul class="delete-points">${DELETE_POINTS.map((point) => html`<li key=${point.text}><span class="mark" aria-hidden="true">${point.mark}</span><span>${point.text}${point.button && html` <strong>${point.button}</strong> ${point.after}`}</span></li>`)}</ul>
         <${DomainLine} domain=${feed.address_host} />
+        ${manualDelete && html`<p class="notice" role="status">${manualDelete.text}</p>
+          <ul class="delete-points">${manualDelete.addresses.map((address) => html`<li key=${address}><span class="mark" aria-hidden="true">•</span><span class="mono" data-fit-allow-break>${address}</span></li>`)}</ul>`}
         <div class="group rows"><label class="check delete-files"><input type="checkbox" checked=${withFiles} disabled=${action.busy}
-          onChange=${(event) => loadPreview(event.target.checked)} /><span>Also delete the audio and image files<span class="delete-count">${rows && !withFiles ? 'Studio deletes only the feed file.' : rows ? `Studio deletes ${fileNoun(removedFiles, 'file', 'files')}. ${fileNoun(rows.stays.length, 'file stays', 'files stay')}: ${fileNoun(pointerStays, 'pointer file', 'pointer files')}, and ${fileNoun(usedStays, 'file that another feed uses', 'files that another feed uses')}.` : 'Studio is counting the files.'}</span></span></label></div>
+          onChange=${(event) => loadPreview(event.target.checked)} /><span>${preview?.manual ? 'Also include the audio and image files' : 'Also delete the audio and image files'}<span class="delete-count">${preview?.manual ? '' : rows && !withFiles ? 'Studio deletes only the feed file.' : rows ? `Studio deletes ${fileNoun(removedFiles, 'file', 'files')}. ${fileNoun(rows.stays.length, 'file stays', 'files stay')}: ${fileNoun(pointerStays, 'pointer file', 'pointer files')}, and ${fileNoun(usedStays, 'file that another feed uses', 'files that another feed uses')}.` : 'Studio is counting the files.'}</span></span></label></div>
         ${preview && preview.names.publishers.map((publisher) => html`<p class="hint" key=${publisher.id}>“${publisher.title || 'Untitled feed'}” links to this feed.</p>`)}
         <div class="field"><label for=${`delete-title-${feed.id}`}>Type the title of the feed: ${preview ? preview.names.confirm_text : ''}</label>
           <input id=${`delete-title-${feed.id}`} autocomplete="off" value=${typed} onInput=${(event) => setTyped(event.target.value)} /></div>
         <${ErrorNotice} error=${action.error} />
       </div>
-      <footer><button class="button destructive" type="button" disabled=${action.busy || !preview || !deleteButtonEnabled(preview.names.confirm_text, typed)} onClick=${startDelete}>Delete</button>
+      <footer><button class="button destructive" type="button" disabled=${action.busy || !preview || !deleteButtonEnabled(preview.names.confirm_text, typed)} onClick=${startDelete}>${preview?.manual ? 'I Deleted These Files' : 'Delete'}</button>
         <button class="button" type="button" onClick=${() => finalRef.current.close()}>Cancel</button></footer>
     </dialog>`;
 }

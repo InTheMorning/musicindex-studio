@@ -92,6 +92,26 @@ pub(crate) async fn delete_draft(
     .await?;
     let removal = blocking_unlocked(move || Ok(read_removal(&facts, &index))).await?;
     feed_retire::ensure_index_removed(&removal)?;
+    let manual = blocking(shared.clone(), move |w| {
+        let row = w.collection.feed(id)?;
+        let is_manual = row.connector_id
+            .and_then(|connector| w.collection.connector(connector).ok())
+            .is_some_and(|connector| connector.kind == "manual");
+        if !is_manual { return Ok(None); }
+        let hosts = w.hosts()?;
+        let addresses = studio_core::manual_upload::delete_addresses(
+            &w.collection, &hosts, id, body.with_files,
+        ).map_err(crate::error::ApiError::from)?;
+        let names = feed_retire::delete_names(&w.collection, &w.library()?, id)?;
+        Ok(Some(json!({
+            "manual": true,
+            "names": names,
+            "summary": { "deletes": addresses.iter().map(|address| json!({ "path": address })).collect::<Vec<_>>(), "stays": [] },
+        })))
+    }).await?;
+    if let Some(answer) = manual {
+        return Ok(Json(answer));
+    }
     blocking(shared, move |w| {
         writer_check(w, id)?;
         let hosts = w.hosts()?;
@@ -103,6 +123,36 @@ pub(crate) async fn delete_draft(
         answer["summary"] = json!(started.summary);
         answer["names"] = json!(names);
         Ok(Json(answer))
+    })
+    .await
+}
+
+#[derive(Deserialize)]
+pub(crate) struct ManualDeleteConfirm {
+    #[serde(default)]
+    with_files: bool,
+}
+
+/// Check manual-host addresses after the user confirms a hand delete.
+pub(crate) async fn confirm_manual_delete(
+    State(shared): State<Shared>,
+    Path(id): Path<i64>,
+    Json(body): Json<ManualDeleteConfirm>,
+) -> ApiResult {
+    blocking(shared, move |w| {
+        let hosts = w.hosts()?;
+        let still_answers = studio_core::manual_upload::check_deleted(
+            &mut w.collection,
+            &hosts,
+            &w.web,
+            FeedId(id),
+            body.with_files,
+        )
+        .map_err(crate::error::ApiError::from)?;
+        let feed = w.collection.feed(FeedId(id))?;
+        Ok(Json(
+            json!({ "still_answers": still_answers, "done": feed.host_deleted }),
+        ))
     })
     .await
 }

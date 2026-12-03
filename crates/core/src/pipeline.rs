@@ -1019,12 +1019,12 @@ fn apply_merge(
     Ok(row)
 }
 
-/// Start a draft from the live file. It replaces an older draft.
+/// Start a draft from the live file, or the last saved write of a manual host.
+/// It replaces an older draft.
 ///
 /// # Errors
 ///
-/// Gives a [`PipelineError`] when the feed is read-only or the file does not
-/// exist.
+/// Gives a [`PipelineError`] when the feed is read-only or Studio has no saved file.
 pub fn start_draft(
     collection: &Collection,
     connector: &dyn Connector,
@@ -1032,10 +1032,30 @@ pub fn start_draft(
 ) -> Result<DraftRow, PipelineError> {
     let row = collection.feed(id)?;
     let (_, path) = writable(&row)?;
-    let file = connector.read(path)?.ok_or_else(|| {
+    // A manual file host gives a file only at a known public address. With no
+    // file there, the draft starts from the last verified write (ADR 0293
+    // items 13 and 26).
+    let file = match connector.read(path)? {
+        Some(file) => Some(file),
+        None if connector.is_manual() => {
+            collection
+                .written_xml(id)?
+                .map(|bytes| crate::connector::FileRead {
+                    version: crate::digest::content_version(&bytes),
+                    bytes,
+                    last_modified: None,
+                })
+        }
+        None => None,
+    }
+    .ok_or_else(|| {
         PipelineError::new(
             PipelineErrorKind::NotFound,
-            format!("{path} does not exist on the file host"),
+            if connector.is_manual() {
+                "the collection has no saved copy of the manual feed".to_owned()
+            } else {
+                format!("{path} does not exist on the file host")
+            },
         )
     })?;
     let draft = DraftRow {
@@ -3598,7 +3618,9 @@ fn feed_move(
         return Ok(None);
     }
     let from = hosts.get(from_id)?;
-    let method = if from.can_redirect() {
+    let method = if from.is_manual() {
+        FeedMoveMethod::None
+    } else if from.can_redirect() {
         FeedMoveMethod::Redirect
     } else {
         FeedMoveMethod::Pointer
@@ -5744,7 +5766,20 @@ fn write_draft_signed_inner(
         None => false,
     };
     let live = if from_host.is_some() {
-        let live = connector.read(&path)?;
+        let live = if connector.is_manual() {
+            match connector.read(&path)? {
+                Some(file) => Some(file),
+                None => collection
+                    .written_xml(id)?
+                    .map(|bytes| crate::connector::FileRead {
+                        version: crate::digest::content_version(&bytes),
+                        bytes,
+                        last_modified: None,
+                    }),
+            }
+        } else {
+            connector.read(&path)?
+        };
         let live_version = live.as_ref().map(|f| &f.version);
         let gone = source_gone && live.is_none();
         if !gone && live_version != draft.base_version.as_ref() {
@@ -5810,7 +5845,9 @@ fn write_draft_signed_inner(
     // writes the feed file to. Studio scans each one after the write
     // (ADR 0036 item 6).
     let mut touched: HashSet<ConnectorId> = HashSet::new();
-    touched.insert(connector_id);
+    if !connector.is_manual() {
+        touched.insert(connector_id);
+    }
 
     // Step 1: each upload and copy puts a library file on its host.
     put_uploads_and_copies(collection, hosts, library, &row, &operations, &mut touched)?;
@@ -6822,7 +6859,6 @@ fn put_moved_feed_file(
             )?;
             collection.add_feed_pointer(old.connector_id, old.path, id)?;
         }
-        // A feed with a host never has this method.
         FeedMoveMethod::None => {}
     }
     Ok(version)

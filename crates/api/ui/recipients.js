@@ -405,6 +405,14 @@ export function writableIds(changeSet) {
   return (changeSet.feeds || []).filter(isWritable).map((feed) => feed.feed_id);
 }
 
+// A release writes before its pages, including a manual-host release.
+export function changeSetWriteOrder(changeSet) {
+  return writableIds(changeSet).sort((a, b) => {
+    const medium = (id) => changeSet.feeds.find((feed) => feed.feed_id === id)?.medium;
+    return Number(medium(b) === 'music') - Number(medium(a) === 'music');
+  });
+}
+
 // The status of each feed at the start. A feed that is written is
 // `written`. A feed that needs a write is `waiting`.
 export function initialStatuses(changeSet) {

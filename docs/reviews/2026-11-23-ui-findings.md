@@ -962,3 +962,15 @@ Operator choice (2026-12-03):
 Recommendation: show a drawing first. `pages.js` owns the sequence of each editor page ([ADR 0258](../adr/0258-the-shell-and-the-editor-pages.md) items 30 to 41), so an ADR gives the new places.
 
 Status: open. Make no change until the operator check of rc.35 ends.
+
+### Finding 91: an artist with releases on a label and independent releases shows only below the label in the Catalog
+
+Observed on 2026-12-03 in the operator check of rc.33 steps 1 to 4. The operator gave "HeyCitizen's Test Album" the new label "Nathan Abbott". Overview then showed "Nathan Abbott › HeyCitizen" with 1 release and "Independent › HeyCitizen" with 2 releases. That is correct. The Catalog showed "HeyCitizen" only below "Labels › Nathan Abbott". The heading "Artists" was gone.
+
+Cause: [ADR 0282](../adr/0282-catalog-and-overview.md) item 44 makes a top row only of a feed with no feed above it. The label page now links the artist page, so the artist page is not a top row.
+
+Operator choice (2026-12-03): the Catalog shows "HeyCitizen" two times: one time below the label for its one release there, and one time for its 2 independent releases, as Overview does.
+
+Recommendation: show a drawing first. An ADR then changes ADR 0282 item 44. The count of each row gives the releases of that place.
+
+Status: open. Make no change until the operator check of rc.35 ends.

@@ -828,3 +828,13 @@ Observed on 2026-12-03 in the operator check of task 270. The person "Richard M 
 Recommendation: defect to examine. The picture gets the source line of the credits, as the website does. Examine also why the sheet lists the website but not the picture.
 
 Status: open. Make no change until the operator check of rc.35 ends.
+
+### Finding 79: the delete sheet "What do you want to do?" looks like it contradicts itself
+
+Observed on 2026-12-03 in the operator check of rc.35, on a feed at `music.cancelbandcamp.com`. The sheet had three rows: "Put the feed on a different file host", "Take the feed out of the apps" with "The file stays. You can stop this later.", and "Delete the file" with "Music Index does not hold this feed." The operator asked how the second row can be correct when the third row is correct.
+
+Cause: the line of the third row gives the reason why Studio permits the delete ([ADR 0283](../adr/0283-feed-moves-and-retirement.md) items 98 to 102), not what the delete does. The retire of the second row writes "Hide from apps" (item 108), and that tells the other apps, such as Podcast Index, to remove the feed. Music Index does not hold this feed, but other apps can still hold it. Thus the two rows are both correct, but the texts do not say why. Also, item 98 gives the title "Remove the file", and the UI shows "Delete the file".
+
+Recommendation: improvement. The line of the delete says what happens to the apps, for example "Apps that still list this feed lose it with no notice." When the feed is not retired, the sheet says that the retire tells the other apps first. Show drawings first. An ADR then changes ADR 0283 items 97 and 98.
+
+Status: open. Make no change until the operator check of rc.35 ends.

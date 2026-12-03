@@ -729,6 +729,8 @@ Show drawings first. The operator wants to think about the second part.
 
 Operator choice (2026-12-03): both parts of the second item. The pages with the name of the person show open, the other pages are in a closed fold, and a confirmation shows when the name of the selected page differs from the name of the person. The operator gave weight to the confirmation.
 
+Operator choice (2026-12-03) for the text: "Link to Their Artist or Label Page".
+
 Status: open. Make no change until the operator check of rc.35 ends.
 
 ### Finding 68: the menu "Usual role" does not put the roles of the person first
@@ -1043,6 +1045,8 @@ Meaning, read in `crates/api/ui/app.js` (ADR 0238 items 1, 2 and 7): the address
 
 Recommendation: improvement. The sheet gives one line of text, for example "Tea Song names this publisher feed. Use it as the label page, or make a new one." The address row shows the title and the art of the publisher feed. The two "Add from" rows do not show in this step. Show a drawing first.
 
+Operator choice (2026-12-03): the recommendation. A line "{release} names this publisher feed. Use it as the label page, or make a new label page.", then the card of the publisher feed with its title, its art and its role, then **Make a New Label Page**. The rows "Add from …" do not show in this step.
+
 Status: open. Make no change until the operator check of rc.35 ends.
 
 ### Finding 95: "Make a new label page from {release}" seems to do nothing
@@ -1065,5 +1069,15 @@ Observed on 2026-12-03 in the operator check of rc.35, in the explanation of the
 Three sheets use the result row `SearchResults`, and the fourth does not.
 
 Operator choice (2026-12-03): the recommendation. One search and one result row with covers in each sheet. The button and the sheet title say the job, for example "Find a label page", "Find a release to copy", "Fill this credit from a feed", "Find music to recommend" and "Find a page for {name}". An ADR records it with findings 89 and 93 to 95.
+
+Status: open. Make no change until the operator check of rc.35 ends.
+
+### Finding 97: the top bar of Overview does not count a draft that is not written
+
+Observed on 2026-12-03 in the operator check of rc.33 step 4. After **Undo** of the Catalog step, Overview said "1 page or release is not written." for the empty page "test". The top bar had no count and no **Review**.
+
+Operator choice (2026-12-03): the top bar of Overview counts each draft that is not written, and **Review** opens the list of the drafts. The bar and the notice always agree.
+
+Recommendation: show a drawing first. An ADR changes [ADR 0290](../adr/0290-durations-from-the-files-undo-in-the-bar-paid-addresses-first-and-a-shorter-catalog-review.md) items 8 and 9, which give the bar of Overview.
 
 Status: open. Make no change until the operator check of rc.35 ends.

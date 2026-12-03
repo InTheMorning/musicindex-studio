@@ -1093,6 +1093,29 @@ fn a_new_publisher_feed_has_the_publisher_medium_in_its_draft_and_row() {
 }
 
 #[test]
+fn a_second_new_feed_with_the_path_of_an_unwritten_feed_is_refused() {
+    let (_dir, mut collection, connector, connector_id, _hosts, _library) = new_setup();
+    let make = |collection: &mut Collection| {
+        pipeline::new_feed(
+            collection,
+            connector.as_ref(),
+            connector_id,
+            "sink-or-swim-ep.xml",
+            "Sink or Swim (EP)",
+            "Sara Jade",
+            "music",
+        )
+    };
+    make(&mut collection).unwrap();
+    let error = make(&mut collection).unwrap_err();
+    assert_eq!(
+        error.kind(),
+        studio_core::pipeline::PipelineErrorKind::FileExists,
+        "Finding 62: a feed of the file host has the path already, and its first write puts its file there. Fix the path check of new_feed_with."
+    );
+}
+
+#[test]
 fn a_new_feed_makes_a_draft_with_no_hosted_file() {
     let (dir, mut collection, connector, connector_id, _hosts, _library) = new_setup();
     let id = pipeline::new_feed(

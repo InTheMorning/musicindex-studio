@@ -260,6 +260,20 @@ export function feedFileStart(title) {
   return stem === '' ? '' : `${stem}.xml`;
 }
 
+// The start value of the feed file of a new feed: the name from the title,
+// with "-2", "-3" and so on when a feed of the same file host has that name.
+// The core refuses a taken path (finding 62).
+export function freeFeedFile(title, feeds, connectorId) {
+  const start = feedFileStart(title);
+  if (!start) return start;
+  const taken = new Set((feeds || [])
+    .filter((f) => connectorId != null && Number(f.connector_id) === Number(connectorId))
+    .map((f) => f.path));
+  if (!taken.has(start)) return start;
+  const stem = start.slice(0, -'.xml'.length);
+  for (let n = 2; ; n += 1) if (!taken.has(`${stem}-${n}.xml`)) return `${stem}-${n}.xml`;
+}
+
 // A new release has no track, so it needs its first track at once. A copy of
 // a found feed has the tracks of that feed, except when the copy failed
 // (finding 44 of docs/reviews/2026-11-23-ui-findings.md). `makeInfo` is the

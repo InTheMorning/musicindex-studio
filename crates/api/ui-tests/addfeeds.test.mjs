@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { addMenuEntries, addSearchRows, addRowIsArtist, addSheetRows, addResultMark, addFoundValues, foundPageValues, foundPages, foundIndexPage, makeFields, makeTitle, feedFileStart, parentCard, MAKE_TYPES, RELEASE_KINDS, makeTypeVisible, folderMatchReport } from '../ui/addfeeds.js';
+import { addMenuEntries, addSearchRows, addRowIsArtist, addSheetRows, addResultMark, addFoundValues, foundPageValues, foundPages, foundIndexPage, makeFields, makeTitle, feedFileStart, freeFeedFile, parentCard, MAKE_TYPES, RELEASE_KINDS, makeTypeVisible, folderMatchReport } from '../ui/addfeeds.js';
 
 import { releaseAdd } from '../ui/welcome.js';
 
@@ -261,4 +261,17 @@ test('the page list keeps the pages of the role and the pages with no role', () 
   assert.deepEqual(foundPages(pages, 'artist').map((p) => p.feed_guid), ['a', 'c', 'd'], owner);
   assert.deepEqual(foundPages(pages, 'hosting').map((p) => p.feed_guid), ['c'], owner);
   assert.deepEqual(foundPages(null, 'artist'), [], owner);
+});
+
+test('finding 62: a new feed gets a feed file name that its file host does not have', () => {
+  const message = 'Finding 62: propose a free name, because the core refuses a path that a feed of the same file host has. Fix freeFeedFile.';
+  const feeds = [
+    { connector_id: 1, path: 'sink-or-swim-ep.xml' },
+    { connector_id: 1, path: 'sink-or-swim-ep-2.xml' },
+    { connector_id: 2, path: 'overboard.xml' },
+  ];
+  assert.equal(freeFeedFile('Sink or Swim (EP)', feeds, 1), 'sink-or-swim-ep-3.xml', message);
+  assert.equal(freeFeedFile('Overboard', feeds, 1), 'overboard.xml', message);
+  assert.equal(freeFeedFile('Overboard', feeds, 2), 'overboard-2.xml', message);
+  assert.equal(freeFeedFile('', feeds, 1), '', message);
 });

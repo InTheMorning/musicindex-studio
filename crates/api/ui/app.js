@@ -22,7 +22,7 @@ import {
   prfOutputOf, passkeyBrowserCode, defaultPasskeyName,
   nip46State, nip46ErrorText, isBunkerAddress, qrSource, UNLOCK_AGAIN_TEXT, needsRecentUnlock,
 } from './account.js';
-import { addMenuEntries, addSearchRows, addRowIsArtist, addSheetRows, addResultMark, addFoundValues, foundPageValues, foundPages, foundIndexPage, MAKE_TYPES, RELEASE_KINDS, makeFields, makeTitle, feedFileStart, parentCard, shouldAddTracksAfterNewRelease, makeTypeVisible, folderMatchReport, copyValueLabel, sourceHostValueIds, sourceHostLine, sourceHostTitle, copyLine, bringFilesLabel } from './addfeeds.js';
+import { addMenuEntries, addSearchRows, addRowIsArtist, addSheetRows, addResultMark, addFoundValues, foundPageValues, foundPages, foundIndexPage, MAKE_TYPES, RELEASE_KINDS, makeFields, makeTitle, feedFileStart, freeFeedFile, parentCard, shouldAddTracksAfterNewRelease, makeTypeVisible, folderMatchReport, copyValueLabel, sourceHostValueIds, sourceHostLine, sourceHostTitle, copyLine, bringFilesLabel } from './addfeeds.js';
 import { WELCOME, HOST_STEP, showWelcome, welcomeSteps, pathTexts, hostStepModel, hostTypeOptions, welcomeBody, releaseAdd, releaseArtistChoices, libraryResult } from './welcome.js';
 import { isLiveItem } from './live.js';
 import { appRowLines, pairingPhase, pairingNotice, doneRemovesApp } from './apps.js';
@@ -1685,7 +1685,7 @@ function MakeFeedForm({ connectors, feeds, startType, start = {}, onAdded, onKin
   const bringFilesText = bringFilesLabel(copyPreview && { ...copyPreview, file_host: selectedFileHost });
   useEffect(() => { if (onKind) onKind({ type, role, parent: card ? card.title : null }); }, [type, role, card && card.title]);
   const fields = makeFields(type);
-  const path = typedPath ?? feedFileStart(title);
+  const path = typedPath ?? freeFeedFile(title, feeds, connectorId);
   const formError = splitError(error, ['no_public_address', 'file_exists']);
   const changeParent = (id) => {
     setParentId(id);

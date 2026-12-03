@@ -1478,6 +1478,19 @@ pub fn new_feed_with(
             format!("a file exists at {path} already"),
         ));
     }
+    // A feed that was never written has no file on the host yet. Its path is
+    // taken all the same, because its first write puts its file there
+    // (finding 62 of docs/reviews/2026-11-23-ui-findings.md).
+    if collection
+        .feeds()?
+        .iter()
+        .any(|row| row.connector_id == Some(connector_id) && row.path.as_deref() == Some(path))
+    {
+        return Err(PipelineError::new(
+            PipelineErrorKind::FileExists,
+            format!("a feed of this file host has the path {path} already"),
+        ));
+    }
     let mut doc = Document::parse(NEW_FEED_TEMPLATE)?;
     let guid = address
         .as_deref()

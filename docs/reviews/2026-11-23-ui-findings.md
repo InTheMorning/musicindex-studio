@@ -658,4 +658,4 @@ Observed on 2026-12-03 in the walk of task 276d. The walk data had a copy of "Si
 
 Recommendation: defect. The form or the core refuses a file name that a feed of the same file host already has, or proposes a free name, for example `sink-or-swim-ep-2.xml`. Examine first if the core refuses it at the write.
 
-Status: open.
+Status: corrected on 2026-12-03. The core refused only a file that the host already has, and the copy of the walk was never written. `new_feed_with` in `crates/core/src/pipeline.rs` now also refuses a path that a feed of the same file host has, with `file_exists`. `freeFeedFile` in `crates/api/ui/addfeeds.js` proposes `sink-or-swim-ep-2.xml` and so on. A core test and a Node test examine them. One API test made two feeds with the path `second.xml` on one file host, and it now uses its own path.

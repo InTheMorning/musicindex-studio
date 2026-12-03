@@ -21938,7 +21938,7 @@ async fn catalog_preview_uses_the_tree_parent_and_changes_no_draft() {
         .unwrap();
     let second_release = make_feed(
         &app,
-        new_feed_body(connector, "second.xml", "Second", None, None),
+        new_feed_body(connector, "second-release.xml", "Second", None, None),
     )
     .await["id"]
         .as_i64()

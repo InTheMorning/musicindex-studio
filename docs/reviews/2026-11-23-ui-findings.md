@@ -986,3 +986,23 @@ The operator answered two questions. "Nathan Abbott" is a page that was in the c
 Recommendation: defect to examine. A discard keeps the page of the person, or opens the page above. Examine why "Nathan Abbott" keeps a pencil after its discard.
 
 Status: open. Make no change until the operator check of rc.35 ends.
+
+### Finding 93: "Find on Music Index" for a label page shows releases, and no publisher feed first
+
+Observed on 2026-12-03 in the operator check of rc.33 step 4, in "Find on Music Index" from the sheet of a new label page. A search for "sara jade" and for "nathan abb" gave a list "Feeds" of releases, each with "Feed · {artist}". No publisher feed showed first, and the word "Feed" does not say that a row is a release.
+
+Operator choice (2026-12-03): a search for a page shows the publisher feeds first.
+
+Recommendation: improvement. The publisher feeds come first, in their own group, with their role words. The other rows use the kind words of the glossary, for example "Album" or "Single", not "Feed". Show a drawing first.
+
+Status: open. Make no change until the operator check of rc.35 ends.
+
+### Finding 94: the sheet after a selected release does not say what its rows do
+
+Observed on 2026-12-03 in the same sheet. The operator selected the release "Tea Song". The sheet then showed "‹ Results" with "Tea Song", a row with only the address `https://headstarts.uk/msp/publisher-feeds/nathan-abbott-everything.xml`, the row "Make a new label page from Tea Song", and below them "Add from a File Host Folder…" and "Add from MSP 2.0 Backups…". The sheet does not say what each row does.
+
+Meaning, read in `crates/api/ui/app.js` (ADR 0238 items 1, 2 and 7): the address row is the publisher feed that "Tea Song" names, and it adds that feed as the label page. "Make a new label page from Tea Song" makes a new label page from the values of the release. The two "Add from" rows are the other add rows of the sheet, and they do not belong to "Tea Song".
+
+Recommendation: improvement. The sheet gives one line of text, for example "Tea Song names this publisher feed. Use it as the label page, or make a new one." The address row shows the title and the art of the publisher feed. The two "Add from" rows do not show in this step. Show a drawing first.
+
+Status: open. Make no change until the operator check of rc.35 ends.

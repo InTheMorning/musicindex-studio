@@ -77,8 +77,8 @@ The write pipeline of Studio writes with a conditional write, keeps a snapshot f
 ### Links Between Pages And Releases
 
 30. A link can join a feed on a `manual` file host (ADR 0255 item 5). Each side keeps its own diff and its own write (ADR 0255 item 8). A change set with a feed on a `manual` file host shows **Upload by Hand…** for that feed, and the release comes before its pages, as ADR 0255 item 8 says.
-31. A link to a feed on a `manual` file host has the `feedGuid` and no `feedUrl` while the check box of item 1 is off, as ADR 0255 item 12 allows. Each upload on such a site gives a new address. A `feedUrl` would then put a new change into the other feed of the link after each upload, and that loop does not end. Music Index and Podcast Index find a linked feed by its `feedGuid`. When the check box is on, the link has the `feedUrl` of the known address. A link to a feed with no known address has no `feedUrl`.
-32. When the check box of item 1 is on and item 20 or item 29 records an address, the core puts the `feedUrl` into each draft that links to the feed by its GUID. Each of these drafts gets its own Review and its own write. With the check box off, the core changes no draft.
+31. While the check box of item 1 is off, a link to a feed on a `manual` file host has the `feedGuid` and no `feedUrl`. ADR 0255 item 12 allows this. Each upload on such a site gives a new address. A `feedUrl` would then put a new change into the other feed of the link after each upload, and that loop does not end. Music Index and Podcast Index find a linked feed by its `feedGuid`. When the check box is on, the link has the `feedUrl` of the known address. A link to a feed with no known address has no `feedUrl`.
+32. Item 20 or item 29 can record an address while the check box of item 1 is on. The core then puts the `feedUrl` into each draft that links to the feed by its GUID. Each of these drafts gets its own Review and its own write. With the check box off, the core changes no draft.
 
 ### Moves, Retirement And Deletion
 

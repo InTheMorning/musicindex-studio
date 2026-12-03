@@ -659,3 +659,18 @@ Observed on 2026-12-03 in the walk of task 276d. The walk data had a copy of "Si
 Recommendation: defect. The form or the core refuses a file name that a feed of the same file host already has, or proposes a free name, for example `sink-or-swim-ep-2.xml`. Examine first if the core refuses it at the write.
 
 Status: corrected on 2026-12-03. The core refused only a file that the host already has, and the copy of the walk was never written. `new_feed_with` in `crates/core/src/pipeline.rs` now also refuses a path that a feed of the same file host has, with `file_exists`. `freeFeedFile` in `crates/api/ui/addfeeds.js` proposes `sink-or-swim-ep-2.xml` and so on. A core test and a Node test examine them. One API test made two feeds with the path `second.xml` on one file host, and it now uses its own path.
+
+### Finding 63: the start notice "Studio took 2 newer files from outside Studio. Your edits stay." is not clear
+
+Observed on 2026-12-03 in the operator check of rc.35 with the release binary on the operator's data. At the start, Overview showed "Studio took 2 newer files from outside Studio. Your edits stay." with **Show the List**. `startNotice` in `crates/api/ui/outsidecheck.js` makes the text (ADR 0288 item 9). The operator found the text not ideal.
+
+Possible causes (inference, not confirmed with the operator):
+
+- "Files" is a word of the file host. The person thinks of releases and pages, and the other line of the same notice uses `kindsText`, for example "2 releases".
+- The notice does not name the feeds. The person must open the list to know which releases changed.
+- "Your edits stay" also shows when no feed of the notice had edits. The answer `taken` (no edits) and the answer `merged` (edits kept) get one text.
+- The text does not say who or what changed the feeds, or that the person must make no selection.
+
+Recommendation: improvement. Get the cause from the operator, then show drawings of two or three texts before a change. ADR 0288 item 9 gives the notice, thus a change of the text can make an amended ADR necessary.
+
+Status: open. Make no change until the operator check of rc.35 ends.

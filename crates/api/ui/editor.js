@@ -2638,7 +2638,14 @@ function ManualUploadSheet({ feedId, hostName, diff, open, onClose, onReview, on
     try {
       await api(`/feeds/${feedId}/upload-session`, { method: 'POST', body: { diff_id: diffId } });
       await load();
-    } catch (problem) { setError(problem); }
+    } catch (problem) {
+      // After the files of item 18, the draft has a newer diff than Review.
+      // The saved session then shows, and its feed row offers Review the Feed.
+      if (problem.code === 'diff_not_approved') {
+        try { await load(); return; } catch (_) { /* The first error shows. */ }
+      }
+      setError(problem);
+    }
     finally { setBusy(false); }
   };
   useEffect(() => {
@@ -2706,8 +2713,8 @@ function ManualUploadSheet({ feedId, hostName, diff, open, onClose, onReview, on
           <div class="actions">${row.status === 'different' && html`<button class="button" type="button" disabled=${busy} onClick=${() => accept(row)}>Use It Anyway</button>`}
           <button class="button action" type="button" disabled=${busy} onClick=${() => check(row)}>${row.status === 'open' ? 'Check Address' : 'Paste Again'}</button></div>`
           : html`${addressWarning && html`<div class="notice warning" role="status">
-              <strong><${Icon} name="alert" />${breakableText(addressWarning.before)}</strong>
-              <p>${breakableText(addressWarning.now)}</p><p>${addressWarning.text}</p>
+              <p class="upload-address" data-fit-allow-break><${Icon} name="alert" /> ${addressWarning.before}</p>
+              <p class="upload-address" data-fit-allow-break>${addressWarning.now}</p><p>${addressWarning.text}</p>
               <div class="actions"><button class="button" type="button" disabled=${busy} onClick=${() => { setAddresses({ ...addresses, feed: '' }); setError(null); }}>${addressWarning.pasteAgain}</button>
                 <button class="button primary" type="button" disabled=${busy} onClick=${useNewAddress}>${addressWarning.useNewAddress}</button></div>
             </div>`}

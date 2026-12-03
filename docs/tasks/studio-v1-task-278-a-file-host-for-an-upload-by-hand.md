@@ -26,6 +26,9 @@ Status: in progress.
   - A copied track has an OP3 prefix in front of its placeholder, and the sheet did not find it. `media::plain_address` keeps a placeholder, and the replace keeps the OP3 prefix in front of the pasted address (item 36).
 - The walk of 278c: "Sink or Swim (EP)" copied to the file host "Bandzoogle" gives seven rows. A local web server serves the first track, and its row shows "✓ checked". The add form and the sheet pass the fit check at 390 px and 761 px.
 - Packet 278d, steps 1, 2 and 6, is built: the warning of item 28, the move of item 29 (`manual_upload::use_new_address`) and the fill of item 32 (`pipeline::fill_feed_url`). A verified address replaces a different `feedUrl` of a link with the same `feedGuid`. Steps 3 to 5 are open.
+- The full walk of packet 278e ran with a local server in place of Bandzoogle and a helper that uploads each file through its **Save File** ticket. The copy of "Sink or Swim (EP)" checked six files, asked for **Review the Feed**, and wrote the feed at `/files/1449863/sink-or-swim-ep-1.xml`. A second change at `/files/1449864/sink-or-swim-ep-2.xml` showed the warning of item 28, and **Use the New Address** recorded the move. The feed has a random version 4 GUID. The walk found two defects, and the main session corrected them:
+  - A sheet that opened again after the file rows showed only an error, because Review still had the older diff. The sheet now shows the saved session, and its feed row offers **Review the Feed**.
+  - At 390 px the warning of item 28 went past the sheet. Each row now has one column of `minmax(0, 1fr)`, and the address lines can break.
 
 Read ADR 0293 first, with ADR 0007, ADR 0015, ADR 0255 items 5 to 12 and ADR 0283 items 108 to 116. The packets change the same files. Start each packet only after the packet before it is committed.
 

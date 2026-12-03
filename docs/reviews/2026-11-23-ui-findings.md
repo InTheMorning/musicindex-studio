@@ -918,3 +918,13 @@ The notice "The feed file of this release is deleted from its file host." with *
 Recommendation: defect. After a delete, Review says that the file is deleted, and it offers **Put the File Back** ([ADR 0283](../adr/0283-feed-moves-and-retirement.md) items 122, 123 and 127). Examine first which state of the API gives the panel of a read-only feed.
 
 Status: open. Make no change until the operator check of rc.35 ends.
+
+### Finding 87: "Support links for this track" goes back to the release support links
+
+Observed on 2026-12-03 in the operator check of rc.34 step 5, on track 16 "Check Your Pockets" of "The Heycitizen Experience". The operator selected "Support links for this track" in the menu "Support links". The menu went back to "Use the release support links", and nothing changed.
+
+Cause, read in the code: `useTrackFundings` in `crates/api/ui/editor.js` copies the support links of the release into the track (`withTrackFundings` in `crates/api/ui/credits.js`). `usesAlbumFundings` gives true for a track with no support links. Thus, when the release has no support links, the track gets an empty list, and the menu shows the release support links again. The menu "Credits" does not have this defect, because `useTrackCredits` adds an open empty credit.
+
+Recommendation: defect. The track gets an open empty support link when the release has none, as the credits do. A Node test examines the case of a release with no support links.
+
+Status: open. Make no change until the operator check of rc.35 ends.

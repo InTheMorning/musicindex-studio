@@ -892,3 +892,21 @@ Cause: Studio reads Music Index only when the page opens and when the person sel
 Recommendation: improvement. After a write of the retire, Studio checks again by itself at intervals for a limited time, and the step says so, for example "Music Index reads the feed after the podping. Studio checks again by itself." **Check Again** stays for a later visit. Show a drawing first. An ADR then changes ADR 0283 item 109.
 
 Status: open. Make no change until the operator check of rc.35 ends.
+
+### Finding 85: "Also delete the audio and image files" gives only a count
+
+Observed on 2026-12-03 in the operator check of task 271, in "Delete the Feed File" of "Retire Check". The row "Also delete the audio and image files" has one checkbox and the line "Studio deletes 2 files. 0 files stay: 0 pointer files, and 0 files that another feed uses." The row does not name the files. Review then names them, each with **Undo**.
+
+Operator choice (2026-12-03): when the person opens the row, it shows a list of the files, each with its own checkbox.
+
+Recommendation: show a drawing first. The core gives the list of the files, and the UI calculates no rule ([ADR 0065](../adr/0065-the-core-applies-each-feed-rule.md)).
+
+Status: open. Make no change until the operator check of rc.35 ends.
+
+### Finding 86: Review of a deleted feed says "The draft is the same as the hosted file" and offers a file host
+
+Observed on 2026-12-03 in the operator check of task 271. After the write of the delete of "Retire Check", **Review** in the top bar was still on. Review said "The draft is the same as the hosted file." and "Studio cannot write to the file host of this feed. Connect that file host, or move the feed to a file host that you connected." with **Connect the File Host of This File**, **Move to This File Host** and **Discard the Draft**. The hosted file does not exist after the delete, and the file host is connected.
+
+Recommendation: defect. After a delete, Review says that the file is deleted, and it offers **Put the File Back** ([ADR 0283](../adr/0283-feed-moves-and-retirement.md) items 122, 123 and 127). Examine first which state of the API gives the panel of a read-only feed.
+
+Status: open. Make no change until the operator check of rc.35 ends.

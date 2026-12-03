@@ -2177,14 +2177,23 @@ function ReviewSheet({ feedId, feedConnectorId, draft, open, mergeRequest = 0, o
   const manualHost = (connectors || []).find((connector) => connector.id === hostId)?.kind === 'manual';
   const manualSourceHost = (connectors || []).find((connector) => connector.id === feedConnectorId && connector.kind === 'manual');
   // A verified upload by hand ends as a write does (ADR 0293 item 20).
+  // The sheet gives the written feed, or null when the person closes it to
+  // continue later (ADR 0293 item 24). Review then writes the linked pages
+  // as after each other write (item 30).
+  const manualFinish = useRef(null);
+  const uploadRelease = () => new Promise((resolve) => {
+    manualFinish.current = resolve;
+    setManualUploadOpen(true);
+  });
   const manualWritten = async (feed) => {
-    setDiff(null);
-    await draft.load();
-    onOpsCleared();
-    onWritten(feed);
-    window.dispatchEvent(new Event(ANNOUNCE_RELOAD));
-    window.dispatchEvent(new CustomEvent(OUTSIDE_RECHECK, { detail: { id: feed.id } }));
-    ref.current.close();
+    setManualUploadOpen(false);
+    manualFinish.current?.(feed);
+    manualFinish.current = null;
+  };
+  const manualClosed = () => {
+    setManualUploadOpen(false);
+    manualFinish.current?.(null);
+    manualFinish.current = null;
   };
   const signerHost = hostUsesSigner((connectors || []).find((c) => c.id === hostId));
   // The signer of the write: the NIP-07 signer of the browser, or else the
@@ -2255,11 +2264,16 @@ function ReviewSheet({ feedId, feedConnectorId, draft, open, mergeRequest = 0, o
   };
   const write = () => { setDiscarding(false); return run(async () => {
     const linkedRows = rowsToWrite(alsoShown);
+    const upload = manualHost;
     if ((diff?.newer_writer === true || linkedRows.some((row) => row.diff?.newer_writer === true))
       && !await askConfirm(CONFIRMS.olderStudioWrite())) return;
     const beforeRows = linkedRows.filter((row) => row.side === 'release');
     const pageRows = linkedRows.filter((row) => row.side === 'page');
-    const writeRelease = async () => {
+    const writeRelease = upload ? async () => {
+      const feed = await uploadRelease();
+      if (!feed) throw Object.assign(new Error('closed'), { uploadClosed: true });
+      return feed;
+    } : async () => {
       let feed;
       let signedEvents = [];
       try {
@@ -2288,24 +2302,39 @@ function ReviewSheet({ feedId, feedConnectorId, draft, open, mergeRequest = 0, o
     };
     // The release is written first. When it fails, no page is written. When
     // a page fails, the release stays written (ADR 0231 item 9).
-    const { feed, beforeFeeds, pageFeeds } = await writeInOrder({
-      before: beforeRows.map((row) => ({ id: row.id, title: row.title, run: () => writePage(row) })),
-      release: writeRelease,
-      pages: pageRows.map((row) => ({ id: row.id, title: row.title, run: () => writePage(row) })),
-      onReleaseWritten: async (feed) => {
-        setDiff(null);
-        await draft.load();
-        onOpsCleared();
-        onWritten(feed);
-        // The feed page loads the new announcements.
-        window.dispatchEvent(new Event(ANNOUNCE_RELOAD));
-        window.dispatchEvent(new CustomEvent(OUTSIDE_RECHECK, { detail: { id: feed.id } }));
-      },
-      onLinkedWritten: async (linkedFeed) => {
-        window.dispatchEvent(new CustomEvent(OUTSIDE_RECHECK, { detail: { id: linkedFeed.id } }));
-        await onListChanged?.();
-      },
-    });
+    let written;
+    try {
+      written = await writeInOrder({
+        before: beforeRows.map((row) => ({ id: row.id, title: row.title, run: () => writePage(row) })),
+        release: writeRelease,
+        // An upload by hand gives the release its address only now, and the
+        // core puts it into each linked draft (ADR 0293 item 32). That draft
+        // then needs its own Review.
+        pages: pageRows.map((row) => ({ id: row.id, title: row.title, run: upload ? async () => {
+          const fresh = await api(`/feeds/${row.id}/diff`);
+          if (fresh.id !== row.diff.id) throw Object.assign(new Error('The page has a new change.'), { code: 'page_needs_review' });
+          return writePage(row);
+        } : () => writePage(row) })),
+        onReleaseWritten: async (feed) => {
+          setDiff(null);
+          await draft.load();
+          onOpsCleared();
+          onWritten(feed);
+          // The feed page loads the new announcements.
+          window.dispatchEvent(new Event(ANNOUNCE_RELOAD));
+          window.dispatchEvent(new CustomEvent(OUTSIDE_RECHECK, { detail: { id: feed.id } }));
+        },
+        onLinkedWritten: async (linkedFeed) => {
+          window.dispatchEvent(new CustomEvent(OUTSIDE_RECHECK, { detail: { id: linkedFeed.id } }));
+          await onListChanged?.();
+        },
+      });
+    } catch (e) {
+      // A closed upload sheet is not an error. The session stays.
+      if (e.uploadClosed) return;
+      throw e;
+    }
+    const { feed, beforeFeeds, pageFeeds } = written;
     if (deletion || diff.grants.length > 0) {
       ref.current.close();
     } else {
@@ -2467,7 +2496,10 @@ function ReviewSheet({ feedId, feedConnectorId, draft, open, mergeRequest = 0, o
   const chooseNewArtist = (release = null) => { ref.current.close(); onMakeArtist(release ? { release } : {}); };
   // The error of a write shows in the footer, directly above the check box
   // "Send a podping" (ADR 0228 item 16).
-  const writeError = pageFailure
+  const writeError = pageFailure && pageFailure.code === 'page_needs_review'
+    ? html`<div class="notice" role="status"><p>The release is written. Its address is now in “${pageFailure.pageTitle}”, so “${pageFailure.pageTitle}” has a new change. Open it and select <strong>Review</strong>.</p>
+        <div class="actions"><button class="button" type="button" onClick=${() => { ref.current.close(); go({ name: 'feed', id: pageFailure.pageId }); }}>Open ${pageFailure.pageTitle}</button></div></div>`
+    : pageFailure
     ? html`<div><${ErrorNotice} error=${pageFailure} action=${pageWriteFailed(pageFailure.pageTitle)} />
         ${pageFailure.code === 'conflict' && pageFailure.pageId != null && html`<div class="actions"><button class="button" type="button" onClick=${() => { window.dispatchEvent(new CustomEvent(OUTSIDE_TAKE, { detail: { id: pageFailure.pageId, result: 'choose' } })); go({ name: 'feed', id: pageFailure.pageId }); }}>Open ${pageFailure.pageTitle}</button></div>`}</div>`
     : conflict
@@ -2494,7 +2526,7 @@ function ReviewSheet({ feedId, feedConnectorId, draft, open, mergeRequest = 0, o
         ${result.changedPage && html`<div class="actions"><span>${result.changedPage.title} also changed.</span>
           <button class="button" type="button" onClick=${() => { ref.current.close(); go({ name: 'feed', id: result.changedPage.id }); }}>Open ${result.changedPage.title}</button></div>`}
         ${result.address && html`<div class="write-result-address"><div class="notice-label">Public address</div>
-          <div class="write-result-url"><span class="mono">${result.address}</span><${CopyButton} text=${result.address} label="the public address" /></div></div>`}
+          <div class="write-result-url"><span class="mono" data-fit-allow-break>${result.address}</span><${CopyButton} text=${result.address} label="the public address" /></div></div>`}
         ${result.warning && html`<div class="notice warning" role="status"><strong><${Icon} name="alert" />${result.warning.title}</strong>
           <p>${result.warning.text}</p><div class="actions"><button class="button action" type="button" onClick=${() => {
             ref.current.close();
@@ -2631,14 +2663,14 @@ function ReviewSheet({ feedId, feedConnectorId, draft, open, mergeRequest = 0, o
         ${progress ? signProgressLabel(progress) : busy ? 'Writing…' : deletion.label}</button>`}
       <button class=${`button${deletion ? '' : ' destructive'}`} type="button" disabled=${busy || (!deletion && !draft.changed)} onClick=${discard}>${deletion && deletion.cancel ? deletion.cancel : reviewRemoveLabel(feeds.find((f) => f.id === feedId) || {})}</button>
       ${!deletion && diff && (pageRefusal || linkedStop || addressPanel) && html`<button class="button primary" type="button" disabled>${busy ? 'Writing…' : 'Write to the File Host'}</button>`}
-      ${!deletion && diff && hasWork && !addressesBlocked && !choosing && html`<button class="button primary" type="button" disabled=${busy || waiting || needsSigner || streamRefusal || alsoPending || blocksWrite(links) || (guid && !guid.confirmed) || Boolean(merge)} onClick=${manualHost ? () => setManualUploadOpen(true) : write}>
+      ${!deletion && diff && hasWork && !addressesBlocked && !choosing && html`<button class="button primary" type="button" disabled=${busy || waiting || needsSigner || streamRefusal || alsoPending || blocksWrite(links) || (guid && !guid.confirmed) || Boolean(merge)} onClick=${write}>
         ${progress ? signProgressLabel(progress) : busy ? 'Writing…' : manualHost ? 'Upload by Hand…' : 'Write to the File Host'}</button>`}
       `}
       ${result && html`<button class="button primary" type="button" onClick=${() => ref.current.close()}>Close</button>`}
     </footer>
     <${ReviewCorrectSheet} target=${correcting} feeds=${feeds} onApplied=${afterCorrection} onClose=${() => setCorrecting(null)} />
     <${ManualUploadSheet} feedId=${feedId} hostName=${(connectors || []).find((connector) => connector.id === hostId)?.name || 'file host'} diff=${diff}
-      open=${manualUploadOpen} onClose=${() => setManualUploadOpen(false)} onReview=${async () => { await refreshReviewDiff(); }}
+      open=${manualUploadOpen} onClose=${manualClosed} onReview=${async () => { await refreshReviewDiff(); }}
       onWritten=${manualWritten} />
     ${linkedManualUpload && html`<${ManualUploadSheet} feedId=${linkedManualUpload.row.id} hostName=${linkedManualUpload.hostName}
       diff=${linkedManualUpload.row.diff} open=${true} onReview=${async () => { await checkLinks(); }}

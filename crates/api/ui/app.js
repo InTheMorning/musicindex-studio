@@ -3154,6 +3154,8 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
   const [baseUrl, setBaseUrl] = useState(config.base_url || '');
   const isNsite = connector.kind === 'nsite';
   const isBlossom = connector.kind === 'blossom';
+  // A file host for an upload by hand has no folder and no file list (ADR 0293 item 2).
+  const isManual = connector.kind === 'manual';
   const isNostr = isNsite || isBlossom;
   // The temporary area of a server has no settings, so it has no form (ADR 0122 item 9).
   const isTemporary = connector.kind === 'temporary';
@@ -3176,7 +3178,7 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
     run(async () => {
       const body = isNostr
         ? { name: name.trim(), servers: addressLines(servers), ...(isNsite ? { relays: addressLines(relays), gateway: gateway.trim() } : {}) }
-        : { name: name.trim(), base_url: baseUrl };
+        : isManual ? { name: name.trim() } : { name: name.trim(), base_url: baseUrl };
       await api(`/connectors/${connector.id}`, { method: 'PUT', body });
       setEditing(false);
       onChanged();
@@ -3226,7 +3228,7 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
   return html`<article class="panel host">
     <${MoveAllSheet} open=${movingAll} connector=${connector} connectors=${connectors} onMoved=${onMoved} onClose=${() => setMovingAll(false)} />
     <header class="host-head">
-      <span class="eyebrow">${isTemporary ? 'Temporary area' : isS3 ? 'S3 or R2 bucket' : isSftp ? 'SFTP server' : isNsite ? 'nsite site' : isBlossom ? 'Blossom server' : 'Folder on this computer'}</span>
+      <span class="eyebrow">${isTemporary ? 'Temporary area' : isS3 ? 'S3 or R2 bucket' : isSftp ? 'SFTP server' : isNsite ? 'nsite site' : isBlossom ? 'Blossom server' : isManual ? 'Upload by hand' : 'Folder on this computer'}</span>
       ${!editing && html`<div class="actions">
         <button class="button destructive" type="button" disabled=${removeBusy}
           aria-label=${`Remove the file host ${connector.name}`} onClick=${onRemove}>Remove</button>
@@ -3246,10 +3248,10 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
             ${isNsite && html`<${Field} id=${`host-${connector.id}-gateway`} label="Gateway" autocomplete="off"
               error=${nostrErrors.fields.gateway} value=${gateway} onInput=${(e) => setGateway(e.target.value)} />`}
             ${nostrErrors.notice}`}
-          ${!isNostr && html`<${Field} id=${`host-${connector.id}-url`} label=${`Public address of the ${noun}`} type="url"
+          ${!isNostr && !isManual && html`<${Field} id=${`host-${connector.id}-url`} label=${`Public address of the ${noun}`} type="url"
             placeholder="https://music.example.com/feeds" error=${addressError.field}
             value=${baseUrl} onInput=${(e) => setBaseUrl(e.target.value)} />`}
-          ${!isNostr && html`<${ErrorNotice} error=${addressError.other} />`}
+          ${!isNostr && !isManual && html`<${ErrorNotice} error=${addressError.other} />`}
           <div class="actions">
             <button class="button primary" type="submit" disabled=${busy}>${busy ? 'Saving…' : 'Save'}</button>
             <button class="button" type="button" disabled=${busy} onClick=${() => setEditing(false)}>Cancel</button>
@@ -3257,6 +3259,7 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
         </form>`
       : html`<h2>${connector.name}</h2>
           ${isTemporary && html`<p class="hint">${HOST_STEP.temporary}</p>`}
+          ${isManual && html`<p class="hint">${HOST_STEP.manual}</p>`}
           <dl class="facts">
             ${isS3
               ? html`<dt>Endpoint</dt><dd class="mono">${config.endpoint}</dd>
@@ -3274,8 +3277,10 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
                       <dt>Relays</dt><dd><ul class="address-list">${(config.relays || []).map((r) => html`<li class="mono" data-fit-allow-break>${r}</li>`)}</ul></dd>`}
                     <dt>Blossom servers</dt><dd><ul class="address-list">${(config.servers || []).map((r) => html`<li class="mono" data-fit-allow-break>${r}</li>`)}</ul></dd>
                     <dt>Signing</dt><dd>${signingText}</dd>`
+                  : isManual
+                    ? html`<dt>A replaced file</dt><dd>${config.keeps_address_on_replace ? 'Keeps its address' : 'Gets a new address'}</dd>`
                   : isTemporary ? null : html`<dt>Folder</dt><dd class="mono" data-fit-allow-break>${config.root}</dd>`}
-            ${!isNostr && !isTemporary && html`<dt>Public address</dt><dd><span class="mono" data-fit-allow-break>${config.base_url || '—'}</span>
+            ${!isNostr && !isTemporary && !isManual && html`<dt>Public address</dt><dd><span class="mono" data-fit-allow-break>${config.base_url || '—'}</span>
               ${config.base_url && config.base_url_inferred && html`<span class="sub"> · Studio found it from the feeds</span>`}</dd>`}
             <dt>Feeds</dt><dd>${written.length === 0 ? 'None yet' : html`<details class="disclosure host-feeds">
               <summary>${written.length} ${written.length === 1 ? 'feed' : 'feeds'}</summary>
@@ -3304,7 +3309,7 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
                   .map((r) => html`<li><span class="mono">${r.url}</span>: ${r.error || (r.id ? `older manifest ${r.id.slice(0, 8)}` : 'no manifest')}</li>`)}</ul>
               </div>`)}
           ${isNsite && html`<${ErrorNotice} error=${site.error} />`}
-          ${!isTemporary && html`<div class="actions">
+          ${!isTemporary && !isManual && html`<div class="actions">
             ${isSftp && html`<button class="button" type="button" disabled=${check.busy || accept.busy} onClick=${checkHost}>
               ${check.busy ? 'Checking…' : 'Check the Connection'}</button>`}
             ${!isTemporary && html`<button class="button" type="button" onClick=${() => setFind(find + 1)}>Find Other Feeds</button>`}

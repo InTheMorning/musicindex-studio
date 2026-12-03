@@ -40,10 +40,10 @@ Files: `crates/core/src/connector.rs`, `crates/core/src/pipeline.rs` (only `new_
 
 ## Packet 278b: The Upload Session In The Core And The API (Items 12 To 27)
 
-Files: `crates/core/src/pipeline.rs` (the session and the verify step), `crates/core/src/collection.rs` (the session table), `crates/core/src/inventory.rs` and `crates/core/src/discover.rs` (only the skip of step 9), `crates/api/src/routes.rs`, `crates/api/src/lib.rs` (the routes), `crates/api/src/tests.rs`.
+Files: `crates/core/src/pipeline.rs` (the session and the verify step), `crates/core/src/collection.rs` (the session table), `crates/core/src/inventory.rs` and `crates/core/src/discover.rs` (only the skip of step 9), `crates/api/src/media.rs` (only the ticket of step 2), `crates/api/src/routes.rs`, `crates/api/src/lib.rs` (the routes), `crates/api/src/tests.rs`.
 
 1. `POST /api/v1/feeds/{id}/upload-session` starts a session for the approved diff (item 13). It checks the live file and keeps the snapshot. It gives the rows of item 14 and the feed row.
-2. `GET` of the session gives its rows, with a media ticket for **Save File** of each row (item 15).
+2. `GET` of the session gives its rows, with a media ticket for **Save File** of each row (item 15). A file row gets a ticket for its library file. The feed row gets a ticket of a new target in `media.rs`: the approved feed of the session, with the ID of the feed and the ID of the approved diff and no bytes, as a file ticket holds only an ID (ADR 0109 item 5). `/media/download` with that ticket repeats the check of item 13 (item 19), asks the core for the bytes of the approved diff, and saves them with the name of the feed file. A ticket for a diff that is no longer approved gives an error. This is a choice of the main session.
 3. `POST .../rows/{row}/address` with the pasted address reads the file and gives `checked`, `different` or `read_failed` (items 16 and 17). `POST .../rows/{row}/accept` is **Use It Anyway**.
 4. When each file row is checked, the core puts the addresses into the draft and gives the new diff ID (item 18).
 5. `POST .../feed/address` checks the live file again (item 19), reads the pasted address and compares the SHA-256 with the approved bytes. The same bytes record the write through `pipeline::write_draft` with the approved diff ID (item 20). A different address gives `new_address` with the two addresses (item 28). Different bytes give `different_file` (item 22).

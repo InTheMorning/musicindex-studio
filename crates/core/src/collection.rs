@@ -801,6 +801,13 @@ CREATE TABLE manual_upload_sessions (
     updated_at INTEGER NOT NULL
 );
 ",
+    r"
+CREATE TABLE manual_feed_addresses (
+    feed_id INTEGER NOT NULL,
+    address TEXT NOT NULL,
+    PRIMARY KEY (feed_id, address)
+);
+",
 ];
 
 /// `root` as a relative path under `data_dir`, when it is a folder inside
@@ -3940,6 +3947,39 @@ impl Collection {
         Ok(())
     }
 
+    /// Record a verified address of a feed on a manual host. Each upload of
+    /// the feed can get a new address, and the delete list names each one
+    /// (ADR 0293 item 35).
+    ///
+    /// # Errors
+    ///
+    /// Gives a [`CollectionError`] when SQLite fails.
+    pub fn record_manual_feed_address(
+        &self,
+        feed: FeedId,
+        address: &str,
+    ) -> Result<(), CollectionError> {
+        self.db.execute(
+            "INSERT OR IGNORE INTO manual_feed_addresses (feed_id, address) VALUES (?1, ?2)",
+            params![feed.0, address],
+        )?;
+        Ok(())
+    }
+
+    /// Give each verified address of a feed on a manual host, in the
+    /// sequence of the uploads.
+    ///
+    /// # Errors
+    ///
+    /// Gives a [`CollectionError`] when SQLite fails.
+    pub fn manual_feed_addresses(&self, feed: FeedId) -> Result<Vec<String>, CollectionError> {
+        let mut statement = self.db.prepare(
+            "SELECT address FROM manual_feed_addresses WHERE feed_id = ?1 ORDER BY rowid",
+        )?;
+        let rows = statement.query_map([feed.0], |row| row.get(0))?;
+        rows.collect::<Result<Vec<_>, _>>().map_err(Into::into)
+    }
+
     /// Give the recorded files of a manual host.
     ///
     /// # Errors
@@ -5897,6 +5937,7 @@ mod tests {
              ALTER TABLE outside_checks DROP COLUMN folder_result;
              DROP TABLE manual_host_files;
              DROP TABLE manual_upload_sessions;
+             DROP TABLE manual_feed_addresses;
              PRAGMA user_version = 56;",
             )
             .unwrap();
@@ -5913,7 +5954,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("collection.sqlite");
         let collection = Collection::open(&path).unwrap();
-        assert_eq!(SCHEMA_VERSION, 60);
+        assert_eq!(SCHEMA_VERSION, 61);
         assert_eq!(collection.schema_version().unwrap(), SCHEMA_VERSION);
         collection
             .add_connector("local", "Home", "{}", None)
@@ -5976,6 +6017,7 @@ mod tests {
              ALTER TABLE person_credit_names ADD COLUMN npub TEXT NOT NULL DEFAULT '';
              DROP TABLE manual_host_files;
              DROP TABLE manual_upload_sessions;
+             DROP TABLE manual_feed_addresses;
              PRAGMA user_version = 52;",
             )
             .unwrap();

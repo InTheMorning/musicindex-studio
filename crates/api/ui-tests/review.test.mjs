@@ -454,3 +454,12 @@ test('a changed part keeps its flag, and its run is one plain mark', () => {
     { text: 'x', changed: false, code: 'text' },
   ]);
 });
+
+test('ADR 0293 item 14: Review names a brought file and not its placeholder', async () => {
+  const { pendingText, valueText } = await import('../ui/review.js');
+  assert.equal(pendingText('pending:sink-or-swim-ep/cover.jpg'), 'cover.jpg, at its address after the upload',
+    'ADR 0293 item 14: name the file of a placeholder address. Fix pendingText in review.js.');
+  assert.equal(valueText('pending:sink-or-swim-ep/cover.jpg', 'image.url', {}), 'cover.jpg, at its address after the upload',
+    'ADR 0293 item 14: the simplified Review uses pendingText. Fix valueText in review.js.');
+  assert.equal(pendingText('https://site.example/a.mp3'), 'https://site.example/a.mp3', 'A real address stays as it is.');
+});

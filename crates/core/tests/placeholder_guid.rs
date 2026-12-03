@@ -861,3 +861,67 @@ fn a_link_to_a_manual_feed_has_an_address_only_when_the_host_keeps_it() {
         "ADR 0293 item 31: a link to a feed on a manual host that keeps the address has its feedUrl. Fix manual_upload::link_url."
     );
 }
+
+#[test]
+fn a_manual_draft_with_the_bytes_of_the_upload_needs_no_upload() {
+    let mut s = setup();
+    let id = new_album(&mut s, "album.xml");
+    write_new(&mut s, id);
+    let uploaded = std::fs::read(s.dir.path().join("private/album.xml")).unwrap();
+    let manual = add_manual_host(&mut s);
+    s.collection
+        .set_feed_location(
+            id,
+            manual,
+            "album.xml",
+            Some("https://site.example/a-1.xml"),
+        )
+        .unwrap();
+    s.collection.record_written_xml(id, &uploaded).unwrap();
+    s.collection.delete_draft(id).unwrap();
+
+    pipeline::start_draft(&s.collection, s.hosts.get(manual).unwrap(), id).unwrap();
+    let diff = pipeline::diff(&s.collection, &s.hosts, &s.library, id).unwrap();
+    assert!(
+        !diff.changed && diff.operations.is_empty() && diff.feed_move.is_none(),
+        "ADR 0293 item 25: a draft with the bytes of the uploaded feed has no work, so Review offers no Upload by Hand. Fix pipeline::start_draft or pipeline::diff for a manual host."
+    );
+}
+
+#[test]
+fn the_manual_delete_list_has_each_earlier_address_of_the_feed() {
+    let mut s = setup();
+    let feed = new_album(&mut s, "feed.xml");
+    let manual = add_manual_host(&mut s);
+    s.collection
+        .record_manual_feed_address(feed, "https://manual.example/feed-1.xml")
+        .unwrap();
+    s.collection
+        .record_manual_feed_address(feed, "https://manual.example/feed-2.xml")
+        .unwrap();
+    s.collection
+        .set_feed_location(
+            feed,
+            manual,
+            "feed.xml",
+            Some("https://manual.example/feed-2.xml"),
+        )
+        .unwrap();
+    let xml = "<rss><channel><title>Album</title></channel></rss>";
+    s.collection.record_feed_write(feed, 1, None).unwrap();
+    s.collection
+        .record_written_xml(feed, xml.as_bytes())
+        .unwrap();
+    s.collection.delete_draft(feed).unwrap();
+
+    let addresses =
+        studio_core::manual_upload::delete_addresses(&s.collection, &s.hosts, feed, false).unwrap();
+    assert_eq!(
+        addresses,
+        [
+            "https://manual.example/feed-2.xml",
+            "https://manual.example/feed-1.xml"
+        ],
+        "ADR 0293 item 35: list the feed file at each address of an earlier upload. Fix manual_upload::delete_addresses."
+    );
+}

@@ -217,12 +217,20 @@ export function changeKeys(groups) {
   return keys;
 }
 
+// A brought file has a placeholder address until its upload (ADR 0293
+// item 14). Review names the file and not the placeholder.
+export function pendingText(text) {
+  if (typeof text !== 'string' || !text.startsWith('pending:')) return text;
+  const name = text.split('/').pop() || text.slice('pending:'.length);
+  return `${name}, at its address after the upload`;
+}
+
 // A short word for an object that a change adds or removes.
 function brief(value) {
-  if (typeof value === 'string') return value;
+  if (typeof value === 'string') return pendingText(value);
   if (!value || typeof value !== 'object') return '';
   for (const key of ['name', 'title', 'url', 'address', 'role', 'guid']) {
-    if (typeof value[key] === 'string' && value[key]) return value[key];
+    if (typeof value[key] === 'string' && value[key]) return pendingText(value[key]);
   }
   return '';
 }
@@ -237,7 +245,7 @@ export function valueText(value, path, profiles, short = false) {
   }
   if (typeof value === 'object') return brief(value) || JSON.stringify(value);
   if (TIME_KEYS.has(lastKey(path))) return localTime(String(value)) ?? String(value);
-  return String(value);
+  return pendingText(String(value));
 }
 
 // A placeholder GUID of a feed with no public address (ADR 0122 item 5).

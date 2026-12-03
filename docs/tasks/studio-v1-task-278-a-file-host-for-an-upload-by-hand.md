@@ -4,7 +4,7 @@ Plan: [Studio v1 phase plan](../plans/studio-v1-phase-plan.md).
 Source: the Sara Jade tutorial of 2026-12-02 and the operator request of 2026-12-03.
 Decisions: [ADR 0293](../adr/0293-a-file-host-for-an-upload-by-hand.md). Each item number below is an item of ADR 0293.
 
-Status: built, except item 25. The points that start with "Open" below stay open. The operator check is a walk with a real Bandzoogle account: the upload of each file, the copy of its address, and whether a replaced file keeps its address.
+Status: built. Each gap of the walks is closed. The operator check is a walk with a real Bandzoogle account: the upload of each file, the copy of its address, and whether a replaced file keeps its address.
 
 - Packet 278a is built. The records of item 3 are the table `manual_host_files` in `collection.rs`. `ManualHost` refuses each read, list, stat, write and delete with the kind "unsupported", and `Connector::is_manual` gives the kind to the pipeline. Item 10 is not built, because the address of a feed is known only after packet 278b.
 - Packet 278b is built. The session is in the core module `manual_upload.rs`, and the routes only call it. A review by `gpt-6-astra` found six defects, and the main session corrected each one:
@@ -39,9 +39,11 @@ Status: built, except item 25. The points that start with "Open" below stay open
   - The public address of the write result broke inside a word at 390 px.
   - The walk then found a loop. Each upload put a new `feedUrl` into the other feed of a link, and Bandzoogle gives a new address at each upload. The operator amended ADR 0293 items 31 and 32: a link to a feed on a `manual` file host has only the `feedGuid` while the site does not keep an address on a replace. `manual_upload::link_url` gives the `feedUrl` of a link, and the links of `publisher.rs`, `credits.rs` and `playlist.rs` use it. The walk now uploads the release and the artist page one time each, and neither has a change after that.
   - The footer of Review said "No podping: this feed has no public address." for a first upload. It now says "Studio announces the address that you paste." (item 27).
-  - Open: the simplified Review shows a brought file as `pending:{folder}/{name}`, for example `pending:sink-or-swim-ep/cover.jpg`, until the upload gives its address.
+  - The simplified Review showed a brought file as `pending:{folder}/{name}`. It now says "cover.jpg, at its address after the upload" (`pendingText` in `review.js`).
   - The closed sheet of the release and the sheet of the page had the same field ID, and the buttons of the feed row did not have the layout of a file row. Each field ID now has the feed ID.
-  - Open: item 25 is not built. The delete list does not have the feed file at an earlier address after **Use the New Address** (item 29), for example `sink-or-swim-ep-1.xml` in the walk. The person must delete that file without a list.
+  - Item 25 holds with no change: a draft that starts from the uploaded bytes has no change and no operation, so Review shows no write button. A core test guards it.
+  - The delete list named only the last earlier address of the feed. Schema 61 adds the table `manual_feed_addresses`, and each verified upload records its address. The delete list names each one.
+  - The walk `.studio-dev/sj-bz` script `t2` made a change set that renames the recipient of the release. **Write 1 Feed** opened the upload sheet, the new address showed "Before" and "Now", and **Use the New Address** wrote the feed. The change set then showed "Written", and the fit is clean.
 - The full walk of packet 278e ran with a local server in place of Bandzoogle and a helper that uploads each file through its **Save File** ticket. The copy of "Sink or Swim (EP)" checked six files, asked for **Review the Feed**, and wrote the feed at `/files/1449863/sink-or-swim-ep-1.xml`. A second change at `/files/1449864/sink-or-swim-ep-2.xml` showed the warning of item 28, and **Use the New Address** recorded the move. The feed has a random version 4 GUID. The walk found two defects, and the main session corrected them:
   - A sheet that opened again after the file rows showed only an error, because Review still had the older diff. The sheet now shows the saved session, and its feed row offers **Review the Feed**.
   - At 390 px the warning of item 28 went past the sheet. Each row now has one column of `minmax(0, 1fr)`, and the address lines can break.

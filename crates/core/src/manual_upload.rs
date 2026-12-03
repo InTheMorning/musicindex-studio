@@ -928,10 +928,17 @@ pub fn delete_addresses(
         .as_ref()
         .map(pipeline::feed_addresses)
         .unwrap_or_default();
+    // Each upload of the feed can have a different address, and the person
+    // deletes each one by hand.
     let mut addresses = vec![row.public_url.clone()]
         .into_iter()
         .flatten()
         .collect::<Vec<_>>();
+    for address in collection.manual_feed_addresses(feed)? {
+        if !addresses.contains(&address) {
+            addresses.push(address);
+        }
+    }
     if with_files {
         for file in collection.manual_host_files(connector)? {
             let library_file = collection.library_file(file.library_file_id)?;
@@ -1048,6 +1055,7 @@ fn write_feed_verified(
     let approved = pipeline::DiffId::new(diff_id.to_owned());
     pipeline::write_draft(collection, &hosts, library, web, reader, feed, &approved)?;
     collection.set_feed_location(feed, connector_id, &path, Some(address))?;
+    collection.record_manual_feed_address(feed, address)?;
     if allow_new_address && before.as_deref().is_some_and(|before| before != address) {
         collection.record_written_feed_move(feed, before.as_deref(), unix_seconds())?;
     }

@@ -14,7 +14,7 @@ import { onListKey, onTreeKey } from './listkeys.js';
 import { creditPickRows, supportPickRows, creditChoices, creditFillRows, creditFillValue, creditFillNote, creditFillNoteText, CREDIT_FIELD_LABELS, fundingChoices, nostrChoices, withPersonValues, filterRows, nostrPickRows, feedWord, memberRowLine, memberSectionNote, applyProposals, proposalAt, proposalUnder, flatProposals, fromPeopleSummary, isChangedField, isChangedEntry, isChangedList, changeSetView } from './people.js';
 import { withCids, STATUS, clearHistories } from './draft.js';
 import { roleSummary } from './roles.js';
-import { feedKind, mediumKind, toolbarStatus, showsChangeSet, ROLES, FIRST_CLASS_ROLES, roleWord, roleHint, keptRoleFolds, relLabel, linkRoleChoices, roleChoice, toggleRole, trackKey, isTrack, isPublisher, isPlaylist, isReadOnly, reviewHost, moveNote, byName, newFeedView, pageLevel, pagePath, publisherGroups, entryFeed, isReleaseEntry, moveRelease, moveTarget } from './shell.js';
+import { feedKind, mediumKind, toolbarStatus, showsChangeSet, ROLES, FIRST_CLASS_ROLES, roleWord, roleHint, keptRoleFolds, relLabel, linkRoleChoices, roleChoice, toggleRole, trackKey, isTrack, isPublisher, isPlaylist, isReadOnly, reviewHost, moveNote, byName, newFeedView, pageLevel, pagePath, publisherGroups, entryFeed, isReleaseEntry, moveRelease, moveTarget, pageStateView } from './shell.js';
 import { MenuControl } from './menu.js';
 import { isLiveItem, liveKey, liveDot, nextAction, canRecord, hasRecording, showSummary, statusLabel, grantActive, grantSummary, grantWriteText, grantBoxState, hostUsesSigner, OTHER_TYPE, typeIsSelected, typeMenuState, filledType, checkLine, checkTypeWarning, hasBadAddress, problemGroup, setLiveStreamType, viewAfterLiveGone, withoutLive } from './live.js';
 import { grantControl, draftBlockedNotice } from './apps.js';
@@ -2056,7 +2056,7 @@ export async function currentSignerChoice(toSign) {
 
 // The review sheet: the draft status, the diff and the write (ADR 0029 item
 // 2). It is the same content as the former Changes panel.
-function ReviewSheet({ feedId, feedConnectorId, draft, open, mergeRequest = 0, onWritten, onClose, connectors, feeds = [], onListChanged, onMakeArtist, linkedPage, setLinkedPage, onOpenHosts, onOpsChanged, onOpsCleared, go }) {
+function ReviewSheet({ feed, feedId, feedConnectorId, draft, open, mergeRequest = 0, onWritten, onClose, connectors, feeds = [], onListChanged, onMakeArtist, linkedPage, setLinkedPage, onOpenHosts, onOpsChanged, onOpsCleared, go }) {
   const ref = useSheet(open);
   const [diff, setDiff] = useState(null);
   const [proposalAnswer, setProposalAnswer] = useState(null);
@@ -2113,6 +2113,10 @@ function ReviewSheet({ feedId, feedConnectorId, draft, open, mergeRequest = 0, o
   // changes the self link in the draft, so the shell loads the draft again.
   // A read-only feed has no host to go back to, so "Undo" removes the choice.
   const readOnly = isReadOnly({ connector_id: feedConnectorId });
+  // UI finding 86: a feed with a done delete and no restore draft shows the
+  // delete notice in place of the file host panel. After **Put the File
+  // Back**, the diff has the restore, and Review gives its usual write.
+  const deleted = pageStateView(feed, draft).review === 'restore' && !(diff && diff.changed);
   const setHost = (connectorId) => run(async () => {
     await api(`/feeds/${feedId}/feed-host`, { method: 'PUT', body: { connector_id: connectorId } });
     await refreshReviewDiff();
@@ -2169,7 +2173,7 @@ function ReviewSheet({ feedId, feedConnectorId, draft, open, mergeRequest = 0, o
   const [target, setTarget] = useState(null);
   const targetId = targets.some((c) => c.id === target) ? target : (targets[0] ? targets[0].id : null);
   const host = reviewHost({ hasHost: draft.hasHost, isReadOnly: readOnly, feedMove: diff && diff.feed_move });
-  const choosing = !!diff && host.kind === 'choose';
+  const choosing = !deleted && !!diff && host.kind === 'choose';
   const toSign = diff ? eventsToSign(diff) : [];
   // The host of the feed XML after the write: the target of a move, or the
   // host of the feed now.
@@ -2591,7 +2595,9 @@ function ReviewSheet({ feedId, feedConnectorId, draft, open, mergeRequest = 0, o
         : html`<p class="field-warning" role="status" key=${problem.guid + problem.text}><strong>${problem.title}:</strong> ${problem.text}</p>`)}
       ${diff && (diff.changed
         ? html`<${DiffView} diff=${diff} />`
-        : !hasWork && !pageRefusal && !linkedStop && !addressPanel && html`<p>The draft is the same as the hosted file.</p>`)}
+        : !deleted && !hasWork && !pageRefusal && !linkedStop && !addressPanel && html`<p>The draft is the same as the hosted file.</p>`)}
+      ${deleted && html`<div class="notice" role="status"><p>The feed file is deleted from its file host.</p>
+        <div class="actions"><button class="button action" type="button" disabled=${busy} onClick=${() => run(async () => { await restoreDeletedFile(feedId, onListChanged); await refreshReviewDiff(); })}>Put the File Back</button></div></div>`}
       ${diff && alsoShown.length > 0 && html`<div class="group also-write">
         ${alsoShown.map((row) => html`<div key=${row.id} class="also-write-row">
           <label class="check"><input type="checkbox" checked=${row.checked} disabled=${busy || row.locked}
@@ -2604,7 +2610,7 @@ function ReviewSheet({ feedId, feedConnectorId, draft, open, mergeRequest = 0, o
       </div>`}
       ${diff && html`<${ErrorNotice} error=${alsoError} action="Studio could not examine the linked feeds." />`}
       ${diff && html`<${HostOperations} diff=${diff} connectors=${connectors} onRemove=${removeOperation} onUndoMove=${undoMove} busy=${busy} fromConnectorId=${feedConnectorId} />`}
-      ${diff && (!guid || guid && diff.guid_change.kind !== 'replaced_file') && html`<${ReplaceWarning} move=${diff.feed_move} />`}
+      ${!deleted && diff && (!guid || guid && diff.guid_change.kind !== 'replaced_file') && html`<${ReplaceWarning} move=${diff.feed_move} />`}
       ${diff && html`<${LinkNotices} report=${links} busy=${busy} onRepair=${repair} />`}
       ${diff && html`<${BuildDateNotices} state=${diff.build_date} />`}
       ${sentCount > 0 && html`<div class="notice" role="status">${reviewNotice(sentCount)}</div>`}
@@ -2656,7 +2662,7 @@ function ReviewSheet({ feedId, feedConnectorId, draft, open, mergeRequest = 0, o
       ${!result && addressPanel && html`<p class="hint" role="status">${addressPanel.write}</p>`}
     </div>
     <footer>
-      ${!result && html`
+      ${!deleted && !result && html`
       ${!merge && html`<div class="footer-error">${writeError}</div>`}
       ${diff && hasWork && !addressesBlocked && !choosing && html`<${AnnounceFooterChoice} choice=${announce} skip=${announceSkipLine(diff, manualHost)} />`}
       ${deletion && diff && hasWork && !addressesBlocked && !choosing && html`<button class="button destructive" type="button" disabled=${busy || waiting || needsSigner || streamRefusal || alsoPending || blocksWrite(links)} onClick=${write}>
@@ -2845,7 +2851,7 @@ const ARTIST_PAGE_FORM = 'publisher';
 
 // The toolbar of the editor: the draft status, and the buttons that open
 // the review sheet and the versions sheet (ADR 0029 items 1 to 3).
-export function DraftToolbar({ feedId, feedConnectorId, draft, onWritten, connectors, feeds, onListChanged, onOpenHosts, onOpsChanged, onOpsCleared, go, needsMerge = false }) {
+export function DraftToolbar({ feed, feedId, feedConnectorId, draft, onWritten, connectors, feeds, onListChanged, onOpenHosts, onOpsChanged, onOpsCleared, go, needsMerge = false }) {
   // null, 'review' or 'versions': the sheet that is open now.
   const [open, setOpen] = useState(null);
   const [mergeRequest, setMergeRequest] = useState(0);
@@ -2896,7 +2902,7 @@ export function DraftToolbar({ feedId, feedConnectorId, draft, onWritten, connec
     <span class=${`draft-status${status.error ? ' error' : ''}`} role="status">${status.text}</span>
     <button class="button" type="button" onClick=${() => setOpen('versions')}>Versions</button>
     <button class="button primary" type="button" onClick=${() => { if (showSet) go(changeSetView(changeSet)); else { setOpen('review'); if (needsMerge) setMergeRequest((n) => n + 1); } }}>Review</button>
-    <${ReviewSheet} feedId=${feedId} feedConnectorId=${feedConnectorId} draft=${draft} open=${open === 'review'} mergeRequest=${mergeRequest}
+    <${ReviewSheet} feed=${feed} feedId=${feedId} feedConnectorId=${feedConnectorId} draft=${draft} open=${open === 'review'} mergeRequest=${mergeRequest}
       onWritten=${onWritten} onClose=${() => setOpen(null)} connectors=${connectors} onOpenHosts=${onOpenHosts}
       feeds=${feeds} onListChanged=${onListChanged} onMakeArtist=${(request) => setMaking(request || {})} linkedPage=${linkedPage} setLinkedPage=${setLinkedPage}
       onOpsChanged=${onOpsChanged} onOpsCleared=${onOpsCleared} go=${go} />

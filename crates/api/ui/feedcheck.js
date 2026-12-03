@@ -311,7 +311,7 @@ export const OPEN_ACTIONS = ['open-track', 'open-tracks', 'open-cover', 'open-re
 // The release list: five rows from the findings of the draft and the row
 // "Feed check", at all times (ADR 0275 items 15 to 20). While the draft has
 // the finding `no_tracks`, the audio row shows "–" and has no button.
-export function releaseChecklist(check, { failed = false } = {}) {
+export function releaseChecklist(check, { failed = false, deleted = false } = {}) {
   const findings = check && Array.isArray(check.findings) ? check.findings.filter((finding) => RELEASE_KINDS.includes(finding.kind)) : [];
   const first = (kind) => findings.find((finding) => finding.kind === kind);
   const noAudio = findings.filter((finding) => finding.kind === 'no_audio_file').length;
@@ -325,19 +325,22 @@ export function releaseChecklist(check, { failed = false } = {}) {
     const none = !check || (index === 2 && Boolean(first('no_tracks')));
     return {
       label,
-      mark: none ? 'none' : finding ? 'cross' : 'check',
-      symbol: none ? '–' : finding ? '×' : '✓',
+      mark: deleted ? 'none' : none ? 'none' : finding ? 'cross' : 'check',
+      symbol: deleted || none ? '–' : finding ? '×' : '✓',
       // The row of `checkRows` for this finding, with its button and its
       // action, or null. For `no_artist_page` the button is **Make It the
       // Artist Link** or **Link a Page**, as the core gives the repair.
-      open: !none && finding ? checkRows({ findings: [finding] })[0] : null,
+      open: !deleted && !none && finding ? checkRows({ findings: [finding] })[0] : null,
     };
   });
   // The title counts the rows with a cross, not the findings: three tracks
   // with no audio file are one thing that the release needs.
   const count = rows.filter((row) => row.mark === 'cross').length;
-  const title = !check ? 'Checking this release…' : count === 0 ? 'This release has each thing it needs.' : `This release needs ${count} ${count === 1 ? 'thing' : 'things'}`;
-  return { title, rows, feed: feedCheckRow(check, { failed, release: true }) };
+  const title = deleted ? 'The feed file is deleted. Put the file back to check this release.'
+    : !check ? 'Checking this release…' : count === 0 ? 'This release has each thing it needs.' : `This release needs ${count} ${count === 1 ? 'thing' : 'things'}`;
+  const feed = deleted ? { mark: 'none', symbol: '–', text: 'Not checked', show: false }
+    : feedCheckRow(check, { failed, release: true });
+  return { title, rows, feed };
 }
 
 // Addresses with a type finding get a warning mark in the payment page.

@@ -564,12 +564,18 @@ export function changeSetView(set) {
 }
 
 // The view that opens after Discard: the page of the person of a person
-// change set, else the People page (ADR 0203 item 79).
-export function afterDiscard(set, feeds = []) {
+// change set, else the People page (ADR 0203 item 79). A Catalog change set
+// goes back to the open page, else to Overview (UI finding 92).
+export function afterDiscard(set, feeds = [], returnView = null) {
   if (set && set.operation && set.operation.kind === 'move_releases') return { name: 'hosts' };
   if (set && set.operation && set.operation.kind === 'move_pages') {
     const target = feeds.find((feed) => (feed.title || feed.path || `Page ${feed.id}`) === set.operation.target_name);
     return target ? { name: 'feed', id: target.id } : { name: 'overview' };
+  }
+  if (set && set.operation && set.operation.kind === 'catalog') {
+    return returnView?.name === 'feed' && feeds.some((feed) => feed.id === returnView.id)
+      ? { name: 'feed', id: returnView.id }
+      : { name: 'overview' };
   }
   return set && set.person_id != null ? { name: 'person', id: set.person_id } : { name: 'people' };
 }

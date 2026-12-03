@@ -175,6 +175,36 @@ export function isReadOnly(feed) {
   return !feed.connector_id;
 }
 
+// The state of a page, from the feed row and the draft (UI findings 86 and
+// 92). The feed row gives `host_deleted` for a done delete (ADR 0283 item 125).
+export function pageState(feed, draft = {}) {
+  if (feed?.host_deleted === true) return 'deleted';
+  if (feed?.draft_state === 'new' || feed?.last_version === null) return 'never_written';
+  if (draft.hidden === true || feed?.hidden === true) return 'retiring';
+  if (isReadOnly(feed || {})) return 'read_only';
+  return 'written';
+}
+
+// The page text and actions that follow its state.
+export function pageStateView(feed, draft = {}) {
+  const state = pageState(feed, draft);
+  return {
+    state,
+    head: state === 'deleted' ? 'deleted from its file host' : state === 'read_only' ? 'read-only' : null,
+    review: state === 'deleted' ? 'restore' : 'normal',
+    checklist: state === 'deleted' ? 'deleted' : 'normal',
+  };
+}
+
+// Track which request may update a model loaded more than once.
+export function makeRequestOrder() {
+  let latest = 0;
+  return {
+    next: () => { latest += 1; return latest; },
+    isCurrent: (request) => request === latest,
+  };
+}
+
 // The second line of the feed move row: what the address from before gets
 // (ADR 0204 items 16 to 18).
 export function moveNote(method) {

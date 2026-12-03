@@ -3,11 +3,12 @@
 Plan: [Studio v1 phase plan](../plans/studio-v1-phase-plan.md).
 Source: [UI findings](../reviews/2026-11-23-ui-findings.md), findings 70, 74, 78, 82, 86, 87, 89 and 92, and the flaky SFTP test of the rc.35 gate.
 
-Status: open. Packets 279a to 279c are done. Their visual checks are open.
+Status: open. Packets 279a to 279d are done. Their visual checks are open.
 
 - Packet 279a: the main session changed `relay_events`, because the first version dropped the events of a request that ended at the deadline. The guard of finding 70 is a core test of `name_sources` with a relay that sends one event and no EOSE. The first API test used a relay with no port, and it passed before the fix. The SFTP suite passed five runs in sequence.
 - Packet 279b: the group heading uses `isPending` of its list, so the page makes no comparison of its own.
 - Packet 279c: the guard finds each UI module that sends a Music Index search, and it needs `SearchResults` in each one. `FindForm` sends no such request, so the guard has no exception. `SearchResults` has the option `renderFeed` for the rows of "Add tracks", which open the tracks of a feed.
+- Packet 279d: the first version removed the **Review** button from each page with no edit. No decision gives that rule, and step 2 of this packet asked for it in error. ADR 0282 item 96 keeps one **Review** button in the top bar, so the main session put it back. The cause of the finding: Review had no state for a done delete, and it showed the file host panel of a read-only feed. The main session also limited the delete mode of Review to a diff with no change. **Put the File Back** starts a restore draft, and Review then gives its usual write.
 
 Each finding is a defect. The fix brings the code back to a current decision, so this task has no new ADR. Each fix gets a guard test, except finding 82. Finding 82 gets a step in the visual check.
 

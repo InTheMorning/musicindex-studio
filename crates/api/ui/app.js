@@ -58,7 +58,7 @@ import {
   mediumKind, feedKind, FIRST_CLASS_ROLES, roleWord, kindGlow, isEditable, isReadOnly, isPublisher, isPlaylist, trackKey, isTrack,
   placeText, draftLabel, toolbarStatus, leftPanel, releasesList, overviewModel, overviewFilter, legacyNav, addressSearch, sortLabel, sortEntries, mosaicCells, otherFeedText, mediumProblemView, mediumProblemCause, feedCover,
   startNav, pushNav, backNav, forwardNav, overviewView, canBack, canForward, setScroll,
-  isFeedView, openFeedView, newFeedView, navAtWidth, toggleRow, revealRows, pageTabs, tabsFit, showsRootButtons, rootNav, segmentKey, isTabChange } from './shell.js';
+  isFeedView, openFeedView, newFeedView, navAtWidth, toggleRow, revealRows, pageTabs, tabsFit, showsRootButtons, rootNav, segmentKey, isTabChange, pageStateView, makeRequestOrder } from './shell.js';
 import { pageActions, catalogReview,
   pageDropRows, pageDropDecision, topDropChanges, leaveAllBody, previewPath, startSelection, pageChangeBody } from './movepages.js';
 import {
@@ -2711,8 +2711,11 @@ function EditableFeed({ feed, feeds, draft, view, go, adding, onAdding, importin
   // **Read Again**.
   const findingAction = useAction();
   const release = !isPublisher(feed) && !isPlaylist(feed);
-  const checklist = release ? releaseChecklist(check.check, { failed: check.failed }) : null;
-  const feedRow = release ? checklist.feed : feedCheckRow(check.check, { failed: check.failed });
+  const pageStatus = pageStateView(feed, draft);
+  const checklist = release ? releaseChecklist(check.check, { failed: check.failed, deleted: pageStatus.checklist === 'deleted' }) : null;
+  const feedRow = release ? checklist.feed : pageStatus.checklist === 'deleted'
+    ? { mark: 'none', symbol: '–', text: 'Not checked', show: false }
+    : feedCheckRow(check.check, { failed: check.failed });
   const markLabel = (mark) => (mark === 'check' ? 'Done' : mark === 'cross' ? 'Not done' : 'Not checked yet');
   useEffect(() => {
     if (view.page === 'check') {
@@ -2806,7 +2809,7 @@ function EditableFeed({ feed, feeds, draft, view, go, adding, onAdding, importin
   return html`<div>
     <${Bar}>
       <${Crumb} feed=${feed} view=${view} draft=${draft} />
-      <${DraftToolbar} key=${feed.id} feedId=${feed.id} feedConnectorId=${feed.connector_id} draft=${draft} onWritten=${onChanged} connectors=${connectors} feeds=${feeds} onListChanged=${onListChanged} needsMerge=${takes[feed.id] === 'choose'}
+      <${DraftToolbar} key=${feed.id} feed=${feed} feedId=${feed.id} feedConnectorId=${feed.connector_id} draft=${draft} onWritten=${onChanged} connectors=${connectors} feeds=${feeds} onListChanged=${onListChanged} needsMerge=${takes[feed.id] === 'choose'}
         onOpenHosts=${() => go({ name: 'hosts' })}
         onOpsChanged=${() => { opsChanged(); reloadFiles(); }} onOpsCleared=${reloadFiles} go=${go} />
     <//>
@@ -2816,7 +2819,7 @@ function EditableFeed({ feed, feeds, draft, view, go, adding, onAdding, importin
         <${ImageThumb} url=${draft.model && coverOf(draft.model)} glow=${glow} className="cover" always
           onOpen=${() => setArtwork({ kind: 'feed' })} label=${`Artwork of ${feed.title || 'Untitled feed'}`} />
         <div class="text">
-          <span class="eyebrow"><span class=${`dot ${kind.dot}`}></span>${kind.label}${isReadOnly(feed) ? ' · read-only' : ''}</span>
+          <span class="eyebrow"><span class=${`dot ${kind.dot}`}></span>${kind.label}${pageStatus.head ? ` · ${pageStatus.head}` : ''}</span>
           <h1>${feed.title || 'Untitled feed'}</h1>
           ${place && html`<p class="sub page-place">${place}</p>`}
           ${publisher && html`<p class="sub page-state">${draftLabel(feed)}${stateMarkOfFeed && html` · <span class=${`outside-mark ${stateMarkOfFeed.tone}`}><${Icon} name="alert" />${stateMarkOfFeed.text}</span>`}</p>`}
@@ -3598,7 +3601,7 @@ function writeFailText(e) {
 // reads it again.
 const UNLOCKED = 'studio-unlocked';
 
-function ChangeSetPage({ id, go, onChanged, feeds, connectors, catalogUndo }) {
+function ChangeSetPage({ id, go, onChanged, feeds, connectors, catalogUndo, returnView }) {
   const [set, setSet] = useState(null);
   const [known, setKnown] = useState([]);
   const [personName, setPersonName] = useState('');
@@ -3746,8 +3749,8 @@ function ChangeSetPage({ id, go, onChanged, feeds, connectors, catalogUndo }) {
     if (hasWrittenFeed(set, statuses) && !await askConfirm(CONFIRMS.discardChanges())) return;
     run(async () => {
       await api(`/change-sets/${id}`, { method: 'DELETE' });
-      await onChanged();
-      go(afterDiscard(set, feeds), { replace: true });
+      const refreshed = await onChanged();
+      go(afterDiscard(set, refreshed?.feeds || feeds, returnView), { replace: true });
     });
   };
   const notFound = error && error.status === 404;
@@ -4181,7 +4184,7 @@ function OutlinePage({ feed, panel, draft, changedFeeds, feeds, go, onAdding, on
   };
   return html`<div class="panel-page">
     <${Bar}><span class="bar-title">${feed.title || 'Untitled feed'}</span>
-      ${isEditable(feed) && html`<${DraftToolbar} key=${feed.id} feedId=${feed.id} feedConnectorId=${feed.connector_id} draft=${draft}
+      ${isEditable(feed) && html`<${DraftToolbar} key=${feed.id} feed=${feed} feedId=${feed.id} feedConnectorId=${feed.connector_id} draft=${draft}
         onWritten=${onChanged} connectors=${connectors} feeds=${feeds} onListChanged=${onListChanged} onOpenHosts=${() => go({ name: 'hosts' })} onOpsChanged=${opsChanged} onOpsCleared=${() => {}} go=${go} />`}
     <//>
     <section class="section outline-page">
@@ -4561,6 +4564,8 @@ function Shell({ vault, onLock, version }) {
   // The newest state. A scroll change saves here, without a new render.
   const navRef = useRef(nav);
   const [error, setError] = useState(null);
+  const loadOrder = useRef(null);
+  if (!loadOrder.current) loadOrder.current = makeRequestOrder();
   // The Add a track sheet, by the left panel and by the album page (ADR 0029 item 7).
   const [adding, setAdding] = useState(false);
   const [addingFeed, setAddingFeed] = useState(null);
@@ -4760,8 +4765,10 @@ function Shell({ vault, onLock, version }) {
   };
 
   const load = useCallback(async () => {
+    const request = loadOrder.current.next();
     try {
       const [f, c, sets] = await Promise.all([api('/feeds'), api('/connectors'), api('/change-sets')]);
+      if (!loadOrder.current.isCurrent(request)) return;
       const catalog = sets.find((set) => set.operation.kind === 'catalog') || null;
       setCatalogSet(catalog);
       if (!catalog || catalog.feeds.some((feed) => feed.written_at != null)) {
@@ -4771,7 +4778,9 @@ function Shell({ vault, onLock, version }) {
       setFeeds(f);
       setConnectors(c);
       setError(null);
+      return { feeds: f, connectors: c };
     } catch (e) {
+      if (!loadOrder.current.isCurrent(request)) return;
       setError(e);
     }
   }, []);
@@ -5003,7 +5012,7 @@ function Shell({ vault, onLock, version }) {
   } else if (view.name === 'wallet') {
     main = html`<${WalletPage} key=${JSON.stringify(recipientKey(view.recipient))} recipient=${view.recipient} feeds=${feeds} go=${go} />`;
   } else if (view.name === 'change-set') {
-    main = html`<${ChangeSetPage} key=${view.id} id=${view.id} go=${go} feeds=${feeds} connectors=${connectors} onChanged=${() => load()} catalogUndo=${{ ...catalogUndo, undo: undoCatalog }} />`;
+    main = html`<${ChangeSetPage} key=${view.id} id=${view.id} go=${go} feeds=${feeds} connectors=${connectors} returnView=${nav.entries[nav.index - 1]} onChanged=${() => load()} catalogUndo=${{ ...catalogUndo, undo: undoCatalog }} />`;
   } else if (selected && view.name === 'outline' && panel.kind === 'outline') {
     main = html`<${OutlinePage} feed=${selected} panel=${panel} draft=${draft} changedFeeds=${changedFeeds} feeds=${feeds} go=${go}
       onAdding=${setAdding} onImporting=${setImporting} onAddFeedRow=${openAddFeedRow}

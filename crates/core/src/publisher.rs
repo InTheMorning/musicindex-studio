@@ -1341,7 +1341,7 @@ fn party(collection: &Collection, row: &FeedRow) -> Result<Party, PublisherError
     let (guid, title) = pipeline::feed_identity(collection, row)?;
     Ok(Party {
         guid,
-        url: row.public_url.clone(),
+        url: crate::manual_upload::link_url(collection, row)?,
         title: title.or_else(|| row.title.clone()),
     })
 }

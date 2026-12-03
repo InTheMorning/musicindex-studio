@@ -4,12 +4,13 @@
 - Date: 2026-12-03
 - Owner: operator, with the technical choices of the main session
 - Accepted: 2026-12-03 by the operator, in the conversation. The operator asked for a wizard for a manual upload to a site such as Bandzoogle. The operator selected the recommended drawing of four questions: the place of the upload, the feed GUID, the form of the wizard and a new feed address.
+- Amended: 2026-12-03 by the operator, items 31 and 32. The tutorial walk found a loop: on a site that gives a new address at each upload, each upload put a new `feedUrl` into the other feed of a link. The operator selected the recommended drawing: a link has only the `feedGuid` while the check box of item 1 is off.
 - Technical choices: each item that the four drawings do not give is a choice of the main session. An independent review of the first draft found 13 gaps, and this text closes them.
 - Changes: [ADR 0006](0006-connectors-and-the-v1-set.md). The set of connectors gets the kind `manual` (items 1 to 5).
 - Changes: [ADR 0008](0008-feed-types-and-feed-identity.md) item 2, [ADR 0255](0255-publisher-feeds-announcements-and-show-grants.md) item 2 and [ADR 0122](0122-a-new-user-starts-with-a-default-file-host.md) item 8. A new feed on a `manual` file host gets a random GUID (items 6 to 8).
 - Changes: [ADR 0007](0007-draft-diff-write-and-announce.md) items 3 and 4 and [ADR 0015](0015-connector-interface-and-write-pipeline.md) items 8 and 9. For a `manual` file host, the check of the live file and the snapshot occur before the save of the feed file (items 15 and 16).
 - Changes: [ADR 0287](0287-library-and-file-operations.md) item 59 and [ADR 0283](0283-feed-moves-and-retirement.md) items 64 and 162. A feed on a `manual` file host has no self link and no tag that names its own address, except when its file host keeps an address on a replace (items 9 to 11).
-- Changes: [ADR 0255](0255-publisher-feeds-announcements-and-show-grants.md) items 5, 12 and 22. A link can join a feed on a `manual` file host. A link has no `feedUrl` until the address is known. A first upload announces the address that Studio verified (items 29 to 32 and 27).
+- Changes: [ADR 0255](0255-publisher-feeds-announcements-and-show-grants.md) items 5, 12 and 22. A link can join a feed on a `manual` file host. A link has no `feedUrl` while the site does not keep an address on a replace, and no `feedUrl` until the address is known. A first upload announces the address that Studio verified (items 29 to 32 and 27).
 - Uses: [ADR 0065](0065-the-core-applies-each-feed-rule.md), [ADR 0136](0136-one-announcement-choice-at-the-write.md), [ADR 0259](0259-studio-checks-each-feed-and-the-left-panel-marks-its-state.md) items 6 and 12, [ADR 0283](0283-feed-moves-and-retirement.md) items 22, 23 and 108 to 116, [ADR 0287](0287-library-and-file-operations.md) items 69 to 78, [ADR 0291](0291-a-copy-brings-its-files-and-names-the-values-of-its-source-host.md), [ADR 0292](0292-a-copy-names-a-missing-recipient-brought-files-get-track-names-and-the-sheet-line-names-the-change.md) items 4 to 7, ADR 0105 and ADR 0124 (the save of a file to the computer).
 - Source: the Sara Jade tutorial of 2026-12-02 and the operator request of 2026-12-03.
 - Bar: crosses modules (connectors, the write pipeline, feed identity, links, the outside check and the UI). It is difficult to change later, because a GUID of a written feed does not change.
@@ -76,8 +77,8 @@ The write pipeline of Studio writes with a conditional write, keeps a snapshot f
 ### Links Between Pages And Releases
 
 30. A link can join a feed on a `manual` file host (ADR 0255 item 5). Each side keeps its own diff and its own write (ADR 0255 item 8). A change set with a feed on a `manual` file host shows **Upload by Hand…** for that feed, and the release comes before its pages, as ADR 0255 item 8 says.
-31. A link to a feed with no known address has the `feedGuid` and no `feedUrl`, as ADR 0255 item 12 allows for a placeholder GUID.
-32. When item 20 or item 29 records an address, the core puts the `feedUrl` into each draft that links to the feed by its GUID. Each of these drafts gets its own Review and its own write.
+31. A link to a feed on a `manual` file host has the `feedGuid` and no `feedUrl` while the check box of item 1 is off, as ADR 0255 item 12 allows. Each upload on such a site gives a new address. A `feedUrl` would then put a new change into the other feed of the link after each upload, and that loop does not end. Music Index and Podcast Index find a linked feed by its `feedGuid`. When the check box is on, the link has the `feedUrl` of the known address. A link to a feed with no known address has no `feedUrl`.
+32. When the check box of item 1 is on and item 20 or item 29 records an address, the core puts the `feedUrl` into each draft that links to the feed by its GUID. Each of these drafts gets its own Review and its own write. With the check box off, the core changes no draft.
 
 ### Moves, Retirement And Deletion
 
@@ -91,6 +92,7 @@ The write pipeline of Studio writes with a conditional write, keeps a snapshot f
 - Only a save in Review, with no file host. Not selected by the operator. Studio then does not know the addresses, and it cannot check, announce or update the feed.
 - The GUID from the address, with a second upload of the feed. Not selected by the operator. It works only when the site keeps the address on a replace.
 - One file for each screen, with **Next** and **Back**. Not selected by the operator. The person does not see the full list.
+- Items 31 and 32: a `feedUrl` in each link after each upload. Not selected by the operator. On a site that gives a new address at each upload, the uploads do not end.
 - Refuse a new feed address. Not selected by the operator. The person is blocked when the site cannot replace a file.
 - A self link on each upload. Not selected by the main session. A new address makes the self link wrong (item 9).
 
@@ -114,6 +116,6 @@ The write pipeline of Studio writes with a conditional write, keeps a snapshot f
 - Items 13 and 19: an API test. A changed live file stops the session with a conflict.
 - Items 14, 16, 17 and 18: API tests with a local web server: a shared file has one row, the same bytes, different bytes with **Use It Anyway**, a failed read, and the pasted addresses in a new diff.
 - Item 23: an API test. An edit during the session needs a new Review of the feed.
-- Items 28, 29, 31 and 32: API tests of a new feed address and of a link with no `feedUrl` that gets the address.
+- Items 28, 29, 31 and 32: API tests of a new feed address, a link with no `feedUrl` while the check box is off, and a link that gets the address while the check box is on.
 - Item 35: an API test. A shared file and a pointer file are not in the delete list.
 - Visual check (main session): screenshots of the add form, the upload sheet with one checked row and one open row, and the warning of item 28 at 1280 px and 390 px, and the sheet check at 390 px and 761 px.

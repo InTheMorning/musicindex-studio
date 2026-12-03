@@ -10,7 +10,7 @@
 - Restates: ADR 0205 with [ADR 0228](0228-undo-in-the-bar-a-notice-that-stays-and-the-rc28-check-findings.md) items 14 to 16, [ADR 0231](../archive/adr/0231-a-new-release-writes-its-artist-page-and-the-files-of-a-restored-release.md) items 7 to 11 and [ADR 0246](0246-a-link-with-no-medium-equal-changes-in-review-and-the-people-button.md) items 1 to 3. It includes the revision dated 2026-11-15.
 - Changed by: [ADR 0257](0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md) items 3, 9 and 12, on 2026-11-24. Items 9 and 14: a release has one link for each of the roles `artist`, `label` and `hosting`, a field change also writes `itunes:author`, and Studio writes `podcast:publisher` in the sequence publisher, label, artist.
 - Changed by: [ADR 0282](0282-catalog-and-overview.md) item 75, on 2026-11-30. It restates the change of the archived [ADR 0263](../archive/adr/0263-overview-is-the-start-page-and-each-page-keeps-the-sequence-of-its-feed.md) item 10 of 2026-11-25. A new link goes first, not last (item 15). The user still changes the sequence on the page.
-- Changed by: [ADR 0293](0293-a-file-host-for-an-upload-by-hand.md) items 6, 27 and 30 to 32, on 2026-12-03. Items 2, 5, 12 and 22: a random GUID on a `manual` file host, links to it, no `feedUrl` before its address, and the announcement of the verified address.
+- Changed by: [ADR 0293](0293-a-file-host-for-an-upload-by-hand.md) items 6, 27 and 30 to 32, on 2026-12-03. Items 2, 5, 12 and 22: a random GUID on a `manual` file host, links to it, no `feedUrl` before its address or while the site gives a new address at each upload, and the announcement of the verified address.
 
 ## Context
 

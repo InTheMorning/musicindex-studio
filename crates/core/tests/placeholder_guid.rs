@@ -820,3 +820,44 @@ fn a_written_feed_with_a_real_guid_and_no_placeholder_link_reads_no_host_file() 
     );
     assert!(s.collection.draft(album).unwrap().is_none());
 }
+
+#[test]
+fn a_link_to_a_manual_feed_has_an_address_only_when_the_host_keeps_it() {
+    let mut s = setup();
+    let id = new_album(&mut s, "album.xml");
+    let manual = add_manual_host(&mut s);
+    s.collection
+        .set_feed_location(
+            id,
+            manual,
+            "album.xml",
+            Some("https://site.example/a-1.xml"),
+        )
+        .unwrap();
+    let row = s.collection.feed(id).unwrap();
+    assert_eq!(
+        studio_core::manual_upload::link_url(&s.collection, &row).unwrap(),
+        None,
+        "ADR 0293 item 31: a link to a feed on a manual host that gives a new address at each upload has no feedUrl. Fix manual_upload::link_url."
+    );
+
+    let keeps = ManualHost::new(ManualHostConfig {
+        keeps_address_on_replace: true,
+    });
+    let kept = s
+        .collection
+        .add_connector(ManualHost::KIND, "Kept", &keeps.config(), None)
+        .unwrap();
+    s.hosts.insert(kept, Box::new(keeps));
+    s.collection
+        .set_feed_location(id, kept, "album.xml", Some("https://site.example/a-1.xml"))
+        .unwrap();
+    let row = s.collection.feed(id).unwrap();
+    assert_eq!(
+        studio_core::manual_upload::link_url(&s.collection, &row)
+            .unwrap()
+            .as_deref(),
+        Some("https://site.example/a-1.xml"),
+        "ADR 0293 item 31: a link to a feed on a manual host that keeps the address has its feedUrl. Fix manual_upload::link_url."
+    );
+}

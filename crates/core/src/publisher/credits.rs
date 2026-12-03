@@ -116,13 +116,14 @@ fn follows(
         let id = publisher_above(feeds, &catalog, page.id?)?;
         let (row, model) = feeds.iter().find(|(row, _)| row.id == id)?;
         let party = party_of(row, model.as_ref());
+        let url = crate::manual_upload::link_url(collection, row).ok()?;
         Some(ReleasePage {
             id: Some(id),
             title: title(row, model.as_ref()),
             link: RemoteItem {
                 medium: Some("publisher".into()),
                 feed_guid: party.guid,
-                feed_url: party.url,
+                feed_url: url,
                 title: Some(title(row, model.as_ref())),
                 rel: Some("hosting".into()),
                 ..RemoteItem::default()
@@ -251,11 +252,12 @@ pub fn release_credit_drafts(
                     .find(|(row, _)| row.id == id)
                     .and_then(|(_, model)| model.as_ref());
                 let party = party_of(&row, model);
+                let url = crate::manual_upload::link_url(collection, &row)?;
                 Ok::<_, PublisherError>(credit_page(
                     &feeds,
                     &RemoteItem {
                         feed_guid: party.guid,
-                        feed_url: party.url,
+                        feed_url: url,
                         ..RemoteItem::default()
                     },
                 ))

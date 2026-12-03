@@ -8046,9 +8046,10 @@ async fn a_manual_feed_can_move_to_a_verified_new_address() {
         "ADR 0293 item 29: queue the verified new address for announcement. Fix use_new_address."
     );
     let page_model = draft_model(&app, page_id).await;
-    assert_eq!(
-        page_model["remote_items"][0]["feed_url"], new_address,
-        "ADR 0293 item 32: fill the link in its own draft after the address is verified. Keep Review open."
+    assert!(
+        page_model["remote_items"][0]["feed_url"].is_null(),
+        "ADR 0293 items 31 and 32: a host that gives a new address at each upload puts no feedUrl into a link. Fix manual_upload::link_url. {}",
+        page_model["remote_items"][0]
     );
     assert!(
         !String::from_utf8(bytes)

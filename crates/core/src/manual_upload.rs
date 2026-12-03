@@ -9,8 +9,8 @@ use serde::{Deserialize, Serialize};
 use std::borrow::Cow;
 
 use crate::collection::{
-    Collection, CollectionError, ConnectorId, ConnectorRow, FeedId, LibraryFile, LibraryFileId,
-    ManualUploadSession,
+    Collection, CollectionError, ConnectorId, ConnectorRow, FeedId, FeedRow, LibraryFile,
+    LibraryFileId, ManualUploadSession,
 };
 use crate::connector::{FileRead, ManualHost, Version};
 use crate::feed::Feed;
@@ -838,6 +838,30 @@ pub fn use_new_address(
     )
 }
 
+/// Give the `feedUrl` of a link to a feed (ADR 0293 item 31). A feed on a
+/// `manual` file host that does not keep an address on a replace gives none,
+/// because each upload gives it a new address. Each other feed gives its
+/// public address.
+///
+/// # Errors
+///
+/// Gives a [`CollectionError`] when SQLite fails.
+pub fn link_url(collection: &Collection, row: &FeedRow) -> Result<Option<String>, CollectionError> {
+    let Some(url) = row.public_url.clone() else {
+        return Ok(None);
+    };
+    let Some(connector) = row.connector_id else {
+        return Ok(Some(url));
+    };
+    let connector = collection.connector(connector)?;
+    if connector.kind != crate::connector::MANUAL_KIND {
+        return Ok(Some(url));
+    }
+    let keeps = serde_json::from_str::<crate::connector::ManualHostConfig>(&connector.config)
+        .is_ok_and(|config| config.keeps_address_on_replace);
+    Ok(keeps.then_some(url))
+}
+
 /// Give the last written feed with a pointer to `new_address` (ADR 0293 item 33).
 ///
 /// # Errors
@@ -1036,7 +1060,9 @@ fn write_feed_verified(
         &crate::announce::Timing::DEFAULT,
         u64::try_from(unix_seconds()).unwrap_or(0),
     )?;
-    if let Some(guid) = collection.feed(feed)?.podcast_guid.as_deref() {
+    // A link gets the address only when the host keeps it (items 31 and 32).
+    let row = collection.feed(feed)?;
+    if let (Some(guid), Some(_)) = (row.podcast_guid.as_deref(), link_url(collection, &row)?) {
         pipeline::fill_feed_url(collection, guid, address)?;
     }
     collection.remove_manual_upload_session(feed)?;

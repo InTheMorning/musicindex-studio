@@ -35,10 +35,13 @@ pub fn own_tracks(collection: &Collection) -> Result<Vec<PickTrack>, CollectionE
         let Some(feed_guid) = row.podcast_guid.clone() else {
             continue;
         };
+        // A track of a feed on a `manual` file host has no `feedUrl` while
+        // the host gives a new address at each upload (ADR 0293 item 31).
+        let feed_url = crate::manual_upload::link_url(collection, &row)?;
         for (item_guid, title) in collection.item_titles(row.id)? {
             tracks.push(PickTrack {
                 feed_guid: feed_guid.clone(),
-                feed_url: row.public_url.clone(),
+                feed_url: feed_url.clone(),
                 feed_title: row.title.clone(),
                 item_guid,
                 title,

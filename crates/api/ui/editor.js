@@ -2769,7 +2769,7 @@ export function ManualUploadSheet({ feedId, hostName, diff, open, onClose, onRev
           ${['checked', 'accepted'].includes(row.status) && html`<span class="upload-row-done" role="status">✓ ${row.status}</span>`}</div>
         ${row.kind === 'file' ? html`<div class="actions"><button class="button" type="button" disabled=${busy} onClick=${() => saveTicket(row.ticket, row.path)}>Save File</button></div>
           <p class=${row.status === 'different' || row.status === 'read_failed' ? 'notice' : 'hint'}>${row.text || MANUAL_UPLOAD_TEXT.upload(hostName)}</p>
-          <${Field} id=${`manual-address-${row.file_id}`} label="Address" type="url" value=${addresses[row.file_id] ?? row.address ?? ''} onInput=${(event) => setAddresses({ ...addresses, [row.file_id]: event.target.value })} />
+          <${Field} id=${`manual-address-${feedId}-${row.file_id}`} label="Address" type="url" value=${addresses[row.file_id] ?? row.address ?? ''} onInput=${(event) => setAddresses({ ...addresses, [row.file_id]: event.target.value })} />
           <div class="actions">${row.status === 'different' && html`<button class="button" type="button" disabled=${busy} onClick=${() => accept(row)}>Use It Anyway</button>`}
           <button class="button action" type="button" disabled=${busy} onClick=${() => check(row)}>${row.status === 'open' ? 'Check Address' : 'Paste Again'}</button></div>`
           : html`${addressWarning && html`<div class="notice warning" role="status">
@@ -2778,11 +2778,11 @@ export function ManualUploadSheet({ feedId, hostName, diff, open, onClose, onRev
               <div class="actions"><button class="button" type="button" disabled=${busy} onClick=${() => { setAddresses({ ...addresses, feed: '' }); setError(null); }}>${addressWarning.pasteAgain}</button>
                 <button class="button primary" type="button" disabled=${busy} onClick=${useNewAddress}>${addressWarning.useNewAddress}</button></div>
             </div>`}
-            <p>${row.text}</p>
-            ${row.status === 'review_required' && html`<button class="button primary" type="button" disabled=${busy} onClick=${review}>${MANUAL_UPLOAD_TEXT.review}</button>`}
-            ${row.status === 'ready' && html`${row.ticket && html`<button class="button" type="button" disabled=${busy} onClick=${() => saveTicket(row.ticket, row.path)}>Save File</button>`}
-              <${Field} id="manual-feed-address" label="Address" type="url" value=${addresses.feed || ''} onInput=${(event) => setAddresses({ ...addresses, feed: event.target.value })} />
-              <button class="button primary" type="button" disabled=${busy || !(addresses.feed || '').trim()} onClick=${saveFeed}>Save the Feed</button>`}`}
+            ${row.status === 'ready' && row.ticket && html`<div class="actions"><button class="button" type="button" disabled=${busy} onClick=${() => saveTicket(row.ticket, row.path)}>Save File</button></div>`}
+            <p class="hint">${row.text}</p>
+            ${row.status === 'review_required' && html`<div class="actions"><button class="button primary" type="button" disabled=${busy} onClick=${review}>${MANUAL_UPLOAD_TEXT.review}</button></div>`}
+            ${row.status === 'ready' && html`<${Field} id=${`manual-feed-address-${feedId}`} label="Address" type="url" value=${addresses.feed || ''} onInput=${(event) => setAddresses({ ...addresses, feed: event.target.value })} />
+              <div class="actions"><button class="button primary" type="button" disabled=${busy || !(addresses.feed || '').trim()} onClick=${saveFeed}>Save the Feed</button></div>`}`}
       </section>`)}
     </div><footer><button class="button" type="button" onClick=${() => ref.current.close()}>Close</button></footer>
   </dialog>`;

@@ -4,7 +4,7 @@ Plan: [Studio v1 phase plan](../plans/studio-v1-phase-plan.md).
 Source: the operator report of 2026-12-02. The write of a publisher feed stopped at the end because a different Studio wrote that feed before.
 Decisions: [ADR 0288](../adr/0288-studio-takes-each-change-from-outside-at-the-start.md). It changes [ADR 0007](../adr/0007-draft-diff-write-and-announce.md) item 6, [ADR 0129](../adr/0129-a-draft-takes-a-change-of-the-hosted-file.md) item 2 and [ADR 0269](../adr/0269-a-change-from-outside-gives-choices-by-case-and-names-its-writer.md) items 5, 6 and 13 to 17.
 
-Status: done. Packet 274a is in 7e312ad. Packet 274b is in the next commit. The screenshot walk of the main session proved each visual criterion. The human check is open.
+Status: done. Packet 274a is in 7e312ad. Packet 274b is in the next commit. The screenshot walk of the main session proved each visual criterion. The human check passed on 2026-12-03.
 
 Corrections of the main session in packet 274b: the start rule is in the model function `startsNow`, and the hook calls it. The notice names the kinds of ADR 0274. The event `OUTSIDE_TAKE` replaces a view with an editor page that does not exist. An open merge turns **Write** off (item 12).
 
@@ -85,3 +85,5 @@ Visual acceptance criteria (main session, screenshots at 1280 px and 390 px, Lig
 Human acceptance criteria:
 
 - The human check of ADR 0288: write a publisher feed from the hosted Studio, then start the desktop Studio and add a playlist. Review writes the playlist and the publisher feed with no refusal.
+
+On 2026-12-03 the operator did the check with the rc.35 release binary on the operator's data, and it passed. At the start, Overview said "Studio took 2 newer files from outside Studio. Your edits stay." **Show the List** named "HeyCitizen's Test Album" and the artist page "HeyCitizen", which the hosted Studio wrote. The release page showed no notice "Changed outside Studio" and "No changes". The operator then wrote one change of the page "HeyCitizen" from the desktop Studio, with no refusal. The check used a write of the page, not a new playlist below it. Findings 63 and 64 of the [UI findings](../reviews/2026-11-23-ui-findings.md) record the text of the notice and the missing list of changes.

@@ -26,8 +26,6 @@ These checks are for the tasks after the tag `v0.1.0-rc.34`.
    - Owner: [task 270](../tasks/studio-v1-task-270-track-tabs-suggestion-websites-and-the-person-profile.md), "Human Acceptance Criteria".
 5. Task 271: retire a test feed on a real file host. At each step, the head line gives the state, and each button is on the row of its step. During the retire, **Delete from File Host…** does not show. After the delete, only the notice below the page head shows, with **Put the File Back**.
    - Owner: [task 271](../tasks/studio-v1-task-271-the-buttons-of-the-retire-block-are-on-their-steps.md), "Human acceptance criteria".
-6. Task 274: write a publisher feed from the hosted Studio. Then start the desktop Studio and add a playlist below that publisher. Overview says "Studio took 1 newer file from outside Studio." Review writes the playlist and the publisher feed with no refusal.
-   - Owner: [task 274](../tasks/studio-v1-task-274-take-each-change-from-outside-at-the-start.md), "Human acceptance criteria".
 
 ## Desktop App, Release Binary Of rc.34 Or Later
 

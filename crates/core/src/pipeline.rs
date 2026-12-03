@@ -1251,10 +1251,12 @@ fn kept(value: Option<&str>) -> Option<String> {
 ///
 /// The feed GUID is the `UUIDv5` of the public address of `path`
 /// ([`podcast_guid_for_url`]). With no public address, the feed gets a
-/// placeholder GUID, and its draft has no `self` link (ADR 0122 items 5
-/// and 6). With a public address, the draft has a `self` link with the exact
-/// text of that address (ADR 0174 item 11). The core gives the real GUID
-/// when the feed gets a public address (ADR 0122 item 8). The draft sets
+/// placeholder GUID unless it uses a manual file host. A manual file host
+/// gives the feed a random `UUIDv4` GUID (ADR 0293 item 6). A feed with no
+/// public address has no `self` link (ADR 0122 items 5 and 6, ADR 0293 item 9).
+/// With a public address, the draft has a `self` link with the exact text of
+/// that address (ADR 0174 item 11). The core gives the real GUID when a
+/// non-manual file host gets a public address (ADR 0122 item 8). The draft sets
 /// `podcast:medium` to `medium` and `language` to `en`. The caller gives `music` for an album feed
 /// and `publisher` for a publisher feed (ADR 0255 item 2). The user sets each other field in the editor,
 /// examines the diff, and writes it. The write puts the file only when no
@@ -1489,7 +1491,7 @@ pub fn new_feed_with(
     values: &FirstValues,
 ) -> Result<FeedId, PipelineError> {
     let address = connector.public_url(path);
-    if connector.read(path)?.is_some() {
+    if !connector.is_manual() && connector.read(path)?.is_some() {
         return Err(PipelineError::new(
             PipelineErrorKind::FileExists,
             format!("a file exists at {path} already"),
@@ -1509,9 +1511,13 @@ pub fn new_feed_with(
         ));
     }
     let mut doc = Document::parse(NEW_FEED_TEMPLATE)?;
-    let guid = address
-        .as_deref()
-        .map_or_else(placeholder_guid, podcast_guid_for_url);
+    let guid = if connector.is_manual() {
+        uuid::Uuid::new_v4().to_string()
+    } else {
+        address
+            .as_deref()
+            .map_or_else(placeholder_guid, podcast_guid_for_url)
+    };
     let mut feed = Feed {
         title: Some(title.to_owned()),
         author: Some(author.to_owned()),
@@ -1589,9 +1595,8 @@ struct FeedChange {
     /// The placeholder GUID and the real GUID. `None` when the feed keeps
     /// its GUID.
     guid: Option<(String, String)>,
-    /// The public address. It is the `self` link of the feed when the GUID
-    /// changes.
-    address: String,
+    /// The public address, when the file host has one.
+    address: Option<String>,
     /// Each placeholder address of the draft, with its public address.
     addresses: Vec<(String, String)>,
 }
@@ -1600,8 +1605,10 @@ struct FeedChange {
 /// each placeholder address its public address, when its file host now
 /// gives a public address (ADR 0122 items 8 and 15). The file host of a
 /// feed is the target of its draft feed move, else its connector. The real
-/// GUID is the `UUIDv5` of that address, and the feed gets it with its
-/// `self` link and its OP3 prefixes (ADR 0076).
+/// GUID is the `UUIDv5` of that address on a public host, and a random
+/// `UUIDv4` on a manual host (ADR 0293 item 8). The feed gets its `self`
+/// link only when it has a public address. The feed also gets its OP3
+/// prefixes (ADR 0076).
 ///
 /// Each `feedGuid` that names an old placeholder changes in each draft of
 /// the collection, with its `feedUrl`. A written feed with a placeholder GUID
@@ -1738,7 +1745,19 @@ fn feed_change(
     let Ok(host) = hosts.get(connector_id) else {
         return Ok(None);
     };
-    let Some(address) = host.public_url(&path) else {
+    let address = host.public_url(&path);
+    if host.is_manual() {
+        if old_guid.is_none() {
+            return Ok(None);
+        }
+        return Ok(Some(FeedChange {
+            id,
+            guid: old_guid.map(|old| (old, uuid::Uuid::new_v4().to_string())),
+            address: None,
+            addresses: Vec::new(),
+        }));
+    }
+    let Some(address) = address else {
         return Ok(None);
     };
     // The library files are planned for the target file host, as
@@ -1755,7 +1774,7 @@ fn feed_change(
     Ok(Some(FeedChange {
         id,
         guid: old_guid.map(|old| (old, podcast_guid_for_url(&address))),
-        address,
+        address: Some(address),
         addresses,
     }))
 }
@@ -1811,7 +1830,11 @@ fn apply_feed_change(feed: &mut Feed, change: &FeedChange) {
     if let Some((old, new)) = &change.guid {
         feed.podcast_guid = Some(new.clone());
         swap_op3_prefixes(feed, Some(old), new);
-        set_self_link(feed, &change.address);
+        if let Some(address) = &change.address {
+            set_self_link(feed, address);
+        } else {
+            clear_self_link(feed);
+        }
     }
     replace_placeholder_addresses(feed, &change.addresses);
 }
@@ -1826,6 +1849,12 @@ fn set_self_link(feed: &mut Feed, address: &str) {
             ..AtomLink::default()
         }));
     }
+}
+
+/// Remove the `self` link of a feed that has no known public address.
+fn clear_self_link(feed: &mut Feed) {
+    feed.atom_links
+        .retain(|entry| entry.value.rel.as_deref() != Some("self"));
 }
 
 /// Replace each placeholder address of `feed` with its public address (ADR
@@ -1892,8 +1921,8 @@ fn public_of(url: &str, changes: &[(String, String)]) -> Option<String> {
         .map(|(_, public)| public.clone())
 }
 
-/// Change each remote item that names the placeholder GUID of `change`. The
-/// item gets the real GUID and the real address of the feed.
+/// Change each remote item that names the placeholder GUID of `change`.
+/// The item gets the new GUID and the public address, when the host has one.
 fn relink(feed: &mut Feed, change: &FeedChange) {
     let Some((old, new)) = &change.guid else {
         return;
@@ -1906,7 +1935,7 @@ fn relink(feed: &mut Feed, change: &FeedChange) {
     for entry in items {
         if entry.value.feed_guid.as_deref() == Some(old.as_str()) {
             entry.value.feed_guid = Some(new.clone());
-            entry.value.feed_url = Some(change.address.clone());
+            entry.value.feed_url.clone_from(&change.address);
         }
     }
 }
@@ -3730,7 +3759,9 @@ fn grant_bytes(grants: &[(String, Option<i64>)]) -> Vec<u8> {
 /// folder, `/`, and the file name of its public address (ADR 0067
 /// item 7).
 ///
-/// The feed then gets its real GUID through [`assign_real_guids`].
+/// The feed gets its required GUID through [`assign_real_guids`].
+/// A manual file host has no public address and gets a random GUID instead
+/// (ADR 0293 items 8 and 9).
 /// `library` gives the hosted copies that name the feeds with a link to a
 /// placeholder. With `None`, a written feed with a real GUID keeps its link.
 ///
@@ -3738,7 +3769,7 @@ fn grant_bytes(grants: &[(String, Option<i64>)]) -> Vec<u8> {
 ///
 /// Gives [`PipelineErrorKind::FileExists`] when the inventory of the new
 /// host has a file at the path, and [`PipelineErrorKind::NoPublicAddress`]
-/// when the new host gives no public address for the path. Gives
+/// when a non-manual new host gives no public address for the path. Gives
 /// [`PipelineErrorKind::NotFound`] when the feed has no hosted file yet,
 /// or a feed with no connector has no release folder or no public
 /// address. The draft then does not change.
@@ -3822,14 +3853,16 @@ pub fn set_feed_host_replacing(
     } else {
         FileAtPath::Free
     };
-    let url = hosts.get(target)?.public_url(path).ok_or_else(|| {
-        PipelineError::new(
+    let target_host = hosts.get(target)?;
+    let url = target_host.public_url(path);
+    if url.is_none() && !target_host.is_manual() {
+        return Err(PipelineError::new(
             PipelineErrorKind::NoPublicAddress,
             format!(
                 "{path} has no public address on the new file host; give the file host a public address first"
             ),
-        )
-    })?;
+        ));
+    }
     let mark = match found {
         FileAtPath::Free => None,
         FileAtPath::CopyOfFeed => {
@@ -3839,14 +3872,20 @@ pub fn set_feed_host_replacing(
         FileAtPath::Chosen(mark) => Some(mark),
     };
     collection.set_draft_feed_move(id, target, path, mark.as_ref())?;
-    // ADR 0128 item 1: the feed names its own new URL by the tag, also
-    // when it has no self link. A tag of the draft gets the new value.
-    edit_draft(collection, id, |feed| {
-        feed.set_self_url(&url);
-        feed.new_feed_url = Some(url.clone());
-    })?;
-    // The new file host has a public address, so the feed gets its real
-    // GUID (ADR 0122 item 8).
+    // A host with no known address gets no self link or address tag
+    // (ADR 0293 items 9 and 10).
+    if let Some(url) = url {
+        edit_draft(collection, id, |feed| {
+            feed.set_self_url(&url);
+            feed.new_feed_url = Some(url.clone());
+        })?;
+    } else {
+        edit_draft(collection, id, |feed| {
+            clear_self_link(feed);
+            feed.new_feed_url = None;
+        })?;
+    }
+    // The target host assigns the GUID that its kind requires.
     assign_real_guids(collection, hosts, library, &[id])?;
     Ok(())
 }

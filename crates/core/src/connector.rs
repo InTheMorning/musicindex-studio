@@ -235,6 +235,99 @@ pub struct KeptBlob {
 /// The connector kind of the temporary area of a server (ADR 0122 items 9
 /// and 10). The area is a folder in the user folder, with no public address.
 pub const TEMPORARY_KIND: &str = "temporary";
+/// The connector kind for a file host that needs uploads by hand (ADR 0293).
+pub const MANUAL_KIND: &str = "manual";
+
+/// A file host where the person uploads each file (ADR 0293 item 1).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct ManualHostConfig {
+    /// True when replacing a file keeps its public address.
+    pub keeps_address_on_replace: bool,
+}
+
+/// A connector for a file host that the person updates by hand.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ManualHost {
+    config: ManualHostConfig,
+}
+
+impl ManualHost {
+    /// Make a manual file host with `config`.
+    #[must_use]
+    pub const fn new(config: ManualHostConfig) -> Self {
+        Self { config }
+    }
+
+    /// The connector kind.
+    pub const KIND: &'static str = MANUAL_KIND;
+
+    /// The configuration as JSON.
+    ///
+    /// # Panics
+    ///
+    /// Panics only if JSON serialization fails.
+    #[must_use]
+    pub fn config(&self) -> String {
+        serde_json::to_string(&self.config).expect("manual host config serializes")
+    }
+
+    /// Read a manual host configuration.
+    ///
+    /// # Errors
+    ///
+    /// Gives `InvalidConfig` when the configuration is not valid.
+    pub fn from_config(config: &str) -> Result<Self, ConnectorError> {
+        let config = serde_json::from_str(config).map_err(|_| {
+            ConnectorError::new(
+                ConnectorErrorKind::InvalidConfig,
+                "the manual file host configuration is not valid",
+            )
+        })?;
+        Ok(Self::new(config))
+    }
+}
+
+impl Connector for ManualHost {
+    fn read(&self, _path: &str) -> Result<Option<FileRead>, ConnectorError> {
+        Err(manual_unsupported())
+    }
+
+    fn write(
+        &self,
+        _path: &str,
+        _bytes: &[u8],
+        _expected: &Expected,
+    ) -> Result<Version, ConnectorError> {
+        Err(manual_unsupported())
+    }
+
+    fn public_url(&self, _path: &str) -> Option<String> {
+        None
+    }
+
+    fn list(&self) -> Result<FileList, ConnectorError> {
+        Err(manual_unsupported())
+    }
+
+    fn stat(&self, _path: &str) -> Result<Option<ListedFile>, ConnectorError> {
+        Err(manual_unsupported())
+    }
+
+    fn delete(&self, _path: &str, _expected: &Stamp) -> Result<(), ConnectorError> {
+        Err(manual_unsupported())
+    }
+
+    fn is_manual(&self) -> bool {
+        true
+    }
+}
+
+fn manual_unsupported() -> ConnectorError {
+    ConnectorError::new(
+        ConnectorErrorKind::Unsupported,
+        "the manual file host does not support this operation",
+    )
+}
 
 /// True when a row is a temporary area whose files the server removed
 /// (ADR 0122 item 10). The config holds the time of the expiry as
@@ -268,6 +361,10 @@ pub struct HostEnv<'a> {
 /// The functions block. The server calls them from a blocking task
 /// (ADR 0015).
 pub trait Connector {
+    /// True when this connector uses the manual upload flow (ADR 0293).
+    fn is_manual(&self) -> bool {
+        false
+    }
     /// Read a file. Gives `None` when the file does not exist.
     ///
     /// # Errors
@@ -551,6 +648,15 @@ pub fn from_row_in(
     row: &ConnectorRow,
     env: &HostEnv<'_>,
 ) -> Result<Box<dyn Connector>, ConnectorError> {
+    if row.kind == MANUAL_KIND {
+        if row.secret_ref.is_some() {
+            return Err(ConnectorError::new(
+                ConnectorErrorKind::InvalidConfig,
+                "a manual file host cannot have a secret",
+            ));
+        }
+        return Ok(Box::new(ManualHost::from_config(&row.config)?));
+    }
     // The local folder kind ignores the secret. A remote kind uses it.
     let secret = secret_of(row, env.vault)?;
     match row.kind.as_str() {
@@ -729,6 +835,71 @@ mod tests {
             .err()
             .unwrap();
         assert_eq!(error.kind(), ConnectorErrorKind::Unauthorized);
+    }
+
+    #[test]
+    fn a_manual_file_host_has_no_secret_and_refuses_file_operations() {
+        let row = ConnectorRow {
+            id: crate::collection::ConnectorId(2),
+            kind: MANUAL_KIND.to_owned(),
+            name: "Manual".to_owned(),
+            config: ManualHost::new(ManualHostConfig {
+                keeps_address_on_replace: false,
+            })
+            .config(),
+            secret_ref: None,
+        };
+        let host = from_row(&row, None, &NetPolicy::Open).unwrap();
+        assert!(
+            host.is_manual(),
+            "ADR 0293 item 1: the manual row must create a manual connector. Fix from_row_in."
+        );
+        assert_eq!(
+            host.public_url("feed.xml"),
+            None,
+            "ADR 0293 item 1: a manual connector has no public URL. Fix ManualHost::public_url."
+        );
+        assert_eq!(
+            host.read("feed.xml").unwrap_err().kind(),
+            ConnectorErrorKind::Unsupported,
+            "ADR 0293 item 2: a manual host read must be unsupported; fix ManualHost::read."
+        );
+        assert_eq!(
+            host.list().unwrap_err().kind(),
+            ConnectorErrorKind::Unsupported,
+            "ADR 0293 item 2: a manual host list must be unsupported; fix ManualHost::list."
+        );
+        assert_eq!(
+            host.write("feed.xml", b"<rss/>", &Expected::Absent)
+                .unwrap_err()
+                .kind(),
+            ConnectorErrorKind::Unsupported,
+            "ADR 0293 item 2: a manual host write must be unsupported; fix ManualHost::write."
+        );
+        assert_eq!(
+            host.delete("feed.xml", &Stamp::new("stamp"))
+                .unwrap_err()
+                .kind(),
+            ConnectorErrorKind::Unsupported,
+            "ADR 0293 item 2: a manual host delete must be unsupported; fix ManualHost::delete."
+        );
+    }
+
+    #[test]
+    fn a_manual_file_host_rejects_a_secret() {
+        let row = ConnectorRow {
+            id: crate::collection::ConnectorId(2),
+            kind: MANUAL_KIND.to_owned(),
+            name: "Manual".to_owned(),
+            config: "{\"keeps_address_on_replace\":false}".to_owned(),
+            secret_ref: Some("secret".to_owned()),
+        };
+        let error = from_row(&row, None, &NetPolicy::Open).err().unwrap();
+        assert_eq!(
+            error.kind(),
+            ConnectorErrorKind::InvalidConfig,
+            "ADR 0293 item 2: a manual host cannot have a secret; fix from_row_in."
+        );
     }
 
     fn temporary_row(config: &str) -> ConnectorRow {

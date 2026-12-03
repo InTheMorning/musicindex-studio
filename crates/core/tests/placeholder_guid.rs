@@ -8,8 +8,8 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use studio_core::announce;
 use studio_core::collection::{Collection, ConnectorId, FeedId, PublisherRole};
 use studio_core::connector::{
-    Connector, ConnectorError, Expected, FileList, FileRead, ListedFile, LocalFolder, Stamp,
-    Version,
+    Connector, ConnectorError, Expected, FileList, FileRead, ListedFile, LocalFolder, ManualHost,
+    ManualHostConfig, Stamp, Version,
 };
 use studio_core::feed::{Enclosure, Entry, Feed, Item};
 use studio_core::guid::podcast_guid_for_url;
@@ -82,6 +82,19 @@ fn new_album(s: &mut Setup, path: &str) -> FeedId {
         "music",
     )
     .unwrap()
+}
+
+/// Add the manual file host used by these tests.
+fn add_manual_host(s: &mut Setup) -> ConnectorId {
+    let host = ManualHost::new(ManualHostConfig {
+        keeps_address_on_replace: false,
+    });
+    let id = s
+        .collection
+        .add_connector(ManualHost::KIND, "Manual", &host.config(), None)
+        .unwrap();
+    s.hosts.insert(id, Box::new(host));
+    id
 }
 
 /// A new artist page on the private folder, with the role artist.
@@ -194,6 +207,103 @@ fn a_new_feed_has_a_self_link_with_the_exact_public_address() {
     let private = new_album(&mut s, "plain.xml");
     let (feed, _) = pipeline::draft_model(&s.collection, private).unwrap();
     assert_eq!(feed.self_url(), None);
+}
+
+#[test]
+fn a_new_feed_on_a_manual_host_gets_a_random_guid_and_no_self_link() {
+    let mut s = setup();
+    let manual = add_manual_host(&mut s);
+    let id = pipeline::new_feed(
+        &mut s.collection,
+        s.hosts.get(manual).unwrap(),
+        manual,
+        "album.xml",
+        "Album",
+        "Artist",
+        "music",
+    )
+    .unwrap();
+    let (feed, _) = pipeline::draft_model(&s.collection, id).unwrap();
+    let guid = feed
+        .podcast_guid
+        .as_deref()
+        .expect("the new feed has a GUID");
+    let parsed = uuid::Uuid::parse_str(guid).unwrap();
+    assert_eq!(
+        parsed.get_version(),
+        Some(uuid::Version::Random),
+        "ADR 0293 item 6: a new manual feed needs a random version 4 GUID. Fix new_feed_with."
+    );
+    assert!(
+        feed.self_url().is_none(),
+        "ADR 0293 item 9: an unknown manual feed address has no self link. Fix new_feed_with."
+    );
+}
+
+#[test]
+fn a_placeholder_feed_moved_to_a_manual_host_gets_a_random_guid_and_relinks_drafts() {
+    let mut s = setup();
+    let artist = new_artist(&mut s, "artist.xml");
+    let album = new_album(&mut s, "album.xml");
+    publisher::link(&s.collection, artist, album, None).unwrap();
+    write_new(&mut s, artist);
+    write_new(&mut s, album);
+    start(&s, artist);
+    start(&s, album);
+    let manual = add_manual_host(&mut s);
+
+    pipeline::set_feed_host(&s.collection, &s.hosts, Some(&s.library), artist, manual).unwrap();
+
+    let guid = draft_guid(&s, artist).expect("the moved feed has a GUID");
+    let parsed = uuid::Uuid::parse_str(&guid).unwrap();
+    assert_eq!(
+        parsed.get_version(),
+        Some(uuid::Version::Random),
+        "ADR 0293 item 8: a placeholder moved to a manual host needs a random version 4 GUID. Fix set_feed_host."
+    );
+    let (artist_feed, _) = pipeline::draft_model(&s.collection, artist).unwrap();
+    assert!(
+        artist_feed.self_url().is_none(),
+        "ADR 0293 item 9: a manual feed with no known address has no self link. Fix set_feed_host."
+    );
+    let (album_feed, _) = pipeline::draft_model(&s.collection, album).unwrap();
+    let link = &album_feed
+        .publisher
+        .as_ref()
+        .expect("the album has publisher links")
+        .remote_items[0]
+        .value;
+    assert_eq!(
+        link.feed_guid.as_deref(),
+        Some(guid.as_str()),
+        "ADR 0293 item 8: drafts that name the placeholder must get the new GUID. Fix relink."
+    );
+    assert_eq!(
+        link.feed_url, None,
+        "ADR 0293 item 9: a manual feed without a known address gives no feedUrl. Fix relink."
+    );
+}
+
+#[test]
+fn a_feed_with_a_real_guid_keeps_it_when_moved_to_a_manual_host() {
+    let mut s = setup();
+    let album = new_album(&mut s, "album.xml");
+    let guid = uuid::Uuid::new_v4().to_string();
+    pipeline::edit_draft(&s.collection, album, |feed| {
+        feed.podcast_guid = Some(guid.clone());
+    })
+    .unwrap();
+    write_new(&mut s, album);
+    start(&s, album);
+    let manual = add_manual_host(&mut s);
+
+    pipeline::set_feed_host(&s.collection, &s.hosts, Some(&s.library), album, manual).unwrap();
+
+    assert_eq!(
+        draft_guid(&s, album).as_deref(),
+        Some(guid.as_str()),
+        "ADR 0293 item 7: a feed with a GUID keeps it when it moves to a manual host. Fix set_feed_host."
+    );
 }
 
 #[test]

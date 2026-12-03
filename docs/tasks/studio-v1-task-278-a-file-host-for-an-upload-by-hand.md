@@ -4,7 +4,9 @@ Plan: [Studio v1 phase plan](../plans/studio-v1-phase-plan.md).
 Source: the Sara Jade tutorial of 2026-12-02 and the operator request of 2026-12-03.
 Decisions: [ADR 0293](../adr/0293-a-file-host-for-an-upload-by-hand.md). Each item number below is an item of ADR 0293.
 
-Status: open. Start only after task 277 is committed, because both change the copy and `routes.rs`.
+Status: in progress.
+
+- Packet 278a is built. The records of item 3 are the table `manual_host_files` in `collection.rs`. `ManualHost` refuses each read, list, stat, write and delete with the kind "unsupported", and `Connector::is_manual` gives the kind to the pipeline. Item 10 is not built, because the address of a feed is known only after packet 278b.
 
 Read ADR 0293 first, with ADR 0007, ADR 0015, ADR 0255 items 5 to 12 and ADR 0283 items 108 to 116. The packets change the same files. Start each packet only after the packet before it is committed.
 
@@ -47,7 +49,9 @@ Files: `crates/core/src/pipeline.rs` (the session and the verify step), `crates/
 5. `POST .../feed/address` checks the live file again (item 19), reads the pasted address and compares the SHA-256 with the approved bytes. The same bytes record the write through `pipeline::write_draft` with the approved diff ID (item 20). A different address gives `new_address` with the two addresses (item 28). Different bytes give `different_file` (item 22).
 6. An edit of the draft ends the approval of the feed row (item 23). The session stays in the collection (item 24). A draft with the bytes of the hosted file has no session (item 25).
 7. After the write: the announcement of the verified address (item 27) and the record of the bytes for the outside check (item 26).
-8. Tests: each API test of "How This Decision Is Checked" for items 2, 13, 14, 16 to 20, 22 and 23, with a local web server. No test sends a request to a host outside the computer (ADR 0045).
+8. Item 10: when the check box of item 1 is on and the feed has a verified address, the next upload has the self link with that address. The core sets it in the draft before the diff.
+9. A `manual` file host has no file list. Each caller of `Connector::list` and `Connector::stat` (`inventory.rs` and `discover.rs`) and each refresh of the file host card must skip a `manual` file host, or use the records of item 3. A manual file host must not show an error for an unsupported list.
+10. Tests: each API test of "How This Decision Is Checked" for items 2, 10, 13, 14, 16 to 20, 22 and 23, with a local web server. No test sends a request to a host outside the computer (ADR 0045).
 
 ## Packet 278c: The Upload Sheet And The Add Form (Items 1, 4, 5 And 12 To 25)
 

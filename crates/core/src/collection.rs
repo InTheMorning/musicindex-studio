@@ -779,6 +779,17 @@ ALTER TABLE feed_writes ADD COLUMN index_read_at INTEGER;
     r"
 ALTER TABLE outside_checks ADD COLUMN folder_result TEXT;
 ",
+    r"
+CREATE TABLE manual_host_files (
+    connector_id INTEGER NOT NULL REFERENCES connectors(id) ON DELETE CASCADE,
+    library_file_id INTEGER NOT NULL,
+    address TEXT NOT NULL,
+    length INTEGER NOT NULL,
+    media_type TEXT NOT NULL,
+    sha256 TEXT NOT NULL,
+    PRIMARY KEY (connector_id, library_file_id)
+);
+",
 ];
 
 /// `root` as a relative path under `data_dir`, when it is a folder inside
@@ -5701,6 +5712,7 @@ mod tests {
             .execute_batch(
                 "ALTER TABLE feed_writes DROP COLUMN index_read_at;
              ALTER TABLE outside_checks DROP COLUMN folder_result;
+             DROP TABLE manual_host_files;
              PRAGMA user_version = 56;",
             )
             .unwrap();
@@ -5717,7 +5729,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("collection.sqlite");
         let collection = Collection::open(&path).unwrap();
-        assert_eq!(SCHEMA_VERSION, 58);
+        assert_eq!(SCHEMA_VERSION, 59);
         assert_eq!(collection.schema_version().unwrap(), SCHEMA_VERSION);
         collection
             .add_connector("local", "Home", "{}", None)
@@ -5726,6 +5738,26 @@ mod tests {
         let collection = Collection::open(&path).unwrap();
         assert_eq!(collection.schema_version().unwrap(), SCHEMA_VERSION);
         assert_eq!(collection.connectors().unwrap().len(), 1);
+        let columns = collection
+            .db()
+            .prepare("PRAGMA table_info(manual_host_files)")
+            .unwrap()
+            .query_map([], |row| row.get::<_, String>(1))
+            .unwrap()
+            .collect::<Result<Vec<_>, _>>()
+            .unwrap();
+        assert_eq!(
+            columns,
+            [
+                "connector_id",
+                "library_file_id",
+                "address",
+                "length",
+                "media_type",
+                "sha256"
+            ],
+            "ADR 0293 item 3: manual host records need the library file, address, length, media type, and SHA-256. Fix the manual_host_files schema."
+        );
     }
 
     #[test]
@@ -5758,6 +5790,7 @@ mod tests {
              ALTER TABLE person_values DROP COLUMN source_npub;
              ALTER TABLE person_credit_names ADD COLUMN href TEXT NOT NULL DEFAULT '';
              ALTER TABLE person_credit_names ADD COLUMN npub TEXT NOT NULL DEFAULT '';
+             DROP TABLE manual_host_files;
              PRAGMA user_version = 52;",
             )
             .unwrap();

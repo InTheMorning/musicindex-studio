@@ -868,3 +868,17 @@ Observed on 2026-12-03 in the operator check of rc.35, after the first write of 
 Recommendation: defect to examine. The success line gets the check mark of the other success states. The box does not change height when the state changes, and it has no empty space. Examine first which state gives which height.
 
 Status: open. Make no change until the operator check of rc.35 ends.
+
+### Finding 83: the words of the retire, and step 1 is marked done before the write
+
+Observed on 2026-12-03 in the operator check of task 271, on the release "Retire Check".
+
+- The first row of "What do you want to do?" is "Put the feed on a different file host" ([ADR 0283](../adr/0283-feed-moves-and-retirement.md) item 96).
+- After **Take the feed out of the apps**, the head line of the Retire block said "Write the draft to start" (`retireHeadLine` in `crates/api/ui/feeddelete.js`). The text does not say that the person selects **Review** in the top bar to start.
+- Step 1 "The feed asks to be removed" had the done mark, with "Hide from apps is on in the draft." `retireSteps` gives the mark for the state `draft_only` as for `written`. No app knows about the retire before the write. This item is an observation of the main session.
+
+Operator choice (2026-12-03): the first row says "Move the feed to a different file host". The head line names **Review**, for example "Select Review to start".
+
+Recommendation: improvement. Step 1 gets the done mark only after the write. Show a drawing first. An ADR then changes ADR 0283 item 96 and [ADR 0284](../adr/0284-the-buttons-of-the-retire-block-are-on-their-steps.md) item 4.
+
+Status: open. Make no change until the operator check of rc.35 ends.

@@ -4,7 +4,7 @@ Plan: [Studio v1 phase plan](../plans/studio-v1-phase-plan.md).
 Source: [UI findings](../reviews/2026-11-23-ui-findings.md), finding 29, with its operator choice of 2026-11-30.
 Decisions: [ADR 0228](../adr/0228-undo-in-the-bar-a-notice-that-stays-and-the-rc28-check-findings.md) item 10 (the notice does not change its height) and the notice of the last write of ADR 0175 item 1.
 
-Status: done. One packet. The human check is open.
+Status: done. One packet. The human check passed on 2026-12-03.
 
 ## The Defect
 
@@ -59,6 +59,8 @@ Visual acceptance criteria (main session, screenshots at 1280 px and 390 px, in 
 
 Human acceptance criteria:
 - After a real write with a podping, the operator opens the page of the feed again. The space shows, and then the notice takes its place with no movement of the content.
+
+On 2026-12-03 the operator did the check with the rc.35 release binary on the operator's data, and it passed. The operator did a real write with a podping, opened a different page and opened the page of the feed again.
 
 ## Note On Packet 269a
 

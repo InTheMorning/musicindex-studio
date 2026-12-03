@@ -675,6 +675,8 @@ The notice also stayed on Overview for some hours after the start, during the wh
 
 Recommendation: improvement. Get the cause from the operator, then show drawings of two or three texts before a change. ADR 0288 item 9 gives the notice, thus a change of the text can make an amended ADR necessary.
 
+Shared words (orchestrator, 2026-12-03): the text follows musicindex ADR 0085 R-MSG-1.
+
 Status: open. Make no change until the operator check of rc.35 ends.
 
 ### Finding 64: the list of the start notice names the feeds, but not their changes
@@ -703,6 +705,8 @@ Observed on 2026-12-03 in the operator check of rc.35, on the person "MaryKateUl
 
 Recommendation: improvement. Remove the rows "Credits" and "Payment addresses" from the tab **Profile**, and keep the row "Check your feeds". The summary lines of the two rows go away, and the tabs show the full values. Show a drawing first. An ADR then changes ADR 0281 item 15 and ADR 0278 item 124.
 
+Operator choice (2026-12-03): the recommendation. Remove the rows "Credits" and "Payment addresses", and keep "Check your feeds".
+
 Status: open. Make no change until the operator check of rc.35 ends.
 
 ### Finding 67: "Link to an Artist or Label Page" does not say which page, and a person links to an unrelated page with one click
@@ -718,6 +722,8 @@ Recommendation: improvement, in two parts:
   - Ask a confirmation that gives the two names when they are different.
 
 Show drawings first. The operator wants to think about the second part.
+
+Operator choice (2026-12-03): both parts of the second item. The pages with the name of the person show open, the other pages are in a closed fold, and a confirmation shows when the name of the selected page differs from the name of the person. The operator gave weight to the confirmation.
 
 Status: open. Make no change until the operator check of rc.35 ends.
 
@@ -763,6 +769,8 @@ Observed on 2026-12-03 in the operator check of rc.35. The head of a person show
 
 Recommendation: decision. Select a different icon for one of the two. Show drawings first. The change mark is a shared rule (musicindex ADR 0105), so a change of that mark needs a record in `../musicindex`.
 
+Operator choice (2026-12-03): the change mark gets a different icon, and the pencil stays for an edit. The operator asked for research first: is there a usual mark for a change that is not saved that is not a dot and not a pencil? The change mark is musicindex ADR 0105, so the main session sent the choice to the orchestrator. Note: musicindex ADR 0111 gives the asterisk to a required field, so the asterisk cannot also be the change mark.
+
 Status: open. Make no change until the operator check of rc.35 ends.
 
 ### Finding 72: the lines of the sheet "Correct the Feeds" state a result, not an action
@@ -780,6 +788,8 @@ Status: open. Make no change until the operator check of rc.35 ends.
 Observed on 2026-12-03 in the same sheet. "Role" showed, but both credits had a role. "Picture and information address" showed, but the person had no picture. "Replace other addresses named" showed a warning for a payment that Studio did not find. `correctAvailable` in `crates/api/ui/people.js` shows a row when the person has the type of value, not when a selected feed needs the change.
 
 Recommendation: improvement. A row shows only when the core finds a change for it in the selected feeds (ADR 0278 item 70). Show a drawing first.
+
+Operator note (2026-12-03): the texts of the rows use neutral words, for example "their", and not "her" or "his". The operator did not select an option yet.
 
 Status: open. Make no change until the operator check of rc.35 ends.
 
@@ -801,6 +811,8 @@ Observed on 2026-12-03 in the operator check of rc.35. In the left panel, "HeyCi
 
 Operator choice (2026-12-03): record the finding. Recommendation: show what each number counts, or show one number with a clear meaning. Show drawings first.
 
+Shared words (orchestrator, 2026-12-03): a count of releases follows musicindex ADR 0085 R-WORD-9, for example "2 albums · 5 singles", or "17 releases". Studio gives a word for the count of pages.
+
 Status: open. Make no change until the operator check of rc.35 ends.
 
 ### Finding 76: the track list of a release uses a position menu, and has no track art
@@ -821,6 +833,8 @@ Operator proposal: name the field "Website", if possible. The field "Picture add
 
 Recommendation: improvement. The glossary of `../musicindex` gives "Information address" for the `href` of `podcast:person`, with Studio as owner. Thus a new word also changes that glossary row, through the orchestrator. The people of Studio already use "Websites" for these values. For the picture, the field offers the picture of the Nostr profile of the key of the credit, as a proposal with **Use** ([ADR 0280](../adr/0280-a-people-value-is-a-proposal-and-a-changed-field-shows-its-change.md)). Show a drawing first.
 
+Shared record: the glossary row "Website (of a person)" for the `href` of `podcast:person`, with Studio as owner (`../musicindex` commit 8591fb2, not pushed). The field label is "Website".
+
 Status: open. Make no change until the operator check of rc.35 ends.
 
 ### Finding 78: a picture from the credits says "Added in Studio"
@@ -838,6 +852,8 @@ Observed on 2026-12-03 in the operator check of rc.35, on a feed at `music.cance
 Cause: the line of the third row gives the reason why Studio permits the delete ([ADR 0283](../adr/0283-feed-moves-and-retirement.md) items 98 to 102), not what the delete does. The retire of the second row writes "Hide from apps" (item 108), and that tells the other apps, such as Podcast Index, to remove the feed. Music Index does not hold this feed, but other apps can still hold it. Thus the two rows are both correct, but the texts do not say why. Also, item 98 gives the title "Remove the file", and the UI shows "Delete the file".
 
 Recommendation: improvement. The line of the delete says what happens to the apps, for example "Apps that still list this feed lose it with no notice." When the feed is not retired, the sheet says that the retire tells the other apps first. Show drawings first. An ADR then changes ADR 0283 items 97 and 98.
+
+Shared words (orchestrator, 2026-12-03): the sheet names the result of the action (musicindex ADR 0085 R-CONFIRM-1 item 2). The sheet and ADR 0283 item 98 use the same word.
 
 Status: open. Make no change until the operator check of rc.35 ends.
 
@@ -892,6 +908,8 @@ Observed on 2026-12-03 in the operator check of task 271. The retire of "Retire 
 Cause: Studio reads Music Index only when the page opens and when the person selects **Check Again** ([ADR 0283](../adr/0283-feed-moves-and-retirement.md) item 109). Music Index removes the entry only after it reads the new feed. The step does not say that Music Index needs time, or when to check again.
 
 Recommendation: improvement. After a write of the retire, Studio checks again by itself at intervals for a limited time, and the step says so, for example "Music Index reads the feed after the podping. Studio checks again by itself." **Check Again** stays for a later visit. Show a drawing first. An ADR then changes ADR 0283 item 109.
+
+Shared words (orchestrator, 2026-12-03): the text follows musicindex ADR 0085 R-MSG-1.
 
 Status: open. Make no change until the operator check of rc.35 ends.
 
@@ -963,6 +981,8 @@ Operator choice (2026-12-03):
 
 Recommendation: show a drawing first. `pages.js` owns the sequence of each editor page ([ADR 0258](../adr/0258-the-shell-and-the-editor-pages.md) items 30 to 41), so an ADR gives the new places.
 
+Shared words (orchestrator, 2026-12-03): Studio owns the text of the track menu while it keeps the term "Support links", for example "Support links of this track". A text that replaces the term needs the orchestrator first (glossary row 141, musicindex ADR 0100).
+
 Status: open. Make no change until the operator check of rc.35 ends.
 
 ### Finding 91: an artist with releases on a label and independent releases shows only below the label in the Catalog
@@ -996,6 +1016,8 @@ Observed on 2026-12-03 in the operator check of rc.33 step 4, in "Find on Music 
 Operator choice (2026-12-03): a search for a page shows the publisher feeds first.
 
 Recommendation: improvement. The publisher feeds come first, in their own group, with their role words. The other rows use the kind words of the glossary, for example "Album" or "Single", not "Feed". Show a drawing first.
+
+Shared words (orchestrator, 2026-12-03): a music feed uses the kind words of musicindex ADR 0080 R-WORD-1 (Album, EP, Single), and a page uses the role words of musicindex ADR 0102 R-WORD-3. "Feed" is only for a publisher feed with no known role (glossary row 50). Thus "Feed · {artist}" on a music feed is a defect.
 
 Status: open. Make no change until the operator check of rc.35 ends.
 

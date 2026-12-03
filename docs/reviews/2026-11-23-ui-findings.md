@@ -1061,7 +1061,7 @@ Observed on 2026-12-03 in the operator check of rc.33 step 4. In "Find on Music 
 
 Recommendation: improvement. When the release names no label, the row does not offer to make the page from it, or the sheet puts the line "Hookah does not name its label. Type the name." next to the field "Name", with the red mark of musicindex ADR 0111 R-REQUIRED-6. Show a drawing first, with finding 94.
 
-Operator choice (2026-12-03): hide the row when the release names no label. The operator added a direction: the person uses a label page that Studio can write. Thus Studio makes a label page only from a feed that is already in the collection and writable, or as a new page. The main session reads this as: the search of a label page does not offer a feed that Studio cannot write. This changes ADR 0238 items 1, 2 and 7, and the main session confirms the reading with the operator before the ADR.
+Operator choice (2026-12-03): hide the row when the release names no label. The operator added a direction: the person uses a label page that Studio can write. Thus Studio makes a label page only from a feed that is already in the collection and writable, or as a new page. The main session reads this as: the search of a label page does not offer a feed that Studio cannot write. This changes ADR 0238 items 1, 2 and 7, and the operator confirmed this reading on 2026-12-03.
 
 Status: open. Make no change until the operator check of rc.35 ends.
 

@@ -7,7 +7,7 @@ Decision: [ADR 0301](../adr/0301-a-changed-field-has-an-undo-button.md) and musi
 Status: done. Each packet is done: a changed field has the Undo button, and an entry, a list and each tab of a feed, a track, a person and Settings show the count. The walks of 2026-12-04 checked the Undo button and the focus in Settings, on a person page (the name and the usual role) and on a credit role of the editor, and the counts of the feed tabs at 1280 px and 390 px, in Light and in Dark.
 
 - Main session choice (2026-12-04): the Undo button of the usual role of a person goes into the field of the role menu, through the `mark` value of `RoleMenu`, as in the editor.
-- Observation (2026-12-04): a role change of a credit changes the role and the group. The entry then shows "(2)", because the count counts the changed places of the core (item 8).
+- Correction (2026-12-04): a role change of a credit changes the role and the group in the core, and the role menu has one Undo button that puts back both. The orchestrator read musicindex ADR 0113 R-UNDO-2 item 1 as a count of the fields with an Undo button. Thus `countedPlaces` in `changemark.js` counts the group of a credit as its role, and one change of the menu counts 1.
 
 The packets change shared files. Run them in this sequence: 283a, 283b and 283c. Start each packet only after the packet before it is committed.
 

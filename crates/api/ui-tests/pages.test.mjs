@@ -241,11 +241,11 @@ test('a feed page tab counts the changed places of its fields (ADR 0301 items 7 
   };
   const album = ['album', 'lives', 'recipients', 'credits', 'files', 'settings'];
   assert.deepEqual(Object.fromEntries(feedTabChangeCounts(places, album)),
-    { album: 3, recipients: 1, credits: 3, settings: 1, lives: 1 }, fix);
+    { album: 3, recipients: 1, credits: 2, settings: 1, lives: 1 }, fix);
   const playlist = ['album', 'tracks', 'recipients', 'files', 'settings'];
   const counts = feedTabChangeCounts(places, playlist);
   assert.equal(counts.get('tracks'), 1, `${fix} A playlist edits remote_items on the tab "Tracks".`);
-  assert.equal(counts.get('album'), 6, `${fix} A field whose tab the page does not have counts on the first tab.`);
+  assert.equal(counts.get('album'), 5, `${fix} A field whose tab the page does not have counts on the first tab.`);
   assert.equal(counts.get('files'), undefined, `${fix} The tab "Files" edits no field of the model.`);
   assert.equal(feedTabChangeCounts(places, []).size, 0, fix);
 });

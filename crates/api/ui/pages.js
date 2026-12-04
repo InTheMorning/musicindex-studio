@@ -2,6 +2,7 @@
 // (ADR 0071, ADR 0258, ADR 0042). This list is the sequence of the pages. The
 // functions have no Preact and no browser state. `editor.js` maps each ID to a
 // render function.
+import { countedPlaces } from './changemark.js';
 
 // The file name for the messages. The text has no "ui" folder with slashes on
 // both sides, because a Rust test reads such text as a served address.
@@ -126,7 +127,7 @@ export function trackTabChangeCounts(changedPlaces, cid) {
     pub_date: 'more', explicit: 'more', season: 'more', guid: 'more',
   };
   const counts = new Map();
-  const places = new Set([...(changedPlaces?.fields || []), ...(changedPlaces?.new_entries || []), ...(changedPlaces?.removed_from || [])]);
+  const places = new Set(countedPlaces(changedPlaces));
   for (const path of places) {
     if (!path.startsWith(prefix)) continue;
     const tab = fields[path.slice(prefix.length).split('/')[0]];
@@ -155,7 +156,7 @@ const FEED_TAB_FIELDS = {
 export function feedTabChangeCounts(changedPlaces, pages) {
   const counts = new Map();
   if (!pages || pages.length === 0) return counts;
-  const places = new Set([...(changedPlaces?.fields || []), ...(changedPlaces?.new_entries || []), ...(changedPlaces?.removed_from || [])]);
+  const places = new Set(countedPlaces(changedPlaces));
   for (const path of places) {
     const mapped = FEED_TAB_FIELDS[path.split('/')[0]];
     const tab = mapped && pages.includes(mapped) ? mapped : pages[0];

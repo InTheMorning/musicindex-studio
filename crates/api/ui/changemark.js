@@ -1,23 +1,29 @@
 // The text and counts of changed places (ADR 0301 items 6 to 8).
-export function changeCount(path, changedPlaces) {
-  if (!path) return 0;
-  const prefix = `${path}/`;
-  const places = [
+
+// The places of the core that count as fields. A count counts the fields
+// that show a mark and an Undo button (musicindex ADR 0113 R-UNDO-2 item 1).
+// The role menu of a credit edits the role and the group, and it has one
+// Undo button that puts back both. Thus the group of a credit counts as its
+// role, and one change of the menu counts 1.
+export function countedPlaces(changedPlaces) {
+  return [
     ...(changedPlaces?.fields || []),
     ...(changedPlaces?.new_entries || []),
     ...(changedPlaces?.removed_from || []),
-  ];
-  return new Set(places.filter((place) => place === path || place.startsWith(prefix))).size;
+  ].map((place) => place.replace(/(^|\/)persons\/([^/]+)\/group$/, '$1persons/$2/role'));
+}
+
+export function changeCount(path, changedPlaces) {
+  if (!path) return 0;
+  const prefix = `${path}/`;
+  return new Set(countedPlaces(changedPlaces).filter((place) => place === path || place.startsWith(prefix))).size;
 }
 
 export function changeCountForPaths(paths, changedPlaces) {
+  const places = countedPlaces(changedPlaces);
   return new Set((paths || []).flatMap((path) => {
     const prefix = `${path}/`;
-    return [
-      ...(changedPlaces?.fields || []),
-      ...(changedPlaces?.new_entries || []),
-      ...(changedPlaces?.removed_from || []),
-    ].filter((place) => place === path || place.startsWith(prefix));
+    return places.filter((place) => place === path || place.startsWith(prefix));
   })).size;
 }
 

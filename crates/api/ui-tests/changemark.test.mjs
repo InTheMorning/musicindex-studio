@@ -33,3 +33,12 @@ test('no UI module renders a pencil as the unsaved mark (ADR 0301 item 11)', asy
     assert.doesNotMatch(source, mark, `ADR 0301 item 11: ${names[index]} renders a pencil for an unsaved mark. Use the Undo button.`);
   }
 });
+
+test('a role change of a credit counts 1 (musicindex ADR 0113 R-UNDO-2 item 1, ADR 0301 item 8)', () => {
+  const fix = 'The role menu has one Undo button for the role and the group. Map persons/{cid}/group to persons/{cid}/role in countedPlaces of crates/api/ui/changemark.js.';
+  const places = { fields: ['persons/c1/role', 'persons/c1/group', 'items/t1/persons/c2/role', 'items/t1/persons/c2/group'], new_entries: [], removed_from: [] };
+  assert.equal(changeCount('persons/c1', places), 1, fix);
+  assert.equal(changeCount('items/t1', places), 1, fix);
+  assert.equal(changeCount('persons/c1', { fields: ['persons/c1/group'], new_entries: [], removed_from: [] }), 1, fix);
+  assert.equal(changeCountForPaths(['persons', 'items'], places), 2, fix);
+});

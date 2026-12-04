@@ -4,7 +4,7 @@ Plan: [Studio v1 phase plan](../plans/studio-v1-phase-plan.md).
 Source: [UI findings](../reviews/2026-11-23-ui-findings.md), finding 71.
 Decision: [ADR 0301](../adr/0301-a-changed-field-has-an-undo-button.md) and musicindex ADR 0113 (`../musicindex/docs/adr/0113-the-mark-of-a-changed-field-is-an-undo-button.md`, R-UNDO-1 to R-UNDO-3). Each item number below is an item of ADR 0301.
 
-Status: open.
+Status: open. Packet 283a is done.
 
 The packets change shared files. Run them in this sequence: 283a, 283b and 283c. Start each packet only after the packet before it is committed.
 

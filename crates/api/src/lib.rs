@@ -524,6 +524,10 @@ fn workspace_router_with_shared(workspace: Workspace) -> (Router, WorkspaceHandl
                 .delete(routes::delete_draft),
         )
         .route(
+            "/feeds/{id}/draft/put-back",
+            post(routes::put_back_draft_place),
+        )
+        .route(
             "/feeds/{id}/draft/merge",
             get(routes::get_draft_merge).post(routes::post_draft_merge),
         )

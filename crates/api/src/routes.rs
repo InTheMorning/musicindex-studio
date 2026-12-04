@@ -4960,6 +4960,19 @@ pub(crate) async fn preview_publisher_role_moves(
     .await
 }
 
+fn draft_source(w: &Workspace, id: FeedId) -> Result<Option<Feed>, ApiError> {
+    let Some(draft) = w.collection.draft(id)? else {
+        return Ok(None);
+    };
+    if draft.base_xml.is_empty() {
+        return Ok(None);
+    }
+    let source = Document::parse_bytes(&draft.base_xml)
+        .ok()
+        .and_then(|document| Feed::read(&document).ok());
+    Ok(source)
+}
+
 /// The draft as the UI edits it: the model, its revision, `changed`,
 /// `bad_addresses`, `bad_keys`, `hidden` and `live_problems` (ADR 0065 item 9,
 /// ADR 0074, ADR 0161 item 6). It also gives `proposals`, the People values
@@ -4988,14 +5001,9 @@ pub(crate) fn draft_json(w: &Workspace, id: FeedId) -> ApiResult {
     // Each person keeps its own list, so the panel "From People" can name the
     // person and use its proposals (ADR 0280 items 3 and 4).
     let proposals = change_set::proposals(&w.collection, &[id])?;
-    let changed_places = match w.collection.draft(id)? {
-        Some(draft) if !draft.base_xml.is_empty() => Document::parse_bytes(&draft.base_xml)
-            .ok()
-            .and_then(|document| Feed::read(&document).ok())
-            .map(|base| studio_core::review::changed_places(&base, &model))
-            .unwrap_or_default(),
-        _ => studio_core::review::ChangedPlaces::default(),
-    };
+    let changed_places = draft_source(w, id)?
+        .map(|base| studio_core::review::changed_places(&base, &model))
+        .unwrap_or_default();
     let op3_tracks = json!({
         "prefixed": model
             .items
@@ -5051,6 +5059,12 @@ pub(crate) async fn get_draft(State(shared): State<Shared>, Path(id): Path<i64>)
 pub(crate) struct SentDraft {
     revision: String,
     model: Feed,
+}
+
+#[derive(Deserialize)]
+pub(crate) struct SentPutBack {
+    revision: String,
+    place: String,
 }
 
 #[derive(Deserialize)]
@@ -5134,6 +5148,52 @@ pub(crate) async fn put_draft(
         let id = FeedId(id);
         ensure_draft(w, id)?;
         pipeline::replace_model(&w.collection, id, &body.revision, body.model)?;
+        draft_json(w, id)
+    })
+    .await
+}
+
+/// Put one changed place of a feed draft back to its source (ADR 0301 items 2 to 4).
+pub(crate) async fn put_back_draft_place(
+    State(shared): State<Shared>,
+    Path(id): Path<i64>,
+    Json(body): Json<SentPutBack>,
+) -> ApiResult {
+    blocking(shared, move |w| {
+        let id = FeedId(id);
+        ensure_draft(w, id)?;
+        w.collection.draft(id)?.ok_or_else(|| {
+            ApiError::new(
+                StatusCode::NOT_FOUND,
+                "draft_missing",
+                "the draft does not exist",
+            )
+        })?;
+        let source = draft_source(w, id)?.ok_or_else(|| {
+            ApiError::new(
+                StatusCode::CONFLICT,
+                "place_not_changed",
+                "ADR 0301 item 3: use a place from changed_places when the source is readable",
+            )
+        })?;
+        let (current, _) = pipeline::draft_model(&w.collection, id)?;
+        let places = studio_core::review::changed_places(&source, &current);
+        if !places.fields.iter().any(|place| place == &body.place) {
+            return Err(ApiError::new(
+                StatusCode::CONFLICT,
+                "place_not_changed",
+                "ADR 0301 item 3: put back a place returned by changed_places",
+            ));
+        }
+        let updated = studio_core::review::put_back_place(&source, &current, &body.place)
+            .ok_or_else(|| {
+                ApiError::new(
+                    StatusCode::BAD_REQUEST,
+                    "invalid_place",
+                    "the changed place is not valid",
+                )
+            })?;
+        pipeline::replace_model(&w.collection, id, &body.revision, updated)?;
         draft_json(w, id)
     })
     .await

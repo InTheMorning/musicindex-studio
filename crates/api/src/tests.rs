@@ -6811,6 +6811,95 @@ async fn a_stale_or_invalid_model_and_a_changed_file_give_errors() {
 }
 
 #[tokio::test]
+async fn put_back_draft_place_refuses_a_stale_revision() {
+    let owner = "ADR 0301 item 4: a put back uses the current draft revision. Read the draft again after a stale revision.";
+    let app = app();
+    let id = set_up(&app).await;
+    let draft_path = format!("/api/v1/feeds/{id}/draft");
+    let (_, draft) = call(&app, "GET", &draft_path, None).await;
+    let mut model = draft["model"].clone();
+    model["title"] = json!("Changed title");
+    let (status, changed) = call(
+        &app,
+        "PUT",
+        &draft_path,
+        Some(json!({ "revision": draft["revision"], "model": model })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{owner}");
+
+    let (status, body) = call(
+        &app,
+        "POST",
+        &format!("{draft_path}/put-back"),
+        Some(json!({ "revision": draft["revision"], "place": "title" })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CONFLICT, "{owner}: {body}");
+    assert_eq!(body["error"]["code"], "stale_revision", "{owner}");
+    let (_, after) = call(&app, "GET", &draft_path, None).await;
+    assert_eq!(
+        after["model"]["title"], changed["model"]["title"],
+        "{owner}"
+    );
+}
+
+#[tokio::test]
+async fn put_back_draft_place_restores_the_source_value() {
+    let owner = "ADR 0301 items 2 and 4: put back the source value as one draft edit. Save with the current revision.";
+    let app = app();
+    let id = set_up(&app).await;
+    let draft_path = format!("/api/v1/feeds/{id}/draft");
+    let (_, initial) = call(&app, "GET", &draft_path, None).await;
+    let mut model = initial["model"].clone();
+    model["title"] = json!("Changed title");
+    let (status, changed) = call(
+        &app,
+        "PUT",
+        &draft_path,
+        Some(json!({ "revision": initial["revision"], "model": model })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{owner}");
+    let source_title = initial["model"]["title"].clone();
+    let revision = changed["revision"].clone();
+    let (status, restored) = call(
+        &app,
+        "POST",
+        &format!("{draft_path}/put-back"),
+        Some(json!({ "revision": revision, "place": "title" })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{owner}: {restored}");
+    assert_eq!(restored["model"]["title"], source_title, "{owner}");
+    assert!(
+        !restored["changed_places"]["fields"]
+            .as_array()
+            .expect("changed places fields")
+            .contains(&json!("title")),
+        "{owner}"
+    );
+}
+
+#[tokio::test]
+async fn put_back_draft_place_refuses_an_unchanged_place() {
+    let owner = "ADR 0301 item 3: refuse a place that changed_places does not give. Select a changed place.";
+    let app = app();
+    let id = set_up(&app).await;
+    let draft_path = format!("/api/v1/feeds/{id}/draft");
+    let (_, draft) = call(&app, "GET", &draft_path, None).await;
+    let (status, body) = call(
+        &app,
+        "POST",
+        &format!("{draft_path}/put-back"),
+        Some(json!({ "revision": draft["revision"], "place": "title" })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CONFLICT, "{owner}: {body}");
+    assert_eq!(body["error"]["code"], "place_not_changed", "{owner}");
+}
+
+#[tokio::test]
 async fn each_host_route_of_a_read_only_feed_with_no_folder_gives_an_error() {
     let app = app();
     set_up(&app).await;

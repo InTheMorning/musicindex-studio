@@ -665,26 +665,18 @@ pub struct ChangedPlaces {
     pub removed_from: Vec<String>,
 }
 
-/// Find the places where the model of a draft differs from the model of its
-/// source (ADR 0280 items 12 to 14). The walk is the walk of Review, so the
-/// entries of a list match as Review matches them, and an entry that moves
-/// is not a changed field. A change of `generator` or `lastBuildDate` is not a
-/// place, because the user cannot edit these (ADR 0127 item 1, ADR 0265 item 1).
-#[must_use]
-pub fn changed_places(base: &Feed, draft: &Feed) -> ChangedPlaces {
-    let mut places = ChangedPlaces::default();
-    let (Some(old), Some(new)) = (model_json(base), model_json(draft)) else {
-        return places;
-    };
-    let (Some(old_map), Some(new_map)) = (old.as_object(), new.as_object()) else {
-        return places;
-    };
+/// The changes of the walk of Review between a source and a draft, for the
+/// places of a draft (ADR 0280 item 14, ADR 0301 item 3). The changes of
+/// `generator` and `lastBuildDate` are not in the list, because the user
+/// cannot edit these (ADR 0127 item 1, ADR 0265 item 1).
+fn place_changes(base: &Feed, draft: &Feed) -> Option<Vec<FieldChange>> {
+    let (old, new) = (model_json(base)?, model_json(draft)?);
     let old_obj = Obj {
-        map: old_map,
+        map: old.as_object()?,
         cur: None,
     };
     let new_obj = Obj {
-        map: new_map,
+        map: new.as_object()?,
         cur: None,
     };
     let mut changes = Vec::new();
@@ -702,7 +694,18 @@ pub fn changed_places(base: &Feed, draft: &Feed) -> ChangedPlaces {
             &mut changes,
         );
     }
-    for change in changes {
+    Some(changes)
+}
+
+/// Find the places where the model of a draft differs from the model of its
+/// source (ADR 0280 items 12 to 14). The walk is the walk of Review, so the
+/// entries of a list match as Review matches them, and an entry that moves
+/// is not a changed field. A change of `generator` or `lastBuildDate` is not a
+/// place, because the user cannot edit these (ADR 0127 item 1, ADR 0265 item 1).
+#[must_use]
+pub fn changed_places(base: &Feed, draft: &Feed) -> ChangedPlaces {
+    let mut places = ChangedPlaces::default();
+    for change in place_changes(base, draft).unwrap_or_default() {
         match (change.op, change.list_entry) {
             (ChangeOp::Changed, _) => places.fields.push(change.draft_at),
             (ChangeOp::Added, true) => places.new_entries.push(change.draft_at),
@@ -728,6 +731,74 @@ pub fn changed_places(base: &Feed, draft: &Feed) -> ChangedPlaces {
         list.dedup();
     }
     places
+}
+
+/// Put one changed place of a draft back to the value in its source (ADR 0301 item 3).
+///
+/// The place must be a field path returned by [`changed_places`].
+#[must_use]
+pub fn put_back_place(source: &Feed, draft: &Feed, place: &str) -> Option<Feed> {
+    let (path, replacement) = put_back_value(source, draft, place)?;
+    let path: Vec<_> = path.split('/').collect();
+    if path.iter().any(|part| part.is_empty()) {
+        return None;
+    }
+    let mut draft_value = serde_json::to_value(draft).ok()?;
+    set_json_at(&mut draft_value, &path, replacement)?;
+    serde_json::from_value(draft_value).ok()
+}
+
+fn put_back_value(source: &Feed, draft: &Feed, place: &str) -> Option<(String, Option<Value>)> {
+    let changes = place_changes(source, draft)?;
+    changes.into_iter().find_map(|change| {
+        if change.op == ChangeOp::Changed && change.draft_at == place {
+            return Some((place.to_owned(), change.old));
+        }
+        if matches!(change.op, ChangeOp::Added | ChangeOp::Removed) && !change.list_entry {
+            let key = place.strip_prefix(&format!("{}/", change.draft_at))?;
+            let old = change.old.as_ref().and_then(Value::as_object);
+            let new = change.new.as_ref().and_then(Value::as_object);
+            if old.is_some_and(|object| object.contains_key(key))
+                || new.is_some_and(|object| object.contains_key(key))
+            {
+                return Some((
+                    join_at(&change.draft_at, key),
+                    old.and_then(|object| object.get(key))
+                        .filter(|value| !value.is_null())
+                        .cloned(),
+                ));
+            }
+        }
+        None
+    })
+}
+
+fn set_json_at(value: &mut Value, path: &[&str], replacement: Option<Value>) -> Option<()> {
+    let (key, rest) = path.split_first()?;
+    if rest.is_empty() {
+        return match value {
+            Value::Object(object) => {
+                if let Some(replacement) = replacement {
+                    object.insert((*key).to_owned(), replacement);
+                } else {
+                    object.remove(*key);
+                }
+                Some(())
+            }
+            Value::Array(items) => {
+                let slot = items.get_mut(key.parse::<usize>().ok()?)?;
+                *slot = replacement.unwrap_or(Value::Null);
+                Some(())
+            }
+            _ => None,
+        };
+    }
+    let child = match value {
+        Value::Object(object) => object.get_mut(*key),
+        Value::Array(items) => items.get_mut(key.parse::<usize>().ok()?),
+        _ => None,
+    }?;
+    set_json_at(child, rest, replacement)
 }
 
 /// The element at a place of a document.
@@ -1706,6 +1777,190 @@ mod tests {
         assert_eq!(
             changed_places(&base, &draft),
             ChangedPlaces::default(),
+            "{owner}"
+        );
+    }
+
+    #[test]
+    fn put_back_place_restores_only_the_selected_field() {
+        let owner = "ADR 0301 items 3 and 5: restore the selected field and preserve every other place. Change only that place.";
+        let mut source = places_base();
+        source.title = Some("Source".into());
+        source.items[0].value.title = Some("Track".into());
+        source.live_items.push(Entry::new(crate::feed::LiveItem {
+            item: Item {
+                guid: Some("live-1".into()),
+                title: Some("Show".into()),
+                ..Item::default()
+            },
+            ..crate::feed::LiveItem::default()
+        }));
+        let mut draft = source.clone();
+        draft.title = Some("Draft".into());
+        draft.description = Some("Keep this edit".into());
+        draft.items[0].value.title = Some("Changed track".into());
+        draft.live_items[0].value.item.title = Some("Changed show".into());
+
+        let restored = put_back_place(&source, &draft, "title").expect("valid field path");
+        assert_eq!(restored.title, source.title, "{owner}");
+        assert_eq!(restored.description, draft.description, "{owner}");
+        assert_eq!(restored.items, draft.items, "{owner}");
+        assert_eq!(restored.live_items, draft.live_items, "{owner}");
+        assert!(
+            !changed_places(&source, &restored)
+                .fields
+                .contains(&"title".to_owned()),
+            "{owner}"
+        );
+
+        let restored = put_back_place(&source, &draft, "items/0/title").expect("valid field path");
+        assert_eq!(
+            restored.items[0].value.title, source.items[0].value.title,
+            "{owner}"
+        );
+        let restored =
+            put_back_place(&source, &draft, "live_items/0/item/title").expect("valid field path");
+        assert_eq!(
+            restored.live_items[0].value.item.title, source.live_items[0].value.item.title,
+            "{owner}"
+        );
+    }
+
+    #[test]
+    fn put_back_place_removes_a_field_missing_from_the_source() {
+        let owner = "ADR 0301 item 3: remove a place that the source does not have. Remove the draft field.";
+        let source = Feed::default();
+        let draft = Feed {
+            title: Some("New title".into()),
+            ..Feed::default()
+        };
+        let restored = put_back_place(&source, &draft, "title").expect("valid field path");
+        assert_eq!(restored.title, None, "{owner}");
+        assert!(
+            changed_places(&source, &restored).fields.is_empty(),
+            "{owner}"
+        );
+    }
+
+    #[test]
+    fn put_back_matches_an_item_after_an_add_before_it() {
+        let owner = "ADR 0301 items 2 and 3: match the changed item by its key. Use the Review walk to find its source value.";
+        let source = places_base();
+        let mut draft = source.clone();
+        draft.items.insert(
+            0,
+            Entry::new(Item {
+                guid: Some("t-new".into()),
+                title: Some("New item".into()),
+                ..Item::default()
+            }),
+        );
+        draft.items[1].value.title = Some("Changed title".into());
+        draft.description = Some("Keep this edit".into());
+        let before = changed_places(&source, &draft);
+        let place = "items/1/title";
+        assert!(before.fields.contains(&place.to_owned()), "{owner}");
+
+        let restored = put_back_place(&source, &draft, place).expect("valid changed place");
+        assert_eq!(
+            restored.items[1].value.title, source.items[0].value.title,
+            "{owner}"
+        );
+        assert_eq!(restored.items[0], draft.items[0], "{owner}");
+        assert_eq!(restored.description, draft.description, "{owner}");
+        let mut expected = before;
+        expected.fields.retain(|field| field != place);
+        assert_eq!(changed_places(&source, &restored), expected, "{owner}");
+    }
+
+    #[test]
+    fn put_back_restores_a_list_field_as_one_place() {
+        let owner = "ADR 0301 item 5: a field that holds a list of values is one place. Put back the whole field value.";
+        let mut source = places_base();
+        source.keywords = Some("folk, rock".into());
+        let mut draft = source.clone();
+        draft.keywords = Some("folk, rock, jazz".into());
+        draft.title = Some("Changed title".into());
+        let before = changed_places(&source, &draft);
+        let place = "keywords";
+        assert!(before.fields.contains(&place.to_owned()), "{owner}");
+
+        let restored = put_back_place(&source, &draft, place).expect("valid changed list field");
+        assert_eq!(restored.keywords, source.keywords, "{owner}");
+        let mut expected = before;
+        expected.fields.retain(|field| field != place);
+        assert_eq!(changed_places(&source, &restored), expected, "{owner}");
+    }
+
+    #[test]
+    fn put_back_refuses_a_list_that_lost_an_entry() {
+        let owner = "ADR 0301 item 6: a list that lost an entry has a count and no Undo button. Give no put back for its place.";
+        let mut source = places_base();
+        source.items[0].value.alternate_enclosures =
+            vec![Entry::new(crate::feed::AlternateEnclosure {
+                title: Some("Lossless".into()),
+                ..crate::feed::AlternateEnclosure::default()
+            })];
+        let mut draft = source.clone();
+        draft.items[0].value.alternate_enclosures.clear();
+        let place = "items/0/alternate_enclosures";
+        assert!(
+            changed_places(&source, &draft)
+                .removed_from
+                .contains(&place.to_owned()),
+            "{owner}"
+        );
+        assert!(put_back_place(&source, &draft, place).is_none(), "{owner}");
+    }
+
+    #[test]
+    fn put_back_place_removes_only_the_missing_source_place() {
+        let owner = "ADR 0301 item 3: remove a place that the source does not have. Remove the draft field.";
+        let source = Feed::default();
+        let draft = Feed {
+            title: Some("New title".into()),
+            ..Feed::default()
+        };
+        let before = changed_places(&source, &draft);
+        let restored = put_back_place(&source, &draft, "title").expect("valid changed place");
+        assert_eq!(restored.title, None, "{owner}");
+        let mut expected = before;
+        expected.fields.retain(|field| field != "title");
+        assert_eq!(changed_places(&source, &restored), expected, "{owner}");
+    }
+
+    #[test]
+    fn put_back_place_restores_channel_item_and_live_item_fields() {
+        let owner = "ADR 0301 items 2 and 3: restore the source value of the selected field. Change no other place.";
+        let mut source = places_base();
+        source.items[0].value.title = Some("Track".into());
+        source.live_items.push(Entry::new(crate::feed::LiveItem {
+            item: Item {
+                guid: Some("live-1".into()),
+                title: Some("Show".into()),
+                ..Item::default()
+            },
+            ..crate::feed::LiveItem::default()
+        }));
+        let mut draft = source.clone();
+        draft.title = Some("Draft".into());
+        draft.items[0].value.title = Some("Changed track".into());
+        draft.live_items[0].value.item.title = Some("Changed show".into());
+        for place in ["title", "items/0/title", "live_items/0/item/title"] {
+            let before = changed_places(&source, &draft);
+            let restored = put_back_place(&source, &draft, place).expect("valid changed place");
+            let mut expected = before;
+            expected.fields.retain(|field| field != place);
+            assert_eq!(changed_places(&source, &restored), expected, "{owner}");
+        }
+    }
+
+    #[test]
+    fn put_back_place_returns_none_for_an_unchanged_place() {
+        let owner = "ADR 0301 item 3: remove a place that the source does not have. Remove the draft field.";
+        let source = Feed::default();
+        assert!(
+            put_back_place(&source, &source, "title").is_none(),
             "{owner}"
         );
     }

@@ -189,6 +189,7 @@ This is the index of the project documents. The user guide is in the root [READM
 - [ADR 0281: A track page has tabs, and the profile of a person holds its values](adr/0281-a-track-page-has-tabs-and-the-profile-of-a-person-holds-its-values.md)
 - [ADR 0295: Catalog and Overview](adr/0295-catalog-and-overview.md)
 - [ADR 0299: Feed moves and retirement](adr/0299-feed-moves-and-retirement.md)
+- [ADR 0300: The retire rows, the section "Retire and remove" and the file list of a delete](adr/0300-the-retire-rows-the-section-retire-and-remove-and-the-file-list-of-a-delete.md)
 - [ADR 0285: A release that was never written is discarded](adr/0285-a-release-that-was-never-written-is-discarded.md)
 - [ADR 0287: Library and file operations](adr/0287-library-and-file-operations.md)
 - [ADR 0288: Studio takes each change from outside at the start](adr/0288-studio-takes-each-change-from-outside-at-the-start.md)
@@ -523,6 +524,7 @@ This is the index of the project documents. The user guide is in the root [READM
 - [Studio v1 task 281: The Catalog findings of the rc.35 check](tasks/studio-v1-task-281-the-catalog-findings-of-the-rc35-check.md)
 - [Studio v1 task 282: The Find sheet findings of the rc.35 check](tasks/studio-v1-task-282-the-find-sheet-findings-of-the-rc35-check.md)
 - [Studio v1 task 283: A changed field has an Undo button](tasks/studio-v1-task-283-a-changed-field-has-an-undo-button.md)
+- [Studio v1 task 284: The Retire findings of the rc.35 check](tasks/studio-v1-task-284-the-retire-findings-of-the-rc35-check.md)
 
 ## Reviews
 

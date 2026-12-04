@@ -2782,6 +2782,87 @@ async fn a_new_artist_can_keep_a_level_below_a_label() {
 }
 
 #[tokio::test]
+async fn feed_list_gives_artist_top_releases_and_releases_by_parent() {
+    let (app, connector) = publisher_app().await;
+    let label = make_feed(
+        &app,
+        new_feed_body(
+            connector,
+            "item-20-label.xml",
+            "Label",
+            Some("publisher"),
+            Some("label"),
+        ),
+    )
+    .await;
+    let artist = make_feed(
+        &app,
+        new_feed_body(
+            connector,
+            "item-20-artist.xml",
+            "Artist",
+            Some("publisher"),
+            Some("artist"),
+        ),
+    )
+    .await;
+    let label_id = label["id"].as_i64().unwrap();
+    let artist_id = artist["id"].as_i64().unwrap();
+    let shared = make_feed(
+        &app,
+        new_feed_body(connector, "item-20-shared.xml", "Shared", None, None),
+    )
+    .await["id"]
+        .as_i64()
+        .unwrap();
+    let independent = make_feed(
+        &app,
+        new_feed_body(
+            connector,
+            "item-20-independent.xml",
+            "Independent",
+            None,
+            None,
+        ),
+    )
+    .await["id"]
+        .as_i64()
+        .unwrap();
+    for (page, release) in [
+        (artist_id, shared),
+        (artist_id, independent),
+        (label_id, shared),
+    ] {
+        let (status, body) = call(
+            &app,
+            "POST",
+            &format!("/api/v1/feeds/{page}/links"),
+            Some(json!({ "release": release })),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+    }
+
+    let (_, feeds) = call(&app, "GET", "/api/v1/feeds", None).await;
+    let artist = feeds
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|feed| feed["id"] == artist_id)
+        .unwrap();
+    assert_eq!(
+        artist["top_release_ids"],
+        json!([independent]),
+        "ADR 0296 item 20: return the artist's top release IDs. Fix feed list JSON."
+    );
+    assert_eq!(
+        artist["release_ids_by_parent"],
+        json!({ label_id.to_string(): [shared] }),
+        "ADR 0296 item 20: return shared releases by direct parent. Fix feed list JSON."
+    );
+}
+
+#[tokio::test]
 async fn a_shared_release_removes_the_kept_level() {
     let (app, connector) = publisher_app().await;
     let label = make_feed(

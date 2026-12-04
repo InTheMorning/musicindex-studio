@@ -250,6 +250,54 @@ fn release_levels_give_artist_and_parent_label_and_renames_move_no_folder() {
 }
 
 #[test]
+fn artist_catalog_gives_top_releases_and_releases_by_parent() {
+    let mut s = setup();
+    let label = catalog_page(&mut s, "Label", &[PublisherRole::Label]);
+    let artist = catalog_page(&mut s, "Artist", &[PublisherRole::Artist]);
+    let shared = new_feed(&mut s, "shared.xml", "Shared", "music");
+    let independent_one = new_feed(&mut s, "independent-one.xml", "Independent One", "music");
+    let independent_two = new_feed(&mut s, "independent-two.xml", "Independent Two", "music");
+    for release in [shared, independent_one, independent_two] {
+        publisher::link(&s.collection, artist, release, None).unwrap();
+    }
+    publisher::link(&s.collection, label, shared, None).unwrap();
+
+    let (feeds, catalogs) = all_catalogs(&s);
+    let artist_catalog = &catalogs[feeds.iter().position(|(row, _)| row.id == artist).unwrap()];
+    let expected_top = artist_catalog
+        .releases
+        .iter()
+        .copied()
+        .filter(|release| *release != shared)
+        .collect::<Vec<_>>();
+    assert_eq!(
+        artist_catalog.top_release_ids, expected_top,
+        "ADR 0296 item 20: give artist releases with no direct parent link. Fix the artist release lists."
+    );
+    assert_eq!(
+        artist_catalog.release_ids_by_parent.get(&label),
+        Some(&vec![shared]),
+        "ADR 0296 item 20: give each parent the releases shared with the artist. Fix the parent release map."
+    );
+    assert_eq!(
+        artist_catalog.release_ids_by_parent.get(&artist),
+        None,
+        "ADR 0296 item 20: key the map by the artist's direct parents. Fix the parent release map."
+    );
+
+    let signed = catalog_page(&mut s, "Signed", &[PublisherRole::Artist]);
+    let on_label = new_feed(&mut s, "on-label.xml", "On Label", "music");
+    publisher::link(&s.collection, signed, on_label, None).unwrap();
+    publisher::link(&s.collection, label, on_label, None).unwrap();
+    let (feeds, catalogs) = all_catalogs(&s);
+    let signed_catalog = &catalogs[feeds.iter().position(|(row, _)| row.id == signed).unwrap()];
+    assert!(
+        signed_catalog.top_release_ids.is_empty(),
+        "ADR 0296 item 17: an artist with each release on a label is not a top row. Fix the artist release lists."
+    );
+}
+
+#[test]
 fn a_new_publisher_feed_is_a_publisher_row_with_no_role() {
     let mut s = setup();
     let publisher = new_feed(&mut s, "label.xml", "Label", "publisher");

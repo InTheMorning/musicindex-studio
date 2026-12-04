@@ -8,6 +8,7 @@
 //! caller starts each draft before the call.
 
 use serde::Serialize;
+use std::collections::HashMap;
 use std::fmt;
 
 use crate::collection::{
@@ -892,6 +893,10 @@ fn release_medium(item: &RemoteItem, releases: &[(FeedRow, Party)]) -> Option<St
 /// The links of one feed of the collection, for its destination (ADR 0085).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Catalog {
+    /// For an artist page: releases that share no direct parent feed (ADR 0296 item 20).
+    pub top_release_ids: Vec<FeedId>,
+    /// For an artist page: the releases shared with each direct parent feed.
+    pub release_ids_by_parent: HashMap<FeedId, Vec<FeedId>>,
     /// For a publisher feed: its releases in the collection. The releases
     /// that its channel lists come first, in that sequence. Then come the
     /// releases that only name it in `podcast:publisher`.
@@ -1105,7 +1110,43 @@ pub fn catalogs_with_kept(
             .collect();
     }
     link_levels(feeds, &mut result, kept);
+    artist_release_lists(feeds, &mut result);
     result
+}
+
+fn artist_release_lists(feeds: &[(FeedRow, Option<Feed>)], result: &mut [Catalog]) {
+    for (artist_index, (row, _)) in feeds.iter().enumerate() {
+        if row.medium.as_deref() != Some("publisher") || rank(&row.publisher_roles) != Some(1) {
+            continue;
+        }
+        let artist_releases = result[artist_index].releases.clone();
+        let parents = result[artist_index].parents.clone();
+        let mut top_release_ids = Vec::new();
+        let mut release_ids_by_parent = HashMap::new();
+        let mut parent_release_ids = Vec::new();
+        for &parent in &parents {
+            let Some(parent_index) = feeds
+                .iter()
+                .position(|(parent_row, _)| parent_row.id == parent)
+            else {
+                continue;
+            };
+            let shared = artist_releases
+                .iter()
+                .copied()
+                .filter(|release| result[parent_index].releases.contains(release))
+                .collect::<Vec<_>>();
+            parent_release_ids.extend(shared.iter().copied());
+            release_ids_by_parent.insert(parent, shared);
+        }
+        for release in artist_releases {
+            if !parent_release_ids.contains(&release) {
+                top_release_ids.push(release);
+            }
+        }
+        result[artist_index].top_release_ids = top_release_ids;
+        result[artist_index].release_ids_by_parent = release_ids_by_parent;
+    }
 }
 
 /// Give the first artist title and its first parent label title for a release.

@@ -1611,6 +1611,23 @@ pub(crate) async fn list_feeds(State(shared): State<Shared>) -> ApiResult {
                 json!(outside::address_of(row).and_then(|address| web::host_of(&address)));
             value["release_ids"] =
                 json!(catalog.releases.iter().map(|id| id.0).collect::<Vec<_>>());
+            value["top_release_ids"] = json!(
+                catalog
+                    .top_release_ids
+                    .iter()
+                    .map(|id| id.0)
+                    .collect::<Vec<_>>()
+            );
+            value["release_ids_by_parent"] = json!(
+                catalog
+                    .release_ids_by_parent
+                    .iter()
+                    .map(|(parent, releases)| (
+                        parent.0.to_string(),
+                        releases.iter().map(|id| id.0).collect::<Vec<_>>()
+                    ))
+                    .collect::<std::collections::HashMap<_, _>>()
+            );
             value["publisher_ids"] =
                 json!(catalog.publishers.iter().map(|id| id.0).collect::<Vec<_>>());
             // The roles of each link, in the sequence of `publisher_ids`

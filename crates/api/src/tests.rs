@@ -12532,34 +12532,141 @@ async fn the_copy_preview_counts_recipients_outside_the_source_host_group() {
 #[tokio::test]
 async fn the_musicindex_search_marks_connected_and_collected_feeds() {
     let server = web_feeds();
-    server.set(
-        "/v1/search",
-        200,
-        br#"{"data":[{"entity_type":"feed","entity_id":"c0ffee-44","title":"Album","feed_url":"https://music.example/musicindex-a.xml"}]}"#.to_vec(),
-    );
     let app = app_with_index(&server.url(""));
     let (_, connector) = call(&app, "POST", "/api/v1/connectors", Some(json!({
         "kind":"local", "name":"Music", "root":app.feeds.path(), "base_url":"https://music.example"
     }))).await;
-    let feed = make_feed(
+    let writable = make_feed(
         &app,
         new_feed_body(
             connector["id"].as_i64().unwrap(),
-            "musicindex-a.xml",
-            "Album",
-            None,
-            None,
+            "writable.xml",
+            "Writable Page",
+            Some("publisher"),
+            Some("label"),
         ),
     )
     .await;
+    let (_, read_only) = call(&app, "POST", "/api/v1/feeds", Some(json!({}))).await;
+    let writable_id = writable["id"].as_i64().unwrap();
+    let read_only_id = read_only["id"].as_i64().unwrap();
+    let mut workspace = Workspace::open(app.data.path()).unwrap();
+    let writable_feed_id = studio_core::collection::FeedId(writable_id);
+    let mut writable_draft = workspace
+        .collection
+        .draft(writable_feed_id)
+        .unwrap()
+        .unwrap();
+    let writable_guid = draft_model(&app, writable_id).await["podcast_guid"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    writable_draft.draft_xml = String::from_utf8(writable_draft.draft_xml)
+        .unwrap()
+        .replace(&writable_guid, "writable-page-guid")
+        .into_bytes();
+    workspace
+        .collection
+        .save_draft(writable_feed_id, &writable_draft)
+        .unwrap();
+    workspace
+        .collection
+        .save_draft(
+            studio_core::collection::FeedId(read_only_id),
+            &studio_core::collection::DraftRow {
+                base_version: None,
+                base_xml: Vec::new(),
+                draft_xml: br#"<rss xmlns:podcast="https://podcastindex.org/namespace/1.0"><channel><title>Read-only Page</title><podcast:guid>read-only-page-guid</podcast:guid><podcast:medium>publisher</podcast:medium></channel></rss>"#.to_vec(),
+            },
+        )
+        .unwrap();
+    workspace
+        .collection
+        .set_address(
+            studio_core::collection::FeedId(read_only_id),
+            studio_core::address::AddressSource::Read,
+            Some("https://music.example/read-only.xml"),
+        )
+        .unwrap();
+    server.set(
+        "/v1/search",
+        200,
+        br#"{"data":[
+            {"entity_type":"publisher","entity_id":"writable-page-guid","title":"Writable Page"},
+            {"entity_type":"publisher","entity_id":"read-only-page-guid","title":"Read-only Page"},
+            {"entity_type":"publisher","entity_id":"outside-page-guid","title":"Outside Page"},
+            {"entity_type":"feed","entity_id":"writable-page-guid","title":"Writable Page","feed_url":"https://music.example/writable.xml"},
+            {"entity_type":"feed","entity_id":"read-only-page-guid","title":"Read-only Page","feed_url":"https://music.example/read-only.xml"},
+            {"entity_type":"feed","entity_id":"outside-page-guid","title":"Outside Page","feed_url":"https://outside.example/outside.xml"}
+        ]}"#.to_vec(),
+    );
     let (status, body) = call(&app, "GET", "/api/v1/musicindex/search?q=album", None).await;
     assert_eq!(status, StatusCode::OK, "{body}");
-    assert_eq!(body["feeds"][0]["yours"], true);
-    assert_eq!(body["feeds"][0]["in_studio_id"], feed["id"]);
-    assert_eq!(
-        body["feeds"][0]["feed_url"],
-        "https://music.example/musicindex-a.xml"
-    );
+    assert_musicindex_page_marks(&body, writable_id, read_only_id);
+}
+
+fn assert_musicindex_page_marks(body: &Value, writable_id: i64, read_only_id: i64) {
+    let row = |guid: &str| {
+        body["rows"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|row| row["feed_guid"] == guid)
+            .unwrap()
+    };
+    let feed = |guid: &str| {
+        body["feeds"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|feed| feed["feed_guid"] == guid)
+            .unwrap()
+    };
+    for (guid, id, writable, yours) in [
+        ("writable-page-guid", Some(writable_id), true, true),
+        ("read-only-page-guid", Some(read_only_id), false, true),
+        ("outside-page-guid", None, false, false),
+    ] {
+        let row = row(guid);
+        let feed = feed(guid);
+        let expected_id = id.map_or(Value::Null, |id| json!(id));
+        assert_eq!(
+            row["in_studio_id"], expected_id,
+            "ADR 0298 item 2: mark publisher rows that belong to the collection. Add the collection ID to each matching row."
+        );
+        assert_eq!(
+            feed["in_studio_id"], expected_id,
+            "ADR 0298 item 3: mark publisher feeds that belong to the collection. Add the collection ID to each matching feed."
+        );
+        assert_eq!(
+            row["yours"], yours,
+            "ADR 0298 item 2: mark each publisher row by its connected file host. Add the Yours mark to each row."
+        );
+        assert_eq!(
+            feed["yours"], yours,
+            "ADR 0298 item 3: mark each publisher feed by its connected file host. Add the Yours mark to each feed."
+        );
+        assert_eq!(
+            row.get("writable").and_then(Value::as_bool),
+            id.map(|_| writable),
+            "ADR 0298 item 3: mark each collected page as writable. Add writable only when a page belongs to the collection."
+        );
+        assert_eq!(
+            feed.get("writable").and_then(Value::as_bool),
+            id.map(|_| writable),
+            "ADR 0298 item 3: mark each collected page as writable. Add writable only when a page belongs to the collection."
+        );
+        if id.is_none() {
+            assert!(
+                !row.as_object().unwrap().contains_key("writable"),
+                "ADR 0298 item 3: omit writable for a page outside the collection. Add the key only to collected pages."
+            );
+            assert!(
+                !feed.as_object().unwrap().contains_key("writable"),
+                "ADR 0298 item 3: omit writable for a page outside the collection. Add the key only to collected pages."
+            );
+        }
+    }
 }
 
 #[tokio::test]

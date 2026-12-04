@@ -882,15 +882,46 @@ pub(crate) async fn search_index(
     })
     .await?;
     let (rows, feeds) = feeds;
+    let rows = mark_lookup_rows(&marks, rows)?;
     let marked = mark_feed_hits(&marks, feeds)?;
     Ok(Json(
         json!({ "rows": rows, "feeds": marked, "note": null, "searched": true }),
     ))
 }
 
+/// Add collection and connected-host marks to publisher search rows.
+fn mark_lookup_rows(
+    marks: &FeedMarks,
+    rows: Vec<studio_core::lookup::LookupRow>,
+) -> Result<Vec<Value>, ApiError> {
+    rows.into_iter()
+        .map(|row| {
+            let matched = marks.feeds.iter().find(|feed| {
+                feed.guid
+                    .as_deref()
+                    .is_some_and(|guid| guid.eq_ignore_ascii_case(&row.feed_guid))
+            });
+            let mut value =
+                serde_json::to_value(row).map_err(|error| ApiError::internal(error.to_string()))?;
+            // A lookup row has no address, so use the matched feed addresses.
+            value["yours"] = json!(matched.is_some_and(|feed| {
+                feed.addresses.iter().any(|address| {
+                    studio_core::outside::host_for_address(&marks.connectors, address).is_some()
+                })
+            }));
+            value["in_studio_id"] = matched.map_or(Value::Null, |feed| json!(feed.id));
+            if let Some(feed) = matched {
+                value["writable"] = json!(feed.writable);
+            }
+            Ok(value)
+        })
+        .collect()
+}
+
 #[derive(Debug, Clone)]
 struct FeedMark {
     id: i64,
+    writable: bool,
     addresses: Vec<String>,
     guid: Option<String>,
 }
@@ -931,6 +962,7 @@ fn feed_marks(collection: &Collection) -> Result<FeedMarks, ApiError> {
                 .and_then(|feed| feed.podcast_guid);
             Ok(FeedMark {
                 id: row.id.0,
+                writable: row.connector_id.is_some(),
                 addresses,
                 guid,
             })
@@ -945,22 +977,19 @@ fn mark_feed_hits(
 ) -> Result<Vec<Value>, ApiError> {
     hits.into_iter()
         .map(|hit| {
-            let id = marks
-                .feeds
-                .iter()
-                .find(|feed| {
-                    let address_match = hit.feed_url.as_deref().is_some_and(|url| {
-                        feed.addresses
-                            .iter()
-                            .any(|known| url.trim_end_matches('/') == known.trim_end_matches('/'))
-                    });
-                    address_match
-                        || feed
-                            .guid
-                            .as_deref()
-                            .is_some_and(|guid| guid.eq_ignore_ascii_case(&hit.feed_guid))
-                })
-                .map(|feed| feed.id);
+            let matched = marks.feeds.iter().find(|feed| {
+                let address_match = hit.feed_url.as_deref().is_some_and(|url| {
+                    feed.addresses
+                        .iter()
+                        .any(|known| url.trim_end_matches('/') == known.trim_end_matches('/'))
+                });
+                address_match
+                    || feed
+                        .guid
+                        .as_deref()
+                        .is_some_and(|guid| guid.eq_ignore_ascii_case(&hit.feed_guid))
+            });
+            let id = matched.map(|feed| feed.id);
             let yours = hit.feed_url.as_deref().is_some_and(|url| {
                 studio_core::outside::host_for_address(&marks.connectors, url).is_some()
             });
@@ -968,6 +997,9 @@ fn mark_feed_hits(
                 serde_json::to_value(hit).map_err(|error| ApiError::internal(error.to_string()))?;
             value["yours"] = json!(yours);
             value["in_studio_id"] = id.map_or(Value::Null, |id| json!(id));
+            if let Some(feed) = matched {
+                value["writable"] = json!(feed.writable);
+            }
             Ok(value)
         })
         .collect()

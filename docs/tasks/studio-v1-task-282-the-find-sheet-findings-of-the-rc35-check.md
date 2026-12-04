@@ -4,7 +4,7 @@ Plan: [Studio v1 phase plan](../plans/studio-v1-phase-plan.md).
 Source: [UI findings](../reviews/2026-11-23-ui-findings.md), findings 93 to 95, 100 and 101.
 Decision: [ADR 0298](../adr/0298-a-page-search-has-three-groups-and-a-found-release-says-what-it-gives.md). Each item number below is an item of ADR 0298, unless the text names a different record. [ADR 0297](../adr/0297-find-on-music-index-in-an-add-form.md) gives the add forms that ADR 0298 changes.
 
-Status: open.
+Status: open. Packet 282a is done.
 
 - Operator choice (2026-12-03): finding 96 is split. This task builds no new button name. A subsequent record gives the names after the restatement of ADR 0228, ADR 0256 and ADR 0278.
 

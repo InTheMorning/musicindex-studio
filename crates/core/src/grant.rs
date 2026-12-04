@@ -382,18 +382,19 @@ pub fn grant_limit(live: &LiveItem) -> Option<i64> {
 }
 
 /// True when the only differences between `before` and `after` are the
-/// status and the `podcast:liveValue` of the live item with this `guid`
-/// (ADR 0255 item 48). A status change must also be `pending` to `live`
-/// or `live` to `ended`.
+/// status, an allowed end time, and the `podcast:liveValue` of the item
+/// with this `guid` (ADR 0255 item 48 and ADR 0304 item 14).
+/// A status change must also be `pending` to `live` or `live` to `ended`.
+/// The function uses `now` to check and set the end time of an ended show.
 ///
 /// The function compares the two typed models. In copies of the two
-/// models, it makes the status and the live value of that live item, and
+/// models, it makes the status, end time, and live value of that item, and
 /// `lastBuildDate` and `generator`, equal.
 /// Then all other parts must be equal. Each other entry also keeps its
 /// source element in the compare. Thus a change that the model does not
 /// hold also makes the result false.
 #[must_use]
-pub fn covered(before: &Feed, after: &Feed, item_guid: &str) -> bool {
+pub fn covered(before: &Feed, after: &Feed, item_guid: &str, now: i64) -> bool {
     let (Some(index), Some(after_index)) = (
         only_position(before, item_guid),
         only_position(after, item_guid),
@@ -408,12 +409,30 @@ pub fn covered(before: &Feed, after: &Feed, item_guid: &str) -> bool {
     if old.key() != new.key() || !permitted_status(&old.value, &new.value) {
         return false;
     }
-    // The entry of `after` gets the source element of `before`, the model
-    // of `after`, and the status and the live value of `before`.
+    let ending = old.value.status.as_deref() == Some(LiveStatus::Live.as_str())
+        && new.value.status.as_deref() == Some(LiveStatus::Ended.as_str());
+    let old_end = old.value.end.as_deref();
+    let expected_end = if ending
+        && (old_end.is_none_or(|end| end.trim().is_empty())
+            || old_end.and_then(parse_time).is_some_and(|end| end > now))
+    {
+        Some(crate::datetime::format_rfc3339(crate::datetime::Moment {
+            seconds: now,
+            offset_minutes: 0,
+        }))
+    } else {
+        old.value.end.clone()
+    };
+    if new.value.end != expected_end {
+        return false;
+    }
+    // The entry uses the source from `before`, the model from `after`, and
+    // the old status, end time, and live value.
     let mut entry = old.clone();
     entry.value = new.value.clone();
     entry.value.status.clone_from(&old.value.status);
     entry.value.live_value.clone_from(&old.value.live_value);
+    entry.value.end.clone_from(&old.value.end);
     let mut changed = after.clone();
     changed.live_items[index] = entry;
     // The new build date is the one other change that a grant covers
@@ -574,20 +593,25 @@ mod tests {
 
     #[test]
     fn the_status_and_the_live_value_are_covered() {
+        let now = parse_time("2026-11-01T11:00:00Z").unwrap();
         let before = feed();
         let after = changed(|f| show(f).status = Some("live".into()));
-        assert!(covered(&before, &after, "show-1"));
+        assert!(covered(&before, &after, "show-1", now));
         let after = changed(|f| {
             show(f).live_value = Some(LiveValue {
                 uri: Some("wss://example.com/value".into()),
                 protocol: Some("socket.io".into()),
             });
         });
-        assert!(covered(&before, &after, "show-1"));
-        assert!(covered(&before, &before, "show-1"));
+        assert!(covered(&before, &after, "show-1", now));
+        assert!(covered(&before, &before, "show-1", now));
         let live = changed(|f| show(f).status = Some("live".into()));
-        let ended = changed(|f| show(f).status = Some("ended".into()));
-        assert!(covered(&live, &ended, "show-1"));
+        let mut ended = changed(|f| show(f).status = Some("ended".into()));
+        show(&mut ended).end = Some(crate::datetime::format_rfc3339(crate::datetime::Moment {
+            seconds: now,
+            offset_minutes: 0,
+        }));
+        assert!(covered(&live, &ended, "show-1", now));
     }
 
     #[test]
@@ -646,20 +670,20 @@ mod tests {
         ];
         for (name, change) in cases {
             let after = changed(change);
-            assert!(!covered(&before, &after, "show-1"), "{name}");
+            assert!(!covered(&before, &after, "show-1", 0), "{name}");
         }
         let after = changed(|f| show(f).status = Some("live".into()));
-        assert!(!covered(&before, &after, "show-2"), "a different grant");
-        assert!(!covered(&before, &after, "missing"), "no such item");
+        assert!(!covered(&before, &after, "show-2", 0), "a different grant");
+        assert!(!covered(&before, &after, "missing", 0), "no such item");
         let live = changed(|f| show(f).status = Some("live".into()));
-        assert!(!covered(&live, &before, "show-1"), "live to pending");
+        assert!(!covered(&live, &before, "show-1", 0), "live to pending");
     }
 
     #[test]
     fn a_change_of_the_order_of_the_live_items_is_not_covered() {
         let before = feed();
         let after = changed(|f| f.live_items.swap(0, 1));
-        assert!(!covered(&before, &after, "show-1"));
+        assert!(!covered(&before, &after, "show-1", 0));
     }
 
     #[test]

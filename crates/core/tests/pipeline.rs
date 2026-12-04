@@ -4525,6 +4525,14 @@ fn granted_writes_go_live_set_the_live_value_and_end_the_show() {
     granted(&mut s, &guid, &GrantChange::End, now + 4).unwrap();
     let xml = live(&s);
     assert!(xml.contains("status=\"ended\""), "{xml}");
+    let expected_end = studio_core::datetime::format_rfc3339(studio_core::datetime::Moment {
+        seconds: i64::try_from(now + 4).unwrap(),
+        offset_minutes: 0,
+    });
+    assert!(
+        xml.contains(&format!("end=\"{expected_end}\"")),
+        "ADR 0304 item 14: a granted end must set the end time in the same write. Fix the granted change."
+    );
     assert!(xml.contains(&guid));
     assert!(xml.contains("wss://example.com/value"));
     // Each granted write keeps a snapshot and leaves no draft.
@@ -6646,17 +6654,17 @@ fn a_granted_write_sets_the_date_and_changes_only_the_live_item_and_the_date() {
     granted_at(&mut s, &guid, &GrantChange::GoLive, Some(T0)).unwrap();
     let after = hosted_feed(&s);
     assert_eq!(after.last_build_date, Some(stamp(T0)));
-    assert!(grant::covered(&before, &after, &guid));
+    assert!(grant::covered(&before, &after, &guid, T0));
     assert!(live(&s).contains("status=\"live\""));
 
     // A covered change with a different other element still fails.
     let mut other = after.clone();
     other.title = Some("Other".into());
-    assert!(!grant::covered(&before, &other, &guid));
+    assert!(!grant::covered(&before, &other, &guid, T0));
     // The check ignores the date, and only the date.
     let mut only_date = before.clone();
     only_date.last_build_date = Some(stamp(T0 + 1));
-    assert!(grant::covered(&before, &only_date, &guid));
+    assert!(grant::covered(&before, &only_date, &guid, T0));
 
     // A checked time before the date in the file keeps the date.
     let second = granted_at(&mut s, &guid, &GrantChange::End, Some(T0 - 100));
@@ -6813,7 +6821,7 @@ fn adr_0265_a_granted_write_sets_the_tag_and_the_grant_covers_it() {
         "ADR 0265 item 11: a granted write must set the generator. Set it in step 3 of pipeline::write_granted."
     );
     assert!(
-        grant::covered(&before, &after, &guid),
+        grant::covered(&before, &after, &guid, T0),
         "ADR 0265 item 11: grant::covered must ignore the generator."
     );
 }
@@ -6826,11 +6834,11 @@ fn adr_0265_the_grant_check_ignores_only_the_tag_and_the_live_item() {
     let mut tagged = before.clone();
     tagged.generator = Some(GENERATOR.to_owned());
     assert!(
-        grant::covered(&before, &tagged, &guid),
+        grant::covered(&before, &tagged, &guid, T0),
         "ADR 0265 item 11: grant::covered must be true when only the generator differs. Make it equal in grant::covered."
     );
     tagged.title = Some("Other".into());
-    assert!(!grant::covered(&before, &tagged, &guid));
+    assert!(!grant::covered(&before, &tagged, &guid, T0));
 }
 
 #[test]

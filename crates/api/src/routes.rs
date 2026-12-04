@@ -5432,7 +5432,12 @@ pub(crate) async fn set_live_status(
                 "the draft has no live show with this guid",
             ));
         };
-        live::set_status(&mut entry.value, next).map_err(|e| bad(e.to_string()))?;
+        live::set_status(
+            &mut entry.value,
+            next,
+            i64::try_from(unix_now()).unwrap_or(i64::MAX),
+        )
+        .map_err(|e| bad(e.to_string()))?;
         pipeline::replace_model(&w.collection, id, &revision, model)?;
         draft_json(w, id)
     })

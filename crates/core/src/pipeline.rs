@@ -6281,7 +6281,7 @@ pub fn write_granted(
     now: u64,
 ) -> Result<Version, PipelineError> {
     let streams = CachedStreamCheck::new(streams);
-    let apply = |feed: &mut Feed| apply_grant_change(feed, item_guid, change, &streams);
+    let apply = |feed: &mut Feed| apply_grant_change(feed, item_guid, change, &streams, now);
     let written_at = i64::try_from(now).unwrap_or(i64::MAX);
     // ADR 0110 item 26: the live value check is in the core. It runs
     // before the host read, with the origin that the grant keeps.
@@ -6391,6 +6391,7 @@ fn apply_grant_change(
     item_guid: &str,
     change: &GrantChange,
     streams: &dyn crate::stream::StreamCheck,
+    now: u64,
 ) -> Result<(), PipelineError> {
     let live_item = feed
         .live_items
@@ -6408,7 +6409,12 @@ fn apply_grant_change(
     };
     match change {
         GrantChange::GoLive => {
-            live::set_status(live_item, LiveStatus::Live).map_err(bad_status)?;
+            live::set_status(
+                live_item,
+                LiveStatus::Live,
+                i64::try_from(now).unwrap_or(i64::MAX),
+            )
+            .map_err(bad_status)?;
             // ADR 0162 item 7: a granted change to `live` gets the check of
             // the stream, and the same refusal as the change of the user.
             let url = live_item
@@ -6434,7 +6440,12 @@ fn apply_grant_change(
                 _ => Ok(()),
             }
         }
-        GrantChange::End => live::set_status(live_item, LiveStatus::Ended).map_err(bad_status),
+        GrantChange::End => live::set_status(
+            live_item,
+            LiveStatus::Ended,
+            i64::try_from(now).unwrap_or(i64::MAX),
+        )
+        .map_err(bad_status),
         GrantChange::SetLiveValue { uri, protocol } => {
             live::check_live_value(uri, protocol).map_err(|e| {
                 PipelineError::new(PipelineErrorKind::InvalidLiveValue, e.to_string())
@@ -6559,7 +6570,12 @@ fn write_granted_with(
                 "the change is not one that the show grant covers",
             )
         };
-        if !grant::covered(&hosted_feed, &after, item_guid) {
+        if !grant::covered(
+            &hosted_feed,
+            &after,
+            item_guid,
+            i64::try_from(now).unwrap_or(i64::MAX),
+        ) {
             return Err(not_covered());
         }
 

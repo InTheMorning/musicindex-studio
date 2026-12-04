@@ -103,7 +103,7 @@ pub fn new_live_item(title: &str, start: &str) -> LiveItem {
 ///
 /// Gives an error for each other change, or when the item has no status
 /// that [`LiveStatus::parse`] accepts.
-pub fn set_status(item: &mut LiveItem, next: LiveStatus) -> Result<(), LiveError> {
+pub fn set_status(item: &mut LiveItem, next: LiveStatus, now: i64) -> Result<(), LiveError> {
     let current = item.status.as_deref().and_then(LiveStatus::parse);
     let permitted = matches!(
         (current, next),
@@ -116,6 +116,19 @@ pub fn set_status(item: &mut LiveItem, next: LiveStatus) -> Result<(), LiveError
         });
     }
     item.status = Some(next.as_str().to_owned());
+    if next == LiveStatus::Ended
+        && (item.end.as_deref().is_none_or(|end| end.trim().is_empty())
+            || item
+                .end
+                .as_deref()
+                .and_then(parse_time)
+                .is_some_and(|end| end > now))
+    {
+        item.end = Some(crate::datetime::format_rfc3339(crate::datetime::Moment {
+            seconds: now,
+            offset_minutes: 0,
+        }));
+    }
     Ok(())
 }
 
@@ -411,6 +424,11 @@ pub fn stream_types_agree(left: &str, right: &str) -> bool {
 pub fn problems(feed: &Feed) -> Vec<LiveProblem> {
     use LiveProblemLevel::{Refusal, Warning};
     let mut found = Vec::new();
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |duration| {
+            i64::try_from(duration.as_secs()).unwrap_or(i64::MAX)
+        });
     for Entry { value: live, .. } in &feed.live_items {
         let guid = live.item.guid.clone().unwrap_or_default();
         let mut add = |level: LiveProblemLevel, field: &str, text: &str| {
@@ -441,6 +459,26 @@ pub fn problems(feed: &Feed) -> Vec<LiveProblem> {
             && parse_time(end).is_none()
         {
             add(Refusal, "end", "The end time is not a time with a zone.");
+        }
+        if let (Some(start), Some(end)) = (
+            live.start.as_deref().and_then(parse_time),
+            live.end.as_deref().and_then(parse_time),
+        ) && end < start
+        {
+            add(Warning, "end", "The show ends before it starts.");
+        }
+        if live.status.as_deref() == Some(LiveStatus::Ended.as_str())
+            && live
+                .end
+                .as_deref()
+                .and_then(parse_time)
+                .is_some_and(|end| end > now)
+        {
+            add(
+                Warning,
+                "end",
+                "The show has ended, but its end time is in the future.",
+            );
         }
         let enclosure = live.item.enclosure.as_ref();
         let url = enclosure
@@ -652,17 +690,73 @@ mod tests {
     }
 
     #[test]
+    fn ending_a_show_sets_an_empty_or_future_end_and_keeps_a_past_end() {
+        let now = parse_time("2026-11-01T11:00:00Z").unwrap();
+        for (end, expected) in [
+            (None, "2026-11-01T11:00:00+00:00"),
+            (Some("2026-11-01T12:00:00Z"), "2026-11-01T11:00:00+00:00"),
+            (Some("2026-11-01T10:30:00Z"), "2026-11-01T10:30:00Z"),
+        ] {
+            let mut item = new_live_item("Show", "2026-11-01T10:00:00Z");
+            item.status = Some("live".to_owned());
+            item.end = end.map(str::to_owned);
+            set_status(&mut item, LiveStatus::Ended, now).unwrap();
+            assert_eq!(
+                item.end.as_deref(),
+                Some(expected),
+                "ADR 0304 item 13: ending a show must set an empty or future end time. Fix set_status."
+            );
+        }
+    }
+
+    #[test]
+    fn live_problems_warn_at_the_end_field_for_an_early_or_future_end() {
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_secs();
+        let future = crate::datetime::format_rfc3339(crate::datetime::Moment {
+            seconds: i64::try_from(now).unwrap() + 3600,
+            offset_minutes: 0,
+        });
+        let early = feed_with_times("2026-11-01T12:00:00Z", Some("2026-11-01T11:00:00Z"));
+        let found = problems(&early);
+        assert!(
+            found.iter().any(|problem| problem.field == "end"
+                && problem.level == LiveProblemLevel::Warning
+                && problem.text == "The show ends before it starts."),
+            "ADR 0304 item 15: an end before the start must warn at end. Fix problems."
+        );
+        let mut future_show = feed_with_times("2026-11-01T10:00:00Z", Some(&future));
+        future_show.live_items[0].value.status = Some("ended".to_owned());
+        let found = problems(&future_show);
+        assert!(
+            found.iter().any(|problem| problem.field == "end"
+                && problem.level == LiveProblemLevel::Warning
+                && problem.text == "The show has ended, but its end time is in the future."),
+            "ADR 0304 item 15: an ended show with a future end must warn at end. Fix problems."
+        );
+        let correct = feed_with_times("2026-11-01T10:00:00Z", Some("2026-11-01T11:00:00Z"));
+        assert!(
+            problems(&correct)
+                .iter()
+                .all(|problem| problem.field != "end"),
+            "ADR 0304 item 15: a correct show must have no end warning. Fix problems."
+        );
+    }
+
+    #[test]
     fn the_status_changes_in_one_direction() {
         let mut live = new_live_item("Show", "2026-11-01T10:00:00Z");
-        assert!(set_status(&mut live, LiveStatus::Ended).is_err());
+        assert!(set_status(&mut live, LiveStatus::Ended, 0).is_err());
         assert_eq!(live.status.as_deref(), Some("pending"));
-        set_status(&mut live, LiveStatus::Live).unwrap();
+        set_status(&mut live, LiveStatus::Live, 0).unwrap();
         assert_eq!(live.status.as_deref(), Some("live"));
-        let error = set_status(&mut live, LiveStatus::Pending).unwrap_err();
+        let error = set_status(&mut live, LiveStatus::Pending, 0).unwrap_err();
         assert!(error.to_string().contains("live") && error.to_string().contains("pending"));
-        set_status(&mut live, LiveStatus::Ended).unwrap();
+        set_status(&mut live, LiveStatus::Ended, 0).unwrap();
         assert_eq!(live.status.as_deref(), Some("ended"));
-        let error = set_status(&mut live, LiveStatus::Live).unwrap_err();
+        let error = set_status(&mut live, LiveStatus::Live, 0).unwrap_err();
         assert!(error.to_string().contains("ended") && error.to_string().contains("live"));
         assert_eq!(live.status.as_deref(), Some("ended"));
     }

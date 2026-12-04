@@ -4,7 +4,7 @@ Plan: [Studio v1 phase plan](../plans/studio-v1-phase-plan.md).
 Source: the research note `research_notes/studio/rss-dates-and-live-items.md` of musicindex-research, commit `e5493b3`.
 Decision: [ADR 0304](../adr/0304-each-track-has-a-date-the-feed-check-examines-dates-and-the-end-of-a-show-sets-its-end-time.md). Each item number below is an item of ADR 0304, unless the text names a different record.
 
-Status: open. Packet 285a is done.
+Status: open. Packets 285a and 285b are done.
 
 - Main session choice (2026-12-04): the core gives the dates of item 2 when it saves a draft model. Each item that the earlier draft did not have, and that has no `pubDate`, gets a date. The add forms keep their model, and the UI calculates no date (ADR 0065).
 

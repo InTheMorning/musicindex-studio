@@ -13398,7 +13398,30 @@ async fn a_live_status_cannot_go_back() {
     assert_eq!(status, StatusCode::CONFLICT);
     assert_eq!(body["error"]["code"], "bad_status");
     call(&app, "POST", &path, Some(json!({ "status": "live" }))).await;
-    call(&app, "POST", &path, Some(json!({ "status": "ended" }))).await;
+    let before_end = i64::try_from(
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_secs(),
+    )
+    .unwrap();
+    let (status, body) = call(&app, "POST", &path, Some(json!({ "status": "ended" }))).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let end = body["model"]["live_items"][0]["end"]
+        .as_str()
+        .and_then(studio_core::datetime::parse_time);
+    assert!(
+        end.is_some_and(|end| end >= before_end
+            && end
+                <= i64::try_from(
+                    std::time::SystemTime::now()
+                        .duration_since(std::time::UNIX_EPOCH)
+                        .unwrap()
+                        .as_secs(),
+                )
+                .unwrap()),
+        "ADR 0304 item 13: ending a show must set its end time. Fix the live status route."
+    );
     let (status, body) = call(&app, "POST", &path, Some(json!({ "status": "live" }))).await;
     assert_eq!(status, StatusCode::CONFLICT);
     assert_eq!(body["error"]["code"], "bad_status");

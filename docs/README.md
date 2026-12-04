@@ -155,6 +155,7 @@ This is the index of the project documents. The user guide is in the root [READM
 - [ADR 0227: Undo and redo](adr/0227-undo-and-redo.md)
 - [ADR 0228: Undo in the bar, a notice that stays, and the rc.28 check findings](adr/0228-undo-in-the-bar-a-notice-that-stays-and-the-rc28-check-findings.md)
 - [ADR 0297: Find on Music Index in an add form](adr/0297-find-on-music-index-in-an-add-form.md)
+- [ADR 0298: A page search has three groups, and a found release says what it gives](adr/0298-a-page-search-has-three-groups-and-a-found-release-says-what-it-gives.md)
 - [ADR 0234: A new release is written with its pages, and a one-sided link is reported](adr/0234-a-new-release-is-written-with-its-pages-and-a-one-sided-link-is-reported.md)
 - [ADR 0235: The desktop app can open the vault from the keyring of the computer](adr/0235-the-desktop-app-can-open-the-vault-from-the-keyring-of-the-computer.md)
 - [ADR 0236: The release notes are for testers, and the operator checks are in a review file](adr/0236-the-release-notes-are-for-testers-and-the-operator-checks-are-in-a-review-file.md)
@@ -520,6 +521,7 @@ This is the index of the project documents. The user guide is in the root [READM
 - [Studio v1 task 279: Defects of the rc.35 check](tasks/studio-v1-task-279-defects-of-the-rc35-check.md)
 - [Studio v1 task 280: The People findings of the rc.35 check](tasks/studio-v1-task-280-the-people-findings-of-the-rc35-check.md)
 - [Studio v1 task 281: The Catalog findings of the rc.35 check](tasks/studio-v1-task-281-the-catalog-findings-of-the-rc35-check.md)
+- [Studio v1 task 282: The Find sheet findings of the rc.35 check](tasks/studio-v1-task-282-the-find-sheet-findings-of-the-rc35-check.md)
 
 ## Reviews
 

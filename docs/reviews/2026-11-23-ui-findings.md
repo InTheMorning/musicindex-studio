@@ -1073,7 +1073,7 @@ Shared words (orchestrator, 2026-12-03): a music feed uses the kind words of mus
 
 Operator choice (2026-12-03, drawing): the results of a page search have three groups. "Your label pages" gives the pages of the collection that Studio can write. "Publisher feeds on Music Index" follows: a feed with "Yours" is added, and each other feed makes a new label page with its values. "Releases on Music Index" is last, with the kind words, for example "Album · Nathan Abbott". A page of the collection that Studio cannot write does not show.
 
-Status: open. Make no change until the operator check of rc.35 ends.
+Status: open. [ADR 0298](../adr/0298-a-page-search-has-three-groups-and-a-found-release-says-what-it-gives.md) gives it, and [Task 282](../tasks/studio-v1-task-282-the-find-sheet-findings-of-the-rc35-check.md) builds it.
 
 ### Finding 94: the sheet after a selected release does not say what its rows do
 
@@ -1087,7 +1087,7 @@ Operator choice (2026-12-03): the recommendation. A line "{release} names this p
 
 Operator choice (2026-12-03, drawing): after a release, the step shows the line "{release} names this publisher feed. Use it as the label page, or make a new label page.", the card of the feed with its title, art, role and host, and **Make a New Label Page**. The card shows only when Studio can write or copy that feed. A release that names no publisher feed and no label gives the line "{release} names no publisher feed and no label. Go back and select a different result, or type the name." and **Type the Name**.
 
-Status: open. Make no change until the operator check of rc.35 ends.
+Status: open. [ADR 0298](../adr/0298-a-page-search-has-three-groups-and-a-found-release-says-what-it-gives.md) gives it, and [Task 282](../tasks/studio-v1-task-282-the-find-sheet-findings-of-the-rc35-check.md) builds it.
 
 ### Finding 95: "Make a new label page from {release}" seems to do nothing
 
@@ -1097,7 +1097,7 @@ Recommendation: improvement. When the release names no label, the row does not o
 
 Operator choice (2026-12-03): hide the row when the release names no label. The operator added a direction: the person uses a label page that Studio can write. Thus Studio makes a label page only from a feed that is already in the collection and writable, or as a new page. The main session reads this as: the search of a label page does not offer a feed that Studio cannot write. This changes ADR 0238 items 1, 2 and 7, and the operator confirmed this reading on 2026-12-03.
 
-Status: open. Make no change until the operator check of rc.35 ends.
+Status: open. [ADR 0298](../adr/0298-a-page-search-has-three-groups-and-a-found-release-says-what-it-gives.md) gives it, and [Task 282](../tasks/studio-v1-task-282-the-find-sheet-findings-of-the-rc35-check.md) builds it.
 
 ### Finding 96: one button name starts four different jobs
 
@@ -1113,6 +1113,8 @@ Three sheets use the result row `SearchResults`, and the fourth does not.
 Operator choice (2026-12-03): the recommendation. One search and one result row with covers in each sheet. The button and the sheet title say the job, for example "Find a label page", "Find a release to copy", "Fill this credit from a feed", "Find music to recommend" and "Find a page for {name}". An ADR records it with findings 89 and 93 to 95.
 
 Operator choice (2026-12-03, drawing): each button and each sheet title names its job, for example **Find a Label Page**, **Find a Release to Copy**, **Fill From a Feed** with the title "Fill this credit from a feed", **Find Music to Recommend**, **Find Tracks to Add** and **Find a Page for {name}**. Each sheet uses `SearchResults`.
+
+Operator choice (2026-12-03): split. [ADR 0298](../adr/0298-a-page-search-has-three-groups-and-a-found-release-says-what-it-gives.md) items 16 and 17 give the one result row, which task 279 built. The button names wait for a subsequent record, after the restatement of ADR 0228, ADR 0256 and ADR 0278, which are at the limit of three changes.
 
 Status: open. Make no change until the operator check of rc.35 ends.
 
@@ -1154,7 +1156,7 @@ Found on 2026-12-03 in the consolidation of ADR 0233 and ADR 0238 into [ADR 0297
 
 Recommendation: defect. Use "publisher" in the two texts, and extend the guard.
 
-Status: open.
+Status: open. [ADR 0298](../adr/0298-a-page-search-has-three-groups-and-a-found-release-says-what-it-gives.md) gives it, and [Task 282](../tasks/studio-v1-task-282-the-find-sheet-findings-of-the-rc35-check.md) builds it.
 
 ### Finding 101: the Add sheet of a page makes a page from a found release
 
@@ -1162,4 +1164,4 @@ Found on 2026-12-03 in the same consolidation. [ADR 0295](../adr/0295-catalog-an
 
 Recommendation: the decision of the Find sheets (findings 93 to 96) gives the results of each page search, also in the Add sheet of a page. Then the code or ADR 0295 item 80 changes.
 
-Status: open.
+Status: open. [ADR 0298](../adr/0298-a-page-search-has-three-groups-and-a-found-release-says-what-it-gives.md) gives it, and [Task 282](../tasks/studio-v1-task-282-the-find-sheet-findings-of-the-rc35-check.md) builds it.

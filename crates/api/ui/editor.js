@@ -22,10 +22,10 @@ import { checkRows, unreadableRows, hasShowGrant, checkTexts, pageRefusalView, i
 import { plainAddress } from './media.js';
 import { addressParts } from './breaks.js';
 import { buildDateNotices } from './builddate.js';
-import { versionLabel, LOCK_HELP, hasSpace, spaceNotice, ROW_SPACE_NOTE, newFeedAddress, newFeedAddressLine, libraryFolderRow } from './feedfacts.js';
+import { versionLabel, LOCK_HELP, hasSpace, spaceNotice, newFeedAddress, newFeedAddressLine, libraryFolderRow } from './feedfacts.js';
 import { refusalView, refusalOfError, noticeViews, blocksWrite, repairRoute, returnWarning, REPLACES_POINTER_NOTE } from './movelink.js';
 import { pickFromIndex, remoteItemFromPick, addTrack, hasTrack, removeTrack, trackRow, tracksSummary, remoteFeedFromPick, pickFromCollectionFeed, hasRecommended, addRecommended, removeRecommended, recommendedRow } from './playlist.js';
-import { moveTo, moveAmong } from './order.js';
+import { moveTo } from './order.js';
 import { announceSkipLine, announceStatus, announceHint, isWaiting, ANNOUNCE_FOOTER_LABEL } from './announce.js';
 import { npubOf, eventsToSign, signAll, signErrorText, signSummary, signProgressLabel, SignError, remoteSigner, signerChoice } from './signing.js';
 import { SignerConnect } from './signer.js';
@@ -4902,15 +4902,12 @@ export function PublisherPath({ feeds, feed, from, go }) {
   </nav>`;
 }
 
-// One group of the page of a publisher feed (ADR 0254 items 13 to 16). A row
-// opens its page. The group Releases has one sequence, the sequence of the
-// feed, and no sort (ADR 0263 items 12 to 17). A release row that can move
-// has a drag handle and a menu with the moves (ADR 0263 items 12, 13 and
-// 13a). `onMove` gets the slots of the group, the position of the row and the
-// new position. The state of a drag starts in the next task, because WebKit
-// stops a drag when the page changes during `dragstart` (task 254). The
-// position of the drag stays in a reference, which changes no element.
-function PageGroup({ group, busy, onMove, onOpen, onAddRelease, onAddPage }) {
+// One group of a publisher page (ADR 0296 items 1 to 9). Release rows follow
+// the channel. `onMove` gets its slots, the row position and the new position.
+// The next task starts drag handling. WebKit stops a drag if the page changes during `dragstart` (task 254).
+// The drag position stays in a `useRef` value (ADR 0296 item 6a).
+function PageGroup({ group, busy, onMove, onOpen, onAddRelease, onAddPage, onRemoveRelease, onAddToList, onChangeRoles, linkCandidates = [], chosen = '', setChosen = () => {}, onAddLinkedRelease = () => {}, spaced = 0, onCorrectSpaces = () => {}, error = null }) {
+  const [linkOpen, setLinkOpen] = useState(false);
   const headingId = `page-group-${group.id}`;
   const dragFrom = useRef(null);
   // `from` is the position of the row in the drag. `at` is the place of the
@@ -4951,12 +4948,14 @@ function PageGroup({ group, busy, onMove, onOpen, onAddRelease, onAddPage }) {
   });
   return html`<section class="page-section page-group" aria-labelledby=${headingId}>
     <h2 id=${headingId}>${group.heading}</h2>
+    ${spaced > 0 && html`<div class="group"><div class="release-row"><span class="sub">${spaceNotice(spaced).text}</span>
+      <div class="actions"><button class="button" type="button" disabled=${busy} onClick=${onCorrectSpaces}>${spaceNotice(spaced).action}</button></div></div></div>`}
     <div class="group">
       ${group.rows.length === 0 && html`<p class="hint">${group.empty}</p>`}
       ${group.rows.map((row) => {
         const isRelease = row.summary !== undefined;
         const moves = row.moves || [];
-        return html`<div class=${`panel-row-with-menu page-group-row${drag && drag.from === row.position ? ' dragging' : ''}${markOf(row)}`} key=${row.id} ...${dropTargets(row)}>
+        return html`<div class=${`panel-row-with-menu page-group-row${drag && drag.from === row.position ? ' dragging' : ''}${markOf(row)}`} key=${row.entry?._cid || row.id} ...${dropTargets(row)}>
           ${anyHandle && html`<span class=${`drag-handle${row.draggable ? '' : ' drag-handle-space'}`} aria-hidden="true"
             draggable=${row.draggable && !busy ? 'true' : undefined} title=${row.draggable ? `Drag ${row.title}` : undefined}
             onDragStart=${(event) => {
@@ -4969,29 +4968,38 @@ function PageGroup({ group, busy, onMove, onOpen, onAddRelease, onAddPage }) {
               setTimeout(() => { if (dragFrom.current === from) setDrag({ from, at: null }); }, 0);
             }}
             onDragEnd=${endDrag}>${row.draggable && html`<${Icon} name="grip" />`}</span>`}
-          <button class="link-row" type="button" onClick=${() => onOpen(row.view)}>
+          <button class="link-row" type="button" disabled=${row.outside} onClick=${() => row.view && onOpen(row.view)}>
             ${isRelease
-              ? html`<${ArtWithDot} dot=${row.dot}><${ImageThumb} url=${row.image} glow=${row.glow} className="releases-cover" always /><//>`
+              ? row.outside ? html`<span class="releases-cover"></span>` : html`<${ArtWithDot} dot=${row.dot}><${ImageThumb} url=${row.image} glow=${row.glow} className="releases-cover" always /><//>`
               : html`<span class=${`dot ${row.dot}`} aria-hidden="true"></span>`}
             <span class="text"><span class="label">${row.title}</span>
               <span class="summary">${isRelease ? row.summary : [row.typeLabel, row.countText].filter(Boolean).join(' · ')}</span>
               ${isRelease && row.note && html`<span class="summary">${row.note}</span>`}
               ${isRelease && row.unlistedLine && html`<span class="summary">${row.unlistedLine}</span>`}
               ${isRelease && html`<span class="summary">${row.draftLabel}</span>`}</span>
-            <span class="go" aria-hidden="true">›</span></button>
-          ${(!isRelease || moves.length > 0) && html`<${MenuControl} row=${true} Icon=${Icon} buttonLabel="More" accessibleName=${`More for ${row.title}`}
-            menuLabel=${`More for ${row.title}`} items=${isRelease ? moves : [{ label: 'Open' }]}
+            ${!row.outside && html`<span class="go" aria-hidden="true">›</span>`}</button>
+          ${(!isRelease || (row.menu || []).length > 0) && html`<${MenuControl} row=${true} Icon=${Icon} buttonLabel="More" accessibleName=${`More for ${row.title}`}
+            menuLabel=${`More for ${row.title}`} items=${isRelease ? row.menu : [{ label: 'Open' }]}
             onSelect=${(entry) => {
               if (!isRelease) { onOpen(row.view); return; }
+              if (entry.id === 'add-to-list') { onAddToList(row); return; }
+              if (entry.id === 'remove') { onRemoveRelease(row); return; }
+              if (entry.id === 'roles') { onChangeRoles(row); return; }
               const to = moveTarget(entry.id, row.position, channel.length);
               if (to !== null && !busy) onMove(group.slots, row.position, to);
             }} />`}
         </div>`;
       })}
-      ${group.add.map((add) => html`<button class="link-row add" type="button" key=${add.id} disabled=${!add.ready}
-        onClick=${add.id === 'add-release' ? onAddRelease : () => onAddPage(add)}>
-        <span class="title">${add.label}</span></button>`)}
+      ${group.add.map((add) => add.id === 'link-release' ? html`<div key=${add.id}>
+        <button class="link-row add" type="button" onClick=${() => setLinkOpen(!linkOpen)}><span class="title">＋ Link a Release</span></button>
+        ${linkOpen && html`<div class="group"><div class="field"><label for="page-release">Release</label><div class="field-body">
+          <select id="page-release" value=${chosen} onChange=${(event) => setChosen(event.target.value)}><option value="">Select a release</option>
+            ${linkCandidates.map((feed) => html`<option value=${feed.id}>${feed.title || feed.path || 'Untitled feed'}</option>`)}</select></div></div>
+          <div class="actions"><button class="button action" type="button" disabled=${!chosen || busy} onClick=${onAddLinkedRelease}>Add the Release</button></div></div>`}
+        </div>` : html`<button class="link-row add" type="button" key=${add.id} disabled=${!add.ready}
+          onClick=${add.id === 'add-release' ? onAddRelease : () => onAddPage(add)}><span class="title">${add.label}</span></button>`)}
     </div>
+    <${ErrorNotice} error=${error} />
   </section>`;
 }
 
@@ -5053,7 +5061,7 @@ function PublisherPage({ feed, feeds, model, update, bad, draft, go, from, view,
   // link does (ADR 0255 item 5).
   const readOnly = !feed.connector_id;
   const roleHintText = roleHint(feed, readOnly);
-  // The add row at the end of the Releases section. It does not show with a
+  // The artist add row of the Releases group. It does not show with a
   // first-step row (ADR 0164 item 1).
   const more = nextStep(feed) === null ? releaseAdd(feed, model.title) : null;
   // The form of a release with the artist of this page as its parent (ADR
@@ -5061,11 +5069,17 @@ function PublisherPage({ feed, feeds, model, update, bad, draft, go, from, view,
   const closeAdd = () => { setAddOpen(null); setAddStart(null); };
   const openReleaseForm = (start) => { setAddStart(start || {}); setAddOpen('release-form'); };
   // The groups of the page (ADR 0254 item 13). The group Releases has the
-  // sequence of the draft of this feed (ADR 0263 item 12).
-  const groups = publisherGroups(feed, feeds, { items, from: view && view.from });
+  // sequence of the draft of this feed (ADR 0296 item 1).
+  const groups = publisherGroups(feed, feeds, { items, from: view && view.from }).map((group) => group.id === 'releases'
+    ? {
+      ...group,
+      spaced,
+      add: [...group.add, ...(candidates.length > 0 && !readOnly ? [{ id: 'link-release', label: '＋ Link a Release' }] : [])],
+    }
+    : group);
   // A move in the group Releases is one edit of the draft of this feed. The
   // history of the draft records it, so that the Undo of the bar removes it
-  // (ADR 0263 items 13b and 14). `slots` are the entries that the group shows.
+  // (ADR 0296 item 6a). `slots` are the entries that the group shows.
   const moveInGroup = (slots, from, to) => {
     update((m) => set(m, 'remote_items', moveRelease(m.remote_items, slots, from, to)));
   };
@@ -5138,12 +5152,6 @@ function PublisherPage({ feed, feeds, model, update, bad, draft, go, from, view,
     }
     twoDrafts(linkAction, async () => (await api(`/feeds/${feed.id}/links/${row.match.id}`, { method: 'DELETE' })).changed);
   };
-  // Move a release to a position among the releases (ADR 0255 item 10,
-  // ADR 0081 item 5). The other entries of the list keep their index.
-  const moveRow = (position, to) => {
-    const slots = rows.map((row) => row.index);
-    update((m) => set(m, 'remote_items', moveAmong(m.remote_items, slots, position, to)));
-  };
   const openPage = (page) => go({ name: 'feed', id: feed.id, ...page });
   const shown = {
     channel: (s) => html`<section class="page-section"><h2>${feedKind(feed).label}</h2>
@@ -5192,50 +5200,6 @@ function PublisherPage({ feed, feeds, model, update, bad, draft, go, from, view,
           <div class="form">${fold.names.map((name, j) => html`<div class="link-row static" key=${j}><span class="text">${name}</span></div>`)}</div></details>`)}
         <${ChangedNotices} changed=${roleChanged} go=${go} onClose=${(id) => setRoleChanged((list) => list.filter((c) => c.id !== id))} />
         <${ErrorNotice} error=${publisherError(roleAction.error, PUBLISHER_ROLE_TEXT)} />
-      </div>
-    </section>`,
-    // The links of the releases, with their sequence and roles. The group
-    // Releases above lists the releases (ADR 0254 item 13).
-    releases: () => html`<section class="page-section"><h2>Linked releases</h2>
-      <div class="group">
-        ${rows.length === 0 && html`<p class="hint">No releases yet.</p>`}
-        ${spaced > 0 && html`<div class="release-row">
-          <span class="sub">${spaceNotice(spaced).text}</span>
-          <div class="actions"><button class="button" type="button" disabled=${linkAction.busy} onClick=${correctSpaces}>${spaceNotice(spaced).action}</button></div>
-        </div>`}
-        ${rows.map((row, position) => html`<div class="release-row" key=${row.entry._cid}>
-          <div class="order-line">
-            <${PositionSelect} id=${`release-position-${position}`} index=${position} count=${rows.length}
-              name=${row.entry.title || 'this release'} disabled=${linkAction.busy} onMove=${(to) => moveRow(position, to)} />
-            <span class="title">${row.entry.title || breakableText(row.entry.feed_url)}</span>
-          </div>
-          <span class="sub">${row.match ? 'In the collection' : 'Not in the collection'}</span>
-          <span class="sub">${relLabel(row.entry.rel)}</span>
-          ${hasSpace(row.entry.feed_url) && html`<span class="sub">${ROW_SPACE_NOTE}</span>`}
-          <div class="actions">
-            <button class="button destructive" type="button" disabled=${linkAction.busy}
-              aria-label=${`Remove ${row.entry.title || 'this release'}`}
-              onClick=${() => removeRow(row)}>Remove</button>
-            ${row.match && !readOnly && html`<button class="button" type="button" disabled=${linkAction.busy || roleAction.busy}
-              aria-label=${`Change the roles on ${row.entry.title || row.match.title || 'Untitled release'}`}
-              onClick=${() => setLinkRolesRow(row)}>Change…</button>`}
-          </div>
-        </div>`)}
-        ${more && html`<button class="link-row add" type="button" onClick=${() => openReleaseForm(more.start)}>
-          <span class="num">＋</span><span class="title">${more.label}</span></button>`}
-        ${candidates.length > 0 && html`<div class="field">
-          <label for="pub-release">Release</label>
-          <div class="field-body">
-            <select id="pub-release" value=${chosen} onChange=${(e) => setChosen(e.target.value)}>
-              <option value="">Select a release</option>
-              ${candidates.map((f) => html`<option value=${f.id}>${f.title || f.path || 'Untitled feed'}</option>`)}
-            </select>
-          </div>
-        </div>
-        <div class="actions"><button class="button action" type="button" disabled=${!chosen || linkAction.busy}
-          onClick=${addRelease}>Add the Release</button></div>`}
-        ${candidates.length === 0 && html`<p class="hint">Studio has no other release in the collection to add.</p>`}
-        <${ErrorNotice} error=${publisherError(linkAction.error, PUBLISHER_ROLE_TEXT)} />
       </div>
     </section>`,
     feed: (s) => html`<section class="page-section"><h2>Feed</h2>
@@ -5289,6 +5253,11 @@ function PublisherPage({ feed, feeds, model, update, bad, draft, go, from, view,
     <div class="page-tools"><${MenuControl} className="add-menu" buttonLabel="＋ Add" accessibleName="Add" menuLabel="Add"
       items=${headAdd} onSelect=${pickAdd} /></div>
     ${groups.map((group) => html`<${PageGroup} key=${group.id} group=${group} busy=${linkAction.busy} onMove=${moveInGroup}
+      spaced=${group.spaced || 0} onCorrectSpaces=${correctSpaces} error=${group.id === 'releases' ? publisherError(linkAction.error, PUBLISHER_ROLE_TEXT) : null}
+      linkCandidates=${candidates} chosen=${chosen} setChosen=${setChosen} onAddLinkedRelease=${addRelease}
+      onRemoveRelease=${(row) => removeRow({ entry: row.entry, match: feeds.find((f) => f.id === row.id) || null })}
+      onAddToList=${(row) => twoDrafts(linkAction, async () => (await api(`/feeds/${feed.id}/links`, { method: 'POST', body: { release: row.id } })).changed)}
+      onChangeRoles=${(row) => setLinkRolesRow({ entry: row.entry, match: feeds.find((f) => f.id === row.id) })}
       onOpen=${(target) => go(target)} onAddRelease=${() => openReleaseForm(more && more.start)}
       onAddPage=${(add) => nav.addCatalogPage({ id: feed.id, role: add.id === 'publish-label' ? 'label' : 'artist' })} />`)}
     ${showSections(pageSequence('publisher'), shown)}

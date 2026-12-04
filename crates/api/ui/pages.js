@@ -25,7 +25,6 @@ const PAGES = {
     // amended on 2026-11-02).
     { id: 'role', tier: 'identity' },
     { id: 'channel', tier: 'identity', fields: [...FEED_FIELDS] },
-    { id: 'releases', tier: 'content' },
     { id: 'members', tier: 'details' },
     { id: 'feed', tier: 'setup', rows: ['facts'] },
   ],

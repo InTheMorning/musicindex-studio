@@ -582,7 +582,7 @@ export function placeText(feed, feeds) {
 // The text of a count: "1 release", "3 pages below".
 const countWords = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
-// ---- The release list of a page (ADR 0263 items 12 to 16) ----
+// ---- The release list of a page (ADR 0296 items 1 to 9) ----
 
 // A release entry of a channel: a link with the medium music or musicL.
 export const isReleaseEntry = (entry) => entry.medium === 'music' || entry.medium === 'musicL';
@@ -594,18 +594,18 @@ export function entryFeed(feeds, entry) {
     || (f.public_url && f.public_url === entry.feed_url)) || null;
 }
 
-// The moves of a release row, in the sequence of the menu (ADR 0263 item 13).
-const RELEASE_MOVES = [['up', 'Move up'], ['down', 'Move down'], ['top', 'Move to the top']];
+// The moves of a release row, in the sequence of the menu (ADR 0296 item 2).
+const RELEASE_MOVES = [['top', 'Move to the Top'], ['up', 'Move Up'], ['down', 'Move Down'], ['bottom', 'Move to the Bottom']];
 
 // The position that move `kind` gives to the row at `position` among `count`
 // rows, or null when the move does not move the row.
 export function moveTarget(kind, position, count) {
-  const to = { top: 0, up: position - 1, down: position + 1 }[kind];
+  const to = { top: 0, up: position - 1, down: position + 1, bottom: count - 1 }[kind];
   return Number.isInteger(to) && to >= 0 && to < count && to !== position ? to : null;
 }
 
 // The moves that the menu of the row at `position` offers. A move that does
-// not move the row is not available (ADR 0263 item 13).
+// not move the row is not available (ADR 0296 item 2).
 export function releaseMoves(position, count) {
   return RELEASE_MOVES.filter(([kind]) => moveTarget(kind, position, count) !== null)
     .map(([id, label]) => ({ id, label }));
@@ -614,31 +614,33 @@ export function releaseMoves(position, count) {
 // The new `remote_items` after the release entry at slot `from` moves to slot
 // `to`. `slots` are the indices of the release entries that the group shows.
 // Only these entries change their sequence. Each other entry keeps its index
-// (ADR 0263 item 13b, ADR 0081 item 5).
+// (ADR 0296 item 6a, ADR 0081 item 5).
 export function moveRelease(items, slots, from, to) {
   return moveAmong(items, slots, from, to);
 }
 
-// The rows of the group Releases of a page and the slots of its entries.
-// The sequence is the sequence of the channel in `items`. Then come the
-// releases that only name the page, in the sequence of `release_ids` (ADR
-// 0254 item 4a, ADR 0263 items 12 and 13a). A row has the fields of ADR 0263
-// item 16, and:
-// - `position` and `slot`: the place among the channel rows, and the index of
-//   its entry in `items`. A release that only names the page has neither.
-// - `moves`: the moves of its menu. The list is empty with no `items`, with
-//   no host for the page feed (ADR 0263 item 13a), with fewer than two
-//   channel rows, and for a release that only names the page.
-// - `draggable`: the row has a drag handle. It is true when `moves` has an
-//   entry.
+// The rows follow the channel. Releases that only name the page follow them (ADR 0296 items 5 and 6).
+// Each row gives these fields:
+// - `position` and `slot`: the row position in the channel and the index in `items`. Named rows have no values.
+// - `moves`: available moves. This list is empty for one channel row, for a page that Studio
+//   cannot write, and for a named release (ADR 0295 item 73, ADR 0296 items 2 and 5).
+// - `draggable`: the row has a drag handle when `moves` has an entry.
+// - `menu`: the available actions.
+// - `outside`: this value marks a release entry with no match in the collection.
+// - `entry`: the release entry in `items`.
+// - `addToList`: this value marks a release that only names this page (ADR 0296 item 5).
+//
+// A move changes each release entry, also an entry with no collection match (ADR 0296 item 6a).
 export function releaseRows(feed, feeds, { items, from = undefined } = {}) {
   const list = Array.isArray(feeds) ? feeds : [];
   const byId = new Map(list.map((f) => [f.id, f]));
   const channel = [];
   const seen = new Set();
   (Array.isArray(items) ? items : []).forEach((entry, index) => {
-    const release = isReleaseEntry(entry) ? entryFeed(list, entry) : null;
-    if (release && !seen.has(release.id)) { seen.add(release.id); channel.push({ release, index }); }
+    if (!isReleaseEntry(entry)) return;
+    const release = entryFeed(list, entry);
+    if (release) seen.add(release.id);
+    channel.push({ release, entry, index });
   });
   const named = (feed.release_ids || []).map((id) => byId.get(id)).filter((r) => r && !seen.has(r.id));
   const canMove = !isReadOnly(feed) && channel.length > 1;
@@ -651,13 +653,33 @@ export function releaseRows(feed, feeds, { items, from = undefined } = {}) {
       .map((id) => byId.get(id)).filter(Boolean).map(displayTitle);
     return others.length > 0 ? `Also on ${others.join(', ')}` : null;
   };
-  const row = (release, place) => {
+  const row = (release, place, entry = null) => {
+    if (!release) {
+      const moves = canMove ? releaseMoves(place.position, channel.length) : [];
+      const menu = [...moves];
+      menu.push({ id: 'remove', label: 'Remove from This Page', separatorBefore: moves.length > 0, destructive: true });
+      return {
+        id: `outside-${entry._cid ?? place.index}`, title: entry.title || entry.feed_url || entry.feed_guid || 'Untitled release',
+        outside: true, addToList: false, entry, view: null, image: null, summary: 'Not in your collection',
+        position: place.position, slot: place.index,
+        moves, draggable: moves.length > 0, menu,
+      };
+    }
     const kind = feedKind(release);
     const moves = canMove && place ? releaseMoves(place.position, channel.length) : [];
     const date = dateText(release.release_date);
     const countText = trackCountText(release.track_count);
+    const canChangeRoles = Boolean(place && !isReadOnly(feed));
+    const menu = place ? [...moves] : [{ id: 'add-to-list', label: 'Add to the List' }];
+    if (place) {
+      if (canChangeRoles) menu.push({ id: 'roles', label: 'Change Roles…', separatorBefore: moves.length > 0 });
+      menu.push({ id: 'remove', label: 'Remove from This Page', separatorBefore: moves.length > 0 && !canChangeRoles, destructive: true });
+    }
     return {
       id: release.id,
+      entry,
+      outside: false,
+      canChangeRoles,
       title: displayTitle(release),
       typeLabel: kind.label,
       dot: kind.dot,
@@ -668,20 +690,22 @@ export function releaseRows(feed, feeds, { items, from = undefined } = {}) {
       summary: [kind.label, countText, date].filter(Boolean).join(' · '),
       draftLabel: draftLabel(release),
       note: noteOf(release),
-      // A release that names this page, but the page does not list it (task
-      // 220). It has no place in the sequence (ADR 0263 item 13a).
+      // A release that names this page, but the page does not list it.
+      // It has no place in the sequence (ADR 0296 item 5).
       unlistedLine: place ? null : `⚠ ${displayTitle(feed)} does not list it yet`,
+      addToList: !place,
       view: openFeedView(release.id, false, from),
       position: place ? place.position : null,
       slot: place ? place.index : null,
       moves,
       draggable: moves.length > 0,
+      menu,
     };
   };
   return {
     slots: channel.map((c) => c.index),
     rows: [
-      ...channel.map((c, position) => row(c.release, { position, index: c.index })),
+      ...channel.map((c, position) => row(c.release, { position, index: c.index }, c.entry)),
       ...named.map((release) => row(release, null)),
     ],
   };
@@ -690,7 +714,7 @@ export function releaseRows(feed, feeds, { items, from = undefined } = {}) {
 // The groups of the page of publisher feed `feed` (ADR 0254 items 6b and 13
 // to 16). `from` is the `from` of the view of the page. `items` are the
 // `remote_items` of the draft of the page. The group Releases needs them
-// for its sequence (ADR 0263 items 12 to 16). The groups go from the
+// for its sequence (ADR 0296 items 1 to 9). The groups go from the
 // highest rank of the level roles of the feed. A group of a different role heading shows only when it has rows, and
 // it has no add row. Each group gives:
 // - `id`, `heading` and `empty`: the title and the text of an empty group.
@@ -699,7 +723,7 @@ export function releaseRows(feed, feeds, { items, from = undefined } = {}) {
 // - `rows`: the rows of the pages below or of the releases, each with the
 //   `view` that a selection opens.
 // - `slots`: only the group Releases has them. These are the indices of the
-//   release entries that the rows show, in `items` (ADR 0263 item 13b).
+//   release entries that the rows show, in `items` (ADR 0296 item 6a).
 // The function lists the feed list fields as they are (ADR 0065).
 export function publisherGroups(feed, feeds, { items = undefined, from = undefined } = {}) {
   const list = Array.isArray(feeds) ? feeds : [];

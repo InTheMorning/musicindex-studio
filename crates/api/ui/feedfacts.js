@@ -11,7 +11,6 @@ export function versionLabel(version) {
 
 // An address with a space (ADR 0023 item 9). The core makes the correction.
 export const hasSpace = (url) => typeof url === 'string' && url.includes(' ');
-export const ROW_SPACE_NOTE = 'This address has a space.';
 
 // The notice at the top of a list of releases, for `count` such addresses.
 export function spaceNotice(count) {

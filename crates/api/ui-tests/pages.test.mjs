@@ -23,11 +23,11 @@ test('ChannelFields in editor.js has no field Language', () => {
   );
 });
 
-test('the page publisher gives the sections in the sequence of ADR 0075', () => {
+test('the publisher page has no releases section (ADR 0296 item 1)', () => {
   assert.deepEqual(
     pageSequence('publisher').map((s) => s.id),
-    ['role', 'channel', 'releases', 'members', 'feed'],
-    'ADR 0075 item 1, ADR 0118 item 8 and ADR 0239 item 7: the publisher page must give role, channel, releases, members and feed. Fix the page publisher in crates/api/ui/pages.js.',
+    ['role', 'channel', 'members', 'feed'],
+    'ADR 0296 item 1: the publisher page has no releases section. Remove it from crates/api/ui/pages.js.',
   );
 });
 

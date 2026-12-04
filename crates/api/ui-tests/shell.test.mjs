@@ -1066,15 +1066,15 @@ test('an empty group says its text (ADR 0254 item 14)', () => {
   assert.deepEqual(publisherGroups(emptyArtist, [emptyArtist]).map((g) => [g.rows.length, g.empty]), [[0, 'No releases on this page.']], message);
 });
 
-// ---- The release list of a page (ADR 0263 items 12 to 16) ----
+// ---- The release list of a page (ADR 0296 items 1 to 9) ----
 
 const entryOf = (id, extra = {}) => ({ medium: 'music', feed_guid: `g-${id}`, feed_url: `https://x.test/${id}.xml`, title: `Entry ${id}`, ...extra });
 const releaseFeed = (id, extra = {}) => ({ id, title: `Album ${id}`, medium: 'music', podcast_guid: `g-${id}`, public_url: `https://x.test/${id}.xml`, track_count: 3, draft_state: 'none', ...extra });
 const pageOwner = (ids, extra = {}) => ({ id: 90, title: 'Owner', medium: 'publisher', connector_id: 'c1', publisher_roles: ['artist'], release_ids: ids, child_ids: [], parent_ids: [], ...extra });
 const releaseGroup = (owner, feeds, items) => publisherGroups(owner, [owner, ...feeds], { items }).find((g) => g.id === 'releases');
 
-test('the group Releases has the sequence of the channel and no sort (ADR 0263 items 12 and 17)', () => {
-  const message = 'ADR 0263 items 12 and 17: the group Releases has the sequence of the channel in the draft, then the releases that only name the page, and no sort. Fix releaseRows in crates/api/ui/shell.js.';
+test('the group Releases has the channel sequence and no sort (ADR 0296 items 1, 5 and 6)', () => {
+  const message = 'ADR 0296 items 1, 5 and 6: list channel entries in sequence, then releases that only name the page. Fix releaseRows in crates/api/ui/shell.js.';
   const feeds = [releaseFeed(1), releaseFeed(2), releaseFeed(3), releaseFeed(4)];
   const owner = pageOwner([3, 1, 2, 4]);
   const items = [entryOf(2), entryOf(1), entryOf(3)];
@@ -1088,8 +1088,8 @@ test('the group Releases has the sequence of the channel and no sort (ADR 0263 i
     'ADR 0254 item 4a: with no draft entries the group keeps the sequence of release_ids.');
 });
 
-test('a row of the group Releases gives the fields of ADR 0263 item 16', () => {
-  const message = 'ADR 0263 item 16: a row has the art, the title, the type label, the number of tracks, the release date and the state of the draft. Fix releaseRows in crates/api/ui/shell.js.';
+test('a row of the group Releases gives the release fields (ADR 0296 item 2)', () => {
+  const message = 'ADR 0296 item 2: show the release art, title, type, track count, date, and draft state. Fix releaseRows in crates/api/ui/shell.js.';
   const feeds = [releaseFeed(1, { release_date: '2026-10-29T12:00:00Z', draft_state: 'changed', rss_image_url: 'https://x.test/a.jpg' })];
   const owner = pageOwner([1]);
   const [row] = releaseGroup(owner, feeds, [entryOf(1)]).rows;
@@ -1104,7 +1104,7 @@ test('a row of the group Releases gives the fields of ADR 0263 item 16', () => {
   const playlist = { ...releaseFeed(2, { medium: 'musicL', release_date: null }) };
   const curator = pageOwner([2], { publisher_roles: ['curator'] });
   const [list] = releaseGroup(curator, [playlist], [entryOf(2, { medium: 'musicL' })]).rows;
-  assert.equal(list.date, null, 'ADR 0263 item 16: a curator page shows its playlists in the same way.');
+  assert.equal(list.date, null, 'ADR 0296 item 2: a curator page shows its playlists in the same way. Fix releaseRows in crates/api/ui/shell.js.');
   assert.equal(list.summary, 'Playlist · 3 tracks', message);
 });
 
@@ -1121,44 +1121,95 @@ test('a row of the group Releases names the other pages and a missing link (ADR 
     'Task 220: a release that only names the page tells that the page does not list it. Fix releaseRows in crates/api/ui/shell.js.');
 });
 
-test('the moves of a row are available only when they move the row (ADR 0263 item 13)', () => {
-  const message = 'ADR 0263 item 13: the menu has Move up, Move down and Move to the top, and a move that does not move the row is not available. Fix releaseMoves in crates/api/ui/shell.js.';
+test('the page release menu gives its moves and actions (ADR 0296 items 2 and 3)', () => {
+  const message = 'ADR 0296 items 2 and 3: give each channel row its available moves, Change Roles when allowed, and Remove from This Page. Fix releaseRows in crates/api/ui/shell.js.';
   const ids = (position, count) => releaseMoves(position, count).map((m) => m.id);
-  assert.deepEqual(ids(0, 3), ['down'], message);
-  assert.deepEqual(ids(1, 3), ['up', 'down', 'top'], message);
-  assert.deepEqual(ids(2, 3), ['up', 'top'], message);
+  assert.deepEqual(ids(0, 3), ['down', 'bottom'], message);
+  assert.deepEqual(ids(1, 3), ['top', 'up', 'down', 'bottom'], message);
+  assert.deepEqual(ids(2, 3), ['top', 'up'], message);
   assert.deepEqual(ids(0, 1), [], message);
-  assert.deepEqual(releaseMoves(1, 3).map((m) => m.label), ['Move up', 'Move down', 'Move to the top'], message);
+  assert.deepEqual(releaseMoves(1, 3).map((m) => m.label), ['Move to the Top', 'Move Up', 'Move Down', 'Move to the Bottom'], message);
   assert.equal(moveTarget('top', 2, 3), 0, message);
   assert.equal(moveTarget('up', 0, 3), null, message);
   assert.equal(moveTarget('down', 2, 3), null, message);
+  assert.equal(moveTarget('bottom', 0, 3), 2, message);
   assert.equal(moveTarget('sideways', 1, 3), null, message);
+  const feeds = [releaseFeed(1), releaseFeed(2), releaseFeed(3)];
+  const menuFor = (position) => releaseGroup(pageOwner([1, 2, 3]), feeds, feeds.map((feed) => entryOf(feed.id))).rows[position].menu;
+  const menuIds = (position) => menuFor(position).map((item) => item.id);
+  assert.deepEqual(menuIds(0), ['down', 'bottom', 'roles', 'remove'], message);
+  assert.deepEqual(menuIds(1), ['top', 'up', 'down', 'bottom', 'roles', 'remove'], message);
+  assert.deepEqual(menuIds(2), ['top', 'up', 'roles', 'remove'], message);
+  assert.equal(menuFor(0).find((item) => item.id === 'roles').separatorBefore, true, message);
+  assert.equal(menuFor(0).find((item) => item.id === 'remove').separatorBefore, false, message);
+  assert.equal(menuFor(2).at(-1).destructive, true, message);
 });
 
-test('the group Releases gives no handle and no menu in the conditions of ADR 0263 item 13a', () => {
-  const message = 'ADR 0263 item 13a: no handle and no menu when Studio cannot write the page feed, when the group has one row, or for a release that only names the page. Fix releaseRows in crates/api/ui/shell.js.';
+test('one channel row has actions without a leading divider (ADR 0296 items 2 to 4)', () => {
+  const message = 'ADR 0296 items 2 to 4: show Change Roles and Remove from This Page when one channel row has no move. Fix releaseRows in crates/api/ui/shell.js.';
+  const row = releaseGroup(pageOwner([1]), [releaseFeed(1)], [entryOf(1)]).rows[0];
+  assert.deepEqual(row.menu.map((item) => item.id), ['roles', 'remove'], message);
+  assert.equal(row.menu[0].separatorBefore, false, message);
+  assert.equal(row.canChangeRoles, true, message);
+});
+
+test('a read-only page has no move and no Change Roles, and keeps Remove from This Page (ADR 0295 item 73, ADR 0296 items 2 to 4)', () => {
+  const message = 'ADR 0295 item 73 and ADR 0296 items 2 to 4: a page that Studio cannot write has no move and no Change Roles, and its menu keeps Remove from This Page. Fix releaseRows in crates/api/ui/shell.js.';
+  const feeds = [releaseFeed(1), releaseFeed(2)];
+  const rows = releaseGroup(pageOwner([1, 2], { connector_id: null }), feeds, feeds.map((feed) => entryOf(feed.id))).rows;
+  assert.deepEqual(rows[0].menu.map((item) => item.id), ['remove'], message);
+  assert.equal(rows[0].menu.at(-1).separatorBefore, false, message);
+  assert.equal(rows[0].draggable, false, message);
+  assert.equal(rows[0].canChangeRoles, false, message);
+});
+
+test('a channel entry outside the collection has its place and moves (ADR 0296 item 6)', () => {
+  const message = 'ADR 0296 item 6: show each release entry outside the collection in its channel place, with its moves. Fix releaseRows in crates/api/ui/shell.js.';
+  const owner = pageOwner([]);
+  const rows = releaseGroup(owner, [], [entryOf(8)]);
+  assert.equal(rows.rows[0].outside, true, message);
+  assert.equal(rows.rows[0].title, 'Entry 8', message);
+  assert.equal(rows.rows[0].summary, 'Not in your collection', message);
+  assert.deepEqual(rows.rows[0].moves.map((move) => move.label), [], message);
+  assert.deepEqual(rows.rows[0].menu.map((move) => move.id), ['remove'],
+    'ADR 0296 item 6: show Remove from This Page when an outside row has no move. Fix releaseRows in crates/api/ui/shell.js.');
+  const ownerWithWriteableList = pageOwner([], { release_ids: [], connector_id: 'host' });
+  const withTwo = releaseGroup(ownerWithWriteableList, [], [entryOf(8), entryOf(9)]);
+  assert.deepEqual(withTwo.rows[0].moves.map((move) => move.id), ['down', 'bottom'], message);
+  assert.deepEqual(withTwo.rows[0].menu.map((move) => move.id), ['down', 'bottom', 'remove'], message);
+  assert.equal(withTwo.rows[0].menu[2].separatorBefore, true,
+    'ADR 0296 item 6: separate available moves from Remove from This Page. Fix releaseRows in crates/api/ui/shell.js.');
+  assert.equal(withTwo.rows[0].menu.some((move) => move.id === 'roles'), false,
+    'ADR 0296 item 6: do not show Change Roles for an outside row. Fix releaseRows in crates/api/ui/shell.js.');
+  const named = releaseGroup(pageOwner([8]), [releaseFeed(8)], []).rows[0];
+  assert.deepEqual(named.menu.map((item) => item.label), ['Add to the List'], message);
+});
+
+test('the group Releases gives moves to channel rows with a move (ADR 0296 items 2 and 5)', () => {
+  const message = 'ADR 0296 items 2 and 5: channel rows have available moves, and a release that only names the page has no move. Fix releaseRows in crates/api/ui/shell.js.';
   const feeds = [releaseFeed(1), releaseFeed(2), releaseFeed(3)];
   const items = [entryOf(1), entryOf(2)];
   const flags = (owner, list = items) => releaseGroup(owner, feeds, list).rows.map((r) => [r.id, r.draggable, r.moves.map((m) => m.id)]);
-  assert.deepEqual(flags(pageOwner([1, 2, 3])), [[1, true, ['down']], [2, true, ['up', 'top']], [3, false, []]], message);
-  assert.deepEqual(flags(pageOwner([1, 2, 3], { connector_id: null })).map((r) => r[1]), [false, false, false], message);
+  assert.deepEqual(flags(pageOwner([1, 2, 3])), [[1, true, ['down', 'bottom']], [2, true, ['top', 'up']], [3, false, []]], message);
+  assert.deepEqual(flags(pageOwner([1, 2, 3], { connector_id: null })).map((r) => r[1]), [false, false, false],
+    'ADR 0295 item 73: a page that Studio cannot write has no drag handle and no move. Fix releaseRows in crates/api/ui/shell.js.');
   assert.deepEqual(flags(pageOwner([1]), [entryOf(1)]), [[1, false, []]], message);
   assert.deepEqual(flags(pageOwner([1, 2, 3]), [entryOf(1)]).map((r) => r[1]), [false, false, false],
-    'ADR 0263 item 13a: one channel row and one release that only names the page give no move.');
+    'ADR 0296 item 5: one channel row and one release that only names the page give no move.');
 });
 
-test('a move changes only the release entries that the group shows (ADR 0263 item 13b)', () => {
-  const message = 'ADR 0263 item 13b: a move changes only the sequence of the release entries. Each other entry keeps its position. Fix moveRelease in crates/api/ui/shell.js.';
+test('a move includes an entry outside the collection and keeps other entries in place (ADR 0296 item 6a)', () => {
+  const message = 'ADR 0296 item 6a: a move changes each release entry, including one outside the collection, and keeps other entries in place. Fix moveRelease in crates/api/ui/shell.js.';
   const feeds = [releaseFeed(1), releaseFeed(2), releaseFeed(3)];
   const owner = pageOwner([1, 2, 3]);
   const note = { medium: 'podcast', feed_guid: 'g-x', title: 'Not a release' };
   const outside = entryOf(9);
   const items = [note, entryOf(1), outside, entryOf(2), note, entryOf(3)];
   const group = releaseGroup(owner, feeds, items);
-  assert.deepEqual(group.slots, [1, 3, 5], message);
+  assert.deepEqual(group.slots, [1, 2, 3, 5], message);
   const titles = (list) => list.map((e) => e.title);
-  assert.deepEqual(titles(moveRelease(items, group.slots, 2, 0)), ['Not a release', 'Entry 3', 'Entry 9', 'Entry 1', 'Not a release', 'Entry 2'], message);
-  assert.deepEqual(titles(moveRelease(items, group.slots, 0, 1)), ['Not a release', 'Entry 2', 'Entry 9', 'Entry 1', 'Not a release', 'Entry 3'], message);
+  assert.deepEqual(titles(moveRelease(items, group.slots, 2, 0)), ['Not a release', 'Entry 2', 'Entry 1', 'Entry 9', 'Not a release', 'Entry 3'], message);
+  assert.deepEqual(titles(moveRelease(items, group.slots, 0, 1)), ['Not a release', 'Entry 9', 'Entry 1', 'Entry 2', 'Not a release', 'Entry 3'], message);
   assert.equal(moveRelease(items, group.slots, 1, 1), items, message);
   assert.deepEqual(items.map((e) => e.title), ['Not a release', 'Entry 1', 'Entry 9', 'Entry 2', 'Not a release', 'Entry 3'], 'a move does not change its argument');
   assert.equal(isReleaseEntry(note), false, message);
@@ -1166,8 +1217,8 @@ test('a move changes only the release entries that the group shows (ADR 0263 ite
   assert.equal(entryFeed(feeds, outside), null, message);
 });
 
-test('the three moves give the new position at the first, a middle and the last row (ADR 0263 item 13)', () => {
-  const message = 'ADR 0263 item 13: Move up, Move down and Move to the top change the sequence of the channel. Fix moveTarget and moveRelease in crates/api/ui/shell.js.';
+test('each page release move gives its new position (ADR 0296 item 2)', () => {
+  const message = 'ADR 0296 item 2: each menu move changes the sequence of the channel. Fix moveTarget and moveRelease in crates/api/ui/shell.js.';
   const feeds = [1, 2, 3].map((id) => releaseFeed(id));
   const items = [entryOf(1), entryOf(2), entryOf(3)];
   const slots = releaseGroup(pageOwner([1, 2, 3]), feeds, items).slots;

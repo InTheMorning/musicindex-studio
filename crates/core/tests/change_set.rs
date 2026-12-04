@@ -1096,7 +1096,8 @@ fn correct_applies_only_the_selected_changes_and_keeps_a_role() {
         &PersonOperation::Correct {
             key: Some("npub1ann".into()),
             payment: false,
-            details: false,
+            picture: false,
+            website: false,
             role: false,
             other_payees: false,
         },
@@ -1127,7 +1128,8 @@ fn correct_gives_a_credit_with_no_role_the_usual_role_and_keeps_the_other_roles(
         &PersonOperation::Correct {
             key: None,
             payment: false,
-            details: true,
+            picture: true,
+            website: true,
             role: true,
             other_payees: false,
         },
@@ -1152,6 +1154,140 @@ fn correct_gives_a_credit_with_no_role_the_usual_role_and_keeps_the_other_roles(
 }
 
 #[test]
+fn correct_picture_and_website_are_independent() {
+    let s = setup();
+    let id = correct_person(&s);
+    let mut picture_feed = correct_feed();
+    let (wallet, picture_op) = correct(
+        &s,
+        id,
+        &PersonOperation::Correct {
+            key: None,
+            payment: false,
+            picture: true,
+            website: false,
+            role: false,
+            other_payees: false,
+        },
+    );
+    assert!(change_set::apply(&mut picture_feed, &wallet, &picture_op).is_changed());
+    assert_eq!(
+        picture_feed.persons[0].value.img.as_deref(),
+        Some("https://img.example/ann.png")
+    );
+    assert_eq!(
+        picture_feed.persons[0].value.href.as_deref(),
+        Some("https://old.example")
+    );
+
+    let mut website_feed = correct_feed();
+    let (wallet, website_op) = correct(
+        &s,
+        id,
+        &PersonOperation::Correct {
+            key: None,
+            payment: false,
+            picture: false,
+            website: true,
+            role: false,
+            other_payees: false,
+        },
+    );
+    assert!(change_set::apply(&mut website_feed, &wallet, &website_op).is_changed());
+    assert_eq!(website_feed.persons[0].value.img, None);
+    assert_eq!(
+        website_feed.persons[0].value.href.as_deref(),
+        Some("https://ann.example")
+    );
+}
+
+#[test]
+fn possible_corrections_gives_each_kind_and_channel_track_and_live_show_places() {
+    let s = setup();
+    let id = correct_person(&s);
+    let person = people::person(&s.collection, id).unwrap();
+    let (wallet, _) = correct(
+        &s,
+        id,
+        &PersonOperation::Correct {
+            key: None,
+            payment: false,
+            picture: false,
+            website: false,
+            role: false,
+            other_payees: false,
+        },
+    );
+    let mut feed = correct_feed();
+    let item_credits: Vec<_> = feed
+        .persons
+        .iter()
+        .map(|entry| studio_core::feed::Entry::new(entry.value.clone()))
+        .collect();
+    let item_values = feed.values.clone();
+    feed.items
+        .push(studio_core::feed::Entry::new(studio_core::feed::Item {
+            title: Some("Track".into()),
+            persons: item_credits.clone(),
+            values: item_values.clone(),
+            ..Default::default()
+        }));
+    feed.live_items
+        .push(studio_core::feed::Entry::new(studio_core::feed::LiveItem {
+            item: studio_core::feed::Item {
+                title: Some("Live set".into()),
+                persons: item_credits,
+                values: item_values,
+                ..Default::default()
+            },
+            ..Default::default()
+        }));
+
+    let changes = change_set::possible_corrections(&person, &feed, &wallet, Some("npub1ann"));
+    for kind in [
+        "key",
+        "payment",
+        "picture",
+        "website",
+        "role",
+        "other_payees",
+    ] {
+        let places = &changes.iter().find(|change| change.kind == kind)
+            .unwrap_or_else(|| panic!("ADR 0294 item 15a: {kind} must have its possible places. Fix possible_corrections."))
+            .places;
+        assert!(
+            places.contains(&change_set::CorrectionPlace::Channel),
+            "ADR 0294 item 15a: {kind} must include the channel place. Fix possible_corrections."
+        );
+        assert!(
+            places.contains(&change_set::CorrectionPlace::Item {
+                number: 1,
+                title: "Track".into()
+            }),
+            "ADR 0294 item 19: {kind} must include the track place. Fix possible_corrections."
+        );
+        assert!(
+            places.contains(&change_set::CorrectionPlace::LiveItem {
+                title: "Live set".into()
+            }),
+            "ADR 0294 item 19: {kind} must include the live show place. Fix possible_corrections."
+        );
+    }
+    let mut complete = feed.clone();
+    complete.items.clear();
+    complete.live_items.clear();
+    for credit in &mut complete.persons {
+        credit.value.role = Some("vocalist".into());
+    }
+    let complete_changes =
+        change_set::possible_corrections(&person, &complete, &wallet, Some("npub1ann"));
+    assert!(
+        complete_changes.iter().all(|change| change.kind != "role"),
+        "ADR 0294 item 15: hide Role when each credit has a role. Fix possible_corrections."
+    );
+}
+
+#[test]
 fn correct_with_other_payees_keeps_the_split_and_the_fee() {
     let s = setup();
     let id = correct_person(&s);
@@ -1161,7 +1297,8 @@ fn correct_with_other_payees_keeps_the_split_and_the_fee() {
         &PersonOperation::Correct {
             key: None,
             payment: true,
-            details: false,
+            picture: false,
+            website: false,
             role: false,
             other_payees: true,
         },
@@ -1201,7 +1338,8 @@ fn correct_gives_not_changed_for_a_feed_with_no_change_and_refuses_a_wrong_key()
         &PersonOperation::Correct {
             key: None,
             payment: true,
-            details: true,
+            picture: true,
+            website: true,
             role: true,
             other_payees: true,
         },
@@ -1219,7 +1357,8 @@ fn correct_gives_not_changed_for_a_feed_with_no_change_and_refuses_a_wrong_key()
         &PersonOperation::Correct {
             key: Some("npub1other".into()),
             payment: false,
-            details: false,
+            picture: false,
+            website: false,
             role: false,
             other_payees: false,
         },
@@ -1233,7 +1372,8 @@ fn correct_gives_not_changed_for_a_feed_with_no_change_and_refuses_a_wrong_key()
         &PersonOperation::Correct {
             key: None,
             payment: false,
-            details: false,
+            picture: false,
+            website: false,
             role: false,
             other_payees: false,
         },
@@ -1253,7 +1393,8 @@ fn correct_writes_through_a_change_set() {
         &PersonOperation::Correct {
             key: Some("npub1ann".into()),
             payment: true,
-            details: false,
+            picture: false,
+            website: false,
             role: false,
             other_payees: false,
         },

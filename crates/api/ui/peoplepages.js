@@ -1300,7 +1300,7 @@ export function PersonPage({ id, feeds, go, view, tab: requestedTab }) {
     go=${go} onClose=${() => setSheet(null)} />
   <${CorrectSheet} open=${keyCorrection !== null} feedIds=${keyCorrection ? keyCorrection.feedIds : null} person=${person}
     check=${keyCorrection && keyCorrection.check} start="key" titles=${new Map((feeds || []).map((f) => [f.id, f.title || 'Untitled feed']))}
-    placeRows=${new Map(feedRows(person.places, feeds).map((row) => [row.id, row]))} go=${go}
+    go=${go}
     onClose=${() => setKeyCorrection(null)} />
   <${LinkSheet} kind=${editing ? editing.kind || 'wallets' : null} personId=${person.id} edit=${editing} onClose=${() => setEditing(null)}
     onAdded=${() => { reload(); loadSuggestions(); loadMore(); }} />
@@ -1565,24 +1565,25 @@ export function CheckPage({ id, feeds, go }) {
         })}</div></section>`)}`}
   </section>
   <${CorrectSheet} open=${correcting !== null} feedIds=${correcting ? correcting.feedIds : null} person=${person} check=${check}
-    titles=${titles} placeRows=${rows} go=${go} onClose=${() => setCorrecting(null)} /></div>`;
+    titles=${titles} go=${go} onClose=${() => setCorrecting(null)} /></div>`;
 }
 
 // The sheet "Correct the Feeds: {name}" (ADR 0203 items 71, 71, 72 and 73). The
 // preview of the core lists the feeds that the selected corrections change.
 // The primary button makes the change set, and the review follows. With
 // `feedIds`, the sheet covers only those feeds (ADR 0203 item 69).
-function CorrectSheet({ open, person, check, titles, placeRows, go, onClose, feedIds = null, onApplied = null, start = null }) {
+function CorrectSheet({ open, person, check, titles, go, onClose, feedIds = null, onApplied = null, start = null }) {
   const ref = useSheet(open);
   return html`<dialog ref=${ref} class="sheet" aria-labelledby="correct-title" onClose=${onClose}>
-    ${open && person && check && html`<${CorrectForm} key=${start || 'all'} person=${person} check=${check} titles=${titles} placeRows=${placeRows} go=${go}
+    ${open && person && check && html`<${CorrectForm} key=${start || 'all'} person=${person} check=${check} titles=${titles} go=${go}
       onlyIds=${feedIds} start=${start} onApplied=${onApplied} onCancel=${() => ref.current.close()} />`}
   </dialog>`;
 }
 
-function CorrectForm({ person, check, titles, placeRows, go, onCancel, onlyIds = null, onApplied = null, start = null }) {
+function CorrectForm({ person, check, titles, go, onCancel, onlyIds = null, onApplied = null, start = null }) {
   const [fields, setFields] = useState(() => correctStart(person, start === 'key'));
   const [list, setList] = useState(null);
+  const [possible, setPossible] = useState(null);
   const [previewError, setPreviewError] = useState(null);
   const { busy, error, run } = useAction();
   const profiles = useProfiles([...person.keys.map((k) => k.npub), ...checkKeys(check)]);
@@ -1595,17 +1596,27 @@ function CorrectForm({ person, check, titles, placeRows, go, onCancel, onlyIds =
   useEffect(() => {
     if (!touched.current && profiles && profiles.size > 0) setFields((before) => correctKeyStart(person, before, profiles));
   }, [profiles]);
+  useEffect(() => {
+    let live = true;
+    setPossible(null);
+    api(`/people/${person.id}/changes/possible`, {
+      method: 'POST', body: { key: fields.npub || null, feed_ids: feedIds },
+    }).then((result) => { if (live) setPossible(result); },
+      (e) => { if (live) { setPossible({ feeds: [] }); setPreviewError(e); } });
+    return () => { live = false; };
+  }, [fields.npub, JSON.stringify(feedIds)]);
   // After each change of a selection, the core gives the outcome of each feed.
   useEffect(() => {
+    if (!possible) { setList(null); return undefined; }
     if (!correctAnySelected(fields) || feedIds.length === 0) { setList({ rows: [], omitted: 0 }); setPreviewError(null); return undefined; }
     let live = true;
     const timer = setTimeout(() => {
       api(`/people/${person.id}/changes/preview`, { method: 'POST', body: { operation: correctBody(fields), feed_ids: feedIds } })
-        .then((result) => { if (live) { setList((before) => correctRows(result, titles, placeRows, before ? before.rows : [], check, fields, person.name, profiles)); setPreviewError(null); } },
+        .then((result) => { if (live) { setList((before) => correctRows(result, titles, possible, before ? before.rows : [], fields, person.name)); setPreviewError(null); } },
           (e) => { if (live) { setList({ rows: [], omitted: 0 }); setPreviewError(e); } });
     }, 250);
     return () => { live = false; clearTimeout(timer); };
-  }, [JSON.stringify(fields)]);
+  }, [JSON.stringify(fields), JSON.stringify(possible)]);
   const rows = list ? list.rows : [];
   const ids = checkedIds(rows);
   // ADR 0245 item 12: in a review, the button applies the corrections to the
@@ -1629,7 +1640,7 @@ function CorrectForm({ person, check, titles, placeRows, go, onCancel, onlyIds =
       <section class="page-section"><h2>Changes</h2><div class="group rows">
         ${choices.length > 0 && html`<${ChoiceSelect} id="correct-key" label="Key" value=${fields.npub} options=${choices}
           onChange=${(npub) => set({ npub })} />`}
-        ${correctOptions(person, fields, profiles, check).map((o) => html`<${FeedCheckRow} key=${o.id} title=${o.label} text=${o.line}
+        ${correctOptions(person, fields, profiles, check, possible, list ? ids : null).map((o) => html`<${FeedCheckRow} key=${o.id} title=${o.label} text=${o.line}
           checked=${fields[o.id]} onChange=${() => set({ [o.id]: !fields[o.id] })} />`)}</div></section>
       ${list === null && !previewError && html`<p class="empty" role="status">Checking the feeds…</p>`}
       ${list !== null && rows.length === 0 && !previewError && html`<p class="empty">${CORRECT_EMPTY}</p>`}
@@ -1747,10 +1758,9 @@ export function ReviewCorrectSheet({ target, feeds, onApplied, onClose }) {
     return () => { live = false; };
   }, [target && target.personId, target && target.feedIds.join(',')]);
   const titles = new Map((feeds || []).map((f) => [f.id, f.title || 'Untitled feed']));
-  const rows = new Map((loaded ? feedRows(loaded.person.places, feeds) : []).map((r) => [r.id, r]));
   return html`<${Fragment}><${ErrorNotice} error=${error} />
     <${CorrectSheet} open=${Boolean(target && loaded)} feedIds=${target ? target.feedIds : null} person=${loaded && loaded.person}
-      check=${loaded && loaded.check} titles=${titles} placeRows=${rows} go=${() => {}} onClose=${onClose} onApplied=${onApplied} /><//>`;
+      check=${loaded && loaded.check} titles=${titles} go=${() => {}} onClose=${onClose} onApplied=${onApplied} /><//>`;
 }
 
 // ---- The page of a wallet with no person (ADR 0203 items 74 and 77, task 065d) ----

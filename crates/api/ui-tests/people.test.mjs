@@ -1084,7 +1084,7 @@ test('the merge sheet gives the links of the other person and the result line', 
 import {
   NEW_PERSON, SELECT_PERSON, checkSheetTitle, checkSheetStart, checkSheetChoices, checkSheetHint, checkSheetPerson, checkSheetLabel, checkSheetReady,
   walletToPersonStart, walletToPersonReady, walletToPersonLabel, correctCount, correctButtonLabel, correctFeedIds,
-  correctStart, correctKeyStart, correctOptions, otherPayeesLine, otherWalletCount, correctKeyChoices, correctBody, correctAnySelected, correctRows, correctFindingLines,
+  correctStart, correctKeyStart, correctOptions, otherPayeesLine, otherWalletCount, correctKeyChoices, correctBody, correctAnySelected, correctRows, correctPlaceLine, CORRECT_EMPTY,
 } from '../ui/people.js';
 import { addWalletSections, walletBodyOf } from '../ui/recipients.js';
 
@@ -1142,22 +1142,26 @@ test('the primary button of the sheet Check follows the person selection', () =>
 
 const CORRECT_PERSON = {
   id: 7, name: 'HeyCitizen', usual_role: 'Audio Engineer', img: 'https://x.example/a.jpg', href: '',
-  keys: [{ npub: 'npub1a' }], wallets: [{ id: 1 }],
+  default_address: { address: 'hey@example.com' }, keys: [{ npub: 'npub1a' }], wallets: [{ id: 1 }],
 };
 
 test('the sheet Correct the Feeds starts with the payees of the name not selected', () => {
   const start = correctStart(CORRECT_PERSON);
-  assert.deepEqual(start, { key: true, npub: 'npub1a', payment: true, details: true, role: true, other_payees: false });
-  assert.deepEqual(correctOptions(CORRECT_PERSON, start).map((o) => o.label), [
-    'Nostr key', 'Payment address', 'Picture and information address', 'Role', 'Replace other addresses named "HeyCitizen"']);
-  assert.deepEqual(correctBody(start), { kind: 'correct', key: 'npub1a', payment: true, details: true, role: true, other_payees: false });
+  assert.deepEqual(start, { key: true, npub: 'npub1a', payment: true, picture: true, website: false, role: true, other_payees: false });
+  const possible = { feeds: [{ feed_id: 1, changes: ['key', 'payment', 'picture', 'role', 'other_payees'].map((kind) => ({ kind, places: [{ kind: 'channel' }] })) }] };
+  assert.deepEqual(correctOptions(CORRECT_PERSON, start, null, null, possible).map((o) => o.label), [
+    'Nostr key', 'Payment address', 'Picture', 'Role', 'Replace other addresses named "HeyCitizen"']);
+  assert.deepEqual(correctBody(start), { kind: 'correct', key: 'npub1a', payment: true, picture: true, website: false, role: true, other_payees: false });
   assert.equal(correctBody({ ...start, key: false }).key, null);
-  assert.equal(correctAnySelected({ ...start, key: false, payment: false, details: false, role: false }), false);
+  assert.equal(correctAnySelected({ ...start, key: false, payment: false, picture: false, website: false, role: false }), false);
 });
 
-test('the sheet Correct the Feeds leaves out a change that the person cannot give, and has a menu for two keys', () => {
+test('the correction sheet uses only changes with places and keeps the key menu', () => {
   const bare = { ...CORRECT_PERSON, keys: [], wallets: [] };
-  assert.deepEqual(correctOptions(bare, correctStart(bare)).map((o) => o.id), ['details', 'role']);
+  const possible = { feeds: [{ feed_id: 1, changes: [{ kind: 'website', places: [{ kind: 'channel' }] }] }] };
+  assert.deepEqual(correctOptions(bare, correctStart(bare), null, null, possible).map((o) => o.id), ['website']);
+  assert.deepEqual(correctOptions(bare, correctStart(bare), null, null, possible, [2]).map((o) => o.id), [],
+    'ADR 0294 item 15: a change with a place only in a feed that is not selected has no row. Filter the feeds of correctOptions by selectedIds in crates/api/ui/people.js.');
   assert.equal(correctStart(bare).key, false);
   assert.deepEqual(correctKeyChoices(CORRECT_PERSON), []);
   assert.deepEqual(correctKeyChoices({ ...CORRECT_PERSON, keys: [{ npub: 'npub1a' }, { npub: 'npub1b' }] }, new Map([['npub1b', { name: 'City Radio' }]])).map((c) => c[1]),
@@ -1174,23 +1178,33 @@ test('the count and the feeds of the correction come from the check', () => {
   assert.equal(correctButtonLabel(3), 'Correct 3 Feeds');
 });
 
-test('the rows of the correction leave out each feed that the core does not change', () => {
+test('the correction rows show each selected action at its core place', () => {
   const changed = { outcome: 'changed', channel: false, items: 2, live_items: 0 };
   const none = (cause) => ({ outcome: 'not_changed', cause: { cause } });
   const preview = { feeds: [
     { feed_id: 1, outcome: changed }, { feed_id: 2, outcome: none('no_credit') }, { feed_id: 3, outcome: none('no_recipient') },
     { feed_id: 4, outcome: none('has_new_address') }, { feed_id: 5, outcome: changed },
   ] };
-  const places = new Map([[1, { title: 'One', lines: ['Album', 'Credited as vocals'] }]]);
-  const { rows, omitted } = correctRows(preview, new Map([[5, 'Five']]), places);
+  const possible = { feeds: [
+    { feed_id: 1, title: 'One', changes: [{ kind: 'key', places: [{ kind: 'channel' }, { kind: 'item', number: 2, title: 'Lies' }] }] },
+    { feed_id: 5, title: 'Five', changes: [{ kind: 'picture', places: [{ kind: 'live_item', title: 'Session' }] }] },
+  ] };
+  const fields = { key: true, picture: true };
+  const { rows, omitted } = correctRows(preview, new Map([[5, 'Five']]), possible, [], fields, 'Ann');
   assert.deepEqual(rows, [
-    { id: 1, title: 'One', checked: true, lines: ['Album · 2 tracks'] },
-    { id: 5, title: 'Five', checked: true, lines: ['2 tracks'] },
+    { id: 1, title: 'One', checked: true, lines: ['Release: put their Nostr key', 'Track 2 "Lies": put their Nostr key'] },
+    { id: 5, title: 'Five', checked: true, lines: ['Live show "Session": put their picture'] },
   ]);
   assert.equal(omitted, 3);
   // A new preview keeps the selection of the user.
-  const again = correctRows(preview, new Map(), places, [{ id: 1, checked: false }]);
+  const again = correctRows(preview, new Map(), possible, [{ id: 1, checked: false }], fields, 'Ann');
   assert.equal(again.rows[0].checked, false);
+  assert.equal(correctPlaceLine({ kind: 'channel' }, 'website'), 'Release: put their website');
+  assert.equal(correctPlaceLine({ kind: 'item', number: 4, title: 'Song' }, 'role'), 'Track 4 "Song": give their usual role');
+  assert.equal(correctPlaceLine({ kind: 'channel' }, 'other_payees', 'Ann'), 'Release: replace the address named "Ann"');
+  assert.deepEqual(correctRows({ feeds: [] }, new Map(), possible, [], fields, 'Ann').rows, [],
+    'ADR 0294 item 21: no possible correction gives no feed row. Fix correctRows.');
+  assert.equal(CORRECT_EMPTY, 'Each selected feed is correct.');
 });
 
 test('the change line of a correction names the selected changes', () => {
@@ -1231,18 +1245,6 @@ test('the sheet Add a Wallet has its form first, then the payees with no person'
   assert.deepEqual(sections[1].rows[0].body, { address: 'duh@x.example', custom_key: null, custom_value: null, recipient_type: 'lnaddress' });
   assert.deepEqual(addWalletSections([]).map((s) => s.id), ['different']);
   assert.equal(walletBodyOf({ address: 'a', addresses: [{ address: '02ab', recipient_type: 'node' }, { address: 'a@x.example', recipient_type: 'lnaddress' }] }).address, 'a@x.example');
-});
-
-test('a feed row of Correct the Feeds lists only the findings that the selected changes correct (ADR 0203 item 71)', () => {
-  const entry = { feed_id: 1, state: 'needs_correction', findings: [
-    { kind: 'credit_key', role: 'audio engineer', npub: '' },
-    { kind: 'credit_role' },
-    { kind: 'other_wallet', key: { address: 'a@b.example' } },
-  ] };
-  assert.deepEqual(correctFindingLines(entry, { key: true, role: false, other_payees: false }, 'Ann'), ['No Nostr key in the credit'],
-    'ADR 0203 item 71: a row lists the findings of the selected changes only. Check CORRECTED_BY in people.js.');
-  assert.equal(correctFindingLines(entry, { key: true, role: true, other_payees: true }, 'Ann').length, 3);
-  assert.deepEqual(correctFindingLines(undefined, { key: true }, 'Ann'), []);
 });
 
 test('ADR 0113: the list of suggestions is open, collapsed or none', async () => {
@@ -1301,8 +1303,10 @@ test('the key of Correct the Feeds is never a key with the warning by default (A
   const only = { ...CORRECT_PERSON, keys: [{ npub: 'npub1radio' }] };
   const fields = correctKeyStart(only, correctStart(only), profiles);
   assert.equal(fields.key, false, 'A person with only keys of other accounts must not write a key by default.');
-  const line = correctOptions(only, { ...fields, key: true }, profiles).find((o) => o.id === 'key').line;
-  assert.match(line, /City Radio\. The profile name is not "HeyCitizen"\. Check this key\./);
+  const possible = { feeds: [{ feed_id: 1, changes: [{ kind: 'key', places: [{ kind: 'channel' }] }] }] };
+  const line = correctOptions(only, { ...fields, key: true }, profiles, null, possible).find((o) => o.id === 'key').line;
+  assert.match(line, /Put their Nostr key into each credit\. The profile name is not "HeyCitizen"\. Check this key\./,
+    'ADR 0294 item 18: the key warning stays after the new action line. Fix correctOptions.');
 });
 
 // ---- Task 080b: Find on musicindex (ADR 0117) ----
@@ -1757,7 +1761,7 @@ test('a feed entry offers the key action only for credits without a key (ADR 027
   assert.equal(writeKeyLabel(3), 'Write the Key in 3 Credits…');
   const person = { name: 'Mary', keys: [{ npub: 'npub1m' }], wallets: [] };
   assert.deepEqual(correctStart(person, true), {
-    key: true, npub: 'npub1m', payment: false, details: false, role: false, other_payees: false,
+    key: true, npub: 'npub1m', payment: false, picture: false, website: false, role: false, other_payees: false,
   });
   assert.equal(correctStart({ name: 'Mary', keys: [], wallets: [] }, true).key, false);
 });

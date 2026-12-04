@@ -645,6 +645,199 @@ pub struct CorrectMatch {
     pub names: Vec<String>,
 }
 
+/// One place that a correction can change in a feed (ADR 0294 item 15a).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum CorrectionPlace {
+    /// The channel of the feed.
+    Channel,
+    /// An item in the feed.
+    Item {
+        /// The item number, from 1.
+        number: u32,
+        /// The item title, or empty text.
+        title: String,
+    },
+    /// A live item in the feed.
+    LiveItem {
+        /// The live item title, or empty text.
+        title: String,
+    },
+}
+
+/// One kind of correction and the places where it can change a feed.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct PossibleCorrection {
+    /// The correction kind: `key`, `payment`, `picture`, `website`, `role`
+    /// or `other_payees`.
+    pub kind: &'static str,
+    /// The places that this correction can change.
+    pub places: Vec<CorrectionPlace>,
+}
+
+/// Give the corrections that can change `feed` for `person`.
+///
+/// The selected key controls only the `key` correction. Each other result
+/// depends on the person and feed values.
+#[must_use]
+#[expect(
+    clippy::too_many_lines,
+    reason = "the function lists each correction and its feed places"
+)]
+pub fn possible_corrections(
+    person: &people::Person,
+    feed: &Feed,
+    wallet: &Wallet,
+    selected_key: Option<&str>,
+) -> Vec<PossibleCorrection> {
+    let mut places: HashMap<&'static str, Vec<CorrectionPlace>> = HashMap::new();
+    let mut add = |kind, place| {
+        let rows = places.entry(kind).or_default();
+        if !rows.contains(&place) {
+            rows.push(place);
+        }
+    };
+    let selected_key = selected_key.map(str::trim).filter(|key| !key.is_empty());
+    let names: HashSet<String> = std::iter::once(person.name.as_str())
+        .chain(
+            person
+                .credit_names
+                .iter()
+                .map(|credit| credit.name.as_str()),
+        )
+        .map(people::normal_name)
+        .filter(|name| !name.is_empty())
+        .collect();
+    let identities = CreditMatch {
+        identities: person
+            .credit_names
+            .iter()
+            .map(|credit| credit.identity.clone())
+            .collect(),
+        npubs: person.keys.iter().map(|key| key.npub.clone()).collect(),
+    };
+    let correct_match = CorrectMatch {
+        credits: identities,
+        names: names.iter().cloned().collect(),
+    };
+    // Each credit kind uses `correct_credit`, the function of the write, on a
+    // copy of the credit, so the result agrees with the write.
+    let key = selected_key.map(str::to_lowercase);
+    let img = Some(person.img.trim()).filter(|text| !text.is_empty());
+    let href = Some(person.href.trim()).filter(|text| !text.is_empty());
+    let (usual_role, group) = usual_role_and_group(person);
+    let role = (!usual_role.trim().is_empty()).then_some(CorrectRole {
+        role: usual_role,
+        group,
+    });
+    let mut add_credit = |place: CorrectionPlace, credit: &Person| {
+        if !correct_match.matches(credit) {
+            return;
+        }
+        let changes = |npub: Option<&str>,
+                       img: Option<&str>,
+                       href: Option<&str>,
+                       role: Option<&CorrectRole>| {
+            let mut copy = credit.clone();
+            correct_credit(&mut copy, npub, img, href, role)
+        };
+        if changes(key.as_deref(), None, None, None) {
+            add("key", place.clone());
+        }
+        if changes(None, img, None, None) {
+            add("picture", place.clone());
+        }
+        if changes(None, None, href, None) {
+            add("website", place.clone());
+        }
+        if changes(None, None, None, role.as_ref()) {
+            add("role", place);
+        }
+    };
+    for entry in &feed.persons {
+        add_credit(CorrectionPlace::Channel, &entry.value);
+    }
+    for (index, entry) in feed.items.iter().enumerate() {
+        let place = CorrectionPlace::Item {
+            number: u32::try_from(index + 1).unwrap_or(u32::MAX),
+            title: entry.value.title.clone().unwrap_or_default(),
+        };
+        for credit in &entry.value.persons {
+            add_credit(place.clone(), &credit.value);
+        }
+    }
+    for entry in &feed.live_items {
+        let place = CorrectionPlace::LiveItem {
+            title: entry.value.item.title.clone().unwrap_or_default(),
+        };
+        for credit in &entry.value.item.persons {
+            add_credit(place.clone(), &credit.value);
+        }
+    }
+    let default = (!wallet.key.address.is_empty()).then_some(&wallet.key);
+    let address = default.map(|key| CorrectAddress {
+        address: key.address.clone(),
+        custom_key: non_empty(key.custom_key.as_ref()),
+        custom_value: non_empty(key.custom_value.as_ref()),
+        recipient_type: wallet_type(person, key),
+    });
+    let names: Vec<String> = names.into_iter().collect();
+    let mut add_block = |place: CorrectionPlace, block: &ValueBlock| {
+        if let Some(address) = &address {
+            let mut payment = block.clone();
+            if matches!(
+                correct_block(&mut payment, wallet, address, true, None),
+                BlockResult::Changed
+            ) {
+                add("payment", place.clone());
+            }
+            let mut other_payees = block.clone();
+            if matches!(
+                correct_block(&mut other_payees, wallet, address, false, Some(&names)),
+                BlockResult::Changed
+            ) {
+                add("other_payees", place);
+            }
+        }
+    };
+    for block in &feed.values {
+        add_block(CorrectionPlace::Channel, &block.value);
+    }
+    for (index, entry) in feed.items.iter().enumerate() {
+        let place = CorrectionPlace::Item {
+            number: u32::try_from(index + 1).unwrap_or(u32::MAX),
+            title: entry.value.title.clone().unwrap_or_default(),
+        };
+        for block in &entry.value.values {
+            add_block(place.clone(), &block.value);
+        }
+    }
+    for entry in &feed.live_items {
+        let place = CorrectionPlace::LiveItem {
+            title: entry.value.item.title.clone().unwrap_or_default(),
+        };
+        for block in &entry.value.item.values {
+            add_block(place.clone(), &block.value);
+        }
+    }
+    [
+        "key",
+        "payment",
+        "picture",
+        "website",
+        "role",
+        "other_payees",
+    ]
+    .into_iter()
+    .filter_map(|kind| {
+        places
+            .remove(kind)
+            .filter(|places| !places.is_empty())
+            .map(|places| PossibleCorrection { kind, places })
+    })
+    .collect()
+}
+
 impl CorrectMatch {
     /// True when `person` matches `credits`, or has a normal name in
     /// `names`.
@@ -2140,10 +2333,12 @@ pub enum PersonOperation {
         /// True when each recipient of the person uses the default address.
         #[serde(default)]
         payment: bool,
-        /// True when each credit of the person gets the picture and the
-        /// information address of the person.
+        /// True when each credit of the person gets the picture.
         #[serde(default)]
-        details: bool,
+        picture: bool,
+        /// True when each credit of the person gets the website.
+        #[serde(default)]
+        website: bool,
         /// True when each credit with no role gets the usual role.
         #[serde(default)]
         role: bool,
@@ -2260,15 +2455,15 @@ fn add_snapshot(
 }
 
 /// The [`RecipientOperation::Correct`] of a person. `selected` is the
-/// request: `payment`, `details`, `role` and `other_payees`.
+/// request: `payment`, `picture`, `website`, `role` and `other_payees`.
 fn correct_snapshot(
     person: &people::Person,
     default: Option<&RecipientKey>,
     key: Option<&str>,
-    selected: (bool, bool, bool, bool),
+    selected: (bool, bool, bool, bool, bool),
     credits: CreditMatch,
 ) -> Result<RecipientOperation, PipelineError> {
-    let (payment, details, role, other_payees) = selected;
+    let (payment, picture, website, role, other_payees) = selected;
     let npub = match key.map(|k| k.trim().to_lowercase()) {
         Some(npub) if !npub.is_empty() => {
             if !person.keys.iter().any(|k| k.npub == npub) {
@@ -2289,9 +2484,9 @@ fn correct_snapshot(
     } else {
         None
     };
-    let value = |text: &str| {
+    let value = |selected: bool, text: &str| {
         let text = text.trim();
-        (details && !text.is_empty()).then(|| text.to_owned())
+        (selected && !text.is_empty()).then(|| text.to_owned())
     };
     let (usual_role, group) = usual_role_and_group(person);
     let mut names: Vec<String> = std::iter::once(person.name.as_str())
@@ -2306,8 +2501,8 @@ fn correct_snapshot(
         payment,
         other_payees,
         address,
-        img: value(&person.img),
-        href: value(&person.href),
+        img: value(picture, &person.img),
+        href: value(website, &person.href),
         role: (role && !usual_role.trim().is_empty()).then_some(CorrectRole {
             role: usual_role,
             group,
@@ -2411,14 +2606,15 @@ pub fn person_operation<S: BuildHasher>(
         PersonOperation::Correct {
             key,
             payment,
-            details,
+            picture,
+            website,
             role,
             other_payees,
         } => correct_snapshot(
             &person,
             default.as_ref(),
             key.as_deref(),
-            (*payment, *details, *role, *other_payees),
+            (*payment, *picture, *website, *role, *other_payees),
             credits,
         )?,
     };

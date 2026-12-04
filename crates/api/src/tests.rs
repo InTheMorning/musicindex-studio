@@ -4153,12 +4153,38 @@ async fn people_values_go_into_a_draft_of_an_open_move_and_discard_of_the_move_r
         "ADR 0245 item 10: {found}"
     );
 
+    let (status, possible) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/people/{ann}/changes/possible"),
+        Some(json!({ "key": null, "feed_ids": [release] })),
+    )
+    .await;
+    assert_eq!(
+        status,
+        StatusCode::OK,
+        "ADR 0294 item 15a: the route gives possible corrections. Fix possible_corrections."
+    );
+    assert!(
+        possible["feeds"][0]["changes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|change| {
+                change["kind"] == "website"
+                    && change["places"]
+                        .as_array()
+                        .is_some_and(|places| places.iter().any(|place| place["kind"] == "channel"))
+            }),
+        "ADR 0294 items 15a and 19: the route gives the website and channel place. Fix possible_corrections."
+    );
+
     let (status, applied) = call(
         &app,
         "POST",
         &format!("/api/v1/people/{ann}/correct-drafts"),
         Some(json!({
-            "operation": { "kind": "correct", "details": true },
+            "operation": { "kind": "correct", "picture": false, "website": true },
             "feed_ids": [release],
         })),
     )

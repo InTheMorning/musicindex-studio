@@ -1931,7 +1931,7 @@ export const correctCount = (check) => ((check && check.feeds) || []).filter((f)
 export const correctButtonLabel = (n) => `Correct ${plural(n, 'Feed', 'Feeds')}`;
 export const correctTitle = (name) => `Correct the Feeds: ${name}`;
 export const CORRECT_OMITTED = 'A feed with no change is not in the list.';
-export const CORRECT_EMPTY = 'No feed changes with these corrections.';
+export const CORRECT_EMPTY = 'Each selected feed is correct.';
 
 // The IDs of the feeds that the preview covers: each feed that is not correct.
 export const correctFeedIds = (check) => ((check && check.feeds) || []).filter((f) => f.state !== 'correct').map((f) => f.feed_id);
@@ -1939,21 +1939,21 @@ export const correctFeedIds = (check) => ((check && check.feeds) || []).filter((
 // The first Nostr key of a person, or an empty text.
 const firstNpub = (person) => ((person.keys || [])[0] || {}).npub || '';
 
-// The changes that a person can select. A change that needs a key or a
-// wallet shows only when the person has one.
-export function correctAvailable(person) {
-  const wallets = (person.wallets || []).length > 0;
-  return { key: (person.keys || []).length > 0, payment: wallets, details: true, role: true, other_payees: wallets };
-}
-
 // The start state of the sheet. Each change starts selected, except the
 // payees with this name, because that change moves a payment to a different
 // wallet.
 export function correctStart(person, keyOnly = false) {
-  const can = correctAvailable(person);
+  const can = {
+    key: (person.keys || []).length > 0,
+    payment: Boolean(person.default_address && (person.wallets || []).length),
+    picture: Boolean(trimmed(person.img)),
+    website: Boolean(trimmed(person.href)),
+    role: Boolean(trimmed(person.usual_role)),
+  };
   return {
     key: can.key, npub: firstNpub(person), payment: keyOnly ? false : can.payment,
-    details: !keyOnly, role: !keyOnly, other_payees: false,
+    picture: !keyOnly && can.picture, website: !keyOnly && can.website,
+    role: !keyOnly && can.role, other_payees: false,
   };
 }
 
@@ -1984,16 +1984,20 @@ export function otherPayeesLine(name, defaultAddress, count) {
 export const otherWalletCount = (check) => ((check && check.feeds) || [])
   .reduce((n, f) => n + (f.findings || []).filter((x) => x.kind === 'other_wallet').length, 0);
 
-export function correctOptions(person, fields, profiles = null, check = null) {
-  const can = correctAvailable(person);
+// The changes of the sheet: only a kind with a place in a selected feed (ADR
+// 0294 item 15). `selectedIds` is null before the feed rows are known.
+export function correctOptions(person, fields, profiles = null, check = null, possible = null, selectedIds = null) {
+  const can = Object.fromEntries(((possible && possible.feeds) || [])
+    .filter((feed) => selectedIds === null || selectedIds.includes(feed.feed_id))
+    .flatMap((feed) => (feed.changes || []).map((change) => [change.kind, true])));
   const profile = profileName(fields.npub, profiles);
   const who = profile ? `the Nostr key of ${profile}` : `the Nostr key ${shortKey(fields.npub || '')}`;
-  const role = trimmed(person.usual_role);
   const all = [
-    ['key', 'Nostr key', [`Each credit of ${person.name} gets ${who}`, keyWarning(fields.npub, profiles, person.name)].filter(Boolean).join('. ')],
-    ['payment', 'Payment address', `Each payment of ${person.name} uses the default address`],
-    ['details', 'Picture and information address', 'Each credit gets the picture and the information address of this person'],
-    ['role', 'Role', role === '' ? 'Each credit with no role gets the usual role' : `Each credit with no role gets ${role}`],
+    ['key', 'Nostr key', ['Put their Nostr key into each credit', keyWarning(fields.npub, profiles, person.name)].filter(Boolean).join('. ')],
+    ['payment', 'Payment address', 'Pay their default address in each payment'],
+    ['picture', 'Picture', 'Put their picture into each credit'],
+    ['website', 'Website', 'Put their website into each credit'],
+    ['role', 'Role', 'Give their usual role to each credit with no role'],
     ['other_payees', `Replace other addresses named "${person.name}"`, otherPayeesLine(person.name, person.default_address, otherWalletCount(check))],
   ];
   return all.filter(([id]) => can[id]).map(([id, label, line]) => ({ id, label, line }));
@@ -2009,41 +2013,42 @@ export function correctBody(fields) {
     kind: 'correct',
     key: fields.key && fields.npub ? fields.npub : null,
     payment: !!fields.payment,
-    details: !!fields.details,
+    picture: !!fields.picture,
+    website: !!fields.website,
     role: !!fields.role,
     other_payees: !!fields.other_payees,
   };
 }
 
 // True when the sheet selects one change at least.
-export const correctAnySelected = (fields) => !!(fields.key || fields.payment || fields.details || fields.role || fields.other_payees);
+export const correctAnySelected = (fields) => !!(fields.key || fields.payment || fields.picture || fields.website || fields.role || fields.other_payees);
 
 // The feeds of the preview that the core changes, as the rows of the sheet.
 // A feed with the cause `no_credit`, `no_recipient` or `has_new_address` is
 // "Not changed", and the sheet leaves it out (ADR 0203 item 72). Any other
 // feed that the core does not change is also left out, and `omitted` counts
-// them. `placeRows` maps the ID of a feed to its row with `title` and
-// `lines`. `before` is the list of the rows now, so that a selection stays
-// after a new preview.
-// The change of the sheet "Correct the Feeds" that corrects each kind of
-// finding of the check (ADR 0203 items 64 and 71).
-const CORRECTED_BY = {
-  credit_key: 'key', credit_details: 'details', credit_role: 'role', not_default: 'payment', other_wallet: 'other_payees',
+// them. `possible` is the answer of the possible changes (ADR 0294 item
+// 15a). `before` is the list of the rows now, so that a selection stays after
+// a new preview.
+// The action words of each kind of change (ADR 0294 items 17 and 19).
+const CORRECTION_ACTION = {
+  key: 'put their Nostr key', payment: 'pay their default address', picture: 'put their picture',
+  website: 'put their website', role: 'give their usual role', other_payees: 'replace the address named',
 };
 
-// The lines of the findings of one feed that the selected changes correct.
-// The findings come from the check of the core. This is a display aid.
-export function correctFindingLines(entry, fields, name, profiles = null) {
-  return ((entry && entry.findings) || [])
-    .filter((f) => fields[CORRECTED_BY[f.kind]])
-    .map((f) => findingLine(f, name, profiles, entry.state).text)
-    .filter(Boolean);
+// Give the action line for one place and correction kind.
+export function correctPlaceLine(place, kind, name = '') {
+  const action = CORRECTION_ACTION[kind];
+  if (!action) return '';
+  const suffix = kind === 'other_payees' ? ` "${name}"` : '';
+  if (place.kind === 'channel') return `Release: ${action}${suffix}`;
+  if (place.kind === 'live_item') return `Live show "${place.title}": ${action}${suffix}`;
+  if (place.kind === 'item') return `Track ${place.number} "${place.title}": ${action}${suffix}`;
+  return '';
 }
 
-// The rows of the sheet "Correct the Feeds". `check`, `fields`, `name` and
-// `profiles` give the findings that the selected changes correct.
-export function correctRows(preview, titles, placeRows, before = [], check = null, fields = {}, name = '', profiles = null) {
-  const checks = new Map(((check && check.feeds) || []).map((f) => [f.feed_id, f]));
+// The rows of the sheet "Correct the Feeds" use only the core places.
+export function correctRows(preview, titles, possible, before = [], fields = {}, name = '') {
   const kept = new Map(before.map((r) => [r.id, r.checked]));
   const rows = [];
   let omitted = 0;
@@ -2053,13 +2058,14 @@ export function correctRows(preview, titles, placeRows, before = [], check = nul
       omitted += 1;
       continue;
     }
-    const place = placeRows.get(entry.feed_id);
+    const place = ((possible && possible.feeds) || []).find((feed) => feed.feed_id === entry.feed_id);
+    const lines = (place && place.changes || []).filter((change) => fields[change.kind])
+      .flatMap((change) => change.places.map((item) => correctPlaceLine(item, change.kind, name))).filter(Boolean);
     rows.push({
       id: entry.feed_id,
       title: place ? place.title : titleOf(titles, entry.feed_id),
       checked: kept.has(entry.feed_id) ? kept.get(entry.feed_id) : true,
-      lines: [[...(place ? place.lines.slice(0, 1) : []), placesText(outcome)].filter(Boolean).join(' · '),
-        ...correctFindingLines(checks.get(entry.feed_id), fields, name, profiles)].filter(Boolean),
+      lines,
     });
   }
   return { rows, omitted };

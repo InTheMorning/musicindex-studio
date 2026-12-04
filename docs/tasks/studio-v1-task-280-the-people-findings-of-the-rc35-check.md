@@ -4,10 +4,11 @@ Plan: [Studio v1 phase plan](../plans/studio-v1-phase-plan.md).
 Source: [UI findings](../reviews/2026-11-23-ui-findings.md), findings 66 to 69, 72 and 73.
 Decision: [ADR 0294](../adr/0294-the-profile-rows-the-page-link-the-role-menu-the-key-search-and-the-correction-sheet-of-a-person.md). Each item number below is an item of ADR 0294.
 
-Status: open. Packets 280a and 280b are done. Their visual checks are open.
+Status: open. Packets 280a to 280c are done. Their visual checks are open.
 
 - Packet 280a: the first version matched only the role, so an "Editor" credit of the group Writing also gave the pair of Video Post-Production. The main session changed `credit_roles` to use `person_credits` and the group of the credit. A credit with no group gives each group of its role.
 - Packet 280b: the first version copied the filter of `linkChoices` and dropped a page with no role (ADR 0132 item 6). The main session made `personPageLinkModel` use `linkChoices`. It also put the search field first in the search mode (ADR 0163 item 13), and it removed `findPersonPageModel`, because no group of its own pages stayed.
+- Packet 280c: the first version of `possible_corrections` had its own copy of the credit rules. The main session changed it to call `correct_credit`, the function of the write, on a copy of each credit, with the role of `usual_role_and_group`. The rows of the changes now count only the selected feeds (item 15), and the unused `placeRows` is removed.
 
 The packets change shared files. Run them in this sequence, and start each packet only after the packet before it is committed: 280a, 280b, 280c, 280d. Packets 280a and 280b change different files, so they can run at the same time.
 

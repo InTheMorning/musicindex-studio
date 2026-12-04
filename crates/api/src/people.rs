@@ -1154,6 +1154,73 @@ pub(crate) struct PersonChanges {
     feed_ids: Vec<i64>,
 }
 
+#[derive(Deserialize)]
+pub(crate) struct PossibleCorrections {
+    key: Option<String>,
+    feed_ids: Vec<i64>,
+}
+
+/// Give the corrections and places that can change in the selected feeds.
+pub(crate) async fn possible_corrections(
+    State(shared): State<Shared>,
+    Path(id): Path<i64>,
+    Json(body): Json<PossibleCorrections>,
+) -> ApiResult {
+    blocking(shared, move |w| {
+        let person = people::person(&w.collection, PersonId(id))?;
+        let operation = PersonOperation::Correct {
+            key: body.key.clone(),
+            payment: false,
+            picture: false,
+            website: false,
+            role: false,
+            other_payees: false,
+        };
+        let selected_key = body.key.clone();
+        let (wallet, _) = change_set::person_operation(
+            &w.collection,
+            PersonId(id),
+            &operation,
+            &lookups(&w.collection)?,
+        )
+        .map_err(|error| {
+            if error.kind() == PipelineErrorKind::InvalidOperation {
+                ApiError::new(
+                    StatusCode::UNPROCESSABLE_ENTITY,
+                    "invalid_person_operation",
+                    error.to_string(),
+                )
+            } else {
+                error.into()
+            }
+        })?;
+        let mut seen = HashSet::new();
+        let mut rows = Vec::new();
+        for feed_id in body
+            .feed_ids
+            .into_iter()
+            .map(FeedId)
+            .filter(|feed| seen.insert(*feed))
+        {
+            let feed = w.collection.feed(feed_id)?;
+            let changes = files_feed(w, feed_id)?
+                .as_ref()
+                .map(|feed_model| {
+                    change_set::possible_corrections(
+                        &person,
+                        feed_model,
+                        &wallet,
+                        selected_key.as_deref(),
+                    )
+                })
+                .unwrap_or_default();
+            rows.push(json!({ "feed_id": feed.id.0, "changes": changes, "title": feed.title }));
+        }
+        Ok(Json(json!({ "feeds": rows })))
+    })
+    .await
+}
+
 /// Check the body of a person change set, and make the snapshot of the
 /// operation. An operation that is not valid gives 422
 /// `invalid_person_operation` (ADR 0203 item 26).

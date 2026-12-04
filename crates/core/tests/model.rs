@@ -116,6 +116,105 @@ fn an_entry_that_is_not_sent_goes_out_and_a_new_entry_gets_a_guid() {
 }
 
 #[test]
+fn three_new_tracks_get_dates_one_second_apart_in_release_order() {
+    let (collection, id) = draft();
+    let (feed, revision) = pipeline::draft_model(&collection, id).unwrap();
+    let mut model = sent(&feed);
+    model.items.clear();
+    for title in ["First", "Second", "Third"] {
+        model.items.push(Entry::new(Item {
+            title: Some(title.into()),
+            ..Item::default()
+        }));
+    }
+    let (saved, _) = pipeline::replace_model(&collection, id, &revision, model).unwrap();
+    let dates: Vec<_> = saved
+        .items
+        .iter()
+        .map(|entry| {
+            studio_core::datetime::parse_rfc2822(entry.value.pub_date.as_deref().unwrap())
+                .unwrap()
+                .seconds
+        })
+        .collect();
+    assert_eq!(
+        dates[0] - dates[1],
+        1,
+        "ADR 0304 item 2: the first new track must be one second newer; fix apply_new_item_dates."
+    );
+    assert_eq!(
+        dates[1] - dates[2],
+        1,
+        "ADR 0304 item 2: each next track must be one second older; fix apply_new_item_dates."
+    );
+    let now = i64::try_from(
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_secs(),
+    )
+    .unwrap();
+    assert!(
+        (0..=1).contains(&(now - dates[0])),
+        "ADR 0304 item 2: the first new track gets the time of the save, and no date is in the future. Fix apply_new_item_dates."
+    );
+}
+
+#[test]
+fn a_new_track_keeps_its_sent_date() {
+    let (collection, id) = draft();
+    let (feed, revision) = pipeline::draft_model(&collection, id).unwrap();
+    let mut model = sent(&feed);
+    model.items.push(Entry::new(Item {
+        title: Some("Dated".into()),
+        pub_date_time: Some("2026-09-26T04:20:00Z".into()),
+        ..Item::default()
+    }));
+    let (saved, _) = pipeline::replace_model(&collection, id, &revision, model).unwrap();
+    assert_eq!(
+        saved.items.last().unwrap().value.pub_date.as_deref(),
+        Some("Sat, 26 Sep 2026 04:20:00 +0000"),
+        "ADR 0304 item 3: a model date must stay; fix apply_new_item_dates."
+    );
+}
+
+#[test]
+fn adding_a_track_keeps_dates_of_existing_tracks() {
+    let (collection, id) = draft();
+    let original = FEED.replace(
+        "<title>One</title>",
+        "<title>One</title><pubDate>Fri, 30 Oct 2026 20:00:00 +0000</pubDate>",
+    );
+    let row = collection.draft(id).unwrap().unwrap();
+    collection
+        .save_draft(
+            id,
+            &DraftRow {
+                base_xml: original.as_bytes().to_vec(),
+                draft_xml: original.as_bytes().to_vec(),
+                ..row
+            },
+        )
+        .unwrap();
+    let (feed, revision) = pipeline::draft_model(&collection, id).unwrap();
+    let mut model = sent(&feed);
+    model.items.push(Entry::new(Item {
+        title: Some("Three".into()),
+        ..Item::default()
+    }));
+    let (saved, _) = pipeline::replace_model(&collection, id, &revision, model).unwrap();
+    assert_eq!(
+        saved.items[0].value.pub_date.as_deref(),
+        Some("Fri, 30 Oct 2026 20:00:00 +0000"),
+        "ADR 0304 item 3: keep the existing track date; fix apply_new_item_dates."
+    );
+    assert!(
+        saved.items[2].value.pub_date.is_some(),
+        "ADR 0304 item 3: date the added track; fix apply_new_item_dates."
+    );
+}
+
+#[test]
 fn an_unknown_or_repeated_key_gives_an_error_and_the_draft_stays() {
     let (collection, id) = draft();
     let (feed, revision) = pipeline::draft_model(&collection, id).unwrap();
@@ -244,12 +343,14 @@ fn a_new_track_gets_the_indentation_of_the_other_tracks() {
          <itunes:episode>2</itunes:episode>\n    </item>\n    \
          <item>\n      <title>Three</title>\n      \
          <guid isPermaLink=\"false\">{guid}</guid>\n      \
-         <enclosure url=\"https://music.example/3.mp3\" length=\"10\" type=\"audio/mpeg\"/>\n      \
-         <podcast:episode>3</podcast:episode>\n      \
-         <itunes:episode>3</itunes:episode>\n    </item>\n  </channel>"
+         <enclosure url=\"https://music.example/3.mp3\" length=\"10\" type=\"audio/mpeg\"/>"
     );
     let text = draft_text(&collection, id);
     assert!(text.contains(&expected), "{text}");
+    assert!(
+        changed.items[2].value.pub_date.is_some(),
+        "ADR 0304 item 2: a new track must get pubDate; fix apply_new_item_dates."
+    );
 }
 
 #[test]
@@ -403,12 +504,14 @@ fn a_new_track_puts_its_alternate_enclosures_after_the_enclosure() {
          </podcast:alternateEnclosure>\n      \
          <podcast:alternateEnclosure type=\"audio/mpeg\" title=\"MP3\" default=\"true\">\n        \
          <podcast:source uri=\"https://music.example/3-alt.mp3\"/>\n      \
-         </podcast:alternateEnclosure>\n      \
-         <podcast:episode>3</podcast:episode>\n      \
-         <itunes:episode>3</itunes:episode>\n    </item>\n  </channel>"
+         </podcast:alternateEnclosure>"
     );
     let text = draft_text(&collection, id);
     assert!(text.contains(&expected), "{text}");
+    assert!(
+        changed.items[2].value.pub_date.is_some(),
+        "ADR 0304 item 2: a new track with alternate enclosures must get pubDate; fix apply_new_item_dates."
+    );
 }
 
 const VALUE_FEED: &str = "<rss xmlns:podcast=\"https://podcastindex.org/namespace/1.0\">
@@ -563,12 +666,14 @@ fn a_new_track_puts_its_alternate_enclosures_before_its_duration() {
          <podcast:alternateEnclosure type=\"audio/flac\" title=\"Lossless (FLAC)\">\n        \
          <podcast:source uri=\"https://music.example/2.flac\"/>\n      \
          </podcast:alternateEnclosure>\n      \
-         <itunes:duration>00:02:00</itunes:duration>\n      \
-         <podcast:episode>2</podcast:episode>\n      \
-         <itunes:episode>2</itunes:episode>\n    </item>"
+         <itunes:duration>00:02:00</itunes:duration>"
     );
     let text = draft_text(&collection, id);
     assert!(text.contains(&expected), "{text}");
+    assert!(
+        changed.items[1].value.pub_date.is_some(),
+        "ADR 0304 item 2: a new track with a duration must get pubDate; fix apply_new_item_dates."
+    );
 }
 
 // ---- The group of a credit role (ADR 0112) ----

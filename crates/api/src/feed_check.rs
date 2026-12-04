@@ -133,6 +133,9 @@ fn check_json(w: &Workspace, id: FeedId) -> ApiResult {
                     copy
                 ));
             }
+            if finding.kind == FindingKind::DateNotRead {
+                value["correction"] = json!(finding.url);
+            }
             value
         })
         .collect();
@@ -143,6 +146,7 @@ fn check_json(w: &Workspace, id: FeedId) -> ApiResult {
         "read_only": read_only,
         "read": net.is_some(),
         "findings": findings,
+        "release_date": inputs.links.feed.release_date(),
         "unreadable": result.unreadable,
         "index_line": line.map(feed_check::IndexLine::text),
     })))
@@ -266,11 +270,16 @@ pub(crate) async fn repair(
             .find(|f| {
                 f.kind == body.kind
                     && f.entry == body.entry
-                    && (f.url == body.url || body.repair == Some(RepairKind::MakeItTheArtistLink))
+                    && (f.url == body.url
+                        || body.repair == Some(RepairKind::CorrectTheDate)
+                        || body.repair == Some(RepairKind::MakeItTheArtistLink))
                     && f.field == body.field
-                    && body
-                        .repair
-                        .is_none_or(|r| f.repair == Some(r) || f.second_repair == Some(r))
+                    && body.repair.is_none_or(|r| {
+                        f.repair == Some(r)
+                            || f.second_repair == Some(r)
+                            || (f.kind == FindingKind::NoPubDate
+                                && r == RepairKind::UseTheReleaseDate)
+                    })
             })
             .ok_or_else(|| {
                 ApiError::new(
@@ -284,7 +293,15 @@ pub(crate) async fn repair(
             finding.repair = Some(repair);
             finding.second_repair = None;
         }
-        let step = pipeline::repair_step(&inputs, &finding).map_err(|e| refused(&e))?;
+        let date_repair = matches!(
+            finding.repair,
+            Some(RepairKind::CorrectTheDate | RepairKind::UseTheReleaseDate)
+        );
+        let step = if date_repair {
+            pipeline::Step::Nothing
+        } else {
+            pipeline::repair_step(&inputs, &finding).map_err(|e| refused(&e))?
+        };
         let index_match = if let pipeline::Step::FindGuid { address } = &step {
             if let Some(target) = inputs
                 .link_targets
@@ -342,7 +359,15 @@ pub(crate) async fn repair(
     blocking(shared, move |w| {
         let id = FeedId(id);
         let hosts = w.hosts()?;
-        pipeline::apply_check_repair(&w.collection, &hosts, id, &finding, &sent, &proof)?;
+        if matches!(
+            finding.repair,
+            Some(RepairKind::CorrectTheDate | RepairKind::UseTheReleaseDate)
+        ) {
+            pipeline::repair_date_finding(&w.collection, id, &finding, &sent)
+                .map_err(|e| refused(&e))?;
+        } else {
+            pipeline::apply_check_repair(&w.collection, &hosts, id, &finding, &sent, &proof)?;
+        }
         let draft = draft_json(w, id)?.0;
         let check = check_json(w, id)?.0;
         Ok(Json(json!({ "draft": draft, "check": check })))

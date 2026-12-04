@@ -4,7 +4,7 @@ Plan: [Studio v1 phase plan](../plans/studio-v1-phase-plan.md).
 Source: the research note `research_notes/studio/rss-dates-and-live-items.md` of musicindex-research, commit `e5493b3`.
 Decision: [ADR 0304](../adr/0304-each-track-has-a-date-the-feed-check-examines-dates-and-the-end-of-a-show-sets-its-end-time.md). Each item number below is an item of ADR 0304, unless the text names a different record.
 
-Status: open.
+Status: open. Packet 285a is done.
 
 - Main session choice (2026-12-04): the core gives the dates of item 2 when it saves a draft model. Each item that the earlier draft did not have, and that has no `pubDate`, gets a date. The add forms keep their model, and the UI calculates no date (ADR 0065).
 
@@ -26,7 +26,7 @@ The packets change shared files. Run them in this sequence: 285a, 285b and 285c.
 
 Files: `crates/core/src/pipeline.rs` (only `replace_model`, `apply_pub_date_time`, a new helper of item 2 and a new function of the repairs of items 8 and 10), `crates/core/src/datetime.rs` (only a new function of the correction of item 10), `crates/core/src/feed_check.rs`, `crates/api/src/feed_check.rs`, `crates/api/src/routes.rs` (only the routes of the two repairs), `crates/api/src/lib.rs` (only the new routes), `crates/core/tests/` (the tests of the feed check and of the draft save), `crates/api/src/tests/feed_check.rs`.
 
-1. When `replace_model` saves a model, each item that the earlier draft did not have and that has no date gets a date by item 2. The new items keep their sequence in the model. The last one gets the time of the save, and each one before it is one second newer. A date that the model gives does not change. An item that the earlier draft had does not change (item 3).
+1. When `replace_model` saves a model, each item that the earlier draft did not have and that has no date gets a date by item 2. The new items keep their sequence in the model. The first one gets the time of the save, and each next one is one second older. A date that the model gives does not change. An item that the earlier draft had does not change (item 3).
 2. The finding `no_pub_date` of items 6 and 7, with the level Notice and the texts of item 6. The core gives the release date for the button of item 7, or none.
 3. The repair **Use the Release Date** (item 8): one route that gives each track with no date the release date and the times before it by item 2, in one draft edit.
 4. The finding `date_not_read` of item 9, for a channel `pubDate`, an item `pubDate` and a `lastBuildDate`. A function in `datetime.rs` gives the correction of item 10: it reads a text with a one-digit hour, and gives the RFC 2822 text with two digits. With no correction, the finding has no repair (item 11). A finding of a `lastBuildDate` has no repair, and its reason says that the next write gives a new build date (item 10, ADR 0127).

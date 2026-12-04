@@ -40,6 +40,10 @@ pub enum FindingKind {
     WrongFileSize,
     /// A track has no `itunes:duration`.
     NoDuration,
+    /// A track has no `pubDate` (ADR 0304 item 6).
+    NoPubDate,
+    /// A date text cannot be read (ADR 0304 item 9).
+    DateNotRead,
     /// The tag names a URL, and the body at that URL names a third URL.
     MoveNotConfirmed,
     /// The feed has no `language`.
@@ -108,6 +112,10 @@ pub enum RepairKind {
     ReadTheSize,
     /// **Open the Track**.
     OpenTheTrack,
+    /// **Use the Release Date** (ADR 0304 item 8).
+    UseTheReleaseDate,
+    /// **Correct the Date** (ADR 0304 item 10).
+    CorrectTheDate,
     /// **Select a Language**.
     SelectALanguage,
     /// **Link a Page** (ADR 0256 item 19).
@@ -563,7 +571,39 @@ pub fn check(feed: &Feed, facts: &Facts) -> Vec<Finding> {
     check_links(feed, facts, &mut found);
     check_release(feed, &mut found);
     check_move(feed, facts, &mut found);
+    check_date_text(
+        feed.pub_date.as_deref(),
+        "The feed",
+        None,
+        false,
+        &mut found,
+    );
+    check_date_text(
+        feed.last_build_date.as_deref(),
+        "The build date of the feed",
+        None,
+        true,
+        &mut found,
+    );
     for entry in &feed.items {
+        check_date_text(
+            entry.value.pub_date.as_deref(),
+            entry.value.title.as_deref().unwrap_or("A track"),
+            entry.value.guid.clone(),
+            false,
+            &mut found,
+        );
+        if entry.value.pub_date.is_none() {
+            let title = entry.value.title.as_deref().unwrap_or("A track");
+            found.push(notice(
+                FindingKind::NoPubDate,
+                format!("{title} has no date"),
+                "Each app shows a different date, and the sequence of the tracks can change."
+                    .into(),
+                entry.value.guid.clone(),
+                Some(RepairKind::OpenTheTrack),
+            ));
+        }
         check_item(&entry.value, facts, &mut found);
     }
     check_recipient_types(feed, &mut found);
@@ -588,6 +628,47 @@ pub fn check(feed: &Feed, facts: &Facts) -> Vec<Finding> {
         });
     }
     found
+}
+
+fn check_date_text(
+    text: Option<&str>,
+    name: &str,
+    entry: Option<String>,
+    last_build: bool,
+    found: &mut Vec<Finding>,
+) {
+    let Some(text) = text else { return };
+    if crate::datetime::parse_rfc2822(text).is_some() {
+        return;
+    }
+    let correction = crate::datetime::correct_rfc2822(text);
+    let repair = if last_build {
+        None
+    } else if correction.is_some() {
+        Some(RepairKind::CorrectTheDate)
+    } else {
+        entry.as_ref().map(|_| RepairKind::OpenTheTrack)
+    };
+    let reason = if last_build {
+        format!("Studio cannot read {text}. The next write gives this feed a new build date.")
+    } else {
+        format!("Studio cannot read {text}.")
+    };
+    let mut finding = notice(
+        FindingKind::DateNotRead,
+        if last_build {
+            format!("{name} cannot be read")
+        } else {
+            format!("{name} has a date Studio cannot read")
+        },
+        reason,
+        entry,
+        repair,
+    );
+    // The finding keeps the corrected text in `url`, and the API gives it as
+    // `correction` (ADR 0304 item 10).
+    finding.url = correction;
+    found.push(finding);
 }
 
 fn notice(
@@ -1173,6 +1254,7 @@ mod tests {
         Entry::new(Item {
             title: Some(title.to_owned()),
             guid: Some(format!("guid-{title}")),
+            pub_date: Some("Fri, 30 Oct 2026 20:00:00 +0000".to_owned()),
             enclosure: Some(Enclosure {
                 url: Some(format!("http://files.example/{title}.mp3")),
                 length: length.map(str::to_owned),
@@ -1655,11 +1737,73 @@ mod tests {
         assert_eq!(found[0].repair, Some(RepairKind::OpenTheTrack));
         // An item with no enclosure gives the audio file finding.
         let mut feed = clean();
-        feed.items.push(Entry::new(Item::default()));
+        feed.items.push(Entry::new(Item {
+            pub_date: Some("Fri, 30 Oct 2026 20:00:00 +0000".into()),
+            ..Item::default()
+        }));
         let found = check(&feed, &facts());
         assert_eq!(kinds(&found), [FindingKind::NoAudioFile]);
         assert_eq!(found[0].entry, None);
         assert_eq!(found[0].repair, Some(RepairKind::OpenTheTrack));
+    }
+
+    #[test]
+    fn date_findings_name_missing_and_unreadable_dates_and_leave_last_build_without_repair() {
+        let mut feed = clean();
+        feed.pub_date = Some("Sat, 26 Sep 2026 4:20:00 GMT".into());
+        feed.last_build_date = Some("not a date".into());
+        let mut missing = track("Missing", Some("5"), Some("3:00"));
+        missing.value.pub_date = None;
+        let mut unreadable = track("Unreadable", Some("5"), Some("3:00"));
+        unreadable.value.pub_date = Some("not a date".into());
+        feed.items.extend([missing, unreadable]);
+        let found = check(&feed, &facts());
+        let no_date = found
+            .iter()
+            .find(|finding| finding.kind == FindingKind::NoPubDate)
+            .unwrap();
+        assert_eq!(
+            no_date.title, "Missing has no date",
+            "ADR 0304 item 6: name the track with no pubDate; fix check."
+        );
+        let dates: Vec<_> = found
+            .iter()
+            .filter(|finding| finding.kind == FindingKind::DateNotRead)
+            .collect();
+        assert_eq!(
+            dates.len(),
+            3,
+            "ADR 0304 item 9: check the channel, item and build dates; fix check."
+        );
+        assert!(
+            dates
+                .iter()
+                .any(|finding| finding.repair == Some(RepairKind::CorrectTheDate)),
+            "ADR 0304 item 10: offer correction for a one digit hour; fix check."
+        );
+        let build = dates
+            .iter()
+            .find(|finding| finding.title == "The build date of the feed cannot be read")
+            .unwrap();
+        assert_eq!(
+            build.repair, None,
+            "ADR 0304 item 10: a lastBuildDate has no repair; fix check."
+        );
+        assert!(
+            build
+                .reason
+                .contains("next write gives this feed a new build date"),
+            "ADR 0304 item 10: explain the next build date; fix check."
+        );
+        let unreadable = dates
+            .iter()
+            .find(|finding| finding.entry.as_deref() == Some("guid-Unreadable"))
+            .unwrap();
+        assert_eq!(
+            unreadable.repair,
+            Some(RepairKind::OpenTheTrack),
+            "ADR 0304 item 11: an uncorrectable item date opens the track; fix check."
+        );
     }
 
     #[test]

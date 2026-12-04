@@ -26,7 +26,7 @@ On 2026-12-04 the operator opened one feed that Studio wrote in four podcast app
 ### A New Track Gets A Date (R1)
 
 1. Each form that adds a track gives the new track a date. The core writes it as the `pubDate` of the item (ADR 0065).
-2. The tracks of one add get the time of the add and the times before it, one second apart. The first track in the sequence of the release gets the newest time, and each next track is one second older. The last track gets the time of the add. Thus no track has a date in the future. An app that lists the newest track first then shows the tracks in the sequence of the release. This is the choice of the operator, and the main session put the newest time at the time of the add.
+2. The tracks of one add get the time of the add and the times before it, one second apart. The first track in the sequence of the release gets the time of the add, and each next track is one second older. Thus no track has a date in the future. An app that lists the newest track first then shows the tracks in the sequence of the release. This is the choice of the operator, and the main session put the newest time at the time of the add. (Corrected 2026-12-04: the first text also said that the last track gets the time of the add. That text did not agree with the rest of this item.)
 3. A track that the form adds to a release with tracks follows the same rule from the time of the add. The dates of the existing tracks do not change. This is a choice of the main session.
 4. The date field of a track keeps ADR 0093. It shows the minute, and the user can change each date.
 
@@ -35,7 +35,7 @@ On 2026-12-04 the operator opened one feed that Studio wrote in four podcast app
 5. A missing `pubDate` of an item is not an "absent optional element" of ADR 0302 item 5. The research shows that each examined app then shows a different date and sequence.
 6. A new finding kind `no_pub_date`, with the level Notice, applies to each track and episode with no `pubDate`. Its title is "{track} has no date". Its reason is "Each app shows a different date, and the sequence of the tracks can change."
 7. The sheet shows one row above the findings `no_pub_date`, as ADR 0302 item 80 does for `no_duration`. The row says "{n} tracks have no date" or "1 track has no date". When the release has a release date, the row has the button **Use the Release Date**. Each finding keeps its own row with **Open the Track**. This is a choice of the main session.
-8. **Use the Release Date** gives each track with no date the release date, and the tracks follow the rule of item 2 from that time. The core makes the change in the draft, in one edit, and one **Undo** removes it (ADR 0227). Review shows it before the write (ADR 0302 item 4). With no release date, the row has no button.
+8. **Use the Release Date** gives the first track with no date the release date, and each next track with no date is one second older, as in item 2. The core makes the change in the draft, in one edit, and one **Undo** removes it (ADR 0227). Review shows it before the write (ADR 0302 item 4). With no release date, the row has no button.
 9. A new finding kind `date_not_read`, with the level Notice, applies to a channel `pubDate`, an item `pubDate` or a `lastBuildDate` whose text the core cannot read. Its reason gives the source text, as ADR 0093 item 8 does.
 10. When the core can read the text after one small correction, such as a one-digit hour, the finding has the button **Correct the Date**. The repair writes the same time in the RFC 2822 form of the core. Review shows the change. The UI gets no new field for the channel date of a release. This is the choice of the operator. A `lastBuildDate` gets no button, because each write gives a new build date ([ADR 0127](0127-a-changed-feed-gets-a-new-build-date.md)). Its reason says that the next write corrects it. This is a choice of the main session (2026-12-04).
 11. When the core cannot correct the text, a finding of an item has **Open the Track**, and the date field of ADR 0093 item 8 replaces it. A finding of the channel has no button.
@@ -58,7 +58,7 @@ On 2026-12-04 the operator opened one feed that Studio wrote in four podcast app
 
 ## Mechanical Guards
 
-- A Rust test: an add of three tracks gives three dates, one second apart, the first track newest, and the last at the time of the add. A track added to a release with tracks keeps the dates of the other tracks.
+- A Rust test: an add of three tracks gives three dates, one second apart, the first track at the time of the add, and no date in the future. A track added to a release with tracks keeps the dates of the other tracks.
 - A Rust test: `no_pub_date` for a track with no `pubDate`, and **Use the Release Date** gives each such track a date with the rule of item 2, in one draft edit.
 - A Rust test: `date_not_read` for an item date, a channel date and a `lastBuildDate` that the core cannot read; the correction of "Sat, 26 Sep 2026 4:20:00 GMT" gives "Sat, 26 Sep 2026 04:20:00 GMT"; a text that the core cannot correct gives no button.
 - A Rust test: "End the show" with a future end time sets the end time to the time of the change; a past end time does not change; a granted end gives the same result.

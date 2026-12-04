@@ -18,9 +18,9 @@ fn feed_xml(extra: &str) -> String {
          xmlns:itunes=\"http://www.itunes.com/dtds/podcast-1.0.dtd\"><channel>\
          <title>Album</title><language>en</language>{extra}\
          <podcast:guid>ga</podcast:guid><podcast:medium>music</podcast:medium>\
-         <item><guid>t-1</guid><title>One</title><itunes:duration>180</itunes:duration>\
+         <item><guid>t-1</guid><title>One</title><pubDate>Fri, 30 Oct 2026 20:00:00 +0000</pubDate><itunes:duration>180</itunes:duration>\
          <enclosure url=\"{ONE}\" length=\"500\" type=\"audio/mpeg\"/></item>\
-         <item><guid>t-2</guid><title>Two</title><itunes:duration>180</itunes:duration>\
+         <item><guid>t-2</guid><title>Two</title><pubDate>Fri, 30 Oct 2026 20:00:00 +0000</pubDate><itunes:duration>180</itunes:duration>\
          <enclosure url=\"{TWO}\" type=\"audio/mpeg\"/></item>\
          </channel></rss>"
     )
@@ -143,6 +143,67 @@ async fn the_check_route_gives_the_local_findings_and_the_reads_add_the_network_
     assert_eq!(status, StatusCode::OK, "{again}");
     assert_eq!(again["findings"], read["findings"]);
     assert_eq!(again["read"], true);
+}
+
+#[tokio::test]
+async fn date_findings_offer_and_apply_release_date_and_channel_date_repairs() {
+    let xml = feed_xml("<pubDate>Sat, 26 Sep 2026 4:20:00 GMT</pubDate>").replacen(
+        "<pubDate>Fri, 30 Oct 2026 20:00:00 +0000</pubDate>",
+        "",
+        1,
+    );
+    let (app, id) = app_with_scripted_index(
+        ScriptedReader::empty(),
+        ScriptedFileReads::empty(),
+        "http://127.0.0.1:9",
+        &xml,
+    )
+    .await;
+    let path = format!("/api/v1/feeds/{id}/check");
+    let (status, check) = call(&app, "GET", &path, None).await;
+    assert_eq!(status, StatusCode::OK, "{check}");
+    assert_eq!(
+        check["release_date"], "2026-10-30T20:00:00+00:00",
+        "ADR 0304 item 12: give the release date to the check sheet; fix check_json."
+    );
+    let _missing = finding(&check, "no_pub_date", Some("t-1"));
+    let (status, repaired) = call(&app, "POST", &format!("{path}/repair"), Some(json!({
+        "kind":"no_pub_date", "entry":"t-1", "repair":"use_the_release_date", "revision":check["revision"]
+    }))).await;
+    assert_eq!(
+        status,
+        StatusCode::OK,
+        "ADR 0304 item 8: apply the release date in one draft edit; fix the date repair route. {repaired}"
+    );
+    assert_eq!(
+        repaired["draft"]["model"]["items"][0]["pub_date"], "Fri, 30 Oct 2026 20:00:00 +0000",
+        "ADR 0304 item 8: write the release date to the missing track; fix repair_date_finding."
+    );
+
+    let refreshed = &repaired["check"];
+    let date = finding(refreshed, "date_not_read", None);
+    assert_eq!(
+        date["correction"], "Sat, 26 Sep 2026 04:20:00 GMT",
+        "ADR 0304 item 10: give the correction to the route; fix check_json."
+    );
+    let (status, corrected) = call(
+        &app,
+        "POST",
+        &format!("{path}/repair"),
+        Some(json!({
+            "kind":"date_not_read", "repair":"correct_the_date", "revision":refreshed["revision"]
+        })),
+    )
+    .await;
+    assert_eq!(
+        status,
+        StatusCode::OK,
+        "ADR 0304 item 10: apply the channel date correction; fix the date repair route. {corrected}"
+    );
+    assert_eq!(
+        corrected["draft"]["model"]["pub_date"], "Sat, 26 Sep 2026 04:20:00 GMT",
+        "ADR 0304 item 10: write the corrected channel date; fix repair_date_finding."
+    );
 }
 
 #[tokio::test]

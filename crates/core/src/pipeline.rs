@@ -2394,6 +2394,7 @@ pub fn replace_model(
     keep_explicit_form(&current, &mut sent);
     apply_op3(&current, &mut sent);
     apply_pub_date_time(&current, &mut sent).map_err(invalid)?;
+    apply_new_item_dates(&current, &mut sent);
     apply_duration_seconds(&current, &mut sent);
     keep_key_form(&current, &mut sent);
     apply_role_group(&current, &mut sent);
@@ -2467,6 +2468,114 @@ fn apply_pub_date_time(current: &Feed, sent: &mut Feed) -> Result<(), String> {
         }
     }
     Ok(())
+}
+
+/// Give each new item with no date a date (ADR 0304 items 1 to 3). An item
+/// with no key is new. The first new item gets the time of the save, and each
+/// next new item is one second older, so no date is in the future.
+fn apply_new_item_dates(current: &Feed, sent: &mut Feed) {
+    let new_items: Vec<_> = sent
+        .items
+        .iter_mut()
+        .filter(|entry| {
+            entry.key().and_then(|key| current.items.get(key)).is_none()
+                && entry.value.pub_date.is_none()
+        })
+        .collect();
+    let Some(now) = i64::try_from(unix_now()).ok() else {
+        return;
+    };
+    let count = i64::try_from(new_items.len()).unwrap_or(0);
+    for (index, entry) in new_items.into_iter().enumerate() {
+        let age = i64::try_from(index).unwrap_or(count);
+        let text = crate::datetime::format_rfc2822(crate::datetime::Moment {
+            seconds: now - age,
+            offset_minutes: 0,
+        });
+        entry.value.pub_date = Some(text.clone());
+        entry.value.pub_date_time =
+            Some(crate::datetime::format_rfc3339(crate::datetime::Moment {
+                seconds: now - age,
+                offset_minutes: 0,
+            }));
+    }
+}
+
+/// Apply a date repair to the draft (ADR 0304 items 8 and 10).
+///
+/// # Errors
+///
+/// Gives a pipeline error when the revision is stale or the repair does not apply.
+pub fn repair_date_finding(
+    collection: &Collection,
+    id: FeedId,
+    finding: &crate::feed_check::Finding,
+    sent_revision: &str,
+) -> Result<DraftRow, PipelineError> {
+    let before = current_draft(collection, id)?;
+    if revision(&before) != sent_revision {
+        return Err(PipelineError::new(
+            PipelineErrorKind::StaleRevision,
+            "the draft changed after this model was read; read the draft again",
+        ));
+    }
+    let mut changed = false;
+    edit_draft(collection, id, |feed| match finding.repair {
+        Some(crate::feed_check::RepairKind::UseTheReleaseDate) => {
+            let Some(release_date) = feed
+                .release_date()
+                .and_then(|date| crate::datetime::parse_rfc3339(&date))
+            else {
+                return;
+            };
+            let items: Vec<_> = feed
+                .items
+                .iter_mut()
+                .filter(|entry| entry.value.pub_date.is_none())
+                .collect();
+            // The first track gets the release date, and each next track is
+            // one second older (ADR 0304 items 2 and 8).
+            for (index, entry) in items.into_iter().enumerate() {
+                let age = i64::try_from(index).unwrap_or(i64::MAX / 2);
+                let at = crate::datetime::Moment {
+                    seconds: release_date.seconds - age,
+                    offset_minutes: release_date.offset_minutes,
+                };
+                entry.value.pub_date = Some(crate::datetime::format_rfc2822(at));
+                entry.value.pub_date_time = Some(crate::datetime::format_rfc3339(at));
+                changed = true;
+            }
+        }
+        Some(crate::feed_check::RepairKind::CorrectTheDate) => {
+            let Some(correction) = finding.url.as_deref() else {
+                return;
+            };
+            if let Some(guid) = finding.entry.as_deref() {
+                if let Some(item) = feed
+                    .items
+                    .iter_mut()
+                    .map(|entry| &mut entry.value)
+                    .find(|item| item.guid.as_deref() == Some(guid))
+                {
+                    item.pub_date = Some(correction.to_owned());
+                    item.pub_date_time = crate::datetime::parse_rfc2822(correction)
+                        .map(crate::datetime::format_rfc3339);
+                    changed = true;
+                }
+            } else {
+                feed.pub_date = Some(correction.to_owned());
+                changed = true;
+            }
+        }
+        _ => {}
+    })?;
+    if !changed {
+        return Err(PipelineError::new(
+            PipelineErrorKind::InvalidOperation,
+            "this date repair does not apply to the draft",
+        ));
+    }
+    current_draft(collection, id)
 }
 
 /// Write `itunes:duration` from `duration_seconds` (ADR 0094 item 2). The

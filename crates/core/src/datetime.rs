@@ -182,6 +182,28 @@ pub fn parse_rfc2822(text: &str) -> Option<Moment> {
     })
 }
 
+/// Correct an RFC 2822 hour that has one digit (ADR 0304 item 10). The
+/// correction adds only the zero of the hour, and keeps each other part of
+/// the source text, such as the zone `GMT`. It gives `None` when the source
+/// text is already correct, or when the corrected text is not a time.
+#[must_use]
+pub fn correct_rfc2822(text: &str) -> Option<String> {
+    let mut parts = text
+        .split_whitespace()
+        .map(str::to_owned)
+        .collect::<Vec<_>>();
+    let clock_index = parts.len().checked_sub(2)?;
+    let clock = &parts[clock_index];
+    let (hour, rest) = clock.split_once(':')?;
+    if hour.len() != 1 || !hour.bytes().all(|byte| byte.is_ascii_digit()) {
+        return None;
+    }
+    parts[clock_index] = format!("0{hour}:{rest}");
+    let corrected = parts.join(" ");
+    parse_rfc2822(&corrected)?;
+    Some(corrected)
+}
+
 /// The value of a text of one or more ASCII digits.
 fn digits_any(text: &str) -> Option<i64> {
     if text.is_empty() || !text.bytes().all(|b| b.is_ascii_digit()) {
@@ -339,6 +361,20 @@ mod tests {
         for (text, expected) in cases {
             assert_eq!(parse_rfc2822(text), Some(expected), "{text}");
         }
+    }
+
+    #[test]
+    fn a_one_digit_rfc2822_hour_gets_a_correction() {
+        assert_eq!(
+            correct_rfc2822("Sat, 26 Sep 2026 4:20:00 GMT").as_deref(),
+            Some("Sat, 26 Sep 2026 04:20:00 GMT"),
+            "ADR 0304 item 10: add only the zero of a one-digit hour and keep the zone of the source. Fix correct_rfc2822."
+        );
+        assert_eq!(
+            correct_rfc2822("date not read"),
+            None,
+            "ADR 0304 item 11: text without a small correction must have no repair; fix correct_rfc2822."
+        );
     }
 
     #[test]

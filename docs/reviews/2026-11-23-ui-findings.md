@@ -701,7 +701,9 @@ Recommendation: improvement. Keep one list, the group **Releases**. Its **…** 
 
 Show mockups first. An ADR then closes ADR 0282 item 118.
 
-Operator choice (2026-12-03): the recommendation. Status: open. Make no change until the operator check of rc.35 ends.
+Operator choice (2026-12-03): the recommendation.
+
+Status: built. [Task 281](../tasks/studio-v1-task-281-the-catalog-findings-of-the-rc35-check.md) builds it, with [ADR 0296](../adr/0296-one-release-list-catalog-count-words-an-artist-in-each-place-the-overview-bar-and-the-track-handle.md).
 
 ### Finding 66: two rows of the tab Profile of a person repeat a tab
 
@@ -791,7 +793,7 @@ Orchestrator note (2026-12-03): in musicindex ADR 0105 R-CHANGED-2 item 4, the p
 
 Research (orchestrator, 2026-12-03, `../musicindex-research` commit 1f08ef1): no design system gives a standard icon for one changed field. The pattern with the most examples is a bar at the left of the field (VS Code Settings, Sanity Studio, Unity Inspector). A return arrow (Unreal, Godot) is also the action that removes the change. A text "Not saved" takes space in each row. The orchestrator recommends a teal bar of 3 px at the left of the field in the token `changed`, with the accessible name "Not saved". A changed tab can show a count, for example "General (2)". After the rc.35 check, the main session makes one drawing with the bar, the return arrow and the text, in the two themes, with a changed tab, for the operator.
 
-Status: open. Make no change until the operator check of rc.35 ends.
+Status: built. [Task 283](../tasks/studio-v1-task-283-a-changed-field-has-an-undo-button.md) builds it, with [ADR 0301](../adr/0301-a-changed-field-has-an-undo-button.md).
 
 ### Finding 72: the lines of the sheet "Correct the Feeds" state a result, not an action
 
@@ -843,7 +845,7 @@ Operator choice (2026-12-03): short words, and no zero count. Examples: "3 relea
 
 Operator choice (2026-12-03, drawing): the count is a second line below the title, in small text, for example "6 releases", "2 artists · 4 releases" and "no pages". The rows "No artist yet" and "Other feeds" give their count in words too, for example "9 releases" and "1 feed".
 
-Status: open. Make no change until the operator check of rc.35 ends.
+Status: built. [Task 281](../tasks/studio-v1-task-281-the-catalog-findings-of-the-rc35-check.md) builds it, with [ADR 0296](../adr/0296-one-release-list-catalog-count-words-an-artist-in-each-place-the-overview-bar-and-the-track-handle.md).
 
 ### Finding 76: the track list of a release uses a position menu, and has no track art
 
@@ -855,7 +857,7 @@ Recommendation: improvement. Show drawings first. Each function works from the k
 
 Operator choice (2026-12-03, drawing): a track row has a drag handle, the track number as plain text, a small art, the title and the duration. Its **⋯** menu has the four moves. A track with no art of its own shows the release cover, faded.
 
-Status: open. Make no change until the operator check of rc.35 ends.
+Status: built. [Task 281](../tasks/studio-v1-task-281-the-catalog-findings-of-the-rc35-check.md) builds it, with [ADR 0296](../adr/0296-one-release-list-catalog-count-words-an-artist-in-each-place-the-overview-bar-and-the-track-handle.md).
 
 ### Finding 77: "Information address" of a credit, and a picture address with no help
 
@@ -891,7 +893,7 @@ Operator choice (2026-12-03): the short text. The delete row says "The feed stop
 
 Operator choice (2026-12-03, after the explanation of the rows): the third row is "Delete the feed", to match the other rows. The row "Take the feed out of the apps" does not show when "Hide from apps" is already on in the hosted feed.
 
-Status: open. Make no change until the operator check of rc.35 ends.
+Status: built. [Task 284](../tasks/studio-v1-task-284-the-retire-findings-of-the-rc35-check.md) builds it, with [ADR 0300](../adr/0300-the-retire-rows-the-section-retire-and-remove-and-the-file-list-of-a-delete.md).
 
 ### Finding 80: "Feed facts" holds the domain warning and Remove from Collection
 
@@ -901,7 +903,7 @@ Operator choice (2026-12-03): the recommendation. Recommendation: "Feed facts" k
 
 Operator choice (2026-12-03, drawing): "Feed facts" keeps only the facts. The last section of the page has the heading "Retire and remove". It holds the domain warning, the Retire block of a feed with a file host and **Remove from Collection**.
 
-Status: open. Make no change until the operator check of rc.35 ends.
+Status: built. [Task 284](../tasks/studio-v1-task-284-the-retire-findings-of-the-rc35-check.md) builds it, with [ADR 0300](../adr/0300-the-retire-rows-the-section-retire-and-remove-and-the-file-list-of-a-delete.md).
 
 ### Finding 81: a required field has no mark
 
@@ -941,7 +943,7 @@ Operator choice (2026-12-03) for the text: the head line says "Review and write 
 
 Operator choice (2026-12-03, drawing): before the write, the head line says "Review and write to start.", step 1 has **Review** and "Not written yet.", and step 2 says "Waits for step 1.". After the write, step 1 has the done mark and "Written at {time}, with a podping.". The third step is "Delete the feed".
 
-Status: open. Make no change until the operator check of rc.35 ends.
+Status: built. [Task 284](../tasks/studio-v1-task-284-the-retire-findings-of-the-rc35-check.md) builds it, with [ADR 0300](../adr/0300-the-retire-rows-the-section-retire-and-remove-and-the-file-list-of-a-delete.md).
 
 ### Finding 84: step 2 of the retire asks for a check that the person cannot judge
 
@@ -957,7 +959,7 @@ Operator choice (2026-12-03): the recommendation. After the write of a retire, S
 
 Operator choice (2026-12-03, drawing): after the write, step 2 says "Music Index reads the feed after the podping. Studio checks again by itself for 10 minutes.", then "Checked at {time}" with **Check Again**, then "Studio cannot check Podcast Index.". It shows no countdown.
 
-Status: open. Make no change until the operator check of rc.35 ends.
+Status: built. [Task 284](../tasks/studio-v1-task-284-the-retire-findings-of-the-rc35-check.md) builds it, with [ADR 0300](../adr/0300-the-retire-rows-the-section-retire-and-remove-and-the-file-list-of-a-delete.md).
 
 ### Finding 85: "Also delete the audio and image files" gives only a count
 
@@ -969,7 +971,7 @@ Recommendation: show a drawing first. The core gives the list of the files, and 
 
 Operator choice (2026-12-03, drawing note): the list of the files has **Select All** and **Deselect All**. The operator selected no layout. Main session choice: the recommended drawing, a fold "Show the files ({n})" below the row, each file with its checkbox, its type and its size, then the files that stay with their reason.
 
-Status: open. Make no change until the operator check of rc.35 ends.
+Status: built. [Task 284](../tasks/studio-v1-task-284-the-retire-findings-of-the-rc35-check.md) builds it, with [ADR 0300](../adr/0300-the-retire-rows-the-section-retire-and-remove-and-the-file-list-of-a-delete.md).
 
 ### Finding 86: Review of a deleted feed says "The draft is the same as the hosted file" and offers a file host
 
@@ -1047,7 +1049,7 @@ Recommendation: show a drawing first. An ADR then changes ADR 0282 item 44. The 
 
 Operator choice (2026-12-03, drawing): two rows. The artist row below the label counts the releases on that label. The artist row below "Artists" counts the independent releases. The two rows open the same page.
 
-Status: open. Make no change until the operator check of rc.35 ends.
+Status: built. [Task 281](../tasks/studio-v1-task-281-the-catalog-findings-of-the-rc35-check.md) builds it, with [ADR 0296](../adr/0296-one-release-list-catalog-count-words-an-artist-in-each-place-the-overview-bar-and-the-track-handle.md).
 
 ### Finding 92: Discard in Review opened People, and the label page stays after the discard
 
@@ -1073,7 +1075,7 @@ Shared words (orchestrator, 2026-12-03): a music feed uses the kind words of mus
 
 Operator choice (2026-12-03, drawing): the results of a page search have three groups. "Your label pages" gives the pages of the collection that Studio can write. "Publisher feeds on Music Index" follows: a feed with "Yours" is added, and each other feed makes a new label page with its values. "Releases on Music Index" is last, with the kind words, for example "Album · Nathan Abbott". A page of the collection that Studio cannot write does not show.
 
-Status: open. [ADR 0298](../adr/0298-a-page-search-has-three-groups-and-a-found-release-says-what-it-gives.md) gives it, and [Task 282](../tasks/studio-v1-task-282-the-find-sheet-findings-of-the-rc35-check.md) builds it.
+Status: built. [Task 282](../tasks/studio-v1-task-282-the-find-sheet-findings-of-the-rc35-check.md) builds it, with [ADR 0298](../adr/0298-a-page-search-has-three-groups-and-a-found-release-says-what-it-gives.md).
 
 ### Finding 94: the sheet after a selected release does not say what its rows do
 
@@ -1087,7 +1089,7 @@ Operator choice (2026-12-03): the recommendation. A line "{release} names this p
 
 Operator choice (2026-12-03, drawing): after a release, the step shows the line "{release} names this publisher feed. Use it as the label page, or make a new label page.", the card of the feed with its title, art, role and host, and **Make a New Label Page**. The card shows only when Studio can write or copy that feed. A release that names no publisher feed and no label gives the line "{release} names no publisher feed and no label. Go back and select a different result, or type the name." and **Type the Name**.
 
-Status: open. [ADR 0298](../adr/0298-a-page-search-has-three-groups-and-a-found-release-says-what-it-gives.md) gives it, and [Task 282](../tasks/studio-v1-task-282-the-find-sheet-findings-of-the-rc35-check.md) builds it.
+Status: built. [Task 282](../tasks/studio-v1-task-282-the-find-sheet-findings-of-the-rc35-check.md) builds it, with [ADR 0298](../adr/0298-a-page-search-has-three-groups-and-a-found-release-says-what-it-gives.md).
 
 ### Finding 95: "Make a new label page from {release}" seems to do nothing
 
@@ -1097,7 +1099,7 @@ Recommendation: improvement. When the release names no label, the row does not o
 
 Operator choice (2026-12-03): hide the row when the release names no label. The operator added a direction: the person uses a label page that Studio can write. Thus Studio makes a label page only from a feed that is already in the collection and writable, or as a new page. The main session reads this as: the search of a label page does not offer a feed that Studio cannot write. This changes ADR 0238 items 1, 2 and 7, and the operator confirmed this reading on 2026-12-03.
 
-Status: open. [ADR 0298](../adr/0298-a-page-search-has-three-groups-and-a-found-release-says-what-it-gives.md) gives it, and [Task 282](../tasks/studio-v1-task-282-the-find-sheet-findings-of-the-rc35-check.md) builds it.
+Status: built. [Task 282](../tasks/studio-v1-task-282-the-find-sheet-findings-of-the-rc35-check.md) builds it, with [ADR 0298](../adr/0298-a-page-search-has-three-groups-and-a-found-release-says-what-it-gives.md).
 
 ### Finding 96: one button name starts four different jobs
 
@@ -1128,7 +1130,7 @@ Recommendation: show a drawing first. An ADR changes [ADR 0290](../adr/0290-dura
 
 Operator choice (2026-12-03, drawing): the bar of Overview gives "N not written" and **Review**. **Review** and the notice open the list page "Not written (N)". Each row of the list opens its page.
 
-Status: open. Make no change until the operator check of rc.35 ends.
+Status: built. [Task 281](../tasks/studio-v1-task-281-the-catalog-findings-of-the-rc35-check.md) builds it, with [ADR 0296](../adr/0296-one-release-list-catalog-count-words-an-artist-in-each-place-the-overview-bar-and-the-track-handle.md).
 
 ### Finding 98: the row "Check your feeds" says "7 feeds need a correction" and "0 feeds"
 
@@ -1148,7 +1150,7 @@ Found on 2026-12-03 in the review of ADR 0295. [ADR 0290](../adr/0290-durations-
 
 Recommendation: defect. Give **Redo** after an **Undo** of a Catalog step, and change the test.
 
-Status: open. [Task 281](../tasks/studio-v1-task-281-the-catalog-findings-of-the-rc35-check.md) packet 281g corrects it.
+Status: built. [Task 281](../tasks/studio-v1-task-281-the-catalog-findings-of-the-rc35-check.md) builds it, with [ADR 0296](../adr/0296-one-release-list-catalog-count-words-an-artist-in-each-place-the-overview-bar-and-the-track-handle.md).
 
 ### Finding 100: two texts of the Add forms say "hosting"
 
@@ -1156,7 +1158,7 @@ Found on 2026-12-03 in the consolidation of ADR 0233 and ADR 0238 into [ADR 0297
 
 Recommendation: defect. Use "publisher" in the two texts, and extend the guard.
 
-Status: open. [ADR 0298](../adr/0298-a-page-search-has-three-groups-and-a-found-release-says-what-it-gives.md) gives it, and [Task 282](../tasks/studio-v1-task-282-the-find-sheet-findings-of-the-rc35-check.md) builds it.
+Status: built. [Task 282](../tasks/studio-v1-task-282-the-find-sheet-findings-of-the-rc35-check.md) builds it, with [ADR 0298](../adr/0298-a-page-search-has-three-groups-and-a-found-release-says-what-it-gives.md).
 
 ### Finding 101: the Add sheet of a page makes a page from a found release
 
@@ -1164,7 +1166,7 @@ Found on 2026-12-03 in the same consolidation. [ADR 0295](../adr/0295-catalog-an
 
 Recommendation: the decision of the Find sheets (findings 93 to 96) gives the results of each page search, also in the Add sheet of a page. Then the code or ADR 0295 item 80 changes.
 
-Status: open. [ADR 0298](../adr/0298-a-page-search-has-three-groups-and-a-found-release-says-what-it-gives.md) gives it, and [Task 282](../tasks/studio-v1-task-282-the-find-sheet-findings-of-the-rc35-check.md) builds it.
+Status: built. [Task 282](../tasks/studio-v1-task-282-the-find-sheet-findings-of-the-rc35-check.md) builds it, with [ADR 0298](../adr/0298-a-page-search-has-three-groups-and-a-found-release-says-what-it-gives.md).
 
 ### Finding 102: an ended show with an MP3 stream shows the stream as its recording
 

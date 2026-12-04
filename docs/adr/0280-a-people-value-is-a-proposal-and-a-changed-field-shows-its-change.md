@@ -8,6 +8,7 @@
 - Operator choice: "Tinted field", with the pencil, in a color that is not the accent. Then "B Teal", from a mockup in the two themes.
 - Technical choices: items 3 to 9 and 11 to 15 are choices of the main session, after an independent review.
 - Review: gpt-6-astra on 2026-11-29 found 11 gaps in the first text. This text corrects each one.
+- Changed by: [ADR 0301](0301-a-changed-field-has-an-undo-button.md) items 1 to 8, on 2026-12-03. Items 12, 13 and 15: a changed field shows the Undo button of musicindex ADR 0113 in place of the pencil, and an entry, a list and a tab show a count.
 - Changes: [ADR 0279](0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md) items 5, 9, 10, 11 and 15. Studio proposes the key and the website of a person, and it does not fill them in Review.
 - Changes: [ADR 0277](0277-shell-and-navigation.md) item 80 and [ADR 0259](0259-studio-checks-each-feed-and-the-left-panel-marks-its-state.md) item 15. The pencil of a changed row, of a tab and of the Catalog mark "Changes not written" uses the color `changed`, not `--accent`.
 - Changes: [ADR 0227](0227-undo-and-redo.md) item 10. **Use All** in Review is a route of item 10, and **Use** and **Use All** in the editor are not.

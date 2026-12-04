@@ -185,6 +185,7 @@ This is the index of the project documents. The user guide is in the root [READM
 - [ADR 0278: People](adr/0278-people.md)
 - [ADR 0279: A credit name is a name, and Studio fills the key and the website of a credit](adr/0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md)
 - [ADR 0280: A People value is a proposal, and a changed field shows its change](adr/0280-a-people-value-is-a-proposal-and-a-changed-field-shows-its-change.md)
+- [ADR 0301: A changed field has an Undo button](adr/0301-a-changed-field-has-an-undo-button.md)
 - [ADR 0281: A track page has tabs, and the profile of a person holds its values](adr/0281-a-track-page-has-tabs-and-the-profile-of-a-person-holds-its-values.md)
 - [ADR 0295: Catalog and Overview](adr/0295-catalog-and-overview.md)
 - [ADR 0299: Feed moves and retirement](adr/0299-feed-moves-and-retirement.md)
@@ -521,6 +522,7 @@ This is the index of the project documents. The user guide is in the root [READM
 - [Studio v1 task 280: The People findings of the rc.35 check](tasks/studio-v1-task-280-the-people-findings-of-the-rc35-check.md)
 - [Studio v1 task 281: The Catalog findings of the rc.35 check](tasks/studio-v1-task-281-the-catalog-findings-of-the-rc35-check.md)
 - [Studio v1 task 282: The Find sheet findings of the rc.35 check](tasks/studio-v1-task-282-the-find-sheet-findings-of-the-rc35-check.md)
+- [Studio v1 task 283: A changed field has an Undo button](tasks/studio-v1-task-283-a-changed-field-has-an-undo-button.md)
 
 ## Reviews
 

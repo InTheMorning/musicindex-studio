@@ -7,6 +7,7 @@
 - Operator choice: 2026-11-29, for finding 20 of the [UI findings](../reviews/2026-11-23-ui-findings.md). The person tab "Feeds" has the label "Credits", because the row "Credits" of Profile opens it (item 93). The tab ID stays `feeds`.
 - Changed by: [ADR 0280](0280-a-people-value-is-a-proposal-and-a-changed-field-shows-its-change.md) item 15, on 2026-11-29. Item 80: the pencil uses the color `changed` of musicindex ADR 0105, not `--accent`.
 - Changed by: [ADR 0281](0281-a-track-page-has-tabs-and-the-profile-of-a-person-holds-its-values.md) items 2, 6, 17 and 18, on 2026-11-30. Item 49: a track page has tabs. Item 52: `pages.js` gives the tabs of a track page. Items 93 and 94: the tab **Profile** holds the pictures, the websites and the Nostr keys, and the head does not list the keys.
+- Changed by: [ADR 0301](0301-a-changed-field-has-an-undo-button.md) item 7, on 2026-12-03. Item 80: a changed tab shows the count of musicindex ADR 0113 R-UNDO-2, not a pencil.
 - Supersedes: [ADR 0017](../archive/adr/0017-local-api-access.md), Access To The Local API.
 - Supersedes: [ADR 0029](../archive/adr/0029-editor-pages-toolbar-and-three-levels.md), Editor Pages, The Toolbar And Three Background Levels.
 - Supersedes: [ADR 0069](../archive/adr/0069-the-outline-head-opens-the-feed-page.md), The Outline Head Opens The Feed Page.

@@ -287,6 +287,38 @@ async fn the_retire_state_gives_the_index_answer_and_the_request_address() {
     assert_eq!(index.requests(), 0);
 }
 
+/// ADR 0300 item 15: the state gives the hide podping as sent only after the
+/// queue sends it.
+async fn assert_hide_podping_follows_the_queue(app: &App, id: i64, hide_time: i64) {
+    let connection = rusqlite::Connection::open(app.data.path().join("collection.sqlite")).unwrap();
+    connection
+        .execute(
+            "INSERT INTO announcements (feed_id, url, podping, state, created_at, next_at) VALUES (?1, 'https://music.example/a.xml', 1, 'waiting', ?2, ?2)",
+            rusqlite::params![id, hide_time],
+        )
+        .unwrap();
+    assert_eq!(
+        state(app, id).await["hide_podping"],
+        false,
+        "ADR 0300 item 15: report false while the hide podping waits. Fix retire_facts."
+    );
+    let sent_rows = connection
+        .execute(
+            "UPDATE announcements SET state = 'sent' WHERE feed_id = ?1 AND podping = 1 AND created_at = ?2 AND state = 'waiting'",
+            rusqlite::params![id, hide_time],
+        )
+        .unwrap();
+    assert!(
+        sent_rows > 0,
+        "ADR 0300 item 15: send the queued podping of the hide write. Fix the test update."
+    );
+    assert_eq!(
+        state(app, id).await["hide_podping"],
+        true,
+        "ADR 0300 item 15: report the sent podping of the hide write. Fix retire_facts."
+    );
+}
+
 #[tokio::test]
 async fn a_retire_sets_the_switch_in_the_draft_and_the_state_follows_the_write() {
     let index = CountingIndex::start(404, "{}");
@@ -294,22 +326,217 @@ async fn a_retire_sets_the_switch_in_the_draft_and_the_state_follows_the_write()
     let base = format!("/api/v1/feeds/{id}");
 
     let (status, draft) = call(&app, "POST", &format!("{base}/retire"), None).await;
-    assert_eq!(status, StatusCode::OK, "{draft}");
-    assert_eq!(draft["hidden"], true);
-    assert_eq!(state(&app, id).await["ask"], "draft_only");
+    assert_eq!(
+        status,
+        StatusCode::OK,
+        "ADR 0300 item 10: start the retire draft. Fix retire_on. {draft}"
+    );
+    assert_eq!(
+        draft["hidden"], true,
+        "ADR 0300 item 10: hide the feed in the draft. Fix retire_on."
+    );
+    let draft_state = state(&app, id).await;
+    assert_eq!(
+        draft_state["ask"], "draft_only",
+        "ADR 0300 item 10: report the draft hide. Fix retire_facts."
+    );
+    assert_eq!(
+        draft_state["hosted_hides"], false,
+        "ADR 0300 item 12: report that the hosted file is still visible. Fix retire_facts."
+    );
+    assert_eq!(
+        draft_state["hide_written_at"],
+        Value::Null,
+        "ADR 0300 item 12: give no hide time before the write. Fix retire_facts."
+    );
 
     let (_, diff) = call(&app, "GET", &format!("{base}/diff"), None).await;
     approve_and_write(&app, id, &diff).await;
-    assert_eq!(state(&app, id).await["ask"], "written");
+    let written_state = state(&app, id).await;
+    assert_eq!(
+        written_state["ask"], "written",
+        "ADR 0300 item 12: report the written hide. Fix retire_facts."
+    );
+    assert_eq!(
+        written_state["hosted_hides"], true,
+        "ADR 0300 item 12: report that the hosted file hides the feed. Fix retire_facts."
+    );
+    assert!(
+        written_state["hide_written_at"].as_i64().is_some(),
+        "ADR 0300 item 12: give the time of the write that hid the feed. Fix retire_facts."
+    );
+    assert_eq!(
+        written_state["hide_podping"], false,
+        "ADR 0300 item 15: report no sent podping while it waits. Fix retire_facts."
+    );
+    let hide_time = written_state["hide_written_at"].as_i64().unwrap();
+    assert_hide_podping_follows_the_queue(&app, id, hide_time).await;
 
     // "Stop Retiring" clears the switch in a new draft, and the user writes it.
     let (status, draft) = call(&app, "DELETE", &format!("{base}/retire"), None).await;
-    assert_eq!(status, StatusCode::OK, "{draft}");
-    assert_eq!(draft["hidden"], false);
-    assert_eq!(state(&app, id).await["ask"], "written_cleared");
+    assert_eq!(
+        status,
+        StatusCode::OK,
+        "ADR 0300 item 10: start the Stop Retiring draft. Fix retire_off. {draft}"
+    );
+    assert_eq!(
+        draft["hidden"], false,
+        "ADR 0300 item 10: clear the hide in the draft. Fix retire_off."
+    );
+    assert_eq!(
+        state(&app, id).await["ask"],
+        "written_cleared",
+        "ADR 0300 item 10: report the draft that clears a written hide. Fix retire_facts."
+    );
     let (_, diff) = call(&app, "GET", &format!("{base}/diff"), None).await;
     approve_and_write(&app, id, &diff).await;
-    assert_eq!(state(&app, id).await["ask"], "no");
+    let stopped_state = state(&app, id).await;
+    assert_eq!(
+        stopped_state["ask"], "no",
+        "ADR 0300 item 10: clear the retire state after the write. Fix retire_facts."
+    );
+    assert_eq!(
+        stopped_state["hide_written_at"],
+        Value::Null,
+        "ADR 0300 item 12: clear the hide time after Stop Retiring is written. Fix retire_facts."
+    );
+}
+
+#[tokio::test]
+async fn delete_draft_lists_candidates_and_uses_only_the_selected_files() {
+    let index = CountingIndex::start(404, "{}");
+    let mut xml = feed_xml("Album", &guid_tag());
+    xml = xml.replace(
+        "</channel>",
+        "<item><enclosure url=\"https://music.example/two.mp3\" length=\"4\" type=\"audio/mpeg\"/></item><item><enclosure url=\"https://music.example/three.mp3\" length=\"6\" type=\"audio/mpeg\"/></item></channel>",
+    );
+    let (app, id) = app_with(&index.url(), &xml).await;
+    for (path, bytes) in [
+        ("one.mp3", b"audio".as_slice()),
+        ("two.mp3", b"more"),
+        ("three.mp3", b"third"),
+    ] {
+        std::fs::write(app.feeds.path().join(path), bytes).unwrap();
+    }
+    let (_, connectors) = call(&app, "GET", "/api/v1/connectors", None).await;
+    let host = connectors[0]["id"].as_i64().unwrap();
+    let (status, _) = call(&app, "POST", &format!("/api/v1/hosts/{host}/scan"), None).await;
+    assert_eq!(
+        status,
+        StatusCode::OK,
+        "ADR 0300 item 2: scan the local files for delete candidates. Fix the test setup."
+    );
+    let path = format!("/api/v1/feeds/{id}/delete/draft");
+    let (status, all) = call(&app, "POST", &path, Some(json!({ "with_files": true }))).await;
+    assert_eq!(
+        status,
+        StatusCode::OK,
+        "ADR 0300 item 2: return the delete candidates. Fix delete_draft."
+    );
+    let candidates = all["summary"]["candidates"].as_array().unwrap();
+    assert_eq!(
+        candidates.len(),
+        3,
+        "ADR 0300 item 2: list each removable file candidate. Fix DeleteSummary."
+    );
+    assert_delete_candidates(candidates);
+    assert_eq!(
+        all["summary"]["deletes"].as_array().unwrap().len(),
+        4,
+        "ADR 0300 item 3: select each candidate when files is omitted. Fix delete_draft."
+    );
+    let chosen = [
+        candidates[0]["id"].as_str().unwrap(),
+        candidates[1]["id"].as_str().unwrap(),
+    ];
+    let (status, selected) = call(
+        &app,
+        "POST",
+        &path,
+        Some(json!({ "with_files": true, "files": chosen })),
+    )
+    .await;
+    assert_eq!(
+        status,
+        StatusCode::OK,
+        "ADR 0300 item 3: accept selected candidate IDs. Fix delete_draft."
+    );
+    let mut selected_paths: Vec<&str> = selected["summary"]["deletes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|file| file["path"].as_str().unwrap())
+        .collect();
+    selected_paths.sort_unstable();
+    let mut expected_paths = vec![
+        chosen[0].rsplit(':').next().unwrap(),
+        chosen[1].rsplit(':').next().unwrap(),
+        "a.xml",
+    ];
+    expected_paths.sort_unstable();
+    assert_eq!(
+        selected_paths, expected_paths,
+        "ADR 0300 item 3: delete only selected files and the feed file. Fix start_delete_draft_with_selection."
+    );
+    let (status, _) = call(
+        &app,
+        "POST",
+        &path,
+        Some(json!({ "with_files": true, "files": ["999:missing.mp3"] })),
+    )
+    .await;
+    assert_eq!(
+        status,
+        StatusCode::BAD_REQUEST,
+        "ADR 0300 item 3: refuse an ID outside candidates. Fix delete_draft."
+    );
+}
+
+fn assert_delete_candidates(candidates: &[Value]) {
+    let mut paths = Vec::new();
+    for candidate in candidates {
+        assert!(
+            candidate["id"].as_str().is_some(),
+            "ADR 0300 item 2: give each candidate its ID. Fix DeleteCandidate."
+        );
+        assert!(
+            candidate["type"].as_str().is_some(),
+            "ADR 0300 item 2: give each candidate its type. Fix DeleteCandidate."
+        );
+        assert!(
+            candidate["size"].as_u64().is_some(),
+            "ADR 0300 item 2: give the known candidate size. Fix DeleteCandidate."
+        );
+        let path = candidate["path"].as_str().unwrap();
+        paths.push(path);
+        assert_eq!(
+            candidate["id"].as_str().unwrap().rsplit(':').next(),
+            Some(path),
+            "ADR 0300 item 2: join the candidate path to its ID. Fix DeleteCandidate."
+        );
+        assert_eq!(
+            candidate["type"], "audio",
+            "ADR 0300 item 2: give the audio type of each candidate. Fix DeleteCandidate."
+        );
+        let known_size = match path {
+            "one.mp3" | "three.mp3" => Some(5),
+            "two.mp3" => Some(4),
+            _ => None,
+        };
+        let Some(known_size) = known_size else {
+            panic!("ADR 0300 item 2: give a known candidate path. Fix DeleteCandidate: {path}");
+        };
+        assert_eq!(
+            candidate["size"], known_size,
+            "ADR 0300 item 2: give the known size of each candidate. Fix DeleteCandidate."
+        );
+    }
+    paths.sort_unstable();
+    assert_eq!(
+        paths,
+        ["one.mp3", "three.mp3", "two.mp3"],
+        "ADR 0300 item 2: give the path of each candidate. Fix DeleteCandidate."
+    );
 }
 
 #[tokio::test]

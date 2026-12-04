@@ -275,6 +275,46 @@ fn a_deleted_hidden_feed_opens_read_only_and_counts_its_hide_as_written() {
 }
 
 #[test]
+fn a_write_that_keeps_the_feed_hidden_keeps_the_hide_write_time() {
+    let (mut e, feed) = setup();
+    pipeline::start_draft(&e.collection, e.connector.as_ref(), feed).unwrap();
+    feed_retire::set_retire(&e.collection, feed, true).unwrap();
+    let hide_diff = pipeline::diff(&e.collection, &e.hosts, &e.library, feed).unwrap();
+    write(&mut e, feed, &hide_diff.id).unwrap();
+    let hide_time = feed_retire::retire_facts(&e.collection, &e.library, feed)
+        .unwrap()
+        .hide_written_at
+        .expect("the hide write has a recorded time");
+
+    pipeline::start_draft(&e.collection, e.connector.as_ref(), feed).unwrap();
+    pipeline::edit_draft(&e.collection, feed, |draft| {
+        draft.title = Some("Album, updated".to_owned());
+    })
+    .unwrap();
+    let next_diff = pipeline::diff(&e.collection, &e.hosts, &e.library, feed).unwrap();
+    write(&mut e, feed, &next_diff.id).unwrap();
+    assert_eq!(
+        feed_retire::retire_facts(&e.collection, &e.library, feed)
+            .unwrap()
+            .hide_written_at,
+        Some(hide_time),
+        "ADR 0300 item 12: keep the time of the write that hid the feed. Fix record_feed_write."
+    );
+
+    pipeline::start_draft(&e.collection, e.connector.as_ref(), feed).unwrap();
+    feed_retire::set_retire(&e.collection, feed, false).unwrap();
+    let stop_diff = pipeline::diff(&e.collection, &e.hosts, &e.library, feed).unwrap();
+    write(&mut e, feed, &stop_diff.id).unwrap();
+    assert_eq!(
+        feed_retire::retire_facts(&e.collection, &e.library, feed)
+            .unwrap()
+            .hide_written_at,
+        None,
+        "ADR 0300 item 12: clear the hide time after Stop Retiring is written. Fix record_feed_write."
+    );
+}
+
+#[test]
 fn a_deleted_visible_feed_does_not_count_as_written_cleared() {
     let (mut e, feed) = setup();
     let deletion =
@@ -322,6 +362,21 @@ fn the_files_option_deletes_its_files_and_keeps_a_file_that_a_different_feed_use
         "music",
         "files/cover.jpg",
         "files/two.mp3",
+    );
+    let shared_id = format!("{}:files/cover.jpg", e.connector_id.0);
+    let error = feed_delete::start_delete_draft_with_selection(
+        &e.collection,
+        &e.hosts,
+        &e.library,
+        feed,
+        true,
+        Some(&[shared_id]),
+    )
+    .unwrap_err();
+    assert_eq!(
+        error.kind(),
+        PipelineErrorKind::InvalidOperation,
+        "ADR 0300 item 21: refuse a shared file that is not a candidate. Fix the selection check."
     );
     let draft =
         feed_delete::start_delete_draft(&e.collection, &e.hosts, &e.library, feed, true).unwrap();

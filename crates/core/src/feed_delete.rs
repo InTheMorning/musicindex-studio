@@ -39,10 +39,26 @@ pub struct StayingFile {
 /// and 11).
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 pub struct DeleteSummary {
+    /// Each file the user can select for deletion.
+    pub candidates: Vec<DeleteCandidate>,
     /// Each file that the write deletes. The feed file is the last one.
     pub deletes: Vec<HostOperation>,
     /// Each file that stays, with the reason. The sheet counts them.
     pub stays: Vec<StayingFile>,
+}
+
+/// A file that the files option can remove.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct DeleteCandidate {
+    /// The connector ID and path, joined by a colon.
+    pub id: String,
+    /// The file type.
+    #[serde(rename = "type")]
+    pub file_type: String,
+    /// The size in bytes.
+    pub size: u64,
+    /// The path on the file host.
+    pub path: String,
 }
 
 /// A delete draft with its diff.
@@ -58,6 +74,7 @@ pub struct DeleteDraft {
 #[must_use]
 pub fn summary(diff: &Diff) -> DeleteSummary {
     DeleteSummary {
+        candidates: Vec::new(),
         deletes: diff
             .operations
             .iter()
@@ -102,6 +119,23 @@ pub fn start_delete_draft(
     id: FeedId,
     with_files: bool,
 ) -> Result<DeleteDraft, PipelineError> {
+    start_delete_draft_with_selection(collection, hosts, library, id, with_files, None)
+}
+
+/// Start a delete draft with an explicit list of file candidates.
+///
+/// # Errors
+///
+/// Gives a [`PipelineError`] when a selected ID is not a candidate, or the
+/// delete draft cannot start.
+pub fn start_delete_draft_with_selection(
+    collection: &Collection,
+    hosts: &Hosts,
+    library: &Library,
+    id: FeedId,
+    with_files: bool,
+    files: Option<&[String]>,
+) -> Result<DeleteDraft, PipelineError> {
     if collection.has_draft_feed_delete(id)? {
         pipeline::discard_draft(collection, id)?;
     } else if collection.draft(id)?.is_some() && pipeline::draft_changed(collection, id)? {
@@ -123,9 +157,48 @@ pub fn start_delete_draft(
         if with_files {
             add_file_deletes(collection, hosts, &draft, id)?;
         }
+        if let Some(selected) = files {
+            let candidates = pipeline::diff(collection, hosts, library, id)?
+                .operations
+                .into_iter()
+                .filter(|operation| {
+                    operation.kind == OperationKind::Delete && !operation.deletes_feed_file
+                })
+                .map(|operation| format!("{}:{}", operation.connector_id.0, operation.path))
+                .collect::<Vec<_>>();
+            let operations = collection.draft_operations(id)?;
+            if let Some(unknown) = selected.iter().find(|file| !candidates.contains(file)) {
+                return Err(PipelineError::new(
+                    PipelineErrorKind::InvalidOperation,
+                    format!(
+                        "ADR 0300 item 21: file {unknown} is not a delete candidate. Fix the files selection."
+                    ),
+                ));
+            }
+            for operation in operations {
+                if operation.kind == DraftOperationKind::Delete {
+                    let key = format!("{}:{}", operation.connector_id.0, operation.path);
+                    if !selected.contains(&key) {
+                        collection.remove_draft_operation(id, operation.id)?;
+                    }
+                }
+            }
+        }
         let diff = pipeline::diff(collection, hosts, library, id)?;
+        let mut delete_summary = summary(&diff);
+        delete_summary.candidates = delete_summary
+            .deletes
+            .iter()
+            .filter(|operation| !operation.deletes_feed_file)
+            .map(|operation| DeleteCandidate {
+                id: format!("{}:{}", operation.connector_id.0, operation.path),
+                file_type: file_type(&operation.path).to_owned(),
+                size: operation.size,
+                path: operation.path.clone(),
+            })
+            .collect();
         Ok(DeleteDraft {
-            summary: summary(&diff),
+            summary: delete_summary,
             diff,
         })
     })();
@@ -133,6 +206,31 @@ pub fn start_delete_draft(
         pipeline::discard_draft(collection, id)?;
     }
     started
+}
+
+fn file_type(path: &str) -> &'static str {
+    match path
+        .rsplit_once('.')
+        .map(|(_, extension)| extension.to_ascii_lowercase())
+    {
+        Some(extension)
+            if matches!(
+                extension.as_str(),
+                "mp3" | "m4a" | "flac" | "wav" | "ogg" | "opus" | "aac"
+            ) =>
+        {
+            "audio"
+        }
+        Some(extension)
+            if matches!(
+                extension.as_str(),
+                "jpg" | "jpeg" | "png" | "gif" | "webp" | "avif"
+            ) =>
+        {
+            "image"
+        }
+        _ => "other",
+    }
 }
 
 /// Add a delete of each audio file, each image file and each pointer file of

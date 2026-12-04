@@ -92,6 +92,12 @@ pub struct RetireState {
     pub removal_done: bool,
     /// Step 3.
     pub delete: FileDelete,
+    /// True when the hosted file hides the feed.
+    pub hosted_hides: bool,
+    /// The time of the write that hid the feed.
+    pub hide_written_at: Option<i64>,
+    /// True when that write sent a podping.
+    pub hide_podping: bool,
 }
 
 /// The facts of step 1 and step 3, and the `podcast:guid` for the read of
@@ -109,6 +115,12 @@ pub struct RetireFacts {
     pub public_address: Option<String>,
     /// The last move of the feed that Studio completed.
     pub last_move: Option<LastWrittenMove>,
+    /// Whether the hosted file hides the feed.
+    pub hosted_hides: bool,
+    /// The time of the write that hid the feed.
+    pub hide_written_at: Option<i64>,
+    /// Whether that write sent a podping.
+    pub hide_podping: bool,
 }
 
 /// Collect the local facts of the retire state of a feed.
@@ -128,9 +140,9 @@ pub fn retire_facts(
         None
     };
     let deleted = collection.feed_host_delete(id)?.is_some();
-    let written = (deleted && draft.as_ref().is_some_and(Feed::hidden))
-        || pipeline::written_copy(collection, Some(library), &row)
-            .is_some_and(|feed| feed.hidden());
+    let hosted_hides =
+        pipeline::written_copy(collection, Some(library), &row).is_some_and(|feed| feed.hidden());
+    let written = (deleted && draft.as_ref().is_some_and(Feed::hidden)) || hosted_hides;
     let ask = match (written, draft.as_ref().map(Feed::hidden)) {
         (false, Some(true)) => RetireAsk::DraftOnly,
         (true, Some(false)) => RetireAsk::WrittenCleared,
@@ -148,12 +160,26 @@ pub fn retire_facts(
     };
     let public_address = outside::address_of(&row);
     let last_move = outside::last_written_move(collection, &row)?;
+    let write = collection.feed_write(id)?;
+    let hide_written_at = write.and_then(|write| write.hide_written_at);
+    let hide_podping = if let Some(written_at) = hide_written_at {
+        collection.announcements(id)?.iter().any(|announcement| {
+            announcement.created_at == written_at
+                && announcement.podping
+                && announcement.state == crate::announce::AnnouncementState::Sent
+        })
+    } else {
+        false
+    };
     Ok(RetireFacts {
         ask,
         delete,
         guid,
         public_address,
         last_move,
+        hosted_hides,
+        hide_written_at,
+        hide_podping,
     })
 }
 
@@ -240,6 +266,9 @@ pub fn retire_state(facts: &RetireFacts, removal: IndexRemoval) -> RetireState {
         ),
         removal,
         delete: facts.delete,
+        hosted_hides: facts.hosted_hides,
+        hide_written_at: facts.hide_written_at,
+        hide_podping: facts.hide_podping,
     }
 }
 

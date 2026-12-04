@@ -41,6 +41,9 @@ fn a_guid_at_a_different_address_gives_a_leftover_copy_with_step_2_done() {
         guid: Some("g".to_owned()),
         public_address: Some("https://music.example/a.xml".to_owned()),
         last_move: None,
+        hosted_hides: false,
+        hide_written_at: None,
+        hide_podping: false,
     };
     assert!(retire_state(&facts, removal).removal_done);
 }
@@ -137,6 +140,9 @@ mod answers {
             guid: Some(GUID.to_owned()),
             public_address: None,
             last_move: None,
+            hosted_hides: false,
+            hide_written_at: None,
+            hide_podping: false,
         }
     }
 

@@ -904,6 +904,22 @@ pub fn delete_addresses(
     feed: FeedId,
     with_files: bool,
 ) -> Result<Vec<String>, PipelineError> {
+    delete_addresses_with_selection(collection, hosts, feed, with_files, None)
+}
+
+/// Give manual-host addresses for the selected file candidates.
+///
+/// # Errors
+///
+/// Gives a pipeline error when the feed does not use a manual host or Studio
+/// cannot read a feed.
+pub fn delete_addresses_with_selection(
+    collection: &Collection,
+    hosts: &Hosts,
+    feed: FeedId,
+    with_files: bool,
+    selected: Option<&[String]>,
+) -> Result<Vec<String>, PipelineError> {
     let row = collection.feed(feed)?;
     let connector = row.connector_id.ok_or_else(|| {
         PipelineError::new(PipelineErrorKind::ReadOnly, "the feed has no file host")
@@ -940,15 +956,37 @@ pub fn delete_addresses(
         }
     }
     if with_files {
+        let mut candidates = Vec::new();
         for file in collection.manual_host_files(connector)? {
             let library_file = collection.library_file(file.library_file_id)?;
             if library_file.feed_id == feed
                 && feed_addresses
                     .iter()
                     .any(|address| address == &file.address)
-                && !addresses.contains(&file.address)
             {
-                addresses.push(file.address);
+                candidates.push(file.address);
+            }
+        }
+        if let Some(selected) = selected
+            && let Some(unknown) = selected.iter().find(|id| {
+                !candidates
+                    .iter()
+                    .any(|address| id == &&format!("{}:{}", connector.0, address))
+            })
+        {
+            return Err(PipelineError::new(
+                PipelineErrorKind::InvalidOperation,
+                format!(
+                    "ADR 0300 item 21: file {unknown} is not a delete candidate. Fix the files selection."
+                ),
+            ));
+        }
+        for address in candidates {
+            if !addresses.contains(&address)
+                && selected
+                    .is_none_or(|selected| selected.contains(&format!("{}:{address}", connector.0)))
+            {
+                addresses.push(address);
             }
         }
     }
@@ -989,7 +1027,24 @@ pub fn check_deleted(
     feed: FeedId,
     with_files: bool,
 ) -> Result<Vec<String>, PipelineError> {
-    let addresses = delete_addresses(collection, hosts, feed, with_files)?;
+    check_deleted_with_selection(collection, hosts, web, feed, with_files, None)
+}
+
+/// Check the selected manual-host addresses after deletion.
+///
+/// # Errors
+///
+/// Gives a pipeline error when the feed does not use a manual host or the
+/// check fails.
+pub fn check_deleted_with_selection(
+    collection: &mut Collection,
+    hosts: &Hosts,
+    web: &Web,
+    feed: FeedId,
+    with_files: bool,
+    selected: Option<&[String]>,
+) -> Result<Vec<String>, PipelineError> {
+    let addresses = delete_addresses_with_selection(collection, hosts, feed, with_files, selected)?;
     let mut still_answers = Vec::new();
     for address in addresses {
         if crate::outside::read_hosted(web, &address).is_some() {

@@ -6053,6 +6053,17 @@ fn write_draft_signed_inner(
             .and_then(crate::datetime::parse_rfc2822)
             .map(|moment| moment.seconds),
     )?;
+    let hide_written_at = if feed.hidden() {
+        Some(
+            collection
+                .feed_write(id)?
+                .and_then(|write| write.hide_written_at)
+                .unwrap_or_else(|| i64::try_from(now).unwrap_or(i64::MAX)),
+        )
+    } else {
+        None
+    };
+    collection.set_hide_written_at(id, hide_written_at)?;
     collection.record_written_xml(id, &draft.draft_xml)?;
     announce::queue(collection, id, &announcements, &Timing::DEFAULT, now)?;
 

@@ -417,6 +417,110 @@ fn manual_delete_addresses_skip_a_file_used_by_another_feed() {
 }
 
 #[test]
+fn a_manual_delete_uses_the_selected_file_addresses_for_its_check() {
+    let mut s = setup();
+    let feed = new_album(&mut s, "feed.xml");
+    let manual = add_manual_host(&mut s);
+    let server = studio_core::testing::TestServer::start(vec![
+        ("/feed.xml", 200, b"feed".to_vec()),
+        ("/selected.mp3", 200, b"selected".to_vec()),
+        ("/other.mp3", 200, b"other".to_vec()),
+    ]);
+    let feed_url = server.url("/feed.xml");
+    let selected_url = server.url("/selected.mp3");
+    let other_url = server.url("/other.mp3");
+    let selection =
+        manual_file_selection(&mut s, feed, manual, &feed_url, &selected_url, &other_url);
+    let addresses = studio_core::manual_upload::delete_addresses_with_selection(
+        &s.collection,
+        &s.hosts,
+        feed,
+        true,
+        Some(&selection),
+    )
+    .unwrap();
+    assert_eq!(
+        addresses,
+        [feed_url.clone(), selected_url.clone()],
+        "ADR 0300 item 21: list only the selected manual file addresses. Fix delete_addresses_with_selection."
+    );
+
+    let web = studio_core::web::Web::new();
+    let still_answers = studio_core::manual_upload::check_deleted_with_selection(
+        &mut s.collection,
+        &s.hosts,
+        &web,
+        feed,
+        true,
+        Some(&selection),
+    )
+    .unwrap();
+    assert_eq!(
+        still_answers,
+        [feed_url, selected_url],
+        "ADR 0300 item 21: check only the selected manual file addresses. Fix check_deleted_with_selection."
+    );
+    assert_eq!(
+        server.requests("/feed.xml"),
+        1,
+        "ADR 0300 item 21: check the feed address. Fix check_deleted_with_selection."
+    );
+    assert_eq!(
+        server.requests("/selected.mp3"),
+        1,
+        "ADR 0300 item 21: check the selected file address. Fix check_deleted_with_selection."
+    );
+    assert_eq!(
+        server.requests("/other.mp3"),
+        0,
+        "ADR 0300 item 21: do not check an unselected file address. Fix check_deleted_with_selection."
+    );
+}
+
+fn manual_file_selection(
+    s: &mut Setup,
+    feed: FeedId,
+    manual: ConnectorId,
+    feed_url: &str,
+    selected_url: &str,
+    other_url: &str,
+) -> Vec<String> {
+    s.collection
+        .set_feed_location(feed, manual, "feed.xml", Some(feed_url))
+        .unwrap();
+    let xml = format!(
+        "<rss><channel><title>Album</title><item><enclosure url=\"{selected_url}\" length=\"1\" type=\"audio/mpeg\"/><enclosure url=\"{other_url}\" length=\"1\" type=\"audio/mpeg\"/></item></channel></rss>"
+    );
+    s.collection.record_feed_write(feed, 1, None).unwrap();
+    s.collection
+        .record_written_xml(feed, xml.as_bytes())
+        .unwrap();
+    s.collection.delete_draft(feed).unwrap();
+    for (name, address, hash) in [
+        ("selected.mp3", selected_url, "selected"),
+        ("other.mp3", other_url, "other"),
+    ] {
+        let file = s
+            .collection
+            .add_library_file(
+                feed,
+                name,
+                1,
+                Some(hash),
+                "audio/mpeg",
+                true,
+                Some(address),
+                None,
+            )
+            .unwrap();
+        s.collection
+            .put_manual_host_file(manual, file, address, 1, "audio/mpeg", hash)
+            .unwrap();
+    }
+    vec![format!("{}:{selected_url}", manual.0)]
+}
+
+#[test]
 fn a_write_of_a_placeholder_feed_puts_the_file_and_queues_no_announcement() {
     let mut s = setup();
     let id = new_album(&mut s, "my-album.xml");

@@ -808,6 +808,9 @@ CREATE TABLE manual_feed_addresses (
     PRIMARY KEY (feed_id, address)
 );
 ",
+    r"
+ALTER TABLE feed_writes ADD COLUMN hide_written_at INTEGER;
+",
 ];
 
 /// `root` as a relative path under `data_dir`, when it is a folder inside
@@ -1194,6 +1197,8 @@ pub struct FeedWrite {
     /// The `lastBuildDate` of the written file, in seconds after the Unix
     /// epoch. It is none when the file has no date that Studio can read.
     pub build_date: Option<i64>,
+    /// The time of the write that first hid the feed, when it remains hidden.
+    pub hide_written_at: Option<i64>,
 }
 
 /// The last feed move that Studio completed (ADR 0184 item 3).
@@ -2181,6 +2186,23 @@ impl Collection {
         Ok(())
     }
 
+    /// Set the time of the write that hid a feed, or clear it.
+    ///
+    /// # Errors
+    ///
+    /// Gives a [`CollectionError`] when SQLite fails.
+    pub fn set_hide_written_at(
+        &self,
+        feed: FeedId,
+        written_at: Option<i64>,
+    ) -> Result<(), CollectionError> {
+        self.db.execute(
+            "UPDATE feed_writes SET hide_written_at = ?2 WHERE feed_id = ?1",
+            params![feed.0, written_at],
+        )?;
+        Ok(())
+    }
+
     /// Record the first confirmation from Music Index for the current write.
     ///
     /// An answer for an older write changes nothing.
@@ -2243,13 +2265,14 @@ impl Collection {
         Ok(self
             .db
             .query_row(
-                "SELECT written_at, build_date, index_read_at FROM feed_writes WHERE feed_id = ?1",
+                "SELECT written_at, build_date, index_read_at, hide_written_at FROM feed_writes WHERE feed_id = ?1",
                 [feed.0],
                 |row| {
                     Ok(FeedWrite {
                         written_at: row.get(0)?,
                         build_date: row.get(1)?,
                         index_read_at: row.get(2)?,
+                        hide_written_at: row.get(3)?,
                     })
                 },
             )
@@ -5933,7 +5956,8 @@ mod tests {
         collection
             .db
             .execute_batch(
-                "ALTER TABLE feed_writes DROP COLUMN index_read_at;
+                "ALTER TABLE feed_writes DROP COLUMN hide_written_at;
+             ALTER TABLE feed_writes DROP COLUMN index_read_at;
              ALTER TABLE outside_checks DROP COLUMN folder_result;
              DROP TABLE manual_host_files;
              DROP TABLE manual_upload_sessions;
@@ -5954,7 +5978,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("collection.sqlite");
         let collection = Collection::open(&path).unwrap();
-        assert_eq!(SCHEMA_VERSION, 61);
+        assert_eq!(SCHEMA_VERSION, 62);
         assert_eq!(collection.schema_version().unwrap(), SCHEMA_VERSION);
         collection
             .add_connector("local", "Home", "{}", None)
@@ -6007,7 +6031,8 @@ mod tests {
         collection
             .db
             .execute_batch(
-                "ALTER TABLE feed_writes DROP COLUMN index_read_at;
+                "ALTER TABLE feed_writes DROP COLUMN hide_written_at;
+             ALTER TABLE feed_writes DROP COLUMN index_read_at;
              ALTER TABLE outside_checks DROP COLUMN folder_result;
              DROP TABLE catalog_step_feeds;
              DROP TABLE catalog_step_kept_levels;
@@ -6296,6 +6321,36 @@ mod tests {
             .collect();
         assert_eq!(found.len(), 1, "one migration must hold {marker:?}");
         found[0]
+    }
+
+    /// The count of the migrations that a release has shipped, and the
+    /// SHA-256 of their texts in sequence. A collection of a user holds the
+    /// `user_version` of the last migration that it ran, so each earlier
+    /// migration must stay as it is.
+    const SHIPPED_MIGRATIONS: usize = 61;
+    const SHIPPED_MIGRATIONS_SHA256: &str =
+        "fb927331ba1a148b53c8a654b87c9093ddf93c8ab1c993e666283792f9733d7e";
+
+    #[test]
+    fn a_new_migration_goes_at_the_end_of_the_list() {
+        use sha2::{Digest, Sha256};
+        let mut hash = Sha256::new();
+        for migration in &MIGRATIONS[..SHIPPED_MIGRATIONS] {
+            hash.update(migration.as_bytes());
+            hash.update([0]);
+        }
+        let digest = hash
+            .finalize()
+            .iter()
+            .fold(String::new(), |mut text, byte| {
+                use std::fmt::Write as _;
+                let _ = write!(text, "{byte:02x}");
+                text
+            });
+        assert_eq!(
+            digest, SHIPPED_MIGRATIONS_SHA256,
+            "A collection at schema N runs only the migrations after N. Add a new migration at the end of MIGRATIONS, and do not insert, remove or change an earlier one. (On 2026-12-04 a migration in the middle of the list broke each existing collection.)"
+        );
     }
 
     #[test]

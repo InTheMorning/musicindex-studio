@@ -73,6 +73,9 @@ pub(crate) struct SentDelete {
     /// The check box of ADR 0131 item 11. Off when the request omits it.
     #[serde(default)]
     with_files: bool,
+    /// The selected file IDs of ADR 0300 item 21.
+    #[serde(default)]
+    files: Option<Vec<String>>,
 }
 
 /// Start the delete draft and give its diff, its files and the names of
@@ -92,6 +95,8 @@ pub(crate) async fn delete_draft(
     .await?;
     let removal = blocking_unlocked(move || Ok(read_removal(&facts, &index))).await?;
     feed_retire::ensure_index_removed(&removal)?;
+    let selected_files = body.files.clone();
+    let manual_selection = selected_files.clone();
     let manual = blocking(shared.clone(), move |w| {
         let row = w.collection.feed(id)?;
         let is_manual = row.connector_id
@@ -99,14 +104,18 @@ pub(crate) async fn delete_draft(
             .is_some_and(|connector| connector.kind == "manual");
         if !is_manual { return Ok(None); }
         let hosts = w.hosts()?;
-        let addresses = studio_core::manual_upload::delete_addresses(
-            &w.collection, &hosts, id, body.with_files,
-        ).map_err(crate::error::ApiError::from)?;
+        let addresses = studio_core::manual_upload::delete_addresses_with_selection(
+            &w.collection, &hosts, id, body.with_files, manual_selection.as_deref(),
+        ).map_err(file_selection_error)?;
         let names = feed_retire::delete_names(&w.collection, &w.library()?, id)?;
         Ok(Some(json!({
             "manual": true,
             "names": names,
-            "summary": { "deletes": addresses.iter().map(|address| json!({ "path": address })).collect::<Vec<_>>(), "stays": [] },
+            "summary": {
+                "deletes": addresses.iter().map(|address| json!({ "path": address })).collect::<Vec<_>>(),
+                "candidates": addresses.iter().skip(1).map(|address| json!({ "id": format!("{}:{}", row.connector_id.map_or(0, |connector| connector.0), address), "type": "other", "size": 0, "path": address })).collect::<Vec<_>>(),
+                "stays": []
+            },
         })))
     }).await?;
     if let Some(answer) = manual {
@@ -116,8 +125,25 @@ pub(crate) async fn delete_draft(
         writer_check(w, id)?;
         let hosts = w.hosts()?;
         let library = w.library()?;
-        let started =
-            feed_delete::start_delete_draft(&w.collection, &hosts, &library, id, body.with_files)?;
+        let started = feed_delete::start_delete_draft_with_selection(
+            &w.collection,
+            &hosts,
+            &library,
+            id,
+            body.with_files,
+            selected_files.as_deref(),
+        )
+        .map_err(|error| {
+            if error.to_string().starts_with("ADR 0300 item 21:") {
+                crate::error::ApiError::new(
+                    axum::http::StatusCode::BAD_REQUEST,
+                    "invalid_file_selection",
+                    error.to_string(),
+                )
+            } else {
+                error.into()
+            }
+        })?;
         let names = feed_retire::delete_names(&w.collection, &library, id)?;
         let mut answer = diff_json(w, id, None)?.0;
         answer["summary"] = json!(started.summary);
@@ -131,6 +157,9 @@ pub(crate) async fn delete_draft(
 pub(crate) struct ManualDeleteConfirm {
     #[serde(default)]
     with_files: bool,
+    /// The selected file IDs of ADR 0300 item 21.
+    #[serde(default)]
+    files: Option<Vec<String>>,
 }
 
 /// Check manual-host addresses after the user confirms a hand delete.
@@ -141,20 +170,33 @@ pub(crate) async fn confirm_manual_delete(
 ) -> ApiResult {
     blocking(shared, move |w| {
         let hosts = w.hosts()?;
-        let still_answers = studio_core::manual_upload::check_deleted(
+        let still_answers = studio_core::manual_upload::check_deleted_with_selection(
             &mut w.collection,
             &hosts,
             &w.web,
             FeedId(id),
             body.with_files,
+            body.files.as_deref(),
         )
-        .map_err(crate::error::ApiError::from)?;
+        .map_err(file_selection_error)?;
         let feed = w.collection.feed(FeedId(id))?;
         Ok(Json(
             json!({ "still_answers": still_answers, "done": feed.host_deleted }),
         ))
     })
     .await
+}
+
+fn file_selection_error(error: studio_core::pipeline::PipelineError) -> crate::error::ApiError {
+    if error.to_string().starts_with("ADR 0300 item 21:") {
+        crate::error::ApiError::new(
+            axum::http::StatusCode::BAD_REQUEST,
+            "invalid_file_selection",
+            error.to_string(),
+        )
+    } else {
+        error.into()
+    }
 }
 
 /// Start the draft that brings the deleted file back to its address (ADR

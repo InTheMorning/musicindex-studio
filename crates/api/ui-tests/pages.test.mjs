@@ -26,9 +26,19 @@ test('ChannelFields in editor.js has no field Language', () => {
 test('the publisher page has no releases section (ADR 0296 item 1)', () => {
   assert.deepEqual(
     pageSequence('publisher').map((s) => s.id),
-    ['role', 'channel', 'members', 'feed'],
-    'ADR 0296 item 1: the publisher page has no releases section. Remove it from crates/api/ui/pages.js.',
+    ['role', 'channel', 'members', 'feed', 'retire'],
+    'ADR 0296 item 1 and ADR 0300 item 6: keep the publisher page free of releases and include Retire. Fix pages.js.',
   );
+});
+
+test('ADR 0300 item 6 puts Retire and remove after Feed on each feed page', () => {
+  for (const [name, options] of [['album', { release: true }], ['publisher', {}], ['playlist', {}]]) {
+    const sections = pageSequence(name, options);
+    assert.deepEqual(sections.slice(-2), [
+      { id: 'feed', tier: 'setup', rows: ['facts'] },
+      { id: 'retire', tier: 'setup' },
+    ], `ADR 0300 item 6: put Retire after Feed on ${name} in crates/api/ui/pages.js.`);
+  }
 });
 
 test('the page settings gives op3 after locked for an album only', () => {

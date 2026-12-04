@@ -1,12 +1,12 @@
 // The view data for deleting a feed from its file host (ADR 0131).
 // The API gives each state and each count. This module adds no feed rule.
 
-// The goals of the choice sheet (ADR 0131 items 1 to 4). `action` is the
+// The goals of the choice sheet (ADR 0300 items 1 to 3). `action` is the
 // stable key of a row, so the sheet does not compare titles.
 const DELETE_CHOICES = [
   {
     action: 'move',
-    title: 'Put the feed on a different file host',
+    title: 'Move the feed to a different file host',
     text: 'Apps and Music Index follow. Nothing is lost.',
     destructive: false,
   },
@@ -18,17 +18,17 @@ const DELETE_CHOICES = [
   },
   {
     action: 'delete',
-    title: 'Delete the file',
-    text: 'Music Index does not hold this feed.',
+    title: 'Delete the feed',
+    text: 'The feed stops working in each app.',
     destructive: true,
   },
 ];
 
-// The row "Delete the file" shows only after Music Index removed the entry
-// (ADR 0200 item 4).
+// The delete row stays hidden while Music Index may hold the feed (ADR 0300 item 2).
 export function deleteChoices(state) {
-  if (state?.removal_done === true) return DELETE_CHOICES;
-  return DELETE_CHOICES.slice(0, 2);
+  const choices = DELETE_CHOICES.filter((choice) => choice.action !== 'retire' || state?.hosted_hides !== true);
+  if (state?.removal_done === true) return choices;
+  return choices.filter((choice) => choice.action !== 'delete');
 }
 
 // The list for a manual-host delete uses only addresses that the core gives.
@@ -71,8 +71,11 @@ export const DELETE_POINTS = [
   { mark: '↺', text: 'You can put the file back later with', button: 'Put the File Back', after: 'on this feed' },
 ];
 
+export const DELETE_SHEET_TITLE = 'Delete the Feed';
+export const DELETE_CONFIRM_LABEL = 'Delete the Feed';
+
 // The Retire block shows when the feed asks to be removed, until the delete
-// (ADR 0284 item 1).
+// (ADR 0299 item 109).
 export function retireBlockShown(state) {
   if (!state) return false;
   return state.ask !== 'no' && state.delete !== 'done';
@@ -92,43 +95,98 @@ export function deletedNotice(feed) {
 const step = (number, title, text, done, button = null) => ({ number, title, text, done, button });
 
 export function retireCheckedLine(time) {
-  return time ? `Checked at ${time}` : null;
+  if (!time) return null;
+  const value = Number.isFinite(time)
+    ? new Date(time * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+    : time;
+  return `Checked at ${value}`;
 }
 
-// The state line of the head of the Retire block (ADR 0284 item 4).
+// The state line of the head of the Retire block (ADR 0299 item 109).
 export function retireHeadLine(state) {
-  if (state?.ask === 'written_cleared') return 'Write the draft to stop';
-  if (state?.ask === 'draft_only') return 'Write the draft to start';
+  if (state?.ask === 'written_cleared') return 'Review and write to stop.';
+  if (state?.ask === 'draft_only') return 'Review and write to start.';
   if (state?.removal_done === true) return 'Ready to delete the file';
   return 'Waiting for Music Index';
 }
 
-export function retireSteps(state, checkedAt) {
-  const askDone = state.ask === 'draft_only' || state.ask === 'written';
-  const askText = state.ask === 'draft_only'
-    ? 'Hide from apps is on in the draft.'
-    : state.ask === 'written_cleared'
-      ? 'Hide from apps is off in the draft. The last write still hides the feed.'
-      : askDone ? 'Hide from apps is on in the last write.' : 'Hide from apps is not on in the draft or last write.';
-  const removal = state.removal;
-  let removalText = 'Music Index still holds this feed.';
-  if (removal.answer === 'leftover_copy') removalText = leftoverLine(state) || removalText;
-  if (removal.answer === 'removed') removalText = 'Music Index does not hold this feed.';
-  if (removal.answer === 'held_with_other_guid') removalText = 'Music Index holds this feed with a different GUID.';
-  if (removal.answer === 'not_known_failed') removalText = `Studio could not read ${removal.address}.`;
-  if (removal.answer === 'not_known_no_guid') removalText = 'This feed has no GUID. Studio did not send a request.';
-  if (removal.answer === 'not_read') removalText = 'Studio has not checked Music Index.';
-  const removed = state.removal_done;
+// The answer of the last Music Index check, as one line of step 2
+// (ADR 0299 items 109 and 110). The core gives each answer.
+function removalLine(state) {
+  const removal = state.removal || {};
+  if (removal.answer === 'leftover_copy') return leftoverLine(state);
+  if (removal.answer === 'removed') return 'Music Index does not hold this feed.';
+  if (removal.answer === 'held_with_other_guid') return 'Music Index holds this feed with a different GUID.';
+  if (removal.answer === 'not_known_failed') return `Studio could not read ${removal.address}.`;
+  if (removal.answer === 'not_known_no_guid') return 'This feed has no GUID. Studio did not send a request.';
+  return null;
+}
+
+// The text of step 1 (ADR 0300 items 10 and 12). The core gives the write
+// time and the podping fact. With no write time, the text is "Written."
+function askLine(state) {
+  if (state.ask === 'draft_only') return 'Not written yet.';
+  if (state.ask === 'written') {
+    const time = retireCheckedLine(state.hide_written_at)?.slice('Checked at '.length);
+    const at = time ? ` at ${time}` : '';
+    return `Written${at}${state.hide_podping ? ', with a podping.' : '.'}`;
+  }
+  if (state.ask === 'written_cleared') return 'Hide from apps is off in the draft. The last write still hides the feed.';
+  return 'Hide from apps is not on in the draft or last write.';
+}
+
+export function retireSteps(state, checkedAt, now = null) {
+  const removed = state.removal_done === true;
   const deleted = state.delete === 'done';
-  const deleteButton = state.removal_done ? 'Delete the File' : null;
+  const beforeWrite = state.ask === 'draft_only';
+  const window = retireCheckWindow(state.hide_written_at, now, removed);
+  const answer = removalLine(state);
+  const checkText = beforeWrite
+    ? 'Waits for step 1.'
+    : [
+      window
+        ? 'Music Index reads the feed after the podping. Studio checks again by itself for 10 minutes.'
+        : 'Music Index reads the feed after the podping.',
+      answer,
+      'Studio cannot check Podcast Index.',
+    ].filter(Boolean).join(' ');
+  const buttons = beforeWrite ? ['Stop Retiring', 'Review'] : state.ask === 'written' ? ['Stop Retiring'] : [];
   return [
-    step(1, 'The feed asks to be removed', askText, askDone,
-      state.ask === 'draft_only' || state.ask === 'written' ? 'Stop Retiring' : null),
-    { ...step(2, 'Music Index removes the entry', `${removalText} Studio cannot check Podcast Index.`, removed, 'Check Again'), note: retireCheckedLine(checkedAt) },
-    step(3, 'Delete the file', removed
+    { ...step(1, 'The feed asks to be removed', askLine(state), state.ask === 'written', buttons.at(-1) ?? null), buttons },
+    { ...step(2, 'Music Index removes the entry', checkText, removed, 'Check Again'), note: retireCheckedLine(checkedAt), nextCheckAt: window?.nextCheckAt ?? null },
+    step(3, 'Delete the feed', removed
       ? 'Music Index removed the entry. You can delete the file now.'
-      : 'Wait until Music Index removes the entry.', deleted, deleted ? null : deleteButton),
+      : 'Wait until Music Index removes the entry.', deleted, removed && !deleted ? 'Delete the Feed' : null),
   ];
+}
+
+// The automatic check of step 2: each 30 seconds for 10 minutes after the
+// write time of the core (ADR 0300 items 14 to 16). Null ends the checks.
+export function retireCheckWindow(hideWrittenAt, now, removalDone = false) {
+  if (removalDone || !Number.isFinite(hideWrittenAt) || !Number.isFinite(now)) return null;
+  const elapsed = now - hideWrittenAt;
+  if (elapsed < 0 || elapsed >= 600) return null;
+  return { nextCheckAt: hideWrittenAt + (Math.floor(elapsed / 30) + 1) * 30 };
+}
+
+// The file list of a delete (ADR 0300 items 18 and 19). The core gives each
+// candidate. `files` is the value that the delete draft route takes.
+export function deleteFileList(candidates, files = []) {
+  const chosen = new Set(Array.isArray(files) ? files : []);
+  const rows = (Array.isArray(candidates) ? candidates : []).map((file) => ({
+    ...file,
+    check: chosen.has(file.id) ? 'on' : 'off',
+  }));
+  const selected = rows.filter((file) => file.check === 'on').map(({ id }) => id);
+  return {
+    rows,
+    checkbox: selected.length === 0 ? 'off' : selected.length === rows.length ? 'on' : 'mixed',
+    selectAllLabel: 'Select All',
+    deselectAllLabel: 'Deselect All',
+    selectAll: rows.map(({ id }) => id),
+    deselectAll: [],
+    files: selected,
+  };
 }
 
 export function deleteButtonEnabled(confirmText, typedText) {

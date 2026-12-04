@@ -19,6 +19,7 @@ const PAGES = {
     { id: 'tracks', tier: 'content' },
     ...(release ? [] : [{ id: 'publishers', tier: 'details' }]),
     { id: 'feed', tier: 'setup', rows: ['facts'] },
+    { id: 'retire', tier: 'setup' },
   ],
   publisher: () => [
     // The role says what the page is, so it is first (ADR 0075 item 1, as
@@ -27,11 +28,13 @@ const PAGES = {
     { id: 'channel', tier: 'identity', fields: [...FEED_FIELDS] },
     { id: 'members', tier: 'details' },
     { id: 'feed', tier: 'setup', rows: ['facts'] },
+    { id: 'retire', tier: 'setup' },
   ],
   playlist: () => [
     { id: 'channel', tier: 'identity', fields: [...FEED_FIELDS] },
     { id: 'publishers', tier: 'details' },
     { id: 'feed', tier: 'setup', rows: ['facts'] },
+    { id: 'retire', tier: 'setup' },
   ],
   settings: ({ album = false } = {}) => [
     { id: 'language', tier: 'setup' },

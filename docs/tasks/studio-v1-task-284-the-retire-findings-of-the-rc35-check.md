@@ -4,7 +4,10 @@ Plan: [Studio v1 phase plan](../plans/studio-v1-phase-plan.md).
 Source: [UI findings](../reviews/2026-11-23-ui-findings.md), findings 79, 80 and 83 to 85.
 Decision: [ADR 0300](../adr/0300-the-retire-rows-the-section-retire-and-remove-and-the-file-list-of-a-delete.md). Each item number below is an item of ADR 0300, unless the text names a different record. [ADR 0299](../adr/0299-feed-moves-and-retirement.md) gives the retire and the delete that ADR 0300 changes.
 
-Status: open. Packet 284a is done.
+Status: open. Packets 284a and 284b are done.
+
+- Main session choice (2026-12-04): step 1 says "Written." when `ask` is `written` and the core gives no write time. Step 2 keeps the answer of the last check after the text of item 14.
+- Main session choice (2026-12-04): packet 284b gives the editor an empty renderer of the section `retire`, and the step buttons use the new labels. Packet 284c fills the section.
 
 - Operator choice (2026-12-03): the texts of findings 79, 80, 83, 84 and 85 are in the findings file. ADR 0300 gives each of them.
 - Main session choice (2026-12-03): the core stores the time of the write that set "Hide from apps", because the collection keeps only the last write of a feed (`record_feed_write`). "With a podping" means that the announcement of that write has a podping in the state sent. A podping that waits in the queue gives "Written at {time}." until it is sent.

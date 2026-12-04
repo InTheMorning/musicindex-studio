@@ -3145,9 +3145,9 @@ function FeedDelete({ feed, draft, onListChanged }) {
       ${steps.map((row) => html`<div class=${`delete-step${row.done ? ' done' : ''}`} key=${row.number}>
           <span class="num">${row.done ? '✓' : row.number}</span><span class="text"><span class="label">${row.title}</span><span class="summary">${row.text}</span>
             ${row.note && html`<span class="summary" role="status">${row.note}</span>`}</span>
-          ${row.button === 'Delete the File' && html`<button class="button destructive" type="button" disabled=${action.busy} onClick=${openFinal}>${row.button}</button>`}
+          ${row.button === 'Delete the Feed' && html`<button class="button destructive" type="button" disabled=${action.busy} onClick=${openFinal}>${row.button}</button>`}
           ${row.button === 'Check Again' && html`<button class="button" type="button" disabled=${action.busy} onClick=${loadRetire}>${row.button}</button>`}
-          ${row.button === 'Stop Retiring' && html`<button class="button" type="button" disabled=${action.busy} onClick=${stopRetire}>${row.button}</button>`}
+          ${row.buttons?.includes('Stop Retiring') && html`<button class="button" type="button" disabled=${action.busy} onClick=${stopRetire}>Stop Retiring</button>`}
         </div>`)}
       <${ErrorNotice} error=${action.error} />`}
     ${showDeleteAction && html`<div class="actions"><button class="button destructive" type="button"
@@ -3793,6 +3793,8 @@ function AlbumPage({ feed, feeds, model, update, bad, draft, go, onAdding, onImp
       </div>
     </section>`,
     publishers: () => html`<${ArtistsAndLabels} feed=${feed} feeds=${feeds} model=${model} update=${update} draft=${draft} go=${go} onListChanged=${onListChanged} />`,
+    // Packet 284c of task 284 gives the section "Retire and remove" (ADR 0300 item 6).
+    retire: () => null,
     feed: (s) => html`<section class="page-section"><h2>Feed</h2>
       <div class="group">
         ${showEach(s.rows, {
@@ -3831,6 +3833,8 @@ function PlaylistPage({ feed, feeds, draft, model, update, bad, go, onRemoved, o
         <${ChannelFields} feedId=${feed.id} draft=${draft} model=${model} update=${update} bad=${bad} artistLabel="Author" onArtwork=${onArtwork} fields=${s.fields} />
       </div>
     </section>`,
+    // Packet 284c of task 284 gives the section "Retire and remove" (ADR 0300 item 6).
+    retire: () => null,
     feed: (s) => html`<section class="page-section"><h2>Feed</h2>
       <div class="group">
         ${showEach(s.rows, {
@@ -5202,6 +5206,8 @@ function PublisherPage({ feed, feeds, model, update, bad, draft, go, from, view,
         <${ErrorNotice} error=${publisherError(roleAction.error, PUBLISHER_ROLE_TEXT)} />
       </div>
     </section>`,
+    // Packet 284c of task 284 gives the section "Retire and remove" (ADR 0300 item 6).
+    retire: () => null,
     feed: (s) => html`<section class="page-section"><h2>Feed</h2>
       <div class="group">
         ${showEach(s.rows, {

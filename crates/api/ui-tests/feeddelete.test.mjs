@@ -1,23 +1,23 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { deleteChoices, deleteButtonEnabled, deleteWrite, refusedDelete, retireSteps, retireCheckedLine, retireHeadLine, leftoverLine, operationNote, domainLine, DELETE_POINTS, retireBlockShown, deletedNotice, manualDeleteView } from '../ui/feeddelete.js';
+import { deleteChoices, deleteButtonEnabled, deleteWrite, refusedDelete, retireSteps, retireCheckedLine, retireHeadLine, leftoverLine, operationNote, domainLine, DELETE_POINTS, retireBlockShown, deletedNotice, manualDeleteView, retireCheckWindow, deleteFileList, DELETE_SHEET_TITLE, DELETE_CONFIRM_LABEL } from '../ui/feeddelete.js';
 import { readFileSync } from 'node:fs';
 
-test('the choice sheet gives the goals of ADR 0131 items 2 to 4 and the third row only after removal', () => {
-  const fix = 'Fix DELETE_CHOICES and deleteChoices in crates/api/ui/feeddelete.js.';
+test('the choice sheet gives the goals and hides a redundant retire row (ADR 0300 items 1 to 3)', () => {
+  const fix = 'ADR 0300 items 1 to 3: fix DELETE_CHOICES and deleteChoices in crates/api/ui/feeddelete.js.';
   const all = deleteChoices({ removal_done: true });
   assert.deepEqual(all.map(({ action, title, text, destructive }) => [action, title, text, destructive]), [
-    ['move', 'Put the feed on a different file host', 'Apps and Music Index follow. Nothing is lost.', false],
+    ['move', 'Move the feed to a different file host', 'Apps and Music Index follow. Nothing is lost.', false],
     ['retire', 'Take the feed out of the apps', 'The file stays. You can stop this later.', false],
-    ['delete', 'Delete the file', 'Music Index does not hold this feed.', true],
-  ], `ADR 0131 items 2 to 4: with removal_done, the sheet has three goal rows. ${fix}`);
-  assert.ok(all.every((choice) => !('recommended' in choice)),
-    `ADR 0131 item 1: no row has a tag. ${fix}`);
+    ['delete', 'Delete the feed', 'The feed stops working in each app.', true],
+  ], fix);
+  assert.deepEqual(deleteChoices({ removal_done: true, hosted_hides: true }).map(({ action }) => action), ['move', 'delete'], fix);
+  assert.ok(all.every((choice) => !('recommended' in choice)), `ADR 0131 item 1: no row has a tag. ${fix}`);
+  assert.deepEqual(deleteChoices({ removal_done: false, hosted_hides: true }).map(({ action }) => action), ['move'], fix);
   for (const value of [null, { removal_done: false }, ...[
     'not_yet', 'held_with_other_guid', 'not_known_failed', 'not_known_no_guid', 'not_read',
   ].map((answer) => ({ removal_done: false, removal: { answer } }))]) {
-    assert.deepEqual(deleteChoices(value).map(({ action }) => action), ['move', 'retire'],
-      `ADR 0131 item 4 and ADR 0200 items 2 and 3: a feed that Music Index may hold has no delete row. ${fix}`);
+    assert.deepEqual(deleteChoices(value).map(({ action }) => action), ['move', 'retire'], fix);
   }
 });
 
@@ -55,21 +55,56 @@ test('the last sheet gives the three state points of ADR 0131 item 10', () => {
   ], 'ADR 0131 item 10: three state points. Fix DELETE_POINTS in crates/api/ui/feeddelete.js.');
 });
 
-test('ADR 0284 items 2 and 3 put each action on its step', () => {
-  for (const ask of ['draft_only', 'written']) assert.equal(retireSteps(state({ ask }))[0].button, 'Stop Retiring', 'ADR 0284 item 3: show Stop Retiring for this draft state. Fix retireSteps in crates/api/ui/feeddelete.js.');
-  assert.equal(retireSteps(state({ ask: 'written_cleared' }))[0].button, null, 'ADR 0284 item 3: hide Stop Retiring when written_cleared. Fix retireSteps in crates/api/ui/feeddelete.js.');
-  assert.equal(retireSteps(state())[1].button, 'Check Again', 'ADR 0284 item 2: put Check Again on step 2. Fix retireSteps in crates/api/ui/feeddelete.js.');
-  assert.equal(retireSteps(state({ removal_done: true }))[2].button, 'Delete the File', 'ADR 0284 item 2: put Delete the File on step 3. Fix retireSteps in crates/api/ui/feeddelete.js.');
-  assert.equal(retireSteps(state(), '11:06:23')[1].note, 'Checked at 11:06:23', 'ADR 0284 item 2: put the check time in the step 2 note. Fix retireSteps in crates/api/ui/feeddelete.js.');
-  assert.match(retireSteps(state())[1].text, /Studio cannot check Podcast Index\.$/, 'ADR 0284 item 5: end step 2 with the Podcast Index line. Fix retireSteps in crates/api/ui/feeddelete.js.');
+test('ADR 0300 items 4, 10 and 11 give the final sheet and the pre-write steps', () => {
+  assert.equal(DELETE_SHEET_TITLE, 'Delete the Feed', 'ADR 0300 item 4: use the final sheet title in feeddelete.js.');
+  assert.equal(DELETE_CONFIRM_LABEL, 'Delete the Feed', 'ADR 0300 item 4: use the final button label in feeddelete.js.');
+  const steps = retireSteps(state({ ask: 'draft_only' }));
+  assert.equal(steps[0].done, false, 'ADR 0300 item 10: do not mark the draft as written. Fix retireSteps.');
+  assert.equal(steps[0].text, 'Not written yet.', 'ADR 0300 item 10: show the pre-write text. Fix retireSteps.');
+  assert.deepEqual(steps[0].buttons, ['Stop Retiring', 'Review'], 'ADR 0300 item 11: put Review last. Fix retireSteps.');
+  assert.equal(steps[0].button, 'Review', 'ADR 0300 item 11: make Review the primary action. Fix retireSteps.');
+  assert.equal(steps[1].text, 'Waits for step 1.', 'ADR 0300 item 10: name the step dependency. Fix retireSteps.');
+  assert.equal(steps[2].title, 'Delete the feed', 'ADR 0300 item 4: use the final step title. Fix retireSteps.');
+  assert.equal(retireSteps(state({ removal_done: true }))[2].button, 'Delete the Feed', 'ADR 0300 item 4: use the final button label. Fix retireSteps.');
 });
 
-test('ADR 0284 item 4 gives the head line for each retire state', () => {
-  const fix = 'ADR 0284 item 4: give the head line of this state. Fix retireHeadLine in crates/api/ui/feeddelete.js.';
-  assert.equal(retireHeadLine(state({ ask: 'written_cleared', removal_done: true })), 'Write the draft to stop', fix);
-  assert.equal(retireHeadLine(state({ ask: 'draft_only', removal_done: true })), 'Write the draft to start', fix);
-  assert.equal(retireHeadLine(state({ removal_done: true })), 'Ready to delete the file', fix);
-  assert.equal(retireHeadLine(state()), 'Waiting for Music Index', fix);
+test('ADR 0300 items 12 and 13 give the written states and head lines', () => {
+  const written = retireSteps(state({ ask: 'written', hide_written_at: '11:06:23', hide_podping: true }));
+  assert.equal(written[0].done, true, 'ADR 0300 item 12: mark the written step done. Fix retireSteps.');
+  assert.equal(written[0].text, 'Written at 11:06:23, with a podping.', 'ADR 0300 item 12: show the write time and podping. Fix retireSteps.');
+  assert.equal(retireSteps(state({ ask: 'written', hide_written_at: '11:06:23' }))[0].text, 'Written at 11:06:23.', 'ADR 0300 item 12: omit the podping phrase when none went out. Fix retireSteps.');
+  assert.equal(retireHeadLine(state({ ask: 'written_cleared' })), 'Review and write to stop.', 'ADR 0300 item 13: give the stop head line. Fix retireHeadLine.');
+  assert.equal(retireHeadLine(state({ ask: 'draft_only' })), 'Review and write to start.', 'ADR 0300 item 10: give the start head line. Fix retireHeadLine.');
+  assert.equal(retireHeadLine(state({ removal_done: true })), 'Ready to delete the file', 'ADR 0299 item 109: give the head line after the removal. Fix retireHeadLine.');
+  assert.equal(retireHeadLine(state()), 'Waiting for Music Index', 'ADR 0299 item 109: give the head line while Music Index holds the feed. Fix retireHeadLine.');
+  assert.equal(retireSteps(state({ ask: 'written' }))[0].text, 'Written.', 'ADR 0300 item 12 (task 284 choice): with no write time, step 1 says "Written." Fix askLine in feeddelete.js.');
+  assert.match(retireSteps(state({ ask: 'written', removal: { answer: 'not_known_failed', address: 'https://a.example/x' } }))[1].text, /Studio could not read https:\/\/a\.example\/x\. Studio cannot check Podcast Index\.$/, 'ADR 0300 item 14: keep the answer of the last check in step 2. Fix removalLine in feeddelete.js.');
+});
+
+test('ADR 0300 items 14 to 16 give the automatic check window', () => {
+  assert.deepEqual(retireCheckWindow(1000, 1010, false), { nextCheckAt: 1030 }, 'ADR 0300 item 15: check at 30 second intervals. Fix retireCheckWindow.');
+  assert.deepEqual(retireCheckWindow(1000, 1030, false), { nextCheckAt: 1060 }, 'ADR 0300 item 15: return the next check time. Fix retireCheckWindow.');
+  for (const args of [[1000, 1600, false], [1000, 1010, true]]) assert.equal(retireCheckWindow(...args), null, 'ADR 0300 items 15 and 16: stop after ten minutes or removal. Fix retireCheckWindow.');
+  const inWindow = retireSteps(state({ hide_written_at: 1000 }), '11:06:23', 1010)[1];
+  assert.match(inWindow.text, /^Music Index reads the feed after the podping\. Studio checks again by itself for 10 minutes\. Studio cannot check Podcast Index\.$/, 'ADR 0300 item 14: show the check guidance. Fix retireSteps.');
+  assert.equal(inWindow.note, 'Checked at 11:06:23', 'ADR 0300 item 14: show the checked time. Fix retireSteps.');
+  assert.match(retireSteps(state({ hide_written_at: 1000 }), '11:06:23', 1600)[1].text, /^Music Index reads the feed after the podping\./, 'ADR 0300 item 16: remove automatic check guidance after ten minutes. Fix retireSteps.');
+});
+
+test('ADR 0300 items 18 and 19 give file rows and selection controls', () => {
+  const candidates = [
+    { id: 'host-a:audio.mp3', type: 'audio', size: 10, path: 'audio.mp3' },
+    { id: 'host-a:cover.jpg', type: 'image', size: 20, path: 'cover.jpg' },
+    { id: 'host-a:other.bin', type: 'other', size: 30, path: 'other.bin' },
+  ];
+  const view = deleteFileList(candidates, [candidates[0].id, candidates[2].id]);
+  assert.deepEqual(view.rows.map(({ check }) => check), ['on', 'off', 'on'], 'ADR 0300 item 18: show each selected row. Fix deleteFileList.');
+  assert.equal(view.checkbox, 'mixed', 'ADR 0300 item 19: show a mixed master check box. Fix deleteFileList.');
+  assert.equal(view.selectAllLabel, 'Select All', 'ADR 0300 item 18: label Select All. Fix deleteFileList.');
+  assert.equal(view.deselectAllLabel, 'Deselect All', 'ADR 0300 item 18: label Deselect All. Fix deleteFileList.');
+  assert.deepEqual(view.selectAll, candidates.map(({ id }) => id), 'ADR 0300 item 18: expose all candidate IDs. Fix deleteFileList.');
+  assert.deepEqual(view.deselectAll, [], 'ADR 0300 item 18: expose the empty selection. Fix deleteFileList.');
+  assert.deepEqual(view.files, [candidates[0].id, candidates[2].id], 'ADR 0300 item 18: give the selected files to the route. Fix deleteFileList.');
 });
 
 test('editor.js has no loss list and uses DomainLine in the four places', () => {
@@ -107,19 +142,19 @@ test('Walk 2026-11-26 finding 9: the Retire check line uses the given local time
 test('retire steps show the state of each step', () => {
   const steps = retireSteps(state({ removal: { answer: 'removed' }, removal_done: true, delete: 'done' }));
   assert.deepEqual(steps.map(({ done }) => done), [true, true, true]);
-  assert.match(steps[1].text, /^Music Index does not hold this feed\./);
+  assert.match(steps[1].text, / Music Index does not hold this feed\. /, 'ADR 0300 item 14: step 2 keeps the answer of the last check. Fix removalLine in crates/api/ui/feeddelete.js.');
   assert.equal(steps[2].button, null);
 });
 
 test('step three has no button before removal and offers Delete the File after removal', () => {
   assert.equal(retireSteps(state())[2].button, null,
     'ADR 0200 item 5: step 3 has no button before removal_done. Fix retireSteps in crates/api/ui/feeddelete.js.');
-  assert.equal(retireSteps(state({ removal: { answer: 'removed' }, removal_done: true }))[2].button, 'Delete the File');
+  assert.equal(retireSteps(state({ removal: { answer: 'removed' }, removal_done: true }))[2].button, 'Delete the Feed');
 });
 
 test('step three has no button when Music Index holds a replaced GUID', () => {
   const result = retireSteps(state({ removal: { answer: 'held_with_other_guid', new_guid: 'new-guid' } }));
-  assert.match(result[1].text, /^Music Index holds this feed with a different GUID\./);
+  assert.match(result[1].text, / Music Index holds this feed with a different GUID\. /, 'ADR 0300 item 14: step 2 keeps the answer of the last check. Fix removalLine in crates/api/ui/feeddelete.js.');
   assert.equal(result[2].button, null,
     'ADR 0200 items 3 and 5: a GUID that Music Index replaced gives no delete. Fix retireSteps in crates/api/ui/feeddelete.js.');
 });
@@ -237,7 +272,7 @@ test('a leftover copy shows the row of the delete and the line of ADR 0228 item 
     `ADR 0228 item 20: the sheet gives this text. ${fix}`);
   assert.deepEqual(deleteChoices(leftover).map(({ action }) => action), ['move', 'retire', 'delete'],
     `ADR 0228 item 20: a leftover copy has the delete row. ${fix}`);
-  assert.equal(retireSteps(leftover)[2].button, 'Delete the File');
+  assert.equal(retireSteps(leftover)[2].button, 'Delete the Feed');
   for (const value of [null, state(), state({ removal: { answer: 'removed' }, removal_done: true })]) {
     assert.equal(leftoverLine(value), null, `ADR 0228 item 20: only a leftover copy has the line. ${fix}`);
   }
@@ -251,9 +286,9 @@ test('the first delete sheet does not show the error of an earlier try', () => {
     'ADR 0261 item 24: the first sheet must hide the dismissed error. Restore it in crates/api/ui/editor.js.');
 });
 
-test('ADR 0261 items 25 and 26: the sheets say that Music Index does not hold the feed', () => {
-  const fix = 'Fix DELETE_CHOICES and DELETE_POINTS in crates/api/ui/feeddelete.js.';
-  for (const text of [deleteChoices({ removal_done: true })[2].text, DELETE_POINTS[0].text]) {
+test('ADR 0261 items 25 and 26: the final sheet says that Music Index does not hold the feed', () => {
+  const fix = 'Fix DELETE_POINTS in crates/api/ui/feeddelete.js. ADR 0300 item 3 gives the text of the delete row.';
+  for (const text of [DELETE_POINTS[0].text]) {
     assert.match(text, /^Music Index does not hold this feed\.?$/,
       `ADR 0261 items 25 and 26: a plain 404 is not a removal by Music Index. ${fix}`);
   }

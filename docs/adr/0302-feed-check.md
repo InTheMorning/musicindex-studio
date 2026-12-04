@@ -6,6 +6,7 @@
 - Accepted: 2026-12-04. The operator accepted the consolidation rule of each changed decision (global decision of 2026-11-14, musicindex-research `df7b823`). ADR 0273 had three "Changed by" lines, the limit of that decision. Thus the rule applies to area 1, "Feed check and Issues", of the [ADR consolidation plan](../plans/adr-consolidation-plan.md). This ADR makes no new decision, and it restates each live rule of the ADRs that it supersedes, with their changes.
 - Supersedes: [ADR 0273](../archive/adr/0273-feed-check-and-issues.md), Feed Check And Issues.
 - Supersedes: [ADR 0275](../archive/adr/0275-a-page-has-one-feed-check-row-and-the-findings-open-in-a-sheet.md), A Page Has One Feed Check Row, And The Findings Open In A Sheet.
+- Changed by: [ADR 0304](0304-each-track-has-a-date-the-feed-check-examines-dates-and-the-end-of-a-show-sets-its-end-time.md) items 5 to 12, on 2026-12-04. Item 5: a missing item `pubDate` is not an absent optional element. Item 11: the finding kinds `no_pub_date` and `date_not_read`.
 - Changes: [ADR 0217](0217-a-new-artist-sees-the-result-of-a-write-the-payment-types-and-an-undo-of-a-merge.md) items 7 and 11. The menu "Type" selects the fields that show, and each type has its own address field (items 53 to 55).
 - Changes: [ADR 0164](0164-the-releases-of-a-publisher-feed-have-an-add-row.md) item 3. A new release with no track opens with the sheet "Add tracks" (items 56 and 57).
 - Changes: [ADR 0019](0019-select-a-feed-from-the-host.md) item 5. A candidate with a bad or missing medium tag names the cause (item 67).

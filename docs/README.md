@@ -142,6 +142,7 @@ This is the index of the project documents. The user guide is in the root [READM
 - [ADR 0202: An http image shows from its https address](adr/0202-an-http-image-shows-from-its-https-address.md)
 - [ADR 0204: Feed files, feed moves and the server shell](adr/0204-feed-files-moves-and-the-server.md)
 - [ADR 0303: Publisher feeds, announcements and show grants](adr/0303-publisher-feeds-announcements-and-show-grants.md)
+- [ADR 0304: Each track has a date, the feed check examines dates, and the end of a show sets its end time](adr/0304-each-track-has-a-date-the-feed-check-examines-dates-and-the-end-of-a-show-sets-its-end-time.md)
 - [ADR 0207: Recipients, change sets and wallets](adr/0207-recipients-change-sets-and-wallets.md)
 - [ADR 0211: Studio follows a move that a different Studio made](adr/0211-studio-follows-a-move-that-a-different-studio-made.md)
 - [ADR 0212: The add pages](adr/0212-the-add-pages.md)
@@ -524,6 +525,7 @@ This is the index of the project documents. The user guide is in the root [READM
 - [Studio v1 task 282: The Find sheet findings of the rc.35 check](tasks/studio-v1-task-282-the-find-sheet-findings-of-the-rc35-check.md)
 - [Studio v1 task 283: A changed field has an Undo button](tasks/studio-v1-task-283-a-changed-field-has-an-undo-button.md)
 - [Studio v1 task 284: The Retire findings of the rc.35 check](tasks/studio-v1-task-284-the-retire-findings-of-the-rc35-check.md)
+- [Studio v1 task 285: Track dates, date findings and the end of a show](tasks/studio-v1-task-285-track-dates-date-findings-and-the-end-of-a-show.md)
 
 ## Reviews
 

@@ -4,7 +4,7 @@ Plan: [Studio v1 phase plan](../plans/studio-v1-phase-plan.md).
 Source: [UI findings](../reviews/2026-11-23-ui-findings.md), findings 79, 80 and 83 to 85.
 Decision: [ADR 0300](../adr/0300-the-retire-rows-the-section-retire-and-remove-and-the-file-list-of-a-delete.md). Each item number below is an item of ADR 0300, unless the text names a different record. [ADR 0299](../adr/0299-feed-moves-and-retirement.md) gives the retire and the delete that ADR 0300 changes.
 
-Status: open. Packets 284a and 284b are done.
+Status: done. Each packet is done. The walk of 2026-12-04 checked the section "Retire and remove", the first sheet and the file list of the final sheet with a fetch patch, in Light and in Dark, at 1280 px and at 390 px. No screenshot shows the steps of the Retire block before and after the write, because they need a real retire on a host. That visual check stays open for the operator.
 
 - Main session choice (2026-12-04): step 1 says "Written." when `ask` is `written` and the core gives no write time. Step 2 keeps the answer of the last check after the text of item 14.
 - Main session choice (2026-12-04): packet 284b gives the editor an empty renderer of the section `retire`, and the step buttons use the new labels. Packet 284c fills the section.

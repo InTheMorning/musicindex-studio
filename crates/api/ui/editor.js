@@ -41,7 +41,7 @@ import { releaseCreditFields, NEW_PAGE_PREFIX, pageSheet, pageNow, pageChoiceRow
 import { nextStep, firstStart, releaseAdd, releaseArtistChoices, FIRST_STEPS, HOST_STEP } from './welcome.js';
 import {
   fileState, fileStatus, canDownloadToDevice, canCopyFile, missingCount, missingNotice, reviewNotice, dayText,
-  SERVER_NOTICE, ADD_TRACKS_NOTICE, ENTRY_TEXT,
+  SERVER_NOTICE, ADD_TRACKS_NOTICE, ENTRY_TEXT, sizeText,
 } from './assets.js';
 import { isExplicit } from './explicit.js';
 import { op3Hint, op3Page } from './op3.js';
@@ -53,7 +53,7 @@ import { shortType as formatLabel, propertiesSummary, propertiesOpen, propertyRo
 import { MOVE_SCOPES, fileHostRows, planRows, stayRows, deleteLabel, deleteAllLabel, DELETE_NOTE_ON, DELETE_NOTE_OFF, waitLabel, waitingView, readyNotice, partMoveNotice, existsRefusalView, addDisabled, replacesCopyNote, replaceWarning, indexNeedsRead, INDEX_READ_AGAIN_MS } from './releasemove.js';
 import { PURPOSES, purposeTokens, withPurpose, imageFacts, artworkSummary, artworkPreview } from './artwork.js';
 import { fieldKind, sources, hostTree, canSelect, reasonText, acceptsFile, dropResult, addsAsTrackFile, refusedText, wrongKindText, replacedAddresses, selectedFacts, TRACK_FILES_ACCEPT } from './picker.js';
-import { deleteChoices, leftoverLine, deleteButtonEnabled, retireSteps, retireHeadLine, retireBlockShown, domainLine, DELETE_POINTS, operationNote, refusedDelete, manualDeleteView } from './feeddelete.js';
+import { deleteChoices, leftoverLine, deleteButtonEnabled, retireSteps, retireHeadLine, retireBlockShown, domainLine, DELETE_POINTS, operationNote, refusedDelete, manualDeleteView, retireCheckWindow, deleteFileList } from './feeddelete.js';
 import { writeResult, alsoRows, rowsToWrite, pageWriteFailed, writeInOrder, neverWritten, removeLabel, typeWord, reviewRemoveLabel, discardFailureTitle, ALSO_WRITE_HINT } from './writeresult.js';
 import { undoKey } from './undohistory.js';
 import { roleMovesModel } from './rolemoves.js';
@@ -2959,9 +2959,7 @@ export function DeleteUndoBar() {
 
 // The Feed facts row of the album page (task 014c step 5): the facts that
 // the former Facts section showed, and the Remove from collection button.
-function FeedFacts({ feed, draft, onRemoved, onListChanged }) {
-  const { busy, error, run } = useAction();
-  const deleteUndo = useDeleteUndo();
+function FeedFacts({ feed }) {
   // The announcements of the feed, the newest first (ADR 0255 item 34). The
   // list loads when the page opens, after each write, and each 5 seconds
   // while the newest one waits.
@@ -2982,7 +2980,6 @@ function FeedFacts({ feed, draft, onRemoved, onListChanged }) {
   const announcementText = announcements
     ? announceStatus(announcements, (seconds) => new Date(seconds * 1000).toLocaleString())
     : 'Not loaded yet.';
-  const remove = () => run(() => removeFeedFromCollection(feed, deleteUndo, onRemoved));
   const tag = newFeedAddress(feed);
   // Feed facts comes before the Retire block, so that it keeps its place in
   // each state (operator choice of 2026-12-01). "Remove from Collection" is a
@@ -3002,9 +2999,19 @@ function FeedFacts({ feed, draft, onRemoved, onListChanged }) {
       </dl>
     </div>
   </details>
-  <${FeedDelete} feed=${feed} draft=${draft} onListChanged=${onListChanged} />
-  <div class="actions"><button class="button destructive" type="button" disabled=${busy} onClick=${remove}>${removeLabel(feed)}</button></div>
-  <${ErrorNotice} error=${error} />`;
+  `;
+}
+
+function RetireAndRemove({ feed, draft, onRemoved, onListChanged }) {
+  const { busy, error, run } = useAction();
+  const deleteUndo = useDeleteUndo();
+  const remove = () => run(() => removeFeedFromCollection(feed, deleteUndo, onRemoved));
+  return html`<section class="page-section"><h2>Retire and remove</h2><div class="group">
+    <div class="retire-domain"><${DomainLine} domain=${feed.address_host} deleted=${feed.host_deleted} /></div>
+    <${FeedDelete} feed=${feed} draft=${draft} onListChanged=${onListChanged} />
+    <div class="actions"><button class="button destructive" type="button" disabled=${busy} onClick=${remove}>${removeLabel(feed)}</button></div>
+    <${ErrorNotice} error=${error} />
+  </div></section>`;
 }
 
 // The action "Delete from File Host", its two sheets and the retire page
@@ -3017,10 +3024,13 @@ function FeedDelete({ feed, draft, onListChanged }) {
   const [retireOpen, setRetireOpen] = useState(false);
   const [retire, setRetire] = useState(null);
   const [retireCheckedAt, setRetireCheckedAt] = useState(null);
+  const [automaticTick, setAutomaticTick] = useState(0);
   const [deleteState, setDeleteState] = useState(null);
   const [preview, setPreview] = useState(null);
   const [typed, setTyped] = useState('');
   const [withFiles, setWithFiles] = useState(false);
+  const [selectedFiles, setSelectedFiles] = useState([]);
+  const [filesOpen, setFilesOpen] = useState(false);
   const keepDeleteDraft = useRef(false);
   const deleteDraftStarted = useRef(false);
   const action = useAction();
@@ -3075,17 +3085,21 @@ function FeedDelete({ feed, draft, onListChanged }) {
     if (!retiring) { retireRequest.current += 1; setRetire(null); return; }
     loadRetire();
   }, [retiring, feed.id, written]);
-  const loadPreview = (include) => action.run(async () => {
+  const loadPreview = (include, files = null) => action.run(async () => {
     // The old preview stays while the request runs. The sheet keeps its
     // height, and the check box and Delete are off (`action.busy`).
     setWithFiles(include);
-    const answer = await api(`/feeds/${feed.id}/delete/draft`, { method: 'POST', body: { with_files: include } });
+    const body = { with_files: include };
+    if (include && files !== null) body.files = files;
+    const answer = await api(`/feeds/${feed.id}/delete/draft`, { method: 'POST', body });
     deleteDraftStarted.current = !answer.manual;
+    if (include && files === null) setSelectedFiles((answer.candidates || []).map(({ id }) => id));
     setPreview(answer);
   });
   const openFinal = () => {
     setTyped('');
     setPreview(null);
+    setSelectedFiles([]);
     deleteDraftStarted.current = false;
     setFinalOpen(true);
     loadPreview(false);
@@ -3128,26 +3142,34 @@ function FeedDelete({ feed, draft, onListChanged }) {
     setFinalOpen(false);
   });
   const rows = preview && preview.summary;
+  const fileList = preview && deleteFileList(preview.candidates, selectedFiles);
   const removedFiles = rows ? Math.max(0, rows.deletes.length - 1) : 0;
   const pointerStays = rows ? rows.stays.filter((file) => file.reason === 'pointer_file').length : 0;
   const manualDelete = preview?.manual ? manualDeleteView(preview.names.host_name, preview.manual_remaining || rows?.deletes?.map((file) => file.path) || [], Boolean(preview.manual_remaining)) : null;
   const usedStays = rows ? rows.stays.filter((file) => file.reason === 'used_by_feeds').length : 0;
   const fileNoun = (count, singular, plural) => `${count} ${count === 1 ? singular : plural}`;
-  const steps = retire && retireSteps(retire, retireCheckedAt);
+  const steps = retire && retireSteps(retire, retireCheckedAt, Math.floor(Date.now() / 1000));
   const activeRetire = !feed.host_deleted && retireBlockShown(retire);
+  const automaticWindow = retire && retireCheckWindow(retire.hide_written_at, Math.floor(Date.now() / 1000), retire.removal_done);
+  useEffect(() => {
+    if (!retiring || !automaticWindow) return undefined;
+    const delay = Math.max(0, automaticWindow.nextCheckAt * 1000 - Date.now());
+    const timer = setTimeout(() => {
+      api(`/feeds/${feed.id}/retire/state`, { method: 'POST' }).then(showRetire, () => {}).finally(() => setAutomaticTick((tick) => tick + 1));
+    }, delay);
+    return () => clearTimeout(timer);
+  }, [retiring, feed.id, retire, retireCheckedAt, automaticTick]);
   // During a retire, step 3 is the only way to the delete (ADR 0284 item 6).
   const showDeleteAction = !neverWritten(feed) && feed.connector_id != null && !feed.host_deleted && !retiring && !activeRetire;
   return html`
-    ${feed.host_deleted
-      ? html`<div class="retire-domain"><${DomainLine} domain=${feed.address_host} deleted /></div>`
-      : activeRetire && html`<div class="retire-head"><span class="label">Retire</span><span class="summary">${retireHeadLine(retire)}</span></div>
-      <div class="retire-domain"><${DomainLine} domain=${feed.address_host} /></div>
+    ${activeRetire && html`<div class="retire-head"><span class="label">Retire</span><span class="summary">${retireHeadLine(retire)}</span></div>
       ${steps.map((row) => html`<div class=${`delete-step${row.done ? ' done' : ''}`} key=${row.number}>
           <span class="num">${row.done ? '✓' : row.number}</span><span class="text"><span class="label">${row.title}</span><span class="summary">${row.text}</span>
             ${row.note && html`<span class="summary" role="status">${row.note}</span>`}</span>
           ${row.button === 'Delete the Feed' && html`<button class="button destructive" type="button" disabled=${action.busy} onClick=${openFinal}>${row.button}</button>`}
           ${row.button === 'Check Again' && html`<button class="button" type="button" disabled=${action.busy} onClick=${loadRetire}>${row.button}</button>`}
           ${row.buttons?.includes('Stop Retiring') && html`<button class="button" type="button" disabled=${action.busy} onClick=${stopRetire}>Stop Retiring</button>`}
+          ${row.buttons?.includes('Review') && html`<button class="button primary" type="button" disabled=${action.busy} onClick=${() => window.dispatchEvent(new Event(OPEN_REVIEW))}>Review</button>`}
         </div>`)}
       <${ErrorNotice} error=${action.error} />`}
     ${showDeleteAction && html`<div class="actions"><button class="button destructive" type="button"
@@ -3164,21 +3186,30 @@ function FeedDelete({ feed, draft, onListChanged }) {
       <footer><button class="button" type="button" onClick=${() => firstRef.current.close()}>Cancel</button></footer>
     </dialog>
     <dialog ref=${finalRef} class="sheet small" aria-labelledby="delete-feed-title" onClose=${discardDelete}>
-      <header><h2 id="delete-feed-title">Delete the Feed File</h2><button class="button quiet icon-button" type="button" aria-label="Close" onClick=${() => finalRef.current.close()}>✕</button></header>
+      <header><h2 id="delete-feed-title">Delete the Feed</h2><button class="button quiet icon-button" type="button" aria-label="Close" onClick=${() => finalRef.current.close()}>✕</button></header>
       <div class="body">
         ${preview && html`<div class="group rows"><div class="facts delete-facts"><span class="label">File host</span><span>${preview.names.host_name}</span><span class="label">Path</span><span class="mono">${preview.names.path}</span></div></div>`}
         <ul class="delete-points">${DELETE_POINTS.map((point) => html`<li key=${point.text}><span class="mark" aria-hidden="true">${point.mark}</span><span>${point.text}${point.button && html` <strong>${point.button}</strong> ${point.after}`}</span></li>`)}</ul>
         <${DomainLine} domain=${feed.address_host} />
         ${manualDelete && html`<p class="notice" role="status">${manualDelete.text}</p>
           <ul class="delete-points">${manualDelete.addresses.map((address) => html`<li key=${address}><span class="mark" aria-hidden="true">•</span><span class="mono" data-fit-allow-break>${address}</span></li>`)}</ul>`}
-        <div class="group rows"><label class="check delete-files"><input type="checkbox" checked=${withFiles} disabled=${action.busy}
+        <div class="group rows"><label class="check delete-files"><input type="checkbox" ref=${(node) => { if (node) node.indeterminate = fileList?.checkbox === 'mixed'; }} checked=${withFiles && fileList?.checkbox !== 'off'} disabled=${action.busy}
           onChange=${(event) => loadPreview(event.target.checked)} /><span>${preview?.manual ? 'Also include the audio and image files' : 'Also delete the audio and image files'}<span class="delete-count">${preview?.manual ? '' : rows && !withFiles ? 'Studio deletes only the feed file.' : rows ? `Studio deletes ${fileNoun(removedFiles, 'file', 'files')}. ${fileNoun(rows.stays.length, 'file stays', 'files stay')}: ${fileNoun(pointerStays, 'pointer file', 'pointer files')}, and ${fileNoun(usedStays, 'file that another feed uses', 'files that another feed uses')}.` : 'Studio is counting the files.'}</span></span></label></div>
+        ${withFiles && fileList && html`<details class="disclosure delete-file-list" open=${filesOpen} onToggle=${(event) => setFilesOpen(event.currentTarget.open)}>
+          <summary class="link-row"><span class="label">Show the files (${fileList.rows.length})</span></summary>
+          <div class="form"><div class="actions"><button class="button" type="button" disabled=${action.busy} onClick=${() => { setSelectedFiles(fileList.selectAll); loadPreview(true, fileList.selectAll); }}>Select All</button>
+            <button class="button" type="button" disabled=${action.busy} onClick=${() => { setSelectedFiles([]); loadPreview(true, []); }}>Deselect All</button></div>
+            ${fileList.rows.map((file) => html`<label class="check delete-file-row" key=${file.id}><input type="checkbox" checked=${file.check === 'on'} disabled=${action.busy}
+              onChange=${(event) => { const next = event.target.checked ? [...selectedFiles, file.id] : selectedFiles.filter((id) => id !== file.id); setSelectedFiles(next); loadPreview(true, next); }} />
+              <span><span class="label">${file.path}</span><span class="summary">${({ audio: 'Audio', image: 'Image' })[file.file_type] || 'File'} · ${sizeText(file.size)}</span></span></label>`)}
+            ${rows?.stays?.map((file) => html`<div class="delete-file-row" key=${file.path}><span class="label">${file.path}</span><span class="summary">${file.reason === 'pointer_file' ? 'Pointer file' : 'A different feed uses this file'}</span></div>`)}</div>
+        </details>`}
         ${preview && preview.names.publishers.map((publisher) => html`<p class="hint" key=${publisher.id}>“${publisher.title || 'Untitled feed'}” links to this feed.</p>`)}
         <div class="field"><label for=${`delete-title-${feed.id}`}>Type the title of the feed: ${preview ? preview.names.confirm_text : ''}</label>
           <input id=${`delete-title-${feed.id}`} autocomplete="off" value=${typed} onInput=${(event) => setTyped(event.target.value)} /></div>
         <${ErrorNotice} error=${action.error} />
       </div>
-      <footer><button class="button destructive" type="button" disabled=${action.busy || !preview || !deleteButtonEnabled(preview.names.confirm_text, typed)} onClick=${startDelete}>${preview?.manual ? 'I Deleted These Files' : 'Delete'}</button>
+      <footer><button class="button destructive" type="button" disabled=${action.busy || !preview || !deleteButtonEnabled(preview.names.confirm_text, typed)} onClick=${startDelete}>${preview?.manual ? 'I Deleted These Files' : 'Delete the Feed'}</button>
         <button class="button" type="button" onClick=${() => finalRef.current.close()}>Cancel</button></footer>
     </dialog>`;
 }
@@ -3794,11 +3825,11 @@ function AlbumPage({ feed, feeds, model, update, bad, draft, go, onAdding, onImp
     </section>`,
     publishers: () => html`<${ArtistsAndLabels} feed=${feed} feeds=${feeds} model=${model} update=${update} draft=${draft} go=${go} onListChanged=${onListChanged} />`,
     // Packet 284c of task 284 gives the section "Retire and remove" (ADR 0300 item 6).
-    retire: () => null,
+    retire: () => html`<${RetireAndRemove} feed=${feed} draft=${draft} onRemoved=${onRemoved} onListChanged=${onListChanged} />`,
     feed: (s) => html`<section class="page-section"><h2>Feed</h2>
       <div class="group">
         ${showEach(s.rows, {
-          facts: () => html`<${FeedFacts} feed=${feed} draft=${draft} onRemoved=${onRemoved} onListChanged=${onListChanged} />`,
+          facts: () => html`<${FeedFacts} feed=${feed} />`,
         })}
       </div>
     </section>`,
@@ -3907,11 +3938,11 @@ function PlaylistPage({ feed, feeds, draft, model, update, bad, go, onRemoved, o
       </div>
     </section>`,
     // Packet 284c of task 284 gives the section "Retire and remove" (ADR 0300 item 6).
-    retire: () => null,
+    retire: () => html`<${RetireAndRemove} feed=${feed} draft=${draft} onRemoved=${onRemoved} onListChanged=${onListChanged} />`,
     feed: (s) => html`<section class="page-section"><h2>Feed</h2>
       <div class="group">
         ${showEach(s.rows, {
-          facts: () => html`<${FeedFacts} feed=${feed} draft=${draft} onRemoved=${onRemoved} onListChanged=${onListChanged} />`,
+          facts: () => html`<${FeedFacts} feed=${feed} />`,
         })}
       </div>
     </section>`,
@@ -5239,11 +5270,11 @@ function PublisherPage({ feed, feeds, model, update, bad, draft, go, from, view,
       </div>
     </section>`,
     // Packet 284c of task 284 gives the section "Retire and remove" (ADR 0300 item 6).
-    retire: () => null,
+    retire: () => html`<${RetireAndRemove} feed=${feed} draft=${draft} onRemoved=${onRemoved} onListChanged=${onListChanged} />`,
     feed: (s) => html`<section class="page-section"><h2>Feed</h2>
       <div class="group">
         ${showEach(s.rows, {
-          facts: () => html`<${FeedFacts} feed=${feed} draft=${draft} onRemoved=${onRemoved} onListChanged=${onListChanged} />`,
+          facts: () => html`<${FeedFacts} feed=${feed} />`,
         })}
       </div>
     </section>`,

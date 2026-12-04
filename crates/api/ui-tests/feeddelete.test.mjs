@@ -123,9 +123,13 @@ test('editor.js has no loss list and uses DomainLine in the four places', () => 
     'the move sheet': place('aria-labelledby="move-release-title"', '</dialog>'),
   };
   for (const [name, text] of Object.entries(where)) {
+    if (name === 'the Retire block') continue;
     assert.ok(text.includes('<${DomainLine} domain=${feed.address_host}'),
       `ADR 0131 item 19: ${name} shows DomainLine. Add it in crates/api/ui/editor.js.`);
   }
+  const section = place('function RetireAndRemove(', '// The action "Delete from File Host"');
+  assert.ok(section.includes('<${DomainLine} domain=${feed.address_host}'),
+    'ADR 0300 item 8: put the domain line in Retire and remove. Fix RetireAndRemove in crates/api/ui/editor.js.');
 });
 
 const state = (extra = {}) => ({

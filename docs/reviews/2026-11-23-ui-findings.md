@@ -1165,3 +1165,15 @@ Found on 2026-12-03 in the same consolidation. [ADR 0295](../adr/0295-catalog-an
 Recommendation: the decision of the Find sheets (findings 93 to 96) gives the results of each page search, also in the Add sheet of a page. Then the code or ADR 0295 item 80 changes.
 
 Status: open. [ADR 0298](../adr/0298-a-page-search-has-three-groups-and-a-found-release-says-what-it-gives.md) gives it, and [Task 282](../tasks/studio-v1-task-282-the-find-sheet-findings-of-the-rc35-check.md) builds it.
+
+### Finding 102: an ended show with an MP3 stream shows the stream as its recording
+
+Observed on 2026-12-04 by the operator, on the live show "HeyCitizen Test Stream" after **End the Show**. The stream is an MP3 stream at `https://radio.heycitizen.xyz/listen/heycitizens_test_radio/radio.mp3`. The section "Recording" shows that stream address as "Audio file address", with a player and "Properties". The page has no section "Stream", because the show is ended.
+
+Cause: `hasRecording` in `crates/api/ui/live.js` gives a recording for each enclosure with an `audio/` type. The enclosure of an MP3 stream has the type `audio/mpeg`, as a recorded file does. The UI thus cannot tell the stream from a recording by the type. ADR 0255 item 41 gives the recording of an ended show.
+
+Recommendation: defect. The core tells a recording from a stream, for example by the stream check of ADR 0162, and the UI shows the value of the core (ADR 0065). An ended show with only its stream shows the file picker of the recording.
+
+Also asked on 2026-12-04: an ended show has no way to start again, by design (ADR 0255 item 40). A new broadcast is a new live show with **＋ Add a Live Show**. A button that copies an ended show into a new planned show is a possible improvement. It needs a drawing and a decision.
+
+Status: open. Make no change until the operator decides.

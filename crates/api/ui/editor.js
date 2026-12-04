@@ -2996,7 +2996,7 @@ function FeedFacts({ feed, draft, onRemoved, onListChanged }) {
         ${tag && tag.note && html`<dd class="facts-note">${tag.note}</dd>`}
         <dt>Feed GUID</dt><dd class="mono">${feed.podcast_guid || '—'}</dd>
         ${feed.placeholder_guid && html`<dd class="facts-note">${HOST_STEP.placeholderGuid}</dd>`}
-        <dt>File</dt><dd class="mono">${feed.path || 'Read-only. Connect the folder that holds this file in File hosts.'}</dd>
+        <dt>File</dt><dd class="mono" data-fit-allow-break>${feed.path || 'Read-only. Connect the folder that holds this file in File hosts.'}</dd>
         <dt>Version</dt><dd class="mono">${feed.last_version ? versionLabel(feed.last_version) : 'Not read yet'}</dd>
         <dt>Announcement</dt><dd data-fit-allow-break>${announcementText.split('\n').map((line, i) => html`${i > 0 && html`<br />`}${line}`)}</dd>
       </dl>

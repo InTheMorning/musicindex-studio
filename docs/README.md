@@ -141,7 +141,7 @@ This is the index of the project documents. The user guide is in the root [READM
 - [ADR 0201: People opens before the Lightning address lookups](adr/0201-people-opens-before-the-lightning-address-lookups.md)
 - [ADR 0202: An http image shows from its https address](adr/0202-an-http-image-shows-from-its-https-address.md)
 - [ADR 0204: Feed files, feed moves and the server shell](adr/0204-feed-files-moves-and-the-server.md)
-- [ADR 0255: Publisher feeds, announcements and show grants](adr/0255-publisher-feeds-announcements-and-show-grants.md)
+- [ADR 0303: Publisher feeds, announcements and show grants](adr/0303-publisher-feeds-announcements-and-show-grants.md)
 - [ADR 0207: Recipients, change sets and wallets](adr/0207-recipients-change-sets-and-wallets.md)
 - [ADR 0211: Studio follows a move that a different Studio made](adr/0211-studio-follows-a-move-that-a-different-studio-made.md)
 - [ADR 0212: The add pages](adr/0212-the-add-pages.md)
@@ -177,9 +177,8 @@ This is the index of the project documents. The user guide is in the root [READM
 - [ADR 0269: A change from outside gives choices by case and names its writer](adr/0269-a-change-from-outside-gives-choices-by-case-and-names-its-writer.md)
 - [ADR 0271: A page link in Review](adr/0271-a-page-link-in-review.md)
 - [ADR 0272: Add to a person, write the key, and start with what Studio found](adr/0272-add-to-a-person-write-the-key-and-start-with-what-studio-found.md)
-- [ADR 0273: Feed check and Issues](adr/0273-feed-check-and-issues.md)
+- [ADR 0302: Feed check](adr/0302-feed-check.md)
 - [ADR 0274: A text names a music feed a release](adr/0274-a-text-names-a-music-feed-a-release.md)
-- [ADR 0275: A page has one feed check row, and the findings open in a sheet](adr/0275-a-page-has-one-feed-check-row-and-the-findings-open-in-a-sheet.md)
 - [ADR 0276: A person has one list of Nostr keys](adr/0276-a-person-has-one-list-of-nostr-keys.md)
 - [ADR 0277: Shell and navigation](adr/0277-shell-and-navigation.md)
 - [ADR 0278: People](adr/0278-people.md)
@@ -682,6 +681,8 @@ Superseded decisions. Read them for research only. They bind no change.
 - [ADR 0226: The typed start folder, the program name, the root order and person tabs](archive/adr/0226-the-typed-start-folder-the-program-name-the-root-order-and-person-tabs.md), superseded by ADR 0277
 - [ADR 0239: The panel holds the content and the page has tabs](archive/adr/0239-the-panel-holds-the-content-and-the-page-has-tabs.md), superseded by ADR 0277
 - [ADR 0241: Sign Out and Switch Collection are rows of the panel footer](archive/adr/0241-sign-out-and-switch-collection-are-rows-of-the-panel-footer.md), superseded by ADR 0277
+- [ADR 0273: Feed check and Issues](archive/adr/0273-feed-check-and-issues.md), superseded by ADR 0302
+- [ADR 0275: A page has one feed check row, and the findings open in a sheet](archive/adr/0275-a-page-has-one-feed-check-row-and-the-findings-open-in-a-sheet.md), superseded by ADR 0302
 - [ADR 0174: A feed check gives findings and repairs through the draft](archive/adr/0174-a-feed-check-gives-findings-and-repairs-through-the-draft.md), superseded by ADR 0273
 - [ADR 0175: The check shows what Music Index holds](archive/adr/0175-the-check-shows-what-music-index-holds.md), superseded by ADR 0273
 - [ADR 0219: A release checklist, and a check of the address type](archive/adr/0219-a-release-checklist-and-a-check-of-the-address-type.md), superseded by ADR 0273
@@ -709,6 +710,7 @@ Superseded decisions. Read them for research only. They bind no change.
 - [ADR 0135: The panel holds the content and the page has tabs](archive/adr/0135-the-panel-holds-the-content-and-the-page-has-tabs.md), superseded by ADR 0239
 - [ADR 0038: Published feeds, downloads, the folder scan and feed moves](archive/adr/0038-published-feeds-downloads-folder-scan-and-feed-moves.md), superseded by ADR 0204
 - [ADR 0039: The shell, Releases and the outline of a feed](archive/adr/0039-the-shell-releases-and-the-outline.md), superseded by ADR 0206
+- [ADR 0255: Publisher feeds, announcements and show grants](archive/adr/0255-publisher-feeds-announcements-and-show-grants.md), superseded by ADR 0303
 - [ADR 0041: Publisher feeds and two-way links](archive/adr/0041-publisher-feeds-and-two-way-links.md), superseded by ADR 0255
 - [ADR 0052: Announcements through the Podcast Index hub](archive/adr/0052-announcements-through-the-podcast-index-hub.md), superseded by ADR 0255
 - [ADR 0054: Live items, connected apps and show grants](archive/adr/0054-live-items-connected-apps-and-show-grants.md), superseded by ADR 0255

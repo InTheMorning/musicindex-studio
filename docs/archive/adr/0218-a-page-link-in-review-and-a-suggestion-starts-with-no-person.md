@@ -14,7 +14,7 @@
 - Changes: [ADR 0213](0213-a-release-starts-on-the-page-of-its-artist.md) items 18, 19 and 21. Review links the page itself, and the write button shows disabled.
 - Changes: [ADR 0203](0203-people.md) item 39. The menu "Person" starts on "Select a person" when no person has the name of the suggestion.
 - Changes: [ADR 0217](../../adr/0217-a-new-artist-sees-the-result-of-a-write-the-payment-types-and-an-undo-of-a-merge.md) item 2. The result panel tells a page that the link changed.
-- Uses: [ADR 0255](../../adr/0255-publisher-feeds-announcements-and-show-grants.md) items 5 to 8 for the links of a publisher feed. [ADR 0174](0174-a-feed-check-gives-findings-and-repairs-through-the-draft.md) for the findings. [ADR 0007](../../adr/0007-draft-diff-write-and-announce.md) for Review.
+- Uses: [ADR 0255](0255-publisher-feeds-announcements-and-show-grants.md) items 5 to 8 for the links of a publisher feed. [ADR 0174](0174-a-feed-check-gives-findings-and-repairs-through-the-draft.md) for the findings. [ADR 0007](../../adr/0007-draft-diff-write-and-announce.md) for Review.
 - Source: [analysis of two journeys for a new independent artist](../../research/2026-11-18-user-journeys/analysis.md), themes T4 and T6, and its section "Operator choices".
 
 ## Context

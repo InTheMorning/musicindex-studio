@@ -1,4 +1,4 @@
-> Archived: superseded by [ADR 0273](../../adr/0273-feed-check-and-issues.md) on 2026-11-29. ADR 0273 restates items 7 to 9. ADR 0248 item 1 deleted the other items. The item map of ADR 0273 gives the new item of each item.
+> Archived: superseded by [ADR 0273](0273-feed-check-and-issues.md) on 2026-11-29. ADR 0273 restates items 7 to 9. ADR 0248 item 1 deleted the other items. The item map of ADR 0273 gives the new item of each item.
 
 # ADR 0247: Studio Restores A Changed Feed GUID And Corrects A Link With An Old GUID
 
@@ -8,7 +8,7 @@
 - Accepted: 2026-11-22 by the operator, from drawings in the questionnaire. The move corrects the link, and the tab **Issues** shows each link with an old GUID with a repair. For a changed feed GUID, the tab shows one row for each feed and one row for all on the page that links the feeds.
 - Technical choices: the main session selected the reads of items 1 and 2 and the condition of item 3. It also selected the level, the texts and the path of the repair.
 - Changed by: [ADR 0248](../../adr/0248-music-index-changes-a-feed-guid-in-place-and-studio-restores-no-guid.md) items 1 to 5, on 2026-11-22. Items 1 to 6, 10 and 11 are deleted. Music Index changes a feed GUID in place (Stophammer ADR 0106), so Studio restores no GUID. Items 7 to 9 stay current. This record no longer changes ADR 0175.
-- Uses: [ADR 0008](../../adr/0008-feed-types-and-feed-identity.md) item 2, [ADR 0122](../../adr/0122-a-new-user-starts-with-a-default-file-host.md) item 8, [ADR 0174](0174-a-feed-check-gives-findings-and-repairs-through-the-draft.md), [ADR 0255](../../adr/0255-publisher-feeds-announcements-and-show-grants.md) item 12, [ADR 0243](0243-a-move-is-a-change-set-and-a-level-gathers-its-pages.md). Stophammer ADR 0052 sections 4 and 5 own the pending GUID change. This record cites them and does not restate them as rules of Studio.
+- Uses: [ADR 0008](../../adr/0008-feed-types-and-feed-identity.md) item 2, [ADR 0122](../../adr/0122-a-new-user-starts-with-a-default-file-host.md) item 8, [ADR 0174](0174-a-feed-check-gives-findings-and-repairs-through-the-draft.md), [ADR 0255](0255-publisher-feeds-announcements-and-show-grants.md) item 12, [ADR 0243](0243-a-move-is-a-change-set-and-a-level-gathers-its-pages.md). Stophammer ADR 0052 sections 4 and 5 own the pending GUID change. This record cites them and does not restate them as rules of Studio.
 - Source: [the findings of the tutorial for a hosting user](../../reviews/2026-11-22-tj-tutorial-findings.md), finding 13.
 - Bar: crosses modules. The reads, the check, the repair, the move and the UI change. Without this record, an agent can correct the links to the changed GUID, and Music Index then keeps the old record.
 

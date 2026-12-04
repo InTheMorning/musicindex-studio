@@ -1,4 +1,4 @@
-> Archived: superseded by [ADR 0273](../../adr/0273-feed-check-and-issues.md) and [ADR 0271](../../adr/0271-a-page-link-in-review.md) on 2026-11-29. ADR 0273 restates item 1, and ADR 0271 items 1 and 8 restate items 2 to 6. The item map of ADR 0273 gives the new item of each item.
+> Archived: superseded by [ADR 0273](0273-feed-check-and-issues.md) and [ADR 0271](../../adr/0271-a-page-link-in-review.md) on 2026-11-29. ADR 0273 restates item 1, and ADR 0271 items 1 and 8 restate items 2 to 6. The item map of ADR 0273 gives the new item of each item.
 
 # ADR 0252: A Publisher Link With No Role Gets A Repair
 

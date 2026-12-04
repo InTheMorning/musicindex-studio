@@ -1,28 +1,30 @@
+> Archived: superseded by [ADR 0302](../../adr/0302-feed-check.md) on 2026-12-04. ADR 0302 restates each live rule of this ADR, with the same item numbers. Its item map gives the new item of each item.
+
 # ADR 0273: Feed Check And Issues
 
-- Status: Accepted
+- Status: Superseded by ADR 0302
 - Date: 2026-11-29
 - Owner: operator
 - Accepted: 2026-11-29. The operator accepted the consolidation rule of each changed decision (global decision of 2026-11-14, musicindex-research `df7b823`). This ADR makes no new decision. It restates each live rule of the ADRs that it supersedes, with each change from a subsequent ADR.
-- Supersedes: [ADR 0174](../archive/adr/0174-a-feed-check-gives-findings-and-repairs-through-the-draft.md), A Feed Check Gives Findings And Repairs Through The Draft.
-- Supersedes: [ADR 0175](../archive/adr/0175-the-check-shows-what-music-index-holds.md), The Check Shows What Music Index Holds.
-- Supersedes: [ADR 0219](../archive/adr/0219-a-release-checklist-and-a-check-of-the-address-type.md), A Release Checklist, And A Check Of The Address Type.
-- Supersedes: [ADR 0224](../archive/adr/0224-a-finding-that-stops-the-write-and-a-new-release-opens-add-tracks.md), A Finding That Stops The Write, And A New Release Opens Add Tracks.
-- Supersedes: [ADR 0247](../archive/adr/0247-studio-restores-a-changed-feed-guid-and-corrects-a-link-with-an-old-guid.md) items 7 to 9, The Link With An Old GUID. ADR 0248 item 1 deleted the other items.
-- Supersedes: [ADR 0250](../archive/adr/0250-studio-corrects-the-type-of-a-feed-with-a-bad-or-missing-medium-tag.md), Studio Corrects The Type Of A Feed With A Bad Or Missing Medium Tag.
-- Supersedes: [ADR 0252](../archive/adr/0252-a-publisher-link-with-no-role-gets-a-repair.md), A Publisher Link With No Role Gets A Repair. [ADR 0271](0271-a-page-link-in-review.md) items 1 and 8 restate its items 2 to 6.
-- Changed by: [ADR 0274](0274-a-text-names-a-music-feed-a-release.md) item 6, on 2026-11-29. Item 62: the first value of the menu is "Release (music)".
+- Supersedes: [ADR 0174](0174-a-feed-check-gives-findings-and-repairs-through-the-draft.md), A Feed Check Gives Findings And Repairs Through The Draft.
+- Supersedes: [ADR 0175](0175-the-check-shows-what-music-index-holds.md), The Check Shows What Music Index Holds.
+- Supersedes: [ADR 0219](0219-a-release-checklist-and-a-check-of-the-address-type.md), A Release Checklist, And A Check Of The Address Type.
+- Supersedes: [ADR 0224](0224-a-finding-that-stops-the-write-and-a-new-release-opens-add-tracks.md), A Finding That Stops The Write, And A New Release Opens Add Tracks.
+- Supersedes: [ADR 0247](0247-studio-restores-a-changed-feed-guid-and-corrects-a-link-with-an-old-guid.md) items 7 to 9, The Link With An Old GUID. ADR 0248 item 1 deleted the other items.
+- Supersedes: [ADR 0250](0250-studio-corrects-the-type-of-a-feed-with-a-bad-or-missing-medium-tag.md), Studio Corrects The Type Of A Feed With A Bad Or Missing Medium Tag.
+- Supersedes: [ADR 0252](0252-a-publisher-link-with-no-role-gets-a-repair.md), A Publisher Link With No Role Gets A Repair. [ADR 0271](../../adr/0271-a-page-link-in-review.md) items 1 and 8 restate its items 2 to 6.
+- Changed by: [ADR 0274](../../adr/0274-a-text-names-a-music-feed-a-release.md) item 6, on 2026-11-29. Item 62: the first value of the menu is "Release (music)".
 - Changed by: [ADR 0275](0275-a-page-has-one-feed-check-row-and-the-findings-open-in-a-sheet.md) items 1 to 21, on 2026-11-29. The tab **Issues** is removed. Items 19 to 23, 31 and 51: the row "Feed check" and the sheet "Feed Check" show the findings. Items 18 and 24: the reads run when the sheet opens. Items 47, 48 and 50: the release list has six rows at all times.
-- Changed by: [ADR 0290](0290-durations-from-the-files-undo-in-the-bar-paid-addresses-first-and-a-shorter-catalog-review.md) items 1 to 6, on 2026-12-02. The findings `no_duration` get one row with **Read the Durations**.
-- Changes: [ADR 0217](0217-a-new-artist-sees-the-result-of-a-write-the-payment-types-and-an-undo-of-a-merge.md) items 7 and 11. The menu "Type" selects the fields that show, and each type has its own address field (items 53 to 55).
-- Changes: [ADR 0164](0164-the-releases-of-a-publisher-feed-have-an-add-row.md) item 3. A new release with no track opens with the sheet "Add tracks" (items 56 and 57).
-- Changes: [ADR 0019](0019-select-a-feed-from-the-host.md) item 5. A candidate with a bad or missing medium tag names the cause (item 67).
-- Uses: [ADR 0007](0007-draft-diff-write-and-announce.md) for Review. [ADR 0008](0008-feed-types-and-feed-identity.md) for the feed types and the source bytes. [ADR 0012](0012-lossless-tree-with-a-typed-model.md) for the unknown elements. [ADR 0065](0065-the-core-applies-each-feed-rule.md) for the feed rules in the core.
-- Uses: [ADR 0023](0023-web-addresses-and-audio-file-facts.md) item 5 for the `HEAD` request. [ADR 0299](0299-feed-moves-and-retirement.md) items 28 to 55 for a bad move link and the chain reader. [ADR 0127](0127-a-changed-feed-gets-a-new-build-date.md) for the build date. [ADR 0130](0130-the-facts-of-an-audio-file-stay-locked.md) for a locked fact.
-- Uses: [ADR 0138](0138-the-names-of-a-wallet-address-and-the-correction-of-a-wrong-key.md) for the words of the two address types. [ADR 0070](0070-a-cover-opens-the-artwork-sheet.md) for the artwork sheet. [ADR 0277](0277-shell-and-navigation.md) items 46 to 52 for the tabs of a page.
-- Uses: these current ADRs own a part of this area. This ADR names each one at its item. [ADR 0228](0228-undo-in-the-bar-a-notice-that-stays-and-the-rc28-check-findings.md) items 8 to 10 (the notice after a write). [ADR 0299](0299-feed-moves-and-retirement.md) items 144 and 145 (the button of a podping line). [ADR 0244](0244-studio-reads-the-fee-value-of-musicindex-adr-0088.md) item 2 (`unknown_fee`).
-- Uses: these current ADRs also own a part of this area. [ADR 0245](0245-review-repairs-short-addresses-and-offers-the-people-values.md) items 1 to 4 (`short_address`). [ADR 0249](0249-studio-strongly-discourages-a-feed-guid-change.md) item 11 (`index_guid_changed`). [ADR 0256](0256-a-release-starts-on-the-page-of-its-artist.md) items 17 to 19 (the page rule and its finding). [ADR 0271](0271-a-page-link-in-review.md) items 1 and 8 (a link with no role and a read-only feed).
-- Source: [research request on a feed check with repairs](../plans/research-feed-check-request.md), items F1 and F3. [Analysis of two journeys for a new independent artist](../research/2026-11-18-user-journeys/analysis.md), theme T7 and observation O2. [Observations of the user journeys](../research/2026-11-18-user-journeys/observations.md) O3 and O11. [The UI findings of 2026-11-23](../reviews/2026-11-23-ui-findings.md), findings 3 and 10.
+- Changed by: [ADR 0290](../../adr/0290-durations-from-the-files-undo-in-the-bar-paid-addresses-first-and-a-shorter-catalog-review.md) items 1 to 6, on 2026-12-02. The findings `no_duration` get one row with **Read the Durations**.
+- Changes: [ADR 0217](../../adr/0217-a-new-artist-sees-the-result-of-a-write-the-payment-types-and-an-undo-of-a-merge.md) items 7 and 11. The menu "Type" selects the fields that show, and each type has its own address field (items 53 to 55).
+- Changes: [ADR 0164](../../adr/0164-the-releases-of-a-publisher-feed-have-an-add-row.md) item 3. A new release with no track opens with the sheet "Add tracks" (items 56 and 57).
+- Changes: [ADR 0019](../../adr/0019-select-a-feed-from-the-host.md) item 5. A candidate with a bad or missing medium tag names the cause (item 67).
+- Uses: [ADR 0007](../../adr/0007-draft-diff-write-and-announce.md) for Review. [ADR 0008](../../adr/0008-feed-types-and-feed-identity.md) for the feed types and the source bytes. [ADR 0012](../../adr/0012-lossless-tree-with-a-typed-model.md) for the unknown elements. [ADR 0065](../../adr/0065-the-core-applies-each-feed-rule.md) for the feed rules in the core.
+- Uses: [ADR 0023](../../adr/0023-web-addresses-and-audio-file-facts.md) item 5 for the `HEAD` request. [ADR 0299](../../adr/0299-feed-moves-and-retirement.md) items 28 to 55 for a bad move link and the chain reader. [ADR 0127](../../adr/0127-a-changed-feed-gets-a-new-build-date.md) for the build date. [ADR 0130](../../adr/0130-the-facts-of-an-audio-file-stay-locked.md) for a locked fact.
+- Uses: [ADR 0138](../../adr/0138-the-names-of-a-wallet-address-and-the-correction-of-a-wrong-key.md) for the words of the two address types. [ADR 0070](../../adr/0070-a-cover-opens-the-artwork-sheet.md) for the artwork sheet. [ADR 0277](../../adr/0277-shell-and-navigation.md) items 46 to 52 for the tabs of a page.
+- Uses: these current ADRs own a part of this area. This ADR names each one at its item. [ADR 0228](../../adr/0228-undo-in-the-bar-a-notice-that-stays-and-the-rc28-check-findings.md) items 8 to 10 (the notice after a write). [ADR 0299](../../adr/0299-feed-moves-and-retirement.md) items 144 and 145 (the button of a podping line). [ADR 0244](../../adr/0244-studio-reads-the-fee-value-of-musicindex-adr-0088.md) item 2 (`unknown_fee`).
+- Uses: these current ADRs also own a part of this area. [ADR 0245](../../adr/0245-review-repairs-short-addresses-and-offers-the-people-values.md) items 1 to 4 (`short_address`). [ADR 0249](../../adr/0249-studio-strongly-discourages-a-feed-guid-change.md) item 11 (`index_guid_changed`). [ADR 0256](../../adr/0256-a-release-starts-on-the-page-of-its-artist.md) items 17 to 19 (the page rule and its finding). [ADR 0271](../../adr/0271-a-page-link-in-review.md) items 1 and 8 (a link with no role and a read-only feed).
+- Source: [research request on a feed check with repairs](../../plans/research-feed-check-request.md), items F1 and F3. [Analysis of two journeys for a new independent artist](../../research/2026-11-18-user-journeys/analysis.md), theme T7 and observation O2. [Observations of the user journeys](../../research/2026-11-18-user-journeys/observations.md) O3 and O11. [The UI findings of 2026-11-23](../../reviews/2026-11-23-ui-findings.md), findings 3 and 10.
 
 ## Context
 
@@ -89,7 +91,7 @@ ADR 0250 changed ADR 0090 item 1. ADR 0090 is archived, and ADR 0295 item 64 res
 
 ### The Tab Issues
 
-19. The page of an album, an artist, a label or a playlist has the tab **Issues** before **Settings** (archived [ADR 0239](../archive/adr/0239-the-panel-holds-the-content-and-the-page-has-tabs.md) item 2. ADR 0275 item 1 removes this tab). The tab label is "Issues ({n})", for example "Issues (3)". With no finding, the label is "Issues". The crumb of the page and the select menu of the tabs use the same name (archived ADR 0239 item 6).
+19. The page of an album, an artist, a label or a playlist has the tab **Issues** before **Settings** (archived [ADR 0239](0239-the-panel-holds-the-content-and-the-page-has-tabs.md) item 2. ADR 0275 item 1 removes this tab). The tab label is "Issues ({n})", for example "Issues (3)". With no finding, the label is "Issues". The crumb of the page and the select menu of the tabs use the same name (archived ADR 0239 item 6).
 20. The count of the tab is the count of the local findings and of the last reads in this session of Studio. The API keeps the last read facts of each feed in memory until the feed changes or Studio stops.
 21. The page has this text first: "Studio does not change the feed until you select a button. Each change goes to the draft, and you review it before the write." Then each finding is one row with its level, its title, its reason and one button. A read-only feed has no button (item 22), so its page does not show this text.
 22. A read-only feed shows its findings with no button. A connected app or a show grant can wait for a draft: a granted change stops while the feed has a draft with changes (ADR 0255 item 51). When the feed has a grant, the page says this above the rows.
@@ -286,5 +288,5 @@ The map gives the item of this ADR for each old item. "Changed" names the subseq
 | ADR 0250 item 8 | 65 (changed: ADR 0263 item 2, Overview) |
 | ADR 0250 items 9 and 10 | 66 and 67 |
 | ADR 0252 item 1 | 68 |
-| ADR 0252 items 2 to 4 and 6 | [ADR 0271](0271-a-page-link-in-review.md) item 8 (changed: ADR 0256 item 18, the text "publisher page") |
-| ADR 0252 item 5 | [ADR 0271](0271-a-page-link-in-review.md) item 1 |
+| ADR 0252 items 2 to 4 and 6 | [ADR 0271](../../adr/0271-a-page-link-in-review.md) item 8 (changed: ADR 0256 item 18, the text "publisher page") |
+| ADR 0252 item 5 | [ADR 0271](../../adr/0271-a-page-link-in-review.md) item 1 |

@@ -20,7 +20,7 @@
 - Changes: [ADR 0153](0153-the-people-list-has-a-sort-and-names-sort-with-numbers.md) item 7 and [ADR 0155](0155-the-sort-menu-names-both-directions.md) item 1, the name "Page Order" (item 100).
 - Uses: [ADR 0006](0006-connectors-and-the-v1-set.md) for the connectors. [ADR 0007](0007-draft-diff-write-and-announce.md) for the draft, the diff and the write. [ADR 0008](0008-feed-types-and-feed-identity.md) for the feed identity. [ADR 0012](0012-lossless-tree-with-a-typed-model.md) for the lossless tree. [ADR 0014](0014-collection-in-sqlite.md) for the collection.
 - Uses: [ADR 0043](0043-phase-9-connectors-and-the-interface-change.md) items 7 to 9 for the confirmation of the new files. [ADR 0193](0193-a-destructive-button-is-the-first-button-of-its-row.md) for the place of a destructive button.
-- Uses: [ADR 0204](0204-feed-files-moves-and-the-server.md) for the remote files, the downloads, the folder scan, the pointer file and the server library. [ADR 0255](0255-publisher-feeds-announcements-and-show-grants.md) for the links and the announcements.
+- Uses: [ADR 0204](0204-feed-files-moves-and-the-server.md) for the remote files, the downloads, the folder scan, the pointer file and the server library. [ADR 0303](0303-publisher-feeds-announcements-and-show-grants.md) for the links and the announcements.
 - Uses: [ADR 0223](0223-a-split-in-shares-or-percent-a-release-search-and-one-tap-on-a-phone.md) item 10 for **Choose Folder…** of the first-run library sheet. [ADR 0277](0277-shell-and-navigation.md) items 5 and 61 for the access rule and the tiers. ADR 0277 items 97 to 99, 104 and 105 for the start folder of the folder dialog and the routes of the desktop app.
 - Uses: [ADR 0234](0234-a-new-release-is-written-with-its-pages-and-a-one-sided-link-is-reported.md) items 3 to 5 and [ADR 0251](0251-review-writes-the-two-sides-of-a-changed-link.md) items 1 to 8 for the rows of the linked feeds in Review. [ADR 0295](0295-catalog-and-overview.md) for the Catalog and the group Releases. [ADR 0299](0299-feed-moves-and-retirement.md) for the moves, the old files of a move and the delete, and items 123, 124 and 127 for the Retire block and the notice of a deleted feed.
 - Uses: musicindex ADR 0080 R-ACT-3 and musicindex ADR 0064 R-ACT-8 for a destructive button. musicindex ADR 0054 R-LIST-13 and R-LIST-14 for the sort names. musicindex ADR 0068 R-STATUS-1 for the warning style.
@@ -40,7 +40,7 @@ Other current ADRs already restate some rules of the nine ADRs. This ADR does no
 - ADR 0204 item 1 restates ADR 0179 items 1 and 2. ADR 0204 item 25 answers ADR 0035 item 4. ADR 0204 items 22 and 43 restate ADR 0105 items 14 and 20.
 - ADR 0299 item 76 restates ADR 0177 item 3 and ADR 0180 item 2. ADR 0299 items 82 and 83 restate ADR 0180 items 3, 15 and 16.
 
-ADR 0231 has its second area in "Review, write and announcements". This ADR restates each live rule of ADR 0231 (items 85, 86 and 89 to 106). ADR 0255 item 8 also restates ADR 0231 items 7 to 11. The ADR of area 13 cites this ADR for these rules.
+ADR 0231 has its second area in "Review, write and announcements". This ADR restates each live rule of ADR 0231 (items 85, 86 and 89 to 106). ADR 0303 item 8 also restates ADR 0231 items 7 to 11. The ADR of area 13 cites this ADR for these rules.
 
 Some text of the nine ADRs applied only before a phase was complete. This ADR leaves it out:
 
@@ -177,7 +177,7 @@ This ADR keeps each "Changes" line of the nine ADRs that names a current ADR. A 
 59. When the feed XML goes to a different host, the feed keeps its `podcast:guid` (ADR 0008). Studio writes the feed to the new host with its new self link.
 60. When the first host can make an HTTP 301 redirect, Studio sets a redirect from the address before the move to the new address. Each connector tells if it can make a redirect (ADR 0204 item 17). A move from a read-only feed sets no redirect (ADR 0299 item 22).
 61. When it cannot, Studio writes a last version of the feed at the address before the move, with `itunes:new-feed-url`. Studio keeps that file, and item 33 does not apply to it (ADR 0204 item 20). A move from a read-only feed writes no pointer file (ADR 0299 item 22).
-62. All the steps of the move are in one diff. The write announces the feed as ADR 0204 item 21 and ADR 0255 item 18 give. Stophammer reads the podping, so Studio sends no separate notice to the musicindex API.
+62. All the steps of the move are in one diff. The write announces the feed as ADR 0204 item 21 and ADR 0303 item 18 give. Stophammer reads the podping, so Studio sends no separate notice to the musicindex API.
 
 ### The Move Into The Library
 
@@ -285,7 +285,7 @@ This ADR keeps each "Changes" line of the nine ADRs that names a current ADR. A 
 
 ### Invariants
 
-111. No host operation occurs without a diff that the user saw, or a change that a show grant of the user covers (ADR 0255 item 53). An upload, a replacement and a deletion are host operations.
+111. No host operation occurs without a diff that the user saw, or a change that a show grant of the user covers (ADR 0303 item 53). An upload, a replacement and a deletion are host operations.
 112. Studio does not write over a file on a host.
 113. Studio does not delete a file on a host while a feed of the library refers to its address.
 114. The library XML and the published feed file have the same bytes after each write.

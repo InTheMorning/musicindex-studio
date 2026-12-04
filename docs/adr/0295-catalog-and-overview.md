@@ -9,7 +9,7 @@
 - Changes: [ADR 0019](0019-select-a-feed-from-the-host.md) item 3. A list has a depth of 6 folders and 5000 files (item 116).
 - Changes: [ADR 0207](0207-recipients-change-sets-and-wallets.md) items 10 and 27. The sheet of Use the LNURL Address lists only the feeds that change (item 113). Discard of a change of the Catalog also puts back the kept links (item 92).
 - Changes: [ADR 0258](0258-the-shell-and-the-editor-pages.md) items 1 to 4, 13 and 14. Overview replaces Releases in the panel and as the start page (items 27 and 28). The narrow stack starts on Overview, and the button that opens the outline page has the name "‹ Sections" (item 112).
-- Changes: [ADR 0255](0255-publisher-feeds-announcements-and-show-grants.md) item 10. A new link goes first in the channel of the page, not at the end (item 75).
+- Changes: [ADR 0255](../archive/adr/0255-publisher-feeds-announcements-and-show-grants.md) item 10. A new link goes first in the channel of the page, not at the end (item 75).
 - Changes: [ADR 0259](0259-studio-checks-each-feed-and-the-left-panel-marks-its-state.md) items 1, 2, 5, 11, 18, 19 and 23. The checks of Releases run when Overview opens (item 28).
 - Changes: [ADR 0260](0260-the-welcome-page-and-the-first-steps.md) item 1. When Overview is empty, the Welcome page shows (item 27).
 - Changes: [ADR 0261](0261-one-add-menu-the-parent-of-a-new-release-and-the-check-after-rc29.md) item 1. The button **＋ Add** is in the head of Overview (items 29 and 108).
@@ -24,8 +24,8 @@
 - Changed by: [ADR 0296](0296-one-release-list-catalog-count-words-an-artist-in-each-place-the-overview-bar-and-the-track-handle.md) items 1 to 26, on 2026-12-03. It gives one release list on a page (items 72 to 76 and 118), and count words and an artist in each place (items 44 and 48). The bar of Overview counts each draft, and the notice opens the list of the drafts (items 29 and 96).
 - Changed by: [ADR 0298](0298-a-page-search-has-three-groups-and-a-found-release-says-what-it-gives.md) items 14 and 15, on 2026-12-03. Item 80: the group "On Music Index" of the Add sheet holds the publisher feeds and the releases of a page search, and a found release makes a page.
 - Revised: 2026-11-30 by operator decision ([finding 30](../reviews/2026-11-23-ui-findings.md)). Item 66: the head of a publisher page has no button "Open the feed", because the feed address already opens the feed file.
-- Uses: [ADR 0257](0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md) items 1 to 16 for the fields Artist, Label and Publisher of a release and for one page for each role. It also gives the changes of the actions of a page. [ADR 0255](0255-publisher-feeds-announcements-and-show-grants.md) items 1 to 14 for a publisher feed and its links. [ADR 0251](0251-review-writes-the-two-sides-of-a-changed-link.md) for the write of the two sides of a link.
-- Uses: [ADR 0207](0207-recipients-change-sets-and-wallets.md) items 24 to 33 for a change set. [ADR 0227](0227-undo-and-redo.md) for Undo, also of a role change, and [ADR 0228](0228-undo-in-the-bar-a-notice-that-stays-and-the-rc28-check-findings.md) for the buttons **Undo** and **Redo** of the bar. [ADR 0259](0259-studio-checks-each-feed-and-the-left-panel-marks-its-state.md) for the condition of a draft and the marks. [ADR 0273](0273-feed-check-and-issues.md) items 58 to 67 for a feed with a medium problem. [ADR 0277](0277-shell-and-navigation.md) for the shell, the outline and the tiers of a page.
+- Uses: [ADR 0257](0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md) items 1 to 16 for the fields Artist, Label and Publisher of a release and for one page for each role. It also gives the changes of the actions of a page. [ADR 0303](0303-publisher-feeds-announcements-and-show-grants.md) items 1 to 14 for a publisher feed and its links. [ADR 0251](0251-review-writes-the-two-sides-of-a-changed-link.md) for the write of the two sides of a link.
+- Uses: [ADR 0207](0207-recipients-change-sets-and-wallets.md) items 24 to 33 for a change set. [ADR 0227](0227-undo-and-redo.md) for Undo, also of a role change, and [ADR 0228](0228-undo-in-the-bar-a-notice-that-stays-and-the-rc28-check-findings.md) for the buttons **Undo** and **Redo** of the bar. [ADR 0259](0259-studio-checks-each-feed-and-the-left-panel-marks-its-state.md) for the condition of a draft and the marks. [ADR 0302](0302-feed-check.md) items 58 to 67 for a feed with a medium problem. [ADR 0277](0277-shell-and-navigation.md) for the shell, the outline and the tiers of a page.
 - Uses: [ADR 0297](0297-find-on-music-index-in-an-add-form.md) items 2 to 14 for a search on Music Index. [ADR 0261](0261-one-add-menu-the-parent-of-a-new-release-and-the-check-after-rc29.md) items 1 to 3 and 5 for the menu **＋ Add** and the forms. [ADR 0081](0081-a-position-menu-sets-the-sequence-of-a-list.md) for the position of an entry. [ADR 0191](0191-a-return-warning-has-the-warning-color-and-a-sent-podping-can-go-again.md) item 1 for the warning style. [ADR 0065](0065-the-core-applies-each-feed-rule.md) for the rules that the core applies, and for no feed rule in the UI.
 - Uses: [ADR 0290](0290-durations-from-the-files-undo-in-the-bar-paid-addresses-first-and-a-shorter-catalog-review.md) items 7 to 10 and 15 to 20, [ADR 0291](0291-a-copy-brings-its-files-and-names-the-values-of-its-source-host.md) items 12 to 15 and [ADR 0292](0292-a-copy-names-a-missing-recipient-brought-files-get-track-names-and-the-sheet-line-names-the-change.md) items 8 to 10. Items 87, 95 to 97, 99 and 103 restate their changes of the Catalog. These three ADRs stay current for their other areas.
 - Uses: musicindex ADR 0097 R-ROLE-1 to R-ROLE-8, R-WORD-8 and R-WORD-15. musicindex ADR 0102 R-WORD-3, R-WORD-4 and R-WORD-7. musicindex ADR 0067 item 82, ADR 0098 R-LIST-15 to R-LIST-17 and ADR 0080 R-LIST-2 and R-LIST-3. musicindex ADR 0021 R-ART-2 and R-ART-3, ADR 0038 R-DOT-3 and R-DOT-4, and ADR 0085 R-CONFIRM-1. Stophammer ADR 0069 and ADR 0101.
@@ -57,7 +57,7 @@ This ADR keeps each "Changes" line of ADR 0282 that names a current ADR. A "Chan
 
 ### Releases And Publisher Feeds
 
-1. A release is an album (`music`) or a playlist (`musicL`). A link joins a publisher feed and a release, with the checks of [ADR 0255](0255-publisher-feeds-announcements-and-show-grants.md) item 5.
+1. A release is an album (`music`) or a playlist (`musicL`). A link joins a publisher feed and a release, with the checks of [ADR 0303](0303-publisher-feeds-announcements-and-show-grants.md) item 5.
 2. The channel `remoteItem` in the publisher feed has the `medium` value of the release: `music` or `musicL`. The link in the release is a `remoteItem` with `medium="publisher"` in `podcast:publisher`.
 3. Studio reads the roles of a publisher feed from its `music` items and its `musicL` items (item 7). A change of the roles changes the `rel` of the two kinds of item.
 4. The playlist page has the section "Linked artist and label pages" (ADR 0257 item 20), with the tier "details" (ADR 0277 item 61). The publisher page offers the playlists of the collection as releases.
@@ -67,7 +67,7 @@ This ADR keeps each "Changes" line of ADR 0282 that names a current ADR. A "Chan
 5. A publisher feed has a set of roles from the known roles of musicindex ADR 0097 R-ROLE-1: artist, label, hosting, curator, producer, host, author, network, sponsor. Studio keeps the set in that sequence.
 6. The collection keeps the set of each publisher feed, and a status: inferred or confirmed.
 7. Studio reads `rel` as musicindex ADR 0067 item 82 does. A value with a comma is a comma list, and each other value is a list separated by white space. Each word is lowercased. A word that is not a known role is not recorded (musicindex ADR 0097 R-ROLE-3). When Studio reads a publisher feed that has no confirmed set, it records an inferred set: each role that the `rel` of a channel `remoteItem` with `medium="music"` or `medium="musicL"` gives.
-8. A set becomes confirmed when the user selects it, or when Studio records it for a change of a link (ADR 0255 item 4).
+8. A set becomes confirmed when the user selects it, or when Studio records it for a change of a link (ADR 0303 item 4).
 9. A collection from before ADR 0082 keeps its recorded role as a confirmed set of one role.
 
 ### The Type Label And The Dot
@@ -167,7 +167,7 @@ This ADR keeps each "Changes" line of ADR 0282 that names a current ADR. A "Chan
 
     "This feed has the type “podcast”. Studio edits albums, playlists, and artist and label feeds, so it shows only the facts of this feed."
 
-    For a feed with a medium problem, the notice of ADR 0273 items 58 to 66 replaces this text. With no file host, that notice has no menu (ADR 0273 item 66).
+    For a feed with a medium problem, the notice of ADR 0302 items 58 to 66 replaces this text. With no file host, that notice has no menu (ADR 0302 item 66).
 65. The hero of that page shows the cover of the feed. The browser loads the cover from its `https` address ([ADR 0109](0109-images-and-audio-load-from-their-hosts.md)).
 
 ### The Page Of A Publisher Feed

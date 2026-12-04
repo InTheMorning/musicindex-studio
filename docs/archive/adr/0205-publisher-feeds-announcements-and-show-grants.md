@@ -1,4 +1,4 @@
-> Archived: superseded by [ADR 0255](../../adr/0255-publisher-feeds-announcements-and-show-grants.md) on 2026-11-24. ADR 0255 restates each live rule of this ADR. Its item map gives the new item of each item.
+> Archived: superseded by [ADR 0255](0255-publisher-feeds-announcements-and-show-grants.md) on 2026-11-24. ADR 0255 restates each live rule of this ADR. Its item map gives the new item of each item.
 
 # ADR 0205: Publisher Feeds, Announcements And Show Grants
 

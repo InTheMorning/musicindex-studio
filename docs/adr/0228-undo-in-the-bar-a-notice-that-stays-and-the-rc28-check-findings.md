@@ -16,7 +16,7 @@
 - Uses: [ADR 0227](0227-undo-and-redo.md) items 1 to 12 and 20 to 22: the history of a page and the operations with no undo.
 - Changed by: [ADR 0299](0299-feed-moves-and-retirement.md) items 144 and 145, on 2026-12-03. It restates the change of the archived [ADR 0283](../archive/adr/0283-feed-moves-and-retirement.md) items 144 and 145 of 2026-12-01, which restates the archived [ADR 0229](../archive/adr/0229-the-media-host-after-a-follow-a-podping-again-and-empty-folders.md) items 4 and 5 of 2026-11-20. Item 9: a waiting line has no **Send the Podping Again**.
 - Changed by: [ADR 0295](0295-catalog-and-overview.md) items 28 and 112, on 2026-12-03. It restates the change of the archived [ADR 0282](../archive/adr/0282-catalog-and-overview.md) items 28 and 112 of 2026-11-30, which restates the archived [ADR 0263](../archive/adr/0263-overview-is-the-start-page-and-each-page-keeps-the-sequence-of-its-feed.md) items 5 and 11 of 2026-11-25. Studio opens Overview after Remove from Collection (item 2). The button that opens the outline page has the name "‹ Sections" (item 18).
-- Changed by: [ADR 0275](0275-a-page-has-one-feed-check-row-and-the-findings-open-in-a-sheet.md) item 1, on 2026-11-29. Item 13 is deleted: the page has no tab **Issues**.
+- Changed by: [ADR 0302](0302-feed-check.md) item 19, on 2026-12-04. It restates the change of the archived [ADR 0275](../archive/adr/0275-a-page-has-one-feed-check-row-and-the-findings-open-in-a-sheet.md) item 1 of 2026-11-29. Item 13 is deleted: the page has no tab **Issues**.
 
 ## Context
 

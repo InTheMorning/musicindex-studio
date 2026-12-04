@@ -126,7 +126,7 @@ These ADRs have rules in two areas. The area ADR of the first area restates thei
 
 | Area | Area ADR | Condition | Commit |
 | --- | --- | --- | --- |
-| Feed check and Issues | [0273](../adr/0273-feed-check-and-issues.md) | Done | `3973d12` |
+| Feed check and Issues | [0302](../adr/0302-feed-check.md) | Done. ADR 0302 replaced ADR 0273 and ADR 0275 on 2026-12-04 | `3973d12`, then the commit that adds ADR 0302 |
 | Catalog and Overview | [0295](../adr/0295-catalog-and-overview.md) | Done. ADR 0295 replaced ADR 0282 on 2026-12-03 | the commit that adds ADR 0282, then the commit that adds ADR 0295 |
 | Library and file operations | [0287](../adr/0287-library-and-file-operations.md) | Done | the commit that adds ADR 0287 |
 | Feed moves and retirement | [0299](../adr/0299-feed-moves-and-retirement.md) | Done. ADR 0299 replaced ADR 0283 and ADR 0284 on 2026-12-03 | the commit that adds ADR 0283, then the commit that adds ADR 0299 |
@@ -142,7 +142,7 @@ These ADRs have rules in two areas. The area ADR of the first area restates thei
 | Core and feed identity | — | Open | — |
 | File host connectors | — | Open | — |
 | Server shell and sessions | — | Open | — |
-| Live shows and connected apps | — | Open | — |
+| Live shows and connected apps | [0303](../adr/0303-publisher-feeds-announcements-and-show-grants.md) | Open. ADR 0303 replaced ADR 0255 on 2026-12-04, a part of the area | the commit that adds ADR 0303 |
 | Outside changes and merge | — | Open | — |
 | Process and distribution | — | Open | — |
 | People | [0278](../adr/0278-people.md) | Open. ADR 0278 replaces only ADR 0270 | This commit |

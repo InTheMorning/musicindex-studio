@@ -1,4 +1,4 @@
-> Archived: superseded by [ADR 0273](../../adr/0273-feed-check-and-issues.md) on 2026-11-29. ADR 0273 restates each live rule of this ADR. Its item map gives the new item of each item.
+> Archived: superseded by [ADR 0273](0273-feed-check-and-issues.md) on 2026-11-29. ADR 0273 restates each live rule of this ADR. Its item map gives the new item of each item.
 
 # ADR 0250: Studio Corrects The Type Of A Feed With A Bad Or Missing Medium Tag
 

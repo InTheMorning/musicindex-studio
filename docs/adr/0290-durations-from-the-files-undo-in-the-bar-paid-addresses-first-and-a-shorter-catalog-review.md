@@ -5,7 +5,7 @@
 - Owner: operator, with the technical choices of the main session
 - Accepted: 2026-12-02 by the operator, in the conversation. The operator selected the recommended drawing of each of findings 49, 54, 56 and 59.
 - Technical choices: items 4, 5, 9, 14 and 20 are choices of the main session.
-- Changes: [ADR 0273](0273-feed-check-and-issues.md), the row `no_duration` of its table of findings. The group of these findings gets **Read the Durations** (items 1 to 6).
+- Changes: [ADR 0273](../archive/adr/0273-feed-check-and-issues.md), the row `no_duration` of its table of findings. The group of these findings gets **Read the Durations** (items 1 to 6).
 - Changes: [ADR 0282](../archive/adr/0282-catalog-and-overview.md) item 95. A change of the Catalog shows no notice (items 7 to 10). Item 97: the list "What changes" (items 15 to 20).
 - Changes: [ADR 0207](0207-recipients-change-sets-and-wallets.md) item 40. The lines of a wallet start with the addresses that the feeds pay (items 11 to 14).
 - Uses: [ADR 0065](0065-the-core-applies-each-feed-rule.md), [ADR 0076](0076-an-op3-switch-on-feed-settings.md) item 3, [ADR 0130](0130-the-facts-of-an-audio-file-stay-locked.md), [ADR 0227](0227-undo-and-redo.md), [ADR 0228](0228-undo-in-the-bar-a-notice-that-stays-and-the-rc28-check-findings.md), musicindex ADR 0026 (no toast).

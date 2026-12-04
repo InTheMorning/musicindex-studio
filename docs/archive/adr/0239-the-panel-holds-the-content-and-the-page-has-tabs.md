@@ -12,7 +12,7 @@
 - Source: [findings of local use, finding 4](../../reviews/2026-11-06-local-use-findings.md), and the mockups in `.studio-dev/mockup-outline/`.
 - Changed by: [ADR 0240](0240-hosting-is-a-first-role-and-a-stray-release-moves-to-its-pages.md) item 7, on 2026-11-21. Item 4: the outline of a publisher feed shows the groups of its role.
 - Changed by: [ADR 0254](0254-the-catalog-is-a-tree-and-each-change-uses-music-words.md) item 7, on 2026-11-24. Item 4: the panel shows the tree for a publisher feed, so a publisher feed has no outline.
-- Changed by: [ADR 0275](../../adr/0275-a-page-has-one-feed-check-row-and-the-findings-open-in-a-sheet.md) item 1, on 2026-11-29. Item 2: the tab sequences have no tab Check.
+- Changed by: [ADR 0275](0275-a-page-has-one-feed-check-row-and-the-findings-open-in-a-sheet.md) item 1, on 2026-11-29. Item 2: the tab sequences have no tab Check.
 
 ## Context
 
@@ -29,7 +29,7 @@
    - A publisher feed (an artist, a label or a publisher, [ADR 0253](0253-the-roles-of-a-feed-and-of-each-link.md)): its type word, Value Routes, Credits, Files, Check and Settings.
    - A playlist: Playlist, Tracks, Value Routes, Files, Check and Settings.
 
-   The tab Check comes before Settings, and its label has the count of the findings ([ADR 0273](../../adr/0273-feed-check-and-issues.md) item 19).
+   The tab Check comes before Settings, and its label has the count of the findings ([ADR 0273](0273-feed-check-and-issues.md) item 19).
 3. The outline head opens the first tab. It stays selected on each tab, and it is not selected on a track page.
 4. The outline of a publisher feed holds its head and its releases. Its group Releases has the add row **＋ Add release** ([ADR 0232](0232-each-group-below-an-open-feed-has-an-add-row.md) items 1 and 3). A playlist has no track pages, so its outline holds only its head.
 5. The tab Live Shows has one row for each show and the button that adds a show. The page of one show keeps this tab. A track page has no tabs.

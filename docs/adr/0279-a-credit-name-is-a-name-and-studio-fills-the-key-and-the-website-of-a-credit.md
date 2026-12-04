@@ -43,7 +43,7 @@ The address had one task: to tell apart two people with the same name. A Nostr k
 9. The review shows the filled values in its list of changes, with the line "Added from People". The panel "Added from People" names each person and the count of the filled credits. Its button **Leave Them Out** removes the filled values of that panel from the drafts of this review.
 10. The same review also fills a publisher feed of the person when these conditions are true:
     - The person is the only person of the collection with that feed in its list "Part of" (ADR 0132).
-    - Studio can write that feed (ADR 0255 item 3).
+    - Studio can write that feed (ADR 0303 item 3).
 
     The fill is:
     - A channel with no `link` gets the default website of the person.

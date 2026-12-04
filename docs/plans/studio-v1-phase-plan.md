@@ -366,6 +366,7 @@ A phase gets task files in `docs/tasks/` before work starts.
 - The Role field: [ADR 0286](../adr/0286-a-role-change-that-moves-a-page-asks-first.md) asks one question before a role change that moves a page in the Catalog. [Task 273](../tasks/studio-v1-task-273-a-role-change-that-moves-a-page-asks-first.md) built it (23c34ed and the commit of packet 273b). Status: done.
 - Changes from outside at the start: [ADR 0288](../adr/0288-studio-takes-each-change-from-outside-at-the-start.md) takes each changed hosted file at the start, and merges a draft with edits when no field changed on both sides. [Task 274](../tasks/studio-v1-task-274-take-each-change-from-outside-at-the-start.md) built it (7e312ad and the commit of packet 274b). Status: done. The human check passed on 2026-12-03.
 - Defects of the rc.35 check: findings 70, 74, 78, 82, 86, 87, 89 and 92 of the [UI findings](../reviews/2026-11-23-ui-findings.md), and the flaky SFTP test. [Task 279](../tasks/studio-v1-task-279-defects-of-the-rc35-check.md) built it in five packets. The operator check of finding 87 passed.
+- The People findings of the rc.35 check: [ADR 0294](../adr/0294-the-profile-rows-the-page-link-the-role-menu-the-key-search-and-the-correction-sheet-of-a-person.md) gives findings 66 to 69, 72 and 73. [Task 280](../tasks/studio-v1-task-280-the-people-findings-of-the-rc35-check.md) builds it in four packets. It is open.
 
 ### Phase 13: Desktop Shell
 

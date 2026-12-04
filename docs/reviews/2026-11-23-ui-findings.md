@@ -711,6 +711,8 @@ Recommendation: improvement. Remove the rows "Credits" and "Payment addresses" f
 
 Operator choice (2026-12-03): the recommendation. Remove the rows "Credits" and "Payment addresses", and keep "Check your feeds".
 
+Operator choice (2026-12-03, drawing): the tab **Profile** keeps "Check your feeds" below the Nostr keys, with no rows "Credits" and "Payment addresses".
+
 Status: open. Make no change until the operator check of rc.35 ends.
 
 ### Finding 67: "Link to an Artist or Label Page" does not say which page, and a person links to an unrelated page with one click
@@ -731,6 +733,8 @@ Operator choice (2026-12-03): both parts of the second item. The pages with the 
 
 Operator choice (2026-12-03) for the text: "Link to Their Artist or Label Page".
 
+Operator choice (2026-12-03, drawing): the sheet "Link {name} to a page" has the group "Pages with this name" open and the fold "Other pages in your collection (N)" closed, then **Find on Music Index**. A page with a different name opens the confirmation "Link to a page with another name?" with the two names and **Cancel** and **Link Anyway**.
+
 Status: open. Make no change until the operator check of rc.35 ends.
 
 ### Finding 68: the menu "Usual role" does not put the roles of the person first
@@ -739,6 +743,8 @@ Observed on 2026-12-03 in the operator check of rc.35, on the person "MaryKateUl
 
 Recommendation: improvement. The menu shows first the roles that the feeds give the person, then the music roles, then the other roles of the list. Show a drawing first.
 
+Operator choice (2026-12-03, drawing): the menu starts with the group "In your feeds": the roles that the feeds give the person. Then the group Music and the other groups follow as now.
+
 Status: open. Make no change until the operator check of rc.35 ends.
 
 ### Finding 69: the sheet "Find a Nostr profile" starts with an empty field
@@ -746,6 +752,8 @@ Status: open. Make no change until the operator check of rc.35 ends.
 Observed on 2026-12-03 in the operator check of rc.35. **Add a Nostr Key** on the person "MaryKateUltra" opened "Find a Nostr profile" with an empty field "Name, npub or NIP-05 address".
 
 Recommendation: improvement. The field starts with the name of the person.
+
+Operator choice (2026-12-03, drawing): the field starts with the name of the person, and Studio searches at once.
 
 Status: open. Make no change until the operator check of rc.35 ends.
 
@@ -791,6 +799,8 @@ Operator choice (2026-12-03): each line names the action, for example "Put their
 
 Recommendation: show a drawing with an action line for each change and an action line for each track of the feed row. Then an ADR gives the texts.
 
+Operator choice (2026-12-03, drawing): action lines with no count, for example "Put their Nostr key into each credit". Each feed row names each track and its action, for example 'Track 4 "Lies": put their Nostr key'.
+
 Status: open. Make no change until the operator check of rc.35 ends.
 
 ### Finding 73: the sheet "Correct the Feeds" shows changes that change nothing
@@ -802,6 +812,8 @@ Recommendation: improvement. A row shows only when the core finds a change for i
 Operator note (2026-12-03): the texts of the rows use neutral words, for example "their", and not "her" or "his". The operator did not select an option yet.
 
 Operator choice (2026-12-03): the recommendation. A row shows only when the core finds a change for it in the selected feeds.
+
+Operator choice (2026-12-03, drawing): a sheet with no row "Role" when each credit has a role, and no row "Picture" when the person has no picture.
 
 Status: open. Make no change until the operator check of rc.35 ends.
 

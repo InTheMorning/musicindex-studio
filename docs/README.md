@@ -198,6 +198,7 @@ This is the index of the project documents. The user guide is in the root [READM
 - [ADR 0291: A copy brings its files and names the values of its source host, Review names the changed parts and the old generator, and Studio checks a www difference](adr/0291-a-copy-brings-its-files-and-names-the-values-of-its-source-host.md)
 - [ADR 0292: A copy names a missing recipient, brought files get track names, and the sheet line names the change](adr/0292-a-copy-names-a-missing-recipient-brought-files-get-track-names-and-the-sheet-line-names-the-change.md)
 - [ADR 0293: A file host for an upload by hand](adr/0293-a-file-host-for-an-upload-by-hand.md)
+- [ADR 0294: The profile rows, the page link, the role menu, the key search and the correction sheet of a person](adr/0294-the-profile-rows-the-page-link-the-role-menu-the-key-search-and-the-correction-sheet-of-a-person.md)
 
 
 ## Plans
@@ -518,6 +519,7 @@ This is the index of the project documents. The user guide is in the root [READM
 - [Studio v1 task 277: A missing recipient, track file names and the sheet line](tasks/studio-v1-task-277-missing-recipient-track-file-names-and-the-sheet-line.md)
 - [Studio v1 task 278: A file host for an upload by hand](tasks/studio-v1-task-278-a-file-host-for-an-upload-by-hand.md)
 - [Studio v1 task 279: Defects of the rc.35 check](tasks/studio-v1-task-279-defects-of-the-rc35-check.md)
+- [Studio v1 task 280: The People findings of the rc.35 check](tasks/studio-v1-task-280-the-people-findings-of-the-rc35-check.md)
 
 ## Reviews
 

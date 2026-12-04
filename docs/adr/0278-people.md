@@ -13,6 +13,7 @@
 - Uses: [ADR 0272](0272-add-to-a-person-write-the-key-and-start-with-what-studio-found.md) items 1 to 11 (the button words, the key in the credits of a feed, a suggestion with no person and the tab Profile). [ADR 0274](0274-a-text-names-a-music-feed-a-release.md) items 1, 4 and 8 (the word "release"). [ADR 0276](0276-a-person-has-one-list-of-nostr-keys.md) items 1 to 7 and 15 (one list of Nostr keys and its migration).
 - Changed by: [ADR 0279](0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md) items 1 to 4, on 2026-11-29. Items 9 and 65: a credit name is a name, with no website. A credit with its normal name or with a key of the person is a credit of the person.
 - Changed by: [ADR 0281](0281-a-track-page-has-tabs-and-the-profile-of-a-person-holds-its-values.md) items 14, 17 and 18, on 2026-11-30. Item 30: the transaction adds the selected websites. Items 44 to 46: the section "Profile" holds the pictures, the websites and the Nostr keys.
+- Changed by: [ADR 0294](0294-the-profile-rows-the-page-link-the-role-menu-the-key-search-and-the-correction-sheet-of-a-person.md), on 2026-12-03. Items 71 and 72: the sheet "Correct the Feeds" shows only the changes that a selected feed needs, in action lines. "Picture" and "Website" are two changes.
 
 ## Context
 

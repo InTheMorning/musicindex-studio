@@ -15,6 +15,7 @@
 - Changes: [ADR 0196](0196-a-person-keeps-a-list-of-pictures-and-websites-with-a-default.md) item 9 (the source line of a website from a credit) and item 10 (a row has **Edit**).
 - Source: [UI findings](../reviews/2026-11-23-ui-findings.md), findings 33, 36, 37 and 38.
 - Bar: crosses modules (the core, `pages.js`, the editor and the person page). Without this record, an agent can keep the rule "A track page has no tabs" of ADR 0277 item 49, or the rule "A row has no **Edit**" of ADR 0196 item 10.
+- Changed by: [ADR 0294](0294-the-profile-rows-the-page-link-the-role-menu-the-key-search-and-the-correction-sheet-of-a-person.md), on 2026-12-03. Item 15: the tab **Profile** has no rows "Credits" and "Payment addresses".
 
 ## Context
 

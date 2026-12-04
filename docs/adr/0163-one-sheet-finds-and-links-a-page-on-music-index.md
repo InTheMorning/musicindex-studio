@@ -9,6 +9,7 @@
 - Uses: [ADR 0116](0116-the-page-of-a-person-has-save-and-discard.md) for the pending changes. [ADR 0145](0145-each-sheet-that-adds-a-value-has-one-layout.md) for the layout of a sheet. [ADR 0154](0154-the-search-fields-have-a-field-list.md) for the field list. [ADR 0146](0146-link-words-already-marks-and-credit-edits.md) for the mark of a value that the person has.
 - Changed by: [ADR 0192](0192-add-a-person-has-the-layout-of-the-other-pickers.md). Item 2: "Add a Person" has the layout of the other pickers, and the pages of the user come before the results.
 - Revised: 2026-11-12 by the operator, in the human check of task 118. Item 15 was added: the operator linked a page to a person, and the name did not change. The operator wants the title of the page to replace the name.
+- Changed by: [ADR 0294](0294-the-profile-rows-the-page-link-the-role-menu-the-key-search-and-the-correction-sheet-of-a-person.md), on 2026-12-03. Items 1 to 3: **Link to Their Artist or Label Page** opens the sheet "Link {name} to a page". The pages with the name of the person come first, and a page from the fold asks first.
 
 ## Context
 

@@ -23620,21 +23620,21 @@ async fn role_moves_route_previews_without_changing_collection_or_drafts() {
     assert_eq!(
         status,
         StatusCode::OK,
-        "ADR 0286 item 6: the preview route must return the proposed role move. Fix preview_publisher_role_moves."
+        "ADR 0295 item 126: the preview route must return the proposed role move. Fix preview_publisher_role_moves."
     );
     assert_eq!(
         body["role_before"], "label",
-        "ADR 0286 item 5: the route must give the old role rank. Fix role_moves."
+        "ADR 0295 item 125: the route must give the old role rank. Fix role_moves."
     );
     assert_eq!(
         body["role_after"], "hosting",
-        "ADR 0286 item 5: the route must give the new role rank. Fix role_moves."
+        "ADR 0295 item 125: the route must give the new role rank. Fix role_moves."
     );
     let after = move_draft_rows(&app, &[page]);
     let after_workspace = Workspace::open(app.data.path()).unwrap();
     assert_eq!(
         after, before,
-        "ADR 0286 item 6: the preview must roll back drafts. Fix rollback_transaction."
+        "ADR 0295 item 126: the preview must roll back drafts. Fix rollback_transaction."
     );
     assert_eq!(
         after_workspace
@@ -23643,12 +23643,12 @@ async fn role_moves_route_previews_without_changing_collection_or_drafts() {
             .unwrap()
             .publisher_roles,
         before_roles,
-        "ADR 0286 item 6: the preview must roll back the role set. Fix rollback_transaction."
+        "ADR 0295 item 126: the preview must roll back the role set. Fix rollback_transaction."
     );
     assert_eq!(
         after_workspace.collection.kept_levels().unwrap(),
         before_kept,
-        "ADR 0286 item 6: the preview must preserve kept links. Fix rollback_transaction."
+        "ADR 0295 item 126: the preview must preserve kept links. Fix rollback_transaction."
     );
 }
 
@@ -23707,11 +23707,11 @@ async fn role_moves_route_ignores_external_catalog_changes_for_a_role_addition()
     assert_eq!(
         status,
         StatusCode::OK,
-        "ADR 0286 items 3 and 4: adding a credit role must not count an outside catalog change as a move. Fix preview_publisher_role_moves by snapshotting after ensure_draft. {body}"
+        "ADR 0295 items 123 and 124: adding a credit role must not count an outside catalog change as a move. Fix preview_publisher_role_moves by snapshotting after ensure_draft. {body}"
     );
     assert_eq!(
         body,
         Value::Null,
-        "ADR 0286 items 3 and 4: adding a credit role must not count an outside catalog change as a move. Fix preview_publisher_role_moves by snapshotting after ensure_draft."
+        "ADR 0295 items 123 and 124: adding a credit role must not count an outside catalog change as a move. Fix preview_publisher_role_moves by snapshotting after ensure_draft."
     );
 }

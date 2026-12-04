@@ -1,19 +1,11 @@
-# ADR 0282: Catalog And Overview
+# ADR 0295: Catalog And Overview
 
 - Status: Accepted
-- Date: 2026-11-30
+- Date: 2026-12-03
 - Owner: operator
-- Accepted: 2026-11-30. The operator accepted the consolidation rule of each changed decision (global decision of 2026-11-14, musicindex-research `d6836ee`). On 2026-11-30 the operator asked for the consolidation of area 2, "Catalog and Overview", of the [ADR consolidation plan](../plans/adr-consolidation-plan.md). This ADR makes no new decision. It restates each live rule of the ADRs that it supersedes, with each change from a subsequent ADR.
-- Supersedes: [ADR 0086](../archive/adr/0086-a-playlist-links-to-its-artist-or-label.md), A Playlist Links To Its Artist Or Label.
-- Supersedes: [ADR 0089](../archive/adr/0089-the-left-panel-shows-the-art-of-each-publisher-feed.md), The Left Panel Shows The Art Of Each Publisher Feed.
-- Supersedes: [ADR 0090](../archive/adr/0090-studio-names-the-feeds-that-it-does-not-edit.md), Studio Names The Feeds That It Does Not Edit.
-- Supersedes: [ADR 0243](../archive/adr/0243-a-move-is-a-change-set-and-a-level-gathers-its-pages.md), A Move Is A Change Set, And A Level Gathers Its Pages.
-- Supersedes: [ADR 0253](../archive/adr/0253-the-roles-of-a-feed-and-of-each-link.md), The Roles Of A Feed And Of Each Link.
-- Supersedes: [ADR 0254](../archive/adr/0254-the-catalog-is-a-tree-and-each-change-uses-music-words.md), The Catalog Is A Tree, And Each Change Uses Music Words.
-- Supersedes: [ADR 0263](../archive/adr/0263-overview-is-the-start-page-and-each-page-keeps-the-sequence-of-its-feed.md), Overview Is The Start Page, And Each Page Keeps The Sequence Of Its Feed.
-- Supersedes: [ADR 0264](../archive/adr/0264-overview-groups-the-releases-below-label-artist-and-curator-headings.md), Overview Groups The Releases Below Label, Artist And Curator Headings.
-- Supersedes: [ADR 0266](../archive/adr/0266-a-playlist-shows-below-each-page-that-its-curator-link-names.md), A Playlist Shows Below Each Page That Its Curator Link Names.
-- Supersedes: [ADR 0267](../archive/adr/0267-a-page-sheet-can-make-a-new-page-and-review-has-one-button.md), A Page Sheet Can Make A New Page, And Review Has One Button.
+- Accepted: 2026-12-03. The operator accepted the consolidation rule of each changed decision (global decision of 2026-11-14, musicindex-research `d6836ee`). ADR 0282 had three "Changed by" lines, and ADR 0296 changes it, so the rule applies to area 2, "Catalog and Overview", of the [ADR consolidation plan](../plans/adr-consolidation-plan.md). This ADR makes no new decision, and it restates each live rule of the ADRs that it supersedes, with their changes.
+- Supersedes: [ADR 0282](../archive/adr/0282-catalog-and-overview.md), Catalog And Overview.
+- Supersedes: [ADR 0286](../archive/adr/0286-a-role-change-that-moves-a-page-asks-first.md), A Role Change That Moves A Page Asks First.
 - Changes: [ADR 0019](0019-select-a-feed-from-the-host.md) item 3. A list has a depth of 6 folders and 5000 files (item 116).
 - Changes: [ADR 0207](0207-recipients-change-sets-and-wallets.md) items 10 and 27. The sheet of Use the LNURL Address lists only the feeds that change (item 113). Discard of a change of the Catalog also puts back the kept links (item 92).
 - Changes: [ADR 0258](0258-the-shell-and-the-editor-pages.md) items 1 to 4, 13 and 14. Overview replaces Releases in the panel and as the start page (items 27 and 28). The narrow stack starts on Overview, and the button that opens the outline page has the name "‹ Sections" (item 112).
@@ -23,34 +15,42 @@
 - Changes: [ADR 0261](0261-one-add-menu-the-parent-of-a-new-release-and-the-check-after-rc29.md) item 1. The button **＋ Add** is in the head of Overview (items 29 and 108).
 - Changes: [ADR 0262](0262-a-user-can-export-and-import-an-account.md) item 9. An import into an empty collection is on the Welcome page or on Overview (item 28).
 - Changes: [ADR 0155](0155-the-sort-menu-names-both-directions.md) items 1, 3, 4 and 5, and [ADR 0153](0153-the-people-list-has-a-sort-and-names-sort-with-numbers.md) items 3 and 7. Overview and the group Releases of a page have no sort menu, no reversed sequence and no view icons (items 35, 72 and 78).
-- Changes: [ADR 0231](../archive/adr/0231-a-new-release-writes-its-artist-page-and-the-files-of-a-restored-release.md) item 4. The group Releases has no sort menu, so the name "Page Order" does not show (item 72).
 - Changes: [ADR 0223](0223-a-split-in-shares-or-percent-a-release-search-and-one-tap-on-a-phone.md) items 5, 6 and 8. The search is on Overview (item 30). The narrow stack starts on Overview.
 - Changes: [ADR 0072](0072-add-a-feed-opens-from-releases.md) items 1, 2 and 5. Overview is the top row of the panel, and the Add feeds page is a page of Overview (items 27 and 28).
 - Changes: [ADR 0256](0256-a-release-starts-on-the-page-of-its-artist.md) item 1. A release starts from **＋ Add** on Overview or on an artist page (item 28).
 - Changes: [ADR 0172](0172-a-list-is-one-tab-stop.md) item 3 and [ADR 0157](0157-the-page-tabs-are-a-segmented-control.md) item 4. Overview has no tiles view and no view icons. Its filters are a segmented control (items 29 and 35).
 - Changes: [ADR 0228](0228-undo-in-the-bar-a-notice-that-stays-and-the-rc28-check-findings.md) items 5 and 11. Studio opens Overview after Remove from Collection (item 28). The button that opens the outline page has the name "‹ Sections" (item 112).
 - Changes: [ADR 0257](0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md) item 5. The value "Not published" of the menu **Publisher** is "Self-published" (item 84).
-- Changed by: [ADR 0286](0286-a-role-change-that-moves-a-page-asks-first.md) items 1 to 10, on 2026-12-01. Item 13: a change of the Role field that moves a page in the Catalog opens a question sheet first.
-- Changed by: [ADR 0290](0290-durations-from-the-files-undo-in-the-bar-paid-addresses-first-and-a-shorter-catalog-review.md) items 7 to 10 and 15 to 20, on 2026-12-02. Item 95: a change of the Catalog shows no notice, and the bar has **Undo**. Item 97: "What changes" shows only a changed place, with a fold for the releases of each artist.
-- Changed by: [ADR 0291](0291-a-copy-brings-its-files-and-names-the-values-of-its-source-host.md) items 12 to 15, on 2026-12-02. Item 97: a row of "What changes" shows only the parts of the place that change, as "Label: … → …" and "Publisher: … → …".
+- Changed by: [ADR 0296](0296-one-release-list-catalog-count-words-an-artist-in-each-place-the-overview-bar-and-the-track-handle.md) items 1 to 26, on 2026-12-03. It gives one release list on a page (items 72 to 76 and 118), and count words and an artist in each place (items 44 and 48). The bar of Overview counts each draft, and the notice opens the list of the drafts (items 29 and 96).
 - Revised: 2026-11-30 by operator decision ([finding 30](../reviews/2026-11-23-ui-findings.md)). Item 66: the head of a publisher page has no button "Open the feed", because the feed address already opens the feed file.
 - Uses: [ADR 0257](0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md) items 1 to 16 for the fields Artist, Label and Publisher of a release and for one page for each role. It also gives the changes of the actions of a page. [ADR 0255](0255-publisher-feeds-announcements-and-show-grants.md) items 1 to 14 for a publisher feed and its links. [ADR 0251](0251-review-writes-the-two-sides-of-a-changed-link.md) for the write of the two sides of a link.
-- Uses: [ADR 0207](0207-recipients-change-sets-and-wallets.md) items 24 to 33 for a change set. [ADR 0227](0227-undo-and-redo.md) for Undo. [ADR 0259](0259-studio-checks-each-feed-and-the-left-panel-marks-its-state.md) for the condition of a draft and the marks. [ADR 0273](0273-feed-check-and-issues.md) items 58 to 67 for a feed with a medium problem. [ADR 0277](0277-shell-and-navigation.md) for the shell, the outline and the tiers of a page.
-- Uses: [ADR 0233](0233-each-add-form-finds-on-music-index-and-copies-the-found-feed.md) items 2 to 14 for a search on Music Index. [ADR 0261](0261-one-add-menu-the-parent-of-a-new-release-and-the-check-after-rc29.md) items 1 to 3 and 5 for the menu **＋ Add** and the forms. [ADR 0081](0081-a-position-menu-sets-the-sequence-of-a-list.md) for the position of an entry. [ADR 0191](0191-a-return-warning-has-the-warning-color-and-a-sent-podping-can-go-again.md) item 1 for the warning style. [ADR 0065](0065-the-core-applies-each-feed-rule.md) for the rules that the core applies.
-- Uses: musicindex ADR 0097 R-ROLE-1 to R-ROLE-8, R-WORD-8 and R-WORD-15. musicindex ADR 0102 R-WORD-3, R-WORD-4 and R-WORD-7. musicindex ADR 0067 item 82, ADR 0098 R-LIST-15 to R-LIST-17 and ADR 0080 R-LIST-2 and R-LIST-3. musicindex ADR 0021 R-ART-2 and R-ART-3, ADR 0038 R-DOT-3 and R-DOT-4, and Stophammer ADR 0069 and ADR 0101.
-- Source: the archived ADRs keep their context, their sources, their alternatives and the operator selection of each rule.
+- Uses: [ADR 0207](0207-recipients-change-sets-and-wallets.md) items 24 to 33 for a change set. [ADR 0227](0227-undo-and-redo.md) for Undo, also of a role change, and [ADR 0228](0228-undo-in-the-bar-a-notice-that-stays-and-the-rc28-check-findings.md) for the buttons **Undo** and **Redo** of the bar. [ADR 0259](0259-studio-checks-each-feed-and-the-left-panel-marks-its-state.md) for the condition of a draft and the marks. [ADR 0273](0273-feed-check-and-issues.md) items 58 to 67 for a feed with a medium problem. [ADR 0277](0277-shell-and-navigation.md) for the shell, the outline and the tiers of a page.
+- Uses: [ADR 0233](0233-each-add-form-finds-on-music-index-and-copies-the-found-feed.md) items 2 to 14 for a search on Music Index. [ADR 0261](0261-one-add-menu-the-parent-of-a-new-release-and-the-check-after-rc29.md) items 1 to 3 and 5 for the menu **＋ Add** and the forms. [ADR 0081](0081-a-position-menu-sets-the-sequence-of-a-list.md) for the position of an entry. [ADR 0191](0191-a-return-warning-has-the-warning-color-and-a-sent-podping-can-go-again.md) item 1 for the warning style. [ADR 0065](0065-the-core-applies-each-feed-rule.md) for the rules that the core applies, and for no feed rule in the UI.
+- Uses: [ADR 0290](0290-durations-from-the-files-undo-in-the-bar-paid-addresses-first-and-a-shorter-catalog-review.md) items 7 to 10 and 15 to 20, [ADR 0291](0291-a-copy-brings-its-files-and-names-the-values-of-its-source-host.md) items 12 to 15 and [ADR 0292](0292-a-copy-names-a-missing-recipient-brought-files-get-track-names-and-the-sheet-line-names-the-change.md) items 8 to 10. Items 87, 95 to 97, 99 and 103 restate their changes of the Catalog. These three ADRs stay current for their other areas.
+- Uses: musicindex ADR 0097 R-ROLE-1 to R-ROLE-8, R-WORD-8 and R-WORD-15. musicindex ADR 0102 R-WORD-3, R-WORD-4 and R-WORD-7. musicindex ADR 0067 item 82, ADR 0098 R-LIST-15 to R-LIST-17 and ADR 0080 R-LIST-2 and R-LIST-3. musicindex ADR 0021 R-ART-2 and R-ART-3, ADR 0038 R-DOT-3 and R-DOT-4, and ADR 0085 R-CONFIRM-1. Stophammer ADR 0069 and ADR 0101.
+- Source: the archived ADRs keep their context, their sources, their alternatives and the operator selection of each rule. ADR 0286 keeps the source of items 121 to 131: finding 42 of the [UI findings](../reviews/2026-11-23-ui-findings.md).
 
 ## Context
 
-Ten ADRs gave the roles of a publisher feed and of each link, the Catalog tree and the page of a publisher feed. They also gave the changes of the Catalog, Overview and the playlists of a curator. ADR 0090, ADR 0253 and ADR 0254 had three "Changed by" lines. The global decision of 2026-11-14 permits three.
+ADR 0282 restated ten ADRs of the Catalog and Overview on 2026-11-30. Then three subsequent ADRs changed it:
 
-This ADR restates each live rule of the ten ADRs in one document, with each change from a subsequent ADR. The item map gives the new item of each item of the ten ADRs. The ten ADRs move to `docs/archive/adr/`.
+- ADR 0286 changed item 13. A role change that moves a page in the Catalog asks a question first.
+- ADR 0290 changed items 95 and 97. A change of the Catalog shows no notice, the bar has **Undo**, and "What changes" is shorter.
+- ADR 0291 changed item 97. A row of "What changes" names only the parts of the place that change.
+
+ADR 0282 then had three "Changed by" lines, the limit of the global decision of 2026-11-14. ADR 0296 changes ADR 0282 again. Thus this ADR restates ADR 0282 and ADR 0286 in one document, and ADR 0296 changes this ADR.
+
+Item N of this ADR is item N of ADR 0282, with each change in it. A citation "ADR 0282 item N" in an earlier record thus finds its rule at item N of this ADR. Items 121 to 131 restate ADR 0286 items 1 to 11. Items 132 and 133 are two points that this consolidation found open.
+
+ADR 0290 and ADR 0291 stay current, because they have items in other areas. This ADR restates ADR 0290 items 7 to 10 and 15 to 20, and ADR 0291 items 12 to 15. ADR 0292 items 8 to 10 changed ADR 0291 item 15, and with it the line "After:" of a sheet of the Catalog. Item 87 restates that change. ADR 0292 also stays current.
+
+ADR 0282 superseded ADR 0086, ADR 0089, ADR 0090, ADR 0243, ADR 0253, ADR 0254, ADR 0263, ADR 0264, ADR 0266 and ADR 0267. The item map of this ADR keeps the map of these ten ADRs. Each of their items maps to the item of this ADR with the same number as in ADR 0282.
 
 ADR 0257 has its first area in "Add and release fields". It replaced ADR 0254 items 29 to 33 with the fields of a release. It also changed ADR 0254 items 20 and 23 to 28, and ADR 0253 item 22. This ADR restates the actions of a page with these changes, and it cites ADR 0257 for the fields of a release.
 
-ADR 0243 also gave the depth of a folder search and the sheet of Use the LNURL Address. These rules have their subject in two other areas. ADR 0243 has its first area here, so this ADR restates them (items 113 to 116).
+ADR 0243 also gave the depth of a folder search and the sheet of Use the LNURL Address. These rules have their subject in two other areas. ADR 0243 had its first area here, so this ADR restates them (items 113 to 116).
 
-ADR 0263 changed ADR 0258, ADR 0259 and ten other current ADRs. Their "Changed by" lines name the archived ADR 0263. This ADR keeps the "Changes" lines of ADR 0263, ADR 0243 and ADR 0267 that name a current ADR. A "Changes" line of a superseded ADR that names an archived ADR is not kept. Its change is in the consolidated ADR of that area.
+This ADR keeps each "Changes" line of ADR 0282 that names a current ADR. A "Changes" line that names an archived ADR is not kept. Its change is in the consolidated ADR of that area. The "Changes" line of ADR 0286 named ADR 0282 item 13, and item 13 now holds that change.
 
 ## Decision
 
@@ -74,7 +74,7 @@ ADR 0263 changed ADR 0258, ADR 0259 and ten other current ADRs. Their "Changed b
 10. The type label of a publisher feed with roles lists the screen word of each role in the sequence of item 5. It puts " · " between two words (musicindex ADR 0102 R-WORD-7). An example is "Label · Publisher". A feed with no role has the label "Feed".
 11. The dot has the color of the first role (musicindex ADR 0097 R-WORD-8). The dot is filled when the feed list gives `roles_linked` (item 20). The dot is also filled when the user confirmed the set (item 8) and the feed has no link. When only one side of a link gives the first role, or Studio infers the set, the dot is hollow. A feed with no role has a hollow dot.
 12. Each part of the UI that shows the type label uses this label. These parts are the rows of the list pages (item 38), the left panel and the head of the page. They are also the section title of the publisher page and the found feeds of a search. A row cuts a long label at the end of the line, as it cuts a long title.
-13. The Role field of the publisher page is a select menu with "Artist", "Label", "Publisher" and "Custom". "Artist" gives the set `artist`, "Label" gives the set `label`, and "Publisher" gives the set `hosting`. "Custom" shows a check box for each known role. The menu shows "Custom" for each other set. The sheet that makes a publisher feed has the roles "Artist", "Label" and "Publisher".
+13. The Role field of the publisher page is a select menu with "Artist", "Label", "Publisher" and "Custom". "Artist" gives the set `artist`, "Label" gives the set `label`, and "Publisher" gives the set `hosting`. "Custom" shows a check box for each known role. The menu shows "Custom" for each other set. The sheet that makes a publisher feed has the roles "Artist", "Label" and "Publisher". A change of the Role field that moves a page in the Catalog asks one question before it applies (items 121 to 131).
 
 ### The Screen Word Of The Role `hosting`
 
@@ -227,7 +227,8 @@ ADR 0263 changed ADR 0258, ADR 0259 and ten other current ADRs. Their "Changed b
     - A search field and a list of the pages of the role of the question. The list starts with the group "New". The group has one row, "＋ Make a new label page" or "＋ Make a new publisher page", and it shows also when the collection has pages of that role. The group "Labels" or "Publishers" follows. The group "Publishers" starts with the row "Self-published".
     - One row of the list can be selected. A row shows the dot and the name. It also shows the publisher of a label or the number of pages of a publisher. The current page above the page has the mark "now".
     - The releases of the page, each with a check box. The list title is "Releases on the new label", "Releases with no label after the change" or "Releases that change publisher".
-    - The result: "After: {name} is {place}." and "Changes {N} releases." Each release that is not selected is named: "{titles} keeps its label." or "{titles} keep their publisher."
+    - The result: one line "After: {part}: {now} → {after}" for each part of the place that changes, in the words of item 97. An example is "After: Publisher: self-published → Doerfel-Verse". The core gives the parts in the preview of the sheet, as it gives them in `catalog_changes`. The UI makes the words only (ADR 0292 items 8 and 9).
+    - Then the line "Changes {N} releases." Each release that is not selected is named: "{titles} keeps its label." or "{titles} keep their publisher." (ADR 0292 item 10).
     - The hint "Select a label." or "Select a publisher." until a row is selected. The hint "Nothing changes. Select a different one or a release." when the change gives the same links. Then the button is not available.
 
     A row of the group "New" opens the form of a new page of that role (ADR 0261 items 1 to 3). After the user makes the page, the sheet shows again, with the new page selected and the other choices of the sheet kept. When the user cancels the form, the sheet shows again with no change.
@@ -248,11 +249,21 @@ ADR 0263 changed ADR 0258, ADR 0259 and ten other current ADRs. Their "Changed b
 92. Before the first link of a change, the core keeps the draft of each feed of the change. It also keeps each kept link (item 104) that the change adds or removes. Discard puts back each draft and each kept link. A page that the user made from a sheet stays after Discard.
 93. When a feed of a change is in a different open change set, Studio does not do the change. The sheet says "{name} has changes to write. Write or discard them first." for each such feed, and its button opens that change set.
 94. When a feed of a change is read-only, the change changes no draft. The sheet says "Studio cannot change {name}. It is read-only." for each such feed. The sheet has the button **Add a File Host**, which opens File hosts and the sheet **＋ Add a File Host**.
-95. After a change, the sheet closes, and a notice shows "{name} is now {place}. Not written yet." with the button **Undo** and a close button. The notice has no **Review** button. Review does not open by itself.
-96. While a change set is open, the top bar shows "{N} changes not written" and the button **Review**. This applies to each open page. N is the number of feeds that Review writes. With no open change set, the top bar shows the draft condition of the open page. The top of the Catalog panel has no **Review** button and no count.
-97. **Review** opens the Review of the change set. It has the group "What changes" first. It shows each changed page and each changed release with "Now: {place}" and "After: {place}". A page that is only a publisher shows only its name, with no "Now" and no "After", because it has no page above it. Then Review shows the group "Feeds that Studio writes", and the buttons **Discard** and **Write**.
+95. A change of the Catalog shows no notice. After a change, the sheet closes, and the page does not move (ADR 0290 item 7). Review does not open by itself.
+96. While a change set is open, the top bar shows "{N} changes not written" and the button **Review**. This applies to each open page. N is the number of feeds that Review writes. With no open change set, the top bar shows the draft condition of the open page. The top of the Catalog panel has no **Review** button and no count. A change of the Catalog keeps this count and **Review** in the bar (ADR 0290 item 10).
+97. **Review** opens the Review of the change set. It has the group "What changes" first. Then Review shows the group "Feeds that Studio writes", and the buttons **Discard** and **Write**.
+    - "What changes" shows a page or a release only when its place changes (ADR 0290 item 15).
+    - A page that is only a publisher has no place, because it has no page above it. It shows when the change set writes it, with only its name (ADR 0290 item 15, ADR 0291 item 14).
+    - Each row shows only the parts of the place that change, with one line for each part: "Label: {now} → {after}" and "Publisher: {now} → {after}". No label gives "none". No publisher gives "self-published". Two or more names use the word "and" (ADR 0291 items 12 and 13).
+    - Each row of a page names its type after the title, for example "The Doerfels · Artist". The type words are the screen words of the role (items 5 to 26, ADR 0290 item 19).
+    - A release row goes below the row of its artist page when that page is also in "What changes". The release rows of one artist page go into one closed fold with the title "{n} releases of {artist}", or "1 release of {artist}". A release with no artist page in "What changes" stays a row of its own (ADR 0290 items 17 and 18).
+    - Each feed that the change set writes stays in the group "Feeds that Studio writes" (ADR 0290 item 16).
+    - The core gives each row of `catalog_changes` its type and the ID of its artist page. It also gives the parts that change, with the names before and after. The UI makes the groups and the words from these fields, and it adds no feed rule (ADR 0290 item 20, ADR 0291 item 13).
+    - The place line of other screens keeps its music words (item 84). Examples are the head of a page (item 66) and the line "Now" of a sheet (item 87). Only the line "After:" of a sheet of the Catalog names the parts that change (item 87, ADR 0291 item 15, ADR 0292 item 8).
 98. A change set of a move of pages has the title "Move {name} to {page}". When the move has two or more pages, the title is "Move {N} artists to {page}" or "Move {N} labels to {page}". "Changes to write" of People also shows each change set of the Catalog, with its title.
 99. **Undo** puts back the drafts and the kept links of the change set before the last change (ADR 0227). Discard puts back each draft and each kept link of the change set (item 92).
+    - The Catalog can have a step to undo. Then the bar shows the buttons **Undo** and **Redo** of ADR 0228 on Overview, on each list page of the Catalog and on "Review the changes". **Undo** puts back the last Catalog step. The keys of ADR 0227 item 3 do the same (ADR 0290 item 8). Item 133 gives an open point on **Redo**.
+    - On the page of a feed, the **Undo** of the draft already holds the Catalog step. It does not change (ADR 0290 item 9).
 100. When Review writes a release with no item and no channel `podcast:value`, Review shows a warning for that release. The warning has the style of ADR 0191 item 1. Its text is: "Music Index does not list {title}: it has no track and no payment split. Add a track or a split. You can write it now and add them later." The button **Write** stays available.
 101. The rule of item 100 belongs to Stophammer. Studio does not put other Stophammer rules into Review. When Stophammer changes the rule, a subsequent decision changes item 100.
 
@@ -261,7 +272,7 @@ ADR 0263 changed ADR 0258, ADR 0259 and ten other current ADRs. Their "Changed b
 102. Wider than 760 px, a tree row of an artist or of a label can move with drag and drop. The row has a drag handle at its left side, and the drag starts only from the handle (musicindex ADR 0080 R-LIST-2). The cursor is `grab` on the handle (R-LIST-3). A row of a higher level rank (item 17) takes the drop. During a drag, each row that takes the drop shows the drop color, and the top of the tree shows the area "Drop here: no label and no publisher". Each target that takes the drop has the quiet mark, and the target below the pointer has the strong mark (R-LIST-3 item 4).
 103. A drop on a row does the change "Change label…" or "Change publisher…" of item 88. The dragged page is the page of the change, and the row of the drop is the selected page:
     - The page above is the parent of the dragged row in the tree.
-    - When the start selection of item 90 holds each release of the page, the change occurs immediately, and the notice of item 95 shows.
+    - When the start selection of item 90 holds each release of the page, the change occurs immediately, with no notice (item 95).
     - When the page has releases that do not link to the page above, the sheet of item 87 opens. The dropped row is the selected page, and the user selects the releases.
     - A drop on the top area does "Go independent…" and then "Self-published" (items 88 and 89).
 
@@ -309,6 +320,44 @@ ADR 0263 changed ADR 0258, ADR 0259 and ten other current ADRs. Their "Changed b
 119. The name "‹ Sections" of item 112. The operator can select a different name.
 120. The test "ADR 0267 item 7: a page shows the change set unless it has a draft that the set does not write" keeps the draft condition of a page with a draft that the change set does not write. Item 96 does not give this rule. A subsequent decision states it or removes it.
 
+### A Role Change That Moves A Page
+
+#### When The Question Shows
+
+121. A change of the Role field (item 13) asks one question before it applies, when the change moves a page in the Catalog. A change that moves no page applies at once.
+122. A change moves a page in the Catalog in these conditions:
+     - The rank of the first level role of the page changes (item 17). Examples are a change from `label` to `hosting`, and a change from `artist` to no level role.
+     - The feeds directly above a publisher feed of the collection change (`parent_ids`, item 45). The kept links count (item 104).
+123. A change of a credit role only, for example the addition of `producer` in "Custom", moves no page. It applies at once.
+
+#### The Core And The API
+
+124. The core calculates the moves. It makes the catalog of the collection with the current role set of the page and with the new role set. Then it compares the two catalogs. The collection does not change.
+125. The result gives:
+     - The rank of the page before and after, as the first level role of each set, or no role.
+     - For each publisher feed with changed feeds above it: its ID, the IDs of the feeds that it is no longer below, and the IDs of the feeds that it is now below.
+126. The API has a route that gives this result for a role set. The route has the body of `PUT /feeds/{id}/role`, and it changes nothing. The UI calls it before `PUT /feeds/{id}/role`. When the result has no move, the UI sends the change at once.
+
+#### The Sheet
+
+127. The question is a sheet of Studio (musicindex ADR 0085 R-CONFIRM-1). It has these parts:
+     - Title for a value of the select menu: "Make {name} {a or an} {role}?", for example "Make TestLabel a publisher?". The role word is the word of the menu value in lowercase.
+     - Title for a set from "Custom": "Change the roles of {name}?"
+     - One line when the rank changes: "In the Catalog, {name} moves from “{old heading}” to “{new heading}”." The headings are the role headings of item 18. A set with no level role has the heading "No role".
+     - One line for each feed that is no longer below a feed: "{feed} is no longer below {page above}."
+     - One line for each feed that is now below a feed: "{feed} is now below {page above}."
+     - The last line: "**Undo** in the bar puts back the role."
+     - Buttons: **Cancel**, then the primary button. The primary button is **Make {Role}** for a value of the select menu, and **Change Roles** for a set from "Custom".
+128. The sheet uses the names of the feeds in the feed list. The UI joins the words. It makes no comparison of feeds (ADR 0065).
+129. **Cancel** and the close of the sheet change nothing. The Role field then shows the role set from before the change.
+130. The primary button applies the change as `PUT /feeds/{id}/role` does. The change stays one step of **Undo** (ADR 0227).
+131. The sheet has an entry in `tools/sheets.json` (ADR 0214).
+
+### Points That This Consolidation Found Open
+
+132. [ADR 0257](0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md) item 8 gives a notice after a change of a release field, for example "{page} is now the artist of {title}.". Item 91 puts that change into the change set of the Catalog, and item 95 gives no notice after a change of the Catalog. The editor shows no notice after a field change. A subsequent decision changes ADR 0257 item 8 or states an exception to item 95.
+133. Item 99 names the buttons **Undo** and **Redo** of the bar for a Catalog step (ADR 0290 item 8). The UI model `catalogUndoButtons` and its test give no **Redo** for a Catalog step. This is a defect of the code, not an open decision. Finding 99 of the [UI findings](../reviews/2026-11-23-ui-findings.md) records it.
+
 ## Alternatives Considered
 
 The archived ADRs give the alternatives of each rule. These are the important alternatives:
@@ -320,6 +369,13 @@ The archived ADRs give the alternatives of each rule. These are the important al
 - One list of releases on Overview, or one shelf for each artist. Not chosen by the operator.
 - The role set of the page as the test for a playlist below a page. Not chosen by the operator: the `rel` of the link names the curator.
 - **Review** in the notice only. Not chosen by the operator: after the user closes the notice, no button opens Review until the next change.
+- A role change only in a sheet. Not chosen by the operator: each role change then needs more clicks, also a change that moves nothing (ADR 0286).
+- A notice after a role change, with **Undo**. Not chosen: the user sees the result only after the move (ADR 0286).
+- The UI compares the tree before and after a role change. Not chosen: the tree is a feed rule of the core (ADR 0065, item 45).
+- After a change of the Catalog, the notice on top of the page below the bar, or a shorter notice in the same place. Not selected by the operator: the first covers the page, and the second still moves it (ADR 0290).
+- "What changes" with a fold for each row, or a flat list with no rows that do not change. Not selected by the operator (ADR 0290).
+- "No label" in place of "Independent" in "What changes", or no change. Not selected by the operator (ADR 0291).
+- The place sentence in the line "After:" of a sheet of the Catalog. Not selected by the operator (ADR 0292).
 
 ## Consequences
 
@@ -328,7 +384,9 @@ The archived ADRs give the alternatives of each rule. These are the important al
 - A link to the EP of a friend can give only `hosting`, so the EP is not on the label.
 - A page that the user made from a sheet stays after Discard. The user removes it from the collection when it is not necessary.
 - A deeper folder list takes more time on a slow SFTP server.
-- The code comments in `crates/` that name the ten archived ADRs stay. The item map resolves them. A subsequent task changes them to the items of this ADR.
+- A change from `label` to `hosting` of a page with a kept link shows the question with the line "{name} is no longer below {page above}.". A role change of a page with no link and no change of rank applies at once.
+- After a change of the Catalog, the page does not move, and the bar has **Undo**. "What changes" shows only the pages and the releases whose place changes, with the parts that change.
+- The code comments and the test messages in `crates/` that name the ten ADRs that ADR 0282 superseded stay. The item map resolves them. A subsequent task changes them to the items of this ADR. The comments, the test names and the test messages that named ADR 0286 now name items 121 to 131.
 
 ## Non-goals
 
@@ -340,33 +398,44 @@ The archived ADRs give the alternatives of each rule. These are the important al
 Mechanical. Each test below exists. Its name or its message can name an archived ADR, and the item map gives the new item.
 
 - `crates/core/tests/publisher.rs`: `a_playlist_links_to_a_publisher_feed_as_an_album_does` (items 1 and 2), `inferred_roles_read_each_rel_as_a_set_of_roles` (item 7), `a_read_records_inferred_roles_and_keeps_confirmed_roles` (items 6 to 8), `a_role_that_the_two_sides_of_a_link_give_is_linked` (items 19 to 21), `set_link_roles_changes_only_the_selected_link`, `link_rejects_a_role_outside_the_publisher_role_set` and `set_roles_keeps_a_release_role_on_another_page` (items 22 to 25), `the_catalog_gives_the_roles_of_each_link_from_its_two_sides` (item 26), `the_levels_follow_the_rank_and_the_shared_releases` and `two_releases_that_connect_two_feeds_in_two_directions_give_one_level` (items 17 and 45), `a_kept_link_places_a_new_feed_below_its_label` and `the_remove_of_a_feed_removes_its_kept_link_and_the_undo_gives_it_back` (items 104 and 105), `a_new_link_goes_before_the_release_entries_of_the_page` (item 75), `a_catalog_start_selection_uses_the_selected_tree_parent` (item 90).
+- `crates/core/tests/publisher.rs`, the role moves: `role_moves_report_rank_changes_and_ignore_credit_roles` (items 121, 123 and 125). A change from `label` to `artist` with no link gives the rank before and after and no other move. The addition of `producer` gives no move.
+- `role_moves_report_a_kept_parent_link_that_stops_counting` (items 122 and 125) is the case of finding 42. A page with the role `label` and a kept link below a page with the role `hosting` gets the set `hosting`. The result names the page that it is no longer below, and no new page above it.
 - `crates/core/tests/change_set.rs`: `two_catalog_changes_share_one_change_set_with_both_feed_lists`, `two_catalog_undos_restore_each_step_and_close_the_change_set` and `discard_of_two_catalog_changes_restores_first_drafts_and_kept_links` (items 91, 92 and 99).
 - `crates/api/ui-tests/words.test.mjs`: "a publisher feed lists each role and names hosting Publisher" (items 10 and 14).
-- `crates/api/ui-tests/shell.test.mjs`, the panel: "the panel gives Overview, the tree, then \"No artist yet\"" and the tests of the role headings, the open rows, the counts and the second line (items 42 to 52). The curator tests of ADR 0263 item 10 and ADR 0266 item 5 (item 55). "a publisher feed shows its cover, then the mosaic of its releases, then the logo shape" (item 61). "a feed that the editor does not open is only in Other feeds" and the text of `otherFeedText` (items 42 and 64).
+- `crates/api/ui-tests/shell.test.mjs`, the panel: "the panel gives Overview, the tree, then \"No artist yet\"" and the tests of the role headings, the open rows, the counts and the second line (items 42 to 52). "a tree row opens the page of its feed and is current for that row only" (item 51), "the tree is the root page of the narrow stack, and \"‹ Catalog\" goes back to it" (item 54) and "a new publisher feed is current and each row above it is open" (item 107). The curator tests of ADR 0263 item 10 and ADR 0266 item 5 (item 55). "a publisher feed shows its cover, then the mosaic of its releases, then the logo shape" (item 61). "a feed that the editor does not open is only in Other feeds" and the text of `otherFeedText` (items 42 and 64).
 - `crates/api/ui-tests/shell.test.mjs`, Overview: the tests with the names "ADR 0263 item 3", "ADR 0264 items 1 to 3", "ADR 0264 item 4", "ADR 0264 item 5", "ADR 0264 items 6 and 7", "ADR 0266 item 1", "ADR 0266 items 3 and 6" and "ADR 0266 item 4" (items 29 to 39, 56, 58 and 59). The tests of the three list pages (item 43).
 - `crates/api/ui-tests/shell.test.mjs`, the page: "the place of a feed uses music words" (items 66 and 84), the path test (item 68), the group tests (items 69 and 70), and the tests of the group Releases and the three moves (items 72 to 76). The tests "ADR 0267 item 7" of the top bar (item 96).
-- `crates/api/ui-tests/movepages.test.mjs`: "the actions of each rank", "each sheet has its question and its button", "ADR 0267 items 2 to 5: page lists start with New" (items 86 and 87), "the preview gives the start selection" (the UI sends the start selection of item 90), "the Add sheet lists writable pages with no start selection" (items 79 to 82), the drag and drop tests (items 102 and 103), and the tests "ADR 0254 items 35 and 36" (items 95 to 97).
+- `crates/api/ui-tests/movepages.test.mjs`: "the actions of each rank", "each sheet has its question and its button", "ADR 0267 items 2 to 5: page lists start with New" (items 86 and 87), "the preview gives the start selection" (the UI sends the start selection of item 90), "the Add sheet lists writable pages with no start selection" (items 79 to 82), the drag and drop tests (items 102 and 103). "ADR 0254 item 36: the Catalog count uses API values" (the count of item 96). "ADR 0290 items 17 to 19: What changes groups releases below artist rows and names each type" and "ADR 0291 items 12 to 14: Catalog Review names only changed place parts" (item 97). "the sheet shows changed place parts from the preview (ADR 0292 item 8)" (item 87).
+- `crates/api/ui-tests/undohistory.test.mjs`: "ADR 0290 items 8 and 9: Catalog undo buttons appear only on Catalog pages" (item 99). With a Catalog step, the test gives **Undo** on Overview, on a list page and on the Review of the Catalog. It gives no button on the page of a feed. It gives no **Redo**, which is the defect of item 133.
+- `crates/api/ui-tests/rolemoves.test.mjs`: the five tests "ADR 0295 item 127" and "ADR 0295 item 128" (items 127 and 128). They give the title, the lines and the button of the sheet from a result of the core, and the heading "No role". They give no sheet for a result with no move, and they read the names from the feed list.
+- `crates/api/ui-tests/outsidecheck.test.mjs`: "A row covers the feed and each release, and a group covers its feeds (ADR 0259 item 16)" (item 49).
 - `crates/api/ui-tests/addfeeds.test.mjs`: the add menu of a label page, of a publisher page and of an artist page (item 77). "folderMatchReport names read-only feeds and reports the file limit" (items 114 and 115).
 - `crates/api/ui-tests/recipients.test.mjs`: "Use the LNURL Address lists only feeds that change" (item 113).
 - `crates/api/ui-tests/feedcheck.test.mjs`: "ADR 0267 item 9: Review shows the warning code of the core" (item 100).
 - `crates/api/ui-tests/narrow-root.test.mjs`: the test of the button "‹ Sections" (item 112).
 - `crates/api/src/tests.rs`: `the_feed_list_gives_the_release_date_from_the_draft` (item 31), `the_feed_list_gives_the_link_of_each_feed` (item 26), `a_page_move_records_one_change_set_and_discard_restores_drafts_and_kept_links` (items 91 and 92), `a_page_move_names_each_read_only_release_and_changes_nothing` and `a_page_move_names_a_release_in_an_open_change_set` (items 93 and 94), `catalog_routes_add_two_steps_and_undo_each_step` (item 99), `a_folder_match_reports_read_only_feeds_that_it_did_not_find` and `a_folder_match_reports_when_its_file_list_stops_at_the_limit` (items 114 and 115), `review_gives_index_warning_without_blocking_the_write` and `review_has_no_index_warning_with_an_item_or_channel_value` (item 100).
+- `crates/api/src/tests.rs`, the Review of the Catalog: `catalog_review_gives_saved_and_current_places_after_two_changes` (item 97). It gives the parts that change, with the names before and after. It gives the type and the artist page ID of a release. A publisher page with no place stays in `feeds`. `catalog_preview_uses_the_tree_parent_and_changes_no_draft` gives the parts that change in the preview of a sheet (item 87).
+- `crates/api/src/tests.rs`, the role moves: `role_moves_route_previews_without_changing_collection_or_drafts` (items 124 to 126). The route gives the rank before and after, and the drafts, the role set and the kept links do not change. `role_moves_route_ignores_external_catalog_changes_for_a_role_addition` (items 123 and 124). The addition of a credit role gives no move, also after a change from outside.
 - The connector tests in `crates/core/src/connector/local.rs`, `s3.rs` and `sftp.rs`: the depth limit and the file limit (item 116). A list finds `a/b/c/d/e/deep.xml` and leaves out `a/b/c/d/e/f/too-deep.xml`.
 
-The test "a publisher feed lists each role and names hosting Publisher" also examines the label "Feed" of item 16. No test examines item 15 (musicindex ADR 0102 R-WORD-4 item 8), the titles of item 98, items 60 and 62 (the dimensions and the ring of the art), item 65, item 101 and item 106. The visual checks below and the review of each UI task examine them.
+The test "a publisher feed lists each role and names hosting Publisher" also examines the label "Feed" of item 16. No test examines item 15 (musicindex ADR 0102 R-WORD-4 item 8), the titles of item 98, items 60 and 62 (the dimensions and the ring of the art), item 65, item 101 and item 106. No test examines that "What changes" leaves out a release whose place does not change (item 97). The visual checks below and the review of each UI task examine them.
 
 Visual (the agent session with screenshots, then the operator):
 
 - The Catalog tree at the desktop width and at 390 px, in Light and in Dark. The tree has an open publisher, a label and an artist below two labels.
 - The page of a label with its path, its head and its groups.
 - Overview at 1280 px and at 390 px, in Light and in Dark, with label, artist and curator headings and tiles.
-- A drag of an artist onto a label, with the drop color and the notice. A drag of a release row with the insertion line, in the release binary.
-- The sheet "Sign to a label…" with the group "New", and the notice with **Undo**. The top bar with the count and **Review**, and Review with "What changes" after two changes.
+- A drag of an artist onto a label, with the drop color. After the drop, no notice shows and the page does not move. A drag of a release row with the insertion line, in the release binary.
+- The sheet "Sign to a label…" with the group "New" and the lines "After:" of the parts that change. After the change, the bar with **Undo**, the count and **Review**. Review with "What changes" after two changes, with the part lines, the type of each row and the fold of the releases of an artist.
+- The sheet of a role change that moves a page, opened from the Role field, at 1280 px, 761 px and 390 px.
+- The fit check at 390 px and 761 px of the screens of items 87, 97 and 127.
 - A feed with the roles `label hosting` shows "Label · Publisher" in the left panel and in the head of its page.
 
 ## Item Map
 
-The map gives the item of this ADR for each item of the ten ADRs. "Changed" names the subsequent ADR that gave a change to the item. "None" gives the cause and the owner of a rule that is not live. "Owned by" names the current ADR that holds a rule that is live but not restated here.
+The map gives the item of this ADR for each item of the ten ADRs that ADR 0282 superseded. Each of these items has the number that ADR 0282 gave it. Then the map gives the item of each item of ADR 0282 and ADR 0286. It also gives the item of each restated item of ADR 0290, ADR 0291 and ADR 0292.
+
+"Changed" names the subsequent ADR that gave a change to the item. "None" gives the cause and the owner of a rule that is not live. "Owned by" names the current ADR that holds a rule that is live but not restated here.
 
 | Archived item | New item |
 | --- | --- |
@@ -384,7 +453,7 @@ The map gives the item of this ADR for each item of the ten ADRs. "Changed" name
 | ADR 0090 item 3 | 65 (changed: ADR 0109) |
 | ADR 0243 item 1 | 91 (changed: ADR 0254 item 34, one change set of the Catalog) |
 | ADR 0243 item 2 | 92 |
-| ADR 0243 item 3 | 95 and 98 (changed: ADR 0254 item 35, Review does not open by itself) |
+| ADR 0243 item 3 | 95 and 98 (changed: ADR 0254 item 35, Review does not open by itself. ADR 0290 item 7, no notice) |
 | ADR 0243 item 4 | 98 |
 | ADR 0243 item 5 | 93 (changed: ADR 0254 item 34a, only a different open change set) |
 | ADR 0243 item 6 | 94 |
@@ -400,7 +469,7 @@ The map gives the item of this ADR for each item of the ten ADRs. "Changed" name
 | ADR 0253 item 6 | 9 |
 | ADR 0253 items 7 and 8 | 10 and 11 |
 | ADR 0253 item 9 | 12 (changed: ADR 0263 item 9 and ADR 0264, the rows of the list pages) |
-| ADR 0253 item 10 | 13 |
+| ADR 0253 item 10 | 13 (changed: ADR 0286 item 1, the question of items 121 to 131) |
 | ADR 0253 item 11 | 14 |
 | ADR 0253 item 12 | 108, 109 and 111. ADR 0254 items 44 and 45 restated the texts of archived ADR 0240 |
 | ADR 0253 item 13 | 15 and 16 (changed: musicindex ADR 0102) |
@@ -436,17 +505,17 @@ The map gives the item of this ADR for each item of the ten ADRs. "Changed" name
 | ADR 0254 item 22 | 83 |
 | ADR 0254 item 23 | 86 (changed: ADR 0257 item 14) |
 | ADR 0254 item 24 | 87 (changed: ADR 0257 item 14 and ADR 0267 item 5, the button **Sign**) |
-| ADR 0254 item 25 | 87 (changed: ADR 0257 item 14, ADR 0267 items 1 to 4, the group "New" and "Self-published") |
+| ADR 0254 item 25 | 87 (changed: ADR 0257 item 14, ADR 0267 items 1 to 4, the group "New" and "Self-published". ADR 0292 items 8 to 10, the lines "After:") |
 | ADR 0254 item 26 | 88 (changed: ADR 0257 items 14 and 15, one publisher. ADR 0267 item 1, "Self-published") |
 | ADR 0254 item 27 | 89 (changed: ADR 0257 item 14 and ADR 0267 item 1) |
 | ADR 0254 item 28 | 90 (changed: ADR 0257 item 14) |
 | ADR 0254 items 29 to 33 | None. ADR 0257 items 1 to 8 and 16 replaced them with the fields of a release. Item 85 |
 | ADR 0254 items 34 and 34a | 91 and 93 |
-| ADR 0254 item 35 | 95 (changed: ADR 0267 item 6, no **Review** in the notice) |
-| ADR 0254 item 36 | 96 and 97 (changed: ADR 0267 items 7 and 8, the count and **Review** in the top bar) |
-| ADR 0254 item 37 | 99 |
+| ADR 0254 item 35 | 95 (changed: ADR 0267 item 6, no **Review** in the notice. ADR 0290 item 7, no notice) |
+| ADR 0254 item 36 | 96 and 97 (changed: ADR 0267 items 7 and 8, the count and **Review** in the top bar. ADR 0290 items 15 to 20 and ADR 0291 items 12 to 15, the rows of "What changes") |
+| ADR 0254 item 37 | 99 (changed: ADR 0290 items 8 and 9, **Undo** in the bar) |
 | ADR 0254 item 38 | 102 |
-| ADR 0254 item 39 | 103 (changed: ADR 0267 item 1) |
+| ADR 0254 item 39 | 103 (changed: ADR 0267 item 1. ADR 0290 item 7, no notice) |
 | ADR 0254 items 40 to 42 | 104 to 106 |
 | ADR 0254 item 43 | 107 |
 | ADR 0254 item 44 | 108 (changed: ADR 0263 item 3, the menu is on Overview) |
@@ -486,7 +555,36 @@ The map gives the item of this ADR for each item of the ten ADRs. "Changed" name
 | ADR 0267 item 1 | 84 |
 | ADR 0267 items 2 to 4 | 87 |
 | ADR 0267 item 5 | 87 |
-| ADR 0267 item 6 | 95 |
-| ADR 0267 item 7 | 96 and 97 |
+| ADR 0267 item 6 | 95 (changed: ADR 0290 item 7, no notice) |
+| ADR 0267 item 7 | 96 and 97 (changed: ADR 0290 items 15 to 20 and ADR 0291 items 12 to 15 for item 97) |
 | ADR 0267 item 8 | 96 |
 | ADR 0267 items 9 and 10 | 100 and 101 |
+| ADR 0282 items 1 to 120 | 1 to 120, each with the same number. The rows below give the items with a change |
+| ADR 0282 item 13 | 13 (changed: ADR 0286 item 1, the question of items 121 to 131) |
+| ADR 0282 item 87 | 87 (changed: ADR 0292 items 8 to 10, the lines "After:" of the parts that change) |
+| ADR 0282 item 95 | 95 (changed: ADR 0290 item 7, no notice) |
+| ADR 0282 item 96 | 96 (ADR 0290 item 10 keeps it) |
+| ADR 0282 item 97 | 97 (changed: ADR 0290 items 15 to 20, ADR 0291 items 12 to 15 and ADR 0292 item 8) |
+| ADR 0282 item 99 | 99 (changed: ADR 0290 items 8 and 9, **Undo** in the bar) |
+| ADR 0282 item 103 | 103 (changed: ADR 0290 item 7, no notice) |
+| ADR 0282 "Changes" line of ADR 0231 item 4 | None. ADR 0231 is archived, and [ADR 0287](0287-library-and-file-operations.md) item 100 holds the name "Page Order" |
+| ADR 0286 item 1 | 121 |
+| ADR 0286 item 2 | 122 |
+| ADR 0286 item 3 | 123 |
+| ADR 0286 item 4 | 124 |
+| ADR 0286 item 5 | 125 |
+| ADR 0286 item 6 | 126 |
+| ADR 0286 item 7 | 127 |
+| ADR 0286 item 8 | 128 |
+| ADR 0286 item 9 | 129 |
+| ADR 0286 item 10 | 130 |
+| ADR 0286 item 11 | 131 (the sheet is in `tools/sheets.json`) |
+| ADR 0286 "Changes" line of ADR 0282 item 13 | 13 |
+| ADR 0290 item 7 | 95 and 103 |
+| ADR 0290 items 8 and 9 | 99 |
+| ADR 0290 item 10 | 96 |
+| ADR 0290 items 15 to 20 | 97 |
+| ADR 0291 items 12 to 14 | 97 |
+| ADR 0291 item 15 | 97 (changed: ADR 0292 items 8 to 10, the line "After:" of a sheet is item 87) |
+| ADR 0292 items 8 to 10 | 87 and 97 |
+| None | 132 and 133, the points that this consolidation found open |

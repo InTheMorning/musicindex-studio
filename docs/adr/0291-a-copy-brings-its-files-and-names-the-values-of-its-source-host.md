@@ -6,7 +6,7 @@
 - Accepted: 2026-12-02 by the operator, in the conversation. The operator selected the recommended drawing of each of findings 45, 46, 55, 57 and 58.
 - Technical choices: items 3, 7, 10, 13, 17 and 20 are choices of the main session.
 - Changes: [ADR 0233](0233-each-add-form-finds-on-music-index-and-copies-the-found-feed.md) items 9 and 11. A copy can bring its files, and it names the values that point to the host of the source (items 1 to 11).
-- Changes: [ADR 0282](0282-catalog-and-overview.md) item 97, after [ADR 0290](0290-durations-from-the-files-undo-in-the-bar-paid-addresses-first-and-a-shorter-catalog-review.md) items 15 to 20. A row of "What changes" shows only the parts of the place that change (items 12 to 15).
+- Changes: [ADR 0282](../archive/adr/0282-catalog-and-overview.md) item 97, after [ADR 0290](0290-durations-from-the-files-undo-in-the-bar-paid-addresses-first-and-a-shorter-catalog-review.md) items 15 to 20. A row of "What changes" shows only the parts of the place that change (items 12 to 15).
 - Changes: [ADR 0265](0265-a-changed-feed-names-studio-as-its-generator.md) item 12. Review names the generator of a different tool before Studio replaces it (items 16 to 18).
 - Changes: [ADR 0283](0283-feed-moves-and-retirement.md) item 12. Studio reads a feed at the two addresses when only `www.` is different (items 19 to 22).
 - Uses: [ADR 0065](0065-the-core-applies-each-feed-rule.md), [ADR 0076](0076-an-op3-switch-on-feed-settings.md), [ADR 0259](0259-studio-checks-each-feed-and-the-left-panel-marks-its-state.md), [ADR 0287](0287-library-and-file-operations.md) items 26 to 28, [ADR 0043](0043-phase-9-connectors-and-the-interface-change.md) (no deletion before each new file passes the confirmation).
@@ -50,7 +50,7 @@ The tutorial walks of 2026-12-02 found five problems:
 
 12. Each row of "What changes" shows only the parts of the place that change, one line for each part: "Label: {now} → {after}" and "Publisher: {now} → {after}".
 13. No label gives "none". No publisher gives "self-published". Two or more names use the word "and", as now. The core gives the parts that change, with the names before and after. The UI makes the words only.
-14. A page that is only a publisher keeps only its name (ADR 0282 item 97).
+14. A page that is only a publisher keeps only its name (ADR 0295 item 97).
 15. The place line of other screens does not change, for example the line "After:" of a sheet of the Catalog.
 
 ### The Old Generator (Finding 58)

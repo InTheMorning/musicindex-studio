@@ -5,7 +5,7 @@
 - Owner: operator
 - Accepted: 2026-11-25. The global decision on ADR overuse (musicindex-research `df7b823`) sets one current ADR for an area after three changes. This ADR makes no new decision. It restates each live rule of the ADRs that it supersedes, with each subsequent change.
 - Supersedes: [ADR 0230](../archive/adr/0230-one-add-menu-the-parent-of-a-new-release-and-the-check-after-rc29.md), One Add Menu, The Parent Of A New Release, And The Check After rc.29.
-- Changed by: [ADR 0282](0282-catalog-and-overview.md) items 29 and 108, on 2026-11-30. It restates the change of the archived [ADR 0263](../archive/adr/0263-overview-is-the-start-page-and-each-page-keeps-the-sequence-of-its-feed.md) item 1 of 2026-11-25. The button **＋ Add** is in the head of Overview (item 3).
+- Changed by: [ADR 0295](0295-catalog-and-overview.md) items 29 and 108, on 2026-12-03. It restates the change of the archived [ADR 0282](../archive/adr/0282-catalog-and-overview.md) items 29 and 108 of 2026-11-30, which restates the archived [ADR 0263](../archive/adr/0263-overview-is-the-start-page-and-each-page-keeps-the-sequence-of-its-feed.md) item 1 of 2026-11-25. The button **＋ Add** is in the head of Overview (item 3).
 - Changed by: [ADR 0284](0284-the-buttons-of-the-retire-block-are-on-their-steps.md) items 1 and 8 to 10, on 2026-11-30. A feed with a done delete does not show the Retire block. Its notice has only **Put the File Back** (item 27).
 - Revised: 2026-11-30 by operator decision ([finding 30](../reviews/2026-11-23-ui-findings.md)). Item 7: the button **{Type} Page** goes, and the feed address opens the feed file.
 - Uses: [ADR 0164](0164-the-releases-of-a-publisher-feed-have-an-add-row.md), the add row of a publisher page. [ADR 0211](0211-studio-follows-a-move-that-a-different-studio-made.md) item 16, the notice **Use This File Host**. [ADR 0287](0287-library-and-file-operations.md) items 14 to 17, the remote records.
@@ -14,7 +14,7 @@
 
 - ADR 0230 records the operator findings after rc.29. It has three changes from ADR 0231, ADR 0233 and ADR 0240.
 - ADR 0231 corrects the artist selection, the delete notice and the repair of the remote file rows.
-- ADR 0233 replaces the earlier add page and expands a selection from Music Index. ADR 0282 keeps the current Publisher menu words.
+- ADR 0233 replaces the earlier add page and expands a selection from Music Index. ADR 0295 keeps the current Publisher menu words.
 - Item 21 remains open for operator review. ADR 0233 replaced the restricted copy scope of superseded item 16.
 - The archived ADR 0230 keeps the dated findings and their causes. This ADR keeps its live items and the required checks.
 
@@ -22,11 +22,11 @@
 
 ### One Add Menu (Finding 3)
 
-1. The head of the page Releases has one button **＋ Add**. Its menu has these values, in this sequence: Release, Artist, Label, Publisher, Show, Playlist (ADR 0282 item 108). It has no separator and no **Add One You Have…** (ADR 0233 item 1).
+1. The head of the page Releases has one button **＋ Add**. Its menu has these values, in this sequence: Release, Artist, Label, Publisher, Show, Playlist (ADR 0295 item 108). It has no separator and no **Add One You Have…** (ADR 0233 item 1).
 
-2. The head of an artist page has the same button and menu. There, the value Release has that artist as its parent. The menu of a label page or a publisher page has no Release. Artist and Label on a publisher page make pages below it. Artist on a label page makes a page below it. A page-head menu has no role with the same rank or a higher rank (ADR 0282 item 77).
+2. The head of an artist page has the same button and menu. There, the value Release has that artist as its parent. The menu of a label page or a publisher page has no Release. Artist and Label on a publisher page make pages below it. Artist on a label page makes a page below it. A page-head menu has no role with the same rank or a higher rank (ADR 0295 item 77).
 
-3. Release opens the form of items 8 to 12. Artist, Label and Publisher open the publisher-page form with that role as the start value (ADR 0282 item 108). Show and Playlist open their forms of ADR 0212 item 7.
+3. Release opens the form of items 8 to 12. Artist, Label and Publisher open the publisher-page form with that role as the start value (ADR 0295 item 108). Show and Playlist open their forms of ADR 0212 item 7.
 
 
 5. The add row **＋ Add a Release** of ADR 0164 stays in the list of an artist page.
@@ -34,7 +34,7 @@
 ### No Word "Feed" In A User Action (Finding 2)
 
 6. The label of a button, a menu value, a sheet title or a page title that starts a user action names the thing: release, artist, label, show or playlist. It does not use the word "feed". A text that explains a file can say "feed file".
-7. The head of a publisher page has no button that opens the feed file. The feed address of the head opens it (ADR 0282 item 66).
+7. The head of a publisher page has no button that opens the feed file. The feed address of the head opens it (ADR 0295 item 66).
 
 ### The Parent Of A New Release (Findings 3 And 4)
 

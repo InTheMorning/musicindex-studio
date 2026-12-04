@@ -713,6 +713,8 @@ Operator choice (2026-12-03): the recommendation. Remove the rows "Credits" and 
 
 Operator choice (2026-12-03, drawing): the tab **Profile** keeps "Check your feeds" below the Nostr keys, with no rows "Credits" and "Payment addresses".
 
+Operator choice (2026-12-03, drawing): one list, the group **Releases**. A listed row keeps its drag handle. Its **⋯** menu has the four moves, **Change Roles…** and **Remove from This Page**. A row with "does not list it yet" has **Add to the List** in its menu. A link to a release that is not in the collection has its own row with its address and "Not in your collection". **Add a Release** is the last row. The section "Linked releases" is removed.
+
 Status: built. [Task 280](../tasks/studio-v1-task-280-the-people-findings-of-the-rc35-check.md) builds it, with [ADR 0294](../adr/0294-the-profile-rows-the-page-link-the-role-menu-the-key-search-and-the-correction-sheet-of-a-person.md).
 
 ### Finding 67: "Link to an Artist or Label Page" does not say which page, and a person links to an unrelated page with one click
@@ -839,6 +841,8 @@ Shared words (orchestrator, 2026-12-03): a count of releases follows musicindex 
 
 Operator choice (2026-12-03): short words, and no zero count. Examples: "3 releases", "1 artist", "no pages" for a publisher with nothing below it.
 
+Operator choice (2026-12-03, drawing): the count is a second line below the title, in small text, for example "6 releases", "2 artists · 4 releases" and "no pages". The rows "No artist yet" and "Other feeds" give their count in words too, for example "9 releases" and "1 feed".
+
 Status: open. Make no change until the operator check of rc.35 ends.
 
 ### Finding 76: the track list of a release uses a position menu, and has no track art
@@ -848,6 +852,8 @@ Observed on 2026-12-03 in the operator check of rc.35, on "The Heycitizen Experi
 Operator proposal: show a small art of each track, and use a handle to change the sequence, not the numbers in a menu.
 
 Recommendation: improvement. Show drawings first. Each function works from the keyboard ([ADR 0010](../adr/0010-studio-uses-the-afterglow-direction.md)), so a handle needs a keyboard move, for example the moves of the **…** menu of a release row. [ADR 0081](../adr/0081-a-position-menu-sets-the-sequence-of-a-list.md) gives the position menu, so an ADR must change it. A track with no art of its own shows the release cover.
+
+Operator choice (2026-12-03, drawing): a track row has a drag handle, the track number as plain text, a small art, the title and the duration. Its **⋯** menu has the four moves. A track with no art of its own shows the release cover, faded.
 
 Status: open. Make no change until the operator check of rc.35 ends.
 
@@ -1029,6 +1035,8 @@ Operator choice (2026-12-03): the Catalog shows "HeyCitizen" two times: one time
 
 Recommendation: show a drawing first. An ADR then changes ADR 0282 item 44. The count of each row gives the releases of that place.
 
+Operator choice (2026-12-03, drawing): two rows. The artist row below the label counts the releases on that label. The artist row below "Artists" counts the independent releases. The two rows open the same page.
+
 Status: open. Make no change until the operator check of rc.35 ends.
 
 ### Finding 92: Discard in Review opened People, and the label page stays after the discard
@@ -1053,6 +1061,8 @@ Recommendation: improvement. The publisher feeds come first, in their own group,
 
 Shared words (orchestrator, 2026-12-03): a music feed uses the kind words of musicindex ADR 0080 R-WORD-1 (Album, EP, Single), and a page uses the role words of musicindex ADR 0102 R-WORD-3. "Feed" is only for a publisher feed with no known role (glossary row 50). Thus "Feed · {artist}" on a music feed is a defect.
 
+Operator choice (2026-12-03, drawing): the results of a page search have three groups. "Your label pages" gives the pages of the collection that Studio can write. "Publisher feeds on Music Index" follows: a feed with "Yours" is added, and each other feed makes a new label page with its values. "Releases on Music Index" is last, with the kind words, for example "Album · Nathan Abbott". A page of the collection that Studio cannot write does not show.
+
 Status: open. Make no change until the operator check of rc.35 ends.
 
 ### Finding 94: the sheet after a selected release does not say what its rows do
@@ -1064,6 +1074,8 @@ Meaning, read in `crates/api/ui/app.js` (ADR 0238 items 1, 2 and 7): the address
 Recommendation: improvement. The sheet gives one line of text, for example "Tea Song names this publisher feed. Use it as the label page, or make a new one." The address row shows the title and the art of the publisher feed. The two "Add from" rows do not show in this step. Show a drawing first.
 
 Operator choice (2026-12-03): the recommendation. A line "{release} names this publisher feed. Use it as the label page, or make a new label page.", then the card of the publisher feed with its title, its art and its role, then **Make a New Label Page**. The rows "Add from …" do not show in this step.
+
+Operator choice (2026-12-03, drawing): after a release, the step shows the line "{release} names this publisher feed. Use it as the label page, or make a new label page.", the card of the feed with its title, art, role and host, and **Make a New Label Page**. The card shows only when Studio can write or copy that feed. A release that names no publisher feed and no label gives the line "{release} names no publisher feed and no label. Go back and select a different result, or type the name." and **Type the Name**.
 
 Status: open. Make no change until the operator check of rc.35 ends.
 
@@ -1090,6 +1102,8 @@ Three sheets use the result row `SearchResults`, and the fourth does not.
 
 Operator choice (2026-12-03): the recommendation. One search and one result row with covers in each sheet. The button and the sheet title say the job, for example "Find a label page", "Find a release to copy", "Fill this credit from a feed", "Find music to recommend" and "Find a page for {name}". An ADR records it with findings 89 and 93 to 95.
 
+Operator choice (2026-12-03, drawing): each button and each sheet title names its job, for example **Find a Label Page**, **Find a Release to Copy**, **Fill From a Feed** with the title "Fill this credit from a feed", **Find Music to Recommend**, **Find Tracks to Add** and **Find a Page for {name}**. Each sheet uses `SearchResults`.
+
 Status: open. Make no change until the operator check of rc.35 ends.
 
 ### Finding 97: the top bar of Overview does not count a draft that is not written
@@ -1100,6 +1114,8 @@ Operator choice (2026-12-03): the top bar of Overview counts each draft that is 
 
 Recommendation: show a drawing first. An ADR changes [ADR 0290](../adr/0290-durations-from-the-files-undo-in-the-bar-paid-addresses-first-and-a-shorter-catalog-review.md) items 8 and 9, which give the bar of Overview.
 
+Operator choice (2026-12-03, drawing): the bar of Overview gives "N not written" and **Review**. **Review** and the notice open the list page "Not written (N)". Each row of the list opens its page.
+
 Status: open. Make no change until the operator check of rc.35 ends.
 
 ### Finding 98: the row "Check your feeds" says "7 feeds need a correction" and "0 feeds"
@@ -1108,6 +1124,16 @@ Observed on 2026-12-03 in the screenshot walk of task 280. The person was "Elija
 
 Cause, from the code: `people::uses` in `crates/core/src/people.rs` matches a credit only by a credit name or by a Nostr key of the person. This person has no credit name and no key, so `credited` is empty. The check of the feeds and `credit_roles` also match the name of the person, so they find 7 feeds. The two counts use different rules.
 
-Recommendation: one rule in the core for "a credit of this person", and the count, the check and the role menu use it. Studio must not make a link of a person without the user (ADR 0278 items 1 to 3). Thus the record must say if the name of the person counts as a credit name. This needs a decision before a change.
+Recommendation: one rule in the core for "a credit of this person", and the count, the check and the role menu use it. The count makes no link, so ADR 0278 items 1 to 3 do not apply.
+
+Main session choice (2026-12-03): a defect correction. `people::uses` uses the names of `person_normal_names`, as the check and `credit_roles` do. No record is necessary.
+
+Status: open.
+
+### Finding 99: a Catalog step has no Redo in the bar
+
+Found on 2026-12-03 in the review of ADR 0295. [ADR 0290](../adr/0290-durations-from-the-files-undo-in-the-bar-paid-addresses-first-and-a-shorter-catalog-review.md) item 8, now [ADR 0295](../adr/0295-catalog-and-overview.md) item 99, gives the buttons **Undo** and **Redo** in the bar for a Catalog step. The model `catalogUndoButtons` in `crates/api/ui/undohistory.js` gives `canRedo: false` at all times, and its test asks for no **Redo**.
+
+Recommendation: defect. Give **Redo** after an **Undo** of a Catalog step, and change the test.
 
 Status: open.

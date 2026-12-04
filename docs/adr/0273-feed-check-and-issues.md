@@ -30,7 +30,7 @@ Seven ADRs gave the feed check, its findings, its levels, the tab **Issues**, th
 
 This ADR restates each live rule of the seven ADRs in one place, with each change from a subsequent ADR. The item map gives the new item of each old item. The seven ADRs move to `docs/archive/adr/`.
 
-ADR 0250 changed ADR 0090 item 1. ADR 0090 is archived, and ADR 0282 item 64 restates its live rule with that change. Items 60 and 61 of this ADR give the text for a feed with a medium problem.
+ADR 0250 changed ADR 0090 item 1. ADR 0090 is archived, and ADR 0295 item 64 restates its live rule with that change. Items 60 and 61 of this ADR give the text for a feed with a medium problem.
 
 ## Decision
 
@@ -122,7 +122,7 @@ ADR 0250 changed ADR 0090 item 1. ADR 0090 is archived, and ADR 0282 item 64 res
 
     The check finds such a link with no request.
 40. The finding `link_guid_old` has the level Warning. Its title is "A link to {title} has an old GUID". Its reason gives the old GUID and the GUID of the feed. Its button is **Use the GUID of {title}**. The repair sets the `feedGuid` of each such link of the draft that names that feed. The repair changes only the draft of this feed.
-41. Before a change of the Catalog (ADR 0282 items 82 and 88) sets the roles, the move corrects each link of item 39 in the drafts that it changes. Thus the match of ADR 0255 item 12 then finds the release, and the release gets its role.
+41. Before a change of the Catalog (ADR 0295 items 82 and 88) sets the roles, the move corrects each link of item 39 in the drafts that it changes. Thus the match of ADR 0255 item 12 then finds the release, and the release gets its role.
 
 ### The Findings Of A Release
 
@@ -179,8 +179,8 @@ ADR 0250 changed ADR 0090 item 1. ADR 0090 is archived, and ADR 0282 item 64 res
     - **Misspelled value**: `podcast:medium` has a value that is not a known medium, and its distance to `music`, `musicL` or `publisher` is 1 or 2 edits. An example is `msuic`.
     - **No tag**: the channel has no `podcast:medium` and no element of the three conditions above. Also, one or more items have an `enclosure` with an `audio/` type.
 59. A medium problem gives its condition and the full tag as it is in the file, for example `<podcast:meduim>music</podcast:meduim>`. It gives the line number when the core can find it. It also gives the suggested medium: the value of the bad tag when that value is a medium of item 62, else no value.
-60. A feed with `podcast:medium` `podcast`, or with a different known medium, has no medium problem. ADR 0282 item 64 stays for that feed.
-61. The page of a feed with a medium problem shows a notice. The notice replaces the text of ADR 0282 item 64:
+60. A feed with `podcast:medium` `podcast`, or with a different known medium, has no medium problem. ADR 0295 item 64 stays for that feed.
+61. The page of a feed with a medium problem shows a notice. The notice replaces the text of ADR 0295 item 64:
     - The title is "Studio does not know the type of this feed".
     - For a misspelled tag, an other namespace or a misspelled value: "Line {n} has {tag}. Studio reads only `<podcast:medium>`." With no line number, the text starts with "This feed has {tag}.".
     - For no tag: "This feed has no `<podcast:medium>` tag."
@@ -192,7 +192,7 @@ ADR 0250 changed ADR 0090 item 1. ADR 0090 is archived, and ADR 0282 item 64 res
     - For no tag, the core puts the tag in the position where its writer puts a new `podcast:medium`.
 
     The repair changes no other element.
-65. Review shows the change as each other change of a draft. The user writes it with the write button of Review, or discards it. After the write, Studio reads the feed again. The feed then has its type. Studio shows it in Overview and in the left panel as each feed of that type (ADR 0282 items 28 and 42), and opens it in the editor.
+65. Review shows the change as each other change of a draft. The user writes it with the write button of Review, or discards it. After the write, Studio reads the feed again. The feed then has its type. Studio shows it in Overview and in the left panel as each feed of that type (ADR 0295 items 28 and 42), and opens it in the editor.
 66. A feed with a medium problem and no file host shows the notice of item 61 with no menu. The notice ends with "Connect the folder that holds this file in File hosts to correct it."
 67. A candidate of ADR 0019 item 4 also gives the medium problem of item 58. The row of the list of found feeds then shows the cause after the type:
     - "misspelled tag {tag}" for a misspelled tag, an other namespace or a misspelled value.

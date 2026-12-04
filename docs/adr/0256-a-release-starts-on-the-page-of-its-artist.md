@@ -12,7 +12,7 @@
 - Source: design item 7 of the [human check walk of 2026-11-14](../reviews/2026-11-14-human-check-walk.md).
 - Restates: the changes of ADR 0213 by [ADR 0218](../archive/adr/0218-a-page-link-in-review-and-a-suggestion-starts-with-no-person.md) items 1 to 9, [ADR 0223](0223-a-split-in-shares-or-percent-a-release-search-and-one-tap-on-a-phone.md) items 11 and 12 and [ADR 0261](0261-one-add-menu-the-parent-of-a-new-release-and-the-check-after-rc29.md) items 1 to 13, and the revision of 2026-11-15.
 - Changed by: [ADR 0257](0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md) items 16a, 17 and 18, on 2026-11-24. Item 8: one label and one publisher. Items 9 and 19: a release has the fields Artist, Label and Publisher in place of the section "Linked artist and label pages".
-- Changed by: [ADR 0282](0282-catalog-and-overview.md) item 28, on 2026-11-30. It restates the change of the archived [ADR 0263](../archive/adr/0263-overview-is-the-start-page-and-each-page-keeps-the-sequence-of-its-feed.md) item 1 of 2026-11-25. A release starts from **＋ Add** on Overview or on an artist page (item 2).
+- Changed by: [ADR 0295](0295-catalog-and-overview.md) item 28, on 2026-12-03. It restates the change of the archived [ADR 0282](../archive/adr/0282-catalog-and-overview.md) item 28 of 2026-11-30, which restates the archived [ADR 0263](../archive/adr/0263-overview-is-the-start-page-and-each-page-keeps-the-sequence-of-its-feed.md) item 1 of 2026-11-25. A release starts from **＋ Add** on Overview or on an artist page (item 2).
 - Changed by: [ADR 0275](0275-a-page-has-one-feed-check-row-and-the-findings-open-in-a-sheet.md) items 8 and 16, on 2026-11-29. Item 18: the finding of a release shows in the row "Artist page" of the release list. The finding of each other feed shows in the sheet "Feed Check".
 
 ## Context
@@ -27,8 +27,8 @@ The form has no release kind. The operator wants a select menu with album, EP an
 
 ### Where A Release Starts
 
-1. A release starts from **＋ Add** on Releases or on an artist page. On Releases, **＋ Add** opens a menu with Release, Artist, Label, Publisher, Show and Playlist, in that order (ADR 0282 item 108). On an artist page, Release gets that artist as its parent. The artist page also keeps the add row **＋ Add a Release** of ADR 0164, and the first-step row of ADR 0260 item 8.
-2. The head of a label page and of a publisher page has the **＋ Add** menu of ADR 0282 item 77, with no Release. The page "Add a Feed" has no option that makes a release.
+1. A release starts from **＋ Add** on Releases or on an artist page. On Releases, **＋ Add** opens a menu with Release, Artist, Label, Publisher, Show and Playlist, in that order (ADR 0295 item 108). On an artist page, Release gets that artist as its parent. The artist page also keeps the add row **＋ Add a Release** of ADR 0164, and the first-step row of ADR 0260 item 8.
+2. The head of a label page and of a publisher page has the **＋ Add** menu of ADR 0295 item 77, with no Release. The page "Add a Feed" has no option that makes a release.
 3. The menu "Type" of the form of ADR 0212 item 6 has Artist or label, Show and Playlist.
 4. The page of a label and the page of a publisher feed have no add row for a release. The list view of a group of ADR 0164 item 6 has the action only for an artist.
 5. The first-step row "Add a release" of a label page opens the list of the artist pages of the collection. A selection opens the form on the page of that artist. With no artist page, the row opens the form that makes an artist page.

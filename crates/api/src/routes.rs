@@ -4895,7 +4895,7 @@ pub(crate) async fn set_publisher_role(
     .await
 }
 
-/// Preview the Catalog effects of a publisher role change (ADR 0286 item 6).
+/// Preview the Catalog effects of a publisher role change (ADR 0295 item 126).
 pub(crate) async fn preview_publisher_role_moves(
     State(shared): State<Shared>,
     Path(id): Path<i64>,

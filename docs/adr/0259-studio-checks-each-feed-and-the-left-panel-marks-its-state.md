@@ -6,17 +6,17 @@
 - Accepted: 2026-11-25. The global decision on ADR overuse (musicindex-research `df7b823`) sets one current ADR for an area after three changes. This ADR makes no new decision. It restates each live rule of the ADRs that it supersedes, with each subsequent change.
 - Supersedes: [ADR 0150](../archive/adr/0150-studio-shows-a-change-from-outside-when-a-page-opens.md), Studio Shows A Change From Outside When A Page Opens.
 - Supersedes: [ADR 0165](../archive/adr/0165-the-left-panel-marks-the-state-of-each-feed.md), The Left Panel Marks The State Of Each Feed.
-- Changed by: [ADR 0282](0282-catalog-and-overview.md) item 28, on 2026-11-30. It restates the change of the archived [ADR 0263](../archive/adr/0263-overview-is-the-start-page-and-each-page-keeps-the-sequence-of-its-feed.md) items 1, 2, 5, 11, 18, 19 and 23 of 2026-11-25. The checks of Releases run when Overview opens, and the row of Overview takes the place of the tile (items 2 and 7).
+- Changed by: [ADR 0295](0295-catalog-and-overview.md) item 28, on 2026-12-03. It restates the change of the archived [ADR 0282](../archive/adr/0282-catalog-and-overview.md) item 28 of 2026-11-30, which restates the archived [ADR 0263](../archive/adr/0263-overview-is-the-start-page-and-each-page-keeps-the-sequence-of-its-feed.md) items 1, 2, 5, 11, 18, 19 and 23 of 2026-11-25. The checks of Releases run when Overview opens, and the row of Overview takes the place of the tile (items 2 and 7).
 - Changed by: [ADR 0269](0269-a-change-from-outside-gives-choices-by-case-and-names-its-writer.md) items 5 to 8, 13 to 18 and 20, on 2026-11-28. The notice "Changed outside Studio" gives buttons by the case of the draft, and Overview gives a banner (items 2 and 8).
 - Changed by: [ADR 0280](0280-a-people-value-is-a-proposal-and-a-changed-field-shows-its-change.md) item 15, on 2026-11-29. Item 15: the pencil of "Changes not written" uses the color `changed` of musicindex ADR 0105, not `--accent`.
-- Uses: [ADR 0150](../archive/adr/0150-studio-shows-a-change-from-outside-when-a-page-opens.md) for the source of items 1 to 13. [ADR 0088](../archive/adr/0088-the-left-panel-shows-the-levels-of-the-publisher-feeds.md) for the earlier panel rows. ADR 0282 owns the Catalog rows. musicindex ADR 0032 R-DOT-1 keeps the dot for the type only.
+- Uses: [ADR 0150](../archive/adr/0150-studio-shows-a-change-from-outside-when-a-page-opens.md) for the source of items 1 to 13. [ADR 0088](../archive/adr/0088-the-left-panel-shows-the-levels-of-the-publisher-feeds.md) for the earlier panel rows. ADR 0295 owns the Catalog rows. musicindex ADR 0032 R-DOT-1 keeps the dot for the type only.
 
 ## Context
 
 - ADR 0150 gave the check for a change from outside. ADR 0165 extended the check to each feed and added state marks.
 - Each ADR has three changes. This ADR keeps the current check, the marks and the open point about "Check Everything".
 - ADR 0211 gives the moved result and the Warning color. ADR 0184 gives the notice after a move by Studio.
-- ADR 0261 gives the check on a click. ADR 0282 gives the feeds that a Catalog row covers.
+- ADR 0261 gives the check on a click. ADR 0295 gives the feeds that a Catalog row covers.
 
 ## Decision
 
@@ -52,7 +52,7 @@
     - **Changes not written**: a pencil, in the `--accent` color. The draft state is "new" or "changed".
     - **Not checked**: a dashed circle, in the `--muted` color. Since the start, Studio did not read the hosted file correctly. The check runs, the read did not succeed, the feed has no public address, or the check is off in Settings. A click on "Not checked" also checks the feeds that are not checked (ADR 0261 items 17 to 19). During that check, the mark is a spinner with the text "Checking".
 
-16. A tree row covers its feed and each release that it shows, also when the row is open. It does not cover the rows below it, because these rows have their own marks. "No artist yet" and "Other feeds" cover the feeds that they hold (ADR 0282 item 49).
+16. A tree row covers its feed and each release that it shows, also when the row is open. It does not cover the rows below it, because these rows have their own marks. "No artist yet" and "Other feeds" cover the feeds that they hold (ADR 0295 item 49).
 
 17. Each mark has a tooltip and an accessible name. The accessible name of the row adds the state. The shape of each mark is different, so the color is not the only sign.
 

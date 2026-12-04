@@ -1,14 +1,16 @@
+> Archived: superseded by [ADR 0295](../../adr/0295-catalog-and-overview.md) on 2026-12-03. ADR 0295 restates each live rule of this ADR. Its item map gives the new item of each item.
+
 # ADR 0286: A Role Change That Moves A Page Asks First
 
-- Status: Accepted
+- Status: Superseded by ADR 0295
 - Date: 2026-12-01
 - Owner: operator, with the technical choices of the main session
 - Accepted: 2026-12-01 by the operator, through the questionnaire, from a drawing of two options.
 - Operator choice (finding 42): "Ask first". The Role field stays on the page. A role change that moves a page in the Catalog opens one question first. A change that moves nothing applies at once.
 - Technical choices: items 2 to 5 and 8 to 11 are choices of the main session.
 - Changes: [ADR 0282](0282-catalog-and-overview.md) item 13. A change of the Role field can open a question sheet before it applies (items 1 and 6).
-- Uses: [ADR 0282](0282-catalog-and-overview.md) items 17, 18, 45 and 104, the rank, the headings, the feeds above and below, and the kept links. [ADR 0227](0227-undo-and-redo.md), the undo of a role change. [ADR 0065](0065-the-core-applies-each-feed-rule.md), no feed rule in the UI.
-- Source: [UI findings](../reviews/2026-11-23-ui-findings.md), finding 42.
+- Uses: [ADR 0282](0282-catalog-and-overview.md) items 17, 18, 45 and 104, the rank, the headings, the feeds above and below, and the kept links. [ADR 0227](../../adr/0227-undo-and-redo.md), the undo of a role change. [ADR 0065](../../adr/0065-the-core-applies-each-feed-rule.md), no feed rule in the UI.
+- Source: [UI findings](../../reviews/2026-11-23-ui-findings.md), finding 42.
 - Bar: crosses modules. The core gives the moves, the API gives a route that changes nothing, and the UI shows the sheet. Without this record, an agent can let the Role field change the tree with no notice.
 
 ## Context

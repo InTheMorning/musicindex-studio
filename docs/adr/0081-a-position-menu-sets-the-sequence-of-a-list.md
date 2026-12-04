@@ -4,6 +4,7 @@
 - Date: 2026-10-29
 - Owner: operator
 - Accepted: 2026-10-29 by the operator.
+- Changed by: [ADR 0296](0296-one-release-list-catalog-count-words-an-artist-in-each-place-the-overview-bar-and-the-track-handle.md) items 27 to 31, on 2026-12-03. Items 1 and 3: a track row of an album has a drag handle and a menu of moves, not a position menu.
 
 ## Context
 

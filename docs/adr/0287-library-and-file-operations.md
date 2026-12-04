@@ -22,7 +22,7 @@
 - Uses: [ADR 0043](0043-phase-9-connectors-and-the-interface-change.md) items 7 to 9 for the confirmation of the new files. [ADR 0193](0193-a-destructive-button-is-the-first-button-of-its-row.md) for the place of a destructive button.
 - Uses: [ADR 0204](0204-feed-files-moves-and-the-server.md) for the remote files, the downloads, the folder scan, the pointer file and the server library. [ADR 0255](0255-publisher-feeds-announcements-and-show-grants.md) for the links and the announcements.
 - Uses: [ADR 0223](0223-a-split-in-shares-or-percent-a-release-search-and-one-tap-on-a-phone.md) item 10 for **Choose Folder…** of the first-run library sheet. [ADR 0277](0277-shell-and-navigation.md) items 5 and 61 for the access rule and the tiers. ADR 0277 items 97 to 99, 104 and 105 for the start folder of the folder dialog and the routes of the desktop app.
-- Uses: [ADR 0234](0234-a-new-release-is-written-with-its-pages-and-a-one-sided-link-is-reported.md) items 3 to 5 and [ADR 0251](0251-review-writes-the-two-sides-of-a-changed-link.md) items 1 to 8 for the rows of the linked feeds in Review. [ADR 0282](0282-catalog-and-overview.md) for the Catalog and the group Releases. [ADR 0283](0283-feed-moves-and-retirement.md) for the moves, the old files of a move and the delete. [ADR 0284](0284-the-buttons-of-the-retire-block-are-on-their-steps.md) items 1, 8 and 9 for the Retire block and the notice of a deleted feed.
+- Uses: [ADR 0234](0234-a-new-release-is-written-with-its-pages-and-a-one-sided-link-is-reported.md) items 3 to 5 and [ADR 0251](0251-review-writes-the-two-sides-of-a-changed-link.md) items 1 to 8 for the rows of the linked feeds in Review. [ADR 0295](0295-catalog-and-overview.md) for the Catalog and the group Releases. [ADR 0283](0283-feed-moves-and-retirement.md) for the moves, the old files of a move and the delete. [ADR 0284](0284-the-buttons-of-the-retire-block-are-on-their-steps.md) items 1, 8 and 9 for the Retire block and the notice of a deleted feed.
 - Uses: musicindex ADR 0080 R-ACT-3 and musicindex ADR 0064 R-ACT-8 for a destructive button. musicindex ADR 0054 R-LIST-13 and R-LIST-14 for the sort names. musicindex ADR 0068 R-STATUS-1 for the warning style.
 - Source: the archived ADRs keep their context, their sources, their alternatives and the operator selection of each rule.
 - Changed by: [ADR 0293](0293-a-file-host-for-an-upload-by-hand.md) items 3, 9 to 11, 17 and 24, on 2026-12-03. Item 59: no self link on a `manual` file host with no address on a replace. A hosted file keeps its own record.
@@ -67,7 +67,7 @@ This ADR keeps each "Changes" line of the nine ADRs that names a current ADR. A 
 
 ### The Release Folder
 
-6. A new release folder gets a path from the levels of its release in the Catalog (ADR 0282):
+6. A new release folder gets a path from the levels of its release in the Catalog (ADR 0295):
     - A release of an artist: `<library>/<artist>/<release title>/`.
     - A release of an artist on a label: `<library>/<label>/<artist>/<release title>/`.
     - A release with no artist: `<library>/Other/<release title>/`.
@@ -262,7 +262,7 @@ This ADR keeps each "Changes" line of the nine ADRs that names a current ADR. A 
 
 ### Page Order
 
-100. The sort "Feed Order" has the name "Page Order", and its reversed direction has the name "Page Order, Reversed". The accessible name of the menu uses the same words. The group Releases of a page has no sort menu (ADR 0282 item 72), so the name does not show now.
+100. The sort "Feed Order" has the name "Page Order", and its reversed direction has the name "Page Order, Reversed". The accessible name of the menu uses the same words. The group Releases of a page has no sort menu (ADR 0295 item 72), so the name does not show now.
 101. musicindex records the same names for the three apps in its ADR 0054 R-LIST-13 item 2 and R-LIST-14 item 3 (musicindex commit `c325b6b`, operator choice of 2026-11-20). The tracks of a release use "Track Order" in the Reverse toggle of R-LIST-14. Studio has no such toggle now, so Studio does not use "Track Order".
 
 ### The Parent Of A New Release
@@ -447,9 +447,9 @@ The map gives the item of this ADR for each item of the nine ADRs. "Changed" nam
 | ADR 0105 items 17 to 19 | 81 to 83 |
 | ADR 0105 item 20 | None. ADR 0204 item 43 restates it, and item 81 cites it |
 | ADR 0105 Consequences | Consequences, the seventh to tenth entries |
-| ADR 0167 item 1 | 6 (the levels of the archived ADR 0088 are the levels of the Catalog of ADR 0282) |
+| ADR 0167 item 1 | 6 (the levels of the archived ADR 0088 are the levels of the Catalog of ADR 0295) |
 | ADR 0167 item 2 | 7 |
-| ADR 0167 item 3 | 8 (the left panel is the Catalog of ADR 0282) |
+| ADR 0167 item 3 | 8 (the left panel is the Catalog of ADR 0295) |
 | ADR 0167 item 4 | 9 |
 | ADR 0167 item 5 | 47 (changed: ADR 0177 item 5 and ADR 0180 item 4, the row "Release folder" in the section "On this computer") |
 | ADR 0167 item 6 | 52 to 58 (changed: ADR 0180 items 5 to 11, the folder sheet) |
@@ -495,7 +495,7 @@ The map gives the item of this ADR for each item of the nine ADRs. "Changed" nam
 | ADR 0231 item 1 | 97 (changed: ADR 0284 items 8 and 9, only **Put the File Back**) |
 | ADR 0231 item 2 | 98 (changed: ADR 0284 item 1, no Retire block after a done delete) |
 | ADR 0231 item 3 | 99 |
-| ADR 0231 item 4 | 100 (changed: ADR 0282 item 72, no sort menu on the group Releases) |
+| ADR 0231 item 4 | 100 (changed: ADR 0295 item 72, no sort menu on the group Releases) |
 | ADR 0231 item 5 | 101 |
 | ADR 0231 item 6 | 102 |
 | ADR 0231 item 7 | 103 (changed: ADR 0251 items 1 to 6 and ADR 0234 item 3, a row for each linked feed, on and locked) |

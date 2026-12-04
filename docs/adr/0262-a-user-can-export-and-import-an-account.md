@@ -5,7 +5,7 @@
 - Owner: operator
 - Accepted: 2026-11-25. The global decision on ADR overuse (musicindex-research `df7b823`) sets one current ADR for an area after three changes. This ADR makes no new decision. It restates each live rule of the ADRs that it supersedes, with each subsequent change.
 - Supersedes: [ADR 0107](../archive/adr/0107-a-user-can-export-and-import-an-account.md), A User Can Export And Import An Account.
-- Changed by: [ADR 0282](0282-catalog-and-overview.md) item 28, on 2026-11-30. It restates the change of the archived [ADR 0263](../archive/adr/0263-overview-is-the-start-page-and-each-page-keeps-the-sequence-of-its-feed.md) item 9 of 2026-11-25. An import into an empty collection is on the Welcome page or on Overview (item 2).
+- Changed by: [ADR 0295](0295-catalog-and-overview.md) item 28, on 2026-12-03. It restates the change of the archived [ADR 0282](../archive/adr/0282-catalog-and-overview.md) item 28 of 2026-11-30, which restates the archived [ADR 0263](../archive/adr/0263-overview-is-the-start-page-and-each-page-keeps-the-sequence-of-its-feed.md) item 9 of 2026-11-25. An import into an empty collection is on the Welcome page or on Overview (item 2).
 - Uses: [ADR 0003](0003-user-unlocked-secret-vault.md) item 5 (one vault format in the two shells), [ADR 0013](0013-vault-format-and-cryptography.md), [ADR 0056](0056-server-sign-in-methods-and-vault-wrappers.md) (the sign-in methods and the wrappers), [ADR 0058](0058-grant-vaults-and-connected-apps-on-the-server.md) (grant vaults and the index of app tokens), [ADR 0059](0059-uploads-in-parts-and-the-home-screen-app.md) (uploads in parts) and [ADR 0287](0287-library-and-file-operations.md) items 66 to 83 (a server that holds no assets).
 
 ## Context

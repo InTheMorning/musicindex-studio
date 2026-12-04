@@ -5,19 +5,19 @@
 - Owner: operator
 - Accepted: 2026-11-25. The global decision on ADR overuse (musicindex-research `df7b823`) sets one current ADR for an area after three changes. This ADR makes no new decision. It restates each live rule of the ADRs that it supersedes, with each subsequent change.
 - Supersedes: [ADR 0206](../archive/adr/0206-the-shell-and-the-editor-pages.md), The Shell And The Editor Pages.
-- Changed by: [ADR 0282](0282-catalog-and-overview.md) items 27, 28 and 112, on 2026-11-30. It restates the change of the archived [ADR 0263](../archive/adr/0263-overview-is-the-start-page-and-each-page-keeps-the-sequence-of-its-feed.md) items 1 to 4, 13 and 14 of 2026-11-25. Overview replaces Releases in the panel and as the start page. Overview has no sort and no view, and item 7 gives the full row (items 1 to 8). The narrow stack starts on Overview, and the button "‹ Overview" of a feed page has the name "‹ Sections" (item 18).
+- Changed by: [ADR 0295](0295-catalog-and-overview.md) items 27, 28, 35, 40 and 112, on 2026-12-03. It restates the change of the archived [ADR 0282](../archive/adr/0282-catalog-and-overview.md) items 27, 28 and 112 of 2026-11-30, which restates the archived [ADR 0263](../archive/adr/0263-overview-is-the-start-page-and-each-page-keeps-the-sequence-of-its-feed.md) items 1 to 4, 13 and 14 of 2026-11-25. Overview replaces Releases in the panel and as the start page. Overview has no sort and no view, and item 7 gives the full row (items 1 to 8). The narrow stack starts on Overview, and the button "‹ Overview" of a feed page has the name "‹ Sections" (item 18).
 - Changed by: [ADR 0274](0274-a-text-names-a-music-feed-a-release.md) item 2, on 2026-11-29. Item 23: "Use the release credits" replaces "Use the album credits".
 - Uses: musicindex ADR 0080 R-SHELL-1, R-NAV-2 and R-LIST-1. musicindex ADR 0028 R-PAGE-1, musicindex ADR 0080 R-SHELL-2 and musicindex ADR 0080 R-NAV-3. [ADR 0277](0277-shell-and-navigation.md) items 33 to 37 and 45 to 60 for the editor pages and the bar. [ADR 0042](0042-ui-models-with-node-tests.md) for the model modules.
 - Uses: [ADR 0277](0277-shell-and-navigation.md) items 40 to 44 (the outline head), [ADR 0070](0070-a-cover-opens-the-artwork-sheet.md) (the Artwork sheet), [ADR 0277](0277-shell-and-navigation.md) items 16 and 61 to 70 (Settings and the tiers), [ADR 0072](0072-add-a-feed-opens-from-releases.md) (Add a feed).
 - Uses: [ADR 0212](0212-the-add-pages.md) (Add tracks), [ADR 0074](0074-nostr-keys-for-artists-labels-and-contributors.md) (the Nostr keys), [ADR 0076](0076-an-op3-switch-on-feed-settings.md) (OP3), [ADR 0080](0080-the-season-of-a-track-is-an-experimental-disc-setting.md) (the disc).
-- Uses: [ADR 0085](../archive/adr/0085-each-artist-and-label-is-a-destination.md) (the earlier publisher destinations), [ADR 0282](0282-catalog-and-overview.md) (the Catalog and Other feeds), [ADR 0277](0277-shell-and-navigation.md) items 22 to 32 (File hosts and the icons).
+- Uses: [ADR 0085](../archive/adr/0085-each-artist-and-label-is-a-destination.md) (the earlier publisher destinations), [ADR 0295](0295-catalog-and-overview.md) (the Catalog and Other feeds), [ADR 0277](0277-shell-and-navigation.md) items 22 to 32 (File hosts and the icons).
 - Uses: [ADR 0112](0112-a-credit-role-comes-from-a-list.md) (the credit roles), [ADR 0260](0260-the-welcome-page-and-the-first-steps.md) (the Welcome page), [ADR 0130](0130-the-facts-of-an-audio-file-stay-locked.md) (the audio facts), [ADR 0277](0277-shell-and-navigation.md) items 46 to 52 (the tabs).
 - Uses: [ADR 0155](0155-the-sort-menu-names-both-directions.md) (the sort directions), [ADR 0278](0278-people.md) (People).
 
 ## Context
 
 - ADR 0206 consolidated the shell, the MSP 2.0 fields and the start sequences of the editor pages.
-- musicindex ADR 0080 changed items 10 to 12. ADR 0223 changed the narrow layout, and ADR 0254 changed the Catalog and the outline. ADR 0282 now holds these rules.
+- musicindex ADR 0080 changed items 10 to 12. ADR 0223 changed the narrow layout, and ADR 0254 changed the Catalog and the outline. ADR 0295 now holds these rules.
 - ADR 0226 and ADR 0228 changed the narrow layout of ADR 0223. This ADR keeps those changes.
 - `crates/api/ui/pages.js` owns the current page sequences. Items 31 to 38 keep the recorded start values and do not override that module.
 - The archived ADR 0206 keeps its earlier context, alternatives and item map. The Uses lines keep the owners of the other rules.
@@ -27,12 +27,12 @@
 ### The Destinations
 
 1. With no feed open, the left panel holds the destinations:
-   - The top group holds Releases, then the tree of the Catalog, then "No artist yet", then "Other feeds" ([ADR 0282](0282-catalog-and-overview.md) items 42 and 44). "No artist yet" shows only when a release has no link to an artist page of the collection. "Other feeds" shows only when a feed that is not a release or a publisher feed exists ([ADR 0282](0282-catalog-and-overview.md) item 42).
+   - The top group holds Releases, then the tree of the Catalog, then "No artist yet", then "Other feeds" ([ADR 0295](0295-catalog-and-overview.md) items 42 and 44). "No artist yet" shows only when a release has no link to an artist page of the collection. "Other feeds" shows only when a feed that is not a release or a publisher feed exists ([ADR 0295](0295-catalog-and-overview.md) item 42).
    - Add a feed opens from a button on Releases ([ADR 0072](0072-add-a-feed-opens-from-releases.md) items 1 and 2).
    - The bottom group holds People, File hosts, Settings and Lock Studio, in this sequence ([ADR 0278](0278-people.md) item 36, [ADR 0277](0277-shell-and-navigation.md) items 22 and 16). On the desktop with the list of collections, the collection row follows Settings ([ADR 0242](0242-the-collection-row-of-the-footer-opens-switch-collection.md) items 1 and 6). On a server, the row "Sign Out" follows "Lock Studio" or "Unlock Studio" ([ADR 0277](0277-shell-and-navigation.md) items 17 and 21). The bottom group stays at the bottom of the panel at each height of the window.
    - On a server with a locked vault, "Unlock Studio" is in the place of "Lock Studio". It opens the unlock sheet of [ADR 0056](0056-server-sign-in-methods-and-vault-wrappers.md).
    - Each fixed destination shows its icon, and no destination row shows a type dot (ADR 0277 items 26 and 30).
-2. Releases is a list page at the full width of the content area. Each row shows the cover, the type label, the host and the draft state, for example "Saved, not written". Releases lists each album and each playlist. A publisher feed opens from its row in the Catalog, not from a row of Releases (ADR 0282 item 42).
+2. Releases is a list page at the full width of the content area. Each row shows the cover, the type label, the host and the draft state, for example "Saved, not written". Releases lists each album and each playlist. A publisher feed opens from its row in the Catalog, not from a row of Releases (ADR 0295 item 42).
 3. Releases has the sort and the view of musicindex ADR 0080 R-LIST-1:
    - The sorts are "Newest", the default, and "A to Z" with a letter bar. "Newest" gives the feed that joined the collection last first. The menu also names the reversed direction of each sort: "Oldest" and "Z to A" ([ADR 0155](0155-the-sort-menu-names-both-directions.md) item 1).
    - The views are rows, the default, and tiles.
@@ -42,11 +42,11 @@
 
 ### The Outline Of An Open Feed
 
-6. While a release or a playlist is open, the left panel shows its outline in place of the Catalog tree. The bottom group stays at the bottom (item 1). The left panel is one panel at each time. A publisher feed has no outline (ADR 0282 item 51).
+6. While a release or a playlist is open, the left panel shows its outline in place of the Catalog tree. The bottom group stays at the bottom (item 1). The left panel is one panel at each time. A publisher feed has no outline (ADR 0295 item 51).
 
-7. The outline of an album starts with "‹ Catalog" and the head of the feed (ADR 0282 item 51). Then it shows each track by its number and title, and "Add tracks" (ADR 0277 item 38, ADR 0212 item 15). The head opens the first tab of the feed. The outline has no row for the first page (ADR 0277 items 40 to 42). The outline of a playlist holds only its head after "‹ Catalog" (ADR 0277 item 39, ADR 0282 item 51). Value routes, credits, files and the settings of a feed are tabs of its page (ADR 0277 item 46).
+7. The outline of an album starts with "‹ Catalog" and the head of the feed (ADR 0295 item 51). Then it shows each track by its number and title, and "Add tracks" (ADR 0277 item 38, ADR 0212 item 15). The head opens the first tab of the feed. The outline has no row for the first page (ADR 0277 items 40 to 42). The outline of a playlist holds only its head after "‹ Catalog" (ADR 0277 item 39, ADR 0295 item 51). Value routes, credits, files and the settings of a feed are tabs of its page (ADR 0277 item 46).
 
-8. The first row of the outline is "‹ Catalog". It shows the tree again, with the same open rows (ADR 0282 item 51). The back link to a level goes.
+8. The first row of the outline is "‹ Catalog". It shows the tree again, with the same open rows (ADR 0295 item 51). The back link to a level goes.
 
 9. Each item of the outline opens one page of the editor. [ADR 0277](0277-shell-and-navigation.md) items 45 and 53 stay.
 
@@ -68,7 +68,7 @@
 
 14. At narrow width, a tap on a release or a feed opens its feed page (ADR 0223 item 8). The button "‹ Overview" is at the left of the select menu of the tabs. It opens the outline page (ADR 0228 items 11 and 12). 
 
-    The stack is Releases, the feed page, the outline page and a part. Back goes one level down in that stack. The outline page has the color of the left panel. A publisher feed keeps the tree page and has no outline (ADR 0282 items 51 and 54).
+    The stack is Releases, the feed page, the outline page and a part. Back goes one level down in that stack. The outline page has the color of the left panel. A publisher feed keeps the tree page and has no outline (ADR 0295 items 51 and 54).
 
 ### Value Routes
 
@@ -149,7 +149,7 @@
 
 ## Consequences
 
-- The Catalog tree shows the publisher feeds. An open release or playlist shows its outline (ADR 0282 item 51).
+- The Catalog tree shows the publisher feeds. An open release or playlist shows its outline (ADR 0295 item 51).
 - The draft status, "Versions" and "Review" stay in the editor bar (ADR 0277 items 33 to 36).
 - An MSP 2.0 user can change each field that MSP 2.0 edits. The categories are the only field that stays with no control.
 - A feed with no `itunes:explicit` stays with no tag until the user sets the switch. Apple requires the tag, but Studio does not add it without the user.
@@ -180,7 +180,7 @@ Mechanical. The tests of the superseded ADRs enforce these items, and this ADR a
 - The model modules of ADR 0042, with the Node tests in `crates/api/ui-tests/` (`shell.test.mjs`, `destinations.test.mjs`, `pages.test.mjs`, `explicit.test.mjs`, `credits.test.mjs`, `artwork.test.mjs`, `picker.test.mjs`):
   - With no feed open, the model of the left panel gives the destinations of item 1, and no text "Select a feed".
   - With a feed open, the outline model gives its items in the sequence of item 7.
-  - The Catalog link shows the tree again, with the same open rows (item 8, ADR 0282 item 51).
+  - The Catalog link shows the tree again, with the same open rows (item 8, ADR 0295 item 51).
   - The Releases model gives the rows in the sequence of each sort, and the letter groups of "A to Z".
   - The navigation model disables Forward when no subsequent page exists (musicindex ADR 0080 R-NAV-2 item 4).
   - At narrow width, the navigation model gives the sequence of item 14, and the root page below Releases (item 13).

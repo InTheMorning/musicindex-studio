@@ -6,7 +6,7 @@
 - Accepted: 2026-12-02 by the operator, in the conversation. The operator selected the recommended drawing of each of findings 49, 54, 56 and 59.
 - Technical choices: items 4, 5, 9, 14 and 20 are choices of the main session.
 - Changes: [ADR 0273](0273-feed-check-and-issues.md), the row `no_duration` of its table of findings. The group of these findings gets **Read the Durations** (items 1 to 6).
-- Changes: [ADR 0282](0282-catalog-and-overview.md) item 95. A change of the Catalog shows no notice (items 7 to 10). Item 97: the list "What changes" (items 15 to 20).
+- Changes: [ADR 0282](../archive/adr/0282-catalog-and-overview.md) item 95. A change of the Catalog shows no notice (items 7 to 10). Item 97: the list "What changes" (items 15 to 20).
 - Changes: [ADR 0207](0207-recipients-change-sets-and-wallets.md) item 40. The lines of a wallet start with the addresses that the feeds pay (items 11 to 14).
 - Uses: [ADR 0065](0065-the-core-applies-each-feed-rule.md), [ADR 0076](0076-an-op3-switch-on-feed-settings.md) item 3, [ADR 0130](0130-the-facts-of-an-audio-file-stay-locked.md), [ADR 0227](0227-undo-and-redo.md), [ADR 0228](0228-undo-in-the-bar-a-notice-that-stays-and-the-rc28-check-findings.md), musicindex ADR 0026 (no toast).
 - Source: [UI findings](../reviews/2026-11-23-ui-findings.md), findings 49, 54, 56 and 59.
@@ -35,9 +35,9 @@ The walks of the White Triangles and TJ tutorials of 2026-12-02 found four probl
 ### No Notice After A Catalog Change (Finding 54)
 
 7. A change of the Catalog shows no notice. This replaces ADR 0282 item 95. The sheet closes, and the page does not move.
-8. The Catalog can have a step to undo. Then the bar shows the buttons **Undo** and **Redo** of ADR 0228 on Overview, on each list page of the Catalog and on "Review the changes". **Undo** puts back the last Catalog step, as ADR 0282 item 99 says. The keys of ADR 0227 item 3 do the same.
-9. On the page of a feed, the **Undo** of the draft already holds the Catalog step (ADR 0254 item 37 in ADR 0282). It does not change.
-10. The bar keeps "{N} changes not written" and **Review** (ADR 0282 item 96).
+8. The Catalog can have a step to undo. Then the bar shows the buttons **Undo** and **Redo** of ADR 0228 on Overview, on each list page of the Catalog and on "Review the changes". **Undo** puts back the last Catalog step, as ADR 0295 item 99 says. The keys of ADR 0227 item 3 do the same.
+9. On the page of a feed, the **Undo** of the draft already holds the Catalog step (ADR 0254 item 37 in ADR 0295 item 99). It does not change.
+10. The bar keeps "{N} changes not written" and **Review** (ADR 0295 item 96).
 
 ### The Address That The Feeds Pay Comes First (Finding 56)
 
@@ -48,11 +48,11 @@ The walks of the White Triangles and TJ tutorials of 2026-12-02 found four probl
 
 ### A Shorter "What Changes" (Finding 49)
 
-15. The group "What changes" of the Review of the Catalog shows a page or a release only when its place changes. A page that is only a publisher has no place. It shows when the change set writes it, with only its name, as ADR 0282 item 97 says.
+15. The group "What changes" of the Review of the Catalog shows a page or a release only when its place changes. A page that is only a publisher has no place. It shows when the change set writes it, with only its name, as ADR 0295 item 97 says.
 16. Each feed that the change set writes stays in the group "Feeds that Studio writes".
 17. A release row goes below the row of its artist page when that page is also in "What changes". The release rows of one artist page go into one closed fold with the title "{n} releases of {artist}", or "1 release of {artist}".
 18. A release with no artist page in "What changes" stays a row of its own.
-19. Each row of a page names its type after the title, for example "The Doerfels · Artist". The type words are the screen words of the role ([ADR 0282](0282-catalog-and-overview.md) items 5 to 26).
+19. Each row of a page names its type after the title, for example "The Doerfels · Artist". The type words are the screen words of the role ([ADR 0295](0295-catalog-and-overview.md) items 5 to 26).
 20. The core gives each row of `catalog_changes` its type and the ID of its artist page. The UI makes the groups from these fields and adds no feed rule.
 
 ## Alternatives Considered

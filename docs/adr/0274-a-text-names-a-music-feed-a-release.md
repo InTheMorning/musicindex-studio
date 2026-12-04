@@ -40,7 +40,7 @@
 
 ## Non-Goals
 
-- The note of a feed that Studio does not edit keeps "Studio edits albums, playlists, and artist and label feeds" ([ADR 0282](0282-catalog-and-overview.md) item 64). A change of this text needs a subsequent decision that changes ADR 0282 item 64. This point is open.
+- The note of a feed that Studio does not edit keeps "Studio edits albums, playlists, and artist and label feeds" ([ADR 0295](0295-catalog-and-overview.md) item 64). A change of this text needs a subsequent decision that changes ADR 0295 item 64. This point is open.
 - The "album title" of a feed and the glossary rows do not change.
 
 ## Acceptance Criteria

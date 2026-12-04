@@ -186,11 +186,10 @@ This is the index of the project documents. The user guide is in the root [READM
 - [ADR 0279: A credit name is a name, and Studio fills the key and the website of a credit](adr/0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md)
 - [ADR 0280: A People value is a proposal, and a changed field shows its change](adr/0280-a-people-value-is-a-proposal-and-a-changed-field-shows-its-change.md)
 - [ADR 0281: A track page has tabs, and the profile of a person holds its values](adr/0281-a-track-page-has-tabs-and-the-profile-of-a-person-holds-its-values.md)
-- [ADR 0282: Catalog and Overview](adr/0282-catalog-and-overview.md)
+- [ADR 0295: Catalog and Overview](adr/0295-catalog-and-overview.md)
 - [ADR 0283: Feed moves and retirement](adr/0283-feed-moves-and-retirement.md)
 - [ADR 0284: The buttons of the Retire block are on their steps](adr/0284-the-buttons-of-the-retire-block-are-on-their-steps.md)
 - [ADR 0285: A release that was never written is discarded](adr/0285-a-release-that-was-never-written-is-discarded.md)
-- [ADR 0286: A role change that moves a page asks first](adr/0286-a-role-change-that-moves-a-page-asks-first.md)
 - [ADR 0287: Library and file operations](adr/0287-library-and-file-operations.md)
 - [ADR 0288: Studio takes each change from outside at the start](adr/0288-studio-takes-each-change-from-outside-at-the-start.md)
 - [ADR 0289: The only recipient of a block starts with the split 100](adr/0289-the-only-recipient-of-a-block-starts-with-the-split-100.md)
@@ -199,6 +198,7 @@ This is the index of the project documents. The user guide is in the root [READM
 - [ADR 0292: A copy names a missing recipient, brought files get track names, and the sheet line names the change](adr/0292-a-copy-names-a-missing-recipient-brought-files-get-track-names-and-the-sheet-line-names-the-change.md)
 - [ADR 0293: A file host for an upload by hand](adr/0293-a-file-host-for-an-upload-by-hand.md)
 - [ADR 0294: The profile rows, the page link, the role menu, the key search and the correction sheet of a person](adr/0294-the-profile-rows-the-page-link-the-role-menu-the-key-search-and-the-correction-sheet-of-a-person.md)
+- [ADR 0296: One release list, Catalog count words, an artist in each place, the Overview bar and the track handle](adr/0296-one-release-list-catalog-count-words-an-artist-in-each-place-the-overview-bar-and-the-track-handle.md)
 
 
 ## Plans
@@ -520,6 +520,7 @@ This is the index of the project documents. The user guide is in the root [READM
 - [Studio v1 task 278: A file host for an upload by hand](tasks/studio-v1-task-278-a-file-host-for-an-upload-by-hand.md)
 - [Studio v1 task 279: Defects of the rc.35 check](tasks/studio-v1-task-279-defects-of-the-rc35-check.md)
 - [Studio v1 task 280: The People findings of the rc.35 check](tasks/studio-v1-task-280-the-people-findings-of-the-rc35-check.md)
+- [Studio v1 task 281: The Catalog findings of the rc.35 check](tasks/studio-v1-task-281-the-catalog-findings-of-the-rc35-check.md)
 
 ## Reviews
 
@@ -650,6 +651,8 @@ Superseded decisions. Read them for research only. They bind no change.
 - [ADR 0198: The review of a delete names the delete, and a deleted feed shows only what it can do](archive/adr/0198-the-review-of-a-delete-names-the-delete-and-a-deleted-feed-shows-only-what-it-can-do.md), superseded by ADR 0283
 - [ADR 0200: Studio deletes a feed file only after Music Index removes the entry](archive/adr/0200-studio-deletes-a-feed-file-only-after-music-index-removes-the-entry.md), superseded by ADR 0283
 - [ADR 0229: The media host after a follow, a podping again, and empty folders](archive/adr/0229-the-media-host-after-a-follow-a-podping-again-and-empty-folders.md), superseded by ADR 0283
+- [ADR 0282: Catalog and Overview](archive/adr/0282-catalog-and-overview.md), superseded by ADR 0295
+- [ADR 0286: A role change that moves a page asks first](archive/adr/0286-a-role-change-that-moves-a-page-asks-first.md), superseded by ADR 0295
 - [ADR 0086: A playlist links to its artist or label](archive/adr/0086-a-playlist-links-to-its-artist-or-label.md), superseded by ADR 0282
 - [ADR 0089: The left panel shows the art of each publisher feed](archive/adr/0089-the-left-panel-shows-the-art-of-each-publisher-feed.md), superseded by ADR 0282
 - [ADR 0090: Studio names the feeds that it does not edit](archive/adr/0090-studio-names-the-feeds-that-it-does-not-edit.md), superseded by ADR 0282

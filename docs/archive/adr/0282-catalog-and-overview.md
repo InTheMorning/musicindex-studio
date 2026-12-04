@@ -1,0 +1,494 @@
+> Archived: superseded by [ADR 0295](../../adr/0295-catalog-and-overview.md) on 2026-12-03. ADR 0295 restates each live rule of this ADR. Its item map gives the new item of each item.
+
+# ADR 0282: Catalog And Overview
+
+- Status: Superseded by ADR 0295
+- Date: 2026-11-30
+- Owner: operator
+- Accepted: 2026-11-30. The operator accepted the consolidation rule of each changed decision (global decision of 2026-11-14, musicindex-research `d6836ee`). On 2026-11-30 the operator asked for the consolidation of area 2, "Catalog and Overview", of the [ADR consolidation plan](../../plans/adr-consolidation-plan.md). This ADR makes no new decision. It restates each live rule of the ADRs that it supersedes, with each change from a subsequent ADR.
+- Supersedes: [ADR 0086](0086-a-playlist-links-to-its-artist-or-label.md), A Playlist Links To Its Artist Or Label.
+- Supersedes: [ADR 0089](0089-the-left-panel-shows-the-art-of-each-publisher-feed.md), The Left Panel Shows The Art Of Each Publisher Feed.
+- Supersedes: [ADR 0090](0090-studio-names-the-feeds-that-it-does-not-edit.md), Studio Names The Feeds That It Does Not Edit.
+- Supersedes: [ADR 0243](0243-a-move-is-a-change-set-and-a-level-gathers-its-pages.md), A Move Is A Change Set, And A Level Gathers Its Pages.
+- Supersedes: [ADR 0253](0253-the-roles-of-a-feed-and-of-each-link.md), The Roles Of A Feed And Of Each Link.
+- Supersedes: [ADR 0254](0254-the-catalog-is-a-tree-and-each-change-uses-music-words.md), The Catalog Is A Tree, And Each Change Uses Music Words.
+- Supersedes: [ADR 0263](0263-overview-is-the-start-page-and-each-page-keeps-the-sequence-of-its-feed.md), Overview Is The Start Page, And Each Page Keeps The Sequence Of Its Feed.
+- Supersedes: [ADR 0264](0264-overview-groups-the-releases-below-label-artist-and-curator-headings.md), Overview Groups The Releases Below Label, Artist And Curator Headings.
+- Supersedes: [ADR 0266](0266-a-playlist-shows-below-each-page-that-its-curator-link-names.md), A Playlist Shows Below Each Page That Its Curator Link Names.
+- Supersedes: [ADR 0267](0267-a-page-sheet-can-make-a-new-page-and-review-has-one-button.md), A Page Sheet Can Make A New Page, And Review Has One Button.
+- Changes: [ADR 0019](../../adr/0019-select-a-feed-from-the-host.md) item 3. A list has a depth of 6 folders and 5000 files (item 116).
+- Changes: [ADR 0207](../../adr/0207-recipients-change-sets-and-wallets.md) items 10 and 27. The sheet of Use the LNURL Address lists only the feeds that change (item 113). Discard of a change of the Catalog also puts back the kept links (item 92).
+- Changes: [ADR 0258](../../adr/0258-the-shell-and-the-editor-pages.md) items 1 to 4, 13 and 14. Overview replaces Releases in the panel and as the start page (items 27 and 28). The narrow stack starts on Overview, and the button that opens the outline page has the name "‹ Sections" (item 112).
+- Changes: [ADR 0255](../../adr/0255-publisher-feeds-announcements-and-show-grants.md) item 10. A new link goes first in the channel of the page, not at the end (item 75).
+- Changes: [ADR 0259](../../adr/0259-studio-checks-each-feed-and-the-left-panel-marks-its-state.md) items 1, 2, 5, 11, 18, 19 and 23. The checks of Releases run when Overview opens (item 28).
+- Changes: [ADR 0260](../../adr/0260-the-welcome-page-and-the-first-steps.md) item 1. When Overview is empty, the Welcome page shows (item 27).
+- Changes: [ADR 0261](../../adr/0261-one-add-menu-the-parent-of-a-new-release-and-the-check-after-rc29.md) item 1. The button **＋ Add** is in the head of Overview (items 29 and 108).
+- Changes: [ADR 0262](../../adr/0262-a-user-can-export-and-import-an-account.md) item 9. An import into an empty collection is on the Welcome page or on Overview (item 28).
+- Changes: [ADR 0155](../../adr/0155-the-sort-menu-names-both-directions.md) items 1, 3, 4 and 5, and [ADR 0153](../../adr/0153-the-people-list-has-a-sort-and-names-sort-with-numbers.md) items 3 and 7. Overview and the group Releases of a page have no sort menu, no reversed sequence and no view icons (items 35, 72 and 78).
+- Changes: [ADR 0231](0231-a-new-release-writes-its-artist-page-and-the-files-of-a-restored-release.md) item 4. The group Releases has no sort menu, so the name "Page Order" does not show (item 72).
+- Changes: [ADR 0223](../../adr/0223-a-split-in-shares-or-percent-a-release-search-and-one-tap-on-a-phone.md) items 5, 6 and 8. The search is on Overview (item 30). The narrow stack starts on Overview.
+- Changes: [ADR 0072](../../adr/0072-add-a-feed-opens-from-releases.md) items 1, 2 and 5. Overview is the top row of the panel, and the Add feeds page is a page of Overview (items 27 and 28).
+- Changes: [ADR 0256](../../adr/0256-a-release-starts-on-the-page-of-its-artist.md) item 1. A release starts from **＋ Add** on Overview or on an artist page (item 28).
+- Changes: [ADR 0172](../../adr/0172-a-list-is-one-tab-stop.md) item 3 and [ADR 0157](../../adr/0157-the-page-tabs-are-a-segmented-control.md) item 4. Overview has no tiles view and no view icons. Its filters are a segmented control (items 29 and 35).
+- Changes: [ADR 0228](../../adr/0228-undo-in-the-bar-a-notice-that-stays-and-the-rc28-check-findings.md) items 5 and 11. Studio opens Overview after Remove from Collection (item 28). The button that opens the outline page has the name "‹ Sections" (item 112).
+- Changes: [ADR 0257](../../adr/0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md) item 5. The value "Not published" of the menu **Publisher** is "Self-published" (item 84).
+- Changed by: [ADR 0286](0286-a-role-change-that-moves-a-page-asks-first.md) items 1 to 10, on 2026-12-01. Item 13: a change of the Role field that moves a page in the Catalog opens a question sheet first.
+- Changed by: [ADR 0290](../../adr/0290-durations-from-the-files-undo-in-the-bar-paid-addresses-first-and-a-shorter-catalog-review.md) items 7 to 10 and 15 to 20, on 2026-12-02. Item 95: a change of the Catalog shows no notice, and the bar has **Undo**. Item 97: "What changes" shows only a changed place, with a fold for the releases of each artist.
+- Changed by: [ADR 0291](../../adr/0291-a-copy-brings-its-files-and-names-the-values-of-its-source-host.md) items 12 to 15, on 2026-12-02. Item 97: a row of "What changes" shows only the parts of the place that change, as "Label: … → …" and "Publisher: … → …".
+- Revised: 2026-11-30 by operator decision ([finding 30](../../reviews/2026-11-23-ui-findings.md)). Item 66: the head of a publisher page has no button "Open the feed", because the feed address already opens the feed file.
+- Uses: [ADR 0257](../../adr/0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md) items 1 to 16 for the fields Artist, Label and Publisher of a release and for one page for each role. It also gives the changes of the actions of a page. [ADR 0255](../../adr/0255-publisher-feeds-announcements-and-show-grants.md) items 1 to 14 for a publisher feed and its links. [ADR 0251](../../adr/0251-review-writes-the-two-sides-of-a-changed-link.md) for the write of the two sides of a link.
+- Uses: [ADR 0207](../../adr/0207-recipients-change-sets-and-wallets.md) items 24 to 33 for a change set. [ADR 0227](../../adr/0227-undo-and-redo.md) for Undo. [ADR 0259](../../adr/0259-studio-checks-each-feed-and-the-left-panel-marks-its-state.md) for the condition of a draft and the marks. [ADR 0273](../../adr/0273-feed-check-and-issues.md) items 58 to 67 for a feed with a medium problem. [ADR 0277](../../adr/0277-shell-and-navigation.md) for the shell, the outline and the tiers of a page.
+- Uses: [ADR 0233](../../adr/0233-each-add-form-finds-on-music-index-and-copies-the-found-feed.md) items 2 to 14 for a search on Music Index. [ADR 0261](../../adr/0261-one-add-menu-the-parent-of-a-new-release-and-the-check-after-rc29.md) items 1 to 3 and 5 for the menu **＋ Add** and the forms. [ADR 0081](../../adr/0081-a-position-menu-sets-the-sequence-of-a-list.md) for the position of an entry. [ADR 0191](../../adr/0191-a-return-warning-has-the-warning-color-and-a-sent-podping-can-go-again.md) item 1 for the warning style. [ADR 0065](../../adr/0065-the-core-applies-each-feed-rule.md) for the rules that the core applies.
+- Uses: musicindex ADR 0097 R-ROLE-1 to R-ROLE-8, R-WORD-8 and R-WORD-15. musicindex ADR 0102 R-WORD-3, R-WORD-4 and R-WORD-7. musicindex ADR 0067 item 82, ADR 0098 R-LIST-15 to R-LIST-17 and ADR 0080 R-LIST-2 and R-LIST-3. musicindex ADR 0021 R-ART-2 and R-ART-3, ADR 0038 R-DOT-3 and R-DOT-4, and Stophammer ADR 0069 and ADR 0101.
+- Source: the archived ADRs keep their context, their sources, their alternatives and the operator selection of each rule.
+
+## Context
+
+Ten ADRs gave the roles of a publisher feed and of each link, the Catalog tree and the page of a publisher feed. They also gave the changes of the Catalog, Overview and the playlists of a curator. ADR 0090, ADR 0253 and ADR 0254 had three "Changed by" lines. The global decision of 2026-11-14 permits three.
+
+This ADR restates each live rule of the ten ADRs in one document, with each change from a subsequent ADR. The item map gives the new item of each item of the ten ADRs. The ten ADRs move to `docs/archive/adr/`.
+
+ADR 0257 has its first area in "Add and release fields". It replaced ADR 0254 items 29 to 33 with the fields of a release. It also changed ADR 0254 items 20 and 23 to 28, and ADR 0253 item 22. This ADR restates the actions of a page with these changes, and it cites ADR 0257 for the fields of a release.
+
+ADR 0243 also gave the depth of a folder search and the sheet of Use the LNURL Address. These rules have their subject in two other areas. ADR 0243 has its first area here, so this ADR restates them (items 113 to 116).
+
+ADR 0263 changed ADR 0258, ADR 0259 and ten other current ADRs. Their "Changed by" lines name the archived ADR 0263. This ADR keeps the "Changes" lines of ADR 0263, ADR 0243 and ADR 0267 that name a current ADR. A "Changes" line of a superseded ADR that names an archived ADR is not kept. Its change is in the consolidated ADR of that area.
+
+## Decision
+
+### Releases And Publisher Feeds
+
+1. A release is an album (`music`) or a playlist (`musicL`). A link joins a publisher feed and a release, with the checks of [ADR 0255](../../adr/0255-publisher-feeds-announcements-and-show-grants.md) item 5.
+2. The channel `remoteItem` in the publisher feed has the `medium` value of the release: `music` or `musicL`. The link in the release is a `remoteItem` with `medium="publisher"` in `podcast:publisher`.
+3. Studio reads the roles of a publisher feed from its `music` items and its `musicL` items (item 7). A change of the roles changes the `rel` of the two kinds of item.
+4. The playlist page has the section "Linked artist and label pages" (ADR 0257 item 20), with the tier "details" (ADR 0277 item 61). The publisher page offers the playlists of the collection as releases.
+
+### The Role Set Of A Feed
+
+5. A publisher feed has a set of roles from the known roles of musicindex ADR 0097 R-ROLE-1: artist, label, hosting, curator, producer, host, author, network, sponsor. Studio keeps the set in that sequence.
+6. The collection keeps the set of each publisher feed, and a status: inferred or confirmed.
+7. Studio reads `rel` as musicindex ADR 0067 item 82 does. A value with a comma is a comma list, and each other value is a list separated by white space. Each word is lowercased. A word that is not a known role is not recorded (musicindex ADR 0097 R-ROLE-3). When Studio reads a publisher feed that has no confirmed set, it records an inferred set: each role that the `rel` of a channel `remoteItem` with `medium="music"` or `medium="musicL"` gives.
+8. A set becomes confirmed when the user selects it, or when Studio records it for a change of a link (ADR 0255 item 4).
+9. A collection from before ADR 0082 keeps its recorded role as a confirmed set of one role.
+
+### The Type Label And The Dot
+
+10. The type label of a publisher feed with roles lists the screen word of each role in the sequence of item 5. It puts " · " between two words (musicindex ADR 0102 R-WORD-7). An example is "Label · Publisher". A feed with no role has the label "Feed".
+11. The dot has the color of the first role (musicindex ADR 0097 R-WORD-8). The dot is filled when the feed list gives `roles_linked` (item 20). The dot is also filled when the user confirmed the set (item 8) and the feed has no link. When only one side of a link gives the first role, or Studio infers the set, the dot is hollow. A feed with no role has a hollow dot.
+12. Each part of the UI that shows the type label uses this label. These parts are the rows of the list pages (item 38), the left panel and the head of the page. They are also the section title of the publisher page and the found feeds of a search. A row cuts a long label at the end of the line, as it cuts a long title.
+13. The Role field of the publisher page is a select menu with "Artist", "Label", "Publisher" and "Custom". "Artist" gives the set `artist`, "Label" gives the set `label`, and "Publisher" gives the set `hosting`. "Custom" shows a check box for each known role. The menu shows "Custom" for each other set. The sheet that makes a publisher feed has the roles "Artist", "Label" and "Publisher".
+
+### The Screen Word Of The Role `hosting`
+
+14. The screen word of the role `hosting` is "Publisher", and a sentence says "published by" (musicindex ADR 0097 R-WORD-15). The `rel` word stays `hosting`. No screen uses "host", "hosting" or "Hosting" for this role. The role `host` keeps the word "Host". The file hosts keep the words of ADR 0277 items 22 to 25.
+15. The words of a role follow the convention of musicindex ADR 0102 R-WORD-4. "Publisher" names the role `hosting`. A screen does not use the words "publisher feed" for each feed with roles. A sentence can say "Published by {name}" or "Self-published". Code names can stay. Studio has no test for a word of a role (R-WORD-4 item 8).
+16. Studio does not show the label "Publisher" of musicindex ADR 0102 R-WORD-3 item 4 for a feed with no role. That feed has the label "Feed" (item 10). A technical view can show an RSS name, for example `podcast:publisher`.
+
+### The Levels Come From A Link
+
+17. The level roles are hosting, label, curator and artist, in that rank (musicindex ADR 0097 R-ROLE-8). The other roles are credits. They show on a page and make no level.
+    - The rank of a feed comes from its first level role in the sequence of item 5. A feed with the roles `artist` and `hosting` is one feed at the artist rank. A feed with the roles `artist` and `label` is also one feed at the artist rank.
+    - Feed B is below feed A in this condition: A and B link the same release of the collection. The link of A to that release gives a level role. That role has a higher rank than each level role of the link of B to the release. A link with no level role puts no feed below or above. A kept link (item 104) also puts B below A, but the role set of A alone does not.
+    - Two releases can put A below B and B below A. Then the feed with the higher rank is above. When the two ranks are equal, no feed of the two is below the other.
+    - Example: Elm Street Duo has the roles `artist hosting`. Its link to the EP of Harbor Lights gives `hosting`, so Harbor Lights is below Elm Street Duo. Its links to its own releases give `artist hosting`, so Elm Street Duo is one row.
+18. The role headings of the top rows of the Catalog are, in this sequence: "Publishers", "Labels", "Curators" and "Artists". A publisher feed with no role is in the heading "No role".
+19. The core finds the first role of a publisher feed on the two sides of a link. The feed has the role in its set, and the two sides of one link give it: the `rel` of the `remoteItem` of the feed, and the `rel` of the `podcast:publisher` link of the release.
+20. The feed list gives the result of item 19 as `roles_linked`. The core reads it again at each read of the list, and the collection does not keep it. The Role section of a feed with `roles_linked` says: "The feed and its releases give the same role."
+21. When no link gives the first role on its two sides, `roles_linked` does not give it, and the dot is hollow again (item 11). An example is a feed with one release that removes the role from its link.
+
+### The Roles Of Each Link
+
+22. Each link writes its own roles in `rel`, on the two sides of the link. The roles of a link are a subset of the set of the feed (musicindex ADR 0097 R-ROLE-7). The words have the sequence of item 5, with one space between two roles.
+23. A new link gets each level role (item 17) of the set of the feed (musicindex ADR 0097 R-ROLE-7 item 2). musicindex ADR 0097 R-ROLE-7 item 4 gives a different rule for one condition. A change of item 88 gives a link only the level role that it names. A credit role of the set goes on a link only when the user selects it for that link. The user can remove a role from one link. A change of one link changes only the `rel` of that link, and Review writes the two sides (ADR 0251).
+24. A change of the set of a feed adds a new role to each link of the feed. It removes a removed role from each link. A role that the user removed from one link stays off that link. A new role does not go on a link where it gives a release a second page of that role (ADR 0257 item 10a).
+25. The set of a feed holds each role that the `rel` of one of its links gives, and each role that the user selects (musicindex ADR 0097 R-ROLE-7 item 2). The `rel` of a link has no role that is not in the set.
+26. The core feed list gives, for each release, the roles of each link adjacent to `publisher_ids` (item 46): `publisher_link_roles`, a list of role lists in the sequence of `publisher_ids`. The roles of a link are the roles of the `rel` of its two sides together. The UI reads this value and does not read `rel`.
+
+### Overview
+
+27. The destination Overview is the first row of the left panel, before the heading "Catalog", and it is the start page. It replaces the destination Releases. A user with no feed in the collection sees the page "Welcome to Studio". Overview has the icon of Releases.
+28. Each current rule for the page Releases or the destination Releases applies to Overview. This ADR can give a different rule. Examples are the button **＋ Add**, the feed checks when the page opens and the import of an account into an empty collection. Other examples are the page after Remove from Collection and the Add feeds page. The first row of an outline is "‹ Catalog" (item 51).
+29. The page shows, from the top:
+    - The head: the title "Overview" and the button **＋ Add**.
+    - One line of counts, for example "1 publisher · 1 label · 1 artist · 1 curator · 4 releases · 3 playlists". Each page counts one time, at the heading of the Catalog that its first role gives (item 17). In this line, a release is a feed with the medium `music`: an album, an EP or a single (musicindex ADR 0098 R-LIST-17 item 4). A playlist is not a release. A count of zero does not show.
+    - The notice rows. Each row shows only when its count is more than zero, and it opens the page that it names. "{n} releases have no artist yet." opens the list page "No artist yet" (item 43). "{n} playlists have no curator yet." opens the list page "No curator yet". "{n} pages and releases are not written." counts each feed of the collection with the condition "Saved, not written" (ADR 0259), and it opens the first of these feeds: first the pages in the sequence of the tree, then the albums and the playlists in the sequence of item 35.
+    - The search field of item 30.
+    - The filters All, Releases and Playlists, as a segmented control. All is the default. They have no count (musicindex ADR 0098 R-LIST-17).
+    - The release part and the playlist part of items 32 to 36.
+30. The search field has the placeholder "Search the collection". A tile shows when its title, or the name of one of its artist, label or curator pages, has the typed text. The search ignores capital letters.
+31. The core gives the release date of each album and each playlist in the feed list, as `release_date`. The core reads it from the draft when the feed has one, else from the last file that Studio read. The release date of an album is the earliest item `pubDate` that the core can read (`pub_date_time`, musicindex R-DATE-1 item 1). The release date of a playlist is its channel `pubDate`, which the core reads for this value. When no date can be read, the value is `null`. A new playlist of Studio gets a channel `pubDate` at its first write.
+32. Below the filters, Overview shows the release part, then the playlist part. The release part has these headings, in this sequence:
+    - A heading for each label page of the collection that holds a release, in the sequence of the label rows of the Catalog tree (items 44 and 47).
+    - The heading "Independent", for the releases with an artist page and no label page.
+    - The heading "No artist yet", for the releases with no artist page.
+33. Below a label heading and below "Independent", a second heading names each artist page, in the sequence of the artist rows of the Catalog tree. The releases are below that second heading. A release with a label page and no artist page goes below the second heading "No artist yet" of its label.
+34. A release goes below the label page and the artist page of its fields (ADR 0257). Each release shows one time in the release part.
+35. Below a heading, the newest release date (item 31) is first. A release with no release date goes after the releases with a date. The compare uses the instant of the date. Releases with the same instant, or with no date, go A to Z. Overview has no select menu "Sort", no reversed sequence, no view icons and no letter bar.
+36. The playlist part has a heading for each page of item 56 that holds a playlist. The headings have the sequence of the page rows of the Catalog tree. A playlist that two pages hold shows below each one. The heading "No curator yet" holds the playlists of item 59. Item 35 gives the sequence below a heading.
+37. A heading shows the name and the number of the tiles below it. The name of a label, artist or curator heading opens the page of that feed. The headings "Independent", "No artist yet" and "No curator yet" open nothing. The headings are headings for assistive technology, one level for items 32 and 36, and the next level for item 33.
+38. A release or a playlist on Overview shows as a tile with the art, the title and the release date. A click on the tile opens it, and a tile has no menu **⋯**. The tiles of a heading fill the width of the page, at 1280 px and at 390 px. A row of a list page (item 43) shows the art, the title, the artist or the curator and the type label. It also shows the number of tracks, the release date and the condition of the draft (ADR 0259). A click on the row opens the release or the playlist, and the row has no menu **⋯**.
+39. The filter Releases shows only the release part. The filter Playlists shows only the playlist part. A search shows only the matching tiles. A heading with no tile that shows does not show. When no tile matches, the page shows "Nothing has “{text}”.".
+40. Overview keeps the filter and the search in the navigation record of the session. The address of Overview has no query. An address from an earlier version with `sort`, `reversed` or `view` opens Overview with no error.
+
+### The Catalog Panel
+
+41. The left panel has the name "Catalog". The name is its heading and its accessible name. The panel shows the structure of the music: the publishers, the labels, the curators and the artists. A release shows on the page of each feed that it links to (item 69).
+42. The left panel shows, in this sequence: Overview, then the heading "Catalog" with the tree, then "No artist yet", "No curator yet" and "Other feeds". A publisher feed opens from its row in the tree, not from Overview. "No artist yet" shows only when an album has no link to an artist page of the collection, and it holds only albums. "No curator yet" shows only when a playlist has no curator link (item 59). "Other feeds" shows only when the collection has a feed that is not a release and not a publisher feed, and it lists each such feed.
+43. "No artist yet", "No curator yet" and "Other feeds" are rows of the panel. Each row opens a list page with the rows of item 38, the sequence of item 35 and the search of item 30. These pages have no filters.
+44. The tree holds the publisher feeds. Its top rows are the feeds with no feed above them (items 17 and 104). The top rows are in the role headings of item 18, A to Z in each heading.
+45. The core gives the feeds directly below and directly above each feed in the feed list, as `child_ids` and `parent_ids`. Feed B is directly below feed A when B is below A, and no feed C is below A with B below C. A feed can be directly below more than one feed. The UI shows these lists and has no copy of the rule (ADR 0065).
+46. The core gives the links of each feed of the collection, as `release_ids` and `publisher_ids`. A link counts when one of the two feeds names the other. A publisher feed gives first the releases of its channel, in that sequence, then the releases that only name it. A release gives first the feeds of its `podcast:publisher`, in that sequence, then the feeds that only list it.
+47. A row with feeds directly below it has a button before its title. A row of a page also has the button when a link gives it a playlist (items 55 and 56). The button has the accessible name "Open {name}" or "Close {name}", and it gives `aria-expanded`. Below an open row, the tree shows the feeds directly below it, in the rank of item 17, then A to Z. Each depth adds an indent of 16 px. A feed below two feeds shows below each one.
+48. A row shows the art and the dot of the feed (items 60 to 63), its title, and a count. A row of a feed with the role `hosting` shows the number of the pages below it. A row of a feed with a different level role shows the number of its releases. A feed with the two kinds of roles shows the two numbers. The count of a curator row is the number of its playlists. The row ends with the button **⋯**, with the accessible name "More for {name}".
+49. A row has the marks of ADR 0259 items 14, 15 and 17. The marks of a tree row apply to its feed and to each release that it shows, also when the row is open. They do not apply to the rows below it, because these rows have their own marks. The marks of "No artist yet", "No curator yet" and "Other feeds" apply to the feeds that they hold.
+50. A feed with two or more level roles is one row, at the rank of its first level role (item 17). For example, a feed with the roles `artist hosting` is at the artist rank. Its page shows the groups of item 69 for each of its level roles, with their add rows, from the highest rank. Its menu **⋯** has the actions of item 86 for its rank.
+51. A selection of a row opens the page of the feed in the editor pane, and the row shows as current (`aria-current`). The tree keeps its open rows. A release or a playlist that opens shows its outline in the panel (ADR 0277 items 38 and 39). The first row of the outline is "‹ Catalog". It shows the tree again, with the same open rows. A publisher feed has no outline.
+52. A row of a feed that is directly below two or more feeds has a second line in the tree. Below a label, the line names the other labels: "Also on {names}". When no other label exists, the line names the other publishers: "Also published by {names}".
+53. The note "Also on" of a release on a page names only the feeds that are not above or below the feed of the page. An example is "Also on Some Label".
+54. At 760 px or less, the panel is a page of the stack. A selection of a row opens the page of the feed, and its back row "‹ Catalog" shows the tree again. The phone has no drag and drop. The menu **⋯** gives each change.
+55. Below an open row of a page of item 56, the tree shows each playlist that the page holds, in the sequence of item 72. A playlist that two pages hold shows below each one. A playlist row has the art, the dot, the title, the type label "Playlist" and the marks of ADR 0259 item 14. It has no drag handle, no count and no button **⋯**. A selection opens the playlist. The playlist rows do not change the count of a row that is not a curator row.
+
+### The Playlists Of A Curator Link
+
+56. A playlist shows below a page when a link joins the playlist and the page. The `rel` of that link must hold the word `curator` (item 7). The page can have each role set: artist, label, publisher (`hosting`), curator or a different set.
+57. The `rel` of one side of the link is sufficient: the `podcast:remoteItem` in the `podcast:publisher` of the playlist, or the channel `podcast:remoteItem` of the page that names the playlist.
+58. The role set of the page has no effect. A page with the role `curator` holds a playlist only through a link of item 56.
+59. "No curator yet" holds each playlist that no page of item 56 holds. A playlist that links to an artist page with no `curator` in the `rel` is in "No curator yet".
+
+### The Art Of A Row
+
+60. Each row of a publisher feed in the left panel shows the art of the feed at 28 px, and then its title. This applies to each row of the tree. It also applies to the panel page of a narrow window.
+61. The art is the cover of the feed. A feed with no cover shows a mosaic of the different covers of its releases. One cover shows as it is. Two or more covers show as a mosaic of 2 by 2 in the logo shape, as on musicindex.org (musicindex ADR 0021 R-ART-3 item 2). A feed with no cover and no release cover shows the logo shape in the color of its first role.
+62. The type dot is on the bottom right corner of the art (musicindex ADR 0038 R-DOT-3). The ring has the color of the left panel. On the current row, it has the color of the bottom of the row fill. The row shows no other dot.
+63. The head of the page of a publisher feed shows the art of item 61 at 40 px. Its type dot is on the art (musicindex ADR 0038 R-DOT-4).
+
+### The Feeds That Studio Does Not Edit
+
+64. The editor does not open some feeds. The page of such a feed gives its type and the cause:
+
+    "This feed has the type “podcast”. Studio edits albums, playlists, and artist and label feeds, so it shows only the facts of this feed."
+
+    For a feed with a medium problem, the notice of ADR 0273 items 58 to 66 replaces this text. With no file host, that notice has no menu (ADR 0273 item 66).
+65. The hero of that page shows the cover of the feed. The browser loads the cover from its `https` address ([ADR 0109](../../adr/0109-images-and-audio-load-from-their-hosts.md)).
+
+### The Page Of A Publisher Feed
+
+66. The head of the page shows the art, the title and the type label (item 10). It also gives the label and the publisher of the feed in music words. Examples are "On Northwind Records, published by Riverside", "Independent, published by Riverside", "Independent, self-published" and "On Northwind Records, self-published". The head has the button **⋯** of item 86. The feed address opens the feed file, and its copy button copies the address. The head has no other button that opens the feed file.
+67. The head also shows the condition of the feed of the page only, with the text and the marks of a release tile. Examples are "No changes" and "Saved, not written". A release with a draft does not change this condition.
+68. Above the head, a path names each feed above the feed of the page on one line, with " › " between two names. Each name opens its page. A feed with no feed above it shows "Top level". When the feed is directly below two or more feeds, the path follows the tree row that the user selected. When the page opens from a different page, the path follows the feed directly above it with the highest rank, then A to Z. The page of the path is "the page above" in items 90 and 103.
+69. The page shows these groups, also when a group has no rows:
+    - A feed at the publisher rank: "Labels and artists published here", with the add rows **＋ Publish a label** and **＋ Publish an artist**. It has no group Releases.
+    - A feed at the label rank: "Artists on this label", with the add row **＋ Sign an artist**. Then the group Releases, with no add row.
+    - A feed at the curator rank: the group Releases, with no add row. It shows the playlists of the page with the rows of item 76.
+    - A feed at the artist rank: the group Releases, with the add row **＋ Add release**.
+    - A group of a different role heading shows only when it has rows, and it has no add row.
+70. An empty group says "Nothing published here yet.", "No artists on this label yet." or "No releases on this page."
+71. **＋ Add release** opens the release form with that artist as the parent (ADR 0261 item 3). It shows only on an artist page, so a release starts only on the page of its artist. The add row **＋ Add a Release** in the body of an artist page stays (ADR 0261 item 5).
+72. The group Releases of a page has one sequence: the sequence of item 46, which is the sequence in the feed file of the page. It has no select menu "Sort", no reversed sequence and no view icons. Wider than 760 px, each release row has a drag handle at its left side (musicindex ADR 0080 R-LIST-2). A drag changes the sequence. During the drag, an insertion line in the accent color shows the position of the drop (R-LIST-3 item 4.4).
+73. The menu **⋯** of a release row has only **Move up**, **Move down** and **Move to the top**. A value that does not move the row is not available, for example **Move up** on the first row. The phone and the keyboard use this menu, because they have no drag. A release row has no drag handle and no menu **⋯** in these conditions:
+    - Studio cannot write the page feed.
+    - The group has only one row.
+    - The release only names the page and is not in the channel of the page (the second part of item 46).
+
+    Such a release goes after the releases of the channel.
+74. A move changes only the sequence of the release entries of the channel. Each other entry keeps its position (ADR 0081 item 5). This includes an entry that the group does not show, for example a feed that is not in the collection. **Move to the top** puts the release before each other release entry of the channel.
+
+    A move is one edit of the draft of the page feed, through the draft save, as the position menu of ADR 0081 does it. The Undo of the bar removes it (ADR 0227 items 1 to 5), and Review shows it in the diff of the page feed. A move does not go into the change set of the Catalog (item 91).
+75. A new link of a release to a page goes first in the channel of the page. Examples are a new release on its artist page, **Add the Release** in "Linked releases" and a change of the fields of a release (ADR 0257 item 8). The user changes the sequence after that.
+76. A row of a group shows the dot, the name, the type label and the number of releases or pages. A row of a page also has the button **⋯** of item 86. A release row shows the art, the title and the type label. It also shows the number of tracks, the release date of item 31 and the condition of the draft. A curator page shows its playlists with the same row, with the same handle and the same menu.
+77. The menu **＋ Add** of a page head has no Release on a label page or on a publisher page. On a publisher page, Artist and Label make a page below that publisher page. On a label page, Artist makes a page below that label page. A menu value of a role with the same rank or a higher rank is not in the menu of a page head.
+78. The page keeps no sort in the navigation record and in the address.
+
+### The Add Sheet
+
+79. The add rows **＋ Sign an artist**, **＋ Publish an artist** and **＋ Publish a label** open the Add sheet. Its title is "Sign an artist to {label}", "Publish an artist on {publisher}" or "Publish a label on {publisher}". Its first field is "Search", with the placeholder "Name".
+80. Below the field, the sheet has three groups, in this sequence:
+    - "In your collection": a row with a check box for each writable page of the collection with the role of the sheet or with no role. A page that is directly below the page of the sheet has no row. A row shows the name, the type label or "No role", the number of releases, and the label and the publisher in music words. No row starts selected. The search field filters the rows.
+    - "On Music Index": the search of ADR 0233 items 2 and 4 for the type of the role. A selection adds the feed as ADR 0233 items 6 to 14 give, and the new page goes below the page of the sheet (item 104).
+    - "New": the row **＋ Make a new {artist or label} page**, with the typed name in quotes when the field has text. It opens the publisher page form with the role of the sheet and the typed name (ADR 0261). The new page goes below the page of the sheet (item 104).
+81. When a selected row has no role, the sheet says "A page with no role gets the role Artist." or "A page with no role gets the role Label." When a row is selected, the sheet says: "All releases of the selected {artists or labels} then come out on {label}." On a publisher page, it says "… are then published by {publisher}." It adds: "For only some releases, use {action} in the ⋯ menu of the {artist or label}." The action is "Change label…" or "Change publisher…".
+82. The button is **Sign** on a label page and **Publish** on a publisher page, and it is not available with no selected row. The button gives each selected page with no role the role of the sheet (items 8 and 13). The core changes the publisher feed and each linked release, as the Role field of the page form does it. Then the button applies items 88 and 89 to each selected page and all its releases. The page of the sheet is the selected page of these items. The links of the other roles do not change.
+
+### The Actions Of A Page Use Music Words
+
+83. A change of a page asks one question. The words tell what happens to the music: an artist is on a label or has no label, and a page is published by a publisher or is self-published.
+84. A page or a release with no publisher page is "Self-published" or "self-published" in each text. The words of a page with a publisher do not change. Examples are the head of a page (item 66) and the first row "Self-published" of a publisher sheet (item 87). Other examples are the value "Self-published" of the menu **Publisher** of a release (ADR 0257 item 5) and the notice "{name} is now independent, self-published."
+85. The release fields of ADR 0257 items 1 to 8 change the artist, the label and the publisher of one release. A release row has no action for them.
+86. The menu **⋯** of a page has these actions, then "Open":
+    - An artist on a label: "Change label…" and "Go independent…".
+    - An artist with no label: "Sign to a label…", then "Change publisher…", or "Choose a publisher…" when no publisher is above it.
+    - A label: "Change publisher…", or "Choose a publisher…" when no publisher is above it.
+    - A publisher and a curator: no action. The rank of a publisher is the highest.
+87. Each action opens a sheet with one question:
+    - "Sign to a label…" and "Change label…": "Which label releases {name}?". The button is **Sign** for "Sign to a label…" and **Change Label** for "Change label…".
+    - "Go independent…": "Make {name} independent", with the button **Go Independent**.
+    - "Change publisher…" and "Choose a publisher…": "Who publishes {name}?", with the button **Change Publisher**.
+
+    A sheet with a question shows these parts. The sheet "Go independent…" has no list of pages, no group "New" and no hint to select a page.
+    - "Now", with the label or the publisher of the page in music words.
+    - A search field and a list of the pages of the role of the question. The list starts with the group "New". The group has one row, "＋ Make a new label page" or "＋ Make a new publisher page", and it shows also when the collection has pages of that role. The group "Labels" or "Publishers" follows. The group "Publishers" starts with the row "Self-published".
+    - One row of the list can be selected. A row shows the dot and the name. It also shows the publisher of a label or the number of pages of a publisher. The current page above the page has the mark "now".
+    - The releases of the page, each with a check box. The list title is "Releases on the new label", "Releases with no label after the change" or "Releases that change publisher".
+    - The result: "After: {name} is {place}." and "Changes {N} releases." Each release that is not selected is named: "{titles} keeps its label." or "{titles} keep their publisher."
+    - The hint "Select a label." or "Select a publisher." until a row is selected. The hint "Nothing changes. Select a different one or a release." when the change gives the same links. Then the button is not available.
+
+    A row of the group "New" opens the form of a new page of that role (ADR 0261 items 1 to 3). After the user makes the page, the sheet shows again, with the new page selected and the other choices of the sheet kept. When the user cancels the form, the sheet shows again with no change.
+88. The change applies to each selected release of the page. Each action has its own links to remove and to add:
+    - "Sign to a label…" and "Change label…" remove the links of the release to each label page and each publisher page. They add a link to the selected label and to the one publisher that follows it (ADR 0257 item 5).
+    - "Go independent…" removes the links of the release to each label page. It keeps the links to the publisher pages and adds no link.
+    - "Change publisher…" and "Choose a publisher…" remove the links of the release to each publisher page. They add a link to the selected publisher. "Self-published" adds no link. The links to the label pages stay.
+    - A link to a curator page stays in each action.
+    - The link of the release to the page stays. On a label page, the links of a release to its artist pages also stay.
+    - Each new link gets only the level role of the selected page that the action names: `label` for a label, `hosting` for a publisher. The link gets no other role of item 23 (musicindex ADR 0097 R-ROLE-7 item 4). Review writes the two sides of each link (ADR 0251).
+    - A release that is not selected keeps its links.
+89. The change also applies to the kept links (item 104) of the page, so a page with no releases also changes. Four actions replace each kept link to a page of the role of the question: "Sign to a label…", "Change label…", "Change publisher…" and "Choose a publisher…". The new kept link goes to the selected page. "Self-published" removes each kept link to a publisher page. "Go independent…" removes each kept link to a label page.
+90. The start selection of the releases: the releases that link to the page above (item 68). In the tree, the page above is the parent of the row where the user opened the menu. When no release links to that feed, each release of the page is selected.
+
+### Each Change Waits For Review
+
+91. No change of the Catalog writes a file. Each change of items 82, 88, 89 and 103 goes into one open change set (ADR 0207 items 24 to 33), until Write or Discard. Each field change of ADR 0257 item 8 also goes into it. This change set is the change set of the Catalog. It holds each feed that has a changed draft, with the outcome "changed".
+92. Before the first link of a change, the core keeps the draft of each feed of the change. It also keeps each kept link (item 104) that the change adds or removes. Discard puts back each draft and each kept link. A page that the user made from a sheet stays after Discard.
+93. When a feed of a change is in a different open change set, Studio does not do the change. The sheet says "{name} has changes to write. Write or discard them first." for each such feed, and its button opens that change set.
+94. When a feed of a change is read-only, the change changes no draft. The sheet says "Studio cannot change {name}. It is read-only." for each such feed. The sheet has the button **Add a File Host**, which opens File hosts and the sheet **＋ Add a File Host**.
+95. After a change, the sheet closes, and a notice shows "{name} is now {place}. Not written yet." with the button **Undo** and a close button. The notice has no **Review** button. Review does not open by itself.
+96. While a change set is open, the top bar shows "{N} changes not written" and the button **Review**. This applies to each open page. N is the number of feeds that Review writes. With no open change set, the top bar shows the draft condition of the open page. The top of the Catalog panel has no **Review** button and no count.
+97. **Review** opens the Review of the change set. It has the group "What changes" first. It shows each changed page and each changed release with "Now: {place}" and "After: {place}". A page that is only a publisher shows only its name, with no "Now" and no "After", because it has no page above it. Then Review shows the group "Feeds that Studio writes", and the buttons **Discard** and **Write**.
+98. A change set of a move of pages has the title "Move {name} to {page}". When the move has two or more pages, the title is "Move {N} artists to {page}" or "Move {N} labels to {page}". "Changes to write" of People also shows each change set of the Catalog, with its title.
+99. **Undo** puts back the drafts and the kept links of the change set before the last change (ADR 0227). Discard puts back each draft and each kept link of the change set (item 92).
+100. When Review writes a release with no item and no channel `podcast:value`, Review shows a warning for that release. The warning has the style of ADR 0191 item 1. Its text is: "Music Index does not list {title}: it has no track and no payment split. Add a track or a split. You can write it now and add them later." The button **Write** stays available.
+101. The rule of item 100 belongs to Stophammer. Studio does not put other Stophammer rules into Review. When Stophammer changes the rule, a subsequent decision changes item 100.
+
+### Drag And Drop On The Desktop
+
+102. Wider than 760 px, a tree row of an artist or of a label can move with drag and drop. The row has a drag handle at its left side, and the drag starts only from the handle (musicindex ADR 0080 R-LIST-2). The cursor is `grab` on the handle (R-LIST-3). A row of a higher level rank (item 17) takes the drop. During a drag, each row that takes the drop shows the drop color, and the top of the tree shows the area "Drop here: no label and no publisher". Each target that takes the drop has the quiet mark, and the target below the pointer has the strong mark (R-LIST-3 item 4).
+103. A drop on a row does the change "Change label…" or "Change publisher…" of item 88. The dragged page is the page of the change, and the row of the drop is the selected page:
+    - The page above is the parent of the dragged row in the tree.
+    - When the start selection of item 90 holds each release of the page, the change occurs immediately, and the notice of item 95 shows.
+    - When the page has releases that do not link to the page above, the sheet of item 87 opens. The dropped row is the selected page, and the user selects the releases.
+    - A drop on the top area does "Go independent…" and then "Self-published" (items 88 and 89).
+
+    The menu **⋯** gives each change of a drag, so the keyboard and the phone have each change.
+
+### A Link That Only Studio Keeps
+
+104. The user can make an artist page or a label page from a page of a higher rank. The user can also select a page with no releases in a sheet. Then Studio keeps a link in the collection: the page is below the page of the sheet. Studio writes nothing in a feed file for this link (Stophammer ADR 0069). The core adds each kept link to the rule "below" of item 17.
+105. A kept link goes when Studio links a release to the two feeds. The link of the higher feed must give a level role of a higher rank. Then the shared release puts the lower feed below the higher feed (item 17). It also goes when the user removes one of the two feeds from the collection. The undo of that remove gives the link back (ADR 0227).
+106. Music Index, HitIt and the other apps read only the feed files. They show the new artist below the label only after a shared release.
+
+### A New Feed Opens In The Tree
+
+107. A new publisher feed opens with its row selected in the tree, and each row above it is open. A new release, show or playlist opens its page. When the user made it from the page of a publisher feed, "‹ Catalog" shows the tree with the row of that feed selected. A new release or playlist also shows its outline (item 51).
+
+### The Menu And The Welcome Page
+
+108. The menu **＋ Add** of Overview has these values, in this sequence: Release, Artist, Label, Publisher, Show, Playlist. Publisher opens the form of a publisher page with the role Publisher as its start value.
+109. The Welcome page has a third row in its first group, after "I run a label": "I publish music for other artists", with the line "Start with your publisher page. The artists and labels that you publish go on it." The row opens the sheet of the first steps with the steps "Your name", "Where it lives" and "Your first artist". The core makes the publisher feed with the role `hosting`. The page of the new feed has the rows "Add an artist" and "Add a label".
+110. The page of a new label has the rows "Add an artist" and "Add a release". It has no row "Find an artist that is online".
+111. Each other text that says "Hosting" for the role `hosting` says "Publisher" (item 14).
+
+### The Outline Button Of A Narrow Window
+
+112. On a feed page in a narrow window, the button that opens the outline page has the name "‹ Sections", not "‹ Overview" (ADR 0228 item 11). The word Overview names only the destination of item 27.
+
+### The Sheet Of Use The LNURL Address
+
+113. For each feed of a wallet, the core tells if the feed has a `node` recipient of that wallet. The sheet of Use the LNURL Address lists only these feeds. When other feeds of the wallet have no `node` recipient, the sheet says "{N} feeds pay this address already." below the list. **Review in {N} Feeds** counts only the listed and selected feeds.
+
+### A Folder Search Reports What It Did Not Find
+
+114. After **Connect**, the File hosts page shows each read-only feed of the collection that the match did not find. This applies when the public address of that feed has the same host as the public address of the folder. The heading of the section is:
+
+    "{N} feeds stay read-only. Studio did not find them in this folder."
+
+    The section has one row for each feed with its title and its address, and the button **Add a File Host for Them**.
+115. When the list stopped at the file limit, the page also says "Studio stopped at 5000 files. Connect a smaller folder, for example the folder that holds your feeds."
+116. A list goes to a depth of 6 folders below the root of the connector, and stops at 5000 files. A hidden folder stays out of the list.
+
+### Points That Stay Open
+
+117. The rank of curator relative to label stays open (musicindex ADR 0097 open point 1).
+118. The section "Linked releases" of a publisher page keeps its position menu (ADR 0081 item 1). The group Releases and the section then give two controls for one sequence. A subsequent Studio decision can remove one (musicindex ADR 0098 open point 2).
+119. The name "‹ Sections" of item 112. The operator can select a different name.
+120. The test "ADR 0267 item 7: a page shows the change set unless it has a draft that the set does not write" keeps the draft condition of a page with a draft that the change set does not write. Item 96 does not give this rule. A subsequent decision states it or removes it.
+
+## Alternatives Considered
+
+The archived ADRs give the alternatives of each rule. These are the important alternatives:
+
+- Keep one role set for each feed. Not chosen by the operator: a label that hosts the EP of a friend then puts the EP on the label.
+- Keep the word "Hosting", or use "Hosted by". Not chosen by the operator: "host" has three meanings in Studio.
+- Keep the levels of ADR 0215, with one level at a time. Not chosen: the user does not see where an artist is and where it can go.
+- Drag and drop on the phone. Not chosen by the operator: a long press on a phone conflicts with the scroll, and the menu **⋯** gives each change.
+- One list of releases on Overview, or one shelf for each artist. Not chosen by the operator.
+- The role set of the page as the test for a playlist below a page. Not chosen by the operator: the `rel` of the link names the curator.
+- **Review** in the notice only. Not chosen by the operator: after the user closes the notice, no button opens Review until the next change.
+
+## Consequences
+
+- The user sees the full structure in one panel, and opens the rows that are necessary. A change shows in the tree and in Review before the write. Undo removes one change at a time.
+- The start page shows the full collection and the work that is open. Overview and the left panel give the labels and the artists in the same sequence.
+- A link to the EP of a friend can give only `hosting`, so the EP is not on the label.
+- A page that the user made from a sheet stays after Discard. The user removes it from the collection when it is not necessary.
+- A deeper folder list takes more time on a slow SFTP server.
+- The code comments in `crates/` that name the ten archived ADRs stay. The item map resolves them. A subsequent task changes them to the items of this ADR.
+
+## Non-goals
+
+- The design of a curator page, other than its playlists.
+- The protocol between two Studios for a request to list a release (ADR 0257 item 13).
+
+## How This Decision Is Checked
+
+Mechanical. Each test below exists. Its name or its message can name an archived ADR, and the item map gives the new item.
+
+- `crates/core/tests/publisher.rs`: `a_playlist_links_to_a_publisher_feed_as_an_album_does` (items 1 and 2), `inferred_roles_read_each_rel_as_a_set_of_roles` (item 7), `a_read_records_inferred_roles_and_keeps_confirmed_roles` (items 6 to 8), `a_role_that_the_two_sides_of_a_link_give_is_linked` (items 19 to 21), `set_link_roles_changes_only_the_selected_link`, `link_rejects_a_role_outside_the_publisher_role_set` and `set_roles_keeps_a_release_role_on_another_page` (items 22 to 25), `the_catalog_gives_the_roles_of_each_link_from_its_two_sides` (item 26), `the_levels_follow_the_rank_and_the_shared_releases` and `two_releases_that_connect_two_feeds_in_two_directions_give_one_level` (items 17 and 45), `a_kept_link_places_a_new_feed_below_its_label` and `the_remove_of_a_feed_removes_its_kept_link_and_the_undo_gives_it_back` (items 104 and 105), `a_new_link_goes_before_the_release_entries_of_the_page` (item 75), `a_catalog_start_selection_uses_the_selected_tree_parent` (item 90).
+- `crates/core/tests/change_set.rs`: `two_catalog_changes_share_one_change_set_with_both_feed_lists`, `two_catalog_undos_restore_each_step_and_close_the_change_set` and `discard_of_two_catalog_changes_restores_first_drafts_and_kept_links` (items 91, 92 and 99).
+- `crates/api/ui-tests/words.test.mjs`: "a publisher feed lists each role and names hosting Publisher" (items 10 and 14).
+- `crates/api/ui-tests/shell.test.mjs`, the panel: "the panel gives Overview, the tree, then \"No artist yet\"" and the tests of the role headings, the open rows, the counts and the second line (items 42 to 52). The curator tests of ADR 0263 item 10 and ADR 0266 item 5 (item 55). "a publisher feed shows its cover, then the mosaic of its releases, then the logo shape" (item 61). "a feed that the editor does not open is only in Other feeds" and the text of `otherFeedText` (items 42 and 64).
+- `crates/api/ui-tests/shell.test.mjs`, Overview: the tests with the names "ADR 0263 item 3", "ADR 0264 items 1 to 3", "ADR 0264 item 4", "ADR 0264 item 5", "ADR 0264 items 6 and 7", "ADR 0266 item 1", "ADR 0266 items 3 and 6" and "ADR 0266 item 4" (items 29 to 39, 56, 58 and 59). The tests of the three list pages (item 43).
+- `crates/api/ui-tests/shell.test.mjs`, the page: "the place of a feed uses music words" (items 66 and 84), the path test (item 68), the group tests (items 69 and 70), and the tests of the group Releases and the three moves (items 72 to 76). The tests "ADR 0267 item 7" of the top bar (item 96).
+- `crates/api/ui-tests/movepages.test.mjs`: "the actions of each rank", "each sheet has its question and its button", "ADR 0267 items 2 to 5: page lists start with New" (items 86 and 87), "the preview gives the start selection" (the UI sends the start selection of item 90), "the Add sheet lists writable pages with no start selection" (items 79 to 82), the drag and drop tests (items 102 and 103), and the tests "ADR 0254 items 35 and 36" (items 95 to 97).
+- `crates/api/ui-tests/addfeeds.test.mjs`: the add menu of a label page, of a publisher page and of an artist page (item 77). "folderMatchReport names read-only feeds and reports the file limit" (items 114 and 115).
+- `crates/api/ui-tests/recipients.test.mjs`: "Use the LNURL Address lists only feeds that change" (item 113).
+- `crates/api/ui-tests/feedcheck.test.mjs`: "ADR 0267 item 9: Review shows the warning code of the core" (item 100).
+- `crates/api/ui-tests/narrow-root.test.mjs`: the test of the button "‹ Sections" (item 112).
+- `crates/api/src/tests.rs`: `the_feed_list_gives_the_release_date_from_the_draft` (item 31), `the_feed_list_gives_the_link_of_each_feed` (item 26), `a_page_move_records_one_change_set_and_discard_restores_drafts_and_kept_links` (items 91 and 92), `a_page_move_names_each_read_only_release_and_changes_nothing` and `a_page_move_names_a_release_in_an_open_change_set` (items 93 and 94), `catalog_routes_add_two_steps_and_undo_each_step` (item 99), `a_folder_match_reports_read_only_feeds_that_it_did_not_find` and `a_folder_match_reports_when_its_file_list_stops_at_the_limit` (items 114 and 115), `review_gives_index_warning_without_blocking_the_write` and `review_has_no_index_warning_with_an_item_or_channel_value` (item 100).
+- The connector tests in `crates/core/src/connector/local.rs`, `s3.rs` and `sftp.rs`: the depth limit and the file limit (item 116). A list finds `a/b/c/d/e/deep.xml` and leaves out `a/b/c/d/e/f/too-deep.xml`.
+
+The test "a publisher feed lists each role and names hosting Publisher" also examines the label "Feed" of item 16. No test examines item 15 (musicindex ADR 0102 R-WORD-4 item 8), the titles of item 98, items 60 and 62 (the dimensions and the ring of the art), item 65, item 101 and item 106. The visual checks below and the review of each UI task examine them.
+
+Visual (the agent session with screenshots, then the operator):
+
+- The Catalog tree at the desktop width and at 390 px, in Light and in Dark. The tree has an open publisher, a label and an artist below two labels.
+- The page of a label with its path, its head and its groups.
+- Overview at 1280 px and at 390 px, in Light and in Dark, with label, artist and curator headings and tiles.
+- A drag of an artist onto a label, with the drop color and the notice. A drag of a release row with the insertion line, in the release binary.
+- The sheet "Sign to a label…" with the group "New", and the notice with **Undo**. The top bar with the count and **Review**, and Review with "What changes" after two changes.
+- A feed with the roles `label hosting` shows "Label · Publisher" in the left panel and in the head of its page.
+
+## Item Map
+
+The map gives the item of this ADR for each item of the ten ADRs. "Changed" names the subsequent ADR that gave a change to the item. "None" gives the cause and the owner of a rule that is not live. "Owned by" names the current ADR that holds a rule that is live but not restated here.
+
+| Archived item | New item |
+| --- | --- |
+| ADR 0086 item 1 | 1 |
+| ADR 0086 item 2 | 2 |
+| ADR 0086 item 3 | 3 and 7 |
+| ADR 0086 item 4 | 4 (changed: ADR 0257 item 20, the name of the section) |
+| ADR 0086 invariants | 2 and the first check |
+| ADR 0089 items 1 and 2 | 60 and 61 (changed: ADR 0254, the tree replaces the levels) |
+| ADR 0089 item 3 | 62 |
+| ADR 0089 item 4 | 63 (changed: ADR 0254 item 11, the head of the page replaces the head of a level) |
+| ADR 0089 item 5 | None. ADR 0254 item 2 removed the row "Not linked" |
+| ADR 0090 item 1 | 64 (changed: archived ADR 0250 items 3 and 4, which ADR 0273 items 60 and 61 restate) |
+| ADR 0090 item 2 | 42 and 43 (changed: ADR 0254 items 2 and 3, ADR 0263 items 9 to 11) |
+| ADR 0090 item 3 | 65 (changed: ADR 0109) |
+| ADR 0243 item 1 | 91 (changed: ADR 0254 item 34, one change set of the Catalog) |
+| ADR 0243 item 2 | 92 |
+| ADR 0243 item 3 | 95 and 98 (changed: ADR 0254 item 35, Review does not open by itself) |
+| ADR 0243 item 4 | 98 |
+| ADR 0243 item 5 | 93 (changed: ADR 0254 item 34a, only a different open change set) |
+| ADR 0243 item 6 | 94 |
+| ADR 0243 items 7 to 10 | None. ADR 0254 items 18 to 21 replaced the menus of the add rows with the Add sheet. Items 79 to 82 give it |
+| ADR 0243 item 11 | 82 |
+| ADR 0243 item 12 | 91 |
+| ADR 0243 item 13 | 116 |
+| ADR 0243 items 14 and 15 | 114 and 115 |
+| ADR 0243 item 16 | 113 |
+| ADR 0253 items 1 and 2 | 5 and 6 |
+| ADR 0253 items 3 and 4 | 7 |
+| ADR 0253 item 5 | 8 |
+| ADR 0253 item 6 | 9 |
+| ADR 0253 items 7 and 8 | 10 and 11 |
+| ADR 0253 item 9 | 12 (changed: ADR 0263 item 9 and ADR 0264, the rows of the list pages) |
+| ADR 0253 item 10 | 13 |
+| ADR 0253 item 11 | 14 |
+| ADR 0253 item 12 | 108, 109 and 111. ADR 0254 items 44 and 45 restated the texts of archived ADR 0240 |
+| ADR 0253 item 13 | 15 and 16 (changed: musicindex ADR 0102) |
+| ADR 0253 item 14 | 15 (deleted by musicindex ADR 0102: no word test) |
+| ADR 0253 item 15 | 17 |
+| ADR 0253 item 16 | 18 |
+| ADR 0253 item 17 | 19 and 20 |
+| ADR 0253 item 18 | 20 |
+| ADR 0253 item 19 | 21 |
+| ADR 0253 items 20 and 21 | 22 and 23 |
+| ADR 0253 item 22 | 24 (changed: ADR 0257 item 10a) |
+| ADR 0253 item 23 | 25 |
+| ADR 0254 item 1 | 41 |
+| ADR 0254 item 2 | 42 (changed: ADR 0263 item 9) |
+| ADR 0254 item 3 | 44 and 18 |
+| ADR 0254 items 4 and 4a | 45 and 46 |
+| ADR 0254 item 5 | 47 (changed: ADR 0263 item 10) |
+| ADR 0254 item 6 | 48 (changed: ADR 0263 item 10, the count of a curator row) |
+| ADR 0254 items 6a and 6b | 49 and 50 |
+| ADR 0254 item 7 | 51 |
+| ADR 0254 items 8 to 10 | 52 to 54 |
+| ADR 0254 item 11 | 66 (changed: ADR 0267 item 1, "self-published") |
+| ADR 0254 item 11a | 67 |
+| ADR 0254 items 12 and 12a | 68 |
+| ADR 0254 item 13 | 69 (changed: ADR 0263 item 16, the playlists of a curator page) |
+| ADR 0254 item 13a | None. ADR 0263 items 12 and 17 removed the sorts. Items 72 and 78 give it |
+| ADR 0254 items 14 and 15 | 70 and 71 |
+| ADR 0254 item 16 | 76 (changed: ADR 0263 items 13 and 16, the row and the menu of a release row) |
+| ADR 0254 item 17 | 77 |
+| ADR 0254 items 18 and 19 | 79 and 80 |
+| ADR 0254 item 20 | 81 (changed: ADR 0257 item 14, no "Also on another label…") |
+| ADR 0254 item 21 | 82 |
+| ADR 0254 item 22 | 83 |
+| ADR 0254 item 23 | 86 (changed: ADR 0257 item 14) |
+| ADR 0254 item 24 | 87 (changed: ADR 0257 item 14 and ADR 0267 item 5, the button **Sign**) |
+| ADR 0254 item 25 | 87 (changed: ADR 0257 item 14, ADR 0267 items 1 to 4, the group "New" and "Self-published") |
+| ADR 0254 item 26 | 88 (changed: ADR 0257 items 14 and 15, one publisher. ADR 0267 item 1, "Self-published") |
+| ADR 0254 item 27 | 89 (changed: ADR 0257 item 14 and ADR 0267 item 1) |
+| ADR 0254 item 28 | 90 (changed: ADR 0257 item 14) |
+| ADR 0254 items 29 to 33 | None. ADR 0257 items 1 to 8 and 16 replaced them with the fields of a release. Item 85 |
+| ADR 0254 items 34 and 34a | 91 and 93 |
+| ADR 0254 item 35 | 95 (changed: ADR 0267 item 6, no **Review** in the notice) |
+| ADR 0254 item 36 | 96 and 97 (changed: ADR 0267 items 7 and 8, the count and **Review** in the top bar) |
+| ADR 0254 item 37 | 99 |
+| ADR 0254 item 38 | 102 |
+| ADR 0254 item 39 | 103 (changed: ADR 0267 item 1) |
+| ADR 0254 items 40 to 42 | 104 to 106 |
+| ADR 0254 item 43 | 107 |
+| ADR 0254 item 44 | 108 (changed: ADR 0263 item 3, the menu is on Overview) |
+| ADR 0254 items 45 and 46 | 109 and 110 |
+| ADR 0254 open point on the rank of curator | 117 |
+| ADR 0254 open point on **＋ Add** | None. ADR 0263 item 3 put the button in the head of Overview |
+| ADR 0254 non-goals | Non-goals (changed: ADR 0263, a drag of a release row is item 72. ADR 0257 item 16, the fields of a release) |
+| ADR 0263 item 1 | 27 |
+| ADR 0263 item 2 | 28 and 51 |
+| ADR 0263 item 3 | 29 (changed: ADR 0264, the parts that replace the list) |
+| ADR 0263 item 4 | 30 and 39 (changed: ADR 0264 item 8, a search shows tiles) |
+| ADR 0263 item 5 | 35 (changed: ADR 0264 items 1 to 4, the headings) |
+| ADR 0263 item 6 | 31 |
+| ADR 0263 item 7 | 38 (changed: ADR 0264 item 7, the rows are on the list pages only) |
+| ADR 0263 item 8 | 40 |
+| ADR 0263 item 9 | 42 |
+| ADR 0263 item 9a | 43 |
+| ADR 0263 item 10 | 47, 48 and 55 (changed: ADR 0266 item 5) |
+| ADR 0263 item 11 | 42 and 59 (changed: ADR 0266 item 6) |
+| ADR 0263 item 12 | 72 |
+| ADR 0263 items 13 and 13a | 73 |
+| ADR 0263 items 13b and 14 | 74 |
+| ADR 0263 item 15 | 75 |
+| ADR 0263 item 16 | 76 |
+| ADR 0263 item 17 | 78 |
+| ADR 0263 item 18 | 112 |
+| ADR 0263 open points | 118 and 119. musicindex ADR 0098 decided the departures from the shared list rules |
+| ADR 0263, the result for an address from an earlier version | 40 |
+| ADR 0264 items 1 to 4 | 32 to 35 |
+| ADR 0264 item 5 | 36 (changed: ADR 0266 item 4) |
+| ADR 0264 items 6 to 8 | 37 to 39 |
+| ADR 0266 items 1 to 3 | 56 to 58 |
+| ADR 0266 item 4 | 36 |
+| ADR 0266 item 5 | 55 |
+| ADR 0266 item 6 | 59 |
+| ADR 0266 item 7 | 26 |
+| ADR 0267 item 1 | 84 |
+| ADR 0267 items 2 to 4 | 87 |
+| ADR 0267 item 5 | 87 |
+| ADR 0267 item 6 | 95 |
+| ADR 0267 item 7 | 96 and 97 |
+| ADR 0267 item 8 | 96 |
+| ADR 0267 items 9 and 10 | 100 and 101 |

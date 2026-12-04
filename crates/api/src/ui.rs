@@ -7,6 +7,11 @@ use axum::response::{IntoResponse, Response};
 /// Each UI file: its path under `/ui/`, its media type and its bytes.
 const FILES: &[(&str, &str, &[u8])] = &[
     (
+        "changemark.js",
+        "text/javascript; charset=utf-8",
+        include_bytes!("../ui/changemark.js"),
+    ),
+    (
         "app.js",
         "text/javascript; charset=utf-8",
         include_bytes!("../ui/app.js"),

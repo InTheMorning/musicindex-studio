@@ -4,7 +4,7 @@ Plan: [Studio v1 phase plan](../plans/studio-v1-phase-plan.md).
 Source: [UI findings](../reviews/2026-11-23-ui-findings.md), finding 71.
 Decision: [ADR 0301](../adr/0301-a-changed-field-has-an-undo-button.md) and musicindex ADR 0113 (`../musicindex/docs/adr/0113-the-mark-of-a-changed-field-is-an-undo-button.md`, R-UNDO-1 to R-UNDO-3). Each item number below is an item of ADR 0301.
 
-Status: open. Packet 283a is done.
+Status: open. Packets 283a and 283b are done: a changed field has the Undo button, and an entry, a list and a track tab show the count.
 
 The packets change shared files. Run them in this sequence: 283a, 283b and 283c. Start each packet only after the packet before it is committed.
 
@@ -43,6 +43,10 @@ Files: `crates/api/ui/editor.js`, `crates/api/ui/draft.js` (only a function for 
 3. A changed entry, a changed list and a changed tab show the count, with no button (items 6 and 7).
 4. A source test: no module renders the pencil icon with the name "Not saved".
 5. Tests: the model of the button and of the counts. Each failure message names ADR 0301 or musicindex ADR 0113 with its item and the fix.
+
+## Packet 283d: The Counts Of The Tabs Of A Feed Page (Item 7)
+
+Start after packet 283c is committed. Open (2026-12-04): the tabs of a feed page (Release, Live Shows, Value Routes, Credits, Files and Settings) show no count yet. The count needs a map from each changed place of the feed to its tab, and ADR 0301 does not give that map. The main session writes the map in `pages.js` or `shell.js` before this packet starts.
 
 ## Packet 283c: The Person Page And Settings (Items 9 And 10)
 

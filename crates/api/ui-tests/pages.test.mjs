@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { pageSequence, settingsTabs, personTabs, trackTabs, trackTabsChanged, pageNames, tierError, TIERS } from '../ui/pages.js';
+import { pageSequence, settingsTabs, personTabs, trackTabs, trackTabChangeCounts, pageNames, tierError, TIERS } from '../ui/pages.js';
 
 const FEED_FIELDS = ['title', 'author', 'nostr', 'artwork', 'description', 'link', 'listing', 'explicit'];
 test('pageSequence gives a new copy at each call', () => {
@@ -156,13 +156,14 @@ test('track tabs name each section in sequence (ADR 0281 items 1 and 2)', () => 
 });
 
 test('track changed places mark their sections (ADR 0281 item 3)', () => {
-  const fix = 'ADR 0281 item 3: map changed item paths to track tabs in trackTabsChanged of pages.js.';
-  assert.deepEqual(trackTabsChanged({ fields: ['items/cid/title'], new_entries: [], removed_from: [] }, 'cid'), ['track'], fix);
-  assert.deepEqual(trackTabsChanged({ fields: [], new_entries: ['items/cid/persons/x'], removed_from: [] }, 'cid'), ['credits'], fix);
-  assert.deepEqual(trackTabsChanged({ fields: [], new_entries: [], removed_from: ['items/cid/persons'] }, 'cid'), ['credits'], fix);
-  assert.deepEqual(trackTabsChanged({ fields: ['items/other/title'], new_entries: [], removed_from: [] }, 'cid'), [], fix);
-  assert.deepEqual(trackTabsChanged({ fields: ['items/cid/fundings/0/url'], new_entries: [], removed_from: [] }, 'cid'), ['credits'], fix);
-  assert.deepEqual(trackTabsChanged({ fields: ['items/cid/values/0/type'], new_entries: [], removed_from: [] }, 'cid'), ['payments'], fix);
+  const fix = 'ADR 0281 item 3: map changed item paths to track tabs in trackTabChangeCounts of pages.js.';
+  assert.deepEqual([...trackTabChangeCounts({ fields: ['items/cid/title'], new_entries: [], removed_from: [] }, 'cid').keys()], ['track'], fix);
+  assert.deepEqual([...trackTabChangeCounts({ fields: [], new_entries: ['items/cid/persons/x'], removed_from: [] }, 'cid').keys()], ['credits'], fix);
+  assert.deepEqual([...trackTabChangeCounts({ fields: [], new_entries: [], removed_from: ['items/cid/persons'] }, 'cid').keys()], ['credits'], fix);
+  assert.deepEqual([...trackTabChangeCounts({ fields: ['items/other/title'], new_entries: [], removed_from: [] }, 'cid').keys()], [], fix);
+  assert.deepEqual([...trackTabChangeCounts({ fields: ['items/cid/fundings/0/url'], new_entries: [], removed_from: [] }, 'cid').keys()], ['credits'], fix);
+  assert.deepEqual([...trackTabChangeCounts({ fields: ['items/cid/values/0/type'], new_entries: [], removed_from: [] }, 'cid').keys()], ['payments'], fix);
+  assert.equal(trackTabChangeCounts({ fields: ['items/cid/title', 'items/cid/description'], new_entries: ['items/cid/persons/x'], removed_from: [] }, 'cid').get('track'), 2, 'ADR 0301 item 7: count each changed place of a tab. Fix trackTabChangeCounts in pages.js.');
 });
 
 test('nostr follows author on the three feed pages', () => {

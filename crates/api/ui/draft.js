@@ -6,6 +6,7 @@ import { api } from './app.js';
 import { withSavedCover } from './cover.js';
 import { makeHistory, focusedField, isOperationStep, positions, rekey, keysOf, restoreKeys, carryCids, carryCidsByContent, clearHistories as clearHistoryMap } from './undohistory.js';
 import { changedPlacesWithCids, proposalsWithCids } from './people.js';
+import { indexedPath } from './changemark.js';
 
 const histories = new Map();
 
@@ -308,6 +309,38 @@ export function useDraft(feedId) {
     timer.current = setTimeout(flush, SAVE_DELAY);
   }, [flush, history]);
 
+  const putBack = useCallback(async (path) => {
+    if (feedId === null || !current.current) return false;
+    if (!(await flush())) return false;
+    const place = indexedPath(path, current.current);
+    if (!place) {
+      const error = new Error('Studio could not find this field in the draft. Load the draft again, then retry Undo. (ADR 0301 item 3).');
+      error.code = 'put_back_failed';
+      setError(error);
+      setStatus('failed');
+      return false;
+    }
+    const before = current.current;
+    try {
+      const answer = await api(`/feeds/${feedId}/draft/put-back`, {
+        method: 'POST',
+        body: { revision: revision.current, place },
+      });
+      history.record(before, path, Date.now());
+      setCanUndo(history.canUndo);
+      setCanRedo(history.canRedo);
+      if (active.current === feedId) show(answer);
+      return true;
+    } catch (cause) {
+      const error = cause instanceof Error ? cause : new Error(String(cause));
+      error.code = error.code || 'put_back_failed';
+      error.message = 'Studio could not put back this field. Load the draft again, then retry Undo. (ADR 0301 item 4).';
+      setError(error);
+      setStatus('failed');
+      return false;
+    }
+  }, [feedId, flush, history]);
+
   // Adds a step for an operation that saves through its own route, such as
   // the menu Kind (ADR 0228 item 2). The step holds `undo` and `redo`.
   const recordOperation = useCallback((step) => {
@@ -372,5 +405,5 @@ export function useDraft(feedId) {
     timer.current = setTimeout(flush, SAVE_DELAY);
   }, [feedId, flush, history, runStep]);
 
-  return { model, changed, hidden, op3Tracks, grantBlocked, liveProblems, streamTypes, hasHost, draftState, bad, proposals, changedPlaces, status, error, edits, update, flush, load, show, undo, redo, canUndo, canRedo, recordOperation, forgetOperation, stepError };
+  return { model, changed, hidden, op3Tracks, grantBlocked, liveProblems, streamTypes, hasHost, draftState, bad, proposals, changedPlaces, status, error, edits, update, putBack, flush, load, show, undo, redo, canUndo, canRedo, recordOperation, forgetOperation, stepError };
 }

@@ -407,12 +407,14 @@ code, .mono {
 /* A warning uses the Warning color (musicindex ADR 0206 R-STATUS-1, ADR 0161). */
 .field-warning { color: var(--warning); font-size: var(--text-callout); font-weight: 500; }
 /* A control with a pending change has the tint and the edge of a changed
-   value (ADR 0116 item 6, musicindex ADR 0105 R-CHANGED-2). A changed field of
-   the editor has the same tint and edge, and its label has the pencil
-   (ADR 0280 item 12). */
+   value (ADR 0116 item 6, musicindex ADR 0105 R-CHANGED-2). */
 .person-page .pending, .settings-content .pending { box-shadow: inset 3px 0 0 var(--changed-edge); background-color: var(--changed-tint); }
 .changed-label { display: inline-flex; vertical-align: -2px; color: var(--changed); }
-.changed-label .icon { width: 13px; height: 13px; }
+.changed-label .icon { width: 18px; height: 18px; }
+.changed-label.button { flex: none; width: var(--target); height: var(--target); border: 1px solid var(--changed-edge); border-radius: 50%; padding: 0; background: var(--changed-tint); color: var(--changed); vertical-align: middle; }
+.changed-label.button:hover { border-color: var(--changed-edge); background: var(--changed-tint); color: var(--changed); }
+.field-body > .changed-label.button { justify-self: start; }
+.change-count { white-space: nowrap; }
 .link-row .changed-label { flex: none; }
 .field.changed-field input:not(:where([type="checkbox"])), .field.changed-field textarea, .field.changed-field select { background: var(--changed-tint); box-shadow: inset 0 0 0 1px var(--changed-edge); }
 .changed-field .link-row { background-color: var(--changed-tint); box-shadow: inset 0 0 0 1px var(--changed-edge); }

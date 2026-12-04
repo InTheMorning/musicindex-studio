@@ -33,7 +33,7 @@ import { progressPercent, sharedTitles, sharedTitleText } from './upload.js';
 import { conflictNotice } from './conflict.js';
 import { coverOf, coverConflict } from './cover.js';
 import { platformBlocks } from './listing.js';
-import { pageSequence, trackTabs, trackTabsChanged } from './pages.js';
+import { pageSequence, trackTabs, trackTabChangeCounts } from './pages.js';
 import { deleteWrite } from './feeddelete.js';
 import { releaseKindOptions, shouldAddTracksAfterNewRelease, addMenuEntries } from './addfeeds.js';
 import { releaseCreditFields, NEW_PAGE_PREFIX, pageSheet, pageNow, pageChoiceRows, pageReleaseRows, previewPath,
@@ -56,6 +56,7 @@ import { fieldKind, sources, hostTree, canSelect, reasonText, acceptsFile, dropR
 import { deleteChoices, leftoverLine, deleteButtonEnabled, retireSteps, retireHeadLine, retireBlockShown, domainLine, DELETE_POINTS, operationNote, refusedDelete, manualDeleteView, retireCheckWindow, deleteFileList } from './feeddelete.js';
 import { writeResult, alsoRows, rowsToWrite, pageWriteFailed, writeInOrder, neverWritten, removeLabel, typeWord, reviewRemoveLabel, discardFailureTitle, ALSO_WRITE_HINT } from './writeresult.js';
 import { undoKey } from './undohistory.js';
+import { changedFieldButton, changeCount, changeCountForPaths, changeCountName, changeCountText, changeCountLabel } from './changemark.js';
 import { roleMovesModel } from './rolemoves.js';
 import { manualUploadRows, manualNewAddressWarning, MANUAL_UPLOAD_TEXT } from './manualupload.js';
 
@@ -82,18 +83,18 @@ const BAD_ADDRESS = 'This is not a full web address. Start it with https://.';
 export function TextField({ id, label, value, onChange, required = false, address, path = null, bad = [], error: fieldError = null, proposal = null, onUseProposal = null, rootProps: suppliedRootProps = {}, children = null, ...rest }) {
   const changeState = useContext(ChangeContext);
   const marked = isChangedField(path, changeState.changedPlaces);
-  const shownLabel = marked ? html`${label} <${ChangedMark} />` : label;
   const paths = [].concat(address || []);
   const error = fieldError || (paths.some((path) => hasBadAddress(bad, path)) ? BAD_ADDRESS : null);
   const blur = rest.type === 'url' ? (event) => repairOnBlur(event, (repair) => onChange(repair, null)) : undefined;
   // A People proposal shows as grey text in the empty field, with **Use**
   // below it (ADR 0280 item 2). The value is not in the draft. The children
   // of the caller, such as Choose… of a file field, come after it.
-  return html`<${Field} id=${id} label=${shownLabel} rootProps=${{ ...suppliedRootProps, class: ['field', suppliedRootProps.class, marked ? 'changed-field' : ''].filter(Boolean).join(' ') }} ...${rest} placeholder=${proposal ? proposal.value : rest.placeholder} value=${value ?? ''} error=${error}
+  return html`<${Field} id=${id} label=${label} rootProps=${{ ...suppliedRootProps, class: ['field', suppliedRootProps.class, marked ? 'changed-field' : ''].filter(Boolean).join(' ') }} ...${rest} placeholder=${proposal ? proposal.value : rest.placeholder} value=${value ?? ''} error=${error}
     onInput=${(e) => onChange(required ? e.target.value : optional(e.target.value))} onBlur=${blur}>
     ${proposal && html`<div class="file-choose"><button class="button action" type="button" aria-label=${`Use ${proposal.value}`} onClick=${onUseProposal}>Use</button>
       <span class="hint">From People</span></div>`}
     ${children}
+    ${marked && html`<${ChangedMark} path=${path} label=${label} target=${id} />`}
   <//>`;
 }
 
@@ -101,8 +102,9 @@ function TextArea({ id, label, value, onChange, path = null }) {
   const { changedPlaces } = useContext(ChangeContext);
   const marked = isChangedField(path, changedPlaces);
   return html`<div class=${`field${marked ? ' changed-field' : ''}`}>
-    <label for=${id}>${label}${marked && html` <${ChangedMark} />`}</label>
-    <div class="field-body"><textarea id=${id} value=${value ?? ''} onInput=${(e) => onChange(optional(e.target.value))}></textarea></div>
+    <label for=${id}>${label}</label>
+    <div class="field-body"><textarea id=${id} value=${value ?? ''} onInput=${(e) => onChange(optional(e.target.value))}></textarea>
+      ${marked && html`<${ChangedMark} path=${path} label=${label} target=${id} />`}</div>
   </div>`;
 }
 
@@ -160,7 +162,7 @@ export const openOnce = (cid) => (element) => {
   }
 };
 
-export function EntryRow({ group, cid, summary, children, listIndex, current, setCurrent, changedPath = null }) {
+export function EntryRow({ group, cid, summary, children, listIndex, current, setCurrent, changedPath = null, changedLabel = 'Entry' }) {
   const [expanded, setExpanded] = useState(false);
   const changeState = useContext(ChangeContext);
   const open = openOnce(cid);
@@ -174,7 +176,7 @@ export function EntryRow({ group, cid, summary, children, listIndex, current, se
       onfocusin=${inList ? () => setCurrent(listIndex) : undefined}
       onKeyDown=${inList ? (event) => onListKey(event, current, setCurrent) : undefined}>
     <summary data-list-row=${inList ? 'true' : undefined} tabindex=${inList ? (current === listIndex ? 0 : -1) : undefined}
-      aria-expanded=${inList ? String(expanded) : undefined}>${summary}${isChangedEntry(changedPath, changeState.changedPlaces) && html` <${ChangedMark} />`}</summary>
+      aria-expanded=${inList ? String(expanded) : undefined}>${summary}${isChangedEntry(changedPath, changeState.changedPlaces) && html` <${ChangedCount} path=${changedPath} label=${changedLabel} />`}</summary>
     <div class="form">${children}</div>
   </details>`;
 }
@@ -338,7 +340,7 @@ function Persons({ prefix, persons, onChange, bad, path = 'persons', proposalPat
       const summary = html`<span class="title">${p.name || 'New person'}</span>
         <span class="sub">${fromPeopleSummary(roleSummary(p.role, p.group, roles || []) || 'host · cast', !!(hrefProposal || npubProposal))}</span>`;
       const currentIndex = Math.min(current, Math.max(0, persons.length - 1));
-      return html`<${EntryRow} key=${p._cid} group=${`${prefix}-persons`} cid=${p._cid} summary=${summary} changedPath=${`${proposalPath}/${p._cid}`}
+      return html`<${EntryRow} key=${p._cid} group=${`${prefix}-persons`} cid=${p._cid} summary=${summary} changedPath=${`${proposalPath}/${p._cid}`} changedLabel="Credit"
         listIndex=${i} current=${currentIndex} setCurrent=${setCurrent}>
         <${TextField} id=${`${id}-name`} label="Name" path=${`${proposalPath}/${p._cid}/name`} required value=${refusedNames[p._cid]?.text ?? p.name} error=${refusedNames[p._cid]?.error} onChange=${changeName} />
         <${RoleMenu} id=${`${id}-role`} role=${p.role} group=${p.group}
@@ -349,10 +351,11 @@ function Persons({ prefix, persons, onChange, bad, path = 'persons', proposalPat
         <${TextField} id=${`${id}-href`} label="Information address" type="url" address=${`${path}/${i}/href`} path=${`${proposalPath}/${p._cid}/href`} bad=${bad} value=${p.href} onChange=${change('href')}
           proposal=${hrefProposal} onUseProposal=${() => onUseProposal(hrefProposal)} />
         <div class=${isChangedField(`${proposalPath}/${p._cid}/npub`, changeState.changedPlaces) ? 'changed-field' : undefined}>
-        <${NostrRow} label=${html`Nostr${isChangedField(`${proposalPath}/${p._cid}/npub`, changeState.changedPlaces) && html` <${ChangedMark} />`}`} name=${p.name} value=${p.npub} feedId=${feedId}
+        <${NostrRow} id=${`${id}-npub`} label="Nostr" name=${p.name} value=${p.npub} feedId=${feedId}
           bad=${(bad || []).some((b) => b.field === `${path}/${i}/npub`)}
           person=${{ name: p.name, img: p.img }}
           onSet=${(npub, picked) => onChange(setAt(persons, i, withPersonKey(p, npub, picked)))} />
+        ${isChangedField(`${proposalPath}/${p._cid}/npub`, changeState.changedPlaces) && html`<${ChangedMark} path=${`${proposalPath}/${p._cid}/npub`} label="Nostr" target=${`${id}-npub`} />`}
         </div>
         ${npubProposal && html`<div class="link-row static"><span class="text"><span class="label">From People</span>
           <span class="summary mono">${shortKey(npubProposal.value)}</span></span>
@@ -378,7 +381,7 @@ function Fundings({ fundings, onChange, bad, path = 'fundings', changedPath = pa
       const summary = html`<span class="title">${f.label || 'New support link'}</span>
         <span class="sub mono">${f.url || 'No address'}</span>`;
       const currentIndex = Math.min(current, Math.max(0, fundings.length - 1));
-      return html`<${EntryRow} key=${f._cid} group="fundings" cid=${f._cid} summary=${summary} changedPath=${`${changedPath}/${f._cid}`}
+      return html`<${EntryRow} key=${f._cid} group="fundings" cid=${f._cid} summary=${summary} changedPath=${`${changedPath}/${f._cid}`} changedLabel="Support link"
         listIndex=${i} current=${currentIndex} setCurrent=${setCurrent}>
         <${TextField} id=${`${id}-label`} label="Text" path=${`${changedPath}/${f._cid}/label`} required value=${f.label} onChange=${change('label')} />
         <${TextField} id=${`${id}-url`} label="Address" type="url" address=${`${path}/${i}/url`} path=${`${changedPath}/${f._cid}/url`} bad=${bad} value=${f.url} onChange=${change('url')} />
@@ -457,7 +460,8 @@ function Enclosure({ id, path, changedPath = path, enclosure, onChange, bad, pic
     <${AudioProperties} enclosure=${enclosure} duration=${facts} errors=${errors} mustOpen=${mustOpen}>
       <${TextField} id=${`${id}-length`} label="Audio file size in bytes" path=${`${changedPath}enclosure/length`} inputmode="numeric" value=${value.length} onChange=${change('length')} />
       <${TextField} id=${`${id}-type`} label="Audio file type" path=${`${changedPath}enclosure/media_type`} hint="For example audio/mpeg." value=${value.media_type} onChange=${change('media_type')} />
-      ${duration && html`<${DurationField} id=${`${id}-duration`} label=${html`Duration${duration.changed && html` <${ChangedMark} />`}`} changed=${duration.changed} value=${duration.value} sourceText=${duration.sourceText} onChange=${duration.onChange} />`}
+      ${duration && html`<${DurationField} id=${`${id}-duration`} label="Duration" changed=${duration.changed} value=${duration.value} sourceText=${duration.sourceText} onChange=${duration.onChange} />
+        ${duration.changed && html`<${ChangedMark} path=${`${changedPath}duration`} label="Duration" target=${`${id}-duration`} />`}`}
     <//>`;
 }
 
@@ -597,7 +601,7 @@ function AlternateEnclosures({ list, onChange, changedPath }) {
   return list.map((enc, i) => {
     const label = enc.title || enc.media_type || 'Alternate file';
     return html`<div class="alt-enclosure" key=${enc._cid}>
-      <span class="title">${label}${isChangedEntry(`${changedPath}/${enc._cid}`, changedPlaces) && html` <${ChangedMark} />`}</span>
+      <span class="title">${label}${isChangedEntry(`${changedPath}/${enc._cid}`, changedPlaces) && html` <${ChangedCount} path=${`${changedPath}/${enc._cid}`} label=${label} />`}</span>
       <span class="sub">${enc.length ? fileSize(Number(enc.length)) : '—'}</span>
       <button class="button destructive" type="button"
         aria-label=${`Remove ${label}`} onClick=${() => onChange(list.filter((_, j) => j !== i))}>Remove</button>
@@ -715,21 +719,21 @@ function AddTrackSheet({ open, onClose, onAdd, onFiles }) {
 // The row of a Nostr key. It opens the sheet. `person` gives the name and the
 // picture of a person entry, or it is missing for the key of a feed. `bad` is
 // true when the core found the key not correct.
-export function NostrRow({ label, name, value, feedId, bad, person, onSet }) {
+export function NostrRow({ id, label, name, value, feedId, bad, person, onSet }) {
   const [open, setOpen] = useState(false);
-  return html`<${NostrKeyRow} label=${label} name=${name} value=${value} bad=${bad} onOpen=${() => setOpen(true)} />
+  return html`<${NostrKeyRow} id=${id} label=${label} name=${name} value=${value} bad=${bad} onOpen=${() => setOpen(true)} />
     <${NostrSheet} open=${open} value=${value} feedId=${feedId} person=${person} onSet=${onSet} onClose=${() => setOpen(false)} />`;
 }
 
 // The row of a Nostr key, with no sheet. A form puts the row in its group
 // and `NostrSheet` after its end, because the sheet has its own form
 // (ADR 0123). The row asks for the profile of its key (ADR 0147 items 3 and 4).
-export function NostrKeyRow({ label, name, value, bad, onOpen }) {
+export function NostrKeyRow({ id, label, name, value, bad, onOpen }) {
   const profiles = useProfiles(value && !bad ? [value] : []);
   const { summary, art } = keyRowView(name, value, profiles);
   // A key keeps the place of its picture while the profile loads, so the
   // row does not grow when the picture comes.
-  const row = html`<button class="link-row" type="button" onClick=${onOpen}>
+  const row = html`<button id=${id} class="link-row" type="button" onClick=${onOpen}>
       ${art && !bad ? html`<${PersonArt} person=${art} small />` : value && !bad && html`<span class="person-art small" aria-hidden="true"></span>`}
       <span class="label">${label}</span>
       <span class=${bad ? 'summary field-error' : 'summary'}>${bad ? 'Not a Nostr key' : summary}</span>
@@ -903,12 +907,28 @@ function withNewAudio(item, facts, readsMetadata) {
 const PickerContext = createContext(null);
 const ProposalContext = createContext({ proposals: [], useProposal: () => {} });
 const ChangeContext = createContext({ changedPlaces: { fields: [], new_entries: [], removed_from: [] } });
-export function ChangedMark() {
-  return html`<span class="changed-label" role="img" aria-label="Not saved"><${Icon} name="pencil" /></span>`;
+export function ChangedMark({ path, label = 'Field', target }) {
+  const { draft } = useContext(ChangeContext);
+  if (!path) return html`<span class="changed-label" aria-hidden="true"><${Icon} name="pencil" /></span>`;
+  const button = changedFieldButton(label, target);
+  return html`<button class="button quiet icon-button changed-label" type="button" aria-label=${button.name}
+    aria-description=${button.description} title=${button.tooltip} onClick=${async () => {
+      const restored = await draft?.putBack(path);
+      if (!restored) return;
+      const field = document.getElementById(button.target);
+      field?.focus();
+    }}><${Icon} name="return" /></button>`;
+}
+function ChangedCount({ path, paths, label }) {
+  const { changedPlaces } = useContext(ChangeContext);
+  const count = paths ? changeCountForPaths(paths, changedPlaces) : changeCount(path, changedPlaces);
+  const text = paths ? (count ? `(${count})` : '') : changeCountText(path, changedPlaces);
+  return count > 0 && html`<span class="change-count" role="img" aria-label=${changeCountName(label, count)}>${text}</span>`;
 }
 function ChangedHeading({ path, label }) {
   const { changedPlaces } = useContext(ChangeContext);
-  return html`<h2>${label}${isChangedList(path, changedPlaces) && html` <${ChangedMark} />`}</h2>`;
+  const count = changeCount(path, changedPlaces);
+  return html`<h2>${label}${count > 0 && html` <${ChangedCount} path=${path} label=${label} />`}</h2>`;
 }
 
 // The title of the sheet for each kind of file.
@@ -2552,9 +2572,9 @@ function ReviewSheet({ feed, feedId, feedConnectorId, draft, open, mergeRequest 
         onUse=${(group) => setCorrecting({ personId: group.personId, feedIds: group.feedIds })} />`}
       ${draft.error && draft.error.code === 'stale_revision'
         ? html`<div class="notice error" role="alert"><strong>The draft changed in a different window.</strong>
-            Load the draft again to continue. The changes in this window since the last save go out.
+            Load the draft again to continue. The changes in this window since the last save go out. (ADR 0301 item 4).
             <div class="actions"><button class="button" type="button" onClick=${draft.load}>Load the Draft Again</button></div></div>`
-        : html`<${ErrorNotice} error=${draft.error} action="Studio could not save the change." onRetry=${() => draft.flush()} />`}
+        : html`<${ErrorNotice} error=${draft.error} action=${draft.error?.code === 'put_back_failed' ? draft.error.message : 'Studio could not save the change.'} onRetry=${draft.error?.code === 'put_back_failed' ? draft.load : () => draft.flush()} />`}
       ${merge && html`<${MergePanel} merge=${merge} busy=${busy} onApply=${applyMerge}
             onChoose=${(id, side) => setMerge((m) => {
               const choices = { ...m.choices };
@@ -3496,9 +3516,12 @@ function CoverField({ id, model, update, bad }) {
 // and shows the image of the page (ADR 0147 item 2).
 function ArtworkRow({ summary, image, onOpen, changed = false }) {
   const { src } = useImage(image || null);
+  const changedPlaces = useContext(ChangeContext).changedPlaces;
+  const paths = ['image', 'rss_image/url', 'images'];
+  const count = changeCountForPaths(paths, changedPlaces);
   return html`<div class=${changed ? 'changed-field' : undefined}><button class="link-row" type="button" onClick=${onOpen}>
       ${src ? html`<img class="row-preview" src=${src} alt="" />` : image && html`<span class="row-preview" aria-hidden="true"></span>`}
-      <span class="label">Artwork${changed && html` <${ChangedMark} />`}</span><span class="summary">${summary}</span>
+      <span class="label">Artwork${count > 0 && html` <${ChangedCount} paths=${paths} label="Artwork" />`}</span><span class="summary">${summary}</span>
       <span class="go" aria-hidden="true">›</span>
     </button></div>`;
 }
@@ -3514,10 +3537,12 @@ function FeedKeyRow({ feedId, model, update, bad }) {
   const index = (model.txts || []).findIndex((t) => t.purpose === 'npub');
   const entry = index >= 0 ? model.txts[index] : null;
   const badPath = `txts/${index}/value`;
-  const changed = entry ? isChangedEntry(`txts/${entry._cid}`, changedPlaces) : false;
-  return html`<div class=${changed ? 'changed-field' : undefined}><${NostrRow} label=${html`Nostr profile${changed && html` <${ChangedMark} />`}`} value=${key} feedId=${feedId}
+  const changedPath = entry ? `txts/${entry._cid}/value` : null;
+  const changed = isChangedField(changedPath, changedPlaces);
+  return html`<div class=${changed ? 'changed-field' : undefined}><${NostrRow} id="feed-nostr-profile" label="Nostr profile" value=${key} feedId=${feedId}
     bad=${(bad || []).some((b) => b.field === badPath)}
-    onSet=${(npub) => update((m) => withFeedKey(m, npub))} /></div>`;
+    onSet=${(npub) => update((m) => withFeedKey(m, npub))} />
+    ${changed && html`<${ChangedMark} path=${changedPath} label="Nostr profile" target="feed-nostr-profile" />`}</div>`;
 }
 
 // The core supplies each credit and the publisher that follows (ADR 0065).
@@ -3599,7 +3624,7 @@ function ReleaseCreditFields({ feed, feeds, draft, model, update, go, onListChan
         <button class="button action" type="button" disabled=${action.busy || !feed.connector_id || feed.host_deleted}
           onClick=${() => change('/remove-others', 'POST', { role: menu.role })}>Remove the Others</button></div>`}
       ${menu.role === 'artist' && html`<details class="disclosure" open=${aliasOpen} onToggle=${(event) => setAliasOpen(event.currentTarget.open)}>
-        <summary>Release alias${isChangedField('author', changedPlaces) && html` <${ChangedMark} />`}</summary>
+        <summary>Release alias</summary>
         <${TextField} id="release-alias" label="Release alias" path="author" labelHidden=${true} value=${alias} hintAfter=${true} placeholder=${view.aliasPlaceholder}
           disabled=${action.busy || !feed.connector_id || feed.host_deleted} onChange=${editAlias} hint=${view.aliasHint} />
       </details>`}
@@ -3653,11 +3678,12 @@ function ExplicitField({ id, model, update, path = 'explicit' }) {
   const changed = isChangedField(path, changedPlaces);
   const explicit = isExplicit(model.explicit);
   return html`<div class=${`field${changed ? ' changed-field' : ''}`}>
-      <label for=${id}>Explicit${changed && html` <${ChangedMark} />`}</label>
+      <label for=${id}>Explicit</label>
       <div class="field-body">
         <label class="check"><input id=${id} type="checkbox" checked=${explicit}
           onChange=${(e) => update((m) => set(m, 'explicit', e.target.checked ? 'true' : 'false'))} /></label>
         <span class="hint">Apple asks for this tag. Off means clean. Studio adds the tag only when you set the switch.</span>
+        ${changed && html`<${ChangedMark} path=${path} label="Explicit" target=${id} />`}
       </div>
     </div>`;
 }
@@ -3740,11 +3766,12 @@ function SettingsPage({ model, update, album, op3Tracks }) {
     locked: () => html`<section class="page-section"><h2>Lock against import</h2>
       <div class="group">
         <div class=${`field${isChangedField('locked/value', changedPlaces) ? ' changed-field' : ''}`}>
-          <label for="set-locked">Lock against import${isChangedField('locked/value', changedPlaces) && html` <${ChangedMark} />`}</label>
+          <label for="set-locked">Lock against import</label>
           <div class="field-body">
             <label class="check"><input id="set-locked" type="checkbox" checked=${isLocked(locked)}
               onChange=${(e) => setLocked(e.target.checked)} /></label>
             <span class="hint">${LOCK_HELP}</span>
+            ${isChangedField('locked/value', changedPlaces) && html`<${ChangedMark} path="locked/value" label="Lock against import" target="set-locked" />`}
           </div>
         </div>
         ${locked && html`<${TextField} id="set-lock-owner" label="Lock owner email" path="locked/owner" hint="Optional. A platform can use this address to confirm that you own the feed. The address is public in the feed." value=${locked.owner} onChange=${setLockOwner} />`}
@@ -3916,7 +3943,7 @@ function AlbumTrackRows({ items, cover, onMove, onOpen, proposalState, changedPl
       <${ImageThumb} url=${art.url} glow="var(--c-track)" className=${`releases-cover track-art${art.fallback ? ' track-art-fallback' : ''}`} always />
       <button class="link-row track-open" type="button" onClick=${() => onOpen(item)}>
         <span class="title">${fromPeopleSummary(title, proposalUnder(`items/${item._cid}/`, proposalState.proposals))}</span>
-        ${isChangedEntry(`items/${item._cid}`, changedPlaces) && html`<${ChangedMark} />`}
+        ${isChangedEntry(`items/${item._cid}`, changedPlaces) && html`<${ChangedCount} path=${`items/${item._cid}`} label=${title} />`}
         ${duration && html`<span class="dur">${duration}</span>`}<span class="go" aria-hidden="true">›</span>
       </button>
       <${MenuControl} row=${true} Icon=${Icon} buttonLabel="More" accessibleName=${`More for ${title}`} menuLabel=${`More for ${title}`}
@@ -4351,19 +4378,21 @@ function LyricsEntry({ id, list, index, onChange, edit, bad, address, changedPat
     <${PickedFileField} field="lyrics" subject=${t} apply=${apply} id=${`${id}-url`} label="Lyrics file address"
       address=${`${address}/url`} path=${changedPath && `${changedPath}/${t._cid}/url`} bad=${bad} value=${t.url} onChange=${change('url')} />
     <div class=${`field${isChangedField(changedPath && `${changedPath}/${t._cid}/media_type`, changedPlaces) ? ' changed-field' : ''}`}>
-      <label for=${`${id}-type`}>Type${isChangedField(changedPath && `${changedPath}/${t._cid}/media_type`, changedPlaces) && html` <${ChangedMark} />`}</label>
+      <label for=${`${id}-type`}>Type</label>
       <div class="field-body"><select id=${`${id}-type`} value=${t.media_type || 'text/plain'}
         onChange=${(e) => change('media_type')(e.target.value)}>
         ${types.map((type) => html`<option value=${type}>${type}</option>`)}
       </select></div>
+      ${isChangedField(changedPath && `${changedPath}/${t._cid}/media_type`, changedPlaces) && html`<${ChangedMark} path=${`${changedPath}/${t._cid}/media_type`} label="Type" target=${`${id}-type`} />`}
     </div>
     <${TextField} id=${`${id}-language`} label="Language" path=${changedPath && `${changedPath}/${t._cid}/language`} hint="For example en or de-AT." value=${t.language} onChange=${change('language')} />
     <div class=${`field${isChangedField(changedPath && `${changedPath}/${t._cid}/rel`, changedPlaces) ? ' changed-field' : ''}`}>
-      <label for=${`${id}-captions`}>Captions${isChangedField(changedPath && `${changedPath}/${t._cid}/rel`, changedPlaces) && html` <${ChangedMark} />`}</label>
+      <label for=${`${id}-captions`}>Captions</label>
       <div class="field-body"><label class="check"><input id=${`${id}-captions`} type="checkbox" checked=${t.rel === 'captions'}
         onChange=${(e) => change('rel')(e.target.checked ? 'captions' : null)} />
         <span>These are captions</span></label>
         <span class="hint">Apps show the lines at their times while the track plays. Use this for a timed file: .srt or .vtt.</span></div>
+      ${isChangedField(changedPath && `${changedPath}/${t._cid}/rel`, changedPlaces) && html`<${ChangedMark} path=${`${changedPath}/${t._cid}/rel`} label="Captions" target=${`${id}-captions`} />`}
     </div>
     <${EntryActions} list=${list} index=${index} name=${addressName(t.url) || 'this lyrics file'} onChange=${onChange} />
   <//>`;
@@ -4377,7 +4406,7 @@ function TrackPage({ feed, model, update, bad, trackIndex, go, onArtwork, view }
   const items = model.items;
   const item = items[trackIndex];
   const tab = trackTabs().some((entry) => entry.id === view.tab) ? view.tab : 'track';
-  const pendingTabs = trackTabsChanged(changedPlaces, item._cid);
+  const tabCounts = trackTabChangeCounts(changedPlaces, item._cid);
   const id = `track-${item._cid}`;
   const path = `items/${trackIndex}/`;
   const changedPath = `items/${item._cid}`;
@@ -4489,13 +4518,14 @@ function TrackPage({ feed, model, update, bad, trackIndex, go, onArtwork, view }
     more: (s) => html`<section class="page-section"><h2>More</h2>
       <div class="group">
         ${showEach(s.rows, {
-          pub_date: () => html`<${DateTimeField} id=${`${id}-date`} label=${html`Publication date${isChangedField(`${changedPath}/pub_date`, changedPlaces) && html` <${ChangedMark} />`}`} changed=${isChangedField(`${changedPath}/pub_date`, changedPlaces)}
+          pub_date: () => html`<div><${DateTimeField} id=${`${id}-date`} label="Publication date" changed=${isChangedField(`${changedPath}/pub_date`, changedPlaces)}
               value=${item.pub_date_time} sourceText=${item.pub_date} onChange=${change('pub_date_time')}
-              note="Some apps sort the tracks by this date." />`,
+              note="Some apps sort the tracks by this date." />
+            ${isChangedField(`${changedPath}/pub_date`, changedPlaces) && html`<${ChangedMark} path=${`${changedPath}/pub_date`} label="Publication date" target=${`${id}-date`} />`}</div>`,
           explicit: () => html`<${ExplicitField} id=${`${id}-explicit`} model=${item} update=${editItem} path=${`${changedPath}/explicit`} />`,
           identity: () => html`<details class="disclosure">
           <summary class="link-row"><span class="label">Identity</span>
-            <span class="summary">Track ${item.episode || item.itunes_episode || '—'}${item.season ? ` · Disc ${item.season.value || item.season.name}` : ''}</span>${isChangedEntry(`${changedPath}/season`, changedPlaces) && html`<${ChangedMark} />`}</summary>
+            <span class="summary">Track ${item.episode || item.itunes_episode || '—'}${item.season ? ` · Disc ${item.season.value || item.season.name}` : ''}</span>${isChangedEntry(`${changedPath}/season`, changedPlaces) && html`<${ChangedCount} path=${`${changedPath}/season`} label="Disc" />`}</summary>
           <div class="form">
             <dl class="facts">
               <dt>Track number</dt><dd>${item.episode || item.itunes_episode || '—'}</dd>
@@ -4531,7 +4561,7 @@ function TrackPage({ feed, model, update, bad, trackIndex, go, onArtwork, view }
       </div>
     </header>
 
-    <div class="settings-tabs"><${PageTabs} tabs=${trackTabs().map((entry) => ({ ...entry, pending: pendingTabs.includes(entry.id) }))}
+    <div class="settings-tabs"><${PageTabs} tabs=${trackTabs().map((entry) => ({ ...entry, label: changeCountLabel(entry.label, tabCounts.get(entry.id) || 0), pending: false }))}
       current=${tab} onSelect=${(next) => go({ ...view, tab: next })} label="Track tabs" /></div>
     ${showSections(pageSequence('track').filter((section) => section.tab === tab), shown)}
 
@@ -4623,7 +4653,7 @@ function LiveShowsPage({ feed, model, go, onAdding }) {
       ? html`<p class="hint">No live show yet.</p>`
       : html`<div class="group">${lives.map((live) => html`<button key=${live._cid} class="link-row" type="button"
           onClick=${() => go({ name: 'feed', id: feed.id, page: 'live', track: liveKey(live) })}>
-          <span class="label">${fromPeopleSummary(live.item.title || 'Untitled show', proposalUnder(`live_items/${live._cid}/`, proposalState.proposals))}${isChangedEntry(`live_items/${live._cid}`, changeState.changedPlaces) && html` <${ChangedMark} />`}</span>
+          <span class="label">${fromPeopleSummary(live.item.title || 'Untitled show', proposalUnder(`live_items/${live._cid}/`, proposalState.proposals))}${isChangedEntry(`live_items/${live._cid}`, changeState.changedPlaces) && html` <${ChangedCount} path=${`live_items/${live._cid}`} label="Live show" />`}</span>
           <span class="summary">${statusLabel(live.status)}</span>
           <span class="go" aria-hidden="true">›</span>
         </button>`)}</div>`}
@@ -6353,7 +6383,7 @@ export function AlbumEditor({ feed, feeds, draft, view, go, adding, onAdding, im
   useEffect(() => { if (staleArtwork) onArtwork(null); }, [staleArtwork]);
   if (!model) {
     return html`<div class="page"><p class="hint" role="status">${STATUS[draft.status]}</p>
-      <${ErrorNotice} error=${draft.error} action="Studio could not save the change." onRetry=${() => draft.flush()} /></div>`;
+      <${ErrorNotice} error=${draft.error} action=${draft.error?.code === 'put_back_failed' ? draft.error.message : 'Studio could not save the change.'} onRetry=${draft.error?.code === 'put_back_failed' ? draft.load : () => draft.flush()} /></div>`;
   }
   // A publisher feed has the publisher page and the Files page only (ADR
   // 0041 item 3).
@@ -6425,7 +6455,7 @@ export function AlbumEditor({ feed, feeds, draft, view, go, adding, onAdding, im
     go({ name: 'feed', id: feed.id });
   };
   const proposalView = proposalsPanelView({ people });
-  return html`<${PickerContext.Provider} value=${{ feedId: feed.id, connectors, draft, onOpsChanged }}><${ChangeContext.Provider} value=${{ changedPlaces: draft.changedPlaces || { fields: [], new_entries: [], removed_from: [] } }}><${ProposalContext.Provider} value=${{ proposals: flatProposals(people), useProposal }}><div class="page">
+  return html`<${PickerContext.Provider} value=${{ feedId: feed.id, connectors, draft, onOpsChanged }}><${ChangeContext.Provider} value=${{ draft, changedPlaces: draft.changedPlaces || { fields: [], new_entries: [], removed_from: [] } }}><${ProposalContext.Provider} value=${{ proposals: flatProposals(people), useProposal }}><div class="page">
     ${draft.grantBlocked && (() => {
       const n = draftBlockedNotice(draft.grantBlocked, draft.grantBlocked.start ? timeText(draft.grantBlocked.start) : null);
       return html`<div class="notice" role="status"><strong>${n.title}</strong> ${n.text}</div>`;

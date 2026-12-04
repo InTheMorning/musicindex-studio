@@ -115,23 +115,24 @@ export function trackTabs() {
     { track: 'Track', credits: 'Credits', lyrics: 'Lyrics', payments: 'Payments', more: 'More' });
 }
 
-// The tabs with changed fields below one track (ADR 0281 item 3).
-export function trackTabsChanged(changedPlaces, cid) {
+// The count of changed places of each track tab (ADR 0281 item 3, ADR 0301
+// items 7 and 8). The core gives the changed places. A tab with no change is
+// not in the map.
+export function trackTabChangeCounts(changedPlaces, cid) {
   const prefix = `items/${cid}/`;
   const fields = {
     title: 'track', enclosure: 'track', duration: 'track', alternate_enclosures: 'track', image: 'track', images: 'track', description: 'track',
     persons: 'credits', fundings: 'credits', transcripts: 'lyrics', values: 'payments',
     pub_date: 'more', explicit: 'more', season: 'more', guid: 'more',
   };
-  const changed = new Set();
-  for (const paths of [changedPlaces?.fields, changedPlaces?.new_entries, changedPlaces?.removed_from]) {
-    for (const path of paths || []) {
-      if (!path.startsWith(prefix)) continue;
-      const field = path.slice(prefix.length).split('/')[0];
-      if (fields[field]) changed.add(fields[field]);
-    }
+  const counts = new Map();
+  const places = new Set([...(changedPlaces?.fields || []), ...(changedPlaces?.new_entries || []), ...(changedPlaces?.removed_from || [])]);
+  for (const path of places) {
+    if (!path.startsWith(prefix)) continue;
+    const tab = fields[path.slice(prefix.length).split('/')[0]];
+    if (tab) counts.set(tab, (counts.get(tab) || 0) + 1);
   }
-  return [...changed];
+  return counts;
 }
 
 // The tabs of the page `page` in the sequence `order`, each with its label

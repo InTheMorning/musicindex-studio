@@ -4562,7 +4562,7 @@ function TrackPage({ feed, model, update, bad, trackIndex, go, onArtwork, view }
       </div>
     </header>
 
-    <div class="settings-tabs"><${PageTabs} tabs=${trackTabs().map((entry) => ({ ...entry, label: changeCountLabel(entry.label, tabCounts.get(entry.id) || 0), pending: false }))}
+    <div class="settings-tabs"><${PageTabs} tabs=${trackTabs().map((entry) => ({ ...entry, count: tabCounts.get(entry.id) || 0 }))}
       current=${tab} onSelect=${(next) => go({ ...view, tab: next })} label="Track tabs" /></div>
     ${showSections(pageSequence('track').filter((section) => section.tab === tab), shown)}
 

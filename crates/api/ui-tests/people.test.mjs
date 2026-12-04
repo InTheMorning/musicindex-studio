@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import {
   changeSetView, peopleSections, PEOPLE_EMPTY, PEOPLE_SERVER_NOTE, suggestionRow, personRow, displayName, makePersonStart, makePersonBody, sheetFeeds,
-  checkedIds, toggledRow, reviewLabel, operationBody, addResultLine, pendingTabs,
+  checkedIds, toggledRow, reviewLabel, operationBody, addResultLine, pendingTabCount,
   lookupAddress, showFindEmpty, feedWords,
   addressMenu, recipientAddressMenu,
   nicknameBody, afterNicknameSave,
@@ -635,18 +635,22 @@ test('the saved values and the pending changes of a person (ADR 0116 items 1 to 
   });
 });
 
-test('pending person changes identify their tabs (ADR 0226 item 12)', () => {
-  const fix = 'Fix PENDING_TABS in crates/api/ui/people.js.';
+test('pending person changes count on their tabs (ADR 0226 item 12, ADR 0301 item 7)', () => {
+  const fix = 'Fix PENDING_TABS or pendingTabCount in crates/api/ui/people.js.';
   const tabOf = {
     member: 'profile', page: 'profile',
     name: 'feeds', usual_role: 'feeds', img: 'profile', href: 'profile', picture: 'profile', website: 'profile', npub: 'profile',
     default_address: 'payment', wallet: 'payment',
   };
   for (const [key, tab] of Object.entries(tabOf)) {
-    assert.deepEqual(pendingTabs([key]), [tab], `ADR 0226 item 12: the tab of the section that edits ${key} is ${tab}. ${fix}`);
+    assert.equal(pendingTabCount([key], tab), 1, `ADR 0226 item 12: the tab of the section that edits ${key} is ${tab}. ${fix}`);
   }
-  assert.deepEqual(pendingTabs(['nickname']), [], `ADR 0226 item 10: the nickname is in the head, above the tabs. ${fix}`);
-  assert.deepEqual(pendingTabs(['wallet', 'member', 'npub', 'wallet']), ['payment', 'profile']);
+  for (const tab of ['profile', 'feeds', 'payment', 'settings']) {
+    assert.equal(pendingTabCount(['nickname'], tab), 0, `ADR 0226 item 10: the nickname is in the head, above the tabs. ${fix}`);
+  }
+  const keys = ['wallet', 'member', 'npub', 'default_address'];
+  assert.deepEqual(['profile', 'feeds', 'payment'].map((tab) => pendingTabCount(keys, tab)), [2, 0, 2],
+    `ADR 0301 item 7: a person tab counts each changed control of its sections. ${fix}`);
 });
 
 test('the leave sheet names each pending control (ADR 0116 item 8)', () => {

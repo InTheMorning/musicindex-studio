@@ -2,7 +2,7 @@
 import { addressAfterBlur } from './address.js';
 import { html, render, useState, useEffect, useLayoutEffect, useCallback, useRef, useContext, createContext } from './vendor/htm-preact-standalone.module.js';
 import { releaseChecklist, feedCheckRow, repairAddresses, guidChangeView, OPEN_ACTIONS } from './feedcheck.js';
-import { pageSequence, settingsTabs } from './pages.js';
+import { pageSequence, settingsTabs, feedTabChangeCounts } from './pages.js';
 import { useFieldList, RowList, PickerLayout, SearchResults } from './pickers.js';
 import { UI_SCALES, SCALE_KEY, normalizeScale, measureWindowUnits } from './uiscale.js';
 import { LOCK_HINT, START_HINT, lockChoiceText } from './vaultlock.js';
@@ -2653,12 +2653,16 @@ function useTabsFit(labelKey) {
 // are a segmented control when each segment can hold its longest label on one
 // line. Else they are one select menu, so that no label breaks (ADR 0197).
 // At 760 px or less they are always the menu.
-export function PageTabs({ feed, view, go, tabs: suppliedTabs, current: selected, onSelect, label = 'Pages of this feed' }) {
+export function PageTabs({ feed, view, go, changedPlaces = null, tabs: suppliedTabs, current: selected, onSelect, label = 'Pages of this feed' }) {
   const narrow = useNarrow();
   const settings = suppliedTabs !== undefined;
   const tabs = settings
     ? suppliedTabs.map((tab) => ({ page: tab.id, label: tab.label, current: tab.id === selected, count: tab.count || 0 }))
-    : pageTabs(feed, view).map((tab) => ({ ...tab, count: 0 }));
+    : (() => {
+      const feedTabs = pageTabs(feed, view);
+      const counts = feedTabChangeCounts(changedPlaces, feedTabs.map((tab) => tab.page));
+      return feedTabs.map((tab) => ({ ...tab, count: counts.get(tab.page) || 0 }));
+    })();
   const { host, probe, fit } = useTabsFit(tabs.map((tab) => `${tab.label}:${tab.count}`).join('|'));
   if (tabs.length === 0) return null;
   const open = settings
@@ -2902,7 +2906,7 @@ function EditableFeed({ feed, feeds, draft, view, go, adding, onAdding, importin
         </li>`)}${feedCheckLi}</ul>
       </section>` : html`<section class="release-checklist" aria-label="Feed check"><ul>${feedCheckLi}</ul></section>`}
     </div>
-    <${PageTabs} feed=${feed} view=${view} go=${go} />
+    <${PageTabs} feed=${feed} view=${view} go=${go} changedPlaces=${draft.changedPlaces} />
     <${AlbumEditor} key=${feed.id} feed=${feed} feeds=${feeds} draft=${draft} view=${view} go=${go}
       adding=${adding} onAdding=${onAdding} importing=${importing} onImporting=${onImporting} onRemoved=${onRemoved}
       connectors=${connectors} onOpsChanged=${opsChanged} filesReloadKey=${filesReloadKey}

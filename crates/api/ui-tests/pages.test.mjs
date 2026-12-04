@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { pageSequence, settingsTabs, personTabs, trackTabs, trackTabChangeCounts, pageNames, tierError, TIERS } from '../ui/pages.js';
+import { pageSequence, settingsTabs, personTabs, trackTabs, trackTabChangeCounts, feedTabChangeCounts, pageNames, tierError, TIERS } from '../ui/pages.js';
 
 const FEED_FIELDS = ['title', 'author', 'nostr', 'artwork', 'description', 'link', 'listing', 'explicit'];
 test('pageSequence gives a new copy at each call', () => {
@@ -230,4 +230,22 @@ test('release credits replace the author field and the linked pages section', ()
     assert.ok(page[0].fields.includes('author'));
     assert.ok(page.some(({ id }) => id === 'publishers'));
   }
+});
+
+test('a feed page tab counts the changed places of its fields (ADR 0301 items 7 and 8)', () => {
+  const fix = 'ADR 0301 item 7: map each top-level model field to its tab in FEED_TAB_FIELDS of crates/api/ui/pages.js.';
+  const places = {
+    fields: ['title', 'values/0/split', 'persons/c1/role', 'persons/c1/group', 'language', 'live_items/l1/status', 'remote_items/r1/feed_guid', 'items/t1/title'],
+    new_entries: ['fundings/f1'],
+    removed_from: [],
+  };
+  const album = ['album', 'lives', 'recipients', 'credits', 'files', 'settings'];
+  assert.deepEqual(Object.fromEntries(feedTabChangeCounts(places, album)),
+    { album: 3, recipients: 1, credits: 3, settings: 1, lives: 1 }, fix);
+  const playlist = ['album', 'tracks', 'recipients', 'files', 'settings'];
+  const counts = feedTabChangeCounts(places, playlist);
+  assert.equal(counts.get('tracks'), 1, `${fix} A playlist edits remote_items on the tab "Tracks".`);
+  assert.equal(counts.get('album'), 6, `${fix} A field whose tab the page does not have counts on the first tab.`);
+  assert.equal(counts.get('files'), undefined, `${fix} The tab "Files" edits no field of the model.`);
+  assert.equal(feedTabChangeCounts(places, []).size, 0, fix);
 });

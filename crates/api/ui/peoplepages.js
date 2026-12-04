@@ -42,7 +42,7 @@ import {
   walletToPersonLabel, correctCount, correctButtonLabel, correctTitle, correctFeedIds, correctStart, correctKeyStart, correctOptions,
   correctKeyChoices, correctBody, correctAnySelected, correctRows, CORRECT_OMITTED, CORRECT_EMPTY,
   moreRows, NO_OTHER_TEXT, mergeTitle, mergeHint, mergeLinks, mergeResult, mergeBody, afterMissing,
-  detailList, LINK_HINT, linkChoices, linkRows, pickLink, pageSuggestions, addAllPageSuggestions, hasPageSuggestions, hasLinkedPages, linkedPageChanges, linkedPageSelection, linkedPageChangeLines, linkedPageBody, creditPosition, afterCredits, savedValues, pendingKeys, pendingTabs, pendingStatus, isPending, saveBody, nicknameBody, afterNicknameSave, leaveText, checkGroups, checkFeedLines, checkKeys, checkIntro, CHANGE_ROWS, CHANGE_NOTE,
+  detailList, LINK_HINT, linkChoices, linkRows, pickLink, pageSuggestions, addAllPageSuggestions, hasPageSuggestions, hasLinkedPages, linkedPageChanges, linkedPageSelection, linkedPageChangeLines, linkedPageBody, creditPosition, afterCredits, savedValues, pendingKeys, pendingTabCount, pendingStatus, isPending, saveBody, nicknameBody, afterNicknameSave, leaveText, checkGroups, checkFeedLines, checkKeys, checkIntro, CHANGE_ROWS, CHANGE_NOTE,
   addPersonValue, removePersonValue, editPersonValue, personValueLine, addressMenu,
   CHECK_TITLE, checkSummary, differenceBlocks, openLabel, useValuesLabel,
   recipientChoices, creditChoices, fundingChoices, ALREADY_VALUE, FIND_HINT, FIND_EMPTY, FIND_WAIT, FILL_NOTE, lookupGroups, lookupKind, hasLine, fillRows, splitFillRows, linkName, linkRow, linkFillButton, VALUES_WAIT, ALREADY_LINKED, fillPatch, fillSource, musicindexFeedUrl, restorePersonControl,
@@ -1299,7 +1299,6 @@ export function PersonPage({ id, feeds, go, view, tab: requestedTab }) {
   const tabs = personTabs();
   const current = tabs.some((item) => item.id === requestedTab) ? requestedTab : 'profile';
   const tabSections = tabs.find((item) => item.id === current)?.sections || [];
-  const tabPending = pendingTabs(keys);
   const allSections = pageSequence('person');
   const renderSection = (section) => html`<${Fragment} key=${section.id}>${sections[section.id]()}<//>`;
   return html`<div><${Bar}><span class="bar-title">${displayName(shown || person)}</span>
@@ -1311,7 +1310,7 @@ export function PersonPage({ id, feeds, go, view, tab: requestedTab }) {
     ${mergeNotice && html`<div class="notice" role="status"><strong>${mergeNotice.name} is merged into ${person.name}.</strong>
       <div class="actions"><button class="button action" type="button" onClick=${undoMerge}>Undo</button></div></div>`}
     ${allSections.filter((section) => !section.tab).map(renderSection)}
-    <div class="settings-tabs"><${PageTabs} tabs=${tabs.map((item) => ({ ...item, pending: tabPending.includes(item.id) }))}
+    <div class="settings-tabs"><${PageTabs} tabs=${tabs.map((item) => ({ ...item, count: pendingTabCount(keys, item.id) }))}
       current=${current} onSelect=${(tab) => go({ ...view, tab })} label="Person tabs" /></div>
     ${tabSections.map(renderSection)}
   </section>

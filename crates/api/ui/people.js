@@ -1278,8 +1278,10 @@ const PENDING_TABS = {
   name: 'feeds', usual_role: 'feeds', img: 'profile', href: 'profile', picture: 'profile', website: 'profile', npub: 'profile',
   default_address: 'payment', wallet: 'payment',
 };
-export function pendingTabs(keys) {
-  return [...new Set(keys.map((key) => PENDING_TABS[key]).filter(Boolean))];
+// The count of the changed controls of one tab, for the tab label
+// (ADR 0301 item 7).
+export function pendingTabCount(keys, tab) {
+  return keys.filter((key) => PENDING_TABS[key] === tab).length;
 }
 
 // The status of the toolbar of the page (ADR 0116 item 3).

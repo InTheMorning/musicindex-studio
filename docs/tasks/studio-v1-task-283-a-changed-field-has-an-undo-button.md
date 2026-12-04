@@ -4,7 +4,7 @@ Plan: [Studio v1 phase plan](../plans/studio-v1-phase-plan.md).
 Source: [UI findings](../reviews/2026-11-23-ui-findings.md), finding 71.
 Decision: [ADR 0301](../adr/0301-a-changed-field-has-an-undo-button.md) and musicindex ADR 0113 (`../musicindex/docs/adr/0113-the-mark-of-a-changed-field-is-an-undo-button.md`, R-UNDO-1 to R-UNDO-3). Each item number below is an item of ADR 0301.
 
-Status: open. Packets 283a, 283b and 283c are done: a changed field has the Undo button, and an entry, a list, a track tab and a Settings tab show the count. Packet 283d is open. The walk of 2026-12-04 checked the Undo button and the focus in Settings, on a person page (the name and the usual role) and on a credit role of the editor, in Dark at 1280 px.
+Status: done. Each packet is done: a changed field has the Undo button, and an entry, a list and each tab of a feed, a track, a person and Settings show the count. The walks of 2026-12-04 checked the Undo button and the focus in Settings, on a person page (the name and the usual role) and on a credit role of the editor, and the counts of the feed tabs at 1280 px and 390 px, in Light and in Dark.
 
 - Main session choice (2026-12-04): the Undo button of the usual role of a person goes into the field of the role menu, through the `mark` value of `RoleMenu`, as in the editor.
 - Observation (2026-12-04): a role change of a credit changes the role and the group. The entry then shows "(2)", because the count counts the changed places of the core (item 8).
@@ -49,7 +49,10 @@ Files: `crates/api/ui/editor.js`, `crates/api/ui/draft.js` (only a function for 
 
 ## Packet 283d: The Counts Of The Tabs Of A Feed Page (Item 7)
 
-Start after packet 283c is committed. Open (2026-12-04): the tabs of a feed page (Release, Live Shows, Value Routes, Credits, Files and Settings) show no count yet. The count needs a map from each changed place of the feed to its tab, and ADR 0301 does not give that map. The main session writes the map in `pages.js` or `shell.js` before this packet starts.
+Done (2026-12-04, main session). `FEED_TAB_FIELDS` in `pages.js` maps each top-level field of the model to the tab that edits it, and `feedTabChangeCounts` gives the count of each tab. A field that is not in the map, or whose tab the page does not have, counts on the first tab. The tab "Files" edits no field of the model, so it has no count.
+
+- Main session choice (2026-12-04): the map follows the pages of `editor.js`. `values` is on "Value Routes". `persons`, `fundings`, `license` and `podroll` are on "Credits". `live_items` is on "Live Shows". `remote_items` is on "Tracks" of a playlist. The language, the keywords, the owner, the lock, OP3 and the two editors are on "Settings".
+- Correction (2026-12-04): packet 283c changed `PageTabs` to read a count. The tabs of a person page and of a track page then lost their mark. A person tab now gives `pendingTabCount`, and a track tab gives its count, so that the accessible name says the count.
 
 ## Packet 283c: The Person Page And Settings (Items 9 And 10)
 

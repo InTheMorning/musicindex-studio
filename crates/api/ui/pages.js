@@ -135,6 +135,35 @@ export function trackTabChangeCounts(changedPlaces, cid) {
   return counts;
 }
 
+// The tab of a feed page that edits each top-level field of the model
+// (ADR 0301 item 7). A field that is not in this map is on the first tab.
+// A field whose tab the page does not have is also on the first tab, for
+// example `remote_items`, which a playlist edits on the tab "Tracks" and an
+// album edits in the section "Publishers" of its first tab.
+const FEED_TAB_FIELDS = {
+  values: 'recipients',
+  persons: 'credits', fundings: 'credits', license: 'credits', podroll: 'credits',
+  live_items: 'lives',
+  remote_items: 'tracks',
+  language: 'settings', keywords: 'settings', owner: 'settings', locked: 'settings', op3: 'settings',
+  managing_editor: 'settings', web_master: 'settings',
+};
+
+// The count of the changed places of the core on each tab of a feed page
+// (ADR 0301 items 7 and 8). `pages` are the page IDs of the tabs, the first
+// tab first. The tab "Files" edits no field of the model, so it has no count.
+export function feedTabChangeCounts(changedPlaces, pages) {
+  const counts = new Map();
+  if (!pages || pages.length === 0) return counts;
+  const places = new Set([...(changedPlaces?.fields || []), ...(changedPlaces?.new_entries || []), ...(changedPlaces?.removed_from || [])]);
+  for (const path of places) {
+    const mapped = FEED_TAB_FIELDS[path.split('/')[0]];
+    const tab = mapped && pages.includes(mapped) ? mapped : pages[0];
+    counts.set(tab, (counts.get(tab) || 0) + 1);
+  }
+  return counts;
+}
+
 // The tabs of the page `page` in the sequence `order`, each with its label
 // and its sections. Each section names its tab, and the sections keep the
 // sequence of the page. A section with no tab is not in a tab.

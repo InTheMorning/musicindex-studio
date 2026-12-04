@@ -4,7 +4,11 @@ Plan: [Studio v1 phase plan](../plans/studio-v1-phase-plan.md).
 Source: [UI findings](../reviews/2026-11-23-ui-findings.md), findings 66 to 69, 72 and 73.
 Decision: [ADR 0294](../adr/0294-the-profile-rows-the-page-link-the-role-menu-the-key-search-and-the-correction-sheet-of-a-person.md). Each item number below is an item of ADR 0294.
 
-Status: open. Packets 280a to 280d are done. Their visual checks are open.
+Status: done. Packets 280a to 280d are done, and the visual check passed on 2026-12-03.
+
+- Visual check: the main session walked the page of "Elijah Lied" in a copy of the TJ walk data, in Dark at 1280 px and in Light at 1280 px and 390 px. The sheet check of "Link {name} to a page" and "Correct the Feeds" gave no finding at 390 px and 761 px. At 390 px the tabs are a select menu, so the walk did not open the tab **Credits** there. The menu "Usual role" is a select of the system, and the walk at 1280 px read its groups: "In your feeds: Host" first.
+- The walk found that the row "Check your feeds" opened no page. The cause was the field `tab` of the row in packet 280b. The main session corrected it in `profileRows` and in the row of the tab **Profile**, and the Node test of `profileRows` asks for `tab: 'check'`.
+- The walk also found finding 98 of the UI findings: the row gives "7 feeds need a correction" with the count "0 feeds". This is not a defect of task 280, and it stays open.
 
 - Packet 280a: the first version matched only the role, so an "Editor" credit of the group Writing also gave the pair of Video Post-Production. The main session changed `credit_roles` to use `person_credits` and the group of the credit. A credit with no group gives each group of its role.
 - Packet 280b: the first version copied the filter of `linkChoices` and dropped a page with no role (ADR 0132 item 6). The main session made `personPageLinkModel` use `linkChoices`. It also put the search field first in the search mode (ADR 0163 item 13), and it removed `findPersonPageModel`, because no group of its own pages stayed.

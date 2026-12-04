@@ -713,7 +713,7 @@ Operator choice (2026-12-03): the recommendation. Remove the rows "Credits" and 
 
 Operator choice (2026-12-03, drawing): the tab **Profile** keeps "Check your feeds" below the Nostr keys, with no rows "Credits" and "Payment addresses".
 
-Status: open. Make no change until the operator check of rc.35 ends.
+Status: built. [Task 280](../tasks/studio-v1-task-280-the-people-findings-of-the-rc35-check.md) builds it, with [ADR 0294](../adr/0294-the-profile-rows-the-page-link-the-role-menu-the-key-search-and-the-correction-sheet-of-a-person.md).
 
 ### Finding 67: "Link to an Artist or Label Page" does not say which page, and a person links to an unrelated page with one click
 
@@ -735,7 +735,7 @@ Operator choice (2026-12-03) for the text: "Link to Their Artist or Label Page".
 
 Operator choice (2026-12-03, drawing): the sheet "Link {name} to a page" has the group "Pages with this name" open and the fold "Other pages in your collection (N)" closed, then **Find on Music Index**. A page with a different name opens the confirmation "Link to a page with another name?" with the two names and **Cancel** and **Link Anyway**.
 
-Status: open. Make no change until the operator check of rc.35 ends.
+Status: built. [Task 280](../tasks/studio-v1-task-280-the-people-findings-of-the-rc35-check.md) builds it, with [ADR 0294](../adr/0294-the-profile-rows-the-page-link-the-role-menu-the-key-search-and-the-correction-sheet-of-a-person.md).
 
 ### Finding 68: the menu "Usual role" does not put the roles of the person first
 
@@ -745,7 +745,7 @@ Recommendation: improvement. The menu shows first the roles that the feeds give 
 
 Operator choice (2026-12-03, drawing): the menu starts with the group "In your feeds": the roles that the feeds give the person. Then the group Music and the other groups follow as now.
 
-Status: open. Make no change until the operator check of rc.35 ends.
+Status: built. [Task 280](../tasks/studio-v1-task-280-the-people-findings-of-the-rc35-check.md) builds it, with [ADR 0294](../adr/0294-the-profile-rows-the-page-link-the-role-menu-the-key-search-and-the-correction-sheet-of-a-person.md).
 
 ### Finding 69: the sheet "Find a Nostr profile" starts with an empty field
 
@@ -755,7 +755,7 @@ Recommendation: improvement. The field starts with the name of the person.
 
 Operator choice (2026-12-03, drawing): the field starts with the name of the person, and Studio searches at once.
 
-Status: open. Make no change until the operator check of rc.35 ends.
+Status: built. [Task 280](../tasks/studio-v1-task-280-the-people-findings-of-the-rc35-check.md) builds it, with [ADR 0294](../adr/0294-the-profile-rows-the-page-link-the-role-menu-the-key-search-and-the-correction-sheet-of-a-person.md).
 
 ### Finding 70: a search for the name of a Nostr profile does not find it
 
@@ -801,7 +801,7 @@ Recommendation: show a drawing with an action line for each change and an action
 
 Operator choice (2026-12-03, drawing): action lines with no count, for example "Put their Nostr key into each credit". Each feed row names each track and its action, for example 'Track 4 "Lies": put their Nostr key'.
 
-Status: open. Make no change until the operator check of rc.35 ends.
+Status: built. [Task 280](../tasks/studio-v1-task-280-the-people-findings-of-the-rc35-check.md) builds it, with [ADR 0294](../adr/0294-the-profile-rows-the-page-link-the-role-menu-the-key-search-and-the-correction-sheet-of-a-person.md).
 
 ### Finding 73: the sheet "Correct the Feeds" shows changes that change nothing
 
@@ -815,7 +815,7 @@ Operator choice (2026-12-03): the recommendation. A row shows only when the core
 
 Operator choice (2026-12-03, drawing): a sheet with no row "Role" when each credit has a role, and no row "Picture" when the person has no picture.
 
-Status: open. Make no change until the operator check of rc.35 ends.
+Status: built. [Task 280](../tasks/studio-v1-task-280-the-people-findings-of-the-rc35-check.md) builds it, with [ADR 0294](../adr/0294-the-profile-rows-the-page-link-the-role-menu-the-key-search-and-the-correction-sheet-of-a-person.md).
 
 ### Finding 74: a removed website of a person has no mark in its group, and one remove counts as 2 changes
 
@@ -1101,3 +1101,13 @@ Operator choice (2026-12-03): the top bar of Overview counts each draft that is 
 Recommendation: show a drawing first. An ADR changes [ADR 0290](../adr/0290-durations-from-the-files-undo-in-the-bar-paid-addresses-first-and-a-shorter-catalog-review.md) items 8 and 9, which give the bar of Overview.
 
 Status: open. Make no change until the operator check of rc.35 ends.
+
+### Finding 98: the row "Check your feeds" says "7 feeds need a correction" and "0 feeds"
+
+Observed on 2026-12-03 in the screenshot walk of task 280. The person was "Elijah Lied" of the TJ walk data. The row "Check your feeds" said "7 feeds need a correction", and its count said "0 feeds". The People list also said "0 feeds" for this person.
+
+Cause, from the code: `people::uses` in `crates/core/src/people.rs` matches a credit only by a credit name or by a Nostr key of the person. This person has no credit name and no key, so `credited` is empty. The check of the feeds and `credit_roles` also match the name of the person, so they find 7 feeds. The two counts use different rules.
+
+Recommendation: one rule in the core for "a credit of this person", and the count, the check and the role menu use it. Studio must not make a link of a person without the user (ADR 0278 items 1 to 3). Thus the record must say if the name of the person counts as a credit name. This needs a decision before a change.
+
+Status: open.

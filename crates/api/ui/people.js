@@ -909,7 +909,7 @@ export function checkRow(person) {
 
 // The only row at the start of Profile is the feed check (ADR 0294 items 1 and 2).
 export function profileRows(person) {
-  return [checkRow(person)];
+  return [{ ...checkRow(person), tab: 'check' }];
 }
 
 // ---- The section "Where this person is" (ADR 0203) ----

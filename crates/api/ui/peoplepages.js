@@ -1177,7 +1177,7 @@ export function PersonPage({ id, feeds, go, view, tab: requestedTab }) {
       </details>`;
       })}</div></section>`,
     summary: () => html`<div class="group">${profileRows(person).map((row) => html`<${ListRow} key=${row.title} title=${row.title} lines=${row.lines} count=${row.count} roving=${true}
-      onClick=${() => row.tab === 'check' ? go({ name: 'check', id: person.id }) : go({ ...view, tab: row.tab })} />`)}</div>`,
+      onClick=${() => go({ name: 'check', id: person.id })} />`)}</div>`,
     profile: () => html`<section class="page-section"><h2>Profile</h2>
       <${PersonFields} values=${shown} saved=${saved} update=${update} detail=${detail} profiles=${profiles} titles=${titles} feeds=${feeds} sources=${sources} addressError=${saveError}
         pageRows=${{ img: fromPages.img.map((row) => pageRow(row, () => update(addPersonValue(shown, 'picture', row.value, row.source)), true)), href: fromPages.href.map((row) => pageRow(row, () => update(addPersonValue(shown, 'website', row.value, row.source)))) }} />

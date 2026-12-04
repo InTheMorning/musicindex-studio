@@ -19,10 +19,10 @@ test('Profile has only the feed check row (ADR 0294 items 1 and 2)', () => {
     { kind: 'channel', roles: ['host'] }, { kind: 'item', roles: ['vocalist'] },
   ] }], wallets: [{ recipient_type: 'lnaddress' }, { recipient_type: 'node' }] };
   assert.deepEqual(profileRows(person), [
-    { title: 'Check your feeds', lines: [{ text: 'Each feed is correct', error: false }], count: '1 feed' },
-  ], 'ADR 0294 items 1 and 2: show only Check your feeds on Profile. Fix profileRows in crates/api/ui/people.js.');
+    { title: 'Check your feeds', lines: [{ text: 'Each feed is correct', error: false }], count: '1 feed', tab: 'check' },
+  ], 'ADR 0294 items 1 and 2: show only Check your feeds on Profile, and the row opens the page of the check. Fix profileRows in crates/api/ui/people.js.');
   assert.deepEqual(profileRows({ places: [], wallets: [] }), [
-    { title: 'Check your feeds', lines: [{ text: 'Each feed is correct', error: false }], count: '0 feeds' },
+    { title: 'Check your feeds', lines: [{ text: 'Each feed is correct', error: false }], count: '0 feeds', tab: 'check' },
   ], 'ADR 0294 items 1 and 2: keep the feed check row when the person has no values. Fix profileRows in crates/api/ui/people.js.');
 });
 

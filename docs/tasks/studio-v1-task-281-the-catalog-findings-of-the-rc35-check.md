@@ -1,16 +1,17 @@
 # Studio v1 Task 281: The Catalog Findings Of The rc.35 Check
 
 Plan: [Studio v1 phase plan](../plans/studio-v1-phase-plan.md).
-Source: [UI findings](../reviews/2026-11-23-ui-findings.md), findings 65, 75, 76, 91, 97 and 98.
+Source: [UI findings](../reviews/2026-11-23-ui-findings.md), findings 65, 75, 76, 91, 97, 98 and 99.
 Decision: [ADR 0296](../adr/0296-one-release-list-catalog-count-words-an-artist-in-each-place-the-overview-bar-and-the-track-handle.md). Each item number below is an item of ADR 0296, unless the text names a different record. [ADR 0295](../adr/0295-catalog-and-overview.md) is the consolidated Catalog and Overview decision that ADR 0296 changes.
 
 Status: open. Packet 281a is done.
 
+- Main session choice (2026-12-03): finding 99 is a code defect with no new record. ADR 0295 item 99 (ADR 0290 item 8) gives **Undo** and **Redo** for a Catalog step. The comment "A Catalog step has no `redo` (ADR 0254 item 37)" has no owner: ADR 0254 item 37 gives only **Undo**. Packet 281g adds **Redo**. The core keeps the state after the step at the undo, because the undo deletes the step and can discard the change set.
 - Packet 281a: the first version of the API test examined only `credited`. The main session added `feeds`, the count that the row of a person shows.
 
 - Main session choice (2026-12-03): finding 98 is a defect correction with no record. `people::uses` matches the same names as the check of the feeds (packet 281a).
 
-The packets change shared files. Run them in this sequence: 281a, 281b, 281c, 281d, 281e and 281f. Start each packet only after the packet before it is committed. Packets 281a and 281b both change `crates/api/src/tests.rs`.
+The packets change shared files. Run them in this sequence: 281a, 281b, 281c, 281d, 281e, 281f and 281g. Start each packet only after the packet before it is committed. Packets 281a and 281b both change `crates/api/src/tests.rs`.
 
 ## Base components
 
@@ -108,6 +109,19 @@ Files: `crates/api/ui/editor.js` (only `AlbumPage`, `PageGroup` and a new shared
 4. The art is the art of the track. A track with no art shows the release cover with the opacity of a disabled control (item 30).
 5. Tests: the moves of a first, a middle and a last row, and the art of a track with and without its own art. Each failure message names ADR 0296 with its item and the fix.
 
+## Packet 281g: Redo Of A Catalog Step (Finding 99, ADR 0295 Item 99)
+
+Start after packet 281f is committed.
+
+Files: `crates/core/src/change_set.rs` (only `undo_catalog_step`, a new `redo_catalog_step` and the functions that make or discard a Catalog step), `crates/core/src/collection.rs` (only a new migration and the functions of the new tables), `crates/core/tests/change_set.rs`, `crates/api/src/routes.rs` (only `undo_catalog` and a new `redo_catalog`), `crates/api/src/lib.rs` (only the new route), `crates/api/src/tests.rs`, `crates/api/ui/undohistory.js` (only `OperationStep`, `catalogUndoButtons` and their comments), `crates/api/ui/app.js` (only `undoCatalog`, a new `redoCatalog`, `catalogChanged`, the `useUndoKeys` call of the Catalog, and the `UndoButtons` of `ChangeSetPage`, `GroupPage` and `OverviewPage`), `crates/api/ui-tests/undohistory.test.mjs`.
+
+1. Before `undo_catalog_step` puts back a step, the core keeps the state after that step: the draft of each feed of the step (or no draft), and the kept links of the step as they are. It keeps them in new tables, in a new migration. A step that the undo removes stays available for **Redo** until one of the events of step 4.
+2. `redo_catalog_step` puts back the kept state of the last undone step and makes the Catalog step again, with its "before" state, so that **Undo** can remove it again. When the undo discarded the change set, the redo makes the Catalog change set again. The redo refuses a feed that is written after the undo, as the undo does (ADR 0227 item 8).
+3. `POST /catalog/redo` calls it, and the answer has the form of the answer of `POST /catalog/undo`.
+4. A new Catalog change, a write of the Catalog change set, and a Discard of it delete the kept redo state (ADR 0227: a new edit clears Redo).
+5. The UI: `catalogUndoButtons` gives `canRedo` from the history. The operation step of `catalogChanged` gets a `redo` that calls the route. Overview, a list page and the Review of the Catalog show **Redo**. The redo key of `useUndoKeys` calls `redoCatalog`. Remove the comment that names ADR 0254 item 37 for "no redo".
+6. Tests: a core test of undo then redo of one step and of the first step (the change set comes back), a test that a new Catalog change clears the redo, and a test that a write refuses the redo. An API test of `POST /catalog/redo`. A Node test of `catalogUndoButtons` with **Redo**. Each failure message names ADR 0295 item 99 and finding 99, and the fix.
+
 ## Constraints
 
 - No feed rule in the UI (ADR 0065). The core gives the release lists of item 20 and the track numbers. The UI makes the words, the rows and the moves only.
@@ -123,6 +137,7 @@ Files: `crates/api/ui/editor.js` (only `AlbumPage`, `PageGroup` and a new shared
 
 - Packets 281a and 281b: `cargo test -p studio-core`, `cargo test -p studio-api` and `cargo clippy --all-targets -- -D warnings` pass with the new tests.
 - Packets 281c to 281f: `tools/node --test crates/api/ui-tests/*.test.mjs` passes with the new tests.
+- Packet 281g: the commands of packets 281a and 281c pass with the new tests.
 - `tools/gate.sh` passes after each packet.
 
 ## Visual Acceptance Criteria
@@ -132,6 +147,7 @@ The main session checks these with screenshots at 1280 px and 390 px, in Light a
 - Packet 281c: the Catalog with the count lines, an artist below a label and below "Artists", and "No artist yet".
 - Packet 281d: an artist page with the group Releases, a release that does not list the page, a release that is not in the collection, and the menu **⋯** open.
 - Packet 281e: Overview with the bar "{N} not written", and the list page "Not written".
+- Packet 281g: the bar of Overview with **Undo** and **Redo** after an undo of a Catalog step, in Light and in Dark.
 - Packet 281f: the tracks of an album with the handles, the art, a track with no art, and a drag with the insertion line at 1280 px. The menu **⋯** at 390 px.
 
 ## Prompt for lower-context coding model

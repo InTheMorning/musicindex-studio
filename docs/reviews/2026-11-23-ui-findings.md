@@ -1146,7 +1146,7 @@ Found on 2026-12-03 in the review of ADR 0295. [ADR 0290](../adr/0290-durations-
 
 Recommendation: defect. Give **Redo** after an **Undo** of a Catalog step, and change the test.
 
-Status: open.
+Status: open. [Task 281](../tasks/studio-v1-task-281-the-catalog-findings-of-the-rc35-check.md) packet 281g corrects it.
 
 ### Finding 100: two texts of the Add forms say "hosting"
 

@@ -534,6 +534,12 @@ const MK = {
   support_links: [{ id: 4, label: 'Support Mary', url: 'https://x.example/s' }],
   pays: [1, 2], credited: [2, 5], feeds: 3,
 };
+
+test('saved person values keep credit_roles for the Usual role menu', () => {
+  const values = savedValues({ ...MK, credit_roles: [{ group: 'Writing', role: 'Editor' }] });
+  assert.deepEqual(values.credit_roles, [{ group: 'Writing', role: 'Editor' }],
+    'ADR 0294 items 10 and 12: pass credit_roles through the person values. Fix savedValues in crates/api/ui/people.js.');
+});
 const RECIPIENTS = [{
   address: '02ab', addresses: [
     { address: '02ab', custom_key: null, custom_value: 'acct1', recipient_type: 'node', provider: 'fountain.fm', feeds: 4 },
@@ -583,7 +589,7 @@ test('the evidence of a key and the row Check your feeds have their texts', () =
 test('the saved values and the pending changes of a person (ADR 0116 items 1 to 3)', () => {
   const saved = savedValues(MK);
   assert.deepEqual(saved, {
-    name: 'Mary Kate', nickname: '', usual_role: 'Vocals', usual_group: '', img: '', href: '', default_address: keyValue(KEY('mk@x.example')), members: ['3'], pages: [],
+    name: 'Mary Kate', nickname: '', usual_role: 'Vocals', usual_group: '', credit_roles: [], img: '', href: '', default_address: keyValue(KEY('mk@x.example')), members: ['3'], pages: [],
     pictures: [], websites: [], wallets: [], keys: [],
   });
   assert.deepEqual(pendingKeys(saved, saved), []);

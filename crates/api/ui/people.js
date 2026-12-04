@@ -1185,6 +1185,7 @@ export function savedValues(person) {
     nickname: person.nickname ?? '',
     usual_role: person.usual_role ?? '',
     usual_group: person.usual_group ?? '',
+    credit_roles: (person.credit_roles || []).map((pair) => ({ group: pair.group, role: pair.role })),
     img: person.img ?? '',
     href: person.href ?? '',
     pictures: (person.pictures || []).map((item) => ({ value: item.value, source: item.source ? { ...item.source } : null, profile: item.profile ?? null })),

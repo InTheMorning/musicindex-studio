@@ -534,6 +534,7 @@ function PersonFields({ values, saved, update, detail, profiles, titles, feeds, 
   if (area === 'credits') return html`<div class="group rows">
     ${field('person-name', 'Name', 'name', sources.name || 'Studio puts this name in a new credit.')}
     <${RoleMenu} id="person-role" label="Usual role" role=${values.usual_role} group=${values.usual_group} hint="The start value of a new credit."
+      creditRoles=${values.credit_roles}
       pending=${isPending(saved, values, 'usual_role')}
       onChange=${(role, group) => update({ usual_role: role, usual_group: group })} />
     </div>`;

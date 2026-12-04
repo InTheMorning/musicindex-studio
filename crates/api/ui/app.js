@@ -1440,14 +1440,14 @@ export function useRoleList() {
 // "Other role" goes to `onChange` when the field loses the focus, as the
 // other text fields do. `hint` replaces the hint of an empty role. `status`
 // is an optional `{ text, error }` below the menu.
-export function RoleMenu({ id, label = 'Role', role, group, hint, status, pending = false, changed = false, onChange }) {
+export function RoleMenu({ id, label = 'Role', role, group, hint, status, pending = false, changed = false, creditRoles = [], onChange }) {
   const list = useRoleList();
   const [otherPicked, setOtherPicked] = useState(false);
   const [otherText, setOtherText] = useState(role ?? '');
   useEffect(() => { setOtherText(role ?? ''); }, [role]);
   if (list === null) return html`<${ChoiceSelect} id=${id} label=${label} value="" placeholder="Loading the roles…" options=${[]} onChange=${() => {}} />`;
   const choice = otherPicked ? 'other' : roleChoice(role, group, list);
-  const options = roleOptions(list);
+  const options = roleOptions(list, creditRoles);
   const pick = (value) => {
     setOtherPicked(value === 'other');
     if (value === 'other') return onChange('', group ?? '');

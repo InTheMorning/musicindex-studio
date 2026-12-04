@@ -38,9 +38,25 @@ export function fromChoice(value, list) {
 }
 
 // The options of the menu: one entry for each group, then "Other role…".
-export function roleOptions(list) {
+export function roleOptions(list, creditRoles = []) {
+  const inFeeds = [];
+  const seen = new Set();
+  for (const group of list) {
+    for (const role of group.roles) {
+      const pair = creditRoles.find((entry) => norm(entry.group) === norm(group.name) && norm(entry.role) === norm(role));
+      const key = `${norm(group.name)}|${norm(role)}`;
+      if (pair && !seen.has(key)) {
+        seen.add(key);
+        const multipleGroups = list.filter((entry) => entry.roles.some((name) => norm(name) === norm(role))).length > 1;
+        inFeeds.push([`${group.name}|${role}`, multipleGroups ? `${role} (${group.name})` : role]);
+      }
+    }
+  }
   return {
-    groups: list.map((g) => ({ label: g.name, options: g.roles.map((r) => [`${g.name}|${r}`, r]) })),
+    groups: [
+      ...(inFeeds.length ? [{ label: 'In your feeds', options: inFeeds }] : []),
+      ...list.map((g) => ({ label: g.name, options: g.roles.map((r) => [`${g.name}|${r}`, r]) })),
+    ],
     other: [OTHER, OTHER_ROLE],
   };
 }

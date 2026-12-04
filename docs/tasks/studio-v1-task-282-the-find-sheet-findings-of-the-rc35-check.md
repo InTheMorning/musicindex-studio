@@ -51,6 +51,9 @@ Start after packet 282b is committed.
 
 Files: `crates/api/ui/app.js` (only `AddFindSheet`, the page form fields "Name" and the Add sheet of a page), `crates/api/ui/styles.css` (only the rules of the new card and the required mark), `tools/sheets.json` when a new sheet step needs an entry.
 
+- `addPageSearchGroups` and `foundReleaseStep` are committed in `crates/api/ui/addfeeds.js` (commit 9dc4403). `app.js` imports them, and this packet does not change `addfeeds.js`.
+- `AddFindSheet` gets the collection feeds as a new prop `feeds`. Its two callers in `app.js` give it.
+
 1. `AddFindSheet` in a page form shows the groups of packet 282b with `SearchResults` rows (item 16). The rows "Add from …" do not show in the step after a release (item 7).
 2. The step shows the line, the card and the buttons of packet 282b. **Type the Name** opens the form with the link and the focus in the field "Name", and the line of ADR 0297 item 20 next to the field with the required mark (item 12).
 3. The group "On Music Index" of the Add sheet of a page shows groups 3 and 5, and a selection follows the step (items 14 and 15).

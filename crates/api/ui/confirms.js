@@ -71,6 +71,12 @@ export const CONFIRMS = {
     `Delete ${name} from People?`,
     'Studio deletes this person and its links. Studio changes no feed.',
     'Delete the Person'),
+  linkOtherPage: (personName, title, type) => ({
+    title: 'Link to a page with another name?',
+    text: `The person is "${personName}". The page is "${type ? `${title} · ${type}` : title}". Studio links the page and puts its title in the field Name.`,
+    action: 'Link Anyway',
+    role: 'primary',
+  }),
   // The leave sheet of the page of a person (ADR 0116 item 8). `cancel` names
   // the button that keeps the page open.
   leavePerson: (text) => ({

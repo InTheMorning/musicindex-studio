@@ -16585,6 +16585,11 @@ async fn a_person_is_added_read_changed_and_removed() {
     assert_eq!(body["wallets"], json!([]));
     assert_eq!(body["pays"], json!([]));
     assert_eq!(body["credited"], json!([]));
+    assert_eq!(
+        body["credit_roles"],
+        json!([]),
+        "ADR 0294 item 12: GET /people/{id} must give credit_roles, empty when no credit has a listed role. Add the field to person_json."
+    );
 
     let (status, list) = call(&app, "GET", "/api/v1/people", None).await;
     assert_eq!(status, StatusCode::OK, "{list}");

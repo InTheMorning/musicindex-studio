@@ -293,13 +293,34 @@ export function addPersonPlan(fields, link = null, feeds = []) {
   return { create, link: { method: 'POST', path: '/people/{id}/save', body } };
 }
 
-// The order of sections in the sheet "Find on Music Index" of a person.
-export function findPersonPageModel(own, groups) {
-  return [
-    ...(own.length ? [{ id: 'own', rows: own }] : []),
-    ...(groups || []).map((group) => ({ id: 'results', group })),
-  ];
+// The collection pages for both entry points of the person link sheet (ADR
+// 0294 items 4 to 9a). The pages are the choices of `linkChoices`. A page is in
+// the first group when its title is the name, the nickname or a credit name of
+// the person. This is a display aid, not a feed rule.
+export function personPageLinkModel(person, feeds, linked = []) {
+  const byId = new Map((feeds || []).map((feed) => [String(feed.id), feed]));
+  const names = [person?.name, person?.nickname, ...(person?.credit_names || []).map((entry) => entry.name)];
+  const keys = new Set(names.map(nameKey).filter(Boolean));
+  const pages = linkChoices(feeds, linked).map(([id, label]) => {
+    const feed = byId.get(id);
+    return { id, label, title: (feed && feed.title) || 'Untitled feed', type: feed && (feed.publisher_roles || []).length > 0 ? firstRole(feed) : '' };
+  });
+  const matching = pages.filter((page) => keys.has(nameKey(page.title)));
+  const other = pages.filter((page) => !keys.has(nameKey(page.title)));
+  return {
+    matchingTitle: 'Pages with this name',
+    emptyText: `No page has the name "${person?.name || ''}".`,
+    matching,
+    other,
+    otherTitle: `Other pages in your collection (${other.length})`,
+  };
 }
+
+// A page in the first group links directly. A page in the fold needs consent (ADR 0294 item 9).
+export const personPageNeedsConfirmation = (page, matching) => !matching.some((item) => item.id === page.id);
+
+// The name that starts the key search from a person page (ADR 0294 item 13).
+export const nostrStartQuery = (name) => String(name ?? '');
 
 // The start state of the sheet "Check: {name}" (ADR 0203 item 40). An item
 // with a different name starts not selected. The sheet has `memberOf` as text.
@@ -886,32 +907,9 @@ export function checkRow(person) {
   };
 }
 
-// The navigation rows at the start of Profile (ADR 0272 item 10). One feed
-// with a channel credit gives "the release", and more than one gives
-// "N releases" (ADR 0274).
+// The only row at the start of Profile is the feed check (ADR 0294 items 1 and 2).
 export function profileRows(person) {
-  const credited = (place) => (place.roles || []).length > 0;
-  const creditFeeds = (person.places || []).filter((feed) => (feed.places || []).some(credited));
-  const places = creditFeeds.flatMap((feed) => feed.places || []);
-  const roles = [...new Set(places.flatMap((place) => place.roles || []))].sort((a, b) => a.localeCompare(b));
-  const channelFeeds = creditFeeds.filter((feed) => feed.places.some((place) => place.kind === 'channel' && credited(place)));
-  const channels = channelFeeds.length === 1 ? 'the release'
-    : channelFeeds.length > 1 && plural(channelFeeds.length, 'release', 'releases');
-  const tracks = places.filter((place) => place.kind !== 'channel' && credited(place)).length;
-  const location = joinList([channels, tracks > 0 && plural(tracks, 'track', 'tracks')].filter(Boolean));
-  const credits = location
-    ? `${roles.length ? joinList(roles.map(capital)) : 'Credited'} on ${location} of ${plural(creditFeeds.length, 'feed', 'feeds')}`
-    : 'No credits yet';
-  const wallets = (person.wallets || []).flatMap((wallet) => wallet.members?.length
-    ? wallet.members : [{ recipient_type: wallet.recipient_type }]);
-  const lnurl = wallets.filter(isLnaddress).length;
-  const node = wallets.length - lnurl;
-  const addresses = joinList([lnurl > 0 && plural(lnurl, 'LNURL address', 'LNURL addresses'), node > 0 && plural(node, 'node address', 'node addresses')].filter(Boolean)) || 'No payment address yet';
-  return [
-    { title: 'Credits', lines: [credits], tab: 'feeds' },
-    { title: 'Payment addresses', lines: [addresses], tab: 'payment' },
-    { ...checkRow(person), tab: 'check' },
-  ];
+  return [checkRow(person)];
 }
 
 // ---- The section "Where this person is" (ADR 0203) ----

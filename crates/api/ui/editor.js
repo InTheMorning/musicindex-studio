@@ -767,7 +767,7 @@ function ProfileBody({ profile }) {
 // `null` removes the key. `picked` has the profile name and picture that the
 // user chose to use. The page of a person sets `offerPeople` to false, because
 // a key of a different person is a merge (ADR 0137 item 3).
-export function NostrSheet({ open, value, feedId, person, offerPeople = true, onSet, onClose }) {
+export function NostrSheet({ open, value, feedId, person, startQuery, offerPeople = true, onSet, onClose }) {
   const ref = useSheet(open);
   const session = useContext(SessionContext);
   const mine = session && session.session && session.session.pubkey ? npubOf(session.session.pubkey) : null;
@@ -783,16 +783,23 @@ export function NostrSheet({ open, value, feedId, person, offerPeople = true, on
   const suffix = feedId ? `&feed=${feedId}` : '';
   useEffect(() => {
     if (!open) return undefined;
+    let current = true;
     setChanging(false);
-    setQuery('');
+    setQuery(startQuery || '');
     setFound(null);
     setCard(null);
     setUseName(!!person && !person.name);
     setUsePicture(!!person && !person.img);
     setPeople(null);
     if (offerPeople) api('/people').then(setPeople, () => setPeople(null));
-    if (!value) return undefined;
-    let current = true;
+    if (startQuery && startQuery.trim()) {
+      const text = startQuery.trim();
+      search.run(async () => {
+        const result = await api(`/nostr/profiles?q=${encodeURIComponent(text)}${suffix}`);
+        if (current) setFound(result);
+      });
+    }
+    if (!value) return () => { current = false; };
     api(`/nostr/profiles?q=${encodeURIComponent(value)}${suffix}`).then(
       (answer) => { if (current) setCard({ profile: answer.profiles.find((p) => p.npub === value) || null }); },
       () => { if (current) setCard({ profile: null }); },

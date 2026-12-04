@@ -26,6 +26,17 @@ test('the leave sheet of a person has the texts of ADR 0116 item 8', () => {
   assert.equal(entry.cancel, 'Keep Editing');
 });
 
+test('a page with another name needs the confirmation of ADR 0294 item 9', () => {
+  assert.deepEqual(CONFIRMS.linkOtherPage('Mary Kate', 'Other Page', 'Artist'), {
+    title: 'Link to a page with another name?',
+    text: 'The person is "Mary Kate". The page is "Other Page · Artist". Studio links the page and puts its title in the field Name.',
+    action: 'Link Anyway',
+    role: 'primary',
+  }, 'ADR 0294 item 9: name both values and ask before linking. Fix linkOtherPage in crates/api/ui/confirms.js.');
+  assert.equal(confirmButtons(CONFIRMS.linkOtherPage('Mary Kate', 'Other Page', 'Artist'))[0].label, 'Cancel',
+    'ADR 0294 item 9: keep Cancel before Link Anyway. Fix the confirmation entry in crates/api/ui/confirms.js.');
+});
+
 test('the live show removal confirm follows ADR 0255 item 38', () => {
   const pending = CONFIRMS.removeLiveShow('Show title', { status: 'pending' });
   assert.deepEqual(pending, {

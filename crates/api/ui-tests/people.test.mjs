@@ -9,29 +9,49 @@ import {
   addressMenu, recipientAddressMenu,
   nicknameBody, afterNicknameSave,
   addressErrorView,
-  profileRows, linkSection,
+  profileRows, linkSection, personPageLinkModel, personPageNeedsConfirmation, nostrStartQuery,
 } from '../ui/people.js';
 import { shortKey } from '../ui/nostrkey.js';
 import { pageSequence, tierError } from '../ui/pages.js';
 
-test('Profile starts with credits, payment addresses and feed check rows', () => {
+test('Profile has only the feed check row (ADR 0294 items 1 and 2)', () => {
   const person = { feeds: 1, places: [{ feed_id: 4, places: [
     { kind: 'channel', roles: ['host'] }, { kind: 'item', roles: ['vocalist'] },
   ] }], wallets: [{ recipient_type: 'lnaddress' }, { recipient_type: 'node' }] };
   assert.deepEqual(profileRows(person), [
-    { title: 'Credits', lines: ['Host and Vocalist on the release and 1 track of 1 feed'], tab: 'feeds' },
-    { title: 'Payment addresses', lines: ['1 LNURL address and 1 node address'], tab: 'payment' },
-    { title: 'Check your feeds', lines: [{ text: 'Each feed is correct', error: false }], count: '1 feed', tab: 'check' },
-  ], 'ADR 0272 item 10: show the three Profile rows with their summaries and tabs. Fix profileRows in crates/api/ui/people.js.');
-  const payeeToo = { ...person, places: [...person.places, { feed_id: 5, places: [{ kind: 'channel', roles: [] }] }] };
-  assert.equal(profileRows(payeeToo)[0].lines[0], 'Host and Vocalist on the release and 1 track of 1 feed',
-    'ADR 0272 item 10: count only the feeds with a credit. Fix profileRows in crates/api/ui/people.js.');
-  const two = { ...person, places: [...person.places, { feed_id: 6, places: [{ kind: 'channel', roles: ['host'] }] }] };
-  assert.equal(profileRows(two)[0].lines[0], 'Host and Vocalist on 2 releases and 1 track of 2 feeds',
-    'ADR 0274 item 2: more than one feed with a channel credit gives "N releases". Fix profileRows in crates/api/ui/people.js.');
-  const empty = profileRows({ places: [], wallets: [] });
-  assert.equal(empty[0].lines[0], 'No credits yet', 'ADR 0272 item 10: show the empty credits summary. Fix profileRows in crates/api/ui/people.js.');
-  assert.equal(empty[1].lines[0], 'No payment address yet', 'ADR 0272 item 10: show the empty address summary. Fix profileRows in crates/api/ui/people.js.');
+    { title: 'Check your feeds', lines: [{ text: 'Each feed is correct', error: false }], count: '1 feed' },
+  ], 'ADR 0294 items 1 and 2: show only Check your feeds on Profile. Fix profileRows in crates/api/ui/people.js.');
+  assert.deepEqual(profileRows({ places: [], wallets: [] }), [
+    { title: 'Check your feeds', lines: [{ text: 'Each feed is correct', error: false }], count: '0 feeds' },
+  ], 'ADR 0294 items 1 and 2: keep the feed check row when the person has no values. Fix profileRows in crates/api/ui/people.js.');
+});
+
+test('the person link model groups name matches and counts other pages (ADR 0294 items 4 to 6)', () => {
+  const person = { name: 'Mary Kate', nickname: 'MK', credit_names: [{ name: 'Mary Ultra' }] };
+  const feeds = [
+    { id: 1, medium: 'publisher', title: '  mk ', publisher_roles: ['artist'] },
+    { id: 2, medium: 'publisher', title: 'Mary Ultra', publisher_roles: ['label'] },
+    { id: 3, medium: 'publisher', title: 'Other Page', publisher_roles: ['artist'] },
+    { id: 4, medium: 'publisher', title: 'Mary Kate', publisher_roles: ['hosting'] },
+    { id: 5, medium: 'publisher', title: 'No Role Page', publisher_roles: [] },
+  ];
+  const model = personPageLinkModel(person, feeds);
+  assert.equal(model.matchingTitle, 'Pages with this name',
+    'ADR 0294 item 4: name the first group Pages with this name. Fix personPageLinkModel in crates/api/ui/people.js.');
+  assert.deepEqual(model.matching.map((page) => page.id), ['1', '2'],
+    'ADR 0294 item 4: match the name, nickname and credit name without case or edge space differences. Fix personPageLinkModel in crates/api/ui/people.js.');
+  assert.deepEqual(model.other.map((page) => page.id), ['5', '3'],
+    'ADR 0294 item 6 and ADR 0132 item 6: put the other pages of linkChoices, also a page with no role, in the closed fold. Fix personPageLinkModel in crates/api/ui/people.js.');
+  assert.equal(model.otherTitle, 'Other pages in your collection (2)',
+    'ADR 0294 item 6: give the closed fold its page count. Fix personPageLinkModel in crates/api/ui/people.js.');
+  assert.equal(personPageLinkModel({ name: 'Mary Kate' }, []).emptyText, 'No page has the name "Mary Kate".',
+    'ADR 0294 item 5: name the missing page. Fix personPageLinkModel in crates/api/ui/people.js.');
+  assert.equal(personPageNeedsConfirmation(model.matching[0], model.matching), false,
+    'ADR 0294 item 8: link a matching page without confirmation. Fix personPageNeedsConfirmation in crates/api/ui/people.js.');
+  assert.equal(personPageNeedsConfirmation(model.other[0], model.matching), true,
+    'ADR 0294 item 9: require confirmation for a page from the fold. Fix personPageNeedsConfirmation in crates/api/ui/people.js.');
+  assert.equal(nostrStartQuery(person.name), 'Mary Kate',
+    'ADR 0294 item 13: start the person key search with the person name. Fix nostrStartQuery in crates/api/ui/people.js.');
 });
 
 test('an empty linked-pages section has only its add row', () => {
@@ -298,7 +318,7 @@ import {
   initials, personMatches, filterPeople, filterPayees, payeesWithNoPerson, peopleOrder, openChanges, changeTitle, feedsToWrite,
   whereEntries, whereSummary, whereLine,
   changeRow, afterDiscard, afterMissing, memberChoices, creditItemRow, payeeItemRow, toggledItem, dismissBody, addPersonBody,
-  addPersonView, addPersonSelection, addPersonPlan, findPersonPageModel, linkName,
+  addPersonView, addPersonSelection, addPersonPlan, linkName,
 } from '../ui/people.js';
 
 test('the Add a Person view searches People and gives its button text', () => {
@@ -376,12 +396,6 @@ test('a link replaces the name with the title of the page', () => {
   assert.deepEqual(fillPatch(rows, ['name'], pending), { name: 'Matt Finlay' });
   assert.equal(fillRows({ title: 'Matt', wallets: [], npub: null }, pending)[0].selectable, false,
     'ADR 0163 item 15: the same name gives no change. Fix fillRows in crates/api/ui/people.js.');
-});
-
-test('Find on Music Index lists user pages before result groups', () => {
-  const own = [{ title: 'My Label' }];
-  const groups = [{ level: 'artist', heading: 'Artists', rows: [{ title: 'Other Artist' }] }];
-  assert.deepEqual(findPersonPageModel(own, groups).map((section) => section.id), ['own', 'results']);
 });
 
 test('the search matches the name, an address and a key, with no regard to capitals', () => {

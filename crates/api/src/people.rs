@@ -105,6 +105,8 @@ fn person_json(
         value["pays"] = json!(uses.pays);
         value["credited"] = json!(uses.credited);
         value["places"] = json!(uses.places);
+        // ADR 0294 items 10 to 12: give the role-list pairs of the person's credits.
+        value["credit_roles"] = json!(people::credit_roles(collection, person)?);
         // ADR 0140 item 3: where each credit name is in the feeds.
         value["credit_name_uses"] = json!(people::credit_name_uses(collection, person)?);
         value["key_uses"] = json!(people::key_uses(collection, person)?);

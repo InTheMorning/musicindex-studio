@@ -2693,6 +2693,56 @@ pub struct CreditNameUse {
     pub roles: Vec<String>,
 }
 
+/// A role-list pair that a credit of a person uses (ADR 0294 item 10).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct CreditRole {
+    /// The role group from the role list.
+    pub group: &'static str,
+    /// The role from the role list.
+    pub role: &'static str,
+}
+
+/// The role-list pairs of credits of `person`, in role-list order.
+///
+/// The function reads the credit index. It gives each pair once and ignores
+/// roles that are not in the role list.
+///
+/// # Errors
+///
+/// Gives a [`CollectionError`] when the collection cannot be read.
+pub fn credit_roles(
+    collection: &Collection,
+    person: &Person,
+) -> Result<Vec<CreditRole>, CollectionError> {
+    // Each pair that a credit of the person has. A credit with a role and no
+    // group gives each group of the list that holds the role.
+    let mut found: HashSet<(String, String)> = HashSet::new();
+    for row in person_credits(collection, person, &person_normal_names(person))? {
+        let role = normal_name(&row.role);
+        if row.group.trim().is_empty() {
+            for group in crate::roles::groups_of(&row.role) {
+                found.insert((normal_name(group), role.clone()));
+            }
+        } else {
+            found.insert((normal_name(&row.group), role));
+        }
+    }
+    Ok(crate::roles::groups()
+        .iter()
+        .flat_map(|group| {
+            let found = &found;
+            group.roles.iter().filter_map(move |role| {
+                found
+                    .contains(&(normal_name(group.name), normal_name(role)))
+                    .then_some(CreditRole {
+                        group: group.name,
+                        role,
+                    })
+            })
+        })
+        .collect())
+}
+
 fn credit_name_matches(credit: &CreditName, row: &CreditRow) -> bool {
     normal_name(&credit.name) == normal_name(&row.name)
 }
@@ -5465,6 +5515,55 @@ mod tests {
                 },
             ],
             "ADR 0279 item 1: count a same-name credit even when its href differs."
+        );
+    }
+
+    #[test]
+    fn credit_roles_are_unique_case_insensitive_and_in_role_list_order() {
+        let collection = Collection::open_in_memory().unwrap();
+        credit(&collection, 1, "Ann", "Editor", "", "");
+        credit(&collection, 1, "Ann", "not a listed role", "", "");
+        credit(&collection, 2, "Ann", " editor ", "", "");
+        credit(&collection, 2, "Ann", "Vocalist", "", "");
+        let id = add_person(&collection, &fields("Ann")).unwrap();
+        add_credit_name(&collection, id, "Ann", "").unwrap();
+
+        assert_eq!(
+            credit_roles(&collection, &person(&collection, id).unwrap()).unwrap(),
+            [
+                CreditRole {
+                    group: "Music",
+                    role: "Vocalist",
+                },
+                CreditRole {
+                    group: "Writing",
+                    role: "Editor",
+                },
+                CreditRole {
+                    group: "Video Post-Production",
+                    role: "Editor",
+                },
+            ],
+            "ADR 0294 items 10 and 11: return each listed pair once in role-list order, ignoring case and unknown roles. Match credits to roles::groups()."
+        );
+    }
+
+    #[test]
+    fn a_credit_role_with_a_group_gives_only_that_pair() {
+        let collection = Collection::open_in_memory().unwrap();
+        credit(&collection, 1, "Ann", "Editor", "", "");
+        collection
+            .db()
+            .execute("UPDATE feed_credits SET grp = 'Writing'", [])
+            .unwrap();
+        let id = add_person(&collection, &fields("Ann")).unwrap();
+        assert_eq!(
+            credit_roles(&collection, &person(&collection, id).unwrap()).unwrap(),
+            [CreditRole {
+                group: "Writing",
+                role: "Editor",
+            }],
+            "ADR 0294 item 10: a credit with a group gives only its own pair. Match the group of the credit in credit_roles."
         );
     }
 

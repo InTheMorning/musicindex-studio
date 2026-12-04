@@ -47,7 +47,7 @@ import {
   CHECK_TITLE, checkSummary, differenceBlocks, openLabel, useValuesLabel,
   recipientChoices, creditChoices, fundingChoices, ALREADY_VALUE, FIND_HINT, FIND_EMPTY, FIND_WAIT, FILL_NOTE, lookupGroups, lookupKind, hasLine, fillRows, splitFillRows, linkName, linkRow, linkFillButton, VALUES_WAIT, ALREADY_LINKED, fillPatch, fillSource, musicindexFeedUrl,
   creditOffers, creditAddTitle, creditRemoveTitle, creditAddNote, creditPublicNote, creditRemoveNote, creditOperation, REMOVE_CREDIT_OPERATION,
-  addressErrorView, lookupAddress, showFindEmpty, addPersonView, addPersonSelection, addPersonPlan, findPersonPageModel,
+  addressErrorView, lookupAddress, showFindEmpty, addPersonView, addPersonSelection, addPersonPlan, personPageLinkModel, personPageNeedsConfirmation, nostrStartQuery,
 } from './people.js';
 import { addressPanelView, repairAddresses, peoplePanelView, proposalsPanelView } from './feedcheck.js';
 import { eachLimited } from './outsidecheck.js';
@@ -738,11 +738,11 @@ function usePerson(id) {
 // The sheet "Find on Music Index: {name}" (ADR 0117 items 2 to 4, ADR 0163
 // items 1 to 4). It is open while `query` is not null. Its search runs when it
 // opens, and 300 ms after each change of the text.
-function FindSheet({ open, personId, name, feeds, values, query, onQuery, onClose, onPick, onLink }) {
+function FindSheet({ open, personId, name, feeds, person, values, mode, query, onQuery, onSearch, onClose, onPick, onLink }) {
   const ref = useSheet(open);
   return html`<dialog ref=${ref} class="sheet search-sheet" aria-labelledby="find-title" onClose=${onClose}>
-    ${open && html`<${FindForm} personId=${personId} name=${name} feeds=${feeds} values=${values} query=${query} onQuery=${onQuery}
-      onCancel=${() => ref.current.close()} onPick=${onPick} onLink=${(patch) => { onLink(patch); ref.current.close(); }} />`}
+    ${open && html`<${FindForm} personId=${personId} name=${name} feeds=${feeds} person=${person} values=${values} mode=${mode} query=${query} onQuery=${onQuery} onSearch=${onSearch}
+      onCancel=${() => ref.current.close()} onPick=${onPick} onLink=${async (patch) => { await onLink(patch); ref.current.close(); }} />`}
   </dialog>`;
 }
 
@@ -778,29 +778,38 @@ export function useLookup(query, path) {
   return { rows, feeds, note, searched, searchedFor, error };
 }
 
-function FindForm({ personId, name, feeds, values, query, onQuery, onCancel, onPick, onLink }) {
-  const { rows, note, searched, searchedFor, error } = useLookup(query, `/people/${personId}/musicindex`);
+function FindForm({ personId, name, feeds, person, values, mode, query, onQuery, onSearch, onCancel, onPick, onLink }) {
+  const { rows, note, searched, searchedFor, error } = useLookup(mode === 'search' ? query : '', `/people/${personId}/musicindex`);
   const fields = useFieldList({ id: 'find-query', value: query, setValue: onQuery, scope: 'publisher' });
-  // A row of the fold makes the link of ADR 0159 item 1 (ADR 0163 item 3).
-  const own = linkChoices(feeds, values.members).map(([id, label]) => html`<button class="link-row" type="button" key=${id}
-    onClick=${() => onLink({ members: [...values.members, id], ...linkName(values, label) })}><span class="text"><span class="label">${label}</span></span>
-    <span class="go" aria-hidden="true">›</span></button>`);
-  return html`<header><h2 id="find-title">${`Find on Music Index: ${name}`}</h2>
+  const pages = personPageLinkModel(person, feeds, values.members);
+  const selectPage = async (page) => {
+    if (personPageNeedsConfirmation(page, pages.matching)
+      && !await askConfirm(CONFIRMS.linkOtherPage(name, page.title, page.type))) return;
+    await onLink({ members: [...values.members, page.id], ...linkName(values, page.title) });
+  };
+  const pageRow = (page) => html`<button class="link-row" type="button" key=${page.id}
+    onClick=${() => selectPage(page)}><span class="text"><span class="label">${page.label}</span></span>
+    <span class="go" aria-hidden="true">›</span></button>`;
+  return html`<header><h2 id="find-title">${mode === 'link' ? `Link ${name} to a page` : `Find on Music Index: ${name}`}</h2>
       <button class="button quiet icon-button" type="button" aria-label="Close" onClick=${onCancel}>✕</button></header>
     <div class="body">
-      <section class="page-section pinned-form"><div class="group rows"><${Field} id="find-query" label="Name" type="search" value=${query}
-        ...${fields.input}>${fields.list}<//></div>
-      <p class="hint">${FIND_HINT}</p></section>
+      ${mode === 'search' && html`<section class="page-section pinned-form"><div class="group rows"><${Field} id="find-query" label="Name" type="search" value=${query}
+        ...${fields.input}>${fields.list}<//></div><p class="hint">${FIND_HINT}</p></section>`}
+      <section class="page-section"><h2>${pages.matchingTitle}</h2>
+        ${pages.matching.length ? html`<div class="group">${pages.matching.map(pageRow)}</div>`
+          : html`<p class="empty">${pages.emptyText}</p>`}</section>
+      <${PickFold} id=${`other-person-pages-${personId}`} title=${pages.otherTitle} startOpen=${false}
+        rows=${pages.other.map(pageRow)} />
+      ${mode === 'link' && html`<div class="group"><button class="button link" type="button" onClick=${() => onSearch(name)}>Find on Music Index</button></div>`}
+      ${mode === 'search' && html`
       <${ErrorNotice} error=${error} />
-      ${findPersonPageModel(own, rows === null ? [] : lookupGroups(rows)).map((section, index) => section.id === 'own'
-        ? html`<${PickFold} key="find-own" id="find-own" title="Your artist and label pages" rows=${section.rows} />`
-        : html`<section class="page-section" key=${`${section.group.level}-${index}`}>
-          <h2>${section.group.heading}</h2><p class="hint">${section.group.note}</p>
-          <div class="group">${section.group.rows.map((row) => html`<${LookupRow} key=${row.feed_guid} row=${row} onClick=${() => onPick(row)} />`)}</div>
+      ${(rows === null ? [] : lookupGroups(rows)).map((group, index) => html`<section class="page-section" key=${`${group.level}-${index}`}>
+          <h2>${group.heading}</h2><p class="hint">${group.note}</p>
+          <div class="group">${group.rows.map((row) => html`<${LookupRow} key=${row.feed_guid} row=${row} onClick=${() => onPick(row)} />`)}</div>
         </section>`)}
       ${rows === null && html`<p class="empty" role="status">${FIND_WAIT}</p>`}
       ${note && html`<p class="hint" role="status">${note.message}</p>`}
-      ${showFindEmpty({ rows, error, searched, query, searchedFor, listOpen: fields.open }) && html`<p class="empty">${FIND_EMPTY}</p>`}
+      ${showFindEmpty({ rows, error, searched, query, searchedFor, listOpen: fields.open }) && html`<p class="empty">${FIND_EMPTY}</p>`}`}
     </div>
     <footer><button class="button" type="button" onClick=${onCancel}>Cancel</button></footer>`;
 }
@@ -923,6 +932,7 @@ export function PersonPage({ id, feeds, go, view, tab: requestedTab }) {
   // change set of these sheets.
   const [offers, setOffers] = useState([]);
   const [offerTotal, setOfferTotal] = useState(0);
+  const openPersonSearch = () => setFinding({ mode: 'search', query: person.name });
   const made = useRef([]);
   const loadMore = () => api(`/people/${id}/more`).then((r) => { setMore(r.items || []); setMoreError(null); }, (e) => { setMore([]); setMoreError(e); });
   // "Add a Nostr Key" adds the key that the sheet "Find a Nostr profile" picks (ADR 0123).
@@ -1142,9 +1152,9 @@ export function PersonPage({ id, feeds, go, view, tab: requestedTab }) {
     head: () => html`<${Fragment}><header class="person-head"><${PersonArt} person=${person} large />
       <div class="text"><div class="person-name-line"><h1>${displayName(shown || person)}</h1><button class="button quiet icon-button" type="button" aria-label="Change the Nickname" onClick=${() => setNicknameOpen(true)}><${Icon} name="pencil" /></button></div>
         ${(profile.role || profile.members.length > 0 || findButton.inRoleLine) && html`<p class="hint">${profile.role}${profile.role && profile.members.length > 0 && ' · '}${profile.members.map((m, i) =>
-          html`${i > 0 && ', '}<span class=${`dot ${m.dot || 'feed'}`} aria-hidden="true"></span><button class="button link" type="button" onClick=${() => go({ name: 'feed', id: m.id })}>${m.title}</button>${m.role && ` · ${m.role}`}`)}${findButton.inRoleLine && html`${(profile.role || profile.members.length > 0) && ' · '}<button class="button link" type="button" onClick=${() => setFinding(person.name)}>${findButton.label}</button>`}</p>`}
+          html`${i > 0 && ', '}<span class=${`dot ${m.dot || 'feed'}`} aria-hidden="true"></span><button class="button link" type="button" onClick=${() => go({ name: 'feed', id: m.id })}>${m.title}</button>${m.role && ` · ${m.role}`}`)}${findButton.inRoleLine && html`${(profile.role || profile.members.length > 0) && ' · '}<button class="button link" type="button" onClick=${openPersonSearch}>${findButton.label}</button>`}</p>`}
       </div></header>
-      ${!findButton.inRoleLine && html`<div class="actions"><button class="button action" type="button" onClick=${() => setFinding(person.name)}>${findButton.label}</button></div>`}<//>`,
+      ${!findButton.inRoleLine && html`<div class="actions"><button class="button action" type="button" onClick=${openPersonSearch}>${findButton.label}</button></div>`}<//>`,
     // One entry for each feed, and one open at a time (ADR 0203, ADR 0028).
     where: () => where.length > 0 && html`<section class="page-section"><h2>Where this person is</h2>
       <div class="group">${where.map((entry, index) => {
@@ -1257,7 +1267,7 @@ export function PersonPage({ id, feeds, go, view, tab: requestedTab }) {
       ${hasPageSuggestions(fromPages) && html`<div class="actions">
         <button class="button action" type="button" onClick=${() => update(addAllPageSuggestions(pageNotes, shown))}>Add All Suggestions</button>
       </div>`}
-      <div class="group"><${AddRow} title="Link to an Artist or Label Page" onClick=${() => setFinding(person.name)} /></div></section>`;
+      <div class="group"><${AddRow} title="Link to Their Artist or Label Page" onClick=${() => setFinding({ mode: 'link', query: person.name })} /></div></section>`;
     },
     change: () => html`<section class="page-section"><h2>Change your feeds</h2>
       <p class="hint">${CHANGE_NOTE}</p>
@@ -1296,14 +1306,15 @@ export function PersonPage({ id, feeds, go, view, tab: requestedTab }) {
     onAdded=${() => { reload(); loadSuggestions(); loadMore(); }} />
   <${LinkSheet} kind=${linking === 'keys' ? null : linking} personId=${person.id} onClose=${() => setLinking(null)}
     onAdded=${() => { reload(); loadSuggestions(); loadMore(); }} />
-  <${NostrSheet} open=${linking === 'keys'} value=${null} offerPeople=${false} onSet=${(npub) => { if (npub) addKey(npub); }}
+  <${NostrSheet} open=${linking === 'keys'} value=${null} startQuery=${nostrStartQuery(person.name)} offerPeople=${false} onSet=${(npub) => { if (npub) addKey(npub); }}
     onClose=${() => setLinking(null)} />
   <${MergeSheet} open=${merging} person=${person} onClose=${() => setMerging(false)}
     onMerged=${(other) => { setMergeNotice(other); setMerging(false); reload(); loadMore(); loadSuggestions(); }} />
-  <${FindSheet} open=${finding !== null && picked === null} personId=${person.id} name=${person.name} feeds=${feeds} values=${shown} query=${finding || ''}
-    onQuery=${setFinding} onClose=${() => setFinding(null)} onPick=${setPicked} onLink=${update} />
+  <${FindSheet} open=${finding !== null && picked === null} personId=${person.id} name=${person.name} feeds=${feeds} person=${person} values=${shown}
+    mode=${finding?.mode || 'search'} query=${finding?.query || ''} onQuery=${(query) => setFinding((current) => ({ ...current, query }))}
+    onSearch=${(query) => setFinding({ mode: 'search', query })} onClose=${() => setFinding(null)} onPick=${setPicked} onLink=${update} />
   <${ValuesSheet} personId=${person.id} row=${picked} feeds=${feeds} shown=${shown}
-    onBack=${() => { setPicked(null); setFinding(person.name); }} onClose=${() => setPicked(null)} onFill=${fill} />
+    onBack=${() => { setPicked(null); setFinding({ mode: 'search', query: person.name }); }} onClose=${() => setPicked(null)} onFill=${fill} />
   <${NicknameSheet} open=${nicknameOpen} value=${shown.nickname} onChange=${async (nickname) => {
     const previousNickname = saved.nickname;
     const base = saved;

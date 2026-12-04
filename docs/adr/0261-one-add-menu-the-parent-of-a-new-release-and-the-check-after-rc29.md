@@ -6,7 +6,7 @@
 - Accepted: 2026-11-25. The global decision on ADR overuse (musicindex-research `df7b823`) sets one current ADR for an area after three changes. This ADR makes no new decision. It restates each live rule of the ADRs that it supersedes, with each subsequent change.
 - Supersedes: [ADR 0230](../archive/adr/0230-one-add-menu-the-parent-of-a-new-release-and-the-check-after-rc29.md), One Add Menu, The Parent Of A New Release, And The Check After rc.29.
 - Changed by: [ADR 0295](0295-catalog-and-overview.md) items 29 and 108, on 2026-12-03. It restates the change of the archived [ADR 0282](../archive/adr/0282-catalog-and-overview.md) items 29 and 108 of 2026-11-30, which restates the archived [ADR 0263](../archive/adr/0263-overview-is-the-start-page-and-each-page-keeps-the-sequence-of-its-feed.md) item 1 of 2026-11-25. The button **＋ Add** is in the head of Overview (item 3).
-- Changed by: [ADR 0284](0284-the-buttons-of-the-retire-block-are-on-their-steps.md) items 1 and 8 to 10, on 2026-11-30. A feed with a done delete does not show the Retire block. Its notice has only **Put the File Back** (item 27).
+- Changed by: [ADR 0299](0299-feed-moves-and-retirement.md) items 123, 124, 127 and 140, on 2026-12-03. It restates the change of the archived [ADR 0284](../archive/adr/0284-the-buttons-of-the-retire-block-are-on-their-steps.md) items 1 and 8 to 10 of 2026-11-30. A feed with a done delete does not show the Retire block. Its notice has only **Put the File Back** (item 27).
 - Revised: 2026-11-30 by operator decision ([finding 30](../reviews/2026-11-23-ui-findings.md)). Item 7: the button **{Type} Page** goes, and the feed address opens the feed file.
 - Uses: [ADR 0164](0164-the-releases-of-a-publisher-feed-have-an-add-row.md), the add row of a publisher page. [ADR 0211](0211-studio-follows-a-move-that-a-different-studio-made.md) item 16, the notice **Use This File Host**. [ADR 0287](0287-library-and-file-operations.md) items 14 to 17, the remote records.
 
@@ -66,14 +66,14 @@
 
 20. **Add to the Draft** of **Move This Release…** keeps the earlier value of `files_connector_id` with the draft. Then it changes the value.
 21. A discard of the draft puts back the earlier value. A write clears the kept value. Open for a review by the operator: a value that only the write sets is cleaner, but `host_operations` must then read the pending value for "Media files only". This ADR selects the kept value because it is the smaller change.
-22. The move plan counts the old copies of each media file that the move uses on the target host. This includes a file that is there ("Already on {host}"). The sheet then shows "Old files" and the check box of ADR 0283 item 80 for these copies.
+22. The move plan counts the old copies of each media file that the move uses on the target host. This includes a file that is there ("Already on {host}"). The sheet then shows "Old files" and the check box of ADR 0299 item 80 for these copies.
 23. When the plan has no old copy, the route keeps no hold, also when the request has `delete_later`.
 24. The first sheet of **Delete from File Host…** clears the error of the last try when it opens.
 
 ### The Text About Music Index (Finding 7)
 
 25. The third row of the sheet "What do you want to do?" has the text "Music Index does not hold this feed." It replaces "Music Index removed the entry.".
-26. The state point of the sheet "Delete the Feed File" has the same text. The rule of ADR 0283 items 101 and 106 does not change: Studio deletes a feed file only when Music Index does not hold the feed.
+26. The state point of the sheet "Delete the Feed File" has the same text. The rule of ADR 0299 items 101 and 106 does not change: Studio deletes a feed file only when Music Index does not hold the feed.
 
 ### After A Delete (Findings 10 To 12)
 

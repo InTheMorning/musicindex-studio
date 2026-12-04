@@ -187,8 +187,7 @@ This is the index of the project documents. The user guide is in the root [READM
 - [ADR 0280: A People value is a proposal, and a changed field shows its change](adr/0280-a-people-value-is-a-proposal-and-a-changed-field-shows-its-change.md)
 - [ADR 0281: A track page has tabs, and the profile of a person holds its values](adr/0281-a-track-page-has-tabs-and-the-profile-of-a-person-holds-its-values.md)
 - [ADR 0295: Catalog and Overview](adr/0295-catalog-and-overview.md)
-- [ADR 0283: Feed moves and retirement](adr/0283-feed-moves-and-retirement.md)
-- [ADR 0284: The buttons of the Retire block are on their steps](adr/0284-the-buttons-of-the-retire-block-are-on-their-steps.md)
+- [ADR 0299: Feed moves and retirement](adr/0299-feed-moves-and-retirement.md)
 - [ADR 0285: A release that was never written is discarded](adr/0285-a-release-that-was-never-written-is-discarded.md)
 - [ADR 0287: Library and file operations](adr/0287-library-and-file-operations.md)
 - [ADR 0288: Studio takes each change from outside at the start](adr/0288-studio-takes-each-change-from-outside-at-the-start.md)
@@ -643,6 +642,8 @@ Superseded decisions. Read them for research only. They bind no change.
 - [ADR 0180: The Files page has a folder picker and one step for each copy](archive/adr/0180-the-files-page-has-a-folder-picker-and-one-step-for-each-copy.md), superseded by ADR 0287
 - [ADR 0195: Restore the hosted copy is destructive](archive/adr/0195-restore-the-hosted-copy-is-destructive.md), superseded by ADR 0287
 - [ADR 0231: A new release writes its artist page, and the files of a restored release](archive/adr/0231-a-new-release-writes-its-artist-page-and-the-files-of-a-restored-release.md), superseded by ADR 0287
+- [ADR 0283: Feed moves and retirement](archive/adr/0283-feed-moves-and-retirement.md), superseded by ADR 0299
+- [ADR 0284: The buttons of the Retire block are on their steps](archive/adr/0284-the-buttons-of-the-retire-block-are-on-their-steps.md), superseded by ADR 0299
 - [ADR 0009: Studio connects to hosts and moves files between them](archive/adr/0009-studio-connects-to-hosts-and-moves-files.md), superseded by ADR 0283
 - [ADR 0021: The public address of a feed](archive/adr/0021-public-address-of-a-feed.md), superseded by ADR 0283
 - [ADR 0067: A read-only feed opens in the editor](archive/adr/0067-a-read-only-feed-opens-in-the-editor.md), superseded by ADR 0283

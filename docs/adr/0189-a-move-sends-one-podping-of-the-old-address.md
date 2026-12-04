@@ -8,7 +8,7 @@
 - Revised: 2026-11-12 by the operator, through the questionnaire, in the human check of this record. Item 7 adds a status tag to the line. The operator selected the tag with a ring. The planning model selected the Success color of musicindex ADR 0068 R-STATUS-1 for the sent tag.
 - Changes: [ADR 0052](../archive/adr/0052-announcements-through-the-podcast-index-hub.md) item 8, the two addresses of a move write.
 - Changes: [ADR 0184](0184-after-a-move-studio-shows-the-podping-of-the-move.md) item 6, one line for each address, and item 10, the address that the button sends.
-- Uses: [ADR 0283](0283-feed-moves-and-retirement.md) items 64 to 70 for the tag `itunes:new-feed-url`. Stophammer ADR 0052 for the move of a record in Music Index.
+- Uses: [ADR 0299](0299-feed-moves-and-retirement.md) items 64 to 70 for the tag `itunes:new-feed-url`. Stophammer ADR 0052 for the move of a record in Music Index.
 
 ## Context
 

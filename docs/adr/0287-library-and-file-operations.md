@@ -22,7 +22,7 @@
 - Uses: [ADR 0043](0043-phase-9-connectors-and-the-interface-change.md) items 7 to 9 for the confirmation of the new files. [ADR 0193](0193-a-destructive-button-is-the-first-button-of-its-row.md) for the place of a destructive button.
 - Uses: [ADR 0204](0204-feed-files-moves-and-the-server.md) for the remote files, the downloads, the folder scan, the pointer file and the server library. [ADR 0255](0255-publisher-feeds-announcements-and-show-grants.md) for the links and the announcements.
 - Uses: [ADR 0223](0223-a-split-in-shares-or-percent-a-release-search-and-one-tap-on-a-phone.md) item 10 for **Choose Folder…** of the first-run library sheet. [ADR 0277](0277-shell-and-navigation.md) items 5 and 61 for the access rule and the tiers. ADR 0277 items 97 to 99, 104 and 105 for the start folder of the folder dialog and the routes of the desktop app.
-- Uses: [ADR 0234](0234-a-new-release-is-written-with-its-pages-and-a-one-sided-link-is-reported.md) items 3 to 5 and [ADR 0251](0251-review-writes-the-two-sides-of-a-changed-link.md) items 1 to 8 for the rows of the linked feeds in Review. [ADR 0295](0295-catalog-and-overview.md) for the Catalog and the group Releases. [ADR 0283](0283-feed-moves-and-retirement.md) for the moves, the old files of a move and the delete. [ADR 0284](0284-the-buttons-of-the-retire-block-are-on-their-steps.md) items 1, 8 and 9 for the Retire block and the notice of a deleted feed.
+- Uses: [ADR 0234](0234-a-new-release-is-written-with-its-pages-and-a-one-sided-link-is-reported.md) items 3 to 5 and [ADR 0251](0251-review-writes-the-two-sides-of-a-changed-link.md) items 1 to 8 for the rows of the linked feeds in Review. [ADR 0295](0295-catalog-and-overview.md) for the Catalog and the group Releases. [ADR 0299](0299-feed-moves-and-retirement.md) for the moves, the old files of a move and the delete, and items 123, 124 and 127 for the Retire block and the notice of a deleted feed.
 - Uses: musicindex ADR 0080 R-ACT-3 and musicindex ADR 0064 R-ACT-8 for a destructive button. musicindex ADR 0054 R-LIST-13 and R-LIST-14 for the sort names. musicindex ADR 0068 R-STATUS-1 for the warning style.
 - Source: the archived ADRs keep their context, their sources, their alternatives and the operator selection of each rule.
 - Changed by: [ADR 0293](0293-a-file-host-for-an-upload-by-hand.md) items 3, 9 to 11, 17 and 24, on 2026-12-03. Item 59: no self link on a `manual` file host with no address on a replace. A hosted file keeps its own record.
@@ -38,7 +38,7 @@ This ADR restates each live rule of the nine ADRs in one document, with each cha
 Other current ADRs already restate some rules of the nine ADRs. This ADR does not restate those rules again, and the item map names the owner:
 
 - ADR 0204 item 1 restates ADR 0179 items 1 and 2. ADR 0204 item 25 answers ADR 0035 item 4. ADR 0204 items 22 and 43 restate ADR 0105 items 14 and 20.
-- ADR 0283 item 76 restates ADR 0177 item 3 and ADR 0180 item 2. ADR 0283 items 82 and 83 restate ADR 0180 items 3, 15 and 16.
+- ADR 0299 item 76 restates ADR 0177 item 3 and ADR 0180 item 2. ADR 0299 items 82 and 83 restate ADR 0180 items 3, 15 and 16.
 
 ADR 0231 has its second area in "Review, write and announcements". This ADR restates each live rule of ADR 0231 (items 85, 86 and 89 to 106). ADR 0255 item 8 also restates ADR 0231 items 7 to 11. The ADR of area 13 cites this ADR for these rules.
 
@@ -118,7 +118,7 @@ This ADR keeps each "Changes" line of the nine ADRs that names a current ADR. A 
 ### Writes To Hosts
 
 30. Each upload, replacement and deletion on a host is in the diff. It occurs only with the approved write (ADR 0007).
-31. The write puts the uploads and the copies first, then the feed XML, then the deletions. Before the deletions, Studio confirms each new file as ADR 0043 items 7 to 9 give. A deletion occurs only after the new feed is written and its new addresses are reachable (ADR 0283 item 152).
+31. The write puts the uploads and the copies first, then the feed XML, then the deletions. Before the deletions, Studio confirms each new file as ADR 0043 items 7 to 9 give. A deletion occurs only after the new feed is written and its new addresses are reachable (ADR 0299 item 152).
 32. Studio does not write over a file on a host. When a library file changes, Studio uploads it with a new name. The new name has the first 8 hexadecimal characters of the SHA-256 of the file before the extension, for example `01 Song.3f9a2c1d.mp3`. The first upload of a file keeps its name. It changes the address in the feed. After the write of the feed, it deletes the file that was there before.
 33. Studio deletes a file on a host only when no feed of the library refers to its address.
 34. Studio refuses a deletion of a host file while a feed of the library refers to its address. The diff names each feed that refers to it. The row of a refused deletion in the review has these properties:
@@ -141,26 +141,26 @@ This ADR keeps each "Changes" line of the nine ADRs that names a current ADR. A 
     - **Copy to {host}**: put a library file on a different host, with no change of the feed.
     - **Delete**: remove a copy from a host.
 
-    A move of a release keeps the old files until the user reviews their deletion (ADR 0283 items 80 to 89).
+    A move of a release keeps the old files until the user reviews their deletion (ADR 0299 items 80 to 89).
 
 ### The Copies Of One File
 
 39. The copy that the feed uses shows "Used by the feed". It has no button.
-40. Each other copy has **Use This Copy** and **Delete**. **Use This Copy** replaces the current address in the feed with the address of that copy. ADR 0283 item 82 gives the move of one file in two steps: **Copy to {host}**, then **Use This Copy**.
+40. Each other copy has **Use This Copy** and **Delete**. **Use This Copy** replaces the current address in the feed with the address of that copy. ADR 0299 item 82 gives the move of one file in two steps: **Copy to {host}**, then **Use This Copy**.
 41. A file row has no select menu "File host of this file" (item 21).
 42. The Files page has no entry point for the operation "Move" on one file. A user who wants one file on a different host makes the two steps of item 40, and Review shows each step.
 
 ### The Files Page
 
 43. The Files page starts with the section "File hosts". The row "Feed file" gives the name of the file host and the feed address. The row "Media files" gives the name of the default file host of the release. These rows show text, and they have no select menu.
-44. The section has **Move This Release…** and **Scan the File Hosts**. **Move This Release…** is the only control on the page that moves the feed file or the media files. ADR 0283 item 76 gives its sheet and the select menu "What moves".
-45. A move of the media files also changes the default file host of the release (item 21, ADR 0283 item 79). It also moves a file that had its own host before the migration of item 21.
+44. The section has **Move This Release…** and **Scan the File Hosts**. **Move This Release…** is the only control on the page that moves the feed file or the media files. ADR 0299 item 76 gives its sheet and the select menu "What moves".
+45. A move of the media files also changes the default file host of the release (item 21, ADR 0299 item 79). It also moves a file that had its own host before the migration of item 21.
 46. To change only the file host of new files, the user moves the media files. A release with no file on the earlier file host moves no file, and only the default changes.
 47. Below "File hosts", the section "On this computer" has one row, "Release folder". It shows the path of the release folder and **Change…**. It has no line "Not in the standard folder" and no "Move to Standard Folder", also when the path is not the standard path of item 6.
 48. The section "On this computer" also has **Scan the Library Folder**.
 49. A server that holds no assets has no library folder for the user. Its Files page has no section "On this computer" and no row "Release folder".
 50. At a narrow width, the buttons of a row go below the text of the row. A button does not cover text.
-51. The section "Old files to delete" (ADR 0283 item 83) is below "On this computer".
+51. The section "Old files to delete" (ADR 0299 item 83) is below "On this computer".
 
 ### The Folder Sheet
 
@@ -175,8 +175,8 @@ This ADR keeps each "Changes" line of the nine ADRs that names a current ADR. A 
 ### A Move Of The Feed XML
 
 59. When the feed XML goes to a different host, the feed keeps its `podcast:guid` (ADR 0008). Studio writes the feed to the new host with its new self link.
-60. When the first host can make an HTTP 301 redirect, Studio sets a redirect from the address before the move to the new address. Each connector tells if it can make a redirect (ADR 0204 item 17). A move from a read-only feed sets no redirect (ADR 0283 item 22).
-61. When it cannot, Studio writes a last version of the feed at the address before the move, with `itunes:new-feed-url`. Studio keeps that file, and item 33 does not apply to it (ADR 0204 item 20). A move from a read-only feed writes no pointer file (ADR 0283 item 22).
+60. When the first host can make an HTTP 301 redirect, Studio sets a redirect from the address before the move to the new address. Each connector tells if it can make a redirect (ADR 0204 item 17). A move from a read-only feed sets no redirect (ADR 0299 item 22).
+61. When it cannot, Studio writes a last version of the feed at the address before the move, with `itunes:new-feed-url`. Studio keeps that file, and item 33 does not apply to it (ADR 0204 item 20). A move from a read-only feed writes no pointer file (ADR 0299 item 22).
 62. All the steps of the move are in one diff. The write announces the feed as ADR 0204 item 21 and ADR 0255 item 18 give. Stophammer reads the podping, so Studio sends no separate notice to the musicindex API.
 
 ### The Move Into The Library
@@ -229,12 +229,12 @@ This ADR keeps each "Changes" line of the nine ADRs that names a current ADR. A 
 84. Two library records of one release with the same SHA-256 and the same size are one file. Studio keeps the older record and removes the newer record. It also removes the file of the newer record from the release folder when that file has the same SHA-256.
 85. A remote row and a local row of one release can be one file. This is true when the address of the remote row is on a connected file host. That address must also be the planned address of the local row on that host (item 22). The address of a copy of the local row also joins. Studio puts the address on the local row and removes the remote row.
 86. Studio does the work of items 84 and 85 at each record time of ADR 0204 item 3, and at the start. It does not do this while a draft operation names the newer record or the remote row. The Files page then shows the two records, as before.
-87. When the new host of a move has a copy of a file (item 17), the move makes no upload of that file. The draft uses the address of that copy (item 38). The deletion choice of ADR 0283 item 80 applies to the old copies of the file.
+87. When the new host of a move has a copy of a file (item 17), the move makes no upload of that file. The draft uses the address of that copy (item 38). The deletion choice of ADR 0299 item 80 applies to the old copies of the file.
 88. Review shows this file in the row of the files that are on the new host.
 
 ### A Move Plan And A File That Is Gone
 
-89. A remote file with an address on a connected file host, and with no copy on that host, has no download source. `download::source_of` gives none for it, and the move plan does not download it. The plan says "Not on {host}. Studio cannot download it.", and the file does not move (ADR 0283 item 78).
+89. A remote file with an address on a connected file host, and with no copy on that host, has no download source. `download::source_of` gives none for it, and the move plan does not download it. The plan says "Not on {host}. Studio cannot download it.", and the file does not move (ADR 0299 item 78).
 90. A file that item 85 joins to a local row moves from the library. The plan says "Not on a file host. Studio sends it from the library." The source of a move is "The library", not "the feed".
 91. The repair of "new Feed" is **Move This Release…** with "Media files only" to `bastone`. For the test album it copies no file. For "new Feed" it sends the two media files from the library.
 
@@ -253,8 +253,8 @@ This ADR keeps each "Changes" line of the nine ADRs that names a current ADR. A 
 
 ### A Deleted Release Has A Notice Under Its Head
 
-97. A feed with a done delete shows a notice under the head of its page, on each tab. The notice has the text "The feed file of this release is deleted from its file host." It has only **Put the File Back** (ADR 0284 items 8 and 9). ADR 0283 item 124 also gives this notice.
-98. The Retire block of a retire stays in the section **Feed** with its steps. A feed with a done delete does not show the Retire block (ADR 0284 item 1).
+97. A feed with a done delete shows a notice under the head of its page, on each tab. The notice has the text "The feed file of this release is deleted from its file host." It has only **Put the File Back** (ADR 0299 items 124 and 127). ADR 0299 item 124 also gives this notice.
+98. The Retire block of a retire stays in the section **Feed** with its steps. A feed with a done delete does not show the Retire block (ADR 0299 item 123).
 
 ### The Words Of The Search Sheet
 
@@ -315,7 +315,7 @@ The archived ADRs give the alternatives of each rule. These are the important al
 ## Consequences
 
 - The library needs disk space for each audio file that the user downloads.
-- A move of a file to a different host is a change of its placement. The file moves of ADR 0283 item 4 use this method.
+- A move of a file to a different host is a change of its placement. The file moves of ADR 0299 item 4 use this method.
 - A feed on a host that Studio cannot write, such as Wavlake, can go to a different host. That is a move of the feed file, with `itunes:new-feed-url` (ADR 0008).
 - The import route writes into the release folder, not into the store.
 - Each write updates the inventory of the hosts that it touched.
@@ -350,7 +350,7 @@ Mechanical. Each test below comes from the check section of an archived ADR. Its
 - A core test: a move of a release folder keeps the files, the records and the name of the feed XML. A folder outside the library is refused and changes nothing (`library_folder_move_keeps_files_records_and_feed_xml_name`, items 10 and 57). The start of a library moves no existing release folder (`opening_a_library_does_not_move_an_existing_release_folder`, item 11).
 - A core test: the levels of a release give the artist and the parent label, and a rename moves no folder (`release_levels_give_artist_and_parent_label_and_renames_move_no_folder` in `crates/core/tests/publisher.rs`, items 8 and 12).
 - API tests: the release files show their library paths, and a folder move gives its refusals (`release_files_show_library_paths_and_library_folder_move_refusals`). The folder browser lists one level and makes a folder (`the_library_folder_browser_lists_one_level_and_makes_a_folder`, item 56).
-- Node tests: the Files page gives two text rows for the file hosts and no select menu, and "What moves" has its three values (`crates/api/ui-tests/releasemove.test.mjs`, items 43 and 44, ADR 0283 item 76).
+- Node tests: the Files page gives two text rows for the file hosts and no select menu, and "What moves" has its three values (`crates/api/ui-tests/releasemove.test.mjs`, items 43 and 44, ADR 0299 item 76).
 - Node tests: the release folder row gives only its path, also away from the standard path. A server without library assets has no row (`crates/api/ui-tests/libraryfolder.test.mjs`, items 47 and 49).
 - Node scan tests: the code of the copy in use has no button before its `return html`, and the test does not examine the row that it returns. Each other copy has **Use This Copy** and **Delete**, and a pending copy can become the copy in use. The editor has no "Move to " button, no select menu "File host of this file" and no operation `move` (`crates/api/ui-tests/filecopies.test.mjs`, items 39 to 42).
 - API tests: a move of only the feed file moves no release file. A move of only the media files keeps the feed file and sets the default. The plan of a move of the media files with no file to move changes the default. That test examines the plan, not the default after the move (`a_move_of_only_the_feed_file_moves_no_release_file`, `a_move_of_only_the_release_files_keeps_the_feed_file_and_sets_the_default` and `a_move_of_the_release_files_with_no_file_to_move_changes_the_default`, items 45 and 46).
@@ -415,7 +415,7 @@ The map gives the item of this ADR for each item of the nine ADRs. "Changed" nam
 | ADR 0035 item 21 | 62 (changed: ADR 0204 item 21 and ADR 0255 item 18, Stophammer reads the podping) |
 | ADR 0035 item 22 | 63 |
 | ADR 0035 item 23 | 64 |
-| ADR 0035 "Rules That This ADR Replaces", ADR 0009 item 1 | None. ADR 0283 item 1 restates it |
+| ADR 0035 "Rules That This ADR Replaces", ADR 0009 item 1 | None. ADR 0299 item 1 restates it |
 | ADR 0035 "Rules That This ADR Replaces", ADR 0026, ADR 0032 and ADR 0034 | 107 to 109 |
 | ADR 0035 Status, "until Phase 7" | None. Phase 7 is complete |
 | ADR 0035 invariants | 111 to 114 |
@@ -461,7 +461,7 @@ The map gives the item of this ADR for each item of the nine ADRs. "Changed" nam
 | ADR 0167 item 12 | 49 (changed: ADR 0177 item 8, no section "On this computer") |
 | ADR 0177 item 1 | 43 (changed: ADR 0180 item 1, the name "Media files") |
 | ADR 0177 item 2 | 44 |
-| ADR 0177 item 3 | None. ADR 0283 item 76 restates it, with the values of ADR 0180 item 2 |
+| ADR 0177 item 3 | None. ADR 0299 item 76 restates it, with the values of ADR 0180 item 2 |
 | ADR 0177 item 4 | 45 |
 | ADR 0177 item 5 | 47 (changed: ADR 0180 item 4, the row name "Release folder") |
 | ADR 0177 item 6 | None. ADR 0180 item 4 removed the line and the button, in item 47 |
@@ -476,8 +476,8 @@ The map gives the item of this ADR for each item of the nine ADRs. "Changed" nam
 | ADR 0179 items 5 and 6 | 87 and 88 |
 | ADR 0179 Consequences | Consequences, the eleventh and twelfth entries |
 | ADR 0180 item 1 | 43 |
-| ADR 0180 item 2 | None. ADR 0283 item 76 restates it |
-| ADR 0180 item 3 | 51. ADR 0283 item 83 restates the name |
+| ADR 0180 item 2 | None. ADR 0299 item 76 restates it |
+| ADR 0180 item 3 | 51. ADR 0299 item 83 restates the name |
 | ADR 0180 item 4 | 47 |
 | ADR 0180 item 5 | 52 |
 | ADR 0180 item 6 | 53 |
@@ -486,7 +486,7 @@ The map gives the item of this ADR for each item of the nine ADRs. "Changed" nam
 | ADR 0180 items 9 to 11 | 56 to 58 |
 | ADR 0180 item 12 | 49 |
 | ADR 0180 items 13 and 14 | 39 and 40 |
-| ADR 0180 items 15 and 16 | None. ADR 0283 item 82 restates them, and item 40 cites it |
+| ADR 0180 items 15 and 16 | None. ADR 0299 item 82 restates them, and item 40 cites it |
 | ADR 0180 item 17 | 21 and 41 |
 | ADR 0180, the change of ADR 0037 | 110 |
 | ADR 0180, the change of the archived ADR 0124 item 3 | None. ADR 0277 item 105 restates it |

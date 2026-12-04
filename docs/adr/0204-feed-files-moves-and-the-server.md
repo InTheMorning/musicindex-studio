@@ -7,7 +7,7 @@
 - Supersedes: [ADR 0038](../archive/adr/0038-published-feeds-downloads-folder-scan-and-feed-moves.md), Published Feeds, Downloads, The Folder Scan And Feed Moves.
 - Supersedes: [ADR 0055](../archive/adr/0055-the-server-shell-user-folders-sessions-and-the-vault-window.md), The Server Shell: User Folders, Accounts, Sessions And The Vault Window.
 - Uses: [ADR 0287](0287-library-and-file-operations.md) items 1 to 17 for the library and its records. [ADR 0255](0255-publisher-feeds-announcements-and-show-grants.md) for the announcement of a move. [ADR 0013](0013-vault-format-and-cryptography.md), [ADR 0014](0014-collection-in-sqlite.md), [ADR 0277](0277-shell-and-navigation.md) items 1 to 13 and [ADR 0056](0056-server-sign-in-methods-and-vault-wrappers.md) for the vault, the collection, the local access and the sign-in methods.
-- Uses: these current ADRs own a part of this area. This ADR names each one at its item. [ADR 0287](0287-library-and-file-operations.md) items 66 to 83 (a server that holds no assets), [ADR 0106](0106-a-sensitive-account-change-needs-a-recent-unlock.md) (the limits of failed sign-ins), [ADR 0262](0262-a-user-can-export-and-import-an-account.md) (the export and the import of an account), [ADR 0110](0110-a-connected-app-signs-each-request-with-its-own-key.md) (the index of the apps), [ADR 0283](0283-feed-moves-and-retirement.md) (the check of a move link, items 28 to 55, and the tag of a moved feed, items 64 to 75), [ADR 0142](0142-a-user-selects-the-time-before-the-vault-locks.md) (the lock time), [ADR 0287](0287-library-and-file-operations.md) items 84 to 88 (one record for each file), [ADR 0189](0189-a-move-sends-one-podping-of-the-old-address.md) (the address that a move announces). [ADR 0255](0255-publisher-feeds-announcements-and-show-grants.md) and [ADR 0058](0058-grant-vaults-and-connected-apps-on-the-server.md) give the exceptions for a granted write.
+- Uses: these current ADRs own a part of this area. This ADR names each one at its item. [ADR 0287](0287-library-and-file-operations.md) items 66 to 83 (a server that holds no assets), [ADR 0106](0106-a-sensitive-account-change-needs-a-recent-unlock.md) (the limits of failed sign-ins), [ADR 0262](0262-a-user-can-export-and-import-an-account.md) (the export and the import of an account), [ADR 0110](0110-a-connected-app-signs-each-request-with-its-own-key.md) (the index of the apps), [ADR 0299](0299-feed-moves-and-retirement.md) (the check of a move link, items 28 to 55, and the tag of a moved feed, items 64 to 75), [ADR 0142](0142-a-user-selects-the-time-before-the-vault-locks.md) (the lock time), [ADR 0287](0287-library-and-file-operations.md) items 84 to 88 (one record for each file), [ADR 0189](0189-a-move-sends-one-podping-of-the-old-address.md) (the address that a move announces). [ADR 0255](0255-publisher-feeds-announcements-and-show-grants.md) and [ADR 0058](0058-grant-vaults-and-connected-apps-on-the-server.md) give the exceptions for a granted write.
 
 ## Context
 
@@ -56,15 +56,15 @@
 16. The Files page has "Host of the feed XML". A different host puts a feed move into the draft. The feed XML keeps its path on the new host, so the files of the release keep their paths too (ADR 0287 item 20).
 17. `Connector` has `can_redirect()` and `set_redirect(path, to_url)`. A connector that cannot make an HTTP 301 redirect gives false. The local folder connector cannot.
 18. The diff shows the new address, and the method at the address from before: a redirect, or a pointer file with `itunes:new-feed-url`.
-19. Each move gives the feed on the new host an `itunes:new-feed-url` with the URL of the destination (ADR 0283 items 64 to 70). The write does these steps in this sequence (ADR 0283 item 43):
+19. Each move gives the feed on the new host an `itunes:new-feed-url` with the URL of the destination (ADR 0299 items 64 to 70). The write does these steps in this sequence (ADR 0299 item 43):
     1. The uploads and the copies.
     2. The feed XML on the new host, with its new self link.
-    3. Stage 2 of ADR 0283 items 41 and 42, which reads the destination.
+    3. Stage 2 of ADR 0299 items 41 and 42, which reads the destination.
     4. The redirect, or the pointer file at the address from before.
     5. The new host, path and address of the feed in the collection.
     6. The check of ADR 0043 items 7 and 8.
     7. The deletions.
-20. The collection records each pointer file. Studio refuses a deletion of a pointer file, as ADR 0287 item 61 says. A move can go back to a host with a pointer file of this feed at the path. That pointer file then becomes the feed, and the host from before gets its own pointer file (ADR 0283 items 48 and 49).
+20. The collection records each pointer file. Studio refuses a deletion of a pointer file, as ADR 0287 item 61 says. A move can go back to a host with a pointer file of this feed at the path. That pointer file then becomes the feed, and the host from before gets its own pointer file (ADR 0299 items 48 and 49).
 
 ### Announcement
 

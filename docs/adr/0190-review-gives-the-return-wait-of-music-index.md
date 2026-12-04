@@ -23,7 +23,7 @@ Stophammer ADR 0097 answers the Studio request:
 
 ### The Warning
 
-1. When Review shows the return warning of ADR 0283 item 71, Studio reads `return_wait_until` of the feed from the Music Index API of the workspace.
+1. When Review shows the return warning of ADR 0299 item 71, Studio reads `return_wait_until` of the feed from the Music Index API of the workspace.
 2. With a time in the future, the warning says: "Music Index waits until {time} before it follows this return. Studio sends the podping after that time." The time is local, as in the notice of ADR 0184.
 3. With `null`, or a time that is not in the future, the warning says: "Music Index follows this return at once. Each return in one day makes the wait for the next return longer."
 4. With no key, or when the read fails, the warning says: "Music Index can wait before it follows a return, and the wait grows with each return. After the wait, send the podping again." The text does not say "you do not need to do more".

@@ -8,7 +8,7 @@
 - Changed by: [ADR 0249](0249-studio-strongly-discourages-a-feed-guid-change.md) item 6, on 2026-11-22. Item 2: Studio puts back an earlier GUID when the user selects **Put Back** for an outside change. Studio makes no restore on its own.
 - Changes: [ADR 0247](../archive/adr/0247-studio-restores-a-changed-feed-guid-and-corrects-a-link-with-an-old-guid.md) items 1 to 6, 10 and 11. This record deletes them. Items 7 to 9 stay current.
 - Changes: [ADR 0175](../archive/adr/0175-the-check-shows-what-music-index-holds.md), the fact of its Context on the decision of a GUID change and its invariant on a GUID change. Items 4 and 11 of ADR 0175 apply again with no change.
-- Uses: [ADR 0008](0008-feed-types-and-feed-identity.md) item 2, [ADR 0122](0122-a-new-user-starts-with-a-default-file-host.md) item 8, [ADR 0283](0283-feed-moves-and-retirement.md) item 109. Stophammer ADR 0106 §3 and §4 own the behavior of the index. This record cites them and does not restate them as rules of Studio.
+- Uses: [ADR 0008](0008-feed-types-and-feed-identity.md) item 2, [ADR 0122](0122-a-new-user-starts-with-a-default-file-host.md) item 8, [ADR 0299](0299-feed-moves-and-retirement.md) item 109. Stophammer ADR 0106 §3 and §4 own the behavior of the index. This record cites them and does not restate them as rules of Studio.
 - Source: the report of the main session to the orchestrator on stophammer ADR 0106, 2026-11-22. The research note `musicindex-research/research_notes/aggregation/podcastindex-guid-behavior.md` §6.
 - Bar: opposite choice by mistake. Without this record, an agent can build **Restore the Original GUID** of ADR 0247 item 4. Music Index then changes the GUID of the feed a second time, and Podcast Index keeps the new GUID.
 

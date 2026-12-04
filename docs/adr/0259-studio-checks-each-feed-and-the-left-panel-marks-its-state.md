@@ -32,7 +32,7 @@
 
 4. The warning says "A different Studio moved this feed." It gives the new address and the connected file host that gives it, when one does. It says "The old address has a pointer file." It has **Follow the Move**, **Move It Back…**, **Show the Difference** and **Keep This File Host** (ADR 0211 items 6 to 8). **Show the Difference** opens the comparison of ADR 0129. **Move It Back…** shows only in the conditions of ADR 0211 item 18. **Keep This File Host** hides the notice until the hosted file changes again.
 
-5. The check asks Music Index for the feed address of each feed page. A different address gives a notice on the feed page, with the two addresses, and no mark on the tile. With no answer, or with no entry for this feed, the page shows nothing. The source address of the last written move by this Studio gives the move notice of ADR 0184 items 3 to 9. That notice gives the podping state. ADR 0189 items 3 to 7, ADR 0191 item 4 and ADR 0283 item 146 give its current line and send buttons.
+5. The check asks Music Index for the feed address of each feed page. A different address gives a notice on the feed page, with the two addresses, and no mark on the tile. With no answer, or with no entry for this feed, the page shows nothing. The source address of the last written move by this Studio gives the move notice of ADR 0184 items 3 to 9. That notice gives the podping state. ADR 0189 items 3 to 7, ADR 0191 item 4 and ADR 0299 item 146 give its current line and send buttons.
 
 6. The check reads only public addresses, so it needs no vault. A feed with no public address has no check.
 7. A read that fails shows nothing, and it does not change an earlier result. A page does not wait for a check.

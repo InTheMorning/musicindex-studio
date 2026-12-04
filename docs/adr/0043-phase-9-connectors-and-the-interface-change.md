@@ -3,7 +3,7 @@
 - Status: Accepted
 - Date: 2026-10-25
 - Owner: operator, with the technical choices of the planning model
-- Changed by: [ADR 0283](0283-feed-moves-and-retirement.md) item 45, on 2026-12-01. It restates the change of the archived [ADR 0126](../archive/adr/0126-studio-refuses-a-bad-move-link.md) item 18 of 2026-11-04. A draft keeps its feed move after a refusal of the move.
+- Changed by: [ADR 0299](0299-feed-moves-and-retirement.md) item 45, on 2026-12-03. It restates the change of the archived [ADR 0283](../archive/adr/0283-feed-moves-and-retirement.md) item 45 of 2026-12-01, which restates the archived [ADR 0126](../archive/adr/0126-studio-refuses-a-bad-move-link.md) item 18 of 2026-11-04. A draft keeps its feed move after a refusal of the move.
 
 ## Context
 

@@ -135,7 +135,7 @@ Items 1 to 13 apply to the local mode. The server shell uses sign-in sessions ([
 ### The Editor Pages
 
 53. The value routes of a track are a section of the track page. They are not in a disclosure group.
-54. The editor page of a feed has a compact header: the cover, the type, the title, the feed address and **Read Again**. The feed facts are a collapsed row. The read-only view keeps the large hero ([ADR 0283](0283-feed-moves-and-retirement.md) item 15).
+54. The editor page of a feed has a compact header: the cover, the type, the title, the feed address and **Read Again**. The feed facts are a collapsed row. The read-only view keeps the large hero ([ADR 0299](0299-feed-moves-and-retirement.md) item 15).
 
 ### Background Levels
 

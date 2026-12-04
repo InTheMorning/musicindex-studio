@@ -9,7 +9,7 @@
 
 On 2026-10-22 the operator asked for an import of music files for a new release. Without it, the user types the address, the size and the type of each track ([ADR 0023](0023-web-addresses-and-audio-file-facts.md)).
 
-Studio connects to hosts and does not host files ([ADR 0283](0283-feed-moves-and-retirement.md) item 1). A write to a host occurs only through the write pipeline, with the ID of a diff that the user approved ([ADR 0007](0007-draft-diff-write-and-announce.md), [ADR 0015](0015-connector-interface-and-write-pipeline.md)).
+Studio connects to hosts and does not host files ([ADR 0299](0299-feed-moves-and-retirement.md) item 1). A write to a host occurs only through the write pipeline, with the ID of a diff that the user approved ([ADR 0007](0007-draft-diff-write-and-announce.md), [ADR 0015](0015-connector-interface-and-write-pipeline.md)).
 
 ## Decision
 
@@ -26,7 +26,7 @@ Studio connects to hosts and does not host files ([ADR 0283](0283-feed-moves-and
 6. The diff lists each file that the write puts on the host, with its path and its size.
 7. The approved write first puts each file on the host through the connector of the feed, and then writes the feed file. A file goes to the host only when no file exists at its path. When a file exists at the path, the write stops before the feed file changes.
 8. After the write, Studio removes its copy of each file. A removed draft also removes the copies.
-9. The address of each file is the public address of the folder, with the path of the file added ([ADR 0283](0283-feed-moves-and-retirement.md) items 5 to 14). The import needs a folder with a public address.
+9. The address of each file is the public address of the folder, with the path of the file added ([ADR 0299](0299-feed-moves-and-retirement.md) items 5 to 14). The import needs a folder with a public address.
 
 ## Alternatives Considered
 

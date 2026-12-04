@@ -1,6 +1,8 @@
+> Archived: superseded by [ADR 0299](../../adr/0299-feed-moves-and-retirement.md) on 2026-12-03. ADR 0299 restates each live rule of this ADR in the items that it changed. Its item map gives the new item of each item.
+
 # ADR 0284: The Buttons Of The Retire Block Are On Their Steps
 
-- Status: Accepted
+- Status: Superseded by ADR 0299
 - Date: 2026-11-30
 - Owner: operator, with the technical choices of the main session
 - Accepted: 2026-11-30 by the operator, through the questionnaire, from mockups.
@@ -10,8 +12,8 @@
 - Operator choice (finding 41 item 6, 2026-12-01): the Retire block shows only from the start of the retire until the delete. After the delete, only the notice below the page head shows.
 - Technical choices: items 4, 5, 9 and 10 are choices of the main session.
 - Changes: [ADR 0283](0283-feed-moves-and-retirement.md) items 95 and 98 (the action and the third row), items 109 to 111 (the steps, the head and **Stop Retiring**), items 123, 124 and 127 (a feed with a done delete) and item 140 (the places of the domain line).
-- Changes: [ADR 0261](0261-one-add-menu-the-parent-of-a-new-release-and-the-check-after-rc29.md) item 27 (a feed with a done delete shows the Retire block).
-- Source: [UI findings](../reviews/2026-11-23-ui-findings.md), finding 41.
+- Changes: [ADR 0261](../../adr/0261-one-add-menu-the-parent-of-a-new-release-and-the-check-after-rc29.md) item 27 (a feed with a done delete shows the Retire block).
+- Source: [UI findings](../../reviews/2026-11-23-ui-findings.md), finding 41.
 - Bar: opposite choice by mistake. Without this record, an agent keeps the row of buttons below the steps. It also keeps the Retire block of a deleted feed, as ADR 0283 gives it.
 
 ## Context

@@ -7,8 +7,8 @@
 - Technical choices: the planning model selected items 2 to 5, 8 to 12, 14, 16 to 19 and 21 to 23.
 - Changes: [ADR 0150](../archive/adr/0150-studio-shows-a-change-from-outside-when-a-page-opens.md) items 2 to 4: the color of each result, and the notice of a move.
 - Changes: [ADR 0165](../archive/adr/0165-the-left-panel-marks-the-state-of-each-feed.md) item 2: the color of the mark of an outside change.
-- Uses: [ADR 0283](0283-feed-moves-and-retirement.md) items 5 to 14 for the sources of a feed address, and items 15 to 27 for a read-only feed. [ADR 0129](0129-a-draft-takes-a-change-of-the-hosted-file.md) for the comparison. [ADR 0283](0283-feed-moves-and-retirement.md) items 64 to 75 and [ADR 0190](0190-review-gives-the-return-wait-of-music-index.md) for a return. [ADR 0191](0191-a-return-warning-has-the-warning-color-and-a-sent-podping-can-go-again.md) item 1 and musicindex ADR 0068 R-STATUS-1 for the style of a warning.
-- Changed by: [ADR 0283](0283-feed-moves-and-retirement.md) items 141 to 143, on 2026-12-01. It restates the change of the archived [ADR 0229](../archive/adr/0229-the-media-host-after-a-follow-a-podping-again-and-empty-folders.md) items 1 to 3 of 2026-11-20. Items 11 and 16: the release files host follows when one connected file host gives each media address.
+- Uses: [ADR 0299](0299-feed-moves-and-retirement.md) items 5 to 14 for the sources of a feed address, and items 15 to 27 for a read-only feed. [ADR 0129](0129-a-draft-takes-a-change-of-the-hosted-file.md) for the comparison. [ADR 0299](0299-feed-moves-and-retirement.md) items 64 to 75 and [ADR 0190](0190-review-gives-the-return-wait-of-music-index.md) for a return. [ADR 0191](0191-a-return-warning-has-the-warning-color-and-a-sent-podping-can-go-again.md) item 1 and musicindex ADR 0068 R-STATUS-1 for the style of a warning.
+- Changed by: [ADR 0299](0299-feed-moves-and-retirement.md) items 141 to 143, on 2026-12-03. It restates the change of the archived [ADR 0283](../archive/adr/0283-feed-moves-and-retirement.md) items 141 to 143 of 2026-12-01, which restates the archived [ADR 0229](../archive/adr/0229-the-media-host-after-a-follow-a-podping-again-and-empty-folders.md) items 1 to 3 of 2026-11-20. Items 11 and 16: the release files host follows when one connected file host gives each media address.
 - Changed: 2026-11-14 by the operator, after the build. The operator selected "Build the return function" for **Move It Back…**. Items 7, 17 and 18 give its form, which is a technical choice of the planning model. Item 16 has its own text.
 - Source: defects 3 and 4, missing function 1 and design item 8 of the [human check walk of 2026-11-14](../reviews/2026-11-14-human-check-walk.md).
 
@@ -31,7 +31,7 @@ The tile of the feed said "Changed outside Studio" in blue. The left panel showe
 ### The Result "Moved"
 
 1. A feed has the result "moved" when the file at its folder address is a pointer file. A pointer file names a different address in `itunes:new-feed-url`.
-2. The folder address is the address that the file host gives for the path of the feed (ADR 0283 item 5, source 3). The check reads it as a public address, so it needs no vault (ADR 0259 item 6).
+2. The folder address is the address that the file host gives for the path of the feed (ADR 0299 item 5, source 3). The check reads it as a public address, so it needs no vault (ADR 0259 item 6).
 3. The result "moved" also includes the case of ADR 0259 item 3: the file at the public address of the feed names a new address.
 4. The core gives the result and the new address. The UI adds no rule (ADR 0259 item 9).
 5. The result "moved" comes before the result "changed". A feed with the result "moved" shows no notice "Other sources give a different address" for the same address.
@@ -52,13 +52,13 @@ The tile of the feed said "Changed outside Studio" in blue. The left panel showe
 
 ### No Connection To The New File Host
 
-14. When no connected file host gives the new address, the feed follows the new address as a read-only feed (ADR 0283 items 15 to 27). It keeps its draft, its versions and its release folder.
+14. When no connected file host gives the new address, the feed follows the new address as a read-only feed (ADR 0299 items 15 to 27). It keeps its draft, its versions and its release folder.
 15. The feed page then shows a plain notice: "This Studio is not connected to the file host of this address. Connect it to edit the feed here." It has the button **Connect a File Host…**, which opens **File hosts**.
 16. The user can connect a file host that gives the address at a subsequent time. The notice then says "A connected file host gives the address of this feed. Use it to edit the feed here." It has **Use This File Host**. That button gives the feed that file host and that path, as item 11.
 
 ### Move It Back
 
-17. **Move It Back…** follows the move, as item 11. Then it opens the sheet "Move This Release…" with the old file host as the target. The user adds the move to the draft and writes it through Review. The write is a return, with the warning and the wait of ADR 0283 items 71 to 75 and ADR 0190.
+17. **Move It Back…** follows the move, as item 11. Then it opens the sheet "Move This Release…" with the old file host as the target. The user adds the move to the draft and writes it through Review. The write is a return, with the warning and the wait of ADR 0299 items 71 to 75 and ADR 0190.
 18. The button shows only when the feed has a file host and a connected file host gives the new address. Music Index changes an entry only from the file at the address that it reads (ADR 0131, Context). Thus a return must write a pointer file at the new address, and Studio can write there only through a connected file host.
 19. The draft of a moved feed is not the source of a return. That draft comes from the pointer file, and it names the new address in `itunes:new-feed-url`.
 

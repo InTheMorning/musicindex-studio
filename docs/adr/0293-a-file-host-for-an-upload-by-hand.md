@@ -9,9 +9,9 @@
 - Changes: [ADR 0006](0006-connectors-and-the-v1-set.md). The set of connectors gets the kind `manual` (items 1 to 5).
 - Changes: [ADR 0008](0008-feed-types-and-feed-identity.md) item 2, [ADR 0255](0255-publisher-feeds-announcements-and-show-grants.md) item 2 and [ADR 0122](0122-a-new-user-starts-with-a-default-file-host.md) item 8. A new feed on a `manual` file host gets a random GUID (items 6 to 8).
 - Changes: [ADR 0007](0007-draft-diff-write-and-announce.md) items 3 and 4 and [ADR 0015](0015-connector-interface-and-write-pipeline.md) items 8 and 9. For a `manual` file host, the check of the live file and the snapshot occur before the save of the feed file (items 15 and 16).
-- Changes: [ADR 0287](0287-library-and-file-operations.md) item 59 and [ADR 0283](0283-feed-moves-and-retirement.md) items 64 and 162. A feed on a `manual` file host has no self link and no tag that names its own address, except when its file host keeps an address on a replace (items 9 to 11).
+- Changes: [ADR 0287](0287-library-and-file-operations.md) item 59 and [ADR 0283](../archive/adr/0283-feed-moves-and-retirement.md) items 64 and 162. A feed on a `manual` file host has no self link and no tag that names its own address, except when its file host keeps an address on a replace (items 9 to 11).
 - Changes: [ADR 0255](0255-publisher-feeds-announcements-and-show-grants.md) items 5, 12 and 22. A link can join a feed on a `manual` file host. A link has no `feedUrl` while the site does not keep an address on a replace, and no `feedUrl` until the address is known. A first upload announces the address that Studio verified (items 29 to 32 and 27).
-- Uses: [ADR 0065](0065-the-core-applies-each-feed-rule.md), [ADR 0136](0136-one-announcement-choice-at-the-write.md), [ADR 0259](0259-studio-checks-each-feed-and-the-left-panel-marks-its-state.md) items 6 and 12, [ADR 0283](0283-feed-moves-and-retirement.md) items 22, 23 and 108 to 116, [ADR 0287](0287-library-and-file-operations.md) items 69 to 78, [ADR 0291](0291-a-copy-brings-its-files-and-names-the-values-of-its-source-host.md), [ADR 0292](0292-a-copy-names-a-missing-recipient-brought-files-get-track-names-and-the-sheet-line-names-the-change.md) items 4 to 7, ADR 0105 and ADR 0124 (the save of a file to the computer).
+- Uses: [ADR 0065](0065-the-core-applies-each-feed-rule.md), [ADR 0136](0136-one-announcement-choice-at-the-write.md), [ADR 0259](0259-studio-checks-each-feed-and-the-left-panel-marks-its-state.md) items 6 and 12, [ADR 0299](0299-feed-moves-and-retirement.md) items 22, 23 and 108 to 116, [ADR 0287](0287-library-and-file-operations.md) items 69 to 78, [ADR 0291](0291-a-copy-brings-its-files-and-names-the-values-of-its-source-host.md), [ADR 0292](0292-a-copy-names-a-missing-recipient-brought-files-get-track-names-and-the-sheet-line-names-the-change.md) items 4 to 7, ADR 0105 and ADR 0124 (the save of a file to the computer).
 - Source: the Sara Jade tutorial of 2026-12-02 and the operator request of 2026-12-03.
 - Bar: crosses modules (connectors, the write pipeline, feed identity, links, the outside check and the UI). It is difficult to change later, because a GUID of a written feed does not change.
 
@@ -45,7 +45,7 @@ The write pipeline of Studio writes with a conditional write, keeps a snapshot f
 
 9. When the check box of item 1 is off, a feed on a `manual` file host has no self link and no `itunes:new-feed-url` that names its own address. A new upload can get a different address, and a self link would then name the old address.
 10. When the check box is on and Studio knows the address of the feed, the next upload has the self link with that address. The core sets it.
-11. ADR 0287 item 59 and ADR 0283 items 64 and 162 apply to a feed on a `manual` file host only as item 10 says.
+11. ADR 0287 item 59 and ADR 0299 items 64 and 162 apply to a feed on a `manual` file host only as item 10 says.
 
 ### The Upload Sheet
 
@@ -72,7 +72,7 @@ The write pipeline of Studio writes with a conditional write, keeps a snapshot f
 ### A New Feed Address
 
 28. When the pasted address of the feed is different from the address that Studio knows, the feed row shows a warning with "Before: {address}" and "Now: {address}", the text "If {host} can replace the earlier upload, do that and paste its address.", and the buttons **Paste Again** and **Use the New Address**.
-29. **Use the New Address** records a move to the new address, and the write announces the new address. Studio cannot change the file at the address before the move. Thus that file gets no `itunes:new-feed-url`, as for a move from a read-only feed (ADR 0283 items 22 and 23).
+29. **Use the New Address** records a move to the new address, and the write announces the new address. Studio cannot change the file at the address before the move. Thus that file gets no `itunes:new-feed-url`, as for a move from a read-only feed (ADR 0299 items 22 and 23).
 
 ### Links Between Pages And Releases
 
@@ -83,8 +83,8 @@ The write pipeline of Studio writes with a conditional write, keeps a snapshot f
 ### Moves, Retirement And Deletion
 
 33. A move of a release to a `manual` file host uses the upload sheet. A move from a `manual` file host keeps the old files. Review says that Studio cannot change or delete them, and offers **Save the Pointer File**: the old feed with an `itunes:new-feed-url` that names the new address, to upload in place of the old file when the site can replace it.
-34. A retire of a feed on a `manual` file host follows ADR 0283 items 108 to 112. The hide update is an upload by hand with the upload sheet.
-35. After the retire, the step "Delete the file" gives the list of the files to delete by hand, with the text "Delete these files by hand on {host}." A file that a different feed uses, and a pointer file, are not in the list (ADR 0283 items 114 to 116). Studio reads each address after the person confirms. A file that still answers keeps its row. Studio does not say that it deleted a file.
+34. A retire of a feed on a `manual` file host follows ADR 0299 items 108 to 112. The hide update is an upload by hand with the upload sheet.
+35. After the retire, the step "Delete the file" gives the list of the files to delete by hand, with the text "Delete these files by hand on {host}." A file that a different feed uses, and a pointer file, are not in the list (ADR 0299 items 114 to 116). Studio reads each address after the person confirms. A file that still answers keeps its row. Studio does not say that it deleted a file.
 36. The OP3 prefix of ADR 0076 applies to the pasted addresses as to each address.
 
 ## Alternatives Considered

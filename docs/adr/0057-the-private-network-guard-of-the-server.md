@@ -3,7 +3,7 @@
 - Status: Accepted
 - Date: 2026-10-26
 - Owner: operator
-- Changed by: [ADR 0283](0283-feed-moves-and-retirement.md) item 34, on 2026-12-01. It restates the change of the archived [ADR 0126](../archive/adr/0126-studio-refuses-a-bad-move-link.md) item 7 of 2026-11-04. The read of a named feed URL uses `Public` on the desktop too.
+- Changed by: [ADR 0299](0299-feed-moves-and-retirement.md) item 34, on 2026-12-03. It restates the change of the archived [ADR 0283](../archive/adr/0283-feed-moves-and-retirement.md) item 34 of 2026-12-01, which restates the archived [ADR 0126](../archive/adr/0126-studio-refuses-a-bad-move-link.md) item 7 of 2026-11-04. The read of a named feed URL uses `Public` on the desktop too.
 
 ## Context
 

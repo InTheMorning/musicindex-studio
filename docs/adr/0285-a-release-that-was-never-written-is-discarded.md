@@ -7,7 +7,7 @@
 - Operator choice (finding 1 items 2 and 3): for a feed with no written version, the remove has the name "Discard", with the type of the feed. Its confirmation says that nothing on the file host changes.
 - Technical choices: items 1, 4, 5 and 7 are choices of the main session.
 - Changes: [ADR 0234](0234-a-new-release-is-written-with-its-pages-and-a-one-sided-link-is-reported.md) item 1. Review of a release that was never written shows **Discard the Release…**, not **Remove from Collection…** (item 3).
-- Uses: [ADR 0227](0227-undo-and-redo.md), the undo of a remove. [ADR 0283](0283-feed-moves-and-retirement.md), the delete from the file host. [ADR 0274](0274-a-text-names-a-music-feed-a-release.md), the word "release".
+- Uses: [ADR 0227](0227-undo-and-redo.md), the undo of a remove. [ADR 0299](0299-feed-moves-and-retirement.md), the delete from the file host. [ADR 0274](0274-a-text-names-a-music-feed-a-release.md), the word "release".
 - Source: [UI findings](../reviews/2026-11-23-ui-findings.md), finding 1.
 - Bar: opposite choice by mistake. Without this record, an agent keeps the label of ADR 0234 item 1 and the general confirmation text for a feed that has no file.
 

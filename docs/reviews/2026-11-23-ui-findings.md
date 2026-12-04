@@ -889,6 +889,8 @@ Shared words (orchestrator, 2026-12-03): the sheet names the result of the actio
 
 Operator choice (2026-12-03): the short text. The delete row says "The feed stops working in each app."
 
+Operator choice (2026-12-03, after the explanation of the rows): the third row is "Delete the feed", to match the other rows. The row "Take the feed out of the apps" does not show when "Hide from apps" is already on in the hosted feed.
+
 Status: open. Make no change until the operator check of rc.35 ends.
 
 ### Finding 80: "Feed facts" holds the domain warning and Remove from Collection
@@ -896,6 +898,8 @@ Status: open. Make no change until the operator check of rc.35 ends.
 Observed on 2026-12-03 in the operator check of rc.35. The fold "Feed facts" of a release holds the address source, the feed GUID, the file, the version and the announcement. The same fold holds the domain warning "Keep the domain …" and **Remove from Collection**. A person who opens the fold to copy the GUID sees a destructive button. A person who wants to remove the feed must know that the button is in a fold with a different name.
 
 Operator choice (2026-12-03): the recommendation. Recommendation: "Feed facts" keeps only the facts. A separate section at the end of the page, for example "Leave this feed", holds the domain warning, the Retire steps of a feed with a file host and **Remove from Collection**. Show a drawing first. An ADR then gives the section.
+
+Operator choice (2026-12-03, drawing): "Feed facts" keeps only the facts. The last section of the page has the heading "Retire and remove". It holds the domain warning, the Retire block of a feed with a file host and **Remove from Collection**.
 
 Status: open. Make no change until the operator check of rc.35 ends.
 
@@ -935,6 +939,8 @@ Recommendation: improvement. Step 1 gets the done mark only after the write. Sho
 
 Operator choice (2026-12-03) for the text: the head line says "Review and write to start", and step 1 has **Review**. Step 1 also says "Not written yet." until the write.
 
+Operator choice (2026-12-03, drawing): before the write, the head line says "Review and write to start.", step 1 has **Review** and "Not written yet.", and step 2 says "Waits for step 1.". After the write, step 1 has the done mark and "Written at {time}, with a podping.". The third step is "Delete the feed".
+
 Status: open. Make no change until the operator check of rc.35 ends.
 
 ### Finding 84: step 2 of the retire asks for a check that the person cannot judge
@@ -949,6 +955,8 @@ Shared words (orchestrator, 2026-12-03): the text follows musicindex ADR 0085 R-
 
 Operator choice (2026-12-03): the recommendation. After the write of a retire, Studio checks again by itself, for example each 30 seconds for 10 minutes, and the step says so. **Check Again** stays. The operator also chose not to add a Podcast Index key: the text "Studio cannot check Podcast Index." stays.
 
+Operator choice (2026-12-03, drawing): after the write, step 2 says "Music Index reads the feed after the podping. Studio checks again by itself for 10 minutes.", then "Checked at {time}" with **Check Again**, then "Studio cannot check Podcast Index.". It shows no countdown.
+
 Status: open. Make no change until the operator check of rc.35 ends.
 
 ### Finding 85: "Also delete the audio and image files" gives only a count
@@ -958,6 +966,8 @@ Observed on 2026-12-03 in the operator check of task 271, in "Delete the Feed Fi
 Operator choice (2026-12-03): when the person opens the row, it shows a list of the files, each with its own checkbox.
 
 Recommendation: show a drawing first. The core gives the list of the files, and the UI calculates no rule ([ADR 0065](../adr/0065-the-core-applies-each-feed-rule.md)).
+
+Operator choice (2026-12-03, drawing note): the list of the files has **Select All** and **Deselect All**. The operator selected no layout. Main session choice: the recommended drawing, a fold "Show the files ({n})" below the row, each file with its checkbox, its type and its size, then the files that stay with their reason.
 
 Status: open. Make no change until the operator check of rc.35 ends.
 
@@ -1128,7 +1138,7 @@ Recommendation: one rule in the core for "a credit of this person", and the coun
 
 Main session choice (2026-12-03): a defect correction. `people::uses` uses the names of `person_normal_names`, as the check and `credit_roles` do. No record is necessary.
 
-Status: open.
+Status: built. [Task 281](../tasks/studio-v1-task-281-the-catalog-findings-of-the-rc35-check.md) packet 281a corrects it.
 
 ### Finding 99: a Catalog step has no Redo in the bar
 

@@ -2431,13 +2431,11 @@ pub fn uses<S: BuildHasher>(
     }
 
     let npubs: HashSet<&str> = person.keys.iter().map(|k| k.npub.as_str()).collect();
+    let person_names = person_normal_names(person);
     let mut credited = BTreeSet::new();
     let mut credit_places: BTreeMap<i64, Vec<(CreditPlace, String, bool)>> = BTreeMap::new();
     for row in collection.feed_credits()? {
-        let named = person
-            .credit_names
-            .iter()
-            .any(|credit| credit_name_matches(credit, &row));
+        let named = person_names.contains(&normal_name(&row.name));
         let keyed = !row.npub.is_empty() && npubs.contains(row.npub.to_lowercase().as_str());
         if named || keyed {
             credited.insert(row.feed_id.0);
@@ -5515,6 +5513,23 @@ mod tests {
                 },
             ],
             "ADR 0279 item 1: count a same-name credit even when its href differs."
+        );
+    }
+
+    #[test]
+    fn uses_credits_the_person_name_without_a_credit_name_or_key() {
+        let collection = Collection::open_in_memory().unwrap();
+        credit(&collection, 1, "Ann", "composer", "", "");
+        credit(&collection, 2, "  ANN  ", "guitarist", "", "");
+        let id = add_person(&collection, &fields("Ann")).unwrap();
+        let person = person(&collection, id).unwrap();
+
+        let uses = uses(&collection, &person, &HashMap::new()).unwrap();
+
+        assert_eq!(
+            uses.credited,
+            vec![FeedId(1), FeedId(2)],
+            "Finding 98: use person_normal_names in people::uses."
         );
     }
 

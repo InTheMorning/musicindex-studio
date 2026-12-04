@@ -16673,6 +16673,35 @@ async fn a_person_is_added_read_changed_and_removed() {
 }
 
 #[tokio::test]
+async fn the_people_list_counts_credits_with_the_person_name() {
+    let (app, connector) = publisher_app().await;
+    for (path, guid) in [("one.xml", "g-one"), ("two.xml", "g-two")] {
+        let xml = format!(
+            "<rss xmlns:podcast=\"https://podcastindex.org/namespace/1.0\"><channel>\
+             <title>{guid}</title><podcast:guid>{guid}</podcast:guid>\
+             <podcast:medium>music</podcast:medium>\
+             <podcast:person role=\"vocals\">Ann</podcast:person>\
+             <item><guid>{guid}-track</guid><title>Track</title></item>\
+             </channel></rss>"
+        );
+        add_paid_feed(&app, connector, path, &xml).await;
+    }
+    new_person(&app, "Ann").await;
+
+    let (status, list) = call(&app, "GET", "/api/v1/people", None).await;
+
+    assert_eq!(status, StatusCode::OK, "{list}");
+    assert_eq!(
+        list[0]["credited"], 2,
+        "Finding 98: use person_normal_names in people::uses."
+    );
+    assert_eq!(
+        list[0]["feeds"], 2,
+        "Finding 98: the row of a person counts these feeds. Use person_normal_names in people::uses."
+    );
+}
+
+#[tokio::test]
 async fn adding_a_person_from_a_page_saves_sources_on_both_values() {
     let app = app();
     let (status, created) = call(

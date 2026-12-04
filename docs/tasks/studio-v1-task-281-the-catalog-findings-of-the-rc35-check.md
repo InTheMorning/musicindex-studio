@@ -4,11 +4,13 @@ Plan: [Studio v1 phase plan](../plans/studio-v1-phase-plan.md).
 Source: [UI findings](../reviews/2026-11-23-ui-findings.md), findings 65, 75, 76, 91, 97 and 98.
 Decision: [ADR 0296](../adr/0296-one-release-list-catalog-count-words-an-artist-in-each-place-the-overview-bar-and-the-track-handle.md). Each item number below is an item of ADR 0296, unless the text names a different record. [ADR 0295](../adr/0295-catalog-and-overview.md) is the consolidated Catalog and Overview decision that ADR 0296 changes.
 
-Status: open.
+Status: open. Packet 281a is done.
+
+- Packet 281a: the first version of the API test examined only `credited`. The main session added `feeds`, the count that the row of a person shows.
 
 - Main session choice (2026-12-03): finding 98 is a defect correction with no record. `people::uses` matches the same names as the check of the feeds (packet 281a).
 
-The packets change shared files. Run them in this sequence: 281a and 281b, then 281c, 281d, 281e and 281f. Start each packet only after the packet before it is committed. Packets 281a and 281b change different files, so they can run at the same time.
+The packets change shared files. Run them in this sequence: 281a, 281b, 281c, 281d, 281e and 281f. Start each packet only after the packet before it is committed. Packets 281a and 281b both change `crates/api/src/tests.rs`.
 
 ## Base components
 

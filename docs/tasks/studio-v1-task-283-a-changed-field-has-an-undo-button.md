@@ -4,7 +4,10 @@ Plan: [Studio v1 phase plan](../plans/studio-v1-phase-plan.md).
 Source: [UI findings](../reviews/2026-11-23-ui-findings.md), finding 71.
 Decision: [ADR 0301](../adr/0301-a-changed-field-has-an-undo-button.md) and musicindex ADR 0113 (`../musicindex/docs/adr/0113-the-mark-of-a-changed-field-is-an-undo-button.md`, R-UNDO-1 to R-UNDO-3). Each item number below is an item of ADR 0301.
 
-Status: open. Packets 283a and 283b are done: a changed field has the Undo button, and an entry, a list and a track tab show the count.
+Status: open. Packets 283a, 283b and 283c are done: a changed field has the Undo button, and an entry, a list, a track tab and a Settings tab show the count. Packet 283d is open. The walk of 2026-12-04 checked the Undo button and the focus in Settings, on a person page (the name and the usual role) and on a credit role of the editor, in Dark at 1280 px.
+
+- Main session choice (2026-12-04): the Undo button of the usual role of a person goes into the field of the role menu, through the `mark` value of `RoleMenu`, as in the editor.
+- Observation (2026-12-04): a role change of a credit changes the role and the group. The entry then shows "(2)", because the count counts the changed places of the core (item 8).
 
 The packets change shared files. Run them in this sequence: 283a, 283b and 283c. Start each packet only after the packet before it is committed.
 

@@ -28,7 +28,8 @@ import { isLiveItem } from './live.js';
 import { appRowLines, pairingPhase, pairingNotice, doneRemovesApp } from './apps.js';
 import { CONFIRMS, confirmButtons } from './confirms.js';
 import { changeTitle, afterDiscard, changeLine, changeSetView, openLabel } from './people.js';
-import { makeSettingsDraft, changeSetting, settingsDraftView, discardSettings, saveSettings, asksSettingsLeave, lockStartMenu } from './settingsdraft.js';
+import { makeSettingsDraft, changeSetting, settingsDraftView, discardSettings, saveSettings, asksSettingsLeave, lockStartMenu, SETTING_TABS } from './settingsdraft.js';
+import { changedFieldButton, changeCountLabel, changeCountName } from './changemark.js';
 import { makeHistory, catalogUndoButtons } from './undohistory.js';
 import { DeleteUndoProvider, useDeleteUndo, undoNoticeText, UNDO_COMPLETE } from './undonotice.js';
 
@@ -1440,7 +1441,9 @@ export function useRoleList() {
 // "Other role" goes to `onChange` when the field loses the focus, as the
 // other text fields do. `hint` replaces the hint of an empty role. `status`
 // is an optional `{ text, error }` below the menu.
-export function RoleMenu({ id, label = 'Role', role, group, hint, status, pending = false, changed = false, creditRoles = [], onChange }) {
+// `mark` is the Undo button of a changed role (ADR 0301 item 1). The editor
+// gives it, because only the editor knows the changed place.
+export function RoleMenu({ id, label = 'Role', role, group, hint, status, pending = false, changed = false, mark = null, creditRoles = [], onChange }) {
   const list = useRoleList();
   const [otherPicked, setOtherPicked] = useState(false);
   const [otherText, setOtherText] = useState(role ?? '');
@@ -1455,7 +1458,7 @@ export function RoleMenu({ id, label = 'Role', role, group, hint, status, pendin
     onChange(picked ? picked.role : '', picked ? picked.group : '');
   };
   return html`<div class=${`field${changed ? ' changed-field' : ''}`}>
-      <label for=${id}>${label}${changed && html` <span class="changed-label" role="img" aria-label="Not saved"><${Icon} name="pencil" /></span>`}</label>
+      <label for=${id}>${label}</label>
       <div class="field-body">
         ${choice === '' && (hint || NO_ROLE_HINT) && html`<span class="hint" id=${`${id}-hint`}>${hint || NO_ROLE_HINT}</span>`}
         <select id=${id} value=${choice} class=${pending ? 'pending' : undefined} aria-describedby=${choice === '' ? `${id}-hint` : undefined} onChange=${(e) => pick(e.target.value)}>
@@ -1464,6 +1467,7 @@ export function RoleMenu({ id, label = 'Role', role, group, hint, status, pendin
             ${g.options.map(([value, text]) => html`<option value=${value}>${text}</option>`)}</optgroup>`)}
           <option value=${options.other[0]}>${OTHER_ROLE}</option>
         </select>
+        ${changed && mark}
         ${status && status.text && html`<span class=${status.error ? 'field-error' : 'hint'} role="status">${status.text}</span>`}
       </div>
     </div>
@@ -2653,9 +2657,9 @@ export function PageTabs({ feed, view, go, tabs: suppliedTabs, current: selected
   const narrow = useNarrow();
   const settings = suppliedTabs !== undefined;
   const tabs = settings
-    ? suppliedTabs.map((tab) => ({ page: tab.id, label: tab.label, current: tab.id === selected, pending: tab.pending }))
-    : pageTabs(feed, view);
-  const { host, probe, fit } = useTabsFit(tabs.map((tab) => `${tab.label}:${tab.pending ? 1 : 0}`).join('|'));
+    ? suppliedTabs.map((tab) => ({ page: tab.id, label: tab.label, current: tab.id === selected, count: tab.count || 0 }))
+    : pageTabs(feed, view).map((tab) => ({ ...tab, count: 0 }));
+  const { host, probe, fit } = useTabsFit(tabs.map((tab) => `${tab.label}:${tab.count}`).join('|'));
   if (tabs.length === 0) return null;
   const open = settings
     ? (page) => onSelect(page)
@@ -2663,12 +2667,12 @@ export function PageTabs({ feed, view, go, tabs: suppliedTabs, current: selected
   // The labels of the probe have the weight of a selected segment, which is
   // the widest.
   const probeLabels = html`<div class="page-tabs-probe" aria-hidden="true" ref=${probe}>
-    ${tabs.map((tab) => html`<span key=${tab.page}>${tab.label}<${SettingsPencil} pending=${tab.pending} /></span>`)}
+    ${tabs.map((tab) => html`<span key=${tab.page}>${changeCountLabel(tab.label, tab.count)}</span>`)}
   </div>`;
   if (narrow || !fit) {
     const menu = html`<select class="button page-tab-menu" aria-label=${settings ? label : 'Page of this feed'}
       value=${tabs.find((tab) => tab.current)?.page} onChange=${(e) => open(e.target.value)}>
-      ${tabs.map((tab) => html`<option key=${tab.page} value=${tab.page}>${tab.label}${tab.pending ? ' (Not saved)' : ''}</option>`)}
+      ${tabs.map((tab) => html`<option key=${tab.page} value=${tab.page}>${changeCountLabel(tab.label, tab.count)}</option>`)}
     </select>`;
     // At narrow width, the button "‹ Sections" is at the left of the menu and
     // opens the outline page (ADR 0228 item 11, ADR 0263 item 18).
@@ -2686,7 +2690,7 @@ export function PageTabs({ feed, view, go, tabs: suppliedTabs, current: selected
   }
   return html`<div class="page-tabs-host" ref=${host}>${probeLabels}<nav class="page-tabs segmented" aria-label=${settings ? label : 'Pages of this feed'} onKeyDown=${onSegmentKey}>
     ${tabs.map((tab) => html`<button key=${tab.page} class="segment" type="button" tabIndex=${tab.current ? 0 : -1}
-      aria-current=${tab.current ? 'page' : undefined} onClick=${() => open(tab.page)}>${tab.label}<${SettingsPencil} pending=${tab.pending} /></button>`)}
+      aria-label=${changeCountName(tab.label, tab.count)} aria-current=${tab.current ? 'page' : undefined} onClick=${() => open(tab.page)}>${changeCountLabel(tab.label, tab.count)}</button>`)}
   </nav></div>`;
 }
 
@@ -3020,10 +3024,12 @@ function LibraryPanel({ draft, draftState, changed, causes }) {
     <h2>Library</h2><div class="group settings-group">
     ${!serverMode && html`<dl class="facts"><dt>Folder</dt><dd class="mono" data-fit-allow-break>${library.root}</dd></dl>`}
     <div class="form">
-        <${Field} id="limit-max" label=${html`Largest download, in MB<${SettingsPencil} pending=${changed('libraryMax')} />`} inputmode="numeric" required
-          error=${causes.libraryMax} value=${maxMb} onInput=${(e) => updateMax(e.target.value)} />
-        <${Field} id="limit-min" label=${html`Free space to keep, in MB<${SettingsPencil} pending=${changed('libraryMin')} />`} inputmode="numeric" required
-          error=${causes.libraryMin} value=${minMb} onInput=${(e) => updateMin(e.target.value)} />
+        <${Field} id="limit-max" label="Largest download, in MB" inputmode="numeric" required
+          error=${causes.libraryMax} value=${maxMb} onInput=${(e) => updateMax(e.target.value)}>
+          <${SettingsUndo} pending=${changed('libraryMax')} label="Largest download, in MB" target="limit-max" onUndo=${() => updateMax(draftState.saved.libraryMax)} /><//>
+        <${Field} id="limit-min" label="Free space to keep, in MB" inputmode="numeric" required
+          error=${causes.libraryMin} value=${minMb} onInput=${(e) => updateMin(e.target.value)}>
+          <${SettingsUndo} pending=${changed('libraryMin')} label="Free space to keep, in MB" target="limit-min" onUndo=${() => updateMin(draftState.saved.libraryMin)} /><//>
     </div>
   </div></section>`;
 }
@@ -3042,9 +3048,10 @@ function NostrPanel({ draft, draftState, changed, causes }) {
   return html`<section class="page-section settings-section">
     <h2>Nostr</h2><div class="group settings-group">
     <div class="form">
-      <${Field} id="nostr-relay" label=${html`Nostr search relay<${SettingsPencil} pending=${changed('nostr')} />`} type="text" placeholder="wss://search.nos.today"
+      <${Field} id="nostr-relay" label="Nostr search relay" type="text" placeholder="wss://search.nos.today"
         hint="Studio sends the text of a name search to this relay. Leave the field empty to search only your feeds and Music Index."
-        error=${causes.nostr} value=${relay} onInput=${(e) => { setRelay(e.target.value); draft('nostr', saved, e.target.value); }} />
+        error=${causes.nostr} value=${relay} onInput=${(e) => { setRelay(e.target.value); draft('nostr', saved, e.target.value); }}>
+        <${SettingsUndo} pending=${changed('nostr')} label="Nostr search relay" target="nostr-relay" onUndo=${() => { setRelay(saved); draft('nostr', saved, saved); }} /><//>
     </div>
   </div></section>`;
 }
@@ -3553,7 +3560,7 @@ function SettingsPage({ view, go, version }) {
         <button class="button discard" type="button" disabled=${draftView.discardDisabled || saving} onClick=${discard}>Discard</button>
         <button class="button primary" type="button" disabled=${draftView.saveDisabled || saving} onClick=${save}>Save</button></div>
 <//>
-    <div class="settings-tabs"><${PageTabs} tabs=${tabs.map((tab) => ({ ...tab, pending: draftView.tabs.includes(tab.id) }))} current=${current} onSelect=${openTab} label="Settings tabs" /></div>
+    <div class="settings-tabs"><${PageTabs} tabs=${tabs.map((tab) => ({ ...tab, count: draftView.rows.filter((key) => SETTING_TABS[key] === tab.id).length }))} current=${current} onSelect=${openTab} label="Settings tabs" /></div>
     <section class="section settings-content">
       ${sections.map((section) => {
         const Panel = panels[section.id];
@@ -3563,10 +3570,15 @@ function SettingsPage({ view, go, version }) {
   </div>`;
 }
 
-// The mark of a setting or a tab with a change that is not saved (ADR 0166
-// item 9): the pencil of ADR 0259 item 15.
-function SettingsPencil({ pending }) {
-  return pending && html` <${StateMark} mark=${NOT_SAVED_MARK} />`;
+// The Undo button of one setting (ADR 0301 item 10).
+function SettingsUndo({ pending, label, target, onUndo }) {
+  if (!pending) return null;
+  const button = changedFieldButton(label, target);
+  return html`<button class="button quiet icon-button changed-label" type="button" aria-label=${button.name}
+    aria-description=${button.description} title=${button.tooltip} onClick=${() => {
+      onUndo();
+      document.getElementById(button.target)?.focus();
+    }}><${Icon} name="return" /></button>`;
 }
 
 // The sheet of an add form or an import flow. `open` gives its type or flow.
@@ -5848,12 +5860,13 @@ function ScalePanel({ draft, draftState, changed }) {
   };
   return html`<section class="page-section settings-section">
     <h2>Appearance</h2><div class="group settings-group">
-    <div class="field setting-row"><label for="ui-scale">UI scale<${SettingsPencil} pending=${changed('scale')} /></label>
+    <div class="field setting-row"><label for="ui-scale">UI scale</label>
       <div class="field-body">
         <span class="hint">The size of Studio on this computer.</span>
         <select id="ui-scale" class="button" value=${level} onChange=${(e) => change(e.target.value)}>
           ${UI_SCALES.map(([id, name]) => html`<option value=${id}>${name}</option>`)}
         </select>
+        <${SettingsUndo} pending=${changed('scale')} label="UI scale" target="ui-scale" onUndo=${() => change(draftState.saved.scale)} />
       </div>
     </div>
   </div></section>`;
@@ -5874,20 +5887,21 @@ function LockPanel({ draft, draftState, changed, causes }) {
   return html`<section class="page-section settings-section">
     <h2>Lock</h2><div class="group settings-group">
     <${ErrorNotice} error=${error} action=${error?.code === 'keyring_failed' ? error.message : undefined} />
-    ${setting && html`<div class="field setting-row"><label for="lock-minutes">Lock Studio after<${SettingsPencil} pending=${changed('lock')} /></label>
+    ${setting && html`<div class="field setting-row"><label for="lock-minutes">Lock Studio after</label>
       <div class="field-body">
         <span class="hint">${LOCK_HINT}</span>
         <select id="lock-minutes" class="button" disabled=${busy} value=${String(setting.minutes)} onChange=${(e) => change(e.target.value)}>
           ${setting.choices.map((minutes) => html`<option value=${String(minutes)}>${lockChoiceText(minutes)}</option>`)}
         </select>
+        <${SettingsUndo} pending=${changed('lock')} label="Lock Studio after" target="lock-minutes" onUndo=${() => { const value = Number(draftState.saved.lock); setSetting({ ...setting, minutes: value }); draft('lock', String(value), String(value)); }} />
         ${causes.lock && html`<span class="field-error">${causes.lock}</span>`}
       </div>
     </div>`}
-    ${setting && startMenu && html`<div class="field setting-row"><label for="lock-start">At start<${SettingsPencil} pending=${changed('start')} /></label><div class="field-body">
+    ${setting && startMenu && html`<div class="field setting-row"><label for="lock-start">At start</label><div class="field-body">
       <span class="hint">${START_HINT}</span>
       <select id="lock-start" class="button" disabled=${busy} value=${setting.start} onChange=${(e) => { draft('start', setting.start, e.target.value); setSetting({ ...setting, start: e.target.value }); }}>
         ${startMenu.map((choice) => html`<option value=${choice.value}>${choice.label}</option>`)}
-      </select>${causes.start && html`<span class="field-error">${causes.start}</span>`}
+      </select><${SettingsUndo} pending=${changed('start')} label="At start" target="lock-start" onUndo=${() => { const value = draftState.saved.start; setSetting({ ...setting, start: value }); draft('start', value, value); }} />${causes.start && html`<span class="field-error">${causes.start}</span>`}
     </div></div>`}
   </div></section>`;
 }
@@ -5901,13 +5915,14 @@ function WindowPanel({ draft, draftState, changed, causes }) {
   const change = (onClose) => { draft('window', state.on_close || 'tray', onClose); setState({ ...state, on_close: onClose }); };
   return html`<section class="page-section settings-section">
     <h2>Window</h2><div class="group settings-group">
-    <div class="field setting-row"><label for="window-close">When I close the window<${SettingsPencil} pending=${changed('window')} /></label>
+    <div class="field setting-row"><label for="window-close">When I close the window</label>
       <div class="field-body">
         <span class="hint">A connected app can only write while Studio runs. If your desktop has no tray, Studio quits.</span>
         <select id="window-close" class="button" value=${state.on_close || 'tray'} onChange=${(e) => change(e.target.value)}>
           <option value="tray">Keep Studio in the tray</option>
           <option value="quit">Quit Studio</option>
         </select>
+        <${SettingsUndo} pending=${changed('window')} label="When I close the window" target="window-close" onUndo=${() => change(draftState.saved.window)} />
         ${causes.window && html`<span class="field-error">${causes.window}</span>`}
       </div>
     </div>
@@ -6216,8 +6231,9 @@ function OutsidePanel({ draft, draftState, changed, causes }) {
   const change = (next) => { draft('outside', enabled, next); setEnabled(next); };
   return html`<section class="page-section settings-section">
     <h2>Outside changes</h2><div class="group settings-group">
-    <label class="check"><input type="checkbox" checked=${enabled} onChange=${(e) => change(e.target.checked)} />
-      ${OUTSIDE_SETTING_LABEL}<${SettingsPencil} pending=${changed('outside')} /></label>
+    <label class="check"><input id="outside-check" type="checkbox" checked=${enabled} onChange=${(e) => change(e.target.checked)} />
+      ${OUTSIDE_SETTING_LABEL}</label>
+    <${SettingsUndo} pending=${changed('outside')} label=${OUTSIDE_SETTING_LABEL} target="outside-check" onUndo=${() => change(draftState.saved.outside)} />
     <p class="hint">${OUTSIDE_SETTING_HINT}</p>
     ${causes.outside && html`<span class="field-error">${causes.outside}</span>`}
   </div></section>`;

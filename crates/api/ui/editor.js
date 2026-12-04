@@ -345,6 +345,8 @@ function Persons({ prefix, persons, onChange, bad, path = 'persons', proposalPat
         <${TextField} id=${`${id}-name`} label="Name" path=${`${proposalPath}/${p._cid}/name`} required value=${refusedNames[p._cid]?.text ?? p.name} error=${refusedNames[p._cid]?.error} onChange=${changeName} />
         <${RoleMenu} id=${`${id}-role`} role=${p.role} group=${p.group}
           changed=${isChangedField(`${proposalPath}/${p._cid}/role`, changeState.changedPlaces) || isChangedField(`${proposalPath}/${p._cid}/group`, changeState.changedPlaces)}
+          mark=${html`<${ChangedMark} label="Role" target=${`${id}-role`}
+            path=${isChangedField(`${proposalPath}/${p._cid}/role`, changeState.changedPlaces) ? `${proposalPath}/${p._cid}/role` : `${proposalPath}/${p._cid}/group`} />`}
           onChange=${(role, group) => onChange(setAt(persons, i, { ...p, role: role || null, group: group || null }))} />
         <${PersonPicture} url=${p.img} />
         <${TextField} id=${`${id}-img`} label="Picture address" type="url" address=${`${path}/${i}/img`} path=${`${proposalPath}/${p._cid}/img`} bad=${bad} value=${p.img} onChange=${change('img')} />
@@ -909,7 +911,6 @@ const ProposalContext = createContext({ proposals: [], useProposal: () => {} });
 const ChangeContext = createContext({ changedPlaces: { fields: [], new_entries: [], removed_from: [] } });
 export function ChangedMark({ path, label = 'Field', target }) {
   const { draft } = useContext(ChangeContext);
-  if (!path) return html`<span class="changed-label" aria-hidden="true"><${Icon} name="pencil" /></span>`;
   const button = changedFieldButton(label, target);
   return html`<button class="button quiet icon-button changed-label" type="button" aria-label=${button.name}
     aria-description=${button.description} title=${button.tooltip} onClick=${async () => {

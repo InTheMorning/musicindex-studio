@@ -2,7 +2,7 @@
 // the pages and call the API. The functions of `people.js` give each text
 // and each state, and the core applies each rule (ADR 0042, ADR 0065).
 import { html, useState, useEffect, useRef } from './vendor/htm-preact-standalone.module.js';
-import { useSheet, NostrKeyRow, NostrSheet, UndoButtons, useUndoKeys, DeleteUndoBar, ChangedMark } from './editor.js';
+import { useSheet, NostrKeyRow, NostrSheet, UndoButtons, useUndoKeys, DeleteUndoBar } from './editor.js';
 import { makeHistory, focusedField, isOperationStep } from './undohistory.js';
 import { useDeleteUndo, undoNoticeText, UNDO_COMPLETE } from './undonotice.js';
 
@@ -45,12 +45,22 @@ import {
   detailList, LINK_HINT, linkChoices, linkRows, pickLink, pageSuggestions, addAllPageSuggestions, hasPageSuggestions, hasLinkedPages, linkedPageChanges, linkedPageSelection, linkedPageChangeLines, linkedPageBody, creditPosition, afterCredits, savedValues, pendingKeys, pendingTabs, pendingStatus, isPending, saveBody, nicknameBody, afterNicknameSave, leaveText, checkGroups, checkFeedLines, checkKeys, checkIntro, CHANGE_ROWS, CHANGE_NOTE,
   addPersonValue, removePersonValue, editPersonValue, personValueLine, addressMenu,
   CHECK_TITLE, checkSummary, differenceBlocks, openLabel, useValuesLabel,
-  recipientChoices, creditChoices, fundingChoices, ALREADY_VALUE, FIND_HINT, FIND_EMPTY, FIND_WAIT, FILL_NOTE, lookupGroups, lookupKind, hasLine, fillRows, splitFillRows, linkName, linkRow, linkFillButton, VALUES_WAIT, ALREADY_LINKED, fillPatch, fillSource, musicindexFeedUrl,
+  recipientChoices, creditChoices, fundingChoices, ALREADY_VALUE, FIND_HINT, FIND_EMPTY, FIND_WAIT, FILL_NOTE, lookupGroups, lookupKind, hasLine, fillRows, splitFillRows, linkName, linkRow, linkFillButton, VALUES_WAIT, ALREADY_LINKED, fillPatch, fillSource, musicindexFeedUrl, restorePersonControl,
   creditOffers, creditAddTitle, creditRemoveTitle, creditAddNote, creditPublicNote, creditRemoveNote, creditOperation, REMOVE_CREDIT_OPERATION,
   addressErrorView, lookupAddress, showFindEmpty, addPersonView, addPersonSelection, addPersonPlan, personPageLinkModel, personPageNeedsConfirmation, nostrStartQuery,
 } from './people.js';
 import { addressPanelView, repairAddresses, peoplePanelView, proposalsPanelView } from './feedcheck.js';
 import { eachLimited } from './outsidecheck.js';
+import { changedFieldButton, changeCountLabel, changeCountName } from './changemark.js';
+
+function PersonUndo({ label, target, onUndo }) {
+  const button = changedFieldButton(label, target);
+  return html`<button class="button quiet icon-button changed-label" type="button" aria-label=${button.name}
+    aria-description=${button.description} title=${button.tooltip} onClick=${() => {
+      onUndo();
+      document.getElementById(button.target)?.focus();
+    }}><${Icon} name="return" /></button>`;
+}
 
 // The panel explains the selected payment address type (ADR 0217 item 8).
 export function TypePanel({ type }) {
@@ -462,7 +472,9 @@ function PersonFields({ values, saved, update, detail, profiles, titles, feeds, 
   // A filled field shows the line of its source until Save or Discard (ADR 0117 item 14).
   const field = (id, label, key, hint = sources[key]) => html`<${Field} id=${id} label=${label} value=${values[key]} hint=${hint}
     class=${isPending(saved, values, key) ? 'pending' : undefined}
-    onInput=${(e) => update({ [key]: e.target.value })} />`;
+    onInput=${(e) => update({ [key]: e.target.value })}>
+    ${isPending(saved, values, key) && html`<${PersonUndo} label=${label} target=${id} onUndo=${() => update(restorePersonControl(saved, values, key))} />`}
+  <//>`;
   // The suggestions of the core for one field.
   const suggestions = (key) => {
     const listKey = key === 'img' ? 'pictures' : 'websites';
@@ -505,8 +517,12 @@ function PersonFields({ values, saved, update, detail, profiles, titles, feeds, 
     // ADR 0279 item 13: the address field repairs short text on blur.
     const refused = addressError && addressError.kind === kind ? addressError : null;
     // ADR 0280 item 13: the group heading shows the mark of a list change.
-    const listChanged = isPending(saved, values, key);
-    return html`<p class="hint suggest-heading">${title}${listChanged && html` <${ChangedMark} />`}</p><div class="group rows">
+    // The count of a list: each added and each removed value. A change of
+    // the default or of the sequence only counts as one (ADR 0301 item 6).
+    const nowList = new Set(list.map((item) => item.value));
+    const listChanges = list.filter((item) => !savedList.has(item.value)).length + [...savedList].filter((value) => !nowList.has(value)).length;
+    const listCount = listChanges || (isPending(saved, values, key) || isPending(saved, values, field) ? 1 : 0);
+    return html`<p class="hint suggest-heading">${title}${listCount > 0 && html`<span class="change-count" role="img" aria-label=${changeCountName(title, listCount)}>${changeCountLabel(title, listCount).slice(title.length)}</span>`}</p><div class="group rows">
       ${sorted.length === 0 ? html`<p class="empty">${empty}</p>` : sorted.map((item) => {
         const isDefault = item.value === values[field];
         const pending = !savedList.has(item.value) || (isDefault && isPending(saved, values, field));
@@ -536,6 +552,8 @@ function PersonFields({ values, saved, update, detail, profiles, titles, feeds, 
     <${RoleMenu} id="person-role" label="Usual role" role=${values.usual_role} group=${values.usual_group} hint="The start value of a new credit."
       creditRoles=${values.credit_roles}
       pending=${isPending(saved, values, 'usual_role')}
+      changed=${isPending(saved, values, 'usual_role')}
+      mark=${html`<${PersonUndo} label="Usual role" target="person-role" onUndo=${() => update(restorePersonControl(saved, values, 'usual_role'))} />`}
       onChange=${(role, group) => update({ usual_role: role, usual_group: group })} />
     </div>`;
   return html`${valueGroup('picture', 'Pictures', 'pictures', 'img', 'No picture yet.', true)}

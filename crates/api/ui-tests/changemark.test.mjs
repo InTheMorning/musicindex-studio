@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { readdir } from 'node:fs/promises';
 import { changeCount, changeCountForPaths, changeCountLabel, changeCountName, changeCountText, changedFieldButton, indexedPath } from '../ui/changemark.js';
 
 test('the changed field button names its action, field, and focus target (musicindex ADR 0113 R-UNDO-1 items 4 to 6)', () => {
@@ -24,7 +25,11 @@ test('client paths become indexed API paths (ADR 0301 item 3)', () => {
   assert.equal(indexedPath('items/track-a/title', model), 'items/0/title', 'ADR 0301 item 3: send the changed place in the path form that the core gives.');
 });
 
-test('the editor does not render the pencil as the unsaved mark (ADR 0301 item 11)', async () => {
-  const source = await readFile(new URL('../ui/editor.js', import.meta.url), 'utf8');
-  assert.doesNotMatch(source, /aria-label=["']Not saved["'][^\n]*name=["']pencil["']|name=["']pencil["'][^\n]*aria-label=["']Not saved["']/, 'ADR 0301 item 11: editor.js renders a pencil for an unsaved mark. Use the Undo button.');
+test('no UI module renders a pencil as the unsaved mark (ADR 0301 item 11)', async () => {
+  const names = (await readdir(new URL('../ui/', import.meta.url))).filter((name) => name.endsWith('.js'));
+  const sources = await Promise.all(names.map((name) => readFile(new URL(`../ui/${name}`, import.meta.url), 'utf8')));
+  const mark = /aria-label=["']Not saved["'][^\n]*name=["']pencil["']|name=["']pencil["'][^\n]*aria-label=["']Not saved["']/;
+  for (const [index, source] of sources.entries()) {
+    assert.doesNotMatch(source, mark, `ADR 0301 item 11: ${names[index]} renders a pencil for an unsaved mark. Use the Undo button.`);
+  }
 });

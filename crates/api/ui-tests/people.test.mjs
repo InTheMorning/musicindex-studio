@@ -513,7 +513,7 @@ test('the sheet Check gives its rows and menu', () => {
 // ---- Task 065c: the page of a person and its sheets ----
 import {
   keyValue, keyFromValue, memberLine, memberText, walletGroups, addressOptions, usedText, keyEvidenceText, findPageButton, checkRow,
-  savedValues, pendingKeys, pendingStatus, isPending, saveBody, leaveText, checkGroups, findingLine, checkFeedLines, checkKeys,
+  savedValues, pendingKeys, pendingStatus, isPending, restorePersonControl, saveBody, leaveText, checkGroups, findingLine, checkFeedLines, checkKeys,
   addPersonValue, removePersonValue, editPersonValue, personValueLine,
   feedRows, levelRows, feedsHeading, SHEET_TITLES, sheetStart, sheetBody, sheetReady, LINK_FORMS, linkFields,
   linkStart, linkBody, linkReady, profileLine, changeLine, addIntro,
@@ -534,6 +534,16 @@ const MK = {
   support_links: [{ id: 4, label: 'Support Mary', url: 'https://x.example/s' }],
   pays: [1, 2], credited: [2, 5], feeds: 3,
 };
+
+test('Undo restores one pending person control without a request (ADR 0301 item 9)', () => {
+  const saved = savedValues(MK);
+  const pending = { ...saved, name: 'Changed name' };
+  const restored = restorePersonControl(saved, pending, 'name');
+  assert.equal(restored.name, saved.name,
+    'ADR 0301 item 9: Undo restores the saved person control in the page and sends no request. Fix restorePersonControl in crates/api/ui/people.js.');
+  assert.equal(restored.usual_role, pending.usual_role,
+    'ADR 0301 item 9: Undo changes only its person control. Fix restorePersonControl in crates/api/ui/people.js.');
+});
 
 test('saved person values keep credit_roles for the Usual role menu', () => {
   const values = savedValues({ ...MK, credit_roles: [{ group: 'Writing', role: 'Editor' }] });

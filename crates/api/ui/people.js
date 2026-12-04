@@ -1200,6 +1200,15 @@ export function savedValues(person) {
   };
 }
 
+// The saved value of one person control (ADR 0301 item 9).
+export function restorePersonControl(saved, values, control) {
+  if (control === 'usual_role') {
+    return { ...values, usual_role: saved.usual_role, usual_group: saved.usual_group };
+  }
+  if (!Object.hasOwn(saved, control)) return values;
+  return { ...values, [control]: saved[control] };
+}
+
 // The controls of the page, in their sequence. The usual role and its group
 // are one control. The field controls are sent in the `fields` of a save.
 const CONTROLS = ['name', 'nickname', 'usual_role', 'img', 'href', 'pictures', 'websites', 'default_address', 'members', 'pages', 'wallets', 'keys'];

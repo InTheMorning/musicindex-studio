@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { mediumKind, relLabel, feedKind, kindGlow, roleWord, FIRST_CLASS_ROLES } from '../ui/shell.js';
+import { foundPageValues, foundReleaseStep, addPageSearchGroups } from '../ui/addfeeds.js';
 
 const MESSAGE = `musicindex ADR 0102 R-WORD-3 and R-WORD-7: the type label of a feed lists the screen word of each role, and the role hosting is "Publisher". Fix mediumKind or roleWord in crates/api/ui/shell.js.`;
 
@@ -59,6 +60,18 @@ function textSegments(source, isHtml) {
 test('the medium repair menu names the value publisher', () => {
   assert.match(readFileSync(new URL('app.js', uiDir), 'utf8'), /Artist or label page \(publisher\)/,
     'ADR 0250 item 5: name the value in mediumProblemView of crates/api/ui/shell.js.');
+});
+
+test('page add form text uses publisher for the role hosting (ADR 0298 item 13)', () => {
+  const owner = 'ADR 0298 item 13: page form text uses publisher for the role hosting. Fix foundPageValues in crates/api/ui/addfeeds.js.';
+  const app = readFileSync(new URL('app.js', uiDir), 'utf8');
+  const found = foundPageValues('hosting', { title: 'Album' });
+  const step = foundReleaseStep('hosting', { title: 'Album' }, [], []);
+  const groups = addPageSearchGroups([{ feed_guid: 'g', title: 'Page', kind: { type: 'role', roles: ['hosting'] }, in_studio_id: null }], [], [], 'hosting');
+  const texts = [found.line, step.line, step.button, ...groups.flatMap((group) => [group.title, ...group.rows.flatMap((row) => [row.line, row.roleLabel])])];
+  for (const text of texts.filter(Boolean)) assert.doesNotMatch(text, /hosting/i, `${owner} Text: ${text}`);
+  assert.match(found.line, /publisher/, owner);
+  assert.doesNotMatch(app, /(?:Hosting|hosting) page/, owner);
 });
 
 test('a publisher feed lists each role and names hosting Publisher', () => {

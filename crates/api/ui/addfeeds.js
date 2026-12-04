@@ -1,6 +1,6 @@
 // The model of the add forms (ADR 0297, ADR 0042). These functions have no
 // Preact and no browser state. `app.js` shows their rows and forms.
-import { feedKind, kindGlow, publisherArt, headingIndex } from './shell.js';
+import { feedKind, kindGlow, publisherArt, headingIndex, roleWord } from './shell.js';
 
 // The entries of the add menu of Releases and of a page head (ADR 0261 items
 // 1 to 3, ADR 0240 items 1 and 4). `release` is the add action of the artist
@@ -45,6 +45,74 @@ export function addSearchRows(rows, type, role) {
     if (kind.type === 'inferred_artist') return wanted.includes('artist');
     return true;
   });
+}
+
+// The groups of a page search (ADR 0298 items 1 to 6). `indexRows` holds
+// publisher page results. `indexFeeds` holds release results.
+// `collectionFeeds` holds GET /feeds rows. `role` is the form role, and
+// `query` is the typed text.
+export function addPageSearchGroups(indexRows, indexFeeds, collectionFeeds, role, query = '') {
+  const pages = Array.isArray(collectionFeeds) ? collectionFeeds : [];
+  const text = String(query || '').trim().toLocaleLowerCase();
+  const matches = (title) => !text || String(title || '').toLocaleLowerCase().includes(text);
+  const collectionPages = [];
+  const publisherFeeds = [];
+  for (const feed of pages) {
+    const feedRoles = feed.publisher_roles || [];
+    if (feed.medium !== 'publisher' || feed.connector_id == null || !matches(feed.title)) continue;
+    if (feedRoles.length > 0 && !feedRoles.includes(role)) continue;
+    collectionPages.push({ ...feed, typeLabel: feedKind(feed).label });
+  }
+  for (const row of indexRows || []) {
+    if (row.in_studio_id != null) continue;
+    // An inferred artist has no role list, but its role is artist (ADR 0117 item 4).
+    const words = row.kind?.type === 'inferred_artist' ? ['artist'] : (row.kind?.roles || []);
+    publisherFeeds.push({
+      ...row,
+      roleLabel: words.length ? words.map(roleWord).join(' · ') : 'No role',
+      action: row.yours === true ? 'add' : 'make-page',
+      line: row.yours === true ? null : `Makes a new ${roleWord(role).toLocaleLowerCase()} page from it`,
+    });
+  }
+  const releaseRows = (indexFeeds || []).map((row) => ({
+    ...row,
+    kindLabel: ({ release: 'Release', album: 'Album', ep: 'EP', single: 'Single' })[row.kind_shown] || 'Release',
+  }));
+  return [
+    { id: 'collection', title: `Your ${roleWord(role).toLocaleLowerCase()} pages`, rows: collectionPages },
+    { id: 'publishers', title: 'Publisher feeds on Music Index', rows: publisherFeeds },
+    { id: 'releases', title: 'Releases on Music Index', rows: releaseRows },
+  ].filter((group) => group.rows.length > 0);
+}
+
+// The step after a release selection (ADR 0298 items 7 to 12).
+export function foundReleaseStep(role, found = {}, pages = [], feeds = []) {
+  const title = found.title || '';
+  const page = (pages || []).find((item) => item && item.feed_guid);
+  const collectionPage = page && (feeds || []).find((feed) => String(feed.podcast_guid || '').toLocaleLowerCase() === String(page.feed_guid).toLocaleLowerCase());
+  const lowerRole = roleWord(role).toLocaleLowerCase();
+  const makeButton = `Make a New ${roleWord(role)} Page`;
+  if (collectionPage && collectionPage.connector_id == null) return {
+    line: `${title} names a publisher feed that Studio cannot write. Make a new ${lowerRole} page.`,
+    card: null,
+    makeNew: Boolean(page.title),
+    button: page.title ? makeButton : null,
+    typeName: false,
+    back: { label: '‹ Results', summary: title },
+  };
+  if (page) return {
+    line: `${title} names this publisher feed. Use it as the ${lowerRole} page, or make a new ${lowerRole} page.`,
+    card: { ...page, roleLabel: String(page.rel || '').split(/[\s,]+/).filter(Boolean).map(roleWord).join(' · ') },
+    makeNew: Boolean(page.title),
+    button: page.title ? makeButton : null,
+    typeName: false,
+    back: { label: '‹ Results', summary: title },
+  };
+  const startName = role === 'artist' ? (found.artist || found.author || '') : '';
+  const roleName = lowerRole;
+  return startName
+    ? { line: `Makes a new ${roleName} page from ${title}.`, card: null, makeNew: true, button: makeButton, typeName: false, back: { label: '‹ Results', summary: title } }
+    : { line: `${title} names no publisher feed and no ${roleName}. Go back and select a different result, or type the name.`, card: null, makeNew: false, button: 'Type the Name', typeName: true, back: { label: '‹ Results', summary: title } };
 }
 
 // The two import rows in the Music Index sheet (ADR 0297 item 3).
@@ -136,12 +204,13 @@ export function foundPageValues(role, found = {}, row = {}) {
   const read = !found.failed;
   const title = role === 'artist' ? ((read ? found.author : '') || row.artist || '') : '';
   const name = found.title || '';
-  const ask = role === 'hosting' ? `Type the name of the person who hosts ${name}.` : `${name} does not name its ${role}. Type the name.`;
+  const roleName = roleWord(role).toLocaleLowerCase();
+  const ask = role === 'hosting' ? `Type the name of the person who hosts ${name}.` : `${name} does not name its ${roleName}. Type the name.`;
   return {
     title,
     website: role === 'artist' && read ? found.link || '' : '',
     copiesRecipients: role === 'artist' && read && found.recipients > 0,
-    line: read ? `Takes the ${role} of ${name}. Links ${name} to this page.` : `Studio could not read the feed file of ${name}. Only the name is copied.`,
+    line: read ? `Takes the ${roleName} of ${name}. Links ${name} to this page.` : `Studio could not read the feed file of ${name}. Only the name is copied.`,
     emptyLine: title === '' ? ask : '',
   };
 }

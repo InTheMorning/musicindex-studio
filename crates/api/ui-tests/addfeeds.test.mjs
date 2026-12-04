@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { addMenuEntries, addSearchRows, addRowIsArtist, addSheetRows, addResultMark, addFoundValues, foundPageValues, foundPages, foundIndexPage, makeFields, makeTitle, feedFileStart, freeFeedFile, parentCard, MAKE_TYPES, RELEASE_KINDS, makeTypeVisible, folderMatchReport } from '../ui/addfeeds.js';
+import { addMenuEntries, addSearchRows, addPageSearchGroups, foundReleaseStep, addRowIsArtist, addSheetRows, addResultMark, addFoundValues, foundPageValues, foundPages, foundIndexPage, makeFields, makeTitle, feedFileStart, freeFeedFile, parentCard, MAKE_TYPES, RELEASE_KINDS, makeTypeVisible, folderMatchReport } from '../ui/addfeeds.js';
 
 import { releaseAdd } from '../ui/welcome.js';
 
@@ -178,6 +178,63 @@ test('each add form shows the role rows of its kind and each row with no role (A
   assert.deepEqual(ids('playlist'), ['n'], owner);
 });
 
+test('page search groups collection pages, publisher feeds, and releases (ADR 0298 items 1 to 6)', () => {
+  const owner = (item, fix) => `ADR 0298 item ${item}: ${fix} Fix addPageSearchGroups in crates/api/ui/addfeeds.js.`;
+  const rows = [
+    { feed_guid: 'own', title: 'Music Index copy of My Label', in_studio_id: 1, writable: true, kind: { roles: ['label'] } },
+    { feed_guid: 'locked', title: 'Locked Label', in_studio_id: 2, writable: false, kind: { roles: ['label'] } },
+    { feed_guid: 'unrelated', title: 'Artist Page', in_studio_id: 3, writable: true, kind: { roles: ['artist'] } },
+    { feed_guid: 'outside', title: 'Their Label', kind: { roles: ['label'] } },
+    { feed_guid: 'yours', title: 'My Own Feed', yours: true, kind: { roles: ['artist'] } },
+  ];
+  const collectionFeeds = [
+    { id: 1, medium: 'publisher', title: 'My Label', connector_id: 1, publisher_roles: ['label'] },
+    { id: 2, medium: 'publisher', title: 'Locked Label', connector_id: null, publisher_roles: ['label'] },
+    { id: 3, medium: 'publisher', title: 'Artist Page', connector_id: 1, publisher_roles: ['artist'] },
+    { id: 4, medium: 'publisher', title: 'Label Page with no role', connector_id: 1, publisher_roles: [] },
+    { id: 5, medium: 'publisher', title: 'No Host Page', connector_id: null, publisher_roles: [] },
+    { id: 6, medium: 'publisher', title: 'Label-only collection page', connector_id: 1, publisher_roles: ['label'] },
+  ];
+  const groups = addPageSearchGroups(rows, [
+    { feed_guid: 'album', title: 'Album', artist: 'Ann', track_count: 4, kind_shown: 'ep' },
+    { feed_guid: 'single', title: 'Single', artist: 'Bea', kind_shown: 'single' },
+    { feed_guid: 'unknown', title: 'Unknown', artist: 'Cy', track_count: 4 },
+  ], collectionFeeds, 'label', 'label');
+  assert.deepEqual(groups.map((group) => group.id), ['collection', 'publishers', 'releases'], owner(1, 'Show three named groups and hide empty groups.'));
+  assert.deepEqual(groups[0].rows.map((row) => [row.id, row.typeLabel]), [[1, 'Label'], [4, 'Feed'], [6, 'Label']], owner(2, 'Show writable collection pages with the requested role or no role, including pages absent from Music Index.'));
+  assert.deepEqual(groups[1].rows.map((row) => [row.feed_guid, row.roleLabel]), [['outside', 'Label'], ['yours', 'Artist']], owner(2, 'Exclude collection pages from Music Index group 3, including read-only matches.'));
+  assert.deepEqual(groups[1].rows.map((row) => [row.action, row.line]), [
+    ['make-page', 'Makes a new label page from it'], ['add', null],
+  ], owner(3, 'Give other rows a make-page line and Yours rows the add action.'));
+  assert.equal(groups[2].rows[0].kindLabel, 'EP', owner(5, 'Use the word of kind_shown when it is present.'));
+  assert.equal(groups[2].rows[1].kindLabel, 'Single', owner(5, 'Use kind_shown even when track_count is absent.'));
+  assert.equal(groups[2].rows[2].kindLabel, 'Release', owner(5, 'Use Release when kind_shown is absent.'));
+  assert.ok(groups.every((group) => !group.rows.some((row) => row.kindLabel === 'Feed')), owner(5, 'Never call a release Feed.'));
+});
+
+test('the found release step gives a line, card, or name action (ADR 0298 items 7 to 12)', () => {
+  const owner = (item, fix) => `ADR 0298 item ${item}: ${fix} Fix foundReleaseStep in crates/api/ui/addfeeds.js.`;
+  const named = foundReleaseStep('label', { title: 'Album B' }, [
+    { feed_guid: 'page', title: 'North Label', rel: 'label', host: 'label.example' },
+  ]);
+  assert.match(named.line, /Album B names this publisher feed/, owner(8, 'Explain the named page.'));
+  assert.deepEqual(named.card, { feed_guid: 'page', title: 'North Label', rel: 'label', host: 'label.example', roleLabel: 'Label' }, owner(8, 'Give the named page card and role words.'));
+  assert.equal(named.makeNew, true, owner(10, 'Offer a new page when a name start value exists.'));
+  assert.equal(named.button, 'Make a New Label Page', owner(10, 'Name the new page button.'));
+  assert.deepEqual(named.back, { label: '‹ Results', summary: 'Album B' }, owner(7, 'Give the row that returns to results.'));
+  const unavailable = foundReleaseStep('artist', { title: 'Album C' }, [{ feed_guid: 'LOCKED', title: 'My old artist page', rel: 'artist' }], [
+    { podcast_guid: 'locked', connector_id: null },
+  ]);
+  assert.equal(unavailable.card, null, owner(9, 'Match the read-only collection page by podcast_guid without case differences and hide its card.'));
+  assert.match(unavailable.line, /cannot write/, owner(9, 'Explain why the page card is absent.'));
+  const noName = foundReleaseStep('label', { title: 'Album D' }, []);
+  assert.match(noName.line, /names no publisher feed and no label/, owner(11, 'Explain that the release gives no name.'));
+  assert.equal(noName.makeNew, false, owner(11, 'Hide the new page action without a start name.'));
+  assert.equal(noName.typeName, true, owner(11, 'Offer Type the Name.'));
+  assert.equal(noName.button, 'Type the Name', owner(11, 'Name the button that opens the form.'));
+  assert.equal(foundReleaseStep('artist', { title: 'Album E', artist: 'Ann' }).makeNew, true, owner(10, 'Offer a new page when the Artist name is available.'));
+});
+
 test('an artist row of a release form opens the releases of that artist (ADR 0297 item 13)', () => {
   const owner = 'ADR 0297 item 13: an artist row gives the releases of the artist. Fix addRowIsArtist in crates/api/ui/addfeeds.js.';
   assert.equal(addRowIsArtist({ kind: { type: 'role', roles: ['artist', 'label'] } }), true, owner);
@@ -227,6 +284,8 @@ test('a found release gives the hosting form no value and asks for the host', ()
   const values = foundPageValues('hosting', releasePreview, {});
   assert.deepEqual([values.title, values.website, values.copiesRecipients], ['', '', false], owner);
   assert.equal(values.emptyLine, 'Type the name of the person who hosts Album B.', owner);
+  assert.equal(values.line, 'Takes the publisher of Album B. Links Album B to this page.',
+    'ADR 0298 item 13: page form text calls role hosting publisher. Fix foundPageValues in crates/api/ui/addfeeds.js.');
 });
 
 test('the page of Music Index is an artist page when its title is the artist', () => {
@@ -274,4 +333,12 @@ test('finding 62: a new feed gets a feed file name that its file host does not h
   assert.equal(freeFeedFile('Overboard', feeds, 1), 'overboard.xml', message);
   assert.equal(freeFeedFile('Overboard', feeds, 2), 'overboard-2.xml', message);
   assert.equal(freeFeedFile('', feeds, 1), '', message);
+});
+
+test('a card and a publisher feed row give the role words (ADR 0298 items 3 and 8)', () => {
+  const message = 'ADR 0298 items 3 and 8: give the screen words of each role of the feed. Fix addPageSearchGroups and foundReleaseStep in crates/api/ui/addfeeds.js.';
+  const step = foundReleaseStep('label', { title: 'Album' }, [{ feed_guid: 'g-1', title: 'Nathan Abbott', rel: 'label hosting' }], []);
+  assert.equal(step.card.roleLabel, 'Label · Publisher', message);
+  const groups = addPageSearchGroups([{ feed_guid: 'g-2', title: 'Inferred', kind: { type: 'inferred_artist' }, in_studio_id: null }], [], [], 'artist');
+  assert.equal(groups[0].rows[0].roleLabel, 'Artist', message);
 });

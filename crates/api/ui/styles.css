@@ -2783,8 +2783,24 @@ button.outline-feed {
 .page-group-row.drop-before { box-shadow: inset 0 2px 0 var(--accent); }
 .page-group-row.drop-after { box-shadow: inset 0 -2px 0 var(--accent); }
 .page-group-row .releases-cover { width: 40px; height: 40px; }
+.track-row { position: relative; display: flex; align-items: center; gap: 8px; min-width: 0; }
+.track-row.dragging { opacity: .45; }
+.track-row.drop-before { box-shadow: inset 0 2px 0 var(--accent); }
+.track-row.drop-after { box-shadow: inset 0 -2px 0 var(--accent); }
+.track-row > .drag-handle { width: 20px; }
+.track-number { width: 2.5em; flex: none; color: var(--muted); text-align: center; font-variant-numeric: tabular-nums; }
+/* The art of a track uses the rules of .releases-cover, in a smaller size. */
+.track-art { width: 36px; height: 36px; border-radius: 8px; }
+.track-art .mark { width: 20px; height: 17px; }
+.track-art-fallback { opacity: .5; }
+.track-open { flex: 1 1 0; min-width: 0; width: auto; }
+.track-open .title { flex: 1 1 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.track-row > .row-menu-wrap { margin-inline-end: 8px; }
 @media (max-width: 760px) {
   .page-group-row > .drag-handle { display: none; }
+  .track-row > .drag-handle { display: none; }
+  /* With no handle, the track number is the first part of the row. */
+  .track-row { padding-inline-start: 16px; }
 }
 .page-group-row > .link-row { flex: 1 1 0; min-width: 0; width: auto; }
 .page-group-row > .row-menu-wrap { margin-inline-end: 8px; }

@@ -1,7 +1,7 @@
 // The moves of a position menu (ADR 0081).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { moveTo, moveAmong } from '../ui/order.js';
+import { moveTo, moveAmong, trackMoves, trackArt } from '../ui/order.js';
 
 const list = ['a', 'b', 'c', 'd', 'e'];
 
@@ -38,4 +38,16 @@ test('moveAmong gives the same list when nothing moves', () => {
   const items = ['r1', 'x', 'r2'];
   assert.equal(moveAmong(items, [0, 2], 1, 1), items);
   assert.equal(moveAmong(items, [0, 2], 0, 9), items);
+});
+
+test('track rows offer only moves that change their position (ADR 0296 item 29)', () => {
+  const labels = (index) => trackMoves(index, 3).map((move) => move.label);
+  assert.deepEqual(labels(0), ['Move Down', 'Move to the Bottom'], 'ADR 0296 item 29: hide moves that do not change the first row; expose the remaining moves');
+  assert.deepEqual(labels(1), ['Move to the Top', 'Move Up', 'Move Down', 'Move to the Bottom'], 'ADR 0296 item 29: expose all four moves for a middle row');
+  assert.deepEqual(labels(2), ['Move to the Top', 'Move Up'], 'ADR 0296 item 29: hide moves that do not change the last row');
+});
+
+test('track rows use their own art or the release cover (ADR 0296 item 30)', () => {
+  assert.deepEqual(trackArt({ image: 'track.png' }, 'cover.png'), { url: 'track.png', fallback: false }, 'ADR 0296 item 30: use the art of the track when it has art');
+  assert.deepEqual(trackArt({}, 'cover.png'), { url: 'cover.png', fallback: true }, 'ADR 0296 item 30: use the release cover when the track has no art');
 });

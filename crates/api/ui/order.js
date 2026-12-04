@@ -24,3 +24,16 @@ export function moveAmong(list, slots, from, to) {
   slots.forEach((i, n) => { next[i] = picked[n]; });
   return next;
 }
+
+// The available moves for a row in a track list (ADR 0296 item 29).
+export function trackMoves(index, count) {
+  return [
+    ...(index > 0 ? [{ id: 'top', label: 'Move to the Top', to: 0 }, { id: 'up', label: 'Move Up', to: index - 1 }] : []),
+    ...(index < count - 1 ? [{ id: 'down', label: 'Move Down', to: index + 1 }, { id: 'bottom', label: 'Move to the Bottom', to: count - 1 }] : []),
+  ];
+}
+
+// Track art uses the release cover when a track has no art (ADR 0296 item 30).
+export function trackArt(item, cover) {
+  return { url: item.image || cover, fallback: !item.image };
+}

@@ -25,7 +25,7 @@ import { buildDateNotices } from './builddate.js';
 import { versionLabel, LOCK_HELP, hasSpace, spaceNotice, newFeedAddress, newFeedAddressLine, libraryFolderRow } from './feedfacts.js';
 import { refusalView, refusalOfError, noticeViews, blocksWrite, repairRoute, returnWarning, REPLACES_POINTER_NOTE } from './movelink.js';
 import { pickFromIndex, remoteItemFromPick, addTrack, hasTrack, removeTrack, trackRow, tracksSummary, remoteFeedFromPick, pickFromCollectionFeed, hasRecommended, addRecommended, removeRecommended, recommendedRow } from './playlist.js';
-import { moveTo } from './order.js';
+import { moveTo, trackMoves, trackArt } from './order.js';
 import { announceSkipLine, announceStatus, announceHint, isWaiting, ANNOUNCE_FOOTER_LABEL } from './announce.js';
 import { npubOf, eventsToSign, signAll, signErrorText, signSummary, signProgressLabel, SignError, remoteSigner, signerChoice } from './signing.js';
 import { SignerConnect } from './signer.js';
@@ -3804,16 +3804,10 @@ function AlbumPage({ feed, feeds, model, update, bad, draft, go, onAdding, onImp
     </section>`,
     tracks: () => html`<section class="page-section"><${ChangedHeading} path="items" label="Tracks" />
       <div class="group">
-        ${model.items.map((item, i) => html`<div key=${trackKey(item)} class="order-row">
-          <${PositionSelect} id=${`track-position-${i}`} index=${i} count=${model.items.length} name=${item.title || 'Untitled track'}
-            onMove=${(to) => update((m) => set(m, 'items', moveTo(m.items, i, to)))} />
-          <button class="link-row" type="button" onClick=${() => openPage({ page: 'track', track: trackKey(item) })}>
-            <span class="title">${fromPeopleSummary(item.title || 'Untitled track', proposalUnder(`items/${item._cid}/`, proposalState.proposals))}</span>
-            ${isChangedEntry(`items/${item._cid}`, draft.changedPlaces) && html`<${ChangedMark} />`}
-            ${(item.duration_seconds != null ? durationText(item.duration_seconds) : item.duration) && html`<span class="dur">${item.duration_seconds != null ? durationText(item.duration_seconds) : item.duration}</span>`}
-            <span class="go" aria-hidden="true">›</span>
-          </button>
-        </div>`)}
+        <${AlbumTrackRows} items=${model.items} cover=${coverOf(model)}
+          onMove=${(from, to) => update((m) => set(m, 'items', moveTo(m.items, from, to)))}
+          onOpen=${(item) => openPage({ page: 'track', track: trackKey(item) })}
+          proposalState=${proposalState} changedPlaces=${draft.changedPlaces} />
         <button class="link-row add" type="button" onClick=${() => onImporting(true)}>
           <span class="num">＋</span><span class="title">Add tracks</span>
         </button>
@@ -3822,6 +3816,85 @@ function AlbumPage({ feed, feeds, model, update, bad, draft, go, onAdding, onImp
     </section>`,
   };
   return showSections(pageSequence('album', { release }), shown);
+}
+
+// The drag of a row among its slots (musicindex ADR 0080 R-LIST-2 and
+// R-LIST-3, ADR 0296 items 6 and 28). The drag starts only from the handle,
+// and `drop-before` or `drop-after` marks the place of the drop.
+function useRowDrag({ slots, busy, onMove }) {
+  const dragFrom = useRef(null);
+  const [drag, setDrag] = useState(null);
+  const endDrag = () => { dragFrom.current = null; setDrag(null); };
+  const placeOf = (event, position) => {
+    const box = event.currentTarget.getBoundingClientRect();
+    return event.clientY < box.top + box.height / 2 ? position : position + 1;
+  };
+  const markOf = (position) => {
+    if (!drag || drag.at === null) return '';
+    if (drag.at === drag.from || drag.at === drag.from + 1) return '';
+    if (drag.at === position) return ' drop-before';
+    return drag.at === slots.length && position === slots.length - 1 ? ' drop-after' : '';
+  };
+  const dropTargets = (position) => ({
+    onDragOver: (event) => {
+      if (dragFrom.current === null) return;
+      event.preventDefault();
+      event.dataTransfer.dropEffect = 'move';
+      const at = placeOf(event, position);
+      if (!drag || drag.at !== at) setDrag({ from: dragFrom.current, at });
+    },
+    onDrop: (event) => {
+      if (dragFrom.current === null) return;
+      event.preventDefault();
+      const from = dragFrom.current;
+      const at = placeOf(event, position);
+      endDrag();
+      const to = at > from ? at - 1 : at;
+      if (to !== from && !busy) onMove(slots, from, to);
+    },
+  });
+  const dragHandle = (position, draggable, title) => ({
+    draggable: draggable && !busy ? 'true' : undefined,
+    title: draggable ? `Drag ${title}` : undefined,
+    onDragStart: (event) => {
+      if (!draggable || busy) { event.preventDefault(); return; }
+      event.stopPropagation();
+      event.dataTransfer.effectAllowed = 'move';
+      event.dataTransfer.setData('application/x-studio-release', String(position));
+      dragFrom.current = position;
+      setTimeout(() => { if (dragFrom.current === position) setDrag({ from: position, at: null }); }, 0);
+    },
+    onDragEnd: endDrag,
+  });
+  return { drag, endDrag, markOf, dropTargets, dragHandle };
+}
+
+function AlbumTrackRows({ items, cover, onMove, onOpen, proposalState, changedPlaces }) {
+  const drag = useRowDrag({ slots: items.map((_, i) => i), busy: false, onMove: (_, from, to) => onMove(from, to) });
+  return items.map((item, i) => {
+    const art = trackArt(item, cover);
+    const moves = trackMoves(i, items.length);
+    // The core sets the track number (ADR 0081 item 7). A feed with no number
+    // shows the place of the row, as the Catalog panel does.
+    const number = item.episode || item.itunes_episode || String(i + 1);
+    const title = item.title || 'Untitled track';
+    const duration = item.duration_seconds != null ? durationText(item.duration_seconds) : item.duration;
+    return html`<div key=${trackKey(item)} class=${`track-row${drag.drag && drag.drag.from === i ? ' dragging' : ''}${drag.markOf(i)}`} ...${drag.dropTargets(i)}>
+      <span class="drag-handle" aria-label=${`Drag ${title}`} ...${drag.dragHandle(i, true, title)}><${Icon} name="grip" /></span>
+      <span class="track-number">${number}</span>
+      <${ImageThumb} url=${art.url} glow="var(--c-track)" className=${`releases-cover track-art${art.fallback ? ' track-art-fallback' : ''}`} always />
+      <button class="link-row track-open" type="button" onClick=${() => onOpen(item)}>
+        <span class="title">${fromPeopleSummary(title, proposalUnder(`items/${item._cid}/`, proposalState.proposals))}</span>
+        ${isChangedEntry(`items/${item._cid}`, changedPlaces) && html`<${ChangedMark} />`}
+        ${duration && html`<span class="dur">${duration}</span>`}<span class="go" aria-hidden="true">›</span>
+      </button>
+      <${MenuControl} row=${true} Icon=${Icon} buttonLabel="More" accessibleName=${`More for ${title}`} menuLabel=${`More for ${title}`}
+        items=${moves.map(({ id, label }) => ({ id, label }))} onSelect=${(entry) => {
+          const move = moves.find((row) => row.id === entry.id);
+          if (move) onMove(i, move.to);
+        }} />
+    </div>`;
+  });
 }
 
 // The playlist page (ADR 0053 item 4): the channel fields and the feed facts.
@@ -4908,48 +4981,14 @@ export function PublisherPath({ feeds, feed, from, go }) {
 
 // One group of a publisher page (ADR 0296 items 1 to 9). Release rows follow
 // the channel. `onMove` gets its slots, the row position and the new position.
-// The next task starts drag handling. WebKit stops a drag if the page changes during `dragstart` (task 254).
-// The drag position stays in a `useRef` value (ADR 0296 item 6a).
+// The shared hook `useRowDrag` keeps the start position of a drag in a ref,
+// because WebKit stops a drag if the page changes during `dragstart` (task 254).
 function PageGroup({ group, busy, onMove, onOpen, onAddRelease, onAddPage, onRemoveRelease, onAddToList, onChangeRoles, linkCandidates = [], chosen = '', setChosen = () => {}, onAddLinkedRelease = () => {}, spaced = 0, onCorrectSpaces = () => {}, error = null }) {
   const [linkOpen, setLinkOpen] = useState(false);
   const headingId = `page-group-${group.id}`;
-  const dragFrom = useRef(null);
-  // `from` is the position of the row in the drag. `at` is the place of the
-  // insertion line: 0 is before the first channel row.
-  const [drag, setDrag] = useState(null);
   const channel = group.rows.filter((row) => row.position !== null && row.position !== undefined);
   const anyHandle = group.rows.some((row) => row.draggable);
-  const endDrag = () => { dragFrom.current = null; setDrag(null); };
-  const placeOf = (event, row) => {
-    const box = event.currentTarget.getBoundingClientRect();
-    return event.clientY < box.top + box.height / 2 ? row.position : row.position + 1;
-  };
-  // An insertion line before or after the row that the drop does not leave
-  // in place.
-  const markOf = (row) => {
-    if (!drag || drag.at === null || row.position === null || row.position === undefined) return '';
-    if (drag.at === drag.from || drag.at === drag.from + 1) return '';
-    if (drag.at === row.position) return ' drop-before';
-    return drag.at === channel.length && row.position === channel.length - 1 ? ' drop-after' : '';
-  };
-  const dropTargets = (row) => (row.position === null || row.position === undefined ? {} : {
-    onDragOver: (event) => {
-      if (dragFrom.current === null) return;
-      event.preventDefault();
-      event.dataTransfer.dropEffect = 'move';
-      const at = placeOf(event, row);
-      if (!drag || drag.at !== at) setDrag({ from: dragFrom.current, at });
-    },
-    onDrop: (event) => {
-      if (dragFrom.current === null) return;
-      event.preventDefault();
-      const from = dragFrom.current;
-      const at = placeOf(event, row);
-      endDrag();
-      const to = at > from ? at - 1 : at;
-      if (to !== from && !busy) onMove(group.slots, from, to);
-    },
-  });
+  const rowDrag = useRowDrag({ slots: group.slots, busy, onMove });
   return html`<section class="page-section page-group" aria-labelledby=${headingId}>
     <h2 id=${headingId}>${group.heading}</h2>
     ${spaced > 0 && html`<div class="group"><div class="release-row"><span class="sub">${spaceNotice(spaced).text}</span>
@@ -4959,19 +4998,10 @@ function PageGroup({ group, busy, onMove, onOpen, onAddRelease, onAddPage, onRem
       ${group.rows.map((row) => {
         const isRelease = row.summary !== undefined;
         const moves = row.moves || [];
-        return html`<div class=${`panel-row-with-menu page-group-row${drag && drag.from === row.position ? ' dragging' : ''}${markOf(row)}`} key=${row.entry?._cid || row.id} ...${dropTargets(row)}>
+        const position = row.position;
+        return html`<div class=${`panel-row-with-menu page-group-row${rowDrag.drag && rowDrag.drag.from === position ? ' dragging' : ''}${position === null || position === undefined ? '' : rowDrag.markOf(position)}`} key=${row.entry?._cid || row.id} ...${position === null || position === undefined ? {} : rowDrag.dropTargets(position)}>
           ${anyHandle && html`<span class=${`drag-handle${row.draggable ? '' : ' drag-handle-space'}`} aria-hidden="true"
-            draggable=${row.draggable && !busy ? 'true' : undefined} title=${row.draggable ? `Drag ${row.title}` : undefined}
-            onDragStart=${(event) => {
-              if (!row.draggable || busy) { event.preventDefault(); return; }
-              event.stopPropagation();
-              event.dataTransfer.effectAllowed = 'move';
-              event.dataTransfer.setData('application/x-studio-release', String(row.position));
-              dragFrom.current = row.position;
-              const from = row.position;
-              setTimeout(() => { if (dragFrom.current === from) setDrag({ from, at: null }); }, 0);
-            }}
-            onDragEnd=${endDrag}>${row.draggable && html`<${Icon} name="grip" />`}</span>`}
+            ...${rowDrag.dragHandle(position, row.draggable, row.title)}>${row.draggable && html`<${Icon} name="grip" />`}</span>`}
           <button class="link-row" type="button" disabled=${row.outside} onClick=${() => row.view && onOpen(row.view)}>
             ${isRelease
               ? row.outside ? html`<span class="releases-cover"></span>` : html`<${ArtWithDot} dot=${row.dot}><${ImageThumb} url=${row.image} glow=${row.glow} className="releases-cover" always /><//>`

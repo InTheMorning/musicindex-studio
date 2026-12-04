@@ -65,6 +65,8 @@ const REPAIRS = {
   keep_new_guid: 'Keep the New GUID',
   find_the_guid: 'Find the GUID',
   remove_the_entry: 'Remove the Entry',
+  use_the_release_date: 'Use the Release Date',
+  correct_the_date: 'Correct the Date',
 };
 
 // What a button does. A repair calls the repair route. The two other
@@ -89,6 +91,8 @@ const ACTIONS = {
   keep_new_guid: 'repair',
   find_the_guid: 'repair',
   remove_the_entry: 'repair',
+  use_the_release_date: 'repair',
+  correct_the_date: 'repair',
 };
 
 export const PAGE_FINDING_TEXT = {
@@ -385,12 +389,15 @@ export function checkRows(check, { release = false } = {}) {
       warning: false, title: finding.title, reason: finding.reason,
       button: 'Show the Ways', action: 'show-ways', indexAddress: finding.url || '',
     };
-    const label = finding.repair === 'put_back_guid'
+    // The body of a date repair names its repair, because the route needs it
+    // (ADR 0304 item 10).
+    const dateRepair = finding.repair;
+    const label = dateRepair === 'put_back_guid'
       ? `${REPAIRS.put_back_guid} ${finding.known_short || ''}`.trim()
-      : finding.repair === 'use_the_guid_of' && finding.target_title
+      : dateRepair === 'use_the_guid_of' && finding.target_title
       ? `Use the GUID of ${finding.target_title}`
-      : repairLabel(finding.repair);
-    const action = label ? ACTIONS[finding.repair] : null;
+      : repairLabel(dateRepair);
+    const action = label ? ACTIONS[dateRepair] : null;
     const usable = action && !(action === 'open-track' && !finding.entry);
     const secondLabel = finding.second_repair === 'put_back_guid'
       ? `${REPAIRS.put_back_guid} ${finding.known_short || ''}`.trim()
@@ -406,7 +413,7 @@ export function checkRows(check, { release = false } = {}) {
       action: usable ? action : null,
       track: usable && action === 'open-track' ? finding.entry : null,
       body: usable && action === 'repair'
-        ? { kind: finding.kind, entry: finding.entry ?? null, url: finding.url ?? null, ...(finding.field ? { field: finding.field } : {}) }
+        ? { kind: finding.kind, entry: finding.entry ?? null, url: finding.url ?? null, ...(finding.field ? { field: finding.field } : {}), ...(dateRepair === 'correct_the_date' ? { repair: dateRepair } : {}) }
         : null,
       secondButton: secondLabel ? secondLabel : null,
       secondAction: secondLabel ? ACTIONS[finding.second_repair] : null,
@@ -429,6 +436,21 @@ export function durationRow(answer, result = null) {
     button: 'Read the Durations',
     entries,
     text: result ? durationReadText(result) : null,
+  };
+}
+
+// The grouped row for missing track dates (ADR 0304 item 7). The core gives
+// the release date and the tracks that need it.
+export function pubDateRow(answer) {
+  const findings = (answer?.findings || []).filter((finding) => finding.kind === 'no_pub_date');
+  if (!findings.length) return null;
+  const count = findings.length;
+  const releaseDate = answer.release_date || null;
+  return {
+    title: count === 1 ? '1 track has no date' : `${count} tracks have no date`,
+    button: releaseDate ? REPAIRS.use_the_release_date : null,
+    action: releaseDate ? 'repair' : null,
+    body: releaseDate ? { kind: 'no_pub_date', entry: findings[0].entry ?? null, repair: 'use_the_release_date' } : null,
   };
 }
 

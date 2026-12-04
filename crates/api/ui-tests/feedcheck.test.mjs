@@ -8,7 +8,7 @@ import {
   releaseChecklist, wrongAddressSet, refusalPageCandidates,
   CHECK_NONE, CHECK_GRANT, CHECK_READ_ONLY, CHECK_UNREADABLE, RELEASE_KINDS, feedCheckRow,
   COPY_SHEET_TEXT, WAYS_SHEET_TEXT,
-  durationRow, withDurations,
+  durationRow, pubDateRow, withDurations,
 } from '../ui/feedcheck.js';
 
 const finding = (kind, repair, extra = {}) => ({
@@ -307,6 +307,30 @@ test('durationRow gives singular and plural rows and the read result', () => {
   assert.equal(durationRow(check([finding('no_duration', 'open_the_track', { entry: 'g1' })]), { read: 4, failed: 1 }).text,
     'Studio read 4 durations. 1 file did not load.', owner);
   assert.equal(durationRow(check([])), null, owner);
+});
+
+test('the missing date row uses the core release date when it exists', () => {
+  const owner = 'ADR 0304 item 7: show the missing date row and its repair; fix pubDateRow in feedcheck.js.';
+  const findings = [finding('no_pub_date', 'open_the_track', { entry: 't1' }), finding('no_pub_date', 'open_the_track', { entry: 't2' })];
+  assert.deepEqual(pubDateRow(check(findings, { release_date: '2026-10-30T20:00:00+00:00' })), {
+    title: '2 tracks have no date', button: 'Use the Release Date', action: 'repair',
+    body: { kind: 'no_pub_date', entry: 't1', repair: 'use_the_release_date' },
+  }, owner);
+  assert.deepEqual(pubDateRow(check(findings)), {
+    title: '2 tracks have no date', button: null, action: null, body: null,
+  }, owner);
+});
+
+test('date findings use the correction repair or open the item track', () => {
+  const owner = 'ADR 0304 items 10 and 11: show the core repair or open the item track; fix checkRows in feedcheck.js.';
+  const rows = checkRows(check([
+    finding('date_not_read', 'correct_the_date', { entry: 't1', correction: 'Sat, 26 Sep 2026 04:20:00 GMT' }),
+    finding('date_not_read', 'open_the_track', { entry: 't2', correction: null }),
+  ]));
+  assert.deepEqual(rows.map((row) => [row.button, row.action, row.track, row.body]), [
+    ['Correct the Date', 'repair', null, { kind: 'date_not_read', entry: 't1', url: null, repair: 'correct_the_date' }],
+    ['Open the Track', 'open-track', 't2', null],
+  ], owner);
 });
 
 test('withDurations sets matching item values and leaves other model data unchanged', () => {

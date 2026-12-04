@@ -1,6 +1,7 @@
 // The live item models (ADR 0255, ADR 0042).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import {
   liveKey, isLiveItem, canRecord, hasRecording, statusLabel, nextAction, showSummary,
   grantLimit, grantActive, grantSummary, grantWriteText,
@@ -236,6 +237,15 @@ test('each problem shows in the group of its field (ADR 0173)', () => {
   assert.equal(group('status'), 'status');
   assert.equal(group('later'), 'status', 'A field with no group shows in the Status section.');
   assert.equal(group('stream', false), 'status', 'A show with a recording has no Stream section.');
+});
+
+test('end time warnings show below the end time field (ADR 0304 item 16)', async () => {
+  const editor = await readFile(new URL('../ui/editor.js', import.meta.url), 'utf8');
+  const endField = '<${DateTimeField} id=${`${id}-end`} label="End time" value=${live.end} onChange=${field(\'end\')} />';
+  const fieldIndex = editor.indexOf(endField);
+  assert.notEqual(fieldIndex, -1, 'ADR 0304 item 16: keep the end time field in LivePage; fix crates/api/ui/editor.js.');
+  assert.match(editor.slice(fieldIndex, fieldIndex + 260), /problemLines\('show', 'end'\)/,
+    'ADR 0304 item 16: show each end time warning below that field; fix LivePage in crates/api/ui/editor.js.');
 });
 
 test('a live show that the model does not have gives the tab Live Shows', () => {

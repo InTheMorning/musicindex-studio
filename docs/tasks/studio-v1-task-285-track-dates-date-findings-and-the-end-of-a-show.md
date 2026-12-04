@@ -4,7 +4,7 @@ Plan: [Studio v1 phase plan](../plans/studio-v1-phase-plan.md).
 Source: the research note `research_notes/studio/rss-dates-and-live-items.md` of musicindex-research, commit `e5493b3`.
 Decision: [ADR 0304](../adr/0304-each-track-has-a-date-the-feed-check-examines-dates-and-the-end-of-a-show-sets-its-end-time.md). Each item number below is an item of ADR 0304, unless the text names a different record.
 
-Status: open. Packets 285a and 285b are done.
+Status: done. Each packet is done. The walk of 2026-12-04 checked the sheet row, the two repairs in the draft and the end of a show. No screenshot shows the finding `date_not_read` of the channel, because it is low in the list. The operator check of the four apps stays open (open point 1 of ADR 0304).
 
 - Main session choice (2026-12-04): the core gives the dates of item 2 when it saves a draft model. Each item that the earlier draft did not have, and that has no `pubDate`, gets a date. The add forms keep their model, and the UI calculates no date (ADR 0065).
 

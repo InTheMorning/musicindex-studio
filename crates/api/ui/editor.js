@@ -18,7 +18,7 @@ import { feedKind, mediumKind, toolbarStatus, showsChangeSet, ROLES, FIRST_CLASS
 import { MenuControl } from './menu.js';
 import { isLiveItem, liveKey, liveDot, nextAction, canRecord, hasRecording, showSummary, statusLabel, grantActive, grantSummary, grantWriteText, grantBoxState, hostUsesSigner, OTHER_TYPE, typeIsSelected, typeMenuState, filledType, checkLine, checkTypeWarning, hasBadAddress, problemGroup, setLiveStreamType, viewAfterLiveGone, withoutLive } from './live.js';
 import { grantControl, draftBlockedNotice } from './apps.js';
-import { checkRows, unreadableRows, hasShowGrant, checkTexts, pageRefusalView, indexWarningView, refusalPageCandidates, linkedRefusalView, NEW_PAGE_CHOICE, guidChangeView, repairAddresses, wrongAddressSet, COPY_SHEET_TEXT, WAYS_SHEET_TEXT, proposalsPanelView, durationRow, durationReadText, withDurations } from './feedcheck.js';
+import { checkRows, unreadableRows, hasShowGrant, checkTexts, pageRefusalView, indexWarningView, refusalPageCandidates, linkedRefusalView, NEW_PAGE_CHOICE, guidChangeView, repairAddresses, wrongAddressSet, COPY_SHEET_TEXT, WAYS_SHEET_TEXT, proposalsPanelView, durationRow, durationReadText, pubDateRow, withDurations } from './feedcheck.js';
 import { plainAddress } from './media.js';
 import { addressParts } from './breaks.js';
 import { buildDateNotices } from './builddate.js';
@@ -4696,7 +4696,8 @@ function LivePage({ feed, model, update, bad, liveIndex, draft, go }) {
   const next = nextAction(live.status);
   const problems = (draft.liveProblems || []).filter((p) => p.guid === live.item.guid);
   // Each problem shows at the end of the group of its field (ADR 0173).
-  const problemLines = (group) => problems.filter((p) => problemGroup(p, !canRecord(live)) === group)
+  const problemLines = (group, field = null) => problems.filter((p) => problemGroup(p, !canRecord(live)) === group
+    && (field === 'end' ? p.field === 'end' : field === 'other' ? p.field !== 'end' : true))
     .map((p) => html`<p class=${`live-line ${p.level === 'refusal' ? 'field-error' : 'field-warning'}`} key=${p.field + p.text}>${p.text}</p>`);
   const start = timeText(live.start);
   // The grant of this show and its granted writes. The list loads when the
@@ -4776,10 +4777,11 @@ function LivePage({ feed, model, update, bad, liveIndex, draft, go }) {
         <${TextArea} id=${`${id}-description`} label="Description" value=${live.item.description} onChange=${itemField('description')} />
         <${DateTimeField} id=${`${id}-start`} label="Start time" required value=${live.start} onChange=${field('start')} />
         <${DateTimeField} id=${`${id}-end`} label="End time" value=${live.end} onChange=${field('end')} />
+        ${problemLines('show', 'end')}
         <${PickedImageField} field="live-image" subject=${live.item} apply=${(address) => editLive((l) => set(l, 'item', set(l.item, 'image', address)))}
           id=${`${id}-image`} label="Image address" address=${`live_items/${liveIndex}/item/image`} bad=${bad}
           value=${live.item.image} onChange=${itemField('image')} glow="var(--c-track)" />
-        ${problemLines('show')}
+        ${problemLines('show', 'other')}
       </div>
     </section>
 
@@ -6187,6 +6189,7 @@ function FeedCheckSheet({ feed, model, update, check, release, open, onPress, on
   const texts = checkTexts(answer, { grant, release });
   const rows = checkRows(answer, { release });
   const duration = durationRow(answer, durationResult);
+  const pubDate = pubDateRow(answer);
   const unreadable = unreadableRows(answer);
   const busy = check.reading || check.repairing !== null;
   const closeSheet = () => { setNested(null); onClose(); };
@@ -6232,6 +6235,11 @@ function FeedCheckSheet({ feed, model, update, check, release, open, onPress, on
         <span class="text"><span class="title">${duration.title}</span>${duration.text && html`<span class="sub" role="status">${duration.text}</span>`}</span>
         <button class="button" type="button" disabled=${busy || actionBusy || readingDurations}
           onClick=${startDurationRead}>${readingDurations ? 'Reading…' : duration.button}</button>
+      </div>`}
+      ${pubDate && html`<div class="host-op-row duration-row">
+        <span class="text"><span class="title">${pubDate.title}</span></span>
+        ${pubDate.button && html`<button class="button" type="button" disabled=${busy || actionBusy}
+          onClick=${() => onPress({ ...pubDate, key: 'no_pub_date|release-date' }, showNested)}>${pubDate.button}</button>`}
       </div>`}
       ${!duration && durationResult && html`<p class="hint" role="status">${durationReadText(durationResult)}</p>`}
       ${(rows.length > 0 || unreadable.length > 0) && html`<div class="group host-ops">

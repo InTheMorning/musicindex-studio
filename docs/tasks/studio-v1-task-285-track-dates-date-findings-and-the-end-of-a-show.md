@@ -37,7 +37,7 @@ Files: `crates/core/src/pipeline.rs` (only `replace_model`, `apply_pub_date_time
 
 Start after packet 285a is committed.
 
-Files: `crates/core/src/live.rs`, `crates/core/src/grant.rs` (only the granted write of the status `ended`), `crates/core/src/pipeline.rs` (only the granted write of a live item), the tests of `live.rs` and of the grants.
+Files: `crates/core/src/live.rs`, `crates/core/src/grant.rs` (only the granted write of the status `ended`), `crates/core/src/pipeline.rs` (only the granted write of a live item), `crates/api/src/routes.rs` (only the callers of `live::set_status`, which give the time of the change), the tests of `live.rs`, of the grants and of the live route.
 
 1. `set_status` to `ended` sets the end time to the time of the change when the end time is empty or later (item 13). The function gets the time from its caller, so that a test can give it.
 2. A granted change `End` makes the same change of the end time, in the same write (item 14).

@@ -374,6 +374,7 @@ code, .mono {
 
 .field { display: grid; gap: 6px; }
 .field label { font-weight: 600; }
+.required-mark { color: var(--error); }
 /* The body of a field: the hint, the input and the error. A field in a
    group puts its label at the left of the body at a wide width (ADR 0029,
    task 014c step 8). */
@@ -610,6 +611,21 @@ input[type="checkbox"]:disabled { opacity: .5; cursor: default; }
   line-height: 1.05;
 }
 .card p { color: var(--muted); }
+.add-find-group > .page-section > h2, .add-find-group > .page-section > .hint { display: none; }
+.found-release-step > .hint { margin: 12px 0; }
+.found-release-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 12px 0;
+  padding: 12px;
+  border: 1px solid var(--sep);
+  border-radius: 12px;
+  background: var(--level-2);
+}
+.found-release-card .person-art { flex: none; }
+.found-release-card .text { display: grid; gap: 4px; min-width: 0; }
+.found-release-card .summary { color: var(--muted); }
 /* The QR code of a signer link. The SVG has its own white ground also in the
    dark theme, because a scanner needs the contrast. */
 .qr { justify-self: center; width: min(240px, 100%); height: auto; border-radius: 12px; }

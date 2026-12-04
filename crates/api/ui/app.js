@@ -22,7 +22,7 @@ import {
   prfOutputOf, passkeyBrowserCode, defaultPasskeyName,
   nip46State, nip46ErrorText, isBunkerAddress, qrSource, UNLOCK_AGAIN_TEXT, needsRecentUnlock,
 } from './account.js';
-import { addMenuEntries, addSearchRows, addRowIsArtist, addSheetRows, addResultMark, addFoundValues, foundPageValues, foundPages, foundIndexPage, MAKE_TYPES, RELEASE_KINDS, makeFields, makeTitle, feedFileStart, freeFeedFile, parentCard, shouldAddTracksAfterNewRelease, makeTypeVisible, folderMatchReport, copyValueLabel, sourceHostValueIds, sourceHostLine, sourceHostTitle, copyLine, bringFilesLabel, missingRecipientLine } from './addfeeds.js';
+import { addMenuEntries, addSearchRows, addPageSearchGroups, foundReleaseStep, addRowIsArtist, addSheetRows, addResultMark, addFoundValues, foundPageValues, foundPages, foundIndexPage, MAKE_TYPES, RELEASE_KINDS, makeFields, makeTitle, feedFileStart, freeFeedFile, parentCard, shouldAddTracksAfterNewRelease, makeTypeVisible, folderMatchReport, copyValueLabel, sourceHostValueIds, sourceHostLine, sourceHostTitle, copyLine, bringFilesLabel, missingRecipientLine } from './addfeeds.js';
 import { WELCOME, HOST_STEP, showWelcome, welcomeSteps, pathTexts, hostStepModel, hostTypeOptions, welcomeBody, releaseAdd, releaseArtistChoices, libraryResult } from './welcome.js';
 import { isLiveItem } from './live.js';
 import { appRowLines, pairingPhase, pairingNotice, doneRemovesApp } from './apps.js';
@@ -35,7 +35,7 @@ import { DeleteUndoProvider, useDeleteUndo, undoNoticeText, UNDO_COMPLETE } from
 // The undo history of the Settings draft. It stays when the user opens a
 // different page and comes back (ADR 0227 item 7).
 const settingsHistory = makeHistory();
-import { PeoplePage, PersonPage, CheckPage, WalletPage, useLookup, useReviewFindings, ReviewPanels, ReviewCorrectSheet } from './peoplepages.js';
+import { PeoplePage, PersonPage, CheckPage, WalletPage, PersonArt, useLookup, useReviewFindings, ReviewPanels, ReviewCorrectSheet } from './peoplepages.js';
 import { deletedNotice } from './feeddelete.js';
 import { addressParts } from './breaks.js';
 import { addressDifferenceRows, OUTSIDE_LIMIT, OUTSIDE_SETTING_LABEL, OUTSIDE_SETTING_HINT, NOT_SAVED_MARK, outsideMark, outsideNotice, noticeCheck, readOnlyHostNotice, indexNotice, releaseMusicIndexLink, moveNotice, moveAgainDelay, writeNotice, writeWaitView, nextNoticeLoad, eachLimited, panelSet, stateMark, feedsToCheck, newerStudioNotice, startNotice, startsNow } from './outsidecheck.js';
@@ -1547,7 +1547,7 @@ function ParentSheet({ choices, onChoose, onClose }) {
 
 // Find a feed to add to a form (ADR 0297 items 2 to 14). The results are the
 // one search of `SearchResults`, with the rows of the kind of the form.
-function AddFindSheet({ open, type, role, parent, connectors, connectorId, onPick, onAdded, onOpen, onImport, onClose, embedded = false, query: sharedQuery }) {
+function AddFindSheet({ open, type, role, parent, feeds = [], connectors, connectorId, onPick, onAdded, onOpen, onImport, onClose, embedded = false, query: sharedQuery }) {
   const ref = useSheet(open && !embedded);
   const [localQuery, setQuery] = useState('');
   const query = embedded ? sharedQuery : localQuery;
@@ -1620,13 +1620,12 @@ function AddFindSheet({ open, type, role, parent, connectors, connectorId, onPic
     const indexPage = foundIndexPage(values, row.artist || preview.author);
     const named = (preview.pages || []).some((page) => indexPage && page.feed_guid === indexPage.feed_guid);
     const list = foundPages([...(indexPage && !named ? [indexPage] : []), ...(preview.pages || [])], role);
-    if (list.length > 0) { setPages({ list, picked }); return; }
-    onPick(picked);
-    close();
+    setPages({ list, picked });
   });
   const pick = (row, isFeed) => {
     if (embedded && row.in_studio_id != null) { working(() => onOpen(Number(row.in_studio_id))); return; }
     if (embedded && row.yours && row.feed_url) { addAddress(row.feed_url); return; }
+    if (type === 'publisher' && role && isFeed && row.yours && row.feed_url) { addAddress(row.feed_url); return; }
     if (type === 'publisher' && role && isFeed) { found(row); return; }
     if (row.in_studio_id != null) { onOpen(Number(row.in_studio_id)); close(); return; }
     if (row.yours && row.feed_url) { addAddress(row.feed_url); return; }
@@ -1640,16 +1639,27 @@ function AddFindSheet({ open, type, role, parent, connectors, connectorId, onPic
   const shown = artist
     ? { rows: [], feeds: artist.feeds, note: null, searched: true, searchedFor: query, error: null }
     : { ...search, rows: search.rows === null ? null : addSearchRows(search.rows, type, role) };
+  const pageSearch = type === 'publisher' && role;
+  const step = pages && pageSearch ? foundReleaseStep(role, pages.picked.found, pages.list, feeds) : null;
+  // The Add sheet of a page has its own group "In your collection", so the
+  // group of the collection pages does not show there (ADR 0298 item 14).
+  const searchGroups = (pageSearch && !pages && search.rows !== null
+    ? addPageSearchGroups(search.rows, search.feeds, feeds, role, query) : [])
+    .filter((group) => !(embedded && group.id === 'collection'));
   const content = html`
-      ${pages && html`<section class="page-section"><${RowList}>
-        <button class="link-row" type="button" onClick=${() => { setPages(null); setProblem(null); }}>
-          <span class="text"><span class="label">‹ Results</span><span class="summary">${pages.picked.found.title}</span></span></button>
-        ${pages.list.map((page) => html`<button key=${page.feed_guid || page.feed_url} class="link-row" type="button" disabled=${busy}
-          onClick=${() => copy({ feed_url: page.feed_url, feed_guid: page.feed_guid, title: page.title })}>
-          <span class="text"><span class="label">${page.title || page.feed_url}</span></span><span class="go" aria-hidden="true">›</span></button>`)}
-        <button class="link-row" type="button" disabled=${busy} onClick=${() => { onPick(pages.picked); close(); }}>
-          <span class="text"><span class="label">${`Make a new ${role} page from ${pages.picked.found.title}`}</span></span></button>
-      <//></section>`}
+      ${step && html`<section class="page-section found-release-step"><button class="link-row" type="button" onClick=${() => { setPages(null); setProblem(null); }}>
+        <span class="text"><span class="label">${step.back.label}</span><span class="summary">${step.back.summary}</span></span></button>
+        ${step.line && html`<p class="hint">${step.line}</p>`}
+        ${step.card && html`<button class="link-row found-release-card" type="button" disabled=${busy}
+          onClick=${() => { onPick({ ...pages.picked, startTitle: step.card.title }); close(); }}>
+          <${PersonArt} person=${{ img: step.card.image_url, name: step.card.title || '' }} />
+          <span class="text"><span class="label">${step.card.title}</span><span class="summary">${[step.card.roleLabel, step.card.host].filter(Boolean).join(' · ')}</span></span><span class="go" aria-hidden="true">›</span></button>`}
+        ${step.button && html`<div class="group rows"><button class="link-row" type="button" disabled=${busy} onClick=${() => {
+          if (step.typeName) onPick({ ...pages.picked, typeName: true });
+          else onPick({ ...pages.picked, startTitle: pages.list.find((page) => page.title)?.title || (role === 'artist' ? pages.picked.found.artist : '') });
+          close();
+        }}><span class="text"><span class="label">${step.button}</span></span><span class="go" aria-hidden="true">›</span></button></div>`}
+      </section>`}
       ${pages ? null : artist
         ? html`<section class="page-section"><${RowList}><button class="link-row" type="button" onClick=${() => { setArtist(null); setProblem(null); }}>
             <span class="text"><span class="label">‹ Results</span><span class="summary">${artist.row.title || ''}</span></span></button><//></section>`
@@ -1657,9 +1667,23 @@ function AddFindSheet({ open, type, role, parent, connectors, connectorId, onPic
           ${address && html`<div class="actions"><button class="button" type="button" disabled=${busy} onClick=${() => addAddress(query.trim())}>Add This Address</button></div>`}</section>`}
       <${ErrorNotice} error=${problem} />
       ${busy && html`<p class="empty" role="status">Reading the feed…</p>`}
-      ${!pages && html`<${SearchResults} query=${artist ? 'artist' : query} search=${shown} listOpen=${!artist && fields.open} disabled=${busy}
+      ${!pages && pageSearch && search.rows === null && html`<${SearchResults} query=${query} search=${shown} listOpen=${fields.open} disabled=${busy} markOf=${addResultMark} onPick=${pick} />`}
+      ${!pages && pageSearch && searchGroups.map((group) => html`<section class="page-section add-find-group" key=${group.id}><h2>${group.title}</h2>
+        <${SearchResults} query=${query} search=${{ rows: [], feeds: group.rows, note: null, error: null, searched: true, searchedFor: query }}
+          listOpen=${fields.open} disabled=${busy} markOf=${addResultMark}
+          renderFeed=${group.id === 'collection' ? (row) => html`<button class="link-row" type="button" key=${row.id} disabled=${busy} onClick=${() => onOpen(Number(row.id))}>
+            <span class="text"><span class="label">${row.title}</span><span class="summary">${row.typeLabel}</span></span><span class="go" aria-hidden="true">›</span></button>`
+            : group.id === 'publishers' ? (row) => html`<button class="link-row" type="button" key=${row.feed_guid} disabled=${busy} onClick=${() => pick(row, true)}>
+              <${PersonArt} person=${{ img: row.image_url, name: row.title || '' }} /><span class="text"><span class="label">${row.title || row.feed_guid}</span>
+                <span class="summary">${[row.roleLabel, addResultMark(row)].filter(Boolean).join(' · ')}</span>
+                ${row.line && html`<span class="summary">${row.line}</span>`}</span><span class="go" aria-hidden="true">›</span></button>`
+              : (row) => html`<button class="link-row" type="button" key=${row.feed_guid} disabled=${busy} onClick=${() => pick(row, true)}>
+                <${PersonArt} person=${{ img: row.image_url, name: row.title || '' }} /><span class="text"><span class="label">${[row.kindLabel, row.artist].filter(Boolean).join(' · ')}</span>
+                  <span class="summary">${row.title || row.feed_guid}</span></span><span class="go" aria-hidden="true">›</span></button>`} />
+      </section>`)}
+      ${!pages && !pageSearch && html`<${SearchResults} query=${artist ? 'artist' : query} search=${shown} listOpen=${!artist && fields.open} disabled=${busy}
         markOf=${addResultMark} onPick=${pick} />`}
-      ${!embedded && html`<section class="page-section"><${RowList}>
+      ${!embedded && !pages && html`<section class="page-section"><${RowList}>
         ${addSheetRows(connectors.length > 0).map((row) => html`<button key=${row.id} class="link-row" type="button"
           onClick=${() => { onImport(row.id); close(); }}><span class="text"><span class="label">${row.title}</span></span><span class="go" aria-hidden="true">›</span></button>`)}
       <//></section>`}`;
@@ -1700,6 +1724,8 @@ function MakeFeedForm({ connectors, feeds, startType, start = {}, onAdded, onKin
   const [bringFiles, setBringFiles] = useState(true);
   // ADR 0297 items 20 and 21: the found feed that starts a page.
   const [foundPage, setFoundPage] = useState(null);
+  const [typeNameFocus, setTypeNameFocus] = useState(false);
+  const [typeNameLine, setTypeNameLine] = useState('');
   const [foundValues, setFoundValues] = useState({});
   const [importMode, setImportMode] = useState(null);
   const { busy, error, run, retry } = useAction();
@@ -1709,6 +1735,9 @@ function MakeFeedForm({ connectors, feeds, startType, start = {}, onAdded, onKin
   const bringFilesText = bringFilesLabel(copyPreview && { ...copyPreview, file_host: selectedFileHost });
   useEffect(() => { if (onKind) onKind({ type, role, parent: card ? card.title : null }); }, [type, role, card && card.title]);
   const fields = makeFields(type);
+  useEffect(() => {
+    if (typeNameFocus) document.getElementById('make-title')?.focus();
+  }, [typeNameFocus]);
   const path = typedPath ?? freeFeedFile(title, feeds, connectorId);
   const formError = splitError(error, ['no_public_address', 'file_exists']);
   const changeParent = (id) => {
@@ -1716,7 +1745,9 @@ function MakeFeedForm({ connectors, feeds, startType, start = {}, onAdded, onKin
     const chosen = parentCard(feeds, id);
     if (chosen && !authorTyped) setAuthor(chosen.title);
   };
-  const pick = ({ row, preview, values: indexValues, found }) => {
+  const pick = ({ row, preview, values: indexValues, found, typeName = false, startTitle = '' }) => {
+    setTypeNameFocus(false);
+    setTypeNameLine('');
     if (found) {
       // ADR 0297 items 19 and 21: the page takes the values of its role. It
       // copies no tracks and keeps no copy address.
@@ -1727,6 +1758,14 @@ function MakeFeedForm({ connectors, feeds, startType, start = {}, onAdded, onKin
       setCopyPreview(null);
       setFoundValues(page.website ? { website: page.website } : {});
       setFoundPage({ found, page });
+      if (startTitle) setTitle(startTitle);
+      // ADR 0298 item 12: **Type the Name** keeps the link of the found feed,
+      // and puts the line that asks for the name next to the field "Name".
+      if (typeName) {
+        setTitle('');
+        setTypeNameLine(page.emptyLine || foundPageValues(role, { title: found.title }, {}).emptyLine);
+        setTypeNameFocus(true);
+      }
       return;
     }
     setFoundPage(null);
@@ -1789,7 +1828,7 @@ function MakeFeedForm({ connectors, feeds, startType, start = {}, onAdded, onKin
   const submitRow = html`<${ErrorNotice} error=${formError.other} action="Studio could not make it." onRetry=${retry} />
     ${foundPage && html`<p class="hint">${foundPage.page.line}</p>`}
     ${foundPage && foundPage.page.copiesRecipients && html`<p class="hint">${`The payments go to the recipients of ${foundPage.found.title}. Examine them on Value Routes before the write.`}</p>`}
-    ${foundPage && foundPage.page.emptyLine && html`<p class="hint">${foundPage.page.emptyLine}</p>`}
+    ${foundPage && foundPage.page.emptyLine && !typeNameLine && html`<p class="hint">${foundPage.page.emptyLine}</p>`}
     ${copyPreview && !copyPreview.failed && html`<p class="hint">${copyLine(copyPreview)}</p>`}
     ${copyPreview && !copyPreview.failed && copyPreview.op3 && html`<p class="hint">${sourceHostLine()}</p>`}
     ${copyPreview && !copyPreview.failed && bringFilesText && html`<label class="link-row">
@@ -1808,7 +1847,8 @@ function MakeFeedForm({ connectors, feeds, startType, start = {}, onAdded, onKin
       && html`<p class="hint">${`The payments go to the recipients of ${copyPreview.title || ''}. Examine them on Value Routes before the write.`}</p>`}
     <div class="actions"><button class="button primary" type="submit" disabled=${busy || !ready}>
       ${busy ? fields.busyLabel : fields.button}</button></div>`;
-  const titleField = html`<${Field} id="make-title" label=${fields.titleLabel} required
+  const titleField = html`<${Field} id="make-title" label=${typeNameFocus ? html`${fields.titleLabel} <span class="required-mark" aria-hidden="true">*</span>` : fields.titleLabel} required
+      hint=${typeNameFocus ? typeNameLine : undefined} autofocus=${typeNameFocus}
       value=${title} onInput=${(e) => setTitle(e.target.value)} />`;
   const authorField = fields.authorLabel !== null && html`<${Field} id="make-author" label=${fields.authorLabel} required
       value=${author} onInput=${(e) => { setAuthorTyped(true); setAuthor(e.target.value); }} />`;
@@ -1818,7 +1858,7 @@ function MakeFeedForm({ connectors, feeds, startType, start = {}, onAdded, onKin
   const findRow = html`<button class="link-row" type="button" onClick=${() => setFinding(true)}>
     <${Icon} name="search" />
     <span class="text"><span class="label">Find on Music Index</span></span><span class="go">›</span></button>`;
-  const findSheet = html`<${AddFindSheet} open=${finding} type=${type} role=${role} parent=${card?.title} connectors=${connectors} connectorId=${connectorId}
+  const findSheet = html`<${AddFindSheet} open=${finding} type=${type} role=${role} parent=${card?.title} feeds=${feeds} connectors=${connectors} connectorId=${connectorId}
     onPick=${pick} onAdded=${onAdded} onOpen=${(id) => onAdded({ id }, { openId: id })}
     onImport=${setImportMode} onClose=${() => setFinding(false)} />`;
   if (isRelease) {
@@ -5087,7 +5127,7 @@ function Shell({ vault, onLock, version }) {
       feeds=${feeds} prepare=${draftFeedId !== null ? () => draft.flush() : undefined} onMoved=${gathered}
       onMake=${(title) => makeCatalogPage(title)}
       renderSearch=${(query) => html`<${AddFindSheet} open=${true} embedded=${true} query=${query}
-        type=${'publisher'} role=${gather.role} connectors=${connectors}
+        type=${'publisher'} role=${gather.role} feeds=${feeds} connectors=${connectors}
         onPick=${(pick) => makeCatalogPage('', pick)}
         onAdded=${(feed) => gatherFoundPage(feed.id)}
         onOpen=${(id) => { setGather(null); go(openFeedView(id, false, view)); }} />`}

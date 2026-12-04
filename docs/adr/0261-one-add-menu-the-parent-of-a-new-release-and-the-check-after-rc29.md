@@ -14,7 +14,7 @@
 
 - ADR 0230 records the operator findings after rc.29. It has three changes from ADR 0231, ADR 0233 and ADR 0240.
 - ADR 0231 corrects the artist selection, the delete notice and the repair of the remote file rows.
-- ADR 0233 replaces the earlier add page and expands a selection from Music Index. ADR 0295 keeps the current Publisher menu words.
+- ADR 0297 replaces the earlier add page and expands a selection from Music Index. ADR 0295 keeps the current Publisher menu words.
 - Item 21 remains open for operator review. ADR 0233 replaced the restricted copy scope of superseded item 16.
 - The archived ADR 0230 keeps the dated findings and their causes. This ADR keeps its live items and the required checks.
 
@@ -22,7 +22,7 @@
 
 ### One Add Menu (Finding 3)
 
-1. The head of the page Releases has one button **＋ Add**. Its menu has these values, in this sequence: Release, Artist, Label, Publisher, Show, Playlist (ADR 0295 item 108). It has no separator and no **Add One You Have…** (ADR 0233 item 1).
+1. The head of the page Releases has one button **＋ Add**. Its menu has these values, in this sequence: Release, Artist, Label, Publisher, Show, Playlist (ADR 0295 item 108). It has no separator and no **Add One You Have…** (ADR 0297 item 1).
 
 2. The head of an artist page has the same button and menu. There, the value Release has that artist as its parent. The menu of a label page or a publisher page has no Release. Artist and Label on a publisher page make pages below it. Artist on a label page makes a page below it. A page-head menu has no role with the same rank or a higher rank (ADR 0295 item 77).
 
@@ -42,18 +42,18 @@
 9. The first row of the form is a parent card. It shows the artwork, the name and the type of the parent page, and the button **Change…**. **Change…** opens only the artist pages of the collection, with no label page (ADR 0287 item 102).
 
 10. With no start parent, the card says "No artist page" and has the button **Select…**. The form cannot make the release until the user selects a parent. This keeps ADR 0256 item 17.
-11. The row "Find on Music Index" with the summary "Fill the form from a release." follows the parent card. Each add form has this search (ADR 0233 item 2). For a release, it shows releases and artists. An artist selection shows its releases, with **‹ Results** (ADR 0233 item 13). 
+11. The row "Find on Music Index" with the summary "Fill the form from a release." follows the parent card. Each add form has this search (ADR 0297 item 2). For a release, it shows releases and artists. An artist selection shows its releases, with **‹ Results** (ADR 0297 item 13). 
 
-    The group title is "Releases". A result says "Release · {artist}", or "Release" with no artist (ADR 0287 item 99). ADR 0233 items 3 to 12 give the folder and backup rows, address input, import and copy.
+    The group title is "Releases". A result says "Release · {artist}", or "Release" with no artist (ADR 0287 item 99). ADR 0297 items 3 to 12 give the folder and backup rows, address input, import and copy.
 
 12. The fields follow the row: "Title", "Kind", "Artist name", "File host" and "Feed file". "Artist name" is the name that podcast apps show. Its start value is the name of the parent.
 13. The form has no "Start from". The copy of a release of the collection goes, with its route field `from` and its core code.
 
 ### The Pick From Music Index
 
-14. When Studio cannot read the selected feed file, Music Index supplies the start values (ADR 0233 item 14). A pick fills "Title" and "Artist name", and "Kind" when Music Index gives a track count. The form says "Studio could not read the feed file of {title}. No tracks and no payment recipients are copied."
+14. When Studio cannot read the selected feed file, Music Index supplies the start values (ADR 0297 item 14). A pick fills "Title" and "Artist name", and "Kind" when Music Index gives a track count. The form says "Studio could not read the feed file of {title}. No tracks and no payment recipients are copied."
 
-15. In that fallback, a pick also keeps the description, the artwork address and the website of the found release. The core puts them in the first draft. Review shows them before the first write (ADR 0233 item 14). A feed read that succeeds follows the broader copy rules of ADR 0233 items 8 to 12.
+15. In that fallback, a pick also keeps the description, the artwork address and the website of the found release. The core puts them in the first draft. Review shows them before the first write (ADR 0297 item 14). A feed read that succeeds follows the broader copy rules of ADR 0297 items 8 to 12.
 
 
 ### A Click On "Not Checked" (Finding 5)
@@ -129,14 +129,14 @@ This consolidation adds no visual or human result. Earlier results stay in their
 | ADR 0230 item 1 | 1 | ADR 0233 item 1, ADR 0240 item 1, ADR 0253 item 12 and ADR 0254 item 44. |
 | ADR 0230 item 2 | 2 | ADR 0240 item 4, restated in ADR 0254 item 17. |
 | ADR 0230 item 3 | 3 | The Release form is in items 8 to 12. Publisher follows ADR 0254 item 44. |
-| ADR 0230 item 4 | ADR 0233 items 3 and 4 | The earlier add page is removed. Its flows are in the search sheet. |
+| ADR 0230 item 4 | ADR 0297 items 3 and 4 | The earlier add page is removed. Its flows are in the search sheet. |
 | ADR 0230 items 5 to 8 | 5 to 8 | None. |
 | ADR 0230 item 9 | 9 | ADR 0231 item 6: artist pages only. |
 | ADR 0230 item 10 | 10 | None. |
 | ADR 0230 item 11 | 11 | ADR 0231 item 3 and ADR 0233 items 2 to 13. |
 | ADR 0230 items 12 and 13 | 12 and 13 | None. |
 | ADR 0230 items 14 and 15 | 14 and 15 | ADR 0233 item 14 keeps these values only when the feed read fails. |
-| ADR 0230 item 16 | ADR 0233 items 8 to 12 | The restricted copy scope is removed. Tracks and payment recipients are copied. |
+| ADR 0230 item 16 | ADR 0297 items 8 to 12 | The restricted copy scope is removed. Tracks and payment recipients are copied. |
 | ADR 0230 items 17 to 26 | 17 to 26 | None. Item 21 remains open for operator review. |
 | ADR 0230 item 27 | 27 | ADR 0231 items 1 and 2: notice below the head on each tab. |
 | ADR 0230 items 28 to 30 | 28 to 30 | None. |

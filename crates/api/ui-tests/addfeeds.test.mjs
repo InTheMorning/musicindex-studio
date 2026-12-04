@@ -162,8 +162,8 @@ test('the release form has no "Start from" and no route field from (ADR 0261 ite
   assert.doesNotMatch(addfeeds, /Start from|startChoices/, owner);
 });
 
-test('each add form shows the role rows of its kind and each row with no role (ADR 0233 item 2)', () => {
-  const owner = 'ADR 0233 item 2: a form shows only the results of its kind. Fix addSearchRows in crates/api/ui/addfeeds.js.';
+test('each add form shows the role rows of its kind and each row with no role (ADR 0297 item 2)', () => {
+  const owner = 'ADR 0297 item 2: a form shows only the results of its kind. Fix addSearchRows in crates/api/ui/addfeeds.js.';
   const rows = [
     { feed_guid: 'a', kind: { type: 'role', roles: ['artist'] } },
     { feed_guid: 'l', kind: { type: 'role', roles: ['label'] } },
@@ -178,8 +178,8 @@ test('each add form shows the role rows of its kind and each row with no role (A
   assert.deepEqual(ids('playlist'), ['n'], owner);
 });
 
-test('an artist row of a release form opens the releases of that artist (ADR 0233 item 13)', () => {
-  const owner = 'ADR 0233 item 13: an artist row gives the releases of the artist. Fix addRowIsArtist in crates/api/ui/addfeeds.js.';
+test('an artist row of a release form opens the releases of that artist (ADR 0297 item 13)', () => {
+  const owner = 'ADR 0297 item 13: an artist row gives the releases of the artist. Fix addRowIsArtist in crates/api/ui/addfeeds.js.';
   assert.equal(addRowIsArtist({ kind: { type: 'role', roles: ['artist', 'label'] } }), true, owner);
   assert.equal(addRowIsArtist({ kind: { type: 'inferred_artist' } }), true, owner);
   assert.equal(addRowIsArtist({ kind: { type: 'role', roles: ['label'] } }), false, owner);
@@ -206,7 +206,7 @@ test('the add sheet uses the Music Index routes and removes the old row message'
 const releasePreview = { author: 'Ann', link: 'https://ann.example', recipients: 2, title: 'Album B' };
 
 test('a found release gives the artist form the artist, the website and the recipients', () => {
-  const owner = 'ADR 0238 item 4: the Artist form takes author, link and recipients. Fix foundPageValues in crates/api/ui/addfeeds.js.';
+  const owner = 'ADR 0297 item 19: the Artist form takes author, link and recipients. Fix foundPageValues in crates/api/ui/addfeeds.js.';
   const values = foundPageValues('artist', releasePreview, {});
   assert.equal(values.title, 'Ann', owner);
   assert.equal(values.website, 'https://ann.example', owner);
@@ -216,21 +216,21 @@ test('a found release gives the artist form the artist, the website and the reci
 });
 
 test('a found release gives the label form no value and asks for the name', () => {
-  const owner = 'ADR 0238 items 4 and 5: the Label form has no start value. Fix foundPageValues in crates/api/ui/addfeeds.js.';
+  const owner = 'ADR 0297 items 19 and 20: the Label form has no start value. Fix foundPageValues in crates/api/ui/addfeeds.js.';
   const values = foundPageValues('label', releasePreview, {});
   assert.deepEqual([values.title, values.website, values.copiesRecipients], ['', '', false], owner);
   assert.equal(values.emptyLine, 'Album B does not name its label. Type the name.', owner);
 });
 
 test('a found release gives the hosting form no value and asks for the host', () => {
-  const owner = 'ADR 0238 items 4 and 5: the host is a person, not the owner of the feed. Fix foundPageValues in crates/api/ui/addfeeds.js.';
+  const owner = 'ADR 0297 items 19 and 20: the host is a person, not the owner of the feed. Fix foundPageValues in crates/api/ui/addfeeds.js.';
   const values = foundPageValues('hosting', releasePreview, {});
   assert.deepEqual([values.title, values.website, values.copiesRecipients], ['', '', false], owner);
   assert.equal(values.emptyLine, 'Type the name of the person who hosts Album B.', owner);
 });
 
 test('the page of Music Index is an artist page when its title is the artist', () => {
-  const owner = 'ADR 0238 item 2: the page that Music Index gives for a found feed. Fix foundIndexPage in crates/api/ui/addfeeds.js.';
+  const owner = 'ADR 0297 item 17: the page that Music Index gives for a found feed. Fix foundIndexPage in crates/api/ui/addfeeds.js.';
   const values = { publisher_feed_guid: 'p1', publisher_feed_title: 'Brandon James Seyferth' };
   assert.deepEqual(foundIndexPage(values, 'brandon james  seyferth'), { feed_guid: 'p1', feed_url: null, title: 'Brandon James Seyferth', rel: 'artist' }, owner);
   assert.equal(foundIndexPage(values, 'Someone Else').rel, null, owner);
@@ -239,7 +239,7 @@ test('the page of Music Index is an artist page when its title is the artist', (
 });
 
 test('an unread feed gives only the artist name to the artist form', () => {
-  const owner = 'ADR 0238 item 7: with no feed file only the Artist form gets a value. Fix foundPageValues in crates/api/ui/addfeeds.js.';
+  const owner = 'ADR 0297 item 22: with no feed file only the Artist form gets a value. Fix foundPageValues in crates/api/ui/addfeeds.js.';
   const failed = { failed: true, title: 'Album B', author: '' };
   const artist = foundPageValues('artist', failed, { artist: 'Ann' });
   assert.equal(artist.title, 'Ann', owner);
@@ -250,7 +250,7 @@ test('an unread feed gives only the artist name to the artist form', () => {
 });
 
 test('the page list keeps the pages of the role and the pages with no role', () => {
-  const owner = 'ADR 0238 item 2: keep the pages with the role or with no rel. Fix foundPages in crates/api/ui/addfeeds.js.';
+  const owner = 'ADR 0297 item 17: keep the pages with the role or with no rel. Fix foundPages in crates/api/ui/addfeeds.js.';
   const pages = [
     { feed_guid: 'a', rel: 'artist' },
     { feed_guid: 'b', rel: 'label' },

@@ -1,6 +1,8 @@
+> Archived: superseded by [ADR 0297](../../adr/0297-find-on-music-index-in-an-add-form.md) on 2026-12-03. ADR 0297 items 16 to 24 restate items 1 to 9 of this ADR. Its item map gives the new item of each item.
+
 # ADR 0238: A Found Release Gives The Page Of Each Role
 
-- Status: Accepted
+- Status: Superseded by ADR 0297
 - Date: 2026-11-21
 - Owner: operator
 - Accepted: 2026-11-21 by the operator. The operator selected item 1 and the artist values of item 4 from drawings in the questionnaire. The operator then asked in the chat that the Label and Hosting forms also make their pages from each kind of result. The operator stated that the hosting role is a user who hosts other artists and labels, not a hosting service.

@@ -154,12 +154,11 @@ This is the index of the project documents. The user guide is in the root [READM
 - [ADR 0223: A split in shares or percent, a release search, and one tap on a phone](adr/0223-a-split-in-shares-or-percent-a-release-search-and-one-tap-on-a-phone.md)
 - [ADR 0227: Undo and redo](adr/0227-undo-and-redo.md)
 - [ADR 0228: Undo in the bar, a notice that stays, and the rc.28 check findings](adr/0228-undo-in-the-bar-a-notice-that-stays-and-the-rc28-check-findings.md)
-- [ADR 0233: Each add form finds on Music Index and copies the found feed](adr/0233-each-add-form-finds-on-music-index-and-copies-the-found-feed.md)
+- [ADR 0297: Find on Music Index in an add form](adr/0297-find-on-music-index-in-an-add-form.md)
 - [ADR 0234: A new release is written with its pages, and a one-sided link is reported](adr/0234-a-new-release-is-written-with-its-pages-and-a-one-sided-link-is-reported.md)
 - [ADR 0235: The desktop app can open the vault from the keyring of the computer](adr/0235-the-desktop-app-can-open-the-vault-from-the-keyring-of-the-computer.md)
 - [ADR 0236: The release notes are for testers, and the operator checks are in a review file](adr/0236-the-release-notes-are-for-testers-and-the-operator-checks-are-in-a-review-file.md)
 - [ADR 0237: The README shows a few screenshots in the dark theme](adr/0237-the-readme-shows-a-few-screenshots-in-the-dark-theme.md)
-- [ADR 0238: A found release gives the page of each role](adr/0238-a-found-release-gives-the-page-of-each-role.md)
 - [ADR 0242: The collection row of the footer opens Switch Collection](adr/0242-the-collection-row-of-the-footer-opens-switch-collection.md)
 - [ADR 0244: Studio reads the fee value of musicindex ADR 0093](adr/0244-studio-reads-the-fee-value-of-musicindex-adr-0088.md)
 - [ADR 0245: Review repairs short addresses and offers the People values](adr/0245-review-repairs-short-addresses-and-offers-the-people-values.md)
@@ -631,6 +630,8 @@ Each release candidate after 0.1.0-rc.8 has one notes file ([ADR 0100](adr/0100-
 
 Superseded decisions. Read them for research only. They bind no change.
 
+- [ADR 0233: Each add form finds on Music Index and copies the found feed](archive/adr/0233-each-add-form-finds-on-music-index-and-copies-the-found-feed.md), superseded by ADR 0297
+- [ADR 0238: A found release gives the page of each role](archive/adr/0238-a-found-release-gives-the-page-of-each-role.md), superseded by ADR 0297
 - [ADR 0035: A release library is the master of each feed](archive/adr/0035-a-release-library-is-the-master-of-each-feed.md), superseded by ADR 0287
 - [ADR 0036: Library records, the host inventory and host operations](archive/adr/0036-library-records-host-inventory-and-host-operations.md), superseded by ADR 0287
 - [ADR 0105: A public server holds no assets](archive/adr/0105-a-public-server-holds-no-assets.md), superseded by ADR 0287

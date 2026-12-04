@@ -1783,10 +1783,10 @@ pub(crate) struct NewAlbumFeed {
     #[serde(default)]
     leave_out: Vec<String>,
     /// The address of a found feed that gives the values of a new page
-    /// (ADR 0238 items 1 and 7).
+    /// (ADR 0297 items 16 and 22).
     from_found: Option<String>,
     /// The GUID of the found feed from Music Index. It names the link when
-    /// Studio cannot read the feed file (ADR 0238 item 7).
+    /// Studio cannot read the feed file (ADR 0297 item 22).
     found_guid: Option<String>,
     /// The title of the found feed from Music Index, for the same link.
     found_title: Option<String>,
@@ -1796,12 +1796,12 @@ pub(crate) struct NewAlbumFeed {
 pub(crate) struct FeedCopyPreviewQuery {
     url: String,
     /// True for a found feed of a page form. The route then reads the feed
-    /// file also on a connected host (ADR 0238 item 2).
+    /// file also on a connected host (ADR 0297 item 17).
     found: Option<bool>,
     connector_id: Option<i64>,
 }
 
-/// The pages that a feed names in `podcast:publisher` (ADR 0238 item 2).
+/// The pages that a feed names in `podcast:publisher` (ADR 0297 item 17).
 fn found_pages(feed: &Feed) -> Vec<Value> {
     feed.publisher
         .as_ref()
@@ -1822,7 +1822,7 @@ fn found_pages(feed: &Feed) -> Vec<Value> {
         .unwrap_or_default()
 }
 
-/// The start values of a new page from a found feed (ADR 0238 items 4, 6
+/// The start values of a new page from a found feed (ADR 0297 items 19, 21
 /// and 8). The Artist page gets the website and the channel recipients. The
 /// Label page and the Hosting page get no website and no recipients.
 /// No role gets an image, a description or items.
@@ -1868,7 +1868,7 @@ fn found_guid(feed: Option<&Feed>, body: &NewAlbumFeed) -> Option<String> {
         .filter(|guid| !guid.trim().is_empty())
 }
 
-/// The `podcast:remoteItem` of the found feed (ADR 0238 items 6 and 7). It
+/// The `podcast:remoteItem` of the found feed (ADR 0297 items 21 and 22). It
 /// needs a GUID.
 fn found_remote_item(
     role: PublisherRole,
@@ -1892,7 +1892,7 @@ fn found_remote_item(
     })
 }
 
-/// The release of the collection that has `guid` (ADR 0238 item 6). The
+/// The release of the collection that has `guid` (ADR 0297 item 21). The
 /// GUID of a draft comes from the draft.
 fn collection_release_with_guid(w: &Workspace, guid: &str) -> Result<Option<FeedId>, ApiError> {
     for row in w.collection.feeds()? {
@@ -1969,7 +1969,7 @@ pub(crate) async fn feed_copy_preview(
     State(shared): State<Shared>,
     Query(query): Query<FeedCopyPreviewQuery>,
 ) -> ApiResult {
-    // ADR 0233 item 6: the search of Music Index gives no feed address, so
+    // ADR 0297 item 6: the search of Music Index gives no feed address, so
     // the mark "Yours" of a found feed comes from this preview.
     let url = query.url.clone();
     let found = query.found.unwrap_or(false);
@@ -2041,7 +2041,7 @@ pub(crate) async fn feed_copy_preview(
             );
         }
         if found {
-            // ADR 0238 items 2 and 4: the values of the found feed for a
+            // ADR 0297 items 17 and 19: the values of the found feed for a
             // page, and the pages that it names.
             preview["link"] = json!(feed.feed.link);
             preview["guid"] = json!(feed.feed.podcast_guid);
@@ -2095,7 +2095,7 @@ fn copy_asset_summary(feed: &Feed) -> (usize, usize, Option<u64>) {
     (audio_urls.len(), image_urls.len(), total_length)
 }
 
-/// Link a new page and a found release of the collection (ADR 0238 item 6).
+/// Link a new page and a found release of the collection (ADR 0297 item 21).
 /// The release can be a written feed with no draft. When the link fails, the
 /// page gets a remote item.
 fn link_found_release(
@@ -2128,8 +2128,8 @@ fn link_found_release(
 
 /// The first values of a new feed, and the release of the collection that a
 /// found feed names. A found feed in the collection is linked with
-/// `publisher::link`. Another found feed becomes a remote item (ADR 0238
-/// item 6).
+/// `publisher::link`. Another found feed becomes a remote item (ADR 0297
+/// item 21).
 fn first_values_of(
     w: &Workspace,
     body: &NewAlbumFeed,
@@ -2157,7 +2157,7 @@ fn first_values_of(
     Ok((first, None))
 }
 
-/// ADR 0238 item 7: a found feed makes a publisher page, and it does not
+/// ADR 0297 item 16: a found feed makes a publisher page, and it does not
 /// come with a copy.
 fn check_found_request(body: &NewAlbumFeed) -> Result<(), ApiError> {
     if body.from_found.is_some()
@@ -2246,7 +2246,7 @@ pub(crate) async fn new_album_feed(
         }
         let made = w.connector_of(&row)?;
         // A copy gives the description, the artwork and the website of the
-        // found feed file (ADR 0233 item 9).
+        // found feed file (ADR 0297 item 9).
         check_bring_files_library(w, body.bring_files, copy.feed.as_ref())?;
         let (first, linked_release) = first_values_of(w, &body, copy.feed, &found, role)?;
         // A second page of one role is refused before the page exists, so a

@@ -1,4 +1,4 @@
-// The model of the add forms (ADR 0233, ADR 0042). These functions have no
+// The model of the add forms (ADR 0297, ADR 0042). These functions have no
 // Preact and no browser state. `app.js` shows their rows and forms.
 import { feedKind, kindGlow, publisherArt, headingIndex } from './shell.js';
 
@@ -26,13 +26,13 @@ export function addMenuEntries(release, head = null) {
 }
 
 // True when a row of the search is an artist: a role row with the role
-// artist, or an inferred artist (ADR 0233 item 13).
+// artist, or an inferred artist (ADR 0297 item 13).
 export function addRowIsArtist(row) {
   const kind = row?.kind || {};
   return (kind.type === 'role' && (kind.roles || []).includes('artist')) || kind.type === 'inferred_artist';
 }
 
-// The artist and label rows of the search that a form shows (ADR 0233 item
+// The artist and label rows of the search that a form shows (ADR 0297 item
 // 2). A release form and an artist form show artists, and a label form shows
 // labels. A show form and a playlist form show no role row. A row with no
 // role shows in each form. The feed results of Music Index have no kind, so
@@ -47,7 +47,7 @@ export function addSearchRows(rows, type, role) {
   });
 }
 
-// The two import rows in the Music Index sheet (ADR 0233 item 3).
+// The two import rows in the Music Index sheet (ADR 0297 item 3).
 export function addSheetRows(hasHost) {
   return [
     ...(hasHost ? [{ id: 'folder', title: 'Add from a File Host Folder…' }] : []),
@@ -55,7 +55,7 @@ export function addSheetRows(hasHost) {
   ];
 }
 
-// The mark of a result in the add sheet (ADR 0233 items 6 and 7).
+// The mark of a result in the add sheet (ADR 0297 items 6 and 7).
 export function addResultMark(row) {
   if (row?.yours && row?.in_studio_id != null) return 'Yours · In Studio';
   if (row?.yours) return 'Yours';
@@ -63,7 +63,7 @@ export function addResultMark(row) {
   return null;
 }
 
-// The form start values of a found feed (ADR 0233 items 8 to 14).
+// The form start values of a found feed (ADR 0297 items 8 to 14).
 export function addFoundValues(row, preview = {}, values = {}) {
   const found = {
     title: values.title || row?.title || '',
@@ -102,7 +102,7 @@ export function sourceHostTitle(count, host) {
   return count === 1 ? `1 value points to ${host}` : `${count} values point to ${host}`;
 }
 
-// The line of a copy (ADR 0233 item 8).
+// The line of a copy (ADR 0297 item 8).
 export function copyLine(preview) {
   const tracks = preview.tracks === 1 ? '1 track' : `${preview.tracks} tracks`;
   const recipients = preview.recipients === 1 ? '1 payment recipient' : `${preview.recipients} payment recipients`;
@@ -126,8 +126,8 @@ export function bringFilesLabel(preview) {
   };
 }
 
-// The start values and the lines of a page form for a found feed (ADR 0238
-// items 4, 5 and 7). `found` is the copy preview with the `title` of the feed.
+// The start values and the lines of a page form for a found feed (ADR 0297
+// items 19, 20 and 22). `found` is the copy preview with the `title` of the feed.
 // `row` is the row of the search. Only the Artist form gets a value. A feed
 // does not name its label. The host is the person who hosts the feed, and the
 // owner of a feed is frequently a hosting service, so the Hosting form gets no
@@ -146,7 +146,7 @@ export function foundPageValues(role, found = {}, row = {}) {
   };
 }
 
-// The page that Music Index gives for a found feed, or null (ADR 0238 item 2).
+// The page that Music Index gives for a found feed, or null (ADR 0297 item 17).
 // `values` is the answer of `/musicindex/values/{guid}`. The page is an artist
 // page when its title is the artist of the feed. Otherwise it has no role.
 export function foundIndexPage(values, artist) {
@@ -158,7 +158,7 @@ export function foundIndexPage(values, artist) {
 }
 
 // The pages that a found feed names in `podcast:publisher` and that a page form
-// can take (ADR 0238 item 2): the pages with the role of the form, and the
+// can take (ADR 0297 item 17): the pages with the role of the form, and the
 // pages with no role.
 export function foundPages(pages, role) {
   return (pages || []).filter((page) => {

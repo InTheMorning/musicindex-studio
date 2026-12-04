@@ -24,9 +24,9 @@
     - "I make music": "Start with your artist page. Your albums go on it." It is the primary row.
     - "I run a label": "Start with your label page. Your artists and releases go on it."
     - "I publish music for other artists": "Start with your publisher page. The artists and labels that you publish go on it."
-    - In a second group, "My music is online already": "Find your artist or albums, and bring them into Studio." It opens the search of ADR 0233 items 2 to 4.
+    - In a second group, "My music is online already": "Find your artist or albums, and bring them into Studio." It opens the search of ADR 0297 items 2 to 4.
 
-    ADR 0295 item 109 gives the third row. ADR 0233 replaces the earlier page "By address or name".
+    ADR 0295 item 109 gives the third row. ADR 0297 replaces the earlier page "By address or name".
 
 3. Below the groups, the line "Moving from a different server? Import an Account" opens the import of ADR 0262, where the shell permits it.
 4. The musician and label sheets have two stages, with a step line at the top (ADR 0222 item 8):

@@ -1338,11 +1338,11 @@ pub struct FirstValues {
     /// The source-host values to leave out of a copied feed (ADR 0291 item 10).
     pub leave_out: Vec<String>,
     /// The `podcast:value` blocks of the channel. A page that a found feed
-    /// starts gets the payment recipients of that feed here (ADR 0238
-    /// items 4 and 8).
+    /// starts gets the payment recipients of that feed here (ADR 0297
+    /// items 19 and 23).
     pub channel_values: Vec<ValueBlock>,
     /// The link to the found feed. A page that a found feed starts gets it
-    /// when the feed is not in the collection (ADR 0238 item 6).
+    /// when the feed is not in the collection (ADR 0297 item 21).
     pub remote_item: Option<RemoteItem>,
 }
 
@@ -1581,7 +1581,7 @@ pub fn new_feed_with(
         feed.items = copied_items(copy, &values.leave_out);
         swap_op3_prefixes(&mut feed, copy.podcast_guid.as_deref(), &guid);
     }
-    // ADR 0238 items 4 and 6: the values and the link of a found feed.
+    // ADR 0297 items 19 and 21: the values and the link of a found feed.
     feed.values.extend(
         values
             .channel_values

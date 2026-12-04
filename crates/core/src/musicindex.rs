@@ -99,7 +99,7 @@ pub struct PublisherValues {
     /// Each payment route of the feed, as a recipient.
     pub routes: Vec<Recipient>,
     /// `podcast:guid` of the publisher page that Music Index gives for this
-    /// feed (ADR 0238 item 2).
+    /// feed (ADR 0297 item 17).
     pub publisher_feed_guid: Option<String>,
     /// The title of that publisher page.
     pub publisher_feed_title: Option<String>,

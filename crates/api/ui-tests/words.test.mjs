@@ -120,7 +120,7 @@ const HOST_ALLOWED = [
   "['host', 'Hosts']",
   "p.role || 'host'",
   'Empty means host.',
-  // The person of the hosting role (ADR 0238 item 5).
+  // The person of the hosting role (ADR 0297 item 20).
   'Type the name of the person who hosts',
   // The person of the hosting role on the Welcome page (ADR 0240 item 2).
   'The artists and labels that you host go on it.',

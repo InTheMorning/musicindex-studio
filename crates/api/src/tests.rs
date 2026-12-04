@@ -5863,7 +5863,7 @@ async fn found_draft(app: &App, id: &Value) -> Value {
     draft
 }
 
-/// ADR 0238 items 1, 4, 6 and 8: an Artist page from a found release that is
+/// ADR 0297 items 17, 19 and 21: an Artist page from a found release that is
 /// not in the collection has the link, the recipients and no items.
 #[tokio::test]
 async fn an_artist_page_from_a_found_release_has_a_remote_item_and_the_recipients() {
@@ -5903,7 +5903,7 @@ async fn an_artist_page_from_a_found_release_has_a_remote_item_and_the_recipient
     assert_eq!(model["remote_items"][0]["medium"], "music");
 }
 
-/// ADR 0238 item 4: the Hosting page has no recipients, no website and no items.
+/// ADR 0297 item 19: the Hosting page has no recipients, no website and no items.
 #[tokio::test]
 async fn a_hosting_page_from_a_found_release_has_no_recipients_website_or_items() {
     let source = web_feeds();
@@ -5978,7 +5978,7 @@ async fn a_second_artist_page_from_a_found_release_is_refused_without_draft_chan
     );
 }
 
-/// ADR 0238 item 7: a found feed makes only a publisher page, and not with a copy.
+/// ADR 0297 item 16: a found feed makes only a publisher page, and not with a copy.
 #[tokio::test]
 async fn a_found_feed_with_the_medium_music_is_refused() {
     let source = web_feeds();
@@ -12399,7 +12399,7 @@ async fn the_one_search_gives_artists_labels_and_other_feeds() {
     assert_eq!(status, StatusCode::NOT_FOUND);
 }
 
-/// ADR 0233 item 6: the search of Music Index gives no feed address, so the
+/// ADR 0297 item 6: the search of Music Index gives no feed address, so the
 /// copy preview of an address on a connected file host says "yours" and
 /// reads no file.
 #[tokio::test]

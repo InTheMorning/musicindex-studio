@@ -37,7 +37,7 @@ The write pipeline of Studio writes with a conditional write, keeps a snapshot f
 
 ### The Feed GUID
 
-6. Studio gives a new feed on a `manual` file host a random UUID (version 4) as `podcast:guid` when it makes the feed. This applies to a new release, a new page and a copy (ADR 0233 item 11). ADR 0008 item 2, ADR 0255 item 2 and ADR 0122 items 5 to 8 do not apply to it.
+6. Studio gives a new feed on a `manual` file host a random UUID (version 4) as `podcast:guid` when it makes the feed. This applies to a new release, a new page and a copy (ADR 0297 item 11). ADR 0008 item 2, ADR 0255 item 2 and ADR 0122 items 5 to 8 do not apply to it.
 7. A feed that already has a GUID keeps it when it moves to or from a `manual` file host (ADR 0008).
 8. A feed with a placeholder GUID (ADR 0122 item 5) that moves to a `manual` file host gets a random GUID with the move. The core changes each `feedGuid` that named the placeholder in the drafts of the collection, as ADR 0122 item 8 does.
 
@@ -106,7 +106,7 @@ The write pipeline of Studio writes with a conditional write, keeps a snapshot f
 ## Open Questions
 
 - Does Bandzoogle keep the address of a file on a replace? A human check with a Bandzoogle account can answer it. Until then, the check box of item 1 stays off for Bandzoogle.
-- The area of the Add forms and the copy (ADR 0233) has three "Changed by" lines. Item 6 restates the GUID of a copy on a `manual` file host and does not change ADR 0233. The next change of ADR 0233 needs a consolidation first.
+- The area of the Add forms and the copy (ADR 0233) has three "Changed by" lines. Item 6 restates the GUID of a copy on a `manual` file host and does not change ADR 0233. On 2026-12-03 ADR 0297 consolidated ADR 0233, and a change of the area changes ADR 0297.
 
 ## How This Decision Is Checked
 

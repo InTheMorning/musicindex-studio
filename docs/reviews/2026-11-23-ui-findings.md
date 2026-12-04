@@ -1147,3 +1147,19 @@ Found on 2026-12-03 in the review of ADR 0295. [ADR 0290](../adr/0290-durations-
 Recommendation: defect. Give **Redo** after an **Undo** of a Catalog step, and change the test.
 
 Status: open.
+
+### Finding 100: two texts of the Add forms say "hosting"
+
+Found on 2026-12-03 in the consolidation of ADR 0233 and ADR 0238 into [ADR 0297](../adr/0297-find-on-music-index-in-an-add-form.md). `foundPageValues` in `crates/api/ui/addfeeds.js` gives "Takes the hosting of {title}…", and `crates/api/ui/app.js` near line 1655 gives "Make a new hosting page from {title}". [ADR 0295](../adr/0295-catalog-and-overview.md) items 14 and 111 say that no screen uses "hosting" for the role `hosting`. The guard in `words.test.mjs` does not find these two texts.
+
+Recommendation: defect. Use "publisher" in the two texts, and extend the guard.
+
+Status: open.
+
+### Finding 101: the Add sheet of a page makes a page from a found release
+
+Found on 2026-12-03 in the same consolidation. [ADR 0295](../adr/0295-catalog-and-overview.md) item 80 says that a selection in "On Music Index" of the Add sheet of a page follows ADR 0297 items 6 to 14, the copy. In the code, `AddFindSheet` near line 5082 of `crates/api/ui/app.js` makes a page from a found release, as ADR 0297 items 16 to 22 give for a page form.
+
+Recommendation: the decision of the Find sheets (findings 93 to 96) gives the results of each page search, also in the Add sheet of a page. Then the code or ADR 0295 item 80 changes.
+
+Status: open.

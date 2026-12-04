@@ -5,7 +5,7 @@
 - Owner: operator, with the technical choices of the main session
 - Accepted: 2026-12-02 by the operator, in the conversation. The operator selected the recommended drawing of each of findings 45, 46, 55, 57 and 58.
 - Technical choices: items 3, 7, 10, 13, 17 and 20 are choices of the main session.
-- Changes: [ADR 0233](0233-each-add-form-finds-on-music-index-and-copies-the-found-feed.md) items 9 and 11. A copy can bring its files, and it names the values that point to the host of the source (items 1 to 11).
+- Changes: [ADR 0233](../archive/adr/0233-each-add-form-finds-on-music-index-and-copies-the-found-feed.md) items 9 and 11. A copy can bring its files, and it names the values that point to the host of the source (items 1 to 11).
 - Changes: [ADR 0282](../archive/adr/0282-catalog-and-overview.md) item 97, after [ADR 0290](0290-durations-from-the-files-undo-in-the-bar-paid-addresses-first-and-a-shorter-catalog-review.md) items 15 to 20. A row of "What changes" shows only the parts of the place that change (items 12 to 15).
 - Changes: [ADR 0265](0265-a-changed-feed-names-studio-as-its-generator.md) item 12. Review names the generator of a different tool before Studio replaces it (items 16 to 18).
 - Changes: [ADR 0283](0283-feed-moves-and-retirement.md) item 12. Studio reads a feed at the two addresses when only `www.` is different (items 19 to 22).

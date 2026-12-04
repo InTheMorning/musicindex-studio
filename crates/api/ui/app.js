@@ -1545,14 +1545,14 @@ function ParentSheet({ choices, onChoose, onClose }) {
   </dialog>`;
 }
 
-// Find a feed to add to a form (ADR 0233 items 2 to 14). The results are the
+// Find a feed to add to a form (ADR 0297 items 2 to 14). The results are the
 // one search of `SearchResults`, with the rows of the kind of the form.
 function AddFindSheet({ open, type, role, parent, connectors, connectorId, onPick, onAdded, onOpen, onImport, onClose, embedded = false, query: sharedQuery }) {
   const ref = useSheet(open && !embedded);
   const [localQuery, setQuery] = useState('');
   const query = embedded ? sharedQuery : localQuery;
   const [artist, setArtist] = useState(null);
-  // ADR 0238 item 2: the pages that a found feed names.
+  // ADR 0297 item 17: the pages that a found feed names.
   const [pages, setPages] = useState(null);
   const [problem, setProblem] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -1568,7 +1568,7 @@ function AddFindSheet({ open, type, role, parent, connectors, connectorId, onPic
     setBusy(true);
     try { await step(); } catch (error) { setProblem(error); } finally { setBusy(false); }
   };
-  // ADR 0233 items 4 and 6: an address, or a found feed that is yours, is added as it is.
+  // ADR 0297 items 4 and 6: an address, or a found feed that is yours, is added as it is.
   const addAddress = (url) => working(async () => {
     const result = await api('/feeds/import', { method: 'POST', body: { urls: [url] } });
     const added = result.added?.[0];
@@ -1577,7 +1577,7 @@ function AddFindSheet({ open, type, role, parent, connectors, connectorId, onPic
     await onAdded(added, { type, copied: true });
     close();
   });
-  // ADR 0233 items 8 and 14: a different feed is copied. When Studio cannot
+  // ADR 0297 items 8 and 14: a different feed is copied. When Studio cannot
   // read its feed file, the form gets the values of Music Index.
   const copy = (row) => working(async () => {
     let values = {};
@@ -1600,10 +1600,10 @@ function AddFindSheet({ open, type, role, parent, connectors, connectorId, onPic
     onPick({ row: { ...row, feed_url: url }, preview, values });
     close();
   });
-  // ADR 0238 items 1, 2 and 7: in a page form, a found feed makes a new page
+  // ADR 0297 items 16, 17 and 22: in a page form, a found feed makes a new page
   // of the role. A page that the feed names shows first.
   const found = (row) => working(async () => {
-    // The values of Music Index also give the page of the feed (ADR 0238 item 2).
+    // The values of Music Index also give the page of the feed (ADR 0297 item 17).
     let values = {};
     try { values = await api(`/musicindex/values/${encodeURIComponent(row.feed_guid)}`); } catch (_) { values = {}; }
     const url = row.feed_url || values.feed_url;
@@ -1630,7 +1630,7 @@ function AddFindSheet({ open, type, role, parent, connectors, connectorId, onPic
     if (type === 'publisher' && role && isFeed) { found(row); return; }
     if (row.in_studio_id != null) { onOpen(Number(row.in_studio_id)); close(); return; }
     if (row.yours && row.feed_url) { addAddress(row.feed_url); return; }
-    // ADR 0233 item 13: an artist row of the form of a release gives the releases of that artist.
+    // ADR 0297 item 13: an artist row of the form of a release gives the releases of that artist.
     if (!isFeed && type === 'album' && addRowIsArtist(row)) {
       working(async () => setArtist({ row, feeds: (await api(`/musicindex/releases/${encodeURIComponent(row.feed_guid)}`)).feeds || [] }));
       return;
@@ -1698,7 +1698,7 @@ function MakeFeedForm({ connectors, feeds, startType, start = {}, onAdded, onKin
   const [copyPreview, setCopyPreview] = useState(null);
   const [leaveOut, setLeaveOut] = useState([]);
   const [bringFiles, setBringFiles] = useState(true);
-  // ADR 0238 items 5 and 6: the found feed that starts a page.
+  // ADR 0297 items 20 and 21: the found feed that starts a page.
   const [foundPage, setFoundPage] = useState(null);
   const [foundValues, setFoundValues] = useState({});
   const [importMode, setImportMode] = useState(null);
@@ -1718,7 +1718,7 @@ function MakeFeedForm({ connectors, feeds, startType, start = {}, onAdded, onKin
   };
   const pick = ({ row, preview, values: indexValues, found }) => {
     if (found) {
-      // ADR 0238 items 4 and 6: the page takes the values of its role. It
+      // ADR 0297 items 19 and 21: the page takes the values of its role. It
       // copies no tracks and keeps no copy address.
       const page = foundPageValues(role, preview, { artist: found.artist });
       setTitle(page.title);
@@ -1759,7 +1759,7 @@ function MakeFeedForm({ connectors, feeds, startType, start = {}, onAdded, onKin
       if (copyFrom) body.copy_from = copyFrom;
       if (copyFrom) body.leave_out = leaveOut;
       if (copyFrom) body.bring_files = bringFiles;
-      // ADR 0238 items 1 and 6: the address and the Music Index values of the found feed.
+      // ADR 0297 items 16 and 21: the address and the Music Index values of the found feed.
       if (foundPage) {
         if (foundPage.found.url) body.from_found = foundPage.found.url;
         body.found_guid = foundPage.found.guid;
@@ -4362,7 +4362,7 @@ function OutsideListSheet({ feeds, onOpen, onClose }) {
   </dialog>`;
 }
 
-// The add menu of Overview and a publisher page (ADR 0233 item 1). `head` is
+// The add menu of Overview and a publisher page (ADR 0297 item 1). `head` is
 // the feed of the page head, or null on Overview (ADR 0240 item 4).
 function AddMenu({ release, head, from, onOpenForm }) {
   const items = addMenuEntries(release, head);

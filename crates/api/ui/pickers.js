@@ -264,7 +264,7 @@ export function PickFillRow({ title, line, lead, after, taken, selected, onSelec
 // then the other feeds. `onPick` gets the row, and for a row of the other feeds
 // it gets `true` as its second argument. `listOpen` is true while the field
 // list of the search field is open. `markOf` gives the mark of a feed row, or
-// null (ADR 0233 items 6 and 7).
+// null (ADR 0297 items 6 and 7).
 export function SearchResults({ query, search, listOpen, disabled, onPick, markOf = () => null, renderFeed = null }) {
   const words = feedWords();
   const { rows, feeds, note, error } = search;

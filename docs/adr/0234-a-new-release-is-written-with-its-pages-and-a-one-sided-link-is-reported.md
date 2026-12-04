@@ -7,7 +7,7 @@
 - Technical choices: the main session selected items 2, 4, 6, 7 and 9 to 13. The operator did not receive them as a question. On 2026-11-20, before the first push, the main session added the kept bytes of the last write to item 7. A test showed that a feed made in Studio had no written copy.
 - Bar: crosses modules. It changes the core remove, the move route, the feed list, the check, the Review sheet and the level rows. Without this record, an agent can keep ADR 0231 item 10 and let a release go out with no link on its artist page.
 - Changes: [ADR 0231](../archive/adr/0231-a-new-release-writes-its-artist-page-and-the-files-of-a-restored-release.md) item 10, the write of a new release without its pages (items 3 and 4).
-- Changes: [ADR 0233](0233-each-add-form-finds-on-music-index-and-copies-the-found-feed.md) item 15, the remove of a release that was never written (item 10).
+- Changes: [ADR 0233](../archive/adr/0233-each-add-form-finds-on-music-index-and-copies-the-found-feed.md) item 15, the remove of a release that was never written (item 11).
 - Changed by: [ADR 0251](0251-review-writes-the-two-sides-of-a-changed-link.md) items 4 and 6, on 2026-11-23. Item 3: the check box is on and locked for each linked feed, and the text under the rows changes.
 - Changed by: [ADR 0275](0275-a-page-has-one-feed-check-row-and-the-findings-open-in-a-sheet.md) items 8 and 11, on 2026-11-29. Item 5: the finding shows in the sheet "Feed Check", and its button closes the sheet first.
 - Changed by: [ADR 0285](0285-a-release-that-was-never-written-is-discarded.md) item 3, on 2026-12-01. Item 1: Review of a release that was never written shows **Discard the Release…**, with its own confirmation.
@@ -49,7 +49,7 @@ The operator did the desktop check of 9af319b on 2026-11-20. These findings need
 
 ### The Remove Of A Release Clears A Link That Only A Draft Has (Finding 4)
 
-11. **Remove from Collection** of a release removes its remote item from the draft of each page whose written file does not name the release. This applies to a release that was never written (ADR 0233 item 15) and to a written release. A link that the written file of the page has stays in the draft, because only a write of the page can remove it. When such a draft then has no change except the build date, the draft goes. **Undo** gives back the release and these drafts.
+11. **Remove from Collection** of a release removes its remote item from the draft of each page whose written file does not name the release. This applies to a release that was never written (ADR 0297 item 15) and to a written release. A link that the written file of the page has stays in the draft, because only a write of the page can remove it. When such a draft then has no change except the build date, the draft goes. **Undo** gives back the release and these drafts.
 
 ### A Move That Adds Nothing To The Draft (Finding 5)
 

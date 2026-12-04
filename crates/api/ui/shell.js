@@ -534,14 +534,35 @@ export function pagePath(feeds, id, from = undefined) {
 export const draftLabel = (feed) => DRAFT_LABELS[feed.draft_state] || 'No changes';
 
 // The top bar shows the open change set before the page draft (ADR 0267 item 7).
-export function toolbarStatus(draft, changeSet = null) {
+export function toolbarStatus(draft, changeSet = null, unwrittenCount = 0) {
   const changes = catalogChangeCount(changeSet);
   if (changes !== null) return { text: changes };
+  if (unwrittenCount > 0) return { text: `${unwrittenCount} not written` };
   if (draft.stepError) return { text: draft.stepError, error: true };
   if (draft.status === 'idle' || draft.status === 'loading') return { text: 'Loading…' };
   if (draft.status === 'waiting' || draft.status === 'saving') return { text: 'Saving…' };
   if (draft.status === 'failed') return { text: 'Not saved', error: true };
   return draft.changed ? { text: 'Saved, not written' } : { text: 'No changes' };
+}
+
+// The feeds that have drafts that Studio has not written (ADR 0296 items 22 and 24).
+// Pages follow the open Catalog tree. Releases follow the Overview sequence.
+export function notWrittenFeeds(feeds) {
+  const list = Array.isArray(feeds) ? feeds : [];
+  const unwritten = list.filter((feed) => feed.draft_state === 'new' || feed.draft_state === 'changed');
+  const pages = unwritten.filter(isPublisher);
+  const pageOrder = [];
+  const seen = new Set();
+  for (const row of groupDestinations(list, { name: 'overview' }, [], { all: true })) {
+    if (row.key === undefined || seen.has(row.group)) continue;
+    seen.add(row.group);
+    pageOrder.push(row.group);
+  }
+  const positions = new Map(pageOrder.map((id, index) => [id, index]));
+  return [
+    ...pages.sort((a, b) => (positions.get(a.id) ?? positions.size) - (positions.get(b.id) ?? positions.size) || compareAz(a, b)),
+    ...unwritten.filter((feed) => !isPublisher(feed)).sort(compareTiles),
+  ];
 }
 
 // The top bar of a page shows the open change set (ADR 0267 item 7). A page
@@ -1349,14 +1370,12 @@ export function overviewModel({ feeds, filter = 'all', query = '', marked = null
   // A feed that Studio has not written has the draft state "new" or "changed"
   // (ADR 0259 item 5). The notice opens the first one: the pages in the
   // sequence of the tree, then the rows in the sequence of the list.
-  const unwritten = list.filter((feed) => feed.draft_state === 'new' || feed.draft_state === 'changed');
+  const unwritten = notWrittenFeeds(list);
   if (unwritten.length > 0) {
-    const target = unwritten.filter(isPublisher).sort(byTree)[0]
-      || unwritten.filter((feed) => !isPublisher(feed)).sort(compareTiles)[0];
     notices.push({
       id: 'not-written',
       text: `${unwritten.length} ${unwritten.length === 1 ? 'page or release is' : 'pages and releases are'} not written.`,
-      view: openFeedView(target.id, false, undefined),
+      view: { name: 'releases', group: 'not-written' },
     });
   }
 
@@ -1394,8 +1413,11 @@ export function releasesList({ feeds, connectors, marked, group, query = '' }) {
   } else if (group === 'other') {
     chosen = otherFeeds(list);
     head = { id: null, title: 'Other feeds', typeLabel: null, dot: null, note: 'Studio edits albums, playlists, and artist and label feeds. It shows only the facts of these feeds.' };
+  } else if (group === 'not-written') {
+    chosen = notWrittenFeeds(list);
+    head = { id: null, title: `Not written (${chosen.length})`, typeLabel: null, dot: null, note: null };
   }
-  const sorted = chosen.slice().sort(compareTiles);
+  const sorted = group === 'not-written' ? chosen : chosen.slice().sort(compareTiles);
   const search = typeof query === 'string' ? query.trim().toLowerCase() : '';
   const matches = (feed) => {
     if (!search) return true;

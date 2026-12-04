@@ -56,7 +56,7 @@ import {
 } from './move.js';
 import {
   mediumKind, feedKind, FIRST_CLASS_ROLES, roleWord, kindGlow, isEditable, isReadOnly, isPublisher, isPlaylist, trackKey, isTrack,
-  placeText, draftLabel, toolbarStatus, leftPanel, releasesList, overviewModel, overviewFilter, legacyNav, addressSearch, sortLabel, sortEntries, mosaicCells, otherFeedText, mediumProblemView, mediumProblemCause, feedCover,
+  placeText, draftLabel, toolbarStatus, leftPanel, releasesList, overviewModel, overviewFilter, notWrittenFeeds, legacyNav, addressSearch, sortLabel, sortEntries, mosaicCells, otherFeedText, mediumProblemView, mediumProblemCause, feedCover,
   startNav, pushNav, backNav, forwardNav, overviewView, canBack, canForward, setScroll,
   isFeedView, openFeedView, newFeedView, navAtWidth, toggleRow, revealRows, pageTabs, tabsFit, showsRootButtons, rootNav, segmentKey, isTabChange, pageStateView, makeRequestOrder } from './shell.js';
 import { pageActions, catalogReview,
@@ -4235,6 +4235,8 @@ function GroupPage({ feeds, connectors, marked, group, changedFeeds, onOpen, cat
   const { results: outside } = useContext(OutsideContext);
   const head = releases.head;
   const title = head ? head.title : 'Releases';
+  const notWritten = group === 'not-written';
+  const pageRows = new Set(notWritten ? feeds.filter(isPublisher).map((feed) => feed.id) : []);
   const hasRows = releases.rows.length > 0;
   return html`<div>
     <${Bar}><span class="bar-title">${title}</span><${DeleteUndoBar} />
@@ -4251,9 +4253,9 @@ function GroupPage({ feeds, connectors, marked, group, changedFeeds, onOpen, cat
               <button class="releases-row" type="button" onClick=${() => onOpen(row.id)}>
                 <${ArtWithDot} dot=${row.dot}><${ImageThumb} url=${row.image} glow=${row.glow} className="releases-cover" always /><//>
                 <span class="releases-text">
-                  <span class="title">${row.title}${changedFeeds.has(row.id) && html`<span class="change-mark"><span class="visually-hidden"> Changes in the library folder</span></span>`}</span>
-                  ${row.artistLine && html`<span class="sub">${row.artistLine}</span>`}
-                  <span class="sub">${[row.typeLabel, row.countText, row.date, row.hidden ? 'Hidden from apps' : null, row.host].filter(Boolean).join(' · ')}</span>
+                  <span class="title">${row.title}${pageRows.has(row.id) ? ` · ${row.typeLabel}` : ''}${changedFeeds.has(row.id) && html`<span class="change-mark"><span class="visually-hidden"> Changes in the library folder</span></span>`}</span>
+                  ${!pageRows.has(row.id) && row.artistLine && html`<span class="sub">${row.artistLine}</span>`}
+                  <span class="sub">${[pageRows.has(row.id) ? null : row.typeLabel, row.countText, row.date, row.hidden ? 'Hidden from apps' : null, row.host].filter(Boolean).join(' · ')}</span>
                   ${outsideMark(outside[row.id]) && html`<span class=${`sub outside-mark ${outsideMark(outside[row.id]).tone}`}><${Icon} name="alert" />${outsideMark(outside[row.id]).text}</span>`}
                   <span class="sub">${row.draftLabel}</span>
                 </span>
@@ -4279,6 +4281,7 @@ function OverviewPage({ feeds, connectors, marked, filter, query, changedFeeds, 
   const [adding, setAdding] = useState(null);
   if (showWelcome(feeds)) return html`<${WelcomePage} connectors=${connectors} feeds=${feeds} onAdded=${onAddedFeed} />`;
   const model = overviewModel({ feeds, filter, query, marked });
+  const unwrittenCount = notWrittenFeeds(feeds).length;
   const more = releaseAdd(null, null);
   const addedRelease = (f, makeInfo) => {
     setAdding(null);
@@ -4315,8 +4318,11 @@ function OverviewPage({ feeds, connectors, marked, filter, query, changedFeeds, 
   return html`<div>
     <${Bar}><span class="bar-title">Overview</span><${DeleteUndoBar} />
       ${catalogUndo?.canUndo && html`<${UndoButtons} canUndo=${catalogUndo.canUndo} canRedo=${false} undo=${catalogUndo.undo} redo=${() => {}} />`}
-      ${catalogSet?.open && html`<div class="draft-toolbar"><span class="draft-status" role="status">${toolbarStatus({}, catalogSet).text}</span>
-        <button class="button primary" type="button" onClick=${() => onOpen(changeSetView(catalogSet))}>Review</button></div>`}
+      ${catalogSet?.open
+        ? html`<div class="draft-toolbar"><span class="draft-status" role="status">${toolbarStatus({}, catalogSet).text}</span>
+            <button class="button primary" type="button" onClick=${() => onOpen(changeSetView(catalogSet))}>Review</button></div>`
+        : unwrittenCount > 0 && html`<div class="draft-toolbar"><span class="draft-status" role="status">${toolbarStatus({}, null, unwrittenCount).text}</span>
+            <button class="button primary" type="button" onClick=${() => onOpen({ name: 'releases', group: 'not-written' })}>Review</button></div>`}
     <//>
     <section class="releases overview">
       <div class="releases-head">

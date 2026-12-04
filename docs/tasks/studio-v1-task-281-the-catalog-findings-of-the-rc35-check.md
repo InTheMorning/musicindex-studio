@@ -4,7 +4,7 @@ Plan: [Studio v1 phase plan](../plans/studio-v1-phase-plan.md).
 Source: [UI findings](../reviews/2026-11-23-ui-findings.md), findings 65, 75, 76, 91, 97, 98 and 99.
 Decision: [ADR 0296](../adr/0296-one-release-list-catalog-count-words-an-artist-in-each-place-the-overview-bar-and-the-track-handle.md). Each item number below is an item of ADR 0296, unless the text names a different record. [ADR 0295](../adr/0295-catalog-and-overview.md) is the consolidated Catalog and Overview decision that ADR 0296 changes.
 
-Status: open. Packets 281a to 281d and 281g are done.
+Status: open. Packets 281a to 281e and 281g are done.
 
 - Main session choice (2026-12-04): ADR 0296 item 2 changes the values of the menu of ADR 0295 item 73, not its conditions. A row of a page that Studio cannot write, or of a group with one row, has no drag handle and no move. Its menu still has **Remove from This Page**, and **Change Roles…** when item 3 permits it.
 

@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   pageTabs, tabsFit, mediumKind, feedKind, trackCountText, roleChoice, roleHint, keptRoleFolds, linkRoleChoices, toggleRole, isEditable, isReadOnly, reviewHost, moveNote, isPublisher, isPlaylist, trackKey, isTrack,
-  leftPanel, groupDestinations, releasesList, overviewModel, overviewFilter, legacyView, legacyNav, addressSearch, unlinkedPlaylists, sortLabel, sortEntries, compareNames, byName, segmentKey, releaseCountText,
+  leftPanel, groupDestinations, releasesList, overviewModel, notWrittenFeeds, overviewFilter, legacyView, legacyNav, addressSearch, unlinkedPlaylists, sortLabel, sortEntries, compareNames, byName, segmentKey, releaseCountText,
   startNav, pushNav, backNav, forwardNav, canBack, canForward, setScroll, overviewView,
   narrowStack, openFeedView, publisherGroups, releaseRows, releaseMoves, moveTarget, moveRelease, isReleaseEntry, entryFeed, placeText, draftLabel, toolbarStatus, showsChangeSet, newFeedView, navAtWidth, rowPath, pagePath, toggleRow, revealRows, widthNav, wideView, publisherArt, mosaicCells, otherFeedText, mediumProblemView, mediumProblemCause,
 } from '../ui/shell.js';
@@ -1404,7 +1404,7 @@ test('ADR 0263 item 3: the counts line leaves out a zero count, and each notice 
   const by = Object.fromEntries(m.notices.map((n) => [n.id, n.view]));
   assert.deepEqual(by['no-artist'], { name: 'releases', group: 'none' });
   assert.deepEqual(by['no-curator'], { name: 'releases', group: 'no-curator' });
-  assert.deepEqual(by['not-written'], openFeedView(1, false, undefined));
+  assert.deepEqual(by['not-written'], { name: 'releases', group: 'not-written' }, 'ADR 0296 item 23: open the Not written list from the notice. Route it to releasesList of crates/api/ui/shell.js.');
   assert.deepEqual(overviewModel({ feeds: [pg(11, 'Artist B', ['artist'])] }).notices, []);
   assert.equal(unlinkedPlaylists(feeds).length, 1);
 });
@@ -1526,6 +1526,31 @@ test('ADR 0267 item 7: the top bar keeps the draft state without a change set', 
   assert.deepEqual(toolbarStatus({ stepError: 'Save failed' }), { text: 'Save failed', error: true }, message);
   assert.deepEqual(toolbarStatus({ status: 'saved', changed: true }), { text: 'Saved, not written' }, message);
   assert.deepEqual(toolbarStatus({ status: 'saved', changed: false }), { text: 'No changes' }, message);
+});
+
+test('ADR 0296 items 22 to 24: Overview and Not written share one count and sequence', () => {
+  const message = 'ADR 0296 items 22 to 24: show one ordered list of drafts that Studio has not written. Use notWrittenFeeds and releasesList.';
+  const artist = { id: 31, title: 'Artist page', medium: 'publisher', publisher_roles: ['artist'], child_ids: [], release_ids: [], draft_state: 'changed' };
+  const newest = { ...album, id: 32, title: 'Newest', release_date: '2026-01-01', draft_state: 'new' };
+  const older = { ...album, id: 33, title: 'Older', release_date: '2025-01-01', draft_state: 'changed' };
+  const feeds = [older, artist, newest];
+  const list = notWrittenFeeds(feeds);
+  const overview = overviewModel({ feeds });
+  const notice = overview.notices.find((item) => item.id === 'not-written');
+  const page = releasesList({ feeds, connectors: [], group: 'not-written' });
+  assert.deepEqual(list.map((feed) => feed.id), [artist.id, newest.id, older.id], message);
+  assert.equal(notice.text, '3 pages and releases are not written.', message);
+  assert.deepEqual(notice.view, { name: 'releases', group: 'not-written' }, message);
+  assert.equal(page.head.title, 'Not written (3)', message);
+  assert.deepEqual(page.rows.map((row) => row.id), list.map((feed) => feed.id), message);
+});
+
+test('ADR 0296 item 22: the Overview bar has one Review state for unwritten drafts', () => {
+  const message = 'ADR 0296 item 22: show the count and Review when drafts are not written. Extend toolbarStatus.';
+  assert.deepEqual(toolbarStatus({}, null, 0), { text: 'No changes' }, message);
+  assert.deepEqual(toolbarStatus({}, null, 3), { text: '3 not written' }, message);
+  const changeSet = { id: 9, open: true, feeds: [{ feed_id: 1, outcome: { outcome: 'changed' } }] };
+  assert.deepEqual(toolbarStatus({}, changeSet, 3), { text: '1 change not written' }, message);
 });
 
 test('ADR 0267 item 7: a page shows the change set unless it has a draft that the set does not write', () => {

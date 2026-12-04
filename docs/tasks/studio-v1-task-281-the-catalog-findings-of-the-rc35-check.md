@@ -4,7 +4,7 @@ Plan: [Studio v1 phase plan](../plans/studio-v1-phase-plan.md).
 Source: [UI findings](../reviews/2026-11-23-ui-findings.md), findings 65, 75, 76, 91, 97, 98 and 99.
 Decision: [ADR 0296](../adr/0296-one-release-list-catalog-count-words-an-artist-in-each-place-the-overview-bar-and-the-track-handle.md). Each item number below is an item of ADR 0296, unless the text names a different record. [ADR 0295](../adr/0295-catalog-and-overview.md) is the consolidated Catalog and Overview decision that ADR 0296 changes.
 
-Status: open. Packets 281a, 281b and 281g are done.
+Status: open. Packets 281a, 281b, 281c and 281g are done.
 
 - Main session choice (2026-12-03): finding 99 is a code defect with no new record. ADR 0295 item 99 (ADR 0290 item 8) gives **Undo** and **Redo** for a Catalog step. The comment "A Catalog step has no `redo` (ADR 0254 item 37)" has no owner: ADR 0254 item 37 gives only **Undo**. Packet 281g adds **Redo**. The core keeps the state after the step at the undo, because the undo deletes the step and can discard the change set.
 - Packet 281a: the first version of the API test examined only `credited`. The main session added `feeds`, the count that the row of a person shows.

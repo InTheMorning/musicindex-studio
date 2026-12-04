@@ -3927,7 +3927,8 @@ function DestinationRow({ item, open }) {
   // A playlist row below a curator has no count (ADR 0263 item 10).
   const releases = item.group === undefined ? ''
     : item.typeLabel ? `${item.label}, ${item.typeLabel}`
-      : `${item.label}, ${item.countLabel || `${item.count} ${item.count === 1 ? 'release' : 'releases'}`}`;
+      : `${item.label}, ${item.countLabel || item.countText || `${item.count} ${item.count === 1 ? 'release' : 'releases'}`}`;
+  const subLines = [item.also, item.typeLabel, item.key !== undefined ? item.countLabel : null].filter(Boolean);
   const row = (handle = null) => html`<button class="row" type="button" aria-current=${currentAttr(item)}
     aria-label=${item.group === undefined ? undefined : (mark ? `${releases}, ${mark.text}` : releases)}
     onClick=${click}>
@@ -3936,9 +3937,9 @@ function DestinationRow({ item, open }) {
     ${item.group !== undefined && (item.art
       ? html`<${FeedArt} art=${item.art} glow=${item.glow} dot=${item.dot} />`
       : html`<span class="art-space" aria-hidden="true"></span>`)}
-    <span class="row-label">${item.label}${(item.also || item.typeLabel) && html`<span class="sub">${item.also || item.typeLabel}</span>`}</span>
+    <span class="row-label">${item.label}${subLines.map((line) => html`<span class="sub" title=${line === item.countLabel ? item.countLabel : undefined}>${line}</span>`)}</span>
     <${StateMark} mark=${mark} />
-    ${item.group !== undefined && item.count !== null && html`<span class="count" aria-hidden="true">${item.countText ?? item.count}</span>`}
+    ${item.group !== undefined && item.count !== null && item.key === undefined && html`<span class="count" aria-hidden="true">${item.countText ?? item.count}</span>`}
   </button>`;
   if (item.group === undefined) return row();
   const feed = item.key !== undefined;

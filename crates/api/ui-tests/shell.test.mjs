@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   pageTabs, tabsFit, mediumKind, feedKind, trackCountText, roleChoice, roleHint, keptRoleFolds, linkRoleChoices, toggleRole, isEditable, isReadOnly, reviewHost, moveNote, isPublisher, isPlaylist, trackKey, isTrack,
-  leftPanel, groupDestinations, releasesList, overviewModel, overviewFilter, legacyView, legacyNav, addressSearch, unlinkedPlaylists, sortLabel, sortEntries, compareNames, byName, segmentKey,
+  leftPanel, groupDestinations, releasesList, overviewModel, overviewFilter, legacyView, legacyNav, addressSearch, unlinkedPlaylists, sortLabel, sortEntries, compareNames, byName, segmentKey, releaseCountText,
   startNav, pushNav, backNav, forwardNav, canBack, canForward, setScroll, overviewView,
   narrowStack, openFeedView, publisherGroups, releaseRows, releaseMoves, moveTarget, moveRelease, isReleaseEntry, entryFeed, placeText, draftLabel, toolbarStatus, showsChangeSet, newFeedView, navAtWidth, rowPath, pagePath, toggleRow, revealRows, widthNav, wideView, publisherArt, mosaicCells, otherFeedText, mediumProblemView, mediumProblemCause,
 } from '../ui/shell.js';
@@ -686,6 +686,81 @@ const tree = [host, labelA, labelB, artistX, beatLab, album1, album2];
 const rows = (panel) => panel.top.filter((row) => row.depth !== undefined);
 const catalogOf = (feeds, open = [], view = { name: 'overview' }) => rows(leftPanel({ view, feeds, model: null, vaultOpen: false, open }));
 
+test('Catalog release count words follow release kinds (ADR 0296 item 11)', () => {
+  const message = 'ADR 0296 item 11: join release kinds with " · " and count remaining kinds after the first two. Fix releaseCountText in crates/api/ui/shell.js.';
+  const releases = [
+    { id: 70, medium: 'music', kind_shown: 'album' },
+    { id: 71, medium: 'music', kind_shown: 'ep' },
+    { id: 72, medium: 'music', kind_shown: 'single' },
+    { id: 73, medium: 'musicL' },
+    { id: 74, medium: 'music', kind_shown: 'single' },
+    { id: 75, medium: 'music', kind_shown: 'single' },
+    { id: 76, medium: 'music', kind_shown: 'single' },
+  ];
+  const byId = new Map(releases.map((item) => [item.id, item]));
+  assert.equal(releaseCountText([70, 71, 72, 73], byId), '1 album · 1 EP · 2 more', message);
+  assert.equal(releaseCountText([70, 74, 75, 76], byId), '1 album · 3 singles', message);
+});
+
+test('Catalog page counts use first roles, publisher plurals, and the release words (ADR 0296 items 12 and 13)', () => {
+  const message = 'ADR 0296 items 12 and 13: count each child under its first ranked role, then show pages before releases with " · ". Fix levelCounts in crates/api/ui/shell.js.';
+  const parent = { id: 60, title: 'Pages', medium: 'publisher', publisher_roles: ['hosting', 'label'], child_ids: [61, 62, 63, 64], release_ids: [70], parent_ids: [] };
+  const artistPage = { id: 61, title: 'Artist', medium: 'publisher', publisher_roles: ['artist', 'label'], release_ids: [], parent_ids: [60] };
+  const labelPage = { id: 62, title: 'Label', medium: 'publisher', publisher_roles: ['label'], release_ids: [], parent_ids: [60] };
+  const publisherPage = { id: 63, title: 'Publisher', medium: 'publisher', publisher_roles: ['hosting'], release_ids: [], parent_ids: [60] };
+  const secondPublisher = { id: 64, title: 'Second publisher', medium: 'publisher', publisher_roles: ['hosting'], release_ids: [], parent_ids: [60] };
+  const album = { id: 70, title: 'Album', medium: 'music' };
+  const pageRow = groupDestinations([parent, artistPage, labelPage, publisherPage, secondPublisher, album], { name: 'overview' }, ['60'])[0];
+  assert.equal(pageRow.countText, '2 publishers · 2 labels · 1 album', message);
+  assert.equal(pageRow.countLabel, pageRow.countText, 'ADR 0296 item 16: give assistive technology the title, then the count line. Set countLabel in groupDestinations of crates/api/ui/shell.js.');
+});
+
+test('Catalog empty counts and release-only rows use the role words (ADR 0296 item 14)', () => {
+  const message = 'ADR 0296 item 14: show one role-based empty text only when a row has no pages and no releases. Fix groupDestinations in crates/api/ui/shell.js.';
+  const empty = (id, role) => ({ id, title: role, medium: 'publisher', publisher_roles: [role], child_ids: [], release_ids: [], parent_ids: [] });
+  const host = empty(60, 'hosting');
+  const curator = empty(61, 'curator');
+  const artist = empty(62, 'artist');
+  assert.deepEqual(groupDestinations([host, curator, artist], { name: 'overview' }).map((row) => row.countText),
+    ['no pages', 'no playlists', 'no releases'], message);
+  const album = { id: 70, title: 'Album', medium: 'music' };
+  const hostWithRelease = { ...host, publisher_roles: ['hosting', 'artist'], release_ids: [70] };
+  const row = groupDestinations([hostWithRelease, album], { name: 'overview' })[0];
+  assert.equal(row.countText, '1 album', message);
+  const onlyHosting = groupDestinations([{ ...host, release_ids: [70] }, album], { name: 'overview' })[0];
+  assert.equal(onlyHosting.countText, 'no pages', 'ADR 0295 item 48: a row with only the role hosting counts its pages, not its releases. Fix levelCounts in crates/api/ui/shell.js.');
+});
+
+test('Catalog tree rows use top and parent release lists in both places (ADR 0296 items 17 to 19)', () => {
+  const message = 'ADR 0296 items 17 to 19: show an artist with top releases in both places, count each row from its own list, and select both rows. Fix groupDestinations in crates/api/ui/shell.js.';
+  const host = { id: 60, title: 'Label', medium: 'publisher', publisher_roles: ['label'], release_ids: [], child_ids: [61], parent_ids: [] };
+  const artist = { id: 61, title: 'Artist', medium: 'publisher', publisher_roles: ['artist'], release_ids: [70, 71], child_ids: [], parent_ids: [60], top_release_ids: [70], release_ids_by_parent: { 60: [71] } };
+  const first = { id: 70, title: 'Top album', medium: 'music' };
+  const second = { id: 71, title: 'Label album', medium: 'music', publisher_ids: [60] };
+  const feeds = [host, artist, first, second];
+  const view = { name: 'feed', id: 61, from: { group: 60 } };
+  const rows = catalogOf(feeds, ['top-61', '60'], view).filter((row) => row.group === 61);
+  assert.deepEqual(rows.map((row) => [row.key, row.countText, row.current]), [
+    ['60/61', '1 album', true], ['top-61', '1 album', true],
+  ], message);
+  const labelOnly = { ...artist, top_release_ids: [], release_ids_by_parent: { 60: [70, 71] } };
+  const onlyBelow = catalogOf([host, labelOnly, first, second], ['60'], { name: 'overview' }).filter((row) => row.group === 61);
+  assert.deepEqual(onlyBelow.map((row) => [row.key, row.countText]), [['60/61', '2 albums']], message);
+});
+
+test('Catalog group rows give release, playlist, and feed words (ADR 0296 item 15)', () => {
+  const message = 'ADR 0296 item 15: show group counts as "9 releases", "2 playlists", and "1 feed" on the title line. Fix groupDestinations in crates/api/ui/shell.js.';
+  const releases = Array.from({ length: 9 }, (_, index) => ({ id: 70 + index, title: `Release ${index}`, medium: 'music' }));
+  const playlists = [80, 81].map((id) => ({ id, title: `Playlist ${id}`, medium: 'musicL' }));
+  const other = { id: 90, title: 'Other', medium: 'other' };
+  const rows = groupDestinations([...releases, ...playlists, other], { name: 'overview' });
+  assert.deepEqual(rows.map((row) => [row.label, row.countText, row.countLabel]), [
+    ['No artist yet', '9 releases', '9 releases'],
+    ['No curator yet', '2 playlists', '2 playlists'],
+    ['Other feeds', '1 feed', '1 feed'],
+  ], message);
+});
+
 test('the top rows are the feeds with no feed above them, A to Z under their headings (ADR 0254 item 3)', () => {
   const message = 'ADR 0254 item 3: the top rows are the feeds with no feed above them, under the role headings. Use groupDestinations of crates/api/ui/shell.js.';
   const alone = { ...artistX, id: 45, title: 'Alone', parent_ids: [] };
@@ -718,6 +793,7 @@ test('a feed below two feeds shows below each one, with its second line (ADR 025
   const open = catalogOf(feeds, ['40', '40/41', '40/42']);
   const artistRows = open.filter((r) => r.group === 43);
   assert.deepEqual(artistRows.map((r) => [r.key, r.also]), [['40/41/43', 'Also on Label B'], ['40/42/43', 'Also on Label A']], message);
+  assert.deepEqual(artistRows.map((r) => r.countLabel), ['1 album', '1 album'], 'ADR 0296 item 10: show the count line below the title while the Also line stays visible. Render both lines in DestinationRow of crates/api/ui/app.js.');
   assert.equal(open.find((r) => r.key === '40/41').also, null, message);
   // With no other label, the line names the other publishers.
   const other = { id: 45, title: 'Other Host', medium: 'publisher', publisher_roles: ['hosting'], release_ids: [], child_ids: [43], parent_ids: [] };
@@ -730,16 +806,16 @@ test('a feed below two feeds shows below each one, with its second line (ADR 025
 });
 
 test('a row gives the releases, the pages below, or the two counts (ADR 0254 item 6)', () => {
-  const message = 'ADR 0254 item 6: a hosting row gives the pages below it, a row of another level role gives its releases, and a feed with both gives both. Use groupDestinations of crates/api/ui/shell.js.';
+  const message = 'ADR 0295 item 48 and ADR 0296 items 12 to 14: a hosting row gives the pages below it, a row of another level role gives its releases, a feed with both gives both, pages first, and no zero count. Fix groupDestinations in crates/api/ui/shell.js.';
   const both = { ...host, id: 61, title: 'Both', publisher_roles: ['artist', 'hosting'], release_ids: [51], child_ids: [42], parent_ids: [] };
-  const feeds = [host, both, labelA, labelB, artistX];
+  const feeds = [host, both, labelA, labelB, artistX, { id: 51, title: 'Album', medium: 'music' }, { id: 52, title: 'Album two', medium: 'music' }];
   const byKey = new Map(catalogOf(feeds).map((r) => [r.key, r]));
   assert.deepEqual(byKey.get('40').counts, { releases: null, pages: 2 }, message);
-  assert.equal(byKey.get('40').countText, '2', message);
-  assert.equal(byKey.get('40').countLabel, '2 pages below', message);
+  assert.equal(byKey.get('40').countText, '2 labels', message);
+  assert.equal(byKey.get('40').countLabel, '2 labels', message);
   assert.deepEqual(byKey.get('61').counts, { releases: 1, pages: 1 }, message);
-  assert.equal(byKey.get('61').countText, '1 · 1', message);
-  assert.equal(byKey.get('61').countLabel, '1 release, 1 page below', message);
+  assert.equal(byKey.get('61').countText, '1 label · 1 album', message);
+  assert.equal(byKey.get('61').countLabel, '1 label · 1 album', message);
   const labelRows = catalogOf(feeds, ['40']);
   assert.deepEqual(labelRows.find((r) => r.key === '40/41').counts, { releases: 1, pages: null }, message);
 });

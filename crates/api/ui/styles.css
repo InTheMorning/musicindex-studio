@@ -779,7 +779,8 @@ input[type="checkbox"]:disabled { opacity: .5; cursor: default; }
 .tree-row > .row { flex: 1 1 0; min-width: 0; }
 .tree-toggle { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 28px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font: inherit; font-size: var(--text-footnote); cursor: pointer; }
 button.tree-toggle:hover { background: var(--fill-soft); }
-.catalog-tree .row-label .sub { display: block; }
+.catalog-tree .row-label { display: block; white-space: normal; }
+.catalog-tree .row-label .sub { display: block; color: var(--muted); font-size: var(--text-footnote); line-height: 1.25; }
 /* The Catalog uses the drop colors of the file targets (ADR 0254 item 38). */
 .catalog-dragging { opacity: .45; }
 .drag-handle { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 28px; color: var(--muted); cursor: grab; user-select: none; -webkit-user-select: none; -webkit-user-drag: element; }

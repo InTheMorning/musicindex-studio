@@ -807,16 +807,45 @@ export function newFeedView(id, from) {
   return { name: 'feed', id, ...(from ? { from } : {}) };
 }
 
-// The numbers of a row (ADR 0254 item 6): the releases of the feed, the pages
-// below it, or `null` for a number that the row does not show. A feed with
-// only the role `hosting` shows the pages. A feed with no level role shows its
-// releases.
-function levelCounts(feed) {
+// The words of a release count (ADR 0296 item 11, musicindex ADR 0085 R-WORD-9).
+export function releaseCountText(ids, byId) {
+  const kinds = ['Album', 'EP', 'Single', 'Playlist'];
+  const counts = new Map(kinds.map((kind) => [kind, 0]));
+  for (const id of ids || []) {
+    const item = byId.get(id);
+    if (!item) continue;
+    const kind = feedKind(item).label;
+    if (counts.has(kind)) counts.set(kind, counts.get(kind) + 1);
+  }
+  const present = kinds.filter((kind) => counts.get(kind) > 0);
+  const words = present.slice(0, 2).map((kind) => `${counts.get(kind)} ${kind === 'EP' ? 'EP' : kind.toLowerCase()}${counts.get(kind) === 1 ? '' : 's'}`);
+  if (present.length > 2) words.push(`${present.length - 2} more`);
+  return words.join(' · ');
+}
+
+// The counts of a row (ADR 0295 item 48): the releases of the feed, the pages
+// below it, or `null` for a count that the row does not show. A feed with only
+// the role `hosting` shows the pages. A feed with no level role shows its
+// releases. The words follow ADR 0296 items 11 to 14.
+function levelCounts(feed, byId = new Map(), releaseIds = feed.release_ids || []) {
   const roles = feed.publisher_roles || [];
   const releases = !roles.includes('hosting') || roles.some((role) => ['label', 'curator', 'artist'].includes(role))
-    ? (feed.release_ids || []).length : null;
+    ? releaseIds.length : null;
   const pages = roles.includes('hosting') ? (feed.child_ids || []).length : null;
-  return { releases, pages };
+  const pageRoles = ['hosting', 'label', 'curator', 'artist'];
+  const pageTotals = new Map(pageRoles.map((role) => [role, 0]));
+  for (const id of feed.child_ids || []) {
+    const child = byId.get(id);
+    const firstRole = pageRoles.find((role) => (child?.publisher_roles || []).includes(role));
+    if (firstRole) pageTotals.set(firstRole, pageTotals.get(firstRole) + 1);
+  }
+  const pageCounts = pageRoles.flatMap((role) => {
+    const count = pageTotals.get(role);
+    if (!count) return [];
+    const noun = role === 'hosting' ? 'publisher' : role;
+    return [`${count} ${noun}${count === 1 ? '' : 's'}`];
+  });
+  return { releases, pages, pageCounts, releaseText: releaseCountText(releaseIds, byId) };
 }
 
 // The rows of the panel below Releases (ADR 0254 items 2 to 8): the rows of
@@ -840,10 +869,9 @@ export function groupDestinations(feeds, view, open = [], { all = false } = {}) 
   const selected = isFeedView(view) && isPublisher(byId.get(view.id) || {})
     ? rowKey(rowPath(list, view.id, view.from)) : null;
   const rows = [];
-  const add = (feed, path, heading) => {
-    const key = rowKey(path);
+  const add = (feed, path, heading, countIds = null, rowKeyOverride = null) => {
+    const key = rowKeyOverride || rowKey(path);
     const kids = ranked((feed.child_ids || []).map((id) => byId.get(id)).filter((kid) => kid && isPublisher(kid) && !path.includes(kid.id)));
-    const counted = levelCounts(feed);
     // The playlists with a curator link to this page, in the sequence of its
     // feed (ADR 0266 item 5). The role set of the page has no effect.
     const playlists = (feed.release_ids || []).map((id) => byId.get(id))
@@ -853,15 +881,20 @@ export function groupDestinations(feeds, view, open = [], { all = false } = {}) 
     // playlists (ADR 0263 item 10). The first level role of the feed gives
     // its heading (ADR 0253 item 15).
     const curatorCount = hasPlaylists && headingOf(feed) === 'Curators';
+    const counted = levelCounts(feed, byId, curatorCount ? playlists.map((playlist) => playlist.id) : countIds || feed.release_ids || []);
     const isOpen = (kids.length > 0 || hasPlaylists) && (all || openKeys.has(key));
     const releases = curatorCount ? playlists.length : counted.releases;
     const pages = counted.pages;
-    const releaseNoun = curatorCount ? ['playlist', 'playlists'] : ['release', 'releases'];
     const parent = path.length > 1 ? path[path.length - 2] : null;
     const others = ranked((feed.parent_ids || []).filter((id) => id !== parent).map((id) => byId.get(id)).filter(Boolean));
     const labels = others.filter((other) => (other.publisher_roles || []).includes('label'));
     const names = (labels.length > 0 ? labels : others).map(displayTitle);
     const kind = feedKind(feed);
+    const pageText = counted.pageCounts.join(' · ');
+    const countParts = [pageText || null, releases > 0 ? counted.releaseText : null].filter(Boolean);
+    const firstRole = ['hosting', 'label', 'curator', 'artist'].find((role) => (feed.publisher_roles || []).includes(role));
+    const emptyText = firstRole === 'hosting' ? 'no pages' : firstRole === 'curator' ? 'no playlists' : 'no releases';
+    const countText = countParts.length ? countParts.join(' · ') : emptyText;
     rows.push({
       id: `tree-${key}`,
       key,
@@ -873,16 +906,13 @@ export function groupDestinations(feeds, view, open = [], { all = false } = {}) 
       art: publisherArt(feed, list),
       counts: { releases, pages },
       count: releases ?? pages,
-      countText: [releases, pages].filter((n) => n !== null).join(' · '),
-      countLabel: [
-        releases === null ? null : `${releases} ${releases === 1 ? releaseNoun[0] : releaseNoun[1]}`,
-        pages === null ? null : `${pages} ${pages === 1 ? 'page' : 'pages'} below`,
-      ].filter(Boolean).join(', '),
+      countText,
+      countLabel: countText,
       expandable: kids.length > 0 || hasPlaylists,
       open: isOpen,
       also: parent === null || others.length === 0 ? null
         : `${labels.length > 0 ? 'Also on' : 'Also published by'} ${andNames(names)}`,
-      current: key === selected,
+      current: key === selected || (isFeedView(view) && view.id === feed.id && (feed.top_release_ids || []).length > 0),
       opens: key !== selected,
       view: openFeedView(feed.id, false, fromPath(path.slice(0, -1))),
       ...(heading ? { heading } : {}),
@@ -907,14 +937,20 @@ export function groupDestinations(feeds, view, open = [], { all = false } = {}) 
           view: openFeedView(playlist.id, false, fromPath(path)),
         });
       });
-      kids.forEach((kid) => add(kid, [...path, kid.id]));
+      kids.forEach((kid) => {
+        const parentReleases = kid.release_ids_by_parent?.[feed.id];
+        add(kid, [...path, kid.id], null, parentReleases || null);
+      });
     }
   };
-  const top = ranked(list.filter((feed) => isPublisher(feed) && (feed.parent_ids || []).length === 0));
+  const top = ranked(list.filter((feed) => isPublisher(feed) && ((feed.parent_ids || []).length === 0 ||
+    ((feed.publisher_roles || []).includes('artist') && (feed.top_release_ids || []).length > 0))));
   let last = null;
   for (const feed of top) {
     const heading = headingOf(feed);
-    add(feed, [feed.id], heading === last ? null : heading);
+    const isTopArtist = (feed.parent_ids || []).length > 0;
+    add(feed, [feed.id], heading === last ? null : heading,
+      isTopArtist ? feed.top_release_ids : null, isTopArtist ? `top-${feed.id}` : null);
     last = heading;
   }
   const unlinked = unlinkedReleases(list).length;
@@ -923,7 +959,7 @@ export function groupDestinations(feeds, view, open = [], { all = false } = {}) 
   if (unlinked > 0) {
     rows.push({
       id: 'group-none', group: 'none', label: 'No artist yet', dot: null,
-      count: unlinked, current: shown('none'), opens: !shown('none'),
+      count: unlinked, countText: `${unlinked} ${unlinked === 1 ? 'release' : 'releases'}`, countLabel: `${unlinked} ${unlinked === 1 ? 'release' : 'releases'}`, current: shown('none'), opens: !shown('none'),
     });
   }
   // The playlists with no curator link to a page (ADR 0266 item 6).
@@ -931,7 +967,7 @@ export function groupDestinations(feeds, view, open = [], { all = false } = {}) 
   if (noCurator > 0) {
     rows.push({
       id: 'group-no-curator', group: 'no-curator', label: 'No curator yet', dot: null,
-      count: noCurator, current: shown('no-curator'), opens: !shown('no-curator'),
+      count: noCurator, countText: `${noCurator} ${noCurator === 1 ? 'playlist' : 'playlists'}`, countLabel: `${noCurator} ${noCurator === 1 ? 'playlist' : 'playlists'}`, current: shown('no-curator'), opens: !shown('no-curator'),
     });
   }
   // The feeds that the editor does not open (ADR 0090 item 2).
@@ -939,7 +975,7 @@ export function groupDestinations(feeds, view, open = [], { all = false } = {}) 
   if (other > 0) {
     rows.push({
       id: 'group-other', group: 'other', label: 'Other feeds', dot: null,
-      count: other, current: shown('other'), opens: !shown('other'),
+      count: other, countText: `${other} ${other === 1 ? 'feed' : 'feeds'}`, countLabel: `${other} ${other === 1 ? 'feed' : 'feeds'}`, current: shown('other'), opens: !shown('other'),
     });
   }
   return rows;

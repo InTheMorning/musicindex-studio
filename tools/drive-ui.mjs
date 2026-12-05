@@ -26,6 +26,11 @@
 // selector finds, through `Input.dispatchMouseEvent`. The page gets a real
 // user gesture, which an audio element needs before it plays.
 // A step {"key": "Tab"} sends one key press through `Input.dispatchKeyEvent`.
+// A step {"init": "script"} adds a script that runs before the scripts of
+// each subsequent page load, through `Page.addScriptToEvaluateOnNewDocument`.
+// Use it to replace an answer of the API from the first request of a load,
+// for example a fetch patch. A step with {"js": "location.reload()"} then
+// loads the page again.
 // Add "shift": true for Shift+Tab. The focus that it moves is keyboard focus,
 // so `:focus-visible` applies. The keys are Tab, Enter and Escape.
 // A step {"manifest": true} sends `Page.getAppManifest`. It prints the
@@ -339,6 +344,7 @@ await sleep(1500);
 await evaluate(helpers);
 async function runStep(step) {
   if (step.wait) await sleep(step.wait);
+  if (step.init) await send('Page.addScriptToEvaluateOnNewDocument', { source: step.init });
   if (step.size) {
     size = [step.size[0], step.size[1], step.touch === true];
     await send('Emulation.setDeviceMetricsOverride', { width: size[0], height: size[1], deviceScaleFactor: 1, mobile: size[2] });

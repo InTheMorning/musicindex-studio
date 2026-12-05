@@ -1187,3 +1187,11 @@ Also asked on 2026-12-04: an ended show has no way to start again, by design (AD
 Operator choice (2026-12-04): option A. A live show has no recording. An ended show keeps its stream, its start and end times and its status. A recording is a normal track that the person adds to a release, as each other track. Evidence: the live item specification (`podcast-namespace/docs/tags/live-item.md`) gives no recording for an ended live item. Boostmebitch (`docs/downloads.md`) and Podverse refuse to download an ended live item, and a publisher puts a recording in a normal `<item>`. Thus the item 41 of [ADR 0303](../adr/0303-publisher-feeds-announcements-and-show-grants.md) changes, and the UI loses the section "Recording" and `hasRecording`.
 
 Status: decided in [ADR 0308](../adr/0308-a-live-show-has-no-recording.md). [Task 288](../tasks/studio-v1-task-288-a-live-show-has-no-recording.md) removes the recording of a live show.
+
+### Finding 103: the legend "Required" touches the left edge of its group
+
+Observed on 2026-12-04 by the agent, in the walk of task 288. On the page of a live show, the "*" of the legend "* Required" is 0 px from the left edge of the Show group. The fit check of `tools/drive-ui.mjs` reported it at 390 px and at 761 px.
+
+Cause: task 286c put the legend of musicindex ADR 0111 directly in a `.group`. The rule `.group > .field, …` in `crates/api/ui/styles.css` gives each row of a group its inner space, but it did not name `.required-legend`.
+
+Status: corrected. The rule names `.required-legend`. In the walk, the "*" is 16 px from the edge, as each field label, and the fit check gives no result for the legend.

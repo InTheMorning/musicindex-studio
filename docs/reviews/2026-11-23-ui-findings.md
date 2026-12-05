@@ -1360,7 +1360,7 @@ Evidence:
 
 Operator request: each field shows a red line below it that tells what is missing or incorrect, in place of the line "* Required".
 
-Recommendation: change. The change crosses repositories, because musicindex ADR 0111 gives the marks to the three apps. Status: open. No change is made.
+Recommendation: change. The change crosses repositories, because musicindex ADR 0111 gives the marks to the three apps. Operator choice, 2026-12-05: make the change. Status: open. Sent to the orchestrator, because musicindex ADR 0111 must change first. No change is made in Studio.
 
 ### Finding 115: on a track page, the row "Artist page" of the release list has an empty button
 

@@ -27,7 +27,7 @@ ADR 0312 grouped the first tab of a release by the thing that each field describ
 
 1. On each feed page, the first row of the section "Feed" is "Hide from apps". "Feed facts" comes after it. This applies to a release, an album that is not a release, a publisher page and a playlist.
 2. On a release, the section "Feed" starts with "Nostr profile", then "Hide from apps", then "Feed facts". The first section of a release has the groups "This release" and "Artist and label" of ADR 0312 item 1. It has no group "This feed".
-3. On a publisher page, a playlist and an album that is not a release, "Nostr profile" stays in the first section. A subsequent decision can move it.
+3. On a publisher page, a playlist and an album that is not a release, "Nostr profile" stays in the first section. Operator choice, 2026-12-05: it stays there. The key of a publisher page and a credit is more important than the key of a release.
 4. "Explicit" is the last field of the first section on each feed page. On a release, it is the last field of the group "This release".
 5. The section "Feed" keeps the tier `setup`. The first section keeps the tier `identity`. The tier sequence of each page does not change (ADR 0305 items 61 to 66). "Nostr profile" stays after the field of the artist on a release, as ADR 0074 item 19 requires.
 

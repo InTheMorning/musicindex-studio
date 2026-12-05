@@ -6,6 +6,8 @@ Decision: [ADR 0307](../adr/0307-the-start-notice-names-the-changes-from-outside
 
 Status: open.
 
+- Main session choice (2026-12-04): the core cannot see the start of a session. The UI calls `POST /api/v1/outside/start` once at each start, before the first start step, and that route deletes the records of the earlier start (ADR 0307 item 9). A load of the page in a browser is a start, as for the start step of ADR 0288 item 1.
+
 The packets change shared files. Run them in this sequence: 287a and 287b. Start packet 287b only after packet 287a is committed.
 
 ## Base components
@@ -30,7 +32,7 @@ Files: `crates/core/src/collection.rs` (only a new migration at the end of `MIGR
 1. A new migration at the end of `MIGRATIONS` adds the copy of item 6 (feed, version, bytes) and the records of item 7 (feed, earlier copy or none, new file, writer or none, count, time). Do not change a shipped migration. Raise no constant of the guard test `a_new_migration_goes_at_the_end_of_the_list`.
 2. `record_read` and `record_write` replace the copy of the feed with the bytes and the version of the file (item 6).
 3. When the start step gives `taken` or `merged`, the core records one change from outside (item 7). The earlier copy is the copy of item 6 before the step. The count is the count of `changed_places` between the earlier copy and the new file (item 8). A feed with no earlier copy gets a record with no earlier copy and the count 0 (item 10).
-4. The first start step of a new start deletes the records of the earlier start (item 9). A start is the first check after the desktop app opens or after a sign-in, as ADR 0288 item 1 gives. If the core cannot see the start, the UI sends a flag with the first call of a start, for example `?first=true`. Report the choice.
+4. A new route `POST /api/v1/outside/start` deletes the records of the earlier start (item 9). The UI calls it once at the start, before the first call of the start step. It writes nothing to a file host and changes no draft.
 5. `GET /api/v1/outside/changes` gives the records of the last start: the feed ID, the title, the kind words of the feed as the list of ADR 0269 gives them, the count, the writer and whether an earlier copy exists. `GET /api/v1/outside/changes/{record}` gives the lines of `review(earlier, new)` for one record, or an empty list with no earlier copy (item 14).
 6. Tests: a read and a write replace the copy; a take records the earlier copy, the new file, the writer and the count; a feed with no earlier copy; the next start deletes the earlier records; the two routes, with a changed title and a changed duration. Each failure message names ADR 0307 with its item and the fix. No test sends a request to a host outside the computer.
 
@@ -41,7 +43,8 @@ Start after packet 287a is committed.
 Files: `crates/api/ui/outsidecheck.js`, `crates/api/ui/app.js` (only the notice of Overview, its list sheet and the new sheets), `crates/api/ui/review.js` (only if the line view needs a read-only form), `crates/api/ui/styles.css` (only if a new sheet needs a style), `tools/sheets.json`, `crates/api/ui-tests/outsidecheck.test.mjs`.
 
 1. `startNotice` gives the texts of items 2 to 4 with the count words of `kindsText`, and the button **What Changed** (item 5). The notice of the feeds that wait for a choice does not change.
-2. **What Changed** opens the sheet "What changed outside Studio" with the records of `GET /api/v1/outside/changes`. Each row gives the title and "{count} changes · {writer}", "1 change · {writer}", or only the count with no writer. A record with no earlier copy says "Studio has no earlier copy" (items 10 and 11).
+2. The UI calls `POST /api/v1/outside/start` once at each start, before the first call of the start step (packet 287a step 4).
+2a. **What Changed** opens the sheet "What changed outside Studio" with the records of `GET /api/v1/outside/changes`. Each row gives the title and "{count} changes · {writer}", "1 change · {writer}", or only the count with no writer. A record with no earlier copy says "Studio has no earlier copy" (items 10 and 11).
 3. A row opens the read-only sheet "{title}: {count} changes · {writer}" with the lines of `GET /api/v1/outside/changes/{record}`, shown with the Review line view, with "Before" and "After" (item 13). The sheet has **Close** and no **Write**. With no earlier copy, the sheet says "Studio cannot show the changes of this file, because it has no earlier copy."
 4. The banner of ADR 0269 item 17 keeps its own list (item 12).
 5. Add each new sheet to `tools/sheets.json`.

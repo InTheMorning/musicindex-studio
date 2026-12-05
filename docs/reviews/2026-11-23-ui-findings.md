@@ -1397,3 +1397,11 @@ Evidence:
 - The same walk on commit 1806960, before the hint change of ADR 0257, gives the same findings. A walk with no scroll step gives no finding.
 
 Recommendation: defect, in two parts. Find what records the change (possibly the alias field when it loses focus). Then let the toolbar row wrap at 390 px. Status: open.
+
+Analysis on 2026-12-05: this is not a defect of Studio. It is a defect of the overlap helper of the fit check.
+
+- "Not saved. Undo" is the accessible name of the undo button of a changed field (`crates/api/ui/changemark.js`). The test data has a changed Title. The toolbar status stays "Saved, not written" through each step of the walk, so the page records no change.
+- The toolbar stays at the top of the window. After the scroll step, the undo button of Title is below the toolbar. A walk that scrolls the row "Artwork" below the toolbar gives the same finding for "Artwork". Content below a toolbar that stays in place is normal scrolling.
+- `overlaps` in `tools/fit-check.mjs` is a byte copy of `musicindex-lib/fit/web/fit-check.mjs`. It compares each pair of controls, also a pair where one control is in a fixed or sticky element and the other control is not.
+
+Recommendation: change the helper in musicindex-lib, through the orchestrator. Skip a pair when only one of the two controls is in an element with `position: fixed` or `position: sticky`. Then update the copy in Studio. Studio itself needs no change. Status: open, waiting for musicindex-lib.

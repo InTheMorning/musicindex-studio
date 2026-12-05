@@ -56,7 +56,10 @@ test('the page settings gives op3 after locked for an album only', () => {
 
 test('the release kind field follows Title in the first tab', () => {
   const owner = 'ADR 0256 item 13: put Kind between Title and Artist on the first tab of a release. Fix pages.js.';
-  assert.deepEqual(pageSequence('album', { release: true })[0].fields.slice(0, 3), ['title', 'kind', 'release-credits'], owner);
+  const fields = pageSequence('album', { release: true })[0].groups.flatMap((group) => group.fields);
+  assert.equal(fields[0], 'title', owner);
+  assert.equal(fields[1], 'kind', owner);
+  assert.ok(fields.indexOf('release-credits') > fields.indexOf('kind'), owner);
   assert.ok(!pageSequence('album', { release: false })[0].fields.includes('kind'), owner);
 });
 
@@ -231,7 +234,7 @@ test('a tab change of Settings or of one person page does not ask the leave ques
 
 test('release credits replace the author field and the linked pages section', () => {
   const release = pageSequence('album', { release: true });
-  assert.ok(!release[0].fields.includes('author'));
+  assert.ok(!release[0].groups.flatMap((group) => group.fields).includes('author'));
   assert.ok(!release.some(({ id }) => id === 'publishers'));
   for (const name of ['album', 'playlist']) {
     const page = pageSequence(name);
@@ -270,4 +273,33 @@ test('feed changes count on the new tabs', () => {
   const places = { fields: ['fundings/f1/title', 'podroll/remote_items/r1/title', 'license/identifier'], new_entries: [], removed_from: [] };
   const counts = feedTabChangeCounts(places, ['album', 'recipients', 'credits', 'files', 'settings']);
   assert.deepEqual(Object.fromEntries(counts), { recipients: 1, settings: 2 }, owner);
+});
+
+
+test('ADR 0312 item 1 groups only the first section of a release', () => {
+  const fix = 'ADR 0312 item 1: restore the three release groups and their field sequence in pages.js.';
+  const section = pageSequence('album', { release: true })[0];
+  assert.deepEqual(section.groups, [
+    { id: 'release', heading: 'This release', fields: ['title', 'kind', 'artwork', 'description', 'link', 'explicit'] },
+    { id: 'links', heading: 'Artist and label', hint: 'Links to other pages', fields: ['release-credits'] },
+    { id: 'feed', heading: 'This feed', fields: ['nostr', 'listing'] },
+  ], fix);
+  assert.equal(section.fields, undefined, fix);
+  const fields = section.groups.flatMap((group) => group.fields);
+  const oldFields = ['title', 'kind', 'release-credits', 'nostr', 'artwork', 'description', 'link', 'listing', 'explicit'];
+  assert.deepEqual([...fields].sort(), oldFields.sort(), fix);
+  for (const page of ['album', 'publisher', 'playlist']) {
+    assert.ok(pageSequence(page).every((section) => !('groups' in section)), fix);
+  }
+  section.groups[0].fields.push('extra');
+  assert.equal(pageSequence('album', { release: true })[0].groups[0].fields.length, 6, fix);
+});
+
+test('ReleaseCreditFields leaves its heading to the release group', () => {
+  const text = readFileSync(new URL('../ui/editor.js', import.meta.url), 'utf8');
+  const start = text.indexOf('function ReleaseCreditFields');
+  const end = text.indexOf('\n}\n', start);
+  assert.ok(start > 0 && end > start);
+  assert.ok(!text.slice(start, end).includes('<h2>Credits</h2>'),
+    'ADR 0312 item 1: remove the Credits heading from ReleaseCreditFields in editor.js.');
 });

@@ -1,6 +1,13 @@
 // The credits of a track (ADR 0311 item 23). A track with no persons uses the
 // album credits. This module has no Preact and no browser state.
 
+import { fromPeopleSummary } from './people.js';
+
+// The credit head uses the saved picture and the People proposal mark (ADR 0312 items 8 to 10).
+export function creditSummary(person, roleLine, hasProposal) {
+  return { title: person.name || 'New person', line: fromPeopleSummary(roleLine, hasProposal), img: person.img || null };
+}
+
 // Does the track use the album credits? It does when it has no persons.
 export function usesAlbumCredits(item) {
   return item.persons.length === 0;

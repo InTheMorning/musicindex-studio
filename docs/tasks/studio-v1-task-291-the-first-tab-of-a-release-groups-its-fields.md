@@ -3,7 +3,7 @@
 Plan: [Studio v1 phase plan](../plans/studio-v1-phase-plan.md).
 Decision: [ADR 0312](../adr/0312-the-first-tab-of-a-release-groups-its-fields-by-what-they-describe.md) items 1 to 10.
 
-Status: open. Packet 291a is not started.
+Status: Packet 291a is implemented. Verification is recorded below.
 
 ## Base components
 
@@ -46,3 +46,17 @@ Visual:
 
 1. The first tab of a release at 1280 px and at 390 px, in Light and Dark: the headings "This release", "Artist and label" and "This feed", in that sequence, and no field of the release below "Artist and label".
 2. The tab Credits of a release: a closed credit with a picture, a closed credit with no picture (initials), and an open credit with no second picture.
+
+
+## Verification Record
+
+- All gate checks passed: workspace tests, Node tests, Clippy, format check and ADR link check.
+- The browser check used an isolated data copy in `.studio-dev/task-291/`.
+- The release groups passed `$edges()` at 1280 px and 390 px in Light and Dark.
+- The credit page passed the fit checks at 390 px and 761 px.
+- The credit summaries show a picture or initials through `PersonArt`. The open credit has no second picture.
+- The existing page model, field renderer, release credit fields and credit list were extended.
+- The credit model exports `creditSummary`.
+- No feed rule was added to the UI (ADR 0065).
+- Main session review: the hint "Links to other pages" was a separate row below its heading, with a divider between them. The hint is now in the row of the heading, with the same inset. Screenshots in `.studio-dev/task-291/shots2/` and `$edges()` show no finding.
+- Independent review (gpt-6-astra, high) found no defect.

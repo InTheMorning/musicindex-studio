@@ -1,7 +1,7 @@
 // The credits of a track (ADR 0311 item 23).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { usesAlbumCredits, withTrackCredits, withAlbumCredits, usesAlbumFundings, withTrackFundings, withAlbumFundings, creditNameChange } from '../ui/credits.js';
+import { usesAlbumCredits, withTrackCredits, withAlbumCredits, usesAlbumFundings, withTrackFundings, withAlbumFundings, creditNameChange, creditSummary } from '../ui/credits.js';
 
 const album = [
   { _cid: 'a', key: 0, name: 'Ann', role: 'vocalist', group: 'music', img: null, href: 'https://example.com/ann' },
@@ -59,4 +59,20 @@ test('track support links start with one open entry when the release has none', 
   const own = withTrackFundings({ fundings: [] }, []);
   assert.deepEqual(own.fundings, [{ label: '', url: '' }]);
   assert.equal(usesAlbumFundings(own), false);
+});
+
+
+test('creditSummary shows the credit picture and marks only a People proposal', () => {
+  const person = { name: 'Ann', img: 'https://example.com/ann.jpg' };
+  assert.deepEqual(creditSummary(person, 'vocalist · music', false), {
+    title: 'Ann', line: 'vocalist · music', img: person.img,
+  });
+  assert.deepEqual(creditSummary(person, 'vocalist · music', true), {
+    title: 'Ann', line: 'vocalist · music · From People', img: person.img,
+  });
+  assert.deepEqual(creditSummary({ name: '', img: null }, 'host · cast', false), {
+    title: 'New person', line: 'host · cast', img: null,
+  });
+  assert.equal(creditSummary({ name: 'Bob' }, '', false).img, null);
+  assert.equal(creditSummary({ name: 'Bob', img: '' }, '', false).img, null);
 });

@@ -1,6 +1,15 @@
 # Edit the album details
 
 Open a release and select **Release**.
+The first tab has three groups:
+
+- **This release** has Title, Kind, Artwork, Description, Website and Explicit.
+- **Artist and label** links the release to its artist, label and publisher pages.
+- **This feed** has Nostr profile and Hide from apps.
+
+The Nostr profile belongs to the release feed.
+The artist page holds the Nostr key of the artist.
+
 Studio saves each change in the draft as you type.
 The hosted file does not change until you write. See [Review and write your changes](review-and-write.md).
 
@@ -120,6 +129,9 @@ See [Add, import and change tracks](tracks.md).
 ## Credits and links
 
 Select the tab **Credits** to open the page.
+Each credit summary shows the picture, name and role of the person.
+A credit with no picture shows initials.
+The open credit keeps the picture address field.
 It has three sections.
 
 ### People

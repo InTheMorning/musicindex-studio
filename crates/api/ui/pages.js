@@ -16,7 +16,12 @@ const FEED_FIELDS = ['title', 'author', 'nostr', 'artwork', 'description', 'link
 
 const PAGES = {
   album: ({ release = false } = {}) => [
-    { id: 'album', tier: 'identity', fields: [...FEED_FIELDS.slice(0, 1), ...(release ? ['kind', 'release-credits'] : ['author']), ...FEED_FIELDS.slice(2)] },
+    // A release groups its fields by what they describe (ADR 0312 item 1).
+    { id: 'album', tier: 'identity', ...(release ? { groups: [
+      { id: 'release', heading: 'This release', fields: ['title', 'kind', 'artwork', 'description', 'link', 'explicit'] },
+      { id: 'links', heading: 'Artist and label', hint: 'Links to other pages', fields: ['release-credits'] },
+      { id: 'feed', heading: 'This feed', fields: ['nostr', 'listing'] },
+    ] } : { fields: [...FEED_FIELDS] }) },
     { id: 'tracks', tier: 'content' },
     ...(release ? [] : [{ id: 'publishers', tier: 'details' }]),
     { id: 'feed', tier: 'setup', rows: ['facts'] },

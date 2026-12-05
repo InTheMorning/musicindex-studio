@@ -46,7 +46,7 @@ import {
 import { isExplicit } from './explicit.js';
 import { op3Hint, op3Page } from './op3.js';
 import { shortKey, keyRowView, feedKey, withFeedKey, sourceText, withPersonKey } from './nostrkey.js';
-import { usesAlbumCredits, withTrackCredits, withAlbumCredits, usesAlbumFundings, withTrackFundings, withAlbumFundings, creditNameChange } from './credits.js';
+import { usesAlbumCredits, withTrackCredits, withAlbumCredits, usesAlbumFundings, withTrackFundings, withAlbumFundings, creditNameChange, creditSummary } from './credits.js';
 import { readDuration, durationText } from './duration.js';
 import { mediaSource, playerNotice, canPlay, playerError, isPlaceholderAddress, PLAYER_STARTING, PLAYER_STARTING_DELAY_MS, playerMark, playWasReplaced, playerProgress } from './media.js';
 import { shortType as formatLabel, propertiesSummary, propertiesOpen, propertyRows, propertiesNotice, needsMetadataRead, clockText } from './audio.js';
@@ -199,13 +199,6 @@ export function addOpen(list, blank) {
 // `items/${index}/persons`.
 const BLANK_PERSON = { name: '', role: null, group: null, img: null, href: null, npub: null };
 
-// The picture of a person in an open entry. It shows only when the image
-// loads.
-function PersonPicture({ url }) {
-  const { src } = useImage(url || null);
-  return src ? html`<div class="person-picture"><img src=${src} alt="" /></div>` : null;
-}
-
 function NostrPictureProposal({ proposal, onUse }) {
   return html`<div class="link-row static"><${PersonArt} person=${{ img: proposal.picture }} small />
     <span class="text"><span class="label">${proposal.line}</span><span class="summary">${proposal.address}</span></span>
@@ -346,8 +339,9 @@ function Persons({ prefix, persons, onChange, bad, path = 'persons', proposalPat
       const id = `${prefix}-person-${p._cid}`;
       const hrefProposal = proposalAt(`${proposalPath}/${p._cid}/href`, proposals);
       const npubProposal = proposalAt(`${proposalPath}/${p._cid}/npub`, proposals);
-      const summary = html`<span class="title">${p.name || 'New person'}</span>
-        <span class="sub">${fromPeopleSummary(roleSummary(p.role, p.group, roles || []) || 'host · cast', !!(hrefProposal || npubProposal))}</span>`;
+      const head = creditSummary(p, roleSummary(p.role, p.group, roles || []) || 'host · cast', !!(hrefProposal || npubProposal));
+      const summary = html`<${PersonArt} person=${{ name: head.title, img: head.img }} small />
+        <span class="title">${head.title}</span><span class="sub">${head.line}</span>`;
       const currentIndex = Math.min(current, Math.max(0, persons.length - 1));
       return html`<${EntryRow} key=${p._cid} group=${`${prefix}-persons`} cid=${p._cid} summary=${summary} changedPath=${`${proposalPath}/${p._cid}`} changedLabel="Credit"
         listIndex=${i} current=${currentIndex} setCurrent=${setCurrent}>
@@ -358,7 +352,6 @@ function Persons({ prefix, persons, onChange, bad, path = 'persons', proposalPat
           mark=${html`<${ChangedMark} label="Role" target=${`${id}-role`}
             path=${isChangedField(`${proposalPath}/${p._cid}/role`, changeState.changedPlaces) ? `${proposalPath}/${p._cid}/role` : `${proposalPath}/${p._cid}/group`} />`}
           onChange=${(role, group) => onChange(setAt(persons, i, { ...p, role: role || null, group: group || null }))} />
-        <${PersonPicture} url=${p.img} />
         <${TextField} id=${`${id}-img`} label="Picture address" type="url" address=${`${path}/${i}/img`} path=${`${proposalPath}/${p._cid}/img`} bad=${bad} value=${p.img} onChange=${change('img')} />
         ${(() => { const proposal = nostrPictureProposal(p.img, nostrProfiles[p._cid]); return proposal && html`<${NostrPictureProposal} proposal=${proposal} onUse=${() => change('img')(proposal.address)} />`; })()}
         <${TextField} id=${`${id}-href`} label="Website" type="url" address=${`${path}/${i}/href`} path=${`${proposalPath}/${p._cid}/href`} bad=${bad} value=${p.href} onChange=${change('href')}
@@ -3630,8 +3623,7 @@ function ReleaseCreditFields({ feed, feeds, draft, model, update, go, onListChan
     else change('/alias/clear', 'POST');
   };
   const view = credits ? releaseCreditFields(credits, feeds) : null;
-  return html`<div class="field"><div class="section-head"><h2>Credits</h2></div></div>
-    <${ErrorNotice} error=${readError || action.error} />
+  return html`<${ErrorNotice} error=${readError || action.error} />
     ${!view && !readError && html`<p class="hint">Loading credits…</p>`}
     ${view && view.menus.map((menu) => html`<${ChoiceSelect} key=${menu.role} id=${`release-${menu.role}`} label=${menu.label}
       value=${menu.value} options=${menu.options} placeholder=${menu.placeholder} placeholderDisabled=${true} hint=${menu.hint} hintAfter=${true}
@@ -3654,7 +3646,7 @@ function ReleaseCreditFields({ feed, feeds, draft, model, update, go, onListChan
       onAdded=${made} onConnect=${() => go({ name: 'hosts' })} onClose=${() => setMaking(null)} />`}`;
 }
 
-function ChannelFields({ feedId, draft, model, update, bad, artistLabel, onArtwork, fields, kindField = null, creditsField = null }) {
+function ChannelFields({ feedId, draft, model, update, bad, artistLabel, onArtwork, fields, groups, kindField = null, creditsField = null }) {
   const proposalState = useContext(ProposalContext);
   const { changedPlaces } = useContext(ChangeContext);
   const field = (name) => (value, undoField) => update((m) => set(m, name, value), undoField);
@@ -3675,6 +3667,12 @@ function ChannelFields({ feedId, draft, model, update, bad, artistLabel, onArtwo
     listing: () => html`<${ListingField} id="ch-listing" feedId=${feedId} draft=${draft} model=${model} />`,
     explicit: () => html`<${ExplicitField} id="ch-explicit" model=${model} update=${update} />`,
   };
+  // All group headings use the same markup (ADR 0312 items 1 to 3).
+  if (groups) return groups.map((group) => [
+    html`<div class="field" key=${group.id}><div class="section-head"><h2>${group.heading}</h2></div>
+      ${group.hint && html`<p class="hint">${group.hint}</p>`}</div>`,
+    ...group.fields.map((id) => shown[id]()),
+  ]);
   return fields.map((id) => shown[id]());
 }
 
@@ -3868,7 +3866,7 @@ function AlbumPage({ feed, feeds, model, update, bad, draft, go, onAdding, onImp
     // The heading of a release is its kind (ADR 0225 item 2).
     album: (s) => html`<section class="page-section"><h2>${release ? feedKind(feed).label : 'Album'}</h2>
       <div class="group">
-        <${ChannelFields} feedId=${feed.id} draft=${draft} model=${model} update=${update} bad=${bad} artistLabel="Artist" onArtwork=${onArtwork} fields=${s.fields}
+        <${ChannelFields} feedId=${feed.id} draft=${draft} model=${model} update=${update} bad=${bad} artistLabel="Artist" onArtwork=${onArtwork} fields=${s.fields} groups=${s.groups}
           creditsField=${release ? html`<${ReleaseCreditFields} key=${feed.id} feed=${feed} feeds=${feeds} draft=${draft} model=${model} update=${update} go=${go} onListChanged=${onListChanged} />` : null}
           kindField=${release ? html`<${ReleaseKindField} feed=${feed} draft=${draft} onListChanged=${onListChanged} />` : null} />
       </div>

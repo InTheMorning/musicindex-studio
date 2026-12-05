@@ -76,6 +76,8 @@ pub enum FindingKind {
     ShortAddress,
     /// A recommended music entry has no feed GUID (ADR 0268 item 14).
     PodrollNoGuid,
+    /// A support link has no address (ADR 0309 item 2).
+    NoSupportAddress,
 }
 
 /// How a finding asks for action (ADR 0174 item 3, ADR 0175 item 6).
@@ -609,6 +611,7 @@ pub fn check(feed: &Feed, facts: &Facts) -> Vec<Finding> {
     check_recipient_types(feed, &mut found);
     check_fee_values(feed, &mut found);
     check_short_addresses(feed, &mut found);
+    check_support_addresses(feed, &mut found);
     check_images(feed, facts, &mut found);
     index::check_index(feed, facts, &mut found);
     if feed.language.as_deref().is_none_or(|l| l.trim().is_empty()) {
@@ -841,6 +844,33 @@ fn check_short_addresses(feed: &Feed, found: &mut Vec<Finding>) {
             url: Some(bad.value),
             field: Some(bad.field),
             place: Some(bad.place),
+            target_title: None,
+        });
+    }
+}
+
+/// One finding with the level Stop for each support link with no address
+/// (ADR 0309 item 2). The write refuses such a link (ADR 0309 item 3).
+fn check_support_addresses(feed: &Feed, found: &mut Vec<Finding>) {
+    for empty in feed.empty_support_addresses() {
+        let place = empty
+            .place
+            .strip_suffix(" \u{b7} Address")
+            .unwrap_or(&empty.place)
+            .to_owned();
+        found.push(Finding {
+            kind: FindingKind::NoSupportAddress,
+            level: FindingLevel::Stop,
+            title: format!("{place} has no address"),
+            reason: "A support link needs an address. Type the address, or remove the link."
+                .to_owned(),
+            entry: None,
+            repair: None,
+            second_repair: None,
+            known_short: None,
+            url: None,
+            field: Some(empty.field),
+            place: Some(empty.place),
             target_title: None,
         });
     }
@@ -1127,6 +1157,35 @@ mod tests {
             public_address: Some(PUBLIC.to_owned()),
             ..Facts::default()
         }
+    }
+
+    #[test]
+    fn a_support_link_with_no_address_stops_the_write() {
+        use crate::feed::Funding;
+        let mut feed = clean();
+        feed.fundings.push(Entry::new(Funding {
+            label: "Support me".to_owned(),
+            url: None,
+        }));
+        feed.fundings.push(Entry::new(Funding {
+            label: "Shop".to_owned(),
+            url: Some("https://shop.example".to_owned()),
+        }));
+        let mut item = Item::default();
+        item.fundings.push(Entry::new(Funding {
+            url: Some("  ".to_owned()),
+            ..Funding::default()
+        }));
+        feed.items.push(Entry::new(item));
+        let found: Vec<_> = check(&feed, &facts())
+            .into_iter()
+            .filter(|f| f.kind == FindingKind::NoSupportAddress)
+            .collect();
+        assert_eq!(found.len(), 2, "{found:?}");
+        assert!(found.iter().all(|f| f.level == FindingLevel::Stop));
+        assert_eq!(found[0].field.as_deref(), Some("fundings/0/url"));
+        assert_eq!(found[0].title, "Support link has no address");
+        assert_eq!(found[1].field.as_deref(), Some("items/0/fundings/0/url"));
     }
 
     /// A feed with no condition of the table.

@@ -700,6 +700,12 @@ test('Catalog release count words follow release kinds (ADR 0296 item 11)', () =
   const byId = new Map(releases.map((item) => [item.id, item]));
   assert.equal(releaseCountText([70, 71, 72, 73], byId), '1 album · 1 EP · 2 more', message);
   assert.equal(releaseCountText([70, 74, 75, 76], byId), '1 album · 3 singles', message);
+  // UI finding 108: a release with no tracks is in the count.
+  const empty = new Map([[80, { id: 80, medium: 'music', kind_shown: 'release' }], [81, { id: 81, medium: 'music', kind_shown: 'album' }]]);
+  assert.equal(releaseCountText([80], empty), '1 album',
+    'musicindex ADR 0085 R-WORD-9 item 1: a release with no tracks counts as an album. Fix releaseCountText in crates/api/ui/shell.js.');
+  assert.equal(releaseCountText([80, 81], empty), '2 albums',
+    'musicindex ADR 0085 R-WORD-9 item 1: a release with no tracks counts as an album. Fix releaseCountText in crates/api/ui/shell.js.');
 });
 
 test('Catalog page counts use first roles, publisher plurals, and the release words (ADR 0296 items 12 and 13)', () => {

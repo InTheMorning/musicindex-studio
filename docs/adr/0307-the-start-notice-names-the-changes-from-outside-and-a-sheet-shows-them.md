@@ -5,6 +5,7 @@
 - Owner: operator
 - Accepted: 2026-12-04 by the operator. Findings 63 and 64 of the [UI findings](../reviews/2026-11-23-ui-findings.md) give the operator choices of 2026-12-03 in words and the drawing of 2026-12-04.
 - Technical choices: items 3, 6 to 9 and 14 are choices of the main session. The operator can change each of them.
+- Revised: 2026-12-05. Items 11 and 13: a feed with no earlier copy has no count in its row and in its title (UI finding 104).
 - Bar: crosses modules (the collection, the start step of the pipeline, the API and the notice of Overview). It is difficult to change later, because the collection keeps a new copy of each feed. It also prevents an opposite choice by mistake: without this record, an agent calculates the difference in the UI, against ADR 0278 item 70.
 - Changes: [ADR 0288](0288-studio-takes-each-change-from-outside-at-the-start.md) items 9 and 10. The notice has new texts and the button **What Changed**, and the list shows the changes (items 1 to 5 and 10 to 13).
 - Uses: [ADR 0269](0269-a-change-from-outside-gives-choices-by-case-and-names-its-writer.md) for the name of the writer of a hosted file. [ADR 0274](0274-a-text-names-a-music-feed-a-release.md) and `kindsText` for the count words. [ADR 0014](0014-collection-in-sqlite.md) for the snapshots. [ADR 0007](0007-draft-diff-write-and-announce.md) and the Review lines for the lines of a change. [ADR 0065](0065-the-core-applies-each-feed-rule.md). [ADR 0278](0278-people.md) item 70: the core calculates each difference.
@@ -36,9 +37,9 @@ The collection does not keep the earlier file of a feed with no draft. A read re
 
 ### The List And The Sheet (Finding 64)
 
-11. **What Changed** opens the sheet "What changed outside Studio". It has one row for each record of the last start. A row gives the name of the feed, the count of changes and the writer, for example "3 changes · Wavlake". A row with no writer gives only the count.
+11. **What Changed** opens the sheet "What changed outside Studio". It has one row for each record of the last start. A row gives the name of the feed, the count of changes and the writer, for example "3 changes · Wavlake". A row with no writer gives only the count. A row with no earlier copy (item 10) gives no count, because Studio cannot count its changes. It gives only the writer.
 12. The sheet replaces the list sheet of ADR 0269 item 16 for the notice of the start step. The banner of ADR 0269 item 17 keeps its own list.
-13. A row opens a read-only sheet with the title "{feed}: {count} changes · {writer}". It shows the lines of a Review between the earlier copy and the new file, with "Before" and "After". The sheet has **Close** and no **Write**. It changes no draft.
+13. A row opens a read-only sheet with the title "{feed}: {count} changes · {writer}". A feed with no earlier copy gets the title "{feed} · {writer}", or only "{feed}" with no writer. It shows the lines of a Review between the earlier copy and the new file, with "Before" and "After". The sheet has **Close** and no **Write**. It changes no draft.
 14. The core gives the lines through one route for each record, and the UI calculates no difference (ADR 0278 item 70). This is a choice of the main session.
 
 ## Invariants

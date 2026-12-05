@@ -5846,6 +5846,19 @@ fn write_draft_signed_inner(
         )));
         return Err(error);
     }
+    // ADR 0309 item 3: a support link with no address stops the write.
+    let empty = feed.empty_support_addresses();
+    if !empty.is_empty() {
+        let places: Vec<String> = empty.iter().map(|b| b.place.clone()).collect();
+        let mut error = PipelineError::new(
+            PipelineErrorKind::BadAddress,
+            format!("these support links have no address: {}", places.join(", ")),
+        );
+        error.bad_fields = Some(Box::new(BadFields(
+            empty.iter().map(|b| b.field.clone()).collect(),
+        )));
+        return Err(error);
+    }
     // ADR 0074 item 5: a new bad key stops the write. A bad key text that
     // the hosted feed has does not stop it.
     let bad_keys = feed.bad_keys();

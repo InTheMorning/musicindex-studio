@@ -1656,7 +1656,7 @@ select.position:focus { background: var(--fill); }
 /* At a narrow width, the status goes below the name. */
 @media (max-width: 760px) {
   .pick-row { grid-template-columns: var(--target) minmax(0, 1fr) auto; }
-  .pick-row .summary { grid-column: 2; grid-row: 2; text-align: left; }
+  .pick-row > .summary { grid-column: 2; grid-row: 2; text-align: left; }
 }
 .pick-row .pick-box {
   display: inline-flex;
@@ -1726,14 +1726,18 @@ select.position:focus { background: var(--fill); }
    that the hook measures. `.page-tabs-probe` holds hidden labels, in the font
    and the weight of a selected segment. */
 .page-tabs-host { position: relative; }
-.page-tab-menu { display: block; width: auto; max-width: calc(100% - 64px); margin: 0 32px 8px; }
+/* The app draws the frame and the chevron of the menu. A native select in
+   WebKitGTK has a frame that does not follow the round ends (UI finding 107). */
+.page-tab-menu-box { position: relative; display: block; width: fit-content; max-width: calc(100% - 64px); margin: 0 32px 8px; }
+.page-tab-menu { display: block; width: auto; max-width: 100%; padding-inline-end: 40px; -webkit-appearance: none; appearance: none; }
+.page-tab-menu-box .chevron { position: absolute; top: 50%; right: 16px; width: 18px; height: 18px; transform: translateY(-50%); pointer-events: none; }
 /* The row of the button "‹ Sections" and the menu (ADR 0228 item 11). */
 .page-tab-row { display: flex; align-items: center; gap: 8px; margin: 0 32px 8px; }
 .page-tab-row .button:not(.page-tab-menu) { flex: none; }
-.page-tab-row .page-tab-menu { min-width: 0; margin: 0; max-width: none; }
+.page-tab-row .page-tab-menu-box { min-width: 0; margin: 0; max-width: none; }
 /* At 760 px or less, the page content starts 16 px from the window edge. */
 @media (max-width: 760px) {
-  .page-tab-menu { max-width: calc(100% - 32px); margin: 0 16px 8px; }
+  .page-tab-menu-box { max-width: calc(100% - 32px); margin: 0 16px 8px; }
   .page-tab-row { margin: 0 16px 8px; }
 }
 .page-tabs-probe {

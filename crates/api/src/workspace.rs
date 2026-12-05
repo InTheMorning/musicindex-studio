@@ -2401,6 +2401,19 @@ pub(crate) fn library_feed(
     Feed::read(&doc).map_err(|e| format!("the feed XML is not a feed: {e}"))
 }
 
+/// The hosted feed of a row from its release folder, or else the bytes of
+/// its last write in the collection (ADR 0234 item 7). A feed made in Studio
+/// has no release folder. Gives `None` when the feed has neither.
+pub(crate) fn library_feed_or_written(
+    collection: &studio_core::collection::Collection,
+    library: Option<&Library>,
+    row: &studio_core::collection::FeedRow,
+) -> Option<Feed> {
+    library
+        .and_then(|library| library_feed(library, row).ok())
+        .or_else(|| studio_core::pipeline::written_copy(collection, None, row))
+}
+
 /// Start the thread that keeps the grant vaults current at the start and
 /// each hour (ADR 0058 item 10). The thread holds a weak link, and it ends
 /// when the workspace is gone.

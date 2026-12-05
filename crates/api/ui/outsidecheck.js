@@ -116,16 +116,20 @@ export function startNotice(feeds, takes) {
   };
 }
 
+// A record with no earlier copy has no count, because Studio cannot count
+// its changes (ADR 0307 item 10, UI finding 104). Its row and its title give
+// only the writer.
 export function outsideChangeRow(change) {
-  const count = `${change.count} ${change.count === 1 ? 'change' : 'changes'}`;
-  const writer = change.writer?.text || change.writer;
-  return { title: change.title || 'Untitled feed', detail: writer ? `${count} · ${writer}` : count,
-    noEarlier: change.has_earlier !== true };
+  const noEarlier = change.has_earlier !== true;
+  const count = noEarlier ? null : `${change.count} ${change.count === 1 ? 'change' : 'changes'}`;
+  const writer = change.writer?.text || change.writer || null;
+  return { title: change.title || 'Untitled feed', detail: [count, writer].filter(Boolean).join(' · '), noEarlier };
 }
 
 export function outsideChangeSheetTitle(change) {
   const row = outsideChangeRow(change);
-  return `${row.title}: ${row.detail}`;
+  if (!row.detail) return row.title;
+  return row.noEarlier ? `${row.title} · ${row.detail}` : `${row.title}: ${row.detail}`;
 }
 
 // True when a check result starts the start step of its feed (ADR 0288

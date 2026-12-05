@@ -2279,13 +2279,15 @@ export const NavContext = createContext(null);
 // sets the back control: `‹ ›` with a mouse, and one circular `‹` named
 // "Back" by touch (musicindex ADR 0080 R-NAV-2 and R-NAV-3,
 // R-PROFILE-1).
-// A chevron icon of the back control and of the forward control, with the
-// path of the Lucide icons "chevron-left" and "chevron-right" (musicindex
-// ADR 0022). Its size is the line height of its text (musicindex ADR 0206 R-ICON-1).
+// A chevron icon of the back control, of the forward control and of the tab
+// menu, with the path of the Lucide icons "chevron-left", "chevron-right" and
+// "chevron-down" (musicindex ADR 0022). Its size is the line height of its
+// text (musicindex ADR 0206 R-ICON-1).
+const CHEVRON_PATHS = { back: 'm15 18-6-6 6-6', forward: 'm9 18 6-6-6-6', down: 'm6 9 6 6 6-6' };
 function Chevron({ direction }) {
   return html`<svg class="chevron" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
     stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-    <path d=${direction === 'back' ? 'm15 18-6-6 6-6' : 'm9 18 6-6-6-6'}></path>
+    <path d=${CHEVRON_PATHS[direction] || CHEVRON_PATHS.forward}></path>
   </svg>`;
 }
 
@@ -2703,10 +2705,12 @@ export function PageTabs({ feed, view, go, changedPlaces = null, tabs: suppliedT
     ${tabs.map((tab) => html`<span key=${tab.page}>${changeCountLabel(tab.label, tab.count)}</span>`)}
   </div>`;
   if (narrow || !fit) {
-    const menu = html`<select class="button page-tab-menu" aria-label=${settings ? label : 'Page of this feed'}
+    // The app draws the menu and its chevron. WebKitGTK draws the native
+    // frame of a select in Light with gaps at the round ends (UI finding 107).
+    const menu = html`<span class="page-tab-menu-box"><select class="button page-tab-menu" aria-label=${settings ? label : 'Page of this feed'}
       value=${tabs.find((tab) => tab.current)?.page} onChange=${(e) => open(e.target.value)}>
       ${tabs.map((tab) => html`<option key=${tab.page} value=${tab.page}>${changeCountLabel(tab.label, tab.count)}</option>`)}
-    </select>`;
+    </select><${Chevron} direction="down" /></span>`;
     // At narrow width, the button "‹ Sections" is at the left of the menu and
     // opens the outline page (ADR 0228 item 11, ADR 0263 item 18).
     // A publisher feed has no outline. Its button goes back to the tree
@@ -4470,7 +4474,7 @@ function OutsideListSheet({ changes, onOpen, onClose }) {
   const ref = useSheet(true);
   return html`<dialog ref=${ref} class="sheet small" aria-labelledby="outside-list-title" onClose=${onClose}>
     <header><h2 id="outside-list-title">What changed outside Studio</h2><button class="button quiet icon-button" type="button" aria-label="Close" onClick=${() => ref.current.close()}>✕</button></header>
-    <div class="body"><div class="group rows">${changes.map((change) => { const row = outsideChangeRow(change); return html`<button class="link-row" type="button" key=${change.id} onClick=${() => onOpen(change)}><span class="text"><span class="label">${row.title}</span><span class="sub">${row.detail}</span>${row.noEarlier && html`<span class="hint">Studio has no earlier copy</span>`}</span><span class="go" aria-hidden="true">›</span></button>`; })}</div></div>
+    <div class="body"><div class="group rows">${changes.map((change) => { const row = outsideChangeRow(change); return html`<button class="link-row" type="button" key=${change.id} onClick=${() => onOpen(change)}><span class="text"><span class="label">${row.title}</span>${row.detail && html`<span class="sub">${row.detail}</span>`}${row.noEarlier && html`<span class="hint">Studio has no earlier copy</span>`}</span><span class="go" aria-hidden="true">›</span></button>`; })}</div></div>
     <footer><button class="button" type="button" onClick=${() => ref.current.close()}>Close</button></footer>
   </dialog>`;
 }

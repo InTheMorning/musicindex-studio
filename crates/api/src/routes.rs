@@ -6747,19 +6747,23 @@ fn feed_library_file(
     Ok(file)
 }
 
-/// The feed that the Files page compares with: the draft, or the hosted
-/// feed from the release folder when the feed has no draft, such as a
-/// read-only feed (ADR 0036 item 11, ADR 0204 item 5). Gives `None` when
-/// the feed has neither.
+/// The current feed of a row: the draft, or the written copy when the feed
+/// has no draft (ADR 0036 item 11, ADR 0204 item 5). The written copy is the
+/// hosted feed in the release folder, or else the bytes of the last write
+/// (ADR 0234 item 7). The Catalog, the Files page and the page-change sheet
+/// thus read the same feed, also for a feed made in Studio, which has no
+/// release folder (UI finding 110). Gives `None` when the feed has neither.
 pub(crate) fn files_feed(w: &Workspace, id: FeedId) -> Result<Option<Feed>, ApiError> {
     match pipeline::draft_model(&w.collection, id) {
         Ok((feed, _)) => Ok(Some(feed)),
         Err(error) if error.kind() == pipeline::PipelineErrorKind::NoDraft => {
-            let Ok(library) = w.library() else {
-                return Ok(None);
-            };
             let row = w.collection.feed(id)?;
-            Ok(crate::workspace::library_feed(&library, &row).ok())
+            let library = w.library().ok();
+            Ok(crate::workspace::library_feed_or_written(
+                &w.collection,
+                library.as_ref(),
+                &row,
+            ))
         }
         Err(error) => Err(error.into()),
     }

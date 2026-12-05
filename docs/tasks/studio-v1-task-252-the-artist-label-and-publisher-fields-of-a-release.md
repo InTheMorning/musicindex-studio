@@ -112,7 +112,7 @@ Result: On 2026-12-05, the operator asked the agent to do this check. The agent 
 
 - The data was the walk data `.studio-dev/286c-review-data`.
 - The first tab with the alias open is correct in Light and Dark at 1280 px and at 390 px. The change of **Label**, the notice and one **Undo** are correct.
-- The second **Undo** after a change of **Label** and then of **Publisher** does not put back the label: [finding 106](../reviews/2026-11-23-ui-findings.md). That check stays open until finding 106 is corrected.
+- The second **Undo** after a change of **Label** and then of **Publisher** puts back the label. The agent check of 2026-12-05 found [finding 106](../reviews/2026-11-23-ui-findings.md), and the check passed after its correction on the same day.
 
 ## Stop And Ask When
 

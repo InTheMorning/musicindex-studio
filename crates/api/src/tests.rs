@@ -4575,6 +4575,47 @@ async fn saving_a_short_address_of_a_person_gives_bad_address_with_the_repair() 
     );
 }
 
+/// ADR 0309 items 2 and 3: a support link with no address gives the finding
+/// `no_support_address` with the level Stop, and the write refuses it with
+/// `bad_address` and the model path of the field.
+#[tokio::test]
+async fn a_support_link_with_no_address_stops_the_write() {
+    let (app, connector) = publisher_app().await;
+    let id = make_artist_page(&app, connector, "one.xml", "One").await["id"]
+        .as_i64()
+        .unwrap();
+    let draft_path = format!("/api/v1/feeds/{id}/draft");
+    let (_, draft) = call(&app, "GET", &draft_path, None).await;
+    let mut model = draft["model"].clone();
+    model["fundings"] = json!([{ "key": null, "label": "Support me", "url": "" }]);
+    let (status, saved) = call(
+        &app,
+        "PUT",
+        &draft_path,
+        Some(json!({ "revision": draft["revision"], "model": model })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{saved}");
+    let (status, body) = write_with_own_diff(&app, id).await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{body}");
+    assert_eq!(
+        body["error"]["code"], "bad_address",
+        "ADR 0309 item 3: write_draft in crates/core/src/pipeline.rs must refuse an empty support link: {body}"
+    );
+    assert_eq!(
+        body["error"]["details"]["fields"],
+        json!(["fundings/0/url"]),
+        "{body}"
+    );
+    let (_, check) = call(&app, "GET", &format!("/api/v1/feeds/{id}/check"), None).await;
+    let finding = check["findings"]
+        .as_array()
+        .and_then(|all| all.iter().find(|f| f["kind"] == "no_support_address"))
+        .unwrap_or_else(|| panic!("ADR 0309 item 2: the check gives no_support_address: {check}"));
+    assert_eq!(finding["level"], "stop", "{finding}");
+    assert_eq!(finding["field"], "fundings/0/url", "{finding}");
+}
+
 /// A written artist page with the role keeps its file as it is after a
 /// gather. The change set holds only the feeds that change (ADR 0243 item 1).
 #[tokio::test]
@@ -23718,6 +23759,61 @@ async fn catalog_preview_restores_feeds_without_existing_drafts() {
     assert_eq!(status, StatusCode::OK, "{body}");
     assert_eq!(body["result"]["changed_releases"], 1);
     assert_eq!(move_draft_rows(&app, &ids), before);
+}
+
+/// The catalog fields of each feed of the feed list.
+async fn catalog_fields(app: &App) -> Vec<Value> {
+    let (status, feeds) = call(app, "GET", "/api/v1/feeds", None).await;
+    assert_eq!(status, StatusCode::OK, "{feeds}");
+    feeds
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|feed| {
+            json!([
+                feed["id"],
+                feed["release_ids"],
+                feed["top_release_ids"],
+                feed["release_ids_by_parent"],
+                feed["child_ids"],
+            ])
+        })
+        .collect()
+}
+
+#[tokio::test]
+async fn the_first_open_of_a_page_does_not_change_the_catalog() {
+    let (app, connector) = publisher_app().await;
+    let [artist, _, label, host, release] = move_pages(&app, connector).await;
+    for (page, linked) in [(artist, release), (label, release)] {
+        let (status, body) = call(
+            &app,
+            "POST",
+            &format!("/api/v1/feeds/{page}/links"),
+            Some(json!({ "release": linked })),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+    }
+    let ids = [artist, label, host, release];
+    for id in ids {
+        let (status, body) = write_with_own_diff(&app, id).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+    }
+    let before = catalog_fields(&app).await;
+    assert!(
+        before.iter().any(|feed| feed[1] != json!([])),
+        "UI finding 110: the catalog reads the written copy of a feed made in Studio (ADR 0234 item 7). Fix files_feed in crates/api/src/routes.rs."
+    );
+    for id in ids {
+        let (status, body) = call(&app, "GET", &format!("/api/v1/feeds/{id}/draft"), None).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+    }
+    assert_eq!(
+        catalog_fields(&app).await,
+        before,
+        "UI finding 110: a read of a draft must not change the catalog. A feed with no draft gives its written copy (ADR 0234 item 7). Fix files_feed in crates/api/src/routes.rs."
+    );
 }
 
 fn catalog_database_rows(app: &App) -> Vec<(String, Vec<String>)> {

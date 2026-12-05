@@ -73,9 +73,14 @@ test('Outside change rows and sheet titles name the count and writer (ADR 0307 i
   assert.deepEqual(outsideChangeRow({ title: 'Album', count: 3, writer: { text: 'Wavlake' }, has_earlier: true }), {
     title: 'Album', detail: '3 changes · Wavlake', noEarlier: false,
   }, 'ADR 0307 item 11: show count and writer. Fix outsideChangeRow in outsidecheck.js.');
-  assert.equal(outsideChangeRow({ title: 'Album', count: 1, writer: null, has_earlier: false }).detail, '1 change', 'ADR 0307 item 11: show only count when writer is absent. Fix outsideChangeRow in outsidecheck.js.');
+  assert.equal(outsideChangeRow({ title: 'Album', count: 1, writer: null, has_earlier: true }).detail, '1 change', 'ADR 0307 item 11: show only count when writer is absent. Fix outsideChangeRow in outsidecheck.js.');
   assert.equal(outsideChangeRow({ title: 'Album', count: 0, writer: null, has_earlier: false }).noEarlier, true, 'ADR 0307 item 10: mark a row with no earlier copy. Fix outsideChangeRow in outsidecheck.js.');
-  assert.equal(outsideChangeSheetTitle({ title: 'Album', count: 1, writer: { text: 'Wavlake' } }), 'Album: 1 change · Wavlake', 'ADR 0307 item 13: name the read-only sheet. Fix outsideChangeSheetTitle in outsidecheck.js.');
+  assert.equal(outsideChangeSheetTitle({ title: 'Album', count: 1, writer: { text: 'Wavlake' }, has_earlier: true }), 'Album: 1 change · Wavlake', 'ADR 0307 item 13: name the read-only sheet. Fix outsideChangeSheetTitle in outsidecheck.js.');
+  // UI finding 104: Studio cannot count the changes of a record with no earlier copy.
+  const noCopy = { title: 'Album', count: 0, writer: { text: 'Studio 0.1.0-rc.35' }, has_earlier: false };
+  assert.equal(outsideChangeRow(noCopy).detail, 'Studio 0.1.0-rc.35', 'ADR 0307 item 10: a row with no earlier copy gives no count. Fix outsideChangeRow in outsidecheck.js.');
+  assert.equal(outsideChangeSheetTitle(noCopy), 'Album · Studio 0.1.0-rc.35', 'ADR 0307 item 10: a sheet with no earlier copy gives no count in its title. Fix outsideChangeSheetTitle in outsidecheck.js.');
+  assert.equal(outsideChangeSheetTitle({ ...noCopy, writer: null }), 'Album', 'ADR 0307 item 10: a title with no count and no writer is the name. Fix outsideChangeSheetTitle in outsidecheck.js.');
 });
 
 test('The start step runs once for each changed feed, and again after an unlock (ADR 0288 items 1, 8 and 13)', () => {

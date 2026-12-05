@@ -270,3 +270,12 @@ test('ADR 0227 item 10: clearHistories clears named feeds only', () => {
   assert.equal(histories.get(2).canUndo, false, 'ADR 0227 item 10: clear history for the second changed feed.');
   assert.equal(histories.get(3).canUndo, true, 'ADR 0227 item 10: keep history for a feed outside the route.');
 });
+
+test('UI finding 106: a Catalog change of a release keeps the earlier steps of the page', async () => {
+  const editor = await readFile(new URL('../ui/editor.js', import.meta.url), 'utf8');
+  const start = editor.indexOf('function ReleaseCreditFields');
+  const page = editor.slice(start, editor.indexOf('\nfunction ', start + 1));
+  const reload = page.slice(page.indexOf('const reload'), page.indexOf('const change'));
+  assert.match(reload, /draft\.load\(true\)/,
+    'ADR 0295 item 99: each Undo puts back one Catalog step. Give draft.load(true) in reload of ReleaseCreditFields in crates/api/ui/editor.js, so that a change does not clear the earlier steps.');
+});

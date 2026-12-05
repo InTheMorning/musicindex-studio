@@ -313,7 +313,7 @@ function FundingForm({ fundings, onAdd, onCancel }) {
     <${PickerLayout} id="funding-form" onSubmit=${(e) => { e.preventDefault(); if (ready) onAdd(values); }}
       fields=${html`<div class="group rows"><${RequiredLegend} />
         <${TextField} id="funding-label" label="Text" required value=${values.label} onChange=${change('label')} />
-        <${TextField} id="funding-url" label="Address" type="url" value=${values.url} onChange=${change('url')} />
+        <${TextField} id="funding-url" label="Address" type="url" required value=${values.url} onChange=${change('url')} />
       </div>`}
       notice=${html`<${ErrorNotice} error=${loading.error} />`}
       musicindex=${{ title: 'Fill From a Feed', summary: 'Fill the address from the website of a feed.', onOpen: () => setFinding(true) }}
@@ -399,7 +399,7 @@ function Fundings({ fundings, onChange, bad, path = 'fundings', changedPath = pa
         listIndex=${i} current=${currentIndex} setCurrent=${setCurrent}>
         <${RequiredLegend} />
         <${TextField} id=${`${id}-label`} label="Text" path=${`${changedPath}/${f._cid}/label`} required value=${f.label} onChange=${change('label')} />
-        <${TextField} id=${`${id}-url`} label="Address" type="url" address=${`${path}/${i}/url`} path=${`${changedPath}/${f._cid}/url`} bad=${bad} value=${f.url} onChange=${change('url')} />
+        <${TextField} id=${`${id}-url`} label="Address" type="url" required address=${`${path}/${i}/url`} path=${`${changedPath}/${f._cid}/url`} bad=${bad} value=${f.url} onChange=${change('url')} />
         <${EntryActions} list=${fundings} index=${i} name=${f.label || 'this support link'} onChange=${onChange} />
       <//>`;
     })}
@@ -3586,8 +3586,10 @@ function ReleaseCreditFields({ feed, feeds, draft, model, update, go, onListChan
     }, (error) => { if (active) setReadError(error); });
     return () => { active = false; };
   }, [feed.id, draft.status, model.author, feeds]);
+  // The load keeps the history. Each change is one step, and the Undo of one
+  // step must not remove the earlier steps (UI finding 106, ADR 0227).
   const reload = async () => {
-    await draft.load();
+    await draft.load(true);
     await onListChanged();
   };
   const change = (suffix, method, body) => {

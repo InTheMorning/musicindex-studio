@@ -255,6 +255,27 @@ impl Feed {
         found
     }
 
+    /// Each support link (`podcast:funding`) of the feed, of a track or of a
+    /// live item that has no address or only spaces (ADR 0309 item 1). The
+    /// specification makes `url` required. The core refuses a write when the
+    /// list is not empty (ADR 0309 item 3).
+    #[must_use]
+    pub fn empty_support_addresses(&self) -> Vec<BadAddress> {
+        let mut found = Vec::new();
+        let mut visit = |path: &str, place: &str, slot: &Option<String>| {
+            let support = path.starts_with("fundings/") || path.contains("/fundings/");
+            if support && slot.as_deref().is_none_or(|v| v.trim().is_empty()) {
+                found.push(BadAddress {
+                    field: path.to_owned(),
+                    place: place.to_owned(),
+                    value: slot.clone().unwrap_or_default(),
+                });
+            }
+        };
+        walk_feed!(visit, self, iter, []);
+        found
+    }
+
     /// Set the text of the address field at the model path `field`
     /// (ADR 0245 item 2). The walk is the walk of [`Feed::bad_addresses`].
     ///

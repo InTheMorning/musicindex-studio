@@ -1208,7 +1208,7 @@ Recommendation: a record with no earlier copy has no count in its row and in its
 
 Writer: the operator wrote this release with the hosted Studio after the last read of this collection. Thus this record is correct. The writer line says "0.1.0-rc.35", but the runbook of the human checks says that the server runs rc.34. Possibly that line of the runbook is not current.
 
-Status: open. Make no change until the human checks end.
+Status: corrected on 2026-12-05. A record with no earlier copy has no count in its row and in its title, for example "HeyCitizen's Test Album · Music Index Studio 0.1.0-rc.35". `outsideChangeRow` and `outsideChangeSheetTitle` in `crates/api/ui/outsidecheck.js` give this text, and `ui-tests/outsidecheck.test.mjs` examines it. ADR 0307 items 11 and 13 are revised in place. The operator check with a real change from outside stays open.
 
 ### Finding 105: the address of a support link has no required mark
 
@@ -1218,7 +1218,9 @@ Evidence: the specification of `podcast:funding` (`musicindex-research/sources/p
 
 Recommendation: defect. **Address** gets the required mark of musicindex ADR 0111, and the core finds an empty address before a write.
 
-Status: open. Make no change until the human checks end.
+Status: corrected on 2026-12-05. [ADR 0309](../adr/0309-a-support-link-needs-an-address.md) gives the finding `no_support_address` with the level Stop, and the core refuses the write. The field **Address** has the required mark. A core test and an API test examine the finding and the refusal. In WebKitGTK at 390 px with the data of the task 261 check, the sheet "Feed Check" shows "Stops the write" for "Track 2 · dancin-in-the-moonlight · Support link has no address", and **Text** and **Address** are `required`. The operator check of the required mark in the release binary stays open (step 5 of the [runbook](../runbooks/operator-human-checks.md)).
+
+Operator choice: the level Stop and the refusal of the write are choices of the main session (ADR 0309). The operator can change them.
 
 ### Finding 106: the second Undo does not put back the label of a release
 
@@ -1230,7 +1232,9 @@ Cause: not known. The history of the page is in `makeHistory` of `crates/api/ui/
 
 Recommendation: defect. Each Undo goes back one step, as ADR 0227 gives.
 
-Status: open. Make no change until the human checks end.
+Status: corrected on 2026-12-05. Cause: `reload` of `ReleaseCreditFields` in `crates/api/ui/editor.js` called `draft.load()`, and that load cleared the history of the page after each Catalog change. Thus the Undo of the Publisher change was the only step. `reload` now calls `draft.load(true)`, and `ui-tests/undohistory.test.mjs` examines it. In WebKitGTK with the walk data, the first **Undo** put back "Some Host", and the second **Undo** put back "Label A".
+
+Reading of the records: ADR 0227 item 10 clears the history after a change of a link. ADR 0295 item 99 is more specific for a Catalog change: each **Undo** puts back the change set before the last change. This correction follows ADR 0295 item 99.
 
 ### Finding 107: in Light, the tab menu of a page has gaps in its rounded edge
 
@@ -1240,7 +1244,7 @@ Cause: not known. The menu is `<select class="button page-tab-menu">` in `PageTa
 
 Recommendation: defect of low weight. Examine the menu in the release binary in Light first.
 
-Status: open. Make no change until the human checks end.
+Status: corrected on 2026-12-05. The menu has no native frame (`appearance: none`), and the app draws its chevron (`.page-tab-menu-box` in `crates/api/ui/styles.css`, `PageTabs` in `crates/api/ui/app.js`). In WebKitGTK at 390 px, the menu "Credits (1)" is a full pill with a chevron in Light and in Dark. Its height stays 28 px. The check used the same release server and WebKitGTK as the observation.
 
 ### Finding 108: the Catalog tree says "no releases" for a release with no tracks
 
@@ -1254,7 +1258,7 @@ Result: a new release that has no tracks now does not show in the count of its a
 
 Recommendation: defect. ADR 0296 item 14 gives "no releases" only to a row with no release below it. `releaseCountText` gives a word to the type "Release", for example "1 release", after the four types of item 11. This adds a word to musicindex ADR 0085 R-WORD-9. Thus the operator decides the word first.
 
-Status: open. Make no change until the human checks end.
+Status: corrected on 2026-12-05. musicindex ADR 0085 R-WORD-9 item 1 already gives the word: a release with no tracks counts as an album. Thus no new word is necessary. `releaseCountText` in `crates/api/ui/shell.js` counts the label "Release" as an album, and `ui-tests/shell.test.mjs` examines it. In WebKitGTK with the walk data, the row "Artist X" says "2 albums" and the row "Label A" says "2 artists · 3 albums".
 
 ### Finding 109: at 390 px, the second line of a label row moves to the right
 
@@ -1264,7 +1268,7 @@ Cause: the rule for a narrow window in `crates/api/ui/styles.css`, line 1659, is
 
 Recommendation: defect of low weight. The rule selects only a direct child: `.pick-row > .summary`.
 
-Status: open. Make no change until the human checks end.
+Status: corrected on 2026-12-05. The rule is `.pick-row > .summary`. In WebKitGTK at 390 px, in the sheet "Which label releases Artist X?", the name and the line "Published by Some Host" both start at x 76.
 
 ### Finding 110: the first open of a page changes the Catalog tree and Overview
 
@@ -1289,4 +1293,8 @@ A second result of the same difference: in the release binary, the agent dragged
 
 Recommendation: defect. A read of a draft does not change the catalog. The catalog is the same before and after the first open of a page. A test opens a page and compares the feed list before and after.
 
-Status: open. Make no change until the human checks end.
+Status: corrected on 2026-12-05. Cause: a feed made in Studio has no release folder after its write (ADR 0234 item 7). Before its first open, it had no draft, and `files_feed` in `crates/api/src/routes.rs` gave no Catalog model for it. The first open made a draft, and the Catalog then read its links. `files_feed` now reads the draft, then the release folder copy, then the written copy (`library_feed_or_written` in `crates/api/src/workspace.rs`). The API test `the_first_open_of_a_page_does_not_change_the_catalog` compares the feed list before and after the open of each page. It failed before the correction.
+
+Operator choice, 2026-12-05: correct the walk data. Each feed of `.studio-dev/286c-review-data` got its release folder, and the earlier data is in `.studio-dev/286c-review-data.before-1205`. With the corrected data, the feed list is the same before and after the open of feeds 2 to 5.
+
+Operator choice, 2026-12-05: the Catalog model uses the written copy when the feed has no release folder.

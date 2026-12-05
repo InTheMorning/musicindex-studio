@@ -689,6 +689,8 @@ Recommendation: improvement. The list or the page shows the changes that Studio 
 
 Operator choice (2026-12-03): the recommendation. Each row of the list names the count of changes and the writer, and opens a read-only sheet with the lines of a Review: before and after. The core keeps the earlier copy to calculate the difference.
 
+Operator choice (2026-12-04, drawing): as drawn. The notice gives **What Changed**. The sheet "What changed outside Studio" has one row for each feed, with the count of changes and the writer. A row opens a read-only sheet with the lines of a Review, before and after, and **Close**. It has no **Write**.
+
 Status: open. Make no change until the operator check of rc.35 ends.
 
 ### Finding 65: a page shows its release links in two places
@@ -869,6 +871,8 @@ Recommendation: improvement. The glossary of `../musicindex` gives "Information 
 
 Shared record: the glossary row "Website (of a person)" for the `href` of `podcast:person`, with Studio as owner (`../musicindex` commit 8591fb2, not pushed). The field label is "Website".
 
+Operator choice (2026-12-04, drawing): a proposal with **Use**, as a People proposal of ADR 0280. Below the empty field, a small picture and the address in the muted color, with the line "From the Nostr profile:". Nothing goes into the draft before **Use**.
+
 Status: open. Make no change until the operator check of rc.35 ends.
 
 ### Finding 78: a picture from the credits says "Added in Studio"
@@ -1034,6 +1038,8 @@ Recommendation: show a drawing first. `pages.js` owns the sequence of each edito
 Shared words (orchestrator, 2026-12-03): Studio owns the text of the track menu while it keeps the term "Support links", for example "Support links of this track". A text that replaces the term needs the orchestrator first (glossary row 141, musicindex ADR 0100).
 
 Operator choice (2026-12-03) for the track menu: "Same as the release" and "Support links of this track".
+
+Operator choice (2026-12-04, drawing): on the tab **Payments** of a release, the section "Support links" is below the payments. On the tab **Settings** of a release, "Recommended music" and "License" are at the end, after the settings of each feed.
 
 Status: open. Make no change until the operator check of rc.35 ends.
 

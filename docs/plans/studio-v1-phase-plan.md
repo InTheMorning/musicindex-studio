@@ -375,6 +375,7 @@ A phase gets task files in `docs/tasks/` before work starts.
 - Shell and navigation, second consolidation: [ADR 0305](../adr/0305-shell-and-navigation.md) restates ADR 0277 with no new decision.
 - The tab Payments and the new places of findings 77, 81, 88 and 90: [ADR 0306](../adr/0306-the-tab-payments-the-places-of-support-links-and-recommended-music-and-the-nostr-picture-of-a-credit.md). [Task 286](../tasks/studio-v1-task-286-payments-tab-places-website-nostr-picture-and-required-marks.md) builds it, with the required marks of musicindex ADR 0111, in three packets.
 - The start notice of findings 63 and 64: [ADR 0307](../adr/0307-the-start-notice-names-the-changes-from-outside-and-a-sheet-shows-them.md). [Task 287](../tasks/studio-v1-task-287-the-start-notice-and-what-changed-outside-studio.md) builds it in two packets.
+- The live show of finding 102: [ADR 0308](../adr/0308-a-live-show-has-no-recording.md) removes the recording of a live show. An ended show keeps its stream, and a recording is a track of a release. [Task 288](../tasks/studio-v1-task-288-a-live-show-has-no-recording.md) built it.
 
 ### Phase 13: Desktop Shell
 

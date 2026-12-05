@@ -36,8 +36,7 @@ Studio opens the page of the show. The tab **Live Shows** lists the show with it
 | Status | The status: "Planned", "Live now" or "Ended". It also lists the problems of the show. A problem in red stops a write. A warning in orange does not stop it. |
 | Grant | The grant of the show. See [Connected apps and show grants](connected-apps.md). |
 | Show | **Title**, **Description**, **Start time**, **End time** and **Image address**. Select **Choose…** to pick an image file. |
-| Stream | **Stream address**, **Stream type** and **Check Stream**. It shows until the show ends. |
-| Recording | After the show ends. See below. |
+| Stream | **Stream address**, **Stream type** and **Check Stream**. It shows for each status. |
 | Content links | **Add a content link**. Each link has **Link address** and **Link text**. |
 | Live value | **Live value address** and **Live value protocol**. Select **Remove the Live Value** to remove it. |
 | Value routes | Recipients for this show. |
@@ -110,16 +109,6 @@ See [See what a grant did](connected-apps.md#see-what-a-grant-did).
 
 ## Add the recording
 
-After a show ends, the page has the section **Recording**.
-
-1. Select **Choose…** adjacent to **Recording**.
-2. Select a source in the sheet: **This Release**, **File Hosts** or **This Computer**.
-3. Select the audio file.
-
-You can also drop one audio file on the field.
-Studio puts the file in the enclosure of the show.
-The stream address goes out of the draft.
-If the show has a recording, the section shows the address with **Choose…**, a player and **Properties**.
-Use **Choose…** to replace the recording.
-
-The review lists a deletion of the file from before. Select **Undo** to keep it.
+A live show has no recording. An ended show keeps its stream address, its times and its status.
+To give the recording to listeners, add it as a track of a release.
+See [Add, import and change tracks](tracks.md#add-tracks).

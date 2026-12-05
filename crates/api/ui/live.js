@@ -71,20 +71,6 @@ export function nextAction(status) {
   return null;
 }
 
-// Can the user add a recording? Only an ended show can have one (ADR 0255
-// item 6).
-export function canRecord(live) {
-  return live.status === 'ended';
-}
-
-// Does the live item have a recording? A recording is an enclosure with an
-// audio type. The enclosure of a stream has another type, such as
-// application/x-mpegURL.
-export function hasRecording(live) {
-  const enclosure = live.item && live.item.enclosure;
-  return Boolean(enclosure && enclosure.url && (enclosure.media_type || '').startsWith('audio/'));
-}
-
 // The summary line of a live item: the status and the start time.
 // `timeText` is the start time in the language of the user. The caller gives
 // it, so that this module has no date formatting that depends on the browser.
@@ -210,13 +196,12 @@ export function grantBoxState(feedHostSigner) {
 }
 
 // The group of the live show page that shows a problem of the core (ADR 0173
-// item 2): `show`, `stream`, `links` or `status`. A show with a recording has
-// no Stream section, so its stream problem shows in the Status section
-// (item 3).
+// item 2): `show`, `stream`, `links` or `status`. The page of a show has the
+// Stream section for each status, because a live show has no recording
+// (ADR 0308 items 3 and 4).
 const PROBLEM_GROUPS = { start: 'show', end: 'show', stream: 'stream', contentLink: 'links' };
-export function problemGroup(problem, hasStreamSection) {
-  const group = PROBLEM_GROUPS[problem.field] || 'status';
-  return group === 'stream' && !hasStreamSection ? 'status' : group;
+export function problemGroup(problem) {
+  return PROBLEM_GROUPS[problem.field] || 'status';
 }
 
 // ---- The stream type and the stream check (ADR 0162) ----

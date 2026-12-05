@@ -16,7 +16,7 @@ import { withCids, STATUS, clearHistories } from './draft.js';
 import { roleSummary } from './roles.js';
 import { feedKind, mediumKind, toolbarStatus, showsChangeSet, ROLES, FIRST_CLASS_ROLES, roleWord, roleHint, keptRoleFolds, relLabel, linkRoleChoices, roleChoice, toggleRole, trackKey, isTrack, isPublisher, isPlaylist, isReadOnly, reviewHost, moveNote, byName, newFeedView, pageLevel, pagePath, publisherGroups, entryFeed, isReleaseEntry, moveRelease, moveTarget, pageStateView } from './shell.js';
 import { MenuControl } from './menu.js';
-import { isLiveItem, liveKey, liveDot, nextAction, canRecord, hasRecording, showSummary, statusLabel, grantActive, grantSummary, grantWriteText, grantBoxState, hostUsesSigner, OTHER_TYPE, typeIsSelected, typeMenuState, filledType, checkLine, checkTypeWarning, hasBadAddress, problemGroup, setLiveStreamType, viewAfterLiveGone, withoutLive } from './live.js';
+import { isLiveItem, liveKey, liveDot, nextAction, showSummary, statusLabel, grantActive, grantSummary, grantWriteText, grantBoxState, hostUsesSigner, OTHER_TYPE, typeIsSelected, typeMenuState, filledType, checkLine, checkTypeWarning, hasBadAddress, problemGroup, setLiveStreamType, viewAfterLiveGone, withoutLive } from './live.js';
 import { grantControl, draftBlockedNotice } from './apps.js';
 import { checkRows, unreadableRows, hasShowGrant, checkTexts, pageRefusalView, indexWarningView, refusalPageCandidates, linkedRefusalView, NEW_PAGE_CHOICE, guidChangeView, repairAddresses, wrongAddressSet, COPY_SHEET_TEXT, WAYS_SHEET_TEXT, proposalsPanelView, durationRow, durationReadText, pubDateRow, withDurations } from './feedcheck.js';
 import { plainAddress } from './media.js';
@@ -961,7 +961,6 @@ const FIELD_NOUN = {
   'live-image': 'the image of the show',
   artwork: 'the image',
   'track-audio': 'the audio file',
-  recording: 'the recording',
   lyrics: 'the lyrics file',
 };
 
@@ -4687,15 +4686,6 @@ function LivePage({ feed, model, update, bad, liveIndex, draft, go }) {
   const itemField = (name) => (value) => changeLive(set(live, 'item', set(live.item, name, value)));
   // A change that works on the current model, also after a long upload.
   const editLive = (edit) => update((m) => set(m, 'live_items', m.live_items.map((l) => (l._cid === live._cid ? edit(l) : l))));
-  // Before the first recording, the show has no audio file from before. The
-  // enclosure is then the stream (ADR 0255).
-  const recordingBefore = hasRecording(live) ? live.item : { ...live.item, enclosure: null, alternate_enclosures: [] };
-  const pickRecording = useFilePick(
-    'recording',
-    recordingBefore,
-    (_address, facts, source) => editLive((l) => set(l, 'item', withNewAudio(l.item, facts, needsMetadataRead(source)))),
-    (duration) => editLive((l) => set(l, 'item', set(l.item, 'duration_seconds', duration))),
-  );
   const stream = live.item.enclosure || { url: null, length: null, media_type: null };
   // A change of the stream. `make(current)` gives the fields to change. It
   // works on the current model, so that two changes in a row, such as the
@@ -4773,7 +4763,7 @@ function LivePage({ feed, model, update, bad, liveIndex, draft, go }) {
   const next = nextAction(live.status);
   const problems = (draft.liveProblems || []).filter((p) => p.guid === live.item.guid);
   // Each problem shows at the end of the group of its field (ADR 0173).
-  const problemLines = (group, field = null) => problems.filter((p) => problemGroup(p, !canRecord(live)) === group
+  const problemLines = (group, field = null) => problems.filter((p) => problemGroup(p) === group
     && (field === 'end' ? p.field === 'end' : field === 'other' ? p.field !== 'end' : true))
     .map((p) => html`<p class=${`live-line ${p.level === 'refusal' ? 'field-error' : 'field-warning'}`} key=${p.field + p.text}>${p.text}</p>`);
   const start = timeText(live.start);
@@ -4863,7 +4853,7 @@ function LivePage({ feed, model, update, bad, liveIndex, draft, go }) {
       </div>
     </section>
 
-    ${!canRecord(live) && html`<section class="page-section"><h2>Stream</h2>
+    <section class="page-section"><h2>Stream</h2>
       <div class="group">
         <${TextField} id=${`${id}-stream-url`} label="Stream address" type="url" address=${`live_items/${liveIndex}/item/enclosure/url`} bad=${bad}
           value=${stream.url} onChange=${changeAddress} />
@@ -4893,20 +4883,7 @@ function LivePage({ feed, model, update, bad, liveIndex, draft, go }) {
         </div>
         ${problemLines('stream')}
       </div>
-    </section>`}
-
-    ${canRecord(live) && html`<section class="page-section"><h2>Recording</h2>
-      <div class="group">
-        ${hasRecording(live)
-          ? html`<${Enclosure} id=${`${id}-recording`} path=${`live_items/${liveIndex}/item/`} bad=${bad} enclosure=${live.item.enclosure}
-              onChange=${itemField('enclosure')} pick=${pickRecording}
-              duration=${{ value: live.item.duration_seconds, sourceText: live.item.duration, onChange: itemField('duration_seconds') }} />
-            <${AlternateEnclosures} list=${live.item.alternate_enclosures} onChange=${itemField('alternate_enclosures')} />`
-          : html`<div class="field" ...${pickRecording.rootProps}><label for="choose-recording">Recording</label>
-              <div class="field-body"><${ChooseFile} pick=${pickRecording} /></div></div>`}
-      </div>
-      <p class="hint">Studio puts the audio file in the enclosure of the show. The stream address goes out of the draft.</p>
-    </section>`}
+    </section>
 
     <section class="page-section"><${ChangedHeading} path=${`live_items/${live._cid}/content_links`} label="Content links" />
       <div class="group">

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import {
-  liveKey, isLiveItem, canRecord, hasRecording, statusLabel, nextAction, showSummary,
+  liveKey, isLiveItem, statusLabel, nextAction, showSummary,
   grantLimit, grantActive, grantSummary, grantWriteText,
   hostUsesSigner, grantBoxState,
   OTHER_TYPE, typeIsSelected, typeMenuState, filledType, checkLine, checkTypeWarning, hasBadAddress, problemGroup, viewAfterLiveGone, withoutLive,
@@ -50,18 +50,14 @@ test('the summary line gives the status and the start time', () => {
   assert.equal(showSummary({ ...live, status: 'live' }, ''), 'Live now');
 });
 
-test('only an ended show can have a recording', () => {
-  assert.equal(canRecord({ ...live, status: 'ended' }), true);
-  assert.equal(canRecord(live), false);
-  assert.equal(canRecord({ ...live, status: 'live' }), false);
-});
-
-test('a recording is an enclosure with an audio type', () => {
-  const enclosure = (media_type) => ({ ...live, item: { ...live.item, enclosure: { url: 'https://example.com/a', length: '1', media_type } } });
-  assert.equal(hasRecording(live), false);
-  assert.equal(hasRecording(enclosure('application/x-mpegURL')), false);
-  assert.equal(hasRecording(enclosure('audio/mpeg')), true);
-  assert.equal(hasRecording({ ...live, item: { ...live.item, enclosure: { url: null, length: null, media_type: 'audio/mpeg' } } }), false);
+test('a live show has no recording (ADR 0308 items 1 and 3)', async () => {
+  const editor = await readFile(new URL('../ui/editor.js', import.meta.url), 'utf8');
+  const start = editor.indexOf('function LivePage(');
+  const page = editor.slice(start, editor.indexOf('\nfunction ', start));
+  assert.ok(!page.includes('<h2>Recording</h2>') && !page.includes("'recording'"),
+    'ADR 0308 item 1: a live show has no recording. Remove the section "Recording" and its file pick from LivePage in editor.js.');
+  assert.ok(page.includes('    <section class="page-section"><h2>Stream</h2>'),
+    'ADR 0308 item 3: the page of a show has the Stream section for each status. Remove the condition of the Stream section in LivePage.');
 });
 
 // ---- Show grants ----
@@ -229,14 +225,13 @@ test('a stream check warns about a selected type that does not agree (ADR 0162 i
 });
 
 test('each problem shows in the group of its field (ADR 0173)', () => {
-  const group = (field, hasStream = true) => problemGroup({ field }, hasStream);
+  const group = (field) => problemGroup({ field });
   assert.equal(group('start'), 'show');
   assert.equal(group('end'), 'show');
   assert.equal(group('stream'), 'stream');
   assert.equal(group('contentLink'), 'links');
   assert.equal(group('status'), 'status');
   assert.equal(group('later'), 'status', 'A field with no group shows in the Status section.');
-  assert.equal(group('stream', false), 'status', 'A show with a recording has no Stream section.');
 });
 
 test('end time warnings show below the end time field (ADR 0304 item 16)', async () => {

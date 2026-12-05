@@ -2995,9 +2995,8 @@ pub fn host_file_matches(
 /// live item: the `url` of an enclosure, the `uri` of a `podcast:source`,
 /// the `url` of the channel `image`, or the `href` of `itunes:image` of the
 /// channel or of an item (ADR 0032 item 10, ADR 0033 item 7, ADR 0036
-/// item 7 and item 10, ADR 0060). The recording of
-/// a live item is a file of the feed, as the audio of a track is (ADR 0255
-/// item 6).
+/// item 7 and item 10, ADR 0060). The enclosure of a live item is its
+/// stream. A live show has no recording (ADR 0308 item 1).
 #[must_use]
 pub fn feed_addresses(feed: &Feed) -> Vec<Cow<'_, str>> {
     let mut urls: Vec<Cow<'_, str>> = Vec::new();

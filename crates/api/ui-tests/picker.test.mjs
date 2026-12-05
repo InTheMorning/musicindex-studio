@@ -16,7 +16,7 @@ test('fieldKind gives the kind of each file field', () => {
   assert.equal(fieldKind('live-image'), 'image');
   assert.equal(fieldKind('artwork'), 'image');
   assert.equal(fieldKind('track-audio'), 'audio');
-  assert.equal(fieldKind('recording'), 'audio');
+  assert.equal(fieldKind('recording'), null, 'ADR 0308 item 6: a live show has no recording. Remove `recording` from KINDS in picker.js.');
   assert.equal(fieldKind('lyrics'), 'lyrics');
   assert.equal(fieldKind('title'), null);
 });

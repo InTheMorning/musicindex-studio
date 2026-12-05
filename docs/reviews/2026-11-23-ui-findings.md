@@ -1186,4 +1186,4 @@ Also asked on 2026-12-04: an ended show has no way to start again, by design (AD
 
 Operator choice (2026-12-04): option A. A live show has no recording. An ended show keeps its stream, its start and end times and its status. A recording is a normal track that the person adds to a release, as each other track. Evidence: the live item specification (`podcast-namespace/docs/tags/live-item.md`) gives no recording for an ended live item. Boostmebitch (`docs/downloads.md`) and Podverse refuse to download an ended live item, and a publisher puts a recording in a normal `<item>`. Thus the item 41 of [ADR 0303](../adr/0303-publisher-feeds-announcements-and-show-grants.md) changes, and the UI loses the section "Recording" and `hasRecording`.
 
-Status: decided. Next: an ADR that changes ADR 0303 item 41, and a task that removes the recording of a live show.
+Status: decided in [ADR 0308](../adr/0308-a-live-show-has-no-recording.md). [Task 288](../tasks/studio-v1-task-288-a-live-show-has-no-recording.md) removes the recording of a live show.

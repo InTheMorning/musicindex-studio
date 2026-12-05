@@ -6,6 +6,7 @@
 - Accepted: 2026-11-11 by the operator, through the questionnaire of task 100. The operator selected "At its own field".
 - Technical choices: items 2 and 3 are choices of the planning model.
 - Changes: [ADR 0161](0161-a-live-item-needs-a-stream-and-a-content-link-is-recommended.md) item 6, for the position of a problem on the page. The texts, the levels and the colors of item 6 stay.
+- Changed by: [ADR 0308](0308-a-live-show-has-no-recording.md) item 4, on 2026-12-04. Item 3: the page always has the Stream section, and a `stream` problem always shows in the Stream group.
 - Evidence: finding 3 of the [rc.21 findings](../reviews/2026-11-10-rc21-human-test-findings.md), and packet 100c of [task 100](../tasks/studio-v1-task-100-stream-type-fixes.md).
 
 ## Context

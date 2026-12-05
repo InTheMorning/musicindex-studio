@@ -5,15 +5,14 @@
 import { compareNames } from './shell.js';
 
 // The kind of each file field of ADR 0062 item 1. A cover is the cover of an
-// album, of a publisher feed or of a playlist. `recording` is the audio file
-// of a live show.
+// album, of a publisher feed or of a playlist. A live show has no recording
+// (ADR 0308 item 6).
 const KINDS = {
   cover: 'image',
   'track-image': 'image',
   'live-image': 'image',
   artwork: 'image',
   'track-audio': 'audio',
-  recording: 'audio',
   lyrics: 'lyrics',
 };
 

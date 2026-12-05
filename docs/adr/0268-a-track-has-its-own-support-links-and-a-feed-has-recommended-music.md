@@ -3,6 +3,7 @@
 - Status: Accepted
 - Date: 2026-11-26
 - Changed by: [ADR 0274](0274-a-text-names-a-music-feed-a-release.md) item 2, on 2026-11-29. Items 1 to 3: "Use the release support links" replaces "Use the album support links".
+- Changed by: [ADR 0306](0306-the-tab-payments-the-places-of-support-links-and-recommended-music-and-the-nostr-picture-of-a-credit.md) items 5 to 7, on 2026-12-04. Items 1 and 3: the track menu values are "Same as the release" and "Support links of this track". Item 5: "Recommended music" is at the end of the tab **Settings**.
 - Owner: operator
 - Accepted: 2026-11-26 by the operator, in a questionnaire with mockups. The operator selected these four options:
   - A menu in the track Credits section for the support links of a track (items 1 to 4).

@@ -162,7 +162,7 @@ export function missingRecipientLine(preview, leaveOut) {
   const recipients = (preview?.source_values || []).filter((value) => value.kind === 'recipient');
   if (Number(preview?.other_recipients) !== 0 || recipients.length === 0) return null;
   if (!recipients.every((value) => (leaveOut || []).includes(value.id))) return null;
-  return 'The release then has no payment recipient. Add your address on Value Routes after the make.';
+  return 'The release then has no payment recipient. Add your address on the tab Payments after the make.';
 }
 
 // The title of the group of the source host values (ADR 0291 item 9).

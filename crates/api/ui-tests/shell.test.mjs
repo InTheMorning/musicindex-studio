@@ -452,12 +452,12 @@ test('each tab segment has the width of the longest label', () => {
 
 test('the page of a feed gives the tabs of its type', () => {
   const tabs = (feed, view) => pageTabs(feed, { name: 'feed', id: feed.id, ...view }).map((tab) => tab.label);
-  const owner = 'ADR 0239 item 2: check pageTabs in shell.js.';
-  assert.deepEqual(tabs(album), ['Release', 'Live Shows', 'Value Routes', 'Credits', 'Files', 'Settings'], 'ADR 0275 item 1: pageTabs must give no tab check. Remove the tab from the lists in shell.js.');
+  const owner = 'ADR 0306 item 1: label the recipients tab Payments in pageTabs of crates/api/ui/shell.js.';
+  assert.deepEqual(tabs(album), ['Release', 'Live Shows', 'Payments', 'Credits', 'Files', 'Settings'], 'ADR 0275 item 1: pageTabs must give no tab check. Remove the tab from the lists in shell.js.');
   assert.equal(tabs({ ...album, kind_shown: 'single' })[0], 'Release', 'ADR 0225 item 1: the first tab does not show the kind. Check pageTabs in shell.js.');
   const artist = { ...publisher, publisher_roles: ['artist'], roles_confirmed: true };
-  assert.deepEqual(tabs(artist), ['Artist', 'Value Routes', 'Credits', 'Files', 'Settings'], owner);
-  assert.deepEqual(tabs({ ...album, medium: 'musicL' }), ['Playlist', 'Tracks', 'Value Routes', 'Files', 'Settings'], owner);
+  assert.deepEqual(tabs(artist), ['Artist', 'Payments', 'Credits', 'Files', 'Settings'], owner);
+  assert.deepEqual(tabs({ ...album, medium: 'musicL' }), ['Playlist', 'Tracks', 'Payments', 'Files', 'Settings'], owner);
   assert.deepEqual(tabs({ ...readOnly, medium: 'podcast' }), [], owner);
 });
 

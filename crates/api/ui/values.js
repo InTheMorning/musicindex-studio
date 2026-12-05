@@ -585,7 +585,7 @@ function Payments({ id, blocks, onChange, openAdd = false, onAddOpened, onEmptyC
     ${blocks.length > 1 && html`<p class="hint">This feed has ${blocks.length - 1} more payment block${blocks.length === 2 ? '' : 's'} here. Studio keeps ${blocks.length === 2 ? 'it' : 'them'} with no change.</p>`}`;
 }
 
-// The Value routes page of an album or a publisher feed: a section, not a
+// The Payments page of an album or a publisher feed: a section, not a
 // disclosure group (ADR 0029 item 9). `editor.js` puts this behind the Value
 // routes link row. A publisher feed has no tracks, so it shows no track hint
 // (ADR 0075).
@@ -599,7 +599,7 @@ export function AlbumPayments({ model, update, openAdd = false, onAddOpened, wro
   const showTemporary = model.values.length === 0 && (adding || openAdd);
   const saveTemporary = (values) => { setAdding(false); onChange(values); };
   return html`<section class="page-section">
-    <div class="section-head"><h2>Value routes</h2>
+    <div class="section-head"><h2>Payments</h2>
       ${model.values.length > 0 && html`<${ShareStack} recipients=${model.values[0].recipients} />`}</div>
     <div class="group">
       ${model.items.length > 0 && html`<p class="hint">These recipients get the payments for each track that has no recipients of its own.</p>`}
@@ -632,7 +632,7 @@ export function TrackPayments({ id, item, albumBlocks, onChange, noun = 'track' 
     if (await askConfirm(CONFIRMS.removeRecipients(noun))) onChange([]);
   };
   return html`<section class="page-section">
-    <div class="section-head"><h2>Value routes</h2>
+    <div class="section-head"><h2>Payments</h2>
       ${shown.length > 0 && html`<${ShareStack} recipients=${shown[0].recipients} />`}</div>
     <div class="group">
       ${blocks.length === 0 && adding

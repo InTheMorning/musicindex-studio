@@ -1831,7 +1831,7 @@ function MakeFeedForm({ connectors, feeds, startType, start = {}, onAdded, onKin
     </details></div>`;
   const submitRow = html`<${ErrorNotice} error=${formError.other} action="Studio could not make it." onRetry=${retry} />
     ${foundPage && html`<p class="hint">${foundPage.page.line}</p>`}
-    ${foundPage && foundPage.page.copiesRecipients && html`<p class="hint">${`The payments go to the recipients of ${foundPage.found.title}. Examine them on Value Routes before the write.`}</p>`}
+    ${foundPage && foundPage.page.copiesRecipients && html`<p class="hint">${`The payments go to the recipients of ${foundPage.found.title}. Examine them on the tab Payments before the write.`}</p>`}
     ${foundPage && foundPage.page.emptyLine && !typeNameLine && html`<p class="hint">${foundPage.page.emptyLine}</p>`}
     ${copyPreview && !copyPreview.failed && html`<p class="hint">${copyLine(copyPreview)}</p>`}
     ${copyPreview && !copyPreview.failed && copyPreview.op3 && html`<p class="hint">${sourceHostLine()}</p>`}
@@ -1848,7 +1848,7 @@ function MakeFeedForm({ connectors, feeds, startType, start = {}, onAdded, onKin
     ${copyPreview && !copyPreview.failed && missingRecipientLine(copyPreview, leaveOut) && html`<p class="hint">${missingRecipientLine(copyPreview, leaveOut)}</p>`}
     ${copyPreview && copyPreview.failed && html`<p class="hint">${`Studio could not read the feed file of ${copyPreview.title || ''}. No tracks and no payment recipients are copied.`}</p>`}
     ${copyPreview && !copyPreview.failed && card && copyPreview.author && copyPreview.author !== card.title
-      && html`<p class="hint">${`The payments go to the recipients of ${copyPreview.title || ''}. Examine them on Value Routes before the write.`}</p>`}
+      && html`<p class="hint">${`The payments go to the recipients of ${copyPreview.title || ''}. Examine them on the tab Payments before the write.`}</p>`}
     <div class="actions"><button class="button primary" type="submit" disabled=${busy || !ready}>
       ${busy ? fields.busyLabel : fields.button}</button></div>`;
   const titleField = html`<${Field} id="make-title" label=${typeNameFocus ? html`${fields.titleLabel} <span class="required-mark" aria-hidden="true">*</span>` : fields.titleLabel} required
@@ -2505,7 +2505,7 @@ function ReadOnlyFeed({ feed, onChanged, onRemoved, onListChanged }) {
 }
 
 // The names of the pages that are not the album page or a track.
-const PAGE_NAMES = { lives: 'Live shows', credits: 'Credits', check: 'Issues', settings: 'Settings', recipients: 'Value routes', files: 'Files', tracks: 'Tracks' };
+const PAGE_NAMES = { lives: 'Live shows', credits: 'Credits', check: 'Issues', settings: 'Settings', recipients: 'Payments', files: 'Files', tracks: 'Tracks' };
 
 // The keys of a segmented control (musicindex ADR 0051 R-SEG-1 item 7, ADR
 // 0157). The selected segment is the one Tab stop of the row, and the arrow

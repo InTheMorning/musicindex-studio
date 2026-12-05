@@ -270,7 +270,7 @@ function recipientText(recipient, amount) {
 
 // The rows of one change. A change that adds or removes a payment block with
 // recipients gives one row for each recipient, with its percentage (task 182).
-// The title is the title of the row on the Value Routes page.
+// The title is the title of the row on the Payments page.
 function rowsOf(group, change, profiles) {
   const value = change.op === 'added' ? change.new : change.op === 'removed' ? change.old : null;
   if (!isBlock(value) || value.recipients.length === 0) return [changeRow(group, change, profiles)];

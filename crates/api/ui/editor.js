@@ -3729,7 +3729,8 @@ const isLocked = (locked) => !!locked && (locked.value || '').trim().toLowerCase
 // and the two editor fields (ADR 0258 items 18 to 22, ADR 0258 item 37). An empty field gives `null`, so that
 // Studio writes no empty element. No field refuses a value that is not an
 // email address. The core removes the space at the ends of each text.
-function SettingsPage({ model, update, album, op3Tracks }) {
+// "Recommended music" and "License" are at the end (ADR 0306 items 5 and 8).
+function SettingsPage({ model, update, album, op3Tracks, feedId, bad }) {
   const { changedPlaces } = useContext(ChangeContext);
   const field = (name) => (value) => update((m) => set(m, name, value));
   const owner = model.owner || { name: null, email: null };
@@ -3797,6 +3798,11 @@ function SettingsPage({ model, update, album, op3Tracks }) {
         <${TextField} id="set-managing-editor" label="Managing editor" path="managing_editor" value=${model.managing_editor} onChange=${field('managing_editor')} />
         <${TextField} id="set-web-master" label="Webmaster" path="web_master" value=${model.web_master} onChange=${field('web_master')} />
       </div>
+    </section>`,
+    podroll: () => html`<${RecommendedMusic} model=${model} update=${update} feedId=${feedId} feedGuid=${model.podcast_guid} />`,
+    license: () => html`<section class="page-section"><${ChangedHeading} path="license" label="License" />
+      <div class="group"><${LicenseFields} license=${model.license} bad=${bad}
+        onChange=${(license, undoField) => update((m) => set(m, 'license', license), undoField)} /></div>
     </section>`,
   };
   return showSections(pageSequence('settings', { album }), shown);
@@ -4308,22 +4314,11 @@ function ArtworkSheet({ feed, model, update, bad, artwork, trackIndex, onClose }
   </dialog>`;
 }
 
-// The credits and links page: people, support links and the license, each
-// as a section (task 014c step 3). No wrapper: each section is a direct row
-// of .page (review of task 014c, defect 2).
-function CreditsPage({ model, update, bad, feedId }) {
+// The Credits page has the People section (ADR 0306 item 4).
+function CreditsPage({ model, update, bad }) {
   return html`<section class="page-section"><${ChangedHeading} path="persons" label="People" />
       <div class="group"><${Persons} prefix="ch" persons=${model.persons} bad=${bad}
         onChange=${(persons, undoField) => update((m) => set(m, 'persons', persons), undoField)} /></div>
-    </section>
-    <section class="page-section"><${ChangedHeading} path="fundings" label="Support links" />
-      <div class="group"><${Fundings} fundings=${model.fundings} bad=${bad}
-        onChange=${(fundings, undoField) => update((m) => set(m, 'fundings', fundings), undoField)} /></div>
-    </section>
-    <${RecommendedMusic} model=${model} update=${update} feedId=${feedId} feedGuid=${model.podcast_guid} />
-    <section class="page-section"><${ChangedHeading} path="license" label="License" />
-      <div class="group"><${LicenseFields} license=${model.license} bad=${bad}
-        onChange=${(license, undoField) => update((m) => set(m, 'license', license), undoField)} /></div>
     </section>`;
 }
 
@@ -4350,11 +4345,15 @@ function RecommendedMusic({ model, update, feedId, feedGuid }) {
   </section>`;
 }
 
-// The Value routes page: the album recipients, with no details around them
-// (task 014c step 3, ADR 0029 item 9). The page is at most 560 px wide
-// (ADR 0258 item 15).
-function RecipientsPage({ model, update, openAdd, onAddOpened, wrongAddresses }) {
-  return html`<div class="value-routes"><p class="hint">Value Routes tell podcast apps where to send the payments of listeners.</p><${AlbumPayments} model=${model} update=${update} openAdd=${openAdd} onAddOpened=${onAddOpened} wrongAddresses=${wrongAddresses} /></div>`;
+// The Payments page has payments and Support links (ADR 0306 item 3).
+// The page is at most 560 px wide (ADR 0258 item 15).
+function RecipientsPage({ model, update, bad, openAdd, onAddOpened, wrongAddresses }) {
+  return html`<div class="value-routes"><p class="hint">Podcast apps send the payments of listeners to the recipients on this tab.</p><${AlbumPayments} model=${model} update=${update} openAdd=${openAdd} onAddOpened=${onAddOpened} wrongAddresses=${wrongAddresses} />
+    <section class="page-section"><${ChangedHeading} path="fundings" label="Support links" />
+      <div class="group"><${Fundings} fundings=${model.fundings} bad=${bad}
+        onChange=${(fundings, undoField) => update((m) => set(m, 'fundings', fundings), undoField)} /></div>
+    </section>
+  </div>`;
 }
 
 // The media types of a lyrics file. A feed can have another value, and the
@@ -6395,7 +6394,7 @@ export function AlbumEditor({ feed, feeds, draft, view, go, adding, onAdding, im
   // write that gave each item a new client ID, the editor shows the album
   // page (task 014c, Architecture).
   if (page === 'settings') {
-    body = html`<${SettingsPage} model=${model} update=${update} album=${!publisher && !playlist}
+    body = html`<${SettingsPage} model=${model} update=${update} album=${!publisher && !playlist} feedId=${feed.id} bad=${draft.bad}
       op3Tracks=${draft.op3Tracks} />`;
   } else if (publisher && page !== 'files' && page !== 'credits' && page !== 'recipients') {
     body = html`<${PublisherPage} feed=${feed} feeds=${feeds} model=${model} update=${update} bad=${draft.bad}
@@ -6414,9 +6413,9 @@ export function AlbumEditor({ feed, feeds, draft, view, go, adding, onAdding, im
   } else if (page === 'lives' && !publisher && !playlist) {
     body = html`<${LiveShowsPage} feed=${feed} model=${model} go=${go} onAdding=${onAdding} />`;
   } else if (page === 'credits') {
-    body = html`<${CreditsPage} model=${model} update=${update} bad=${draft.bad} feedId=${feed.id} />`;
+    body = html`<${CreditsPage} model=${model} update=${update} bad=${draft.bad} />`;
   } else if (page === 'recipients') {
-    body = html`<${RecipientsPage} model=${model} update=${update} openAdd=${addRecipient} onAddOpened=${onAddRecipientOpened} wrongAddresses=${wrongAddressSet(check.check)} />`;
+    body = html`<${RecipientsPage} model=${model} update=${update} bad=${draft.bad} openAdd=${addRecipient} onAddOpened=${onAddRecipientOpened} wrongAddresses=${wrongAddressSet(check.check)} />`;
   } else if (page === 'files') {
     body = html`<${FilesPage} feed=${feed} connectors=${connectors} onOpsChanged=${onOpsChanged} reloadKey=${filesReloadKey}
       differences=${differences} onRescan=${onRescan} />`;

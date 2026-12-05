@@ -232,8 +232,15 @@ test('release credits replace the author field and the linked pages section', ()
   }
 });
 
+test('Payments and Settings give the moved sections in order', () => {
+  const owner = 'ADR 0306 items 3, 5 and 8: put Support links on Payments, then put Recommended music and License at the end of Settings. Fix pages.js and editor.js.';
+  assert.deepEqual(pageSequence('recipients').map(({ id }) => id), ['payments', 'fundings'], owner);
+  assert.deepEqual(pageSequence('settings', { album: true }).slice(-2).map(({ id }) => id), ['podroll', 'license'], owner);
+  assert.deepEqual(pageSequence('settings').slice(-2).map(({ id }) => id), ['podroll', 'license'], owner);
+});
+
 test('a feed page tab counts the changed places of its fields (ADR 0301 items 7 and 8)', () => {
-  const fix = 'ADR 0301 item 7: map each top-level model field to its tab in FEED_TAB_FIELDS of crates/api/ui/pages.js.';
+  const fix = 'ADR 0306 item 9 and ADR 0301 item 7: map fundings to recipients in FEED_TAB_FIELDS of crates/api/ui/pages.js.';
   const places = {
     fields: ['title', 'values/0/split', 'persons/c1/role', 'persons/c1/group', 'language', 'live_items/l1/status', 'remote_items/r1/feed_guid', 'items/t1/title'],
     new_entries: ['fundings/f1'],
@@ -241,11 +248,18 @@ test('a feed page tab counts the changed places of its fields (ADR 0301 items 7 
   };
   const album = ['album', 'lives', 'recipients', 'credits', 'files', 'settings'];
   assert.deepEqual(Object.fromEntries(feedTabChangeCounts(places, album)),
-    { album: 3, recipients: 1, credits: 2, settings: 1, lives: 1 }, fix);
+    { album: 3, recipients: 2, credits: 1, settings: 1, lives: 1 }, fix);
   const playlist = ['album', 'tracks', 'recipients', 'files', 'settings'];
   const counts = feedTabChangeCounts(places, playlist);
   assert.equal(counts.get('tracks'), 1, `${fix} A playlist edits remote_items on the tab "Tracks".`);
-  assert.equal(counts.get('album'), 5, `${fix} A field whose tab the page does not have counts on the first tab.`);
+  assert.equal(counts.get('album'), 4, `${fix} A field whose tab the page does not have counts on the first tab.`);
   assert.equal(counts.get('files'), undefined, `${fix} The tab "Files" edits no field of the model.`);
   assert.equal(feedTabChangeCounts(places, []).size, 0, fix);
+});
+
+test('feed changes count on the new tabs', () => {
+  const owner = 'ADR 0306 item 9: map fundings to recipients, and podroll and license to settings in FEED_TAB_FIELDS of crates/api/ui/pages.js.';
+  const places = { fields: ['fundings/f1/title', 'podroll/remote_items/r1/title', 'license/identifier'], new_entries: [], removed_from: [] };
+  const counts = feedTabChangeCounts(places, ['album', 'recipients', 'credits', 'files', 'settings']);
+  assert.deepEqual(Object.fromEntries(counts), { recipients: 1, settings: 2 }, owner);
 });

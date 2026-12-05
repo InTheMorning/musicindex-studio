@@ -13,7 +13,7 @@ test('feed terms have their task 184 hints', () => {
     'The artist name that podcast apps show.',
     'The name that podcast apps show for this page.',
     'Tells podcast apps that the feed changed, so that they show the change in minutes.',
-    'Value Routes tell podcast apps where to send the payments of listeners.',
+    'Podcast apps send the payments of listeners to the recipients on this tab.',
   ]) {
     assert.ok(editor.includes(hint), `editor.js must include: ${hint}`);
   }

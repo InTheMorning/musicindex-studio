@@ -44,6 +44,12 @@ const PAGES = {
     { id: 'locked', tier: 'setup' },
     ...(album ? [{ id: 'op3', tier: 'setup' }] : []),
     { id: 'editors', tier: 'setup' },
+    { id: 'podroll', tier: 'limits' },
+    { id: 'license', tier: 'limits' },
+  ],
+  recipients: () => [
+    { id: 'payments', tier: 'content' },
+    { id: 'fundings', tier: 'details' },
   ],
   track: () => [
     { id: 'track', tier: 'identity', tab: 'track', fields: ['title', 'audio', 'alternates', 'artwork', 'description'] },
@@ -143,7 +149,7 @@ export function trackTabChangeCounts(changedPlaces, cid) {
 // album edits in the section "Publishers" of its first tab.
 const FEED_TAB_FIELDS = {
   values: 'recipients',
-  persons: 'credits', fundings: 'credits', license: 'credits', podroll: 'credits',
+  persons: 'credits', fundings: 'recipients', license: 'settings', podroll: 'settings',
   live_items: 'lives',
   remote_items: 'tracks',
   language: 'settings', keywords: 'settings', owner: 'settings', locked: 'settings', op3: 'settings',

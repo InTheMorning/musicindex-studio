@@ -8,7 +8,7 @@ test('ADR 0292 items 1 and 2: the copy form names a missing recipient', () => {
     other_recipients: 0,
     source_values: [{ id: 'recipient:a', kind: 'recipient' }, { id: 'recipient:b', kind: 'recipient' }],
   };
-  assert.equal(missingRecipientLine(preview, ['recipient:a', 'recipient:b']), 'The release then has no payment recipient. Add your address on Value Routes after the make.', owner);
+  assert.equal(missingRecipientLine(preview, ['recipient:a', 'recipient:b']), 'The release then has no payment recipient. Add your address on the tab Payments after the make.', owner);
   assert.equal(missingRecipientLine(preview, ['recipient:a']), null, owner);
   assert.equal(missingRecipientLine({ ...preview, other_recipients: 1 }, ['recipient:a', 'recipient:b']), null, owner);
 });

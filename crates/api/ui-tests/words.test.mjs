@@ -188,3 +188,13 @@ test('no UI text names a connector with the word host alone', () => {
     `ADR 0092 item 2: a UI text names a connector with the word "host" alone. Write "file host" or "file hosts". `
     + `If the text names the role host or a network name, add it to HOST_ALLOWED in crates/api/ui-tests/words.test.mjs. Found: ${found.join(', ')}`);
 });
+
+test('the Payments page text does not use the old tab name', () => {
+  const owner = 'ADR 0306 items 1 and 2: use Payments for the tab, the page and its heading. Fix the text in the file that the message names.';
+  for (const name of readdirSync(uiDir).filter((file) => file.endsWith('.js'))) {
+    const source = readFileSync(new URL(name, uiDir), 'utf8');
+    for (const segment of textSegments(source, false)) {
+      assert.doesNotMatch(segment.text, /value routes/i, `${owner} Found in ${name}.`);
+    }
+  }
+});

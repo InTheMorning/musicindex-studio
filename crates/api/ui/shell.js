@@ -291,7 +291,7 @@ export function pageTabs(feed, view) {
   // kind (ADR 0225 item 1).
   const release = (feed.medium || '').toLowerCase() === 'music';
   const first = { page: 'album', label: release ? 'Release' : feedKind(feed).label };
-  const routes = { page: 'recipients', label: 'Value Routes' };
+  const routes = { page: 'recipients', label: 'Payments' };
   const credits = { page: 'credits', label: 'Credits' };
   const files = { page: 'files', label: 'Files' };
   const settings = { page: 'settings', label: 'Settings' };

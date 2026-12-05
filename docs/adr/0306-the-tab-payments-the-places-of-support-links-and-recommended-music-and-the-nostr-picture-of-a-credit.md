@@ -7,7 +7,7 @@
 - Technical choices: items 4, 9 and 13 are choices of the main session. The operator can change each of them.
 - Bar: crosses modules (the tabs of `shell.js`, the sections of `pages.js`, the count map of ADR 0301, the track menu and the credit form). It also prevents an opposite choice by mistake: without this record, an agent keeps "Value Routes" because ADR 0305 item 46 names it.
 - Changes: [ADR 0305](0305-shell-and-navigation.md) items 46 and 51. The tab "Value Routes" is "Payments" (items 1 and 2).
-- Changes: [ADR 0258](0258-the-shell-and-the-editor-pages.md) item 15. The page is "Payments" (item 2).
+- Changes: [ADR 0258](../archive/adr/0258-the-shell-and-the-editor-pages.md) item 15. The page is "Payments" (item 2).
 - Changes: [ADR 0268](0268-a-track-has-its-own-support-links-and-a-feed-has-recommended-music.md) items 1, 3 and 5. The track menu has new values, and "Recommended music" is on the tab **Settings** (items 5 to 9).
 - Uses: musicindex ADR 0085 R-WORD-2 (`../musicindex` commit 562689e): the section or tab of `podcast:value` is "Payments" on a release and on a track. Studio follows it and makes no word rule.
 - Uses: the glossary row "Website (of a person)" of `../musicindex/docs/glossary.md` (commit 8591fb2, musicindex ADR 0087): the field of the `href` of `podcast:person` is "Website". Studio follows it and makes no word rule (item 10).
@@ -38,7 +38,7 @@ The shared records of the orchestrator give the words. The drawings of 2026-12-0
 5. The sections "Recommended music" and "License" move to the end of the tab **Settings**, after the settings of each feed, in this sequence. This changes ADR 0268 item 5.
 6. The support links of a track stay in the tab **Credits** of the track, because there they belong to the credit of the artist.
 7. The menu "Support links" of a track has the values "Same as the release" and "Support links of this track". "Support links of this track" is the old value "Support links for this track" of ADR 0268 item 3, and "Same as the release" is the old value "Use the release support links" of ADR 0268 item 1, as ADR 0274 item 2 changed it. Each value keeps its function.
-8. `pages.js` gives each new place (ADR 0258 items 30 to 41). The tiers of the moved sections keep the tier sequence of ADR 0305 item 61.
+8. `pages.js` gives each new place (ADR 0311 items 30 to 41). The tiers of the moved sections keep the tier sequence of ADR 0305 item 61.
 9. The count of a tab (ADR 0301 item 8) follows the new places. `fundings` counts on the tab **Payments**. `podroll` and `license` count on the tab **Settings**. This is a choice of the main session, because the count map must name the tab that shows the field.
 
 ### The Website And The Nostr Picture Of A Credit (Finding 77)

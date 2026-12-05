@@ -8,7 +8,7 @@
 - Supersedes: [ADR 0286](../archive/adr/0286-a-role-change-that-moves-a-page-asks-first.md), A Role Change That Moves A Page Asks First.
 - Changes: [ADR 0019](0019-select-a-feed-from-the-host.md) item 3. A list has a depth of 6 folders and 5000 files (item 116).
 - Changes: [ADR 0207](0207-recipients-change-sets-and-wallets.md) items 10 and 27. The sheet of Use the LNURL Address lists only the feeds that change (item 113). Discard of a change of the Catalog also puts back the kept links (item 92).
-- Changes: [ADR 0258](0258-the-shell-and-the-editor-pages.md) items 1 to 4, 13 and 14. Overview replaces Releases in the panel and as the start page (items 27 and 28). The narrow stack starts on Overview, and the button that opens the outline page has the name "‹ Sections" (item 112).
+- Changes: [ADR 0258](../archive/adr/0258-the-shell-and-the-editor-pages.md) items 1 to 4, 13 and 14. Overview replaces Releases in the panel and as the start page (items 27 and 28). The narrow stack starts on Overview, and the button that opens the outline page has the name "‹ Sections" (item 112).
 - Changes: [ADR 0255](../archive/adr/0255-publisher-feeds-announcements-and-show-grants.md) item 10. A new link goes first in the channel of the page, not at the end (item 75).
 - Changes: [ADR 0259](0259-studio-checks-each-feed-and-the-left-panel-marks-its-state.md) items 1, 2, 5, 11, 18, 19 and 23. The checks of Releases run when Overview opens (item 28).
 - Changes: [ADR 0260](0260-the-welcome-page-and-the-first-steps.md) item 1. When Overview is empty, the Welcome page shows (item 27).

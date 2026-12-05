@@ -1033,7 +1033,7 @@ Operator choice (2026-12-03):
 - The support links of a track stay in its tab **Credits**, because there they belong to the credit of the artist. The label can get a clearer name.
 - "Recommended music" and "License" go to the tab **Settings** of the release.
 
-Recommendation: show a drawing first. `pages.js` owns the sequence of each editor page ([ADR 0258](../adr/0258-the-shell-and-the-editor-pages.md) items 30 to 41), so an ADR gives the new places.
+Recommendation: show a drawing first. `pages.js` owns the sequence of each editor page ([ADR 0258](../archive/adr/0258-the-shell-and-the-editor-pages.md) items 30 to 41), so an ADR gives the new places.
 
 Shared words (orchestrator, 2026-12-03): Studio owns the text of the track menu while it keeps the term "Support links", for example "Support links of this track". A text that replaces the term needs the orchestrator first (glossary row 141, musicindex ADR 0100).
 

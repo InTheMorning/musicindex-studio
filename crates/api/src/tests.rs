@@ -6972,7 +6972,7 @@ async fn a_draft_is_edited_examined_written_and_rolled_back() {
     assert_eq!(status, StatusCode::NOT_FOUND);
 }
 
-/// ADR 0258 item 23: a track that uses the album credits has no persons. A
+/// ADR 0311 item 23: a track that uses the album credits has no persons. A
 /// save with an empty list removes each item `podcast:person` and keeps the
 /// channel persons.
 #[tokio::test]
@@ -7891,14 +7891,14 @@ fn each_background_uses_a_token() {
     }
 }
 
-/// ADR 0258 item 5: no page is a placeholder. The text "Select a feed" was
+/// ADR 0311 item 5: no page is a placeholder. The text "Select a feed" was
 /// the placeholder of the editor area, so no UI file may show it again.
 #[test]
 fn no_ui_file_has_the_select_a_feed_placeholder() {
     for (name, text) in crate::ui::text_files() {
         assert!(
             !text.contains("Select a feed"),
-            "ADR 0258 item 5: {name} shows the placeholder \"Select a feed\". Show the \
+            "ADR 0311 item 5: {name} shows the placeholder \"Select a feed\". Show the \
              Releases page, or the feed that is open, instead."
         );
     }

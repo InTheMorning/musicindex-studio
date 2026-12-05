@@ -1,4 +1,4 @@
-> Archived: superseded by [ADR 0258](../../adr/0258-the-shell-and-the-editor-pages.md) on 2026-11-25. The new ADR restates each live rule and gives its Item Map.
+> Archived: superseded by [ADR 0258](0258-the-shell-and-the-editor-pages.md) on 2026-11-25. The new ADR restates each live rule and gives its Item Map.
 
 # ADR 0206: The Shell And The Editor Pages
 

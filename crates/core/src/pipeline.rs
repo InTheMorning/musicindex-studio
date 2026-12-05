@@ -2723,7 +2723,7 @@ fn keep_cover_form(current: &Feed, sent: &mut Feed) {
     }
 }
 
-/// Keep the form of each `itunes:explicit` text (ADR 0258 item 19). The UI
+/// Keep the form of each `itunes:explicit` text (ADR 0311 item 19). The UI
 /// sends `true` or `false`. A sent value that differs from the draft value
 /// becomes `yes` or `no` when the draft value is `yes` or `no` in any letter
 /// case, after a trim. A capital first letter of the draft value stays a

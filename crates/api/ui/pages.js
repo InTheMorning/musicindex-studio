@@ -1,5 +1,5 @@
 // The sequence, the tiers and the fields of the sections of each page
-// (ADR 0071, ADR 0258, ADR 0042). This list is the sequence of the pages. The
+// (ADR 0071, ADR 0311, ADR 0042). This list is the sequence of the pages. The
 // functions have no Preact and no browser state. `editor.js` maps each ID to a
 // render function.
 import { countedPlaces } from './changemark.js';
@@ -53,7 +53,7 @@ const PAGES = {
   ],
   track: () => [
     // The date is on the tab Track, because **Open the Track** of the finding
-    // `no_pub_date` opens that tab (UI finding 111, ADR 0258 item 38).
+    // `no_pub_date` opens that tab (UI finding 111, ADR 0311 item 38).
     { id: 'track', tier: 'identity', tab: 'track', fields: ['title', 'audio', 'alternates', 'pub_date', 'artwork', 'description'] },
     { id: 'credits', tier: 'details', tab: 'credits' },
     { id: 'lyrics', tier: 'details', tab: 'lyrics' },

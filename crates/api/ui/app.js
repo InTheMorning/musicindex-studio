@@ -2292,12 +2292,12 @@ function useNarrow() {
   return useMedia('(max-width: 760px)');
 }
 
-// The back and forward state of the shell, for each Bar (ADR 0258 item 10).
+// The back and forward state of the shell, for each Bar (ADR 0311 item 10).
 export const NavContext = createContext(null);
 
 // The toolbar of a screen. Each screen gives its own content, such as a
 // title or a breadcrumb, after the back control. The root page has no back
-// control (ADR 0258 item 13), so `back` is false there. The kind of pointer
+// control (ADR 0311 item 13), so `back` is false there. The kind of pointer
 // sets the back control: `‹ ›` with a mouse, and one circular `‹` named
 // "Back" by touch (musicindex ADR 0080 R-NAV-2 and R-NAV-3,
 // R-PROFILE-1).
@@ -3963,12 +3963,12 @@ function ChangeSetPage({ id, go, onChanged, feeds, connectors, catalogUndo, retu
   </section></div>`;
 }
 
-// The left panel (ADR 0258 items 1, 6 and 7). It shows the destinations, or
+// The left panel (ADR 0311 items 1, 6 and 7). It shows the destinations, or
 // the outline of the open feed, and file hosts, Settings and Lock Studio at the
 // bottom. `panel` is the value of `leftPanel()`. Only the scroll area scrolls,
 // so that the brand and the footer stay in view (visual check of task 022).
 // At 760 px or less the left panel is not shown: its content is the root
-// page and the outline page of the stack (ADR 0258 item 13, musicindex ADR
+// page and the outline page of the stack (ADR 0311 item 13, musicindex ADR
 // 0030 R-SHELL-2).
 function LeftPanel({ panel, draft, changedFeeds, go, showReleases, onAdding, onImporting, onAddFeedRow, onLock, collections }) {
   if (panel.kind === 'destinations') {
@@ -4133,7 +4133,7 @@ function AddTreeRow({ item, attrs, onAdd }) {
     <span class="num">＋</span><span class="row-label">${item.label}</span></button>`;
 }
 
-// The outline of an open feed (ADR 0258 item 7): the cover, the title and the
+// The outline of an open feed (ADR 0311 item 7): the cover, the title and the
 // type label, then one row for each item. The left panel shows it at a wide
 // width, and the outline page shows it at a narrow width. `showReleases` is
 // given at a wide width only, where the item "Releases" is in the panel.
@@ -4296,7 +4296,7 @@ function RootPage({ panel, go, onLock, collections }) {
   </div>`;
 }
 
-// The outline page of a narrow window (ADR 0258 item 14). Its bar has the
+// The outline page of a narrow window (ADR 0311 item 14). Its bar has the
 // back control, the title of the feed and the draft toolbar of the feed.
 function OutlinePage({ feed, panel, draft, changedFeeds, feeds, go, onAdding, onImporting, onAddFeedRow, onChanged, onListChanged, connectors }) {
   // A file host operation can change the draft XML. After it, the shell saves the
@@ -4670,7 +4670,7 @@ export function AddFeedRowSheet({ open, connectors, feeds, start, onAdded, onCon
     onClose=${() => { setFound(null); onClose(); }} />`;
 }
 
-// The navigation state of the session (ADR 0258 item 9). A reload keeps it
+// The navigation state of the session (ADR 0311 item 9). A reload keeps it
 // in session storage. If the read fails, or the state is not valid, Studio
 // starts again at Overview. An old record of the page Releases opens Overview
 // (ADR 0263 item 8).
@@ -4882,7 +4882,7 @@ function Shell({ vault, onLock, version }) {
     addEventListener('popstate', onPop);
     return () => removeEventListener('popstate', onPop);
   }, []);
-  // A change of width makes the state of the new width (ADR 0258 item 14).
+  // A change of width makes the state of the new width (ADR 0311 item 14).
   // The current view stays. A state that already fits the width is kept.
   useEffect(() => {
     const current = navRef.current;

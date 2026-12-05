@@ -1578,8 +1578,13 @@ test('UI finding 116: the notice of a feed with no file names its kind', () => {
   assert.equal(noFileNotice({ medium: 'music' }), 'The file host has no file for this release yet.', fix);
 });
 
-test('UI finding 117: an image row with no loaded image shows a tile', () => {
+test('UI finding 117: an image row with no loaded image shows a tile with the logo mark', () => {
   const css = readFileSync(new URL('../ui/styles.css', import.meta.url), 'utf8');
-  assert.match(css, /span\.row-preview \{ background: var\(--level-3\); \}/,
+  const editor = readFileSync(new URL('../ui/editor.js', import.meta.url), 'utf8');
+  assert.match(css, /span\.row-preview \{[^}]*background: var\(--level-3\);/,
     'UI finding 117: an empty row preview needs a background, or the row looks indented. Fix styles.css.');
+  assert.match(css, /span\.row-preview \.mark \{/,
+    'UI finding 117: the empty row preview shows the logo mark. Add the rule span.row-preview .mark to styles.css.');
+  assert.match(editor, /<span class="row-preview" aria-hidden="true"><span class="mark"/,
+    'UI finding 117: ArtworkRow in editor.js puts the logo mark in the empty row preview.');
 });

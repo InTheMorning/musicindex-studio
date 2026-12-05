@@ -1386,7 +1386,7 @@ Evidence: the label "Artwork" starts about 35 px to the right of the labels "Tit
 
 Cause: the space is the image tile of the row. The tile has no background, and the image does not load offline.
 
-Recommendation: defect. Status: corrected. `span.row-preview` has the background `--level-3`, so the tile shows when it has no image. A test in `shell.test.mjs` checks the rule.
+Recommendation: defect. Status: corrected. `span.row-preview` has the background `--level-3` and the logo mark in the color of the kind, as the other image tiles. Operator choice, 2026-12-05: the logo, not an empty tile. A test in `shell.test.mjs` checks the rule.
 
 ### Finding 118: at 390 px, the status "Not saved. Undo" covers "Back" and "Destinations"
 

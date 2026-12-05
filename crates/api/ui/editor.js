@@ -3521,14 +3521,15 @@ function CoverField({ id, model, update, bad }) {
 }
 
 // The row "Artwork" of a page. It opens the Artwork sheet (ADR 0070 item 9)
-// and shows the image of the page (ADR 0147 item 2).
-function ArtworkRow({ summary, image, onOpen, changed = false }) {
+// and shows the image of the page (ADR 0147 item 2). When the image does not
+// load, the tile shows the logo mark in `glow` (UI finding 117).
+function ArtworkRow({ summary, image, onOpen, changed = false, glow = 'var(--c-feed)' }) {
   const { src } = useImage(image || null);
   const changedPlaces = useContext(ChangeContext).changedPlaces;
   const paths = ['image', 'rss_image/url', 'images'];
   const count = changeCountForPaths(paths, changedPlaces);
   return html`<div class=${changed ? 'changed-field' : undefined}><button class="link-row" type="button" onClick=${onOpen}>
-      ${src ? html`<img class="row-preview" src=${src} alt="" />` : image && html`<span class="row-preview" aria-hidden="true"></span>`}
+      ${src ? html`<img class="row-preview" src=${src} alt="" />` : image && html`<span class="row-preview" aria-hidden="true"><span class="mark" style=${{ '--glow': glow }}></span></span>`}
       <span class="label">Artwork${count > 0 && html` <${ChangedCount} paths=${paths} label="Artwork" />`}</span><span class="summary">${summary}</span>
       <span class="go" aria-hidden="true">›</span>
     </button></div>`;
@@ -4505,7 +4506,7 @@ function TrackPage({ feed, model, update, bad, trackIndex, go, onArtwork, view }
             const imagesPath = `${changedPath}/images`;
             const changed = isChangedField(`${changedPath}/image`, changedPlaces)
               || isChangedEntry(imagesPath, changedPlaces) || isChangedList(imagesPath, changedPlaces);
-            return html`<${ArtworkRow} summary=${artworkSummary(item, 'track')} image=${artworkPreview(item, 'track', model)} changed=${changed} onOpen=${() => onArtwork({ kind: 'track', key: trackKey(item) })} />`;
+            return html`<${ArtworkRow} summary=${artworkSummary(item, 'track')} image=${artworkPreview(item, 'track', model)} changed=${changed} glow="var(--c-track)" onOpen=${() => onArtwork({ kind: 'track', key: trackKey(item) })} />`;
           },
           description: () => html`<${TextArea} id=${`${id}-description`} label="Description" path=${`${changedPath}/description`} value=${item.description} onChange=${change('description')} />`,
         })}

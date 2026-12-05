@@ -4,7 +4,7 @@ Plan: [Studio v1 phase plan](../plans/studio-v1-phase-plan.md), "Levels And Move
 Decisions: [ADR 0263](../archive/adr/0263-overview-is-the-start-page-and-each-page-keeps-the-sequence-of-its-feed.md) items 1 to 18. [ADR 0264](../archive/adr/0264-overview-groups-the-releases-below-label-artist-and-curator-headings.md) items 1 to 8 replace ADR 0263 items 5 and 7 on Overview.
 Mockup: `.studio-dev/design-brief/prototype/overview.html`. Git ignores it.
 
-Status: Packets 256a to 256d are built. The visual checks of the operator are open.
+Status: Packets 256a to 256d are built. The visual checks passed on 2026-12-05 (see the visual list).
 
 Operator choices (the main session, in the approved ADR 0263):
 
@@ -125,6 +125,15 @@ Visual (the main session with screenshots and `$edges()`, then the operator):
 - A drag of a release row with the insertion line, in the release binary.
 - A curator row with its playlists, and "No curator yet".
 - The menu **⋯** of a release row at 390 px.
+
+Result: On 2026-12-05, the operator asked the agent to do this check. The agent used the release binary of `91a687f` in WebKitGTK on Xvfb (harness `.studio-dev/hc-1205`, not committed).
+
+- The data was the walk data `.studio-dev/286c-review-data`.
+- Overview passed in Light and Dark at 1280 px and at 390 px, with the label, "Independent" and artist headings and the tiles.
+- The curator part shows "Artist Z → Night Mix" and "No curator yet → Loose Mix".
+- A drag of "Album 3" above "Album 1" in the release binary showed the insertion line and the dimmed row, and then "Saved, not written".
+- At 390 px, the menu **⋯** of a release row gives Move Down, Move to the Bottom, Change Roles… and Remove from This Page.
+- The check found [finding 110](../reviews/2026-11-23-ui-findings.md). No visual check of this task is open.
 
 ## Stop And Ask When
 

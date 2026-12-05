@@ -6,26 +6,23 @@ This runbook makes no rule. Each check names its owner: a task file, a review fi
 
 When a check passes, record the result in its owner and remove the item here in the same change. When a task adds a human check, add the item here in the same change.
 
-## State On 2026-12-03
+## State On 2026-12-05
 
-- The tag `v0.1.0-rc.34` is on `7f3811e`. The server runs `0.1.0-rc.34`.
-- Local `main` has tasks 263 to 279 after the tag. These commits are not pushed. On 2026-12-03 the operator passed the six desktop checks of tasks 263, 268, 269, 270, 271 and 274 with the rc.35 release binary. The check of finding 87 (rc.34 step 5) passed with the release binary of `88e72fb`.
+- The tag `v0.1.0-rc.35` is on `2293211`, and `origin/main` has it. A release that the operator wrote with the server on 2026-12-04 has the writer line "Music Index Studio 0.1.0-rc.35" ([finding 104](../reviews/2026-11-23-ui-findings.md)). Thus the server possibly runs rc.35.
+- Local `main` has 151 commits after the tag. These commits are not pushed.
+- On 2026-12-05, the operator asked the agent to do the desktop checks of tasks 252, 253, 254, 256, 258, 261 and 289. The agent used the release binary of `91a687f` on Xvfb. Each owner has the result. The checks found findings 104 to 110 in [the UI findings](../reviews/2026-11-23-ui-findings.md). The second **Undo** of task 252 waits for the correction of finding 106. That check is an agent check, so it is not in this runbook.
 - The agent environment has no GitHub login and no SSH access to GitHub. The operator does each push, each release and each deploy.
 
-## Desktop App, Release Binary Of rc.34 Or Later
+## Desktop App, Release Binary Of `91a687f` Or Later
 
-1. Task 261: the track Credits section and "Recommended music" in Light and in Dark, at 1280 px and at 390 px. **Find the GUID** with the public Music Index. Task 264 removed the tab **Issues**, so open the row "Feed check" and its sheet for the Warning.
-   - Owner: [task 261](../tasks/studio-v1-task-261-track-support-links-and-recommended-music.md), "Visual checks".
-2. Task 252: the first tab of a release with the alias open, in Light and in Dark, at 1280 px and at 390 px. A change of **Label**, then of **Publisher**, the notice, then **Undo**.
-   - Owner: [task 252](../tasks/studio-v1-task-252-the-artist-label-and-publisher-fields-of-a-release.md), "Visual".
-3. Task 253: the Catalog tree in Light and in Dark, at 1280 px and at 390 px. It shows an open publisher, a label and an artist below two labels. The page of a label with its path, its head and its groups.
-   - Owner: [task 253](../tasks/studio-v1-task-253-the-catalog-tree-and-the-word-publisher.md), "Visual".
-4. Task 254: step 4 items 2 to 5 of [the walk of 2026-11-26](../reviews/2026-11-26-human-check-walk.md). The sheet "Change label…" in Light and in Dark, at 1280 px and at 390 px. The Add sheet with three groups.
-   - Owner: [task 254](../tasks/studio-v1-task-254-the-sheets-of-a-catalog-change-review-and-drag-and-drop.md) and [the check of task 254](../reviews/2026-11-25-task-254-check.md), "State Of The Check".
-5. Tasks 256 and 258: Overview with label, artist and curator headings, in Light and in Dark, at 1280 px and at 390 px. A drag of a release row with the insertion line. A curator row with its playlists, and "No curator yet". The menu **⋯** of a release row at 390 px.
-   - Owner: [task 256](../tasks/studio-v1-task-256-overview-and-the-sequence-of-a-page.md), "Visual", and [task 258](../tasks/studio-v1-task-258-a-curator-link-holds-a-playlist.md).
-6. rc.30 step 8: in the installed app, KeePassXC shows the program path.
+1. rc.30 step 8: in the installed app, KeePassXC shows the program path.
    - Owner: [the checks of rc.30](../reviews/2026-11-21-rc30-checks.md) and [the desktop walk of 2026-11-23](../reviews/2026-11-23-desktop-check-walk.md), row 14.
+2. Task 284: retire a release on a real file host. The Retire block shows its steps before the write, within the 10 minutes and after them.
+   - Owner: [task 284](../tasks/studio-v1-task-284-the-retire-findings-of-the-rc35-check.md), "Visual Acceptance Criteria".
+3. Task 285: open the test release again in the four apps of the research note.
+   - Owner: [task 285](../tasks/studio-v1-task-285-track-dates-date-findings-and-the-end-of-a-show.md), "Visual Acceptance Criteria", and open point 1 of ADR 0304.
+4. Task 287: change a release outside Studio after Studio has an earlier copy of it. Then start Studio. The notice and the sheet "What changed outside Studio" give the count and the lines of the change. On 2026-12-05 the first start after the migration showed the notice with no earlier copy ([finding 104](../reviews/2026-11-23-ui-findings.md)), so this part stays open.
+   - Owner: [task 287](../tasks/studio-v1-task-287-the-start-notice-and-what-changed-outside-studio.md), "Status".
 
 ## Server
 
@@ -69,7 +66,8 @@ This check needs an account that the operator does not have:
 | Necessary item | Why | Supply |
 | --- | --- | --- |
 | A GitHub login, or the operator, for each push and release | The agent environment has no GitHub login and no SSH access. | Each release candidate |
-| The network to outside picture hosts, relays and the public Music Index | The sandbox of the agents stops these requests. | Check E, task 261 |
+| The network to outside picture hosts and relays | The sandbox of the agents stops these requests. It can reach the public Music Index. | Check E |
 | A sign-in on the server | `GET /api/status` needs a session and its CSRF header, so the agent cannot read the version of the server. | Each check on the server |
-| A real file host and a real podping | The test servers of the agents are local. | Task 269, rc.30 steps 9 and 10 |
+| A real file host and a real podping | The test servers of the agents are local. | Tasks 284 and 287, rc.30 steps 9 and 10 |
+| The four apps of the research note on a device | The agents have no device with these apps. | Task 285 |
 | A macOS or Windows computer | Only a tester with those systems can examine their installers. | None. These tests are blocked. |

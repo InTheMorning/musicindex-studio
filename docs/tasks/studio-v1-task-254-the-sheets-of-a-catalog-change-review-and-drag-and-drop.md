@@ -4,7 +4,7 @@ Plan: [Studio v1 phase plan](../plans/studio-v1-phase-plan.md), "Levels And Move
 Decisions: [ADR 0254](../archive/adr/0254-the-catalog-is-a-tree-and-each-change-uses-music-words.md) items 18 to 28 and 34 to 39. [ADR 0257](../adr/0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md) items 14 and 15.
 Prototype: `.studio-dev/design-brief/prototype/structure.html`. Git ignores it.
 
-Status: Built. Packets 254a, 254b, 254c and 254d are done. The visual checks of the operator are open.
+Status: Built. Packets 254a, 254b, 254c and 254d are done. The visual checks passed on 2026-12-05 (see the visual list).
 
 Operator choices (the main session, in the approved ADR 0254):
 
@@ -106,6 +106,8 @@ Visual (the main session with screenshots and `$edges()`, then the operator):
 - The Add sheet with the three groups.
 - Two changes, the count at the top of the panel, Review with "What changes", then Undo.
 - A drag of an artist onto a label, with the drop color and the notice.
+
+Result: On 2026-12-05, the operator asked the agent to do this check. The agent used the release binary of `91a687f` in WebKitGTK on Xvfb (harness `.studio-dev/hc-1205`, not committed). The details are in [the check of task 254](../reviews/2026-11-25-task-254-check.md), "State Of The Check". No visual check of this task is open.
 
 ## Stop And Ask When
 

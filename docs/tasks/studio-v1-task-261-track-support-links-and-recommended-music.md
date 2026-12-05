@@ -4,7 +4,7 @@ Plan: [Studio v1 phase plan](../plans/studio-v1-phase-plan.md).
 Decision: [ADR 0268](../adr/0268-a-track-has-its-own-support-links-and-a-feed-has-recommended-music.md) items 1 to 17.
 Source: the request of the operator on 2026-11-26, through the orchestrator (musicindex-research commit 002b6d0, `research_notes/music-feeds/funding-and-podroll.md`, "Gaps" item 3).
 
-Status: built. The gate passed. The main session did the visual checks on the harness on 2026-11-26. The human checks are open (see "Visual checks").
+Status: built. The gate passed. The main session did the visual checks on the harness on 2026-11-26. The human checks passed on 2026-12-05 (see "Visual checks").
 
 - Operator choice: a row of "Recommended music" uses `EntryRow` as it is. It has a position menu and Remove, and not the buttons Move Up and Move Down of item 6. The position menu does the same work.
 - Operator choice: when the filter of "My Releases" removes each feed, the sheet shows "Your collection has no other feed with a feed GUID."
@@ -92,4 +92,10 @@ Result of the main session (harness `.studio-dev/task-261-check`, not committed)
 - The section "Recommended music" and the sheet "Recommend music": correct in Light and Dark. **Add** of "Morning Field" from "My Releases" shows "Recommended", and the list gets the row with the type word "Album".
 - The Issues tab: the Warning "Recommended music: entry 2 has no feed GUID" with **Find the GUID** and **Remove the Entry**, in Light and Dark. With no Music Index, **Find the GUID** shows "Music Index did not answer." and "Studio cannot read Music Index now. Try again."
 
-Open for a person: the same checks on the release binary, and **Find the GUID** with the public Music Index.
+Result of the check on the release binary: on 2026-12-05, the operator asked the agent to do the same checks. The agent used the release binary of `91a687f` in WebKitGTK on Xvfb (harness `.studio-dev/hc-1205`, not committed).
+
+- The data was a copy of the operator's data.
+- The checks passed in Light and Dark at 1280 px and at 390 px.
+- Task 264 moved the Warning to the row "Feed check" and its sheet.
+- **Find the GUID** with the public Music Index found the GUID of "Think EP" and of "The Heycitizen Experience". For a feed that is not in Music Index, it gave "Studio did not find the GUID."
+- The check found [findings 105 and 107](../reviews/2026-11-23-ui-findings.md). No visual check of this task is open.

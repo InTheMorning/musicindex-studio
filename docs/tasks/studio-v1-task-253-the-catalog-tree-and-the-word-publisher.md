@@ -108,6 +108,8 @@ Visual (the main session with screenshots and `$edges()`, then the operator):
 - The tree at 1280 px and at 390 px, in Light and Dark, with an open publisher, a label and an artist below two labels.
 - The page of a label with its path, its head and its groups.
 
+Result: On 2026-12-05, the operator asked the agent to do this check. The agent used the release binary of `91a687f` in WebKitGTK on Xvfb (harness `.studio-dev/hc-1205`, not committed). The data was the walk data `.studio-dev/286c-review-data`. The tree and the page of a label passed in Light and Dark at 1280 px and at 390 px. The check found [findings 108 and 109](../reviews/2026-11-23-ui-findings.md). No visual check of this task is open.
+
 ## Stop And Ask When
 
 - The place in music words of item 11 needs a rule that the feed list does not give. Report the missing value. Do not write the rule in the UI.

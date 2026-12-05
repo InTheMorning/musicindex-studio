@@ -4,7 +4,7 @@ Plan: [Studio v1 phase plan](../plans/studio-v1-phase-plan.md).
 Source: finding 96 of the [UI findings](../reviews/2026-11-23-ui-findings.md).
 Decision: the operator choices of finding 96. [ADR 0298](../adr/0298-a-page-search-has-three-groups-and-a-found-release-says-what-it-gives.md) items 16 and 17 give the one result row, which task 279 built.
 
-Status: done, except visual check 4. The walk of 2026-12-04 checked visual checks 1 to 3 in Light and Dark, at 1280 px and at 390 px. The walk data has no playlist, so the button **Find Tracks to Add** has no screenshot.
+Status: done. The walk of 2026-12-04 checked visual checks 1 to 3 in Light and Dark, at 1280 px and at 390 px. On 2026-12-05, the agent made the playlist "Night Mix" in the walk data. Then it checked visual check 4 with the server of `91a687f` in WebKitGTK (harness `.studio-dev/hc-1205`, not committed). The tab **Tracks** shows **Find Tracks to Add** on one line, 28 px high, in Light and Dark, at 1280 px and at 390 px.
 
 - Operator choice (2026-12-03, drawing): each button and each sheet title names its job, for example **Find a Label Page**, **Find a Release to Copy**, **Fill From a Feed** with the title "Fill this credit from a feed", **Find Music to Recommend**, **Find Tracks to Add** and **Find a Page for {name}**.
 - Operator choice (2026-12-04): the new names are a choice on one field of each sheet. Each ADR item that names the old button gets the new name in place, with an "Operator choice" line. No new ADR, and no consolidation.

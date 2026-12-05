@@ -1197,3 +1197,96 @@ Observed on 2026-12-04 by the agent, in the walk of task 288. On the page of a l
 Cause: task 286c put the legend of musicindex ADR 0111 directly in a `.group`. The rule `.group > .field, …` in `crates/api/ui/styles.css` gives each row of a group its inner space, but it did not name `.required-legend`.
 
 Status: corrected. The rule names `.required-legend`. In the walk, the "*" is 16 px from the edge, as each field label, and the fit check gives no result for the legend.
+
+### Finding 104: a release that changed outside Studio shows "0 changes"
+
+Observed on 2026-12-05 by the operator, at the first start of the release binary of `91a687f` on the operator's data. The start notice said "1 release changed outside Studio. Studio now shows the new versions." **What Changed** opened the sheet "HeyCitizen's Test Album: 0 changes · Music Index Studio 0.1.0-rc.35". The sheet said "Studio cannot show the changes of this file, because it has no earlier copy."
+
+Cause, from the task file: [task 287](../tasks/studio-v1-task-287-the-start-notice-and-what-changed-outside-studio.md) step 3 and ADR 0307 item 10 give the count 0 to a record with no earlier copy. The table of the earlier copies is new in schema 63. At the first start after the migration, no feed has an earlier copy. Thus the notice says that the release changed, and the title says "0 changes". The two texts do not agree.
+
+Recommendation: a record with no earlier copy has no count in its row and in its title, for example "HeyCitizen's Test Album · Music Index Studio 0.1.0-rc.35". This changes ADR 0307 item 10 and the row texts of item 11.
+
+Writer: the operator wrote this release with the hosted Studio after the last read of this collection. Thus this record is correct. The writer line says "0.1.0-rc.35", but the runbook of the human checks says that the server runs rc.34. Possibly that line of the runbook is not current.
+
+Status: open. Make no change until the human checks end.
+
+### Finding 105: the address of a support link has no required mark
+
+Observed on 2026-12-05 by the operator, in the human check of task 261 with the release binary of `91a687f`. A new support link of a track has the field **Text** with the required mark, and the field **Address** with no mark. The row says "No address".
+
+Evidence: the specification of `podcast:funding` (`musicindex-research/sources/podcast-namespace/docs/tags/funding.md`, line 21) says "`url` **(required)**". In `crates/api/ui/editor.js`, lines 315 and 401 give `required` to **Text**, and lines 316 and 402 give no `required` to **Address**. A search of `crates/core/src` found no check of an empty address of a support link. It is not known if a write with an empty address goes through.
+
+Recommendation: defect. **Address** gets the required mark of musicindex ADR 0111, and the core finds an empty address before a write.
+
+Status: open. Make no change until the human checks end.
+
+### Finding 106: the second Undo does not put back the label of a release
+
+Observed on 2026-12-05 by the agent, in the check of task 252 with the server of `91a687f` in WebKitGTK. The data was the walk data `.studio-dev/286c-review-data`. On the tab **Release** of "Album 1", the agent changed **Label** from "Label A" to "Label B", then **Publisher** from "Some Host" to "Self-published". The first **Undo** of the top bar put back "Some Host". The second **Undo** did not put back "Label A", and the **Undo** button was then off. This occurred in Dark and in Light, at 1280 px and at 390 px.
+
+One **Undo** directly after the Label change put back "Label A". Thus only the Undo of a Label change after a second change fails.
+
+Cause: not known. The history of the page is in `makeHistory` of `crates/api/ui/undohistory.js`. A possible cause is that the Undo of the Publisher change clears the earlier steps of the history. This needs a test before a correction.
+
+Recommendation: defect. Each Undo goes back one step, as ADR 0227 gives.
+
+Status: open. Make no change until the human checks end.
+
+### Finding 107: in Light, the tab menu of a page has gaps in its rounded edge
+
+Observed on 2026-12-05 by the agent, in the check of task 261 in WebKitGTK at 390 px. In Light, the menu "Credits (1)" of a track page shows its top and bottom edge as two lines, and the rounded ends have gaps. In Dark, the same menu is a full pill. The result is the same with WebKit compositing on and off.
+
+Cause: not known. The menu is `<select class="button page-tab-menu">` in `PageTabs` of `crates/api/ui/app.js`. The rule `.button` in `crates/api/ui/styles.css` gives it `border-radius: 999px` and the border `var(--pill-edge)`. WebKitGTK possibly draws the border of a `select` with a large radius incorrectly. Each other `.button` in Light has a full edge.
+
+Recommendation: defect of low weight. Examine the menu in the release binary in Light first.
+
+Status: open. Make no change until the human checks end.
+
+### Finding 108: the Catalog tree says "no releases" for a release with no tracks
+
+Observed on 2026-12-05 by the agent, in the check of task 253 with the server of `91a687f` in WebKitGTK. The data was the walk data `.studio-dev/286c-review-data`. The row "Artist X" below "Label A" and the row "Artist X" below "Label B" each say "no releases". Overview shows "Album 1" below "Label A · Artist X" and "Album 2" below "Label B · Artist X".
+
+Evidence: the feed list of the server gives `release_ids_by_parent` `{"2": [8], "3": [9]}` for "Artist X". Thus the count of each row is 1. The two releases have no tracks, and the server gives them `kind_shown` "release". `feedKind` in `crates/api/ui/shell.js` then gives the label "Release". `releaseCountText` counts only the kinds Album, EP, Single and Playlist, and gives an empty text. `groupDestinations` then shows the empty text of ADR 0296 item 14.
+
+The same cause gives "1 playlist" to the row "Artist Z" when the page has one playlist and one release with no tracks. Overview shows the two.
+
+Result: a new release that has no tracks now does not show in the count of its artist, label or publisher. The row tells the user that the page has no releases.
+
+Recommendation: defect. ADR 0296 item 14 gives "no releases" only to a row with no release below it. `releaseCountText` gives a word to the type "Release", for example "1 release", after the four types of item 11. This adds a word to musicindex ADR 0085 R-WORD-9. Thus the operator decides the word first.
+
+Status: open. Make no change until the human checks end.
+
+### Finding 109: at 390 px, the second line of a label row moves to the right
+
+Observed on 2026-12-05 by the agent, in the check of task 254 with the server of `91a687f` in WebKitGTK at 390 px. In the sheet "Which label releases Artist X?", each row of the group "Labels" shows "Published by Some Host" below the name, but to the right of the start of the name. The same sheet at 1280 px puts the two lines at the same left edge. This occurs in Dark and in Light. The sheet "Sign an artist to Label A" uses the same rows.
+
+Cause: the rule for a narrow window in `crates/api/ui/styles.css`, line 1659, is `.pick-row .summary { grid-column: 2; grid-row: 2; }`. It is for the recipient picker, where `.summary` is a direct child of the row. In the sheet of `PageChangeSheet` in `crates/api/ui/editor.js`, line 3341, `.summary` is in `.text`. The rule thus puts the second line in column 2 of the grid of `.text`. A measure in the drive gave `.text` two columns of 70 px and 154 px. The second line starts at x 148, and the name starts at x 76.
+
+Recommendation: defect of low weight. The rule selects only a direct child: `.pick-row > .summary`.
+
+Status: open. Make no change until the human checks end.
+
+### Finding 110: the first open of a page changes the Catalog tree and Overview
+
+Observed on 2026-12-05 by the agent, in the drag check of task 256 with the release binary of `91a687f` on Xvfb. The data was the walk data `.studio-dev/286c-review-data`. The agent opened "Label A" and then dragged "Album 3" in the release list. At the start of the drag, the row "Artist X" below "Artists" went away from the tree. A cancel of the drag did not bring it back.
+
+Evidence:
+
+- Without a drag, the tree did not change in 9 s.
+- In WebKitGTK, a `focus` event on the window after the open of "Label A" removed the row. The same event with no open of "Label A" did not remove it. The focus reload is ADR 0259 item 22, and a native drag gives a focus change.
+- On the server, `GET /api/v1/feeds` gave "Label A" the releases `[8]` and "Artist X" the top release `[9]`. After one `GET /api/v1/feeds/2/draft`, the same list gave "Label A" the releases `[8, 9, 10]` and "Artist X" no top release. The page of "Label A" said "No changes".
+
+Result: the tree and Overview show a different catalog after the user opens a page. The change shows at a subsequent load, for example at a drag or at a change of window. Before the open, Overview shows "Album 2" below "Independent". After the open, "Album 2" is a release of "Label A".
+
+Cause: not known. The first read of the draft of "Label A" possibly makes a draft from the feed file. The catalog then reads the links of that draft. The feed file of "Label A" names "Album 2" and "Album 3", and the record of the collection names only "Album 1". It is not known if the data of a user can have this difference. Possibly only the walk data has it.
+
+A second result of the same difference: in the release binary, the agent dragged "Artist Y" onto "Label B". The sheet "Which label releases Artist Y?" opened with "Label B" selected. It gave "Now: Independent, self-published" and the hint "Nothing changes. Select a different one or a release." The button **Sign** was off.
+
+- The line "Now" uses the record before the drafts start (`page_change_with_drafts`, `page_change.rs`). The result uses the catalog after `start_page_drafts` makes a draft of "Label B" from its feed file.
+- The feed files put "Artist Y" on "Label B": `artist-y.xml` names "Album 4", and `label-b.xml` names "Album 4" with `rel="label"`. After the draft start, `catalog_place_parts` gives "Artist Y" the label "Label B" before and after the change. The kept level that the change adds is then a replaced level, and the change removes it again.
+- Thus the sheet compares two states that do not agree. It does not show the cause of "Nothing changes".
+- In the same data, after two drops, Review "What changes" also listed "Album 3" with "Label: none → Label A", and "Album 4" to "Album 6" with "Label: none → Label B". The feed files of these releases already name these labels. Possibly the draft start makes these lines, and not a change of the user.
+
+Recommendation: defect. A read of a draft does not change the catalog. The catalog is the same before and after the first open of a page. A test opens a page and compares the feed list before and after.
+
+Status: open. Make no change until the human checks end.

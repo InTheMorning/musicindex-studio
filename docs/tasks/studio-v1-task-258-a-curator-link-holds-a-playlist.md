@@ -49,3 +49,5 @@ Mechanical:
 Visual, by the main session:
 
 - Overview and the left panel at 1280 px, with a playlist below an artist page.
+
+Result of the human check: On 2026-12-05, the operator asked the agent to do this check. The agent used the release binary of `91a687f` in WebKitGTK on Xvfb (harness `.studio-dev/hc-1205`, not committed). Overview and the left panel passed in Light and Dark at 1280 px and at 390 px. A playlist with a curator link to "Artist Z" shows below "Artist Z". Overview has no heading "Curators", because the first role of "Artist Z" is `artist` (ADR 0266). No visual check of this task is open.

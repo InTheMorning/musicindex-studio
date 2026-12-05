@@ -108,6 +108,12 @@ Visual (the main session with screenshots, then the operator):
 - The first tab of a release at 1280 px and at 390 px, in Light and Dark, with the alias open. It looks as the mockup does.
 - A change of **Label** with **Publisher** that follows, the notice, then Undo.
 
+Result: On 2026-12-05, the operator asked the agent to do this check. The agent used the release binary of `91a687f` in WebKitGTK on Xvfb (harness `.studio-dev/hc-1205`, not committed).
+
+- The data was the walk data `.studio-dev/286c-review-data`.
+- The first tab with the alias open is correct in Light and Dark at 1280 px and at 390 px. The change of **Label**, the notice and one **Undo** are correct.
+- The second **Undo** after a change of **Label** and then of **Publisher** does not put back the label: [finding 106](../reviews/2026-11-23-ui-findings.md). That check stays open until finding 106 is corrected.
+
 ## Stop And Ask When
 
 - The core cannot tell an alias from the title of the artist page.

@@ -40,7 +40,7 @@ const settingsHistory = makeHistory();
 import { PeoplePage, PersonPage, CheckPage, WalletPage, PersonArt, useLookup, useReviewFindings, ReviewPanels, ReviewCorrectSheet } from './peoplepages.js';
 import { deletedNotice } from './feeddelete.js';
 import { addressParts } from './breaks.js';
-import { addressDifferenceRows, OUTSIDE_LIMIT, OUTSIDE_SETTING_LABEL, OUTSIDE_SETTING_HINT, NOT_SAVED_MARK, outsideMark, outsideNotice, noticeCheck, readOnlyHostNotice, indexNotice, releaseMusicIndexLink, moveNotice, moveAgainDelay, writeNotice, writeWaitView, nextNoticeLoad, eachLimited, panelSet, stateMark, feedsToCheck, newerStudioNotice, startNotice, startsNow, outsideChangeRow, outsideChangeSheetTitle } from './outsidecheck.js';
+import { addressDifferenceRows, OUTSIDE_LIMIT, OUTSIDE_SETTING_LABEL, OUTSIDE_SETTING_HINT, NOT_SAVED_MARK, notWrittenPages, outsideMark, outsideNotice, noticeCheck, readOnlyHostNotice, indexNotice, releaseMusicIndexLink, moveNotice, moveAgainDelay, writeNotice, writeWaitView, nextNoticeLoad, eachLimited, panelSet, stateMark, feedsToCheck, newerStudioNotice, startNotice, startsNow, outsideChangeRow, outsideChangeSheetTitle } from './outsidecheck.js';
 import { collectionMark, collectionRow, collectionSectionActions, collectionSheet, collectionAction, switchCollectionRows, CLOSED_EXPORT_HINT, COLLECTIONS_HINT, OPENING_TEXT } from './collectionlist.js';
 import { localInputToIso, isoToLocalInput, zoneHint, nowInput, unreadDateHint, splitLocalInput, joinLocalInput, hourOptions, minuteOptions } from './datetime.js';
 import { durationText, readDuration, DURATION_ERROR, unreadDurationHint } from './duration.js';
@@ -4030,7 +4030,7 @@ function CatalogDropTop() {
 // 5 to 8). Each depth adds 16 px. A row with no open button keeps its space,
 // so the titles of one depth line up. The buttons are not inside the row
 // button.
-function DestinationRow({ item, open }) {
+function DestinationRow({ item, open, go }) {
   const { feeds } = useContext(OutsideContext);
   const onToggle = useContext(CatalogContext);
   const onPageAction = useContext(PageActionContext);
@@ -4038,6 +4038,9 @@ function DestinationRow({ item, open }) {
   const set = item.group === undefined ? [] : panelSet(feeds, item.group);
   const mark = useStateMark(set);
   const click = useOpenAndCheck(set, mark, () => open(item));
+  // The pencil mark of a page is a menu that names each page with changes
+  // not written, and each entry opens that page (finding 113).
+  const pendingMenu = item.group !== undefined && mark?.kind === 'pending';
   // A playlist row below a curator has no count (ADR 0263 item 10).
   const releases = item.group === undefined ? ''
     : item.typeLabel ? `${item.label}, ${item.typeLabel}`
@@ -4052,7 +4055,7 @@ function DestinationRow({ item, open }) {
       ? html`<${FeedArt} art=${item.art} glow=${item.glow} dot=${item.dot} />`
       : html`<span class="art-space" aria-hidden="true"></span>`)}
     <span class="row-label">${item.label}${subLines.map((line) => html`<span class="sub" title=${line === item.countLabel ? item.countLabel : undefined}>${line}</span>`)}</span>
-    <${StateMark} mark=${mark} />
+    ${!pendingMenu && html`<${StateMark} mark=${mark} />`}
     ${item.group !== undefined && item.count !== null && item.key === undefined && html`<span class="count" aria-hidden="true">${item.countText ?? item.count}</span>`}
   </button>`;
   if (item.group === undefined) return row();
@@ -4087,6 +4090,10 @@ function DestinationRow({ item, open }) {
         aria-label=${`${item.open ? 'Close' : 'Open'} ${item.label}`} onClick=${() => onToggle(item.key)}><span aria-hidden="true">${item.open ? '▾' : '▸'}</span></button>`
       : html`<span class="tree-toggle" aria-hidden="true"></span>`}
     ${row(handle)}
+    ${pendingMenu && html`<${MenuControl} className="state-mark-menu" buttonClassName="quiet icon-button state-mark changed" Icon=${Icon}
+      buttonLabel=${html`<${Icon} name="pencil" />`} chevron=${false}
+      accessibleName=${`${mark.text} in ${item.label}`} menuLabel=${mark.text} heading=${mark.text}
+      items=${notWrittenPages(set)} onSelect=${(entry) => go({ name: 'feed', id: entry.id })} />`}
     ${feed && html`<${MenuControl} row=${true} Icon=${Icon} buttonLabel="More"
       accessibleName=${`More for ${item.label}`} menuLabel=${`More for ${item.label}`} items=${rowMenu}
       onSelect=${(entry) => (entry.id ? onPageAction({ id: item.group, action: entry.id, above: aboveOf(item.key) }) : open(item, true))} />`}
@@ -4102,7 +4109,7 @@ function destinationRows(top, go) {
     if (!item.opens && !force) return;
     go(item.view || (item.group === undefined ? { name: item.id } : { name: 'releases', group: item.group }));
   };
-  const row = (item) => html`<${DestinationRow} key=${item.id} item=${item} open=${open} />`;
+  const row = (item) => html`<${DestinationRow} key=${item.id} item=${item} open=${open} go=${go} />`;
   const groups = top.filter((item) => item.group !== undefined);
   // The heading of a role is a level below the heading "Catalog".
   return html`${top.filter((item) => item.group === undefined).map(row)}

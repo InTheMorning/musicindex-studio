@@ -348,6 +348,18 @@ export function panelSet(feeds, group) {
   return [owner, ...(owner.release_ids || []).map((id) => byId.get(id)).filter(Boolean)];
 }
 
+// A feed with a saved draft that is not written (ADR 0259 item 15).
+function isNotWritten(feed) {
+  return feed.draft_state === 'new' || feed.draft_state === 'changed';
+}
+
+// The pages of a set with changes not written, for the menu of the pencil
+// mark: the id and the title of each (finding 113).
+export function notWrittenPages(feeds) {
+  return (Array.isArray(feeds) ? feeds : []).filter(isNotWritten)
+    .map((feed) => ({ id: feed.id, label: feed.title || 'Untitled feed' }));
+}
+
 // The marks of the left panel, from the most urgent (ADR 0259 item 15).
 export const STATE_MARKS = {
   outside: { icon: 'cloud-alert', tone: 'warning' },
@@ -387,8 +399,7 @@ export function stateMark(feeds, results, running) {
       text: moved ? 'Moved outside Studio' : 'Changed outside Studio',
     };
   }
-  const draft = (feed) => feed.draft_state === 'new' || feed.draft_state === 'changed';
-  if (list.some(draft)) return { kind: 'pending', ...STATE_MARKS.pending };
+  if (list.some(isNotWritten)) return { kind: 'pending', ...STATE_MARKS.pending };
   if (running && list.some((feed) => running.has(feed.id))) return { kind: 'checking', ...STATE_MARKS.checking };
   if (list.some((feed) => isUnchecked(results, feed))) return { kind: 'unchecked', ...STATE_MARKS.unchecked };
   return null;

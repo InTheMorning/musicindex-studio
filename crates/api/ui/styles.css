@@ -2126,6 +2126,11 @@ button.outline-feed {
 .panel-row-with-menu > .row,
 .panel-row-with-menu > .node { flex: 1 1 0; min-width: 0; }
 .panel-row-with-menu > .row-menu-wrap { flex: none; }
+/* The pencil mark of a Catalog row opens the list of the pages with changes
+   not written (finding 113). */
+.tree-row > .state-mark-menu { flex: none; }
+.tree-row > .state-mark-menu > .button { width: 28px; height: 28px; min-height: 28px; justify-content: center; border-radius: 50%; }
+.menu-heading { padding: 6px 10px 4px; color: var(--muted); font-size: var(--text-callout); font-weight: 600; }
 .panel-row-with-menu .row-menu { width: 28px; height: 28px; justify-content: center; padding: 0; border-radius: 50%; }
 .panel-row-with-menu .row-menu-icon { display: block; }
 .panel-row-with-menu .row-menu-text { display: none; }

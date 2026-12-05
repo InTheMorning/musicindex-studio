@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { addressDifferenceRows, outsideMark, outsideNotice, outsideWriterLine, newerStudioNotice, startNotice, startsNow, outsideChangeRow, outsideChangeSheetTitle, readOnlyHostNotice, indexNotice, releaseMusicIndexLink, moveNotice, moveAgainDelay, tagTime, writeNotice, writeWaitView, localTime, nextNoticeLoad, LATE_NOTICE_LOAD, WRITE_NOTICE_AGE, eachLimited, OUTSIDE_LIMIT, panelSet, stateMark, feedsToCheck, noticeCheck } from '../ui/outsidecheck.js';
+import { addressDifferenceRows, outsideMark, outsideNotice, outsideWriterLine, newerStudioNotice, startNotice, startsNow, outsideChangeRow, outsideChangeSheetTitle, readOnlyHostNotice, indexNotice, releaseMusicIndexLink, moveNotice, moveAgainDelay, tagTime, writeNotice, writeWaitView, localTime, nextNoticeLoad, LATE_NOTICE_LOAD, WRITE_NOTICE_AGE, eachLimited, OUTSIDE_LIMIT, panelSet, stateMark, feedsToCheck, noticeCheck, notWrittenPages } from '../ui/outsidecheck.js';
 import { pageSequence, tierError } from '../ui/pages.js';
 import { INDEX_READ_AGAIN_MS } from '../ui/releasemove.js';
 
@@ -474,4 +474,26 @@ test('ADR 0291 item 21: a file host card names the cause of each address differe
   assert.equal(rows[1].text, 'Studio could not read https://b.test/b.xml. Open the release and examine its address.', message);
   assert.equal(rows[2].text, 'Open the release and examine its address.', message);
   assert.deepEqual(addressDifferenceRows(undefined), [], message);
+});
+
+test('the pencil mark names each page with changes not written (finding 113)', () => {
+  const feeds = [
+    { id: 1, title: 'HeyCitizen', draft_state: 'none' },
+    { id: 2, title: "HeyCitizen's Test Album", draft_state: 'changed' },
+    { id: 3, title: '', draft_state: 'new' },
+  ];
+  assert.equal(stateMark(feeds, {}).kind, 'pending');
+  assert.deepEqual(notWrittenPages(feeds), [
+    { id: 2, label: "HeyCitizen's Test Album" },
+    { id: 3, label: 'Untitled feed' },
+  ]);
+  assert.deepEqual(notWrittenPages(null), []);
+});
+
+test('the pencil mark of a Catalog row is a menu that opens each page (finding 113)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const app = readFileSync(new URL('../ui/app.js', import.meta.url), 'utf8');
+  const message = 'Finding 113: the pencil mark of a Catalog row names the pages with changes not written. Keep the MenuControl with notWrittenPages in DestinationRow.';
+  assert.ok(app.includes('pendingMenu && html`<${MenuControl}'), message);
+  assert.ok(app.includes('items=${notWrittenPages(set)}'), message);
 });

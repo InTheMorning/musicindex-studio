@@ -53,4 +53,4 @@ Visual (the main session does these with the harness, and the operator judges th
 - Main session: 1224 Node tests, the workspace tests, Clippy, the format check and the ADR link check pass.
 - Agent walk of the sheet "New release" at 1280 px in Dark and Light, screenshots in `.studio-dev/pages-1205/shots-114/`: no "* Required". The button has `aria-disabled="true"` and not `disabled`. A press gives `aria-invalid="true"`, the line "Add a title." and the focus on the title. Enter in the empty form does not close the sheet. `$edges()` and the fit checks show no finding.
 - Artist page card (operator choice in finding 114): a press with no page gives the card the red edge, `aria-invalid` on its button, the line "Select an artist page." and the focus on the button. After a page is selected, the red goes away and the button has no `aria-disabled`. Screenshots `card-pressed-dark.png` and `card-picked-dark.png`.
-- Operator visual check: open.
+- Operator visual check passed on 2026-12-05, from the screenshots `sheet.png` and `card.png` in `.studio-dev/pages-1205/shots-114/`: visual criteria 1 and 2, and the artist page card.

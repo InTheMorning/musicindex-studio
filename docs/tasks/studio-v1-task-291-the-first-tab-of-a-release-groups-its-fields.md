@@ -60,3 +60,4 @@ Visual:
 - No feed rule was added to the UI (ADR 0065).
 - Main session review: the hint "Links to other pages" was a separate row below its heading, with a divider between them. The hint is now in the row of the heading, with the same inset. Screenshots in `.studio-dev/task-291/shots2/` and `$edges()` show no finding.
 - Independent review (gpt-6-astra, high) found no defect.
+- Operator visual check passed on 2026-12-05: visual criteria 1 and 2, from the screenshots of the release groups and the credit heads.

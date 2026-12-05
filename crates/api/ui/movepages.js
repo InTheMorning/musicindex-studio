@@ -286,7 +286,7 @@ export function releaseCreditFields(credits, feeds) {
   const followsLabel = credits.label !== null;
   const source = followsLabel ? 'label' : 'artist page';
   const followLabel = followsLabel ? 'Follow the Label Again' : 'Follow the Artist Page Again';
-  const publisherHint = 'A release has one publisher. A music file calls the label "Publisher". Here the label goes in Label.';
+  // Hint texts: operator choice of 2026-12-05 (ADR 0257 items 2, 3 and 5).
   const menus = ['artist', 'label', 'hosting'].map((role) => {
     const key = role === 'hosting' ? 'publisher' : role;
     const selected = credits[key];
@@ -299,9 +299,9 @@ export function releaseCreditFields(credits, feeds) {
       placeholder: role === 'artist' && !selected ? 'Select an artist page' : null,
       options: [...pages, ...(role === 'artist' ? [] : [['', role === 'label' ? 'Independent (no label)' : 'Self-published']]),
         [`${NEW_PAGE_PREFIX}${role}`, `New ${roleWord(role)} Page…`]],
-      hint: role === 'artist' ? 'One artist page. A second artist goes in the release alias, for now.'
+      hint: role === 'artist' ? 'For two artists, write both names in Release alias.'
         : role === 'hosting' ? (credits.publisher_follows
-          ? `Follows the ${source}. ${publisherHint}`
+          ? `Set from the ${source}. The publisher page lists this release.`
           : 'You selected the publisher.') : null,
       otherHint: others.length ? `Also linked in the file: ${others.map((page) => page.title).join(', ')}.` : null,
     };
@@ -314,7 +314,7 @@ export function releaseCreditFields(credits, feeds) {
     alias: credits.alias || '',
     aliasOpen: credits.alias !== null,
     aliasPlaceholder: credits.artist?.title || '',
-    aliasHint: `The artist name of this release in podcast apps and music files: “${credits.alias ?? credits.artist?.title ?? ''}”. The release stays in the catalog of the artist page above.`,
+    aliasHint: `Apps show “${credits.alias ?? credits.artist?.title ?? ''}” as the artist. The release stays on the artist page above.`,
   };
 }
 

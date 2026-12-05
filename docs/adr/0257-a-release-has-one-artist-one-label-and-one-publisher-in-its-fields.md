@@ -5,6 +5,7 @@
 - Owner: operator
 - Accepted: 2026-11-24 by the operator, through the questionnaire and from mockups (`.studio-dev/design-brief/prototype/release-fields.html` version 4 and `release-artists.html`, which Git ignores). The operator asked for Artist, Label and Publisher on a release page, as the tags of a music file. The operator selected a select menu for each field and a release alias. The operator stated that a release has one publisher.
 - Operator choice, 2026-11-24: after the mockup of the three conditions of two artists, the operator refused more than one linked artist page for a release. Two or more linked artists wait for a protocol of coordination requests between Studios. The operator then selected one label page for each release, for the same cause.
+- Operator choice, 2026-12-05: simpler hint texts for Artist, Release alias and Publisher (items 2, 3 and 5). The operator selected each text from drawings in a questionnaire. The selected Publisher text "The publisher hosts this release" uses "host" alone, which ADR 0092 item 2 does not allow. The main session wrote "The publisher page lists this release" in its place.
 - Technical choices: the main session selected items 10, 11, 12 and 14 and the texts.
 - Technical choices, detail: Item 10 is the refusal. Item 11 is the rule of a file with two pages for one role. Item 12 is the sequence of `podcast:publisher`. Item 14 removes "Also on another label…". The operator did not receive them as a question.
 - Changed by: [ADR 0295](0295-catalog-and-overview.md) item 84, on 2026-12-03. It restates the change of the archived [ADR 0282](../archive/adr/0282-catalog-and-overview.md) item 84 of 2026-11-30, which restates the archived [ADR 0267](../archive/adr/0267-a-page-sheet-can-make-a-new-page-and-review-has-one-button.md) item 1 of 2026-11-26. The value "Not published" of item 5 becomes "Self-published".
@@ -32,15 +33,15 @@
 ### The Fields Of A Release
 
 1. The first tab of a release has the heading "Credits" and three select menus, in this sequence: **Artist**, **Label** and **Publisher**. They replace the text field "Artist" in the same place, below "Kind" (ADR 0256 item 13). A playlist and a show feed keep their fields.
-2. **Artist** lists the writable artist pages of the collection, then "New Artist Page…". A release needs an artist page (ADR 0256 item 17), so the menu has no empty value. A release with no artist page shows the placeholder "Select an artist page", and the finding of ADR 0256 item 18 stays. The hint is "One artist page. Put a second artist in the release alias."
+2. **Artist** lists the writable artist pages of the collection, then "New Artist Page…". A release needs an artist page (ADR 0256 item 17), so the menu has no empty value. A release with no artist page shows the placeholder "Select an artist page", and the finding of ADR 0256 item 18 stays. The hint is "For two artists, write both names in Release alias."
 3. Below **Artist**, the closed section "Release alias" has one text field.
    - With an empty alias, Studio writes the title of the artist page to `itunes:author`.
    - With an alias, Studio writes the alias to `itunes:author`. The release stays in the catalog of its artist page.
-   - The hint is "The artist name of this release in podcast apps and music files: "{text}". The release stays in the catalog of the artist page."
+   - The hint is "Apps show "{text}" as the artist. The release stays on the artist page above."
    - When the `itunes:author` of the draft is not the title of the artist page, the section opens with that text as the alias.
 4. **Label** lists the writable label pages, then "Independent (no label)", then "New Label Page…".
 5. **Publisher** lists the writable publisher pages, then "Not published", then "New Publisher Page…". The value that follows is the publisher page directly above the label in the tree (ADR 0295 item 17). With no label, it is the publisher of the newest other independent release of the artist, or else the publisher page directly above the artist page. When two or more publisher pages qualify, the first from A to Z is the value. With no such publisher, it is "Not published".
-   - When the value is the value that follows, the hint is "Follows the label." or "Follows the artist page.", then "A release has one publisher. A music file calls the label "Publisher". Here the label goes in Label."
+   - When the value is the value that follows, the hint is "Set from the label." or "Set from the artist page.", then "The publisher page lists this release."
    - When the value is a different one, the hint is "You selected the publisher." with the button **Follow the Label Again** or **Follow the Artist Page Again**. The button sets the value that follows.
    - A change of **Artist** or **Label** also sets the value that follows. This occurs only when **Publisher** had the value that followed before the change.
 6. "New Artist Page…", "New Label Page…" and "New Publisher Page…" open the form of a publisher page with that role. After the make, the field selects the new page.

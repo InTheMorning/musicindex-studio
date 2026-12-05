@@ -306,11 +306,10 @@ test('release menus use writable pages and core selections without parent defaul
 test('the core gives the publisher that follows even when the feed tree differs', () => {
   const view = releaseCreditFields({ ...credits, follows: credit(999, 'Other publisher') }, feeds);
   assert.equal(view.follows, 999);
-  assert.match(view.menus[2].hint, /^Follows the label\./);
-  assert.match(view.menus[2].hint, /Here the label goes in Label\./);
+  assert.match(view.menus[2].hint, /^Set from the label\. The publisher page lists this release\.$/);
   assert.equal(view.followLabel, null);
   const independent = releaseCreditFields({ ...credits, label: null, follows: null }, feeds);
-  assert.match(independent.menus[2].hint, /^Follows the artist page\./);
+  assert.match(independent.menus[2].hint, /^Set from the artist page\. The publisher page lists this release\.$/);
   assert.equal(independent.follows, null);
 });
 
@@ -340,7 +339,7 @@ test('the alias section and its hint use the alias that the core gives', () => {
   const alias = releaseCreditFields({ ...credits, alias: 'Zed feat. Amy' }, feeds);
   assert.equal(alias.aliasOpen, true);
   assert.equal(alias.alias, 'Zed feat. Amy');
-  assert.equal(alias.aliasHint, 'The artist name of this release in podcast apps and music files: “Zed feat. Amy”. The release stays in the catalog of the artist page above.');
+  assert.equal(alias.aliasHint, 'Apps show “Zed feat. Amy” as the artist. The release stays on the artist page above.');
 });
 
 test('ADR 0254 item 36: the Catalog count uses API values', () => {

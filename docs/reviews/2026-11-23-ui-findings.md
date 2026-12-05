@@ -1385,3 +1385,15 @@ Observed on 2026-12-05 in the same screenshot as finding 115.
 Evidence: the label "Artwork" starts about 35 px to the right of the labels "Title", "Player" and "Description".
 
 Recommendation: defect. Status: open.
+
+### Finding 118: at 390 px, the status "Not saved. Undo" covers "Back" and "Destinations"
+
+Observed on 2026-12-05 in an agent walk of the debug binary at 390 px, on the release "Album 1" of the test data. The walk scrolls the field "Release alias" into view, then runs the fit check.
+
+Evidence:
+
+- Before the fit check, the toolbar says "Saved, not written". During the fit check, the toolbar says "Not saved. Undo". Thus the page records a change that the walk did not make.
+- The fit check reports that "Not saved. Undo" overlaps "Back" (13 x 6 px) and "Destinations" (19 x 6 px).
+- The same walk on commit 1806960, before the hint change of ADR 0257, gives the same findings. A walk with no scroll step gives no finding.
+
+Recommendation: defect, in two parts. Find what records the change (possibly the alias field when it loses focus). Then let the toolbar row wrap at 390 px. Status: open.

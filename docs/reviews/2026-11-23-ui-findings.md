@@ -1417,3 +1417,13 @@ The person can do nothing about a change that Studio took with no conflict. The 
 Operator choice, 2026-12-05: do not show information that the person cannot act on, or a button that does nothing. Show a warning only when a conflict needs a choice.
 
 Recommendation: a change from outside that Studio took or merged gives no notice. Only the notice of the feeds that wait for a choice stays. The sheet "What changed outside Studio" and the records and copies that it needs go. [ADR 0315](../adr/0315-only-a-conflict-from-outside-gives-a-notice.md) gives the change, and [task 295](../tasks/studio-v1-task-295-only-a-conflict-from-outside-gives-a-notice.md) builds it. Status: approved.
+
+### Finding 120: "Show" on a feed check with no problem opens an empty sheet
+
+Observed on 2026-12-05 by the operator on the server, rc.36, on a phone, on the artist page "HeyCitizen". The row said "Feed check · No problem" with the button **Show**. The sheet had nothing of value to show.
+
+The operator also said that the start notice of finding 119 has no way to close it. ADR 0315 removes that notice, so this part needs no other change.
+
+Operator choice, 2026-12-05: hide **Show** when the sheet has nothing to show. Operator choice in the questionnaire, 2026-12-05: "Read at page open". The reads of the feed check run when the page opens, so that "No problem" gives the result of the full check.
+
+Recommendation: [ADR 0316](../adr/0316-the-feed-check-reads-at-page-open-and-show-needs-a-row.md) gives the change, and [task 296](../tasks/studio-v1-task-296-the-feed-check-reads-at-page-open-and-show-needs-a-row.md) builds it. Status: approved.

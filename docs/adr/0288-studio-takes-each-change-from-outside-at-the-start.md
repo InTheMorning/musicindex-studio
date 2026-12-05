@@ -4,7 +4,8 @@
 - Date: 2026-12-02
 - Owner: operator, with the technical choices of the main session
 - Accepted: 2026-12-02 by the operator, through the questionnaire. The operator selected "All checks at login" in place of a check when Review opens. The operator also stated that a different Studio wrote the publisher feed before the refused write.
-- Changed by: [ADR 0307](0307-the-start-notice-names-the-changes-from-outside-and-a-sheet-shows-them.md) items 1 to 5 and 10 to 13, on 2026-12-04. Item 9: the notice names the feeds in the count words and has **What Changed**. Item 10: **What Changed** opens the sheet "What changed outside Studio".
+- Changed by: [ADR 0307](../archive/adr/0307-the-start-notice-names-the-changes-from-outside-and-a-sheet-shows-them.md), on 2026-12-04, archived. [ADR 0315](0315-only-a-conflict-from-outside-gives-a-notice.md) supersedes it.
+- Changed by: [ADR 0315](0315-only-a-conflict-from-outside-gives-a-notice.md) items 1 to 4, on 2026-12-05. Item 9: a taken or merged feed gives no notice. Only the notice of the feeds that wait for a choice stays, with **Show the List**.
 - Technical choices: items 3 to 6 and 8 to 14 are choices of the main session. The operator did not receive them as a question.
 - Changes: [ADR 0007](0007-draft-diff-write-and-announce.md) item 6. A draft with edits can move to the hosted file at the start, by the merge of item 4.
 - Changes: [ADR 0129](0129-a-draft-takes-a-change-of-the-hosted-file.md) item 2. A merge with no conflict at the start shows no plan before the draft changes.

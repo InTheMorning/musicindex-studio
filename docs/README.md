@@ -144,13 +144,13 @@ This is the index of the project documents. The user guide is in the root [READM
 - [ADR 0303: Publisher feeds, announcements and show grants](adr/0303-publisher-feeds-announcements-and-show-grants.md)
 - [ADR 0304: Each track has a date, the feed check examines dates, and the end of a show sets its end time](adr/0304-each-track-has-a-date-the-feed-check-examines-dates-and-the-end-of-a-show-sets-its-end-time.md)
 - [ADR 0306: The tab Payments, the places of support links and recommended music, and the Nostr picture of a credit](adr/0306-the-tab-payments-the-places-of-support-links-and-recommended-music-and-the-nostr-picture-of-a-credit.md)
-- [ADR 0307: The start notice names the changes from outside, and a sheet shows them](adr/0307-the-start-notice-names-the-changes-from-outside-and-a-sheet-shows-them.md)
 - [ADR 0308: A live show has no recording](adr/0308-a-live-show-has-no-recording.md)
 - [ADR 0309: A support link needs an address](adr/0309-a-support-link-needs-an-address.md)
 - [ADR 0310: The time of a date field is two select menus](adr/0310-the-time-of-a-date-field-is-two-select-menus.md)
 - [ADR 0312: The first tab of a release groups its fields by what they describe](adr/0312-the-first-tab-of-a-release-groups-its-fields-by-what-they-describe.md)
 - [ADR 0313: Hide from apps is in the Feed section, and a track groups its fields](adr/0313-hide-from-apps-is-in-the-feed-section-and-a-track-groups-its-fields.md)
 - [ADR 0314: Each group is its own block](adr/0314-each-group-is-its-own-block.md)
+- [ADR 0315: Only a conflict from outside gives a notice](adr/0315-only-a-conflict-from-outside-gives-a-notice.md)
 - [ADR 0207: Recipients, change sets and wallets](adr/0207-recipients-change-sets-and-wallets.md)
 - [ADR 0211: Studio follows a move that a different Studio made](adr/0211-studio-follows-a-move-that-a-different-studio-made.md)
 - [ADR 0212: The add pages](adr/0212-the-add-pages.md)
@@ -675,6 +675,7 @@ Superseded decisions. Read them for research only. They bind no change.
 - [ADR 0229: The media host after a follow, a podping again, and empty folders](archive/adr/0229-the-media-host-after-a-follow-a-podping-again-and-empty-folders.md), superseded by ADR 0283
 - [ADR 0282: Catalog and Overview](archive/adr/0282-catalog-and-overview.md), superseded by ADR 0295
 - [ADR 0286: A role change that moves a page asks first](archive/adr/0286-a-role-change-that-moves-a-page-asks-first.md), superseded by ADR 0295
+- [ADR 0307: The start notice names the changes from outside, and a sheet shows them](archive/adr/0307-the-start-notice-names-the-changes-from-outside-and-a-sheet-shows-them.md), superseded by ADR 0315
 - [ADR 0086: A playlist links to its artist or label](archive/adr/0086-a-playlist-links-to-its-artist-or-label.md), superseded by ADR 0282
 - [ADR 0089: The left panel shows the art of each publisher feed](archive/adr/0089-the-left-panel-shows-the-art-of-each-publisher-feed.md), superseded by ADR 0282
 - [ADR 0090: Studio names the feeds that it does not edit](archive/adr/0090-studio-names-the-feeds-that-it-does-not-edit.md), superseded by ADR 0282

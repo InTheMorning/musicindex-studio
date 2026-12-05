@@ -1407,3 +1407,13 @@ Analysis on 2026-12-05: this is not a defect of Studio. It is a defect of the ov
 - `overlaps` in `tools/fit-check.mjs` is a byte copy of `musicindex-lib/fit/web/fit-check.mjs`. It compares each pair of controls, also a pair where one control is in a fixed or sticky element and the other control is not.
 
 Recommendation: change the helper in musicindex-lib, through the orchestrator. Skip a pair when only one of the two controls is in an element with `position: fixed` or `position: sticky`. Then update the copy in Studio. Studio itself needs no change. Status: closed. musicindex-lib 3701708 skips a pair with two different pinned boxes. `tools/fit-check.mjs` is the copy of that commit. The walk of this finding then gives no finding at 390 px. With the old copy, the same walk gives a false overlap of "Destinations" and the switch "Explicit". Limit: a real overlap of a page control and a toolbar control now needs a visual check.
+
+### Finding 119: the start notice tells of a change that needs no action
+
+Observed on 2026-12-05 by the operator on the server, rc.36, on a phone. Overview said "1 release and 1 page changed outside Studio. Studio now shows the new versions." with the button **What Changed**. That was the first start after the update, so Studio had no earlier copy, and the sheet could show no change.
+
+The person can do nothing about a change that Studio took with no conflict. The notice and its button only take attention.
+
+Operator choice, 2026-12-05: do not show information that the person cannot act on, or a button that does nothing. Show a warning only when a conflict needs a choice.
+
+Recommendation: a change from outside that Studio took or merged gives no notice. Only the notice of the feeds that wait for a choice stays. The sheet "What changed outside Studio" and the records and copies that it needs go. [ADR 0315](../adr/0315-only-a-conflict-from-outside-gives-a-notice.md) gives the change, and [task 295](../tasks/studio-v1-task-295-only-a-conflict-from-outside-gives-a-notice.md) builds it. Status: approved.

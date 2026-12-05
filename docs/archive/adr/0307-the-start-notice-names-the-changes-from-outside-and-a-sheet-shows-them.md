@@ -1,14 +1,16 @@
+> Archived: superseded by [ADR 0315](../../adr/0315-only-a-conflict-from-outside-gives-a-notice.md) on 2026-12-05. No rule of this ADR stays live.
+
 # ADR 0307: The Start Notice Names The Changes From Outside, And A Sheet Shows Them
 
-- Status: Accepted
+- Status: Superseded by ADR 0315
 - Date: 2026-12-04
 - Owner: operator
-- Accepted: 2026-12-04 by the operator. Findings 63 and 64 of the [UI findings](../reviews/2026-11-23-ui-findings.md) give the operator choices of 2026-12-03 in words and the drawing of 2026-12-04.
+- Accepted: 2026-12-04 by the operator. Findings 63 and 64 of the [UI findings](../../reviews/2026-11-23-ui-findings.md) give the operator choices of 2026-12-03 in words and the drawing of 2026-12-04.
 - Technical choices: items 3, 6 to 9 and 14 are choices of the main session. The operator can change each of them.
 - Revised: 2026-12-05. Items 11 and 13: a feed with no earlier copy has no count in its row and in its title (UI finding 104).
 - Bar: crosses modules (the collection, the start step of the pipeline, the API and the notice of Overview). It is difficult to change later, because the collection keeps a new copy of each feed. It also prevents an opposite choice by mistake: without this record, an agent calculates the difference in the UI, against ADR 0278 item 70.
-- Changes: [ADR 0288](0288-studio-takes-each-change-from-outside-at-the-start.md) items 9 and 10. The notice has new texts and the button **What Changed**, and the list shows the changes (items 1 to 5 and 10 to 13).
-- Uses: [ADR 0269](0269-a-change-from-outside-gives-choices-by-case-and-names-its-writer.md) for the name of the writer of a hosted file. [ADR 0274](0274-a-text-names-a-music-feed-a-release.md) and `kindsText` for the count words. [ADR 0014](0014-collection-in-sqlite.md) for the snapshots. [ADR 0007](0007-draft-diff-write-and-announce.md) and the Review lines for the lines of a change. [ADR 0065](0065-the-core-applies-each-feed-rule.md). [ADR 0278](0278-people.md) item 70: the core calculates each difference.
+- Changes: [ADR 0288](../../adr/0288-studio-takes-each-change-from-outside-at-the-start.md) items 9 and 10. The notice has new texts and the button **What Changed**, and the list shows the changes (items 1 to 5 and 10 to 13).
+- Uses: [ADR 0269](../../adr/0269-a-change-from-outside-gives-choices-by-case-and-names-its-writer.md) for the name of the writer of a hosted file. [ADR 0274](../../adr/0274-a-text-names-a-music-feed-a-release.md) and `kindsText` for the count words. [ADR 0014](../../adr/0014-collection-in-sqlite.md) for the snapshots. [ADR 0007](../../adr/0007-draft-diff-write-and-announce.md) and the Review lines for the lines of a change. [ADR 0065](../../adr/0065-the-core-applies-each-feed-rule.md). [ADR 0278](../../adr/0278-people.md) item 70: the core calculates each difference.
 - Uses: musicindex ADR 0085 R-MSG-1 for the text of a notice.
 
 ## Context

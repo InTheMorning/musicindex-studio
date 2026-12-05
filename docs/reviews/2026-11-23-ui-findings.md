@@ -1347,3 +1347,41 @@ Evidence:
 Operator choice, 2026-12-05: a click on the pencil mark opens a small menu. The menu has the heading "Changes not written" and names each page and release with changes not written. Each name opens that page.
 
 Recommendation: improvement. Status: built on 2026-12-05. `DestinationRow` in `crates/api/ui/app.js` shows the pencil mark as a `MenuControl`, and `notWrittenPages` gives its entries. The other marks do not change. Two tests in `ui-tests/outsidecheck.test.mjs` keep the entries and the menu. In WebKitGTK at 1280 px and 390 px in Light and Dark, a click on the pencil of "HeyCitizen" showed "HeyCitizen's Test Album", and a click on the name opened that release.
+
+### Finding 114: a form says "* Required" at its top, and a field has a red mark
+
+Observed on 2026-12-05 by the operator.
+
+Evidence:
+
+- `RequiredLegend` in `crates/api/ui/app.js` shows the line "* Required" at the top of a form, for example in an open credit. `Field` puts a red `*` after the label of each required field.
+- `Field` already shows a red line below a required field that is empty after a visit (`missingError`, ADR 0018). It also shows the red line of `error` below a field with an incorrect value.
+- The required marks come from musicindex ADR 0111, which the three apps share.
+
+Operator request: each field shows a red line below it that tells what is missing or incorrect, in place of the line "* Required".
+
+Recommendation: change. The change crosses repositories, because musicindex ADR 0111 gives the marks to the three apps. Status: open. No change is made.
+
+### Finding 115: on a track page, the row "Artist page" of the release list has an empty button
+
+Observed on 2026-12-05 in a screenshot of the debug binary at 1280 px in Dark, on the read-only release "MSP 2.0 Test Album", track 1.
+
+Evidence: the row "Artist page" has a red `×` and a round button with no text. The other rows with a button have a label, for example "Show".
+
+Recommendation: defect. Status: open.
+
+### Finding 116: a new playlist says "this release"
+
+Observed on 2026-12-05 in a screenshot of a new playlist "Road Mix" at 1280 px in Dark.
+
+Evidence: the notice says "The file host has no file for this release yet." The page is a playlist.
+
+Recommendation: defect. Status: open.
+
+### Finding 117: on the tab Track, the row "Artwork" starts to the right of the other rows
+
+Observed on 2026-12-05 in the same screenshot as finding 115.
+
+Evidence: the label "Artwork" starts about 35 px to the right of the labels "Title", "Player" and "Description".
+
+Recommendation: defect. Status: open.

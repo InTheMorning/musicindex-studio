@@ -3749,7 +3749,7 @@ impl Collection {
     /// Gives a [`CollectionError`] when SQLite fails.
     pub fn delete_draft(&self, id: FeedId) -> Result<(), CollectionError> {
         // The grants that the draft asks for go out with the draft
-        // (ADR 0255 item 47).
+        // (ADR 0303 item 47).
         self.remove_draft_grants(id)?;
         // A write ends the draft, so the kept file host goes out with it
         // (ADR 0261 item 21). A discard puts the value back before this.
@@ -3762,7 +3762,7 @@ impl Collection {
         Ok(())
     }
 
-    /// Keep a show grant that the draft of a feed asks for (ADR 0255
+    /// Keep a show grant that the draft of a feed asks for (ADR 0303
     /// item 11). The grant names one app (ADR 0110 item 19). A grant of the
     /// same live item that is there already takes the new app.
     ///

@@ -1,5 +1,5 @@
 // The model of the row "Feed check", the release list and the sheet "Feed
-// Check" (ADR 0275).
+// Check" (ADR 0302).
 // The core gives each finding (ADR 0065). This module has no feed rule. It
 // only turns the answer of the API into labels and rows.
 
@@ -13,7 +13,7 @@ export const CHECK_NONE = 'Studio found no problem in this feed.';
 // repair can reach a file.
 export const CHECK_READ_ONLY = 'This feed has no file host, so Studio shows the findings and does not repair them.';
 
-// The text of a feed with a show grant (item 20, ADR 0255 item 51).
+// The text of a feed with a show grant (item 20, ADR 0303 item 51).
 export const CHECK_GRANT = 'This feed has a show grant. A granted change waits while the draft has changes. A repair adds a change to the draft.';
 
 // The notice of an address that a read did not reach (item 16).
@@ -289,17 +289,17 @@ export function proposalsPanelView(answer) {
 }
 
 // The kinds of finding that the first five rows of the release list give
-// (ADR 0275 items 16 and 17).
+// (ADR 0302 items 48 and 51).
 export const RELEASE_KINDS = ['no_tracks', 'no_cover', 'no_audio_file', 'no_recipient', 'no_artist_page'];
 
 // The count of the findings, or 0 before the answer. With `release`, the
 // kinds of the release list do not count. An address that a read did not
-// reach does not count (ADR 0275 item 6).
+// reach does not count (ADR 0302 item 20).
 export function checkCount(check, { release = false } = {}) {
   return checkRows(check, { release }).length;
 }
 
-// The row "Feed check" in its four conditions (ADR 0275 item 4).
+// The row "Feed check" in its four conditions (ADR 0302 item 70).
 export function feedCheckRow(check, { failed = false, release = false } = {}) {
   if (!check) return { mark: 'none', symbol: '–', text: failed ? 'Not checked' : 'Checking…', show: failed };
   const count = checkCount(check, { release });
@@ -313,7 +313,7 @@ export function feedCheckRow(check, { failed = false, release = false } = {}) {
 export const OPEN_ACTIONS = ['open-track', 'open-tracks', 'open-cover', 'open-recipient'];
 
 // The release list: five rows from the findings of the draft and the row
-// "Feed check", at all times (ADR 0275 items 15 to 20). While the draft has
+// "Feed check", at all times (ADR 0302 items 47 to 49, 51 and 79). While the draft has
 // the finding `no_tracks`, the audio row shows "–" and has no button.
 export function releaseChecklist(check, { failed = false, deleted = false } = {}) {
   const findings = check && Array.isArray(check.findings) ? check.findings.filter((finding) => RELEASE_KINDS.includes(finding.kind)) : [];
@@ -482,7 +482,7 @@ export function hasShowGrant(grants, liveItems, now) {
 }
 
 // The texts of the sheet "Feed Check", in the order that the sheet shows them
-// (ADR 0275 item 8). `none` shows when the sheet has no row. `reading` shows
+// (ADR 0302 item 73). `none` shows when the sheet has no row. `reading` shows
 // before the first answer.
 export function checkTexts(check, { grant = false, release = false } = {}) {
   const rows = checkRows(check, { release });

@@ -14,7 +14,7 @@ const cases = [
 
 test('page state controls the head, Review and the checklist', () => {
   for (const [state, feed, draft, head, review, checklist] of cases) {
-    const owner = `UI finding 86, ADR 0283 items 123 and 127: fix pageState in shell.js for ${state}.`;
+    const owner = `UI finding 86, ADR 0299 items 123 and 127: fix pageState in shell.js for ${state}.`;
     const view = pageStateView(feed, draft);
     assert.deepEqual(view, { state, head, review, checklist }, owner);
     if (state === 'deleted') {

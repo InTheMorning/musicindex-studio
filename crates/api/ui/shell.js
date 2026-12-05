@@ -118,7 +118,7 @@ export function kindGlow(kind) {
   return `var(--c-${['playlist', ...ROLES].includes(dot) ? dot : 'feed'})`;
 }
 
-// Is this feed a publisher feed (ADR 0255 item 1)?
+// Is this feed a publisher feed (ADR 0303 item 1)?
 export function isPublisher(feed) {
   return (feed.medium || '').toLowerCase() === 'publisher';
 }
@@ -129,7 +129,7 @@ export function isPlaylist(feed) {
 }
 
 // Is this feed an album, a publisher feed or a playlist that the editor can
-// open? A feed with no connector opens too (ADR 0029 item 4, ADR 0255 item 3,
+// open? A feed with no connector opens too (ADR 0029 item 4, ADR 0303 item 3,
 // ADR 0053 item 1, ADR 0067 item 1).
 export function isEditable(feed) {
   return mediumKind(feed.medium).label === 'Album' || isPublisher(feed) || isPlaylist(feed);
@@ -176,7 +176,7 @@ export function isReadOnly(feed) {
 }
 
 // The state of a page, from the feed row and the draft (UI findings 86 and
-// 92). The feed row gives `host_deleted` for a done delete (ADR 0283 item 125).
+// 92). The feed row gives `host_deleted` for a done delete (ADR 0299 item 125).
 export function pageState(feed, draft = {}) {
   if (feed?.host_deleted === true) return 'deleted';
   if (feed?.draft_state === 'new' || feed?.last_version === null) return 'never_written';
@@ -282,7 +282,7 @@ function outlineItems(feed, view, model, narrow) {
 // Feed tabs stay on feed pages. Track tabs come from trackTabs.
 // A live show keeps the tab "Live Shows" (ADR 0239 items 3 and 5).
 // The labels use title case (musicindex ADR 0085 R-CASE-1).
-// No page has a tab for the findings (ADR 0275 item 1).
+// No page has a tab for the findings (ADR 0302 item 19).
 export function pageTabs(feed, view) {
   if (!isEditable(feed) || view.name !== 'feed') return [];
   const page = view.page || 'album';
@@ -609,7 +609,7 @@ const countWords = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 export const isReleaseEntry = (entry) => entry.medium === 'music' || entry.medium === 'musicL';
 
 // The feed of the list that a release entry names, by its feed GUID or its
-// public address (ADR 0255), or null.
+// public address (ADR 0303), or null.
 export function entryFeed(feeds, entry) {
   return (feeds || []).find((f) => (f.podcast_guid && f.podcast_guid === entry.feed_guid)
     || (f.public_url && f.public_url === entry.feed_url)) || null;

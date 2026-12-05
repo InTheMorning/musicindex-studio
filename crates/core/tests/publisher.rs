@@ -1,5 +1,5 @@
 //! The publisher feeds and their links, over the local folder connector
-//! (ADR 0255).
+//! (ADR 0303).
 
 use studio_core::collection::{
     Collection, ConnectorId, FeedId, FeedRow, PublisherRole, inferred_roles, rel_of, roles_from_rel,

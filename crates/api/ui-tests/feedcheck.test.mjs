@@ -16,7 +16,7 @@ const finding = (kind, repair, extra = {}) => ({
 });
 
 test('the release checklist uses the five finding kinds and their existing actions', () => {
-  const owner = 'ADR 0275 items 16 and 20: check releaseChecklist in feedcheck.js.';
+  const owner = 'ADR 0302 items 48 to 49: check releaseChecklist in feedcheck.js.';
   assert.equal(releaseChecklist(check([])).rows.length, 5, owner);
   const one = releaseChecklist(check([finding('no_tracks', 'add_tracks')]));
   assert.equal(one.title, 'This release needs 1 thing', owner);
@@ -33,14 +33,14 @@ test('the release checklist uses the five finding kinds and their existing actio
   assert.deepEqual(many.rows.map((row) => [row.label, row.mark, row.open?.button ?? null]), [
     ['Tracks', 'cross', 'Add Tracks'], ['Cover image', 'cross', 'Add a Cover'],
     ['2 tracks have no audio file', 'none', null], ['Payment recipient', 'cross', 'Add a Recipient'], ['Artist page', 'check', null],
-  ], 'ADR 0275 item 16: with no_tracks the audio row shows "–" and has no button. Check releaseChecklist in feedcheck.js.');
-  assert.equal(many.title, 'This release needs 3 things', 'ADR 0275 item 18: the title counts only the rows with "×".');
+  ], 'ADR 0302 item 48: with no_tracks the audio row shows "–" and has no button. Check releaseChecklist in feedcheck.js.');
+  assert.equal(many.title, 'This release needs 3 things', 'ADR 0302 item 48: the title counts only the rows with "×".');
   const audio = releaseChecklist(check([finding('no_audio_file', 'open_the_track', { entry: 'track-1' })]));
   assert.deepEqual([audio.rows[2].mark, audio.rows[2].open.button, audio.rows[2].open.track], ['cross', 'Open the Track', 'track-1'], owner);
 });
 
-test('the release list shows at all times with six rows (ADR 0275 items 15 to 18)', () => {
-  const owner = 'ADR 0275 items 15 to 18: check releaseChecklist in feedcheck.js.';
+test('the release list shows at all times with six rows (ADR 0302 items 47 to 48 and 51)', () => {
+  const owner = 'ADR 0302 items 47 to 48 and 51: check releaseChecklist in feedcheck.js.';
   const before = releaseChecklist(null);
   assert.equal(before.title, 'Checking this release…', owner);
   assert.deepEqual(before.rows.map((row) => [row.mark, row.symbol, row.open]), Array(5).fill(['none', '–', null]), owner);
@@ -52,12 +52,12 @@ test('the release list shows at all times with six rows (ADR 0275 items 15 to 18
   assert.equal(done.feed.text, 'No problem', owner);
   const mixed = releaseChecklist(check([finding('no_cover', 'add_a_cover'), finding('no_self_link', 'add_the_link')], { unreadable: ['https://a.example/x.mp3'] }));
   assert.equal(mixed.title, 'This release needs 1 thing', owner);
-  assert.deepEqual(mixed.feed, { mark: 'cross', symbol: '×', text: '1 finding', show: true }, 'ADR 0275 items 6 and 17: the row "Feed check" of a release counts only the other findings, and no unreadable address.');
-  assert.deepEqual(checkRows(check([finding('no_cover', 'add_a_cover'), finding('no_self_link', 'add_the_link')]), { release: true }).map((row) => row.title), ['T no_self_link'], 'ADR 0275 item 17: the sheet of a release leaves out the kinds of the release list.');
+  assert.deepEqual(mixed.feed, { mark: 'cross', symbol: '×', text: '1 finding', show: true }, 'ADR 0302 items 20 and 51: the row "Feed check" of a release counts only the other findings, and no unreadable address.');
+  assert.deepEqual(checkRows(check([finding('no_cover', 'add_a_cover'), finding('no_self_link', 'add_the_link')]), { release: true }).map((row) => row.title), ['T no_self_link'], 'ADR 0302 item 51: the sheet of a release leaves out the kinds of the release list.');
 });
 
-test('the artist page row gives one button from the repair (ADR 0275 item 16)', () => {
-  const owner = 'ADR 0275 item 16: check releaseChecklist in feedcheck.js.';
+test('the artist page row gives one button from the repair (ADR 0302 item 48)', () => {
+  const owner = 'ADR 0302 item 48: check releaseChecklist in feedcheck.js.';
   const noRole = releaseChecklist(check([finding('no_artist_page', 'make_it_the_artist_link', { second_repair: 'link_a_page' })]));
   assert.equal(noRole.rows[4].open.button, 'Make It the Artist Link', owner);
   assert.equal(noRole.rows[4].open.action, 'repair', owner);
@@ -161,8 +161,8 @@ test('an outside GUID finding gives both repair buttons', () => {
 });
 const check = (findings, extra = {}) => ({ revision: 'r1', read_only: false, read: true, unreadable: [], findings, ...extra });
 
-test('the feed check row and count follow ADR 0275', () => {
-  const owner = 'ADR 0275 items 15 to 18: check feedCheckRow in feedcheck.js.';
+test('the feed check row and count follow ADR 0302', () => {
+  const owner = 'ADR 0302 items 47 to 48 and 51: check feedCheckRow in feedcheck.js.';
   assert.equal(checkCount(null), 0, owner);
   assert.equal(checkCount(check([finding('no_language', 'select_a_language', { level: 'question' })])), 1, owner);
   assert.deepEqual(feedCheckRow(null), { mark: 'none', symbol: '–', text: 'Checking…', show: false }, owner);
@@ -172,7 +172,7 @@ test('the feed check row and count follow ADR 0275', () => {
   assert.deepEqual(RELEASE_KINDS, ['no_tracks', 'no_cover', 'no_audio_file', 'no_recipient', 'no_artist_page'], owner);
   assert.equal(checkCount(check([finding('no_tracks', null), finding('no_language', null)]), { release: true }), 1, owner);
   assert.equal(feedCheckRow(check([finding('no_language', null), finding('no_self_link', null)])).text, '2 findings', owner);
-  assert.equal(feedCheckRow(check([], { unreadable: ['https://a.example/x.mp3'] })).text, 'No problem', 'ADR 0275 item 6: an unreadable address does not count. Check checkCount in feedcheck.js.');
+  assert.equal(feedCheckRow(check([], { unreadable: ['https://a.example/x.mp3'] })).text, 'No problem', 'ADR 0302 item 20: an unreadable address does not count. Check checkCount in feedcheck.js.');
 });
 
 test('the model gives one row for each finding with its level and its button', () => {
@@ -407,9 +407,9 @@ test('the texts of the page follow items 19 to 21', () => {
   assert.equal(checkTexts(check([finding('no_self_link', null)], { read_only: true })).readOnly, CHECK_READ_ONLY, owner);
   assert.equal(checkTexts(check([], { read_only: true }), { grant: true }).grant, null, owner);
   assert.equal(checkTexts(null).none, null, owner);
-  assert.equal(checkTexts(check([], { unreadable: ['https://a.example/x.mp3'] })).none, null, 'ADR 0275 item 8: a "Not read" row is a row of the sheet. Check checkTexts in feedcheck.js.');
-  assert.equal(checkTexts(check([finding('no_cover', 'add_a_cover')]), { release: true }).none, CHECK_NONE, 'ADR 0275 item 17: the sheet of a release has no finding of the release list.');
-  assert.equal('lead' in checkTexts(check([finding('no_self_link', 'add_the_link')])), false, 'ADR 0275 item 9: the sheet has no lead text.');
+  assert.equal(checkTexts(check([], { unreadable: ['https://a.example/x.mp3'] })).none, null, 'ADR 0302 item 73: a "Not read" row is a row of the sheet. Check checkTexts in feedcheck.js.');
+  assert.equal(checkTexts(check([finding('no_cover', 'add_a_cover')]), { release: true }).none, CHECK_NONE, 'ADR 0302 item 51: the sheet of a release has no finding of the release list.');
+  assert.equal('lead' in checkTexts(check([finding('no_self_link', 'add_the_link')])), false, 'ADR 0302 item 21: the sheet has no lead text.');
   assert.notEqual(checkTexts(null).reading, null, owner);
   assert.equal(CHECK_NONE, 'Studio found no problem in this feed.');
 });
@@ -417,7 +417,7 @@ test('the texts of the page follow items 19 to 21', () => {
 test('a show grant is active until it ends', () => {
   const live = [{ item: { guid: 'live-1' }, start: '2026-11-10T10:00:00Z', end: '2026-11-10T11:00:00Z' }];
   const now = Date.parse('2026-11-10T12:00:00Z') / 1000;
-  const owner = 'ADR 0255 item 49: check hasShowGrant in feedcheck.js.';
+  const owner = 'ADR 0303 item 49: check hasShowGrant in feedcheck.js.';
   assert.equal(hasShowGrant([{ item_guid: 'live-1', ended_at: null }], live, now), true, owner);
   assert.equal(hasShowGrant([{ item_guid: 'live-1', ended_at: 5 }], live, now), false, owner);
   assert.equal(hasShowGrant([{ item_guid: 'live-1', ended_at: null }], live, now + 3 * 86400), false, owner);

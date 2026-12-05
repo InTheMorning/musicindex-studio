@@ -13766,7 +13766,7 @@ async fn the_core_refuses_a_long_or_control_live_value_in_a_draft_save() {
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{body}");
     assert_eq!(
         body["error"]["code"], "invalid_live_value",
-        "ADR 0255 item 48: the draft save must refuse a long or control live value. Call live::check_live_values in replace_model."
+        "ADR 0303 item 48: the draft save must refuse a long or control live value. Call live::check_live_values in replace_model."
     );
 }
 

@@ -228,27 +228,27 @@ test('ADR 0198 keeps the destructive review button first and guards the write', 
     'ADR 0198 item 4: keep Write to the File Host in the guarded primary path.');
 });
 
-test('ADR 0255 item 19 puts the podping choice in the footer and refused deletes are warnings', () => {
+test('ADR 0303 item 19 puts the podping choice in the footer and refused deletes are warnings', () => {
   const editor = readFileSync(new URL('../ui/editor.js', import.meta.url), 'utf8');
   const body = editor.slice(editor.indexOf('<div class="body">', editor.indexOf('function ReviewSheet')), editor.indexOf('<footer>', editor.indexOf('function ReviewSheet')));
   const footer = editor.slice(editor.indexOf('<footer>', editor.indexOf('function ReviewSheet')), editor.indexOf('</footer>', editor.indexOf('function ReviewSheet')));
   assert.ok(!body.includes('<${AnnounceChoice}') && !body.includes('<${AnnounceFooterChoice}'),
-    'ADR 0255 item 19: the body of the review sheet has no check box of the announcement. Fix ReviewSheet in crates/api/ui/editor.js.');
+    'ADR 0303 item 19: the body of the review sheet has no check box of the announcement. Fix ReviewSheet in crates/api/ui/editor.js.');
   assert.ok(!editor.includes('AnnounceLines') && !editor.includes('announce-lines'),
-    'ADR 0255 item 19: the review sheet has no row Announce. Remove it from crates/api/ui/editor.js.');
+    'ADR 0303 item 19: the review sheet has no row Announce. Remove it from crates/api/ui/editor.js.');
   assert.ok(footer.includes('skip=${announceSkipLine(diff, manualHost)}'),
-    'ADR 0255 item 19: the footer gives the cause of no podping in the position of the check box. Fix ReviewSheet in crates/api/ui/editor.js.');
+    'ADR 0303 item 19: the footer gives the cause of no podping in the position of the check box. Fix ReviewSheet in crates/api/ui/editor.js.');
   assert.ok(footer.includes('<${AnnounceFooterChoice}') && editor.includes('<span>${ANNOUNCE_FOOTER_LABEL}</span>'),
-    'ADR 0255 item 19: put the labeled choice in the footer. Fix ReviewSheet in crates/api/ui/editor.js.');
+    'ADR 0303 item 19: put the labeled choice in the footer. Fix ReviewSheet in crates/api/ui/editor.js.');
   const blocked = editor.slice(editor.indexOf('function BlockedDeleteRow'), editor.indexOf('// Each host operation', editor.indexOf('function BlockedDeleteRow')));
   assert.ok(blocked.includes('role="status"') && !blocked.includes('role="alert"') && !blocked.includes('class="host-op-row error"'),
     'ADR 0036 item 13: refused deletion is a warning status row. Fix BlockedDeleteRow in crates/api/ui/editor.js.');
 });
 
-test('ADR 0285 item 2 and ADR 0284 item 6 hide Delete from File Host for a new feed and during a retire', () => {
+test('ADR 0285 item 2 and ADR 0299 item 95 hide Delete from File Host for a new feed and during a retire', () => {
   const editor = readFileSync(new URL('../ui/editor.js', import.meta.url), 'utf8');
   assert.ok(editor.includes('showDeleteAction = !neverWritten(feed) && feed.connector_id != null && !feed.host_deleted && !retiring && !activeRetire'),
-    'ADR 0285 item 2 and ADR 0284 item 6: hide Delete from File Host for a new feed and during a retire. Fix FeedDelete in crates/api/ui/editor.js.');
+    'ADR 0285 item 2 and ADR 0299 item 95: hide Delete from File Host for a new feed and during a retire. Fix FeedDelete in crates/api/ui/editor.js.');
   assert.ok(editor.includes('!feed.host_deleted && candidates.length > 0'),
     'ADR 0198 item 7: hide the linked page picker after the delete.');
   assert.ok(editor.includes('!feed.host_deleted && candidates.length === 0'),
@@ -266,7 +266,7 @@ test('ADR 0198 reads the retire state again after a write', () => {
   assert.ok(editor.includes('if (request === retireRequest.current) showRetire(state);'),
     'ADR 0198 item 6: a late answer must not show the state before the write. Set the retire state only from the answer of the last request.');
   assert.ok(editor.includes("row.button === 'Check Again' && html`<button class=\"button\" type=\"button\" disabled=${action.busy} onClick=${loadRetire}>${row.button}</button>`") && !editor.includes('setRetire(await api('),
-    'ADR 0284 item 2: Check Again must use loadRetire on step 2. Do not set the retire state directly from an API answer.');
+    'ADR 0299 item 109: Check Again must use loadRetire on step 2. Do not set the retire state directly from an API answer.');
 });
 
 test('a leftover copy shows the row of the delete and the line of ADR 0228 item 20', () => {
@@ -298,20 +298,20 @@ test('ADR 0261 items 25 and 26: the final sheet says that Music Index does not h
   }
 });
 
-test('ADR 0284 item 1: the Retire block hides after delete and when ask is no', () => {
+test('ADR 0299 item 109: the Retire block hides after delete and when ask is no', () => {
   const fix = 'Fix retireBlockShown in crates/api/ui/feeddelete.js and its use in crates/api/ui/editor.js.';
-  assert.equal(retireBlockShown({ ask: 'no', delete: 'done' }), false, `ADR 0284 item 1: hide the block after delete. ${fix}`);
-  assert.equal(retireBlockShown({ ask: 'no', delete: 'not_done' }), false, `ADR 0284 item 1: hide the block when ask is no. ${fix}`);
-  assert.equal(retireBlockShown({ ask: 'written', delete: 'not_done' }), true, `ADR 0284 item 1: show an active retire. ${fix}`);
-  assert.equal(retireBlockShown(null), false, `ADR 0284 item 1: wait for retire state. ${fix}`);
+  assert.equal(retireBlockShown({ ask: 'no', delete: 'done' }), false, `ADR 0299 item 109: hide the block after delete. ${fix}`);
+  assert.equal(retireBlockShown({ ask: 'no', delete: 'not_done' }), false, `ADR 0299 item 109: hide the block when ask is no. ${fix}`);
+  assert.equal(retireBlockShown({ ask: 'written', delete: 'not_done' }), true, `ADR 0299 item 109: show an active retire. ${fix}`);
+  assert.equal(retireBlockShown(null), false, `ADR 0299 item 109: wait for retire state. ${fix}`);
 });
 
-test('ADR 0284 items 8 and 9: a deleted feed notice offers only restore', () => {
+test('ADR 0299 item 124: a deleted feed notice offers only restore', () => {
   const fix = 'Fix deletedNotice in crates/api/ui/feeddelete.js and its use in OutsideNotices in crates/api/ui/app.js.';
   assert.deepEqual(deletedNotice({ host_deleted: true }), {
     text: 'The feed file of this release is deleted from its file host.',
     actions: ['restore'],
-  }, `ADR 0284 items 8 and 9: the notice has only Put the File Back. ${fix}`);
+  }, `ADR 0299 item 124: the notice has only Put the File Back. ${fix}`);
   for (const feed of [{ host_deleted: false }, {}, null, undefined]) {
     assert.equal(deletedNotice(feed), null, `ADR 0231 item 1: a feed that is not deleted has no notice. ${fix}`);
   }

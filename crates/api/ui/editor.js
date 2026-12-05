@@ -1946,7 +1946,7 @@ function useAnnounceChoice(onChange) {
   return { enabled, busy, error, change };
 }
 
-// The check box of the review page of a change set (ADR 0255 item 19).
+// The check box of the review page of a change set (ADR 0303 item 19).
 export function AnnounceChoice({ onChange, wait = null }) {
   const { enabled, busy, error, change } = useAnnounceChoice(onChange);
   if (enabled === null) return null;
@@ -1959,7 +1959,7 @@ export function AnnounceChoice({ onChange, wait = null }) {
 }
 
 // The check box in the footer of the review sheet, at the right side above
-// the write button (ADR 0255 item 19). With no possible podping, a line gives
+// the write button (ADR 0303 item 19). With no possible podping, a line gives
 // the cause in the same position.
 function AnnounceFooterChoice({ choice, skip }) {
   if (skip) return html`<div class="announce-footer-row"><span class="hint">${skip}</span></div>`;
@@ -1973,7 +1973,7 @@ function AnnounceFooterChoice({ choice, skip }) {
   </div>`;
 }
 
-// The grant control of each pending show of the draft (ADR 0255 item 46,
+// The grant control of each pending show of the draft (ADR 0303 item 46,
 // ADR 0110 item 19). `grantControl` of `apps.js` chooses the control: a
 // check box for one app, a select menu for two or more apps and a disabled
 // menu for no app. The control asks the grant route and takes the new diff
@@ -2043,7 +2043,7 @@ export const OPEN_FEED_MOVE = 'studio-open-feed-move';
 export const OPEN_DELETE_REVIEW = 'studio-open-delete-review';
 // Put the file of a deleted feed back. The route gives the feed its file host
 // again, so the feed list loads before Review opens. Only the notice under the
-// head uses this function (ADR 0284 item 8).
+// head uses this function (ADR 0299 item 124).
 export async function restoreDeletedFile(feedId, onListChanged) {
   await api(`/feeds/${feedId}/delete/restore`, { method: 'POST' });
   if (onListChanged) await onListChanged();
@@ -2142,7 +2142,7 @@ function ReviewSheet({ feed, feedId, feedConnectorId, draft, open, mergeRequest 
     await checkLinks();
   }); };
   const refreshDiff = refreshReviewDiff;
-  // The announcement choice of the footer (ADR 0255 item 19).
+  // The announcement choice of the footer (ADR 0303 item 19).
   const announce = useAnnounceChoice(refreshDiff);
   // The sheet examines the draft each time that it opens.
   useEffect(() => { if (open) { setResult(null); setAlsoOff(new Set()); examine(); } }, [open]);
@@ -2995,7 +2995,7 @@ export function DeleteUndoBar() {
 // The Feed facts row of the album page (task 014c step 5): the facts that
 // the former Facts section showed, and the Remove from collection button.
 function FeedFacts({ feed }) {
-  // The announcements of the feed, the newest first (ADR 0255 item 34). The
+  // The announcements of the feed, the newest first (ADR 0303 item 34). The
   // list loads when the page opens, after each write, and each 5 seconds
   // while the newest one waits.
   const [announcements, setAnnouncements] = useState(null);
@@ -3194,7 +3194,7 @@ function FeedDelete({ feed, draft, onListChanged }) {
     }, delay);
     return () => clearTimeout(timer);
   }, [retiring, feed.id, retire, retireCheckedAt, automaticTick]);
-  // During a retire, step 3 is the only way to the delete (ADR 0284 item 6).
+  // During a retire, step 3 is the only way to the delete (ADR 0299 item 95).
   const showDeleteAction = !neverWritten(feed) && feed.connector_id != null && !feed.host_deleted && !retiring && !activeRetire;
   return html`
     ${activeRetire && html`<div class="retire-head"><span class="label">Retire</span><span class="summary">${retireHeadLine(retire)}</span></div>
@@ -3417,7 +3417,7 @@ export function GatherPagesSheet({ page, role, feeds, prepare, onMoved, onMake, 
 }
 
 // The section "Artists and labels" of an album or a playlist: its publisher
-// feeds, in the sequence of `podcast:publisher` (ADR 0255 item 9, ADR 0086
+// feeds, in the sequence of `podcast:publisher` (ADR 0303 item 9, ADR 0086
 // item 4). Each link changes this draft and the draft of the other feed.
 function ArtistsAndLabels({ feed, feeds, model, update, draft, go, onListChanged }) {
   const linkAction = useAction();
@@ -3425,20 +3425,20 @@ function ArtistsAndLabels({ feed, feeds, model, update, draft, go, onListChanged
   const [changed, setChanged] = useState([]);
   const [chosen, setChosen] = useState('');
   // The publisher feeds of this release, in the sequence of
-  // `podcast:publisher` (ADR 0255 item 9). The first one is the primary.
+  // `podcast:publisher` (ADR 0303 item 9). The first one is the primary.
   const publishers = model.publisher ? model.publisher.remote_items : [];
   const rows = publishers.map((entry, index) => ({ index, entry, match: entryFeed(feeds, entry) }));
   const candidates = pageLinkCandidates(feeds, model);
   const twoDrafts = (action, call) => changeTwoDrafts(action, { feedId: feed.id, draft, onListChanged, setChanged, call });
   // Swap this publisher feed with the one above or below it. No other feed
-  // changes (ADR 0255 item 9).
+  // changes (ADR 0303 item 9).
   const movePublisher = (index, by) => update((m) => set(m, 'publisher',
     set(m.publisher, 'remote_items', move(m.publisher.remote_items, index, by))));
   const removeRow = (row) => {
     if (!row.match) {
       // Studio keeps no link to a feed that is not in the collection. The
       // entry leaves this release only. Without entries, the element goes
-      // (ADR 0255 item 13).
+      // (ADR 0303 item 13).
       update((m) => {
         const rest = m.publisher.remote_items.filter((_, i) => i !== row.index);
         return set(m, 'publisher', rest.length === 0 ? null : set(m.publisher, 'remote_items', rest));
@@ -3502,7 +3502,7 @@ async function linkPublisherPage(pageId, releaseId) {
 // The album page: the album fields, the album details and the tracks
 // (task 014c step 3).
 // The second line of a publisher row on the album page: the role, the link
-// state and the primary mark (ADR 0255 items 6 and 9).
+// state and the primary mark (ADR 0303 items 6 and 9).
 function publisherLine(entry, match, index) {
   const parts = [relLabel(entry.rel)];
   if (!match) parts.push('Not in the collection');
@@ -4587,7 +4587,7 @@ function TrackPage({ feed, model, update, bad, trackIndex, go, onArtwork, view }
     </div>`;
 }
 
-// ---- The live item page (task 033b, ADR 0255) ----
+// ---- The live item page (task 033b, ADR 0303) ----
 
 // The start time of a live item in the language of the user, for the
 // summary line.
@@ -4597,7 +4597,7 @@ const timeText = (text) => {
 };
 
 // A small sheet that asks for the title and the start time of a new live
-// show (ADR 0255 item 37). `onAdd` gets the title and the start as RFC 3339 text.
+// show (ADR 0303 item 37). `onAdd` gets the title and the start as RFC 3339 text.
 function AddLiveSheet({ open, onClose, onAdd, busy, error }) {
   const ref = useSheet(open);
   const [title, setTitle] = useState('');
@@ -4634,7 +4634,7 @@ function AddLiveSheet({ open, onClose, onAdd, busy, error }) {
 }
 
 // The content links of a live item, each as one entry row (ADR 0028). A
-// show needs one link before Studio writes it (ADR 0255 item 39).
+// show needs one link before Studio writes it (ADR 0303 item 39).
 function ContentLinks({ id, links, onChange, changedPath }) {
   const blank = { href: null, label: '' };
   return html`${links.length === 0 && html`<p class="hint">A content link is recommended. It gives a page for a person, for example a web player.</p>`}
@@ -4656,7 +4656,7 @@ function ContentLinks({ id, links, onChange, changedPath }) {
 
 // The page of one live item. It edits the show, the stream, the content
 // links, the live value and the value routes. "Go live" and "End the show"
-// change the draft and open the review sheet (ADR 0255 items 38 and 40).
+// change the draft and open the review sheet (ADR 0303 items 38 and 40).
 // The tab "Live Shows" of an album (ADR 0239 item 5): one row for each show,
 // then the button that opens the sheet "Add a live show".
 function LiveShowsPage({ feed, model, go, onAdding }) {
@@ -4922,7 +4922,7 @@ function LivePage({ feed, model, update, bad, liveIndex, draft, go }) {
     </div></div></section>`;
 }
 
-// ---- The publisher feed page (task 025c, ADR 0255) ----
+// ---- The publisher feed page (task 025c, ADR 0303) ----
 
 // The medium of a feed in lower case, or an empty text.
 function mediumOf(feed) {
@@ -4930,13 +4930,13 @@ function mediumOf(feed) {
 }
 
 // The text of an error of a publisher change. A missing role has its own
-// text, and each page gives that text (ADR 0255 item 4).
+// text, and each page gives that text (ADR 0303 item 4).
 function publisherError(error, roleText) {
   if (!error || error.code !== 'role_required') return error;
   return Object.assign(new Error(roleText), { code: error.code });
 }
 
-// The steps of a change of two drafts (task 025c, ADR 0255 item 8). `call`
+// The steps of a change of two drafts (task 025c, ADR 0303 item 8). `call`
 // makes the change and returns the `changed` list of the route. The
 // notices name each feed of that list, but not the open feed `feedId`.
 // The helper returns true when the change worked.
@@ -4953,7 +4953,7 @@ async function changeTwoDrafts(action, { feedId, draft, onListChanged, setChange
   return done === true;
 }
 
-// One notice for each feed whose draft a change altered (ADR 0255 item 8).
+// One notice for each feed whose draft a change altered (ADR 0303 item 8).
 // Each notice has a button that opens its feed, and a close button.
 function ChangedNotices({ changed, go, onClose }) {
   return changed.map((c) => html`<div class="notice" role="status" key=${c.id}>
@@ -5094,7 +5094,7 @@ function PageGroup({ group, busy, onMove, onOpen, onAddRelease, onAddPage, onRem
   </section>`;
 }
 
-// The publisher page: the fields, the role and the releases (ADR 0255 item
+// The publisher page: the fields, the role and the releases (ADR 0303 item
 // 3). Each link changes the draft of this feed and the draft of the release,
 // so the page loads both drafts and names each release that changed.
 function PublisherPage({ feed, feeds, model, update, bad, draft, go, from, view, onListChanged, onArtwork, onRemoved, connectors }) {
@@ -5128,7 +5128,7 @@ function PublisherPage({ feed, feeds, model, update, bad, draft, go, from, view,
   };
   useEffect(() => { loadMembers(); }, [feed.id]);
   const items = model.remote_items;
-  // The releases in the sequence of the model (ADR 0255 item 10).
+  // The releases in the sequence of the model (ADR 0303 item 10).
   const rows = items
     .map((entry, index) => ({ index, entry, match: entryFeed(feeds, entry) }))
     .filter((row) => isReleaseEntry(row.entry));
@@ -5149,7 +5149,7 @@ function PublisherPage({ feed, feeds, model, update, bad, draft, go, from, view,
   const [custom, setCustom] = useState(false);
   const choice = custom ? 'custom' : roleChoice(roles);
   // A role change writes the links, so it needs the host of the feed, as a
-  // link does (ADR 0255 item 5).
+  // link does (ADR 0303 item 5).
   const readOnly = !feed.connector_id;
   const roleHintText = roleHint(feed, readOnly);
   // The artist add row of the Releases group. It does not show with a
@@ -5237,7 +5237,7 @@ function PublisherPage({ feed, feeds, model, update, bad, draft, go, from, view,
   const removeRow = (row) => {
     if (!row.match) {
       // Studio keeps no link to a feed that is not in the collection. Only
-      // this feed changes (ADR 0255 item 13).
+      // this feed changes (ADR 0303 item 13).
       update((m) => set(m, 'remote_items', m.remote_items.filter((e) => e._cid !== row.entry._cid)));
       return;
     }
@@ -6219,7 +6219,7 @@ async function readDurations(model, entries) {
   return { seconds, result: { read: seconds.size, failed } };
 }
 
-// The sheet "Feed Check" (ADR 0275 items 7 to 13). The rows come from the
+// The sheet "Feed Check" (ADR 0302 items 21 and 72 to 77). The rows come from the
 // core. The check runs when the sheet opens and at **Check Again**. The
 // duration read runs only after its button (ADR 0290 item 6). **Show What to
 // Do** and **Show the Ways** open their sheet in place of this one, with

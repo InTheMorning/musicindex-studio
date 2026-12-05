@@ -1729,7 +1729,7 @@ function AddFindSheet({ open, type, role, title, parent, feeds = [], connectors,
 }
 
 // One form makes each new page or release, as a draft with no file on the host
-// yet (ADR 0212 items 6, 7, 9, 10 and 12, ADR 0032 items 6 to 9, ADR 0255 item 2, ADR 0053
+// yet (ADR 0212 items 6, 7, 9, 10 and 12, ADR 0032 items 6 to 9, ADR 0303 item 2, ADR 0053
 // item 2). "Feed file" starts from the title until the user types in it.
 // `start` gives `title`, `author`, `role` and `publisher_id` (ADR 0260 item 8, ADR 0256 item 7,
 // ADR 0218 item 6). A release shows the parent card first, and the row "Find on
@@ -2782,7 +2782,7 @@ function EditableFeed({ feed, feeds, draft, view, go, adding, onAdding, importin
   // The findings of the check of this feed (ADR 0174).
   const check = useFeedCheck(feed.id, draft);
   const [addRecipient, setAddRecipient] = useState(false);
-  // The sheet "Feed Check" (ADR 0275 item 7). A route to the page `check`
+  // The sheet "Feed Check" (ADR 0302 item 72). A route to the page `check`
   // opens the first tab with the sheet open.
   const [checkOpen, setCheckOpen] = useState(false);
   // The action of **Write {page}…** in the sheet. It is not the action of
@@ -2809,7 +2809,7 @@ function EditableFeed({ feed, feeds, draft, view, go, adding, onAdding, importin
   const heldBefore = feed.podcast_guid ? knownIndexHeld.get(feed.podcast_guid) : false;
   const musicIndexPending = !musicIndexLink && indexDone !== feed.id && heldBefore !== false;
   // The action of each finding button, for the release list and for the
-  // sheet (ADR 0275 items 11 and 21). A repair keeps the sheet open. A button
+  // sheet (ADR 0302 items 50 and 75). A repair keeps the sheet open. A button
   // that opens a field, a tab or a page closes the sheet first.
   const pressFinding = (row, showNested) => {
     if (row.action === 'repair') { check.repair(row); return; }
@@ -2878,7 +2878,7 @@ function EditableFeed({ feed, feeds, draft, view, go, adding, onAdding, importin
   const onPageAction = useContext(PageActionContext);
   const headMenu = publisher ? pageActions(feed, feeds) : [];
   // The row "Feed check": the last row of the release list, or the only row
-  // above the tabs of each other page (ADR 0275 items 3 to 5).
+  // above the tabs of each other page (ADR 0302 items 69 to 71).
   const feedCheckLi = html`<li key="feed-check">
     <span class=${`checklist-mark ${feedRow.mark}`} role="img" aria-label=${markLabel(feedRow.mark)}>${feedRow.symbol}</span>
     <span>Feed check <span class="muted">· ${feedRow.text}</span></span>
@@ -3090,7 +3090,7 @@ function NostrPanel({ draft, draftState, changed, causes }) {
   </div></section>`;
 }
 
-// The connected apps (ADR 0255 items 42 to 45, ADR 0110 items 5 to 11). The
+// The connected apps (ADR 0303 items 42 to 45, ADR 0110 items 5 to 11). The
 // user gives a name. Studio then shows the pairing text one time, and the
 // app pairs with its own key. The pairing text stays in the state of this
 // panel only. It goes out of the state when the app pairs, when the user

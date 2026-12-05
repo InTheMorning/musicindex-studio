@@ -453,7 +453,7 @@ test('each tab segment has the width of the longest label', () => {
 test('the page of a feed gives the tabs of its type', () => {
   const tabs = (feed, view) => pageTabs(feed, { name: 'feed', id: feed.id, ...view }).map((tab) => tab.label);
   const owner = 'ADR 0306 item 1: label the recipients tab Payments in pageTabs of crates/api/ui/shell.js.';
-  assert.deepEqual(tabs(album), ['Release', 'Live Shows', 'Payments', 'Credits', 'Files', 'Settings'], 'ADR 0275 item 1: pageTabs must give no tab check. Remove the tab from the lists in shell.js.');
+  assert.deepEqual(tabs(album), ['Release', 'Live Shows', 'Payments', 'Credits', 'Files', 'Settings'], 'ADR 0302 item 19: pageTabs must give no tab check. Remove the tab from the lists in shell.js.');
   assert.equal(tabs({ ...album, kind_shown: 'single' })[0], 'Release', 'ADR 0225 item 1: the first tab does not show the kind. Check pageTabs in shell.js.');
   const artist = { ...publisher, publisher_roles: ['artist'], roles_confirmed: true };
   assert.deepEqual(tabs(artist), ['Artist', 'Payments', 'Credits', 'Files', 'Settings'], owner);
@@ -466,7 +466,7 @@ test('page tabs give no check tab', () => {
   const labels = (feed) => pageTabs(feed, { name: 'feed', id: feed.id }).map((tab) => tab.label);
   const artist = { ...publisher, publisher_roles: ['artist'], roles_confirmed: true };
   for (const feed of [album, artist, { ...album, medium: 'musicL' }]) {
-    assert.equal(labels(feed).includes('Issues'), false, 'ADR 0275 item 1: pageTabs must give no tab check. Remove the tab from the lists in shell.js.');
+    assert.equal(labels(feed).includes('Issues'), false, 'ADR 0302 item 19: pageTabs must give no tab check. Remove the tab from the lists in shell.js.');
     assert.equal(labels(feed).at(-1), 'Settings', owner);
   }
   const current = pageTabs(album, { name: 'feed', id: 1, page: 'check' }, 2).filter((tab) => tab.current).map((tab) => tab.page);

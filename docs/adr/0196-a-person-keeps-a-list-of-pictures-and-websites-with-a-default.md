@@ -31,7 +31,9 @@ A person has one picture address and one information address (website). A person
 
 ### The Default Stays
 
-6. Some values come from a linked page, from "Find on Music Index", from a credit suggestion or from "Add All Suggestions". Each of these values goes into the list. It does not change the default. When the list is empty, the new value becomes the default.
+6. Some values come from a linked page, from "Find a Page for {name}", from a credit suggestion or from "Add All Suggestions". Each of these values goes into the list. It does not change the default. When the list is empty, the new value becomes the default.
+
+    Operator choice (2026-12-03, finding 96): the button names its job. Task 289 has each name.
 7. Only **Make Default** changes the default. **Make Default** is a pending change of the page of a person, as for a wallet (ADR 0116).
 8. A page value that is in the list gives no suggestion and no line in "Update from Linked Pages". Thus two pages no longer replace the values of each other.
 

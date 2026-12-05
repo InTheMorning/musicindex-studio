@@ -16,7 +16,9 @@ The sheet **Find on Music Index** sits at the bottom of the window, and its heig
 1. A sheet with a search field has the full height of a sheet from when it opens. Its top edge does not move while the user types, the field list opens or closes, or the results change.
 2. The field list and the results scroll inside the sheet, below the field.
 3. "No feed on Music Index has this name." shows only for a finished search: after Enter, or after the search of the text that the field holds. It does not show while the field list is open.
-4. Each sheet with a search field follows items 1 to 3: **Find on Music Index**, **Link to an Artist or Label Page**, **Copy from a Feed** and **Find a Nostr profile**.
+4. Each sheet with a search field follows items 1 to 3: **Find a page for {name}**, **Link to an Artist or Label Page**, **Copy from a Feed** and **Find a Nostr profile**.
+
+    Operator choice (2026-12-03, finding 96): the button names its job. Task 289 has each name.
 
 ## How This Decision Is Checked
 

@@ -250,12 +250,12 @@ function CreditForm({ persons, feedId, onAdd, onCancel }) {
         <${NostrKeyRow} label="Nostr" name=${values.name} value=${values.npub} onProfile=${setNostrProfile} onOpen=${() => setKeyOpen(true)} />
       </div>`}
       notice=${html`<${ErrorNotice} error=${loading.error} />`}
-      musicindex=${{ title: 'Find on Music Index', summary: 'Fill the form from a feed.', onOpen: () => setFinding(true) }}
+      musicindex=${{ title: 'Fill From a Feed', summary: 'Fill the form from a feed.', onOpen: () => setFinding(true) }}
       lists=${[{ title: 'Your people', rows }]} />
     <footer><button class="button primary" type="submit" form="credit-form" disabled=${!ready}>Add the Credit</button></footer>
     <${NostrSheet} open=${keyOpen} value=${values.npub} feedId=${feedId} person=${{ name: values.name, img: values.img }}
       onSet=${(npub, picked) => setValues((current) => withPersonKey(current, npub, picked))} onClose=${() => setKeyOpen(false)} />
-    <${FindOneSheet} open=${finding} start=${values.name} choices=${creditChoices} credits=${true} empty="Music Index has no values of this feed."
+    <${FindOneSheet} open=${finding} title="Fill this credit from a feed" start=${values.name} choices=${creditChoices} credits=${true} empty="Music Index has no values of this feed."
       onPick=${(found) => setValues((current) => ({ ...current, ...found }))} onClose=${() => setFinding(false)} />`;
 }
 
@@ -279,9 +279,9 @@ function CreditIndexFill({ person, onChange }) {
     setReplacements(rows.filter((row) => row.action === 'replace'));
   };
   return html`<${PickerLayout} id=${`credit-find-${person._cid}`} onSubmit=${(event) => event.preventDefault()}
-    fields=${null} musicindex=${{ title: 'Find on Music Index', summary: 'Fill empty fields and review other values.', note: creditFillNoteText(note, person), onOpen: () => setFinding(true) }}
+    fields=${null} musicindex=${{ title: 'Fill From a Feed', summary: 'Fill empty fields and review other values.', note: creditFillNoteText(note, person), onOpen: () => setFinding(true) }}
     lists=${replacements.length ? [{ title: 'Values from Music Index', rows: replacementRows }] : []} />
-    <${FindOneSheet} open=${finding} start=${person.name} choices=${creditChoices} credits=${true} empty="Music Index has no values of this feed."
+    <${FindOneSheet} open=${finding} title="Fill this credit from a feed" start=${person.name} choices=${creditChoices} credits=${true} empty="Music Index has no values of this feed."
       onPick=${select} onClose=${() => setFinding(false)} />`;
 }
 
@@ -316,10 +316,10 @@ function FundingForm({ fundings, onAdd, onCancel }) {
         <${TextField} id="funding-url" label="Address" type="url" value=${values.url} onChange=${change('url')} />
       </div>`}
       notice=${html`<${ErrorNotice} error=${loading.error} />`}
-      musicindex=${{ title: 'Find on Music Index', summary: 'Fill the address from the website of a feed.', onOpen: () => setFinding(true) }}
+      musicindex=${{ title: 'Fill From a Feed', summary: 'Fill the address from the website of a feed.', onOpen: () => setFinding(true) }}
       lists=${[{ title: 'Your people', rows }]} />
     <footer><button class="button primary" type="submit" form="funding-form" disabled=${!ready}>Add the Support Link</button></footer>
-    <${FindOneSheet} open=${finding} choices=${fundingChoices} empty="This feed has no website."
+    <${FindOneSheet} open=${finding} title="Fill this support link from a feed" choices=${fundingChoices} empty="This feed has no website."
       onPick=${(found) => setValues((current) => ({ ...current, ...found }))} onClose=${() => setFinding(false)} />`;
 }
 
@@ -872,7 +872,7 @@ export function NostrSheet({ open, value, feedId, person, startQuery, offerPeopl
         <section class="page-section"><h2>From Music Index</h2>
           <div class="group"><button class="link-row" type="button" onClick=${() => setFinding(true)}>
             <${Icon} name="search" />
-            <span class="text"><span class="label">Find on Music Index</span>
+            <span class="text"><span class="label">Fill From a Feed</span>
               <span class="summary">Use the Nostr key of a feed. Few feeds have one.</span></span>
             <span class="go" aria-hidden="true">›</span></button></div></section>
         ${peopleRows.length > 0 && html`<${PickFold} title="Your people" rows=${peopleRows.map((r) => html`<button class="link-row" type="button" key=${r.id} onClick=${() => choose(r.npub, { name: r.name, picture: r.person.img })}>
@@ -889,7 +889,7 @@ export function NostrSheet({ open, value, feedId, person, startQuery, offerPeopl
     <footer>
       <button class="button" type="button" onClick=${() => ref.current.close()}>Cancel</button>
     </footer>
-    <${FindOneSheet} open=${finding} start=${query} choices=${nostrChoices} empty="This feed has no Nostr key."
+    <${FindOneSheet} open=${finding} title="Fill this Nostr key from a feed" start=${query} choices=${nostrChoices} empty="This feed has no Nostr key."
       onPick=${(found) => choose(found.npub, found)} onClose=${() => setFinding(false)} />
   </dialog>`;
 }
@@ -4023,7 +4023,7 @@ function PlaylistTracksPage({ feed, model, update }) {
             </div>
           </div>`;
         })}
-        <div class="actions"><button class="button action" type="button" onClick=${() => setPicking(true)}>Add a Track</button></div>
+        <div class="actions"><button class="button action" type="button" onClick=${() => setPicking(true)}>Find Tracks to Add</button></div>
       </div>
       <${PlaylistPickerSheet} feedId=${feed.id} open=${picking} remoteItems=${items}
         onClose=${() => setPicking(false)} onAdd=${(pick) => change((list) => addTrack(list, withCids([remoteItemFromPick(pick)])[0]))} />
@@ -4101,7 +4101,7 @@ function PlaylistPickerSheet({ open, remoteItems, onAdd, onClose, wholeFeeds = f
   </div>`;
   return html`<dialog ref=${ref} class="sheet search-sheet" aria-labelledby="playlist-picker-title" onClose=${onClose}>
     <header>
-      <h2 id="playlist-picker-title">${wholeFeeds ? 'Recommend music' : 'Add tracks'}</h2>
+      <h2 id="playlist-picker-title">${wholeFeeds ? 'Find music to recommend' : 'Find tracks to add'}</h2>
       <button class="button quiet icon-button" type="button" aria-label="Close" onClick=${() => ref.current.close()}>✕</button>
     </header>
     <div class="body">
@@ -4353,7 +4353,7 @@ function RecommendedMusic({ model, update, feedId, feedGuid }) {
           onClick=${() => change(removeRecommended(entries, i))}>Remove</button></div>
       </div>`;
     })}
-    <button class="link-row add" type="button" onClick=${() => setPicking(true)}><span class="num">＋</span><span class="title">Recommend a release or artist</span></button>
+    <button class="link-row add" type="button" onClick=${() => setPicking(true)}><span class="num">＋</span><span class="title">Find Music to Recommend</span></button>
   </div><${PlaylistPickerSheet} open=${picking} wholeFeeds=${true} feedId=${feedId} feedGuid=${feedGuid} remoteItems=${entries}
     onClose=${() => setPicking(false)} onAdd=${(pick) => change(addRecommended(entries, withCids([remoteFeedFromPick(pick)])[0]))} />
   </section>`;

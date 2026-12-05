@@ -121,7 +121,7 @@
 ### The Page Of A Person
 
 44. The page of a person shows its sections in this sequence:
-    - Identity: the head, then **Find on Music Index**.
+    - Identity: the head, then **Find a Page for {name}**.
     - Identity: one group of three navigation rows: "Credits", "Payment addresses" and "Check your feeds" (ADR 0272 item 10). The rows always show.
     - Identity: "Linked artist and label pages" (ADR 0272 item 11).
     - Identity: "Credits".
@@ -131,7 +131,9 @@
     - Setup: "Change your feeds".
     - Limits: **Merge with a Person** and **Delete Person**.
 
-    **Find on Music Index** is alone below the head. **Merge with a Person** and **Delete Person** stay at the bottom of the page. ADR 0277 items 93 to 95 divide this sequence into tabs. The page keeps the changes of its fields as pending changes until **Save** (ADR 0116). The nickname saves at once (item 45).
+    **Find a Page for {name}** is alone below the head. **Merge with a Person** and **Delete Person** stay at the bottom of the page. ADR 0277 items 93 to 95 divide this sequence into tabs. The page keeps the changes of its fields as pending changes until **Save** (ADR 0116). The nickname saves at once (item 45).
+
+    Operator choice (2026-12-03, finding 96): the button names its job. Task 289 has each name.
 45. The head shows the picture, the nickname or the name with a pencil button, the usual role, and each linked publisher feed with its type dot, its link and its role. Each Nostr key shows its profile (item 57), the result of its check and a copy button.
     - The head shows the nickname. With no nickname, it shows the name.
     - The pencil button has the accessible name "Change the Nickname". The button opens the sheet "Change the Nickname", with the field "Nickname" and the hint "Only Studio shows the nickname. Studio does not put it in a feed. A new credit uses the field Name in Credits."
@@ -257,7 +259,9 @@
 
 ### The Fill Of An Open Credit
 
-95. After **Find on Music Index** fills fields of an open credit, a line below the row names the filled fields, for example "Filled from Music Index: Picture address". The line stays until the next edit of the credit. This adds to ADR 0169 item 2.
+95. After **Fill From a Feed** fills fields of an open credit, a line below the row names the filled fields, for example "Filled from Music Index: Picture address". The line stays until the next edit of the credit. This adds to ADR 0169 item 2.
+
+    Operator choice (2026-12-03, finding 96): the button names its job. Task 289 has each name.
 
 ### A Suggestion With No Person Selected
 

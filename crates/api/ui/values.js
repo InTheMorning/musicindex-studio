@@ -344,11 +344,11 @@ function RecipientForm({ recipient, recipients, onSave, onCopy, onCancel }) {
       notice=${html`<${ErrorNotice} error=${loading.error} />
         ${list === null && !loading.error && html`<p class="hint" role="status">Loading your people…</p>`}`}
       musicindex=${recipient
-        ? { title: 'Find on Music Index', summary: 'Fill the form from a feed.', onOpen: () => setFinding(true) }
+        ? { title: 'Fill From a Feed', summary: 'Fill the form from a feed.', onOpen: () => setFinding(true) }
         : { title: 'Copy from a Feed', summary: 'Select many recipients of a different feed.', onOpen: onCopy }}
       lists=${list === null ? [] : [{ title: 'Your people', rows: list.people.map(pickRow) }, { title: 'Payees with no person', rows: list.payees.map(pickRow) }]} />
     <footer><button class="button primary" type="submit" form="recipient-form" disabled=${address === '' || !String(fields.name ?? '').trim() || taken || !!problem}>${recipient ? 'Use This Address' : 'Add the Recipient'}</button></footer>
-    <${FindOneSheet} open=${finding} start=${fields.name} choices=${recipientChoices} empty="This feed has no payment address."
+    <${FindOneSheet} open=${finding} title="Fill this recipient from a feed" start=${fields.name} choices=${recipientChoices} empty="This feed has no payment address."
       onPick=${(route) => setFields((current) => ({ ...current, ...recipientFields(route) }))} onClose=${() => setFinding(false)} />`;
 }
 

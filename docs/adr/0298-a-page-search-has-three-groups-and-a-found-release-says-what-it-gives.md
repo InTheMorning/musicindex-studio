@@ -26,7 +26,9 @@ The operator check of rc.33 and of rc.35 on 2026-12-03 found these problems in "
 
 ### The Groups Of A Page Search (Findings 93 And 95)
 
-1. In a page form (Artist, Label and Publisher), the results of "Find on Music Index" have three groups, in this sequence. A group with no row does not show.
+1. In a page form (Artist, Label and Publisher), the results of **Find an Artist Page**, **Find a Label Page** and **Find a Publisher Page** have three groups, in this sequence. A group with no row does not show.
+
+    Operator choice (2026-12-03, finding 96): the button names its job. Task 289 has each name.
 2. "Your {role} pages": each page of the collection that Studio can write, with the role of the form or with no role, whose title has the typed text. The row shows the title and the type: "Nathan Abbott · Label". A selection opens that page. A page of the collection that Studio cannot write does not show in any group.
 3. "Publisher feeds on Music Index": each publisher feed of the results that is not in the collection. The row shows the title and the role words of the feed, for example "Nathan Abbott · Label". A feed with the mark "Yours" is added as ADR 0297 item 6 gives. Each other feed has the line "Makes a new {role} page from it", and a selection follows ADR 0297 item 18.
 4. A publisher feed of the results that is in the collection shows in group 2 when Studio can write it, and it does not show when Studio cannot write it.

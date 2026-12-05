@@ -258,7 +258,9 @@ This ADR keeps each "Changes" line of the nine ADRs that names a current ADR. A 
 
 ### The Words Of The Search Sheet
 
-99. The sheet **Find on Music Index** of a new release has the group title "Releases". Each result row has the text "Release · {artist}", or "Release" when Music Index gives no artist.
+99. The sheet **Find a release to copy** of a new release has the group title "Releases". Each result row has the text "Release · {artist}", or "Release" when Music Index gives no artist.
+
+    Operator choice (2026-12-03, finding 96): the button names its job. Task 289 has each name.
 
 ### Page Order
 

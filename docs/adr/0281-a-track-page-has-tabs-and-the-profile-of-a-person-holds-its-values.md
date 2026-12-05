@@ -49,7 +49,9 @@ Since [ADR 0279](0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-w
 
 15. The page of a person gets a new section "Profile" with the tier identity, in the tab **Profile**. The head keeps its place above the tabs, with no tab (ADR 0277 item 94). The tab **Profile** holds the section "Profile" first, then the rows "Credits", "Payment addresses" and "Check your feeds", then "Linked artist and label pages". The section "Profile" holds the groups "Pictures", "Websites" and "Nostr keys", in this sequence.
 16. Each group keeps its suggestions and its rows from linked pages. The group "Nostr keys" has each key of the person with its profile, the result of its check, a copy button and **Remove**. Then it has the keys that are not saved, the key suggestions of the linked pages and **Add a Nostr Key**.
-17. The head of the person page shows the picture, the name with its pencil button, the role line and "Find on Music Index". It does not list the Nostr keys, because the group "Nostr keys" shows them below the head. This changes ADR 0277 item 94 and ADR 0278 item 45.
+17. The head of the person page shows the picture, the name with its pencil button, the role line and "Find a Page for {name}". It does not list the Nostr keys, because the group "Nostr keys" shows them below the head. This changes ADR 0277 item 94 and ADR 0278 item 45.
+
+    Operator choice (2026-12-03, finding 96): the button names its job. Task 289 has each name.
 18. The tab **Credits** holds the section "Credits": the field "Name", the usual role, the fold of the credit names and **Add a Credit Name**. Then it holds "Where this person is" and "More from your feeds". This changes ADR 0277 item 93 and ADR 0278 items 44 and 46.
 19. A picture, a website or a key with a change that is not saved puts the pencil on the tab **Profile**. It does not put it on the tab **Credits**.
 

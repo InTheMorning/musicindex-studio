@@ -26,7 +26,9 @@ The same check found two problems of the search sheets. The field list was in th
 
 ### One Search
 
-1. Two buttons open the same sheet. **Find on Music Index** is at the head of the page of a person. **Link to an Artist or Label Page** is in the section of the linked pages. The title of the sheet is "Find on Music Index: {name}". This changes ADR 0117 item 2 and ADR 0159 item 4.
+1. Two buttons open the same sheet. **Find a Page for {name}** is at the head of the page of a person. **Link to an Artist or Label Page** is in the section of the linked pages. The title of the sheet is "Find a page for {name}". This changes ADR 0117 item 2 and ADR 0159 item 4.
+
+    Operator choice (2026-12-03, finding 96): the button names its job. Task 289 has each name.
 2. The sheet has three parts:
     - the search field, with the field list of ADR 0154 item 5
     - the results, in the levels of ADR 0117 item 4

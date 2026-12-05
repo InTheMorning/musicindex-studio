@@ -59,7 +59,7 @@
       ]
     },
     {
-      "name": "Find One on Music Index",
+      "name": "Fill Credit From a Feed",
       "source": "pickers.js FindOneSheet",
       "open": [
         {
@@ -75,7 +75,7 @@
         },
         {
           "wait": 600,
-          "js": "$go('Find on Music Index', 'dialog[open]')"
+          "js": "$go('Fill From a Feed', 'dialog[open]')"
         },
         {
           "wait": 800
@@ -576,7 +576,7 @@
       ]
     },
     {
-      "name": "Find on Music Index (person)",
+      "name": "Find a Page for a Person",
       "source": "peoplepages.js FindSheet",
       "open": [
         {
@@ -588,7 +588,7 @@
         },
         {
           "wait": 1500,
-          "js": "$go('Find on Music Index', 'main')"
+          "js": "$go('Find a Page for Prosperous Soul', 'main')"
         },
         {
           "wait": 1000
@@ -1001,7 +1001,7 @@
         },
         {
           "wait": 800,
-          "js": "$go('Add a Track')"
+          "js": "$go('Find Tracks to Add')"
         },
         {
           "wait": 800
@@ -1160,7 +1160,7 @@
         },
         {
           "wait": 1500,
-          "js": "$go('Find on Music Index', 'main')"
+          "js": "$go('Find a Page for Prosperous Soul', 'main')"
         },
         {
           "wait": 3000,

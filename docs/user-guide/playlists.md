@@ -32,7 +32,7 @@ A playlist has these tabs:
 ## Add tracks
 
 1. Open **Tracks**.
-2. Select **Add a Track**. The sheet "Add tracks" opens.
+2. Select **Find Tracks to Add**. The sheet "Find tracks to add" opens.
 3. Select where the tracks come from:
    - **Search Music Index**. Type a name, select **Search**, then open a feed to see its tracks.
    - **My Releases**. Studio lists the tracks in your collection, grouped by feed.

@@ -1124,7 +1124,9 @@ Operator choice (2026-12-03, drawing): each button and each sheet title names it
 
 Operator choice (2026-12-03): split. [ADR 0298](../adr/0298-a-page-search-has-three-groups-and-a-found-release-says-what-it-gives.md) items 16 and 17 give the one result row, which task 279 built. The button names wait for a subsequent record, after the restatement of ADR 0228, ADR 0256 and ADR 0278, which are at the limit of three changes.
 
-Status: open. Make no change until the operator check of rc.35 ends.
+Operator choice (2026-12-04): 25 current ADRs name the old button, and five of them have three changes. The new names are a choice on one field of each sheet. Each ADR item gets the new name in place, with an "Operator choice" line. No new ADR, and no consolidation.
+
+Status: built. [Task 289](../tasks/studio-v1-task-289-each-find-button-names-its-job.md) gives each name and builds them.
 
 ### Finding 97: the top bar of Overview does not count a draft that is not written
 

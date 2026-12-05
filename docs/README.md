@@ -532,6 +532,7 @@ This is the index of the project documents. The user guide is in the root [READM
 - [Studio v1 task 286: The tab Payments, the new places, the website and Nostr picture of a credit, and the required marks](tasks/studio-v1-task-286-payments-tab-places-website-nostr-picture-and-required-marks.md)
 - [Studio v1 task 287: The start notice and what changed outside Studio](tasks/studio-v1-task-287-the-start-notice-and-what-changed-outside-studio.md)
 - [Studio v1 task 288: A live show has no recording](tasks/studio-v1-task-288-a-live-show-has-no-recording.md)
+- [Studio v1 task 289: Each find button names its job](tasks/studio-v1-task-289-each-find-button-names-its-job.md)
 
 ## Reviews
 

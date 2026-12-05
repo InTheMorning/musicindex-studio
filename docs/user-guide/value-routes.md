@@ -49,7 +49,7 @@ The rows sort by split, the biggest first. They sort when you leave the row. Whe
 
 An open recipient also has:
 
-- Open **Actions** on the recipient address to select **Change…** or **Add to People**. **Find on Music Index** in the change sheet fills the form from a feed.
+- Open **Actions** on the recipient address to select **Change…** or **Add to People**. Select **Fill From a Feed** in the change sheet. The sheet "Fill this recipient from a feed" opens and fills the form from your selection.
 - **Remove**.
 
 ## Recipients for one track

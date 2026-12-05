@@ -291,15 +291,15 @@ export function SearchResults({ query, search, listOpen, disabled, onPick, markO
 // `choices` turns the values of a feed into the choices of that feed, each with
 // `values`. With many choices, the sheet asks for one of them. With `credits`,
 // the values also hold the credits of the feed and its tracks (ADR 0146 item 8).
-export function FindOneSheet({ open, start, choices, empty, credits = false, onPick, onClose }) {
+export function FindOneSheet({ open, title, start, choices, empty, credits = false, onPick, onClose }) {
   const ref = useSheet(open);
   return html`<dialog ref=${ref} class="sheet search-sheet" aria-labelledby="find-one-title" onClose=${onClose}>
-    ${open && html`<${FindOneForm} start=${start} choices=${choices} empty=${empty} credits=${credits} onCancel=${() => ref.current.close()}
+    ${open && html`<${FindOneForm} title=${title} start=${start} choices=${choices} empty=${empty} credits=${credits} onCancel=${() => ref.current.close()}
       onPick=${(values) => { onPick(values); ref.current.close(); }} />`}
   </dialog>`;
 }
 
-function FindOneForm({ start, choices, empty, credits, onPick, onCancel }) {
+function FindOneForm({ title, start, choices, empty, credits, onPick, onCancel }) {
   const [query, setQuery] = useState(start || '');
   const search = useLookup(query, '/musicindex/search');
   const fields = useFieldList({ id: 'find-one-query', value: query, setValue: setQuery });
@@ -318,7 +318,7 @@ function FindOneForm({ start, choices, empty, credits, onPick, onCancel }) {
       setProblem(e);
     }
   };
-  return html`<header><h2 id="find-one-title">Find on Music Index</h2></header>
+  return html`<header><h2 id="find-one-title">${title}</h2></header>
     <div class="body">
       ${options === null && html`<section class="page-section pinned-form"><div class="group rows"><${Field} id="find-one-query" label="Name" type="search" value=${query}
         ...${fields.input}>${fields.list}<//></div>

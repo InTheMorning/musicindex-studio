@@ -1433,10 +1433,10 @@ export function profileLine(person, titles, feeds = []) {
 // (ADR 0228 item 18). A person with a linked page has a quiet text button in
 // the role line. A person with no linked page has the button below the line.
 // A linked page is a member feed or a read-only link in `pages`.
-export function findPageButton(profile, pages = []) {
+export function findPageButton(profile, pages = [], name = '') {
   return profile.members.length > 0 || (pages || []).length > 0
     ? { label: 'Find Another Page', inRoleLine: true }
-    : { label: 'Find on Music Index', inRoleLine: false };
+    : { label: `Find a Page for ${name}`, inRoleLine: false };
 }
 
 // The hint of the links of a person (ADR 0132 item 2, ADR 0146 item 1).

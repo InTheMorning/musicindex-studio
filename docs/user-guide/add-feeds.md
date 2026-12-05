@@ -1,14 +1,23 @@
 # Add feeds that you already have
 
 Select **Releases** in the left panel. Then select **＋ Add** and one of the values: **Release**, **Artist**, **Label**, **Show** or **Playlist**.
-The form of that value opens. The first row of the form is **Find on Music Index**.
+The form of that value opens. The first row names the search for that form. For example, a release has **Find a Release to Copy**.
 
 If you have no file host, the form tells you to connect one. See [Connect a file host](hosts.md).
 To make a new feed with no start values, see [Make a new release](new-release.md).
 
-## Find on Music Index
+## Find a feed
 
-Select **Find on Music Index**. A sheet opens.
+Select the find row in the form. Its button and sheet title name the job.
+For example, **Find a Release to Copy** opens "Find a release to copy".
+The other rows and sheet titles are:
+
+- **Find an Artist Page**: "Find an artist page".
+- **Find a Label Page**: "Find a label page".
+- **Find a Publisher Page**: "Find a publisher page".
+- **Find an Artist or Label Page**: "Find an artist or label page".
+- **Find a Show to Copy**: "Find a show to copy".
+- **Find a Playlist to Copy**: "Find a playlist to copy".
 
 1. Type a name in **Name or feed address**. The sheet shows the results that agree with the form. For example, the form of a label shows labels, and not artists.
 2. Select a result:
@@ -32,7 +41,7 @@ Feeds that you add this way are read-only until you connect the file host that h
 
 ## From a file host folder
 
-If you connected a file host, open **Find on Music Index** and select **Add from a File Host Folder…**.
+If you connected a file host, open the find sheet and select **Add from a File Host Folder…**.
 
 1. If you have more than one file host, select it in **File host**.
 2. Under **Feeds in this folder**, select a feed. Studio lists the feed files that it finds, with the type.
@@ -46,7 +55,7 @@ If the file is not a feed that Studio can read, Studio shows "This file is not a
 
 ## From MSP 2.0 backups
 
-Open **Find on Music Index** and select **Add from MSP 2.0 Backups…** to move your hosted feeds from MSP 2.0.
+Open the find sheet and select **Add from MSP 2.0 Backups…** to move your hosted feeds from MSP 2.0.
 
 1. Select **Choose Backup Files**.
 2. Select one or more .json files that MSP 2.0 saved.

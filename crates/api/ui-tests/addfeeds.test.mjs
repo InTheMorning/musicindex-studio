@@ -118,10 +118,10 @@ test('MAKE_TYPES leaves out album, and release fields have a kind menu', () => {
   const form = source.slice(source.indexOf('function MakeFeedForm'), source.indexOf('// Choose a feed file'));
   // ADR 0261 item 12: the fields follow the parent card and the row of Music Index.
   const release = form.slice(form.lastIndexOf('if (isRelease) {'));
-  const fieldOrder = [release.indexOf('<${ParentCard'), release.indexOf('Find on Music Index'), release.indexOf('${titleField}'),
+  const fieldOrder = [release.indexOf('<${ParentCard'), release.indexOf('title: find.button'), release.indexOf('${titleField}'),
     release.indexOf('label="Kind"'), release.indexOf('${authorField}'), release.indexOf('${hostField}'), release.indexOf('${feedFile}')];
   assert.ok(fieldOrder.every((position, index) => position >= 0 && (index === 0 || fieldOrder[index - 1] < position)),
-    'ADR 0261 items 9, 11 and 12: the release form shows the parent card, the row Find on Music Index, then Title, Kind, Artist name, File host and Feed file. Fix MakeFeedForm in crates/api/ui/app.js.');
+    'ADR 0261 items 9, 11 and 12: the release form shows the parent card, the row Find a Release to Copy, then Title, Kind, Artist name, File host and Feed file. Fix MakeFeedForm in crates/api/ui/app.js.');
 });
 
 test('the sheet title names the parent, or has no parent (ADR 0261 item 8)', () => {

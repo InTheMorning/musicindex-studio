@@ -60,9 +60,9 @@ A control with a change has a mark at its start edge.
 - **Add a Nostr Key** opens the sheet **Find a Nostr profile**. Type a name, an `npub` key or a NIP-05 address in the field. Then select **Search**, and select a result to add the key.
 - The row **Nostr key** of **Add a Credit Name** opens the same sheet.
 - **Edit** on a credit name or a support link opens the same sheet with the saved values. **Save** changes no feed.
-- **Add a Wallet**, **Add a Credit Name**, **Add a Support Link** and **Find a Nostr profile** each have **Find on Music Index**. Select a feed, and Studio fills the form with its values. You then add the values.
-- Each search of Music Index reads fields, such as `artist:ann` or `kind:single`. A field that is not correct shows a message. A field that only HitIt can apply, such as `is:ready`, shows a note and no rows. A sheet that opens with a name searches that name as plain words until you edit the field. **Find on Music Index** on the page of a person searches only artist and label feeds, so a field such as `kind:` shows a note there.
-- **Linked artist and label pages** lists each artist or label page that this person links to. Each link stays in Studio. Select **Link to an Artist or Label Page** to add a link. It opens the sheet of **Find on Music Index**. Its fold lists the artist and label pages of your feeds. A page that is not in your feeds is a read-only link, with the line "Read only". When you open the person, Studio reads each read-only page. A new picture, website, Nostr key or wallet of that page shows at its field with **Add**. Select **Remove** to remove a link. **Save** keeps the changes.
+- **Add a Wallet**, **Add a Credit Name**, **Add a Support Link** and **Find a Nostr profile** each have **Fill From a Feed**. The sheet titles are "Fill this wallet from a feed", "Fill this credit name from a feed", "Fill this support link from a feed" and "Fill this Nostr key from a feed". Select a feed, and Studio fills the form with its values. You then add the values.
+- Each search of Music Index reads fields, such as `artist:ann` or `kind:single`. A field that is not correct shows a message. A field that only HitIt can apply, such as `is:ready`, shows a note and no rows. A sheet that opens with a name searches that name as plain words until you edit the field. **Find a Page for {name}** on the page of a person searches only artist and label feeds, so a field such as `kind:` shows a note there.
+- **Linked artist and label pages** lists each artist or label page that this person links to. Each link stays in Studio. Select **Link to Their Artist or Label Page** to add a link. It opens "Link {name} to a page". Select **Find a Page for {name}** to open "Find a page for {name}". Its fold lists the artist and label pages of your feeds. A page that is not in your feeds is a read-only link, with the line "Read only". When you open the person, Studio reads each read-only page. A new picture, website, Nostr key or wallet of that page shows at its field with **Add**. Select **Remove** to remove a link. **Save** keeps the changes.
   - After **Save**, one sheet opens for each new link. It asks to add this person to the credits of that feed, with a role for that feed. Select **Review in 1 Feed** to make a change set. Studio writes the feed only after you review it.
   - Select **Not Now** to keep the link in Studio only. No feed changes.
   - When you remove a link, a sheet asks to remove the credit.
@@ -70,9 +70,9 @@ A control with a change has a mark at its start edge.
 - **Merge with a Person** moves the items of a different person to this person. After a merge, select **Undo** in the notice to put both persons back.
 - **Delete Person** deletes the person. No feed changes.
 
-## Find on Music Index
+## Find a page for a person
 
-Select **Find on Music Index** on the page of a person, or **Link to an Artist or Label Page**. For a person with a linked page, select **Find Another Page** in the role line. The two buttons open the same sheet. The search field stays at the top of the sheet. Studio searches the artist and label feeds on musicindex.org for the name that you type. The search changes no feed. It adds nothing to your collection.
+Select **Find a Page for {name}** on the page of a person. For a person with a linked page, select **Find Another Page** in the role line. The buttons open "Find a page for {name}". The search field stays at the top of the sheet. Studio searches the artist and label feeds on musicindex.org for the name that you type. The search changes no feed. It adds nothing to your collection.
 
 The feeds are in three levels:
 

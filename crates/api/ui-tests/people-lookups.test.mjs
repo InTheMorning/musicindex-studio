@@ -22,7 +22,7 @@ test('recipient lookups report whether the response checked an address', async (
 test('People loads cached recipients before it starts lookups', () => {
   const source = readFileSync(new URL('../ui/peoplepages.js', import.meta.url), 'utf8');
   const page = source.slice(source.indexOf('export function PeoplePage'), source.indexOf('const LINKED_NONE'));
-  const person = source.slice(source.indexOf('function usePerson'), source.indexOf('// The sheet "Find on Music Index'));
+  const person = source.slice(source.indexOf('function usePerson'), source.indexOf('// The sheet "Find a page'));
   const initialPageRequests = page.slice(page.indexOf('const [people, suggestions, sets, hidden]'), page.indexOf(']);'));
   assert.ok(!initialPageRequests.includes("api('/recipients')"),
     'ADR 0201: load the People list before recipients; remove GET /recipients from the initial Promise.all.');

@@ -42,7 +42,9 @@
 9. The first row of the form is a parent card. It shows the artwork, the name and the type of the parent page, and the button **Change…**. **Change…** opens only the artist pages of the collection, with no label page (ADR 0287 item 102).
 
 10. With no start parent, the card says "No artist page" and has the button **Select…**. The form cannot make the release until the user selects a parent. This keeps ADR 0256 item 17.
-11. The row "Find on Music Index" with the summary "Fill the form from a release." follows the parent card. Each add form has this search (ADR 0297 item 2). For a release, it shows releases and artists. An artist selection shows its releases, with **‹ Results** (ADR 0297 item 13). 
+11. The row "Find a Release to Copy" with the summary "Fill the form from a release." follows the parent card. Each add form has this search (ADR 0297 item 2). For a release, it shows releases and artists. An artist selection shows its releases, with **‹ Results** (ADR 0297 item 13).
+
+    Operator choice (2026-12-03, finding 96): the button names its job. Task 289 has each name.
 
     The group title is "Releases". A result says "Release · {artist}", or "Release" with no artist (ADR 0287 item 99). ADR 0297 items 3 to 12 give the folder and backup rows, address input, import and copy.
 

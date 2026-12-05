@@ -15,7 +15,9 @@
 
 ## Decision
 
-1. An open credit row on the **Credits** page has the row **Find on Music Index**, under the heading "From Music Index". The sheet **Add a Credit** has the same row. The search opens in the sheet of ADR 0168.
+1. An open credit row on the **Credits** page has the row **Fill From a Feed**, under the heading "From Music Index". The sheet **Add a Credit** has the same row. The search opens in the sheet of ADR 0168.
+
+    Operator choice (2026-12-03, finding 96): the button names its job. Task 289 has each name.
 2. A selected page fills each empty field of the credit. A field with a value keeps its value.
 3. When the page gives a different value for a field with a value, the field shows the value of the page below it, with **Replace**.
 4. When a field holds a list, the value of the page shows with **Add**. **Add** adds the value and keeps the values that the list has. A credit has no field that holds a list, so a credit shows no **Add**. Item 4 applies to a later place with this row and a list.

@@ -43,11 +43,13 @@ This ADR keeps the "Changes" line of ADR 0233 that names a current ADR, ADR 0212
 ### Find On Music Index In Each Form
 
 1. The menu **＋ Add** has the values of ADR 0295 item 108, in this sequence: Release, Artist, Label, Publisher, Show, Playlist. It has no separator and no **Add One You Have…**. The page **Add One You Have** goes.
-2. Each form of the menu starts with the row "Find on Music Index", after the parent card of a release (ADR 0261 item 11). The search shows only results of the kind of the form:
+2. Each form starts with a find row, after the parent card of a release (ADR 0261 item 11). The rows are **Find a Release to Copy**, **Find an Artist Page**, **Find a Label Page**, **Find a Publisher Page**, **Find an Artist or Label Page**, **Find a Show to Copy** and **Find a Playlist to Copy**. The search shows only results of the kind of the form:
    - Releases and artists for Release.
    - Artists for Artist, and labels for Label.
    - Shows for Show, and playlists for Playlist.
    - A result that Music Index gives with no kind shows in each form.
+
+   Operator choice (2026-12-03, finding 96): the button names its job. Task 289 has each name.
 3. Below the results, the sheet has the rows **Add from a File Host Folder…** and **Add from MSP 2.0 Backups…**. They open the flows of ADR 0212 item 1. The folder row shows only when a file host is connected.
 4. A feed address in the search field reads that feed, as "By address or name" did.
 5. A form that needs a file host and has none shows the step to connect one, as the page **Add One You Have** did.

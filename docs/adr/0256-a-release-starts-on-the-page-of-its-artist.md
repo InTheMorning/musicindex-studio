@@ -32,7 +32,9 @@ The form has no release kind. The operator wants a select menu with album, EP an
 3. The menu "Type" of the form of ADR 0212 item 6 has Artist or label, Show and Playlist.
 4. The page of a label and the page of a publisher feed have no add row for a release. The list view of a group of ADR 0164 item 6 has the action only for an artist.
 5. The first-step row "Add a release" of a label page opens the list of the artist pages of the collection. A selection opens the form on the page of that artist. With no artist page, the row opens the form that makes an artist page.
-6. The form of a release has no menu "Type" and no "Start from" field. Its title, its parent card, the card with no parent, the row "Find on Music Index" and its fields "Title", "Kind", "Artist name", "File host" and "Feed file" follow ADR 0261 items 8 to 12. **Change…** of the parent card lists only the artist pages (ADR 0287 item 102). "Artist name" starts with the name of the parent. The form follows ADR 0212 items 8 to 12 for the file host and feed file.
+6. The form of a release has no menu "Type" and no "Start from" field. Its title, its parent card, the card with no parent, the row "Find a Release to Copy" and its fields "Title", "Kind", "Artist name", "File host" and "Feed file" follow ADR 0261 items 8 to 12. **Change…** of the parent card lists only the artist pages (ADR 0287 item 102). "Artist name" starts with the name of the parent. The form follows ADR 0212 items 8 to 12 for the file host and feed file.
+
+    Operator choice (2026-12-03, finding 96): the button names its job. Task 289 has each name.
 
 ### The Pages Of The New Release
 

@@ -19,7 +19,7 @@ When a page opens, a row with a key asks the Nostr relays for the profile of tha
 3. To find a different key, type an `npub` key, a NIP-05 address or a name in the field. Then select **Search**.
 4. Select a result. Studio sets the key and closes the sheet.
 
-To use the key of a feed, select **Find on Music Index**, then select the feed. Few feeds have a key. If the feed has none, the sheet tells you.
+To use the key of a feed, select **Fill From a Feed**. In "Fill this Nostr key from a feed", select the feed. Few feeds have a key. If the feed has none, the sheet tells you.
 
 On the page of a person, the sheet does not show **Your people**.
 

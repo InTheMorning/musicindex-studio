@@ -2426,7 +2426,7 @@ test('the row "Link this page" has three states (ADR 0163 items 5 to 7)', () => 
 test('ADR 0228 item 18: the find button is in the role line for a person with a member', () => {
   const fix = 'Fix findPageButton in people.js.';
   assert.deepEqual(findPageButton({ role: '', members: [{ id: 1, title: 'A' }] }), { label: 'Find Another Page', inRoleLine: true }, fix);
-  assert.deepEqual(findPageButton({ role: 'Artist', members: [] }), { label: 'Find on Music Index', inRoleLine: false }, fix);
+  assert.deepEqual(findPageButton({ role: 'Artist', members: [] }, [], 'Ada'), { label: 'Find a Page for Ada', inRoleLine: false }, fix);
   // A read-only link is a linked page too (rc.29 desktop check: Matt Finlay).
   assert.deepEqual(findPageButton({ role: 'Musician', members: [] }, [{ feed_guid: 'g1', title: 'Matt Finlay' }]), { label: 'Find Another Page', inRoleLine: true }, fix);
 });
@@ -2439,7 +2439,7 @@ test('the add forms use their own Music Index search sheet', async () => {
     ['Feeds', 'Feed · Ann', 'Feed'], `ADR 0231 item 3: the default stays Feeds and Feed. ${fix}`);
   const app = await readFile(new URL('../ui/app.js', import.meta.url), 'utf8');
   assert.match(app, /function AddFindSheet/, fix);
-  assert.match(app, /Find on Music Index/, fix);
+  assert.match(app, /findLabel\(type, role, isRelease\)/, fix);
   assert.doesNotMatch(app, /Select a release\. This row is not a release\./, fix);
   for (const name of ['values.js', 'peoplepages.js', 'editor.js']) {
     const source = await readFile(new URL(`../ui/${name}`, import.meta.url), 'utf8');

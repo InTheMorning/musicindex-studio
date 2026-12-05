@@ -22,9 +22,13 @@ The sheets "Add a Credit", "Add a Wallet", "Add a Recipient" and "Add a Support 
 
 ### Add A Person
 
-1. The sheet "Add a Person" has the layout of ADR 0145 item 1: the form, then the row "Find on Music Index" under the heading "From Music Index", then the lists.
+1. The sheet "Add a Person" has the layout of ADR 0145 item 1: the form, then the row "Fill From a Feed" under the heading "From Music Index", then the lists.
+
+    Operator choice (2026-12-03, finding 96): the button names its job. Task 289 has each name.
 2. The form has the fields "Name", "Picture address" and "Information address". Below the fields, a pending link shows as a row with the title of the page and a button that removes the link.
-3. The row "Find on Music Index" opens the search of ADR 0145 item 3. A selection of an artist or label feed puts its title in "Name", and its picture and its website in their fields (ADR 0145 item 5). It also makes the pending link of item 2. A selection makes no person.
+3. The row "Fill From a Feed" opens the search of ADR 0145 item 3. A selection of an artist or label feed puts its title in "Name", and its picture and its website in their fields (ADR 0145 item 5). It also makes the pending link of item 2. A selection makes no person.
+
+    Operator choice (2026-12-03, finding 96): the button names its job. Task 289 has each name.
 4. The lists are folds of ADR 0145 item 2: "Your artist and label pages" (ADR 0159 item 4), then "Already in People" (ADR 0278 item 91). A row of "Your artist and label pages" makes the pending link of item 2. A row of "Already in People" has **Open**, which closes the sheet and opens the page of that person.
 5. The button at the bottom is **Add the Person**. It is not available with an empty name. It makes the person with the fields, then the link, and opens the page of the person. Studio makes no person before this button.
 6. **Cancel** closes the sheet and makes nothing.
@@ -32,7 +36,9 @@ The sheets "Add a Credit", "Add a Wallet", "Add a Recipient" and "Add a Support 
 
 ### Find On Music Index
 
-8. The sheet "Find on Music Index" of a person shows the fold "Your artist and label pages" above the results. The search field stays at the top (ADR 0163 item 13).
+8. The sheet "Find a page for {name}" of a person shows the fold "Your artist and label pages" above the results. The search field stays at the top (ADR 0163 item 13).
+
+    Operator choice (2026-12-03, finding 96): the button names its job. Task 289 has each name.
 
 ## Alternatives Considered
 
@@ -51,12 +57,12 @@ Mechanical:
 - A Node test: the model of "Add a Person" gives the fields, the pending link and the label of the button. A selection of a feed fills the fields and the link, and sends no request to make a person.
 - A Node test: the button is not available with an empty name.
 - An API test or a Node test: **Add the Person** sends the fields, and then the link of the page.
-- A Node test: the model of "Find on Music Index" puts the fold of the pages of the user before the results.
+- A Node test: the model of "Find a page for {name}" puts the fold of the pages of the user before the results.
 - The four commit checks pass.
 
 Visual, by the planning model:
 
-- "Add a Person" with a filled form and a pending link, and "Find on Music Index" with results, at 1280 px and at 390 px, in the light and dark themes. `$edges()` and `$overflow()` are empty.
+- "Add a Person" with a filled form and a pending link, and "Find a page for {name}" with results, at 1280 px and at 390 px, in the light and dark themes. `$edges()` and `$overflow()` are empty.
 
 Human, by the operator. This gate passed on 2026-11-12 in the desktop app. A selection and **Cancel** kept 4 people. **Add the Person** made one person from a real page, and one person with no page:
 

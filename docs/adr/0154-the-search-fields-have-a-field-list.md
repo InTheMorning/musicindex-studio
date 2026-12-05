@@ -12,7 +12,9 @@ Studio has five search fields that read the query text of musicindex ADR 0049 (A
 
 ## Decision
 
-1. Each of the five search fields of ADR 0151 has the field list of R-QUERY-7: "Find on Music Index", "Copy from a Feed on Music Index", the search of the first visit, the search of "Add tracks" and the search of the page of a person.
+1. Each of the five search fields of ADR 0151 has the field list of R-QUERY-7: the "Fill From a Feed" searches, "Copy from a Feed on Music Index", the search of the first visit, the search of "Add tracks" and the search of the page of a person.
+
+    Operator choice (2026-12-03, finding 96): the button names its job. Task 289 has each name.
 2. Studio has no Library in the sense of musicindex ADR 0049. The core asks the crate for the rows with `Library::Absent`, so the list has no row of `is:`, `playlist:`, `has:` or `in:` (R-QUERY-7 item 3).
 3. The core gives the rows through the API route `GET /musicindex/fields`. The UI has no parser (ADR 0151) and loads no external script (ADR 0016). The route takes the text and the cursor in UTF-16 code units, and gives each range in UTF-16 code units. The UI puts the text of a row into the range that the core gives.
 4. After `artist:`, the route `GET /musicindex/artist-names` gives the artist names of Music Index that start with the typed text. The UI asks for them after the pause of the search. `release:` gets no name rows (R-QUERY-7 item 2).

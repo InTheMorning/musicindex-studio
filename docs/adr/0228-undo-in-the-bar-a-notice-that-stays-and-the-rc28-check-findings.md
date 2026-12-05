@@ -65,7 +65,9 @@ The operator did the human check of rc.28 on 2026-11-20. These findings need a d
 ### The Person Head And The Artist Page (Findings 3, 5 And 6)
 
 17. A Nostr key that Studio found shows its source, for example "Found in a Nostr profile". A key that the user added shows no source text.
-18. A person with a linked page shows "Find Another Page" as a quiet text button in the role line. A person with no linked page keeps the button "Find on Music Index" below the role line (ADR 0117 item 1).
+18. A person with a linked page shows "Find Another Page" as a quiet text button in the role line. A person with no linked page keeps the button "Find a Page for {name}" below the role line (ADR 0117 item 1).
+
+    Operator choice (2026-12-03, finding 96): the button names its job. Task 289 has each name.
 19. On the page of an artist, the release rows have an indent below the artist row.
 
 ### A Leftover Copy Of A Feed (Finding 9)

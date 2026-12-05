@@ -449,11 +449,11 @@ function AddPersonForm({ fields, setFields, view, pendingLink, setPendingLink, o
   return html`<header><h2 id="add-person-title">Add a Person</h2>
       <button class="button quiet icon-button" type="button" aria-label="Close" onClick=${onCancel}>✕</button></header>
     <${PickerLayout} id="add-person-form" onSubmit=${add} fields=${fieldRows} notice=${html`<${ErrorNotice} error=${error} />`}
-      musicindex=${{ title: 'Find on Music Index', summary: 'Find an artist or label page', onOpen: () => setFinding(true) }}
+      musicindex=${{ title: 'Fill From a Feed', summary: 'Find an artist or label page', onOpen: () => setFinding(true) }}
       lists=${[{ title: 'Your artist and label pages', rows: own }, { title: 'Already in People', rows: already }]} />
     <footer><button class="button" type="button" onClick=${onCancel}>Cancel</button>
       <button class="button primary" type="submit" form="add-person-form" disabled=${busy || view.disabled}>${busy ? 'Adding…' : 'Add the Person'}</button></footer>
-    <${FindOneSheet} open=${finding} start=${fields.name} choices=${findChoices}
+    <${FindOneSheet} open=${finding} title="Fill this person from a feed" start=${fields.name} choices=${findChoices}
       empty="A release has no values for a person. Select an artist or label page." onPick=${(selection) => { setFields((current) => ({ ...current, name: selection.name, img: selection.img, href: selection.href })); setPendingLink(selection); }}
       onClose=${() => setFinding(false)} />`;
 }
@@ -567,9 +567,9 @@ function PersonFields({ values, saved, update, detail, profiles, titles, feeds, 
 
 // The row of musicindex of each link form (ADR 0145 items 3 and 14).
 const LINK_FINDS = {
-  wallets: { choices: recipientChoices, empty: 'This feed has no payment address.', summary: 'Fill the form from a feed.' },
-  'credit-names': { choices: creditChoices, empty: 'Music Index has no values of this feed.', summary: 'Fill the form from a feed.' },
-  'support-links': { choices: fundingChoices, empty: 'This feed has no website.', summary: 'Fill the address from the website of a feed.' },
+  wallets: { choices: recipientChoices, empty: 'This feed has no payment address.', summary: 'Fill the form from a feed.', title: 'Fill this wallet from a feed' },
+  'credit-names': { choices: creditChoices, empty: 'Music Index has no values of this feed.', summary: 'Fill the form from a feed.', title: 'Fill this credit name from a feed' },
+  'support-links': { choices: fundingChoices, empty: 'This feed has no website.', summary: 'Fill the address from the website of a feed.', title: 'Fill this support link from a feed' },
 };
 
 // The sheet that adds a link to a person (ADR 0203 item 44).
@@ -630,9 +630,9 @@ function LinkForm({ kind, personId, edit = null, onCancel, onAdded }) {
     </header>
     ${recipientsError && html`<${LoadErrorNotice} list="the wallets" onRetry=${loadRecipients} />`}
     <${PickerLayout} id="link-form" onSubmit=${add} fields=${fields} notice=${html`<${ErrorNotice} error=${error} />`}
-      musicindex=${{ title: 'Find on Music Index', summary: find.summary, onOpen: () => setFinding(true) }}
+      musicindex=${{ title: 'Fill From a Feed', summary: find.summary, onOpen: () => setFinding(true) }}
       lists=${[{ title: 'Payees with no person', rows: payees }]} />
-    <${FindOneSheet} open=${finding} start=${values.name} choices=${find.choices} credits=${kind === 'credit-names'} empty=${find.empty}
+    <${FindOneSheet} open=${finding} title=${find.title} start=${values.name} choices=${find.choices} credits=${kind === 'credit-names'} empty=${find.empty}
       onPick=${(found) => setValues((current) => ({ ...current, ...(kind === 'wallets' ? walletValues(found) : found) }))} onClose=${() => setFinding(false)} />
     ${form.nostrKey && html`<${NostrSheet} open=${keyOpen} value=${values.npub} offerPeople=${false} onSet=${(npub) => set('npub', npub)}
       onClose=${() => setKeyOpen(false)} />`}
@@ -756,7 +756,7 @@ function usePerson(id) {
   return { data, error, run, reload: () => read().catch(() => {}) };
 }
 
-// The sheet "Find on Music Index: {name}" (ADR 0117 items 2 to 4, ADR 0163
+// The sheet "Find a page for {name}" (ADR 0117 items 2 to 4, ADR 0163
 // items 1 to 4). It is open while `query` is not null. Its search runs when it
 // opens, and 300 ms after each change of the text.
 function FindSheet({ open, personId, name, feeds, person, values, mode, query, onQuery, onSearch, onClose, onPick, onLink }) {
@@ -811,7 +811,7 @@ function FindForm({ personId, name, feeds, person, values, mode, query, onQuery,
   const pageRow = (page) => html`<button class="link-row" type="button" key=${page.id}
     onClick=${() => selectPage(page)}><span class="text"><span class="label">${page.label}</span></span>
     <span class="go" aria-hidden="true">›</span></button>`;
-  return html`<header><h2 id="find-title">${mode === 'link' ? `Link ${name} to a page` : `Find on Music Index: ${name}`}</h2>
+  return html`<header><h2 id="find-title">${mode === 'link' ? `Link ${name} to a page` : `Find a page for ${name}`}</h2>
       <button class="button quiet icon-button" type="button" aria-label="Close" onClick=${onCancel}>✕</button></header>
     <div class="body">
       ${mode === 'search' && html`<section class="page-section pinned-form"><div class="group rows"><${Field} id="find-query" label="Name" type="search" value=${query}
@@ -821,7 +821,7 @@ function FindForm({ personId, name, feeds, person, values, mode, query, onQuery,
           : html`<p class="empty">${pages.emptyText}</p>`}</section>
       <${PickFold} id=${`other-person-pages-${personId}`} title=${pages.otherTitle} startOpen=${false}
         rows=${pages.other.map(pageRow)} />
-      ${mode === 'link' && html`<div class="group"><button class="button link" type="button" onClick=${() => onSearch(name)}>Find on Music Index</button></div>`}
+      ${mode === 'link' && html`<div class="group"><button class="button link" type="button" onClick=${() => onSearch(name)}>Find a Page for ${name}</button></div>`}
       ${mode === 'search' && html`
       <${ErrorNotice} error=${error} />
       ${(rows === null ? [] : lookupGroups(rows)).map((group, index) => html`<section class="page-section" key=${`${group.level}-${index}`}>
@@ -1147,7 +1147,7 @@ export function PersonPage({ id, feeds, go, view, tab: requestedTab }) {
   const titles = new Map((feeds || []).map((f) => [f.id, f.title || 'Untitled feed']));
   const groups = walletGroups(person, recipients);
   const profile = profileLine(person, titles, feeds);
-  const findButton = findPageButton(profile, person.pages);
+  const findButton = findPageButton(profile, person.pages, displayName(shown || person));
   const where = whereEntries(person.places, feeds, person.keys.length > 0);
   const fromPages = pageSuggestions(pageNotes, shown);
   // One row of a page suggestion (ADR 0182 item 3).

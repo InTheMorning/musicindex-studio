@@ -23,7 +23,7 @@ import {
   prfOutputOf, passkeyBrowserCode, defaultPasskeyName,
   nip46State, nip46ErrorText, isBunkerAddress, qrSource, UNLOCK_AGAIN_TEXT, needsRecentUnlock,
 } from './account.js';
-import { addMenuEntries, addSearchRows, addPageSearchGroups, foundReleaseStep, addRowIsArtist, addSheetRows, addResultMark, addFoundValues, foundPageValues, foundPages, foundIndexPage, MAKE_TYPES, RELEASE_KINDS, makeFields, makeTitle, feedFileStart, freeFeedFile, parentCard, shouldAddTracksAfterNewRelease, makeTypeVisible, folderMatchReport, copyValueLabel, sourceHostValueIds, sourceHostLine, sourceHostTitle, copyLine, bringFilesLabel, missingRecipientLine } from './addfeeds.js';
+import { addMenuEntries, addSearchRows, addPageSearchGroups, foundReleaseStep, addRowIsArtist, addSheetRows, addResultMark, addFoundValues, foundPageValues, foundPages, foundIndexPage, findLabel, MAKE_TYPES, RELEASE_KINDS, makeFields, makeTitle, feedFileStart, freeFeedFile, parentCard, shouldAddTracksAfterNewRelease, makeTypeVisible, folderMatchReport, copyValueLabel, sourceHostValueIds, sourceHostLine, sourceHostTitle, copyLine, bringFilesLabel, missingRecipientLine } from './addfeeds.js';
 import { WELCOME, HOST_STEP, showWelcome, welcomeSteps, pathTexts, hostStepModel, hostTypeOptions, welcomeBody, releaseAdd, releaseArtistChoices, libraryResult } from './welcome.js';
 import { isLiveItem } from './live.js';
 import { appRowLines, pairingPhase, pairingNotice, doneRemovesApp } from './apps.js';
@@ -1578,7 +1578,7 @@ function ParentSheet({ choices, onChoose, onClose }) {
 
 // Find a feed to add to a form (ADR 0297 items 2 to 14). The results are the
 // one search of `SearchResults`, with the rows of the kind of the form.
-function AddFindSheet({ open, type, role, parent, feeds = [], connectors, connectorId, onPick, onAdded, onOpen, onImport, onClose, embedded = false, query: sharedQuery }) {
+function AddFindSheet({ open, type, role, title, parent, feeds = [], connectors, connectorId, onPick, onAdded, onOpen, onImport, onClose, embedded = false, query: sharedQuery }) {
   const ref = useSheet(open && !embedded);
   const [localQuery, setQuery] = useState('');
   const query = embedded ? sharedQuery : localQuery;
@@ -1721,7 +1721,7 @@ function AddFindSheet({ open, type, role, parent, feeds = [], connectors, connec
   if (embedded) return html`${address && html`<button class="button" type="button" disabled=${busy}
       onClick=${() => addAddress(query.trim())}>Add This Address</button>`}${content}`;
   return html`<dialog ref=${ref} class="sheet search-sheet" aria-labelledby="add-find-title" onClose=${onClose}>
-    <header><h2 id="add-find-title">Find on Music Index</h2>
+    <header><h2 id="add-find-title">${title}</h2>
       <button class="button quiet icon-button" type="button" aria-label="Close" onClick=${close}>✕</button></header>
     <div class="body">${content}</div>
     <footer><button class="button" type="button" onClick=${close}>Cancel</button></footer>
@@ -1886,17 +1886,18 @@ function MakeFeedForm({ connectors, feeds, startType, start = {}, onAdded, onKin
   if (importMode) return html`<div class="form"><button class="button link" type="button" onClick=${() => setImportMode(null)}>‹ Form</button>
     ${importMode === 'folder' ? html`<${AddFeedForm} connectors=${connectors} onAdded=${onAdded} />`
       : html`<${MspImport} onAdded=${(result) => onAdded(result.added[0])} />`}</div>`;
+  const find = findLabel(type, role, isRelease);
   const findRow = html`<button class="link-row" type="button" onClick=${() => setFinding(true)}>
     <${Icon} name="search" />
-    <span class="text"><span class="label">Find on Music Index</span></span><span class="go">›</span></button>`;
-  const findSheet = html`<${AddFindSheet} open=${finding} type=${type} role=${role} parent=${card?.title} feeds=${feeds} connectors=${connectors} connectorId=${connectorId}
+    <span class="text"><span class="label">${find.button}</span></span><span class="go">›</span></button>`;
+  const findSheet = html`<${AddFindSheet} open=${finding} type=${type} role=${role} title=${find.title} parent=${card?.title} feeds=${feeds} connectors=${connectors} connectorId=${connectorId}
     onPick=${pick} onAdded=${onAdded} onOpen=${(id) => onAdded({ id }, { openId: id })}
     onImport=${setImportMode} onClose=${() => setFinding(false)} />`;
   if (isRelease) {
     return html`<${PickerLayout} id="make-release-form" onSubmit=${submit}
         lead=${html`<${ParentCard} card=${card} onChange=${() => setChoosing(true)} />`}
         musicindexFirst=${true}
-        musicindex=${{ title: 'Find on Music Index', summary: '', onOpen: () => setFinding(true) }}
+        musicindex=${{ title: find.button, summary: '', onOpen: () => setFinding(true) }}
         fields=${html`<div class="form"><${RequiredLegend} />${titleField}
           <${ChoiceSelect} id="make-kind" label="Kind" value=${releaseKind} options=${RELEASE_KINDS}
             hint="Studio shows this kind. The feed file has no tag for it." onChange=${setReleaseKind} />

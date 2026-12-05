@@ -34,14 +34,20 @@ The operator check of rc.35 on 2026-12-03 found six problems on the page of a pe
 
 ### The Link To A Page (Finding 67)
 
-3. The add row in the section of the linked pages reads **Link to Their Artist or Label Page**. It opens the sheet "Link {name} to a page". **Find on Music Index** at the head keeps the sheet and the title "Find on Music Index: {name}" of ADR 0163 item 1.
+3. The add row in the section of the linked pages reads **Link to Their Artist or Label Page**. It opens the sheet "Link {name} to a page". **Find a Page for {name}** at the head keeps the sheet and the title "Find a page for {name}" of ADR 0163 item 1.
+
+    Operator choice (2026-12-03, finding 96): the button names its job. Task 289 has each name.
 4. The sheet "Link {name} to a page" has the group "Pages with this name" first, open. A page is in the group when its title is the same as the name, the nickname or a credit name of the person, with no difference of case and of spaces at the ends.
 5. With no such page, the group shows "No page has the name "{name}"."
 6. The other artist and label pages of the collection are in the closed fold "Other pages in your collection (N)" (ADR 0028). The fold opens only after a selection by the user.
-7. Below the fold, **Find on Music Index** opens the search of ADR 0163 item 2 in the same sheet.
+7. Below the fold, **Find a Page for {name}** opens the search of ADR 0163 item 2 in the same sheet.
+
+    Operator choice (2026-12-03, finding 96): the button names its job. Task 289 has each name.
 8. A page from the group of item 4 makes the link of ADR 0163 item 3 at once. The link also puts the title of the page in the field "Name" (ADR 0163 item 15 stays).
 9. A page from the fold opens the confirmation "Link to a page with another name?" (musicindex ADR 0085 R-CONFIRM-1). It gives the two names: "The person is "{name}"." and "The page is "{title} · {type}"." Then it says "Studio links the page and puts its title in the field Name." Its buttons are **Cancel** and **Link Anyway**. **Cancel** keeps the sheet open.
-9a. Items 4 to 9 apply to the pages of the collection in the two sheets: "Link {name} to a page" and "Find on Music Index: {name}". A result of Music Index keeps the sheet "From Music Index" of ADR 0163 items 4 to 11, with its check box "Link this page".
+9a. Items 4 to 9 apply to the pages of the collection in the two sheets: "Link {name} to a page" and "Find a page for {name}". A result of Music Index keeps the sheet "From Music Index" of ADR 0163 items 4 to 11, with its check box "Link this page".
+
+    Operator choice (2026-12-03, finding 96): the button names its job. Task 289 has each name.
 
 ### The Menu "Usual Role" (Finding 68)
 

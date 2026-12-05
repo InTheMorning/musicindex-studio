@@ -237,6 +237,17 @@ export function foundPages(pages, role) {
   });
 }
 
+// The job and title of the Music Index search for an add form.
+export function findLabel(type, role, isRelease = false) {
+  if (isRelease || type === 'album') return { button: 'Find a Release to Copy', title: 'Find a release to copy' };
+  if (type === 'show') return { button: 'Find a Show to Copy', title: 'Find a show to copy' };
+  if (type === 'playlist') return { button: 'Find a Playlist to Copy', title: 'Find a playlist to copy' };
+  if (role === 'artist') return { button: 'Find an Artist Page', title: 'Find an artist page' };
+  if (role === 'label') return { button: 'Find a Label Page', title: 'Find a label page' };
+  if (role === 'hosting') return { button: 'Find a Publisher Page', title: 'Find a publisher page' };
+  return { button: 'Find an Artist or Label Page', title: 'Find an artist or label page' };
+}
+
 // The values of the select menu "Type" in the form that makes a feed.
 export const MAKE_TYPES = [
   ['publisher', 'Artist or label'],

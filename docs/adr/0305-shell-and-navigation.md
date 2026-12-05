@@ -210,7 +210,9 @@ Items 1 to 13 apply to the local mode. The server shell uses sign-in sessions ([
     - **Credits**: "Credits" (the field "Name", the usual role, the fold of the credit names and **Add a Credit Name**), "Where this person is" and "More from your feeds".
     - **Payment**: "Payment" and "Support links".
     - **Settings**: "Change your feeds", "Delete Person" and "Merge with a Person".
-94. The head of the person page stays above the tabs: the picture, the name with its pencil button, the role line and "Find on Music Index". It does not list the Nostr keys, because the group "Nostr keys" of the tab **Profile** shows them (ADR 0281 item 17). The merge notice with **Undo** and the error notice also stay above the tabs.
+94. The head of the person page stays above the tabs: the picture, the name with its pencil button, the role line and "Find a Page for {name}". It does not list the Nostr keys, because the group "Nostr keys" of the tab **Profile** shows them (ADR 0281 item 17). The merge notice with **Undo** and the error notice also stay above the tabs.
+
+    Operator choice (2026-12-03, finding 96): the button names its job. Task 289 has each name.
 95. The section list of `pageSequence('person')` names the tab of each section, as the sections of `studio-settings` do. One function gives the tabs of a page from its sections. Settings and the person page use that function.
 96. The open tab is part of the view, as in Settings (items 74 and 75). The page opens on Profile. A tab with a change that is not saved shows the count of item 80. **Save** and **Discard** stay in the bar and apply to all tabs. A change of the tab keeps the draft and does not ask the leave question (item 81).
 

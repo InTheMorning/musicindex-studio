@@ -679,7 +679,7 @@ Shared words (orchestrator, 2026-12-03): the text follows musicindex ADR 0085 R-
 
 Operator choice (2026-12-03): the notice names the feeds in music words and says that the person must do nothing. The button opens the changes of finding 64. Example without edits: "1 release and 1 page changed outside Studio. Studio now shows the new versions." with **What Changed**. Example with edits: "1 release changed outside Studio. Studio added the changes to your edits." The count words come from `kindsText`.
 
-Status: open. [ADR 0307](../adr/0307-the-start-notice-names-the-changes-from-outside-and-a-sheet-shows-them.md) gives it, and [Task 287](../tasks/studio-v1-task-287-the-start-notice-and-what-changed-outside-studio.md) builds it.
+Status: built. [Task 287](../tasks/studio-v1-task-287-the-start-notice-and-what-changed-outside-studio.md) builds it, with [ADR 0307](../adr/0307-the-start-notice-names-the-changes-from-outside-and-a-sheet-shows-them.md).
 
 ### Finding 64: the list of the start notice names the feeds, but not their changes
 
@@ -691,7 +691,7 @@ Operator choice (2026-12-03): the recommendation. Each row of the list names the
 
 Operator choice (2026-12-04, drawing): as drawn. The notice gives **What Changed**. The sheet "What changed outside Studio" has one row for each feed, with the count of changes and the writer. A row opens a read-only sheet with the lines of a Review, before and after, and **Close**. It has no **Write**.
 
-Status: open. [ADR 0307](../adr/0307-the-start-notice-names-the-changes-from-outside-and-a-sheet-shows-them.md) gives it, and [Task 287](../tasks/studio-v1-task-287-the-start-notice-and-what-changed-outside-studio.md) builds it.
+Status: built. [Task 287](../tasks/studio-v1-task-287-the-start-notice-and-what-changed-outside-studio.md) builds it, with [ADR 0307](../adr/0307-the-start-notice-names-the-changes-from-outside-and-a-sheet-shows-them.md).
 
 ### Finding 65: a page shows its release links in two places
 
@@ -873,7 +873,7 @@ Shared record: the glossary row "Website (of a person)" for the `href` of `podca
 
 Operator choice (2026-12-04, drawing): a proposal with **Use**, as a People proposal of ADR 0280. Below the empty field, a small picture and the address in the muted color, with the line "From the Nostr profile:". Nothing goes into the draft before **Use**.
 
-Status: open. [ADR 0306](../adr/0306-the-tab-payments-the-places-of-support-links-and-recommended-music-and-the-nostr-picture-of-a-credit.md) gives it, and [Task 286](../tasks/studio-v1-task-286-payments-tab-places-website-nostr-picture-and-required-marks.md) builds it.
+Status: built. [Task 286](../tasks/studio-v1-task-286-payments-tab-places-website-nostr-picture-and-required-marks.md) builds it, with [ADR 0306](../adr/0306-the-tab-payments-the-places-of-support-links-and-recommended-music-and-the-nostr-picture-of-a-credit.md).
 
 ### Finding 78: a picture from the credits says "Added in Studio"
 
@@ -919,7 +919,7 @@ Recommendation: improvement for the three apps. The rule is shared, so a record 
 
 Shared record: musicindex ADR 0111 (`../musicindex` commits a4c082a and eaadc30, not pushed). The task after the check builds R-REQUIRED-1 to R-REQUIRED-4 and R-REQUIRED-6 in "New release" and in each other form of Studio with a required field. R-REQUIRED-6 gives a missing field a red edge and a red error line, and the submit button stays off. ADR 0111 open point 1 gives the time when the red shows, and the task builds the recommended time.
 
-Status: open. [ADR 0306](../adr/0306-the-tab-payments-the-places-of-support-links-and-recommended-music-and-the-nostr-picture-of-a-credit.md) gives it, and [Task 286](../tasks/studio-v1-task-286-payments-tab-places-website-nostr-picture-and-required-marks.md) builds it.
+Status: built. [Task 286](../tasks/studio-v1-task-286-payments-tab-places-website-nostr-picture-and-required-marks.md) builds it, with [ADR 0306](../adr/0306-the-tab-payments-the-places-of-support-links-and-recommended-music-and-the-nostr-picture-of-a-credit.md).
 
 ### Finding 82: the success notice of a write has no check mark, and its box changes height
 
@@ -1011,7 +1011,7 @@ Operator choice (2026-12-03): "Payments" on both pages.
 
 Shared record: musicindex ADR 0085 R-WORD-2 (`../musicindex` commit 562689e, not pushed). The section or tab of `podcast:value` is "Payments" on a release and on a track. The Studio page "Recipients" also becomes "Payments". The frame name `TXXX:Podcast Value Routes` does not change.
 
-Status: open. [ADR 0306](../adr/0306-the-tab-payments-the-places-of-support-links-and-recommended-music-and-the-nostr-picture-of-a-credit.md) gives it, and [Task 286](../tasks/studio-v1-task-286-payments-tab-places-website-nostr-picture-and-required-marks.md) builds it.
+Status: built. [Task 286](../tasks/studio-v1-task-286-payments-tab-places-website-nostr-picture-and-required-marks.md) builds it, with [ADR 0306](../adr/0306-the-tab-payments-the-places-of-support-links-and-recommended-music-and-the-nostr-picture-of-a-credit.md).
 
 ### Finding 89: the results of "Recommend music" show no cover and no artist
 
@@ -1041,7 +1041,7 @@ Operator choice (2026-12-03) for the track menu: "Same as the release" and "Supp
 
 Operator choice (2026-12-04, drawing): on the tab **Payments** of a release, the section "Support links" is below the payments. On the tab **Settings** of a release, "Recommended music" and "License" are at the end, after the settings of each feed.
 
-Status: open. [ADR 0306](../adr/0306-the-tab-payments-the-places-of-support-links-and-recommended-music-and-the-nostr-picture-of-a-credit.md) gives it, and [Task 286](../tasks/studio-v1-task-286-payments-tab-places-website-nostr-picture-and-required-marks.md) builds it.
+Status: built. [Task 286](../tasks/studio-v1-task-286-payments-tab-places-website-nostr-picture-and-required-marks.md) builds it, with [ADR 0306](../adr/0306-the-tab-payments-the-places-of-support-links-and-recommended-music-and-the-nostr-picture-of-a-credit.md).
 
 ### Finding 91: an artist with releases on a label and independent releases shows only below the label in the Catalog
 

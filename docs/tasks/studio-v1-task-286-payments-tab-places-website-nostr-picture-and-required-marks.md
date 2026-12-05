@@ -4,7 +4,7 @@ Plan: [Studio v1 phase plan](../plans/studio-v1-phase-plan.md).
 Source: findings 77, 81, 88 and 90 of the [UI findings](../reviews/2026-11-23-ui-findings.md).
 Decision: [ADR 0306](../adr/0306-the-tab-payments-the-places-of-support-links-and-recommended-music-and-the-nostr-picture-of-a-credit.md), and musicindex ADR 0111 (`../musicindex/docs/adr/0111-a-required-field-has-a-red-mark.md`) for the required marks. Each item number below is an item of ADR 0306, unless the text names a different record.
 
-Status: open. Packets 286a and 286b are done. Packet 286c is open.
+Status: done. Each packet is done. The walks of 2026-12-04 checked the tab Payments, the end of the tab Settings, the Nostr picture proposal before and after **Use**, and the form "New release" with the legend, the marks and a missing title, in Light and in Dark at 1280 px and 390 px.
 
 - Correction (2026-12-04): a form row with a Nostr key made its grid column wider than the window. The grid item that holds a key row can now be narrower than the key text (`styles.css`).
 
@@ -74,6 +74,8 @@ The first pass of 286c is in the working tree. The main session found these faul
 5. A field that is a missing field and a changed field shows the red edge in place of the teal edge (R-REQUIRED-6 item 8). Check the CSS order.
 6. Tests: `requiredError` for a consonant, a vowel and a label that is not a string; a source test that no style rule makes the legend with `::before`; a source test that each module that renders a field with `required` and without `mark=${false}` also renders `RequiredLegend`. Each failure message names musicindex ADR 0111 with its rule and the fix.
 7. Report the list of forms: each form with its count of fields, whether it has the legend, and whether you changed its submit expression.
+
+- Correction (2026-12-04, main session): a missing field that is also a changed field shows the red edge with no teal tint (step 5 of the second pass).
 
 ## Constraints
 

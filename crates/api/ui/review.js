@@ -185,7 +185,7 @@ export const KEY_WORDS = {
   transcripts: 'Transcripts', txts: 'Text channels', url: 'Address', value: 'Value', value_type: 'Value type',
   values: 'Payments', web_master: 'Webmaster', last_build_date: 'Build date', generator: 'Generator', publisher: 'Artist or label',
   // Keys of the entries that the list above does not name.
-  npub: 'Nostr key', role: 'Role', group: 'Group', href: 'Information address', img: 'Picture',
+  npub: 'Nostr key', role: 'Role', group: 'Group', href: 'Website', img: 'Picture',
   address: 'Address', feed_url: 'Address', feed_guid: 'Feed GUID', split: 'Split', fee: 'Fee', type: 'Type', purpose: 'Purpose', text: 'Text',
 };
 

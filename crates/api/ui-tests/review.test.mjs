@@ -18,6 +18,11 @@ test('each changed line is one row with its sign', () => {
   assert.deepEqual(shownLines(lines).map((r) => r.sign), [' ', '−', '+']);
 });
 
+test('ADR 0306 item 10: Review names a credit href Website', () => {
+  assert.equal(keyWord('href'), 'Website',
+    'ADR 0306 item 10: name the credit href Website in Review. Fix KEY_WORDS in crates/api/ui/review.js.');
+});
+
 test('a changed line with a time has the local time, and each other line has none', () => {
   const row = (text, kind = 'add') => ({ kind, parts: [part(text)] });
   assert.equal(
@@ -326,7 +331,7 @@ test('the simplified view gives no heading row with no text above a remote item'
 test('a word in a summary line keeps sentence case', () => {
   assert.equal(inSentence('Nostr key'), 'Nostr key');
   assert.equal(inSentence('Picture'), 'picture');
-  assert.equal(inSentence('Information address'), 'information address');
+  assert.equal(inSentence('Website'), 'website');
   const change = (entry) => ({ op: 'changed', path: 'img', entry, old: null, new: 'https://a.example/p.jpg' });
   const [group] = fieldRows([{ kind: 'credits', name: 'Ann', changes: ['a', 'b', 'c'].map(change) }], null);
   assert.equal(group.summary, '3 credits get the picture https://a.example/p.jpg');

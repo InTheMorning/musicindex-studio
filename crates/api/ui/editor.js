@@ -11,7 +11,7 @@ import { AlbumPayments, TrackPayments } from './values.js';
 import { PickerLayout, PickFillRow, FindOneSheet, PickFold, TakenTag, SearchResults, useFieldList } from './pickers.js';
 import { PersonArt, useProfiles, useReviewFindings, ReviewPanels, ReviewCorrectSheet } from './peoplepages.js';
 import { onListKey, onTreeKey } from './listkeys.js';
-import { creditPickRows, supportPickRows, creditChoices, creditFillRows, creditFillValue, creditFillNote, creditFillNoteText, CREDIT_FIELD_LABELS, fundingChoices, nostrChoices, withPersonValues, filterRows, nostrPickRows, feedWord, memberRowLine, memberSectionNote, applyProposals, proposalAt, proposalUnder, flatProposals, fromPeopleSummary, isChangedField, isChangedEntry, isChangedList, changeSetView } from './people.js';
+import { creditPickRows, supportPickRows, creditChoices, creditFillRows, creditFillValue, creditFillNote, creditFillNoteText, CREDIT_FIELD_LABELS, fundingChoices, nostrChoices, withPersonValues, filterRows, nostrPickRows, feedWord, memberRowLine, memberSectionNote, applyProposals, proposalAt, proposalUnder, flatProposals, fromPeopleSummary, isChangedField, isChangedEntry, isChangedList, changeSetView, nostrPictureProposal } from './people.js';
 import { withCids, STATUS, clearHistories } from './draft.js';
 import { roleSummary } from './roles.js';
 import { feedKind, mediumKind, toolbarStatus, showsChangeSet, ROLES, FIRST_CLASS_ROLES, roleWord, roleHint, keptRoleFolds, relLabel, linkRoleChoices, roleChoice, toggleRole, trackKey, isTrack, isPublisher, isPlaylist, isReadOnly, reviewHost, moveNote, byName, newFeedView, pageLevel, pagePath, publisherGroups, entryFeed, isReleaseEntry, moveRelease, moveTarget, pageStateView } from './shell.js';
@@ -206,6 +206,12 @@ function PersonPicture({ url }) {
   return src ? html`<div class="person-picture"><img src=${src} alt="" /></div>` : null;
 }
 
+function NostrPictureProposal({ proposal, onUse }) {
+  return html`<div class="link-row static"><${PersonArt} person=${{ img: proposal.picture }} small />
+    <span class="text"><span class="label">${proposal.line}</span><span class="summary">${proposal.address}</span></span>
+    <button class="button action" type="button" onClick=${onUse}>Use</button></div>`;
+}
+
 // The sheet "Add a Credit" (ADR 0145). A row of a person or a feed of musicindex
 // fills the form, and the user adds the values of the form.
 function CreditSheet({ open, persons, feedId, onAdd, onClose }) {
@@ -221,6 +227,7 @@ function CreditForm({ persons, feedId, onAdd, onCancel }) {
   const [people, setPeople] = useState(null);
   const [finding, setFinding] = useState(false);
   const [keyOpen, setKeyOpen] = useState(false);
+  const [nostrProfile, setNostrProfile] = useState(null);
   const loading = useAction();
   useEffect(() => { loading.run(async () => setPeople(await api('/people'))); }, []);
   const change = (name) => (value) => setValues((current) => set(current, name, value));
@@ -238,8 +245,9 @@ function CreditForm({ persons, feedId, onAdd, onCancel }) {
         <${RoleMenu} id="credit-role" role=${values.role} group=${values.group}
           onChange=${(role, group) => setValues((current) => ({ ...current, role: role || null, group: group || null }))} />
         <${TextField} id="credit-img" label="Picture address" type="url" value=${values.img} onChange=${change('img')} />
-        <${TextField} id="credit-href" label="Information address" type="url" value=${values.href} onChange=${change('href')} />
-        <${NostrKeyRow} label="Nostr" name=${values.name} value=${values.npub} onOpen=${() => setKeyOpen(true)} />
+        ${(() => { const proposal = nostrPictureProposal(values.img, nostrProfile); return proposal && html`<${NostrPictureProposal} proposal=${proposal} onUse=${() => change('img')(proposal.address)} />`; })()}
+        <${TextField} id="credit-href" label="Website" type="url" value=${values.href} onChange=${change('href')} />
+        <${NostrKeyRow} label="Nostr" name=${values.name} value=${values.npub} onProfile=${setNostrProfile} onOpen=${() => setKeyOpen(true)} />
       </div>`}
       notice=${html`<${ErrorNotice} error=${loading.error} />`}
       musicindex=${{ title: 'Find on Music Index', summary: 'Fill the form from a feed.', onOpen: () => setFinding(true) }}
@@ -322,6 +330,7 @@ function Persons({ prefix, persons, onChange, bad, path = 'persons', proposalPat
   const { proposals, useProposal: onUseProposal } = useContext(ProposalContext);
   const [adding, setAdding] = useState(false);
   const [current, setCurrent] = useState(0);
+  const [nostrProfiles, setNostrProfiles] = useState({});
   // The refused text of a name field, by credit (ADR 0185 item 1). The
   // field shows it with the error, and the credit keeps its name.
   const [refusedNames, setRefusedNames] = useState({});
@@ -350,10 +359,12 @@ function Persons({ prefix, persons, onChange, bad, path = 'persons', proposalPat
           onChange=${(role, group) => onChange(setAt(persons, i, { ...p, role: role || null, group: group || null }))} />
         <${PersonPicture} url=${p.img} />
         <${TextField} id=${`${id}-img`} label="Picture address" type="url" address=${`${path}/${i}/img`} path=${`${proposalPath}/${p._cid}/img`} bad=${bad} value=${p.img} onChange=${change('img')} />
-        <${TextField} id=${`${id}-href`} label="Information address" type="url" address=${`${path}/${i}/href`} path=${`${proposalPath}/${p._cid}/href`} bad=${bad} value=${p.href} onChange=${change('href')}
+        ${(() => { const proposal = nostrPictureProposal(p.img, nostrProfiles[p._cid]); return proposal && html`<${NostrPictureProposal} proposal=${proposal} onUse=${() => change('img')(proposal.address)} />`; })()}
+        <${TextField} id=${`${id}-href`} label="Website" type="url" address=${`${path}/${i}/href`} path=${`${proposalPath}/${p._cid}/href`} bad=${bad} value=${p.href} onChange=${change('href')}
           proposal=${hrefProposal} onUseProposal=${() => onUseProposal(hrefProposal)} />
         <div class=${isChangedField(`${proposalPath}/${p._cid}/npub`, changeState.changedPlaces) ? 'changed-field' : undefined}>
         <${NostrRow} id=${`${id}-npub`} label="Nostr" name=${p.name} value=${p.npub} feedId=${feedId}
+          onProfile=${(profile) => setNostrProfiles((currentProfiles) => ({ ...currentProfiles, [p._cid]: profile }))}
           bad=${(bad || []).some((b) => b.field === `${path}/${i}/npub`)}
           person=${{ name: p.name, img: p.img }}
           onSet=${(npub, picked) => onChange(setAt(persons, i, withPersonKey(p, npub, picked)))} />
@@ -721,17 +732,18 @@ function AddTrackSheet({ open, onClose, onAdd, onFiles }) {
 // The row of a Nostr key. It opens the sheet. `person` gives the name and the
 // picture of a person entry, or it is missing for the key of a feed. `bad` is
 // true when the core found the key not correct.
-export function NostrRow({ id, label, name, value, feedId, bad, person, onSet }) {
+export function NostrRow({ id, label, name, value, feedId, bad, person, onSet, onProfile }) {
   const [open, setOpen] = useState(false);
-  return html`<${NostrKeyRow} id=${id} label=${label} name=${name} value=${value} bad=${bad} onOpen=${() => setOpen(true)} />
+  return html`<${NostrKeyRow} id=${id} label=${label} name=${name} value=${value} bad=${bad} onProfile=${onProfile} onOpen=${() => setOpen(true)} />
     <${NostrSheet} open=${open} value=${value} feedId=${feedId} person=${person} onSet=${onSet} onClose=${() => setOpen(false)} />`;
 }
 
 // The row of a Nostr key, with no sheet. A form puts the row in its group
 // and `NostrSheet` after its end, because the sheet has its own form
 // (ADR 0123). The row asks for the profile of its key (ADR 0147 items 3 and 4).
-export function NostrKeyRow({ id, label, name, value, bad, onOpen }) {
+export function NostrKeyRow({ id, label, name, value, bad, onOpen, onProfile }) {
   const profiles = useProfiles(value && !bad ? [value] : []);
+  useEffect(() => { onProfile?.(profiles && value ? profiles.get(value) || null : null); }, [profiles, value, bad]);
   const { summary, art } = keyRowView(name, value, profiles);
   // A key keeps the place of its picture while the profile loads, so the
   // row does not grow when the picture comes.

@@ -440,7 +440,7 @@ function AddPersonForm({ fields, setFields, view, pendingLink, setPendingLink, o
   const fieldRows = html`<div class="group rows">
     <${Field} id="add-person-name" label="Name" required value=${fields.name} onInput=${(event) => update('name', event.target.value)} />
     <${Field} id="add-person-picture" label="Picture address" value=${fields.img} onInput=${(event) => update('img', event.target.value)} />
-    <${Field} id="add-person-information" label="Information address" value=${fields.href} onInput=${(event) => update('href', event.target.value)} />
+    <${Field} id="add-person-information" label="Website" value=${fields.href} onInput=${(event) => update('href', event.target.value)} />
   </div>
   ${pendingLink && html`<div class="group"><div class="link-row static"><span class="text"><span class="label">${pendingLink.title}</span>
     <span class="summary">Page to link</span></span>

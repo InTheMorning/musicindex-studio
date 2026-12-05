@@ -7,6 +7,7 @@ import {
   checkedIds, toggledRow, reviewLabel, operationBody, addResultLine, pendingTabCount,
   lookupAddress, showFindEmpty, feedWords,
   addressMenu, recipientAddressMenu,
+  nostrPictureProposal, CREDIT_FIELD_LABELS,
   nicknameBody, afterNicknameSave,
   addressErrorView,
   profileRows, linkSection, personPageLinkModel, personPageNeedsConfirmation, nostrStartQuery,
@@ -1544,6 +1545,27 @@ test('the texts of the credit sheets and of the links (ADR 0132 items 2 and 10)'
   assert.equal(creditPublicNote(true), 'The feed is public. The name, the picture, the information address and the Nostr key go in it.');
   assert.equal(creditRemoveNote('Sam'), 'The feed then does not name Sam. Studio shows the review first.');
   assert.equal(memberSectionNote('artist'), 'The people that are part of this artist. A person that is not in the credits is only in Studio.');
+});
+
+test('ADR 0306 items 10, 11 and 13: a credit can use its Nostr picture', () => {
+  const profile = { picture: 'https://relay.example/picture.jpg' };
+  assert.deepEqual(nostrPictureProposal(null, profile), {
+    line: 'From the Nostr profile:', picture: profile.picture, address: profile.picture,
+  }, 'ADR 0306 items 11 and 13: propose the profile picture for an empty field. Fix nostrPictureProposal in crates/api/ui/people.js.');
+  assert.equal(nostrPictureProposal(profile.picture, profile), null,
+    'ADR 0306 item 13: do not propose a picture when the field has a value. Fix nostrPictureProposal in crates/api/ui/people.js.');
+  assert.equal(nostrPictureProposal(null, { picture: null }), null,
+    'ADR 0306 item 11: do not propose a missing profile picture. Fix nostrPictureProposal in crates/api/ui/people.js.');
+  assert.equal(nostrPictureProposal(null, null), null,
+    'ADR 0306 item 11: do not propose a picture when no profile exists. Fix nostrPictureProposal in crates/api/ui/people.js.');
+  assert.equal(CREDIT_FIELD_LABELS.href, 'Website',
+    'ADR 0306 item 10: label the credit href Website. Fix CREDIT_FIELD_LABELS in crates/api/ui/people.js.');
+});
+
+test('ADR 0306 item 10: the add-person credit field says Website', async () => {
+  const source = await readFile(new URL('../ui/peoplepages.js', import.meta.url), 'utf8');
+  assert.match(source, /id="add-person-information" label="Website"/,
+    'ADR 0306 item 10: label the add-person href Website. Fix the field in crates/api/ui/peoplepages.js.');
 });
 
 test('the operations of a credit and its removal', () => {

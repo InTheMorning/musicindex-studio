@@ -2649,6 +2649,9 @@ button.outline-feed {
 .person-head .button.link { display: inline; padding: 0; min-height: 0; }
 /* Task 067d: a key or an address with a copy button. */
 .key-row { display: flex; align-items: center; min-width: 0; }
+/* A grid item that holds a key row can be narrower than the key text, so
+   that the summary shortens and the form keeps its column (R-FIT-3). */
+.form > :has(> .key-row) { min-width: 0; }
 .key-row > .link-row { flex: 1; min-width: 0; width: auto; }
 .key-line { gap: 12px; }
 .key-line .text, .key-row .text { min-width: 0; }

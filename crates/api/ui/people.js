@@ -2234,7 +2234,13 @@ export function creditFillRows(current, page) {
 
 // The labels of the fields of an open credit, for the rows and the line of a
 // fill from Music Index.
-export const CREDIT_FIELD_LABELS = { name: 'Name', role: 'Role', group: 'Group', img: 'Picture address', href: 'Information address', npub: 'Nostr key' };
+export const CREDIT_FIELD_LABELS = { name: 'Name', role: 'Role', group: 'Group', img: 'Picture address', href: 'Website', npub: 'Nostr key' };
+
+// A Nostr picture proposal for an empty credit field.
+export function nostrPictureProposal(picture, profile) {
+  if (picture || !profile?.picture) return null;
+  return { line: 'From the Nostr profile:', picture: profile.picture, address: profile.picture };
+}
 
 // The line after a fill of an open credit (ADR 0182 item 20). `rows` are the
 // rows of `creditFillRows`, and `after` is the credit after the fill. With no

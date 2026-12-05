@@ -6473,9 +6473,9 @@ mod tests {
     /// SHA-256 of their texts in sequence. A collection of a user holds the
     /// `user_version` of the last migration that it ran, so each earlier
     /// migration must stay as it is.
-    const SHIPPED_MIGRATIONS: usize = 61;
+    const SHIPPED_MIGRATIONS: usize = 63;
     const SHIPPED_MIGRATIONS_SHA256: &str =
-        "fb927331ba1a148b53c8a654b87c9093ddf93c8ab1c993e666283792f9733d7e";
+        "766607cce55ab0bbe51ee11e7b002afc6a1862d4f0f3748405106d90f1d3177b";
 
     #[test]
     fn a_new_migration_goes_at_the_end_of_the_list() {

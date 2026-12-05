@@ -9,7 +9,7 @@ When a check passes, record the result in its owner and remove the item here in 
 ## State On 2026-12-05
 
 - The tag `v0.1.0-rc.35` is on `2293211`, and `origin/main` has it. A release that the operator wrote with the server on 2026-12-04 has the writer line "Music Index Studio 0.1.0-rc.35" ([finding 104](../reviews/2026-11-23-ui-findings.md)). Thus the server possibly runs rc.35.
-- Local `main` has 151 commits after the tag. These commits are not pushed.
+- Local `main` has the commits of the next candidate `0.1.0-rc.36` after the tag. These commits are not pushed. The [checks of rc.36](../reviews/2026-12-05-rc36-checks.md) give the steps after its deploy.
 - On 2026-12-05, the operator asked the agent to do the desktop checks of tasks 252, 253, 254, 256, 258, 261 and 289. The agent used the release binary of `91a687f` on Xvfb. Each owner has the result. The checks found findings 104 to 110 in [the UI findings](../reviews/2026-11-23-ui-findings.md). The agent corrected findings 104 to 110 on 2026-12-05, and the second **Undo** of task 252 then passed in the agent check.
 - The agent environment has no GitHub login and no SSH access to GitHub. The operator does each push, each release and each deploy.
 

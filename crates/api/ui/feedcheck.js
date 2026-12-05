@@ -334,7 +334,9 @@ export function releaseChecklist(check, { failed = false, deleted = false } = {}
       // The row of `checkRows` for this finding, with its button and its
       // action, or null. For `no_artist_page` the button is **Make It the
       // Artist Link** or **Link a Page**, as the core gives the repair.
-      open: !deleted && !none && finding ? checkRows({ findings: [finding] })[0] : null,
+      // A finding with no repair, for example on a read-only release, gives
+      // no button (UI finding 115).
+      open: !deleted && !none && finding ? withButton(checkRows({ findings: [finding] })[0]) : null,
     };
   });
   // The title counts the rows with a cross, not the findings: three tracks
@@ -346,6 +348,8 @@ export function releaseChecklist(check, { failed = false, deleted = false } = {}
     : feedCheckRow(check, { failed, release: true });
   return { title, rows, feed };
 }
+
+const withButton = (row) => (row && row.button ? row : null);
 
 // Addresses with a type finding get a warning mark in the payment page.
 export function wrongAddressSet(check) {

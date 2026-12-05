@@ -57,7 +57,7 @@ import {
   importFacts, importOpenView, importErrorText, importSelectText, IMPORT_HINT, DESKTOP_IMPORT_HINT,
 } from './move.js';
 import {
-  mediumKind, feedKind, FIRST_CLASS_ROLES, roleWord, kindGlow, isEditable, isReadOnly, isPublisher, isPlaylist, trackKey, isTrack,
+  mediumKind, feedKind, FIRST_CLASS_ROLES, roleWord, kindGlow, isEditable, isReadOnly, isPublisher, isPlaylist, noFileNotice, trackKey, isTrack,
   placeText, draftLabel, toolbarStatus, leftPanel, releasesList, overviewModel, overviewFilter, notWrittenFeeds, legacyNav, addressSearch, sortLabel, sortEntries, mosaicCells, otherFeedText, mediumProblemView, mediumProblemCause, feedCover,
   startNav, pushNav, backNav, forwardNav, overviewView, canBack, canForward, setScroll,
   isFeedView, openFeedView, newFeedView, navAtWidth, toggleRow, revealRows, pageTabs, tabsFit, showsRootButtons, rootNav, segmentKey, isTabChange, pageStateView, makeRequestOrder } from './shell.js';
@@ -2947,7 +2947,7 @@ function EditableFeed({ feed, feeds, draft, view, go, adding, onAdding, importin
       ${feed.temporary_expired
         ? html`<div class="notice" role="status">${HOST_STEP.expired}</div>`
         : feed.last_version === null && html`<div class="notice" role="status">
-        <strong>The file host has no file for this ${feed.medium === 'publisher' ? 'feed' : 'release'} yet.</strong>
+        <strong>${noFileNotice(feed)}</strong>
         Open Review and write the draft to make the file.
       </div>`}
       <${AddressDifferences} feed=${feed} />

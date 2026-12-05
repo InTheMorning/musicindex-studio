@@ -1368,7 +1368,7 @@ Observed on 2026-12-05 in a screenshot of the debug binary at 1280 px in Dark, o
 
 Evidence: the row "Artist page" has a red `×` and a round button with no text. The other rows with a button have a label, for example "Show".
 
-Recommendation: defect. Status: open.
+Recommendation: defect. Status: corrected. `releaseChecklist` in `feedcheck.js` gives a row action only when the finding has a repair button. A test in `feedcheck.test.mjs` checks it.
 
 ### Finding 116: a new playlist says "this release"
 
@@ -1376,7 +1376,7 @@ Observed on 2026-12-05 in a screenshot of a new playlist "Road Mix" at 1280 px i
 
 Evidence: the notice says "The file host has no file for this release yet." The page is a playlist.
 
-Recommendation: defect. Status: open.
+Recommendation: defect. Status: corrected. `noFileNotice` in `shell.js` names the kind of the page: playlist, feed or release. A test in `shell.test.mjs` checks it.
 
 ### Finding 117: on the tab Track, the row "Artwork" starts to the right of the other rows
 
@@ -1384,7 +1384,9 @@ Observed on 2026-12-05 in the same screenshot as finding 115.
 
 Evidence: the label "Artwork" starts about 35 px to the right of the labels "Title", "Player" and "Description".
 
-Recommendation: defect. Status: open.
+Cause: the space is the image tile of the row. The tile has no background, and the image does not load offline.
+
+Recommendation: defect. Status: corrected. `span.row-preview` has the background `--level-3`, so the tile shows when it has no image. A test in `shell.test.mjs` checks the rule.
 
 ### Finding 118: at 390 px, the status "Not saved. Undo" covers "Back" and "Destinations"
 

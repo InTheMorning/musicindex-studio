@@ -2651,6 +2651,9 @@ button.outline-feed {
 /* The small preview of a Nostr key or an image in a row (ADR 0147 item 1). */
 .person-art.small { width: 32px; height: 32px; }
 .row-preview { flex: none; display: block; width: 32px; height: 32px; border-radius: 6px; object-fit: cover; }
+/* An image that loads or does not load shows an empty tile, not an empty
+   space before the label (UI finding 117). */
+span.row-preview { background: var(--level-3); }
 .key-row > button.link-row > .summary { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* The page of a person (task 065c, ADR 0203 item 44). The head has a large

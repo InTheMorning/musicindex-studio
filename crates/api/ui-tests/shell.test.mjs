@@ -2,8 +2,9 @@
 // musicindex ADR 0080 R-NAV-2.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
-  pageTabs, tabsFit, mediumKind, feedKind, trackCountText, roleChoice, roleHint, keptRoleFolds, linkRoleChoices, toggleRole, isEditable, isReadOnly, reviewHost, moveNote, isPublisher, isPlaylist, trackKey, isTrack,
+  pageTabs, tabsFit, mediumKind, feedKind, trackCountText, roleChoice, roleHint, keptRoleFolds, linkRoleChoices, toggleRole, isEditable, isReadOnly, reviewHost, moveNote, isPublisher, isPlaylist, noFileNotice, trackKey, isTrack,
   leftPanel, groupDestinations, releasesList, overviewModel, notWrittenFeeds, overviewFilter, legacyView, legacyNav, addressSearch, unlinkedPlaylists, sortLabel, sortEntries, compareNames, byName, segmentKey, releaseCountText,
   startNav, pushNav, backNav, forwardNav, canBack, canForward, setScroll, overviewView,
   narrowStack, openFeedView, publisherGroups, releaseRows, releaseMoves, moveTarget, moveRelease, isReleaseEntry, entryFeed, placeText, draftLabel, toolbarStatus, showsChangeSet, newFeedView, navAtWidth, rowPath, pagePath, toggleRow, revealRows, widthNav, wideView, publisherArt, mosaicCells, otherFeedText, mediumProblemView, mediumProblemCause,
@@ -1569,3 +1570,16 @@ test('ADR 0267 item 7: a page shows the change set unless it has a draft that th
   assert.equal(showsChangeSet(1, { changed: true }, null), false, message);
 });
 
+
+test('UI finding 116: the notice of a feed with no file names its kind', () => {
+  const fix = 'UI finding 116: a playlist says "playlist", a publisher feed says "feed" and an album says "release". Fix noFileNotice in shell.js.';
+  assert.equal(noFileNotice({ medium: 'musicL' }), 'The file host has no file for this playlist yet.', fix);
+  assert.equal(noFileNotice({ medium: 'publisher' }), 'The file host has no file for this feed yet.', fix);
+  assert.equal(noFileNotice({ medium: 'music' }), 'The file host has no file for this release yet.', fix);
+});
+
+test('UI finding 117: an image row with no loaded image shows a tile', () => {
+  const css = readFileSync(new URL('../ui/styles.css', import.meta.url), 'utf8');
+  assert.match(css, /span\.row-preview \{ background: var\(--level-3\); \}/,
+    'UI finding 117: an empty row preview needs a background, or the row looks indented. Fix styles.css.');
+});

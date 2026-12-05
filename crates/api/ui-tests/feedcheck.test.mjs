@@ -545,3 +545,13 @@ test('ADR 0267 item 9: Review shows the warning code of the core', () => {
   }, message);
   for (const code of [null, undefined, 'other']) assert.equal(indexWarningView(code, 'First Album'), null, message);
 });
+
+test('UI finding 115: a release list row with no repair has no button', () => {
+  const fix = 'UI finding 115: give `open` only to a row whose finding has a button. Fix releaseChecklist in feedcheck.js.';
+  const check = { findings: [{ kind: 'no_artist_page', level: 'warning', title: 'No artist page', reason: '' }] };
+  const row = releaseChecklist(check).rows.find((r) => r.label === 'Artist page');
+  assert.equal(row.mark, 'cross', fix);
+  assert.equal(row.open, null, fix);
+  const repairable = { findings: [{ kind: 'no_artist_page', level: 'warning', title: 'No artist page', reason: '', repair: 'link_a_page' }] };
+  assert.equal(releaseChecklist(repairable).rows.find((r) => r.label === 'Artist page').open.button, 'Link a Page', fix);
+});

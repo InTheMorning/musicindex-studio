@@ -123,6 +123,13 @@ export function isPublisher(feed) {
   return (feed.medium || '').toLowerCase() === 'publisher';
 }
 
+// The notice of a feed with no file on its file host names the kind of
+// the feed: a playlist, a publisher feed or a release (UI finding 116).
+export function noFileNotice(feed) {
+  const noun = isPlaylist(feed) ? 'playlist' : isPublisher(feed) ? 'feed' : 'release';
+  return `The file host has no file for this ${noun} yet.`;
+}
+
 // Is this feed a playlist, a musicL feed (ADR 0053 item 1)?
 export function isPlaylist(feed) {
   return (feed.medium || '').toLowerCase() === 'musicl';

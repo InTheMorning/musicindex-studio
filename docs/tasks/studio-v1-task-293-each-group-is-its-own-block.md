@@ -52,3 +52,4 @@ Visual:
 - Independent review (gpt-6-astra, high) found no defect.
 - Screenshots in Dark of a release and the tab Track at 1280 px and at 390 px are in `.studio-dev/pages-1205/shots293/`. The section headings of the release are "This release", "Artist and label", "Tracks", "Feed", "From Music Index" and "Retire and remove". The headings of the tab Track are "This track" and "Files". `$edges()` and the fit checks at 390 px and 761 px show no finding.
 - The row "Artwork" of the tab Track keeps the inset of UI finding 117. This task does not change it.
+- Operator visual check passed on 2026-12-05: visual criteria 1 and 2, from the screenshots of the release (with the hint changes of e0c5d4a and 927ce7d) and of the tab Track.

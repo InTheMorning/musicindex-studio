@@ -30,35 +30,49 @@ test('required field components provide marks and an accessible required state',
     'musicindex ADR 0111 R-REQUIRED-3: expose the required state to assistive technology. Fix Field in app.js.');
   assert.match(secret, /required && mark[\s\S]*required-mark[\s\S]*aria-hidden/,
     'musicindex ADR 0111 R-REQUIRED-1: mark required SecretField labels when mark is on. Fix SecretField in app.js.');
-  assert.match(app, /export function RequiredLegend[\s\S]*required-legend[\s\S]*required-mark[\s\S]*aria-hidden/,
-    'musicindex ADR 0111 R-REQUIRED-2: render the legend as a component. Fix RequiredLegend in app.js.');
   assert.doesNotMatch(field, /querySelectorAll/,
     'musicindex ADR 0111 R-REQUIRED-6: let each form own its submit state. Fix Field in app.js.');
 });
 
-test('forms render legends and single-field forms can hide the mark', () => {
-  for (const file of ['app.js', 'editor.js', 'peoplepages.js', 'values.js']) {
+const MODULES = ['app.js', 'editor.js', 'peoplepages.js', 'values.js', 'account.js', 'move.js', 'manualupload.js', 'signer.js', 'addfeeds.js', 'pickers.js'];
+
+test('musicindex ADR 0120 R-REQUIRED-7: a form has no legend "* Required"', () => {
+  for (const file of MODULES) {
     const text = source(`../ui/${file}`);
-    const rendersRequiredField = /<\$\{(?:Field|TextField|SecretField|DateTimeField)[^`]*\brequired/.test(text);
-    if (rendersRequiredField) {
-      assert.match(text, /RequiredLegend/,
-        `musicindex ADR 0111 R-REQUIRED-2: render RequiredLegend in ${file}. Fix the form in that module.`);
-    }
+    assert.doesNotMatch(text, /RequiredLegend|required-legend|\* Required/,
+      `musicindex ADR 0120 R-REQUIRED-7: a form has no legend "* Required". Remove RequiredLegend from ${file}. The red asterisk after each label stays.`);
   }
-  for (const file of ['account.js', 'move.js', 'manualupload.js']) {
-    const text = source(`../ui/${file}`);
-    const rendersRequiredField = /<\$\{(?:Field|TextField|SecretField|DateTimeField)[^`]*\brequired/.test(text);
-    if (rendersRequiredField) {
-      assert.match(text, /RequiredLegend/,
-        `musicindex ADR 0111 R-REQUIRED-2: render RequiredLegend in ${file}. Fix the form in that module.`);
-    }
+  assert.doesNotMatch(source('../ui/styles.css'), /required-legend/,
+    'musicindex ADR 0120 R-REQUIRED-7: remove the .required-legend rules from styles.css.');
+});
+
+test('musicindex ADR 0120 R-REQUIRED-8: a press on the off button shows each missing field', () => {
+  const app = source('../ui/app.js');
+  const button = app.slice(app.indexOf('export function SubmitButton'), app.indexOf('export function SubmitButton') + 1200);
+  assert.match(button, /aria-disabled=\$\{off && !busy \? 'true' : undefined\}/,
+    'musicindex ADR 0120 R-REQUIRED-8 item 1: an off SubmitButton has aria-disabled="true". Fix SubmitButton in app.js.');
+  assert.match(button, /disabled=\$\{busy \|\| undefined\}/,
+    'musicindex ADR 0120 R-REQUIRED-8 item 1: only busy sets disabled, so the off button keeps the focus. Fix SubmitButton in app.js.');
+  assert.match(button, /preventDefault\(\)[\s\S]*showMissing/,
+    'musicindex ADR 0120 R-REQUIRED-8 item 2: a press on the off button runs no action and shows each missing field. Fix SubmitButton in app.js.');
+  const show = app.slice(app.indexOf('export function showMissing'), app.indexOf('export function SubmitButton'));
+  assert.match(show, /checkValidity\(\)[\s\S]*focus\(\)/,
+    'musicindex ADR 0120 R-REQUIRED-8 item 2: showMissing marks each empty required field and moves the focus to the first. Fix showMissing in app.js.');
+  for (const name of ['export function Field', 'export function SecretField']) {
+    const part = app.slice(app.indexOf(name), app.indexOf(name) + 1600);
+    assert.match(part, /onInvalid = \(event\) => \{ event\.preventDefault\(\); setVisited\(true\)/,
+      `musicindex ADR 0120 R-REQUIRED-8 item 2: ${name.split(' ').pop()} shows its red on the invalid event. Fix it in app.js.`);
+  }
+  for (const file of MODULES) {
+    let text = source(`../ui/${file}`);
+    if (file === 'app.js') text = text.replace(/export function SubmitButton[\s\S]*?\n\}\n/, '');
+    assert.doesNotMatch(text, /<button[^>]*type="submit"/,
+      `musicindex ADR 0120 R-REQUIRED-8 item 1: ${file} has a plain submit button. Use SubmitButton from app.js with off=\${…} for the condition and busy=\${…} for a running action.`);
   }
 });
 
-test('required legend and missing field styles follow musicindex ADR 0111', () => {
+test('missing field styles follow musicindex ADR 0111', () => {
   const css = source('../ui/styles.css');
-  assert.doesNotMatch(css, /required[^{}]*::before|::before[^{}]*required/i,
-    'musicindex ADR 0111 R-REQUIRED-2: render the legend in the form, not with a pseudo-element. Fix styles.css.');
   assert.match(css, /\.field input\[aria-invalid="true"\][^{}]*\{ box-shadow: inset 0 0 0 2px var\(--error\); \}/,
     'musicindex ADR 0111 R-REQUIRED-6: show a 2 px red edge on a missing input. Fix styles.css.');
   assert.ok(css.indexOf('.field input[aria-invalid="true"]') > css.indexOf('.field.changed-field'),

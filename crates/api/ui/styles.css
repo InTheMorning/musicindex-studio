@@ -341,6 +341,10 @@ code, .mono {
    control keeps the ring with no gap. */
 .button.primary:focus-visible { outline-offset: var(--focus-filled-offset); }
 .button:disabled { opacity: .5; cursor: default; }
+/* An off submit button keeps the focus and takes a press (musicindex ADR 0120
+   R-REQUIRED-8). */
+.button[aria-disabled="true"] { opacity: .5; cursor: default; }
+.button.primary[aria-disabled="true"]:hover { filter: none; }
 /* An action button: an accent label on a pale accent tint. A destructive
    button: an error label on a pale error tint. Neither is a primary
    button (ADR 0037 items 1 to 4). */
@@ -375,8 +379,6 @@ code, .mono {
 .field { display: grid; gap: 6px; }
 .field label { font-weight: 600; }
 .required-mark { color: var(--error); }
-.required-legend { margin: 0; color: var(--muted); font-size: var(--text-callout); }
-.required-legend .required-mark { color: var(--error); }
 /* The body of a field: the hint, the input and the error. A field in a
    group puts its label at the left of the body at a wide width (ADR 0029,
    task 014c step 8). */
@@ -1545,7 +1547,7 @@ select option { background: var(--level-3); color: var(--text); }
   right: 0;
   border-top: 1px solid var(--sep);
 }
-.group > .field, .group > .hint, .group > .notice, .group > .actions, .group > .empty, .group > .required-legend { padding: 10px 16px; }
+.group > .field, .group > .hint, .group > .notice, .group > .actions, .group > .empty { padding: 10px 16px; }
 /* The open form of a disclosure row holds rows of the group (ADR 0029
    items 11 and 12). Each child is a row with the inner space of a row, and a
    thin separator above it. An entry row and a link row have their own inner

@@ -6,7 +6,7 @@ import { html, useState, useEffect, useRef, createContext, useContext } from './
 import { useDeleteUndo, undoNoticeText } from './undonotice.js';
 import { CONFIRMS } from './confirms.js';
 import { VIEWS, VIEW_LABELS, VIEW_HINTS, normalizeView, shownLines, codePieces, codeRuns, localTimeNote, runs, commonIndent, stripIndent, moreLabel, fieldRows, guardRow, changeKeys, MERGE_TITLE, MERGE_INTRO, MERGE_HEADINGS, mergeRows, mergeReady, showsExamine, streamProblemRows, replacedGeneratorNotice } from './review.js';
-import { LoadErrorNotice, FeedCheckRow, ArtWithDot, onSegmentKey, dropAreaClass, useFileDrop, api, repairOnBlur, saveTicket, useMedia, assetMode, askConfirm, CopyButton, RoleMenu, useRoleList, sendInParts, DateTimeField, DurationField, Field, RequiredLegend, ChoiceSelect, SearchField, SearchInput, ErrorNotice, useAction, addressSource, ImageThumb, useImage, useHeldFiles, heldFilesNow, SessionContext, Icon, AddFeedRowSheet, inDesktopApp, NavContext, PageTabs } from './app.js';
+import { LoadErrorNotice, FeedCheckRow, ArtWithDot, onSegmentKey, dropAreaClass, useFileDrop, api, repairOnBlur, saveTicket, useMedia, assetMode, askConfirm, CopyButton, RoleMenu, useRoleList, sendInParts, DateTimeField, DurationField, Field, ChoiceSelect, SearchField, SearchInput, ErrorNotice, useAction, addressSource, ImageThumb, useImage, useHeldFiles, heldFilesNow, SessionContext, Icon, AddFeedRowSheet, inDesktopApp, NavContext, PageTabs, SubmitButton } from './app.js';
 import { AlbumPayments, TrackPayments } from './values.js';
 import { PickerLayout, PickFillRow, FindOneSheet, PickFold, TakenTag, SearchResults, useFieldList } from './pickers.js';
 import { PersonArt, useProfiles, useReviewFindings, ReviewPanels, ReviewCorrectSheet } from './peoplepages.js';
@@ -233,7 +233,7 @@ function CreditForm({ persons, feedId, onAdd, onCancel }) {
       <button class="button quiet icon-button" type="button" aria-label="Close" onClick=${onCancel}>✕</button>
     </header>
     <${PickerLayout} id="credit-form" onSubmit=${(e) => { e.preventDefault(); if (ready) onAdd(values); }}
-      fields=${html`<div class="group rows"><${RequiredLegend} />
+      fields=${html`<div class="group rows">
         <${TextField} id="credit-name" label="Name" required value=${values.name} onChange=${change('name')} />
         <${RoleMenu} id="credit-role" role=${values.role} group=${values.group}
           onChange=${(role, group) => setValues((current) => ({ ...current, role: role || null, group: group || null }))} />
@@ -245,7 +245,7 @@ function CreditForm({ persons, feedId, onAdd, onCancel }) {
       notice=${html`<${ErrorNotice} error=${loading.error} />`}
       musicindex=${{ title: 'Fill From a Feed', summary: 'Fill the form from a feed.', onOpen: () => setFinding(true) }}
       lists=${[{ title: 'Your people', rows }]} />
-    <footer><button class="button primary" type="submit" form="credit-form" disabled=${!ready}>Add the Credit</button></footer>
+    <footer><${SubmitButton} off=${!ready} form="credit-form">Add the Credit<//></footer>
     <${NostrSheet} open=${keyOpen} value=${values.npub} feedId=${feedId} person=${{ name: values.name, img: values.img }}
       onSet=${(npub, picked) => setValues((current) => withPersonKey(current, npub, picked))} onClose=${() => setKeyOpen(false)} />
     <${FindOneSheet} open=${finding} title="Fill this credit from a feed" start=${values.name} choices=${creditChoices} credits=${true} empty="Music Index has no values of this feed."
@@ -304,14 +304,14 @@ function FundingForm({ fundings, onAdd, onCancel }) {
       <button class="button quiet icon-button" type="button" aria-label="Close" onClick=${onCancel}>✕</button>
     </header>
     <${PickerLayout} id="funding-form" onSubmit=${(e) => { e.preventDefault(); if (ready) onAdd(values); }}
-      fields=${html`<div class="group rows"><${RequiredLegend} />
+      fields=${html`<div class="group rows">
         <${TextField} id="funding-label" label="Text" required value=${values.label} onChange=${change('label')} />
         <${TextField} id="funding-url" label="Address" type="url" required value=${values.url} onChange=${change('url')} />
       </div>`}
       notice=${html`<${ErrorNotice} error=${loading.error} />`}
       musicindex=${{ title: 'Fill From a Feed', summary: 'Fill the address from the website of a feed.', onOpen: () => setFinding(true) }}
       lists=${[{ title: 'Your people', rows }]} />
-    <footer><button class="button primary" type="submit" form="funding-form" disabled=${!ready}>Add the Support Link</button></footer>
+    <footer><${SubmitButton} off=${!ready} form="funding-form">Add the Support Link<//></footer>
     <${FindOneSheet} open=${finding} title="Fill this support link from a feed" choices=${fundingChoices} empty="This feed has no website."
       onPick=${(found) => setValues((current) => ({ ...current, ...found }))} onClose=${() => setFinding(false)} />`;
 }
@@ -345,7 +345,6 @@ function Persons({ prefix, persons, onChange, bad, path = 'persons', proposalPat
       const currentIndex = Math.min(current, Math.max(0, persons.length - 1));
       return html`<${EntryRow} key=${p._cid} group=${`${prefix}-persons`} cid=${p._cid} summary=${summary} changedPath=${`${proposalPath}/${p._cid}`} changedLabel="Credit"
         listIndex=${i} current=${currentIndex} setCurrent=${setCurrent}>
-        <${RequiredLegend} />
         <${TextField} id=${`${id}-name`} label="Name" path=${`${proposalPath}/${p._cid}/name`} required value=${refusedNames[p._cid]?.text ?? p.name} error=${refusedNames[p._cid]?.error} onChange=${changeName} />
         <${RoleMenu} id=${`${id}-role`} role=${p.role} group=${p.group}
           changed=${isChangedField(`${proposalPath}/${p._cid}/role`, changeState.changedPlaces) || isChangedField(`${proposalPath}/${p._cid}/group`, changeState.changedPlaces)}
@@ -390,7 +389,6 @@ function Fundings({ fundings, onChange, bad, path = 'fundings', changedPath = pa
       const currentIndex = Math.min(current, Math.max(0, fundings.length - 1));
       return html`<${EntryRow} key=${f._cid} group="fundings" cid=${f._cid} summary=${summary} changedPath=${`${changedPath}/${f._cid}`} changedLabel="Support link"
         listIndex=${i} current=${currentIndex} setCurrent=${setCurrent}>
-        <${RequiredLegend} />
         <${TextField} id=${`${id}-label`} label="Text" path=${`${changedPath}/${f._cid}/label`} required value=${f.label} onChange=${change('label')} />
         <${TextField} id=${`${id}-url`} label="Address" type="url" required address=${`${path}/${i}/url`} path=${`${changedPath}/${f._cid}/url`} bad=${bad} value=${f.url} onChange=${change('url')} />
         <${EntryActions} list=${fundings} index=${i} name=${f.label || 'this support link'} onChange=${onChange} />
@@ -412,7 +410,7 @@ function LicenseFields({ license, onChange, bad }) {
     const next = set(value, name, text);
     onChange(next.identifier === '' && next.url === null ? null : next, undoField);
   };
-  return html`<${RequiredLegend} /><${TextField} id="license-id" label="License" path="license/identifier" hint="For example cc-by-4.0." required value=${value.identifier} onChange=${change('identifier')} />
+  return html`<${TextField} id="license-id" label="License" path="license/identifier" hint="For example cc-by-4.0." required value=${value.identifier} onChange=${change('identifier')} />
     <${TextField} id="license-url" label="License text address" type="url" address="license/url" path="license/url" bad=${bad} value=${value.url} onChange=${change('url')} />`;
 }
 
@@ -699,7 +697,6 @@ function AddTrackSheet({ open, onClose, onAdd, onFiles }) {
       <button class="button quiet icon-button" type="button" aria-label="Close" onClick=${() => ref.current.close()}>✕</button>
     </header>
     <form class="body" id="add-track-form" onSubmit=${submit}>
-      <${RequiredLegend} />
       <div class="group rows">
         <${Field} id="new-track-title" label="Title" value=${title} onInput=${(e) => setTitle(e.target.value)} />
         <${Field} id="new-track-url" label="Audio file address" type="url" required
@@ -718,7 +715,7 @@ function AddTrackSheet({ open, onClose, onAdd, onFiles }) {
     </form>
     <footer>
       <button class="button" type="button" onClick=${() => ref.current.close()}>Cancel</button>
-      <button class="button primary" type="submit" form="add-track-form" disabled=${!ready}>＋ Add the Track</button>
+      <${SubmitButton} off=${!ready} form="add-track-form">＋ Add the Track<//>
     </footer>
   </dialog>`;
 }
@@ -852,7 +849,7 @@ export function NostrSheet({ open, value, feedId, person, startQuery, offerPeopl
         <div class="field pinned-form">
           <label for="nostr-query">Name, npub or NIP-05 address</label>
           <div class="inline"><${SearchInput} id="nostr-query" value=${query} onInput=${(e) => setQuery(e.target.value)} />
-            <button class="button" type="submit" disabled=${search.busy || !query.trim()}>${search.busy ? 'Searching…' : 'Search'}</button></div>
+            <${SubmitButton} busy=${search.busy} off=${!query.trim()} className="button">${search.busy ? 'Searching…' : 'Search'}<//></div>
         </div>
         ${mine && html`<div class="actions"><button class="button" type="button" onClick=${() => choose(mine, null)}>Use My Key</button></div>`}
         <${ErrorNotice} error=${search.error} />
@@ -4125,8 +4122,8 @@ function PlaylistPickerSheet({ open, remoteItems, onAdd, onClose, wholeFeeds = f
             <div class="inline">
               <${SearchInput} id="playlist-search" value=${query} placeholder="Artist or feed name"
                 ...${fields.input} />
-              <button class="button" type="submit" disabled=${search.busy || !query.trim()}>
-                ${search.busy ? 'Searching…' : 'Search'}</button>
+              <${SubmitButton} busy=${search.busy} off=${!query.trim()} className="button">
+                ${search.busy ? 'Searching…' : 'Search'}<//>
             </div>
             ${fields.list}
           </div>
@@ -4629,7 +4626,6 @@ function AddLiveSheet({ open, onClose, onAdd, busy, error }) {
       <button class="button quiet icon-button" type="button" aria-label="Close" onClick=${() => ref.current.close()}>✕</button>
     </header>
     <form class="body" id="add-live-form" onSubmit=${submit}>
-      <${RequiredLegend} />
       <div class="group rows">
         <${Field} id="new-live-title" label="Title" required value=${title} onInput=${(e) => setTitle(e.target.value)} />
         <${DateTimeField} id="new-live-start" label="Start time" required value=${start} onChange=${setStart} />
@@ -4638,7 +4634,7 @@ function AddLiveSheet({ open, onClose, onAdd, busy, error }) {
     </form>
     <footer>
       <button class="button" type="button" onClick=${() => ref.current.close()}>Cancel</button>
-      <button class="button primary" type="submit" form="add-live-form" disabled=${!ready}>＋ Add the Show</button>
+      <${SubmitButton} off=${!ready} form="add-live-form">＋ Add the Show<//>
     </footer>
   </dialog>`;
 }
@@ -4850,7 +4846,6 @@ function LivePage({ feed, model, update, bad, liveIndex, draft, go }) {
 
     <section class="page-section"><h2>Show</h2>
       <div class="group">
-        <${RequiredLegend} />
         <${TextField} id=${`${id}-title`} label="Title" value=${live.item.title} onChange=${itemField('title')} />
         <${TextArea} id=${`${id}-description`} label="Description" value=${live.item.description} onChange=${itemField('description')} />
         <${DateTimeField} id=${`${id}-start`} label="Start time" required value=${live.start} onChange=${field('start')} />

@@ -183,6 +183,20 @@ export function buttonLabels(src) {
       if (/\p{L}/u.test(label) || label === '#') found.push({ label, line, tag });
     }
   }
+  // A SubmitButton is a button with the class "button" (musicindex ADR 0120
+  // R-REQUIRED-8). Its label is the text before its end tag `<//>`.
+  const submit = /<\$\{SubmitButton\}/g;
+  while ((match = submit.exec(src)) !== null) {
+    let end;
+    try { end = endOfTag(src, match.index + match[0].length); } catch { continue; }
+    if (src.slice(match.index, end).endsWith('/>')) continue;
+    const close = src.indexOf('<//>', end);
+    if (close === -1) continue;
+    const line = src.slice(0, match.index).split('\n').length;
+    for (const label of contentTexts(src.slice(end, close))) {
+      if (/\p{L}/u.test(label) || label === '#') found.push({ label, line, tag: 'SubmitButton' });
+    }
+  }
   return found;
 }
 
@@ -195,6 +209,7 @@ test('buttonLabels finds a label, a busy text and a ternary', () => {
   assert.deepEqual(buttonLabels(src).map((f) => f.label), ['Adding…', 'Add # feed', 'Add # feeds']);
   assert.deepEqual(buttonLabels('html`<button class="link-row" type="button">Add a person</button>`'), []);
   assert.deepEqual(buttonLabels('html`<select class="button"><option>a b</option></select>`'), []);
+  assert.deepEqual(buttonLabels('html`<${SubmitButton} busy=${busy} off=${!ready}>${busy ? \'Making…\' : \'Make the page\'}<//>`').map((f) => f.label), ['Making…', 'Make the page']);
 });
 
 test('each button label in the UI templates is in title case', () => {

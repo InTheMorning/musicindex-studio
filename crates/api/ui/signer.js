@@ -3,7 +3,7 @@
 // relays. The component shows the QR code, the link and the bunker field,
 // and it asks for the state each 1.5 seconds. It works in both shells.
 import { html, useState, useEffect, useRef } from './vendor/htm-preact-standalone.module.js';
-import { api, Field, ErrorNotice, useAction } from './app.js';
+import { api, Field, ErrorNotice, useAction, SubmitButton } from './app.js';
 import { isBunkerAddress, qrSource, nip46ErrorText } from './account.js';
 import { signerView } from './signing.js';
 
@@ -90,7 +90,7 @@ export function SignerConnect({ onConnected, onCancel }) {
     <form class="form" onSubmit=${connectBunker}>
       <${Field} id="signer-bunker" label="Bunker address" autocomplete="off" spellcheck="false"
         placeholder="bunker://…" value=${bunker} onInput=${(e) => setBunker(e.target.value)} />
-      <div class="actions"><button class="button action" type="submit" disabled=${paste.busy || !isBunkerAddress(bunker)}>Connect</button></div>
+      <div class="actions"><${SubmitButton} busy=${paste.busy} off=${!isBunkerAddress(bunker)} className="button action">Connect<//></div>
     </form>
     ${phase === 'waiting' && html`<p class="hint" role="status">Waiting for the signer…</p>`}
     ${phase === 'connecting' && html`<p class="hint" role="status">Connecting to the signer…</p>`}

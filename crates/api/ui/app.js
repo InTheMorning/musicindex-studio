@@ -544,7 +544,8 @@ export function Field({ id, label, hint, error, children, rootProps, select = fa
   const fieldLabel = required && mark ? html`${label} <span class="required-mark" aria-hidden="true">*</span>` : label;
   const onBlur = (event) => { setVisited(true); input.onBlur?.(event); };
   const onInput = (event) => { setVisited(event.target.value === ''); input.onInput?.(event); };
-  const control = { ...input, required: required || undefined, onBlur, onInput, 'aria-invalid': shownError ? 'true' : undefined, 'aria-describedby': described || undefined };
+  const onInvalid = (event) => { event.preventDefault(); setVisited(true); input.onInvalid?.(event); };
+  const control = { ...input, required: required || undefined, onBlur, onInput, onInvalid, 'aria-invalid': shownError ? 'true' : undefined, 'aria-describedby': described || undefined };
   return html`<div class="field" ...${rootProps}>
     <label for=${id} class=${labelHidden ? 'visually-hidden' : undefined}>${fieldLabel}</label>
     <div class="field-body">
@@ -562,8 +563,39 @@ export function Field({ id, label, hint, error, children, rootProps, select = fa
   </div>`;
 }
 
-export function RequiredLegend() {
-  return html`<p class="required-legend"><span class="required-mark" aria-hidden="true">*</span> Required</p>`;
+// The submit button of a form (musicindex ADR 0120 R-REQUIRED-8). While
+// `off` is true, the button looks off but keeps the focus and takes a press.
+// A press or an Enter in the form does no action. Each empty required field
+// of the form then shows its red, and the focus moves to the first of them.
+// `busy` turns the button off fully while the action runs.
+export function showMissing(form) {
+  if (!form) return;
+  form.checkValidity();
+  const first = [...form.elements].find((el) => el.willValidate && !el.validity.valid);
+  first?.focus();
+}
+
+export function SubmitButton({ off = false, busy = false, className = 'button primary', children, ...rest }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    if (!off || busy) return undefined;
+    const guard = (event) => {
+      const form = ref.current?.form;
+      if (!form || event.target !== form) return;
+      event.preventDefault();
+      event.stopPropagation();
+      showMissing(form);
+    };
+    document.addEventListener('submit', guard, true);
+    return () => document.removeEventListener('submit', guard, true);
+  }, [off, busy]);
+  const press = (event) => {
+    if (!off || busy) return;
+    event.preventDefault();
+    showMissing(event.currentTarget.form);
+  };
+  return html`<button ...${rest} ref=${ref} class=${className} type="submit" disabled=${busy || undefined}
+    aria-disabled=${off && !busy ? 'true' : undefined} onClick=${press}>${children}</button>`;
 }
 
 // A search input with a search icon at its start, as on musicindex.org.
@@ -692,12 +724,13 @@ export function SecretField({ id, label, name, hint, error, children, rootProps,
   const described = [hint && `${id}-hint`, error && `${id}-error`, missingError && `${id}-required-error`].filter(Boolean).join(' ');
   const onBlur = (event) => { setVisited(true); input.onBlur?.(event); };
   const onInput = (event) => { setVisited(event.target.value === ''); input.onInput?.(event); };
+  const onInvalid = (event) => { event.preventDefault(); setVisited(true); input.onInvalid?.(event); };
   return html`<div class="field" ...${rootProps}>
     <label for=${id}>${label}${required && mark && html` <span class="required-mark" aria-hidden="true">*</span>`}</label>
     <div class="field-body">
       ${hint && html`<span class="hint" id=${`${id}-hint`}>${hint}</span>`}
       <${SecretInput} id=${id} name=${name || label.replace(/ \(optional\)$/, '').replace(/^./, (c) => c.toLowerCase())}
-        ...${input} required=${required || undefined} aria-invalid=${shownError ? 'true' : undefined} aria-describedby=${described || undefined} onBlur=${onBlur} onInput=${onInput} />
+        ...${input} required=${required || undefined} aria-invalid=${shownError ? 'true' : undefined} aria-describedby=${described || undefined} onBlur=${onBlur} onInput=${onInput} onInvalid=${onInvalid} />
       ${error && html`<span class="field-error" id=${`${id}-error`}>${error}</span>`}
       ${missingError && html`<span class="field-error" id=${`${id}-required-error`}>${missingError}</span>`}
       ${children}
@@ -840,7 +873,6 @@ function CreateVault({ onDone }) {
     });
   };
   return html`<form class="form" onSubmit=${submit} noValidate>
-    <${RequiredLegend} />
     <div><h1>Protect your keys</h1>
       <p>This step keeps a secret, so Studio makes a vault for it first. Only your passphrase opens the vault.</p></div>
     <${SecretField} id="passphrase" label="Passphrase" autocomplete="new-password" required
@@ -853,7 +885,7 @@ function CreateVault({ onDone }) {
       Make a recovery key, in case I forget the passphrase</label>
     <${ErrorNotice} error=${vaultError.other} />
     <div class="actions">
-      <button class="button primary" type="submit" disabled=${busy || !ready}>${busy ? 'Making the Vault…' : 'Make the Vault'}</button>
+      <${SubmitButton} busy=${busy} off=${!ready}>${busy ? 'Making the Vault…' : 'Make the Vault'}<//>
     </div>
   </form>`;
 }
@@ -895,7 +927,6 @@ function LocalHostForm({ onAdded, startRoot = '', submitLabel = 'Add the Folder'
   };
   const hostError = splitError(error, ['invalid_config', 'folder_not_found']);
   return html`<form class="form" onSubmit=${submit}>
-    <${RequiredLegend} />
     <${Field} id="host-name" label="Name (optional)" hint="Studio uses the folder name when you leave this empty."
       value=${name} onInput=${(e) => setName(e.target.value)} />
     <${Field} id="host-root" label="Folder" required placeholder="/home/me/feeds"
@@ -906,7 +937,7 @@ function LocalHostForm({ onAdded, startRoot = '', submitLabel = 'Add the Folder'
       hint="When a web server publishes this folder, Studio uses this address for each feed."
       value=${baseUrl} onInput=${(e) => setBaseUrl(e.target.value)} />
     <${ErrorNotice} error=${hostError.other} action="Studio could not connect the file host." onRetry=${retry} />
-    <div class="actions"><button class="button primary" type="submit" disabled=${busy || !root}>${busy ? busyLabel : submitLabel}</button></div>
+    <div class="actions"><${SubmitButton} busy=${busy} off=${!root}>${busy ? busyLabel : submitLabel}<//></div>
   </form>`;
 }
 
@@ -923,13 +954,12 @@ function ManualHostForm({ onAdded, submitLabel = 'Add the File Host', busyLabel 
   };
   return html`<form class="form" onSubmit=${submit}>
     <p class="hint">${HOST_STEP.manual}</p>
-    <${RequiredLegend} />
     <${Field} id="manual-host-name" label="Name" required value=${name} onInput=${(event) => setName(event.target.value)} />
     <label class="check"><input type="checkbox" checked=${keepsAddress} onChange=${(event) => setKeepsAddress(event.target.checked)} />
       This site keeps the address when I replace a file</label>
     <${ErrorNotice} error=${action.error} action="Studio could not add the file host." onRetry=${action.retry} />
-    <div class="actions"><button class="button primary" type="submit" disabled=${action.busy || !name.trim()}>
-      ${action.busy ? busyLabel : submitLabel}</button></div>
+    <div class="actions"><${SubmitButton} busy=${action.busy} off=${!name.trim()}>
+      ${action.busy ? busyLabel : submitLabel}<//></div>
   </form>`;
 }
 
@@ -1011,7 +1041,6 @@ function S3HostForm({ onAdded, submitLabel = 'Add the Bucket', busyLabel = 'Test
     return html`<${CreateVault} onDone=${(key) => { setNeedVault(false); if (key) setRecoveryKey(key); else send(); }} />`;
   }
   return html`<form class="form" onSubmit=${submit}>
-    <${RequiredLegend} />
     <${Field} id="s3-name" label="Name (optional)" hint="Studio uses the bucket name when you leave this empty."
       value=${values.name} onInput=${set('name')} />
     <${Field} id="s3-endpoint" label="Endpoint address" type="url" required
@@ -1040,7 +1069,7 @@ function S3HostForm({ onAdded, submitLabel = 'Add the Bucket', busyLabel = 'Test
       hint="Studio keeps this key in your vault."
       value=${values.secret_access_key} onInput=${set('secret_access_key')} />
     ${notice}
-    <div class="actions"><button class="button primary" type="submit" disabled=${busy || !ready}>${busy ? busyLabel : submitLabel}</button></div>
+    <div class="actions"><${SubmitButton} busy=${busy} off=${!ready}>${busy ? busyLabel : submitLabel}<//></div>
   </form>`;
 }
 
@@ -1142,13 +1171,12 @@ function SftpHostForm({ onAdded, submitLabel = 'Accept and Add the Server', busy
       <p class="mono" data-fit-allow-break aria-label="Host key fingerprint">${fingerprint}</p>
       ${notice}
       <div class="actions">
-        <button class="button primary" type="submit" disabled=${busy}>${busy ? busyLabel : submitLabel}</button>
+        <${SubmitButton} busy=${busy}>${busy ? busyLabel : submitLabel}<//>
         <button class="button" type="button" disabled=${busy} onClick=${() => setStep(1)}>Back</button>
       </div>
     </form>`;
   }
   return html`<form class="form" onSubmit=${submit}>
-    <${RequiredLegend} />
     <${Field} id="sftp-name" label="Name (optional)" hint="Studio uses the host name when you leave this empty."
       value=${values.name} onInput=${set('name')} />
     <${Field} id="sftp-host" label="Server" required placeholder="sftp.example.com" autocomplete="off"
@@ -1176,7 +1204,7 @@ function SftpHostForm({ onAdded, submitLabel = 'Accept and Add the Server', busy
       value=${values.password} onInput=${set('password')} />`}
     ${values.login === 'agent' && html`<p class="hint">Studio uses the keys of the ssh-agent on this computer, and keeps no secret.</p>`}
     ${notice}
-    <div class="actions"><button class="button primary" type="submit" disabled=${busy || !ready}>${busy ? 'Connecting…' : 'Connect'}</button></div>
+    <div class="actions"><${SubmitButton} busy=${busy} off=${!ready}>${busy ? 'Connecting…' : 'Connect'}<//></div>
   </form>`;
 }
 
@@ -1410,7 +1438,7 @@ function NsiteHostForm({ feeds, onAdded, submitLabel = 'Add the Site', busyLabel
       value=${values.gateway} onInput=${set('gateway')} />
     <${Field} id="nsite-title" label="Title of the site (optional)" value=${values.title} onInput=${set('title')} />
     ${errors.notice}
-    <div class="actions"><button class="button primary" type="submit" disabled=${add.busy || !ready}>${add.busy ? busyLabel : submitLabel}</button></div>
+    <div class="actions"><${SubmitButton} busy=${add.busy} off=${!ready}>${add.busy ? busyLabel : submitLabel}<//></div>
   </form>`);
 }
 
@@ -1444,7 +1472,7 @@ function BlossomHostForm({ onAdded }) {
     <${AreaField} id="blossom-servers" label="Blossom servers" error=${errors.fields.servers}
       value=${values.servers} onInput=${set('servers')} />
     ${errors.notice}
-    <div class="actions"><button class="button primary" type="submit" disabled=${add.busy || !ready}>${add.busy ? 'Adding…' : 'Add the Blossom File Host'}</button></div>
+    <div class="actions"><${SubmitButton} busy=${add.busy} off=${!ready}>${add.busy ? 'Adding…' : 'Add the Blossom File Host'}<//></div>
   </form>`);
 }
 
@@ -1545,7 +1573,7 @@ function AddHostForm({ feeds, connectors = [], onAdded, start, showType = true, 
       ? html`<form class="form" onSubmit=${addTemporary}>
           ${showType && html`<p class="hint">${HOST_STEP.temporary}</p>`}
           <${ErrorNotice} error=${temporary.error} action="Studio could not add the temporary area." />
-          <div class="actions"><button class="button primary" type="submit" disabled=${temporary.busy}>${temporary.busy ? (busyLabel || 'Adding…') : (submitLabel || 'Add the Temporary Area')}</button></div>
+          <div class="actions"><${SubmitButton} busy=${temporary.busy}>${temporary.busy ? (busyLabel || 'Adding…') : (submitLabel || 'Add the Temporary Area')}<//></div>
         </form>`
       : type === 's3'
       ? html`<${S3HostForm} onAdded=${onAdded} submitLabel=${submitLabel || 'Add the Bucket'}
@@ -1898,8 +1926,8 @@ function MakeFeedForm({ connectors, feeds, startType, start = {}, onAdded, onKin
     ${copyPreview && copyPreview.failed && html`<p class="hint">${`Studio could not read the feed file of ${copyPreview.title || ''}. No tracks and no payment recipients are copied.`}</p>`}
     ${copyPreview && !copyPreview.failed && card && copyPreview.author && copyPreview.author !== card.title
       && html`<p class="hint">${`The payments go to the recipients of ${copyPreview.title || ''}. Examine them on the tab Payments before the write.`}</p>`}
-    <div class="actions"><button class="button primary" type="submit" disabled=${busy || !ready}>
-      ${busy ? fields.busyLabel : fields.button}</button></div>`;
+    <div class="actions"><${SubmitButton} busy=${busy} off=${!ready}>
+      ${busy ? fields.busyLabel : fields.button}<//></div>`;
   const titleField = html`<${Field} id="make-title" label=${fields.titleLabel} required
       hint=${typeNameFocus ? typeNameLine : undefined} autofocus=${typeNameFocus}
       value=${title} onInput=${(e) => setTitle(e.target.value)} />`;
@@ -1920,7 +1948,7 @@ function MakeFeedForm({ connectors, feeds, startType, start = {}, onAdded, onKin
         lead=${html`<${ParentCard} card=${card} onChange=${() => setChoosing(true)} />`}
         musicindexFirst=${true}
         musicindex=${{ title: find.button, summary: '', onOpen: () => setFinding(true) }}
-        fields=${html`<div class="form"><${RequiredLegend} />${titleField}
+        fields=${html`<div class="form">${titleField}
           <${ChoiceSelect} id="make-kind" label="Kind" value=${releaseKind} options=${RELEASE_KINDS}
             hint="Studio shows this kind. The feed file has no tag for it." onChange=${setReleaseKind} />
           ${authorField}${hostField}${feedFile}</div>`}
@@ -1929,7 +1957,6 @@ function MakeFeedForm({ connectors, feeds, startType, start = {}, onAdded, onKin
       ${findSheet}`;
   }
   return html`<form class="form" onSubmit=${submit}>
-    <${RequiredLegend} />
     <div class="group rows">${findRow}</div>
     ${makeTypeVisible(type, start.role) && html`<${ChoiceSelect} id="make-type" label="Type" value=${type} options=${MAKE_TYPES} onChange=${setType} />`}
     ${hostField}
@@ -2009,13 +2036,13 @@ function AddFeedForm({ connectors, onAdded }) {
       </div>
     </div>`}
     ${typing
-      ? html`${connectors.length > 1 && html`<${RequiredLegend} />`}<${Field} id="feed-path" label="Feed file" required mark=${connectors.length > 1} placeholder="album/feed.xml"
+      ? html`<${Field} id="feed-path" label="Feed file" required mark=${connectors.length > 1} placeholder="album/feed.xml"
           hint="The path of the feed file in the folder of the file host."
           error=${feedError.field} value=${path} onInput=${(e) => setPath(e.target.value)} />`
       : html`<button class="button link" type="button" onClick=${() => setTyping(true)}>The File Is Not in the List</button>`}
     ${typing && available.length > 0 && html`<button class="button link" type="button" onClick=${() => setTyping(false)}>Select from the List</button>`}
     <${ErrorNotice} error=${feedError.other} action="Studio could not add the feed." onRetry=${retry} />
-    <div class="actions"><button class="button primary" type="submit" disabled=${busy || !target}>${busy ? 'Reading the File…' : 'Add to Studio'}</button></div>
+    <div class="actions"><${SubmitButton} busy=${busy} off=${!target}>${busy ? 'Reading the File…' : 'Add to Studio'}<//></div>
   </form>`;
 }
 
@@ -2060,7 +2087,7 @@ function FindFeeds({ onFound }) {
         <label for="search">Or search Music Index by name</label>
         <div class="inline"><${SearchInput} id="search" value=${query} ...${fields.input}
           placeholder="Artist or release name" />
-          <button class="button" type="submit" disabled=${search.busy || !query.trim()}>${search.busy ? 'Searching…' : 'Search'}</button></div>
+          <${SubmitButton} busy=${search.busy} off=${!query.trim()} className="button">${search.busy ? 'Searching…' : 'Search'}<//></div>
         ${fields.list}
       </div>
       <${ErrorNotice} error=${search.error} />
@@ -2235,8 +2262,8 @@ function LibrarySheet({ defaultRoot, onDone }) {
       ${inDesktopApp() && html`<button class="button" type="button" onClick=${chooseFolder} disabled=${busy}>Choose Folder…</button>`}
     </${Field}>
     <${ErrorNotice} error=${error} action="Studio could not set up the library." onRetry=${retry} />
-    <div class="actions"><button class="button primary" type="submit" disabled=${busy || !path.trim()}>
-      ${busy ? 'Using This Folder…' : 'Use This Folder'}</button></div>
+    <div class="actions"><${SubmitButton} busy=${busy} off=${!path.trim()}>
+      ${busy ? 'Using This Folder…' : 'Use This Folder'}<//></div>
   </form></main>`;
 }
 
@@ -2260,7 +2287,7 @@ function Unlock({ onUnlocked, startUnlockFailed }) {
     <${SecretField} id="unlock" label="Passphrase" autocomplete="current-password" required mark=${false} autofocus
       error=${unlockError.field} value=${passphrase} onInput=${(e) => setPassphrase(e.target.value)} />
     <${ErrorNotice} error=${unlockError.other} />
-    <div class="actions"><button class="button primary" type="submit" disabled=${busy || !passphrase}>${busy ? 'Unlocking…' : 'Unlock'}</button></div>
+    <div class="actions"><${SubmitButton} busy=${busy} off=${!passphrase}>${busy ? 'Unlocking…' : 'Unlock'}<//></div>
   </form></main>`;
 }
 
@@ -3083,7 +3110,6 @@ function LibraryPanel({ draft, draftState, changed, causes }) {
     <h2>Library</h2><div class="group settings-group">
     ${!serverMode && html`<dl class="facts"><dt>Folder</dt><dd class="mono" data-fit-allow-break>${library.root}</dd></dl>`}
     <div class="form">
-        <${RequiredLegend} />
         <${Field} id="limit-max" label="Largest download, in MB" inputmode="numeric" required
           error=${causes.libraryMax} value=${maxMb} onInput=${(e) => updateMax(e.target.value)}>
           <${SettingsUndo} pending=${changed('libraryMax')} label="Largest download, in MB" target="limit-max" onUndo=${() => updateMax(draftState.saved.libraryMax)} /><//>
@@ -3232,8 +3258,8 @@ function ConnectedAppsPanel() {
             hint="A name for this computer or this copy of the app."
             value=${name} onInput=${(e) => setName(e.target.value)} />
           <div class="actions">
-            <button class="button primary" type="submit" disabled=${busy || name.trim() === ''}>
-              ${busy ? 'Making…' : 'Make Pairing Text'}</button>
+            <${SubmitButton} busy=${busy} off=${name.trim() === ''}>
+              ${busy ? 'Making…' : 'Make Pairing Text'}<//>
             <button class="button" type="button" disabled=${busy} onClick=${() => setAdding(false)}>Cancel</button>
           </div>
         </form>`
@@ -3350,7 +3376,6 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
     </header>
     ${editing
       ? html`<form class="form" onSubmit=${save}>
-          ${!isManual && html`<${RequiredLegend} />`}
           <${Field} id=${`host-${connector.id}-name`} label="Name" required mark=${!isManual}
             value=${name} onInput=${(e) => setName(e.target.value)} />
           ${isNostr && html`${isNsite && html`<${AreaField} id=${`host-${connector.id}-relays`} label="Relays"
@@ -3365,7 +3390,7 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
             value=${baseUrl} onInput=${(e) => setBaseUrl(e.target.value)} />`}
           ${!isNostr && !isManual && html`<${ErrorNotice} error=${addressError.other} />`}
           <div class="actions">
-            <button class="button primary" type="submit" disabled=${busy || !name.trim()}>${busy ? 'Saving…' : 'Save'}</button>
+            <${SubmitButton} busy=${busy} off=${!name.trim()}>${busy ? 'Saving…' : 'Save'}<//>
             <button class="button" type="button" disabled=${busy} onClick=${() => setEditing(false)}>Cancel</button>
           </div>
         </form>`
@@ -4634,7 +4659,7 @@ function StartSheet({ path, connectors, feeds, onAdded, onClose }) {
             <${Field} id="start-name" label=${text.nameLabel} required mark=${false} value=${name} onInput=${(e) => setName(e.target.value)} />
             ${text.hint && html`<p class="hint">${text.hint}</p>`}
             <div class="actions"><button class="button" type="button" onClick=${() => ref.current.close()}>Cancel</button>
-              <button class="button primary" type="submit" disabled=${busy || name.trim() === ''}>Continue</button></div>
+              <${SubmitButton} busy=${busy} off=${name.trim() === ''}>Continue<//></div>
           </form>`
         : madeHost !== null
           ? html`<div class="form">
@@ -4647,7 +4672,7 @@ function StartSheet({ path, connectors, feeds, onAdded, onClose }) {
               ${step2.menu && html`<form class="form" onSubmit=${make}>
                 <${ChoiceSelect} id="start-host" label="File host" value=${connectorId}
                   options=${step2.menu.options} onChange=${(value) => { setConnectorId(value); setHostType(null); }} />
-                ${hostType === null && html`<div class="actions"><button class="button primary" type="submit" disabled=${busy || connectorId === ''}>${busy ? 'Making the Page…' : 'Make the Page'}</button></div>`}
+                ${hostType === null && html`<div class="actions"><${SubmitButton} busy=${busy} off=${connectorId === ''}>${busy ? 'Making the Page…' : 'Make the Page'}<//></div>`}
               </form>`}
               <div class="group">${step2.rows.map((row) => html`<${WelcomeRow} key=${row.type} row=${row}
                 primary=${row.primary === true} selected=${row.type === hostType} onClick=${() => setHostType(row.type)} />`)}</div>
@@ -5408,7 +5433,7 @@ function Nip46Page({ title, invite, recoveryKey, onDone, onBack, onConnected = n
     <form class="form" onSubmit=${connectBunker}>
       <${Field} id="nip46-bunker" label="Bunker address" autocomplete="off" spellcheck="false"
         placeholder="bunker://…" value=${bunker} onInput=${(e) => setBunker(e.target.value)} />
-      <div class="actions"><button class="button primary" type="submit" disabled=${paste.busy || phase === 'signing' || !isBunkerAddress(bunker)}>Connect</button></div>
+      <div class="actions"><${SubmitButton} busy=${paste.busy || phase === 'signing'} off=${!isBunkerAddress(bunker)}>Connect<//></div>
     </form>
     ${phase === 'waiting' && html`<p role="status">Waiting for the signer…</p>`}
     ${phase === 'connecting' && html`<p role="status">Connecting to the signer…</p>`}
@@ -5504,14 +5529,13 @@ function SignInPage({ onDone, onSignUp, onRecovery }) {
   return html`<main class="center"><form class="card" onSubmit=${submit}>
     <${Brand} />
     <div><h1>Sign in</h1></div>
-    <${RequiredLegend} />
     <${Field} id="sign-in-email" label="Email address" type="email" autocomplete="username" required autofocus
       value=${email} onInput=${(e) => setEmail(e.target.value)} />
     <${SecretField} id="sign-in-passphrase" label="Passphrase" autocomplete="current-password" required
       value=${passphrase} onInput=${(e) => setPassphrase(e.target.value)} />
     <${AuthNotice} error=${error} />
     <div class="actions">
-      <button class="button primary" type="submit" disabled=${busy || !email.trim() || !passphrase}>${busy ? 'Signing In…' : 'Sign In'}</button>
+      <${SubmitButton} busy=${busy} off=${!email.trim() || !passphrase}>${busy ? 'Signing In…' : 'Sign In'}<//>
       ${window.nostr && html`<button class="button action" type="button" disabled=${busy} onClick=${signer}>Sign In with a Signer Extension</button>`}
       ${hasPasskeys && html`<button class="button action" type="button" disabled=${busy} onClick=${byPasskey}>Sign In with a Passkey</button>`}
       <button class="button action" type="button" disabled=${busy} onClick=${() => setRemote(true)}>Sign In with Amber or a Bunker</button>
@@ -5542,14 +5566,13 @@ function RecoveryPage({ onDone, onBack }) {
     <${Brand} />
     <div><h1>Sign in with the recovery key</h1>
       <p>Give the email address or the public key of the account, and the recovery key.</p></div>
-    <${RequiredLegend} />
     <${Field} id="recovery-account" label="Email address or npub" autocomplete="username" required autofocus
       value=${account} onInput=${(e) => setAccount(e.target.value)} />
     <${SecretField} id="recovery-key" label="Recovery key" autocomplete="off" required
       value=${key} onInput=${(e) => setKey(e.target.value)} />
     ${error && html`<div class="notice error" role="alert">${error.code === 'offline' ? error.message : recoveryErrorText(error.code)}</div>`}
     <div class="actions">
-      <button class="button primary" type="submit" disabled=${busy || !account.trim() || !key.trim()}>${busy ? 'Signing In…' : 'Sign In'}</button>
+      <${SubmitButton} busy=${busy} off=${!account.trim() || !key.trim()}>${busy ? 'Signing In…' : 'Sign In'}<//>
     </div>
     <button class="button link" type="button" onClick=${onBack}>Back to Sign In</button>
   </form></main>`;
@@ -5609,7 +5632,7 @@ function AddMethodPage() {
         <${Meter} strength=${strength} />
       <//>
       <div class="actions">
-        <button class="button primary" type="submit" disabled=${busy || !ready}>${busy ? 'Saving…' : 'Save the Passphrase'}</button>
+        <${SubmitButton} busy=${busy} off=${!ready}>${busy ? 'Saving…' : 'Save the Passphrase'}<//>
       </div>
     </form>`}
     ${choices.includes('nip07') && html`<div class="actions">
@@ -5658,7 +5681,6 @@ function SignUpPage({ signup, onDone, onSignIn, onImport }) {
     <${Brand} />
     <div><h1>Make an account</h1>
       <p>Your passphrase opens the vault with the keys of your file hosts.</p></div>
-    <${RequiredLegend} />
     <${Field} id="sign-up-email" label="Email address" type="email" autocomplete="username" required autofocus
       error=${emailError} value=${email} onInput=${(e) => setEmail(e.target.value)} />
     ${needInvite && html`<${Field} id="sign-up-invite" label="Invite code" autocomplete="off" required
@@ -5671,7 +5693,7 @@ function SignUpPage({ signup, onDone, onSignIn, onImport }) {
       Make a recovery key, in case I forget the passphrase</label>
     <${AuthNotice} error=${serverError.other && error.code !== 'invalid_email' ? error : null} />
     <div class="actions">
-      <button class="button primary" type="submit" disabled=${busy || !ready}>${busy ? 'Making the Account…' : 'Make the Account'}</button>
+      <${SubmitButton} busy=${busy} off=${!ready}>${busy ? 'Making the Account…' : 'Make the Account'}<//>
       ${window.nostr && html`<button class="button action" type="button" disabled=${busy || (needInvite && invite.trim() === '')}
         onClick=${signer}>Sign Up with a Signer Extension</button>`}
       <button class="button action" type="button" disabled=${busy || (needInvite && invite.trim() === '')}
@@ -5758,7 +5780,7 @@ function UnlockSheet({ session, reason, onDone }) {
           readonly tabindex="-1" aria-hidden="true" />`}
         <${SecretField} id="unlock-sheet-passphrase" label="Passphrase" autocomplete="current-password" required mark=${false} autofocus
           error=${passError.field} value=${passphrase} onInput=${(e) => setPassphrase(e.target.value)} />
-        <div class="actions"><button class="button primary" type="submit" disabled=${busy || !passphrase}>${busy ? 'Unlocking…' : 'Unlock'}</button></div>
+        <div class="actions"><${SubmitButton} busy=${busy} off=${!passphrase}>${busy ? 'Unlocking…' : 'Unlock'}<//></div>
       </form>`}
       ${methods.includes('nip07') && html`<div class="actions">
         <button class="button action" type="button" disabled=${busy} onClick=${bySigner}>Unlock with a Signer Extension</button></div>`}
@@ -5820,7 +5842,7 @@ function PasskeyList() {
     ${list && list.length === 0 && html`<p class="hint">This account has no passkey.</p>`}
     <${Field} id="passkey-name" label="Name of the new passkey" autocomplete="off" value=${name}
       onInput=${(e) => setName(e.target.value)} />
-    <div class="actions"><button class="button action" type="submit" disabled=${busy}>${busy ? 'Waiting for the Passkey…' : 'Add a Passkey'}</button></div>
+    <div class="actions"><${SubmitButton} busy=${busy} className="button action">${busy ? 'Waiting for the Passkey…' : 'Add a Passkey'}<//></div>
     <${AuthNotice} error=${error} />
   </form>`;
 }
@@ -6406,8 +6428,8 @@ function CollectionSheet({ kind, openName, onDone, onClose }) {
       ${words.warning && html`<div class="notice error" role="alert"><strong>${words.warning.strong}</strong> ${words.warning.text}</div>`}
       <${ErrorNotice} error=${error} />
     </form>
-    <footer><button class="button primary" type="submit" form="collection-form" disabled=${busy || name.trim() === ''}>
-      ${busy ? words.busy : words.primary}</button></footer>
+    <footer><${SubmitButton} busy=${busy} off=${name.trim() === ''} form="collection-form">
+      ${busy ? words.busy : words.primary}<//></footer>
   </dialog>`;
 }
 
@@ -6458,7 +6480,7 @@ function CollectionActionSheet({ kind, collection, onDone, onClose }) {
       ${words.destructive && html`<button class="button destructive" type="button" disabled=${busy || !ready} onClick=${act}>${busy ? words.busy : words.primary}</button>`}
       ${words.exportFirst && html`<button class="button action" type="button" disabled=${busy} onClick=${() => setExporting(true)}>Export First…</button>`}
       ${words.destructive && html`<button class="button" type="button" ref=${cancelRef} onClick=${() => ref.current.close()}>Cancel</button>`}
-      ${!words.destructive && html`<button class="button primary" type="submit" form="collection-action-form" disabled=${busy || !ready}>${busy ? words.busy : words.primary}</button>`}
+      ${!words.destructive && html`<${SubmitButton} busy=${busy} off=${!ready} form="collection-action-form">${busy ? words.busy : words.primary}<//>`}
     </footer>
     ${exporting && html`<${ExportSheet} folder=${collection.folder} onClose=${() => setExporting(false)} />`}
   </dialog>`;
@@ -6731,7 +6753,6 @@ function ImportFlow({ signup, onDone, onBack }) {
 
   return html`<${ImportShell} title="Open the vault of the file" intro=${view.intro} onClose=${leave}>
     <form class="form" onSubmit=${submit}>
-      ${requiredFieldCount > 1 && html`<${RequiredLegend} />`}
       <div class="group rows">${importFacts(check).map((fact) => html`<div key=${fact.label} class="link-row static">
         <span class="text"><span class="label">${fact.label}</span><span class="summary">${fact.summary}</span></span></div>`)}</div>
       ${view.needsEmail && html`<${Field} id="import-email" label="Email address" type="email" autocomplete="username" required mark=${requiredFieldCount > 1}
@@ -6740,8 +6761,7 @@ function ImportFlow({ signup, onDone, onBack }) {
         value=${passphrase} onInput=${(e) => setPassphrase(e.target.value)} />`}
       ${view.secret === 'recovery' && html`<${SecretField} id="import-recovery-key" label="Recovery key" autocomplete="off" required mark=${requiredFieldCount > 1} autofocus
         value=${recoveryKey} onInput=${(e) => setRecoveryKey(e.target.value)} />`}
-      ${view.primary && html`<div class="actions"><button class="button primary" type="submit"
-        disabled=${open.busy || (view.secret === 'passphrase' ? !passphrase : !recoveryKey.trim()) || (view.needsEmail && !email.trim())}>${open.busy ? 'Opening the Vault…' : view.primary}</button></div>`}
+      ${view.primary && html`<div class="actions"><${SubmitButton} busy=${open.busy} off=${(view.secret === 'passphrase' ? !passphrase : !recoveryKey.trim()) || (view.needsEmail && !email.trim())}>${open.busy ? 'Opening the Vault…' : view.primary}<//></div>`}
       ${view.others.map((other) => html`<div key=${other.id} class="actions"><button class="button action" type="button" disabled=${open.busy}
         onClick=${other.id === 'nip07' ? bySigner : other.id === 'nip46' ? () => setRemote(true) : () => setMode(other.id)}>${other.label}</button></div>`)}
       ${view.noMethod && html`<p class="hint">This browser has no way to open the vault of the file. Use a signer extension or a different computer.</p>`}

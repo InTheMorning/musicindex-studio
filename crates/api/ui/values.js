@@ -8,7 +8,7 @@ import { recipientPickRows, recipientChoices, recipientIdentity, personKeys, mem
 import { PickerLayout, PickFillRow, FindOneSheet, PickFold, SearchResults, TakenTag, useFieldList } from './pickers.js';
 import { PersonArt, TypePanel, UseTypeButton, useLookup } from './peoplepages.js';
 import { AddressRow } from './addressrow.js';
-import { api, askConfirm, Field, RequiredLegend, ErrorNotice, useAction, CopyButton, Icon } from './app.js';
+import { api, askConfirm, Field, ErrorNotice, useAction, CopyButton, Icon, SubmitButton } from './app.js';
 import { onListKey } from './listkeys.js';
 import { shortKey } from './nostrkey.js';
 
@@ -328,7 +328,7 @@ function RecipientForm({ recipient, recipients, onSave, onCopy, onCancel }) {
       <button class="button quiet icon-button" type="button" aria-label="Close" onClick=${onCancel}>✕</button>
     </header>
     <${PickerLayout} id="recipient-form" onSubmit=${(e) => { e.preventDefault(); if (address !== '' && String(fields.name ?? '').trim() !== '' && !taken && !problem) onSave(values); }}
-      fields=${html`<div class="group rows"><${RequiredLegend} />
+      fields=${html`<div class="group rows">
         <${Choice} id="recipient-type" label="Type" value=${fields.recipient_type} options=${TYPES} onChange=${set('recipient_type')} />
         <${TypePanel} type=${fields.recipient_type} />
         <${TextField} id="recipient-address" label=${fields.recipient_type === 'lnaddress' ? 'LNURL address' : 'Node address'} required
@@ -347,7 +347,7 @@ function RecipientForm({ recipient, recipients, onSave, onCopy, onCancel }) {
         ? { title: 'Fill From a Feed', summary: 'Fill the form from a feed.', onOpen: () => setFinding(true) }
         : { title: 'Copy from a Feed', summary: 'Select many recipients of a different feed.', onOpen: onCopy }}
       lists=${list === null ? [] : [{ title: 'Your people', rows: list.people.map(pickRow) }, { title: 'Payees with no person', rows: list.payees.map(pickRow) }]} />
-    <footer><button class="button primary" type="submit" form="recipient-form" disabled=${address === '' || !String(fields.name ?? '').trim() || taken || !!problem}>${recipient ? 'Use This Address' : 'Add the Recipient'}</button></footer>
+    <footer><${SubmitButton} off=${address === '' || !String(fields.name ?? '').trim() || taken || !!problem} form="recipient-form">${recipient ? 'Use This Address' : 'Add the Recipient'}<//></footer>
     <${FindOneSheet} open=${finding} title="Fill this recipient from a feed" start=${fields.name} choices=${recipientChoices} empty="This feed has no payment address."
       onPick=${(route) => setFields((current) => ({ ...current, ...recipientFields(route) }))} onClose=${() => setFinding(false)} />`;
 }

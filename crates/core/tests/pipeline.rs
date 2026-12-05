@@ -933,6 +933,160 @@ fn taking_an_outside_change_handles_each_start_case() {
 }
 
 #[test]
+fn taking_an_outside_change_records_its_copy_writer_and_change_count() {
+    let mut s = setup();
+    let earlier = s.collection.outside_copy(s.feed).unwrap().unwrap().1;
+    let path = s.dir.path().join("album.xml");
+    let outside = FEED
+        .replace(
+            "<rss version=\"2.0\"",
+            "<rss version=\"2.0\" xmlns:itunes=\"http://www.itunes.com/dtds/podcast-1.0.dtd\"",
+        )
+        .replace("<title>Album</title>", "<title>Outside</title>")
+        .replace(
+            "<guid>track-1</guid>",
+            "<guid>track-1</guid><itunes:duration>12:34</itunes:duration>",
+        )
+        .replace("</channel>", "<generator>Wavlake</generator></channel>");
+    fs::write(&path, &outside).unwrap();
+
+    assert_eq!(
+        pipeline::take_outside_change(&mut s.collection, s.connector.as_ref(), s.feed)
+            .unwrap()
+            .0,
+        pipeline::OutsideTake::Taken,
+        "ADR 0307 item 7: record a taken file. Fix: save its outside change during the start step."
+    );
+    let records = s.collection.outside_changes().unwrap();
+    assert_eq!(
+        records.len(),
+        1,
+        "ADR 0307 item 7: save one record. Fix: add one outside change for the taken feed."
+    );
+    let record = &records[0];
+    assert_eq!(
+        record.feed_id, s.feed,
+        "ADR 0307 item 7: name the changed feed. Fix: save the feed ID."
+    );
+    assert_eq!(
+        record.earlier_xml.as_deref(),
+        Some(earlier.as_slice()),
+        "ADR 0307 item 7: keep the earlier copy. Fix: read it before the start step."
+    );
+    assert_eq!(
+        record.new_xml,
+        outside.as_bytes(),
+        "ADR 0307 item 7: keep the new file. Fix: save the hosted bytes."
+    );
+    assert_eq!(
+        record.writer.as_deref(),
+        Some("Wavlake"),
+        "ADR 0307 item 7: keep the hosted writer. Fix: read the generator from the new file."
+    );
+    assert_eq!(
+        record.change_count, 2,
+        "ADR 0307 item 8: count changed places. Fix: count the Review places between both files."
+    );
+}
+
+#[test]
+fn a_merged_outside_change_records_its_copy_writer_and_change_count() {
+    let mut s = setup();
+    let earlier = s.collection.outside_copy(s.feed).unwrap().unwrap().1;
+    pipeline::start_draft(&s.collection, s.connector.as_ref(), s.feed).unwrap();
+    pipeline::edit_draft(&s.collection, s.feed, |feed| {
+        feed.title = Some("Mine".into());
+    })
+    .unwrap();
+    let outside = FEED
+        .replace(
+            "<rss version=\"2.0\"",
+            "<rss version=\"2.0\" xmlns:itunes=\"http://www.itunes.com/dtds/podcast-1.0.dtd\"",
+        )
+        .replace(
+            "<guid>track-1</guid>",
+            "<guid>track-1</guid><itunes:duration>12:34</itunes:duration>",
+        )
+        .replace("</channel>", "<generator>Wavlake</generator></channel>");
+    fs::write(s.dir.path().join("album.xml"), &outside).unwrap();
+
+    assert_eq!(
+        pipeline::take_outside_change(&mut s.collection, s.connector.as_ref(), s.feed)
+            .unwrap()
+            .0,
+        pipeline::OutsideTake::Merged,
+        "ADR 0307 item 7: record a merged file. Fix: save its outside change after the merge."
+    );
+    let records = s.collection.outside_changes().unwrap();
+    assert_eq!(
+        records.len(),
+        1,
+        "ADR 0307 item 7: save one record. Fix: add one outside change for the merged feed."
+    );
+    let record = &records[0];
+    assert_eq!(
+        record.feed_id, s.feed,
+        "ADR 0307 item 7: name the changed feed. Fix: save the feed ID."
+    );
+    assert_eq!(
+        record.earlier_xml.as_deref(),
+        Some(earlier.as_slice()),
+        "ADR 0307 item 7: keep the earlier copy. Fix: read it before the start step."
+    );
+    assert_eq!(
+        record.new_xml,
+        outside.as_bytes(),
+        "ADR 0307 item 7: keep the new file. Fix: save the hosted bytes."
+    );
+    assert_eq!(
+        record.writer.as_deref(),
+        Some("Wavlake"),
+        "ADR 0307 item 7: keep the hosted writer. Fix: read the generator from the new file."
+    );
+    assert_eq!(
+        record.change_count, 1,
+        "ADR 0307 item 8: count changed places. Fix: count the Review places between both files."
+    );
+}
+
+#[test]
+fn taking_a_file_without_an_earlier_copy_records_zero_changes() {
+    let mut s = setup();
+    let db = rusqlite::Connection::open(s.dir.path().join("collection.sqlite")).unwrap();
+    db.execute("DELETE FROM outside_copies WHERE feed_id = ?1", [s.feed.0])
+        .unwrap();
+    let outside = FEED.replace("<title>Album</title>", "<title>Outside</title>");
+    fs::write(s.dir.path().join("album.xml"), &outside).unwrap();
+
+    assert_eq!(
+        pipeline::take_outside_change(&mut s.collection, s.connector.as_ref(), s.feed)
+            .unwrap()
+            .0,
+        pipeline::OutsideTake::Taken,
+        "ADR 0307 item 10: take a file with no earlier copy. Fix: record the start result."
+    );
+    let records = s.collection.outside_changes().unwrap();
+    assert_eq!(
+        records.len(),
+        1,
+        "ADR 0307 item 10: record the file. Fix: create an outside change without an earlier copy."
+    );
+    assert!(
+        records[0].earlier_xml.is_none(),
+        "ADR 0307 item 10: show no earlier copy. Fix: keep the earlier copy absent."
+    );
+    assert_eq!(
+        records[0].new_xml,
+        outside.as_bytes(),
+        "ADR 0307 item 7: keep the new file. Fix: save the hosted bytes."
+    );
+    assert_eq!(
+        records[0].change_count, 0,
+        "ADR 0307 item 10: count zero without an earlier copy. Fix: use zero when no earlier copy exists."
+    );
+}
+
+#[test]
 fn the_start_merge_keeps_a_feed_move() {
     let mut s = setup();
     pipeline::start_draft(&s.collection, s.connector.as_ref(), s.feed).unwrap();

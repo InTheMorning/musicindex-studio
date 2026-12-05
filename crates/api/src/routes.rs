@@ -2782,6 +2782,72 @@ pub(crate) async fn take_outside_change(
     .await
 }
 
+/// `POST /outside/start`: clear records from the earlier start (ADR 0307 item 9).
+pub(crate) async fn start_outside_session(State(shared): State<Shared>) -> ApiResult {
+    blocking(shared, move |w| {
+        w.collection.clear_outside_changes()?;
+        Ok(Json(json!({ "started": true })))
+    })
+    .await
+}
+
+/// `GET /outside/changes`: give records from the last start (ADR 0307 item 14).
+pub(crate) async fn outside_changes(State(shared): State<Shared>) -> ApiResult {
+    blocking(shared, move |w| {
+        let records = w.collection.outside_changes()?;
+        let feeds = w.collection.feeds()?;
+        let result: Vec<Value> = records
+            .into_iter()
+            .filter_map(|record| {
+                let feed = feeds.iter().find(|feed| feed.id == record.feed_id)?;
+                let medium = feed.medium.as_deref().unwrap_or("");
+                let kind = if medium == "music" {
+                    "release"
+                } else if medium == "musicL" || medium == "playlist" {
+                    "playlist"
+                } else {
+                    "page"
+                };
+                Some(json!({
+                    "id": record.id,
+                    "feed_id": record.feed_id,
+                    "title": feed.title,
+                    "kind": kind,
+                    "count": record.change_count,
+                    "writer": record.writer,
+                    "has_earlier": record.earlier_xml.is_some(),
+                }))
+            })
+            .collect();
+        Ok(Json(json!({ "changes": result })))
+    })
+    .await
+}
+
+/// `GET /outside/changes/{record}`: give Review lines for one record.
+pub(crate) async fn outside_change_lines(
+    State(shared): State<Shared>,
+    Path(id): Path<i64>,
+) -> ApiResult {
+    blocking(shared, move |w| {
+        let Some(record) = w.collection.outside_change(id)? else {
+            return Err(ApiError::new(
+                StatusCode::NOT_FOUND,
+                "not_found",
+                "outside change not found",
+            ));
+        };
+        let lines = record
+            .earlier_xml
+            .as_deref()
+            .map_or_else(Vec::new, |before| {
+                studio_core::review::review(before, &record.new_xml).lines
+            });
+        Ok(Json(json!({ "lines": lines })))
+    })
+    .await
+}
+
 #[derive(Deserialize)]
 pub(crate) struct OutsideQuery {
     #[serde(default)]

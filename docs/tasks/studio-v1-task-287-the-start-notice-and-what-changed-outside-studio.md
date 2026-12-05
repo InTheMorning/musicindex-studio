@@ -4,7 +4,9 @@ Plan: [Studio v1 phase plan](../plans/studio-v1-phase-plan.md).
 Source: findings 63 and 64 of the [UI findings](../reviews/2026-11-23-ui-findings.md).
 Decision: [ADR 0307](../adr/0307-the-start-notice-names-the-changes-from-outside-and-a-sheet-shows-them.md). Each item number below is an item of ADR 0307, unless the text names a different record.
 
-Status: open.
+Status: open. Packet 287a is done. Packet 287b is open.
+
+- Open point (2026-12-04): the tables `outside_copies` and `outside_changes` have no foreign key to `feeds`. A removed feed keeps its copy, and the routes skip a record of a removed feed. A subsequent change can delete the copy with the feed.
 
 - Main session choice (2026-12-04): the core cannot see the start of a session. The UI calls `POST /api/v1/outside/start` once at each start, before the first start step, and that route deletes the records of the earlier start (ADR 0307 item 9). A load of the page in a browser is a start, as for the start step of ADR 0288 item 1.
 

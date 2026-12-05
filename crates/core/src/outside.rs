@@ -469,6 +469,9 @@ pub fn record_read(
     id: FeedId,
     bytes: &[u8],
 ) -> Result<(), CollectionError> {
+    if let Some(version) = collection.feed(id)?.last_version {
+        collection.set_outside_copy(id, version.as_str(), bytes)?;
+    }
     collection.set_outside_check(
         id,
         &OutsideRow {
@@ -489,6 +492,9 @@ pub fn record_write(
     id: FeedId,
     bytes: &[u8],
 ) -> Result<(), CollectionError> {
+    if let Some(version) = collection.feed(id)?.last_version {
+        collection.set_outside_copy(id, version.as_str(), bytes)?;
+    }
     let before = collection.outside_check(id)?.unwrap_or_default();
     collection.set_outside_check(
         id,
@@ -801,6 +807,29 @@ mod tests {
             .unwrap();
         let row = collection.feed(id).unwrap();
         (collection, row)
+    }
+
+    #[test]
+    fn read_and_write_replace_the_saved_outside_copy() {
+        let (mut collection, row) = fixture();
+        let first = body("");
+        let feed = Feed::read(&Document::parse_bytes(&first).unwrap()).unwrap();
+        collection
+            .record_state(row.id, &feed, &crate::connector::Version::new("v1"))
+            .unwrap();
+        record_read(&collection, row.id, &first).unwrap();
+        assert_eq!(
+            collection.outside_copy(row.id).unwrap(),
+            Some(("v1".to_owned(), first.clone())),
+            "ADR 0307 item 6: a read must save its bytes and version. Fix: replace the outside copy on read."
+        );
+        let second = body("<description>changed</description>");
+        record_write(&collection, row.id, &second).unwrap();
+        assert_eq!(
+            collection.outside_copy(row.id).unwrap(),
+            Some(("v1".to_owned(), second)),
+            "ADR 0307 item 6: a write must replace the saved copy. Fix: store the written bytes."
+        );
     }
 
     fn linked_feed(

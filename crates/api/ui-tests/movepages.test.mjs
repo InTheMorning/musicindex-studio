@@ -306,10 +306,10 @@ test('release menus use writable pages and core selections without parent defaul
 test('the core gives the publisher that follows even when the feed tree differs', () => {
   const view = releaseCreditFields({ ...credits, follows: credit(999, 'Other publisher') }, feeds);
   assert.equal(view.follows, 999);
-  assert.match(view.menus[2].hint, /^Set from the label\. The publisher page lists this release\.$/);
+  assert.equal(view.menus[2].hint, null);
   assert.equal(view.followLabel, null);
   const independent = releaseCreditFields({ ...credits, label: null, follows: null }, feeds);
-  assert.match(independent.menus[2].hint, /^Set from the artist page\. The publisher page lists this release\.$/);
+  assert.equal(independent.menus[2].hint, null);
   assert.equal(independent.follows, null);
 });
 

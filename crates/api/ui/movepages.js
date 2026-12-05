@@ -284,7 +284,6 @@ export function gatherPagesModel(feeds, level, role, selected = [], query = '') 
 // Map the core credits to field words (ADR 0257). No link rule runs here.
 export function releaseCreditFields(credits, feeds) {
   const followsLabel = credits.label !== null;
-  const source = followsLabel ? 'label' : 'artist page';
   const followLabel = followsLabel ? 'Follow the Label Again' : 'Follow the Artist Page Again';
   // Hint texts: operator choice of 2026-12-05 (ADR 0257 items 2, 3 and 5).
   const menus = ['artist', 'label', 'hosting'].map((role) => {
@@ -300,9 +299,7 @@ export function releaseCreditFields(credits, feeds) {
       options: [...pages, ...(role === 'artist' ? [] : [['', role === 'label' ? 'Independent (no label)' : 'Self-published']]),
         [`${NEW_PAGE_PREFIX}${role}`, `New ${roleWord(role)} Page…`]],
       hint: role === 'artist' ? 'For two artists, write both names in Release alias.'
-        : role === 'hosting' ? (credits.publisher_follows
-          ? `Set from the ${source}. The publisher page lists this release.`
-          : 'You selected the publisher.') : null,
+        : role === 'hosting' && !credits.publisher_follows ? 'You selected the publisher.' : null,
       otherHint: others.length ? `Also linked in the file: ${others.map((page) => page.title).join(', ')}.` : null,
     };
   });

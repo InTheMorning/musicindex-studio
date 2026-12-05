@@ -3702,7 +3702,7 @@ function ExplicitField({ id, model, update, path = 'explicit' }) {
       <div class="field-body">
         <label class="check"><input id=${id} type="checkbox" checked=${explicit}
           onChange=${(e) => update((m) => set(m, 'explicit', e.target.checked ? 'true' : 'false'))} /></label>
-        <span class="hint">Apple asks for this tag. Off means clean. Studio adds the tag only when you set the switch.</span>
+        <span class="hint">Off means clean. Studio adds the tag only when you set the switch.</span>
         ${changed && html`<${ChangedMark} path=${path} label="Explicit" target=${id} />`}
       </div>
     </div>`;

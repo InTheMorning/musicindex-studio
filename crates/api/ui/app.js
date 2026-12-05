@@ -572,7 +572,9 @@ export function showMissing(form) {
   if (!form) return;
   form.checkValidity();
   const first = [...form.elements].find((el) => el.willValidate && !el.validity.valid);
-  first?.focus();
+  // A hidden input of a required selection names the control that gets the focus.
+  const target = first?.dataset.focus ? document.getElementById(first.dataset.focus) : first;
+  target?.focus();
 }
 
 export function SubmitButton({ off = false, busy = false, className = 'button primary', children, ...rest }) {
@@ -1595,13 +1597,23 @@ function AddHostForm({ feeds, connectors = [], onAdded, start, showType = true, 
 
 // The card of the parent page of a new release (ADR 0261 items 9 and 10). With
 // no parent, it says so, and the button selects one.
+// The artist page card of a new release. The card is a required selection:
+// a press on the off submit button gives it the red edge and an error line,
+// and the focus moves to its button (musicindex ADR 0120 R-REQUIRED-8). A
+// hidden required input carries the state into the form validation.
 function ParentCard({ card, onChange }) {
-  return html`<section class="page-section"><div class="group"><div class="link-row static parent-card">
+  const [shown, setShown] = useState(false);
+  const missing = shown && !card;
+  return html`<section class="page-section"><div class=${missing ? 'group missing-card' : 'group'}><div class="link-row static parent-card">
     ${card && html`<${FeedArt} art=${card.art} glow=${card.glow} dot=${card.dot} />`}
     <span class="text"><span class="label">${card ? card.title : 'No artist page'}</span>
       <span class="summary">${card ? card.typeLabel : 'A release needs an artist page.'}</span></span>
-    <button class="button" type="button" onClick=${onChange}>${card ? 'Change…' : 'Select…'}</button>
-  </div></div></section>`;
+    <button id="release-parent-select" class="button" type="button" aria-invalid=${missing ? 'true' : undefined}
+      aria-describedby=${missing ? 'release-parent-error' : undefined} onClick=${onChange}>${card ? 'Change…' : 'Select…'}</button>
+  </div></div>
+  <input class="visually-hidden" tabIndex="-1" aria-hidden="true" required value=${card ? String(card.title || 'page') : ''}
+    data-focus="release-parent-select" onInput=${() => {}} onInvalid=${(event) => { event.preventDefault(); setShown(true); }} />
+  ${missing && html`<span class="field-error card-error" id="release-parent-error">Select an artist page.</span>`}</section>`;
 }
 
 // The sheet that selects the parent of a new release. The list has the

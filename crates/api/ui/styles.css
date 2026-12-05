@@ -407,6 +407,10 @@ code, .mono {
 /* A field has a fill and no border (ADR 0029). The border shows the
    error only (ADR 0018). */
 .field-error { color: var(--error); font-size: var(--text-callout); font-weight: 500; }
+/* A required selection card with no selection after a press on the off
+   submit button (musicindex ADR 0120 R-REQUIRED-8). */
+.group.missing-card { box-shadow: inset 0 0 0 2px var(--error); }
+.card-error { display: block; padding: 6px 16px 0; }
 .type-panel { display: grid; grid-template-columns: 20px 1fr; gap: 4px 10px; align-items: start; padding: 10px 16px; color: var(--muted); }
 .type-panel > .icon { grid-row: 1 / span 3; width: 20px; height: 20px; }
 .type-panel p { margin: 0; color: var(--text); }

@@ -58,6 +58,13 @@ test('musicindex ADR 0120 R-REQUIRED-8: a press on the off button shows each mis
   const show = app.slice(app.indexOf('export function showMissing'), app.indexOf('export function SubmitButton'));
   assert.match(show, /checkValidity\(\)[\s\S]*focus\(\)/,
     'musicindex ADR 0120 R-REQUIRED-8 item 2: showMissing marks each empty required field and moves the focus to the first. Fix showMissing in app.js.');
+  const card = app.slice(app.indexOf('function ParentCard'), app.indexOf('function ParentSheet'));
+  assert.match(card, /required value=\$\{card \?[\s\S]*data-focus="release-parent-select"[\s\S]*onInvalid=/,
+    'musicindex ADR 0120 R-REQUIRED-8 (operator choice for finding 114): the artist page card is a required selection. Keep its hidden required input with data-focus and onInvalid in ParentCard.');
+  assert.match(card, /missing-card[\s\S]*aria-invalid=\$\{missing[\s\S]*Select an artist page\./,
+    'musicindex ADR 0120 R-REQUIRED-8 (operator choice for finding 114): a press with no artist page gives the card a red edge, aria-invalid on its button and the line "Select an artist page.". Fix ParentCard in app.js.');
+  assert.match(show, /dataset\.focus/,
+    'musicindex ADR 0120 R-REQUIRED-8: showMissing moves the focus to the control that a required selection names. Fix showMissing in app.js.');
   for (const name of ['export function Field', 'export function SecretField']) {
     const part = app.slice(app.indexOf(name), app.indexOf(name) + 1600);
     assert.match(part, /onInvalid = \(event\) => \{ event\.preventDefault\(\); setVisited\(true\)/,

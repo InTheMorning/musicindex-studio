@@ -4,6 +4,7 @@
 - Date: 2026-10-30
 - Owner: operator
 - Accepted: 2026-10-30 by the operator.
+- Changed by: [ADR 0310](0310-the-time-of-a-date-field-is-two-select-menus.md)
 - Uses: [ADR 0012](0012-lossless-tree-with-a-typed-model.md) (the lossless tree), [ADR 0016](0016-ui-without-a-build-step.md) (no build step and no other servers), [ADR 0042](0042-ui-models-with-node-tests.md) (the UI models), [ADR 0054](../archive/adr/0054-live-items-connected-apps-and-show-grants.md) (live items), [ADR 0065](0065-the-core-applies-each-feed-rule.md) (each feed rule is in the core) and [ADR 0037](0037-button-roles.md) (button roles).
 
 ## Context
@@ -54,4 +55,4 @@
 - The corpus tests make sure that a read and a write with no edit give the same bytes.
 - `crates/core/src/live.rs` tests the problems of item 10.
 - `crates/api/ui-tests/datetime.test.mjs` tests the RFC 3339 text of item 5 and the hint of item 3, with a date near a daylight saving change.
-- A Node test finds an `<input type="datetime-local">` in `crates/api/ui/` that is not in `DateTimeField`.
+- A Node test finds a date input in `crates/api/ui/` that is not in `DateTimeField` (ADR 0310 item 1).

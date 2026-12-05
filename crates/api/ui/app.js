@@ -42,7 +42,7 @@ import { deletedNotice } from './feeddelete.js';
 import { addressParts } from './breaks.js';
 import { addressDifferenceRows, OUTSIDE_LIMIT, OUTSIDE_SETTING_LABEL, OUTSIDE_SETTING_HINT, NOT_SAVED_MARK, outsideMark, outsideNotice, noticeCheck, readOnlyHostNotice, indexNotice, releaseMusicIndexLink, moveNotice, moveAgainDelay, writeNotice, writeWaitView, nextNoticeLoad, eachLimited, panelSet, stateMark, feedsToCheck, newerStudioNotice, startNotice, startsNow, outsideChangeRow, outsideChangeSheetTitle } from './outsidecheck.js';
 import { collectionMark, collectionRow, collectionSectionActions, collectionSheet, collectionAction, switchCollectionRows, CLOSED_EXPORT_HINT, COLLECTIONS_HINT, OPENING_TEXT } from './collectionlist.js';
-import { localInputToIso, isoToLocalInput, zoneHint, nowInput, unreadDateHint } from './datetime.js';
+import { localInputToIso, isoToLocalInput, zoneHint, nowInput, unreadDateHint, splitLocalInput, joinLocalInput, hourOptions, minuteOptions } from './datetime.js';
 import { durationText, readDuration, DURATION_ERROR, unreadDurationHint } from './duration.js';
 import { coverOf } from './cover.js';
 import { heldMap, imageSource } from './media.js';
@@ -591,14 +591,31 @@ export function DateTimeField({ id, label, value, onChange, required = false, ma
   const hint = unread
     ? unreadDateHint(sourceText)
     : zoneHint(value, Intl.DateTimeFormat().resolvedOptions().timeZone, new Date());
-  return html`<${Field} id=${id} label=${label} rootProps=${{ class: changed ? 'field changed-field' : 'field' }} type="datetime-local" value=${isoToLocalInput(value)}
-    required=${required} mark=${mark} aria-describedby=${`${id}-zone`}
+  // The date has the native calendar. The time is two select menus, because
+  // the time part of a native field fails in WebKitGTK (ADR 0310 item 1).
+  const local = splitLocalInput(isoToLocalInput(value));
+  const set = (date, hour, minute) => onChange(localInputToIso(joinLocalInput(date, hour, minute)));
+  const zone = `${id}-zone`;
+  const timeMenu = (part, name, options) => html`<select class="datetime-menu" aria-label=${`${label}: ${name}`} aria-describedby=${zone}
+      value=${local[part]} disabled=${!local.date}
+      onChange=${(e) => set(local.date, part === 'hour' ? e.target.value : local.hour, part === 'minute' ? e.target.value : local.minute)}>
+      ${!local.date && html`<option value="">--</option>`}
+      ${options.map(([v, text]) => html`<option value=${v}>${text}</option>`)}
+    </select>`;
+  const classes = ['field', 'datetime-field', changed && 'changed-field'].filter(Boolean).join(' ');
+  return html`<${Field} id=${id} label=${label} rootProps=${{ class: classes }} type="date" value=${local.date}
+    required=${required} mark=${mark} aria-describedby=${zone}
     onInput=${(e) => {
       // A value that the user has not completed is empty. It must not remove the time.
       if (e.target.validity.badInput) return;
-      onChange(localInputToIso(e.target.value));
+      set(e.target.value, local.hour, local.minute);
     }}>
-    <span class="hint" id=${`${id}-zone`}>${hint}</span>
+    <span class="datetime-time">
+      ${timeMenu('hour', 'hour', hourOptions())}
+      <span aria-hidden="true">:</span>
+      ${timeMenu('minute', 'minute', minuteOptions())}
+    </span>
+    <span class="hint" id=${zone}>${hint}</span>
     ${note && html`<span class="hint">${note}</span>`}
     <div class="datetime-actions">
       ${!required && html`<button class="button" type="button" disabled=${!value} onClick=${() => onChange(null)}>Clear</button>`}

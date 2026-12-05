@@ -1319,3 +1319,18 @@ Operator choice, 2026-12-05: **Use the Release Date** on the field of one track 
 Recommendation: defect. **Open the Track** shows the date field, and the field gets the inner space of a row.
 
 Status: corrected on 2026-12-05. `pages.js` puts `pub_date` in the section "Track", after the audio file, and the tab **More** keeps "Explicit" and "Identity". ADR 0258 item 40 makes `pages.js` the owner of the sequence, so no record changes. `DateTimeField` in `crates/api/ui/app.js` gives **Clear**, **Use the Release Date** and **Now**. The button uses the release date that the core gives in the feed list, and it shows only when the release has a release date. The field has no wrapper element, so it gets the inner space of a row. A test in `ui-tests/pages.test.mjs` keeps the date on the tab that **Open the Track** opens. In WebKitGTK at 390 px in Light and at 1280 px in Dark, the field is on the tab **Track**, its label has 16 px of inner space, and **Use the Release Date** set the release date of the test release.
+
+### Finding 112: the date picker of the Linux app does not set a time
+
+Observed on 2026-12-05 by the operator, in the release binary, on the field "Publication date" of a track.
+
+Evidence:
+
+- `DateTimeField` in `crates/api/ui/app.js` used the native `datetime-local` field (ADR 0093 item 1).
+- In WebKitGTK on a private display, the popup of the field is a calendar with no time part.
+- In the time part of the box, each digit replaces the hour, and the focus does not go to the minutes. **Tab** and **P** have no effect.
+- A plain `datetime-local` field with no Studio code has the same faults.
+
+Operator choice, 2026-12-05: the date keeps the calendar, and the time is two select menus, hour and minute.
+
+Recommendation: defect. Status: corrected on 2026-12-05 under [ADR 0310](../adr/0310-the-time-of-a-date-field-is-two-select-menus.md). In WebKitGTK at 1280 px and 390 px in Light and Dark, the date input and the two menus share one row. The calendar opens on the date input. The menus set 13:45 on the test track, and the menus are off with "--" when the field has no date.

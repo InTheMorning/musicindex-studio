@@ -395,6 +395,12 @@ code, .mono {
 /* The buttons "Now" and "Clear" of a date and time field (ADR 0093). They
    wrap below the input when the body has no room. */
 .datetime-actions { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
+/* The date input and the two time menus share one row (ADR 0310 item 1).
+   Each other part of the body takes the full row. */
+.datetime-field > .field-body { grid-template-columns: minmax(8rem, 1fr) auto; align-items: center; }
+.datetime-field > .field-body > :not(input, .datetime-time) { grid-column: 1 / -1; }
+.datetime-time { display: flex; align-items: center; gap: 4px; }
+.field .datetime-time select { width: auto; }
 .field input:not(:where([type="checkbox"])):focus, .field textarea:focus { background: var(--fill); }
 /* A field has a fill and no border (ADR 0029). The border shows the
    error only (ADR 0018). */

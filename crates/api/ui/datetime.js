@@ -60,6 +60,34 @@ export function nowInput(now) {
   return isoToLocalInput(now.toISOString());
 }
 
+// The parts of a local input value for the date field and the two time
+// menus (ADR 0310 item 1): `date` as `YYYY-MM-DD`, `hour` and `minute` as two
+// digits. An empty or incorrect value gives three empty parts.
+export function splitLocalInput(value) {
+  const match = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})$/.exec(value || '');
+  if (!match) return { date: '', hour: '', minute: '' };
+  return { date: match[1], hour: match[2], minute: match[3] };
+}
+
+// The local input value from the parts. A date with no time gets 00:00
+// (ADR 0310 item 2). No date gives an empty text.
+export function joinLocalInput(date, hour, minute) {
+  if (!date) return '';
+  return `${date}T${hour || '00'}:${minute || '00'}`;
+}
+
+// The entries of the hour menu: the value with two digits and the text of
+// the hour in the format of `locale`, such as "1 AM" or "13".
+export function hourOptions(locale) {
+  const format = new Intl.DateTimeFormat(locale, { hour: 'numeric' });
+  return Array.from({ length: 24 }, (_, h) => [pad(h), format.format(new Date(2026, 0, 1, h))]);
+}
+
+// The entries of the minute menu, from 00 to 59.
+export function minuteOptions() {
+  return Array.from({ length: 60 }, (_, m) => [pad(m), pad(m)]);
+}
+
 // The hint for a date that the core cannot read.
 export function unreadDateHint(text) {
   return `The feed has the date “${text}”. Studio cannot read it. Select a time to replace it.`;

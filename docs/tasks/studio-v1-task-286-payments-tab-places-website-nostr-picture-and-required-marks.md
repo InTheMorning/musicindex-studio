@@ -63,6 +63,18 @@ Files: `crates/api/ui/app.js` (only `Field` and the forms with a required field)
 4. Start with the sheet "New release". Then do each other form of Studio with a required field. List each form in the report.
 5. Tests: the model of the mark and of the missing state, and a source test that each `Field` with `required` gets the mark. Each failure message names musicindex ADR 0111 with its rule and the fix.
 
+## Packet 286c, Second Pass (2026-12-04)
+
+The first pass of 286c is in the working tree. The main session found these faults against musicindex ADR 0111, and made these choices:
+
+1. Remove the effect in `Field` and `TextField` that sets `disabled` on the submit buttons of a `form` in the page. Preact owns each `disabled` value. Each form keeps its own expression for its submit button. Where a form does not keep its submit button off with an empty required field (R-REQUIRED-6 item 1), change that expression in the form. Report each form that you change.
+2. Remove the CSS legend (`form:has([required])::before` and `::first-letter`). Add an exported component `RequiredLegend` in `app.js`: `<p class="required-legend"><span class="required-mark" aria-hidden="true">*</span> Required</p>`. The word "Required" has the secondary text color. Each form with a marked field renders it once, above its first field (R-REQUIRED-2).
+3. A form with only one field has no mark and no legend (R-REQUIRED-1 item 5). `Field`, `TextField`, `SecretField` and `DateTimeField` take `mark` (default true). A form with one field passes `mark=${false}`. The field keeps the required state, the red edge and the error line.
+4. `requiredError(label)` gives "Add a {label}." or "Add an {label}." before a vowel sound, with only the first letter of the label in lower case, for example "Add an access key ID." and "Add a name.". A label that is not a string gives "Add a value.".
+5. A field that is a missing field and a changed field shows the red edge in place of the teal edge (R-REQUIRED-6 item 8). Check the CSS order.
+6. Tests: `requiredError` for a consonant, a vowel and a label that is not a string; a source test that no style rule makes the legend with `::before`; a source test that each module that renders a field with `required` and without `mark=${false}` also renders `RequiredLegend`. Each failure message names musicindex ADR 0111 with its rule and the fix.
+7. Report the list of forms: each form with its count of fields, whether it has the legend, and whether you changed its submit expression.
+
 ## Constraints
 
 - No feed rule in the UI (ADR 0065). The picture proposal only shows the answer of the relays.

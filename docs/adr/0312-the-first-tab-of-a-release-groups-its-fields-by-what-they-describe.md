@@ -5,6 +5,7 @@
 - Owner: operator
 - Accepted: 2026-12-05. The operator selected each decision from drawings in a questionnaire: "Group by thing", "Name in the card head" and "Key of the release feed".
 - Changed by: [ADR 0313](0313-hide-from-apps-is-in-the-feed-section-and-a-track-groups-its-fields.md) item 2, on 2026-12-05. Item 1: the first section has the groups "This release" and "Artist and label". "Nostr profile" and "Hide from apps" are in the section "Feed".
+- Changed by: [ADR 0314](0314-each-group-is-its-own-block.md) items 1 and 2, on 2026-12-05. Item 1: each group is its own block, with its heading above the block. The first section has no heading of its own.
 - Source: the field map of the editor pages and the analysis of what each field describes, 2026-12-05 (Context).
 - Bar: opposite choice by mistake. Without this record, an agent can put the release fields below the heading "Credits" again, or give the Nostr key of the artist to a release.
 - Changes: [ADR 0311](0311-the-shell-and-the-editor-pages.md) items 22 and 32. On a release, "Explicit" is the last field of the group "This release", and "Hide from apps" is in the group "This feed" (item 1).

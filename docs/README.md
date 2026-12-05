@@ -150,6 +150,7 @@ This is the index of the project documents. The user guide is in the root [READM
 - [ADR 0310: The time of a date field is two select menus](adr/0310-the-time-of-a-date-field-is-two-select-menus.md)
 - [ADR 0312: The first tab of a release groups its fields by what they describe](adr/0312-the-first-tab-of-a-release-groups-its-fields-by-what-they-describe.md)
 - [ADR 0313: Hide from apps is in the Feed section, and a track groups its fields](adr/0313-hide-from-apps-is-in-the-feed-section-and-a-track-groups-its-fields.md)
+- [ADR 0314: Each group is its own block](adr/0314-each-group-is-its-own-block.md)
 - [ADR 0207: Recipients, change sets and wallets](adr/0207-recipients-change-sets-and-wallets.md)
 - [ADR 0211: Studio follows a move that a different Studio made](adr/0211-studio-follows-a-move-that-a-different-studio-made.md)
 - [ADR 0212: The add pages](adr/0212-the-add-pages.md)

@@ -59,3 +59,4 @@ Visual:
 - Independent review (gpt-6-astra, high) found no defect.
 - Screenshots in Dark of a release, an artist page, a playlist and the tab Track at 1280 px, and the tab Track at 390 px, are in `.studio-dev/pages-1205/shots292/`. `$edges()` and the fit checks at 390 px and 761 px show no finding.
 - The row "Artwork" of the tab Track keeps the inset of UI finding 117. This task does not change it.
+- Operator visual check on 2026-12-05: visual criterion 1 passed. For visual criterion 2, the operator selected one block for each group (ADR 0314). Task 293 builds that change and its visual check replaces this criterion.

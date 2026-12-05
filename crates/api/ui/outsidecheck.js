@@ -98,13 +98,34 @@ function kindsText(feeds) {
 // is a merge that the user applied, so it is in no notice.
 export function startNotice(feeds, takes) {
   const completed = (feeds || []).filter((feed) => ['taken', 'merged'].includes(takes?.[feed.id]));
+  const taken = completed.filter((feed) => takes[feed.id] === 'taken');
+  const merged = completed.filter((feed) => takes[feed.id] === 'merged');
   const choose = (feeds || []).filter((feed) => takes?.[feed.id] === 'choose');
   if (!completed.length && !choose.length) return null;
+  const completedKinds = kindsText(completed);
+  const completedText = !completed.length ? null
+    : taken.length && merged.length
+      ? `${completedKinds} changed outside Studio. Studio now shows the new versions, and your edits stay.`
+      : taken.length
+        ? `${completedKinds} changed outside Studio. Studio now shows the new versions.`
+        : `${completedKinds} changed outside Studio. Studio added the changes to your edits.`;
   return {
-    completedText: completed.length ? `Studio took ${completed.length} newer ${completed.length === 1 ? 'file' : 'files'} from outside Studio. Your edits stay.` : null,
+    completedText,
     chooseText: choose.length ? `${kindsText(choose)} changed outside Studio and here. Select the values to keep.` : null,
-    feeds: [...completed, ...choose], choose,
+    feeds: [...completed, ...choose], completed, choose,
   };
+}
+
+export function outsideChangeRow(change) {
+  const count = `${change.count} ${change.count === 1 ? 'change' : 'changes'}`;
+  const writer = change.writer?.text || change.writer;
+  return { title: change.title || 'Untitled feed', detail: writer ? `${count} · ${writer}` : count,
+    noEarlier: change.has_earlier !== true };
+}
+
+export function outsideChangeSheetTitle(change) {
+  const row = outsideChangeRow(change);
+  return `${row.title}: ${row.detail}`;
 }
 
 // True when a check result starts the start step of its feed (ADR 0288

@@ -2837,13 +2837,23 @@ pub(crate) async fn outside_change_lines(
                 "outside change not found",
             ));
         };
-        let lines = record
-            .earlier_xml
-            .as_deref()
-            .map_or_else(Vec::new, |before| {
-                studio_core::review::review(before, &record.new_xml).lines
-            });
-        Ok(Json(json!({ "lines": lines })))
+        // The whole Review answer, so that the UI shows it with the view of
+        // Review. With no earlier copy, the answer has no line (ADR 0307
+        // item 10).
+        let Some(before) = record.earlier_xml.as_deref() else {
+            return Ok(Json(
+                json!({ "fields": [], "lines": [], "uncovered": 0, "replaced_generator": null }),
+            ));
+        };
+        let diff = studio_core::review::review(before, &record.new_xml);
+        Ok(Json(json!({
+            "fields": diff.fields,
+            "lines": diff.lines,
+            "uncovered": diff.uncovered,
+            // A change from outside is not a write of Studio, so the notice of a
+            // replaced generator does not apply (ADR 0307 item 13).
+            "replaced_generator": null,
+        })))
     })
     .await
 }

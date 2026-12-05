@@ -26,7 +26,7 @@ On 2026-10-27 the operator said that a click on a cover must give the artwork se
 1. Each cover in the header of an editor page is a button. A click, Enter or Space opens the Artwork sheet of the item of that cover. On the track page, the album cover opens the sheet of the album, and the track cover opens the sheet of the track.
 2. The accessible name of the button is "Artwork of" and the title of the item. Its tooltip is "Change the artwork".
 3. The cover shows the hover style and the focus style that each other button has, and a pointer cursor. It gets no badge and no new marker.
-4. The cover in the outline head does not open the sheet. It opens the first page of the feed ([ADR 0277](0277-shell-and-navigation.md) item 40).
+4. The cover in the outline head does not open the sheet. It opens the first page of the feed ([ADR 0277](../archive/adr/0277-shell-and-navigation.md) item 40).
 
 ### The Artwork Sheet
 

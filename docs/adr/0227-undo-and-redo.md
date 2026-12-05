@@ -9,9 +9,9 @@
 - Changes: [ADR 0124](../archive/adr/0124-the-desktop-app-is-a-tauri-window-on-the-local-api.md) item 25. On a page with an undo history, the undo keys go to the history of the page. This also applies in a text field (item 9).
 - Uses:
   - [ADR 0022](0022-the-editor-sends-the-model-with-entry-keys.md) item 9: the automatic save of the draft.
-  - [ADR 0277](0277-shell-and-navigation.md) items 33 to 35: the toolbar of the editor.
+  - [ADR 0277](../archive/adr/0277-shell-and-navigation.md) items 33 to 35: the toolbar of the editor.
   - [ADR 0116](0116-the-page-of-a-person-has-save-and-discard.md): Save and Discard of the person page.
-  - [ADR 0277](0277-shell-and-navigation.md) items 78 to 84: the draft and the bar of Settings.
+  - [ADR 0277](../archive/adr/0277-shell-and-navigation.md) items 78 to 84: the draft and the bar of Settings.
   - [ADR 0217](0217-a-new-artist-sees-the-result-of-a-write-the-payment-types-and-an-undo-of-a-merge.md) items 14 to 17: the undo of a merge.
   - [ADR 0278](0278-people.md) item 51 and musicindex ADR 0085 R-CONFIRM-1: the confirmation sheets.
 - Changed by: [ADR 0228](0228-undo-in-the-bar-a-notice-that-stays-and-the-rc28-check-findings.md) items 1 to 7, on 2026-11-20. Items 13 to 19: the four operations show no notice. Their undo is a step in the bar.

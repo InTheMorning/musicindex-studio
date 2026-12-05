@@ -25,7 +25,7 @@ The HIG gives four roles: normal, primary, cancel and destructive. A primary but
 
 2. A destructive button is not a primary button.
 3. The red of a destructive button is the `--error` token of [ADR 0018](0018-passphrase-strength-and-error-color.md). The accent tint and the red tint are tokens, `--accent-tint` and `--error-tint`, with a light and a dark value.
-4. The fill of each button is different from the fill of the surface below it, on each background level of [ADR 0277](0277-shell-and-navigation.md) items 55 to 60.
+4. The fill of each button is different from the fill of the surface below it, on each background level of [ADR 0277](../archive/adr/0277-shell-and-navigation.md) items 55 to 60.
 5. The class `button quiet` has no fill. It is only for an icon button, such as the close button of a sheet or the theme button. A button with a text label does not use it.
 6. A `button link` stays for a link in text.
 

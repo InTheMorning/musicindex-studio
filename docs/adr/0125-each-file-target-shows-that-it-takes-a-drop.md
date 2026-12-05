@@ -5,7 +5,7 @@
 - Owner: operator
 - Accepted: 2026-11-04 by the operator, through the questionnaire. The operator selected the short hint on a field, a drop area in a sheet, and each target lights up during a file drag.
 - Changes: [ADR 0062](0062-a-file-picker-for-each-file-field.md) item 21. A field also shows with no drag.
-- Uses: [ADR 0277](0277-shell-and-navigation.md) items 124 to 126 for the drop on Linux.
+- Uses: [ADR 0277](../archive/adr/0277-shell-and-navigation.md) items 124 to 126 for the drop on Linux.
 
 ## Context
 

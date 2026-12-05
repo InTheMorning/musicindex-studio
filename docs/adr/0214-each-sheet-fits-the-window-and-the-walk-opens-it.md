@@ -7,7 +7,7 @@
 - Accepted: 2026-11-15 by the operator, through musicindex ADR 0077 (musicindex `ff65fb9`, revised in `d3db352`). The operator selected that a bottom sheet in a narrow window spans the window, with the window margin as its inner padding.
 - Technical choices: the planning model selected items 4 and 6 to 10, and the shape of the list in item 5.
 - Bar: crosses repositories. Studio adopts musicindex ADR 0077, which binds musicindex.org, Studio and HitIt. Without this record, an agent can add a sheet and not add it to the list of item 5.
-- Uses: musicindex ADR 0077 R-SHEET-1 and R-SHEET-2. musicindex ADR 0068 R-SPACE-1 item 2 for the window margin. musicindex ADR 0065 R-FIT-2 and R-FIT-3 for the fit check. [ADR 0277](0277-shell-and-navigation.md) item 59 for the bottom sheet at 760 px or less.
+- Uses: musicindex ADR 0077 R-SHEET-1 and R-SHEET-2. musicindex ADR 0068 R-SPACE-1 item 2 for the window margin. musicindex ADR 0065 R-FIT-2 and R-FIT-3 for the fit check. [ADR 0277](../archive/adr/0277-shell-and-navigation.md) item 59 for the bottom sheet at 760 px or less.
 
 ## Context
 

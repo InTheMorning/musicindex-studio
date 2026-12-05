@@ -1,4 +1,4 @@
-> Archived: superseded by [ADR 0277](../../adr/0277-shell-and-navigation.md) on 2026-11-29. ADR 0277 restates each live rule of this ADR. Its item map gives the new item of each item.
+> Archived: superseded by [ADR 0277](0277-shell-and-navigation.md) on 2026-11-29. ADR 0277 restates each live rule of this ADR. Its item map gives the new item of each item.
 
 # ADR 0017: Access To The Local API
 

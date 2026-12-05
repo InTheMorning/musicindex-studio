@@ -10,7 +10,7 @@
 - Operator choice (finding 38): "Yes, add Edit". Each row of "Pictures" and "Websites" has **Edit**.
 - Technical choices: items 2 to 5, 7 to 12, 14 to 17 and 19 to 21 are choices of the main session, after an independent review.
 - Review: gpt-6-astra on 2026-11-30 found 9 gaps in the first text. This text corrects each one.
-- Changes: [ADR 0277](0277-shell-and-navigation.md) item 49 (a track page has tabs), item 52 (`pages.js` gives the tabs of a track page), item 93 (the sections of the tabs **Profile** and **Credits**) and item 94 (the head does not list the Nostr keys).
+- Changes: [ADR 0277](../archive/adr/0277-shell-and-navigation.md) item 49 (a track page has tabs), item 52 (`pages.js` gives the tabs of a track page), item 93 (the sections of the tabs **Profile** and **Credits**) and item 94 (the head does not list the Nostr keys).
 - Changes: [ADR 0278](0278-people.md) item 30 (the transaction adds the selected websites), item 44 (the sequence of the sections), item 45 (the head does not list the Nostr keys) and item 46 (the contents of "Credits").
 - Changes: [ADR 0196](0196-a-person-keeps-a-list-of-pictures-and-websites-with-a-default.md) item 9 (the source line of a website from a credit) and item 10 (a row has **Edit**).
 - Source: [UI findings](../reviews/2026-11-23-ui-findings.md), findings 33, 36, 37 and 38.

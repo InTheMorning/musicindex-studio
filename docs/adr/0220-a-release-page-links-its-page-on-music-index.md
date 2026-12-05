@@ -6,7 +6,7 @@
 - Accepted: 2026-11-19 by the operator, through the questionnaire, from drawings. The operator selected "Header, when held".
 - Technical choices: the main session selected items 2, 4 and 5.
 - Bar: crosses repositories. The address form belongs to musicindex ADR 0085 R-LINK-1, and HitIt uses the same form. An agent can also make the opposite choice by mistake: a link that shows before Music Index holds the feed.
-- Uses: [ADR 0259](0259-studio-checks-each-feed-and-the-left-panel-marks-its-state.md) for the outside check of the release page. [ADR 0277](0277-shell-and-navigation.md) item 107 for a link to another origin. [ADR 0302](0302-feed-check.md) items 24 and 25 for the reads of Music Index.
+- Uses: [ADR 0259](0259-studio-checks-each-feed-and-the-left-panel-marks-its-state.md) for the outside check of the release page. [ADR 0277](../archive/adr/0277-shell-and-navigation.md) item 107 for a link to another origin. [ADR 0302](0302-feed-check.md) items 24 and 25 for the reads of Music Index.
 - Source: [analysis of two journeys for a new independent artist](../research/2026-11-18-user-journeys/analysis.md), theme T1 and observation O8.
 
 ## Context

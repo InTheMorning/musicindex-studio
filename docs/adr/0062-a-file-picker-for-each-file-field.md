@@ -84,7 +84,7 @@ Each connector can list the files of its host, to a folder depth of 4 and a maxi
 26. The player plays the file of the address field. It has a play and pause button, a position bar that the user can move, the position and the duration. It also plays a file of the release folder before the write.
 27. The UI loads the audio through the local API, not from the host, as ADR 0025 item 2 requires for an image. The API reads the file from the release folder, or from its host. It sends each byte range that the player asks for, so that the user can move the position. The server shell applies the guard of [ADR 0057](0057-the-private-network-guard-of-the-server.md) to the host address.
 28. The player reads no audio before the user presses the play button. The only exception is the metadata read of item 16.
-29. The player gets the audio with a media ticket, in both shells. The UI asks the API for a ticket for one address, with its usual access ([ADR 0277](0277-shell-and-navigation.md) items 1 to 13). The audio route accepts the ticket in its query and needs no other access. A ticket is 16 random bytes, holds one address and one user, and expires after one hour. Studio keeps tickets in memory only.
+29. The player gets the audio with a media ticket, in both shells. The UI asks the API for a ticket for one address, with its usual access ([ADR 0277](../archive/adr/0277-shell-and-navigation.md) items 1 to 13). The audio route accepts the ticket in its query and needs no other access. A ticket is 16 random bytes, holds one address and one user, and expires after one hour. Studio keeps tickets in memory only.
 
 ## Alternatives Considered
 

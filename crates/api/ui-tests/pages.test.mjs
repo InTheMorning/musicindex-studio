@@ -198,7 +198,7 @@ test('Profile summary comes before linked pages', () => {
     'ADR 0272 item 11: put the Profile summary before Linked artist and label pages. Fix the person page in crates/api/ui/pages.js.');
 });
 
-test('Person tabs group the sections by ADR 0277 items 93 to 96', () => {
+test('Person tabs group the sections by ADR 0305 items 93 to 96', () => {
   const tabs = personTabs();
   assert.deepEqual(tabs.map(({ id, label }) => [id, label]), [
     ['profile', 'Profile'], ['feeds', 'Credits'], ['payment', 'Payment'], ['settings', 'Settings'],
@@ -212,7 +212,7 @@ test('Person tabs group the sections by ADR 0277 items 93 to 96', () => {
 
 test('a tab change of Settings or of one person page does not ask the leave question', async () => {
   const { isTabChange } = await import('../ui/shell.js');
-  const fix = 'ADR 0277 item 96: a tab change keeps the draft. Fix isTabChange in crates/api/ui/shell.js.';
+  const fix = 'ADR 0305 item 96: a tab change keeps the draft. Fix isTabChange in crates/api/ui/shell.js.';
   assert.equal(isTabChange({ name: 'person', id: 4 }, { name: 'person', id: 4, tab: 'payment' }), true, fix);
   assert.equal(isTabChange({ name: 'settings', tab: 'general' }, { name: 'settings', tab: 'data' }), true, fix);
   assert.equal(isTabChange({ name: 'person', id: 4, tab: 'feeds' }, { name: 'person', id: 5, tab: 'payment' }), false,

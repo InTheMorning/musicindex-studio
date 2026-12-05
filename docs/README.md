@@ -181,7 +181,7 @@ This is the index of the project documents. The user guide is in the root [READM
 - [ADR 0302: Feed check](adr/0302-feed-check.md)
 - [ADR 0274: A text names a music feed a release](adr/0274-a-text-names-a-music-feed-a-release.md)
 - [ADR 0276: A person has one list of Nostr keys](adr/0276-a-person-has-one-list-of-nostr-keys.md)
-- [ADR 0277: Shell and navigation](adr/0277-shell-and-navigation.md)
+- [ADR 0305: Shell and navigation](adr/0305-shell-and-navigation.md)
 - [ADR 0278: People](adr/0278-people.md)
 - [ADR 0279: A credit name is a name, and Studio fills the key and the website of a credit](adr/0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md)
 - [ADR 0280: A People value is a proposal, and a changed field shows its change](adr/0280-a-people-value-is-a-proposal-and-a-changed-field-shows-its-change.md)
@@ -683,6 +683,7 @@ Superseded decisions. Read them for research only. They bind no change.
 - [ADR 0226: The typed start folder, the program name, the root order and person tabs](archive/adr/0226-the-typed-start-folder-the-program-name-the-root-order-and-person-tabs.md), superseded by ADR 0277
 - [ADR 0239: The panel holds the content and the page has tabs](archive/adr/0239-the-panel-holds-the-content-and-the-page-has-tabs.md), superseded by ADR 0277
 - [ADR 0241: Sign Out and Switch Collection are rows of the panel footer](archive/adr/0241-sign-out-and-switch-collection-are-rows-of-the-panel-footer.md), superseded by ADR 0277
+- [ADR 0277: Shell and navigation](archive/adr/0277-shell-and-navigation.md), superseded by ADR 0305
 - [ADR 0273: Feed check and Issues](archive/adr/0273-feed-check-and-issues.md), superseded by ADR 0302
 - [ADR 0275: A page has one feed check row, and the findings open in a sheet](archive/adr/0275-a-page-has-one-feed-check-row-and-the-findings-open-in-a-sheet.md), superseded by ADR 0302
 - [ADR 0174: A feed check gives findings and repairs through the draft](archive/adr/0174-a-feed-check-gives-findings-and-repairs-through-the-draft.md), superseded by ADR 0273

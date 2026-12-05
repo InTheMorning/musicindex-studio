@@ -4,7 +4,7 @@
 - Date: 2026-10-22
 - Owner: operator
 - Changed by: [ADR 0029](../archive/adr/0029-editor-pages-toolbar-and-three-levels.md). The editor page of a feed has a compact header, not the detail hero.
-- Changed by: [ADR 0277](0277-shell-and-navigation.md) item 54, on 2026-11-29. Item 1: ADR 0277 restates the change of the archived ADR 0029. The editor page of a feed has a compact header.
+- Changed by: [ADR 0305](0305-shell-and-navigation.md) item 54, on 2026-12-04. Item 1: ADR 0305 restates the change of the archived ADR 0029, through the archived ADR 0277. The editor page of a feed has a compact header.
 - Changed by: musicindex ADRs 0020 to 0029, on 2026-10-25 by operator decision. They own the interface rules that musicindex.org, Studio and v4vmm share. [Rules that musicindex replaces](#rules-that-musicindex-replaces) names each part that they replace in this record, ADR 0029 and ADR 0037.
 - Revised: 2026-11-14. musicindex ADR 0067 replaces musicindex ADR 0003 and ADR 0012. The citations name the items of ADR 0067. No rule changes.
 

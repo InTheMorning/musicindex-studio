@@ -173,7 +173,7 @@ function sectionTabs(page, order, labels, options = {}) {
   return order.map((id) => ({ id, label: labels[id], sections: sections.filter((section) => section.tab === id) }));
 }
 
-// The tabs of the person page (ADR 0277 item 93). The head has no tab and
+// The tabs of the person page (ADR 0305 item 93). The head has no tab and
 // shows above the tabs (item 10).
 export function personTabs(options = {}) {
   return sectionTabs('person', ['profile', 'feeds', 'payment', 'settings'],

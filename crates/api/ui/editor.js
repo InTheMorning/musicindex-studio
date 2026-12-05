@@ -3646,6 +3646,12 @@ function ReleaseCreditFields({ feed, feeds, draft, model, update, go, onListChan
       onAdded=${made} onConnect=${() => go({ name: 'hosts' })} onClose=${() => setMaking(null)} />`}`;
 }
 
+// Release and track groups share their headings (ADR 0313 item 6).
+function GroupHeading({ group }) {
+  return html`<div class="field"><div class="section-head"><h2>${group.heading}</h2></div>
+    ${group.hint && html`<p class="hint">${group.hint}</p>`}</div>`;
+}
+
 function ChannelFields({ feedId, draft, model, update, bad, artistLabel, onArtwork, fields, groups, kindField = null, creditsField = null }) {
   const proposalState = useContext(ProposalContext);
   const { changedPlaces } = useContext(ChangeContext);
@@ -3667,10 +3673,8 @@ function ChannelFields({ feedId, draft, model, update, bad, artistLabel, onArtwo
     listing: () => html`<${ListingField} id="ch-listing" feedId=${feedId} draft=${draft} model=${model} />`,
     explicit: () => html`<${ExplicitField} id="ch-explicit" model=${model} update=${update} />`,
   };
-  // All group headings use the same markup (ADR 0312 items 1 to 3).
   if (groups) return groups.map((group) => [
-    html`<div class="field" key=${group.id}><div class="section-head"><h2>${group.heading}</h2></div>
-      ${group.hint && html`<p class="hint">${group.hint}</p>`}</div>`,
+    html`<${GroupHeading} key=${group.id} group=${group} />`,
     ...group.fields.map((id) => shown[id]()),
   ]);
   return fields.map((id) => shown[id]());
@@ -3876,6 +3880,7 @@ function AlbumPage({ feed, feeds, model, update, bad, draft, go, onAdding, onImp
     retire: () => html`<${RetireAndRemove} feed=${feed} draft=${draft} onRemoved=${onRemoved} onListChanged=${onListChanged} />`,
     feed: (s) => html`<section class="page-section"><h2>Feed</h2>
       <div class="group">
+        <${ChannelFields} feedId=${feed.id} draft=${draft} model=${model} update=${update} bad=${bad} artistLabel="Artist" onArtwork=${onArtwork} fields=${s.fields} />
         ${showEach(s.rows, {
           facts: () => html`<${FeedFacts} feed=${feed} />`,
         })}
@@ -3989,6 +3994,7 @@ function PlaylistPage({ feed, feeds, draft, model, update, bad, go, onRemoved, o
     retire: () => html`<${RetireAndRemove} feed=${feed} draft=${draft} onRemoved=${onRemoved} onListChanged=${onListChanged} />`,
     feed: (s) => html`<section class="page-section"><h2>Feed</h2>
       <div class="group">
+        <${ChannelFields} feedId=${feed.id} draft=${draft} model=${model} update=${update} bad=${bad} artistLabel="Author" onArtwork=${onArtwork} fields=${s.fields} />
         ${showEach(s.rows, {
           facts: () => html`<${FeedFacts} feed=${feed} />`,
         })}
@@ -4482,7 +4488,9 @@ function TrackPage({ feed, model, update, bad, trackIndex, go, onArtwork, view }
   const shown = {
     track: (s) => html`<section class="page-section"><h2>Track</h2>
       <div class="group">
-        ${showEach(s.fields, {
+        ${s.groups.map((group) => html`
+        <${GroupHeading} key=${group.id} group=${group} />
+        ${showEach(group.fields, {
           title: () => html`<${TextField} id=${`${id}-title`} label="Title" path=${`${changedPath}/title`} value=${item.title} onChange=${change('title')} />`,
           audio: () => html`<${Enclosure} id=${id} path=${path} changedPath=${`items/${item._cid}/`} bad=${bad} enclosure=${item.enclosure} onChange=${change('enclosure')} pick=${pickAudio}
             duration=${{ value: item.duration_seconds, sourceText: item.duration, changed: isChangedField(`${changedPath}/duration`, changedPlaces), onChange: change('duration_seconds') }} />`,
@@ -4500,7 +4508,7 @@ function TrackPage({ feed, model, update, bad, trackIndex, go, onArtwork, view }
             return html`<${ArtworkRow} summary=${artworkSummary(item, 'track')} image=${artworkPreview(item, 'track', model)} changed=${changed} onOpen=${() => onArtwork({ kind: 'track', key: trackKey(item) })} />`;
           },
           description: () => html`<${TextArea} id=${`${id}-description`} label="Description" path=${`${changedPath}/description`} value=${item.description} onChange=${change('description')} />`,
-        })}
+        })}`)}
       </div>
     </section>`,
     credits: () => html`<section class="page-section"><${ChangedHeading} path=${`${changedPath}/persons`} label="Credits" />
@@ -5299,6 +5307,7 @@ function PublisherPage({ feed, feeds, model, update, bad, draft, go, from, view,
     retire: () => html`<${RetireAndRemove} feed=${feed} draft=${draft} onRemoved=${onRemoved} onListChanged=${onListChanged} />`,
     feed: (s) => html`<section class="page-section"><h2>Feed</h2>
       <div class="group">
+        <${ChannelFields} feedId=${feed.id} draft=${draft} model=${model} update=${update} bad=${bad} artistLabel="Name" onArtwork=${onArtwork} fields=${s.fields} />
         ${showEach(s.rows, {
           facts: () => html`<${FeedFacts} feed=${feed} />`,
         })}

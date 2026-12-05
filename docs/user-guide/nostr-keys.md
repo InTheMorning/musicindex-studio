@@ -8,7 +8,8 @@ Studio writes a key only when you select a result or type the key.
 ## Where a key goes
 
 - A person in the credits has the row **Nostr**. The key belongs to that person.
-- The first section of an album, an artist feed, a label feed or a playlist has the row **Nostr profile**. The key belongs to the feed.
+- A release has **Nostr profile** in the section **Feed**, above **Hide from apps**. The key belongs to the release feed.
+- An artist feed, a label feed, a playlist or an album that is not a release keeps **Nostr profile** in its first section.
 
 When a page opens, a row with a key asks the Nostr relays for the profile of that key. The row then shows the picture and the name. If no relay answers, the row shows only the first and the last characters of the key.
 

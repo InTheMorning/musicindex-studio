@@ -3,7 +3,7 @@
 Plan: [Studio v1 phase plan](../plans/studio-v1-phase-plan.md).
 Decision: [ADR 0313](../adr/0313-hide-from-apps-is-in-the-feed-section-and-a-track-groups-its-fields.md) items 1 to 8.
 
-Status: Open.
+Status: Packet 292a is implemented. Verification is recorded below.
 
 ## Base components
 
@@ -52,3 +52,10 @@ Visual:
 - Write prose under the STE skill at `/home/citizen/.agents/skills/asd-ste100/SKILL.md`.
 - Do not commit. Leave the change in the working tree and report it. The main session reads the diff, runs the checks and commits.
 - Stop and report when a step needs a decision that this task does not give.
+
+## Verification Record
+
+- Main session: 1219 Node tests, the workspace tests, Clippy, the format check and the ADR link check pass.
+- Independent review (gpt-6-astra, high) found no defect.
+- Screenshots in Dark of a release, an artist page, a playlist and the tab Track at 1280 px, and the tab Track at 390 px, are in `.studio-dev/pages-1205/shots292/`. `$edges()` and the fit checks at 390 px and 761 px show no finding.
+- The row "Artwork" of the tab Track keeps the inset of UI finding 117. This task does not change it.

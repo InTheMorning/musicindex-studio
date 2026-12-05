@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { pageSequence, settingsTabs, personTabs, trackTabs, trackTabChangeCounts, feedTabChangeCounts, pageNames, tierError, TIERS } from '../ui/pages.js';
 
-const FEED_FIELDS = ['title', 'author', 'nostr', 'artwork', 'description', 'link', 'listing', 'explicit'];
+const FEED_FIELDS = ['title', 'author', 'nostr', 'artwork', 'description', 'link', 'explicit'];
 test('pageSequence gives a new copy at each call', () => {
   const a = pageSequence('album');
   const b = pageSequence('album');
@@ -35,7 +35,7 @@ test('ADR 0300 item 6 puts Retire and remove after Feed on each feed page', () =
   for (const [name, options] of [['album', { release: true }], ['publisher', {}], ['playlist', {}]]) {
     const sections = pageSequence(name, options);
     assert.deepEqual(sections.slice(-2), [
-      { id: 'feed', tier: 'setup', rows: ['facts'] },
+      { id: 'feed', tier: 'setup', fields: options.release ? ['nostr', 'listing'] : ['listing'], rows: ['facts'] },
       { id: 'retire', tier: 'setup' },
     ], `ADR 0300 item 6: put Retire after Feed on ${name} in crates/api/ui/pages.js.`);
   }
@@ -170,9 +170,9 @@ test('track changed places mark their sections (ADR 0281 item 3)', () => {
 });
 
 test('the date of a track is on the tab that Open the Track opens (UI finding 111)', () => {
-  const fix = 'UI finding 111: Open the Track opens the tab Track. Keep pub_date in the fields of the section track in crates/api/ui/pages.js.';
+  const fix = 'UI finding 111: Open the Track opens the tab Track. ADR 0313 item 6: keep pub_date in the groups of the section track in crates/api/ui/pages.js.';
   const track = pageSequence('track').find((s) => s.tab === 'track');
-  assert.ok(track.fields.includes('pub_date'), fix);
+  assert.ok(track.groups.flatMap((group) => group.fields).includes('pub_date'), fix);
   assert.ok(!pageSequence('track').some((s) => s.tab !== 'track' && (s.rows || s.fields || []).includes('pub_date')), fix);
   assert.deepEqual([...trackTabChangeCounts({ fields: ['items/cid/pub_date'], new_entries: [], removed_from: [] }, 'cid').keys()], ['track'], fix);
 });
@@ -276,17 +276,16 @@ test('feed changes count on the new tabs', () => {
 });
 
 
-test('ADR 0312 item 1 groups only the first section of a release', () => {
-  const fix = 'ADR 0312 item 1: restore the three release groups and their field sequence in pages.js.';
+test('ADR 0313 item 2 keeps two release groups', () => {
+  const fix = 'ADR 0313 item 2: restore the two release groups and their field sequence in pages.js.';
   const section = pageSequence('album', { release: true })[0];
   assert.deepEqual(section.groups, [
     { id: 'release', heading: 'This release', fields: ['title', 'kind', 'artwork', 'description', 'link', 'explicit'] },
     { id: 'links', heading: 'Artist and label', hint: 'Links to other pages', fields: ['release-credits'] },
-    { id: 'feed', heading: 'This feed', fields: ['nostr', 'listing'] },
   ], fix);
   assert.equal(section.fields, undefined, fix);
   const fields = section.groups.flatMap((group) => group.fields);
-  const oldFields = ['title', 'kind', 'release-credits', 'nostr', 'artwork', 'description', 'link', 'listing', 'explicit'];
+  const oldFields = ['title', 'kind', 'release-credits', 'artwork', 'description', 'link', 'explicit'];
   assert.deepEqual([...fields].sort(), oldFields.sort(), fix);
   for (const page of ['album', 'publisher', 'playlist']) {
     assert.ok(pageSequence(page).every((section) => !('groups' in section)), fix);
@@ -302,4 +301,43 @@ test('ReleaseCreditFields leaves its heading to the release group', () => {
   assert.ok(start > 0 && end > start);
   assert.ok(!text.slice(start, end).includes('<h2>Credits</h2>'),
     'ADR 0312 item 1: remove the Credits heading from ReleaseCreditFields in editor.js.');
+});
+
+
+test('ADR 0313 items 1 to 4 put feed settings before Feed facts without losing fields', () => {
+  const fix = 'ADR 0313 items 1 and 2: put listing in feed.fields before rows, with nostr first for a release. Fix pages.js.';
+  for (const [name, options] of [['album', { release: true }], ['album', {}], ['publisher', {}], ['playlist', {}]]) {
+    const sequence = pageSequence(name, options);
+    const first = sequence.find((section) => section.fields || section.groups);
+    const firstFields = first.groups ? first.groups.flatMap((group) => group.fields) : first.fields;
+    const feed = sequence.find((section) => section.id === 'feed');
+    assert.deepEqual(feed.fields, options.release ? ['nostr', 'listing'] : ['listing'], fix);
+    assert.deepEqual(feed.rows, ['facts'], fix);
+    assert.ok(!firstFields.includes('listing'), fix);
+    assert.equal(options.release ? first.groups[0].fields.at(-1) : firstFields.at(-1), 'explicit', fix);
+    const before = options.release
+      ? ['title', 'kind', 'release-credits', 'nostr', 'artwork', 'description', 'link', 'listing', 'explicit']
+      : ['title', 'author', 'nostr', 'artwork', 'description', 'link', 'listing', 'explicit'];
+    assert.deepEqual([...firstFields, ...feed.fields].sort(), before.sort(), fix);
+  }
+});
+
+test('ADR 0313 item 6 groups track details before files', () => {
+  const fix = 'ADR 0313 item 6: restore This track and Files with their fields in pages.js.';
+  const section = pageSequence('track')[0];
+  assert.deepEqual(section.groups, [
+    { id: 'track', heading: 'This track', fields: ['title', 'artwork', 'description', 'pub_date'] },
+    { id: 'files', heading: 'Files', fields: ['audio', 'alternates'] },
+  ], fix);
+  assert.equal(section.fields, undefined, fix);
+  section.groups[0].fields.push('extra');
+  assert.equal(pageSequence('track')[0].groups[0].fields.length, 4, fix);
+});
+
+test('ADR 0313 item 6 uses one group heading definition for releases and tracks', () => {
+  const source = readFileSync(new URL('../ui/editor.js', import.meta.url), 'utf8');
+  const fix = 'ADR 0313 item 6: define group headings once in GroupHeading, then use it in ChannelFields and TrackPage. Fix editor.js.';
+  assert.equal(source.match(/<h2>\$\{group.heading\}<\/h2>/g)?.length, 1, fix);
+  assert.equal(source.match(/function GroupHeading\(/g)?.length, 1, fix);
+  assert.equal(source.match(/<\$\{GroupHeading\}/g)?.length, 2, fix);
 });

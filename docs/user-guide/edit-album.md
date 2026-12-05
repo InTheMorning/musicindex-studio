@@ -1,12 +1,12 @@
 # Edit the album details
 
 Open a release and select **Release**.
-The first tab has three groups:
+The first tab has two groups:
 
 - **This release** has Title, Kind, Artwork, Description, Website and Explicit.
 - **Artist and label** links the release to its artist, label and publisher pages.
-- **This feed** has Nostr profile and Hide from apps.
 
+The section **Feed** has Nostr profile, Hide from apps and Feed facts, in that sequence.
 The Nostr profile belongs to the release feed.
 The artist page holds the Nostr key of the artist.
 
@@ -71,7 +71,7 @@ If you clear the field, Studio removes the cover from the feed.
 
 ### Hide from apps
 
-Set **Hide from apps** to hide the album from apps and directories.
+In the section **Feed**, set **Hide from apps** to hide the album from apps and directories.
 The feed stays at its address.
 Studio writes `<itunes:block>Yes</itunes:block>` and `<podcast:block>yes</podcast:block>`.
 Clear **Hide from apps** to show the album again.

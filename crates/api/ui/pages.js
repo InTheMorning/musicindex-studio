@@ -11,20 +11,19 @@ const PAGES_FILE = 'crates/api/ui' + '/pages.js';
 // The tiers, in their sequence (ADR 0071 item 1).
 export const TIERS = ['identity', 'content', 'details', 'setup', 'limits'];
 
-// The fields of the first section of the three feed pages.
-const FEED_FIELDS = ['title', 'author', 'nostr', 'artwork', 'description', 'link', 'listing', 'explicit'];
+// Hide from apps belongs to the Feed section (ADR 0313 items 1 to 4).
+const FEED_FIELDS = ['title', 'author', 'nostr', 'artwork', 'description', 'link', 'explicit'];
 
 const PAGES = {
   album: ({ release = false } = {}) => [
-    // A release groups its fields by what they describe (ADR 0312 item 1).
+    // A release keeps two groups before its Feed section (ADR 0313 item 2).
     { id: 'album', tier: 'identity', ...(release ? { groups: [
       { id: 'release', heading: 'This release', fields: ['title', 'kind', 'artwork', 'description', 'link', 'explicit'] },
       { id: 'links', heading: 'Artist and label', hint: 'Links to other pages', fields: ['release-credits'] },
-      { id: 'feed', heading: 'This feed', fields: ['nostr', 'listing'] },
     ] } : { fields: [...FEED_FIELDS] }) },
     { id: 'tracks', tier: 'content' },
     ...(release ? [] : [{ id: 'publishers', tier: 'details' }]),
-    { id: 'feed', tier: 'setup', rows: ['facts'] },
+    { id: 'feed', tier: 'setup', fields: release ? ['nostr', 'listing'] : ['listing'], rows: ['facts'] },
     { id: 'retire', tier: 'setup' },
   ],
   publisher: () => [
@@ -33,13 +32,13 @@ const PAGES = {
     { id: 'role', tier: 'identity' },
     { id: 'channel', tier: 'identity', fields: [...FEED_FIELDS] },
     { id: 'members', tier: 'details' },
-    { id: 'feed', tier: 'setup', rows: ['facts'] },
+    { id: 'feed', tier: 'setup', fields: ['listing'], rows: ['facts'] },
     { id: 'retire', tier: 'setup' },
   ],
   playlist: () => [
     { id: 'channel', tier: 'identity', fields: [...FEED_FIELDS] },
     { id: 'publishers', tier: 'details' },
-    { id: 'feed', tier: 'setup', rows: ['facts'] },
+    { id: 'feed', tier: 'setup', fields: ['listing'], rows: ['facts'] },
     { id: 'retire', tier: 'setup' },
   ],
   settings: ({ album = false } = {}) => [
@@ -57,9 +56,11 @@ const PAGES = {
     { id: 'fundings', tier: 'details' },
   ],
   track: () => [
-    // The date is on the tab Track, because **Open the Track** of the finding
-    // `no_pub_date` opens that tab (UI finding 111, ADR 0311 item 38).
-    { id: 'track', tier: 'identity', tab: 'track', fields: ['title', 'audio', 'alternates', 'pub_date', 'artwork', 'description'] },
+    // Track details come before its files (ADR 0313 items 6 to 8).
+    { id: 'track', tier: 'identity', tab: 'track', groups: [
+      { id: 'track', heading: 'This track', fields: ['title', 'artwork', 'description', 'pub_date'] },
+      { id: 'files', heading: 'Files', fields: ['audio', 'alternates'] },
+    ] },
     { id: 'credits', tier: 'details', tab: 'credits' },
     { id: 'lyrics', tier: 'details', tab: 'lyrics' },
     { id: 'payments', tier: 'details', tab: 'payments' },

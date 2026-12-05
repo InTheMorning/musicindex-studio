@@ -4,7 +4,9 @@ Plan: [Studio v1 phase plan](../plans/studio-v1-phase-plan.md).
 Source: findings 77, 81, 88 and 90 of the [UI findings](../reviews/2026-11-23-ui-findings.md).
 Decision: [ADR 0306](../adr/0306-the-tab-payments-the-places-of-support-links-and-recommended-music-and-the-nostr-picture-of-a-credit.md), and musicindex ADR 0111 (`../musicindex/docs/adr/0111-a-required-field-has-a-red-mark.md`) for the required marks. Each item number below is an item of ADR 0306, unless the text names a different record.
 
-Status: open.
+Status: open. Packets 286a and 286b are done. Packet 286c is open.
+
+- Correction (2026-12-04): a form row with a Nostr key made its grid column wider than the window. The grid item that holds a key row can now be narrower than the key text (`styles.css`).
 
 - Main session note (2026-12-04): the track menu of item 7 already has the values "Same as the release" and "Support links of this track" (`crates/api/ui/editor.js`, the track credits). No packet changes it.
 

@@ -4334,6 +4334,7 @@ function GroupPage({ feeds, connectors, marked, group, changedFeeds, onOpen, cat
 function OverviewPage({ feeds, connectors, marked, filter, query, changedFeeds, onChange, onOpen, onAddedFeed, onConnect, catalogSet, catalogUndo }) {
   const { results: outside, takes = {} } = useContext(OutsideContext);
   const [outsideList, setOutsideList] = useState(false);
+  const [whatChanged, setWhatChanged] = useState(false);
   const [outsideRecords, setOutsideRecords] = useState(null);
   const [outsideRecord, setOutsideRecord] = useState(null);
   const notice = startNotice(feeds, takes);
@@ -4390,7 +4391,7 @@ function OverviewPage({ feeds, connectors, marked, filter, query, changedFeeds, 
       </div>
       ${model.countsText && html`<p class="overview-counts">${model.countsText}</p>`}
       ${notice?.completedText && html`<div class="notice outside-banner" role="status"><p>${notice.completedText}</p>
-        <div class="actions"><button class="button" type="button" onClick=${async () => { const answer = await api('/outside/changes'); setOutsideRecords(answer.changes || []); setOutsideList(true); }}>What Changed</button></div>
+        <div class="actions"><button class="button" type="button" onClick=${async () => { const answer = await api('/outside/changes'); setOutsideRecords(answer.changes || []); setWhatChanged(true); }}>What Changed</button></div>
       </div>`}
       ${notice?.chooseText && html`<div class="notice warning outside-banner" role="status"><strong><${Icon} name="alert" />${notice.chooseText}</strong>
         <div class="actions"><button class="button" type="button" onClick=${() => setOutsideList(true)}>Show the List</button></div>
@@ -4415,7 +4416,8 @@ function OverviewPage({ feeds, connectors, marked, filter, query, changedFeeds, 
     </section>
     ${adding && html`<${AddFeedRowSheet} open=${adding.open} connectors=${connectors} feeds=${feeds}
       start=${adding.start} onAdded=${addedRelease} onConnect=${onConnect} onClose=${() => setAdding(null)} />`}
-    ${outsideList && html`<${OutsideListSheet} changes=${outsideRecords || []} onOpen=${(change) => { setOutsideList(false); setOutsideRecord(change); }} onClose=${() => setOutsideList(false)} />`}
+    ${outsideList && html`<${ChangedFeedsSheet} feeds=${notice?.choose || []} onOpen=${(feed) => { setOutsideList(false); onOpen({ name: 'feed', id: feed.id }); }} onClose=${() => setOutsideList(false)} />`}
+    ${whatChanged && html`<${OutsideListSheet} changes=${outsideRecords || []} onOpen=${(change) => { setWhatChanged(false); setOutsideRecord(change); }} onClose=${() => setWhatChanged(false)} />`}
     ${outsideRecord && html`<${OutsideChangeSheet} change=${outsideRecord} onClose=${() => setOutsideRecord(null)} />`}
   </div>`;
 }
@@ -4452,6 +4454,19 @@ function AddMenu({ release, head, from, onOpenForm }) {
 }
 
 // The Welcome page of a collection with no feed (ADR 0260 items 1 to 3). Each
+// The feeds that wait for a choice of the user (ADR 0288 item 10). A row
+// opens the page of the feed, which opens the merge in Review.
+function ChangedFeedsSheet({ feeds, onOpen, onClose }) {
+  const ref = useSheet(true);
+  return html`<dialog ref=${ref} class="sheet small" aria-labelledby="changed-feeds-title" onClose=${onClose}>
+    <header><h2 id="changed-feeds-title">Changed Feeds</h2><button class="button quiet icon-button" type="button" aria-label="Close" onClick=${() => ref.current.close()}>✕</button></header>
+    <div class="body"><div class="group rows">${feeds.map((feed) => html`<button class="link-row" type="button" key=${feed.id} onClick=${() => { ref.current.close(); onOpen(feed); }}><span class="text"><span class="label">${feed.title || 'Untitled feed'}</span></span><span class="go" aria-hidden="true">›</span></button>`)}</div></div>
+    <footer><button class="button" type="button" onClick=${() => ref.current.close()}>Close</button></footer>
+  </dialog>`;
+}
+
+// The records of the changes from outside of the last start (ADR 0307
+// items 11 and 12).
 // row opens a sheet. The page writes nothing.
 function WelcomePage({ connectors, feeds, onAdded }) {
   const [sheet, setSheet] = useState(null);

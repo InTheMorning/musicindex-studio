@@ -375,6 +375,8 @@ code, .mono {
 .field { display: grid; gap: 6px; }
 .field label { font-weight: 600; }
 .required-mark { color: var(--error); }
+.required-legend { margin: 0; color: var(--muted); font-size: var(--text-callout); }
+.required-legend .required-mark { color: var(--error); }
 /* The body of a field: the hint, the input and the error. A field in a
    group puts its label at the left of the body at a wide width (ADR 0029,
    task 014c step 8). */
@@ -396,7 +398,6 @@ code, .mono {
 .field input:not(:where([type="checkbox"])):focus, .field textarea:focus { background: var(--fill); }
 /* A field has a fill and no border (ADR 0029). The border shows the
    error only (ADR 0018). */
-.field input[aria-invalid="true"] { border: 1px solid var(--error); }
 .field-error { color: var(--error); font-size: var(--text-callout); font-weight: 500; }
 .type-panel { display: grid; grid-template-columns: 20px 1fr; gap: 4px 10px; align-items: start; padding: 10px 16px; color: var(--muted); }
 .type-panel > .icon { grid-row: 1 / span 3; width: 20px; height: 20px; }
@@ -417,6 +418,10 @@ code, .mono {
 .change-count { white-space: nowrap; }
 .link-row .changed-label { flex: none; }
 .field.changed-field input:not(:where([type="checkbox"])), .field.changed-field textarea, .field.changed-field select { background: var(--changed-tint); box-shadow: inset 0 0 0 1px var(--changed-edge); }
+.field input[aria-invalid="true"], .field textarea[aria-invalid="true"], .field select[aria-invalid="true"] { box-shadow: inset 0 0 0 2px var(--error); }
+/* A missing field that is also a changed field shows only the red edge, with
+   no teal tint and no teal edge (musicindex ADR 0111 R-REQUIRED-6 item 8). */
+.field.changed-field input:not(:where([type="checkbox"]))[aria-invalid="true"], .field.changed-field textarea[aria-invalid="true"], .field.changed-field select[aria-invalid="true"] { background: var(--fill-soft); box-shadow: inset 0 0 0 2px var(--error); }
 .changed-field .link-row { background-color: var(--changed-tint); box-shadow: inset 0 0 0 1px var(--changed-edge); }
 /* A secret value and its eye button (ADR 0078). The value takes the free
    width. The button stays at the top line of a text area. */

@@ -1,5 +1,6 @@
 // Music Index Studio UI (ADR 0016). Preact and htm, with no build step.
 import { addressAfterBlur } from './address.js';
+import { missingRequired, requiredError } from './required.js';
 import { html, render, useState, useEffect, useLayoutEffect, useCallback, useRef, useContext, createContext } from './vendor/htm-preact-standalone.module.js';
 import { releaseChecklist, feedCheckRow, repairAddresses, guidChangeView, OPEN_ACTIONS } from './feedcheck.js';
 import { pageSequence, settingsTabs, feedTabChangeCounts } from './pages.js';
@@ -533,22 +534,36 @@ function title(error) {
 // A labelled input. `error` is a line of red text below the field (ADR 0018).
 // The label and the input sit in one body div, so that a field in a group
 // can put the label at the left at a wide width (ADR 0029, task 014c).
-export function Field({ id, label, hint, error, children, rootProps, select = false, hintAfter = false, labelHidden = false, ...input }) {
-  const described = [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(' ');
+export function Field({ id, label, hint, error, children, rootProps, select = false, hintAfter = false, labelHidden = false, mark = true, ...input }) {
+  const required = !!input.required;
+  const [visited, setVisited] = useState(false);
+  const missing = required && missingRequired(input.value, visited);
+  const missingError = missing ? requiredError(label) : null;
+  const shownError = error || missingError;
+  const described = [hint && `${id}-hint`, error && `${id}-error`, missingError && `${id}-required-error`, input['aria-describedby']].filter(Boolean).join(' ');
+  const fieldLabel = required && mark ? html`${label} <span class="required-mark" aria-hidden="true">*</span>` : label;
+  const onBlur = (event) => { setVisited(true); input.onBlur?.(event); };
+  const onInput = (event) => { setVisited(event.target.value === ''); input.onInput?.(event); };
+  const control = { ...input, required: required || undefined, onBlur, onInput, 'aria-invalid': shownError ? 'true' : undefined, 'aria-describedby': described || undefined };
   return html`<div class="field" ...${rootProps}>
-    <label for=${id} class=${labelHidden ? 'visually-hidden' : undefined}>${label}</label>
+    <label for=${id} class=${labelHidden ? 'visually-hidden' : undefined}>${fieldLabel}</label>
     <div class="field-body">
       ${hint && !hintAfter && html`<span class="hint" id=${`${id}-hint`}>${hint}</span>`}
       ${select
-        ? html`<select id=${id} aria-invalid=${error ? 'true' : undefined} aria-describedby=${described || undefined} ...${input}>${children}</select>`
+        ? html`<select id=${id} ...${control}>${children}</select>`
         : input.type === 'search'
-          ? html`<${SearchInput} id=${id} aria-invalid=${error ? 'true' : undefined} aria-describedby=${described || undefined} ...${input} />`
-          : html`<input id=${id} aria-invalid=${error ? 'true' : undefined} aria-describedby=${described || undefined} ...${input} />`}
+          ? html`<${SearchInput} id=${id} ...${control} />`
+          : html`<input id=${id} ...${control} />`}
       ${hint && hintAfter && html`<span class="hint" id=${`${id}-hint`}>${hint}</span>`}
       ${error && html`<span class="field-error" id=${`${id}-error`}>${error}</span>`}
+      ${missingError && html`<span class="field-error" id=${`${id}-required-error`}>${missingError}</span>`}
       ${!select && children}
     </div>
   </div>`;
+}
+
+export function RequiredLegend() {
+  return html`<p class="required-legend"><span class="required-mark" aria-hidden="true">*</span> Required</p>`;
 }
 
 // A search input with a search icon at its start, as on musicindex.org.
@@ -568,13 +583,13 @@ export function SearchField({ label, value, onInput }) {
 // native picker. `value` and `onChange` use RFC 3339 text, or null for no
 // time. `sourceText` is the date text of the feed that the core cannot read.
 // `note` is an optional hint below the zone hint.
-export function DateTimeField({ id, label, value, onChange, required = false, sourceText = null, note = null, changed = false }) {
+export function DateTimeField({ id, label, value, onChange, required = false, mark = true, sourceText = null, note = null, changed = false }) {
   const unread = !value && sourceText;
   const hint = unread
     ? unreadDateHint(sourceText)
     : zoneHint(value, Intl.DateTimeFormat().resolvedOptions().timeZone, new Date());
   return html`<${Field} id=${id} label=${label} rootProps=${{ class: changed ? 'field changed-field' : 'field' }} type="datetime-local" value=${isoToLocalInput(value)}
-    required=${required} aria-describedby=${`${id}-zone`}
+    required=${required} mark=${mark} aria-describedby=${`${id}-zone`}
     onInput=${(e) => {
       // A value that the user has not completed is empty. It must not remove the time.
       if (e.target.validity.badInput) return;
@@ -647,15 +662,22 @@ export function SecretInput({ id, name, rows, ...input }) {
 
 // A field of a secret value: a Field with a SecretInput (ADR 0078 item 7).
 // `name` completes "Show …" and "Hide …". Its default is the label.
-export function SecretField({ id, label, name, hint, error, children, rootProps, ...input }) {
-  const described = [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(' ');
+export function SecretField({ id, label, name, hint, error, children, rootProps, mark = true, ...input }) {
+  const required = !!input.required;
+  const [visited, setVisited] = useState(false);
+  const missingError = required && missingRequired(input.value, visited) ? requiredError(label) : null;
+  const shownError = error || missingError;
+  const described = [hint && `${id}-hint`, error && `${id}-error`, missingError && `${id}-required-error`].filter(Boolean).join(' ');
+  const onBlur = (event) => { setVisited(true); input.onBlur?.(event); };
+  const onInput = (event) => { setVisited(event.target.value === ''); input.onInput?.(event); };
   return html`<div class="field" ...${rootProps}>
-    <label for=${id}>${label}</label>
+    <label for=${id}>${label}${required && mark && html` <span class="required-mark" aria-hidden="true">*</span>`}</label>
     <div class="field-body">
       ${hint && html`<span class="hint" id=${`${id}-hint`}>${hint}</span>`}
       <${SecretInput} id=${id} name=${name || label.replace(/ \(optional\)$/, '').replace(/^./, (c) => c.toLowerCase())}
-        aria-invalid=${error ? 'true' : undefined} aria-describedby=${described || undefined} ...${input} />
+        ...${input} required=${required || undefined} aria-invalid=${shownError ? 'true' : undefined} aria-describedby=${described || undefined} onBlur=${onBlur} onInput=${onInput} />
       ${error && html`<span class="field-error" id=${`${id}-error`}>${error}</span>`}
+      ${missingError && html`<span class="field-error" id=${`${id}-required-error`}>${missingError}</span>`}
       ${children}
     </div>
   </div>`;
@@ -796,6 +818,7 @@ function CreateVault({ onDone }) {
     });
   };
   return html`<form class="form" onSubmit=${submit} noValidate>
+    <${RequiredLegend} />
     <div><h1>Protect your keys</h1>
       <p>This step keeps a secret, so Studio makes a vault for it first. Only your passphrase opens the vault.</p></div>
     <${SecretField} id="passphrase" label="Passphrase" autocomplete="new-password" required
@@ -850,6 +873,7 @@ function LocalHostForm({ onAdded, startRoot = '', submitLabel = 'Add the Folder'
   };
   const hostError = splitError(error, ['invalid_config', 'folder_not_found']);
   return html`<form class="form" onSubmit=${submit}>
+    <${RequiredLegend} />
     <${Field} id="host-name" label="Name (optional)" hint="Studio uses the folder name when you leave this empty."
       value=${name} onInput=${(e) => setName(e.target.value)} />
     <${Field} id="host-root" label="Folder" required placeholder="/home/me/feeds"
@@ -877,6 +901,7 @@ function ManualHostForm({ onAdded, submitLabel = 'Add the File Host', busyLabel 
   };
   return html`<form class="form" onSubmit=${submit}>
     <p class="hint">${HOST_STEP.manual}</p>
+    <${RequiredLegend} />
     <${Field} id="manual-host-name" label="Name" required value=${name} onInput=${(event) => setName(event.target.value)} />
     <label class="check"><input type="checkbox" checked=${keepsAddress} onChange=${(event) => setKeepsAddress(event.target.checked)} />
       This site keeps the address when I replace a file</label>
@@ -964,6 +989,7 @@ function S3HostForm({ onAdded, submitLabel = 'Add the Bucket', busyLabel = 'Test
     return html`<${CreateVault} onDone=${(key) => { setNeedVault(false); if (key) setRecoveryKey(key); else send(); }} />`;
   }
   return html`<form class="form" onSubmit=${submit}>
+    <${RequiredLegend} />
     <${Field} id="s3-name" label="Name (optional)" hint="Studio uses the bucket name when you leave this empty."
       value=${values.name} onInput=${set('name')} />
     <${Field} id="s3-endpoint" label="Endpoint address" type="url" required
@@ -1100,6 +1126,7 @@ function SftpHostForm({ onAdded, submitLabel = 'Accept and Add the Server', busy
     </form>`;
   }
   return html`<form class="form" onSubmit=${submit}>
+    <${RequiredLegend} />
     <${Field} id="sftp-name" label="Name (optional)" hint="Studio uses the host name when you leave this empty."
       value=${values.name} onInput=${set('name')} />
     <${Field} id="sftp-host" label="Server" required placeholder="sftp.example.com" autocomplete="off"
@@ -1851,7 +1878,7 @@ function MakeFeedForm({ connectors, feeds, startType, start = {}, onAdded, onKin
       && html`<p class="hint">${`The payments go to the recipients of ${copyPreview.title || ''}. Examine them on the tab Payments before the write.`}</p>`}
     <div class="actions"><button class="button primary" type="submit" disabled=${busy || !ready}>
       ${busy ? fields.busyLabel : fields.button}</button></div>`;
-  const titleField = html`<${Field} id="make-title" label=${typeNameFocus ? html`${fields.titleLabel} <span class="required-mark" aria-hidden="true">*</span>` : fields.titleLabel} required
+  const titleField = html`<${Field} id="make-title" label=${fields.titleLabel} required
       hint=${typeNameFocus ? typeNameLine : undefined} autofocus=${typeNameFocus}
       value=${title} onInput=${(e) => setTitle(e.target.value)} />`;
   const authorField = fields.authorLabel !== null && html`<${Field} id="make-author" label=${fields.authorLabel} required
@@ -1870,7 +1897,7 @@ function MakeFeedForm({ connectors, feeds, startType, start = {}, onAdded, onKin
         lead=${html`<${ParentCard} card=${card} onChange=${() => setChoosing(true)} />`}
         musicindexFirst=${true}
         musicindex=${{ title: 'Find on Music Index', summary: '', onOpen: () => setFinding(true) }}
-        fields=${html`<div class="form">${titleField}
+        fields=${html`<div class="form"><${RequiredLegend} />${titleField}
           <${ChoiceSelect} id="make-kind" label="Kind" value=${releaseKind} options=${RELEASE_KINDS}
             hint="Studio shows this kind. The feed file has no tag for it." onChange=${setReleaseKind} />
           ${authorField}${hostField}${feedFile}</div>`}
@@ -1879,6 +1906,7 @@ function MakeFeedForm({ connectors, feeds, startType, start = {}, onAdded, onKin
       ${findSheet}`;
   }
   return html`<form class="form" onSubmit=${submit}>
+    <${RequiredLegend} />
     <div class="group rows">${findRow}</div>
     ${makeTypeVisible(type, start.role) && html`<${ChoiceSelect} id="make-type" label="Type" value=${type} options=${MAKE_TYPES} onChange=${setType} />`}
     ${hostField}
@@ -1958,7 +1986,7 @@ function AddFeedForm({ connectors, onAdded }) {
       </div>
     </div>`}
     ${typing
-      ? html`<${Field} id="feed-path" label="Feed file" required placeholder="album/feed.xml"
+      ? html`${connectors.length > 1 && html`<${RequiredLegend} />`}<${Field} id="feed-path" label="Feed file" required mark=${connectors.length > 1} placeholder="album/feed.xml"
           hint="The path of the feed file in the folder of the file host."
           error=${feedError.field} value=${path} onInput=${(e) => setPath(e.target.value)} />`
       : html`<button class="button link" type="button" onClick=${() => setTyping(true)}>The File Is Not in the List</button>`}
@@ -2180,7 +2208,7 @@ function LibrarySheet({ defaultRoot, onDone }) {
     <${Brand} />
     <div><h1>Where Studio keeps your releases</h1>
       <p>Studio keeps one folder for each release here: its feed file, its images and its audio files.</p></div>
-    <${Field} id="library-path" label="Folder" required value=${path} onInput=${(e) => setPath(e.target.value)}>
+    <${Field} id="library-path" label="Folder" required mark=${false} value=${path} onInput=${(e) => setPath(e.target.value)}>
       ${inDesktopApp() && html`<button class="button" type="button" onClick=${chooseFolder} disabled=${busy}>Choose Folder…</button>`}
     </${Field}>
     <${ErrorNotice} error=${error} action="Studio could not set up the library." onRetry=${retry} />
@@ -2206,7 +2234,7 @@ function Unlock({ onUnlocked, startUnlockFailed }) {
     <${Brand} />
     <div><h1>Unlock Studio</h1><p>Your passphrase opens the vault with the keys of your file hosts.</p></div>
     ${startUnlockFailed && html`<p class="notice" role="status">Studio could not open the vault from the keyring of this computer. Enter the passphrase.</p>`}
-    <${SecretField} id="unlock" label="Passphrase" autocomplete="current-password" required autofocus
+    <${SecretField} id="unlock" label="Passphrase" autocomplete="current-password" required mark=${false} autofocus
       error=${unlockError.field} value=${passphrase} onInput=${(e) => setPassphrase(e.target.value)} />
     <${ErrorNotice} error=${unlockError.other} />
     <div class="actions"><button class="button primary" type="submit" disabled=${busy || !passphrase}>${busy ? 'Unlocking…' : 'Unlock'}</button></div>
@@ -3028,6 +3056,7 @@ function LibraryPanel({ draft, draftState, changed, causes }) {
     <h2>Library</h2><div class="group settings-group">
     ${!serverMode && html`<dl class="facts"><dt>Folder</dt><dd class="mono" data-fit-allow-break>${library.root}</dd></dl>`}
     <div class="form">
+        <${RequiredLegend} />
         <${Field} id="limit-max" label="Largest download, in MB" inputmode="numeric" required
           error=${causes.libraryMax} value=${maxMb} onInput=${(e) => updateMax(e.target.value)}>
           <${SettingsUndo} pending=${changed('libraryMax')} label="Largest download, in MB" target="limit-max" onUndo=${() => updateMax(draftState.saved.libraryMax)} /><//>
@@ -3172,7 +3201,7 @@ function ConnectedAppsPanel() {
     </div>`}
     ${adding
       ? html`<form class="form" onSubmit=${make}>
-          <${Field} id="app-name" label="Name of the app" required autocomplete="off"
+          <${Field} id="app-name" label="Name of the app" required mark=${false} autocomplete="off"
             hint="A name for this computer or this copy of the app."
             value=${name} onInput=${(e) => setName(e.target.value)} />
           <div class="actions">
@@ -3294,7 +3323,8 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
     </header>
     ${editing
       ? html`<form class="form" onSubmit=${save}>
-          <${Field} id=${`host-${connector.id}-name`} label="Name" required
+          ${!isManual && html`<${RequiredLegend} />`}
+          <${Field} id=${`host-${connector.id}-name`} label="Name" required mark=${!isManual}
             value=${name} onInput=${(e) => setName(e.target.value)} />
           ${isNostr && html`${isNsite && html`<${AreaField} id=${`host-${connector.id}-relays`} label="Relays"
               error=${nostrErrors.fields.relays} value=${relays} onInput=${(e) => setRelays(e.target.value)} />`}
@@ -3308,7 +3338,7 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
             value=${baseUrl} onInput=${(e) => setBaseUrl(e.target.value)} />`}
           ${!isNostr && !isManual && html`<${ErrorNotice} error=${addressError.other} />`}
           <div class="actions">
-            <button class="button primary" type="submit" disabled=${busy}>${busy ? 'Saving…' : 'Save'}</button>
+            <button class="button primary" type="submit" disabled=${busy || !name.trim()}>${busy ? 'Saving…' : 'Save'}</button>
             <button class="button" type="button" disabled=${busy} onClick=${() => setEditing(false)}>Cancel</button>
           </div>
         </form>`
@@ -4422,6 +4452,19 @@ function OverviewPage({ feeds, connectors, marked, filter, query, changedFeeds, 
   </div>`;
 }
 
+// The feeds that wait for a choice of the user (ADR 0288 item 10). A row
+// opens the page of the feed, which opens the merge in Review.
+function ChangedFeedsSheet({ feeds, onOpen, onClose }) {
+  const ref = useSheet(true);
+  return html`<dialog ref=${ref} class="sheet small" aria-labelledby="changed-feeds-title" onClose=${onClose}>
+    <header><h2 id="changed-feeds-title">Changed Feeds</h2><button class="button quiet icon-button" type="button" aria-label="Close" onClick=${() => ref.current.close()}>✕</button></header>
+    <div class="body"><div class="group rows">${feeds.map((feed) => html`<button class="link-row" type="button" key=${feed.id} onClick=${() => { ref.current.close(); onOpen(feed); }}><span class="text"><span class="label">${feed.title || 'Untitled feed'}</span></span><span class="go" aria-hidden="true">›</span></button>`)}</div></div>
+    <footer><button class="button" type="button" onClick=${() => ref.current.close()}>Close</button></footer>
+  </dialog>`;
+}
+
+// The records of the changes from outside of the last start (ADR 0307
+// items 11 and 12).
 function OutsideListSheet({ changes, onOpen, onClose }) {
   const ref = useSheet(true);
   return html`<dialog ref=${ref} class="sheet small" aria-labelledby="outside-list-title" onClose=${onClose}>
@@ -4454,19 +4497,6 @@ function AddMenu({ release, head, from, onOpenForm }) {
 }
 
 // The Welcome page of a collection with no feed (ADR 0260 items 1 to 3). Each
-// The feeds that wait for a choice of the user (ADR 0288 item 10). A row
-// opens the page of the feed, which opens the merge in Review.
-function ChangedFeedsSheet({ feeds, onOpen, onClose }) {
-  const ref = useSheet(true);
-  return html`<dialog ref=${ref} class="sheet small" aria-labelledby="changed-feeds-title" onClose=${onClose}>
-    <header><h2 id="changed-feeds-title">Changed Feeds</h2><button class="button quiet icon-button" type="button" aria-label="Close" onClick=${() => ref.current.close()}>✕</button></header>
-    <div class="body"><div class="group rows">${feeds.map((feed) => html`<button class="link-row" type="button" key=${feed.id} onClick=${() => { ref.current.close(); onOpen(feed); }}><span class="text"><span class="label">${feed.title || 'Untitled feed'}</span></span><span class="go" aria-hidden="true">›</span></button>`)}</div></div>
-    <footer><button class="button" type="button" onClick=${() => ref.current.close()}>Close</button></footer>
-  </dialog>`;
-}
-
-// The records of the changes from outside of the last start (ADR 0307
-// items 11 and 12).
 // row opens a sheet. The page writes nothing.
 function WelcomePage({ connectors, feeds, onAdded }) {
   const [sheet, setSheet] = useState(null);
@@ -4567,7 +4597,7 @@ function StartSheet({ path, connectors, feeds, onAdded, onClose }) {
       })}</ol>
       ${step === 'name'
         ? html`<form class="form" onSubmit=${next}>
-            <${Field} id="start-name" label=${text.nameLabel} required value=${name} onInput=${(e) => setName(e.target.value)} />
+            <${Field} id="start-name" label=${text.nameLabel} required mark=${false} value=${name} onInput=${(e) => setName(e.target.value)} />
             ${text.hint && html`<p class="hint">${text.hint}</p>`}
             <div class="actions"><button class="button" type="button" onClick=${() => ref.current.close()}>Cancel</button>
               <button class="button primary" type="submit" disabled=${busy || name.trim() === ''}>Continue</button></div>
@@ -5440,6 +5470,7 @@ function SignInPage({ onDone, onSignUp, onRecovery }) {
   return html`<main class="center"><form class="card" onSubmit=${submit}>
     <${Brand} />
     <div><h1>Sign in</h1></div>
+    <${RequiredLegend} />
     <${Field} id="sign-in-email" label="Email address" type="email" autocomplete="username" required autofocus
       value=${email} onInput=${(e) => setEmail(e.target.value)} />
     <${SecretField} id="sign-in-passphrase" label="Passphrase" autocomplete="current-password" required
@@ -5477,6 +5508,7 @@ function RecoveryPage({ onDone, onBack }) {
     <${Brand} />
     <div><h1>Sign in with the recovery key</h1>
       <p>Give the email address or the public key of the account, and the recovery key.</p></div>
+    <${RequiredLegend} />
     <${Field} id="recovery-account" label="Email address or npub" autocomplete="username" required autofocus
       value=${account} onInput=${(e) => setAccount(e.target.value)} />
     <${SecretField} id="recovery-key" label="Recovery key" autocomplete="off" required
@@ -5538,7 +5570,7 @@ function AddMethodPage() {
     <div><h1>Add a sign-in method</h1>
       <p>The recovery key opened the vault. Add a new way to sign in before you continue.</p></div>
     ${choices.includes('passphrase') && html`<form class="form" onSubmit=${byPassphrase} noValidate>
-      <${SecretField} id="add-method-passphrase" label="New passphrase" autocomplete="new-password" required autofocus
+      <${SecretField} id="add-method-passphrase" label="New passphrase" autocomplete="new-password" required mark=${false} autofocus
         value=${passphrase} onInput=${(e) => setPassphrase(e.target.value)} error=${passError}>
         <${Meter} strength=${strength} />
       <//>
@@ -5592,6 +5624,7 @@ function SignUpPage({ signup, onDone, onSignIn, onImport }) {
     <${Brand} />
     <div><h1>Make an account</h1>
       <p>Your passphrase opens the vault with the keys of your file hosts.</p></div>
+    <${RequiredLegend} />
     <${Field} id="sign-up-email" label="Email address" type="email" autocomplete="username" required autofocus
       error=${emailError} value=${email} onInput=${(e) => setEmail(e.target.value)} />
     ${needInvite && html`<${Field} id="sign-up-invite" label="Invite code" autocomplete="off" required
@@ -5689,7 +5722,7 @@ function UnlockSheet({ session, reason, onDone }) {
       ${methods.includes('passphrase') && html`<form class="form" onSubmit=${byPassphrase}>
         ${session && session.email && html`<input class="visually-hidden" type="email" autocomplete="username" value=${session.email}
           readonly tabindex="-1" aria-hidden="true" />`}
-        <${SecretField} id="unlock-sheet-passphrase" label="Passphrase" autocomplete="current-password" required autofocus
+        <${SecretField} id="unlock-sheet-passphrase" label="Passphrase" autocomplete="current-password" required mark=${false} autofocus
           error=${passError.field} value=${passphrase} onInput=${(e) => setPassphrase(e.target.value)} />
         <div class="actions"><button class="button primary" type="submit" disabled=${busy || !passphrase}>${busy ? 'Unlocking…' : 'Unlock'}</button></div>
       </form>`}
@@ -6598,6 +6631,7 @@ function ImportFlow({ signup, onDone, onBack }) {
   };
 
   const view = check && importOpenView(check, { server, hasNip07: !!window.nostr, mode });
+  const requiredFieldCount = Number(!!view?.needsEmail) + Number(view?.secret === 'passphrase' || view?.secret === 'recovery');
   const finish = async (credential) => {
     const body = { ...credential };
     if (view.needsEmail && (credential.passphrase !== undefined || credential.recovery_key !== undefined)) {
@@ -6643,7 +6677,7 @@ function ImportFlow({ signup, onDone, onBack }) {
     const row = sending && { label: sending.name, summary: sending.checking ? CHECKING_TEXT : sendingText(sending.sent, sending.size) };
     return html`<${ImportShell} title="Import an account" intro=${importSelectText(server)} onClose=${onBack}>
       <div class="form">
-        ${needInvite && html`<${Field} id="import-invite" label="Invite code" autocomplete="off" required
+        ${needInvite && html`<${Field} id="import-invite" label="Invite code" autocomplete="off" required mark=${false}
           value=${invite} onInput=${(e) => setInvite(e.target.value)} />`}
         <input ref=${picker} type="file" accept=".tar,application/x-tar" hidden onChange=${choose} />
         <div class=${dropAreaClass(accountDrop.over, accountBusy)} ...${accountDrop.handlers}>
@@ -6663,13 +6697,14 @@ function ImportFlow({ signup, onDone, onBack }) {
 
   return html`<${ImportShell} title="Open the vault of the file" intro=${view.intro} onClose=${leave}>
     <form class="form" onSubmit=${submit}>
+      ${requiredFieldCount > 1 && html`<${RequiredLegend} />`}
       <div class="group rows">${importFacts(check).map((fact) => html`<div key=${fact.label} class="link-row static">
         <span class="text"><span class="label">${fact.label}</span><span class="summary">${fact.summary}</span></span></div>`)}</div>
-      ${view.needsEmail && html`<${Field} id="import-email" label="Email address" type="email" autocomplete="username" required
+      ${view.needsEmail && html`<${Field} id="import-email" label="Email address" type="email" autocomplete="username" required mark=${requiredFieldCount > 1}
         value=${email} onInput=${(e) => setEmail(e.target.value)} />`}
-      ${view.secret === 'passphrase' && html`<${SecretField} id="import-passphrase" label="Passphrase" autocomplete="current-password" required autofocus
+      ${view.secret === 'passphrase' && html`<${SecretField} id="import-passphrase" label="Passphrase" autocomplete="current-password" required mark=${requiredFieldCount > 1} autofocus
         value=${passphrase} onInput=${(e) => setPassphrase(e.target.value)} />`}
-      ${view.secret === 'recovery' && html`<${SecretField} id="import-recovery-key" label="Recovery key" autocomplete="off" required autofocus
+      ${view.secret === 'recovery' && html`<${SecretField} id="import-recovery-key" label="Recovery key" autocomplete="off" required mark=${requiredFieldCount > 1} autofocus
         value=${recoveryKey} onInput=${(e) => setRecoveryKey(e.target.value)} />`}
       ${view.primary && html`<div class="actions"><button class="button primary" type="submit"
         disabled=${open.busy || (view.secret === 'passphrase' ? !passphrase : !recoveryKey.trim()) || (view.needsEmail && !email.trim())}>${open.busy ? 'Opening the Vault…' : view.primary}</button></div>`}

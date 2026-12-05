@@ -15,7 +15,7 @@ function personHistory(id) {
   return personHistories.get(key);
 }
 import { PickerLayout, FindOneSheet, PickFold, RowList, TakenTag, useFieldList } from './pickers.js';
-import { LoadErrorNotice, api, repairOnBlur, assetMode, askConfirm, Bar, SortMenu, LetterBar, useLeaveGuard, ChoiceSelect, CopyButton, Icon, RoleMenu, ErrorNotice, FeedCheckRow, Field, SearchField, useAction, useImage, PageTabs } from './app.js';
+import { LoadErrorNotice, api, repairOnBlur, assetMode, askConfirm, Bar, SortMenu, LetterBar, useLeaveGuard, ChoiceSelect, CopyButton, Icon, RoleMenu, ErrorNotice, FeedCheckRow, Field, RequiredLegend, SearchField, useAction, useImage, PageTabs } from './app.js';
 import { AddressRow } from './addressrow.js';
 import { CONFIRMS } from './confirms.js';
 import { pageSequence, personTabs } from './pages.js';
@@ -374,6 +374,7 @@ function CheckSuggestionForm({ suggestion, people, feeds, titles, go, onCancel, 
     </header>
     <div class="body">
       <div class="group rows">
+        ${state.personId === NEW_PERSON && html`<${RequiredLegend} />`}
         ${state.showPerson && html`<${ChoiceSelect} id="check-person" label="Person" value=${state.personId} placeholder="Select a person" options=${checkSheetChoices(people)}
           hint=${checkSheetHint(suggestion, state.personId)} onChange=${(personId) => updateState({ ...state, personId })} />`}
         ${state.personId === NEW_PERSON && html`<${Field} id="check-name" label="Name" required value=${state.name}
@@ -437,7 +438,7 @@ function AddPersonForm({ fields, setFields, view, pendingLink, setPendingLink, o
     });
   };
   const update = (key, value) => setFields((current) => ({ ...current, [key]: value }));
-  const fieldRows = html`<div class="group rows">
+  const fieldRows = html`<div class="group rows"><${RequiredLegend} />
     <${Field} id="add-person-name" label="Name" required value=${fields.name} onInput=${(event) => update('name', event.target.value)} />
     <${Field} id="add-person-picture" label="Picture address" value=${fields.img} onInput=${(event) => update('img', event.target.value)} />
     <${Field} id="add-person-information" label="Website" value=${fields.href} onInput=${(event) => update('href', event.target.value)} />
@@ -609,10 +610,11 @@ function LinkForm({ kind, personId, edit = null, onCancel, onAdded }) {
   };
   const addressId = addressField(values.recipient_type);
   const addressIssue = kind === 'wallets' && String(values[addressId] || '').trim() !== '' && addressProblem(values.recipient_type, values[addressId]);
-  const fields = html`<div class="group rows">${linkFields(kind, values).map((f) => (f.select
+  const linkRows = linkFields(kind, values);
+  const fields = html`<div class="group rows">${linkRows.some((f) => f.required) && linkRows.length > 1 && html`<${RequiredLegend} />`}${linkRows.map((f) => (f.select
     ? html`<${ChoiceSelect} key=${f.id} id=${`link-${f.id}`} label=${f.label} value=${values[f.id]} options=${f.select}
         onChange=${(v) => set(f.id, v)} />${kind === 'wallets' && html`<${TypePanel} type=${values.recipient_type} />`}`
-    : html`<${Field} key=${f.id} id=${`link-${f.id}`} label=${f.label} hint=${f.hint} required=${!!f.required}
+    : html`<${Field} key=${f.id} id=${`link-${f.id}`} label=${f.label} hint=${f.hint} required=${!!f.required} mark=${linkRows.length > 1}
         error=${f.id === addressId && addressIssue ? addressIssue.reason : null}
         value=${values[f.id]} onInput=${(e) => set(f.id, e.target.value)}>${f.id === addressId && html`<${UseTypeButton} problem=${addressIssue}
         onUse=${(next) => setValues((current) => takeOtherType(current, 'recipient_type', next))} />`}</${Field}>`))}
@@ -1863,14 +1865,15 @@ function WalletForm({ kind, recipient, uses, feeds, go }) {
         onInput=${(e) => set({ name: e.target.value })} /></div>`}
       ${kind === 'use_lnaddress' && html`<div class="group rows">
         ${asks && field === null && html`<p class="hint" role="status">Studio looks for LNURL addresses of this wallet…</p>`}
+        ${field && field.menu && choice === OTHER_ADDRESS && html`<${RequiredLegend} />`}
         ${field && field.menu && html`<${ChoiceSelect} id="op-suggestion" label="LNURL address" value=${choice}
           options=${field.options} hint=${field.hints[choice]} onChange=${choose} />`}
-        ${!(field && field.menu && choice !== OTHER_ADDRESS) && html`<${Field} id="op-address" label=${field && field.menu ? 'Other address' : 'LNURL address'} required
+        ${!(field && field.menu && choice !== OTHER_ADDRESS) && html`<${Field} id="op-address" label=${field && field.menu ? 'Other address' : 'LNURL address'} required mark=${!!(field && field.menu)}
           hint=${field && field.hint ? `${field.hint} The address must pay the same wallet. Studio checks it.` : 'The address must pay the same wallet. Studio checks it.'}
           value=${fields.address} onInput=${(e) => set({ address: e.target.value })} />`}
       </div>`}
-      ${kind === 'change_address' && html`<div class="group rows">${typeMenu}${addressFields}</div>`}
-      ${adding && html`<div class="group rows"><${ChoiceSelect} id="op-owner" label="Artist or label" value=${fields.owner} onChange=${chooseOwner}
+      ${kind === 'change_address' && html`<div class="group rows"><${RequiredLegend} />${typeMenu}${addressFields}</div>`}
+      ${adding && html`<div class="group rows"><${RequiredLegend} /><${ChoiceSelect} id="op-owner" label="Artist or label" value=${fields.owner} onChange=${chooseOwner}
           placeholder="Select an artist or label" options=${memberChoices(feeds)} />
         <${Field} id="op-percent" label="Percentage" type="number" min="1" max="99" step="1" required
           hint="The share of the new recipient, from 1 to 99." value=${fields.percent} onInput=${(e) => set({ percent: e.target.value })} /></div>
@@ -1958,9 +1961,9 @@ function WalletPersonForm({ recipient, go, onCancel }) {
       <button class="button quiet icon-button" type="button" aria-label="Close" onClick=${onCancel}>✕</button>
     </header>
     <div class="body">
-      ${state && html`<div class="group rows">${state.showPerson && html`<${ChoiceSelect} id="wallet-person" label="Person" value=${state.personId} placeholder="Select a person"
+      ${state && html`<div class="group rows">${state.personId === NEW_PERSON && state.showPerson && html`<${RequiredLegend} />`}${state.showPerson && html`<${ChoiceSelect} id="wallet-person" label="Person" value=${state.personId} placeholder="Select a person"
           options=${checkSheetChoices(people || [])} onChange=${(personId) => setState({ ...state, personId })} />`}
-        ${state.personId === NEW_PERSON && html`<${Field} id="wallet-person-name" label="Name" required value=${state.name}
+        ${state.personId === NEW_PERSON && html`<${Field} id="wallet-person-name" label="Name" required mark=${!!state.showPerson} value=${state.name}
           onInput=${(e) => setState({ ...state, name: e.target.value })} />`}</div>
       `}
       <div class="group">${row.lines.map((line, i) => html`<div class="link-row static" key=${i}><span class="text">

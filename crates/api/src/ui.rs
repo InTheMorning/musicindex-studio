@@ -17,6 +17,11 @@ const FILES: &[(&str, &str, &[u8])] = &[
         include_bytes!("../ui/app.js"),
     ),
     (
+        "required.js",
+        "text/javascript; charset=utf-8",
+        include_bytes!("../ui/required.js"),
+    ),
+    (
         "errors.js",
         "text/javascript; charset=utf-8",
         include_bytes!("../ui/errors.js"),

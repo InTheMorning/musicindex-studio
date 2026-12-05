@@ -134,6 +134,13 @@ export function overflows({ controls = 'button, [role=button], [role=radio], [ro
 // overflow value that is not `visible` cuts the box on the axis of that value.
 // A control with no visible part, such as a row below the end of a scroll area,
 // is not in the list.
+// The pinned box of a control is the nearest ancestor or self with the computed
+// position `fixed` or `sticky`. A pair of controls with two different pinned boxes is
+// not in the list, because the overlap changes when the page scrolls. For example,
+// a page button scrolls below a sticky toolbar. A control with no pinned box has a
+// different pinned box from a control in a toolbar. Two controls in one toolbar are
+// in the list. Two controls in two different boxes with the position `fixed` are
+// also in the list, because a scroll does not move the two boxes.
 export function overlaps({ controls = 'button, a, input, select, textarea, [role=button], [role=radio], [role=tab]' } = {}) {
   const shown = (e) => (e.checkVisibility ? e.checkVisibility() : !!e.offsetParent);
   const label = (e) => (e.getAttribute('aria-label') || e.textContent || e.getAttribute('placeholder') || '').trim().replace(/\s+/g, ' ').slice(0, 40) || e.outerHTML.slice(0, 70);
@@ -175,6 +182,13 @@ export function overlaps({ controls = 'button, a, input, select, textarea, [role
     }
     return { left, right, top, bottom };
   };
+  const pinned = (e) => {
+    for (let a = e; a; a = a.parentElement) {
+      const p = getComputedStyle(a).position;
+      if (p === 'fixed' || p === 'sticky') return { box: a, fixed: p === 'fixed' };
+    }
+    return { box: null, fixed: false };
+  };
   const items = [];
   for (const e of document.querySelectorAll(controls)) {
     if (!shown(e)) continue;
@@ -182,7 +196,7 @@ export function overlaps({ controls = 'button, a, input, select, textarea, [role
     if (r.width === 0 || r.height === 0 || under(e, r)) continue;
     const box = clip(e, content(e, r));
     if (box.right - box.left <= 0 || box.bottom - box.top <= 0) continue;
-    items.push({ e, r, box });
+    items.push({ e, r, box, pin: pinned(e) });
   }
   const found = [];
   for (let i = 0; i < items.length; i++) {
@@ -190,6 +204,7 @@ export function overlaps({ controls = 'button, a, input, select, textarea, [role
       const a = items[i];
       const b = items[j];
       if (a.e.contains(b.e) || b.e.contains(a.e)) continue;
+      if (a.pin.box !== b.pin.box && !(a.pin.fixed && b.pin.fixed)) continue;
       const c = cross(a.box, b.box);
       if (c.width <= 1 || c.height <= 1) continue;
       found.push({ fault: 'overlap', text: `"${label(a.e)}" and "${label(b.e)}"`, detail: `${Math.round(c.width)} x ${Math.round(c.height)} px` });

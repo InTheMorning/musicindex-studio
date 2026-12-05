@@ -14,8 +14,8 @@ import { fileURLToPath } from 'node:url';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const copy = join(root, 'tools/fit-check.mjs');
 const lib = join(root, '../musicindex-lib');
-const commit = '4424c20';
-const sha256 = '997e92ef58dbb683797fa8daee7706234fe77adeafc9af2621c34f907f96867a';
+const commit = '3701708';
+const sha256 = '972071cefca54fa52784affb30fb5d69ccbebad17f80e38ed5f0f419a2706335';
 const fix = `musicindex ADR 0065 R-FIT-5 item 3: tools/fit-check.mjs must have the bytes of fit/web/fit-check.mjs at musicindex-lib commit ${commit}.\n`
   + 'Do not change the copy. Change the module in musicindex-lib, then copy it again and record the new commit and hash in this test.';
 

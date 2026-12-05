@@ -60,7 +60,7 @@ Select a track in the outline or on the release page.
 The track page has five tabs: **Track**, **Credits**, **Lyrics**, **Payments** and **More**.
 Select a tab to show its section.
 
-- **Track** has two groups. **This track** has **Title**, **Artwork**, **Description** and **Publication date**, in that sequence.
+- **Track** has two blocks, each with its heading above the fields. **This track** has **Title**, **Artwork**, **Description** and **Publication date**, in that sequence.
   Select the date and time with your system picker, in your local time.
   **Files** has the audio address, player and **Properties**, then the music video.
 - **Credits**. Select **Use the release credits** or **Credits for this track**. Support links are also here.

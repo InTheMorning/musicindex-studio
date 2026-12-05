@@ -3,7 +3,7 @@
 Plan: [Studio v1 phase plan](../plans/studio-v1-phase-plan.md).
 Decision: [ADR 0314](../adr/0314-each-group-is-its-own-block.md) items 1 to 5.
 
-Status: Open.
+Status: Packet 293a is implemented. Verification is recorded below.
 
 ## Base components
 
@@ -45,3 +45,10 @@ Visual:
 - Write prose under the STE skill at `/home/citizen/.agents/skills/asd-ste100/SKILL.md`.
 - Do not commit. Leave the change in the working tree and report it. The main session reads the diff, runs the checks and commits.
 - Stop and report when a step needs a decision that this task does not give.
+
+## Verification Record
+
+- Main session: 1220 Node tests, the workspace tests, Clippy, the format check and the ADR link check pass.
+- Independent review (gpt-6-astra, high) found no defect.
+- Screenshots in Dark of a release and the tab Track at 1280 px and at 390 px are in `.studio-dev/pages-1205/shots293/`. The section headings of the release are "This release", "Artist and label", "Tracks", "Feed", "From Music Index" and "Retire and remove". The headings of the tab Track are "This track" and "Files". `$edges()` and the fit checks at 390 px and 761 px show no finding.
+- The row "Artwork" of the tab Track keeps the inset of UI finding 117. This task does not change it.

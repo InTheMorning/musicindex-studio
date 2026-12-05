@@ -1,7 +1,8 @@
 # Edit the album details
 
 Open a release and select **Release**.
-The first tab has two groups:
+The first tab has two blocks.
+Each block has its heading above the fields:
 
 - **This release** has Title, Kind, Artwork, Description, Website and Explicit.
 - **Artist and label** links the release to its artist, label and publisher pages.

@@ -334,10 +334,27 @@ test('ADR 0313 item 6 groups track details before files', () => {
   assert.equal(pageSequence('track')[0].groups[0].fields.length, 4, fix);
 });
 
-test('ADR 0313 item 6 uses one group heading definition for releases and tracks', () => {
+test('ADR 0314 item 1 uses one group block definition for releases and tracks', () => {
   const source = readFileSync(new URL('../ui/editor.js', import.meta.url), 'utf8');
-  const fix = 'ADR 0313 item 6: define group headings once in GroupHeading, then use it in ChannelFields and TrackPage. Fix editor.js.';
-  assert.equal(source.match(/<h2>\$\{group.heading\}<\/h2>/g)?.length, 1, fix);
-  assert.equal(source.match(/function GroupHeading\(/g)?.length, 1, fix);
-  assert.equal(source.match(/<\$\{GroupHeading\}/g)?.length, 2, fix);
+  const fix = 'ADR 0314 item 1: define GroupBlock once with a heading, hint and group. Use it in ChannelFields and TrackPage.';
+  assert.equal(source.match(/function GroupBlock\(/g)?.length, 1, fix);
+  assert.equal(source.match(/<\$\{GroupBlock\}/g)?.length, 2, fix);
+  const block = source.slice(source.indexOf('function GroupBlock('), source.indexOf('function ChannelFields('));
+  assert.match(block, /<section class="page-section"><h2>\$\{group.heading\}<\/h2>/, fix);
+  assert.match(block, /group.hint && html`<p class="hint">\$\{group.hint\}<\/p>/, fix);
+  assert.match(block, /<div class="group">\$\{children\}<\/div>/, fix);
+  const channel = source.slice(source.indexOf('function ChannelFields('), source.indexOf('const showSections'));
+  const track = source.slice(source.indexOf('function TrackPage('), source.indexOf('function LiveShowsPage('));
+  assert.match(channel, /<\$\{GroupBlock\}/, fix);
+  assert.match(track, /track: \(s\) => s.groups.map\(\(group\) => html`<\$\{GroupBlock\}/, fix);
+});
+
+test('ADR 0314 item 2 removes the headings above release and track groups', () => {
+  const source = readFileSync(new URL('../ui/editor.js', import.meta.url), 'utf8');
+  const fix = 'ADR 0314 item 2: remove the Track heading and the release kind heading. Return group blocks without an outer block.';
+  assert.ok(!source.includes('<h2>Track</h2>'), fix);
+  const album = source.slice(source.indexOf('function AlbumPage('), source.indexOf('function PlaylistPage('));
+  const section = album.slice(album.indexOf('album: (s)'), album.indexOf('publishers:'));
+  assert.ok(!section.includes('feedKind(feed).label'), fix);
+  assert.match(section, /return release \? fields : html`<section class="page-section"><h2>Album<\/h2>/, fix);
 });

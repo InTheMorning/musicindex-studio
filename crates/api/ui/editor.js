@@ -3646,10 +3646,12 @@ function ReleaseCreditFields({ feed, feeds, draft, model, update, go, onListChan
       onAdded=${made} onConnect=${() => go({ name: 'hosts' })} onClose=${() => setMaking(null)} />`}`;
 }
 
-// Release and track groups share their headings (ADR 0313 item 6).
-function GroupHeading({ group }) {
-  return html`<div class="field"><div class="section-head"><h2>${group.heading}</h2></div>
-    ${group.hint && html`<p class="hint">${group.hint}</p>`}</div>`;
+// Each release and track group has its own block (ADR 0314 item 1).
+function GroupBlock({ group, children }) {
+  return html`<section class="page-section"><h2>${group.heading}</h2>
+    ${group.hint && html`<p class="hint">${group.hint}</p>`}
+    <div class="group">${children}</div>
+  </section>`;
 }
 
 function ChannelFields({ feedId, draft, model, update, bad, artistLabel, onArtwork, fields, groups, kindField = null, creditsField = null }) {
@@ -3673,10 +3675,9 @@ function ChannelFields({ feedId, draft, model, update, bad, artistLabel, onArtwo
     listing: () => html`<${ListingField} id="ch-listing" feedId=${feedId} draft=${draft} model=${model} />`,
     explicit: () => html`<${ExplicitField} id="ch-explicit" model=${model} update=${update} />`,
   };
-  if (groups) return groups.map((group) => [
-    html`<${GroupHeading} key=${group.id} group=${group} />`,
-    ...group.fields.map((id) => shown[id]()),
-  ]);
+  if (groups) return groups.map((group) => html`<${GroupBlock} key=${group.id} group=${group}>
+    ${group.fields.map((id) => shown[id]())}
+  <//>`);
   return fields.map((id) => shown[id]());
 }
 
@@ -3867,14 +3868,15 @@ function AlbumPage({ feed, feeds, model, update, bad, draft, go, onAdding, onImp
   // No wrapper: each section is a direct row of .page, with the gap of
   // .page between sections (review of task 014c, defect 2).
   const shown = {
-    // The heading of a release is its kind (ADR 0225 item 2).
-    album: (s) => html`<section class="page-section"><h2>${release ? feedKind(feed).label : 'Album'}</h2>
-      <div class="group">
-        <${ChannelFields} feedId=${feed.id} draft=${draft} model=${model} update=${update} bad=${bad} artistLabel="Artist" onArtwork=${onArtwork} fields=${s.fields} groups=${s.groups}
+    // Only a flat album section keeps its heading and outer block (ADR 0314 items 2 and 5).
+    album: (s) => {
+      const fields = html`<${ChannelFields} feedId=${feed.id} draft=${draft} model=${model} update=${update} bad=${bad} artistLabel="Artist" onArtwork=${onArtwork} fields=${s.fields} groups=${s.groups}
           creditsField=${release ? html`<${ReleaseCreditFields} key=${feed.id} feed=${feed} feeds=${feeds} draft=${draft} model=${model} update=${update} go=${go} onListChanged=${onListChanged} />` : null}
-          kindField=${release ? html`<${ReleaseKindField} feed=${feed} draft=${draft} onListChanged=${onListChanged} />` : null} />
-      </div>
-    </section>`,
+          kindField=${release ? html`<${ReleaseKindField} feed=${feed} draft=${draft} onListChanged=${onListChanged} />` : null} />`;
+      return release ? fields : html`<section class="page-section"><h2>Album</h2>
+        <div class="group">${fields}</div>
+      </section>`;
+    },
     publishers: () => html`<${ArtistsAndLabels} feed=${feed} feeds=${feeds} model=${model} update=${update} draft=${draft} go=${go} onListChanged=${onListChanged} />`,
     // Packet 284c of task 284 gives the section "Retire and remove" (ADR 0300 item 6).
     retire: () => html`<${RetireAndRemove} feed=${feed} draft=${draft} onRemoved=${onRemoved} onListChanged=${onListChanged} />`,
@@ -4486,10 +4488,8 @@ function TrackPage({ feed, model, update, bad, trackIndex, go, onArtwork, view }
   // No wrapper: the head and each section are direct rows of .page, with
   // the gap of .page between them (review of task 014c, defect 2).
   const shown = {
-    track: (s) => html`<section class="page-section"><h2>Track</h2>
-      <div class="group">
-        ${s.groups.map((group) => html`
-        <${GroupHeading} key=${group.id} group=${group} />
+    // The groups are direct sections of the page (ADR 0314 items 1 and 2).
+    track: (s) => s.groups.map((group) => html`<${GroupBlock} key=${group.id} group=${group}>
         ${showEach(group.fields, {
           title: () => html`<${TextField} id=${`${id}-title`} label="Title" path=${`${changedPath}/title`} value=${item.title} onChange=${change('title')} />`,
           audio: () => html`<${Enclosure} id=${id} path=${path} changedPath=${`items/${item._cid}/`} bad=${bad} enclosure=${item.enclosure} onChange=${change('enclosure')} pick=${pickAudio}
@@ -4508,9 +4508,8 @@ function TrackPage({ feed, model, update, bad, trackIndex, go, onArtwork, view }
             return html`<${ArtworkRow} summary=${artworkSummary(item, 'track')} image=${artworkPreview(item, 'track', model)} changed=${changed} onOpen=${() => onArtwork({ kind: 'track', key: trackKey(item) })} />`;
           },
           description: () => html`<${TextArea} id=${`${id}-description`} label="Description" path=${`${changedPath}/description`} value=${item.description} onChange=${change('description')} />`,
-        })}`)}
-      </div>
-    </section>`,
+        })}
+      <//>`),
     credits: () => html`<section class="page-section"><${ChangedHeading} path=${`${changedPath}/persons`} label="Credits" />
       <div class="group">
         <div class="field">

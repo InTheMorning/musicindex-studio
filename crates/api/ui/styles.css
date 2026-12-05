@@ -1529,8 +1529,8 @@ select option { background: var(--level-3); color: var(--text); }
 .page-section > .note { padding: 0 4px; color: var(--muted); font-size: var(--text-callout); }
 .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 0 4px; }
 .section-head > h2 { font-size: var(--text-footnote); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
-/* The hint of a group of fields lines up with its heading (ADR 0312 item 1). */
-.section-head + .hint { padding: 0 4px; }
+/* The group hint lines up with its section heading (ADR 0314 item 1). */
+.page-section > h2 + .hint { padding: 0 4px; }
 
 /* A section is a heading on level 1, then one group on level 2 (ADR 0029
    item 11). A thin separator divides the rows of a group; a border does

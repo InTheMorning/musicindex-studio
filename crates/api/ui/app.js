@@ -583,7 +583,10 @@ export function SearchField({ label, value, onInput }) {
 // native picker. `value` and `onChange` use RFC 3339 text, or null for no
 // time. `sourceText` is the date text of the feed that the core cannot read.
 // `note` is an optional hint below the zone hint.
-export function DateTimeField({ id, label, value, onChange, required = false, mark = true, sourceText = null, note = null, changed = false }) {
+// `releaseDate` is the release date that the core gives. With it, the field
+// has **Use the Release Date** (UI finding 111). The children come last, for
+// example the changed mark.
+export function DateTimeField({ id, label, value, onChange, required = false, mark = true, sourceText = null, note = null, changed = false, releaseDate = null, children = null }) {
   const unread = !value && sourceText;
   const hint = unread
     ? unreadDateHint(sourceText)
@@ -598,9 +601,11 @@ export function DateTimeField({ id, label, value, onChange, required = false, ma
     <span class="hint" id=${`${id}-zone`}>${hint}</span>
     ${note && html`<span class="hint">${note}</span>`}
     <div class="datetime-actions">
-      <button class="button" type="button" onClick=${() => onChange(localInputToIso(nowInput(new Date())))}>Now</button>
       ${!required && html`<button class="button" type="button" disabled=${!value} onClick=${() => onChange(null)}>Clear</button>`}
+      ${releaseDate && html`<button class="button" type="button" onClick=${() => onChange(releaseDate)}>Use the Release Date</button>`}
+      <button class="button" type="button" onClick=${() => onChange(localInputToIso(nowInput(new Date())))}>Now</button>
     </div>
+    ${children}
   <//>`;
 }
 

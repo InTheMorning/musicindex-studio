@@ -166,6 +166,14 @@ test('track changed places mark their sections (ADR 0281 item 3)', () => {
   assert.equal(trackTabChangeCounts({ fields: ['items/cid/title', 'items/cid/description'], new_entries: ['items/cid/persons/x'], removed_from: [] }, 'cid').get('track'), 2, 'ADR 0301 item 7: count each changed place of a tab. Fix trackTabChangeCounts in pages.js.');
 });
 
+test('the date of a track is on the tab that Open the Track opens (UI finding 111)', () => {
+  const fix = 'UI finding 111: Open the Track opens the tab Track. Keep pub_date in the fields of the section track in crates/api/ui/pages.js.';
+  const track = pageSequence('track').find((s) => s.tab === 'track');
+  assert.ok(track.fields.includes('pub_date'), fix);
+  assert.ok(!pageSequence('track').some((s) => s.tab !== 'track' && (s.rows || s.fields || []).includes('pub_date')), fix);
+  assert.deepEqual([...trackTabChangeCounts({ fields: ['items/cid/pub_date'], new_entries: [], removed_from: [] }, 'cid').keys()], ['track'], fix);
+});
+
 test('nostr follows author on the three feed pages', () => {
   for (const name of ['album', 'publisher', 'playlist']) {
     const fields = pageSequence(name).find((s) => s.fields).fields;

@@ -52,11 +52,13 @@ const PAGES = {
     { id: 'fundings', tier: 'details' },
   ],
   track: () => [
-    { id: 'track', tier: 'identity', tab: 'track', fields: ['title', 'audio', 'alternates', 'artwork', 'description'] },
+    // The date is on the tab Track, because **Open the Track** of the finding
+    // `no_pub_date` opens that tab (UI finding 111, ADR 0258 item 38).
+    { id: 'track', tier: 'identity', tab: 'track', fields: ['title', 'audio', 'alternates', 'pub_date', 'artwork', 'description'] },
     { id: 'credits', tier: 'details', tab: 'credits' },
     { id: 'lyrics', tier: 'details', tab: 'lyrics' },
     { id: 'payments', tier: 'details', tab: 'payments' },
-    { id: 'more', tier: 'setup', tab: 'more', rows: ['pub_date', 'explicit', 'identity'] },
+    { id: 'more', tier: 'setup', tab: 'more', rows: ['explicit', 'identity'] },
   ],
   hosts: () => [
     { id: 'cards', tier: 'identity' },
@@ -130,7 +132,7 @@ export function trackTabChangeCounts(changedPlaces, cid) {
   const fields = {
     title: 'track', enclosure: 'track', duration: 'track', alternate_enclosures: 'track', image: 'track', images: 'track', description: 'track',
     persons: 'credits', fundings: 'credits', transcripts: 'lyrics', values: 'payments',
-    pub_date: 'more', explicit: 'more', season: 'more', guid: 'more',
+    pub_date: 'track', explicit: 'more', season: 'more', guid: 'more',
   };
   const counts = new Map();
   const places = new Set(countedPlaces(changedPlaces));

@@ -1298,3 +1298,24 @@ Status: corrected on 2026-12-05. Cause: a feed made in Studio has no release fol
 Operator choice, 2026-12-05: correct the walk data. Each feed of `.studio-dev/286c-review-data` got its release folder, and the earlier data is in `.studio-dev/286c-review-data.before-1205`. With the corrected data, the feed list is the same before and after the open of feeds 2 to 5.
 
 Operator choice, 2026-12-05: the Catalog model uses the written copy when the feed has no release folder.
+
+### Finding 111: the publication date of a track is on the tab "More", and its field has no release date button
+
+Observed on 2026-12-05 by the operator, in the release binary, on the tab **More** of the track "dancin-in-the-moonlight".
+
+Evidence:
+
+- ADR 0258 item 38 puts "Publication date" first in the section "More", and ADR 0281 makes each section a tab. No record selects "More" for the date because of what the date does.
+- The finding `no_pub_date` of ADR 0304 has **Open the Track**. That button opens the track page with no tab (`crates/api/ui/app.js`, line 2864), thus on the tab **Track**. The tab **Track** has no date field.
+- The field has the buttons **Now** and **Clear**. The row of ADR 0304 item 7 has **Use the Release Date** for all tracks with no date, but the field of one track has no such button.
+- The date field has no inner space of a row. Its label and its box touch the left edge of the group. The row "Explicit" below it has the inner space.
+
+Operator choice, 2026-12-05: the field gets three buttons in this sequence: **Clear**, **Use the Release Date**, **Now**.
+
+Operator choice, 2026-12-05: the field goes to the tab **Track**, below the audio file. The tab **More** keeps "Explicit" and "Identity".
+
+Operator choice, 2026-12-05: **Use the Release Date** on the field of one track gives the exact release date, with no offset. Two tracks can then have the same date.
+
+Recommendation: defect. **Open the Track** shows the date field, and the field gets the inner space of a row.
+
+Status: corrected on 2026-12-05. `pages.js` puts `pub_date` in the section "Track", after the audio file, and the tab **More** keeps "Explicit" and "Identity". ADR 0258 item 40 makes `pages.js` the owner of the sequence, so no record changes. `DateTimeField` in `crates/api/ui/app.js` gives **Clear**, **Use the Release Date** and **Now**. The button uses the release date that the core gives in the feed list, and it shows only when the release has a release date. The field has no wrapper element, so it gets the inner space of a row. A test in `ui-tests/pages.test.mjs` keeps the date on the tab that **Open the Track** opens. In WebKitGTK at 390 px in Light and at 1280 px in Dark, the field is on the tab **Track**, its label has 16 px of inner space, and **Use the Release Date** set the release date of the test release.

@@ -4489,6 +4489,12 @@ function TrackPage({ feed, model, update, bad, trackIndex, go, onArtwork, view }
           audio: () => html`<${Enclosure} id=${id} path=${path} changedPath=${`items/${item._cid}/`} bad=${bad} enclosure=${item.enclosure} onChange=${change('enclosure')} pick=${pickAudio}
             duration=${{ value: item.duration_seconds, sourceText: item.duration, changed: isChangedField(`${changedPath}/duration`, changedPlaces), onChange: change('duration_seconds') }} />`,
           alternates: () => html`<${AlternateEnclosures} list=${item.alternate_enclosures} changedPath=${`${changedPath}/alternate_enclosures`} onChange=${change('alternate_enclosures')} />`,
+          // No wrapper element, so that the field gets the inner space of a
+          // row (UI finding 111). The core gives the release date.
+          pub_date: () => html`<${DateTimeField} id=${`${id}-date`} label="Publication date" changed=${isChangedField(`${changedPath}/pub_date`, changedPlaces)}
+              value=${item.pub_date_time} sourceText=${item.pub_date} onChange=${change('pub_date_time')} releaseDate=${feed.release_date || null}
+              note="Some apps sort the tracks by this date.">
+            ${isChangedField(`${changedPath}/pub_date`, changedPlaces) && html`<${ChangedMark} path=${`${changedPath}/pub_date`} label="Publication date" target=${`${id}-date`} />`}<//>`,
           artwork: () => {
             const imagesPath = `${changedPath}/images`;
             const changed = isChangedField(`${changedPath}/image`, changedPlaces)
@@ -4534,10 +4540,6 @@ function TrackPage({ feed, model, update, bad, trackIndex, go, onArtwork, view }
     more: (s) => html`<section class="page-section"><h2>More</h2>
       <div class="group">
         ${showEach(s.rows, {
-          pub_date: () => html`<div><${DateTimeField} id=${`${id}-date`} label="Publication date" changed=${isChangedField(`${changedPath}/pub_date`, changedPlaces)}
-              value=${item.pub_date_time} sourceText=${item.pub_date} onChange=${change('pub_date_time')}
-              note="Some apps sort the tracks by this date." />
-            ${isChangedField(`${changedPath}/pub_date`, changedPlaces) && html`<${ChangedMark} path=${`${changedPath}/pub_date`} label="Publication date" target=${`${id}-date`} />`}</div>`,
           explicit: () => html`<${ExplicitField} id=${`${id}-explicit`} model=${item} update=${editItem} path=${`${changedPath}/explicit`} />`,
           identity: () => html`<details class="disclosure">
           <summary class="link-row"><span class="label">Identity</span>

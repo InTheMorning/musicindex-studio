@@ -1497,3 +1497,37 @@ Recommendation: improvement. Item 7 can also find a recipient with an address on
 Observed on 2026-12-06 by the agent, in the same walk (shot `.studio-dev/sj-bz4/ot1/t07b-copy-form-end.png`). In the copy form, the row "Leave out the website" shows `https://feeds.wavlake.com/v1/album/naddr1…` on one line. The address is longer than the row, and its last part goes behind the check box at the right.
 
 Recommendation: defect. The address must break, or Studio must cut it with "…" before the check box. This is a style change, with no change of a decision. The agent makes no change until the operator decides.
+
+### Finding 130: Studio does not find a feed more than six folders deep
+
+Observed on 2026-12-06 by the agent, in the walk of the Thunder Road Media tutorial at `738239e` (`.studio-dev/trm-walk1`). The SFTP folder was the site root of music.behindthesch3m3s.com, a WordPress site. Studio found 100 of the 102 feeds. Two feeds of The Satellite Skirmish are seven folders below the site root: `wp-content/uploads/…/autumnrust/mp3s/album_feed/feed.xml` and `wp-content/uploads/…/polarembrace/rss/videofeed/feed.xml`. With the folder `wp-content/uploads`, Studio found all 102.
+
+Evidence: `LIST_MAX_DEPTH = 6` in `crates/core/src/connector.rs:78`. [ADR 0019](../adr/0019-select-a-feed-from-the-host.md) item 3, changed by [ADR 0295](../adr/0295-catalog-and-overview.md) item 116, gives a depth of 6 folders and 5000 files. Studio gives no notice that it did not look deeper.
+
+Recommendation: improvement. A larger depth, or a notice that names the folders that Studio did not open. Each one changes ADR 0295 item 116, so it needs the operator's decision.
+
+### Finding 131: Studio has no step that gives many releases one artist page
+
+Observed on 2026-12-06 by the agent, in the same walk. Overview says "97 releases have no artist yet". The user must open each release and set **Artist**. Some artist names have more than one spelling, for example "Matt the Tall" and "Matt The Tall". Three releases have no artist name.
+
+Recommendation: improvement. A step that selects many releases, for example all the releases with the same artist name, and gives them one artist page. Show drawings before a decision.
+
+### Finding 132: "＋ Add release" on an artist page makes only a new release
+
+Observed on 2026-12-06 by the agent, in the same walk. On a new artist page, **＋ Add release** (`crates/api/ui/shell.js:815`) makes a new, empty release. It does not move an existing release to the artist. The page of the new release shows "No artist page" on its parent card. A user who wants to put existing releases on the artist page tries this action first.
+
+Recommendation: improvement. The action can also offer the releases in the collection, as **＋ Publish an artist** does on a publisher page. Show drawings before a decision.
+
+### Finding 133: Studio does not tell about two files with the same feed GUID
+
+Observed on 2026-12-06 by the agent, in the same walk. Two pairs of files have the same feed GUID: `Sat_Skirmish/oldfeed/the_satellite_skirmish_album.xml` and `Sat_Skirmish/the_satellite_skirmish_album.xml` (`b39fc3b2…`), and `satspotlightsymphony copy 1.xml` and `satspotlightsymphony.xml` (`9e3cea98…`). Studio adds each file as a different feed, with no notice. An app uses only one file of each pair. A change to the other file has no effect in the apps.
+
+Recommendation: defect. Studio must tell the user when two feeds have the same GUID, and help the user keep one. Show drawings before a decision.
+
+### Finding 134: the accounts on the getalby.com node give no address
+
+Observed on 2026-12-06 by the agent, in the same walk. Many feeds pay the node `030a58…` with the custom key 696969. Studio calls it "getalby.com node". The agent requested `https://getalby.com/.well-known/keysend/NAME` for each of its 25 accounts, and none gave this node (133 feed rows). For example, `mellowcassette@getalby.com` pays the node `03761901…` with no custom key. Studio says "Studio found no LNURL address for this wallet" for each account.
+
+Inference, not tested: keysend payments to these accounts possibly do not get to the artists at this time. The agent sent no payment.
+
+Recommendation: improvement. Studio can tell the user that the provider no longer knows the account, and that the payments possibly do not arrive. The words need the operator's decision, because Studio cannot prove the loss.

@@ -78,6 +78,8 @@ pub struct FileRead {
 pub const LIST_MAX_DEPTH: usize = 6;
 /// The maximum number of files in a list (ADR 0019 item 3 and ADR 0243 item 13).
 pub const LIST_MAX_FILES: usize = 5000;
+/// The maximum number of deep folder paths in a list (ADR 0322 item 1).
+pub const LIST_MAX_DEEP_FOLDERS: usize = 20;
 
 /// A change marker of a file that a list gives with no read of the file,
 /// for example the size and the modification time, or an `ETag`. Two
@@ -121,6 +123,18 @@ pub struct FileList {
     pub truncated: bool,
     /// True when the file count limit stopped the list (ADR 0243 item 15).
     pub file_limit_reached: bool,
+    /// The first deep folder paths, in the sorted sequence (ADR 0322 item 1).
+    pub deep_folders: Vec<String>,
+    /// The number of different deep folders (ADR 0322 item 1).
+    pub deep_folder_count: usize,
+}
+
+impl FileList {
+    fn with_deep_folders(mut self, paths: std::collections::BTreeSet<String>) -> Self {
+        self.deep_folder_count = paths.len();
+        self.deep_folders = paths.into_iter().take(LIST_MAX_DEEP_FOLDERS).collect();
+        self
+    }
 }
 
 /// The kind of a [`ConnectorError`].

@@ -3242,9 +3242,13 @@ pub(crate) async fn connector_feeds(
                 value
             })
             .collect();
-        Ok(Json(
-            json!({ "feeds": feeds, "truncated": candidates.truncated }),
-        ))
+        Ok(Json(json!({
+            "feeds": feeds,
+            "truncated": candidates.truncated,
+            "file_limit_reached": candidates.file_limit_reached,
+            "deep_folders": candidates.deep_folders,
+            "deep_folder_count": candidates.deep_folder_count,
+        })))
     })
     .await
 }

@@ -780,6 +780,7 @@ impl Connector for SftpHost {
     fn list(&self) -> Result<FileList, ConnectorError> {
         self.with_wire(|wire| {
             let mut list = FileList::default();
+            let mut deep_folders = std::collections::BTreeSet::new();
             let mut folders = vec![(self.full_path(&[]), String::new(), 0_usize)];
             while let Some((folder, prefix, depth)) = folders.pop() {
                 for entry in wire.read_dir(&folder)? {
@@ -797,6 +798,7 @@ impl Connector for SftpHost {
                                 ));
                             } else {
                                 list.truncated = true;
+                                deep_folders.insert(path);
                             }
                         }
                         FileKind::File => {
@@ -804,7 +806,7 @@ impl Connector for SftpHost {
                                 list.truncated = true;
                                 list.file_limit_reached = true;
                                 list.files.sort_by(|a, b| a.path.cmp(&b.path));
-                                return Ok(list);
+                                return Ok(list.with_deep_folders(deep_folders));
                             }
                             list.files.push(listed(path, &entry.attrs));
                         }
@@ -813,7 +815,7 @@ impl Connector for SftpHost {
                 }
             }
             list.files.sort_by(|a, b| a.path.cmp(&b.path));
-            Ok(list)
+            Ok(list.with_deep_folders(deep_folders))
         })
     }
 
@@ -1321,6 +1323,42 @@ mod tests {
         );
         assert!(list.files.iter().all(|f| f.size == 1));
         assert!(list.truncated);
+    }
+
+    #[test]
+    fn the_list_reports_each_deep_folder_once() {
+        let owner = "ADR 0322 item 1: record each deep folder one time in the sftp list. Do not count hidden folders.";
+        let mut server = TestSshd::start();
+        let (host, _root) = host(&mut server);
+        for path in [
+            ".hidden/a/b/c/d/e/hidden.xml",
+            "a/.hidden/c/d/e/f/hidden.xml",
+        ] {
+            host.write(path, b"x", &Expected::Absent).expect(owner);
+        }
+        let hidden = host.list().expect(owner);
+        assert_eq!(hidden.deep_folder_count, 0, "{owner}");
+        assert!(hidden.deep_folders.is_empty(), "{owner}");
+        for path in [
+            "a/b/c/d/e/ok.xml",
+            "a/b/c/d/e/f/first.xml",
+            "a/b/c/d/e/f/second.xml",
+        ] {
+            host.write(path, b"x", &Expected::Absent).expect(owner);
+        }
+        let list = host.list().expect(owner);
+        assert_eq!(list.deep_folders, ["a/b/c/d/e/f"], "{owner}");
+        assert_eq!(list.deep_folder_count, 1, "{owner}");
+        assert_eq!(
+            list.files
+                .iter()
+                .map(|file| file.path.as_str())
+                .collect::<Vec<_>>(),
+            ["a/b/c/d/e/ok.xml"],
+            "{owner}"
+        );
+        assert!(list.truncated, "{owner}");
+        assert!(!list.file_limit_reached, "{owner}");
     }
 
     #[test]

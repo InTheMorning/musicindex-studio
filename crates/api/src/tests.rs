@@ -814,6 +814,25 @@ async fn an_external_guid_change_appears_in_diff_and_stops_an_unconfirmed_write(
 }
 
 #[tokio::test]
+async fn the_host_reports_deep_folders_and_the_file_limit() {
+    let owner = "ADR 0322 items 1 to 3: give deep folder paths, their count and the file limit from connector_feeds.";
+    let app = app();
+    let deep = app.feeds.path().join("a/b/c/d/e/f");
+    std::fs::create_dir_all(&deep).expect(owner);
+    std::fs::write(deep.join("feed.xml"), FEED).expect(owner);
+    set_up(&app).await;
+    let (_, connectors) = call(&app, "GET", "/api/v1/connectors", None).await;
+    let path = format!("/api/v1/connectors/{}/feeds", connectors[0]["id"]);
+    let (status, body) = call(&app, "GET", &path, None).await;
+    assert_eq!(status, StatusCode::OK, "{owner}");
+    assert_eq!(body["deep_folders"], json!(["a/b/c/d/e/f"]), "{owner}");
+    assert_eq!(body["deep_folder_count"], 1, "{owner}");
+    assert_eq!(body["file_limit_reached"], false, "{owner}");
+    assert_eq!(body["truncated"], true, "{owner}");
+    assert_eq!(body["feeds"].as_array().expect(owner).len(), 1, "{owner}");
+}
+
+#[tokio::test]
 async fn the_host_lists_its_feed_files_and_marks_the_ones_in_the_collection() {
     let app = app();
     std::fs::write(

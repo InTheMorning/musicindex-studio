@@ -59,6 +59,10 @@ pub struct Candidates {
     pub truncated: bool,
     /// True when the connector stopped at its file count limit (ADR 0243 item 15).
     pub file_limit_reached: bool,
+    /// The first deep folder paths, in the sorted sequence (ADR 0322 item 1).
+    pub deep_folders: Vec<String>,
+    /// The number of different deep folders (ADR 0322 item 1).
+    pub deep_folder_count: usize,
 }
 
 /// List the RSS feed files on a host. A file that is not an RSS feed, or
@@ -99,6 +103,8 @@ pub fn feed_candidates(connector: &dyn Connector) -> Result<Candidates, Connecto
         feeds,
         truncated: list.truncated,
         file_limit_reached: list.file_limit_reached,
+        deep_folders: list.deep_folders,
+        deep_folder_count: list.deep_folder_count,
     })
 }
 

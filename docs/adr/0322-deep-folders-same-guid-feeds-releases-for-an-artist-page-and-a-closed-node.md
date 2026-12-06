@@ -34,9 +34,9 @@ The API marks a candidate as "in the collection" when its path or its GUID is in
 
     "Studio did not look in {N} folders, because they are too deep below the start folder:"
 
-    Below this line, each path shows on its own line. A long path breaks, and it does not go past the edge of the page. With more than 20 folders, a last line says "and {M} more". The next line says "To see the feeds in them, select **Edit** and give a deeper start folder, for example the folder that holds your feeds."
+    Below this line, each path shows on its own line. A long path breaks, and it does not go past the edge of the page. With more than 20 folders, a last line says "and {M} more". The next line says "To see the feeds in them, select **＋ Add a File Host** and give the folder that holds the feeds." **Edit** of a host cannot change its folder, so a new host on the deeper folder is the next step. With one folder and no file limit, the first line says "because it is too deep" and the last line says "in it".
 3. When the file limit stopped the list, the count can be too small. Then the first line says "Studio did not look in {N} or more folders, because they are too deep below the start folder:".
-4. The notice of item 2 shows after **Connect** and after **Find Other Feeds**. It stays until the user leaves the page.
+4. The notice of item 2 shows after **Connect** and after **Find Other Feeds**. It is part of the result of that search. It stays until the user leaves the page or starts a new search, and the new search gives its own notice.
 
 ### Two Feeds With The Same GUID
 

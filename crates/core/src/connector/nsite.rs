@@ -789,12 +789,14 @@ impl Connector for NsiteHost {
             })
             .collect();
         let mut list = FileList::default();
+        let mut deep_folders = std::collections::BTreeSet::new();
         for (path, sha256) in entries {
             let segments: Vec<&str> = path.split('/').collect();
             if segments.iter().any(|s| s.starts_with('.')) {
                 continue;
             }
             if segments.len() > LIST_MAX_DEPTH {
+                deep_folders.insert(segments[..LIST_MAX_DEPTH].join("/"));
                 list.truncated = true;
                 continue;
             }
@@ -805,7 +807,7 @@ impl Connector for NsiteHost {
             }
             list.files.push(self.listed(&path, &sha256)?);
         }
-        Ok(list)
+        Ok(list.with_deep_folders(deep_folders))
     }
 
     fn stat(&self, path: &str) -> Result<Option<ListedFile>, ConnectorError> {
@@ -900,6 +902,42 @@ mod tests {
 
     fn kind(result: Result<NsiteHost, ConnectorError>) -> Option<ConnectorErrorKind> {
         result.err().map(|e| e.kind())
+    }
+
+    #[test]
+    fn the_list_reports_each_deep_folder_once() {
+        let owner = "ADR 0322 item 1: record each deep folder one time in the nsite list. Do not count hidden folders.";
+        let servers = Servers::start();
+        let host = servers.host("deep-folders");
+        for path in [
+            ".hidden/a/b/c/d/e/hidden.xml",
+            "a/.hidden/c/d/e/f/hidden.xml",
+        ] {
+            host.write(path, b"x", &Expected::Absent).expect(owner);
+        }
+        let hidden = host.list().expect(owner);
+        assert_eq!(hidden.deep_folder_count, 0, "{owner}");
+        assert!(hidden.deep_folders.is_empty(), "{owner}");
+        for path in [
+            "a/b/c/d/e/ok.xml",
+            "a/b/c/d/e/f/first.xml",
+            "a/b/c/d/e/f/second.xml",
+        ] {
+            host.write(path, b"x", &Expected::Absent).expect(owner);
+        }
+        let list = host.list().expect(owner);
+        assert_eq!(list.deep_folders, ["a/b/c/d/e/f"], "{owner}");
+        assert_eq!(list.deep_folder_count, 1, "{owner}");
+        assert_eq!(
+            list.files
+                .iter()
+                .map(|file| file.path.as_str())
+                .collect::<Vec<_>>(),
+            ["a/b/c/d/e/ok.xml"],
+            "{owner}"
+        );
+        assert!(list.truncated, "{owner}");
+        assert!(!list.file_limit_reached, "{owner}");
     }
 
     #[test]

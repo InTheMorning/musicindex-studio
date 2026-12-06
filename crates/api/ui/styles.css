@@ -543,6 +543,7 @@ input[type="checkbox"]:disabled { opacity: .5; cursor: default; }
 .write-result-url { display: flex; align-items: center; gap: 8px; }
 .write-result-url > .mono { overflow-wrap: anywhere; }
 .notice strong { display: block; }
+.deep-folder-report .hint strong { display: inline; }
 /* A button in a notice, such as "Close" of the notice after an import. */
 .notice > .actions { margin-top: 10px; }
 

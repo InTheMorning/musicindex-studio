@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { addMenuEntries, addSearchRows, addPageSearchGroups, foundReleaseStep, addRowIsArtist, addSheetRows, addResultMark, addFoundValues, foundPageValues, foundPages, foundIndexPage, makeFields, makeTitle, feedFileStart, freeFeedFile, parentCard, MAKE_TYPES, RELEASE_KINDS, makeTypeVisible, folderMatchReport } from '../ui/addfeeds.js';
+import { addMenuEntries, addSearchRows, addPageSearchGroups, foundReleaseStep, addRowIsArtist, addSheetRows, addResultMark, addFoundValues, foundPageValues, foundPages, foundIndexPage, makeFields, makeTitle, feedFileStart, freeFeedFile, parentCard, MAKE_TYPES, RELEASE_KINDS, makeTypeVisible, folderMatchReport, deepFolderReport } from '../ui/addfeeds.js';
 
 import { releaseAdd } from '../ui/welcome.js';
 
@@ -341,4 +341,27 @@ test('a card and a publisher feed row give the role words (ADR 0298 items 3 and 
   assert.equal(step.card.roleLabel, 'Label · Publisher', message);
   const groups = addPageSearchGroups([{ feed_guid: 'g-2', title: 'Inferred', kind: { type: 'inferred_artist' }, in_studio_id: null }], [], [], 'artist');
   assert.equal(groups[0].rows[0].roleLabel, 'Artist', message);
+});
+
+test('deepFolderReport names the skipped folders and gives a next step', () => {
+  const owner = 'ADR 0322 items 2 and 3: give the deep folder report. Give the folder count, paths, remaining count and the hint that names ＋ Add a File Host.';
+  assert.equal(deepFolderReport(), null, owner);
+  assert.equal(deepFolderReport({ deep_folder_count: 0 }), null, owner);
+  for (const [count, limited, words] of [
+    [1, false, '1 folder'], [3, false, '3 folders'],
+    [1, true, '1 or more folders'], [3, true, '3 or more folders'],
+  ]) {
+    const paths = ['a/b/c/d/e/f'];
+    const report = deepFolderReport({ deep_folder_count: count, deep_folders: paths, file_limit_reached: limited });
+    const one = count === 1 && !limited;
+    assert.equal(report.heading, `Studio did not look in ${words}, because ${one ? 'it is' : 'they are'} too deep below the start folder:`, owner);
+    assert.deepEqual(report.paths, paths, owner);
+    assert.equal(report.more, count > 1 ? `and ${count - 1} more` : null, owner);
+    assert.equal(report.action, '＋ Add a File Host', owner);
+    assert.equal(report.hint, `To see the feeds in ${one ? 'it' : 'them'}, select ＋ Add a File Host and give the folder that holds the feeds.`, owner);
+  }
+  const paths = Array.from({ length: 20 }, (_, index) => `${index}/b/c/d/e/f`);
+  const report = deepFolderReport({ deep_folder_count: 25, deep_folders: paths });
+  assert.deepEqual(report.paths, paths, owner);
+  assert.equal(report.more, 'and 5 more', owner);
 });

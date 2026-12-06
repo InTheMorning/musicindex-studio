@@ -291,6 +291,26 @@ export function makeTypeVisible(type, startRole = null) {
   return !(type === 'publisher' && startRole);
 }
 
+// The deep folder report of a search (ADR 0322 items 1 to 4).
+const DEEP_FOLDER_ACTION = '＋ Add a File Host';
+export function deepFolderReport(result = {}) {
+  const count = result.deep_folder_count || 0;
+  if (count === 0) return null;
+  const paths = result.deep_folders || [];
+  const folders = result.file_limit_reached ? `${count} or more folders`
+    : `${count} folder${count === 1 ? '' : 's'}`;
+  const one = count === 1 && !result.file_limit_reached;
+  return {
+    heading: `Studio did not look in ${folders}, because ${one ? 'it is' : 'they are'} too deep below the start folder:`,
+    paths,
+    more: count > paths.length ? `and ${count - paths.length} more` : null,
+    // Edit cannot change the folder of a host, so the next step is a new
+    // host on the folder that holds the feeds (ADR 0322 item 2).
+    action: DEEP_FOLDER_ACTION,
+    hint: `To see the feeds in ${one ? 'it' : 'them'}, select ${DEEP_FOLDER_ACTION} and give the folder that holds the feeds.`,
+  };
+}
+
 // The report after a folder match (ADR 0243 items 14 and 15).
 export function folderMatchReport(result = {}) {
   const notFound = result.not_found || [];

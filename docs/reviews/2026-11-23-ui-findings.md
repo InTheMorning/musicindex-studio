@@ -1508,7 +1508,7 @@ Recommendation: improvement. A larger depth, or a notice that names the folders 
 
 Operator choice in the questionnaire with drawings, 2026-12-06: "Depth 6 and a notice". Studio keeps the depth of 6 and names each folder that it did not open.
 
-Decision: [ADR 0322](../adr/0322-deep-folders-same-guid-feeds-releases-for-an-artist-page-and-a-closed-node.md) items 1 to 4. Not built yet.
+Decision: [ADR 0322](../adr/0322-deep-folders-same-guid-feeds-releases-for-an-artist-page-and-a-closed-node.md) items 1 to 4. Built in task 302.
 
 ### Finding 131: Studio has no step that gives many releases one artist page
 
@@ -1551,3 +1551,9 @@ Recommendation: improvement. Studio can tell the user that the provider no longe
 Operator choice, 2026-12-06: the words must be more direct. The operator states that this getalby.com node is no longer available, and that the artist needs a wallet to get the payments.
 
 Decision: [ADR 0322](../adr/0322-deep-folders-same-guid-feeds-releases-for-an-artist-page-and-a-closed-node.md) items 23 to 25. Not built yet.
+
+### Finding 135: after Connect, Find Other Feeds shows a second found list
+
+Observed on 2026-12-06 by the agent, in the screenshot walk of task 302. The user connects a local folder. Studio shows "Studio also found these feeds in this folder" at the top of File hosts. Then the user selects **Find Other Feeds** on the card of the host. Studio shows a second list with the same feeds in the card, and the first list stays at the top. The deep folder notice of ADR 0322 item 2 shows above each list, thus two times. This behavior was there before task 302. The notice only follows each list.
+
+Recommendation: defect. One search result shows one time. Show drawings before a decision.

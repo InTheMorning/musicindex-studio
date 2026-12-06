@@ -611,6 +611,7 @@ impl Connector for S3Bucket {
     fn list(&self) -> Result<FileList, ConnectorError> {
         let prefix = self.config.prefix.as_str();
         let mut list = FileList::default();
+        let mut deep_folders = std::collections::BTreeSet::new();
         let mut token: Option<String> = None;
         loop {
             let mut action = ListObjectsV2::new(&self.bucket, Some(&self.credentials));
@@ -647,6 +648,7 @@ impl Connector for S3Bucket {
                     continue;
                 }
                 if segments.len() > LIST_MAX_DEPTH {
+                    deep_folders.insert(segments[..LIST_MAX_DEPTH].join("/"));
                     list.truncated = true;
                     continue;
                 }
@@ -654,7 +656,7 @@ impl Connector for S3Bucket {
                     list.truncated = true;
                     list.file_limit_reached = true;
                     list.files.sort_by(|a, b| a.path.cmp(&b.path));
-                    return Ok(list);
+                    return Ok(list.with_deep_folders(deep_folders));
                 }
                 list.files.push(ListedFile {
                     path: path.to_owned(),
@@ -668,7 +670,7 @@ impl Connector for S3Bucket {
             }
         }
         list.files.sort_by(|a, b| a.path.cmp(&b.path));
-        Ok(list)
+        Ok(list.with_deep_folders(deep_folders))
     }
 
     fn stat(&self, path: &str) -> Result<Option<ListedFile>, ConnectorError> {
@@ -1238,6 +1240,42 @@ mod tests {
             4,
             "ADR 0243 item 13: fix S3Bucket::list if the deeper file count is wrong"
         );
+    }
+
+    #[test]
+    fn the_list_reports_each_deep_folder_once() {
+        let owner = "ADR 0322 item 1: record each deep folder one time in the s3 list. Do not count hidden folders.";
+        let server = FakeS3::start("bk");
+        let host = connector(&server, "feeds/");
+        for path in [
+            ".hidden/a/b/c/d/e/hidden.xml",
+            "a/.hidden/c/d/e/f/hidden.xml",
+        ] {
+            server.put_object(&format!("feeds/{path}"), b"x");
+        }
+        let hidden = host.list().expect(owner);
+        assert_eq!(hidden.deep_folder_count, 0, "{owner}");
+        assert!(hidden.deep_folders.is_empty(), "{owner}");
+        for path in [
+            "a/b/c/d/e/ok.xml",
+            "a/b/c/d/e/f/first.xml",
+            "a/b/c/d/e/f/second.xml",
+        ] {
+            server.put_object(&format!("feeds/{path}"), b"x");
+        }
+        let list = host.list().expect(owner);
+        assert_eq!(list.deep_folders, ["a/b/c/d/e/f"], "{owner}");
+        assert_eq!(list.deep_folder_count, 1, "{owner}");
+        assert_eq!(
+            list.files
+                .iter()
+                .map(|file| file.path.as_str())
+                .collect::<Vec<_>>(),
+            ["a/b/c/d/e/ok.xml"],
+            "{owner}"
+        );
+        assert!(list.truncated, "{owner}");
+        assert!(!list.file_limit_reached, "{owner}");
     }
 
     #[test]

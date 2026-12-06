@@ -323,6 +323,7 @@ impl Connector for LocalFolder {
 
     fn list(&self) -> Result<FileList, ConnectorError> {
         let mut list = FileList::default();
+        let mut deep_folders = std::collections::BTreeSet::new();
         let mut folders = vec![(self.root.clone(), String::new(), 0_usize)];
         while let Some((folder, prefix, depth)) = folders.pop() {
             let entries = fs::read_dir(&folder).map_err(|e| io_error(&folder, &e))?;
@@ -341,13 +342,14 @@ impl Connector for LocalFolder {
                         folders.push((entry.path(), format!("{path}/"), depth + 1));
                     } else {
                         list.truncated = true;
+                        deep_folders.insert(path);
                     }
                 } else if kind.is_file() {
                     if list.files.len() == LIST_MAX_FILES {
                         list.truncated = true;
                         list.file_limit_reached = true;
                         list.files.sort_by(|a, b| a.path.cmp(&b.path));
-                        return Ok(list);
+                        return Ok(list.with_deep_folders(deep_folders));
                     }
                     let meta = entry.metadata().map_err(|e| io_error(&entry.path(), &e))?;
                     list.files.push(listed(path, &meta));
@@ -355,7 +357,7 @@ impl Connector for LocalFolder {
             }
         }
         list.files.sort_by(|a, b| a.path.cmp(&b.path));
-        Ok(list)
+        Ok(list.with_deep_folders(deep_folders))
     }
 }
 
@@ -549,6 +551,64 @@ mod tests {
         );
         assert!(list.files.iter().all(|f| f.size == 1));
         assert!(list.truncated);
+    }
+
+    #[test]
+    fn the_list_keeps_the_first_twenty_deep_folder_paths_and_the_full_count() {
+        let owner =
+            "ADR 0322 item 1: sort deep folders. Give the first 20 paths and the full count.";
+        let dir = tempfile::tempdir().expect(owner);
+        let host = LocalFolder::new(dir.path(), None);
+        for index in (0..25).rev() {
+            host.write(
+                &format!("{index:02}/b/c/d/e/f/feed.xml"),
+                b"x",
+                &Expected::Absent,
+            )
+            .expect(owner);
+        }
+        let list = host.list().expect(owner);
+        let expected: Vec<String> = (0..20)
+            .map(|index| format!("{index:02}/b/c/d/e/f"))
+            .collect();
+        assert_eq!(list.deep_folders, expected, "{owner}");
+        assert_eq!(list.deep_folder_count, 25, "{owner}");
+        assert!(list.files.is_empty(), "{owner}");
+    }
+    #[test]
+    fn the_list_reports_each_deep_folder_once() {
+        let owner = "ADR 0322 item 1: record each deep folder one time in the local list. Do not count hidden folders.";
+        let dir = tempfile::tempdir().expect(owner);
+        let host = LocalFolder::new(dir.path(), None);
+        for path in [
+            ".hidden/a/b/c/d/e/hidden.xml",
+            "a/.hidden/c/d/e/f/hidden.xml",
+        ] {
+            host.write(path, b"x", &Expected::Absent).expect(owner);
+        }
+        let hidden = host.list().expect(owner);
+        assert_eq!(hidden.deep_folder_count, 0, "{owner}");
+        assert!(hidden.deep_folders.is_empty(), "{owner}");
+        for path in [
+            "a/b/c/d/e/ok.xml",
+            "a/b/c/d/e/f/first.xml",
+            "a/b/c/d/e/f/second.xml",
+        ] {
+            host.write(path, b"x", &Expected::Absent).expect(owner);
+        }
+        let list = host.list().expect(owner);
+        assert_eq!(list.deep_folders, ["a/b/c/d/e/f"], "{owner}");
+        assert_eq!(list.deep_folder_count, 1, "{owner}");
+        assert_eq!(
+            list.files
+                .iter()
+                .map(|file| file.path.as_str())
+                .collect::<Vec<_>>(),
+            ["a/b/c/d/e/ok.xml"],
+            "{owner}"
+        );
+        assert!(list.truncated, "{owner}");
+        assert!(!list.file_limit_reached, "{owner}");
     }
 
     #[test]

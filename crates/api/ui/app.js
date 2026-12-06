@@ -23,7 +23,7 @@ import {
   prfOutputOf, passkeyBrowserCode, defaultPasskeyName,
   nip46State, nip46ErrorText, isBunkerAddress, qrSource, UNLOCK_AGAIN_TEXT, needsRecentUnlock,
 } from './account.js';
-import { addMenuEntries, addSearchRows, addPageSearchGroups, foundReleaseStep, addRowIsArtist, addSheetRows, addResultMark, addFoundValues, foundPageValues, foundPages, foundIndexPage, findLabel, MAKE_TYPES, RELEASE_KINDS, makeFields, makeTitle, feedFileStart, freeFeedFile, parentCard, shouldAddTracksAfterNewRelease, makeTypeVisible, folderMatchReport, copyValueLabel, sourceHostValueIds, sourceHostLine, sourceHostTitle, copyLine, bringFilesLabel, missingRecipientLine } from './addfeeds.js';
+import { addMenuEntries, addSearchRows, addPageSearchGroups, foundReleaseStep, addRowIsArtist, addSheetRows, addResultMark, addFoundValues, foundPageValues, foundPages, foundIndexPage, findLabel, MAKE_TYPES, RELEASE_KINDS, makeFields, makeTitle, feedFileStart, freeFeedFile, parentCard, shouldAddTracksAfterNewRelease, makeTypeVisible, folderMatchReport, deepFolderReport, copyValueLabel, sourceHostValueIds, sourceHostLine, sourceHostTitle, copyLine, bringFilesLabel, missingRecipientLine } from './addfeeds.js';
 import { WELCOME, HOST_STEP, showWelcome, welcomeSteps, pathTexts, hostStepModel, hostTypeOptions, welcomeBody, releaseAdd, releaseArtistChoices, libraryResult } from './welcome.js';
 import { isLiveItem } from './live.js';
 import { appRowLines, pairingPhase, pairingNotice, doneRemovesApp } from './apps.js';
@@ -3046,6 +3046,7 @@ function FeedDetail({ feed, feeds, draft, view, go, adding, onAdding, importing,
 // "no other feeds" also show.
 function FolderFeeds({ connector, onAdded, asked = false }) {
   const [found, setFound] = useState(null);
+  const [deepReport, setDeepReport] = useState(null);
   const [loadError, setLoadError] = useState(null);
   const [chosen, setChosen] = useState([]);
   const [result, setResult] = useState(null);
@@ -3055,14 +3056,22 @@ function FolderFeeds({ connector, onAdded, asked = false }) {
     if (found && found.length > 0 && panelRef.current) panelRef.current.scrollIntoView({ block: 'nearest' });
   }, [found]);
   const loadFeeds = () => api(`/connectors/${connector.id}/feeds`).then((list) => {
+    setDeepReport(deepFolderReport(list));
     const others = list.feeds.filter((f) => !f.in_collection);
     setFound(others); setChosen(others.map((f) => f.path)); setLoadError(null);
   }, (e) => { setFound([]); setLoadError(e); });
   useEffect(() => { loadFeeds(); }, [connector.id]);
-  if (loadError) return html`<${LoadErrorNotice} list="the feeds of this folder" onRetry=${loadFeeds} />`;
+  const notice = deepReport && html`<div class="notice deep-folder-report" role="status">
+    <p>${deepReport.heading}</p>
+    ${deepReport.paths.map((path) => html`<div class="mono" data-fit-allow-break>${path}</div>`)}
+    ${deepReport.more && html`<p>${deepReport.more}</p>`}
+    <p class="hint">${deepReport.hint.split(deepReport.action)[0]}<strong>${deepReport.action}</strong>${deepReport.hint.split(deepReport.action)[1]}</p>
+  </div>`;
+  const withNotice = (content) => html`${notice}${content}`;
+  if (loadError) return withNotice(html`<${LoadErrorNotice} list="the feeds of this folder" onRetry=${loadFeeds} />`);
   if (!found) return asked ? html`<div class="notice" role="status">Studio reads the ${connector.kind === 's3' ? 'bucket' : 'folder'}…</div>` : null;
-  if (found.length === 0) return asked ? html`<div class="notice" role="status">Each feed in this ${connector.kind === 's3' ? 'bucket' : 'folder'} is in Studio.</div>` : null;
-  if (result) return html`<div class="notice" role="status">Studio added ${result} feed${result === 1 ? '' : 's'} from “${connector.name}”.</div>`;
+  if (found.length === 0) return withNotice(asked ? html`<div class="notice" role="status">Each feed in this ${connector.kind === 's3' ? 'bucket' : 'folder'} is in Studio.</div>` : null);
+  if (result) return withNotice(html`<div class="notice" role="status">Studio added ${result} feed${result === 1 ? '' : 's'} from “${connector.name}”.</div>`);
   const toggle = (path) => setChosen(chosen.includes(path) ? chosen.filter((p) => p !== path) : [...chosen, path]);
   const add = () => run(async () => {
     for (const path of chosen) {
@@ -3072,7 +3081,7 @@ function FolderFeeds({ connector, onAdded, asked = false }) {
     setResult(chosen.length);
     onAdded();
   });
-  return html`<div class="panel form" ref=${panelRef}>
+  return withNotice(html`<div class="panel form" ref=${panelRef}>
     <h2>Studio also found these feeds in this folder</h2>
     <fieldset class="choices"><legend class="visually-hidden">Feeds to add</legend>
       ${found.map((f) => {
@@ -3088,7 +3097,7 @@ function FolderFeeds({ connector, onAdded, asked = false }) {
     <${ErrorNotice} error=${error} />
     <div class="actions"><button class="button primary" type="button" disabled=${busy || chosen.length === 0} onClick=${add}>
       ${busy ? 'Adding…' : `Add ${chosen.length} to Studio`}</button></div>
-  </div>`;
+  </div>`);
 }
 
 // The library folder and the download limits (ADR 0036 items 1 and 17).

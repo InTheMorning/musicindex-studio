@@ -1998,6 +1998,13 @@ button.outline-feed {
 /* The base size of the heading is its text width, so the tools wrap to a new
    line before they cover the heading. */
 .releases-head h1 { flex: 1 1 auto; min-width: 0; font-size: var(--text-title-1); font-weight: 800; letter-spacing: -.03em; }
+/* The heading actions wrap below the artist name (ADR 0322 item 16). */
+.artist-name-head > h2 { flex: 1 1 auto; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.artist-name-head > .actions { min-width: 0; max-width: 100%; }
+.artist-name-head .field, .artist-name-head select { min-width: 0; max-width: 100%; }
+@media (max-width: 760px) {
+  .artist-name-head > h2 { flex-basis: 100%; }
+}
 /* Overview (ADR 0263, ADR 0264): the counts line, the filters and the headings
    with their tiles. A level 2 heading is indented below its level 1 heading. */
 .overview-counts { color: var(--muted); font-size: var(--text-callout); }

@@ -5,16 +5,16 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   pageTabs, tabsFit, mediumKind, feedKind, trackCountText, roleChoice, roleHint, keptRoleFolds, linkRoleChoices, toggleRole, isEditable, isReadOnly, reviewHost, moveNote, isPublisher, isPlaylist, noFileNotice, trackKey, isTrack,
-  leftPanel, groupDestinations, releasesList, overviewModel, sameGuidGroups, notWrittenFeeds, overviewFilter, legacyView, legacyNav, addressSearch, unlinkedPlaylists, sortLabel, sortEntries, compareNames, byName, segmentKey, releaseCountText,
+  leftPanel, groupDestinations, unlinkedReleases, artistNameGroups, addReleasesSheet, releasesList, overviewModel, sameGuidGroups, notWrittenFeeds, overviewFilter, legacyView, legacyNav, addressSearch, unlinkedPlaylists, sortLabel, sortEntries, compareNames, byName, segmentKey, releaseCountText,
   startNav, pushNav, backNav, forwardNav, canBack, canForward, setScroll, overviewView,
   narrowStack, openFeedView, publisherGroups, releaseRows, releaseMoves, moveTarget, moveRelease, isReleaseEntry, entryFeed, placeText, draftLabel, toolbarStatus, showsChangeSet, newFeedView, navAtWidth, rowPath, pagePath, toggleRow, revealRows, widthNav, wideView, publisherArt, mosaicCells, otherFeedText, mediumProblemView, mediumProblemCause,
 } from '../ui/shell.js';
 import { stateMark } from '../ui/outsidecheck.js';
 import { makeHistory } from '../ui/undohistory.js';
 
-const album = { id: 1, title: 'Night Songs', medium: 'music', connector_id: 'c1', path: 'night', added_at: 100, draft_state: 'none', image: null };
+const album = { id: 1, title: 'Night Songs', medium: 'music', no_artist: true, connector_id: 'c1', path: 'night', added_at: 100, draft_state: 'none', image: null };
 const publisher = { id: 2, title: 'Label', medium: 'publisher', connector_id: 'c1', path: 'label', added_at: 200, draft_state: 'none' };
-const readOnly = { id: 3, title: 'Blocked', medium: 'music', connector_id: null, path: 'b.xml', added_at: 50, draft_state: 'none' };
+const readOnly = { id: 3, title: 'Blocked', medium: 'music', no_artist: true, connector_id: null, path: 'b.xml', added_at: 50, draft_state: 'none' };
 const model = {
   items: [
     { guid: 'g-1', title: 'First' },
@@ -51,11 +51,11 @@ test('the medium kind gives the dot and the label', () => {
 
 test('feedKind gives the release kind and defaults to Album', () => {
   const owner = 'ADR 0256 item 14: feedKind shows kind_shown. Fix feedKind in crates/api/ui/shell.js.';
-  assert.equal(feedKind({ medium: 'music', kind_shown: 'album' }).label, 'Album', owner);
-  assert.equal(feedKind({ medium: 'music', kind_shown: 'release' }).label, 'Release', owner);
-  assert.equal(feedKind({ medium: 'music', kind_shown: 'ep' }).label, 'EP', owner);
-  assert.equal(feedKind({ medium: 'music', kind_shown: 'single' }).label, 'Single', owner);
-  assert.equal(feedKind({ medium: 'music' }).label, 'Album', owner);
+  assert.equal(feedKind({ medium: 'music', no_artist: true, kind_shown: 'album' }).label, 'Album', owner);
+  assert.equal(feedKind({ medium: 'music', no_artist: true, kind_shown: 'release' }).label, 'Release', owner);
+  assert.equal(feedKind({ medium: 'music', no_artist: true, kind_shown: 'ep' }).label, 'EP', owner);
+  assert.equal(feedKind({ medium: 'music', no_artist: true, kind_shown: 'single' }).label, 'Single', owner);
+  assert.equal(feedKind({ medium: 'music', no_artist: true }).label, 'Album', owner);
 });
 
 test('a feed with no role has a hollow dot in each state', () => {
@@ -278,7 +278,7 @@ test('the Releases list marks a feed that apps do not list (ADR 0063)', () => {
 });
 
 test('a feed with no title sorts by its path', () => {
-  const feeds = [{ id: 1, path: 'zz.xml', medium: 'music' }, { id: 2, path: 'aa.xml', medium: 'music' }];
+  const feeds = [{ id: 1, path: 'zz.xml', medium: 'music', no_artist: true }, { id: 2, path: 'aa.xml', medium: 'music', no_artist: true }];
   const list = releasesList({ feeds, connectors: [], sort: 'az', view: 'rows', group: 'none' });
   assert.deepEqual(list.rows.map((r) => r.title), ['aa.xml', 'zz.xml']);
 });
@@ -632,14 +632,14 @@ test('a check box adds or removes a role, and keeps one or more roles', () => {
 
 const artist = { id: 20, title: 'Zed', medium: 'publisher', publisher_roles: ['artist'], roles_confirmed: true, release_ids: [22, 21], added_at: 1 };
 const label = { id: 30, title: 'Acme', medium: 'publisher', publisher_roles: ['label'], roles_confirmed: false, release_ids: [22], added_at: 2 };
-const first = { id: 21, title: 'First', medium: 'music', publisher_ids: [20], added_at: 30, draft_state: 'none' };
-const shared = { id: 22, title: 'Shared', medium: 'music', publisher_ids: [20, 30], added_at: 10, draft_state: 'none' };
+const first = { id: 21, title: 'First', medium: 'music', no_artist: true, publisher_ids: [20], no_artist: false, added_at: 30, draft_state: 'none' };
+const shared = { id: 22, title: 'Shared', medium: 'music', no_artist: true, publisher_ids: [20, 30], no_artist: false, added_at: 10, draft_state: 'none' };
 const mixtape = { id: 23, title: 'Mixtape', medium: 'musicL', publisher_ids: [], added_at: 20, draft_state: 'none' };
 const catalog = [artist, label, first, shared, mixtape];
 
 test('the panel gives Overview, the tree, then "No artist yet" (ADR 0254 item 2)', () => {
   const message = 'ADR 0254 item 2: the panel gives Overview, the top rows of the tree A to Z, then "No artist yet". Use groupDestinations of crates/api/ui/shell.js.';
-  const loose = { id: 24, title: 'Loose', medium: 'music', publisher_ids: [], added_at: 5, draft_state: 'none' };
+  const loose = { id: 24, title: 'Loose', medium: 'music', no_artist: true, publisher_ids: [], added_at: 5, draft_state: 'none' };
   const panel = leftPanel({ view: { name: 'releases', group: 'none' }, feeds: [...catalog, loose], model: null, vaultOpen: false });
   assert.deepEqual(panel.top.map((e) => [e.id, e.label, e.count]),
     [['overview', 'Overview', undefined], ['tree-30', 'Acme', 1], ['tree-20', 'Zed', 2], ['group-none', 'No artist yet', 1], ['group-no-curator', 'No curator yet', 1]], message);
@@ -660,12 +660,12 @@ test('No artist yet gives the releases with no artist page', () => {
 
 test('No artist yet includes a release linked only to a label page (ADR 0254 item 2)', () => {
   const lab = { id: 24, title: 'Some Label', medium: 'publisher', publisher_roles: ['label'], connector_id: 'c1' };
-  const release = { id: 25, title: 'Linked elsewhere', medium: 'music', publisher_ids: [24], added_at: 25, draft_state: 'none' };
+  const release = { id: 25, title: 'Linked elsewhere', medium: 'music', no_artist: true, publisher_ids: [24], added_at: 25, draft_state: 'none' };
   const list = releasesList({ feeds: [lab, release], connectors: [], sort: 'newest', view: 'rows', group: 'none' });
   assert.deepEqual(list.rows.map((row) => row.id), [25]);
   assert.equal(list.head.note, 'These releases have no artist page.');
   const withArtist = { ...lab, publisher_roles: ['artist'] };
-  assert.deepEqual(releasesList({ feeds: [withArtist, release], connectors: [], sort: 'newest', view: 'rows', group: 'none' }).rows, []);
+  assert.deepEqual(releasesList({ feeds: [withArtist, { ...release, no_artist: false }], connectors: [], sort: 'newest', view: 'rows', group: 'none' }).rows, []);
 });
 
 test('a destination below Releases is a page of the root at narrow width', () => {
@@ -680,8 +680,8 @@ const labelA = { id: 41, title: 'Label A', medium: 'publisher', publisher_roles:
 const labelB = { id: 42, title: 'Label B', medium: 'publisher', publisher_roles: ['label'], roles_confirmed: true, release_ids: [52], child_ids: [], parent_ids: [40] };
 const artistX = { id: 43, title: 'Artist X', medium: 'publisher', publisher_roles: ['artist'], roles_confirmed: true, release_ids: [51], child_ids: [], parent_ids: [41] };
 const beatLab = { id: 44, title: 'Beat Lab', medium: 'publisher', publisher_roles: ['producer'], roles_confirmed: true, release_ids: [51], child_ids: [], parent_ids: [41] };
-const album1 = { id: 51, title: 'Album 1', medium: 'music', publisher_ids: [40, 41, 43, 44], added_at: 1, draft_state: 'none' };
-const album2 = { id: 52, title: 'Album 2', medium: 'music', publisher_ids: [40, 42], added_at: 2, draft_state: 'none' };
+const album1 = { id: 51, title: 'Album 1', medium: 'music', no_artist: true, publisher_ids: [40, 41, 43, 44], added_at: 1, draft_state: 'none' };
+const album2 = { id: 52, title: 'Album 2', medium: 'music', no_artist: true, publisher_ids: [40, 42], added_at: 2, draft_state: 'none' };
 const tree = [host, labelA, labelB, artistX, beatLab, album1, album2];
 
 const rows = (panel) => panel.top.filter((row) => row.depth !== undefined);
@@ -690,19 +690,19 @@ const catalogOf = (feeds, open = [], view = { name: 'overview' }) => rows(leftPa
 test('Catalog release count words follow release kinds (ADR 0296 item 11)', () => {
   const message = 'ADR 0296 item 11: join release kinds with " · " and count remaining kinds after the first two. Fix releaseCountText in crates/api/ui/shell.js.';
   const releases = [
-    { id: 70, medium: 'music', kind_shown: 'album' },
-    { id: 71, medium: 'music', kind_shown: 'ep' },
-    { id: 72, medium: 'music', kind_shown: 'single' },
+    { id: 70, medium: 'music', no_artist: true, kind_shown: 'album' },
+    { id: 71, medium: 'music', no_artist: true, kind_shown: 'ep' },
+    { id: 72, medium: 'music', no_artist: true, kind_shown: 'single' },
     { id: 73, medium: 'musicL' },
-    { id: 74, medium: 'music', kind_shown: 'single' },
-    { id: 75, medium: 'music', kind_shown: 'single' },
-    { id: 76, medium: 'music', kind_shown: 'single' },
+    { id: 74, medium: 'music', no_artist: true, kind_shown: 'single' },
+    { id: 75, medium: 'music', no_artist: true, kind_shown: 'single' },
+    { id: 76, medium: 'music', no_artist: true, kind_shown: 'single' },
   ];
   const byId = new Map(releases.map((item) => [item.id, item]));
   assert.equal(releaseCountText([70, 71, 72, 73], byId), '1 album · 1 EP · 2 more', message);
   assert.equal(releaseCountText([70, 74, 75, 76], byId), '1 album · 3 singles', message);
   // UI finding 108: a release with no tracks is in the count.
-  const empty = new Map([[80, { id: 80, medium: 'music', kind_shown: 'release' }], [81, { id: 81, medium: 'music', kind_shown: 'album' }]]);
+  const empty = new Map([[80, { id: 80, medium: 'music', no_artist: true, kind_shown: 'release' }], [81, { id: 81, medium: 'music', no_artist: true, kind_shown: 'album' }]]);
   assert.equal(releaseCountText([80], empty), '1 album',
     'musicindex ADR 0085 R-WORD-9 item 1: a release with no tracks counts as an album. Fix releaseCountText in crates/api/ui/shell.js.');
   assert.equal(releaseCountText([80, 81], empty), '2 albums',
@@ -716,7 +716,7 @@ test('Catalog page counts use first roles, publisher plurals, and the release wo
   const labelPage = { id: 62, title: 'Label', medium: 'publisher', publisher_roles: ['label'], release_ids: [], parent_ids: [60] };
   const publisherPage = { id: 63, title: 'Publisher', medium: 'publisher', publisher_roles: ['hosting'], release_ids: [], parent_ids: [60] };
   const secondPublisher = { id: 64, title: 'Second publisher', medium: 'publisher', publisher_roles: ['hosting'], release_ids: [], parent_ids: [60] };
-  const album = { id: 70, title: 'Album', medium: 'music' };
+  const album = { id: 70, title: 'Album', medium: 'music', no_artist: true };
   const pageRow = groupDestinations([parent, artistPage, labelPage, publisherPage, secondPublisher, album], { name: 'overview' }, ['60'])[0];
   assert.equal(pageRow.countText, '2 publishers · 2 labels · 1 album', message);
   assert.equal(pageRow.countLabel, pageRow.countText, 'ADR 0296 item 16: give assistive technology the title, then the count line. Set countLabel in groupDestinations of crates/api/ui/shell.js.');
@@ -730,7 +730,7 @@ test('Catalog empty counts and release-only rows use the role words (ADR 0296 it
   const artist = empty(62, 'artist');
   assert.deepEqual(groupDestinations([host, curator, artist], { name: 'overview' }).map((row) => row.countText),
     ['no pages', 'no playlists', 'no releases'], message);
-  const album = { id: 70, title: 'Album', medium: 'music' };
+  const album = { id: 70, title: 'Album', medium: 'music', no_artist: true };
   const hostWithRelease = { ...host, publisher_roles: ['hosting', 'artist'], release_ids: [70] };
   const row = groupDestinations([hostWithRelease, album], { name: 'overview' })[0];
   assert.equal(row.countText, '1 album', message);
@@ -742,8 +742,8 @@ test('Catalog tree rows use top and parent release lists in both places (ADR 029
   const message = 'ADR 0296 items 17 to 19: show an artist with top releases in both places, count each row from its own list, and select both rows. Fix groupDestinations in crates/api/ui/shell.js.';
   const host = { id: 60, title: 'Label', medium: 'publisher', publisher_roles: ['label'], release_ids: [], child_ids: [61], parent_ids: [] };
   const artist = { id: 61, title: 'Artist', medium: 'publisher', publisher_roles: ['artist'], release_ids: [70, 71], child_ids: [], parent_ids: [60], top_release_ids: [70], release_ids_by_parent: { 60: [71] } };
-  const first = { id: 70, title: 'Top album', medium: 'music' };
-  const second = { id: 71, title: 'Label album', medium: 'music', publisher_ids: [60] };
+  const first = { id: 70, title: 'Top album', medium: 'music', no_artist: true };
+  const second = { id: 71, title: 'Label album', medium: 'music', no_artist: true, publisher_ids: [60] };
   const feeds = [host, artist, first, second];
   const view = { name: 'feed', id: 61, from: { group: 60 } };
   const rows = catalogOf(feeds, ['top-61', '60'], view).filter((row) => row.group === 61);
@@ -757,7 +757,7 @@ test('Catalog tree rows use top and parent release lists in both places (ADR 029
 
 test('Catalog group rows give release, playlist, and feed words (ADR 0296 item 15)', () => {
   const message = 'ADR 0296 item 15: show group counts as "9 releases", "2 playlists", and "1 feed" on the title line. Fix groupDestinations in crates/api/ui/shell.js.';
-  const releases = Array.from({ length: 9 }, (_, index) => ({ id: 70 + index, title: `Release ${index}`, medium: 'music' }));
+  const releases = Array.from({ length: 9 }, (_, index) => ({ id: 70 + index, title: `Release ${index}`, medium: 'music', no_artist: true }));
   const playlists = [80, 81].map((id) => ({ id, title: `Playlist ${id}`, medium: 'musicL' }));
   const other = { id: 90, title: 'Other', medium: 'other' };
   const rows = groupDestinations([...releases, ...playlists, other], { name: 'overview' });
@@ -815,7 +815,7 @@ test('a feed below two feeds shows below each one, with its second line (ADR 025
 test('a row gives the releases, the pages below, or the two counts (ADR 0254 item 6)', () => {
   const message = 'ADR 0321 item 48 and ADR 0296 items 12 to 14: a hosting row gives the pages below it, a row of another level role gives its releases, a feed with both gives both, pages first, and no zero count. Fix groupDestinations in crates/api/ui/shell.js.';
   const both = { ...host, id: 61, title: 'Both', publisher_roles: ['artist', 'hosting'], release_ids: [51], child_ids: [42], parent_ids: [] };
-  const feeds = [host, both, labelA, labelB, artistX, { id: 51, title: 'Album', medium: 'music' }, { id: 52, title: 'Album two', medium: 'music' }];
+  const feeds = [host, both, labelA, labelB, artistX, { id: 51, title: 'Album', medium: 'music', no_artist: true }, { id: 52, title: 'Album two', medium: 'music', no_artist: true }];
   const byKey = new Map(catalogOf(feeds).map((r) => [r.key, r]));
   assert.deepEqual(byKey.get('40').counts, { releases: null, pages: 2 }, message);
   assert.equal(byKey.get('40').countText, '2 labels', message);
@@ -930,10 +930,10 @@ test('a feed with the roles artist and label is in Artists', () => {
 
 test('a publisher feed shows its cover, then the mosaic of its releases, then the logo shape', () => {
   const message = 'musicindex ADR 0021 R-ART-3 item 2: own image, then a mosaic of the album covers, then the placeholder. Use publisherArt of crates/api/ui/shell.js.';
-  const a = { id: 71, medium: 'music', image: 'https://e.x/a.jpg' };
-  const b = { id: 72, medium: 'music', image: 'https://e.x/b.jpg' };
-  const same = { id: 73, medium: 'music', image: 'https://e.x/a.jpg' };
-  const bare = { id: 74, medium: 'music', image: null };
+  const a = { id: 71, medium: 'music', no_artist: true, image: 'https://e.x/a.jpg' };
+  const b = { id: 72, medium: 'music', no_artist: true, image: 'https://e.x/b.jpg' };
+  const same = { id: 73, medium: 'music', no_artist: true, image: 'https://e.x/a.jpg' };
+  const bare = { id: 74, medium: 'music', no_artist: true, image: null };
   const pub = { id: 70, medium: 'publisher', image: null, release_ids: [71, 72, 73, 74] };
   const feeds = [pub, a, b, same, bare];
   assert.deepEqual(publisherArt({ ...pub, image: 'https://e.x/own.jpg' }, feeds), ['https://e.x/own.jpg'], message);
@@ -949,7 +949,7 @@ test('a publisher feed shows its cover, then the mosaic of its releases, then th
 test('a feed that the editor does not open is only in Other feeds', () => {
   const message = 'ADR 0090 item 2: Releases and "No artist yet" hold only albums and playlists, and "Other feeds" holds each other feed. Use isRelease of crates/api/ui/shell.js.';
   const show = { id: 80, title: 'A Podcast', medium: 'podcast', publisher_ids: [], added_at: 5, draft_state: 'none' };
-  const single = { id: 81, title: 'A Single', medium: 'music', publisher_ids: [], added_at: 4, draft_state: 'none' };
+  const single = { id: 81, title: 'A Single', medium: 'music', no_artist: true, publisher_ids: [], added_at: 4, draft_state: 'none' };
   const feeds = [show, single];
   assert.deepEqual(releasesList({ feeds, connectors: [], sort: 'newest', view: 'rows', group: 'none' }).rows.map((r) => r.id), [81], message);
   const other = releasesList({ feeds, connectors: [], sort: 'newest', view: 'rows', group: 'other' });
@@ -972,7 +972,7 @@ test('each head and row with art and a type word gives its dot', () => {
   const message = 'musicindex ADR 0204 R-DOT-4: art with a type word shows its type dot. Fix: give `dot` from feedKind in shell.js.';
   const feeds = [
     { id: 20, title: 'Zed', medium: 'publisher', publisher_roles: ['artist'], roles_confirmed: true, release_ids: [1] },
-    { id: 1, title: 'One', medium: 'music' },
+    { id: 1, title: 'One', medium: 'music', no_artist: true },
   ];
   const list = releasesList({ feeds, connectors: [], sort: 'title', view: 'rows', group: 'none' });
   assert.ok(list.rows.length > 0);
@@ -1075,8 +1075,8 @@ test('an empty group says its text (ADR 0254 item 14)', () => {
 
 // ---- The release list of a page (ADR 0296 items 1 to 9) ----
 
-const entryOf = (id, extra = {}) => ({ medium: 'music', feed_guid: `g-${id}`, feed_url: `https://x.test/${id}.xml`, title: `Entry ${id}`, ...extra });
-const releaseFeed = (id, extra = {}) => ({ id, title: `Album ${id}`, medium: 'music', podcast_guid: `g-${id}`, public_url: `https://x.test/${id}.xml`, track_count: 3, draft_state: 'none', ...extra });
+const entryOf = (id, extra = {}) => ({ medium: 'music', no_artist: true, feed_guid: `g-${id}`, feed_url: `https://x.test/${id}.xml`, title: `Entry ${id}`, ...extra });
+const releaseFeed = (id, extra = {}) => ({ id, title: `Album ${id}`, medium: 'music', no_artist: true, podcast_guid: `g-${id}`, public_url: `https://x.test/${id}.xml`, track_count: 3, draft_state: 'none', ...extra });
 const pageOwner = (ids, extra = {}) => ({ id: 90, title: 'Owner', medium: 'publisher', connector_id: 'c1', publisher_roles: ['artist'], release_ids: ids, child_ids: [], parent_ids: [], ...extra });
 const releaseGroup = (owner, feeds, items) => publisherGroups(owner, [owner, ...feeds], { items }).find((g) => g.id === 'releases');
 
@@ -1304,7 +1304,7 @@ test('the place of a feed uses music words (ADR 0254 item 11)', () => {
 
 // Overview (ADR 0263 and ADR 0264).
 const pg = (id, title, roles, extra = {}) => ({ id, title, medium: 'publisher', publisher_roles: roles, role_set: roles, ...extra });
-const rel = (id, title, pubs, extra = {}) => ({ id, title, medium: 'music', publisher_ids: pubs, ...extra });
+const rel = (id, title, pubs, extra = {}) => ({ id, title, medium: 'music', no_artist: true, publisher_ids: pubs, ...extra });
 const pl = (id, title, pubs, extra = {}) => ({ id, title, medium: 'musicl', publisher_ids: pubs, publisher_link_roles: pubs.map(() => ['curator']), ...extra });
 const heads = (model, part) => (model.parts.find((p) => p.id === part) || { headings: [] }).headings;
 const tileIds = (h) => (h.children.length > 0 ? h.children.flatMap(tileIds) : h.tiles.map((t) => t.id));
@@ -1435,7 +1435,7 @@ const curator = { id: 60, title: 'Mix Curator', medium: 'publisher', publisher_r
 const curator2 = { id: 61, title: 'Other Curator', medium: 'publisher', publisher_roles: ['curator'], release_ids: [71], added_at: 2 };
 const listA = { id: 71, title: 'List A', medium: 'musicL', publisher_ids: [60, 61], publisher_link_roles: [['curator'], ['curator']], added_at: 3, draft_state: 'none', author: 'DJ A' };
 const listB = { id: 72, title: 'List B', medium: 'musicL', publisher_ids: [60], publisher_link_roles: [['curator']], added_at: 4, draft_state: 'none' };
-const album3 = { id: 73, title: 'Curated Album', medium: 'music', publisher_ids: [60], added_at: 5, draft_state: 'none' };
+const album3 = { id: 73, title: 'Curated Album', medium: 'music', no_artist: true, publisher_ids: [60], added_at: 5, draft_state: 'none' };
 const listC = { id: 74, title: 'List C', medium: 'musicL', publisher_ids: [], publisher_link_roles: [], added_at: 6, draft_state: 'none' };
 const onlyArtist = { id: 62, title: 'Some Artist', medium: 'publisher', publisher_roles: ['artist'], release_ids: [75], added_at: 7 };
 const listD = { id: 75, title: 'List D', medium: 'musicL', publisher_ids: [62], publisher_link_roles: [['artist']], added_at: 8, draft_state: 'none' };
@@ -1467,7 +1467,7 @@ test('a curator row with a playlist has the open button and shows its playlists 
 test('the panel gives "No curator yet" only when a playlist has no curator page, and "No artist yet" holds albums only (ADR 0263 items 9 and 11)', () => {
   const message = 'ADR 0263 items 9 and 11: the panel ends with "No artist yet" (albums only), "No curator yet" (playlists with no curator page) and "Other feeds". Use groupDestinations of crates/api/ui/shell.js.';
   const other = { id: 80, title: 'Podcast', medium: 'podcast' };
-  const loose = { id: 81, title: 'Loose', medium: 'music', publisher_ids: [] };
+  const loose = { id: 81, title: 'Loose', medium: 'music', no_artist: true, publisher_ids: [] };
   const rows = groupDestinations([...playlistFeeds, loose, other], { name: 'overview' }, []);
   assert.deepEqual(rows.slice(-3).map((r) => [r.id, r.label, r.count]),
     [['group-none', 'No artist yet', 2], ['group-no-curator', 'No curator yet', 2], ['group-other', 'Other feeds', 1]], message);
@@ -1490,7 +1490,7 @@ test('the three list pages give the rows of item 7, the sequence of item 5 and n
   assert.deepEqual([list.rows[1].date, list.rows[1].typeLabel, list.rows[1].countText, list.rows[1].artistLine, list.rows[1].draftLabel],
     ['2020-01-01', 'Playlist', '3 tracks', 'Curator: Host', 'No changes'], 'ADR 0263 item 7: a row has the type label, the track count, the date, the curator and the draft state.');
   assert.equal(list.rows[2].date, null, message);
-  const album = { id: 93, title: 'Solo', medium: 'music', publisher_ids: [], author: 'Ann', release_date: '2024-02-03T00:00:00Z' };
+  const album = { id: 93, title: 'Solo', medium: 'music', no_artist: true, publisher_ids: [], author: 'Ann', release_date: '2024-02-03T00:00:00Z' };
   assert.equal(releasesList({ feeds: [album], connectors: [], group: 'none' }).rows[0].artistLine, 'Artist: Ann', 'ADR 0263 item 7: an album row has the artist.');
   const podcast = { id: 94, title: 'Show', medium: 'podcast' };
   const others = releasesList({ feeds: [podcast, curator], connectors: [], sort: 'az', group: 'other' });
@@ -1499,9 +1499,9 @@ test('the three list pages give the rows of item 7, the sequence of item 5 and n
 
 test('the search of a list page finds the title or the name of a linked page (ADR 0263 items 4 and 9a)', () => {
   const message = 'ADR 0263 item 4: the search ignores capital letters and finds the title or the name of a linked page. Use releasesList of crates/api/ui/shell.js.';
-  const lone = { id: 95, title: 'Lone Album', medium: 'music', publisher_ids: [63] };
+  const lone = { id: 95, title: 'Lone Album', medium: 'music', no_artist: true, publisher_ids: [63] };
   const lab = { id: 63, title: 'Zeta Label', medium: 'publisher', publisher_roles: ['label'], release_ids: [95] };
-  const other = { id: 96, title: 'Different', medium: 'music', publisher_ids: [] };
+  const other = { id: 96, title: 'Different', medium: 'music', no_artist: true, publisher_ids: [] };
   const ids = (query) => releasesList({ feeds: [lab, lone, other], connectors: [], group: 'none', query }).rows.map((r) => r.id);
   assert.deepEqual(ids('LONE'), [95], message);
   assert.deepEqual(ids('zeta'), [95], message);
@@ -1575,7 +1575,7 @@ test('UI finding 116: the notice of a feed with no file names its kind', () => {
   const fix = 'UI finding 116: a playlist says "playlist", a publisher feed says "feed" and an album says "release". Fix noFileNotice in shell.js.';
   assert.equal(noFileNotice({ medium: 'musicL' }), 'The file host has no file for this playlist yet.', fix);
   assert.equal(noFileNotice({ medium: 'publisher' }), 'The file host has no file for this feed yet.', fix);
-  assert.equal(noFileNotice({ medium: 'music' }), 'The file host has no file for this release yet.', fix);
+  assert.equal(noFileNotice({ medium: 'music', no_artist: true }), 'The file host has no file for this release yet.', fix);
 });
 
 test('UI finding 117: an image row with no loaded image shows a tile with the logo mark', () => {
@@ -1629,4 +1629,112 @@ test('the same GUID sheet uses the shared removal operation and reloads the coll
   assert.match(sheet, /removeFeedFromCollection\(feed, deleteUndo, onListChanged\)/, fix);
   assert.match(sheet, /groups.length === 0.*close\(\)/, fix);
   assert.match(sheet, /Remove from Collection/, fix);
+});
+
+
+test('the core no_artist field defines the set (ADR 0322 item 13)', () => {
+  const message = 'ADR 0322 item 13: use only no_artist === true. Fix unlinkedReleases.';
+  const rows = [
+    { ...album, id: 1, no_artist: true, publisher_ids: [20] },
+    { ...album, id: 2, no_artist: false, publisher_ids: [] },
+    { ...album, id: 3, no_artist: undefined },
+    { ...album, id: 4, no_artist: 'true' },
+  ];
+  assert.deepEqual(unlinkedReleases(rows).map((row) => row.id), [1], message);
+});
+
+const nameFeeds = [
+  { ...album, id: 101, title: 'Zebra', author: 'Matt  The Tall ' },
+  { ...album, id: 102, title: 'Apple', author: 'Matt the Tall' },
+  { ...album, id: 103, title: 'Bare', author: ' \t ' },
+  { ...album, id: 104, title: 'Early', author: 'Amy' },
+  { ...artist, id: 201, title: 'Matt THE TALL', connector_id: 'c1' },
+  { ...artist, id: 202, title: 'Matt the Tall ', connector_id: 'c2' },
+  { ...artist, id: 203, title: 'Amy', connector_id: null },
+  { ...label, id: 204, title: 'Amy', connector_id: 'c1' },
+];
+const groupedNames = (feeds = nameFeeds, query = '') => artistNameGroups(
+  releasesList({ feeds, group: 'none', query }).rows, feeds);
+
+test('artist names give ordered groups and count text (ADR 0322 item 14)', () => {
+  const message = 'ADR 0322 item 14: group normalized authors and sort titles A to Z. Fix artistNameGroups.';
+  const groups = groupedNames();
+  assert.deepEqual(groups.map(({ key, name, count, countText }) => ({ key, name, count, countText })), [
+    { key: 'amy', name: 'Amy', count: 1, countText: 'Amy · 1 release' },
+    { key: 'matt the tall', name: 'Matt the Tall', count: 2, countText: 'Matt the Tall · 2 releases' },
+    { key: '', name: 'No artist name', count: 1, countText: 'No artist name · 1 release' },
+  ], message);
+  assert.deepEqual(groups[1].rows.map((row) => row.id), [102, 101], message);
+  const unicode = groupedNames([{ ...album, author: '\u0085 Matt\u00a0The Tall \n' }]);
+  assert.equal(unicode[0].key, 'matt the tall', message);
+});
+
+test('artist groups offer writable artist pages only (ADR 0322 item 16)', () => {
+  const message = 'ADR 0322 item 16: match the first writable artist page A to Z. Fix artistNameGroups.';
+  const groups = groupedNames();
+  assert.equal(groups[0].match, null, message);
+  assert.equal(groups[1].match.id, 201, message);
+  assert.equal(groups[2].match, null, message);
+  assert.deepEqual(groups[0].pages.map((page) => page.id), [201, 202], message);
+});
+
+test('artist group actions use only searched rows (ADR 0322 item 15)', () => {
+  const message = 'ADR 0322 item 15: filter before grouping and assigning releases. Fix artistNameGroups and releasesList.';
+  const groups = groupedNames(nameFeeds, 'zebra');
+  assert.equal(groups.length, 1, message);
+  assert.equal(groups[0].countText, 'Matt  The Tall  · 1 release', message);
+  assert.deepEqual(groups[0].rows.map((row) => row.id), [101], message);
+  assert.equal(groupedNames(nameFeeds, 'not found').length, 0, message);
+  assert.equal(groupedNames(nameFeeds, 'AMY')[0].rows[0].id, 104, message);
+});
+
+test('the add releases sheet gives groups, start selection, and search (ADR 0322 items 17 and 18)', () => {
+  const message = 'ADR 0322 items 17 and 18: select matching names and search titles and authors. Fix addReleasesSheet.';
+  const feeds = [...nameFeeds, { ...album, id: 105, author: 'Matt the Tall', no_artist: false }];
+  const page = nameFeeds.find((feed) => feed.id === 201);
+  const view = addReleasesSheet(feeds, page);
+  assert.equal(view.title, 'Add releases to Matt THE TALL', message);
+  assert.deepEqual(view.groups.map((group) => [group.title, group.rows.map((row) => row.id)]), [
+    ['Same artist name', [102, 101]], ['In your collection', [103, 104]],
+  ], message);
+  assert.deepEqual(view.selectedIds, [102, 101], message);
+  assert.deepEqual([view.count, view.button, view.ready], [2, 'Add 2 Releases', true], message);
+  const one = addReleasesSheet(feeds, page, '', [104]);
+  assert.deepEqual([one.count, one.button, one.ready], [1, 'Add 1 Release', true], message);
+  assert.equal(one.groups[1].rows.find((row) => row.id === 104).checked, true, message);
+  assert.equal(addReleasesSheet(feeds, page, '', []).ready, false, message);
+  assert.ok(view.groups[0].rows.every((row) => row.checked), message);
+  assert.ok(view.groups[1].rows.every((row) => !row.checked), message);
+  assert.deepEqual(addReleasesSheet(feeds, page, 'APPLE').groups[0].rows.map((row) => row.id), [102], message);
+  assert.deepEqual(addReleasesSheet(feeds, page, 'amy').groups[1].rows.map((row) => row.id), [104], message);
+  assert.deepEqual(addReleasesSheet(feeds, page, 'missing').groups.map((group) => group.rows), [[], []], message);
+  assert.deepEqual(addReleasesSheet(feeds, page, 'missing').selectedIds, [102, 101], message);
+});
+
+test('Add release opens the form when no release has no_artist (ADR 0322 item 19)', () => {
+  const message = 'ADR 0322 item 19: open the form when the no-artist set is empty. Fix openAddRelease.';
+  const source = readFileSync(new URL('../ui/editor.js', import.meta.url), 'utf8');
+  const action = source.slice(source.indexOf('const openAddRelease ='), source.indexOf('// The groups of the page', source.indexOf('const openAddRelease =')));
+  assert.match(action, /!readOnly && roles.includes\('artist'\) && unlinkedReleases\(feeds\).length > 0/, message);
+  assert.match(action, /else openReleaseForm\(start\)/, message);
+  assert.match(action, /start = start \|\| releaseAdd\(feed, model.title\)\?\.start \|\| \{\}/, message);
+  assert.match(source, /onAddRelease=\$\{\(\) => openAddRelease\(more && more.start\)\}/, message);
+});
+
+test('Remove from This Page follows a divider after Change Roles (ADR 0321 item 73)', () => {
+  const message = 'ADR 0321 item 73: separate removal from Change Roles when there are no moves. Fix releaseRows.';
+  const row = releaseGroup(pageOwner([1]), [releaseFeed(1)], [entryOf(1)]).rows[0];
+  assert.equal(row.menu.find((item) => item.id === 'remove').separatorBefore, true, message);
+});
+
+
+test('both release actions record Catalog undo (ADR 0322 items 20 and 21)', () => {
+  const message = 'ADR 0322 items 20 and 21: share the route and record Catalog undo. Fix both release actions.';
+  const app = readFileSync(new URL('../ui/app.js', import.meta.url), 'utf8');
+  const editor = readFileSync(new URL('../ui/editor.js', import.meta.url), 'utf8');
+  assert.match(app, /export function addReleasesToArtist\(artistId, releaseIds\)/, message);
+  assert.match(app, /await onCatalogChanged\(answer\)/, message);
+  assert.match(app, /onCatalogChanged=\$\{catalogChanged\}/, message);
+  assert.match(editor, /releases \? await addReleasesToArtist\(page.id, selectedIds\)/, message);
+  assert.match(editor, /onMoved=\$\{\(answer\) => nav.catalogChanged\(answer\)\}/, message);
 });

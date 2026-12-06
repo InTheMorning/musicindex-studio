@@ -6,7 +6,7 @@ import { html, useState, useEffect, useRef, createContext, useContext } from './
 import { useDeleteUndo, undoNoticeText } from './undonotice.js';
 import { CONFIRMS } from './confirms.js';
 import { VIEWS, VIEW_LABELS, VIEW_HINTS, normalizeView, shownLines, codePieces, codeRuns, localTimeNote, runs, commonIndent, stripIndent, moreLabel, fieldRows, guardRow, changeKeys, MERGE_TITLE, MERGE_INTRO, MERGE_HEADINGS, mergeRows, mergeReady, showsExamine, streamProblemRows, replacedGeneratorNotice } from './review.js';
-import { LoadErrorNotice, FeedCheckRow, ArtWithDot, onSegmentKey, dropAreaClass, useFileDrop, api, repairOnBlur, saveTicket, useMedia, assetMode, askConfirm, CopyButton, RoleMenu, useRoleList, sendInParts, DateTimeField, DurationField, Field, ChoiceSelect, SearchField, SearchInput, ErrorNotice, useAction, addressSource, ImageThumb, useImage, useHeldFiles, heldFilesNow, SessionContext, Icon, AddFeedRowSheet, inDesktopApp, NavContext, PageTabs, SubmitButton } from './app.js';
+import { addReleasesToArtist, LoadErrorNotice, FeedCheckRow, ArtWithDot, onSegmentKey, dropAreaClass, useFileDrop, api, repairOnBlur, saveTicket, useMedia, assetMode, askConfirm, CopyButton, RoleMenu, useRoleList, sendInParts, DateTimeField, DurationField, Field, ChoiceSelect, SearchField, SearchInput, ErrorNotice, useAction, addressSource, ImageThumb, useImage, useHeldFiles, heldFilesNow, SessionContext, Icon, AddFeedRowSheet, inDesktopApp, NavContext, PageTabs, SubmitButton } from './app.js';
 import { AlbumPayments, TrackPayments } from './values.js';
 import { PickerLayout, PickFillRow, FindOneSheet, PickFold, TakenTag, SearchResults, useFieldList } from './pickers.js';
 import { PersonArt, useProfiles, useReviewFindings, ReviewPanels, ReviewCorrectSheet } from './peoplepages.js';
@@ -14,7 +14,7 @@ import { onListKey, onTreeKey } from './listkeys.js';
 import { creditPickRows, supportPickRows, creditChoices, creditFillRows, creditFillValue, creditFillNote, creditFillNoteText, CREDIT_FIELD_LABELS, fundingChoices, nostrChoices, withPersonValues, filterRows, nostrPickRows, feedWord, memberRowLine, memberSectionNote, applyProposals, proposalAt, proposalUnder, flatProposals, fromPeopleSummary, isChangedField, isChangedEntry, isChangedList, changeSetView, nostrPictureProposal } from './people.js';
 import { withCids, STATUS, clearHistories } from './draft.js';
 import { roleSummary } from './roles.js';
-import { feedKind, mediumKind, toolbarStatus, statusInHead, showsChangeSet, ROLES, FIRST_CLASS_ROLES, roleWord, roleHint, keptRoleFolds, relLabel, linkRoleChoices, roleChoice, toggleRole, trackKey, isTrack, isPublisher, isPlaylist, isReadOnly, reviewHost, moveNote, byName, newFeedView, pageLevel, pagePath, publisherGroups, entryFeed, isReleaseEntry, moveRelease, moveTarget, pageStateView } from './shell.js';
+import { feedKind, mediumKind, toolbarStatus, statusInHead, showsChangeSet, ROLES, FIRST_CLASS_ROLES, roleWord, roleHint, keptRoleFolds, relLabel, linkRoleChoices, roleChoice, toggleRole, trackKey, isTrack, isPublisher, isPlaylist, isReadOnly, reviewHost, moveNote, byName, newFeedView, pageLevel, pagePath, publisherGroups, entryFeed, isReleaseEntry, moveRelease, moveTarget, pageStateView, unlinkedReleases, addReleasesSheet } from './shell.js';
 import { MenuControl } from './menu.js';
 import { isLiveItem, liveKey, liveDot, nextAction, showSummary, statusLabel, grantActive, grantSummary, grantWriteText, grantBoxState, hostUsesSigner, OTHER_TYPE, typeIsSelected, typeMenuState, filledType, checkLine, checkTypeWarning, hasBadAddress, problemGroup, setLiveStreamType, viewAfterLiveGone, withoutLive } from './live.js';
 import { grantControl, draftBlockedNotice } from './apps.js';
@@ -3371,49 +3371,58 @@ export function PageChangeSheet({ page, action, above, startSelected, feeds, con
 }
 
 // The Add sheet signs or publishes pages (ADR 0254 items 18 to 21).
-export function GatherPagesSheet({ page, role, feeds, prepare, onMoved, onMake, renderSearch, onAddHost, onOpenChanges, onClose }) {
+export function GatherPagesSheet({ page, role, feeds, prepare, onMoved, onMake, renderSearch, onAddHost, onOpenChanges, onClose, releases = false }) {
   const ref = useSheet(true);
   const { busy, error, run } = useAction();
-  const [selected, setSelected] = useState([]);
+  const [selected, setSelected] = useState(() => releases ? addReleasesSheet(feeds, page).selectedIds : []);
   const [query, setQuery] = useState('');
-  const view = gatherPagesModel(feeds, page, role, selected, query);
+  const releaseView = releases ? addReleasesSheet(feeds, page, query, selected) : null;
+  const view = releases ? {
+    ...releaseView,
+    newLabel: '＋ Make a new release', result: `The selected releases go on ${page.title}.`,
+  } : gatherPagesModel(feeds, page, role, selected, query);
+  const groups = releases ? releaseView.groups.map((group) => ({ ...group,
+    rows: group.rows.map((row) => ({ ...row, text: row.author })),
+  })) : [{ title: 'In your collection', rows: view.rows.map((row) => ({ ...row,
+    text: `${row.role} · ${row.releases} ${row.releases === 1 ? 'release' : 'releases'} · ${row.place}`,
+  })) }];
   const selectedIds = view.selectedIds;
   const toggle = (id) => setSelected((current) => {
-    const before = current || view.rows.filter((row) => row.checked).map((row) => row.id);
-    return before.includes(id) ? before.filter((value) => value !== id) : [...before, id];
+    return current.includes(id) ? current.filter((value) => value !== id) : [...current, id];
   });
   const move = () => run(async () => {
     if (prepare && !(await prepare())) return;
-    const answer = await api(`/feeds/${page.id}/gather`, { method: 'POST', body: { role, page_ids: selectedIds } });
-    if (ref.current) ref.current.close();
+    const answer = releases ? await addReleasesToArtist(page.id, selectedIds)
+      : await api(`/feeds/${page.id}/gather`, { method: 'POST', body: { role, page_ids: selectedIds } });
     await onMoved(answer, selectedIds);
+    if (ref.current) ref.current.close();
   });
   return html`<dialog ref=${ref} class="sheet small" aria-labelledby="gather-pages-title" onClose=${onClose}>
     <header><h2 id="gather-pages-title">${view.title}</h2>
       <button class="button quiet icon-button" type="button" aria-label="Close" onClick=${() => ref.current.close()}>✕</button></header>
     <div class="body"><div class="form">
-      <${Field} id="catalog-add-search" label="Search" type="search" placeholder="Name" autofocus
+      <${Field} id="catalog-add-search" label=${releases ? 'Name' : 'Search'} type="search" placeholder="Name" autofocus
         value=${query} onInput=${(event) => setQuery(event.target.value)} />
-      <section class="page-section" aria-labelledby="catalog-add-collection">
-        <h3 id="catalog-add-collection" class="page-change-heading">In your collection</h3>
-        <div class="group rows">${view.rows.map((row) => html`<${FeedCheckRow} key=${row.id} title=${row.title}
-          text=${`${row.role} · ${row.releases} ${row.releases === 1 ? 'release' : 'releases'} · ${row.place}`}
-          checked=${row.checked} onChange=${() => toggle(row.id)} />`)}</div>
-        ${!view.rows.length && html`<p class="empty">No other page of your collection matches.</p>`}
-      </section>
-      <section class="page-section" aria-labelledby="catalog-add-index">
+      ${groups.map((group, index) => html`<section class="page-section" aria-labelledby=${`catalog-add-collection-${index}`}>
+        <h3 id=${`catalog-add-collection-${index}`} class="page-change-heading">${group.title}</h3>
+        <div class="group rows">${group.rows.map((row) => html`<${FeedCheckRow} key=${row.id} title=${row.title}
+          text=${row.text} checked=${row.checked} onChange=${() => toggle(row.id)} />`)}</div>
+        ${!group.rows.length && html`<p class="empty">${releases ? 'No release matches.' : 'No other page of your collection matches.'}</p>`}
+      </section>`)}
+      ${!releases && html`<section class="page-section" aria-labelledby="catalog-add-index">
         <h3 id="catalog-add-index" class="page-change-heading">On Music Index</h3>
         ${renderSearch(query)}
-      </section>
-      <section class="page-section" aria-labelledby="catalog-add-new">
-        <h3 id="catalog-add-new" class="page-change-heading">New</h3>
+      </section>`}
+      <section class="page-section" aria-labelledby=${releases ? undefined : 'catalog-add-new'} aria-label=${releases ? 'New' : undefined}>
+        ${!releases && html`<h3 id="catalog-add-new" class="page-change-heading">New</h3>`}
         <button class="link-row add" type="button" disabled=${busy} onClick=${() => onMake(query.trim())}>${view.newLabel}</button>
       </section>
       <div aria-live="polite">
         ${view.note && html`<p class="hint">${view.note}</p>`}
-        ${view.result && html`<p>${view.result}</p><p class="hint">${view.hint}</p>`}
+        ${view.result && html`<p>${view.result}</p>${view.hint && html`<p class="hint">${view.hint}</p>`}`}
       </div>
-      <${MoveRefusal} error=${error} feeds=${feeds} onAddHost=${onAddHost} onOpenChanges=${onOpenChanges} />
+      ${releases ? html`<${ErrorNotice} error=${error} action="Studio could not add the releases." />`
+        : html`<${MoveRefusal} error=${error} feeds=${feeds} onAddHost=${onAddHost} onOpenChanges=${onOpenChanges} />`}
       <div class="actions"><button class="button" type="button" onClick=${() => ref.current.close()}>Cancel</button>
         <button class="button primary" type="button" disabled=${busy || !view.ready} onClick=${move}>${view.button}</button></div>
     </div></div>
@@ -5178,6 +5187,13 @@ function PublisherPage({ feed, feeds, model, update, bad, draft, go, from, view,
   // 0254 item 15).
   const closeAdd = () => { setAddOpen(null); setAddStart(null); };
   const openReleaseForm = (start) => { setAddStart(start || {}); setAddOpen('release-form'); };
+  const openAddRelease = (start) => {
+    start = start || releaseAdd(feed, model.title)?.start || {};
+    if (!readOnly && roles.includes('artist') && unlinkedReleases(feeds).length > 0) {
+      setAddStart(start || {});
+      setAddOpen('artist-releases');
+    } else openReleaseForm(start);
+  };
   // The groups of the page (ADR 0254 item 13). The group Releases has the
   // sequence of the draft of this feed (ADR 0296 item 1).
   const groups = publisherGroups(feed, feeds, { items, from: view && view.from }).map((group) => group.id === 'releases'
@@ -5197,7 +5213,7 @@ function PublisherPage({ feed, feeds, model, update, bad, draft, go, from, view,
   // leaves out the values that this page cannot add.
   const headAdd = addMenuEntries(releaseAdd(feed, model.title), feed);
   const pickAdd = (entry) => {
-    if (entry.id === 'release') { openReleaseForm(entry.start); return; }
+    if (entry.id === 'release') { openAddRelease(entry.start); return; }
     setAddRole(entry.start && entry.start.role ? entry.start.role : null);
     setAddStart(entry.start || {});
     setAddOpen(entry.open);
@@ -5353,15 +5369,18 @@ function PublisherPage({ feed, feeds, model, update, bad, draft, go, from, view,
       <div class="link-row static first-step-row">
         <span class="step-icon" aria-hidden="true"><${Icon} name=${FIRST_STEPS.album.icon} /></span>
         <span class="text"><span class="label">${FIRST_STEPS.album.title}</span><span class="summary">${FIRST_STEPS.album.line}</span></span>
-        <button class="button primary" type="button" onClick=${() => setAddOpen('album')}>${FIRST_STEPS.album.action}</button>
+        <button class="button primary" type="button" onClick=${() => openAddRelease()}>${FIRST_STEPS.album.action}</button>
       </div>
     </div>`}
     ${(first === 'label' || first === 'hosting') && html`<div class="group">${FIRST_STEPS[first].map((step) => html`<button class="link-row" type="button" key=${step.title}
       onClick=${() => { setAddRole(step.role || null); setAddOpen(step.open); }}><span class="step-icon" aria-hidden="true"><${Icon} name=${step.icon} /></span>
       <span class="text"><span class="label">${step.title}</span><span class="summary">${step.line}</span></span><span class="go" aria-hidden="true">›</span></button>`)}</div>`}
+    ${addOpen === 'artist-releases' && html`<${GatherPagesSheet} releases=${true} page=${{ ...feed, title: model.title }} feeds=${feeds}
+      prepare=${() => draft.flush()} onMoved=${(answer) => nav.catalogChanged(answer)}
+      onMake=${() => openReleaseForm(addStart || (more && more.start))} onClose=${closeAdd} />`}
     ${addOpen === 'release-form' && html`<${AddFeedRowSheet} open="album" connectors=${connectors} feeds=${feeds}
       start=${addStart || {}} onAdded=${addedFeed} onClose=${closeAdd} />`}
-    ${addOpen && addOpen !== 'release-form' && html`<${AddFeedRowSheet} open=${addOpen} connectors=${connectors} feeds=${feeds}
+    ${addOpen && addOpen !== 'release-form' && addOpen !== 'artist-releases' && html`<${AddFeedRowSheet} open=${addOpen} connectors=${connectors} feeds=${feeds}
       start=${addStart || firstStart(first, addOpen, model, feed.id, addRole)} onAdded=${addedFeed} onClose=${closeAdd} />`}
     <div class="page-tools"><${MenuControl} className="add-menu" buttonLabel="＋ Add" accessibleName="Add" menuLabel="Add"
       items=${headAdd} onSelect=${pickAdd} /></div>
@@ -5371,7 +5390,7 @@ function PublisherPage({ feed, feeds, model, update, bad, draft, go, from, view,
       onRemoveRelease=${(row) => removeRow({ entry: row.entry, match: feeds.find((f) => f.id === row.id) || null })}
       onAddToList=${(row) => twoDrafts(linkAction, async () => (await api(`/feeds/${feed.id}/links`, { method: 'POST', body: { release: row.id } })).changed)}
       onChangeRoles=${(row) => setLinkRolesRow({ entry: row.entry, match: feeds.find((f) => f.id === row.id) })}
-      onOpen=${(target) => go(target)} onAddRelease=${() => openReleaseForm(more && more.start)}
+      onOpen=${(target) => go(target)} onAddRelease=${() => openAddRelease(more && more.start)}
       onAddPage=${(add) => nav.addCatalogPage({ id: feed.id, role: add.id === 'publish-label' ? 'label' : 'artist' })} />`)}
     ${showSections(pageSequence('publisher'), shown)}
     <${RoleMoveSheet} move=${roleMove} busy=${roleAction.busy} error=${roleAction.error}

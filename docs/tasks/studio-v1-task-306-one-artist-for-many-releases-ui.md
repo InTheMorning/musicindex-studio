@@ -2,7 +2,7 @@
 
 Decision: [ADR 0322](../adr/0322-deep-folders-same-guid-feeds-releases-for-an-artist-page-and-a-closed-node.md) items 13 to 19. UI findings 131 and 132 of the [UI findings](../reviews/2026-11-23-ui-findings.md). [ADR 0321](../adr/0321-catalog-and-overview.md) item 73 for the divider of the release row menu.
 
-Status: open. Start after task 305. This task uses its `no_artist` field and its route `POST /feeds/{artist}/releases`.
+Status: done. The operator gate is open.
 
 ## Work
 
@@ -84,3 +84,11 @@ Visual, by the operator. This gate is open:
 ## Report
 
 Report the changed files, the new test names and the test counts. Do not commit. The main session reads the diff, runs the checks and commits.
+
+## Result
+
+- Sol built the task. The sheet "Add releases to {artist}" is `GatherPagesSheet` with the flag `releases`. The new function `addReleasesToArtist` in `app.js` calls the route.
+- The Astra review found one defect. After **Make an Artist Page**, a failed step did not show the new page in the list. The main session corrected it: `GroupPage` gets `onListChanged`, and the list reloads before the step.
+- The main session walk found a defect of task 305: a release with no draft was not in the set of releases with no artist. Task 305a corrects it.
+
+Main session check: the main session read the diff, ran the gate (1,256 Node tests) and examined the screenshots of the visual criteria 1 to 3 in `.studio-dev/task306/shots/`, at 1280 px and 390 px, in Light and Dark. The select menu is open at 390 px. The fit and edge checks give no finding. The main session did criterion 2 again on data with no drafts.

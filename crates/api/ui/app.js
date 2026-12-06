@@ -58,7 +58,7 @@ import {
 } from './move.js';
 import {
   mediumKind, feedKind, FIRST_CLASS_ROLES, roleWord, kindGlow, isEditable, isReadOnly, isPublisher, isPlaylist, noFileNotice, trackKey, isTrack,
-  placeText, draftLabel, toolbarStatus, leftPanel, releasesList, overviewModel, sameGuidGroups, overviewFilter, notWrittenFeeds, legacyNav, addressSearch, sortLabel, sortEntries, mosaicCells, otherFeedText, mediumProblemView, mediumProblemCause, feedCover,
+  placeText, draftLabel, toolbarStatus, leftPanel, releasesList, artistNameGroups, overviewModel, sameGuidGroups, overviewFilter, notWrittenFeeds, legacyNav, addressSearch, sortLabel, sortEntries, mosaicCells, otherFeedText, mediumProblemView, mediumProblemCause, feedCover,
   startNav, pushNav, backNav, forwardNav, overviewView, canBack, canForward, setScroll,
   isFeedView, openFeedView, newFeedView, navAtWidth, toggleRow, revealRows, pageTabs, tabsFit, showsRootButtons, rootNav, segmentKey, isTabChange, pageStateView, makeRequestOrder } from './shell.js';
 import { pageActions, headMenuItems, tabRowMenuItems, catalogReview,
@@ -472,6 +472,11 @@ export function useFileDrop({ busy, onFiles, stop = false }) {
 // The class of a drop area of a sheet (ADR 0125 item 2).
 export function dropAreaClass(over, busy) {
   return `import-pick drop-area${busy ? '' : ' drop-target'}${over ? ' drop-over' : ''}`;
+}
+
+// One Catalog operation for all selected releases (ADR 0322 items 20 and 21).
+export function addReleasesToArtist(artistId, releaseIds) {
+  return api(`/feeds/${artistId}/releases`, { method: 'POST', body: { releases: releaseIds } });
 }
 
 export function ErrorNotice({ error, action, onRetry }) {
@@ -4408,11 +4413,21 @@ export function LetterBar({ letters, idOf }) {
 // 0263 item 9a, musicindex ADR 0080 R-LIST-1). `marked` is the feed that the
 // last Back selection left marked. The page has the sequence of Overview, the
 // search and no sort.
-function GroupPage({ feeds, connectors, marked, group, changedFeeds, onOpen, catalogUndo }) {
+function GroupPage({ feeds, connectors, marked, group, changedFeeds, onOpen, catalogUndo, onCatalogChanged, onConnect, onListChanged }) {
   // The search text stays in the page and not in the address (ADR 0223
   // item 6). A different feed group starts with no text.
   const [query, setQuery] = useState('');
   useEffect(() => { setQuery(''); }, [group]);
+  const [making, setMaking] = useState(null);
+  const [actionKey, setActionKey] = useState(null);
+  const action = useAction();
+  // After Make an Artist Page, the list reloads before this step. Thus a
+  // failed step still shows the new page in the menu.
+  const assign = (artistId, rows, key) => action.run(async () => {
+    setActionKey(key);
+    const answer = await addReleasesToArtist(artistId, rows.map((row) => row.id));
+    await onCatalogChanged(answer);
+  });
   const all = releasesList({ feeds, connectors, marked, group });
   const releases = releasesList({ feeds, connectors, marked, group, query });
   const { results: outside } = useContext(OutsideContext);
@@ -4421,6 +4436,7 @@ function GroupPage({ feeds, connectors, marked, group, changedFeeds, onOpen, cat
   const notWritten = group === 'not-written';
   const pageRows = new Set(notWritten ? feeds.filter(isPublisher).map((feed) => feed.id) : []);
   const hasRows = releases.rows.length > 0;
+  const groups = group === 'none' ? artistNameGroups(releases.rows, feeds) : [{ key: 'all', rows: releases.rows }];
   return html`<div>
     <${Bar}><span class="bar-title">${title}</span><${DeleteUndoBar} />
       ${catalogUndo?.canUndo && html`<${UndoButtons} hideRedo=${true} canUndo=${catalogUndo.canUndo} canRedo=${false} undo=${catalogUndo.undo} redo=${() => {}} />`}<//>
@@ -4432,8 +4448,23 @@ function GroupPage({ feeds, connectors, marked, group, changedFeeds, onOpen, cat
       ${all.rows.length > 0 && html`<${SearchField} label="Search releases" value=${query} onInput=${(e) => setQuery(e.target.value)} />`}
       ${head && html`<p class="hint releases-roles">${head.note}</p>`}
       ${hasRows
-        ? html`<${RowList} as="ul" className="releases-list rows" mode="list" selector=":scope > li > button">
-            ${releases.rows.map((row) => html`<li id=${`release-${row.id}`} data-marked=${row.marked ? 'true' : 'false'}>
+        ? groups.map((artistGroup) => html`<section class="overview-group" key=${artistGroup.key}>
+          ${group === 'none' && html`<div class="releases-head artist-name-head">
+            <h2 class="overview-heading">${artistGroup.countText}</h2>
+            <div class="actions">
+              ${artistGroup.key && html`<button class="button action" type="button" disabled=${action.busy}
+                onClick=${() => artistGroup.match ? assign(artistGroup.match.id, artistGroup.rows, artistGroup.key) : setMaking(artistGroup)}>
+                ${artistGroup.match ? `Use ${artistGroup.match.title}` : 'Make an Artist Page'}</button>`}
+              <span class="field"><select aria-label="Use an artist page" value="" disabled=${action.busy}
+                onChange=${(event) => { const id = event.target.value; if (id) assign(Number(id), artistGroup.rows, artistGroup.key); event.target.value = ''; }}>
+                <option value="">Use an artist page</option>
+                ${artistGroup.pages.map((page) => html`<option value=${page.id}>${page.title}</option>`)}
+              </select></span>
+            </div>
+          </div>`}
+          ${group === 'none' && actionKey === artistGroup.key && html`<${ErrorNotice} error=${action.error} action="Studio could not add the releases." />`}
+          <${RowList} as="ul" className="releases-list rows" mode="list" selector=":scope > li > button">
+            ${artistGroup.rows.map((row) => html`<li id=${`release-${row.id}`} data-marked=${row.marked ? 'true' : 'false'}>
               <button class="releases-row" type="button" onClick=${() => onOpen(row.id)}>
                 <${ArtWithDot} dot=${row.dot}><${ImageThumb} url=${row.image} glow=${row.glow} className="releases-cover" always /><//>
                 <span class="releases-text">
@@ -4445,11 +4476,14 @@ function GroupPage({ feeds, connectors, marked, group, changedFeeds, onOpen, cat
                 </span>
               </button>
             </li>`)}
-          <//>`
+          <//></section>`)
         : query.trim()
         ? html`<p class="hint">No release has “${query.trim()}”.</p>`
         : html`<div class="empty-releases"><p class="empty">No releases are linked yet.</p></div>`}
     </section>
+    ${making && html`<${AddFeedRowSheet} open="publisher" connectors=${connectors} feeds=${feeds}
+      start=${{ title: making.name, role: 'artist' }} onConnect=${onConnect} onClose=${() => setMaking(null)}
+      onAdded=${async (page) => { const { rows, key } = making; setMaking(null); await onListChanged?.(); await assign(page.id, rows, key); }} />`}
   </div>`;
 }
 
@@ -5242,7 +5276,7 @@ function Shell({ vault, onLock, version }) {
       differences=${differences.filter((d) => d.feed_id === selected.id)} onRescan=${rescan} />`;
   } else if (view.name === 'releases' && view.group !== undefined) {
     main = html`<${GroupPage} feeds=${feeds} connectors=${connectors} marked=${view.marked}
-      group=${view.group} changedFeeds=${changedFeeds}
+      group=${view.group} changedFeeds=${changedFeeds} onCatalogChanged=${catalogChanged} onListChanged=${() => load()} onConnect=${() => go({ name: 'hosts' })}
       onOpen=${(id) => go(openFeedView(id, narrow, undefined))} catalogUndo=${{ ...catalogUndo, undo: undoCatalog }} />`;
   } else {
     main = html`<${OverviewPage} feeds=${feeds} connectors=${connectors} marked=${view.marked} catalogSet=${catalogSet} catalogUndo=${{ ...catalogUndo, undo: undoCatalog }}
@@ -5253,7 +5287,7 @@ function Shell({ vault, onLock, version }) {
   }
 
   const navValue = { coarse, canBack: canBack(nav), canForward: canForward(nav), back, forward, setLeaveGuard,
-    rootButtons: showsRootButtons(nav, narrow), toRoot, go, addCatalogPage: setGather,
+    rootButtons: showsRootButtons(nav, narrow), toRoot, go, addCatalogPage: setGather, catalogChanged,
     // A new release opens with the import sheet "Add tracks" (ADR 0224 item 7).
     addTracksNext: setPendingAddTracks };
   const panelProps = { panel, draft, changedFeeds, go, showReleases, onAdding: setAdding, onImporting: setImporting, onAddFeedRow: openAddFeedRow,

@@ -4,8 +4,8 @@ import { readFileSync } from 'node:fs';
 import { releasesList, overviewModel } from '../ui/shell.js';
 
 const feeds = [
-  { id: 1, title: 'Night Drive', medium: 'music', publisher_ids: [], added_at: 2 },
-  { id: 2, title: 'Album 2', medium: 'music', publisher_ids: [], added_at: 1 },
+  { id: 1, title: 'Night Drive', medium: 'music', no_artist: true, publisher_ids: [], added_at: 2 },
+  { id: 2, title: 'Album 2', medium: 'music', no_artist: true, publisher_ids: [], added_at: 1 },
   { id: 10, title: 'Artist X', medium: 'publisher', role_set: ['artist'], publisher_roles: ['artist'], release_ids: [3, 4] },
   { id: 3, title: 'First Release', medium: 'music', publisher_ids: [10], added_at: 4 },
   { id: 4, title: 'Second Release', medium: 'music', publisher_ids: [10], added_at: 3 },

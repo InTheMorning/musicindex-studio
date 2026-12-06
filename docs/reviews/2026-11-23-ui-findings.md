@@ -1518,7 +1518,7 @@ Recommendation: improvement. A step that selects many releases, for example all 
 
 Operator choice in the questionnaire with drawings, 2026-12-06: "Both". "No artist yet" on Overview groups the releases by artist name, and the artist page gets a sheet that adds releases from the collection (finding 132).
 
-Decision: [ADR 0322](../adr/0322-deep-folders-same-guid-feeds-releases-for-an-artist-page-and-a-closed-node.md) items 13 to 16, 20 and 21. Not built yet.
+Decision: [ADR 0322](../adr/0322-deep-folders-same-guid-feeds-releases-for-an-artist-page-and-a-closed-node.md) items 13 to 16, 20 and 21. Built in tasks 305, 305a and 306.
 
 ### Finding 132: "＋ Add release" on an artist page makes only a new release
 
@@ -1528,7 +1528,7 @@ Recommendation: improvement. The action can also offer the releases in the colle
 
 Operator choice in the questionnaire with drawings, 2026-12-06: "Both" (see finding 131). **＋ Add release** opens a sheet with the releases of the collection, with the same artist name first, and **＋ Make a new release**.
 
-Decision: [ADR 0322](../adr/0322-deep-folders-same-guid-feeds-releases-for-an-artist-page-and-a-closed-node.md) items 17 to 22. Not built yet.
+Decision: [ADR 0322](../adr/0322-deep-folders-same-guid-feeds-releases-for-an-artist-page-and-a-closed-node.md) items 17 to 22. Built in tasks 305, 305a and 306.
 
 ### Finding 133: Studio does not tell about two files with the same feed GUID
 

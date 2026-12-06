@@ -706,7 +706,7 @@ export function releaseRows(feed, feeds, { items, from = undefined } = {}) {
     const menu = place ? [...moves] : [{ id: 'add-to-list', label: 'Add to the List' }];
     if (place) {
       if (canChangeRoles) menu.push({ id: 'roles', label: 'Change Roles…', separatorBefore: moves.length > 0 });
-      menu.push({ id: 'remove', label: 'Remove from This Page', separatorBefore: moves.length > 0 && !canChangeRoles, destructive: true });
+      menu.push({ id: 'remove', label: 'Remove from This Page', separatorBefore: moves.length > 0 ? !canChangeRoles : menu.length > 0, destructive: true });
     }
     return {
       id: release.id,
@@ -1064,14 +1064,61 @@ function relatedLevels(feeds, owner) {
   return found;
 }
 
-// The albums with no link to an artist page of the collection (ADR 0254
-// item 2, ADR 0263 item 11). A playlist is never in this list.
+// The core supplies the no-artist set (ADR 0322 item 13).
 export function unlinkedReleases(feeds) {
-  const byId = new Map((feeds || []).map((feed) => [feed.id, feed]));
-  return (feeds || []).filter((feed) => isAlbum(feed) && !(feed.publisher_ids || []).some((id) => {
-    const page = byId.get(id);
-    return isPublisher(page || {}) && (page.publisher_roles || []).includes('artist');
+  return (feeds || []).filter((feed) => feed.no_artist === true);
+}
+
+// Compare display names as normal_name does in crates/core/src/people.rs.
+function artistNameKey(name) {
+  return (name || '').split(/\p{White_Space}+/u).filter(Boolean).join(' ').toLowerCase();
+}
+
+// Group only the shown rows (ADR 0322 items 14 to 16).
+export function artistNameGroups(rows, feeds) {
+  const list = feeds || [];
+  const byId = new Map(list.map((feed) => [feed.id, feed]));
+  const pages = byName(list.filter((feed) => isPublisher(feed) && feed.connector_id
+    && (feed.publisher_roles || []).includes('artist')), displayTitle);
+  const groups = new Map();
+  for (const row of byName(rows, (row) => row.title)) {
+    const author = byId.get(row.id)?.author || '';
+    const key = artistNameKey(author);
+    if (!groups.has(key)) groups.set(key, { key, name: key ? author : 'No artist name', rows: [] });
+    groups.get(key).rows.push(row);
+  }
+  return [...groups.values()].sort((a, b) => !a.key ? 1 : !b.key ? -1 : compareNames(a.name, b.name))
+    .map((group) => ({
+      ...group,
+      count: group.rows.length,
+      countText: `${group.name} · ${group.rows.length} ${group.rows.length === 1 ? 'release' : 'releases'}`,
+      match: group.key ? pages.find((page) => artistNameKey(page.title) === group.key) || null : null,
+      pages,
+    }));
+}
+
+// The selection aid changes no feed values (ADR 0322 items 17 to 19).
+export function addReleasesSheet(feeds, artist, query = '', selected = null) {
+  const key = artistNameKey(artist.title);
+  const search = query.trim().toLowerCase();
+  const rows = byName(unlinkedReleases(feeds), displayTitle).map((feed) => ({
+    id: feed.id, title: displayTitle(feed), author: feed.author || '',
+    checked: artistNameKey(feed.author) === key,
   }));
+  const selectedIds = rows.filter((row) => selected === null ? row.checked : selected.includes(row.id)).map((row) => row.id);
+  return {
+    title: `Add releases to ${displayTitle(artist)}`,
+    selectedIds,
+    count: selectedIds.length,
+    button: `Add ${selectedIds.length} ${selectedIds.length === 1 ? 'Release' : 'Releases'}`,
+    ready: selectedIds.length > 0,
+    groups: [true, false].map((same) => ({
+      title: same ? 'Same artist name' : 'In your collection',
+      rows: rows.filter((row) => row.checked === same
+        && (!search || [row.title, row.author].some((value) => value.toLowerCase().includes(search))))
+        .map((row) => ({ ...row, checked: selectedIds.includes(row.id) })),
+    })),
+  };
 }
 
 // The cover of a feed row. The row has the `itunes:image` as `image` and
@@ -1460,7 +1507,7 @@ export function releasesList({ feeds, connectors, marked, group, query = '' }) {
   const search = typeof query === 'string' ? query.trim().toLowerCase() : '';
   const matches = (feed) => {
     if (!search) return true;
-    const titles = [displayTitle(feed), ...(feed.publisher_ids || []).map((id) => list.find((item) => item.id === id)).filter(Boolean).map(displayTitle)];
+    const titles = [displayTitle(feed), ...(group === 'none' ? [feed.author || ''] : []), ...(feed.publisher_ids || []).map((id) => list.find((item) => item.id === id)).filter(Boolean).map(displayTitle)];
     return titles.some((title) => title.toLowerCase().includes(search));
   };
   const filtered = search ? sorted.filter(matches) : sorted;

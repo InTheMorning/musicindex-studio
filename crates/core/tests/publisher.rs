@@ -3035,16 +3035,16 @@ fn role_moves_report_rank_changes_and_ignore_credit_roles() {
     assert_eq!(
         result.role_before,
         Some(PublisherRole::Label),
-        "ADR 0295 item 125: the move result must give the old level role. Fix role_moves."
+        "ADR 0321 item 125: the move result must give the old level role. Fix role_moves."
     );
     assert_eq!(
         result.role_after,
         Some(PublisherRole::Artist),
-        "ADR 0295 item 125: the move result must give the new level role. Fix role_moves."
+        "ADR 0321 item 125: the move result must give the new level role. Fix role_moves."
     );
     assert!(
         result.parents.is_empty(),
-        "ADR 0295 item 125: a rank-only change must have no parent moves. Fix role_moves."
+        "ADR 0321 item 125: a rank-only change must have no parent moves. Fix role_moves."
     );
 
     after_feeds
@@ -3055,7 +3055,7 @@ fn role_moves_report_rank_changes_and_ignore_credit_roles() {
         .publisher_roles = vec![PublisherRole::Label, PublisherRole::Producer];
     assert!(
         publisher::role_moves(&before_feeds, &after_feeds, &catalogs, &catalogs, page).is_none(),
-        "ADR 0295 items 121 and 123: a credit-role change must give no Catalog move. Fix role_moves."
+        "ADR 0321 items 121 and 123: a credit-role change must give no Catalog move. Fix role_moves."
     );
 }
 
@@ -3095,19 +3095,19 @@ fn role_moves_report_a_kept_parent_link_that_stops_counting() {
     assert_eq!(
         result.parents.len(),
         1,
-        "ADR 0295 item 125: the result must identify a publisher feed whose parent list changes. Fix role_moves."
+        "ADR 0321 item 125: the result must identify a publisher feed whose parent list changes. Fix role_moves."
     );
     assert_eq!(
         result.parents[0].feed, page,
-        "ADR 0295 item 125: the result must identify the moved feed. Fix role_moves."
+        "ADR 0321 item 125: the result must identify the moved feed. Fix role_moves."
     );
     assert_eq!(
         result.parents[0].no_longer_below,
         [upper],
-        "ADR 0295 item 125: the result must name the lost parent. Fix role_moves."
+        "ADR 0321 item 125: the result must name the lost parent. Fix role_moves."
     );
     assert!(
         result.parents[0].now_below.is_empty(),
-        "ADR 0295 item 125: the result must not invent a new parent. Fix role_moves."
+        "ADR 0321 item 125: the result must not invent a new parent. Fix role_moves."
     );
 }

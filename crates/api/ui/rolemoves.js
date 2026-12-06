@@ -6,7 +6,7 @@ const titleOf = (feed) => feed?.title || feed?.path || 'Untitled feed';
 const heading = (role) => HEADING_OF[role] || 'No role';
 const article = (word) => /^[aeiou]/i.test(word) ? 'an' : 'a';
 
-// The sheet text joins the route result with feed names. It does not compare feeds (ADR 0295 item 128).
+// The sheet text joins the route result with feed names. It does not compare feeds (ADR 0321 item 128).
 export function roleMovesModel(result, feeds, page, roles, custom = false) {
   if (!result) return null;
   const byId = new Map((feeds || []).map((feed) => [Number(feed.id), feed]));

@@ -656,7 +656,7 @@ export function moveRelease(items, slots, from, to) {
 // Each row gives these fields:
 // - `position` and `slot`: the row position in the channel and the index in `items`. Named rows have no values.
 // - `moves`: available moves. This list is empty for one channel row, for a page that Studio
-//   cannot write, and for a named release (ADR 0295 item 73, ADR 0296 items 2 and 5).
+//   cannot write, and for a named release (ADR 0321 item 73, ADR 0296 items 2 and 5).
 // - `draggable`: the row has a drag handle when `moves` has an entry.
 // - `menu`: the available actions.
 // - `outside`: this value marks a release entry with no match in the collection.
@@ -883,7 +883,7 @@ export function releaseCountText(ids, byId) {
   return words.join(' · ');
 }
 
-// The counts of a row (ADR 0295 item 48): the releases of the feed, the pages
+// The counts of a row (ADR 0321 item 48): the releases of the feed, the pages
 // below it, or `null` for a count that the row does not show. A feed with only
 // the role `hosting` shows the pages. A feed with no level role shows its
 // releases. The words follow ADR 0296 items 11 to 14.
@@ -1082,7 +1082,7 @@ export function feedCover(feed) {
   return coverOf({ image: feed.image ?? null, rss_image: rssImage }) || null;
 }
 
-// The label of each draft state of a release row (ADR 0295 items 38 and 67).
+// The label of each draft state of a release row (ADR 0321 items 38 and 67).
 const DRAFT_LABELS = {
   new: 'New, not written',
   changed: 'Saved, not written',

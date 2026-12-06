@@ -3277,7 +3277,7 @@ impl Collection {
     }
 
     /// Run a preview in one transaction, then put back each database change
-    /// (ADR 0295 item 126).
+    /// (ADR 0321 item 126).
     ///
     /// # Errors
     ///

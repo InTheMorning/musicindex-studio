@@ -1,4 +1,4 @@
-> Archived: superseded by [ADR 0295](../../adr/0295-catalog-and-overview.md) on 2026-12-03. ADR 0295 restates each live rule of this ADR. Its item map gives the new item of each item.
+> Archived: superseded by [ADR 0295](0295-catalog-and-overview.md) on 2026-12-03. ADR 0295 restates each live rule of this ADR. Its item map gives the new item of each item.
 
 # ADR 0282: Catalog And Overview
 

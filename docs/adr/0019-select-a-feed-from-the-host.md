@@ -3,7 +3,7 @@
 - Status: Accepted
 - Date: 2026-10-22
 - Owner: operator
-- Changed by: [ADR 0295](0295-catalog-and-overview.md) item 116, on 2026-12-03. It restates the change of the archived [ADR 0282](../archive/adr/0282-catalog-and-overview.md) item 116 of 2026-11-30, which restates the archived [ADR 0243](../archive/adr/0243-a-move-is-a-change-set-and-a-level-gathers-its-pages.md) item 13 of 2026-11-22. Item 3: a depth of 6 folders and 5000 files.
+- Changed by: [ADR 0321](0321-catalog-and-overview.md) item 116, on 2026-12-06. It restates the change of the archived [ADR 0295](../archive/adr/0295-catalog-and-overview.md) item 116 of 2026-12-03, which restates the archived [ADR 0282](../archive/adr/0282-catalog-and-overview.md) item 116 of 2026-11-30, which restates the archived [ADR 0243](../archive/adr/0243-a-move-is-a-change-set-and-a-level-gathers-its-pages.md) item 13 of 2026-11-22. Item 3: a depth of 6 folders and 5000 files.
 - Changed by: [ADR 0250](../archive/adr/0250-studio-corrects-the-type-of-a-feed-with-a-bad-or-missing-medium-tag.md) item 10, on 2026-11-23. Item 5: a candidate with a bad or missing medium tag names the cause.
 - Changed by: [ADR 0302](0302-feed-check.md) item 67, on 2026-12-04. It restates the change of the archived [ADR 0273](../archive/adr/0273-feed-check-and-issues.md) item 67 of 2026-11-29, which restates the archived ADR 0250. Item 5: a candidate with a bad or missing medium tag names the cause.
 

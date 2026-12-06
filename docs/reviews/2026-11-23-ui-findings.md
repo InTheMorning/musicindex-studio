@@ -1154,7 +1154,7 @@ Status: built. [Task 281](../tasks/studio-v1-task-281-the-catalog-findings-of-th
 
 ### Finding 99: a Catalog step has no Redo in the bar
 
-Found on 2026-12-03 in the review of ADR 0295. [ADR 0290](../adr/0290-durations-from-the-files-undo-in-the-bar-paid-addresses-first-and-a-shorter-catalog-review.md) item 8, now [ADR 0295](../adr/0295-catalog-and-overview.md) item 99, gives the buttons **Undo** and **Redo** in the bar for a Catalog step. The model `catalogUndoButtons` in `crates/api/ui/undohistory.js` gives `canRedo: false` at all times, and its test asks for no **Redo**.
+Found on 2026-12-03 in the review of ADR 0295. [ADR 0290](../adr/0290-durations-from-the-files-undo-in-the-bar-paid-addresses-first-and-a-shorter-catalog-review.md) item 8, now [ADR 0295](../archive/adr/0295-catalog-and-overview.md) item 99, gives the buttons **Undo** and **Redo** in the bar for a Catalog step. The model `catalogUndoButtons` in `crates/api/ui/undohistory.js` gives `canRedo: false` at all times, and its test asks for no **Redo**.
 
 Recommendation: defect. Give **Redo** after an **Undo** of a Catalog step, and change the test.
 
@@ -1162,7 +1162,7 @@ Status: built. [Task 281](../tasks/studio-v1-task-281-the-catalog-findings-of-th
 
 ### Finding 100: two texts of the Add forms say "hosting"
 
-Found on 2026-12-03 in the consolidation of ADR 0233 and ADR 0238 into [ADR 0297](../adr/0297-find-on-music-index-in-an-add-form.md). `foundPageValues` in `crates/api/ui/addfeeds.js` gives "Takes the hosting of {title}…", and `crates/api/ui/app.js` near line 1655 gives "Make a new hosting page from {title}". [ADR 0295](../adr/0295-catalog-and-overview.md) items 14 and 111 say that no screen uses "hosting" for the role `hosting`. The guard in `words.test.mjs` does not find these two texts.
+Found on 2026-12-03 in the consolidation of ADR 0233 and ADR 0238 into [ADR 0297](../adr/0297-find-on-music-index-in-an-add-form.md). `foundPageValues` in `crates/api/ui/addfeeds.js` gives "Takes the hosting of {title}…", and `crates/api/ui/app.js` near line 1655 gives "Make a new hosting page from {title}". [ADR 0295](../archive/adr/0295-catalog-and-overview.md) items 14 and 111 say that no screen uses "hosting" for the role `hosting`. The guard in `words.test.mjs` does not find these two texts.
 
 Recommendation: defect. Use "publisher" in the two texts, and extend the guard.
 
@@ -1170,7 +1170,7 @@ Status: built. [Task 282](../tasks/studio-v1-task-282-the-find-sheet-findings-of
 
 ### Finding 101: the Add sheet of a page makes a page from a found release
 
-Found on 2026-12-03 in the same consolidation. [ADR 0295](../adr/0295-catalog-and-overview.md) item 80 says that a selection in "On Music Index" of the Add sheet of a page follows ADR 0297 items 6 to 14, the copy. In the code, `AddFindSheet` near line 5082 of `crates/api/ui/app.js` makes a page from a found release, as ADR 0297 items 16 to 22 give for a page form.
+Found on 2026-12-03 in the same consolidation. [ADR 0295](../archive/adr/0295-catalog-and-overview.md) item 80 says that a selection in "On Music Index" of the Add sheet of a page follows ADR 0297 items 6 to 14, the copy. In the code, `AddFindSheet` near line 5082 of `crates/api/ui/app.js` makes a page from a found release, as ADR 0297 items 16 to 22 give for a page form.
 
 Recommendation: the decision of the Find sheets (findings 93 to 96) gives the results of each page search, also in the Add sheet of a page. Then the code or ADR 0295 item 80 changes.
 
@@ -1502,11 +1502,13 @@ Recommendation: defect. The address must break, or Studio must cut it with "…"
 
 Observed on 2026-12-06 by the agent, in the walk of the Thunder Road Media tutorial at `738239e` (`.studio-dev/trm-walk1`). The SFTP folder was the site root of music.behindthesch3m3s.com, a WordPress site. Studio found 100 of the 102 feeds. Two feeds of The Satellite Skirmish are seven folders below the site root: `wp-content/uploads/…/autumnrust/mp3s/album_feed/feed.xml` and `wp-content/uploads/…/polarembrace/rss/videofeed/feed.xml`. With the folder `wp-content/uploads`, Studio found all 102.
 
-Evidence: `LIST_MAX_DEPTH = 6` in `crates/core/src/connector.rs:78`. [ADR 0019](../adr/0019-select-a-feed-from-the-host.md) item 3, changed by [ADR 0295](../adr/0295-catalog-and-overview.md) item 116, gives a depth of 6 folders and 5000 files. Studio gives no notice that it did not look deeper.
+Evidence: `LIST_MAX_DEPTH = 6` in `crates/core/src/connector.rs:78`. [ADR 0019](../adr/0019-select-a-feed-from-the-host.md) item 3, changed by [ADR 0295](../archive/adr/0295-catalog-and-overview.md) item 116, gives a depth of 6 folders and 5000 files. Studio gives no notice that it did not look deeper.
 
 Recommendation: improvement. A larger depth, or a notice that names the folders that Studio did not open. Each one changes ADR 0295 item 116, so it needs the operator's decision.
 
 Operator choice in the questionnaire with drawings, 2026-12-06: "Depth 6 and a notice". Studio keeps the depth of 6 and names each folder that it did not open.
+
+Decision: [ADR 0322](../adr/0322-deep-folders-same-guid-feeds-releases-for-an-artist-page-and-a-closed-node.md) items 1 to 4. Not built yet.
 
 ### Finding 131: Studio has no step that gives many releases one artist page
 
@@ -1516,6 +1518,8 @@ Recommendation: improvement. A step that selects many releases, for example all 
 
 Operator choice in the questionnaire with drawings, 2026-12-06: "Both". "No artist yet" on Overview groups the releases by artist name, and the artist page gets a sheet that adds releases from the collection (finding 132).
 
+Decision: [ADR 0322](../adr/0322-deep-folders-same-guid-feeds-releases-for-an-artist-page-and-a-closed-node.md) items 13 to 16, 20 and 21. Not built yet.
+
 ### Finding 132: "＋ Add release" on an artist page makes only a new release
 
 Observed on 2026-12-06 by the agent, in the same walk. On a new artist page, **＋ Add release** (`crates/api/ui/shell.js:815`) makes a new, empty release. It does not move an existing release to the artist. The page of the new release shows "No artist page" on its parent card. A user who wants to put existing releases on the artist page tries this action first.
@@ -1524,6 +1528,8 @@ Recommendation: improvement. The action can also offer the releases in the colle
 
 Operator choice in the questionnaire with drawings, 2026-12-06: "Both" (see finding 131). **＋ Add release** opens a sheet with the releases of the collection, with the same artist name first, and **＋ Make a new release**.
 
+Decision: [ADR 0322](../adr/0322-deep-folders-same-guid-feeds-releases-for-an-artist-page-and-a-closed-node.md) items 17 to 22. Not built yet.
+
 ### Finding 133: Studio does not tell about two files with the same feed GUID
 
 Observed on 2026-12-06 by the agent, in the same walk. Two pairs of files have the same feed GUID: `Sat_Skirmish/oldfeed/the_satellite_skirmish_album.xml` and `Sat_Skirmish/the_satellite_skirmish_album.xml` (`b39fc3b2…`), and `satspotlightsymphony copy 1.xml` and `satspotlightsymphony.xml` (`9e3cea98…`). Studio adds each file as a different feed, with no notice. An app uses only one file of each pair. A change to the other file has no effect in the apps.
@@ -1531,6 +1537,8 @@ Observed on 2026-12-06 by the agent, in the same walk. Two pairs of files have t
 Recommendation: defect. Studio must tell the user when two feeds have the same GUID, and help the user keep one. Show drawings before a decision.
 
 Operator choice in the questionnaire with drawings, 2026-12-06: "When adding, and Overview". The found list marks the pair and selects one file. Overview shows a notice for a pair in the collection.
+
+Decision: [ADR 0322](../adr/0322-deep-folders-same-guid-feeds-releases-for-an-artist-page-and-a-closed-node.md) items 5 to 12. Not built yet.
 
 ### Finding 134: the accounts on the getalby.com node give no address
 
@@ -1541,3 +1549,5 @@ Inference, not tested: keysend payments to these accounts possibly do not get to
 Recommendation: improvement. Studio can tell the user that the provider no longer knows the account, and that the payments possibly do not arrive. The words need the operator's decision, because Studio cannot prove the loss.
 
 Operator choice, 2026-12-06: the words must be more direct. The operator states that this getalby.com node is no longer available, and that the artist needs a wallet to get the payments.
+
+Decision: [ADR 0322](../adr/0322-deep-folders-same-guid-feeds-releases-for-an-artist-page-and-a-closed-node.md) items 23 to 25. Not built yet.

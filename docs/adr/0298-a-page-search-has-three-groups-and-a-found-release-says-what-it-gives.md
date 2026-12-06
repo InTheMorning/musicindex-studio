@@ -8,7 +8,7 @@
 - Technical choices: items 4, 9, 13 and 15 are choices of the main session.
 - Bar: crosses modules (the search model, the add forms, the Add sheet of a page and the core search rows). It also prevents an opposite choice by mistake: without this record, an agent keeps one list of results with "Feed · {artist}", and a row that makes a page with no name.
 - Changes: [ADR 0297](0297-find-on-music-index-in-an-add-form.md) items 2, 17, 18, 20 and 25. A page form shows three groups, a found release opens a step with a line and a card, and the open point of the Publisher form closes (items 1 to 14).
-- Changes: [ADR 0295](0295-catalog-and-overview.md) item 80. The group "On Music Index" of the Add sheet of a page has the groups of items 5 and 6 (item 15).
+- Changes: [ADR 0295](../archive/adr/0295-catalog-and-overview.md) item 80. The group "On Music Index" of the Add sheet of a page has the groups of items 5 and 6 (item 15).
 - Uses: [ADR 0065](0065-the-core-applies-each-feed-rule.md), [ADR 0123](0123-one-type-of-value-has-one-picker.md) and the guard of finding 89 for the result row, musicindex ADR 0080 R-WORD-1 for the kind words, musicindex ADR 0102 R-WORD-3 for the role words, musicindex ADR 0111 R-REQUIRED-6 for a required field, and musicindex ADR 0085 R-CASE-1.
 
 ## Context
@@ -48,12 +48,12 @@ This closes ADR 0297 open point 25: the Publisher form shows publisher feeds as 
 
 ### The Words Of The Role Hosting (Finding 100)
 
-13. Each text of a page form uses the screen word of the role, "publisher", for the role `hosting` (ADR 0295 items 14 and 111). Examples are "Takes the publisher of {title}." and "Make a New Publisher Page". The word guard of `words.test.mjs` also examines the texts of the add forms.
+13. Each text of a page form uses the screen word of the role, "publisher", for the role `hosting` (ADR 0321 items 14 and 111). Examples are "Takes the publisher of {title}." and "Make a New Publisher Page". The word guard of `words.test.mjs` also examines the texts of the add forms.
 
 ### The Add Sheet Of A Page (Finding 101)
 
-14. The group "On Music Index" of the Add sheet of a page (ADR 0295 item 80) holds the groups of items 3 and 5. The group "In your collection" of ADR 0295 item 80 takes the place of group 2.
-15. A selection in that group follows items 3 to 12, and the new page goes below the page of the sheet (ADR 0295 item 104). This changes ADR 0295 item 80, which named ADR 0297 items 6 to 14. The code makes a page from a found release already, and this record keeps that.
+14. The group "On Music Index" of the Add sheet of a page (ADR 0321 item 80) holds the groups of items 3 and 5. The group "In your collection" of ADR 0321 item 80 takes the place of group 2.
+15. A selection in that group follows items 3 to 12, and the new page goes below the page of the sheet (ADR 0321 item 104). This changes ADR 0295 item 80, which named ADR 0297 items 6 to 14. The code makes a page from a found release already, and this record keeps that.
 
 ### The Result Row (Finding 96)
 

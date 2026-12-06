@@ -735,7 +735,7 @@ test('Catalog empty counts and release-only rows use the role words (ADR 0296 it
   const row = groupDestinations([hostWithRelease, album], { name: 'overview' })[0];
   assert.equal(row.countText, '1 album', message);
   const onlyHosting = groupDestinations([{ ...host, release_ids: [70] }, album], { name: 'overview' })[0];
-  assert.equal(onlyHosting.countText, 'no pages', 'ADR 0295 item 48: a row with only the role hosting counts its pages, not its releases. Fix levelCounts in crates/api/ui/shell.js.');
+  assert.equal(onlyHosting.countText, 'no pages', 'ADR 0321 item 48: a row with only the role hosting counts its pages, not its releases. Fix levelCounts in crates/api/ui/shell.js.');
 });
 
 test('Catalog tree rows use top and parent release lists in both places (ADR 0296 items 17 to 19)', () => {
@@ -813,7 +813,7 @@ test('a feed below two feeds shows below each one, with its second line (ADR 025
 });
 
 test('a row gives the releases, the pages below, or the two counts (ADR 0254 item 6)', () => {
-  const message = 'ADR 0295 item 48 and ADR 0296 items 12 to 14: a hosting row gives the pages below it, a row of another level role gives its releases, a feed with both gives both, pages first, and no zero count. Fix groupDestinations in crates/api/ui/shell.js.';
+  const message = 'ADR 0321 item 48 and ADR 0296 items 12 to 14: a hosting row gives the pages below it, a row of another level role gives its releases, a feed with both gives both, pages first, and no zero count. Fix groupDestinations in crates/api/ui/shell.js.';
   const both = { ...host, id: 61, title: 'Both', publisher_roles: ['artist', 'hosting'], release_ids: [51], child_ids: [42], parent_ids: [] };
   const feeds = [host, both, labelA, labelB, artistX, { id: 51, title: 'Album', medium: 'music' }, { id: 52, title: 'Album two', medium: 'music' }];
   const byKey = new Map(catalogOf(feeds).map((r) => [r.key, r]));
@@ -1160,8 +1160,8 @@ test('one channel row has actions without a leading divider (ADR 0296 items 2 to
   assert.equal(row.canChangeRoles, true, message);
 });
 
-test('a read-only page has no move and no Change Roles, and keeps Remove from This Page (ADR 0295 item 73, ADR 0296 items 2 to 4)', () => {
-  const message = 'ADR 0295 item 73 and ADR 0296 items 2 to 4: a page that Studio cannot write has no move and no Change Roles, and its menu keeps Remove from This Page. Fix releaseRows in crates/api/ui/shell.js.';
+test('a read-only page has no move and no Change Roles, and keeps Remove from This Page (ADR 0321 item 73, ADR 0296 items 2 to 4)', () => {
+  const message = 'ADR 0321 item 73 and ADR 0296 items 2 to 4: a page that Studio cannot write has no move and no Change Roles, and its menu keeps Remove from This Page. Fix releaseRows in crates/api/ui/shell.js.';
   const feeds = [releaseFeed(1), releaseFeed(2)];
   const rows = releaseGroup(pageOwner([1, 2], { connector_id: null }), feeds, feeds.map((feed) => entryOf(feed.id))).rows;
   assert.deepEqual(rows[0].menu.map((item) => item.id), ['remove'], message);
@@ -1199,7 +1199,7 @@ test('the group Releases gives moves to channel rows with a move (ADR 0296 items
   const flags = (owner, list = items) => releaseGroup(owner, feeds, list).rows.map((r) => [r.id, r.draggable, r.moves.map((m) => m.id)]);
   assert.deepEqual(flags(pageOwner([1, 2, 3])), [[1, true, ['down', 'bottom']], [2, true, ['top', 'up']], [3, false, []]], message);
   assert.deepEqual(flags(pageOwner([1, 2, 3], { connector_id: null })).map((r) => r[1]), [false, false, false],
-    'ADR 0295 item 73: a page that Studio cannot write has no drag handle and no move. Fix releaseRows in crates/api/ui/shell.js.');
+    'ADR 0321 item 73: a page that Studio cannot write has no drag handle and no move. Fix releaseRows in crates/api/ui/shell.js.');
   assert.deepEqual(flags(pageOwner([1]), [entryOf(1)]), [[1, false, []]], message);
   assert.deepEqual(flags(pageOwner([1, 2, 3]), [entryOf(1)]).map((r) => r[1]), [false, false, false],
     'ADR 0296 item 5: one channel row and one release that only names the page give no move.');

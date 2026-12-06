@@ -127,7 +127,7 @@ These ADRs have rules in two areas. The area ADR of the first area restates thei
 | Area | Area ADR | Condition | Commit |
 | --- | --- | --- | --- |
 | Feed check and Issues | [0302](../adr/0302-feed-check.md) | Done. ADR 0302 replaced ADR 0273 and ADR 0275 on 2026-12-04 | `3973d12`, then the commit that adds ADR 0302 |
-| Catalog and Overview | [0295](../adr/0295-catalog-and-overview.md) | Done. ADR 0295 replaced ADR 0282 on 2026-12-03 | the commit that adds ADR 0282, then the commit that adds ADR 0295 |
+| Catalog and Overview | [0321](../adr/0321-catalog-and-overview.md) | Done. ADR 0295 replaced ADR 0282 on 2026-12-03, and ADR 0321 replaced ADR 0295 on 2026-12-06 | the commit that adds ADR 0282, then the commit that adds ADR 0295, then the commit that adds ADR 0321 |
 | Library and file operations | [0287](../adr/0287-library-and-file-operations.md) | Done | the commit that adds ADR 0287 |
 | Feed moves and retirement | [0299](../adr/0299-feed-moves-and-retirement.md) | Done. ADR 0299 replaced ADR 0283 and ADR 0284 on 2026-12-03 | the commit that adds ADR 0283, then the commit that adds ADR 0299 |
 | Add and release fields | [0297](../adr/0297-find-on-music-index-in-an-add-form.md) | Open. ADR 0297 replaced ADR 0233 and ADR 0238 on 2026-12-03, a part of the area | the commit that adds ADR 0297 |

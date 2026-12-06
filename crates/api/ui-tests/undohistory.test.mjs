@@ -277,5 +277,5 @@ test('UI finding 106: a Catalog change of a release keeps the earlier steps of t
   const page = editor.slice(start, editor.indexOf('\nfunction ', start + 1));
   const reload = page.slice(page.indexOf('const reload'), page.indexOf('const change'));
   assert.match(reload, /draft\.load\(true\)/,
-    'ADR 0295 item 99: each Undo puts back one Catalog step. Give draft.load(true) in reload of ReleaseCreditFields in crates/api/ui/editor.js, so that a change does not clear the earlier steps.');
+    'ADR 0321 item 99: each Undo puts back one Catalog step. Give draft.load(true) in reload of ReleaseCreditFields in crates/api/ui/editor.js, so that a change does not clear the earlier steps.');
 });

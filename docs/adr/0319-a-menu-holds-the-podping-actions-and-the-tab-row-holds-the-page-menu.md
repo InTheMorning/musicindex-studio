@@ -8,7 +8,7 @@
 - Changes: [ADR 0318](0318-the-shell-and-the-editor-pages.md) item 14. At narrow width, the tab row of a release or a playlist has no button "‹ Sections". The menu **⋯** in the tab row opens the outline page (items 5 to 8).
 - Changes: [ADR 0299](0299-feed-moves-and-retirement.md) items 145 and 147, for the notice after a write. **Send the Podping Again** is an item of the menu **⋯** of the notice, not a button in the podping line (items 1 to 3).
 - Changes: [ADR 0317](0317-secondary-feed-buttons-are-icons-in-the-narrow-layout.md) items 3 and 6. At narrow width, the menu **⋯** with "Refresh" is in the tab row when the page has a tab row (item 5).
-- Changes: [ADR 0295](0295-catalog-and-overview.md) item 112. The button "‹ Sections" goes. The menu item "Tracks and Sections" or "Sections" opens the outline page (item 7).
+- Changes: [ADR 0295](../archive/adr/0295-catalog-and-overview.md) item 112. The button "‹ Sections" goes. The menu item "Tracks and Sections" or "Sections" opens the outline page (item 7).
 - Uses: [ADR 0302](0302-feed-check.md) items 24 and 25 (**Check Again** of the notice after a write), [ADR 0228](0228-undo-in-the-bar-a-notice-that-stays-and-the-rc28-check-findings.md) item 10 (the notice keeps its height), musicindex ADR 0080 (an icon button has an accessible name).
 - Bar: crosses modules (the notice model, the page tabs and the page head). Without this record, an agent puts the button back in the podping line, or puts "‹ Sections" back at the left of the tab menu.
 

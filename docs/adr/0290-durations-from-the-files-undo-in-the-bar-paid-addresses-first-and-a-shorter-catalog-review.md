@@ -13,6 +13,7 @@
 - Bar: crosses modules (the feed check of the core, the editor, the Catalog shell and the People pages). An agent can also put back the notice of ADR 0282 item 95 or the line sequence of ADR 0207 item 40 by mistake.
 
 - Changed by: [ADR 0320](0320-the-undo-of-a-delete-is-in-the-top-row-of-the-bar.md) item 4, on 2026-12-05. The bar shows no **Redo** for a Catalog step.
+- Changed by: [ADR 0322](0322-deep-folders-same-guid-feeds-releases-for-an-artist-page-and-a-closed-node.md) item 22, on 2026-12-06. It changes item 15: a change of the artist of a release is a change of its place.
 ## Context
 
 The walks of the White Triangles and TJ tutorials of 2026-12-02 found four problems:
@@ -36,9 +37,9 @@ The walks of the White Triangles and TJ tutorials of 2026-12-02 found four probl
 ### No Notice After A Catalog Change (Finding 54)
 
 7. A change of the Catalog shows no notice. This replaces ADR 0282 item 95. The sheet closes, and the page does not move.
-8. The Catalog can have a step to undo. Then the bar shows the buttons **Undo** and **Redo** of ADR 0228 on Overview, on each list page of the Catalog and on "Review the changes". **Undo** puts back the last Catalog step, as ADR 0295 item 99 says. The keys of ADR 0227 item 3 do the same.
-9. On the page of a feed, the **Undo** of the draft already holds the Catalog step (ADR 0254 item 37 in ADR 0295 item 99). It does not change.
-10. The bar keeps "{N} changes not written" and **Review** (ADR 0295 item 96).
+8. The Catalog can have a step to undo. Then the bar shows the buttons **Undo** and **Redo** of ADR 0228 on Overview, on each list page of the Catalog and on "Review the changes". **Undo** puts back the last Catalog step, as ADR 0321 item 99 says. The keys of ADR 0227 item 3 do the same.
+9. On the page of a feed, the **Undo** of the draft already holds the Catalog step (ADR 0254 item 37 in ADR 0321 item 99). It does not change.
+10. The bar keeps "{N} changes not written" and **Review** (ADR 0321 item 96).
 
 ### The Address That The Feeds Pay Comes First (Finding 56)
 
@@ -49,11 +50,11 @@ The walks of the White Triangles and TJ tutorials of 2026-12-02 found four probl
 
 ### A Shorter "What Changes" (Finding 49)
 
-15. The group "What changes" of the Review of the Catalog shows a page or a release only when its place changes. A page that is only a publisher has no place. It shows when the change set writes it, with only its name, as ADR 0295 item 97 says.
+15. The group "What changes" of the Review of the Catalog shows a page or a release only when its place changes. A page that is only a publisher has no place. It shows when the change set writes it, with only its name, as ADR 0321 item 97 says.
 16. Each feed that the change set writes stays in the group "Feeds that Studio writes".
 17. A release row goes below the row of its artist page when that page is also in "What changes". The release rows of one artist page go into one closed fold with the title "{n} releases of {artist}", or "1 release of {artist}".
 18. A release with no artist page in "What changes" stays a row of its own.
-19. Each row of a page names its type after the title, for example "The Doerfels · Artist". The type words are the screen words of the role ([ADR 0295](0295-catalog-and-overview.md) items 5 to 26).
+19. Each row of a page names its type after the title, for example "The Doerfels · Artist". The type words are the screen words of the role ([ADR 0321](0321-catalog-and-overview.md) items 5 to 26).
 20. The core gives each row of `catalog_changes` its type and the ID of its artist page. The UI makes the groups from these fields and adds no feed rule.
 
 ## Alternatives Considered

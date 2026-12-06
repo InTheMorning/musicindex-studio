@@ -2,7 +2,7 @@
 
 Plan: [Studio v1 phase plan](../plans/studio-v1-phase-plan.md).
 Source: [UI findings](../reviews/2026-11-23-ui-findings.md), findings 65, 75, 76, 91, 97, 98 and 99.
-Decision: [ADR 0296](../adr/0296-one-release-list-catalog-count-words-an-artist-in-each-place-the-overview-bar-and-the-track-handle.md). Each item number below is an item of ADR 0296, unless the text names a different record. [ADR 0295](../adr/0295-catalog-and-overview.md) is the consolidated Catalog and Overview decision that ADR 0296 changes.
+Decision: [ADR 0296](../adr/0296-one-release-list-catalog-count-words-an-artist-in-each-place-the-overview-bar-and-the-track-handle.md). Each item number below is an item of ADR 0296, unless the text names a different record. [ADR 0295](../archive/adr/0295-catalog-and-overview.md) is the consolidated Catalog and Overview decision that ADR 0296 changes.
 
 Status: done. Each packet is done. The visual checks of the track rows ran on 2026-12-04 in Light and in Dark, at 1280 px and at 390 px.
 

@@ -933,7 +933,7 @@ pub struct CatalogParentMove {
     pub now_below: Vec<FeedId>,
 }
 
-/// The Catalog effects of changing one page's role set (ADR 0295 items 122 and 125).
+/// The Catalog effects of changing one page's role set (ADR 0321 items 122 and 125).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct RoleMoves {
     /// The first level role before the change, if present.
@@ -944,7 +944,7 @@ pub struct RoleMoves {
     pub parents: Vec<CatalogParentMove>,
 }
 
-/// Compare the Catalog before and after a role change (ADR 0295 items 122 and 125).
+/// Compare the Catalog before and after a role change (ADR 0321 items 122 and 125).
 #[must_use]
 pub fn role_moves(
     before_feeds: &[(FeedRow, Option<Feed>)],

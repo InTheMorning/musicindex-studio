@@ -9,7 +9,7 @@
 - Changed by: [ADR 0298](0298-a-page-search-has-three-groups-and-a-found-release-says-what-it-gives.md) items 1 to 14, on 2026-12-03. Items 2, 17, 18 and 20: a page form shows three groups, and a found release opens a step with a line, a card and one button. Item 25: the Publisher form shows publisher feeds.
 - Changes: [ADR 0212](0212-the-add-pages.md) item 1. The page with the rows "By address or name", "From a file host folder" and "From MSP 2.0 backups" goes. Its three ways to add are in the sheet "Find on Music Index" (items 1 and 3 to 6).
 - Uses: [ADR 0227](0227-undo-and-redo.md), the undo of a remove. [ADR 0287](0287-library-and-file-operations.md) items 26, 103 and 106, the download into the release folder and the link of a new release to its artist page. [ADR 0261](0261-one-add-menu-the-parent-of-a-new-release-and-the-check-after-rc29.md) items 9 to 15, the parent card, the row "Find on Music Index" and the values of Music Index after a failed read.
-- Uses: [ADR 0295](0295-catalog-and-overview.md) item 108 for the values of the menu **＋ Add**, and item 14 for the screen word "Publisher" of the role `hosting`. [ADR 0303](0303-publisher-feeds-announcements-and-show-grants.md) items 6 to 8 for the two sides of a link. [ADR 0285](0285-a-release-that-was-never-written-is-discarded.md) item 3 for the label of the remove of a release that was never written. [ADR 0271](0271-a-page-link-in-review.md) item 6 and [ADR 0251](0251-review-writes-the-two-sides-of-a-changed-link.md) item 13 for the form that makes an artist page from Review.
+- Uses: [ADR 0321](0321-catalog-and-overview.md) item 108 for the values of the menu **＋ Add**, and item 14 for the screen word "Publisher" of the role `hosting`. [ADR 0303](0303-publisher-feeds-announcements-and-show-grants.md) items 6 to 8 for the two sides of a link. [ADR 0285](0285-a-release-that-was-never-written-is-discarded.md) item 3 for the label of the remove of a release that was never written. [ADR 0271](0271-a-page-link-in-review.md) item 6 and [ADR 0251](0251-review-writes-the-two-sides-of-a-changed-link.md) item 13 for the form that makes an artist page from Review.
 - Uses: [ADR 0234](0234-a-new-release-is-written-with-its-pages-and-a-one-sided-link-is-reported.md) item 11, [ADR 0291](0291-a-copy-brings-its-files-and-names-the-values-of-its-source-host.md) items 1 to 11 and [ADR 0292](0292-a-copy-names-a-missing-recipient-brought-files-get-track-names-and-the-sheet-line-names-the-change.md) items 1 to 7. Items 9, 11 and 15 restate their changes of the copy and of the remove. These three ADRs stay current for their other areas.
 - Uses: [ADR 0065](0065-the-core-applies-each-feed-rule.md) for the rules that the core applies, and for no feed rule in the UI. [ADR 0076](0076-an-op3-switch-on-feed-settings.md) for the OP3 prefix. [ADR 0293](0293-a-file-host-for-an-upload-by-hand.md) item 6 for the GUID of a copy on a `manual` file host.
 - Source: the archived ADRs keep their context, their sources, their alternatives and the operator selection of each rule. The source of ADR 0233 is the desktop check of rc.30 (`docs/reviews/2026-11-20-rc29-human-check.md`, findings 1, 2, 4 and 5). The source of ADR 0238 is the import of 2026-11-21, which made a release in the Artist form.
@@ -30,19 +30,19 @@ ADR 0234, ADR 0291 and ADR 0292 stay current, because they have items in other a
 
 Three subsequent ADRs changed a rule of ADR 0233 or ADR 0238 with no "Changed by" line:
 
-- ADR 0240 item 1 added a role value to the menu **＋ Add** on 2026-11-21. ADR 0254 item 44 gave it the name Publisher. ADR 0295 item 108 now holds the values of the menu, and item 1 restates them.
+- ADR 0240 item 1 added a role value to the menu **＋ Add** on 2026-11-21. ADR 0254 item 44 gave it the name Publisher. ADR 0321 item 108 now holds the values of the menu, and item 1 restates them.
 - ADR 0285 item 3 gives the label **Discard the Release…** to the remove of a release that was never written. Item 15 uses that label.
 - ADR 0251 item 13 removed the button **Make an Artist Page…** from the refusal panel of a release. ADR 0238 item 8 named that button. Item 23 names the current entries of ADR 0271 item 6.
 
-ADR 0238 named the form of the role `hosting` "Hosting". ADR 0295 item 14 gives the screen word "Publisher" to that role. This ADR names it the Publisher form, and the role code stays `hosting`.
+ADR 0238 named the form of the role `hosting` "Hosting". ADR 0321 item 14 gives the screen word "Publisher" to that role. This ADR names it the Publisher form, and the role code stays `hosting`.
 
-This ADR keeps the "Changes" line of ADR 0233 that names a current ADR, ADR 0212. ADR 0233 also changed ADR 0230 and ADR 0232, which are archived. ADR 0261 and ADR 0295 hold their live rules now. The "Changes" line of ADR 0238 named ADR 0233 items 6 to 9. Items 6 to 9 now name items 16 to 24 for a page form.
+This ADR keeps the "Changes" line of ADR 0233 that names a current ADR, ADR 0212. ADR 0233 also changed ADR 0230 and ADR 0232, which are archived. ADR 0261 and ADR 0321 hold their live rules now. The "Changes" line of ADR 0238 named ADR 0233 items 6 to 9. Items 6 to 9 now name items 16 to 24 for a page form.
 
 ## Decision
 
 ### Find On Music Index In Each Form
 
-1. The menu **＋ Add** has the values of ADR 0295 item 108, in this sequence: Release, Artist, Label, Publisher, Show, Playlist. It has no separator and no **Add One You Have…**. The page **Add One You Have** goes.
+1. The menu **＋ Add** has the values of ADR 0321 item 108, in this sequence: Release, Artist, Label, Publisher, Show, Playlist. It has no separator and no **Add One You Have…**. The page **Add One You Have** goes.
 2. Each form starts with a find row, after the parent card of a release (ADR 0261 item 11). The rows are **Find a Release to Copy**, **Find an Artist Page**, **Find a Label Page**, **Find a Publisher Page**, **Find an Artist or Label Page**, **Find a Show to Copy** and **Find a Playlist to Copy**. The search shows only results of the kind of the form:
    - Releases and artists for Release.
    - Artists for Artist, and labels for Label.
@@ -100,7 +100,7 @@ This ADR keeps the "Changes" line of ADR 0233 that names a current ADR, ADR 0212
 
 ### A Found Feed In A Page Form
 
-In items 16 to 24, a page form is the Artist, Label or Publisher form. The Publisher form makes a page with the role `hosting`. A found feed is a feed result of the search that is not a publisher feed: a release, a show or a playlist. `{role}` in a text names the role with its screen word (ADR 0295 item 14).
+In items 16 to 24, a page form is the Artist, Label or Publisher form. The Publisher form makes a page with the role `hosting`. A found feed is a feed result of the search that is not a publisher feed: a release, a show or a playlist. `{role}` in a text names the role with its screen word (ADR 0321 item 14).
 
 16. In a page form, a selected found feed makes a new page of the role of the form. The page gets the values of that feed. Studio does not import, open or copy the found feed, also when the result shows "Yours" or "In Studio".
 17. Studio reads the feed file of the found feed, as item 8 does. The found feed can name pages in `podcast:publisher`, and Music Index can give a page for it (`publisher_feed_guid`). The page of Music Index is an artist page when its title is the artist of the feed. Each page with the role of the form, or with no role, shows first in a list with the back row **‹ Results**. A selection of that page follows items 6 to 12. The last row is "Make a new {role} page from {title}".
@@ -209,7 +209,7 @@ The map gives the item of this ADR for each item of ADR 0233 and ADR 0238. It al
 | Archived item | New item |
 | --- | --- |
 | ADR 0233 item 1 | 1 (changed: ADR 0240 item 1, ADR 0254 item 44 and ADR 0295 item 108, the value Publisher) |
-| ADR 0233 item 2 | 2 (the Publisher form of ADR 0295 item 108 shows the results of its kind) |
+| ADR 0233 item 2 | 2 (the Publisher form of ADR 0321 item 108 shows the results of its kind) |
 | ADR 0233 items 3 to 5 | 3 to 5 |
 | ADR 0233 items 6 and 7 | 6 and 7 (changed: ADR 0238 item 1, items 16 to 24 in a page form) |
 | ADR 0233 item 8 | 8 (changed: ADR 0238 items 2 to 7, items 16 to 24 in a page form) |
@@ -220,7 +220,7 @@ The map gives the item of this ADR for each item of ADR 0233 and ADR 0238. It al
 | ADR 0233 item 14 | 14 (the values of ADR 0230 items 14 and 15 are in ADR 0261 items 14 and 15. In a page form, item 22) |
 | ADR 0233 item 15 | 15 (changed: ADR 0234 item 11, a written release. ADR 0285 item 3, the label of the remove) |
 | ADR 0238 item 1 | 16 |
-| ADR 0238 items 2 to 7 | 17 to 22 (the Hosting form is the Publisher form, ADR 0295 item 14) |
+| ADR 0238 items 2 to 7 | 17 to 22 (the Hosting form is the Publisher form, ADR 0321 item 14) |
 | ADR 0238 item 8 | 23 (changed: ADR 0251 item 13 and ADR 0271 item 6, the entries of the form) |
 | ADR 0238 item 9 | 24 |
 | ADR 0234 item 11 | 15. ADR 0234 stays current and owns its item 11. |

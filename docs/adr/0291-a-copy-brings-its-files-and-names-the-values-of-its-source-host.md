@@ -50,7 +50,7 @@ The tutorial walks of 2026-12-02 found five problems:
 
 12. Each row of "What changes" shows only the parts of the place that change, one line for each part: "Label: {now} → {after}" and "Publisher: {now} → {after}".
 13. No label gives "none". No publisher gives "self-published". Two or more names use the word "and", as now. The core gives the parts that change, with the names before and after. The UI makes the words only.
-14. A page that is only a publisher keeps only its name (ADR 0295 item 97).
+14. A page that is only a publisher keeps only its name (ADR 0321 item 97).
 15. The place line of other screens does not change, for example the line "After:" of a sheet of the Catalog.
 
 ### The Old Generator (Finding 58)

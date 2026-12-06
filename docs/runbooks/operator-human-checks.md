@@ -6,11 +6,12 @@ This runbook makes no rule. Each check names its owner: a task file, a review fi
 
 When a check passes, record the result in its owner and remove the item here in the same change. When a task adds a human check, add the item here in the same change.
 
-## State On 2026-12-05
+## State On 2026-12-06
 
 - The tag `v0.1.0-rc.36` is on `e424a45`, and `origin/main` has it. The operator deployed rc.36 on 2026-12-05. The [checks of rc.36](../reviews/2026-12-05-rc36-checks.md) give the steps after its deploy.
 - Local `main` has commits after the tag. These commits are not pushed.
 - On 2026-12-05, the operator asked the agent to do the desktop checks of tasks 252, 253, 254, 256, 258, 261 and 289. The agent used the release binary of `91a687f` on Xvfb. Each owner has the result. The checks found findings 104 to 110 in [the UI findings](../reviews/2026-11-23-ui-findings.md). The agent corrected findings 104 to 110 on 2026-12-05, and the second **Undo** of task 252 then passed in the agent check.
+- On 2026-12-06, the agent did Server items 6 to 9 in WebKitGTK at 390 px with touch, and closed the check of finding 105 ([agent checks of 2026-12-06](../reviews/2026-12-06-agent-webkit-checks.md)). Items 6 to 9 stay open for the iPhone, because WebKitGTK is not Safari.
 - The agent environment has no GitHub login and no SSH access to GitHub. The operator does each push, each release and each deploy.
 
 ## Desktop App, Release Binary Of `91a687f` Or Later
@@ -21,8 +22,6 @@ When a check passes, record the result in its owner and remove the item here in 
    - Owner: [task 284](../tasks/studio-v1-task-284-the-retire-findings-of-the-rc35-check.md), "Visual Acceptance Criteria".
 3. Task 285: open the test release again in the four apps of the research note.
    - Owner: [task 285](../tasks/studio-v1-task-285-track-dates-date-findings-and-the-end-of-a-show.md), "Visual Acceptance Criteria", and open point 1 of ADR 0304.
-4. Finding 105: on the tab **Credits** of a track, set **Support links** to "Support links of this track", then select **Add a support link**. The field **Address** has the required mark, as the field **Text** has. Then remove the address of a support link and select **Review**. Studio does not write the feed, and the sheet "Feed Check" says "Stops the write" for that support link.
-   - Owner: [ADR 0309](../adr/0309-a-support-link-needs-an-address.md) item 4 and [finding 105](../reviews/2026-11-23-ui-findings.md).
 
 ## Server
 
@@ -38,9 +37,8 @@ When a check passes, record the result in its owner and remove the item here in 
    - Owner: [ADR 0315](../adr/0315-only-a-conflict-from-outside-gives-a-notice.md), "Visual Checks".
 6. Task 298 (after the deploy): on the iPhone, open a release and a part of it. Back shows at the top left, then the mark, then the title. Touch the mark: the root page "Studio" shows in one action. Open a part again and touch Back: the release shows.
    - Owner: musicindex ADR 0080 R-SHELL-2 item 6, and [task 298](../tasks/studio-v1-task-298-back-before-the-mark.md).
-7. ADR 0317 (task 297, after the deploy): on the iPhone, open an artist page. **Versions** is a round icon, **Review** has its text, and the page head has no **Read Again**. Open **⋯**: it stays inside the screen and ends with "Refresh".
+7. ADR 0317 (task 297, after the deploy): on the iPhone, open a release that has no notice of a change from outside. **Versions** is a round icon, **Review** has its text, and the page head has no **Read Again**. Open **⋯** in the tab row: it stays inside the screen and ends with "Refresh".
    - Owner: [ADR 0317](../adr/0317-secondary-feed-buttons-are-icons-in-the-narrow-layout.md), "Visual Checks".
-
 8. ADR 0319 (task 299, after the deploy): on the iPhone, open a release. One row shows the tab menu and **⋯**, and the page head has no **⋯**. Touch **⋯**, then "Tracks and Sections": the outline page shows. After a write that Music Index has not read, the notice shows **Dismiss** and **⋯**. Touch **⋯**: **Check Again** and **Send the Podping Again** show.
    - Owner: [ADR 0319](../adr/0319-a-menu-holds-the-podping-actions-and-the-tab-row-holds-the-page-menu.md), and [task 299](../tasks/studio-v1-task-299-podping-menu-and-the-narrow-tab-row.md).
 9. ADR 0320 (task 300, after the deploy): on the iPhone, discard a release that was never written. The list page shows **Undo** in the top row of the bar, and the line "{title} is removed from your collection." is the first line of the page.

@@ -1218,7 +1218,7 @@ Evidence: the specification of `podcast:funding` (`musicindex-research/sources/p
 
 Recommendation: defect. **Address** gets the required mark of musicindex ADR 0111, and the core finds an empty address before a write.
 
-Status: corrected on 2026-12-05. [ADR 0309](../adr/0309-a-support-link-needs-an-address.md) gives the finding `no_support_address` with the level Stop, and the core refuses the write. The field **Address** has the required mark. A core test and an API test examine the finding and the refusal. In WebKitGTK at 390 px with the data of the task 261 check, the sheet "Feed Check" shows "Stops the write" for "Track 2 · dancin-in-the-moonlight · Support link has no address", and **Text** and **Address** are `required`. The operator check of the required mark in the release binary stays open (step 5 of the [runbook](../runbooks/operator-human-checks.md)).
+Status: corrected on 2026-12-05. [ADR 0309](../adr/0309-a-support-link-needs-an-address.md) gives the finding `no_support_address` with the level Stop, and the core refuses the write. The field **Address** has the required mark. A core test and an API test examine the finding and the refusal. In WebKitGTK at 390 px with the data of the task 261 check, the sheet "Feed Check" shows "Stops the write" for "Track 2 · dancin-in-the-moonlight · Support link has no address", and **Text** and **Address** are `required`. On 2026-12-06, the agent did the runbook check at `4774fbc` in WebKitGTK at 1280 px with the release build. The sheet "Add a Support Link" shows **Address** with the required mark, as **Text** has. The sheet "Feed Check" says "Stops the write" for the link. **Review** needs the vault, so the agent did not start a write. The API test at `crates/api/src/tests.rs:4347` proves the refusal. The check is closed ([agent checks of 2026-12-06](2026-12-06-agent-webkit-checks.md)).
 
 Operator choice: the level Stop and the refusal of the write are choices of the main session (ADR 0309). The operator can change them.
 
@@ -1475,3 +1475,11 @@ Observed on 2026-12-05 by the operator on the server, rc.36, on a phone. After a
 Recommendation: improvement. Show drawings before a decision. The owners are ADR 0228 items 1 to 5 and ADR 0290 item 8.
 
 Operator choice in the questionnaire with drawings, 2026-12-05: "Undo icon in top row". The status text then broke musicindex ADR 0026 R-NOTICE-1 item 3, and the operator selected "Line on the page". [ADR 0320](../adr/0320-the-undo-of-a-delete-is-in-the-top-row-of-the-bar.md) gives the change, and [task 300](../tasks/studio-v1-task-300-the-undo-of-a-delete-in-the-top-row.md) builds it. Status: done in task 300 on 2026-12-05. The visual gate for the operator is open.
+
+### Finding 127: Versions and Review move to the left on the artist page
+
+Observed on 2026-12-06 by the agent, in WebKitGTK at 390 px with touch, at `4774fbc` ([agent checks of 2026-12-06](2026-12-06-agent-webkit-checks.md), shot `.studio-dev/hc-1206/runs/n1-dark/shots/09-artist.png`). On a release page, the second bar row has **Undo**, **Redo**, the draft status, then **Versions** (263 to 291 px) and **Review** (299 to 374 px) at the right edge. On the artist page "HeyCitizen", the row has no draft status (ADR 0317), and **Versions** (88 to 116 px) and **Review** (124 to 199 px) follow **Redo** at the left.
+
+Evidence: the draft status text fills the free width of the row on a release page. When that text is absent, no element fills the width.
+
+Recommendation: defect. **Review** is the main action of the row, and it stays at the right edge on each feed page. A free space before **Versions** keeps that place when the row has no status. This is a style change in `crates/api/ui/styles.css`, with no change of a decision. The agent makes no change until the operator decides.

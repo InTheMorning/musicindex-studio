@@ -8,8 +8,7 @@ When a check passes, record the result in its owner and remove the item here in 
 
 ## State On 2026-12-06
 
-- The tag `v0.1.0-rc.36` is on `e424a45`, and `origin/main` has it. The operator deployed rc.36 on 2026-12-05. The [checks of rc.36](../reviews/2026-12-05-rc36-checks.md) give the steps after its deploy.
-- Local `main` has commits after the tag. These commits are not pushed.
+- The tag `v0.1.0-rc.37` is on `eadd838`, and `origin/main` has it. The operator deployed rc.37 on 2026-12-06. The [checks of rc.37](../reviews/2026-12-06-rc37-checks.md) give the steps after its deploy. Server items 6 to 9 can run now.
 - On 2026-12-05, the operator asked the agent to do the desktop checks of tasks 252, 253, 254, 256, 258, 261 and 289. The agent used the release binary of `91a687f` on Xvfb. Each owner has the result. The checks found findings 104 to 110 in [the UI findings](../reviews/2026-11-23-ui-findings.md). The agent corrected findings 104 to 110 on 2026-12-05, and the second **Undo** of task 252 then passed in the agent check.
 - On 2026-12-06, the agent did Server items 6 to 9 in WebKitGTK at 390 px with touch, and closed the check of finding 105 ([agent checks of 2026-12-06](../reviews/2026-12-06-agent-webkit-checks.md)). Items 6 to 9 stay open for the iPhone, because WebKitGTK is not Safari.
 - The agent environment has no GitHub login and no SSH access to GitHub. The operator does each push, each release and each deploy.

@@ -1481,7 +1481,8 @@ pub(crate) async fn list_feeds(State(shared): State<Shared>) -> ApiResult {
         let expired = crate::temporary::expired_areas(w)?;
         // The cover image comes from the same source as the file list. A
         // feed with no readable source has no image and no link.
-        let no_artist = publisher::releases_without_artist(&w.collection)?;
+        let library = w.library().ok();
+        let no_artist = publisher::releases_without_artist(&w.collection, library.as_ref())?;
         let same_guid_groups = w.collection.same_guid_groups()?;
         let same_guid_by_id: std::collections::HashMap<_, _> = same_guid_groups
             .iter()
@@ -4533,9 +4534,15 @@ pub(crate) async fn add_artist_releases(
         for &release in &body.releases {
             w.collection.feed(release)?;
         }
+        let library = w.library().ok();
         let mut started = Vec::new();
         let result = (|| {
-            for id in publisher::artist_release_drafts(&w.collection, artist, &body.releases)? {
+            for id in publisher::artist_release_drafts(
+                &w.collection,
+                library.as_ref(),
+                artist,
+                &body.releases,
+            )? {
                 if w.collection.feed(id)?.connector_id.is_some()
                     && w.collection.draft(id)?.is_none()
                 {
@@ -4543,8 +4550,13 @@ pub(crate) async fn add_artist_releases(
                     ensure_draft(w, id)?;
                 }
             }
-            publisher::add_releases_to_artist(&w.collection, artist, &body.releases)
-                .map_err(ApiError::from)
+            publisher::add_releases_to_artist(
+                &w.collection,
+                library.as_ref(),
+                artist,
+                &body.releases,
+            )
+            .map_err(ApiError::from)
         })();
         let result = match result {
             Ok(result) => result,

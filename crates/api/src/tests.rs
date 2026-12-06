@@ -24589,3 +24589,148 @@ async fn artist_releases_route_starts_drafts_and_cleans_them_after_a_failed_step
         "{message}"
     );
 }
+
+#[tokio::test]
+async fn feed_list_marks_hosted_release_without_draft_or_write() {
+    use studio_core::collection::FeedId;
+    let message =
+        "ADR 0322 item 13: mark a hosted release with no artist. Fix releases_without_artist.";
+    let (app, connector) = publisher_app().await;
+    let xml = feed_with_enclosures("Hosted", false).replace("<podcast:publisher><podcast:remoteItem medium=\"publisher\" rel=\"artist\" feedGuid=\"artist-1\" feedUrl=\"https://music.example/artist.xml\"/></podcast:publisher>", "");
+    let id = add_paid_feed_raw(&app, connector, "hosted.xml", &xml).await;
+    let workspace = Workspace::open(app.data.path()).unwrap();
+    assert!(
+        workspace.collection.draft(FeedId(id)).unwrap().is_none(),
+        "{message}"
+    );
+    assert!(
+        workspace
+            .collection
+            .written_xml(FeedId(id))
+            .unwrap()
+            .is_none(),
+        "{message}"
+    );
+    let (status, body) = call(&app, "GET", "/api/v1/feeds", None).await;
+    assert_eq!(status, StatusCode::OK, "{message} {body}");
+    let row = body
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|row| row["id"] == id)
+        .expect(message);
+    assert_eq!(row["no_artist"], true, "{message}");
+}
+
+#[tokio::test]
+async fn artist_releases_adds_hosted_releases_without_drafts_and_undoes_them() {
+    use studio_core::{collection::FeedId, publisher};
+    let message = "ADR 0322 items 20 and 21: add hosted releases and undo the change. Fix add_artist_releases.";
+    let (app, connector) = publisher_app().await;
+    let [artist, _, _, _, _] = move_pages(&app, connector).await;
+    let mut releases = Vec::new();
+    for name in ["one", "two"] {
+        let xml = format!(
+            "<rss xmlns:podcast=\"https://podcastindex.org/namespace/1.0\"><channel><title>{name}</title><podcast:guid>{name}-guid</podcast:guid><podcast:medium>music</podcast:medium></channel></rss>"
+        );
+        releases.push(add_paid_feed_raw(&app, connector, &format!("{name}.xml"), &xml).await);
+    }
+    let workspace = Workspace::open(app.data.path()).unwrap();
+    for id in &releases {
+        assert!(
+            workspace.collection.draft(FeedId(*id)).unwrap().is_none(),
+            "{message}"
+        );
+        assert!(
+            workspace
+                .collection
+                .written_xml(FeedId(*id))
+                .unwrap()
+                .is_none(),
+            "{message}"
+        );
+    }
+    let (status, body) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/feeds/{artist}/releases"),
+        Some(json!({"releases": releases})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{message} {body}");
+    assert_eq!(body["changed"], json!(releases), "{message}");
+    for id in &releases {
+        assert_eq!(
+            publisher::release_credits(&workspace.collection, FeedId(*id))
+                .unwrap()
+                .artist
+                .unwrap()
+                .id,
+            Some(FeedId(artist)),
+            "{message}"
+        );
+    }
+    let (status, body) = call(&app, "POST", "/api/v1/catalog/undo", None).await;
+    assert_eq!(status, StatusCode::OK, "{message} {body}");
+    for id in &releases {
+        let model = studio_core::pipeline::draft_model(&workspace.collection, FeedId(*id))
+            .unwrap()
+            .0;
+        assert!(
+            model.publisher.is_none_or(|p| p.remote_items.is_empty()),
+            "{message}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn artist_releases_keeps_hosted_link_without_starting_a_draft() {
+    use studio_core::collection::FeedId;
+    let message = "ADR 0322 item 20: keep a hosted release with the selected artist. Fix artist_release_drafts.";
+    let (app, connector) = publisher_app().await;
+    let [artist, _, _, _, _] = move_pages(&app, connector).await;
+    let workspace = Workspace::open(app.data.path()).unwrap();
+    let guid = studio_core::pipeline::draft_model(&workspace.collection, FeedId(artist))
+        .unwrap()
+        .0
+        .podcast_guid
+        .unwrap();
+    let xml = format!(
+        "<rss xmlns:podcast=\"https://podcastindex.org/namespace/1.0\"><channel><title>Linked</title><podcast:guid>linked-guid</podcast:guid><podcast:medium>music</podcast:medium><podcast:publisher><podcast:remoteItem medium=\"publisher\" rel=\"artist\" feedGuid=\"{guid}\" feedUrl=\"https://music.example/first.xml\"/></podcast:publisher></channel></rss>"
+    );
+    let release = add_paid_feed_raw(&app, connector, "linked-hosted.xml", &xml).await;
+    assert!(
+        workspace
+            .collection
+            .draft(FeedId(release))
+            .unwrap()
+            .is_none(),
+        "{message}"
+    );
+    assert!(
+        workspace
+            .collection
+            .written_xml(FeedId(release))
+            .unwrap()
+            .is_none(),
+        "{message}"
+    );
+    let (status, body) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/feeds/{artist}/releases"),
+        Some(json!({"releases": [release]})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{message} {body}");
+    assert_eq!(body["changed"], json!([]), "{message}");
+    assert_eq!(body["unchanged"], json!([release]), "{message}");
+    assert!(
+        workspace
+            .collection
+            .draft(FeedId(release))
+            .unwrap()
+            .is_none(),
+        "{message}"
+    );
+}

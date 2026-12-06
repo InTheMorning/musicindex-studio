@@ -11,7 +11,7 @@ use super::page_change::{
     add_release_pages, catalog_change, models, publisher_above, remove_page_roles, title,
 };
 use super::{
-    Collection, Feed, FeedId, FeedRow, PublisherError, PublisherErrorKind, PublisherRole,
+    Collection, Feed, FeedId, FeedRow, Library, PublisherError, PublisherErrorKind, PublisherRole,
     RemoteItem, catalogs_with_kept, check_connector, check_release, names, party_of, pipeline,
     roles, roles_from_rel, same_name,
 };
@@ -236,8 +236,21 @@ pub fn release_credit_drafts(
         return Ok(vec![release]);
     }
     let feeds = models(collection, None)?;
-    let before = credits(collection, &feeds, release)?;
-    let catalog = catalogs_with_kept(&feeds, &collection.kept_levels()?);
+    credit_drafts_from_models(collection, &feeds, release, selection)
+}
+
+fn credit_drafts_from_models(
+    collection: &Collection,
+    feeds: &Models,
+    release: FeedId,
+    selection: Option<(PublisherRole, Option<FeedId>)>,
+) -> Result<Vec<FeedId>, PublisherError> {
+    check_release(collection, release)?;
+    if selection.is_none() {
+        return Ok(vec![release]);
+    }
+    let before = credits(collection, feeds, release)?;
+    let catalog = catalogs_with_kept(feeds, &collection.kept_levels()?);
     let index = feeds
         .iter()
         .position(|(row, _)| row.id == release)
@@ -256,7 +269,7 @@ pub fn release_credit_drafts(
                 let party = party_of(&row, model);
                 let url = crate::manual_upload::link_url(collection, &row)?;
                 Ok::<_, PublisherError>(credit_page(
-                    &feeds,
+                    feeds,
                     &RemoteItem {
                         feed_guid: party.guid,
                         feed_url: url,
@@ -278,7 +291,7 @@ pub fn release_credit_drafts(
                 before.label.as_ref()
             };
             ids.extend(
-                follows(collection, &feeds, release, artist, label)?.and_then(|page| page.id),
+                follows(collection, feeds, release, artist, label)?.and_then(|page| page.id),
             );
         }
     }
@@ -429,11 +442,15 @@ pub fn remove_other_pages(
 }
 
 /// Read the albums with no artist link (ADR 0322 item 13)
+/// The hosted copy gives the model of a release with no draft.
 ///
 /// # Errors
 /// Gives a publisher error when the collection or a release model cannot be read.
-pub fn releases_without_artist(collection: &Collection) -> Result<HashSet<FeedId>, PublisherError> {
-    let feeds = models(collection, None)?;
+pub fn releases_without_artist(
+    collection: &Collection,
+    library: Option<&Library>,
+) -> Result<HashSet<FeedId>, PublisherError> {
+    let feeds = models(collection, library)?;
     feeds
         .iter()
         .filter(|(row, _)| {
@@ -460,6 +477,7 @@ pub struct ArtistReleases {
 
 fn check_artist_releases(
     collection: &Collection,
+    library: Option<&Library>,
     artist: FeedId,
     releases: &[FeedId],
 ) -> Result<ArtistReleases, PublisherError> {
@@ -472,7 +490,7 @@ fn check_artist_releases(
     if releases.is_empty() {
         return Err(invalid("Select at least one release (ADR 0322 item 20)."));
     }
-    let feeds = models(collection, None)?;
+    let feeds = models(collection, library)?;
     let mut seen = HashSet::new();
     let mut result = ArtistReleases {
         changed: Vec::new(),
@@ -505,19 +523,23 @@ fn check_artist_releases(
 
 /// Give the drafts for many release credits (ADR 0322 item 21)
 /// Include each publisher that follows.
+/// The hosted copy gives the model of a release with no draft.
 ///
 /// # Errors
 /// Gives a publisher error when the selection is invalid or a required draft cannot be read.
 pub fn artist_release_drafts(
     collection: &Collection,
+    library: Option<&Library>,
     artist: FeedId,
     releases: &[FeedId],
 ) -> Result<Vec<FeedId>, PublisherError> {
-    let result = check_artist_releases(collection, artist, releases)?;
+    let result = check_artist_releases(collection, library, artist, releases)?;
+    let feeds = models(collection, library)?;
     let mut ids = Vec::new();
     for release in result.changed {
-        ids.extend(release_credit_drafts(
+        ids.extend(credit_drafts_from_models(
             collection,
+            &feeds,
             release,
             Some((PublisherRole::Artist, Some(artist))),
         )?);
@@ -529,17 +551,19 @@ pub fn artist_release_drafts(
 
 /// Add releases to an artist in one Catalog step (ADR 0322 items 20 and 21)
 /// The caller starts each required draft.
+/// The hosted copy gives the model of a release with no draft.
 ///
 /// # Errors
 /// Gives a publisher error when the selection is invalid or a draft change fails.
 /// An error puts back each database change.
 pub fn add_releases_to_artist(
     collection: &Collection,
+    library: Option<&Library>,
     artist: FeedId,
     releases: &[FeedId],
 ) -> Result<ArtistReleases, PublisherError> {
     catalog_change(collection, || {
-        let result = check_artist_releases(collection, artist, releases)?;
+        let result = check_artist_releases(collection, library, artist, releases)?;
         for &release in &result.changed {
             change_release_page(collection, release, PublisherRole::Artist, Some(artist))?;
         }

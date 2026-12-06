@@ -3139,7 +3139,7 @@ fn releases_without_artist_excludes_linked_releases_pages_and_playlists() {
         s.collection.delete_draft(id).unwrap();
     }
     assert_eq!(
-        publisher::releases_without_artist(&s.collection).unwrap(),
+        publisher::releases_without_artist(&s.collection, None).unwrap(),
         [bare].into(),
         "{message}"
     );
@@ -3186,7 +3186,7 @@ fn many_artist_releases_roll_back_when_a_later_draft_is_missing() {
     s.collection.delete_draft(second).unwrap();
     let before = [artist, first, second].map(|id| s.collection.draft(id).unwrap());
     assert!(
-        publisher::add_releases_to_artist(&s.collection, artist, &[first, second]).is_err(),
+        publisher::add_releases_to_artist(&s.collection, None, artist, &[first, second]).is_err(),
         "{message}"
     );
     assert_eq!(

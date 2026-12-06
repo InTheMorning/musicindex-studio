@@ -1483,3 +1483,17 @@ Observed on 2026-12-06 by the agent, in WebKitGTK at 390 px with touch, at `4774
 Evidence: the draft status text fills the free width of the row on a release page. When that text is absent, no element fills the width.
 
 Recommendation: defect. **Review** is the main action of the row, and it stays at the right edge on each feed page. A free space before **Versions** keeps that place when the row has no status. This is a style change in `crates/api/ui/styles.css`, with no change of a decision. The agent makes no change until the operator decides.
+
+### Finding 128: the copy form does not offer to leave out the fee of the source host
+
+Observed on 2026-12-06 by the agent, in the walk of the Sara Jade tutorial at `96cf2b2` (shot `.studio-dev/sj-bz4/ot1/t07b-copy-form-end.png`). The public Wavlake feed of "Sink or Swim (EP)" pays on 2026-12-06 "Artist" `sarajademusic@strike.me` 90 % and a fee "Wavlake" `wavlake@wavlake.com` 10 %. The form says "Copies 5 tracks and 2 payment recipients". The group "1 value points to feeds.wavlake.com" shows only "Leave out the website". The copy keeps the Wavlake fee, and the artist must remove it on the tab **Payments**.
+
+Evidence: [ADR 0291](../adr/0291-a-copy-brings-its-files-and-names-the-values-of-its-source-host.md) item 7 finds three patterns: an OP3 prefix, a website on the host name of the source, and a recipient with one `customValue` for each track. A fee with an LNURL address on the domain of the source host has none of these patterns.
+
+Recommendation: improvement. Item 7 can also find a recipient with an address on the domain of the source host. That is a change of ADR 0291, so it needs the operator's decision. The agent makes no change until the operator decides.
+
+### Finding 129: the long website address goes behind the check box
+
+Observed on 2026-12-06 by the agent, in the same walk (shot `.studio-dev/sj-bz4/ot1/t07b-copy-form-end.png`). In the copy form, the row "Leave out the website" shows `https://feeds.wavlake.com/v1/album/naddr1…` on one line. The address is longer than the row, and its last part goes behind the check box at the right.
+
+Recommendation: defect. The address must break, or Studio must cut it with "…" before the check box. This is a style change, with no change of a decision. The agent makes no change until the operator decides.

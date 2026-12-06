@@ -24,5 +24,7 @@ tools/node --test crates/api/ui-tests/*.test.mjs
 # at ADR 0214.
 python3 "${HOME}/.agents/skills/project-baseline/scripts/check_adr_links.py" \
     --bar-from 0214 "${ROOT}"
+# Each relative link in docs/ and AGENTS.md names a file that exists.
+python3 tools/check-doc-links.py "${ROOT}"
 
 echo "gate: each check passed"

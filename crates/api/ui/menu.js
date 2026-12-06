@@ -59,7 +59,7 @@ export function MenuControl({ buttonLabel, accessibleName, menuLabel, items, onS
     ${open && html`<ul ref=${menu} class="sort-menu" role="menu" aria-label=${menuLabel}>
       ${heading && html`<li class="menu-heading" role="presentation">${heading}</li>`}
       ${items.map((entry) => html`${entry.separatorBefore && html`<li class="menu-separator" role="separator"></li>`}
-        <li><button class=${entry.destructive ? 'menu-destructive' : ''} type="button" role=${entry.role || 'menuitem'}
+        <li><button class=${entry.destructive ? 'menu-destructive' : ''} type="button" role=${entry.role || 'menuitem'} disabled=${entry.disabled === true}
           aria-checked=${entry.checked === undefined ? undefined : (entry.checked ? 'true' : 'false')}
           onClick=${() => pick(entry)}>${entry.mark !== undefined && html`<span class="sort-mark" aria-hidden="true">${entry.mark}</span>`}${entry.label}</button></li>`)}
     </ul>`}

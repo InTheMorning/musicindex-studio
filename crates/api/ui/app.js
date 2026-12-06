@@ -61,7 +61,7 @@ import {
   placeText, draftLabel, toolbarStatus, leftPanel, releasesList, overviewModel, overviewFilter, notWrittenFeeds, legacyNav, addressSearch, sortLabel, sortEntries, mosaicCells, otherFeedText, mediumProblemView, mediumProblemCause, feedCover,
   startNav, pushNav, backNav, forwardNav, overviewView, canBack, canForward, setScroll,
   isFeedView, openFeedView, newFeedView, navAtWidth, toggleRow, revealRows, pageTabs, tabsFit, showsRootButtons, rootNav, segmentKey, isTabChange, pageStateView, makeRequestOrder } from './shell.js';
-import { pageActions, catalogReview,
+import { pageActions, headMenuItems, catalogReview,
   pageDropRows, pageDropDecision, topDropChanges, leaveAllBody, previewPath, startSelection, pageChangeBody } from './movepages.js';
 import {
   eventsToSign, signErrorText,
@@ -2357,6 +2357,7 @@ function Chevron({ direction }) {
 // icons/lucide/<name>.svg. The icon is decoration, and the label of the row
 // gives the accessible name.
 const ICONS = {
+  history: () => html`<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /><path d="M12 7v5l4 2" />`,
   grip: () => html`<circle cx="9" cy="5" r="1" /><circle cx="9" cy="12" r="1" /><circle cx="9" cy="19" r="1" /><circle cx="15" cy="5" r="1" /><circle cx="15" cy="12" r="1" /><circle cx="15" cy="19" r="1" />`,
   'at-sign': () => html`<circle cx="12" cy="12" r="4" /><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8" />`,
   cloud: () => html`<path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z" />`,
@@ -2857,7 +2858,7 @@ function EditableFeed({ feed, feeds, draft, view, go, adding, onAdding, importin
   // opens the first tab with the sheet open.
   const [checkOpen, setCheckOpen] = useState(false);
   // The action of **Write {page}…** in the sheet. It is not the action of
-  // **Read Again**.
+  // the menu item "Refresh".
   const findingAction = useAction();
   const release = !isPublisher(feed) && !isPlaylist(feed);
   const pageStatus = pageStateView(feed, draft);
@@ -2939,15 +2940,18 @@ function EditableFeed({ feed, feeds, draft, view, go, adding, onAdding, importin
   // path above it, the place in music words and the state of this feed. The
   // button ⋯ has the actions of item 23 for the rank of the feed, then "Open".
   const publisher = isPublisher(feed);
-  // A feed with the result "changed" has no Read Again. Its notice gives the
-  // buttons (ADR 0269 item 19).
+  // A feed with the result "changed" has no item "Refresh". Its notice gives
+  // the buttons (ADR 0269 item 19, ADR 0317 item 3).
   const { results: outside } = useContext(OutsideContext);
   const place = publisher ? placeText(feed, feeds) : null;
   const stateMarkOfFeed = publisher ? outsideMark(outside[feed.id]) : null;
-  // The menu of the head gives the actions of the page (ADR 0254 item 23).
-  // The page is open, so the menu has no item "Open".
+  // The menu of the head gives the actions of the page (ADR 0254 item 23),
+  // then "Refresh" (ADR 0317 items 3 and 6). The page is open, so the menu
+  // has no item "Open".
   const onPageAction = useContext(PageActionContext);
-  const headMenu = publisher ? pageActions(feed, feeds) : [];
+  const headMenu = headMenuItems(publisher ? pageActions(feed, feeds) : [], {
+    canRefresh: feed.last_version !== null && outside[feed.id]?.state !== 'changed', busy,
+  });
   // The row "Feed check": the last row of the release list, or the only row
   // above the tabs of each other page (ADR 0302 items 69 to 71).
   const feedCheckLi = html`<li key="feed-check">
@@ -2958,7 +2962,7 @@ function EditableFeed({ feed, feeds, draft, view, go, adding, onAdding, importin
   return html`<div>
     <${Bar}>
       <${Crumb} feed=${feed} view=${view} draft=${draft} />
-      <${DraftToolbar} key=${feed.id} feed=${feed} feedId=${feed.id} feedConnectorId=${feed.connector_id} draft=${draft} onWritten=${onChanged} connectors=${connectors} feeds=${feeds} onListChanged=${onListChanged} needsMerge=${takes[feed.id] === 'choose'}
+      <${DraftToolbar} key=${feed.id} feed=${feed} feedId=${feed.id} feedConnectorId=${feed.connector_id} draft=${draft} onWritten=${onChanged} connectors=${connectors} feeds=${feeds} onListChanged=${onListChanged} needsMerge=${takes[feed.id] === 'choose'} headStatus=${publisher ? draftLabel(feed) : null}
         onOpenHosts=${() => go({ name: 'hosts' })}
         onOpsChanged=${() => { opsChanged(); reloadFiles(); }} onOpsCleared=${reloadFiles} go=${go} />
     <//>
@@ -2978,14 +2982,11 @@ function EditableFeed({ feed, feeds, draft, view, go, adding, onAdding, importin
           ${musicIndexLink && html`<a class="button link index-link" href=${musicIndexLink.href} target="_blank" rel="noopener">${musicIndexLink.text}</a>`}
           ${musicIndexPending && html`<span class="button link index-link index-link-space" aria-hidden="true">Open on musicindex.org</span>`}
         </div>
-        ${(publisher || feed.last_version !== null) && html`<div class="head-actions">
-          ${publisher
-            ? html`${headMenu.length > 0 && html`<${MenuControl} buttonLabel="⋯" accessibleName=${`More for ${feed.title || 'Untitled feed'}`}
-                menuLabel="More" items=${headMenu}
-                onSelect=${(entry) => onPageAction({ id: feed.id, action: entry.id, above: view.from ? view.from.group : null })} />`}`
-            : null}
-          ${feed.last_version !== null && outside[feed.id]?.state !== 'changed' && html`<button class="button" type="button" disabled=${busy} onClick=${refresh}>
-            ${busy ? 'Reading…' : 'Read Again'}</button>`}
+        ${headMenu.length > 0 && html`<div class="head-actions">
+          <${MenuControl} buttonLabel="⋯" accessibleName=${`More for ${feed.title || 'Untitled feed'}`}
+            menuLabel="More" items=${headMenu}
+            onSelect=${(entry) => (entry.id === 'refresh' ? refresh()
+              : onPageAction({ id: feed.id, action: entry.id, above: view.from ? view.from.group : null }))} />
         </div>`}
       </header>
       <${ErrorNotice} error=${error} />

@@ -89,6 +89,13 @@ export function pageActions(page, feeds) {
     : [{ id: 'sign_to_label', label: 'Sign to a label…' }, publisher];
 }
 
+// The items of the menu ⋯ of a page head (ADR 0317 items 3 and 6). "Refresh"
+// is the last item. It shows only on a feed that Studio can read again.
+export function headMenuItems(actions, { canRefresh = false, busy = false } = {}) {
+  if (!canRefresh) return actions;
+  return [...actions, { id: 'refresh', label: busy ? 'Refreshing…' : 'Refresh', disabled: busy, separatorBefore: actions.length > 0 }];
+}
+
 // The top drop area shows only when a parent label or a publisher is above the page.
 export function topDropChanges(page, feeds) {
   const parents = new Set(page.parent_ids || []);

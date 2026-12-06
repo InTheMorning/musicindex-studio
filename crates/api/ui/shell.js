@@ -552,6 +552,11 @@ export function toolbarStatus(draft, changeSet = null, unwrittenCount = 0) {
   return draft.changed ? { text: 'Saved, not written' } : { text: 'No changes' };
 }
 
+// ADR 0317: the narrow bar can hide a status that the page head also shows.
+export function statusInHead(status, headText) {
+  return typeof headText === 'string' && status.error !== true && status.text === headText;
+}
+
 // The feeds that have drafts that Studio has not written (ADR 0296 items 22 and 24).
 // Pages follow the open Catalog tree. Releases follow the Overview sequence.
 export function notWrittenFeeds(feeds) {

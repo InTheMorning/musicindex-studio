@@ -1201,6 +1201,11 @@ dialog.sheet > *, .sheet .body > * { min-width: 0; }
   .bar .draft-toolbar { flex-basis: 100%; min-width: 0; gap: 8px; }
   .bar .draft-toolbar .button { padding-inline: 14px; }
   .bar .draft-toolbar .icon-button { padding-inline: 0; }
+  .icon-text-button { width: var(--target); height: var(--target); justify-content: center; padding: 0; border-radius: 50%; }
+  .bar .draft-toolbar .icon-text-button { padding: 0; }
+  .icon-text-button .button-icon { display: block; }
+  .icon-text-button .button-text { display: none; }
+  .bar .draft-status.in-head:not(.error) { display: none; }
   .bar .draft-status { margin-right: auto; min-width: 0; white-space: normal; line-height: 1.2; }
   .hero { grid-template-columns: 1fr; padding: 32px 16px 24px; }
   .section { padding: 8px 16px 24px; }
@@ -2117,6 +2122,7 @@ button.outline-feed {
 .sort-menu .menu-separator { height: 1px; margin: 4px 6px; background: var(--sep); }
 .sort-menu button.menu-destructive { color: var(--error); }
 .row-menu { display: inline-flex; align-items: center; gap: 6px; }
+.button-icon { display: none; }
 .row-menu-icon { display: none; }
 .row-menu-icon .icon { display: block; width: 18px; height: 18px; }
 /* The sheet of a page action (ADR 0254 items 24 and 25). */

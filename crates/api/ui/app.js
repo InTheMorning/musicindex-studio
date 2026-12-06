@@ -2612,11 +2612,9 @@ export function onSegmentKey(event) {
   segments[next].focus();
 }
 
-// The findings of the check of one feed (ADR 0174). The tab shows the count
-// of `check`, and the page of the tab shows its rows. The hook asks for the
-// findings with no read when the draft is loaded and after each save (item
-// 16). The reads run only in `readAgain`. The UI gives each answer of the API
-// as it is, and it keeps no feed rule (ADR 0065).
+// The hook loads local findings after each save (ADR 0174 item 16).
+// After the first local answer, it reads one time for each feed ID (ADR 0316).
+// The UI shows each API answer without a feed rule (ADR 0065).
 export function useFeedCheck(feedId, draft) {
   const [check, setCheck] = useState(null);
   const [reading, setReading] = useState(false);
@@ -2627,6 +2625,7 @@ export function useFeedCheck(feedId, draft) {
   const [refused, setRefused] = useState(null);
   const turn = useRef(0);
   const running = useRef(false);
+  const readFeeds = useRef(new Set());
   // A repair puts its own answer here. The draft that the repair gives then
   // needs no second request.
   const skip = useRef(false);
@@ -2649,7 +2648,14 @@ export function useFeedCheck(feedId, draft) {
     const mine = turn.current;
     try {
       const answer = await api(`/feeds/${feedId}/check`);
-      if (mine === turn.current && !running.current && active.current === feedId) { setCheck(answer); setFailed(false); }
+      if (mine === turn.current && !running.current && active.current === feedId) {
+        setCheck(answer);
+        setFailed(false);
+        if (!readFeeds.current.has(feedId)) {
+          readFeeds.current.add(feedId);
+          readAgain();
+        }
+      }
     } catch (e) {
       if (mine === turn.current && check === null) setFailed(true);
     }
@@ -2855,10 +2861,10 @@ function EditableFeed({ feed, feeds, draft, view, go, adding, onAdding, importin
   const findingAction = useAction();
   const release = !isPublisher(feed) && !isPlaylist(feed);
   const pageStatus = pageStateView(feed, draft);
-  const checklist = release ? releaseChecklist(check.check, { failed: check.failed, deleted: pageStatus.checklist === 'deleted' }) : null;
+  const checklist = release ? releaseChecklist(check.check, { failed: check.failed, reading: check.reading, deleted: pageStatus.checklist === 'deleted' }) : null;
   const feedRow = release ? checklist.feed : pageStatus.checklist === 'deleted'
     ? { mark: 'none', symbol: '–', text: 'Not checked', show: false }
-    : feedCheckRow(check.check, { failed: check.failed });
+    : feedCheckRow(check.check, { failed: check.failed, reading: check.reading });
   const markLabel = (mark) => (mark === 'check' ? 'Done' : mark === 'cross' ? 'Not done' : 'Not checked yet');
   useEffect(() => {
     if (view.page === 'check') {

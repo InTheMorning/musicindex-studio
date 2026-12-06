@@ -1,5 +1,6 @@
 import { indexWarningView } from '../ui/feedcheck.js';
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import {
   checkCount, checkRows, unreadableRows, repairLabel, hasShowGrant, checkTexts,
@@ -40,7 +41,7 @@ test('the release checklist uses the five finding kinds and their existing actio
 });
 
 test('the release list shows at all times with six rows (ADR 0302 items 47 to 48 and 51)', () => {
-  const owner = 'ADR 0302 items 47 to 48 and 51: check releaseChecklist in feedcheck.js.';
+  const owner = 'ADR 0316 item 3: check releaseChecklist in feedcheck.js.';
   const before = releaseChecklist(null);
   assert.equal(before.title, 'Checking this release…', owner);
   assert.deepEqual(before.rows.map((row) => [row.mark, row.symbol, row.open]), Array(5).fill(['none', '–', null]), owner);
@@ -49,7 +50,10 @@ test('the release list shows at all times with six rows (ADR 0302 items 47 to 48
   const done = releaseChecklist(check([]));
   assert.equal(done.title, 'This release has each thing it needs.', owner);
   assert.deepEqual(done.rows.map((row) => row.symbol), ['✓', '✓', '✓', '✓', '✓'], owner);
-  assert.equal(done.feed.text, 'No problem', owner);
+  assert.deepEqual(done.feed, { mark: 'check', symbol: '✓', text: 'No problem', show: false }, owner);
+  assert.deepEqual(releaseChecklist(check([]), { reading: true }).feed, before.feed, owner);
+  assert.deepEqual(releaseChecklist(check([finding('no_cover', null)], { unreadable: ['https://a.example/x.mp3'] })).feed,
+    { mark: 'none', symbol: '–', text: '1 address not read', show: true }, owner);
   const mixed = releaseChecklist(check([finding('no_cover', 'add_a_cover'), finding('no_self_link', 'add_the_link')], { unreadable: ['https://a.example/x.mp3'] }));
   assert.equal(mixed.title, 'This release needs 1 thing', owner);
   assert.deepEqual(mixed.feed, { mark: 'cross', symbol: '×', text: '1 finding', show: true }, 'ADR 0302 items 20 and 51: the row "Feed check" of a release counts only the other findings, and no unreadable address.');
@@ -161,18 +165,27 @@ test('an outside GUID finding gives both repair buttons', () => {
 });
 const check = (findings, extra = {}) => ({ revision: 'r1', read_only: false, read: true, unreadable: [], findings, ...extra });
 
-test('the feed check row and count follow ADR 0302', () => {
-  const owner = 'ADR 0302 items 47 to 48 and 51: check feedCheckRow in feedcheck.js.';
+test('the feed check row and count follow ADR 0316', () => {
+  const owner = 'ADR 0316 item 3: check feedCheckRow in feedcheck.js.';
   assert.equal(checkCount(null), 0, owner);
   assert.equal(checkCount(check([finding('no_language', 'select_a_language', { level: 'question' })])), 1, owner);
   assert.deepEqual(feedCheckRow(null), { mark: 'none', symbol: '–', text: 'Checking…', show: false }, owner);
   assert.deepEqual(feedCheckRow(null, { failed: true }), { mark: 'none', symbol: '–', text: 'Not checked', show: true }, owner);
-  assert.equal(feedCheckRow(check([])).text, 'No problem', owner);
-  assert.equal(feedCheckRow(check([finding('no_tracks', null)])).text, '1 finding', owner);
+  assert.deepEqual(feedCheckRow(check([])), { mark: 'check', symbol: '✓', text: 'No problem', show: false }, owner);
+  assert.deepEqual(feedCheckRow(check([finding('no_tracks', null)])), { mark: 'cross', symbol: '×', text: '1 finding', show: true }, owner);
   assert.deepEqual(RELEASE_KINDS, ['no_tracks', 'no_cover', 'no_audio_file', 'no_recipient', 'no_artist_page'], owner);
   assert.equal(checkCount(check([finding('no_tracks', null), finding('no_language', null)]), { release: true }), 1, owner);
   assert.equal(feedCheckRow(check([finding('no_language', null), finding('no_self_link', null)])).text, '2 findings', owner);
-  assert.equal(feedCheckRow(check([], { unreadable: ['https://a.example/x.mp3'] })).text, 'No problem', 'ADR 0302 item 20: an unreadable address does not count. Check checkCount in feedcheck.js.');
+  for (const count of [1, 2]) {
+    const unreadable = Array.from({ length: count }, (_, i) => `https://a.example/${i}.mp3`);
+    assert.deepEqual(feedCheckRow(check([], { unreadable })), {
+      mark: 'none', symbol: '–', text: `${count} ${count === 1 ? 'address' : 'addresses'} not read`, show: true,
+    }, owner);
+  }
+  for (const answer of [null, check([]), check([finding('no_language', null)])]) {
+    assert.deepEqual(feedCheckRow(answer, { reading: true, failed: true }),
+      { mark: 'none', symbol: '–', text: 'Checking…', show: false }, owner);
+  }
 });
 
 test('the model gives one row for each finding with its level and its button', () => {
@@ -554,4 +567,96 @@ test('UI finding 115: a release list row with no repair has no button', () => {
   assert.equal(row.open, null, fix);
   const repairable = { findings: [{ kind: 'no_artist_page', level: 'warning', title: 'No artist page', reason: '', repair: 'link_a_page' }] };
   assert.equal(releaseChecklist(repairable).rows.find((r) => r.label === 'Artist page').open.button, 'Link a Page', fix);
+});
+
+
+test('the hook reads once for each feed ID after a local answer (ADR 0316)', async () => {
+  const owner = 'ADR 0316 item 1: read once per feed ID after the first local answer.';
+  const source = readFileSync(new URL('../ui/app.js', import.meta.url), 'utf8');
+  const hook = source.slice(source.indexOf('export function useFeedCheck('), source.indexOf('// The width of the column'));
+  assert.match(hook, /const readFeeds = useRef\(new Set\(\)\)/, owner);
+  assert.match(hook, /if \(!readFeeds.current.has\(feedId\)\)\s*\{\s*readFeeds.current.add\(feedId\);\s*readAgain\(\);/, owner);
+  assert.match(source, /releaseChecklist\(check.check, \{[^}]*reading: check.reading/, owner);
+  assert.match(source, /feedCheckRow\(check.check, \{[^}]*reading: check.reading/, owner);
+  const slots = [];
+  let cursor = 0;
+  let effects = [];
+  const calls = [];
+  const pending = [];
+  const useState = (initial) => {
+    const index = cursor++;
+    if (!(index in slots)) slots[index] = initial;
+    return [slots[index], (value) => { slots[index] = value; }];
+  };
+  const useRef = (initial) => {
+    const index = cursor++;
+    if (!(index in slots)) slots[index] = { current: initial };
+    return slots[index];
+  };
+  const useEffect = (effect, deps) => {
+    const index = cursor++;
+    if (!slots[index] || deps.some((dep, i) => dep !== slots[index][i])) effects.push(effect);
+    slots[index] = deps;
+  };
+  const api = (path) => {
+    calls.push(path);
+    return new Promise((resolve, reject) => pending.push({ resolve, reject }));
+  };
+  const useFeedCheck = new Function('useState', 'useRef', 'useEffect', 'api',
+    hook.replace('export function', 'function') + '\nreturn useFeedCheck;')(useState, useRef, useEffect, api);
+  const render = (id, model) => {
+    cursor = 0;
+    effects = [];
+    const result = useFeedCheck(id, { status: 'saved', model, flush: async () => true });
+    effects.forEach((effect) => effect());
+    return result;
+  };
+  const settle = () => new Promise((resolve) => setImmediate(resolve));
+  const first = {};
+  render('a', first);
+  assert.deepEqual(calls, ['/feeds/a/check'], owner);
+  pending.shift().resolve(check([]));
+  await settle();
+  assert.deepEqual(calls, ['/feeds/a/check', '/feeds/a/check/reads'], owner);
+  assert.equal(render('a', first).reading, true, owner);
+  pending.shift().resolve(check([]));
+  await settle();
+  assert.equal(render('a', first).reading, false, owner);
+  render('a', {});
+  pending.shift().resolve(check([]));
+  await settle();
+  assert.equal(calls.filter((path) => path.endsWith('/reads')).length, 1, owner);
+  render('b', {});
+  pending.shift().resolve(check([]));
+  await settle();
+  assert.equal(calls.at(-1), '/feeds/b/check/reads', owner);
+  pending.shift().resolve(check([]));
+  await settle();
+  render('a', {});
+  pending.shift().resolve(check([]));
+  await settle();
+  assert.equal(calls.filter((path) => path.endsWith('/reads')).length, 2, owner);
+  render('failed', null);
+  render('failed', {});
+  pending.shift().reject(new Error('Local check failed'));
+  await settle();
+  assert.equal(calls.at(-1), '/feeds/failed/check', owner);
+  assert.equal(render('failed', null).failed, true, owner);
+  render('failed', {});
+  pending.shift().resolve(check([]));
+  await settle();
+  assert.equal(calls.at(-1), '/feeds/failed/check/reads', owner);
+  pending.shift().resolve(check([]));
+  await settle();
+  render('old', {});
+  const old = pending.shift();
+  render('new', {});
+  old.resolve(check([]));
+  await settle();
+  assert.equal(calls.at(-1), '/feeds/new/check', owner);
+  pending.shift().resolve(check([]));
+  await settle();
+  assert.equal(calls.at(-1), '/feeds/new/check/reads', owner);
+  pending.shift().resolve(check([]));
+  await settle();
 });

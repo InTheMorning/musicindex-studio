@@ -299,13 +299,15 @@ export function checkCount(check, { release = false } = {}) {
   return checkRows(check, { release }).length;
 }
 
-// The row "Feed check" in its four conditions (ADR 0302 item 70).
-export function feedCheckRow(check, { failed = false, release = false } = {}) {
-  if (!check) return { mark: 'none', symbol: '–', text: failed ? 'Not checked' : 'Checking…', show: failed };
+// The row "Feed check" follows ADR 0316 items 2 and 3.
+export function feedCheckRow(check, { failed = false, release = false, reading = false } = {}) {
+  if (reading || (!check && !failed)) return { mark: 'none', symbol: '–', text: 'Checking…', show: false };
+  if (!check) return { mark: 'none', symbol: '–', text: 'Not checked', show: true };
   const count = checkCount(check, { release });
-  return count === 0
-    ? { mark: 'check', symbol: '✓', text: 'No problem', show: true }
-    : { mark: 'cross', symbol: '×', text: `${count} ${count === 1 ? 'finding' : 'findings'}`, show: true };
+  if (count > 0) return { mark: 'cross', symbol: '×', text: `${count} ${count === 1 ? 'finding' : 'findings'}`, show: true };
+  const unread = unreadableRows(check).length;
+  if (unread > 0) return { mark: 'none', symbol: '–', text: `${unread} ${unread === 1 ? 'address' : 'addresses'} not read`, show: true };
+  return { mark: 'check', symbol: '✓', text: 'No problem', show: false };
 }
 
 // The actions that open a field, a page or a sheet of the release (ADR 0219
@@ -315,7 +317,7 @@ export const OPEN_ACTIONS = ['open-track', 'open-tracks', 'open-cover', 'open-re
 // The release list: five rows from the findings of the draft and the row
 // "Feed check", at all times (ADR 0302 items 47 to 49, 51 and 79). While the draft has
 // the finding `no_tracks`, the audio row shows "–" and has no button.
-export function releaseChecklist(check, { failed = false, deleted = false } = {}) {
+export function releaseChecklist(check, { failed = false, deleted = false, reading = false } = {}) {
   const findings = check && Array.isArray(check.findings) ? check.findings.filter((finding) => RELEASE_KINDS.includes(finding.kind)) : [];
   const first = (kind) => findings.find((finding) => finding.kind === kind);
   const noAudio = findings.filter((finding) => finding.kind === 'no_audio_file').length;
@@ -345,7 +347,7 @@ export function releaseChecklist(check, { failed = false, deleted = false } = {}
   const title = deleted ? 'The feed file is deleted. Put the file back to check this release.'
     : !check ? 'Checking this release…' : count === 0 ? 'This release has each thing it needs.' : `This release needs ${count} ${count === 1 ? 'thing' : 'things'}`;
   const feed = deleted ? { mark: 'none', symbol: '–', text: 'Not checked', show: false }
-    : feedCheckRow(check, { failed, release: true });
+    : feedCheckRow(check, { failed, release: true, reading });
   return { title, rows, feed };
 }
 

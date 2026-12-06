@@ -6226,7 +6226,8 @@ async function readDurations(model, entries) {
 }
 
 // The sheet "Feed Check" (ADR 0302 items 21 and 72 to 77). The rows come from the
-// core. The check runs when the sheet opens and at **Check Again**. The
+// core. The reads also run at page open (ADR 0316). The check runs when
+// the sheet opens and at **Check Again**. The
 // duration read runs only after its button (ADR 0290 item 6). **Show What to
 // Do** and **Show the Ways** open their sheet in place of this one, with
 // **‹ Feed Check**.

@@ -3,7 +3,7 @@
 Plan: [Studio v1 phase plan](../plans/studio-v1-phase-plan.md).
 Decision: [ADR 0316](../adr/0316-the-feed-check-reads-at-page-open-and-show-needs-a-row.md). Source: finding 120 of [the UI findings](../reviews/2026-11-23-ui-findings.md).
 
-Status: open.
+Status: done. The main session examined the screenshots of the walk with the real `studio-desktop` binary: an artist page with no finding shows "Feed check · No problem" with no button, in Dark and in Light, at 390 px and at 1280 px. The row keeps its height.
 
 ## Base components
 

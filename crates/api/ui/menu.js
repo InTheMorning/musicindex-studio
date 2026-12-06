@@ -4,12 +4,33 @@
 // and the text in the wide layout. `Icon` is the icon component of the
 // shell, so that this module does not import the shell. `className` adds a
 // class to the wrapper, for example to open the menu to the left.
-import { html, useState, useRef, useEffect } from './vendor/htm-preact-standalone.module.js';
+import { html, useState, useRef, useEffect, useLayoutEffect } from './vendor/htm-preact-standalone.module.js';
+
+// The horizontal shift in pixels that keeps an open menu inside the window
+// with `margin` on each side (UI finding 121). `left` and `right` are the
+// edges of the menu before the shift. A menu that is wider than the space
+// keeps its left edge at the margin.
+export function menuShift(left, right, windowWidth, margin = 16) {
+  if (left < margin) return margin - left;
+  if (right > windowWidth - margin) return Math.max(margin - left, windowWidth - margin - right);
+  return 0;
+}
 
 export function MenuControl({ buttonLabel, accessibleName, menuLabel, items, onSelect, row = false, Icon, className = '', buttonClassName = '', chevron = true, heading = null }) {
   const [open, setOpen] = useState(false);
   const button = useRef(null);
   const wrapper = useRef(null);
+  const menu = useRef(null);
+  // The CSS opens the menu to one side of its button. Near the window edge,
+  // the menu moves back into the window (UI finding 121).
+  useLayoutEffect(() => {
+    const list = menu.current;
+    if (!open || !list) return;
+    list.style.transform = '';
+    const rect = list.getBoundingClientRect();
+    const shift = menuShift(rect.left, rect.right, document.documentElement.clientWidth);
+    if (shift !== 0) list.style.transform = `translateX(${shift}px)`;
+  }, [open]);
   useEffect(() => {
     if (!open) return;
     const closeOutside = (event) => {
@@ -35,7 +56,7 @@ export function MenuControl({ buttonLabel, accessibleName, menuLabel, items, onS
     <button class=${`${row ? 'button row-menu' : 'button'}${buttonClassName ? ` ${buttonClassName}` : ''}`} type="button" ref=${button} aria-haspopup="menu"
       aria-label=${accessibleName} aria-expanded=${open ? 'true' : 'false'} onClick=${() => setOpen(!open)}>
       ${row ? html`<span class="row-menu-icon"><${Icon} name="ellipsis" /></span><span class="row-menu-text">${buttonLabel} ⌄</span>` : chevron ? html`${buttonLabel} ⌄` : buttonLabel}</button>
-    ${open && html`<ul class="sort-menu" role="menu" aria-label=${menuLabel}>
+    ${open && html`<ul ref=${menu} class="sort-menu" role="menu" aria-label=${menuLabel}>
       ${heading && html`<li class="menu-heading" role="presentation">${heading}</li>`}
       ${items.map((entry) => html`${entry.separatorBefore && html`<li class="menu-separator" role="separator"></li>`}
         <li><button class=${entry.destructive ? 'menu-destructive' : ''} type="button" role=${entry.role || 'menuitem'}

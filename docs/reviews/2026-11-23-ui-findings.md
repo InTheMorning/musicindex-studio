@@ -1416,7 +1416,7 @@ The person can do nothing about a change that Studio took with no conflict. The 
 
 Operator choice, 2026-12-05: do not show information that the person cannot act on, or a button that does nothing. Show a warning only when a conflict needs a choice.
 
-Recommendation: a change from outside that Studio took or merged gives no notice. Only the notice of the feeds that wait for a choice stays. The sheet "What changed outside Studio" and the records and copies that it needs go. [ADR 0315](../adr/0315-only-a-conflict-from-outside-gives-a-notice.md) gives the change, and [task 295](../tasks/studio-v1-task-295-only-a-conflict-from-outside-gives-a-notice.md) builds it. Status: approved.
+Recommendation: a change from outside that Studio took or merged gives no notice. Only the notice of the feeds that wait for a choice stays. The sheet "What changed outside Studio" and the records and copies that it needs go. [ADR 0315](../adr/0315-only-a-conflict-from-outside-gives-a-notice.md) gives the change, and [task 295](../tasks/studio-v1-task-295-only-a-conflict-from-outside-gives-a-notice.md) built it in c39c00a. Status: done.
 
 ### Finding 120: "Show" on a feed check with no problem opens an empty sheet
 
@@ -1426,4 +1426,18 @@ The operator also said that the start notice of finding 119 has no way to close 
 
 Operator choice, 2026-12-05: hide **Show** when the sheet has nothing to show. Operator choice in the questionnaire, 2026-12-05: "Read at page open". The reads of the feed check run when the page opens, so that "No problem" gives the result of the full check.
 
-Recommendation: [ADR 0316](../adr/0316-the-feed-check-reads-at-page-open-and-show-needs-a-row.md) gives the change, and [task 296](../tasks/studio-v1-task-296-the-feed-check-reads-at-page-open-and-show-needs-a-row.md) builds it. Status: approved.
+Recommendation: [ADR 0316](../adr/0316-the-feed-check-reads-at-page-open-and-show-needs-a-row.md) gives the change, and [task 296](../tasks/studio-v1-task-296-the-feed-check-reads-at-page-open-and-show-needs-a-row.md) built it in 0bbdcb8. Status: done.
+
+### Finding 121: the page menu opens past the left edge of the window
+
+Observed on 2026-12-05 by the operator on the server, rc.36, on a phone, on the artist page "HeyCitizen". The menu of the button **⋯** in the page head opened to the left of the button. The button is at the left edge in the narrow layout, so the items "Sign to a label…" and "Choose a publisher…" were cut off. The menu also covered the row "Feed check".
+
+Cause: `.sort-menu` has `right: 0`, so the menu opens to the left of its button. No visual walk opened **⋯** at 390 px, and `$edges()` does not open a menu. A walk on the old `menu.js` gives the left edge of the menu at −99 px in a window of 390 px.
+
+Correction: `MenuControl` in `crates/api/ui/menu.js` measures the open menu. When the menu goes past an edge of the window, it moves back into the window, with a margin of 16 px. This applies to each menu of Studio. The Node test `ui-tests/menu.test.mjs` is the guard. The walk on the new code gives the left edge at 16 px, and at 1280 px the menu opens as before. Status: done.
+
+### Finding 122: long button texts take space in the narrow layout
+
+Observed on 2026-12-05 by the operator on the server, rc.36, on a phone. The operator asked to replace long button texts with icons where possible, to save space.
+
+Recommendation: improvement. Show mockups of the buttons that can get an icon before a decision (for example **Read Again**, **Versions**, **Show**, **‹ Catalog** and **+ Add**). An icon button keeps its text as its accessible name. Status: open, mockups first.

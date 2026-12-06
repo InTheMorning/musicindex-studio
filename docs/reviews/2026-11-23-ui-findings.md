@@ -1440,4 +1440,6 @@ Correction: `MenuControl` in `crates/api/ui/menu.js` measures the open menu. Whe
 
 Observed on 2026-12-05 by the operator on the server, rc.36, on a phone. The operator asked to replace long button texts with icons where possible, to save space.
 
-Recommendation: improvement. Show mockups of the buttons that can get an icon before a decision (for example **Read Again**, **Versions**, **Show**, **‹ Catalog** and **+ Add**). An icon button keeps its text as its accessible name. Status: open, mockups first.
+Recommendation: improvement. Show mockups of the buttons that can get an icon before a decision (for example **Read Again**, **Versions**, **Show**, **‹ Catalog** and **+ Add**). An icon button keeps its text as its accessible name.
+
+Operator choice in the questionnaire with mockups, 2026-12-05: "Secondary icons". **Versions** and **Read Again** are icons in the narrow layout, **Review** keeps its text, and the bar does not repeat the status of the page head. [ADR 0317](../adr/0317-secondary-feed-buttons-are-icons-in-the-narrow-layout.md) gives the change, and [task 297](../tasks/studio-v1-task-297-secondary-feed-buttons-are-icons-in-the-narrow-layout.md) builds it. Status: approved.

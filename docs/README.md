@@ -152,6 +152,7 @@ This is the index of the project documents. The user guide is in the root [READM
 - [ADR 0314: Each group is its own block](adr/0314-each-group-is-its-own-block.md)
 - [ADR 0315: Only a conflict from outside gives a notice](adr/0315-only-a-conflict-from-outside-gives-a-notice.md)
 - [ADR 0316: The feed check reads at page open, and Show needs a row](adr/0316-the-feed-check-reads-at-page-open-and-show-needs-a-row.md)
+- [ADR 0317: Secondary feed buttons are icons in the narrow layout](adr/0317-secondary-feed-buttons-are-icons-in-the-narrow-layout.md)
 - [ADR 0207: Recipients, change sets and wallets](adr/0207-recipients-change-sets-and-wallets.md)
 - [ADR 0211: Studio follows a move that a different Studio made](adr/0211-studio-follows-a-move-that-a-different-studio-made.md)
 - [ADR 0212: The add pages](adr/0212-the-add-pages.md)

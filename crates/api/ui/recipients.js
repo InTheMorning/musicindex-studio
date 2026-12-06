@@ -4,7 +4,7 @@
 // calculates each split and finds each place (ADR 0065).
 
 import { shortKey } from './nostrkey.js';
-import { memberLine, memberText, withFee, reviewLabel, checkedIds, payeesWithNoPerson } from './people.js';
+import { closedNodeWarning, memberLine, memberText, withFee, reviewLabel, checkedIds, payeesWithNoPerson } from './people.js';
 
 // Run due Lightning address lookups after the page reads the cached recipients (ADR 0201).
 export async function refreshLookups(api) {
@@ -291,6 +291,7 @@ export function recipientRow(recipient) {
     title: recipientTitle(recipient),
     count: unusedSaved ? 'Saved, not used' : plural(recipient.feeds || 0, 'feed', 'feeds'),
     lines: rowLines(recipient),
+    warning: closedNodeWarning(membersOf(recipient).find((m) => m.node_closed === true) || {}),
   };
 }
 

@@ -1550,7 +1550,7 @@ Recommendation: improvement. Studio can tell the user that the provider no longe
 
 Operator choice, 2026-12-06: the words must be more direct. The operator states that this getalby.com node is no longer available, and that the artist needs a wallet to get the payments.
 
-Decision: [ADR 0322](../adr/0322-deep-folders-same-guid-feeds-releases-for-an-artist-page-and-a-closed-node.md) items 23 to 25. Not built yet.
+Decision: [ADR 0322](../adr/0322-deep-folders-same-guid-feeds-releases-for-an-artist-page-and-a-closed-node.md) items 23 to 25. Built in task 303.
 
 ### Finding 135: after Connect, Find Other Feeds shows a second found list
 

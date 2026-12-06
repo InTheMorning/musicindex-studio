@@ -2653,6 +2653,9 @@ button.outline-feed {
 .link-row .status { flex: none; color: var(--muted); font-size: var(--text-callout); }
 .link-row .status.writing { color: var(--accent); }
 .link-row .status.failed { color: var(--error); font-weight: 500; }
+/* A closed node line in a row (ADR 0322 item 24): the layout of check-error. */
+.link-row .summary.field-warning { display: flex; gap: 6px; align-items: flex-start; color: var(--warning); white-space: normal; }
+.link-row .summary.field-warning .icon { flex: none; width: 16px; height: 16px; margin-top: 2px; }
 .link-row .summary.field-error { color: var(--error); white-space: normal; overflow-wrap: anywhere; }
 .link-row .summary.check-error { display: flex; gap: 6px; align-items: center; color: var(--error); }
 .link-row .summary.check-error .icon { flex: none; width: 16px; height: 16px; }

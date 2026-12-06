@@ -513,7 +513,7 @@ test('the sheet Check gives its rows and menu', () => {
 
 // ---- Task 065c: the page of a person and its sheets ----
 import {
-  keyValue, keyFromValue, memberLine, memberText, walletGroups, addressOptions, usedText, keyEvidenceText, findPageButton, checkRow,
+  closedNodeWarning, keyValue, keyFromValue, memberLine, memberText, walletGroups, addressOptions, usedText, keyEvidenceText, findPageButton, checkRow,
   savedValues, pendingKeys, pendingStatus, isPending, restorePersonControl, saveBody, leaveText, checkGroups, findingLine, checkFeedLines, checkKeys,
   addPersonValue, removePersonValue, editPersonValue, personValueLine,
   feedRows, levelRows, feedsHeading, SHEET_TITLES, sheetStart, sheetBody, sheetReady, LINK_FORMS, linkFields,
@@ -2464,4 +2464,23 @@ test('the save error bad_address keeps its repair text without a button (ADR 027
 test('the save error view has no repair button (ADR 0279 item 13)', () => {
   const view = addressErrorView({ code: 'bad_address', message: 'M', details: { fields: ['websites'], repair: 'https://musicindex.org' } });
   assert.equal('button' in view, false);
+});
+
+
+test('closedNodeWarning gives the closed node warning and its provider', () => {
+  const fix = 'ADR 0322 item 24: fix closedNodeWarning to use the flag and provider.';
+  const tail = 'node is no longer available. Payments to it do not arrive. The artist needs a new wallet to get payments.';
+  assert.equal(closedNodeWarning({ node_closed: true, provider: 'getalby.com' }), `This getalby.com ${tail}`, fix);
+  assert.equal(closedNodeWarning({ node_closed: true }), `This ${tail}`, fix);
+  for (const node_closed of [false, undefined, 'true']) assert.equal(closedNodeWarning({ node_closed }), null, fix);
+});
+
+test('walletGroups copies the closed node state from recipients', () => {
+  const key = { address: 'node', custom_key: null, custom_value: null };
+  for (const node_closed of [true, false]) {
+    const groups = walletGroups({ wallets: [{ id: 1, key, recipient_type: 'node' }] },
+      [{ addresses: [{ ...key, provider: 'getalby.com', node_closed }] }]);
+    assert.equal(groups[0].members[0].member.node_closed, node_closed,
+      'ADR 0322 item 24: fix walletGroups to copy node_closed.');
+  }
 });

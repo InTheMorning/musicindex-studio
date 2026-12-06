@@ -16783,6 +16783,10 @@ async fn lnaddress_suggestions_give_a_checked_address_of_the_wallet() {
     .await;
     assert_eq!(status, StatusCode::OK, "{body}");
     assert_eq!(
+        body["node_closed"], false,
+        "ADR 0322 item 25: give node_closed with suggestions."
+    );
+    assert_eq!(
         body["suggestions"],
         json!([{ "address": address, "sources": ["collection"] }])
     );
@@ -24077,4 +24081,112 @@ async fn role_moves_route_ignores_external_catalog_changes_for_a_role_addition()
         Value::Null,
         "ADR 0321 items 123 and 124: adding a credit role must not count an outside catalog change as a move. Fix preview_publisher_role_moves by snapshotting after ensure_draft."
     );
+}
+
+#[tokio::test]
+async fn recipients_mark_only_closed_node_members() {
+    let (app, connector, _server) = wallet_app(None).await;
+    let closed = "030a58b8653d32b99200a2334cfe913e51dc7d155aa0116c176657a4f1722677a3";
+    for (guid, kind, address) in [
+        ("closed", "node", closed),
+        (
+            "open",
+            "node",
+            "03b6f613e88bd874177c28c6ad83b3baba43c4c656f56be1f8df84669556054b79",
+        ),
+        ("unknown", "node", "02abc"),
+        ("other-type", "lnaddress", "ann@example.com"),
+    ] {
+        add_paid_feed(
+            &app,
+            connector,
+            &format!("{guid}.xml"),
+            &wallet_feed(guid, kind, address, ""),
+        )
+        .await;
+    }
+    let (status, list) = call(&app, "GET", "/api/v1/recipients", None).await;
+    assert_eq!(
+        status,
+        StatusCode::OK,
+        "ADR 0322 item 24: fix GET /recipients. {list}"
+    );
+    let members: Vec<_> = list
+        .as_array()
+        .expect("ADR 0322 item 24: return a recipient list.")
+        .iter()
+        .flat_map(|row| {
+            row["addresses"]
+                .as_array()
+                .expect("ADR 0322 item 24: return wallet members.")
+        })
+        .collect();
+    assert_eq!(
+        members.len(),
+        4,
+        "ADR 0322 item 24: keep each recipient type in the list."
+    );
+    for member in members {
+        assert_eq!(
+            member["node_closed"],
+            member["address"] == closed && member["recipient_type"] == "node",
+            "ADR 0322 item 24: set node_closed only for closed node members. {member}"
+        );
+    }
+}
+
+#[test]
+fn name_providers_marks_only_closed_node_routes() {
+    let closed = "030a58b8653d32b99200a2334cfe913e51dc7d155aa0116c176657a4f1722677a3";
+    let mut routes = json!([
+        { "recipient_type": "node", "address": closed },
+        { "recipient_type": "node", "address": "02abc" },
+        { "recipient_type": "lnaddress", "address": closed },
+        { "recipient_type": "node" }
+    ]);
+    crate::routes::name_providers(&mut routes, &std::collections::HashMap::new());
+    assert_eq!(
+        routes[0]["provider"], "getalby.com",
+        "ADR 0322 item 23: keep the closed node provider."
+    );
+    for (index, expected) in [true, false, false, false].into_iter().enumerate() {
+        assert_eq!(
+            routes[index]["node_closed"], expected,
+            "ADR 0322 item 24: fix node_closed in name_providers."
+        );
+    }
+}
+
+#[tokio::test]
+async fn lnaddress_suggestions_report_closed_nodes_with_no_lookup_scheme() {
+    let (app, _, _server) = wallet_app(None).await;
+    for (address, expected) in [
+        (
+            "030a58b8653d32b99200a2334cfe913e51dc7d155aa0116c176657a4f1722677a3",
+            true,
+        ),
+        ("02abc", false),
+    ] {
+        let (status, body) = call(
+            &app,
+            "POST",
+            "/api/v1/recipients/lnaddress-suggestions",
+            Some(json!({ "address": address })),
+        )
+        .await;
+        assert_eq!(
+            status,
+            StatusCode::OK,
+            "ADR 0322 item 25: fix the suggestions response. {body}"
+        );
+        assert_eq!(
+            body["node_closed"], expected,
+            "ADR 0322 item 25: give node_closed without suggestions."
+        );
+        assert_eq!(
+            body["suggestions"],
+            json!([]),
+            "ADR 0322 item 25: keep suggestions empty without a lookup scheme."
+        );
+    }
 }

@@ -31,7 +31,7 @@ import {
   peopleSections, PEOPLE_EMPTY, PEOPLE_SERVER_NOTE, suggestionRow, personRow, displayName, makePersonBody, initials,
   filterPeople, filterPayees, payeesWithNoPerson, peopleOrder, openChanges, whereEntries, changeRow, memberChoices,
   toggledItem, dismissBody, addPersonBody, moreAddLabel, creditRemoveButton,
-  checkedIds, toggledRow, reviewLabel, addResultLine, keyValue, keyFromValue, walletGroups, addressOptions, isDefaultAddress, DEFAULT_HINT,
+  closedNodeWarning, checkedIds, toggledRow, reviewLabel, addResultLine, keyValue, keyFromValue, walletGroups, addressOptions, isDefaultAddress, DEFAULT_HINT,
   defaultFirst, walletValues, walletSelected, walletEdit, walletEditNote, creditNameEdit, supportLinkEdit, creditNameRows, keyRows, creditFoldSummary, creditFoldHint,
   usedText, keyEvidenceText, findPageButton, feedRows, levelRows, feedsHeading, SHEET_TITLES, addIntro, useHint, renameHint,
   removeHint, sheetStart, sheetBody, sheetReady, supportChoices, BUSY_REVIEW, LINK_FORMS, linkFields, linkStart, linkBody,
@@ -144,14 +144,14 @@ function KeyRowView({ npub, profiles, name, action, note }) {
 // One row of a list: a button with the lines of its model. A line is text, or
 // `{ text, error }`. An error line shows in the error color, with the warning
 // icon.
-function ListRow({ id, title, lines, count, lead, onClick, disabled = false, chevron = true, selected = false, roving = false }) {
+function ListRow({ id, title, lines, count, warning, lead, onClick, disabled = false, chevron = true, selected = false, roving = false }) {
   const line = (l, i) => (typeof l === 'string'
     ? html`<span class="summary" key=${i}>${l}</span>`
     : html`<span class=${l.error ? 'summary check-error' : 'summary'} key=${i}>${l.error && html`<${Icon} name="alert" />`}${l.text}</span>`);
   return html`<button id=${id} class="link-row" type="button" disabled=${disabled && !roving}
     aria-disabled=${roving && disabled ? 'true' : undefined} aria-current=${selected ? 'true' : undefined}
     onClick=${disabled ? undefined : onClick}>${lead}
-    <span class="text"><span class="label">${title}</span>${lines.map(line)}</span>
+    <span class="text"><span class="label">${title}</span>${lines.map(line)}${warning && html`<span class="summary field-warning" role="status"><${Icon} name="alert" /><span>${warning}</span></span>`}</span>
     ${count && html`<span class="count">${count}</span>`}${chevron && html`<span class="go">›</span>`}</button>`;
 }
 
@@ -264,7 +264,7 @@ export function PeoplePage({ feeds, go, sort, reversed, onOrder }) {
     })} />`,
     payees: () => html`<${PickFold} id="people-payees" title="Payees with no person" note="Wallets in your payments that no person in People has." forceOpen=${query.trim() !== ''} rows=${payees.map((recipient) => {
       const row = recipientRow(recipient);
-      return html`<${ListRow} key=${JSON.stringify(recipientKey(recipient))} title=${row.title} lines=${row.lines} count=${row.count} roving=${true}
+      return html`<${ListRow} key=${JSON.stringify(recipientKey(recipient))} title=${row.title} lines=${row.lines} count=${row.count} warning=${row.warning} roving=${true}
         onClick=${() => go({ name: 'wallet', recipient })} />`;
     })} />`,
   };
@@ -1225,7 +1225,7 @@ export function PersonPage({ id, feeds, go, view, tab: requestedTab }) {
       ${groups.length === 0 && html`<p class="empty">No wallet yet. Add a wallet to give this person a payment address.</p>`}
       ${defaultFirst(groups, shown.default_address).map((g) => html`<div class="group" key=${g.id}>${g.members.map((m) => {
         const isDefault = isDefaultAddress(m.key, shown.default_address);
-        return html`<${AddressRow} key=${JSON.stringify(m.key)} member=${m.member} count=${usedText(m.count)}
+        return html`<${Fragment} key=${JSON.stringify(m.key)}><${AddressRow} member=${m.member} count=${usedText(m.count)}
           pending=${isDefault && isPending(saved, shown, 'default_address')}
           tag=${isDefault && html`<span class="default-tag"><${Icon} name="check" />Default</span>`}
           menuItems=${addressMenu(isDefault, Boolean(m.member.address))} Icon=${Icon}
@@ -1233,7 +1233,7 @@ export function PersonPage({ id, feeds, go, view, tab: requestedTab }) {
             if (entry.action === 'make-default') update({ default_address: keyValue(m.key) });
             else if (entry.action === 'edit') withLeave(() => setEditing(walletEdit(g, m)));
             else if (entry.action === 'copy' && navigator.clipboard) navigator.clipboard.writeText(m.member.address).catch(() => {});
-          }} />`;
+          }} /><${ClosedNodeNotice} warning=${closedNodeWarning(m.member)} /><//>`;
       })}
         <div class="actions"><button class="button destructive" type="button" onClick=${() => remove('wallets', g.id)}>Remove Wallet</button></div></div>`)}
       ${shown.wallets.length > 0 && html`<div class="group">${shown.wallets.map((w) => html`<div class="link-row static" key=${`p${keyValue(w.key)}`}>
@@ -1785,6 +1785,10 @@ export function ReviewCorrectSheet({ target, feeds, onApplied, onClose }) {
 
 // ---- The page of a wallet with no person (ADR 0203 items 74 and 77, task 065d) ----
 
+function ClosedNodeNotice({ warning }) {
+  return warning && html`<div class="notice warning" role="status"><strong><${Icon} name="alert" />${warning}</strong></div>`;
+}
+
 // The sheet of one operation of a wallet. The sheet lists the feeds of the
 // wallet with a check box for each, and sends `POST /change-sets`.
 function WalletSheet({ kind, recipient, uses, feeds, go, onClose }) {
@@ -1800,6 +1804,7 @@ function WalletSheet({ kind, recipient, uses, feeds, go, onClose }) {
 
 function WalletForm({ kind, recipient, uses, feeds, go }) {
   const key = recipientKey(recipient);
+  const warning = recipientRow(recipient).warning;
   const adding = kind === 'add';
   const [fields, setFields] = useState(() => walletSheetStart(kind, recipient));
   const [rows, setRows] = useState(adding ? null : walletSheet(kind, uses).rows);
@@ -1860,6 +1865,9 @@ function WalletForm({ kind, recipient, uses, feeds, go }) {
         value=${fields.custom_key} onInput=${(e) => set({ custom_key: e.target.value })} />
       <${Field} id="op-custom-value" label="Account (optional)" value=${fields.custom_value} onInput=${(e) => set({ custom_value: e.target.value })} />`}`;
   return html`<div class="body">
+      ${kind === 'use_lnaddress' && warning && html`<${ClosedNodeNotice} warning=${warning} />
+        <p class="hint">Use <strong>Change Address</strong> with the new address of the artist.</p>
+        ${addressLines(recipient).map((line) => html`<p class="hint">${line.label}${line.address && html` <span class="mono" data-fit-allow-break>${line.address}</span>`}${line.account && ` · account ${line.account}`}${line.suffix || ''}</p>`)}`}
       ${kind === 'remove' && html`<p class="hint">${removeWalletHint(recipientTitle(recipient))}</p>`}
       ${kind === 'rename' && html`<div class="group rows"><${Field} id="op-name" label="Name" value=${fields.name}
         onInput=${(e) => set({ name: e.target.value })} /></div>`}
@@ -1908,6 +1916,7 @@ export function WalletPage({ recipient, feeds, go }) {
   const used = uses !== null && uses.length > 0;
   const row = recipientRow(recipient);
   return html`<div><${Bar}><span class="bar-title">${row.title}</span><//><section class="section">
+    <${ClosedNodeNotice} warning=${row.warning} />
     <${ErrorNotice} error=${error} />
     <header class="recipient-head"><h1>${breakParts(row.title).map((part, i) => html`${i > 0 && html`<wbr />`}${part}`)}</h1>
       ${addressLines(recipient).map((line) => html`<p class="hint" key=${line.address || line.label}>${line.label}${line.address && html` <span class="mono" data-fit-allow-break>${line.address}</span>`}${line.account && ` · account ${line.account}`}${line.suffix || ''}</p>`)}</header>

@@ -2,7 +2,7 @@
 
 Decision: [ADR 0322](../adr/0322-deep-folders-same-guid-feeds-releases-for-an-artist-page-and-a-closed-node.md) items 23 to 25. UI finding 134 of the [UI findings](../reviews/2026-11-23-ui-findings.md).
 
-Status: open.
+Status: done.
 
 ## Work
 
@@ -61,3 +61,8 @@ Visual, by the main session with a screenshot walk:
 ## Report
 
 Report the changed files, the new test names and the test counts. Do not commit. The main session reads the diff, runs the checks and commits.
+
+## Result
+
+- Sol built the task. The gate passed. The Astra review found no defect.
+- The main session read the diff and examined the 16 screenshots of Sol. In the payee row, the icon touched the text. The row line now has the flex layout of `check-error`, with a gap of 6 px. The main session did the payee, wallet and sheet walk again at 1280 px and 390 px, in Light and in Dark. The edge check gives no finding.

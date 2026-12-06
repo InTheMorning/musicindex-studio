@@ -102,7 +102,8 @@ test('one small part keeps its name, and the bar has a limit of parts', () => {
 
 test('the row of a used recipient gives the title, the count and the lines', () => {
   const row = recipientRow({ name: 'Ann', recipient_type: 'lnaddress', address: 'ann@example.com', feeds: 3, saved_id: null });
-  assert.deepEqual(row, { title: 'Ann', count: '3 feeds', lines: ['LNURL address ann@example.com'] });
+  assert.deepEqual(row, { title: 'Ann', count: '3 feeds', lines: ['LNURL address ann@example.com'], warning: null },
+    'ADR 0322 item 24: keep the recipient row fields and add a null warning for an open node.');
   assert.equal(recipientRow({ name: 'Ann', address: 'a', feeds: 1 }).count, '1 feed');
 });
 
@@ -464,4 +465,13 @@ test('only the one recipient of an empty block starts with the split 100', () =>
   assert.deepEqual(startSplits([{ address: 'old', split: '50' }], [ann]), [ann], owner);
   const given = { ...ann, split: '7' };
   assert.deepEqual(startSplits([], [given]), [given], owner);
+});
+
+
+test('recipientRow warns for the first closed node of a wallet', () => {
+  const fix = 'ADR 0322 item 24: fix recipientRow to show the first closed node warning.';
+  assert.equal(recipientRow({ addresses: [{ address: 'a@b', recipient_type: 'lnaddress' },
+    { address: 'node', node_closed: true, provider: 'getalby.com' }] }).warning,
+  'This getalby.com node is no longer available. Payments to it do not arrive. The artist needs a new wallet to get payments.', fix);
+  assert.equal(recipientRow({ address: 'open', node_closed: false }).warning, null, fix);
 });

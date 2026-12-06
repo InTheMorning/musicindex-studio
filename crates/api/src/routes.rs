@@ -9625,6 +9625,7 @@ fn group_wallets(
                     "lookup": lookups
                         .get(&m.address.trim().to_lowercase())
                         .map(|l| l.status.as_str()),
+                    "node_closed": m.recipient_type.as_deref() == Some("node") && keysend::node_closed(&m.address),
                     "provider": if m.recipient_type.as_deref() == Some("node") {
                         keysend::provider_of(&m.address, lookups)
                     } else {
@@ -10036,7 +10037,7 @@ pub(crate) async fn lnaddress_suggestions(
     State(shared): State<Shared>,
     Json(key): Json<RecipientKey>,
 ) -> ApiResult {
-    let facts = blocking(shared, move |w| {
+    let (node_closed, facts) = blocking(shared, move |w| {
         let lookups = keysend_map(w)?;
         let (key, members) = keysend::wallet_of(&key, &lookups);
         if key.address.contains('@') {
@@ -10046,26 +10047,32 @@ pub(crate) async fn lnaddress_suggestions(
                 "the recipient has no node key",
             ));
         }
+        let node_closed = keysend::node_closed(&key.address);
         let Some(scheme) = w.keysend_scheme else {
-            return Ok(None);
+            return Ok((node_closed, None));
         };
         let wallet = Wallet { key, members };
         let feeds: Vec<Feed> = feed_models(w)?.into_iter().map(|(_, feed)| feed).collect();
         let gathered = keysend::gather(&feeds, &wallet);
         let provider = keysend::provider_of(&wallet.key.address, &lookups);
-        Ok(Some((
-            w.web.clone(),
-            w.net_policy.clone(),
-            w.lookup_relays.clone(),
-            scheme,
-            wallet,
-            gathered,
-            provider,
-        )))
+        Ok((
+            node_closed,
+            Some((
+                w.web.clone(),
+                w.net_policy.clone(),
+                w.lookup_relays.clone(),
+                scheme,
+                wallet,
+                gathered,
+                provider,
+            )),
+        ))
     })
     .await?;
     let Some((web, policy, relays, scheme, wallet, gathered, provider)) = facts else {
-        return Ok(Json(json!({ "suggestions": [] })));
+        return Ok(Json(
+            json!({ "suggestions": [], "node_closed": node_closed }),
+        ));
     };
     blocking_unlocked(move || {
         let nostr = profiles::lightning_addresses(
@@ -10086,7 +10093,9 @@ pub(crate) async fn lnaddress_suggestions(
             )
             .collect();
         let suggestions = keysend::suggest(&web, scheme, &wallet, &guesses);
-        Ok(Json(json!({ "suggestions": suggestions })))
+        Ok(Json(
+            json!({ "suggestions": suggestions, "node_closed": node_closed }),
+        ))
     })
     .await
 }
@@ -10228,6 +10237,10 @@ pub(crate) fn name_providers(routes: &mut Value, lookups: &HashMap<String, Looku
                     .and_then(|a| keysend::provider_of(a, lookups))
             })
             .flatten();
+        route["node_closed"] = json!(
+            route["recipient_type"] == "node"
+                && route["address"].as_str().is_some_and(keysend::node_closed)
+        );
         route["provider"] = json!(provider);
     }
 }

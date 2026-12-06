@@ -753,6 +753,11 @@ export function memberLine(member, full = true) {
   return withSuffix({ label: 'Node address', address: full ? member.address : shortKey(member.address), account });
 }
 
+export function closedNodeWarning(member) {
+  if (member.node_closed !== true) return null;
+  return `This ${member.provider ? `${member.provider} ` : ''}node is no longer available. Payments to it do not arrive. The artist needs a new wallet to get payments.`;
+}
+
 // One line of text for an address, for a select menu.
 // A line of a payee with " · fee" when `GET /recipients` marks the member
 // as a fee in one or more feeds (the mockups of ADR 0203).
@@ -780,6 +785,7 @@ export function walletGroups(person, recipients) {
       const entry = listed.find((l) => sameParts(l, m.key));
       const key = { address: m.key.address, custom_key: m.key.custom_key ?? null, custom_value: m.key.custom_value ?? null };
       const member = { ...key, recipient_type: m.recipient_type };
+      if (entry) member.node_closed = entry.node_closed;
       if (entry && entry.provider) member.provider = entry.provider;
       if (entry && entry.fee) member.fee = entry.fee;
       return { key, member, count: entry ? entry.feeds || 0 : 0 };

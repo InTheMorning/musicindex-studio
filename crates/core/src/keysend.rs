@@ -418,16 +418,53 @@ pub fn members<S: BuildHasher>(
 /// provider. The evidence is in
 /// `docs/research/2026-10-31-keysend-and-lightning-address-recipients.md`.
 /// An entry needs a lookup or a graph alias as evidence.
-pub const SHARED_NODES: &[(&str, &str)] = &[
-    (
-        "03b6f613e88bd874177c28c6ad83b3baba43c4c656f56be1f8df84669556054b79",
-        "fountain.fm",
-    ),
-    (
-        "030a58b8653d32b99200a2334cfe913e51dc7d155aa0116c176657a4f1722677a3",
-        "getalby.com",
-    ),
+///
+/// ADR 0322 item 23 records the getalby.com entry as closed.
+/// The operator stated on 2026-12-06 that this node is closed.
+pub const SHARED_NODES: &[SharedNode] = &[
+    SharedNode {
+        key: "03b6f613e88bd874177c28c6ad83b3baba43c4c656f56be1f8df84669556054b79",
+        domain: "fountain.fm",
+        state: NodeState::Open,
+    },
+    // ADR 0322 item 23: the operator stated on 2026-12-06 that this node is closed.
+    SharedNode {
+        key: "030a58b8653d32b99200a2334cfe913e51dc7d155aa0116c176657a4f1722677a3",
+        domain: "getalby.com",
+        state: NodeState::Closed,
+    },
 ];
+
+/// The availability of a shared node
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum NodeState {
+    /// The node is available.
+    Open,
+    /// The node is no longer available.
+    Closed,
+}
+
+/// A shared node with its provider and availability
+#[derive(Clone, Copy, Debug)]
+pub struct SharedNode {
+    /// The lowercase node key.
+    pub key: &'static str,
+    /// The domain of the provider.
+    pub domain: &'static str,
+    /// The availability of the node.
+    pub state: NodeState,
+}
+
+/// A check for a closed node
+///
+/// The function ignores capital letters and spaces at the two ends.
+#[must_use]
+pub fn node_closed(pubkey: &str) -> bool {
+    let pubkey = pubkey.trim().to_lowercase();
+    SHARED_NODES
+        .iter()
+        .any(|node| node.key == pubkey && node.state == NodeState::Closed)
+}
 
 /// The provider of the node `pubkey`. The key is compared in lowercase.
 ///
@@ -442,8 +479,8 @@ pub fn provider_of<S: BuildHasher>(
     lookups: &HashMap<String, Lookup, S>,
 ) -> Option<String> {
     let pubkey = pubkey.trim().to_lowercase();
-    if let Some((_, domain)) = SHARED_NODES.iter().find(|(key, _)| *key == pubkey) {
-        return Some((*domain).to_owned());
+    if let Some(node) = SHARED_NODES.iter().find(|node| node.key == pubkey) {
+        return Some(node.domain.to_owned());
     }
     let mut pairs: HashMap<&str, HashSet<(&str, &str)>> = HashMap::new();
     for lookup in lookups.values() {
@@ -896,6 +933,28 @@ mod tests {
     }
 
     #[test]
+    fn node_closed_matches_only_the_closed_shared_node() {
+        let closed = "030a58b8653d32b99200a2334cfe913e51dc7d155aa0116c176657a4f1722677a3";
+        for key in [
+            closed.to_owned(),
+            closed.to_uppercase(),
+            format!("  {closed}  "),
+            format!("  {}  ", closed.to_uppercase()),
+        ] {
+            assert!(
+                node_closed(&key),
+                "ADR 0322 item 23: fix node_closed to normalize the closed node key."
+            );
+        }
+        for key in [SHARED_NODES[0].key, "02unknown"] {
+            assert!(
+                !node_closed(key),
+                "ADR 0322 item 23: fix node_closed to exclude open and unknown nodes."
+            );
+        }
+    }
+
+    #[test]
     fn provider_of_names_a_node_by_table_or_by_lookups() {
         let found = |address: &str, value: &str| Lookup {
             address: address.to_owned(),
@@ -906,7 +965,7 @@ mod tests {
             checked_at: 0,
         };
         let empty: HashMap<String, Lookup> = HashMap::new();
-        let fountain = SHARED_NODES[0].0;
+        let fountain = SHARED_NODES[0].key;
         assert_eq!(
             provider_of(fountain, &empty).as_deref(),
             Some("fountain.fm")

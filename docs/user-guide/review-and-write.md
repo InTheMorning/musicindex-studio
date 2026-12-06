@@ -18,6 +18,8 @@ Examine the draft before you write it.
 
 ## Review the changes
 
+A feed opens the sheet "Review changes". A change set opens the page "Review the changes".
+
 1. Select **Review** in the toolbar.
 2. The sheet "Review changes" opens. Studio examines the draft each time that the sheet opens.
 3. Read the list of actions and the diff.

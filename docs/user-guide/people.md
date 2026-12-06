@@ -68,7 +68,7 @@ A control with a change has a mark at its start edge.
   - When you remove a link, a sheet asks to remove the credit.
   - After the last sheet, one change set opens its review. Two or more show in **Changes to write** on the People page.
 - **Merge with a Person** moves the items of a different person to this person. After a merge, select **Undo** in the notice to put both persons back.
-- **Delete Person** deletes the person. No feed changes.
+- **Delete Person** deletes the person. No feed changes. Select **Undo** in the bar to put the person back when it is available.
 
 ## Find a page for a person
 
@@ -105,18 +105,18 @@ The page puts each feed in a group:
 Select a feed in **Needs a correction** or **Not your default address** to see its differences. The entry opens in the list.
 Each difference shows the position, the type of value, the value of the feed and the value of the person. A missing value is **None**.
 
-Select **Use {name}'s Values** to correct only that feed. The sheet **Correct the Feeds** opens with that feed.
+Select **Use {name}'s Values** to correct only that feed. The sheet "Correct the Feeds: {name}" opens with that feed.
 Select **Open the Release** to open the feed in the editor. For another type of feed, the button is **Open the Playlist**, **Open the Artist Page** or **Open the Label Page**.
 
 Select a feed in **Correct** to open it in the editor.
 
 ## Correct N Feeds
 
-1. Select **Correct N Feeds**. The sheet **Correct the Feeds** opens.
+1. Select **Correct N Feeds**. The sheet "Correct the Feeds: {name}" opens.
 2. Keep the check boxes that you want: **Nostr key**, **Payment address**, **Picture and information address** and **Role**.
 3. Select **Replace other addresses named "{name}"** only when those addresses are yours too. Studio then pays your default address in their place. This box starts without a mark.
 4. Remove the mark from the check box of each feed that you do not want to change.
-5. Select **Review in N Feeds**. Then do the review and the write as usual.
+5. Select **Review in N Feeds**. The page "Review the changes" opens. Examine the changes, then write.
 
 A credit that has a role keeps its role. A feed with no change is not in the list.
 The page [Review and write your changes](review-and-write.md) explains the review.

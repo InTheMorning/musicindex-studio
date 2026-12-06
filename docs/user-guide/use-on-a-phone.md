@@ -12,10 +12,10 @@ These methods are easy on a phone:
 
 ## One page at a time
 
-On a phone, Studio shows one page at a time. It opens on **Releases**.
+On a phone, Studio shows one page at a time. It opens on **Overview**.
 Select the back button to go back. Select it more times to go to the first page.
-The first page lists **Releases**, the top artists and labels, **File hosts**, **Settings**, and **Lock Studio** or **Unlock Studio**.
-Select a release to open its page. To see the outline of the release, select **‹ Overview** at the left of the page menu.
+The first page lists **Overview**, the top artists and labels, **File hosts**, **Settings**, and **Lock Studio** or **Unlock Studio**.
+Select a release to open its page. To see the outline of the release, open **⋯** in the tab row. Select **Tracks and Sections**.
 See [Find and open a release](find-your-way.md).
 
 ## Unlock the vault

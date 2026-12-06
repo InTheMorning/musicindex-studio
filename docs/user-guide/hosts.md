@@ -23,9 +23,19 @@ Under **Type of file host**, select one of these:
 | SFTP server | You upload files to a web server with SFTP. |
 | nsite site | You publish a static site on Nostr. |
 | Blossom server | You keep media files on a Blossom server. |
+| Upload by hand | You upload files to a site with no API. |
 
 The public address of a file host is the web address that publishes its files.
 Studio needs it to know the address of each feed.
+
+## Upload by hand
+
+1. Select **Upload by hand**.
+2. Type a name in **Name**.
+3. Select **This site keeps the address when I replace a file** if applicable.
+4. Select **Add the File Host**.
+
+Upload each file. Give Studio its address so that Studio can examine it.
 
 ## Folder on this computer
 

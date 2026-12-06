@@ -33,4 +33,4 @@ The line shows one of these states:
 
 If an announcement fails, Studio tries again at the time that it shows. It also shows the last error.
 
-The notice after a write shows whether Music Index has read the feed. Select **Send the Podping Again** when a podping fails. Select **Check Again** to check the feed again. Select **Dismiss** to remove the notice.
+The notice after a write shows if Music Index has read the feed. The menu **⋯** after **Dismiss** holds the actions of the notice. In it, select **Check Again** to check the feed again. Select **Send the Podping Again** when a podping fails. Select **Dismiss** to remove the notice.

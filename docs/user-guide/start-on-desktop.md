@@ -133,7 +133,7 @@ With `studio-desktop`, the tab **Data** has the section **Move Studio**. Select 
 To import a file in the app, open **Settings**, then **Data**, then **Collections**, and select **Import an Account File…**. Studio makes a new collection and opens it. With `studio-desktop`, use `--data-dir` with a new folder.
 An import is possible only while the collection has no feed. It cannot replace data.
 
-1. Open **Releases**. The page is empty.
+1. Open **Overview**.
 2. Select **Import an Account**.
 3. Select **Select the File**, and select the file of **Export Account** from a server or of **Export Studio**.
 4. Read the facts of the file.

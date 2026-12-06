@@ -10,7 +10,7 @@ For example, it keeps value time splits and extra payment blocks the same.
 ## Release recipients
 
 1. Open the release.
-2. Select the tab **Value Routes**.
+2. Select the tab **Payments**.
 
 The release recipients get the payments for each track that has no recipients of its own.
 If the release has no recipients, select **Add a recipient**.
@@ -58,7 +58,7 @@ A track uses the release recipients by default.
 To give a track its own recipients:
 
 1. Open the track page.
-2. In **Value routes**, select **Give This Track Its Own Recipients**.
+2. In **Payments**, select **Give This Track Its Own Recipients**.
 3. Edit the recipients as for the release.
 
 The recipients of the track replace the release recipients for that track only.

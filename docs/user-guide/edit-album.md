@@ -111,7 +111,7 @@ Studio then changes no address until you set the switch.
 
 ### Album details
 
-The tabs **Credits** and **Value Routes** open the credits and the payment recipients. See [Value routes](value-routes.md).
+The tabs **Credits** and **Payments** open the credits and the payment recipients. See [Value routes](value-routes.md).
 
 When a release has no tracks, cover image, audio file, payment recipient or artist page, the page shows the checklist "This release needs N things". Select the button of a row to add that detail.
 
@@ -146,12 +146,16 @@ When Studio can read the image at **Picture address**, the open entry of the per
 
 ### Support links
 
+Select **Payments**.
+
 1. Select **Add a support link**. The sheet **Add a Support Link** opens. You can select a row of **Your people**, or select **Fill From a Feed**. In "Fill this support link from a feed", select a feed to use its website.
 2. Type the link text in **Text**.
 3. Type the web address in **Address**.
 4. Select **Add the Support Link**.
 
 ### License
+
+Select **Settings**.
 
 Type the license in **License**, for example `cc-by-4.0`.
 Type the address of the license text in **License text address**.

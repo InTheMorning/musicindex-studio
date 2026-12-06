@@ -4,36 +4,28 @@
 
 Studio has a left panel with these entries:
 
-- **Releases**
-- Each hosting, label or artist feed that has no feed above it, in its role heading, with the number of its releases
-- **Not linked**, when a release has no artist or label
+- **Overview**
+- The **Catalog** tree of publisher, label and artist pages
 - **People** (at the bottom)
 - **File hosts** (at the bottom)
 - **Settings** (at the bottom)
 - **Lock Studio** (at the bottom, when the vault is open)
 - **Unlock Studio** (at the bottom, on a server with a locked vault)
 
-Studio starts on **Releases**.
+Studio starts on **Overview**.
 
-## The Releases page
+## The Overview page
 
-The page lists each album and each playlist in your collection.
-Each row shows the cover, the title, the type and the file host.
-A feed with no file host shows "Read-only".
-The row also tells you the draft state:
+The page shows each album and each playlist in your collection as a tile.
+The tiles are in groups below the name of their label or artist page. Select the name to open that page.
+Each tile shows the cover, the title and the date. To open a release, select its tile.
 
-- "New, not written"
-- "Saved, not written"
-- "No changes"
+Above the groups, a line gives the counts. Notices tell you, for example, that a release has no artist page or that pages are not written. Select a notice to open its list.
 
-Use **Search releases** to find a release by its title or its artist or label page. To open a release, select its row.
+### Find a release
 
-### Sort and view
-
-- Select the sort button, then select **Newest**, **Oldest**, **A to Z** or **Z to A**. With **A to Z** or **Z to A**, a row of letters lets you jump to a group.
-- Select **Rows** or **Tiles** to change the view.
-
-Studio remembers the sort and the view in the address of the page.
+Type in **Search the collection** to find a release by its title or by the name of its artist, label or curator page.
+Select **All**, **Releases** or **Playlists** to show only those tiles.
 
 ### An empty collection
 
@@ -41,8 +33,8 @@ A collection with no feeds opens the Welcome page.
 
 ## The levels of your artists and labels
 
-Studio puts each feed with roles on a level. Hosting is first, then a label, then an artist.
-A label shows below a hosting feed when the two feeds share a release.
+Studio puts each feed with roles on a level. Publisher is first, then a label, then an artist.
+A label shows below a publisher feed when the two feeds share a release.
 An artist shows below a label for the same cause. An artist on two labels shows below each label.
 The first role of a feed gives its level. Thus an artist feed that also has the role label is on the level of an artist.
 A curator, a producer, a host, an author, a network or a sponsor is on the level of an artist.
@@ -63,12 +55,12 @@ When you open a release from a level, the first row of its outline names that le
 The page on the right shows the releases of the feed that you selected.
 The line below the title shows each role of the feed.
 
-The sort is **Page Order** at first. This is the sequence of the releases in the feed. You can also select **Page Order, Reversed**, **Newest**, **Oldest**, **A to Z** or **Z to A**.
+The releases follow the sequence of the page. Open the menu of a release to move it.
 
 A release of two feeds shows on the page of each feed. The row names the other feed, for example "Also on Some Label". The row does not name a feed above or below the feed of the page.
 Select **Artist Page** or **Label Page** to edit that page.
 
-**Not linked** lists the releases that have no artist or label in your collection.
+**No artist yet** lists the releases that have no artist page.
 
 **Other feeds** lists the feeds that Studio does not edit, for example a podcast. Their page shows only the facts of the feed.
 To add a link, see [Artist and label feeds](artist-and-label-feeds.md).
@@ -83,13 +75,13 @@ An artist or label feed has its title and its releases. A playlist has its title
 
 Select the title to open the page of the release. The page has tabs:
 
-- A music release has **Release**, **Live Shows**, **Value Routes**, **Credits**, **Files**, **Issues** and **Settings**.
-- An artist or label feed has **Artist** or **Label**, **Value Routes**, **Credits**, **Files** and **Settings**.
-- A playlist has **Playlist**, **Tracks**, **Value Routes**, **Files**, **Issues** and **Settings**.
+- A music release has **Release**, **Live Shows**, **Payments**, **Credits**, **Files** and **Settings**.
+- An artist or label feed has **Artist** or **Label**, **Payments**, **Credits**, **Files** and **Settings**.
+- A playlist has **Playlist**, **Tracks**, **Payments**, **Files** and **Settings**.
 
-In a narrow window, one menu takes the place of the tabs. A track page has five tabs: **Track**, **Credits**, **Lyrics**, **Payments** and **More**.
+In a narrow window, use the tab row to change pages. The **⋯** menu opens the outline. A track page has five tabs: **Track**, **Credits**, **Lyrics**, **Payments** and **More**.
 
-Select **Releases** at the top of the outline to go back to the list.
+Use the back button to go back to the list.
 
 ## The toolbar
 
@@ -111,10 +103,10 @@ They move through the pages that you opened.
 
 ## A narrow window
 
-When the window is 760 pixels wide or less, Studio shows one page at a time. It opens on **Releases**.
+When the window is 760 pixels wide or less, Studio shows one page at a time. It opens on **Overview**.
 Select the back button to go to the first page.
-The first page lists **Releases**, the top artists and labels, **People**, **File hosts**, **Settings** and **Lock Studio**. On a server with a locked vault, it shows **Unlock Studio**, not **Lock Studio**.
-On a phone, select a release to open its page directly. Select **‹ Overview** to open its outline.
+The first page lists **Overview**, the top artists and labels, **People**, **File hosts**, **Settings** and **Lock Studio**. On a server with a locked vault, it shows **Unlock Studio**, not **Lock Studio**.
+On a phone, select a release to open its page directly. Open **⋯** in the tab row and select **Tracks and Sections** to open its outline.
 Use the back button to go back.
 
 ## Changes in the library folder

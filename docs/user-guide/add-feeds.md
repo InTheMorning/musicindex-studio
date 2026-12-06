@@ -1,6 +1,6 @@
 # Add feeds that you already have
 
-Select **Releases** in the left panel. Then select **＋ Add** and one of the values: **Release**, **Artist**, **Label**, **Show** or **Playlist**.
+Select **Overview** in the left panel. Then select **＋ Add** and one of the values: **Release**, **Artist**, **Label**, **Show** or **Playlist**.
 The form of that value opens. The first row names the search for that form. For example, a release has **Find a Release to Copy**.
 
 If you have no file host, the form tells you to connect one. See [Connect a file host](hosts.md).
@@ -30,7 +30,7 @@ The other rows and sheet titles are:
 A copy gets the values, the tracks and the payment recipients of the found feed. It gets a new identity.
 Its tracks play from the audio addresses of the found feed until you move the release.
 
-The artist of the found feed can be different from the artist of the form. Then the form tells you that the payments go to the recipients of the found feed. Examine them on **Value Routes** before the write.
+The artist of the found feed can be different from the artist of the form. Then the form tells you that the payments go to the recipients of the found feed. Examine them on **Payments** before the write.
 If Studio cannot read the feed file, the form gets only the values of Music Index. Studio then tells you that it copies no tracks and no payment recipients.
 
 ### Add a feed by its address
@@ -74,5 +74,6 @@ For a new release that Studio has not written, select **Discard the Release…**
 
 ## Read a feed again
 
-Select **Read Again** on the page of the feed.
+On an editable feed page, open the **⋯** menu and select **Refresh**.
+On a feed page that Studio cannot edit, select **Read Again**.
 Studio reads the feed file from its address or its file host.

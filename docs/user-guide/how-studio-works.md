@@ -14,7 +14,7 @@ Studio opens these feed types for editing:
 - Artist feeds and label feeds
 - Playlists
 
-Studio can read other feeds, but it cannot edit them.
+Studio also edits live shows on releases. Studio can read other feeds, but it cannot edit them.
 
 ## File host
 
@@ -35,7 +35,7 @@ See [Connect a file host](hosts.md).
 ## Collection
 
 Your collection is the list of feeds that you added to Studio.
-The Releases page shows your collection.
+**Overview** and the **Catalog** show your collection.
 
 ## Library folder
 

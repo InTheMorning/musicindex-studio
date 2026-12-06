@@ -42,7 +42,7 @@ On a server, the vault exists from the sign-up. If it is locked, Studio asks you
 
 ## Open Studio later
 
-On the next start, Studio opens the Releases page.
+On the next start, Studio opens **Overview**.
 While your collection is empty, Studio shows the Welcome page again.
 Studio asks for your passphrase unless **Unlock on this computer** opens the vault from the computer keyring.
 On a server, you sign in first.

@@ -1,6 +1,6 @@
 # Check a feed
 
-Open **Issues** to read the findings. Its label includes the count, for example **Issues (5)**. It is before **Settings** on the page of a feed.
+On the feed page, find **Feed check**. Select **Show** when it is available.
 
 Studio does not change the feed when it checks it. Nothing changes until you select a button.
 
@@ -22,7 +22,7 @@ When Studio cannot read an address, the page says "Studio could not read this ad
 
 **Notice** means that Music Index reads the feed at another address. Select **Show the Ways** to read how to ask for a redirect or contact the operator of Music Index.
 
-The line below the findings says when Music Index has not read your last write yet. This line is not a finding and does not change the tab count.
+The line below the findings says when Music Index has not read your last write yet. This line is not a finding.
 
 ## Select a button
 
@@ -39,5 +39,5 @@ If a feed has a show grant, a granted change waits while the draft has changes. 
 
 ## Check Again
 
-Studio reads the addresses of the feed when you open the tab. Select **Check Again** to read them again.
+Studio reads the addresses of the feed when you open the feed page. In the feed check sheet, select **Check Again** to read them again.
 Use it after you change a file on a host, or when Studio could not read an address.

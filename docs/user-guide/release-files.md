@@ -169,7 +169,7 @@ The feed file itself has no **Delete** button.
 
 ## A change from outside Studio
 
-When Studio starts and each time **Releases** opens, Studio reads the public address of each feed. A feed page also reads its feed when it opens. Studio compares the file with the last file that Studio read or wrote.
+When Studio starts and each time **Overview** opens, Studio reads the public address of each feed. A feed page also reads its feed when it opens. Studio compares the file with the last file that Studio read or wrote.
 
 A row of the left panel shows one mark for its feed and its releases. A row with no mark is up to date. Hold the pointer on a mark to see its name.
 
@@ -177,8 +177,8 @@ A row of the left panel shows one mark for its feed and its releases. A row with
 - A blue pencil marks changes that are not written.
 - A spinner means **Checking**. A dashed circle means **Not checked**.
 
-- **Changed outside Studio** means that the hosted file has different bytes. Select **Read Again** on the feed page. A draft with edits keeps its edits.
+- **Changed outside Studio** means that the hosted file has different bytes. When the same value changed in Studio and outside Studio, **Overview** shows a notice. Select **Show the List**, open the feed, and select the values to keep.
 - **Moved outside Studio** means that the hosted file names a new address. A write from Studio can put the feed back on the old file host. **Show the Difference** opens the merge in Review. **Keep This File Host** hides the notice until the hosted file changes again.
 - The feed page also asks Music Index for the address of the feed. If it reads the feed from a different address, a notice gives both addresses. A different collection or a different tool can hold this feed.
 
-The check writes nothing and changes no draft. If a read fails, the page shows nothing new. A feed with no public address has no check. To stop these requests, open **Settings**, then **Outside changes**, and clear **Check for outside changes**.
+The check writes nothing to the file host. At the start, Studio can update the draft from the hosted file or merge changes that do not conflict. If a read fails, the page shows nothing new. A feed with no public address has no check. To stop these requests, open **Settings**, then **Outside changes**, and clear **Check for outside changes**.

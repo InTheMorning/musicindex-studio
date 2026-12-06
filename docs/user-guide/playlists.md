@@ -7,7 +7,7 @@ Studio keeps only the links to the tracks. It does not copy the audio.
 
 You need a file host with a public address. See [Connect a file host](hosts.md).
 
-1. On **Releases**, select **＋ Add**, then select **Playlist**.
+1. On **Overview**, select **＋ Add**, then select **Playlist**.
 2. Select the file host in **File host** if you have more than one.
 3. Type the name in **Playlist name**.
 4. Type the author in **Author**.
@@ -24,9 +24,9 @@ A playlist has these tabs:
 
 - **Playlist**. Fields: **Title**, **Author**, **Description**, **Website** and **Feed facts**. Open **Artwork** to change **Cover image address**. Open **Settings** to change **Language**.
 - **Tracks**
-- **Value Routes**. See [Value routes](value-routes.md).
+- **Payments**. See [Value routes](value-routes.md).
 - **Files**. See [Manage the files of a release](release-files.md).
-- **Issues**. Read the findings for the feed.
+- Read the **Feed check** row above the tabs. Select **Show** when the button is available.
 - **Settings**.
 
 ## Add tracks

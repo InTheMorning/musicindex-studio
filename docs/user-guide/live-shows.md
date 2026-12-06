@@ -9,10 +9,10 @@ You can start and end a show in Studio, or let a connected app do it. See [Conne
 You can add a live show to any album feed.
 To keep your shows in their own feed, make a show feed.
 
-1. On **Releases**, select **＋ Add**, then select **Show**.
+1. On **Overview**, select **＋ Add**, then select **Show**.
 2. Select the file host in **File host** if you have more than one.
 3. Type the name in **Show title**.
-4. Type the name of the artist in **Artist**.
+4. Type the name of the artist in **Artist name**.
 5. Select **Make the Show**.
 
 Studio gives the feed file from the title. To change it, open the row **Feed file**.
@@ -39,7 +39,7 @@ Studio opens the page of the show. The tab **Live Shows** lists the show with it
 | Stream | **Stream address**, **Stream type** and **Check Stream**. It shows for each status. |
 | Content links | **Add a content link**. Each link has **Link address** and **Link text**. |
 | Live value | **Live value address** and **Live value protocol**. Select **Remove the Live Value** to remove it. |
-| Value routes | Recipients for this show. |
+| Payments | Recipients for this show. |
 | More | **Identity** shows the show GUID. |
 
 A show needs a start time and a stream.

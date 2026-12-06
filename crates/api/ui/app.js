@@ -40,7 +40,7 @@ const settingsHistory = makeHistory();
 import { PeoplePage, PersonPage, CheckPage, WalletPage, PersonArt, useLookup, useReviewFindings, ReviewPanels, ReviewCorrectSheet } from './peoplepages.js';
 import { deletedNotice } from './feeddelete.js';
 import { addressParts } from './breaks.js';
-import { addressDifferenceRows, OUTSIDE_LIMIT, OUTSIDE_SETTING_LABEL, OUTSIDE_SETTING_HINT, NOT_SAVED_MARK, notWrittenPages, outsideMark, outsideNotice, noticeCheck, readOnlyHostNotice, indexNotice, releaseMusicIndexLink, moveNotice, moveAgainDelay, writeNotice, writeWaitView, nextNoticeLoad, eachLimited, panelSet, stateMark, feedsToCheck, newerStudioNotice, startNotice, startsNow } from './outsidecheck.js';
+import { addressDifferenceRows, OUTSIDE_LIMIT, OUTSIDE_SETTING_LABEL, OUTSIDE_SETTING_HINT, NOT_SAVED_MARK, notWrittenPages, outsideMark, outsideNotice, noticeCheck, readOnlyHostNotice, indexNotice, releaseMusicIndexLink, moveNotice, moveAgainDelay, writeNotice, writeNoticeMenu, writeWaitView, nextNoticeLoad, eachLimited, panelSet, stateMark, feedsToCheck, newerStudioNotice, startNotice, startsNow } from './outsidecheck.js';
 import { collectionMark, collectionRow, collectionSectionActions, collectionSheet, collectionAction, switchCollectionRows, CLOSED_EXPORT_HINT, COLLECTIONS_HINT, OPENING_TEXT } from './collectionlist.js';
 import { localInputToIso, isoToLocalInput, zoneHint, nowInput, unreadDateHint, splitLocalInput, joinLocalInput, hourOptions, minuteOptions } from './datetime.js';
 import { durationText, readDuration, DURATION_ERROR, unreadDurationHint } from './duration.js';
@@ -61,7 +61,7 @@ import {
   placeText, draftLabel, toolbarStatus, leftPanel, releasesList, overviewModel, overviewFilter, notWrittenFeeds, legacyNav, addressSearch, sortLabel, sortEntries, mosaicCells, otherFeedText, mediumProblemView, mediumProblemCause, feedCover,
   startNav, pushNav, backNav, forwardNav, overviewView, canBack, canForward, setScroll,
   isFeedView, openFeedView, newFeedView, navAtWidth, toggleRow, revealRows, pageTabs, tabsFit, showsRootButtons, rootNav, segmentKey, isTabChange, pageStateView, makeRequestOrder } from './shell.js';
-import { pageActions, headMenuItems, catalogReview,
+import { pageActions, headMenuItems, tabRowMenuItems, catalogReview,
   pageDropRows, pageDropDecision, topDropChanges, leaveAllBody, previewPath, startSelection, pageChangeBody } from './movepages.js';
 import {
   eventsToSign, signErrorText,
@@ -2752,7 +2752,7 @@ function useTabsFit(labelKey) {
 // are a segmented control when each segment can hold its longest label on one
 // line. Else they are one select menu, so that no label breaks (ADR 0197).
 // At 760 px or less they are always the menu.
-export function PageTabs({ feed, view, go, changedPlaces = null, tabs: suppliedTabs, current: selected, onSelect, label = 'Pages of this feed' }) {
+export function PageTabs({ feed, view, go, changedPlaces = null, menu, tabs: suppliedTabs, current: selected, onSelect, label = 'Pages of this feed' }) {
   const narrow = useNarrow();
   const settings = suppliedTabs !== undefined;
   const tabs = settings
@@ -2775,23 +2775,21 @@ export function PageTabs({ feed, view, go, changedPlaces = null, tabs: suppliedT
   if (narrow || !fit) {
     // The app draws the menu and its chevron. WebKitGTK draws the native
     // frame of a select in Light with gaps at the round ends (UI finding 107).
-    const menu = html`<span class="page-tab-menu-box"><select class="button page-tab-menu" aria-label=${settings ? label : 'Page of this feed'}
+    const tabSelect = html`<span class="page-tab-menu-box"><select class="button page-tab-menu" aria-label=${settings ? label : 'Page of this feed'}
       value=${tabs.find((tab) => tab.current)?.page} onChange=${(e) => open(e.target.value)}>
       ${tabs.map((tab) => html`<option key=${tab.page} value=${tab.page}>${changeCountLabel(tab.label, tab.count)}</option>`)}
     </select><${Chevron} direction="down" /></span>`;
-    // At narrow width, the button "‹ Sections" is at the left of the menu and
-    // opens the outline page (ADR 0228 item 11, ADR 0263 item 18).
-    // A publisher feed has no outline. Its button goes back to the tree
-    // (ADR 0254 items 7 and 10).
-    if (narrow && !settings && isPublisher(feed)) {
-      return html`<div class="page-tabs-host" ref=${host}>${probeLabels}<div class="page-tab-row">
-        <button class="button" type="button" onClick=${() => go({ name: 'root' })}>‹ Catalog</button>${menu}</div></div>`;
-    }
+    // The page menu follows the tab select (ADR 0319 items 5 to 9).
+    // A publisher keeps "‹ Catalog" (ADR 0302 item 69).
     if (narrow && !settings) {
       return html`<div class="page-tabs-host" ref=${host}>${probeLabels}<div class="page-tab-row">
-        <button class="button" type="button" onClick=${() => go({ name: 'outline', id: feed.id, ...(view.from ? { from: view.from } : {}) })}>‹ Sections</button>${menu}</div></div>`;
+        ${isPublisher(feed) && html`<button class="button" type="button" onClick=${() => go({ name: 'root' })}>‹ Catalog</button>`}
+        ${tabSelect}
+        ${menu?.items.length > 0 && html`<${MenuControl} buttonLabel="⋯" chevron=${false} buttonClassName="icon-button"
+          accessibleName=${menu.accessibleName} menuLabel="More" items=${menu.items} onSelect=${menu.onSelect} />`}
+      </div></div>`;
     }
-    return html`<div class="page-tabs-host" ref=${host}>${probeLabels}${menu}</div>`;
+    return html`<div class="page-tabs-host" ref=${host}>${probeLabels}${tabSelect}</div>`;
   }
   return html`<div class="page-tabs-host" ref=${host}>${probeLabels}<nav class="page-tabs segmented" aria-label=${settings ? label : 'Pages of this feed'} onKeyDown=${onSegmentKey}>
     ${tabs.map((tab) => html`<button key=${tab.page} class="segment" type="button" tabIndex=${tab.current ? 0 : -1}
@@ -2821,6 +2819,7 @@ function Crumb({ feed, view, draft }) {
 // An editable album: the compact header, not the hero (ADR 0029 item 10).
 // The toolbar stays in view at each scroll position (ADR 0029 item 1).
 function EditableFeed({ feed, feeds, draft, view, go, adding, onAdding, importing, onImporting, onChanged, onListChanged, onRemoved, connectors, differences, onRescan }) {
+  const narrow = useNarrow();
   const { takes = {} } = useContext(OutsideContext);
   const { busy, error, run } = useAction();
   const [outsideCheck, setOutsideCheck] = useState(null);
@@ -2952,6 +2951,16 @@ function EditableFeed({ feed, feeds, draft, view, go, adding, onAdding, importin
   const headMenu = headMenuItems(publisher ? pageActions(feed, feeds) : [], {
     canRefresh: feed.last_version !== null && outside[feed.id]?.state !== 'changed', busy,
   });
+  const menuName = `More for ${feed.title || 'Untitled feed'}`;
+  const onHeadMenuSelect = (entry) => (entry.id === 'refresh' ? refresh()
+    : onPageAction({ id: feed.id, action: entry.id, above: view.from ? view.from.group : null }));
+  const tabMenu = {
+    items: tabRowMenuItems(feed, headMenu),
+    accessibleName: menuName,
+    onSelect: (entry) => entry.id === 'outline'
+      ? go({ name: 'outline', id: feed.id, ...(view.from ? { from: view.from } : {}) })
+      : onHeadMenuSelect(entry),
+  };
   // The row "Feed check": the last row of the release list, or the only row
   // above the tabs of each other page (ADR 0302 items 69 to 71).
   const feedCheckLi = html`<li key="feed-check">
@@ -2982,11 +2991,10 @@ function EditableFeed({ feed, feeds, draft, view, go, adding, onAdding, importin
           ${musicIndexLink && html`<a class="button link index-link" href=${musicIndexLink.href} target="_blank" rel="noopener">${musicIndexLink.text}</a>`}
           ${musicIndexPending && html`<span class="button link index-link index-link-space" aria-hidden="true">Open on musicindex.org</span>`}
         </div>
-        ${headMenu.length > 0 && html`<div class="head-actions">
-          <${MenuControl} buttonLabel="⋯" accessibleName=${`More for ${feed.title || 'Untitled feed'}`}
+        ${headMenu.length > 0 && !(narrow && pageTabs(feed, view).length > 0) && html`<div class="head-actions">
+          <${MenuControl} buttonLabel="⋯" accessibleName=${menuName}
             menuLabel="More" items=${headMenu}
-            onSelect=${(entry) => (entry.id === 'refresh' ? refresh()
-              : onPageAction({ id: feed.id, action: entry.id, above: view.from ? view.from.group : null }))} />
+            onSelect=${onHeadMenuSelect} />
         </div>`}
       </header>
       <${ErrorNotice} error=${error} />
@@ -3007,7 +3015,7 @@ function EditableFeed({ feed, feeds, draft, view, go, adding, onAdding, importin
         </li>`)}${feedCheckLi}</ul>
       </section>` : html`<section class="release-checklist" aria-label="Feed check"><ul>${feedCheckLi}</ul></section>`}
     </div>
-    <${PageTabs} feed=${feed} view=${view} go=${go} changedPlaces=${draft.changedPlaces} />
+    <${PageTabs} feed=${feed} view=${view} go=${go} changedPlaces=${draft.changedPlaces} menu=${tabMenu} />
     <${AlbumEditor} key=${feed.id} feed=${feed} feeds=${feeds} draft=${draft} view=${view} go=${go}
       adding=${adding} onAdding=${onAdding} importing=${importing} onImporting=${onImporting} onRemoved=${onRemoved}
       connectors=${connectors} onOpsChanged=${opsChanged} filesReloadKey=${filesReloadKey}
@@ -6319,10 +6327,13 @@ function OutsideNotices({ feed, draft, busy, onChanged, onCheck, onListChanged }
       ${writeWait && html`<div class="write-wait"><span class="player-wait" aria-hidden="true"></span><span>${writeWait.text}</span></div>`}
       <div class=${writeWait ? 'write-body held' : 'write-body'} aria-hidden=${writeWait ? 'true' : undefined}>
         <strong class=${writeLayout.kind === 'confirmed' ? 'write-confirmed' : undefined}>${writeLayout.kind === 'confirmed' && html`<${Icon} name="check" />`}${writeLayout.strong}</strong>
-        <${PodpingLines} lines=${writeLayout.lines} disabled=${busy || sending} send=${sendPodping} />
+        <${PodpingLines} buttons=${false} lines=${writeLayout.lines} disabled=${busy || sending} send=${sendPodping} />
         <div class="actions">
-          ${writeLayout.action && html`<button class="button action" type="button" disabled=${busy || sending} onClick=${checkWriteAgain}>${writeLayout.action}</button>`}
           <button class="button" type="button" onClick=${() => setDismissedWrite(check.last_write.written_at)}>${writeLayout.dismiss}</button>
+          ${writeNoticeMenu(writeLayout).length > 0 && html`<${MenuControl} buttonLabel="⋯" chevron=${false} buttonClassName="icon-button"
+            accessibleName="More for the podping" menuLabel="More"
+            items=${writeNoticeMenu(writeLayout).map((entry) => ({ ...entry, disabled: busy || sending }))}
+            onSelect=${(entry) => entry.id === 'check' ? checkWriteAgain() : sendPodping()} />`}
         </div>
         <${ErrorNotice} error=${error} />
       </div>
@@ -6331,9 +6342,9 @@ function OutsideNotices({ feed, draft, busy, onChanged, onCheck, onListChanged }
 
 // The podping lines of the notice after a move (ADR 0184) and of the notice
 // after a write (ADR 0175 item 1).
-function PodpingLines({ lines, disabled, send }) {
-  return lines.map((line) => html`<p class=${'podping-line' + (line.state === 'failed' ? ' wrap' : '') + (line.action ? ' has-action' : '')}><span class=${'status-tag ' + line.state}>${line.state === 'waiting' && html`<span class="player-wait" aria-hidden="true"></span>`}${line.state === 'sent' && html`<${Icon} name="check" />`}<span>${line.tag}${line.time && html`<span class="podping-time"> · ${line.time}</span>`}</span></span> <span class="mono podping-url" title=${line.url}>${line.url}</span>${line.text && html`<span class="podping-url">${line.text}</span>`}
-        ${line.action && html`<button class="button action" type="button" disabled=${disabled} onClick=${send}>${line.action}</button>`}</p>`);
+function PodpingLines({ lines, disabled, send, buttons = true }) {
+  return lines.map((line) => html`<p class=${'podping-line' + (line.state === 'failed' ? ' wrap' : '') + (buttons && line.action ? ' has-action' : '')}><span class=${'status-tag ' + line.state}>${line.state === 'waiting' && html`<span class="player-wait" aria-hidden="true"></span>`}${line.state === 'sent' && html`<${Icon} name="check" />`}<span>${line.tag}${line.time && html`<span class="podping-time"> · ${line.time}</span>`}</span></span> <span class="mono podping-url" title=${line.url}>${line.url}</span>${line.text && html`<span class="podping-url">${line.text}</span>`}
+        ${buttons && line.action && html`<button class="button action" type="button" disabled=${disabled} onClick=${send}>${line.action}</button>`}</p>`);
 }
 
 // The check box of the check for a change from outside (ADR 0259 item 10).

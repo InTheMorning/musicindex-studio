@@ -39,10 +39,35 @@ test('ADR 0226 items 7 and 8: RootPage gives the full panel to LeftPanelFooter, 
   assert.ok(!body.includes('panel.bottom'), `ADR 0226 item 8: RootPage must not split panel.bottom. ${fix}`);
 });
 
-test('ADR 0228 item 11: the button "‹ Sections" (ADR 0263 item 18) is at the left of the menu of the tabs, not in the bar. Fix PageTabs and EditableFeed in app.js.', () => {
-  const tabs = app.indexOf('export function PageTabs');
-  const button = app.indexOf('‹ Sections</button>', tabs);
-  const menu = app.indexOf('${menu}</div></div>', button);
-  assert.ok(button > tabs && menu > button);
-  assert.ok(!app.includes('>Sections</button>'));
+test('ADR 0319 items 5, 6 and 9: the narrow tab row has the page menu', () => {
+  const start = app.indexOf('export function PageTabs');
+  const tabs = app.slice(start, app.indexOf('function Crumb', start));
+  assert.ok(!tabs.includes('‹ Sections'),
+    'ADR 0319 item 6: remove the Sections button from PageTabs. Put the outline item first in tabRowMenuItems.');
+  assert.match(tabs, /<\$\{MenuControl\}[^]*items=\$\{menu.items\}/,
+    'ADR 0319 item 5: render MenuControl after the tab select in PageTabs.');
+  assert.ok(tabs.indexOf('${tabSelect}') < tabs.indexOf('<${MenuControl}'),
+    'ADR 0319 item 5: put the page menu after the tab select in PageTabs.');
+  assert.match(tabs, /isPublisher\(feed\)[^]*‹ Catalog<\/button>/,
+    'ADR 0319 item 9: keep Catalog before the tab select on a publisher page in PageTabs.');
+  assert.match(app, /!\(narrow && pageTabs\(feed, view\).length > 0\)/,
+    'ADR 0319 items 5 and 10: in EditableFeed, hide the head menu only on narrow pages with tabs.');
+});
+
+test('ADR 0319 items 1 to 3: only the write notice moves podping actions to its menu', () => {
+  const start = app.indexOf('class="notice write-notice"');
+  const notice = app.slice(start, app.indexOf('function PodpingLines', start));
+  assert.match(notice, /<\$\{PodpingLines\} buttons=\$\{false\}/,
+    'ADR 0319 item 1: pass buttons=false to PodpingLines in the write notice.');
+  assert.ok(notice.indexOf('writeNoticeMenu(writeLayout)') > notice.indexOf('${writeLayout.dismiss}'),
+    'ADR 0319 item 2: render writeNoticeMenu after Dismiss in the write notice.');
+  assert.ok(!notice.includes('writeLayout.action'),
+    'ADR 0319 item 2: remove the Check Again button from the write notice.');
+  const moveLines = app.slice(0, start).match(/<\$\{PodpingLines\}[^>]+>/g) || [];
+  assert.ok(moveLines.length > 0 && moveLines.every((line) => !line.includes('buttons=${false}')),
+    'ADR 0319 item 1: keep the buttons of PodpingLines in the move notice.');
+  const lines = app.slice(app.indexOf('function PodpingLines'), app.indexOf('function OutsidePanel'));
+  assert.ok(lines.includes('buttons = true') && lines.includes("buttons && line.action ? ' has-action'")
+    && lines.includes('${buttons && line.action && html`<button'),
+    'ADR 0319 item 1: use buttons to control the line button and has-action in PodpingLines.');
 });

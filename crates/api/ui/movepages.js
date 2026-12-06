@@ -2,7 +2,7 @@
 // gather sheet and of the release credit fields. The functions have no Preact
 // and no browser state. `editor.js` shows the sheets.
 import { writableIds } from './recipients.js';
-import { isPublisher, roleWord, headingIndex, placeText, feedKind } from './shell.js';
+import { isPublisher, isPlaylist, roleWord, headingIndex, placeText, feedKind } from './shell.js';
 
 // The prefix of the value that opens the form of a new page (ADR 0240 item
 // 14). The rest of the value is the role of the new page.
@@ -94,6 +94,13 @@ export function pageActions(page, feeds) {
 export function headMenuItems(actions, { canRefresh = false, busy = false } = {}) {
   if (!canRefresh) return actions;
   return [...actions, { id: 'refresh', label: busy ? 'Refreshing…' : 'Refresh', disabled: busy, separatorBefore: actions.length > 0 }];
+}
+
+// The narrow tab row opens the outline first (ADR 0319 items 7 and 9).
+export function tabRowMenuItems(feed, headMenu) {
+  if (isPublisher(feed)) return headMenu;
+  return [{ id: 'outline', label: isPlaylist(feed) ? 'Sections' : 'Tracks and Sections' },
+    ...headMenu.map((entry, index) => index === 0 ? { ...entry, separatorBefore: true } : entry)];
 }
 
 // The top drop area shows only when a parent label or a publisher is above the page.

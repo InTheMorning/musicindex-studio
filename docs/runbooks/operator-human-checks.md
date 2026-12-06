@@ -41,6 +41,9 @@ When a check passes, record the result in its owner and remove the item here in 
 7. ADR 0317 (task 297, after the deploy): on the iPhone, open an artist page. **Versions** is a round icon, **Review** has its text, and the page head has no **Read Again**. Open **⋯**: it stays inside the screen and ends with "Refresh".
    - Owner: [ADR 0317](../adr/0317-secondary-feed-buttons-are-icons-in-the-narrow-layout.md), "Visual Checks".
 
+8. ADR 0319 (task 299, after the deploy): on the iPhone, open a release. One row shows the tab menu and **⋯**, and the page head has no **⋯**. Touch **⋯**, then "Tracks and Sections": the outline page shows. After a write that Music Index has not read, the notice shows **Dismiss** and **⋯**. Touch **⋯**: **Check Again** and **Send the Podping Again** show.
+   - Owner: [ADR 0319](../adr/0319-a-menu-holds-the-podping-actions-and-the-tab-row-holds-the-page-menu.md), and [task 299](../tasks/studio-v1-task-299-podping-menu-and-the-narrow-tab-row.md).
+
 ## Outside Services
 
 1. Check E items 1 and 3: a new picture on a Music Index page with a read-only link shows with **Add**. The sandbox of the agents cannot load pictures from outside hosts.

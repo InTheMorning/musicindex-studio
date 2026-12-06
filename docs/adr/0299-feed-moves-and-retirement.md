@@ -7,6 +7,7 @@
 - Supersedes: [ADR 0283](../archive/adr/0283-feed-moves-and-retirement.md), Feed Moves And Retirement.
 - Supersedes: [ADR 0284](../archive/adr/0284-the-buttons-of-the-retire-block-are-on-their-steps.md), The Buttons Of The Retire Block Are On Their Steps.
 - Changed by: [ADR 0300](0300-the-retire-rows-the-section-retire-and-remove-and-the-file-list-of-a-delete.md) items 1 to 22, on 2026-12-03. Items 96 to 98: the rows of the first sheet. Items 109, 110 and 112: the steps and the head line before and after the write, and the check for 10 minutes. Items 113 and 114: the final sheet "Delete the Feed" and its file list. Item 140: the domain line is in the section "Retire and remove".
+- Changed by: [ADR 0319](0319-a-menu-holds-the-podping-actions-and-the-tab-row-holds-the-page-menu.md) items 1 to 3, on 2026-12-05. Items 145 and 147, for the notice after a write: **Send the Podping Again** is an item of the menu **⋯** of the actions row, not a button in the podping line. The notice after a move does not change.
 - Changes: [ADR 0043](0043-phase-9-connectors-and-the-interface-change.md) item 9, for a move that stage 2 refuses (item 45).
 - Changes: [ADR 0057](0057-the-private-network-guard-of-the-server.md) item 1. The read of a followed URL uses `Public` on the desktop too (item 34).
 - Changes: [ADR 0211](0211-studio-follows-a-move-that-a-different-studio-made.md) items 11 and 16, the host of the media files after a follow (items 141 to 143).

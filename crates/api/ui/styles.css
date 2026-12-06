@@ -1747,14 +1747,17 @@ select.position:focus { background: var(--fill); }
 .page-tab-menu-box { position: relative; display: block; width: fit-content; max-width: calc(100% - 64px); margin: 0 32px 8px; }
 .page-tab-menu { display: block; width: auto; max-width: 100%; padding-inline-end: 40px; -webkit-appearance: none; appearance: none; }
 .page-tab-menu-box .chevron { position: absolute; top: 50%; right: 16px; width: 18px; height: 18px; transform: translateY(-50%); pointer-events: none; }
-/* The row of the button "‹ Sections" and the menu (ADR 0228 item 11). */
+/* The tab select and page menu share a row (ADR 0319 items 5 to 9). */
 .page-tab-row { display: flex; align-items: center; gap: 8px; margin: 0 32px 8px; }
 .page-tab-row .button:not(.page-tab-menu) { flex: none; }
-.page-tab-row .page-tab-menu-box { min-width: 0; margin: 0; max-width: none; }
+.page-tab-row .page-tab-menu-box { flex: 1; min-width: 0; margin: 0; max-width: none; }
+.page-tab-row .page-tab-menu { width: 100%; }
+.page-tab-row > .sort { flex: none; }
 /* At 760 px or less, the page content starts 16 px from the window edge. */
 @media (max-width: 760px) {
   .page-tab-menu-box { max-width: calc(100% - 32px); margin: 0 16px 8px; }
   .page-tab-row { margin: 0 16px 8px; }
+  .write-notice .podping-line .mono.podping-url { display: none; }
 }
 .page-tabs-probe {
   position: absolute;

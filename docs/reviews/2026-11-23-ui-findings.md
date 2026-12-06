@@ -1456,10 +1456,20 @@ Correction: the column is `minmax(0, 1fr)`. A page with the real `styles.css` an
 
 Observed on 2026-12-05 by the operator on the server, rc.36, on a phone. The operator asked to put **Check Again** and **Send the Podping Again** behind a button **⋯**.
 
-Recommendation: improvement. Show mockups of the notice with **⋯** before a decision. Status: open.
+Recommendation: improvement. Show mockups of the notice with **⋯** before a decision.
+
+Operator choice in the questionnaire with drawings, 2026-12-05: "⋯ beside Dismiss". [ADR 0319](../adr/0319-a-menu-holds-the-podping-actions-and-the-tab-row-holds-the-page-menu.md) items 1 to 4 give the change, and [task 299](../tasks/studio-v1-task-299-podping-menu-and-the-narrow-tab-row.md) builds it. Status: done in task 299 on 2026-12-05. The visual gate for the operator is open.
 
 ### Finding 125: the button "‹ Sections" and the tab menu take space
 
 Observed on 2026-12-05 by the operator on the server, rc.36, on a phone. On a release page at narrow width, the row with **‹ Sections** and the tab menu "Release ⌄" is not satisfactory. The operator asked for a review of ways to show less.
 
-Recommendation: improvement. Show mockups before a decision. Status: open.
+Recommendation: improvement. Show mockups before a decision.
+
+Operator choice in the questionnaire with drawings, 2026-12-05: "Tab menu + ⋯ in one row". [ADR 0319](../adr/0319-a-menu-holds-the-podping-actions-and-the-tab-row-holds-the-page-menu.md) items 5 to 10 give the change, and [task 299](../tasks/studio-v1-task-299-podping-menu-and-the-narrow-tab-row.md) builds it. Before the change, ADR 0318 consolidated ADR 0311, because ADR 0311 had three "Changed by" lines. Status: done in task 299 on 2026-12-05. The visual gate for the operator is open.
+
+### Finding 126: the undo row of the bar takes space
+
+Observed on 2026-12-05 by the operator on the server, rc.36, on a phone. After a delete, the page "Not written (1)" has a second bar row with **Undo**, **Redo** and "Prosperous Soul is deleted.". The row stays while the app is open (ADR 0228 items 3 and 4), and **Redo** shows also when it cannot do a step. The operator asked for a proposal that shows less.
+
+Recommendation: improvement. Show drawings before a decision. The owners are ADR 0228 items 1 to 5 and ADR 0290 item 8. Status: open.

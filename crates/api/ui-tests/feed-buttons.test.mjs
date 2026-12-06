@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { statusInHead } from '../ui/shell.js';
-import { headMenuItems } from '../ui/movepages.js';
+import { headMenuItems, tabRowMenuItems } from '../ui/movepages.js';
 
 test('ADR 0317: only a repeated status without an error can be hidden', () => {
   assert.equal(statusInHead({ text: 'No changes' }, 'No changes'), true,
@@ -46,4 +46,20 @@ test('ADR 0317: the page head has no Read Again button, and its menu shows for e
     'ADR 0317 item 6: each feed page builds its menu with headMenuItems, also a release and a playlist.');
   assert.match(head, /entry\.id === 'refresh' \? refresh\(\)/,
     'ADR 0317 item 3: the item "Refresh" calls refresh().');
+});
+
+
+test('ADR 0319 items 7 and 9: the tab row menu opens the outline', () => {
+  const head = [{ id: 'refresh', label: 'Refresh', separatorBefore: false }, { id: 'other', label: 'Other' }];
+  for (const [medium, label] of [['music', 'Tracks and Sections'], ['musicL', 'Sections']]) {
+    assert.deepEqual(tabRowMenuItems({ medium }, head), [
+      { id: 'outline', label }, { ...head[0], separatorBefore: true }, head[1],
+    ], 'ADR 0319 item 7: put the outline first in tabRowMenuItems. Add a separator before the head items.');
+    assert.deepEqual(tabRowMenuItems({ medium }, []), [{ id: 'outline', label }],
+      'ADR 0319 item 7: keep the outline item without head items in tabRowMenuItems.');
+  }
+  assert.strictEqual(tabRowMenuItems({ medium: 'publisher' }, head), head,
+    'ADR 0319 item 9: give the publisher head menu unchanged in tabRowMenuItems.');
+  assert.equal(head[0].separatorBefore, false,
+    'ADR 0319 item 10: keep the wide head menu unchanged in tabRowMenuItems.');
 });

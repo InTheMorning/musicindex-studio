@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { addressDifferenceRows, outsideMark, outsideNotice, outsideWriterLine, newerStudioNotice, startNotice, startsNow, readOnlyHostNotice, indexNotice, releaseMusicIndexLink, moveNotice, moveAgainDelay, tagTime, writeNotice, writeWaitView, localTime, nextNoticeLoad, LATE_NOTICE_LOAD, WRITE_NOTICE_AGE, eachLimited, OUTSIDE_LIMIT, panelSet, stateMark, feedsToCheck, noticeCheck, notWrittenPages } from '../ui/outsidecheck.js';
+import { addressDifferenceRows, outsideMark, outsideNotice, outsideWriterLine, newerStudioNotice, startNotice, startsNow, readOnlyHostNotice, indexNotice, releaseMusicIndexLink, moveNotice, moveAgainDelay, tagTime, writeNotice, writeNoticeMenu, writeWaitView, localTime, nextNoticeLoad, LATE_NOTICE_LOAD, WRITE_NOTICE_AGE, eachLimited, OUTSIDE_LIMIT, panelSet, stateMark, feedsToCheck, noticeCheck, notWrittenPages } from '../ui/outsidecheck.js';
 import { pageSequence, tierError } from '../ui/pages.js';
 import { INDEX_READ_AGAIN_MS } from '../ui/releasemove.js';
 
@@ -502,4 +502,23 @@ test('A taken or merged feed loads the list again (ADR 0315 item 1)', () => {
   const hook = source.slice(source.indexOf('function useOutsideChecks('), source.indexOf('return { results, takes, running, check, remember };'));
   assert.match(hook, /answer\.result === 'taken' \|\| answer\.result === 'merged'\) \{(?:(?!\n {8}\})[\s\S])*await onListChanged\?\.\(\);\n {8}\}/,
     'ADR 0315 item 1: Overview gives no notice for a take, so the tile must show the new title. Call onListChanged after a taken or a merged result in useOutsideChecks (app.js).');
+});
+
+
+test('ADR 0319 items 2 and 3: the write notice menu keeps the action order', () => {
+  const check = { id: 'check', label: 'Check Again' };
+  for (const label of ['Send the Podping Again', 'Send the Podping']) {
+    const podping = { id: 'podping', label };
+    const lines = [{}, { action: label }, { action: 'Later action' }];
+    assert.deepEqual(writeNoticeMenu({ action: check.label, lines }), [check, podping],
+      'ADR 0319 item 2: put Check Again before the first podping action in writeNoticeMenu.');
+    assert.deepEqual(writeNoticeMenu({ lines }), [podping],
+      'ADR 0319 item 2: keep the label of the first line action in writeNoticeMenu.');
+  }
+  assert.deepEqual(writeNoticeMenu({ action: check.label, lines: [] }), [check],
+    'ADR 0319 item 2: keep Check Again without a podping action in writeNoticeMenu.');
+  for (const layout of [null, { kind: 'waiting', lines: [] }, { kind: 'confirmed', lines: [{}] }]) {
+    assert.deepEqual(writeNoticeMenu(layout), [],
+      'ADR 0319 item 3: give no items for a notice without actions in writeNoticeMenu.');
+  }
 });

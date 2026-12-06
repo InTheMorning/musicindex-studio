@@ -230,6 +230,15 @@ export function writeWaitView(localWrite, { loaded, dismissedAt }) {
   return { text: `Studio asks Music Index if it has your write of ${localTime(localWrite.written_at)}. This can take a few seconds.` };
 }
 
+// The actions of the notice after a write (ADR 0319 items 2 and 3).
+export function writeNoticeMenu(layout) {
+  if (!layout) return [];
+  const items = layout.action ? [{ id: 'check', label: layout.action }] : [];
+  const line = layout.lines?.find((line) => line.action);
+  if (line) items.push({ id: 'podping', label: line.action });
+  return items;
+}
+
 // The notice after a write with a podping (ADR 0175 item 1). `kind` is
 // 'waiting', 'confirmed' or 'no_reply'. The confirmation shows only when the
 // page showed a different kind before (`confirmedHere`). Each state has the

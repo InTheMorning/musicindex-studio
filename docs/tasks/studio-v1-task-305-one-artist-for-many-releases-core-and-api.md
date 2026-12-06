@@ -2,7 +2,7 @@
 
 Decision: [ADR 0322](../adr/0322-deep-folders-same-guid-feeds-releases-for-an-artist-page-and-a-closed-node.md) items 13, 20, 21 and 22. UI findings 131 and 132 of the [UI findings](../reviews/2026-11-23-ui-findings.md).
 
-Status: open. Task 306 builds the UI on this task. Start after task 304, because the two tasks change `list_feeds`.
+Status: done. Task 306 builds the UI on this task.
 
 ## Work
 
@@ -68,3 +68,11 @@ Visual criteria: none. Task 306 has the visual checks.
 ## Report
 
 Report the changed files, the new test names and the test counts. Do not commit. The main session reads the diff, runs the checks and commits.
+
+## Result
+
+- Sol built the task. The gate passed: 2,355 Rust tests and 1,248 Node tests.
+- New Rust tests: `releases_without_artist_excludes_linked_releases_pages_and_playlists`, `artist_only_change_has_a_changed_catalog_place`, `many_artist_releases_roll_back_when_a_later_draft_is_missing`, `artist_releases_route_adds_three_in_one_step_and_undo_restores_all_drafts`, `artist_releases_route_keeps_existing_artist_drafts_and_reviews_artist_only_changes`, `artist_releases_route_refuses_invalid_requests_without_database_changes`, `feed_list_marks_only_albums_without_an_artist` and `artist_releases_route_starts_drafts_and_cleans_them_after_a_failed_step`.
+- New Node test: "ADR 0322 item 22: an artist-only change shows below the artist page".
+
+Main session check: the main session read the diff and ran the gate. The Astra review found one point. `CatalogPlaceParts` compares the artist names, not the page IDs. Thus, when a release goes from one artist page to a different page with the same title, Review does not show the release. The label and publisher parts compare names in the same way. The step of this task changes a release only from no artist to an artist. Open: a Review row for a change between two pages with the same name. It needs a text that names the two pages differently.

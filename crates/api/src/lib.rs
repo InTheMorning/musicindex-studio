@@ -442,6 +442,7 @@ fn workspace_router_with_shared(workspace: Workspace) -> (Router, WorkspaceHandl
             "/feeds/{id}/credits/remove-others",
             post(routes::remove_other_credit_pages),
         )
+        .route("/feeds/{id}/releases", post(routes::add_artist_releases))
         .route("/feeds/{id}/move-to", post(routes::move_release_to_pages))
         .route("/feeds/{id}/gather", post(routes::gather_pages))
         .route(

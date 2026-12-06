@@ -409,3 +409,15 @@ test('ADR 0267 items 2 to 5: page lists start with New', () => {
   assert.deepEqual(pageChoiceRows(tree, byId(1), 'go_independent'), [], message);
   assert.equal(pageSheet(byId(1), 'sign_to_label').button, 'Sign', message);
 });
+
+test('ADR 0322 item 22: an artist-only change shows below the artist page', () => {
+  const message = 'ADR 0322 item 22: show the artist change below its page. Fix catalogReview and placePartWord.';
+  const view = catalogReview({ operation: { kind: 'catalog' }, catalog_changes: [
+    { feed_id: 1, title: 'Artist', medium: 'publisher', publisher_roles: ['artist'], place_changes: [] },
+    { feed_id: 2, title: 'Release', medium: 'music', artist_page_id: 1,
+      place_changes: [{ part: 'artist', now: [], after: ['Artist'] }] },
+  ] });
+  assert.deepEqual(view.rows.map((row) => row.id), [1], message);
+  assert.deepEqual(view.rows[0].releases.map((row) => row.id), [2], message);
+  assert.deepEqual(view.rows[0].releases[0].placeChanges, ['Artist: none → Artist'], message);
+});

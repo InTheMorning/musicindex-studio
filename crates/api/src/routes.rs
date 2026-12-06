@@ -1481,6 +1481,7 @@ pub(crate) async fn list_feeds(State(shared): State<Shared>) -> ApiResult {
         let expired = crate::temporary::expired_areas(w)?;
         // The cover image comes from the same source as the file list. A
         // feed with no readable source has no image and no link.
+        let no_artist = publisher::releases_without_artist(&w.collection)?;
         let same_guid_groups = w.collection.same_guid_groups()?;
         let same_guid_by_id: std::collections::HashMap<_, _> = same_guid_groups
             .iter()
@@ -1534,6 +1535,7 @@ pub(crate) async fn list_feeds(State(shared): State<Shared>) -> ApiResult {
             {
                 value["medium"] = json!(feed.medium);
             }
+            value["no_artist"] = json!(no_artist.contains(&row.id));
             value["same_guid_group"] = json!(same_guid_by_id.get(&row.id));
             value["draft_state"] = json!(state);
             let written = if row.last_version.is_some() {
@@ -4510,6 +4512,68 @@ pub(crate) async fn set_release_credit(
             format!("{title} is self-published.")
         };
         credit_response(w, &credits, &format!("{notice} Not written yet."))
+    })
+    .await
+}
+
+#[derive(Deserialize)]
+pub(crate) struct ArtistReleasesBody {
+    releases: Vec<FeedId>,
+}
+
+/// Add releases to an artist through the core (ADR 0322 items 20 and 21).
+pub(crate) async fn add_artist_releases(
+    State(shared): State<Shared>,
+    Path(id): Path<i64>,
+    Json(body): Json<ArtistReleasesBody>,
+) -> ApiResult {
+    blocking(shared, move |w| {
+        let artist = FeedId(id);
+        w.collection.feed(artist)?;
+        for &release in &body.releases {
+            w.collection.feed(release)?;
+        }
+        let mut started = Vec::new();
+        let result = (|| {
+            for id in publisher::artist_release_drafts(&w.collection, artist, &body.releases)? {
+                if w.collection.feed(id)?.connector_id.is_some()
+                    && w.collection.draft(id)?.is_none()
+                {
+                    started.push(id);
+                    ensure_draft(w, id)?;
+                }
+            }
+            publisher::add_releases_to_artist(&w.collection, artist, &body.releases)
+                .map_err(ApiError::from)
+        })();
+        let result = match result {
+            Ok(result) => result,
+            Err(error) => {
+                for id in started {
+                    w.collection.delete_draft(id)?;
+                }
+                return Err(error);
+            }
+        };
+        let row = w.collection.feed(artist)?;
+        let name = files_feed(w, artist)?
+            .and_then(|feed| feed.title)
+            .or(row.title)
+            .unwrap_or_else(|| "Untitled feed".into());
+        let n = result.changed.len();
+        let notice = if n == 1 {
+            format!("1 release is now on {name}. Not written yet.")
+        } else {
+            format!("{n} releases are now on {name}. Not written yet.")
+        };
+        let set = catalog_change_set(w)?;
+        Ok(Json(json!({
+            "changed": result.changed,
+            "unchanged": result.unchanged,
+            "notice": notice,
+            "change_set_id": set.as_ref().map(|set| set.id),
+            "change_set": set.as_ref().map(|set| change_set_json(w, set)),
+        })))
     })
     .await
 }
@@ -9927,6 +9991,7 @@ fn catalog_review_json(w: &Workspace, set: &change_set::ChangeSet) -> Result<Val
         .collect();
     value["catalog_changes"] = json!(after.iter().enumerate().filter(|(index, (row, _))| {
         now[*index] != after_places[*index]
+            || before_parts[*index] != after_parts[*index]
             || (!publisher::has_catalog_place(row)
                 && set.feeds.iter().any(|feed| feed.feed_id == row.id))
     }).map(|(index, (row, model))| {

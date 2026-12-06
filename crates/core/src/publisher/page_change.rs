@@ -560,9 +560,11 @@ pub fn artist_page(
     })
 }
 
-/// The label and publisher names in a Catalog place (ADR 0291 item 13).
+/// The artist, label and publisher names in a Catalog place (ADR 0322 item 22, ADR 0290 item 15).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CatalogPlaceParts {
+    /// The artist names in Catalog order.
+    pub artists: Vec<String>,
     /// The label names in Catalog order.
     pub labels: Vec<String>,
     /// The publisher names in Catalog order.
@@ -575,6 +577,13 @@ impl CatalogPlaceParts {
     #[must_use]
     pub fn changes_to(&self, after: &Self) -> Vec<CatalogPlaceChange> {
         let mut changes = Vec::new();
+        if self.artists != after.artists {
+            changes.push(CatalogPlaceChange {
+                part: "artist",
+                now: self.artists.clone(),
+                after: after.artists.clone(),
+            });
+        }
         if self.labels != after.labels {
             changes.push(CatalogPlaceChange {
                 part: "label",
@@ -593,7 +602,7 @@ impl CatalogPlaceParts {
     }
 }
 
-/// Give the label and publisher names of a page or release (ADR 0291 items 12 and 13).
+/// Give the place parts of a page or release (ADR 0322 item 22, ADR 0290 item 15).
 #[must_use]
 pub fn catalog_place_parts(
     feeds: &[(FeedRow, Option<Feed>)],
@@ -602,6 +611,7 @@ pub fn catalog_place_parts(
 ) -> CatalogPlaceParts {
     let catalogs = catalogs_with_kept(feeds, kept);
     let mut above = vec![page];
+    let mut artists = Vec::new();
     let mut labels = Vec::new();
     let mut publishers = Vec::new();
     // A release has no parents. The roles of its own links give its place
@@ -617,6 +627,9 @@ pub fn catalog_place_parts(
             }
             let roles = super::link_roles(feeds, page, index);
             let name = title(row, model.as_ref());
+            if roles.contains(&PublisherRole::Artist) && !artists.contains(&name) {
+                artists.push(name.clone());
+            }
             if roles.contains(&PublisherRole::Label) && !labels.contains(&name) {
                 labels.push(name.clone());
             }
@@ -677,7 +690,11 @@ pub fn catalog_place_parts(
     if is_label_page(feeds, page) {
         labels.clear();
     }
-    CatalogPlaceParts { labels, publishers }
+    CatalogPlaceParts {
+        artists,
+        labels,
+        publishers,
+    }
 }
 
 /// True when the highest role of the page is label or hosting.

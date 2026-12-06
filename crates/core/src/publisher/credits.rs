@@ -3,6 +3,8 @@
 //! Each change uses the Catalog transaction and its Undo record.
 //! The caller starts the required drafts. These functions write no hosted file.
 
+use std::collections::HashSet;
+
 use serde::Serialize;
 
 use super::page_change::{
@@ -332,38 +334,47 @@ pub fn set_release_page(
         return Err(invalid("select an artist page"));
     }
     catalog_change(collection, || {
-        check_connector(&check_release(collection, release)?)?;
-        let before_models = models(collection, None)?;
-        let before = credits(collection, &before_models, release)?;
-        replace_page(collection, release, role, page)?;
-        if role == PublisherRole::Artist && before.alias.is_none() {
-            write_artist_title(collection, release)?;
-        }
-        if role != PublisherRole::Hosting && before.publisher_follows {
-            let after = release_credits(collection, release)?;
-            // Use the tree before the change.
-            // The publisher before the change must not become a parent of the selected label.
-            let following = follows(
-                collection,
-                &before_models,
-                release,
-                after.artist.as_ref(),
-                after.label.as_ref(),
-            )?;
-            if !same_page(before.publisher.as_ref(), following.as_ref()) {
-                let target = following
-                    .as_ref()
-                    .map(|page| {
-                        page.id.ok_or_else(|| {
-                            invalid("the publisher that follows is outside this collection")
-                        })
-                    })
-                    .transpose()?;
-                replace_page(collection, release, PublisherRole::Hosting, target)?;
-            }
-        }
-        Ok(())
+        change_release_page(collection, release, role, page)
     })
+}
+
+fn change_release_page(
+    collection: &Collection,
+    release: FeedId,
+    role: PublisherRole,
+    page: Option<FeedId>,
+) -> Result<(), PublisherError> {
+    check_connector(&check_release(collection, release)?)?;
+    let before_models = models(collection, None)?;
+    let before = credits(collection, &before_models, release)?;
+    replace_page(collection, release, role, page)?;
+    if role == PublisherRole::Artist && before.alias.is_none() {
+        write_artist_title(collection, release)?;
+    }
+    if role != PublisherRole::Hosting && before.publisher_follows {
+        let after = release_credits(collection, release)?;
+        // Use the tree before the change.
+        // The publisher before the change must not become a parent of the selected label.
+        let following = follows(
+            collection,
+            &before_models,
+            release,
+            after.artist.as_ref(),
+            after.label.as_ref(),
+        )?;
+        if !same_page(before.publisher.as_ref(), following.as_ref()) {
+            let target = following
+                .as_ref()
+                .map(|page| {
+                    page.id.ok_or_else(|| {
+                        invalid("the publisher that follows is outside this collection")
+                    })
+                })
+                .transpose()?;
+            replace_page(collection, release, PublisherRole::Hosting, target)?;
+        }
+    }
+    Ok(())
 }
 
 fn write_artist_title(collection: &Collection, release: FeedId) -> Result<(), PublisherError> {
@@ -414,5 +425,124 @@ pub fn remove_other_pages(
             )?;
         }
         Ok(())
+    })
+}
+
+/// Read the albums with no artist link (ADR 0322 item 13)
+///
+/// # Errors
+/// Gives a publisher error when the collection or a release model cannot be read.
+pub fn releases_without_artist(collection: &Collection) -> Result<HashSet<FeedId>, PublisherError> {
+    let feeds = models(collection, None)?;
+    feeds
+        .iter()
+        .filter(|(row, _)| {
+            super::is_release(row.medium.as_deref()) && row.medium.as_deref() != Some("musicL")
+        })
+        .filter_map(|(row, model)| model.as_ref().map(|_| row.id))
+        .map(|id| Ok((id, credits(collection, &feeds, id)?.artist.is_none())))
+        .filter_map(|result| match result {
+            Ok((id, true)) => Some(Ok(id)),
+            Ok((_, false)) => None,
+            Err(error) => Some(Err(error)),
+        })
+        .collect()
+}
+
+/// The releases changed or kept by one artist selection
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct ArtistReleases {
+    /// The changed releases in request sequence.
+    pub changed: Vec<FeedId>,
+    /// The releases that already have this artist, in request sequence.
+    pub unchanged: Vec<FeedId>,
+}
+
+fn check_artist_releases(
+    collection: &Collection,
+    artist: FeedId,
+    releases: &[FeedId],
+) -> Result<ArtistReleases, PublisherError> {
+    check_connector(&super::check_publisher(collection, artist)?)?;
+    if !roles(collection, artist)?.contains(&PublisherRole::Artist) {
+        return Err(invalid(
+            "Select a page with the artist role (ADR 0322 item 20).",
+        ));
+    }
+    if releases.is_empty() {
+        return Err(invalid("Select at least one release (ADR 0322 item 20)."));
+    }
+    let feeds = models(collection, None)?;
+    let mut seen = HashSet::new();
+    let mut result = ArtistReleases {
+        changed: Vec::new(),
+        unchanged: Vec::new(),
+    };
+    for &release in releases {
+        if !seen.insert(release) {
+            return Err(invalid("Select each release only once (ADR 0322 item 20)."));
+        }
+        check_connector(&check_release(collection, release)?)?;
+        let before = credits(collection, &feeds, release)?;
+        if before
+            .artist
+            .iter()
+            .chain(&before.other_artists)
+            .any(|page| page.id != Some(artist))
+        {
+            return Err(invalid(
+                "Change a different artist in the release fields (ADR 0322 item 20).",
+            ));
+        }
+        if before.artist.is_some() {
+            result.unchanged.push(release);
+        } else {
+            result.changed.push(release);
+        }
+    }
+    Ok(result)
+}
+
+/// Give the drafts for many release credits (ADR 0322 item 21)
+/// Include each publisher that follows.
+///
+/// # Errors
+/// Gives a publisher error when the selection is invalid or a required draft cannot be read.
+pub fn artist_release_drafts(
+    collection: &Collection,
+    artist: FeedId,
+    releases: &[FeedId],
+) -> Result<Vec<FeedId>, PublisherError> {
+    let result = check_artist_releases(collection, artist, releases)?;
+    let mut ids = Vec::new();
+    for release in result.changed {
+        ids.extend(release_credit_drafts(
+            collection,
+            release,
+            Some((PublisherRole::Artist, Some(artist))),
+        )?);
+    }
+    ids.sort_by_key(|id| id.0);
+    ids.dedup();
+    Ok(ids)
+}
+
+/// Add releases to an artist in one Catalog step (ADR 0322 items 20 and 21)
+/// The caller starts each required draft.
+///
+/// # Errors
+/// Gives a publisher error when the selection is invalid or a draft change fails.
+/// An error puts back each database change.
+pub fn add_releases_to_artist(
+    collection: &Collection,
+    artist: FeedId,
+    releases: &[FeedId],
+) -> Result<ArtistReleases, PublisherError> {
+    catalog_change(collection, || {
+        let result = check_artist_releases(collection, artist, releases)?;
+        for &release in &result.changed {
+            change_release_page(collection, release, PublisherRole::Artist, Some(artist))?;
+        }
+        Ok(result)
     })
 }

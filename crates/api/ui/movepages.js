@@ -229,11 +229,11 @@ function andNames(names) {
 }
 
 function placePartWord(part) {
-  return part === 'label' ? 'Label' : 'Publisher';
+  return part === 'artist' ? 'Artist' : part === 'label' ? 'Label' : 'Publisher';
 }
 
 function placeNames(names, part) {
-  return names.length ? andNames(names) : part === 'label' ? 'none' : 'self-published';
+  return names.length ? andNames(names) : part === 'publisher' ? 'self-published' : 'none';
 }
 
 // The result part of the sheet (ADR 0254 item 25). The texts come from the

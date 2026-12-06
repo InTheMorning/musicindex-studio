@@ -24266,3 +24266,326 @@ async fn lnaddress_suggestions_report_closed_nodes_with_no_lookup_scheme() {
         );
     }
 }
+
+#[tokio::test]
+async fn artist_releases_route_adds_three_in_one_step_and_undo_restores_all_drafts() {
+    use studio_core::{collection::FeedId, publisher};
+    let message = "ADR 0322 items 20 and 21: add all releases in one step and restore both sides. Fix add_artist_releases.";
+    let (app, connector) = publisher_app().await;
+    let [artist, _, _, host, first] = move_pages(&app, connector).await;
+    let mut releases = vec![first];
+    for name in ["second-release", "third-release"] {
+        let feed = make_feed(
+            &app,
+            new_feed_body(connector, &format!("{name}.xml"), name, None, None),
+        )
+        .await;
+        releases.push(feed["id"].as_i64().unwrap());
+    }
+    let workspace = Workspace::open(app.data.path()).unwrap();
+    workspace
+        .collection
+        .add_kept_level(FeedId(host), FeedId(artist))
+        .unwrap();
+    studio_core::pipeline::edit_draft(&workspace.collection, FeedId(first), |feed| {
+        feed.author = None;
+    })
+    .unwrap();
+    let mut ids = vec![artist, host];
+    ids.extend(&releases);
+    let before = move_draft_rows(&app, &ids);
+    let (status, changed) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/feeds/{artist}/releases"),
+        Some(json!({"releases": releases})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{message} {changed}");
+    assert_eq!(changed["changed"], json!(releases), "{message}");
+    assert_eq!(changed["unchanged"], json!([]), "{message}");
+    assert_eq!(
+        changed["notice"], "3 releases are now on First. Not written yet.",
+        "{message}"
+    );
+    assert_eq!(changed["change_set"]["catalog_steps"], 1, "{message}");
+    assert_eq!(
+        changed["change_set_id"], changed["change_set"]["id"],
+        "{message}"
+    );
+    for id in &releases {
+        let credits = publisher::release_credits(&workspace.collection, FeedId(*id)).unwrap();
+        assert_eq!(
+            credits.artist.unwrap().id,
+            Some(FeedId(artist)),
+            "{message}"
+        );
+        assert_eq!(
+            credits.publisher.unwrap().id,
+            Some(FeedId(host)),
+            "{message}"
+        );
+    }
+    assert_eq!(
+        studio_core::pipeline::draft_model(&workspace.collection, FeedId(first))
+            .unwrap()
+            .0
+            .author
+            .as_deref(),
+        Some("First"),
+        "{message}"
+    );
+    let (status, undone) = call(&app, "POST", "/api/v1/catalog/undo", None).await;
+    assert_eq!(status, StatusCode::OK, "{message} {undone}");
+    assert_eq!(move_draft_rows(&app, &ids), before, "{message}");
+}
+
+#[tokio::test]
+async fn artist_releases_route_keeps_existing_artist_drafts_and_reviews_artist_only_changes() {
+    use studio_core::{collection::FeedId, publisher};
+    let message = "ADR 0322 items 20 to 22: keep unchanged drafts and review artist changes. Fix add_artist_releases and catalog_review_json.";
+    let (app, connector) = publisher_app().await;
+    let [artist, _, _, _, release] = move_pages(&app, connector).await;
+    let other = make_feed(
+        &app,
+        new_feed_body(connector, "other.xml", "Other", None, None),
+    )
+    .await["id"]
+        .as_i64()
+        .unwrap();
+    let workspace = Workspace::open(app.data.path()).unwrap();
+    publisher::set_release_page(
+        &workspace.collection,
+        FeedId(release),
+        studio_core::collection::PublisherRole::Artist,
+        Some(FeedId(artist)),
+    )
+    .unwrap();
+    studio_core::pipeline::edit_draft(&workspace.collection, FeedId(artist), |feed| {
+        feed.title = Some("New artist title".into());
+    })
+    .unwrap();
+    let unchanged = move_draft_rows(&app, &[release]);
+    let path = format!("/api/v1/feeds/{artist}/releases");
+    let (status, changed) = call(
+        &app,
+        "POST",
+        &path,
+        Some(json!({"releases": [release, other]})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{message} {changed}");
+    assert_eq!(changed["changed"], json!([other]), "{message}");
+    assert_eq!(changed["unchanged"], json!([release]), "{message}");
+    assert_eq!(
+        changed["notice"], "1 release is now on New artist title. Not written yet.",
+        "{message}"
+    );
+    assert_eq!(changed["change_set"]["catalog_steps"], 2, "{message}");
+    assert_eq!(move_draft_rows(&app, &[release]), unchanged, "{message}");
+    let set = changed["change_set_id"].as_i64().unwrap();
+    let (status, review) = call(&app, "GET", &format!("/api/v1/change-sets/{set}"), None).await;
+    assert_eq!(status, StatusCode::OK, "{message} {review}");
+    let row = review["catalog_changes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|row| row["feed_id"] == other)
+        .expect(message);
+    assert_eq!(
+        row["place_changes"],
+        json!([{"part": "artist", "now": [], "after": ["New artist title"]}]),
+        "{message}"
+    );
+    assert_eq!(row["artist_page_id"], artist, "{message}");
+    let before = catalog_database_rows(&app);
+    let (status, unchanged) = call(
+        &app,
+        "POST",
+        &path,
+        Some(json!({"releases": [release, other]})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{message} {unchanged}");
+    assert_eq!(unchanged["changed"], json!([]), "{message}");
+    assert_eq!(unchanged["unchanged"], json!([release, other]), "{message}");
+    assert_eq!(catalog_database_rows(&app), before, "{message}");
+}
+
+#[tokio::test]
+async fn artist_releases_route_refuses_invalid_requests_without_database_changes() {
+    use studio_core::{collection::FeedId, publisher};
+    let message = "ADR 0322 item 20: refuse the full request before changes. Fix artist_release_drafts and add_releases_to_artist.";
+    let (app, connector) = publisher_app().await;
+    let [artist, other_artist, label, _, release] = move_pages(&app, connector).await;
+    let other = make_feed(
+        &app,
+        new_feed_body(connector, "other.xml", "Other", None, None),
+    )
+    .await["id"]
+        .as_i64()
+        .unwrap();
+    let workspace = Workspace::open(app.data.path()).unwrap();
+    publisher::set_release_page(
+        &workspace.collection,
+        FeedId(other),
+        studio_core::collection::PublisherRole::Artist,
+        Some(FeedId(other_artist)),
+    )
+    .unwrap();
+    for (page, releases) in [
+        (label, vec![release]),
+        (release, vec![release]),
+        (artist, vec![release, label]),
+        (artist, vec![release, 999_999]),
+        (artist, vec![release, other]),
+        (artist, vec![]),
+        (artist, vec![release, release]),
+    ] {
+        let before = catalog_database_rows(&app);
+        let (status, body) = call(
+            &app,
+            "POST",
+            &format!("/api/v1/feeds/{page}/releases"),
+            Some(json!({"releases": releases})),
+        )
+        .await;
+        assert!(status.is_client_error(), "{message} {body}");
+        assert_eq!(catalog_database_rows(&app), before, "{message}");
+    }
+    for id in [artist, release] {
+        let row = workspace.collection.feed(FeedId(id)).unwrap();
+        rusqlite::Connection::open(app.data.path().join("collection.sqlite"))
+            .unwrap()
+            .execute("UPDATE feeds SET connector_id = NULL WHERE id = ?1", [id])
+            .unwrap();
+        let before = catalog_database_rows(&app);
+        let (status, body) = call(
+            &app,
+            "POST",
+            &format!("/api/v1/feeds/{artist}/releases"),
+            Some(json!({"releases": [release]})),
+        )
+        .await;
+        assert!(status.is_client_error(), "{message} {body}");
+        assert_eq!(catalog_database_rows(&app), before, "{message}");
+        workspace
+            .collection
+            .set_feed_connector(
+                FeedId(id),
+                row.connector_id.unwrap(),
+                row.path.as_deref().unwrap(),
+            )
+            .unwrap();
+    }
+}
+
+#[tokio::test]
+async fn feed_list_marks_only_albums_without_an_artist() {
+    use studio_core::{
+        collection::{FeedId, PublisherRole},
+        feed::{Entry, Publisher, RemoteItem},
+        pipeline, publisher,
+    };
+    let message = "ADR 0322 item 13: mark only albums with no artist link. Fix list_feeds and releases_without_artist.";
+    let (app, connector) = publisher_app().await;
+    let [artist, _, _, _, bare] = move_pages(&app, connector).await;
+    let mut releases = Vec::new();
+    for (path, medium) in [
+        ("linked.xml", "music"),
+        ("outside.xml", "music"),
+        ("playlist.xml", "musicL"),
+    ] {
+        let feed = make_feed(
+            &app,
+            new_feed_body(connector, path, path, Some(medium), None),
+        )
+        .await;
+        releases.push(feed["id"].as_i64().unwrap());
+    }
+    let workspace = Workspace::open(app.data.path()).unwrap();
+    publisher::set_release_page(
+        &workspace.collection,
+        FeedId(releases[0]),
+        PublisherRole::Artist,
+        Some(FeedId(artist)),
+    )
+    .unwrap();
+    pipeline::edit_draft(&workspace.collection, FeedId(releases[1]), |feed| {
+        feed.publisher = Some(Publisher {
+            remote_items: vec![Entry::new(RemoteItem {
+                feed_guid: Some("external-artist".into()),
+                feed_url: Some("https://external.example/artist.xml".into()),
+                rel: Some("artist".into()),
+                ..RemoteItem::default()
+            })],
+        });
+    })
+    .unwrap();
+    let (status, body) = call(&app, "GET", "/api/v1/feeds", None).await;
+    assert_eq!(status, StatusCode::OK, "{message} {body}");
+    for row in body.as_array().unwrap() {
+        assert_eq!(row["no_artist"], row["id"] == bare, "{message} {row}");
+    }
+}
+
+#[tokio::test]
+async fn artist_releases_route_starts_drafts_and_cleans_them_after_a_failed_step() {
+    use studio_core::{collection::FeedId, publisher};
+    let message = "ADR 0322 item 21: start required drafts and remove them after failure. Fix add_artist_releases.";
+    let (app, connector) = publisher_app().await;
+    let [artist, _, _, host, release] = move_pages(&app, connector).await;
+    let workspace = Workspace::open(app.data.path()).unwrap();
+    workspace
+        .collection
+        .add_kept_level(FeedId(host), FeedId(artist))
+        .unwrap();
+    for id in [artist, host, release] {
+        let id = FeedId(id);
+        let draft = workspace.collection.draft(id).unwrap().unwrap();
+        let row = workspace.collection.feed(id).unwrap();
+        std::fs::write(app.feeds.path().join(row.path.unwrap()), &draft.draft_xml).unwrap();
+        workspace.collection.record_feed_write(id, 1, None).unwrap();
+        workspace
+            .collection
+            .record_written_xml(id, &draft.draft_xml)
+            .unwrap();
+        workspace.collection.delete_draft(id).unwrap();
+    }
+    let host_row = workspace.collection.feed(FeedId(host)).unwrap();
+    let db = rusqlite::Connection::open(app.data.path().join("collection.sqlite")).unwrap();
+    db.execute("UPDATE feeds SET connector_id = NULL WHERE id = ?1", [host])
+        .unwrap();
+    let path = format!("/api/v1/feeds/{artist}/releases");
+    let before = catalog_database_rows(&app);
+    let (status, refused) = call(&app, "POST", &path, Some(json!({"releases": [release]}))).await;
+    assert!(status.is_client_error(), "{message} {refused}");
+    assert_eq!(catalog_database_rows(&app), before, "{message}");
+    workspace
+        .collection
+        .set_feed_connector(
+            FeedId(host),
+            host_row.connector_id.unwrap(),
+            host_row.path.as_deref().unwrap(),
+        )
+        .unwrap();
+    let (status, changed) = call(&app, "POST", &path, Some(json!({"releases": [release]}))).await;
+    assert_eq!(status, StatusCode::OK, "{message} {changed}");
+    assert!(
+        move_draft_rows(&app, &[artist, host, release])
+            .iter()
+            .all(Option::is_some),
+        "{message}"
+    );
+    let credits = publisher::release_credits(&workspace.collection, FeedId(release)).unwrap();
+    assert_eq!(
+        credits.artist.unwrap().id,
+        Some(FeedId(artist)),
+        "{message}"
+    );
+    assert_eq!(
+        credits.publisher.unwrap().id,
+        Some(FeedId(host)),
+        "{message}"
+    );
+}

@@ -3111,3 +3111,88 @@ fn role_moves_report_a_kept_parent_link_that_stops_counting() {
         "ADR 0321 item 125: the result must not invent a new parent. Fix role_moves."
     );
 }
+
+#[test]
+fn releases_without_artist_excludes_linked_releases_pages_and_playlists() {
+    let message =
+        "ADR 0322 item 13: return only albums with no artist link. Fix releases_without_artist.";
+    let mut s = setup();
+    let artist = catalog_page(&mut s, "Artist", &[PublisherRole::Artist]);
+    let bare = new_feed(&mut s, "bare.xml", "Bare", "music");
+    let linked = new_feed(&mut s, "linked.xml", "Linked", "music");
+    let outside = new_feed(&mut s, "outside.xml", "Outside", "music");
+    let _playlist = new_feed(&mut s, "playlist.xml", "Playlist", "musicL");
+    publisher::set_release_page(&s.collection, linked, PublisherRole::Artist, Some(artist))
+        .unwrap();
+    pipeline::edit_draft(&s.collection, outside, |feed| {
+        feed.publisher = Some(Publisher {
+            remote_items: vec![Entry::new(RemoteItem {
+                feed_guid: Some("outside-artist".into()),
+                rel: Some("artist".into()),
+                ..RemoteItem::default()
+            })],
+        });
+    })
+    .unwrap();
+    for id in [bare, linked, outside] {
+        remember_written(&s, id);
+        s.collection.delete_draft(id).unwrap();
+    }
+    assert_eq!(
+        publisher::releases_without_artist(&s.collection).unwrap(),
+        [bare].into(),
+        "{message}"
+    );
+}
+
+#[test]
+fn artist_only_change_has_a_changed_catalog_place() {
+    let message =
+        "ADR 0322 item 22: compare the artist place. Fix catalog_place_parts and changes_to.";
+    let mut s = setup();
+    let artist = catalog_page(&mut s, "New artist", &[PublisherRole::Artist]);
+    let release = new_feed(&mut s, "release.xml", "Release", "music");
+    let feeds = |s: &Setup| {
+        s.collection
+            .feeds()
+            .unwrap()
+            .into_iter()
+            .map(|row| {
+                let feed = model(s, row.id);
+                (row, Some(feed))
+            })
+            .collect::<Vec<_>>()
+    };
+    let before = publisher::catalog_place_parts(&feeds(&s), &[], release);
+    publisher::set_release_page(&s.collection, release, PublisherRole::Artist, Some(artist))
+        .unwrap();
+    let after = publisher::catalog_place_parts(&feeds(&s), &[], release);
+    let changes = before.changes_to(&after);
+    assert_eq!(changes.len(), 1, "{message}");
+    assert_eq!(changes[0].part, "artist", "{message}");
+    assert_eq!(changes[0].now, Vec::<String>::new(), "{message}");
+    assert_eq!(changes[0].after, ["New artist"], "{message}");
+}
+
+#[test]
+fn many_artist_releases_roll_back_when_a_later_draft_is_missing() {
+    let message =
+        "ADR 0322 item 21: restore each draft after a failed step. Fix add_releases_to_artist.";
+    let mut s = setup();
+    let artist = catalog_page(&mut s, "Artist", &[PublisherRole::Artist]);
+    let first = new_feed(&mut s, "first.xml", "First", "music");
+    let second = new_feed(&mut s, "second.xml", "Second", "music");
+    remember_written(&s, second);
+    s.collection.delete_draft(second).unwrap();
+    let before = [artist, first, second].map(|id| s.collection.draft(id).unwrap());
+    assert!(
+        publisher::add_releases_to_artist(&s.collection, artist, &[first, second]).is_err(),
+        "{message}"
+    );
+    assert_eq!(
+        [artist, first, second].map(|id| s.collection.draft(id).unwrap()),
+        before,
+        "{message}"
+    );
+    assert_eq!(catalog_steps(&s), 0, "{message}");
+}

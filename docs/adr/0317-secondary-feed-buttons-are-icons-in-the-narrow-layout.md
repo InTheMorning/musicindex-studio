@@ -5,7 +5,7 @@
 - Owner: operator
 - Accepted: 2026-12-05 by the operator. The operator asked to replace long button texts with icons where possible, to save space (finding 122 of the [UI findings](../reviews/2026-11-23-ui-findings.md)). In the questionnaire with mockups, the operator selected "Secondary icons". Amended on 2026-12-05 by the operator, before the build: **Read Again** goes into the menu **⋯** with the name "Refresh" (items 2, 3 and 6).
 - Technical choices: the icons of item 2, the width limit of item 1 and the condition of item 5 are choices of the main agent session. The operator can change each of them.
-- Changes: [ADR 0311](0311-the-shell-and-the-editor-pages.md) item 12. The narrow bar can omit the draft status, and **Versions** is an icon there.
+- Changes: [ADR 0311](../archive/adr/0311-the-shell-and-the-editor-pages.md) item 12. The narrow bar can omit the draft status, and **Versions** is an icon there.
 - Uses: musicindex ADR 0068 R-ICON-1 and R-ICON-2, and musicindex ADR 0080 (an icon button is round and has an accessible name).
 - Bar: opposite choice by mistake. Without this record, an agent puts the word back on **Versions**, gives an icon to **Review**, or puts **Read Again** back in the page head.
 

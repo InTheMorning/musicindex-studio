@@ -1,4 +1,4 @@
-// The shell models (ADR 0042). Each test checks one rule of ADR 0311 and of
+// The shell models (ADR 0042). Each test checks one rule of ADR 0318 and of
 // musicindex ADR 0080 R-NAV-2.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -341,7 +341,7 @@ test('the navigation functions do not change their argument', () => {
   assert.equal(JSON.stringify(nav), before);
 });
 
-test('the narrow stack gives the root page below each view (ADR 0311 item 13)', () => {
+test('the narrow stack gives the root page below each view (ADR 0318 item 13)', () => {
   const root = { name: 'root' };
   const releases = { name: 'overview' };
   assert.deepEqual(narrowStack({ name: 'root' }), [root]);
@@ -489,7 +489,7 @@ test('the feed tabs show the first page and the selected settings page', () => {
 });
 
 test('the left panel selects the open feed page', () => {
-  const owner = 'ADR 0311 item 6: check the left panel model in shell.js.';
+  const owner = 'ADR 0318 item 6: check the left panel model in shell.js.';
   const panel = (view) => leftPanel({ view: { name: 'feed', id: 1, ...view }, feeds: [album], model, vaultOpen: false }).feed;
   assert.equal(panel({ page: 'settings' }).current, true, owner);
   assert.equal(panel({ page: 'settings' }).first, false, owner);

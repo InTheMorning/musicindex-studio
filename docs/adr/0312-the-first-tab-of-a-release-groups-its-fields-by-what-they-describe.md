@@ -8,7 +8,7 @@
 - Changed by: [ADR 0314](0314-each-group-is-its-own-block.md) items 1 and 2, on 2026-12-05. Item 1: each group is its own block, with its heading above the block. The first section has no heading of its own.
 - Source: the field map of the editor pages and the analysis of what each field describes, 2026-12-05 (Context).
 - Bar: opposite choice by mistake. Without this record, an agent can put the release fields below the heading "Credits" again, or give the Nostr key of the artist to a release.
-- Changes: [ADR 0311](0311-the-shell-and-the-editor-pages.md) items 22 and 32. On a release, "Explicit" is the last field of the group "This release", and "Hide from apps" is in the group "This feed" (item 1).
+- Changes: [ADR 0311](../archive/adr/0311-the-shell-and-the-editor-pages.md) items 22 and 32. On a release, "Explicit" is the last field of the group "This release", and "Hide from apps" is in the group "This feed" (item 1).
 - Changes: [ADR 0257](0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md) item 1. The heading of the three menus is "Artist and label", and the group comes after the group "This release" (items 1 and 2).
 - Uses: [ADR 0256](0256-a-release-starts-on-the-page-of-its-artist.md) item 13 and [ADR 0074](0074-nostr-keys-for-artists-labels-and-contributors.md) items 2 and 19. Items 4 and 5 show that their rules stay correct.
 - Uses: [ADR 0305](0305-shell-and-navigation.md) items 61 to 63 (the tiers), [ADR 0280](0280-a-people-value-is-a-proposal-and-a-changed-field-shows-its-change.md) (the words "From People") and [ADR 0306](0306-the-tab-payments-the-places-of-support-links-and-recommended-music-and-the-nostr-picture-of-a-credit.md) items 11 and 12 (the Nostr picture of a credit).

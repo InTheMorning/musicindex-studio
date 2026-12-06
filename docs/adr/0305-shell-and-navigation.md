@@ -10,7 +10,7 @@
 - Changes: [ADR 0002](0002-rust-core-json-api-browser-ui.md) item 4, the form of the Tauri shell. The desktop shell is a Tauri window on the local API (items 103 to 131).
 - Changes: [ADR 0010](0010-studio-uses-the-afterglow-direction.md) item 1, for the editor page. The editor page of a feed has a compact header, not the detail hero (item 54).
 - Changes: [ADR 0216](0216-the-linux-packages-of-the-desktop-app.md) item 1 and its consequence on the binary name. The installed program is `musicindex-studio-desktop` (items 101 and 102).
-- Uses: [ADR 0311](0311-the-shell-and-the-editor-pages.md) for the destinations, the narrow stack, the bar of a narrow window and the start values of the page sequences. [ADR 0295](0295-catalog-and-overview.md) item 51 for "‹ Catalog". [ADR 0295](0295-catalog-and-overview.md) items 27, 28 and 42 for Overview and the panel sequence.
+- Uses: [ADR 0318](0318-the-shell-and-the-editor-pages.md) for the destinations, the narrow stack, the bar of a narrow window and the start values of the page sequences. [ADR 0295](0295-catalog-and-overview.md) item 51 for "‹ Catalog". [ADR 0295](0295-catalog-and-overview.md) items 27, 28 and 42 for Overview and the panel sequence.
 - Uses: [ADR 0278](0278-people.md) items 36 and 44 for the bottom group and the sections of a person. [ADR 0272](0272-add-to-a-person-write-the-key-and-start-with-what-studio-found.md) items 10 and 11 for the tab Profile. [ADR 0242](0242-the-collection-row-of-the-footer-opens-switch-collection.md) for the collection row and its sheet.
 - Uses: [ADR 0157](0157-the-page-tabs-are-a-segmented-control.md) items 1 and 2 and [ADR 0197](0197-the-tabs-and-the-field-rows-follow-the-editor-column.md) for the look of the tabs and the field rows. [ADR 0302](0302-feed-check.md) item 19 for the tab sequences. [ADR 0227](0227-undo-and-redo.md) items 2 and 9 for Undo and Redo. [ADR 0295](0295-catalog-and-overview.md) item 96 for the bar of a change set.
 - Uses: [ADR 0110](0110-a-connected-app-signs-each-request-with-its-own-key.md) items 12 to 16 and [ADR 0303](0303-publisher-feeds-announcements-and-show-grants.md) item 44 for the `/app/v1/` routes. [ADR 0287](0287-library-and-file-operations.md) item 55 for the folder dialog. [ADR 0149](0149-the-desktop-app-has-many-collections.md) for the collections of the desktop app.
@@ -60,7 +60,7 @@ Items 1 to 13 apply to the local mode. The server shell uses sign-in sessions ([
 
 14. On the root page of a narrow window, Overview comes first (ADR 0295 item 27). Then come the heading "Catalog" with the tree, "No artist yet", "No curator yet" and "Other feeds" (ADR 0295 item 42). Then come People, File hosts and Settings. The root page ends with the collection row, then "Lock Studio" or "Unlock Studio", then "Sign Out" on a server (ADR 0242 item 3).
 15. The wide left panel has the same sequence as item 14.
-16. "Settings" is a destination of the bottom group of the left panel, after File hosts. ADR 0278 item 36 gives the sequence of the group. The bottom group stays at its position while the outline shows (ADR 0311 item 6). At 760 px or less, the root page shows Settings at the same position.
+16. "Settings" is a destination of the bottom group of the left panel, after File hosts. ADR 0278 item 36 gives the sequence of the group. The bottom group stays at its position while the outline shows (ADR 0318 item 6). At 760 px or less, the root page shows Settings at the same position.
 17. On a server, the footer of the left panel has the row "Sign Out" after "Lock Studio" or "Unlock Studio". The row has the Lucide icon `user` of musicindex-assets. The shared set has no `log-out` icon, and this ADR adds no shared icon.
 18. "Sign Out" calls the route `POST /auth/v1/signout`, as the button of Settings does. Then Studio shows the sign-in page. The button of Settings, tab Account, stays.
 19. The collection row of ADR 0242 item 1 opens the sheet "Switch Collection" (ADR 0242 item 2). The sheet has one row for each collection, in the sequence of Settings. The open collection has the text "Open now" and no button. Each other collection has the button **Open**. The footer of the sheet has the link "Manage Collections…" and **Cancel** (ADR 0242 item 4).
@@ -108,7 +108,7 @@ Items 1 to 13 apply to the local mode. The server shell uses sign-in sessions ([
 41. The outline has no row that names the first page of the feed. The rows "Album", "Playlist", "Artist", "Label" and "Feed" do not show.
 42. When a tab of the feed is open, the head has the selected fill and `aria-current="page"`, as each other row of the outline has. The head is not selected on a track page.
 43. The accessible name of the head is the title of the feed, then its type label.
-44. The head is the same in the left panel and on the outline page at 760 px or less (ADR 0311 item 14).
+44. The head is the same in the left panel and on the outline page at 760 px or less (ADR 0318 item 14).
 45. Each item of the outline opens one page of the editor. A track page shows one track, with buttons that go to the track before it and to the track after it.
 
 ### The Tabs Of A Feed Page
@@ -159,7 +159,7 @@ Items 1 to 13 apply to the local mode. The server shell uses sign-in sessions ([
     - The error message names the owning decision, the page, the section and its tier, and the fix: give the section its tier, and put it after each section of a lower tier in `crates/api/ui/pages.js`.
 67. A new section, or a new page in the module, needs no ADR for its position. The task packet gives the tier of each new section, and why. The review of the diff compares that tier with item 61. When the tier is not sure, the task packet escalates to the operator.
 68. An ADR is necessary only to change the tiers of item 61, or to change the guard of item 66.
-69. The module owns the sequence of each page, and the tier test is the guard. No test compares a page with a fixed list. ADR 0311 items 30 to 41 give the start values of the editor pages.
+69. The module owns the sequence of each page, and the tier test is the guard. No test compares a page with a fixed list. ADR 0318 items 30 to 41 give the start values of the editor pages.
 70. On each page of the module, the tiers of the sections do not go down. This rule is durable.
 
 ### The Settings Page
@@ -332,13 +332,13 @@ The map gives the item of this ADR for each old item. "Changed" names the subseq
 | ADR 0029 item 2 | 34 (changed: the labels use title case, musicindex ADR 0085 R-CASE-1, and "File Host", ADR 0092 item 2) |
 | ADR 0029 item 3 | 35 |
 | ADR 0029 item 4 | 36 |
-| ADR 0029 items 5 and 6 | None. Archived ADR 0039 replaced them. ADR 0311 items 6 to 9 own the outline. The page "Recipients" is "Value Routes" (musicindex ADR 0085 R-WORD-2) |
+| ADR 0029 items 5 and 6 | None. Archived ADR 0039 replaced them. ADR 0318 items 6 to 9 own the outline. The page "Recipients" is "Value Routes" (musicindex ADR 0085 R-WORD-2) |
 | ADR 0029 item 7 | 45 |
 | ADR 0029 item 8 | None. ADR 0212 items 15 to 18 own "Add tracks" (archived ADR 0073 changed this item) |
 | ADR 0029 item 9 | 53 (changed: "recipients" is "value routes", musicindex ADR 0085 R-WORD-2) |
 | ADR 0029 item 10 | 54 |
 | ADR 0029 items 11 to 14 | 55 to 58 |
-| ADR 0029 item 15 | None. Archived ADR 0039 replaced the drawer. ADR 0311 item 11 owns the narrow stack |
+| ADR 0029 item 15 | None. Archived ADR 0039 replaced the drawer. ADR 0318 item 11 owns the narrow stack |
 | ADR 0029 item 16 | 59 (changed: ADR 0197 items 6 and 8 own the position of a label) |
 | ADR 0029 durable invariant | 60 |
 | ADR 0029 situational invariant | 37 |

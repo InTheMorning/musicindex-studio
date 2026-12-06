@@ -1,4 +1,4 @@
-// The credits of a track (ADR 0311 item 23). A track with no persons uses the
+// The credits of a track (ADR 0318 item 23). A track with no persons uses the
 // album credits. This module has no Preact and no browser state.
 
 import { fromPeopleSummary } from './people.js';

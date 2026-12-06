@@ -38,7 +38,7 @@ The shared records of the orchestrator give the words. The drawings of 2026-12-0
 5. The sections "Recommended music" and "License" move to the end of the tab **Settings**, after the settings of each feed, in this sequence. This changes ADR 0268 item 5.
 6. The support links of a track stay in the tab **Credits** of the track, because there they belong to the credit of the artist.
 7. The menu "Support links" of a track has the values "Same as the release" and "Support links of this track". "Support links of this track" is the old value "Support links for this track" of ADR 0268 item 3, and "Same as the release" is the old value "Use the release support links" of ADR 0268 item 1, as ADR 0274 item 2 changed it. Each value keeps its function.
-8. `pages.js` gives each new place (ADR 0311 items 30 to 41). The tiers of the moved sections keep the tier sequence of ADR 0305 item 61.
+8. `pages.js` gives each new place (ADR 0318 items 30 to 41). The tiers of the moved sections keep the tier sequence of ADR 0305 item 61.
 9. The count of a tab (ADR 0301 item 8) follows the new places. `fundings` counts on the tab **Payments**. `podroll` and `license` count on the tab **Settings**. This is a choice of the main session, because the count map must name the tab that shows the field.
 
 ### The Website And The Nostr Picture Of A Credit (Finding 77)

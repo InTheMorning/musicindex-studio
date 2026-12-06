@@ -131,7 +131,7 @@ These ADRs have rules in two areas. The area ADR of the first area restates thei
 | Library and file operations | [0287](../adr/0287-library-and-file-operations.md) | Done | the commit that adds ADR 0287 |
 | Feed moves and retirement | [0299](../adr/0299-feed-moves-and-retirement.md) | Done. ADR 0299 replaced ADR 0283 and ADR 0284 on 2026-12-03 | the commit that adds ADR 0283, then the commit that adds ADR 0299 |
 | Add and release fields | [0297](../adr/0297-find-on-music-index-in-an-add-form.md) | Open. ADR 0297 replaced ADR 0233 and ADR 0238 on 2026-12-03, a part of the area | the commit that adds ADR 0297 |
-| Add and release fields, the shell and the editor pages | [0311](../adr/0311-the-shell-and-the-editor-pages.md) | Open. ADR 0311 replaced ADR 0258 on 2026-12-05, a part of the area | This commit |
+| Add and release fields, the shell and the editor pages | [0318](../adr/0318-the-shell-and-the-editor-pages.md) | Open. ADR 0311 replaced ADR 0258 on 2026-12-05, and ADR 0318 replaced ADR 0311 on 2026-12-05, a part of the area | `a308456`, then the commit that adds ADR 0318 |
 | Tracks, audio, artwork and import | — | Open | — |
 | Vault and keys | — | Open | — |
 | Credits, Nostr and recommended music | — | Open | — |

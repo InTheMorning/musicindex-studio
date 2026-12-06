@@ -1,4 +1,4 @@
-> Archived: superseded by [ADR 0311](../../adr/0311-the-shell-and-the-editor-pages.md) on 2026-12-05. ADR 0311 restates each live rule of this ADR, and keeps each item number. Its item map gives the changes.
+> Archived: superseded by [ADR 0311](0311-the-shell-and-the-editor-pages.md) on 2026-12-05. ADR 0311 restates each live rule of this ADR, and keeps each item number. Its item map gives the changes.
 
 # ADR 0258: The Shell And The Editor Pages
 

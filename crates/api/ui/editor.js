@@ -1420,7 +1420,7 @@ function ImportSheet({ feedId, open, hasAlbumImage, onClose, onAdd, onAddress })
           });
           // The import sheet takes audio files and image files only. The
           // upload route also accepts a lyrics file, so remove it and show
-          // the error of an unsupported file (ADR 0311 item 24).
+          // the error of an unsupported file (ADR 0318 item 24).
           if (facts.kind !== 'audio' && facts.kind !== 'image') {
             removeFiles(facts);
             throw { code: 'unsupported_media' };
@@ -3535,7 +3535,7 @@ function ArtworkRow({ summary, image, onOpen, changed = false, glow = 'var(--c-f
 }
 
 // The channel fields that the album page and the playlist page share. The
-// list `fields` gives the sequence of the page (ADR 0311). The language is
+// list `fields` gives the sequence of the page (ADR 0318). The language is
 // on the page "Feed settings".
 // The row "Nostr profile" of the album, the publisher feed and the playlist:
 // the feed key, a `podcast:txt` with `purpose="npub"` (ADR 0074).
@@ -3689,7 +3689,7 @@ const showSections = (list, shown) => list.map((section) => shown[section.id](se
 // function that gives its markup.
 const showEach = (ids, shown) => ids.map((id) => shown[id]());
 
-// The explicit switch of a channel (ADR 0311 item 19, ADR 0065). The switch
+// The explicit switch of a channel (ADR 0318 item 19, ADR 0065). The switch
 // shows off when the feed has no `itunes:explicit`, and Studio sets no value
 // until the user changes it. A change sends `true` or `false`. The core
 // keeps the form of the feed at the draft save.
@@ -3745,7 +3745,7 @@ function ReleaseKindField({ feed, draft, onListChanged }) {
 const isLocked = (locked) => !!locked && (locked.value || '').trim().toLowerCase() === 'yes';
 
 // The page "Feed settings": the language, the owner, the keywords, the lock
-// and the two editor fields (ADR 0311 items 18 to 22, ADR 0311 item 37). An empty field gives `null`, so that
+// and the two editor fields (ADR 0318 items 18 to 22, ADR 0318 item 37). An empty field gives `null`, so that
 // Studio writes no empty element. No field refuses a value that is not an
 // email address. The core removes the space at the ends of each text.
 // "Recommended music" and "License" are at the end (ADR 0306 items 5 and 8).
@@ -4172,11 +4172,11 @@ function PlaylistPickerSheet({ open, remoteItems, onAdd, onClose, wholeFeeds = f
   </dialog>`;
 }
 
-// ---- The artwork list (ADR 0311 items 25 to 27) ----
+// ---- The artwork list (ADR 0318 items 25 to 27) ----
 
 const BLANK_IMAGE = { href: '', alt: null, aspect_ratio: null, width: null, height: null, media_type: null, purpose: null };
 
-// The facts of the image at an address (ADR 0311 items 25 to 27, ADR 0109).
+// The facts of the image at an address (ADR 0318 items 25 to 27, ADR 0109).
 // The browser reads the size of the image from its host. The core reads the
 // type of the response (item 7 of the ADR). A held file comes through
 // Studio. A failure gives `null`.
@@ -4368,7 +4368,7 @@ function RecommendedMusic({ model, update, feedId, feedGuid }) {
 }
 
 // The Payments page has payments and Support links (ADR 0306 item 3).
-// The page is at most 560 px wide (ADR 0311 item 15).
+// The page is at most 560 px wide (ADR 0318 item 15).
 function RecipientsPage({ model, update, bad, openAdd, onAddOpened, wrongAddresses }) {
   return html`<div class="value-routes"><p class="hint">Podcast apps send the payments of listeners to the recipients on this tab.</p><${AlbumPayments} model=${model} update=${update} openAdd=${openAdd} onAddOpened=${onAddOpened} wrongAddresses=${wrongAddresses} />
     <section class="page-section"><${ChangedHeading} path="fundings" label="Support links" />

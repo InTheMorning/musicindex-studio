@@ -1,4 +1,4 @@
-// The display value of the explicit switch (ADR 0311 item 19).
+// The display value of the explicit switch (ADR 0318 item 19).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { isExplicit } from '../ui/explicit.js';

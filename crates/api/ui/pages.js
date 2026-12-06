@@ -1,5 +1,5 @@
 // The sequence, the tiers and the fields of the sections of each page
-// (ADR 0071, ADR 0311, ADR 0042). This list is the sequence of the pages. The
+// (ADR 0071, ADR 0318, ADR 0042). This list is the sequence of the pages. The
 // functions have no Preact and no browser state. `editor.js` maps each ID to a
 // render function.
 import { countedPlaces } from './changemark.js';

@@ -265,7 +265,7 @@ function isCurrentPage(view, page, track) {
 // tree again (ADR 0254 items 7 and 43). The head of the outline opens the
 // first page of the feed, so no entry is for that page (ADR 0069). At narrow
 // width there is no "Catalog" row, because Back opens the page before it
-// (ADR 0311 item 14).
+// (ADR 0318 item 14).
 function outlineItems(feed, view, model, narrow) {
   const above = view.from ? openFeedView(view.from.group, narrow, fromPath(pathOfFrom(view.from).slice(0, -1))) : null;
   const items = narrow ? [] : [{ id: 'catalog', label: 'Catalog', ...(above ? { target: above } : {}) }];
@@ -347,14 +347,14 @@ export function isTabChange(current, target) {
 const inHosts = (view) => view.name === 'hosts' || (view.name === 'change-set' && view.area === 'hosts');
 const inReleases = (view) => view.name === 'change-set' && view.area === 'releases';
 
-// The left panel (ADR 0311 items 1, 6 and 7, ADR 0254 items 2 and 7). With
+// The left panel (ADR 0318 items 1, 6 and 7, ADR 0254 items 2 and 7). With
 // no open feed, or with the page of a publisher feed, it gives the
 // destinations and the Catalog tree. With an open release or playlist, or the
 // outline view of one, it gives the outline of that feed. `model` is the
 // typed model of the draft of the open feed, or null before it loads. `open`
 // is the set of the keys of the open tree rows. `narrow` is true at 760 px or
 // less. `vaultLocked` is true on a server with a locked vault: the row
-// "Unlock Studio" then takes the place of "Lock Studio" (ADR 0311 item 1).
+// "Unlock Studio" then takes the place of "Lock Studio" (ADR 0318 item 1).
 export function leftPanel({ view, feeds, model, vaultOpen, vaultLocked = false, narrow = false, collection = null,
   serverMode = false, collectionCount = 0, open = [] }) {
   const bottom = [
@@ -1535,7 +1535,7 @@ export function setScroll(nav, y) {
   return { entries, index: nav.index };
 }
 
-// ---- Narrow width (musicindex ADR 0080 R-SHELL-2, ADR 0311 items 11 to 14) ----
+// ---- Narrow width (musicindex ADR 0080 R-SHELL-2, ADR 0318 items 11 to 14) ----
 
 // The stack that a narrow window shows for one view. The entries go from the
 // root page to the view, and the view is the last entry. The root page shows

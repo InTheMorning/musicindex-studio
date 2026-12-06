@@ -1,6 +1,6 @@
 # Studio v1 Task 217: Find On Music Index In Each Add Form
 
-Decision: [ADR 0233](../adr/0233-each-add-form-finds-on-music-index-and-copies-the-found-feed.md) items 1 to 14.
+Decision: [ADR 0233](../archive/adr/0233-each-add-form-finds-on-music-index-and-copies-the-found-feed.md) items 1 to 14.
 
 Status: Done.
 

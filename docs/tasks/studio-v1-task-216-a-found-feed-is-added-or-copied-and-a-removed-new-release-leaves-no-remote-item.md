@@ -1,6 +1,6 @@
 # Studio v1 Task 216: A Found Feed Is Added Or Copied, And A Removed New Release Leaves No Remote Item
 
-Decision: [ADR 0233](../adr/0233-each-add-form-finds-on-music-index-and-copies-the-found-feed.md) items 6 to 9, 11, 13 to 15.
+Decision: [ADR 0233](../archive/adr/0233-each-add-form-finds-on-music-index-and-copies-the-found-feed.md) items 6 to 9, 11, 13 to 15.
 
 Status: Done.
 

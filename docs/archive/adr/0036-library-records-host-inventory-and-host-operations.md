@@ -5,7 +5,7 @@
 - Owner: operator, with the technical choices of the planning model
 - Changed by: [ADR 0180](0180-the-files-page-has-a-folder-picker-and-one-step-for-each-copy.md). Item 8: a library file has no host of its own. Item 12: the Files page names "Reference" **Use This Copy**, and has no "Move" for one file.
 - Changed by: [ADR 0167](0167-each-release-has-an-editable-library-folder.md), Each Release Has An Editable Library Folder.
-- Changed by: [ADR 0283](../../adr/0283-feed-moves-and-retirement.md) items 80 to 89, on 2026-12-01. It restates the change of the archived [ADR 0148](0148-a-move-keeps-the-old-files-until-the-user-reviews-the-deletion.md) items 5 to 14 of 2026-11-06. Item 12: a move keeps the old files until the user reviews the deletion.
+- Changed by: [ADR 0283](0283-feed-moves-and-retirement.md) items 80 to 89, on 2026-12-01. It restates the change of the archived [ADR 0148](0148-a-move-keeps-the-old-files-until-the-user-reviews-the-deletion.md) items 5 to 14 of 2026-11-06. Item 12: a move keeps the old files until the user reviews the deletion.
 - Revised: 2026-11-15 by operator decision. Item 13 gives the row of a refused deletion, and item 14 gives the text colors of a row. The operator selected them on 2026-11-14, from drawings. These rules were in ADR 0209, which is deleted.
 
 ## Context
@@ -71,7 +71,7 @@ The planning model added the technical choices below.
     - A value has the normal text color. A value is an address, a path or the name of a file host. A label, such as "From" and "To", and a note have the muted color.
     - The row of a feed move shows "From" and "To", each with its address. The name of the file host is on its own line below the address that it belongs to.
     - The UI shows the file host of the address before the move only when the diff gives it. The UI adds no rule.
-15. The write puts the uploads and the copies first, then the feed XML, then the deletions. Before the deletions, Studio reads each new address through its connector, to confirm that the file is there ([ADR 0283](../../adr/0283-feed-moves-and-retirement.md) item 152).
+15. The write puts the uploads and the copies first, then the feed XML, then the deletions. Before the deletions, Studio reads each new address through its connector, to confirm that the file is there ([ADR 0283](0283-feed-moves-and-retirement.md) item 152).
 16. `Connector` gets `stat(path)`, which gives the size and the stamp of one file, and `delete(path, stamp)`. A deletion uses the stamp from the inventory, so Studio does not delete a file that changed after the scan.
 
 ### Download Limits

@@ -86,7 +86,7 @@ Files: `crates/api/ui/shell.js`, `crates/api/ui/editor.js` (only `ReviewSheet` a
 1. A model function `pageState(feed, draft)` in `shell.js` gives one state of the page: `never_written`, `written`, `read_only`, `retiring` or `deleted`. The feed row gives `host_deleted` for a done delete. The page head, Review, the release checklist and the Review button read this state.
 2. A `deleted` page:
    - The head says "Deleted from its file host" in place of "Read-only".
-   - Review does not show the line "The draft is the same as the hosted file.", and it does not show the file host panel. It says "The feed file is deleted from its file host." and offers **Put the File Back** with the action of the notice (`restoreDeletedFile`) ([ADR 0283](../adr/0283-feed-moves-and-retirement.md) items 123, 124 and 127).
+   - Review does not show the line "The draft is the same as the hosted file.", and it does not show the file host panel. It says "The feed file is deleted from its file host." and offers **Put the File Back** with the action of the notice (`restoreDeletedFile`) ([ADR 0283](../archive/adr/0283-feed-moves-and-retirement.md) items 123, 124 and 127).
    - The release checklist keeps its six rows with no check mark, and the line "The feed file is deleted. Put the file back to check this release."
    - The Review button follows the rule of each other page: it is on only when the draft has an edit. Find first why it was on after the delete, and report the cause.
 3. After the discard of a Catalog change set, `afterDiscard` gives the open page when its feed still exists, else Overview. It never gives People for a set with no person.

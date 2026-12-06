@@ -1,4 +1,4 @@
-> Archived: superseded by [ADR 0283](../../adr/0283-feed-moves-and-retirement.md) on 2026-12-01. ADR 0283 restates each live rule of this ADR. Its item map gives the new item of each item.
+> Archived: superseded by [ADR 0283](0283-feed-moves-and-retirement.md) on 2026-12-01. ADR 0283 restates each live rule of this ADR. Its item map gives the new item of each item.
 
 # ADR 0200: Studio Deletes A Feed File Only After Music Index Removes The Entry
 

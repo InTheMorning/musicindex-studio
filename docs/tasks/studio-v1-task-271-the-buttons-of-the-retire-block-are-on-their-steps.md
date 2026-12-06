@@ -2,7 +2,7 @@
 
 Plan: [Studio v1 phase plan](../plans/studio-v1-phase-plan.md).
 Source: [UI findings](../reviews/2026-11-23-ui-findings.md), finding 41, with its operator choices of 2026-11-30 and 2026-12-01.
-Decisions: [ADR 0284](../adr/0284-the-buttons-of-the-retire-block-are-on-their-steps.md). It changes [ADR 0283](../adr/0283-feed-moves-and-retirement.md) items 95, 98, 109 to 111, 123, 124, 127 and 140.
+Decisions: [ADR 0284](../archive/adr/0284-the-buttons-of-the-retire-block-are-on-their-steps.md). It changes [ADR 0283](../archive/adr/0283-feed-moves-and-retirement.md) items 95, 98, 109 to 111, 123, 124, 127 and 140.
 
 Status: done. Packet 271a is in the code. The human check passed on 2026-12-03.
 

@@ -1,6 +1,6 @@
 # Studio v1 Task 223: A Found Release Gives The Page Of Each Role
 
-Decision: [ADR 0238](../adr/0238-a-found-release-gives-the-page-of-each-role.md) items 1 to 9.
+Decision: [ADR 0238](../archive/adr/0238-a-found-release-gives-the-page-of-each-role.md) items 1 to 9.
 
 Status: Done. The main session checked the three visual criteria with screenshots on 2026-11-21, with the release "Wavlake Exclusive" from Music Index.
 

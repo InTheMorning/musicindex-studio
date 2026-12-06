@@ -241,7 +241,7 @@ Recommendation: defect. Rename the tab "Feeds" to "Credits". The section "Where 
 
 Operator choice (2026-11-29): rename the tab to "Credits", after the human check of task 265.
 
-Done (2026-11-29): the tab label is "Credits" ([ADR 0277](../adr/0277-shell-and-navigation.md) item 93). The tab ID stays `feeds`.
+Done (2026-11-29): the tab label is "Credits" ([ADR 0277](../archive/adr/0277-shell-and-navigation.md) item 93). The tab ID stays `feeds`.
 
 ## Finding 21: one address has two names
 
@@ -361,7 +361,7 @@ Status: corrected. musicindex ADR 0108 R-CODE-1 to R-CODE-4 own the code colors,
 
 The operator asked on 2026-11-29 for tabs below the header of a track page, with the buttons `<` and `>`, as the release page has ([ADR 0157](../adr/0157-the-page-tabs-are-a-segmented-control.md)). With many credits, the sections below them are far down the page.
 
-Recommendation: improvement. Make mockups first. The sections and their sequence come from `crates/api/ui/pages.js` ([ADR 0277](../adr/0277-shell-and-navigation.md) items 61 to 70). Operator choice (2026-11-30): the recommendation, from a drawing. Status: decided in [ADR 0281](../adr/0281-a-track-page-has-tabs-and-the-profile-of-a-person-holds-its-values.md) items 1 to 6.
+Recommendation: improvement. Make mockups first. The sections and their sequence come from `crates/api/ui/pages.js` ([ADR 0277](../archive/adr/0277-shell-and-navigation.md) items 61 to 70). Operator choice (2026-11-30): the recommendation, from a drawing. Status: decided in [ADR 0281](../adr/0281-a-track-page-has-tabs-and-the-profile-of-a-person-holds-its-values.md) items 1 to 6.
 
 ## Finding 34: Review fills again a website that the user removed, and shows no line for it
 
@@ -389,7 +389,7 @@ Recommendation: decision needed, because it changes ADR 0278 item 30. The sheet 
 
 ## Finding 37: the website, the Nostr keys and the picture of a person are in the tab Credits
 
-On 2026-11-29 the operator asked to move the website, the Nostr keys and the picture of a person from the tab **Credits** to the tab **Profile**. Now the section "Credits" holds the field "Name", the usual role, "Pictures", "Websites", the fold of the credit names and the Nostr keys ([ADR 0278](../adr/0278-people.md) item 46). The tab **Profile** holds only three navigation rows and "Linked artist and label pages" ([ADR 0277](../adr/0277-shell-and-navigation.md) item 95). A new person, such as DuhLaurien, then shows a Profile with no picture, no website and no key.
+On 2026-11-29 the operator asked to move the website, the Nostr keys and the picture of a person from the tab **Credits** to the tab **Profile**. Now the section "Credits" holds the field "Name", the usual role, "Pictures", "Websites", the fold of the credit names and the Nostr keys ([ADR 0278](../adr/0278-people.md) item 46). The tab **Profile** holds only three navigation rows and "Linked artist and label pages" ([ADR 0277](../archive/adr/0277-shell-and-navigation.md) item 95). A new person, such as DuhLaurien, then shows a Profile with no picture, no website and no key.
 
 Since [ADR 0279](../adr/0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md), these values describe the person, and Review copies them into the credits. They are not values of one credit.
 
@@ -445,7 +445,7 @@ Operator choices of 2026-11-30, from mockups:
 - Item 4: during a retire, **Delete from File Host…** does not show. Only step 3 opens the delete, and **Move This Release…** stays. The row "Remove the file" of the sheet "What do you want to do?" becomes "Delete the file". The last sheet keeps the title "Delete the Feed File".
   - Status: built in task 271 (1b58e42). The operator check is open.
 
-[ADR 0284](../adr/0284-the-buttons-of-the-retire-block-are-on-their-steps.md) records items 1 to 4 and item 6. [Task 271](../tasks/studio-v1-task-271-the-buttons-of-the-retire-block-are-on-their-steps.md) built them.
+[ADR 0284](../archive/adr/0284-the-buttons-of-the-retire-block-are-on-their-steps.md) records items 1 to 4 and item 6. [Task 271](../tasks/studio-v1-task-271-the-buttons-of-the-retire-block-are-on-their-steps.md) built them.
 
 ## Finding 42: TestLabel left TestPublisher in the Catalog after its role changed
 
@@ -469,7 +469,7 @@ The operator also said that the operator removed TestLabel and TestPublisher fro
 
 Status: not a defect.
 
-Operator choice (2026-12-01): option 1, "Ask first", from a drawing. [ADR 0286](../adr/0286-a-role-change-that-moves-a-page-asks-first.md) owns the improvement. Status: decided. [Task 273](../tasks/studio-v1-task-273-a-role-change-that-moves-a-page-asks-first.md) builds it.
+Operator choice (2026-12-01): option 1, "Ask first", from a drawing. [ADR 0286](../archive/adr/0286-a-role-change-that-moves-a-page-asks-first.md) owns the improvement. Status: decided. [Task 273](../tasks/studio-v1-task-273-a-role-change-that-moves-a-page-asks-first.md) builds it.
 
 ## Findings 43 to 47: the Sara Jade tutorial walk
 
@@ -495,7 +495,7 @@ Status: corrected on 2026-12-02. `shouldAddTracksAfterNewRelease` in `crates/api
 
 ### Finding 45: Studio cannot bring the files of a copied release to the file host
 
-[ADR 0233](../adr/0233-each-add-form-finds-on-music-index-and-copies-the-found-feed.md) item 11 says that **Move This Release…** can copy the files after the make. In the walk, the move plan of the copy gave `nothing_to_move: true`. It gave the cause `not_in_library` for each audio file and the cover. Also, **Move This Release…** shows only when two file hosts are connected (`crates/api/ui/editor.js` near line 5810). The user must drop each audio file and each cover from the computer.
+[ADR 0233](../archive/adr/0233-each-add-form-finds-on-music-index-and-copies-the-found-feed.md) item 11 says that **Move This Release…** can copy the files after the make. In the walk, the move plan of the copy gave `nothing_to_move: true`. It gave the cause `not_in_library` for each audio file and the cover. Also, **Move This Release…** shows only when two file hosts are connected (`crates/api/ui/editor.js` near line 5810). The user must drop each audio file and each cover from the computer.
 
 For an artist who leaves a host such as Wavlake, the files are the primary part of the move. ADR 0287 item 26 offers a download of each file when the user adds a published feed, but a copy gets no such offer.
 
@@ -616,7 +616,7 @@ The card of a file host shows **Different addresses** for a feed that has an add
 
 The address in this row breaks inside a word at 390 px and at 761 px (musicindex ADR 0065 R-FIT-3). The element has no `data-fit-allow-break`. The row is in `crates/api/ui/app.js` near line 3236. Observed in the fit check.
 
-Recommendation: defect for the fit fault. Improvement for the text: say that the two addresses name the same folder when only `www` is different, and give one step. This needs an operator decision, because [ADR 0283](../adr/0283-feed-moves-and-retirement.md) item 8 gives the rule that compares the public addresses.
+Recommendation: defect for the fit fault. Improvement for the text: say that the two addresses name the same folder when only `www` is different, and give one step. This needs an operator decision, because [ADR 0283](../archive/adr/0283-feed-moves-and-retirement.md) item 8 gives the rule that compares the public addresses.
 
 Status of the fit fault: corrected on 2026-12-02. Each address of the card has `data-fit-allow-break`, also the address, the relays and the Blossom servers of an nsite card. A walk with a release build on the TJ data showed the row, and the fit check at 390 px and at 761 px gave no finding. Status of the text: Operator choice (2026-12-02): the recommendation, from a drawing. Status: decided in [ADR 0291](../adr/0291-a-copy-brings-its-files-and-names-the-values-of-its-source-host.md). Built in task 276c on 2026-12-03. A walk with a release build on the TJ data read the two doerfelverse.com addresses of "Come Back To Me". They gave the same file, and the card showed no row. With a recorded result "different_files", the row showed the feed address, the folder address and the step. The fit check at 390 px and at 761 px gave no finding.
 
@@ -679,7 +679,7 @@ Shared words (orchestrator, 2026-12-03): the text follows musicindex ADR 0085 R-
 
 Operator choice (2026-12-03): the notice names the feeds in music words and says that the person must do nothing. The button opens the changes of finding 64. Example without edits: "1 release and 1 page changed outside Studio. Studio now shows the new versions." with **What Changed**. Example with edits: "1 release changed outside Studio. Studio added the changes to your edits." The count words come from `kindsText`.
 
-Status: built. [Task 287](../tasks/studio-v1-task-287-the-start-notice-and-what-changed-outside-studio.md) builds it, with [ADR 0307](../adr/0307-the-start-notice-names-the-changes-from-outside-and-a-sheet-shows-them.md).
+Status: built. [Task 287](../tasks/studio-v1-task-287-the-start-notice-and-what-changed-outside-studio.md) builds it, with [ADR 0307](../archive/adr/0307-the-start-notice-names-the-changes-from-outside-and-a-sheet-shows-them.md).
 
 ### Finding 64: the list of the start notice names the feeds, but not their changes
 
@@ -691,13 +691,13 @@ Operator choice (2026-12-03): the recommendation. Each row of the list names the
 
 Operator choice (2026-12-04, drawing): as drawn. The notice gives **What Changed**. The sheet "What changed outside Studio" has one row for each feed, with the count of changes and the writer. A row opens a read-only sheet with the lines of a Review, before and after, and **Close**. It has no **Write**.
 
-Status: built. [Task 287](../tasks/studio-v1-task-287-the-start-notice-and-what-changed-outside-studio.md) builds it, with [ADR 0307](../adr/0307-the-start-notice-names-the-changes-from-outside-and-a-sheet-shows-them.md).
+Status: built. [Task 287](../tasks/studio-v1-task-287-the-start-notice-and-what-changed-outside-studio.md) builds it, with [ADR 0307](../archive/adr/0307-the-start-notice-names-the-changes-from-outside-and-a-sheet-shows-them.md).
 
 ### Finding 65: a page shows its release links in two places
 
 Observed on 2026-12-03 in the operator check of rc.35, on the artist page "HeyCitizen". The group **Releases** and the section "Linked releases" show the same three releases.
 
-The two show one list: the `podcast:remoteItem` links of the page. The group gives the cover, the facts and the drag handle. The section gives a position menu, **Remove**, **Change…** and **Add a Release**. Two controls change one sequence. [ADR 0282](../adr/0282-catalog-and-overview.md) item 118 keeps this as an open point.
+The two show one list: the `podcast:remoteItem` links of the page. The group gives the cover, the facts and the drag handle. The section gives a position menu, **Remove**, **Change…** and **Add a Release**. Two controls change one sequence. [ADR 0282](../archive/adr/0282-catalog-and-overview.md) item 118 keeps this as an open point.
 
 Recommendation: improvement. Keep one list, the group **Releases**. Its **…** menu gets the remove of the link and the change of the roles. The group gets a row for a link to a release that is not in the collection. Then remove the section "Linked releases". 
 
@@ -887,7 +887,7 @@ Status: built. [Task 279](../tasks/studio-v1-task-279-defects-of-the-rc35-check.
 
 Observed on 2026-12-03 in the operator check of rc.35, on a feed at `music.cancelbandcamp.com`. The sheet had three rows: "Put the feed on a different file host", "Take the feed out of the apps" with "The file stays. You can stop this later.", and "Delete the file" with "Music Index does not hold this feed." The operator asked how the second row can be correct when the third row is correct.
 
-Cause: the line of the third row gives the reason why Studio permits the delete ([ADR 0283](../adr/0283-feed-moves-and-retirement.md) items 98 to 102), not what the delete does. The retire of the second row writes "Hide from apps" (item 108), and that tells the other apps, such as Podcast Index, to remove the feed. Music Index does not hold this feed, but other apps can still hold it. Thus the two rows are both correct, but the texts do not say why. Also, item 98 gives the title "Remove the file", and the UI shows "Delete the file".
+Cause: the line of the third row gives the reason why Studio permits the delete ([ADR 0283](../archive/adr/0283-feed-moves-and-retirement.md) items 98 to 102), not what the delete does. The retire of the second row writes "Hide from apps" (item 108), and that tells the other apps, such as Podcast Index, to remove the feed. Music Index does not hold this feed, but other apps can still hold it. Thus the two rows are both correct, but the texts do not say why. Also, item 98 gives the title "Remove the file", and the UI shows "Delete the file".
 
 Recommendation: improvement. The line of the delete says what happens to the apps, for example "Apps that still list this feed lose it with no notice." When the feed is not retired, the sheet says that the retire tells the other apps first. Show drawings first. An ADR then changes ADR 0283 items 97 and 98.
 
@@ -935,13 +935,13 @@ Status: built. [Task 279](../tasks/studio-v1-task-279-defects-of-the-rc35-check.
 
 Observed on 2026-12-03 in the operator check of task 271, on the release "Retire Check".
 
-- The first row of "What do you want to do?" is "Put the feed on a different file host" ([ADR 0283](../adr/0283-feed-moves-and-retirement.md) item 96).
+- The first row of "What do you want to do?" is "Put the feed on a different file host" ([ADR 0283](../archive/adr/0283-feed-moves-and-retirement.md) item 96).
 - After **Take the feed out of the apps**, the head line of the Retire block said "Write the draft to start" (`retireHeadLine` in `crates/api/ui/feeddelete.js`). The text does not say that the person selects **Review** in the top bar to start.
 - Step 1 "The feed asks to be removed" had the done mark, with "Hide from apps is on in the draft." `retireSteps` gives the mark for the state `draft_only` as for `written`. No app knows about the retire before the write. This item is an observation of the main session.
 
 Operator choice (2026-12-03): the first row says "Move the feed to a different file host". The head line names **Review**, for example "Select Review to start". Step 1 also gets its own **Review** button before the write, in addition to the button of the top bar.
 
-Recommendation: improvement. Step 1 gets the done mark only after the write. Show a drawing first. An ADR then changes ADR 0283 item 96 and [ADR 0284](../adr/0284-the-buttons-of-the-retire-block-are-on-their-steps.md) item 4.
+Recommendation: improvement. Step 1 gets the done mark only after the write. Show a drawing first. An ADR then changes ADR 0283 item 96 and [ADR 0284](../archive/adr/0284-the-buttons-of-the-retire-block-are-on-their-steps.md) item 4.
 
 Operator choice (2026-12-03) for the text: the head line says "Review and write to start", and step 1 has **Review**. Step 1 also says "Not written yet." until the write.
 
@@ -953,7 +953,7 @@ Status: built. [Task 284](../tasks/studio-v1-task-284-the-retire-findings-of-the
 
 Observed on 2026-12-03 in the operator check of task 271. The retire of "Retire Check" was written at 3:30:03 PM, with a podping. Step 2 said "Music Index still holds this feed." with "Checked at 03:30:04 PM" and **Check Again**. Studio checked one second after the write, before Music Index could read the podping. The operator asked why a second check is necessary when the step says that Studio checked.
 
-Cause: Studio reads Music Index only when the page opens and when the person selects **Check Again** ([ADR 0283](../adr/0283-feed-moves-and-retirement.md) item 109). Music Index removes the entry only after it reads the new feed. The step does not say that Music Index needs time, or when to check again.
+Cause: Studio reads Music Index only when the page opens and when the person selects **Check Again** ([ADR 0283](../archive/adr/0283-feed-moves-and-retirement.md) item 109). Music Index removes the entry only after it reads the new feed. The step does not say that Music Index needs time, or when to check again.
 
 Recommendation: improvement. After a write of the retire, Studio checks again by itself at intervals for a limited time, and the step says so, for example "Music Index reads the feed after the podping. Studio checks again by itself." **Check Again** stays for a later visit. Show a drawing first. An ADR then changes ADR 0283 item 109.
 
@@ -989,7 +989,7 @@ The page of the deleted feed has more states that do not agree with the delete:
 
 The notice "The feed file of this release is deleted from its file host." with **Put the File Back** is correct.
 
-Recommendation: defect. After a delete, Review says that the file is deleted, and it offers **Put the File Back** ([ADR 0283](../adr/0283-feed-moves-and-retirement.md) items 122, 123 and 127). Examine first which state of the API gives the panel of a read-only feed.
+Recommendation: defect. After a delete, Review says that the file is deleted, and it offers **Put the File Back** ([ADR 0283](../archive/adr/0283-feed-moves-and-retirement.md) items 122, 123 and 127). Examine first which state of the API gives the panel of a read-only feed.
 
 Status: built. [Task 279](../tasks/studio-v1-task-279-defects-of-the-rc35-check.md) corrects it.
 
@@ -1047,7 +1047,7 @@ Status: built. [Task 286](../tasks/studio-v1-task-286-payments-tab-places-websit
 
 Observed on 2026-12-03 in the operator check of rc.33 steps 1 to 4. The operator gave "HeyCitizen's Test Album" the new label "Nathan Abbott". Overview then showed "Nathan Abbott › HeyCitizen" with 1 release and "Independent › HeyCitizen" with 2 releases. That is correct. The Catalog showed "HeyCitizen" only below "Labels › Nathan Abbott". The heading "Artists" was gone.
 
-Cause: [ADR 0282](../adr/0282-catalog-and-overview.md) item 44 makes a top row only of a feed with no feed above it. The label page now links the artist page, so the artist page is not a top row.
+Cause: [ADR 0282](../archive/adr/0282-catalog-and-overview.md) item 44 makes a top row only of a feed with no feed above it. The label page now links the artist page, so the artist page is not a top row.
 
 Operator choice (2026-12-03): the Catalog shows "HeyCitizen" two times: one time below the label for its one release there, and one time for its 2 independent releases, as Overview does.
 

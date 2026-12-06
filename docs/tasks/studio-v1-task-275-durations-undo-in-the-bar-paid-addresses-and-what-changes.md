@@ -2,7 +2,7 @@
 
 Plan: [Studio v1 phase plan](../plans/studio-v1-phase-plan.md).
 Source: [UI findings](../reviews/2026-11-23-ui-findings.md), findings 49, 54, 56 and 59.
-Decisions: [ADR 0290](../adr/0290-durations-from-the-files-undo-in-the-bar-paid-addresses-first-and-a-shorter-catalog-review.md). It changes [ADR 0273](../adr/0273-feed-check-and-issues.md) (the row `no_duration`), [ADR 0282](../adr/0282-catalog-and-overview.md) items 95 and 97, and [ADR 0207](../adr/0207-recipients-change-sets-and-wallets.md) item 40.
+Decisions: [ADR 0290](../adr/0290-durations-from-the-files-undo-in-the-bar-paid-addresses-first-and-a-shorter-catalog-review.md). It changes [ADR 0273](../archive/adr/0273-feed-check-and-issues.md) (the row `no_duration`), [ADR 0282](../archive/adr/0282-catalog-and-overview.md) items 95 and 97, and [ADR 0207](../adr/0207-recipients-change-sets-and-wallets.md) item 40.
 
 Status: done. Packet 275a is in c2236f0, packet 275b is in 44ff818, packet 275c is in 9844e71, and packet 275d is in the next commit.
 

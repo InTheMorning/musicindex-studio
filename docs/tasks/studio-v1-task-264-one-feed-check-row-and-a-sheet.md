@@ -1,7 +1,7 @@
 # Studio v1 Task 264: One Feed Check Row And A Sheet
 
 Plan: [Studio v1 phase plan](../plans/studio-v1-phase-plan.md).
-Decision: [ADR 0275](../adr/0275-a-page-has-one-feed-check-row-and-the-findings-open-in-a-sheet.md) items 1 to 21.
+Decision: [ADR 0275](../archive/adr/0275-a-page-has-one-feed-check-row-and-the-findings-open-in-a-sheet.md) items 1 to 21.
 Source: [UI load pilot](../research/2026-11-29-ui-load-pilot/README.md), problem 1 and the section "Operator Choices Of Step 4".
 
 Status: packets 264a and 264b are built. The visual checks passed.

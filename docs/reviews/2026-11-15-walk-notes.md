@@ -23,7 +23,7 @@ Facts:
     - The line "No announcement. No index learns about this write until it reads the feed by itself." when the check box is off.
     - The cause of no announcement, when the feed has no public address or the write deletes the feed file. The sheet shows no check box in these two conditions.
 
-Decided: Note 9 gives the selection. The operator deleted ADR 0208, ADR 0209 and ADR 0210 on 2026-11-15, and the ADR that owns each area states their live rules. [ADR 0255](../adr/0255-publisher-feeds-announcements-and-show-grants.md) item 19 has no row **Announce**.
+Decided: Note 9 gives the selection. The operator deleted ADR 0208, ADR 0209 and ADR 0210 on 2026-11-15, and the ADR that owns each area states their live rules. [ADR 0255](../archive/adr/0255-publisher-feeds-announcements-and-show-grants.md) item 19 has no row **Announce**.
 
 ### Note 2: The Desktop App Asks For The Passphrase At Each Start
 
@@ -149,7 +149,7 @@ Operator choice: remove the row **Announce**, and put the check box at the right
 
 Operator choice, from the questionnaire of 2026-11-15, from drawings: "Box only". The footer shows only the check box. The address and the time of the send go. When no podping is possible, a line with the cause shows in the position of the check box.
 
-Decided: [ADR 0255](../adr/0255-publisher-feeds-announcements-and-show-grants.md) item 19 gives the selection, and the review sheet shows it. `announceSkipLine` in `crates/api/ui/announce.js` gives the line with the cause.
+Decided: [ADR 0255](../archive/adr/0255-publisher-feeds-announcements-and-show-grants.md) item 19 gives the selection, and the review sheet shows it. `announceSkipLine` in `crates/api/ui/announce.js` gives the line with the cause.
 
 ### Note 10: One Row In Review For "Hide From Apps"
 

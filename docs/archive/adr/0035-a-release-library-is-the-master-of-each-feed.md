@@ -4,7 +4,7 @@
 - Date: 2026-10-23
 - Owner: operator
 - Changed by: [ADR 0055](0055-the-server-shell-user-folders-sessions-and-the-vault-window.md) item 3 answers item 4: the server keeps the library of each user in the user folder.
-- Changed by: [ADR 0283](../../adr/0283-feed-moves-and-retirement.md) item 22, on 2026-12-01. It restates the change of the archived [ADR 0067](0067-a-read-only-feed-opens-in-the-editor.md) item 8 of 2026-10-27. A move from a read-only feed sets no redirect and writes no pointer file. Items 19 and 20 do not apply to that move.
+- Changed by: [ADR 0283](0283-feed-moves-and-retirement.md) item 22, on 2026-12-01. It restates the change of the archived [ADR 0067](0067-a-read-only-feed-opens-in-the-editor.md) item 8 of 2026-10-27. A move from a read-only feed sets no redirect and writes no pointer file. Items 19 and 20 do not apply to that move.
 
 - Changed by: [ADR 0105](0105-a-public-server-holds-no-assets.md), for a server with `--hold-assets off`. Item 2: the host is the master of each file.
 
@@ -48,7 +48,7 @@ The operator answered twelve questions in three rounds. This ADR records the ans
 ### Writes To Hosts
 
 14. Each upload, replacement and deletion on a host is in the diff. It occurs only with the approved write ([ADR 0007](../../adr/0007-draft-diff-write-and-announce.md)).
-15. The write puts the uploads first, then the feed XML, then the deletions. A deletion occurs only after the new feed is written and its new addresses are reachable ([ADR 0283](../../adr/0283-feed-moves-and-retirement.md) item 152).
+15. The write puts the uploads first, then the feed XML, then the deletions. A deletion occurs only after the new feed is written and its new addresses are reachable ([ADR 0283](0283-feed-moves-and-retirement.md) item 152).
 16. Studio does not write over a file on a host. When a library file changes, Studio uploads it with a new name. The new name has the first 8 hexadecimal characters of the SHA-256 of the file before the extension, for example `01 Song.3f9a2c1d.mp3`. The first upload of a file keeps its name. It changes the address in the feed. After the write of the feed, it deletes the file that was there before.
 17. Studio deletes a file on a host only when no feed of the library refers to its address.
 
@@ -94,7 +94,7 @@ When Phase 7 implements this ADR, these rules change:
 ## Consequences
 
 - The library needs disk space for each audio file that the user downloads.
-- A move of a file to a different host becomes a change of its placement. The file moves of [ADR 0283](../../adr/0283-feed-moves-and-retirement.md) item 4 use this method.
+- A move of a file to a different host becomes a change of its placement. The file moves of [ADR 0283](0283-feed-moves-and-retirement.md) item 4 use this method.
 - A feed on a host that Studio cannot write, such as Wavlake, can go to a different host. That is a move of the feed file, with `itunes:new-feed-url` ([ADR 0008](../../adr/0008-feed-types-and-feed-identity.md)).
 
 ## Invariants

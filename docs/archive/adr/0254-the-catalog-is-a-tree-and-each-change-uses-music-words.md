@@ -1,4 +1,4 @@
-> Archived: superseded by [ADR 0282](../../adr/0282-catalog-and-overview.md) on 2026-11-30. ADR 0282 restates each live rule of this ADR. Its item map gives the new item of each item.
+> Archived: superseded by [ADR 0282](0282-catalog-and-overview.md) on 2026-11-30. ADR 0282 restates each live rule of this ADR. Its item map gives the new item of each item.
 
 # ADR 0254: The Catalog Is A Tree, And Each Change Uses Music Words
 
@@ -26,7 +26,7 @@
 - Changes: [ADR 0221](0221-the-welcome-page-and-the-first-steps.md) item 8. The page of a new label has no row "Find an artist that is online" (item 46).
 - Changes: [ADR 0239](0239-the-panel-holds-the-content-and-the-page-has-tabs.md) item 4. The panel shows the tree for a publisher feed. Only a release and a playlist have an outline (item 7).
 - Uses: [ADR 0253](0253-the-roles-of-a-feed-and-of-each-link.md) items 7, 11, 15, 16 and 20 to 23 for the roles, the levels and the word "Publisher". [ADR 0207](../../adr/0207-recipients-change-sets-and-wallets.md) items 24 to 33 for a change set. [ADR 0227](../../adr/0227-undo-and-redo.md) for Undo.
-- Uses: [ADR 0233](../../adr/0233-each-add-form-finds-on-music-index-and-copies-the-found-feed.md) items 2 to 14 for a search on Music Index. [ADR 0261](../../adr/0261-one-add-menu-the-parent-of-a-new-release-and-the-check-after-rc29.md) items 1 to 3 and 5 for the menu **＋ Add** and the forms.
+- Uses: [ADR 0233](0233-each-add-form-finds-on-music-index-and-copies-the-found-feed.md) items 2 to 14 for a search on Music Index. [ADR 0261](../../adr/0261-one-add-menu-the-parent-of-a-new-release-and-the-check-after-rc29.md) items 1 to 3 and 5 for the menu **＋ Add** and the forms.
 - Uses: [ADR 0089](0089-the-left-panel-shows-the-art-of-each-publisher-feed.md) for the art of a row, and [ADR 0259](../../adr/0259-studio-checks-each-feed-and-the-left-panel-marks-its-state.md) items 14, 15 and 17 for the marks. [ADR 0090](0090-studio-names-the-feeds-that-it-does-not-edit.md) item 2 for "Other feeds". [ADR 0065](../../adr/0065-the-core-applies-each-feed-rule.md) for the rules that the core applies.
 - Uses: musicindex ADR 0080 R-LIST-2 and R-LIST-3 items 1 to 4 for the drag handle and the drop marks of item 38.
 - Uses: Stophammer ADR 0069 §"A direct link between a label feed and an artist feed" (rejected).

@@ -4,32 +4,32 @@
 - Date: 2026-11-29
 - Owner: operator
 - Accepted: 2026-11-29. The operator accepted the consolidation rule of each changed decision (global decision of 2026-11-14, musicindex-research `d6836ee`). On 2026-11-29 the operator selected the consolidation of area 11 before the change of a person tab. This ADR makes no new decision. It restates each live rule of the ADRs that it supersedes, with each change from a subsequent ADR.
-- Operator choice: 2026-11-29, for finding 20 of the [UI findings](../reviews/2026-11-23-ui-findings.md). The person tab "Feeds" has the label "Credits", because the row "Credits" of Profile opens it (item 93). The tab ID stays `feeds`.
-- Changed by: [ADR 0280](0280-a-people-value-is-a-proposal-and-a-changed-field-shows-its-change.md) item 15, on 2026-11-29. Item 80: the pencil uses the color `changed` of musicindex ADR 0105, not `--accent`.
-- Changed by: [ADR 0281](0281-a-track-page-has-tabs-and-the-profile-of-a-person-holds-its-values.md) items 2, 6, 17 and 18, on 2026-11-30. Item 49: a track page has tabs. Item 52: `pages.js` gives the tabs of a track page. Items 93 and 94: the tab **Profile** holds the pictures, the websites and the Nostr keys, and the head does not list the keys.
-- Changed by: [ADR 0301](0301-a-changed-field-has-an-undo-button.md) item 7, on 2026-12-03. Item 80: a changed tab shows the count of musicindex ADR 0113 R-UNDO-2, not a pencil.
-- Supersedes: [ADR 0017](../archive/adr/0017-local-api-access.md), Access To The Local API.
-- Supersedes: [ADR 0029](../archive/adr/0029-editor-pages-toolbar-and-three-levels.md), Editor Pages, The Toolbar And Three Background Levels.
-- Supersedes: [ADR 0069](../archive/adr/0069-the-outline-head-opens-the-feed-page.md), The Outline Head Opens The Feed Page.
-- Supersedes: [ADR 0071](../archive/adr/0071-settings-is-a-destination-and-each-page-orders-its-sections-by-tier.md), Settings Is A Destination, And Each Page Orders Its Sections By Tier.
-- Supersedes: [ADR 0092](../archive/adr/0092-file-hosts-and-the-destination-icons.md), File Hosts And The Destination Icons.
-- Supersedes: [ADR 0124](../archive/adr/0124-the-desktop-app-is-a-tauri-window-on-the-local-api.md), The Desktop App Is A Tauri Window On The Local API.
-- Supersedes: [ADR 0166](../archive/adr/0166-settings-has-tabs-and-one-save-bar.md), Settings Has Tabs And One Save Bar.
-- Supersedes: [ADR 0225](../archive/adr/0225-the-first-tab-of-a-release-is-release.md), The First Tab Of A Release Is Release.
-- Supersedes: [ADR 0226](../archive/adr/0226-the-typed-start-folder-the-program-name-the-root-order-and-person-tabs.md), The Typed Start Folder, The Program Name, The Root Order And Person Tabs.
-- Supersedes: [ADR 0239](../archive/adr/0239-the-panel-holds-the-content-and-the-page-has-tabs.md), The Panel Holds The Content And The Page Has Tabs.
-- Supersedes: [ADR 0241](../archive/adr/0241-sign-out-and-switch-collection-are-rows-of-the-panel-footer.md), Sign Out And Switch Collection Are Rows Of The Panel Footer.
-- Changes: [ADR 0002](0002-rust-core-json-api-browser-ui.md) item 4, the form of the Tauri shell. The desktop shell is a Tauri window on the local API (items 103 to 131).
-- Changes: [ADR 0010](0010-studio-uses-the-afterglow-direction.md) item 1, for the editor page. The editor page of a feed has a compact header, not the detail hero (item 54).
-- Changes: [ADR 0216](0216-the-linux-packages-of-the-desktop-app.md) item 1 and its consequence on the binary name. The installed program is `musicindex-studio-desktop` (items 101 and 102).
+- Operator choice: 2026-11-29, for finding 20 of the [UI findings](../../reviews/2026-11-23-ui-findings.md). The person tab "Feeds" has the label "Credits", because the row "Credits" of Profile opens it (item 93). The tab ID stays `feeds`.
+- Changed by: [ADR 0280](../../adr/0280-a-people-value-is-a-proposal-and-a-changed-field-shows-its-change.md) item 15, on 2026-11-29. Item 80: the pencil uses the color `changed` of musicindex ADR 0105, not `--accent`.
+- Changed by: [ADR 0281](../../adr/0281-a-track-page-has-tabs-and-the-profile-of-a-person-holds-its-values.md) items 2, 6, 17 and 18, on 2026-11-30. Item 49: a track page has tabs. Item 52: `pages.js` gives the tabs of a track page. Items 93 and 94: the tab **Profile** holds the pictures, the websites and the Nostr keys, and the head does not list the keys.
+- Changed by: [ADR 0301](../../adr/0301-a-changed-field-has-an-undo-button.md) item 7, on 2026-12-03. Item 80: a changed tab shows the count of musicindex ADR 0113 R-UNDO-2, not a pencil.
+- Supersedes: [ADR 0017](0017-local-api-access.md), Access To The Local API.
+- Supersedes: [ADR 0029](0029-editor-pages-toolbar-and-three-levels.md), Editor Pages, The Toolbar And Three Background Levels.
+- Supersedes: [ADR 0069](0069-the-outline-head-opens-the-feed-page.md), The Outline Head Opens The Feed Page.
+- Supersedes: [ADR 0071](0071-settings-is-a-destination-and-each-page-orders-its-sections-by-tier.md), Settings Is A Destination, And Each Page Orders Its Sections By Tier.
+- Supersedes: [ADR 0092](0092-file-hosts-and-the-destination-icons.md), File Hosts And The Destination Icons.
+- Supersedes: [ADR 0124](0124-the-desktop-app-is-a-tauri-window-on-the-local-api.md), The Desktop App Is A Tauri Window On The Local API.
+- Supersedes: [ADR 0166](0166-settings-has-tabs-and-one-save-bar.md), Settings Has Tabs And One Save Bar.
+- Supersedes: [ADR 0225](0225-the-first-tab-of-a-release-is-release.md), The First Tab Of A Release Is Release.
+- Supersedes: [ADR 0226](0226-the-typed-start-folder-the-program-name-the-root-order-and-person-tabs.md), The Typed Start Folder, The Program Name, The Root Order And Person Tabs.
+- Supersedes: [ADR 0239](0239-the-panel-holds-the-content-and-the-page-has-tabs.md), The Panel Holds The Content And The Page Has Tabs.
+- Supersedes: [ADR 0241](0241-sign-out-and-switch-collection-are-rows-of-the-panel-footer.md), Sign Out And Switch Collection Are Rows Of The Panel Footer.
+- Changes: [ADR 0002](../../adr/0002-rust-core-json-api-browser-ui.md) item 4, the form of the Tauri shell. The desktop shell is a Tauri window on the local API (items 103 to 131).
+- Changes: [ADR 0010](../../adr/0010-studio-uses-the-afterglow-direction.md) item 1, for the editor page. The editor page of a feed has a compact header, not the detail hero (item 54).
+- Changes: [ADR 0216](../../adr/0216-the-linux-packages-of-the-desktop-app.md) item 1 and its consequence on the binary name. The installed program is `musicindex-studio-desktop` (items 101 and 102).
 - Uses: [ADR 0258](0258-the-shell-and-the-editor-pages.md) for the destinations, the narrow stack, the bar of a narrow window and the start values of the page sequences. [ADR 0295](0295-catalog-and-overview.md) item 51 for "‹ Catalog". [ADR 0295](0295-catalog-and-overview.md) items 27, 28 and 42 for Overview and the panel sequence.
-- Uses: [ADR 0278](0278-people.md) items 36 and 44 for the bottom group and the sections of a person. [ADR 0272](0272-add-to-a-person-write-the-key-and-start-with-what-studio-found.md) items 10 and 11 for the tab Profile. [ADR 0242](0242-the-collection-row-of-the-footer-opens-switch-collection.md) for the collection row and its sheet.
-- Uses: [ADR 0157](0157-the-page-tabs-are-a-segmented-control.md) items 1 and 2 and [ADR 0197](0197-the-tabs-and-the-field-rows-follow-the-editor-column.md) for the look of the tabs and the field rows. [ADR 0302](0302-feed-check.md) item 19 for the tab sequences. [ADR 0227](0227-undo-and-redo.md) items 2 and 9 for Undo and Redo. [ADR 0295](0295-catalog-and-overview.md) item 96 for the bar of a change set.
-- Uses: [ADR 0110](0110-a-connected-app-signs-each-request-with-its-own-key.md) items 12 to 16 and [ADR 0303](0303-publisher-feeds-announcements-and-show-grants.md) item 44 for the `/app/v1/` routes. [ADR 0287](0287-library-and-file-operations.md) item 55 for the folder dialog. [ADR 0149](0149-the-desktop-app-has-many-collections.md) for the collections of the desktop app.
-- Uses: [ADR 0016](0016-ui-without-a-build-step.md), [ADR 0058](0058-grant-vaults-and-connected-apps-on-the-server.md), [ADR 0059](0059-uploads-in-parts-and-the-home-screen-app.md), [ADR 0062](0062-a-file-picker-for-each-file-field.md), [ADR 0116](0116-the-page-of-a-person-has-save-and-discard.md) items 8 and 10, and [ADR 0259](0259-studio-checks-each-feed-and-the-left-panel-marks-its-state.md) item 15.
+- Uses: [ADR 0278](../../adr/0278-people.md) items 36 and 44 for the bottom group and the sections of a person. [ADR 0272](../../adr/0272-add-to-a-person-write-the-key-and-start-with-what-studio-found.md) items 10 and 11 for the tab Profile. [ADR 0242](../../adr/0242-the-collection-row-of-the-footer-opens-switch-collection.md) for the collection row and its sheet.
+- Uses: [ADR 0157](../../adr/0157-the-page-tabs-are-a-segmented-control.md) items 1 and 2 and [ADR 0197](../../adr/0197-the-tabs-and-the-field-rows-follow-the-editor-column.md) for the look of the tabs and the field rows. [ADR 0302](../../adr/0302-feed-check.md) item 19 for the tab sequences. [ADR 0227](../../adr/0227-undo-and-redo.md) items 2 and 9 for Undo and Redo. [ADR 0295](0295-catalog-and-overview.md) item 96 for the bar of a change set.
+- Uses: [ADR 0110](../../adr/0110-a-connected-app-signs-each-request-with-its-own-key.md) items 12 to 16 and [ADR 0303](../../adr/0303-publisher-feeds-announcements-and-show-grants.md) item 44 for the `/app/v1/` routes. [ADR 0287](../../adr/0287-library-and-file-operations.md) item 55 for the folder dialog. [ADR 0149](../../adr/0149-the-desktop-app-has-many-collections.md) for the collections of the desktop app.
+- Uses: [ADR 0016](../../adr/0016-ui-without-a-build-step.md), [ADR 0058](../../adr/0058-grant-vaults-and-connected-apps-on-the-server.md), [ADR 0059](../../adr/0059-uploads-in-parts-and-the-home-screen-app.md), [ADR 0062](../../adr/0062-a-file-picker-for-each-file-field.md), [ADR 0116](../../adr/0116-the-page-of-a-person-has-save-and-discard.md) items 8 and 10, and [ADR 0259](../../adr/0259-studio-checks-each-feed-and-the-left-panel-marks-its-state.md) item 15.
 - Uses: musicindex ADR 0022 (the shared Lucide icons), musicindex ADR 0032 R-DOT-1 (the type dot) and musicindex ADR 0059 R-SET-1 to R-SET-5 (the layout of Settings).
 - Uses: musicindex ADR 0068 R-ICON-1 (the icon size), musicindex ADR 0080 (the shared shell) and musicindex ADR 0085 R-CASE-1 (title case on a button).
-- Source: the [Tauri desktop shell research](../research/2026-11-03-tauri-desktop-shell-research.md), the [human check of rc.27](../reviews/2026-11-19-rc27-human-check.md) and the [findings of local use](../reviews/2026-11-06-local-use-findings.md).
+- Source: the [Tauri desktop shell research](../../research/2026-11-03-tauri-desktop-shell-research.md), the [human check of rc.27](../../reviews/2026-11-19-rc27-human-check.md) and the [findings of local use](../../reviews/2026-11-06-local-use-findings.md).
 
 ## Context
 
@@ -47,7 +47,7 @@ ADR 0029 item 16 puts each label of a sheet above its field at 760 px or less. A
 
 ### Access To The Local API
 
-Items 1 to 13 apply to the local mode. The server shell uses sign-in sessions ([ADR 0004](0004-server-sign-in-with-nostr-or-email.md)).
+Items 1 to 13 apply to the local mode. The server shell uses sign-in sessions ([ADR 0004](../../adr/0004-server-sign-in-with-nostr-or-email.md)).
 
 1. In local mode, the API listens only on a loopback address.
 2. At each start, the API makes a random access token of 32 bytes.
@@ -104,7 +104,7 @@ Items 1 to 13 apply to the local mode. The server shell uses sign-in sessions ([
 ### The Editor Bar
 
 33. The bar at the top of the editor stays in view when the page scrolls. It shows the draft status, a "Versions" button and a "Review" button at all times. **Undo** and **Redo** are at the left of the draft status (ADR 0227 item 2). While a change set is open, the bar shows "{N} changes not written", and **Review** opens the Review of the change set (ADR 0295 items 96 and 97). At 760 px or less, the bar of a feed has two rows (ADR 0258 item 12).
-34. "Review" opens a sheet with the diff. The sheet has **Discard the Draft** and **Write to the File Host**. The write rule of [ADR 0007](0007-draft-diff-write-and-announce.md) does not change.
+34. "Review" opens a sheet with the diff. The sheet has **Discard the Draft** and **Write to the File Host**. The write rule of [ADR 0007](../../adr/0007-draft-diff-write-and-announce.md) does not change.
 35. "Versions" opens a sheet with the snapshots and **Put in the Draft**.
 36. The editor page has no Changes panel and no Earlier versions panel.
 37. The user can see the draft status, "Versions" and "Review" at all scroll positions and at all widths. This rule is situational, until a decision replaces this layout.
@@ -136,7 +136,7 @@ Items 1 to 13 apply to the local mode. The server shell uses sign-in sessions ([
 ### The Editor Pages
 
 53. The value routes of a track are a section of the track page. They are not in a disclosure group.
-54. The editor page of a feed has a compact header: the cover, the type, the title, the feed address and **Read Again**. The feed facts are a collapsed row. The read-only view keeps the large hero ([ADR 0299](0299-feed-moves-and-retirement.md) item 15).
+54. The editor page of a feed has a compact header: the cover, the type, the title, the feed address and **Read Again**. The feed facts are a collapsed row. The read-only view keeps the large hero ([ADR 0299](../../adr/0299-feed-moves-and-retirement.md) item 15).
 
 ### Background Levels
 
@@ -146,7 +146,7 @@ Items 1 to 13 apply to the local mode. The server shell uses sign-in sessions ([
     - level 3: an open entry in a group.
 56. Each level changes the fill only. A border does not identify a level. Thin separators divide the rows of a group.
 57. A text field has a fill and no border. A field is not a level.
-58. Studio has three tokens for the levels. The dark values are the values of `--bg`, `--surface` and `--surface2`. The light values are `#f2f2f7`, `#ffffff` and `#f2f2f7`. The tokens from `search.html` do not change ([ADR 0010](0010-studio-uses-the-afterglow-direction.md)).
+58. Studio has three tokens for the levels. The dark values are the values of `--bg`, `--surface` and `--surface2`. The light values are `#f2f2f7`, `#ffffff` and `#f2f2f7`. The tokens from `search.html` do not change ([ADR 0010](../../adr/0010-studio-uses-the-afterglow-direction.md)).
 59. At 760 px or less, a sheet comes up from the bottom of the screen. The position of each label follows ADR 0197 items 6 and 8.
 60. The editor uses at most three background levels. A level changes the fill only. This rule is durable.
 
@@ -252,7 +252,7 @@ Items 1 to 13 apply to the local mode. The server shell uses sign-in sessions ([
 112. A second start of the app shows the window of the first one, through the single instance plugin. No second API starts. Each desktop shell also locks a file in its data folder at its start. When a different shell holds that lock, the start stops with the message "Studio is already running." The lock works with no D-Bus. It also applies to `studio-desktop`.
 113. The app uses the data folder of `studio-desktop`: `directories::ProjectDirs::from("", "", "musicindex-studio")` and `data_local_dir()`. A user of the archive keeps the collection and the vault. The data folder holds each collection in `collections/{folder}/` (ADR 0149 items 1 to 3).
 114. The name is "Music Index Studio", the publisher is "Music Index", and the identifier is `org.musicindex.studio`. The identifier does not change after the first installer.
-115. The release keeps the five archives of `studio-desktop`, and adds the Tauri installers: AppImage, DEB and RPM on Linux, DMG on macOS, MSI on Windows. A Flatpak waits ([distribution plan](../plans/distribution-phase-plan.md)).
+115. The release keeps the five archives of `studio-desktop`, and adds the Tauri installers: AppImage, DEB and RPM on Linux, DMG on macOS, MSI on Windows. A Flatpak waits ([distribution plan](../../plans/distribution-phase-plan.md)).
 116. The first installers are not signed. The macOS app has an ad-hoc signature with no identity, because Apple Silicon needs a signature on an app from the internet. The release notes tell the user how to open an unsigned app on macOS and on Windows.
 117. The first installers have no updater. The user installs a new version over the old one. The updater needs a decision with its key and its recovery test.
 118. When no work runs, "Quit" ends the app immediately and shows no dialog.

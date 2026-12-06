@@ -1,4 +1,4 @@
-> Archived: superseded by [ADR 0282](../../adr/0282-catalog-and-overview.md) on 2026-11-30. ADR 0282 restates each live rule of this ADR. Its item map gives the new item of each item.
+> Archived: superseded by [ADR 0282](0282-catalog-and-overview.md) on 2026-11-30. ADR 0282 restates each live rule of this ADR. Its item map gives the new item of each item.
 
 # ADR 0243: A Move Is A Change Set, And A Level Gathers Its Pages
 

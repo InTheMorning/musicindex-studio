@@ -2,7 +2,7 @@
 
 Plan: [Studio v1 phase plan](../plans/studio-v1-phase-plan.md).
 Source: findings 63 and 64 of the [UI findings](../reviews/2026-11-23-ui-findings.md).
-Decision: [ADR 0307](../adr/0307-the-start-notice-names-the-changes-from-outside-and-a-sheet-shows-them.md). Each item number below is an item of ADR 0307, unless the text names a different record.
+Decision: [ADR 0307](../archive/adr/0307-the-start-notice-names-the-changes-from-outside-and-a-sheet-shows-them.md). Each item number below is an item of ADR 0307, unless the text names a different record.
 
 Status: done. Each packet is done. The walk of 2026-12-04 checked the notice, the sheet "What changed outside Studio", the read-only sheet and a record with no earlier copy, in Light and in Dark at 1280 px and 390 px. The walk data has no local file host, so a fetch patch gave the answers of the outside check, the start step and the records. Rust tests prove the records and the routes. [ADR 0315](../adr/0315-only-a-conflict-from-outside-gives-a-notice.md) removed the notice, the sheets and the records in task 295. Thus the operator check of this task has no object.
 

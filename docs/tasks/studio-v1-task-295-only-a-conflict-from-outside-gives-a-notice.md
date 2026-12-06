@@ -3,7 +3,12 @@
 Plan: [Studio v1 phase plan](../plans/studio-v1-phase-plan.md).
 Decision: [ADR 0315](../adr/0315-only-a-conflict-from-outside-gives-a-notice.md). Source: finding 119 of [the UI findings](../reviews/2026-11-23-ui-findings.md).
 
-Status: open.
+Status: done. The main session did the visual walk with the real `studio-desktop` binary and a local file host. After a take, Overview has no notice and no tile mark. The notice with **Show the List** shows in Light, in Dark and at 390 px.
+
+Main-session corrections:
+
+- After a take with the result `taken`, the feed list did not load again, so the tile kept the old title. `useOutsideChecks` now calls `onListChanged` after `taken` and `merged`. A Node test in `outsidecheck.test.mjs` is the guard.
+- The grep of criterion 3 also finds the start step `take_outside_change`, a variable in `page_change.rs` and the button **Show What Changed** of the conflict notice (ADR 0269). Each stays by ADR 0315 item 7 or by ADR 0269.
 
 ## Base components
 

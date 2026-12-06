@@ -40,7 +40,7 @@ const settingsHistory = makeHistory();
 import { PeoplePage, PersonPage, CheckPage, WalletPage, PersonArt, useLookup, useReviewFindings, ReviewPanels, ReviewCorrectSheet } from './peoplepages.js';
 import { deletedNotice } from './feeddelete.js';
 import { addressParts } from './breaks.js';
-import { addressDifferenceRows, OUTSIDE_LIMIT, OUTSIDE_SETTING_LABEL, OUTSIDE_SETTING_HINT, NOT_SAVED_MARK, notWrittenPages, outsideMark, outsideNotice, noticeCheck, readOnlyHostNotice, indexNotice, releaseMusicIndexLink, moveNotice, moveAgainDelay, writeNotice, writeWaitView, nextNoticeLoad, eachLimited, panelSet, stateMark, feedsToCheck, newerStudioNotice, startNotice, startsNow, outsideChangeRow, outsideChangeSheetTitle } from './outsidecheck.js';
+import { addressDifferenceRows, OUTSIDE_LIMIT, OUTSIDE_SETTING_LABEL, OUTSIDE_SETTING_HINT, NOT_SAVED_MARK, notWrittenPages, outsideMark, outsideNotice, noticeCheck, readOnlyHostNotice, indexNotice, releaseMusicIndexLink, moveNotice, moveAgainDelay, writeNotice, writeWaitView, nextNoticeLoad, eachLimited, panelSet, stateMark, feedsToCheck, newerStudioNotice, startNotice, startsNow } from './outsidecheck.js';
 import { collectionMark, collectionRow, collectionSectionActions, collectionSheet, collectionAction, switchCollectionRows, CLOSED_EXPORT_HINT, COLLECTIONS_HINT, OPENING_TEXT } from './collectionlist.js';
 import { localInputToIso, isoToLocalInput, zoneHint, nowInput, unreadDateHint, splitLocalInput, joinLocalInput, hourOptions, minuteOptions } from './datetime.js';
 import { durationText, readDuration, DURATION_ERROR, unreadDurationHint } from './duration.js';
@@ -4435,9 +4435,6 @@ function GroupPage({ feeds, connectors, marked, group, changedFeeds, onOpen, cat
 function OverviewPage({ feeds, connectors, marked, filter, query, changedFeeds, onChange, onOpen, onAddedFeed, onConnect, catalogSet, catalogUndo }) {
   const { results: outside, takes = {} } = useContext(OutsideContext);
   const [outsideList, setOutsideList] = useState(false);
-  const [whatChanged, setWhatChanged] = useState(false);
-  const [outsideRecords, setOutsideRecords] = useState(null);
-  const [outsideRecord, setOutsideRecord] = useState(null);
   const notice = startNotice(feeds, takes);
   const [adding, setAdding] = useState(null);
   if (showWelcome(feeds)) return html`<${WelcomePage} connectors=${connectors} feeds=${feeds} onAdded=${onAddedFeed} />`;
@@ -4491,9 +4488,6 @@ function OverviewPage({ feeds, connectors, marked, filter, query, changedFeeds, 
         <div class="releases-tools"><${AddMenu} release=${more} head=${null} from=${undefined} onOpenForm=${setAdding} /></div>
       </div>
       ${model.countsText && html`<p class="overview-counts">${model.countsText}</p>`}
-      ${notice?.completedText && html`<div class="notice outside-banner" role="status"><p>${notice.completedText}</p>
-        <div class="actions"><button class="button" type="button" onClick=${async () => { const answer = await api('/outside/changes'); setOutsideRecords(answer.changes || []); setWhatChanged(true); }}>What Changed</button></div>
-      </div>`}
       ${notice?.chooseText && html`<div class="notice warning outside-banner" role="status"><strong><${Icon} name="alert" />${notice.chooseText}</strong>
         <div class="actions"><button class="button" type="button" onClick=${() => setOutsideList(true)}>Show the List</button></div>
       </div>`}
@@ -4518,8 +4512,6 @@ function OverviewPage({ feeds, connectors, marked, filter, query, changedFeeds, 
     ${adding && html`<${AddFeedRowSheet} open=${adding.open} connectors=${connectors} feeds=${feeds}
       start=${adding.start} onAdded=${addedRelease} onConnect=${onConnect} onClose=${() => setAdding(null)} />`}
     ${outsideList && html`<${ChangedFeedsSheet} feeds=${notice?.choose || []} onOpen=${(feed) => { setOutsideList(false); onOpen({ name: 'feed', id: feed.id }); }} onClose=${() => setOutsideList(false)} />`}
-    ${whatChanged && html`<${OutsideListSheet} changes=${outsideRecords || []} onOpen=${(change) => { setWhatChanged(false); setOutsideRecord(change); }} onClose=${() => setWhatChanged(false)} />`}
-    ${outsideRecord && html`<${OutsideChangeSheet} change=${outsideRecord} onClose=${() => setOutsideRecord(null)} />`}
   </div>`;
 }
 
@@ -4530,31 +4522,6 @@ function ChangedFeedsSheet({ feeds, onOpen, onClose }) {
   return html`<dialog ref=${ref} class="sheet small" aria-labelledby="changed-feeds-title" onClose=${onClose}>
     <header><h2 id="changed-feeds-title">Changed Feeds</h2><button class="button quiet icon-button" type="button" aria-label="Close" onClick=${() => ref.current.close()}>✕</button></header>
     <div class="body"><div class="group rows">${feeds.map((feed) => html`<button class="link-row" type="button" key=${feed.id} onClick=${() => { ref.current.close(); onOpen(feed); }}><span class="text"><span class="label">${feed.title || 'Untitled feed'}</span></span><span class="go" aria-hidden="true">›</span></button>`)}</div></div>
-    <footer><button class="button" type="button" onClick=${() => ref.current.close()}>Close</button></footer>
-  </dialog>`;
-}
-
-// The records of the changes from outside of the last start (ADR 0307
-// items 11 and 12).
-function OutsideListSheet({ changes, onOpen, onClose }) {
-  const ref = useSheet(true);
-  return html`<dialog ref=${ref} class="sheet small" aria-labelledby="outside-list-title" onClose=${onClose}>
-    <header><h2 id="outside-list-title">What changed outside Studio</h2><button class="button quiet icon-button" type="button" aria-label="Close" onClick=${() => ref.current.close()}>✕</button></header>
-    <div class="body"><div class="group rows">${changes.map((change) => { const row = outsideChangeRow(change); return html`<button class="link-row" type="button" key=${change.id} onClick=${() => onOpen(change)}><span class="text"><span class="label">${row.title}</span>${row.detail && html`<span class="sub">${row.detail}</span>`}${row.noEarlier && html`<span class="hint">Studio has no earlier copy</span>`}</span><span class="go" aria-hidden="true">›</span></button>`; })}</div></div>
-    <footer><button class="button" type="button" onClick=${() => ref.current.close()}>Close</button></footer>
-  </dialog>`;
-}
-
-function OutsideChangeSheet({ change, onClose }) {
-  const ref = useSheet(true);
-  const [diff, setDiff] = useState(null);
-  useEffect(() => { api(`/outside/changes/${change.id}`).then((answer) => setDiff(answer)).catch(() => setDiff({ fields: [], lines: [], uncovered: 0 })); }, [change.id]);
-  const row = outsideChangeRow(change);
-  return html`<dialog ref=${ref} class="sheet" aria-labelledby="outside-change-title" onClose=${onClose}>
-    <header><h2 id="outside-change-title">${outsideChangeSheetTitle(change)}</h2><button class="button quiet icon-button" type="button" aria-label="Close" onClick=${() => ref.current.close()}>✕</button></header>
-    <div class="body">
-      ${row.noEarlier ? html`<p>Studio cannot show the changes of this file, because it has no earlier copy.</p>` : diff === null ? html`<p class="hint">Loading changes…</p>` : html`<p class="hint"><span>− Before</span> · <span>+ After</span></p><${DiffView} diff=${diff} />`}
-    </div>
     <footer><button class="button" type="button" onClick=${() => ref.current.close()}>Close</button></footer>
   </dialog>`;
 }
@@ -6080,7 +6047,6 @@ function useOutsideChecks(feeds, key, onListChanged) {
   // wait for an unlock of the vault (ADR 0288 items 1 and 8).
   const attemptedRef = useRef(new Set());
   const waitingRef = useRef(new Set());
-  const startRef = useRef(null);
   // A feed with a done delete has no file, so the load check does not read it
   // (task 210 item 1).
   const signature = feeds === null ? null : feeds.filter((feed) => feed.host_deleted !== true).map((feed) => feed.id).join(',');
@@ -6096,8 +6062,10 @@ function useOutsideChecks(feeds, key, onListChanged) {
         if (answer.result === 'taken' || answer.result === 'merged') {
           const fresh = await api(`/feeds/${id}/outside`);
           setResults((old) => ({ ...old, [id]: fresh }));
+          // The list gives the new title and art of the taken file (ADR 0315
+          // item 1: no notice, so the tile must not keep the old values).
+          await onListChanged?.();
         }
-        if (answer.result === 'merged') await onListChanged?.();
       } catch (error) {
         if (error.code === 'vault_locked') waitingRef.current.add(id);
       }
@@ -6105,8 +6073,7 @@ function useOutsideChecks(feeds, key, onListChanged) {
   });
   useEffect(() => {
     if (signature === null || signature === '') return undefined;
-    if (!startRef.current) startRef.current = api('/outside/start', { method: 'POST' });
-    startRef.current.then(() => read(signature.split(',').map(Number), true)).catch(() => {});
+    read(signature.split(',').map(Number), true).catch(() => {});
     return undefined;
   }, [signature, key]);
   // The check that a click on a row with the mark "Not checked" starts (ADR

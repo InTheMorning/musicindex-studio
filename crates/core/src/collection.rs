@@ -827,6 +827,10 @@ CREATE TABLE outside_changes (
     recorded_at INTEGER NOT NULL
 );
 ",
+    r"
+DROP TABLE IF EXISTS outside_changes;
+DROP TABLE IF EXISTS outside_copies;
+",
 ];
 
 /// `root` as a relative path under `data_dir`, when it is a folder inside
@@ -1215,25 +1219,6 @@ pub struct FeedWrite {
     pub build_date: Option<i64>,
     /// The time of the write that first hid the feed, when it remains hidden.
     pub hide_written_at: Option<i64>,
-}
-
-/// A file that changed from outside during the last start.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct OutsideChangeRecord {
-    /// The record ID.
-    pub id: i64,
-    /// The feed ID.
-    pub feed_id: FeedId,
-    /// The earlier file, when Studio had one.
-    pub earlier_xml: Option<Vec<u8>>,
-    /// The new file.
-    pub new_xml: Vec<u8>,
-    /// The writer name, when Studio can identify it.
-    pub writer: Option<String>,
-    /// The count of changed places.
-    pub change_count: usize,
-    /// The record time in seconds after the Unix epoch.
-    pub recorded_at: i64,
 }
 
 /// The last feed move that Studio completed (ADR 0184 item 3).
@@ -2289,111 +2274,6 @@ impl Collection {
             )
             .optional()?
             .flatten())
-    }
-
-    /// Keep the last file that Studio read or wrote.
-    ///
-    /// # Errors
-    ///
-    /// Gives a [`CollectionError`] when SQLite fails.
-    pub fn set_outside_copy(
-        &self,
-        feed: FeedId,
-        version: &str,
-        xml: &[u8],
-    ) -> Result<(), CollectionError> {
-        self.db.execute(
-            "INSERT INTO outside_copies (feed_id, version, xml) VALUES (?1, ?2, ?3)
-             ON CONFLICT (feed_id) DO UPDATE SET version = ?2, xml = ?3",
-            params![feed.0, version, xml],
-        )?;
-        Ok(())
-    }
-
-    /// Give the last file that Studio read or wrote.
-    ///
-    /// # Errors
-    ///
-    /// Gives a [`CollectionError`] when SQLite fails.
-    pub fn outside_copy(&self, feed: FeedId) -> Result<Option<(String, Vec<u8>)>, CollectionError> {
-        Ok(self
-            .db
-            .query_row(
-                "SELECT version, xml FROM outside_copies WHERE feed_id = ?1",
-                [feed.0],
-                |row| Ok((row.get(0)?, row.get(1)?)),
-            )
-            .optional()?)
-    }
-
-    /// Remove records from the earlier start.
-    ///
-    /// # Errors
-    ///
-    /// Gives a [`CollectionError`] when SQLite fails.
-    pub fn clear_outside_changes(&self) -> Result<(), CollectionError> {
-        self.db.execute("DELETE FROM outside_changes", [])?;
-        Ok(())
-    }
-
-    /// Add a change from outside.
-    ///
-    /// # Errors
-    ///
-    /// Gives a [`CollectionError`] when SQLite fails or the count is too large.
-    pub fn add_outside_change(
-        &self,
-        feed: FeedId,
-        earlier_xml: Option<&[u8]>,
-        new_xml: &[u8],
-        writer: Option<&str>,
-        change_count: usize,
-    ) -> Result<(), CollectionError> {
-        let count = i64::try_from(change_count)
-            .map_err(|_| CollectionError::new("the outside change count is too large"))?;
-        self.db.execute(
-            "INSERT INTO outside_changes (feed_id, earlier_xml, new_xml, writer, change_count, recorded_at)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
-            params![feed.0, earlier_xml, new_xml, writer, count, now()],
-        )?;
-        Ok(())
-    }
-
-    /// Give records from the last start.
-    ///
-    /// # Errors
-    ///
-    /// Gives a [`CollectionError`] when SQLite fails.
-    pub fn outside_changes(&self) -> Result<Vec<OutsideChangeRecord>, CollectionError> {
-        let mut statement = self.db.prepare(
-            "SELECT id, feed_id, earlier_xml, new_xml, writer, change_count, recorded_at
-             FROM outside_changes ORDER BY id",
-        )?;
-        Ok(statement
-            .query_map([], |row| {
-                Ok(OutsideChangeRecord {
-                    id: row.get(0)?,
-                    feed_id: FeedId(row.get(1)?),
-                    earlier_xml: row.get(2)?,
-                    new_xml: row.get(3)?,
-                    writer: row.get(4)?,
-                    change_count: usize::try_from(row.get::<_, i64>(5)?).unwrap_or(0),
-                    recorded_at: row.get(6)?,
-                })
-            })?
-            .collect::<Result<_, _>>()?)
-    }
-
-    /// Give one record from the last start.
-    ///
-    /// # Errors
-    ///
-    /// Gives a [`CollectionError`] when SQLite fails.
-    pub fn outside_change(&self, id: i64) -> Result<Option<OutsideChangeRecord>, CollectionError> {
-        Ok(self
-            .outside_changes()?
-            .into_iter()
-            .find(|record| record.id == id))
     }
 
     /// Give the last write of a feed.
@@ -3629,8 +3509,6 @@ impl Collection {
         self.feed(id)?;
         let tx = self.db.transaction()?;
         tx.execute("DELETE FROM snapshots WHERE feed_id = ?1", [id.0])?;
-        tx.execute("DELETE FROM outside_copies WHERE feed_id = ?1", [id.0])?;
-        tx.execute("DELETE FROM outside_changes WHERE feed_id = ?1", [id.0])?;
         tx.execute("DELETE FROM feeds WHERE id = ?1", [id.0])?;
         tx.commit()?;
         Ok(())
@@ -6104,8 +5982,6 @@ mod tests {
              DROP TABLE manual_host_files;
              DROP TABLE manual_upload_sessions;
              DROP TABLE manual_feed_addresses;
-             DROP TABLE outside_changes;
-             DROP TABLE outside_copies;
              PRAGMA user_version = 56;",
             )
             .unwrap();
@@ -6118,11 +5994,56 @@ mod tests {
     }
 
     #[test]
+    fn migration_64_removes_the_saved_files_and_start_records() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("collection.sqlite");
+        let db = Connection::open(&path).unwrap();
+        for migration in &MIGRATIONS[..63] {
+            db.execute_batch(migration).unwrap();
+        }
+        db.pragma_update(None, "user_version", 63).unwrap();
+        db.execute_batch(
+            "INSERT INTO outside_copies (feed_id, version, xml) VALUES (1, 'v1', X'01');
+             INSERT INTO outside_changes (feed_id, new_xml, change_count, recorded_at)
+             VALUES (1, X'02', 1, 0);",
+        )
+        .unwrap();
+        drop(db);
+
+        let collection = Collection::open(&path).unwrap();
+        assert_eq!(
+            collection.schema_version().unwrap(),
+            64,
+            "ADR 0315 item 5: apply migration 64 to schema 63."
+        );
+        let count: i64 = collection
+            .db
+            .query_row(
+                "SELECT count(*) FROM sqlite_master
+                 WHERE type = 'table' AND name IN ('outside_copies', 'outside_changes')",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(
+            count, 0,
+            "ADR 0315 item 5: remove the two tables and their records."
+        );
+        drop(collection);
+        let collection = Collection::open(&path).unwrap();
+        assert_eq!(
+            collection.schema_version().unwrap(),
+            64,
+            "ADR 0315 item 5: the migrated collection opens again."
+        );
+    }
+
+    #[test]
     fn a_new_database_gets_the_schema_and_opens_again_with_no_change() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("collection.sqlite");
         let collection = Collection::open(&path).unwrap();
-        assert_eq!(SCHEMA_VERSION, 63);
+        assert_eq!(SCHEMA_VERSION, 64);
         assert_eq!(collection.schema_version().unwrap(), SCHEMA_VERSION);
         collection
             .add_connector("local", "Home", "{}", None)
@@ -6187,8 +6108,6 @@ mod tests {
              DROP TABLE manual_host_files;
              DROP TABLE manual_upload_sessions;
              DROP TABLE manual_feed_addresses;
-             DROP TABLE outside_changes;
-             DROP TABLE outside_copies;
              PRAGMA user_version = 52;",
             )
             .unwrap();

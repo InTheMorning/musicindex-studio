@@ -837,7 +837,6 @@ pub fn take_outside_change(
     id: FeedId,
 ) -> Result<(OutsideTake, Option<Feed>), PipelineError> {
     let row = collection.feed(id)?;
-    let earlier = collection.outside_copy(id)?.map(|(_, bytes)| bytes);
     let (_, path) = writable(&row)?;
     let file = connector.read(path)?.ok_or_else(|| {
         PipelineError::new(
@@ -859,7 +858,6 @@ pub fn take_outside_change(
             // No draft, or a draft with no edits (item 2). `refresh_from`
             // moves a draft with no edits.
             let feed = refresh_from(collection, connector, id, path, &file)?;
-            record_start_change(collection, id, earlier.as_deref(), &file.bytes)?;
             return Ok((OutsideTake::Taken, Some(feed)));
         }
     };
@@ -875,27 +873,7 @@ pub fn take_outside_change(
     }
     apply_merge(collection, id, &edited, file.clone(), &choices)?;
     let feed = refresh_from(collection, connector, id, path, &file)?;
-    record_start_change(collection, id, earlier.as_deref(), &file.bytes)?;
     Ok((OutsideTake::Merged, Some(feed)))
-}
-
-fn record_start_change(
-    collection: &Collection,
-    id: FeedId,
-    earlier: Option<&[u8]>,
-    new_file: &[u8],
-) -> Result<(), PipelineError> {
-    let count = if let Some(earlier) = earlier {
-        let before = Feed::read(&Document::parse_bytes(earlier)?)?;
-        let after = Feed::read(&Document::parse_bytes(new_file)?)?;
-        let places = crate::review::changed_places(&before, &after);
-        places.fields.len() + places.new_entries.len() + places.removed_from.len()
-    } else {
-        0
-    };
-    let writer = crate::outside::writer(new_file).and_then(|writer| writer.text);
-    collection.add_outside_change(id, earlier, new_file, writer.as_deref(), count)?;
-    Ok(())
 }
 
 /// Take a public change when the feed has no connector (ADR 0288 item 5).
@@ -909,7 +887,6 @@ pub fn take_outside_change_public(
     id: FeedId,
 ) -> Result<OutsideTake, PipelineError> {
     let row = collection.feed(id)?;
-    let earlier = collection.outside_copy(id)?.map(|(_, bytes)| bytes);
     if draft_edited(collection, id)? {
         return Ok(OutsideTake::Same);
     }
@@ -919,10 +896,6 @@ pub fn take_outside_change_public(
     if previous == current {
         Ok(OutsideTake::Same)
     } else {
-        let new_file = collection.outside_copy(id)?.map(|(_, bytes)| bytes);
-        if let Some(new_file) = new_file {
-            record_start_change(collection, id, earlier.as_deref(), &new_file)?;
-        }
         Ok(OutsideTake::Taken)
     }
 }

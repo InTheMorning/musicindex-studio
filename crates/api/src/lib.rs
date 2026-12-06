@@ -456,9 +456,6 @@ fn workspace_router_with_shared(workspace: Workspace) -> (Router, WorkspaceHandl
         )
         .route("/feeds/{id}/refresh", post(routes::refresh_feed))
         .route("/feeds/{id}/outside", get(routes::outside_check))
-        .route("/outside/start", post(routes::start_outside_session))
-        .route("/outside/changes", get(routes::outside_changes))
-        .route("/outside/changes/{id}", get(routes::outside_change_lines))
         .route("/feeds/{id}/outside/keep", post(routes::outside_keep))
         .route(
             "/feeds/{id}/outside/take",

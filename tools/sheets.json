@@ -1268,38 +1268,6 @@
           "wait": 800
         }
       ]
-    },
-    {
-      "name": "What changed outside Studio",
-      "source": "app.js OutsideListSheet",
-      "data": "outside-changes",
-      "open": [
-        {
-          "js": "[...document.querySelectorAll('main .notice button')].find(b=>b.textContent.trim()==='What Changed').click()"
-        },
-        {
-          "wait": 1500
-        }
-      ]
-    },
-    {
-      "name": "Outside change details",
-      "source": "app.js OutsideChangeSheet",
-      "data": "outside-changes",
-      "open": [
-        {
-          "js": "[...document.querySelectorAll('main .notice button')].find(b=>b.textContent.trim()==='What Changed').click()"
-        },
-        {
-          "wait": 1500
-        },
-        {
-          "js": "document.querySelector('dialog[open] .link-row').click()"
-        },
-        {
-          "wait": 2000
-        }
-      ]
     }
   ]
 }

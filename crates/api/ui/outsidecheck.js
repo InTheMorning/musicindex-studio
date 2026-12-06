@@ -93,43 +93,14 @@ function kindsText(feeds) {
   return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}` : parts[0];
 }
 
-// The Overview notice of the start step, or null (ADR 0288 item 9). `takes`
-// gives the answer of the start step for each feed ID. The answer `chosen`
-// is a merge that the user applied, so it is in no notice.
+// The Overview notice names only feeds that need a selection (ADR 0315).
 export function startNotice(feeds, takes) {
-  const completed = (feeds || []).filter((feed) => ['taken', 'merged'].includes(takes?.[feed.id]));
-  const taken = completed.filter((feed) => takes[feed.id] === 'taken');
-  const merged = completed.filter((feed) => takes[feed.id] === 'merged');
   const choose = (feeds || []).filter((feed) => takes?.[feed.id] === 'choose');
-  if (!completed.length && !choose.length) return null;
-  const completedKinds = kindsText(completed);
-  const completedText = !completed.length ? null
-    : taken.length && merged.length
-      ? `${completedKinds} changed outside Studio. Studio now shows the new versions, and your edits stay.`
-      : taken.length
-        ? `${completedKinds} changed outside Studio. Studio now shows the new versions.`
-        : `${completedKinds} changed outside Studio. Studio added the changes to your edits.`;
+  if (!choose.length) return null;
   return {
-    completedText,
-    chooseText: choose.length ? `${kindsText(choose)} changed outside Studio and here. Select the values to keep.` : null,
-    feeds: [...completed, ...choose], completed, choose,
+    chooseText: `${kindsText(choose)} changed outside Studio and here. Select the values to keep.`,
+    feeds: choose, choose,
   };
-}
-
-// A record with no earlier copy has no count, because Studio cannot count
-// its changes (ADR 0307 item 10, UI finding 104). Its row and its title give
-// only the writer.
-export function outsideChangeRow(change) {
-  const noEarlier = change.has_earlier !== true;
-  const count = noEarlier ? null : `${change.count} ${change.count === 1 ? 'change' : 'changes'}`;
-  const writer = change.writer?.text || change.writer || null;
-  return { title: change.title || 'Untitled feed', detail: [count, writer].filter(Boolean).join(' · '), noEarlier };
-}
-
-export function outsideChangeSheetTitle(change) {
-  const row = outsideChangeRow(change);
-  if (!row.detail) return row.title;
-  return row.noEarlier ? `${row.title} · ${row.detail}` : `${row.title}: ${row.detail}`;
 }
 
 // True when a check result starts the start step of its feed (ADR 0288

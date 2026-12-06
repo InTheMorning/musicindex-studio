@@ -1,8 +1,8 @@
 // The check for a change from outside Studio (ADR 0259).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { addressDifferenceRows, outsideMark, outsideNotice, outsideWriterLine, newerStudioNotice, startNotice, startsNow, outsideChangeRow, outsideChangeSheetTitle, readOnlyHostNotice, indexNotice, releaseMusicIndexLink, moveNotice, moveAgainDelay, tagTime, writeNotice, writeWaitView, localTime, nextNoticeLoad, LATE_NOTICE_LOAD, WRITE_NOTICE_AGE, eachLimited, OUTSIDE_LIMIT, panelSet, stateMark, feedsToCheck, noticeCheck, notWrittenPages } from '../ui/outsidecheck.js';
+import { readFileSync, readdirSync } from 'node:fs';
+import { addressDifferenceRows, outsideMark, outsideNotice, outsideWriterLine, newerStudioNotice, startNotice, startsNow, readOnlyHostNotice, indexNotice, releaseMusicIndexLink, moveNotice, moveAgainDelay, tagTime, writeNotice, writeWaitView, localTime, nextNoticeLoad, LATE_NOTICE_LOAD, WRITE_NOTICE_AGE, eachLimited, OUTSIDE_LIMIT, panelSet, stateMark, feedsToCheck, noticeCheck, notWrittenPages } from '../ui/outsidecheck.js';
 import { pageSequence, tierError } from '../ui/pages.js';
 import { INDEX_READ_AGAIN_MS } from '../ui/releasemove.js';
 
@@ -54,33 +54,32 @@ test('Newer Studio notice follows ADR 0269 item 9', () => {
   assert.match(newerStudioNotice({ newer: true, studio_version: '0.1.0-rc.33' }, 'Music Index Studio 0.1.0-rc.32 (abc1234, 2026-11-28)').strong, /This Studio is 0\.1\.0-rc\.32\. /, 'ADR 0269 item 9: show only the version of the version line.');
 });
 
-test('Start notices follow ADR 0288 item 9', () => {
+test('Start notices show only conflicts (ADR 0315 items 1 and 2)', () => {
   const feeds = [{ id: 1, medium: 'music' }, { id: 2, medium: 'musicL' }, { id: 3, medium: 'publisher' }];
+  for (const takes of [{}, { 1: 'taken' }, { 1: 'merged' }, { 1: 'taken', 2: 'merged' }, { 1: 'same', 3: 'chosen' }]) {
+    assert.equal(startNotice(feeds, takes), null, 'ADR 0315 item 1: only a conflict gives a notice.');
+  }
+  assert.equal(startNotice(null, null), null, 'ADR 0315 item 1: no feeds give no notice.');
   const notice = startNotice(feeds, { 1: 'taken', 2: 'merged', 3: 'choose' });
-  assert.equal(notice.completedText, '1 release and 1 playlist changed outside Studio. Studio now shows the new versions, and your edits stay.', 'ADR 0307 item 4: name the completed kinds and both outcomes. Fix startNotice in outsidecheck.js.');
-  assert.equal(notice.chooseText, '1 page changed outside Studio and here. Select the values to keep.', 'ADR 0288 item 9 and ADR 0274: name the kind, not "feed". Fix startNotice in outsidecheck.js.');
-  assert.deepEqual(notice.feeds.map((feed) => feed.id), [1, 2, 3]);
-  assert.equal(startNotice(feeds, {}), null, 'ADR 0288 item 9: no notice when the start step changed no feed. Fix startNotice in outsidecheck.js.');
-  assert.equal(startNotice(feeds, { 1: 'same', 3: 'chosen' }), null, 'ADR 0288 item 9: same and a merge of the user give no notice. Fix startNotice in outsidecheck.js.');
-  assert.equal(startNotice(feeds, { 1: 'taken' }).completedText, '1 release changed outside Studio. Studio now shows the new versions.', 'ADR 0307 item 2: use count words for taken feeds. Fix startNotice in outsidecheck.js.');
-  assert.equal(startNotice(feeds, { 1: 'choose', 2: 'choose', 3: 'choose' }).chooseText, '1 release, 1 playlist and 1 page changed outside Studio and here. Select the values to keep.', 'ADR 0288 item 9: give the count of each kind. Fix startNotice in outsidecheck.js.');
-  assert.equal(startNotice(feeds, { 1: 'merged' }).completedText, '1 release changed outside Studio. Studio added the changes to your edits.', 'ADR 0307 item 3: name the merged outcome. Fix startNotice in outsidecheck.js.');
-  assert.equal(startNotice(feeds, { 1: 'taken', 2: 'merged' }).completedText, '1 release and 1 playlist changed outside Studio. Studio now shows the new versions, and your edits stay.', 'ADR 0307 item 4: name mixed outcomes. Fix startNotice in outsidecheck.js.');
+  assert.deepEqual(notice, {
+    chooseText: '1 page changed outside Studio and here. Select the values to keep.',
+    feeds: [feeds[2]], choose: [feeds[2]],
+  }, 'ADR 0315 item 2: name only feeds that need a selection.');
+  assert.equal(startNotice(feeds, { 1: 'choose', 3: 'choose' }).chooseText,
+    '1 release and 1 page changed outside Studio and here. Select the values to keep.',
+    'ADR 0315 item 2: use the count words for each type.');
+  assert.equal(startNotice(feeds, { 2: 'choose' }).chooseText,
+    '1 playlist changed outside Studio and here. Select the values to keep.',
+    'ADR 0315 item 2: use the playlist count words.');
 });
 
-
-test('Outside change rows and sheet titles name the count and writer (ADR 0307 items 10, 11 and 13)', () => {
-  assert.deepEqual(outsideChangeRow({ title: 'Album', count: 3, writer: { text: 'Wavlake' }, has_earlier: true }), {
-    title: 'Album', detail: '3 changes · Wavlake', noEarlier: false,
-  }, 'ADR 0307 item 11: show count and writer. Fix outsideChangeRow in outsidecheck.js.');
-  assert.equal(outsideChangeRow({ title: 'Album', count: 1, writer: null, has_earlier: true }).detail, '1 change', 'ADR 0307 item 11: show only count when writer is absent. Fix outsideChangeRow in outsidecheck.js.');
-  assert.equal(outsideChangeRow({ title: 'Album', count: 0, writer: null, has_earlier: false }).noEarlier, true, 'ADR 0307 item 10: mark a row with no earlier copy. Fix outsideChangeRow in outsidecheck.js.');
-  assert.equal(outsideChangeSheetTitle({ title: 'Album', count: 1, writer: { text: 'Wavlake' }, has_earlier: true }), 'Album: 1 change · Wavlake', 'ADR 0307 item 13: name the read-only sheet. Fix outsideChangeSheetTitle in outsidecheck.js.');
-  // UI finding 104: Studio cannot count the changes of a record with no earlier copy.
-  const noCopy = { title: 'Album', count: 0, writer: { text: 'Studio 0.1.0-rc.35' }, has_earlier: false };
-  assert.equal(outsideChangeRow(noCopy).detail, 'Studio 0.1.0-rc.35', 'ADR 0307 item 10: a row with no earlier copy gives no count. Fix outsideChangeRow in outsidecheck.js.');
-  assert.equal(outsideChangeSheetTitle(noCopy), 'Album · Studio 0.1.0-rc.35', 'ADR 0307 item 10: a sheet with no earlier copy gives no count in its title. Fix outsideChangeSheetTitle in outsidecheck.js.');
-  assert.equal(outsideChangeSheetTitle({ ...noCopy, writer: null }), 'Album', 'ADR 0307 item 10: a title with no count and no writer is the name. Fix outsideChangeSheetTitle in outsidecheck.js.');
+test('UI modules have no completed-change notice or route (ADR 0315)', () => {
+  const root = new URL('../ui/', import.meta.url);
+  for (const path of readdirSync(root, { recursive: true }).filter((path) => /\.m?js$/.test(path))) {
+    const source = readFileSync(new URL(path, root), 'utf8');
+    assert.doesNotMatch(source, /\b(?<!Show )What Changed\b/, `ADR 0315 item 4: remove the completed-change button from ${path}.`);
+    assert.doesNotMatch(source, /\/outside\/changes/, `ADR 0315 item 6: remove the completed-change route from ${path}.`);
+  }
 });
 
 test('The start step runs once for each changed feed, and again after an unlock (ADR 0288 items 1, 8 and 13)', () => {
@@ -496,4 +495,11 @@ test('the pencil mark of a Catalog row is a menu that opens each page (finding 1
   const message = 'Finding 113: the pencil mark of a Catalog row names the pages with changes not written. Keep the MenuControl with notWrittenPages in DestinationRow.';
   assert.ok(app.includes('pendingMenu && html`<${MenuControl}'), message);
   assert.ok(app.includes('items=${notWrittenPages(set)}'), message);
+});
+
+test('A taken or merged feed loads the list again (ADR 0315 item 1)', () => {
+  const source = readFileSync(new URL('../ui/app.js', import.meta.url), 'utf8');
+  const hook = source.slice(source.indexOf('function useOutsideChecks('), source.indexOf('return { results, takes, running, check, remember };'));
+  assert.match(hook, /answer\.result === 'taken' \|\| answer\.result === 'merged'\) \{(?:(?!\n {8}\})[\s\S])*await onListChanged\?\.\(\);\n {8}\}/,
+    'ADR 0315 item 1: Overview gives no notice for a take, so the tile must show the new title. Call onListChanged after a taken or a merged result in useOutsideChecks (app.js).');
 });

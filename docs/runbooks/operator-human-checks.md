@@ -8,8 +8,8 @@ When a check passes, record the result in its owner and remove the item here in 
 
 ## State On 2026-12-05
 
-- The tag `v0.1.0-rc.35` is on `2293211`, and `origin/main` has it. A release that the operator wrote with the server on 2026-12-04 has the writer line "Music Index Studio 0.1.0-rc.35" ([finding 104](../reviews/2026-11-23-ui-findings.md)). Thus the server possibly runs rc.35.
-- Local `main` has the commits of the next candidate `0.1.0-rc.36` after the tag. These commits are not pushed. The [checks of rc.36](../reviews/2026-12-05-rc36-checks.md) give the steps after its deploy.
+- The tag `v0.1.0-rc.36` is on `e424a45`, and `origin/main` has it. The operator deployed rc.36 on 2026-12-05. The [checks of rc.36](../reviews/2026-12-05-rc36-checks.md) give the steps after its deploy.
+- Local `main` has commits after the tag. These commits are not pushed.
 - On 2026-12-05, the operator asked the agent to do the desktop checks of tasks 252, 253, 254, 256, 258, 261 and 289. The agent used the release binary of `91a687f` on Xvfb. Each owner has the result. The checks found findings 104 to 110 in [the UI findings](../reviews/2026-11-23-ui-findings.md). The agent corrected findings 104 to 110 on 2026-12-05, and the second **Undo** of task 252 then passed in the agent check.
 - The agent environment has no GitHub login and no SSH access to GitHub. The operator does each push, each release and each deploy.
 
@@ -21,9 +21,7 @@ When a check passes, record the result in its owner and remove the item here in 
    - Owner: [task 284](../tasks/studio-v1-task-284-the-retire-findings-of-the-rc35-check.md), "Visual Acceptance Criteria".
 3. Task 285: open the test release again in the four apps of the research note.
    - Owner: [task 285](../tasks/studio-v1-task-285-track-dates-date-findings-and-the-end-of-a-show.md), "Visual Acceptance Criteria", and open point 1 of ADR 0304.
-4. Task 287: change a release outside Studio after Studio has an earlier copy of it. Then start Studio. The notice and the sheet "What changed outside Studio" give the count and the lines of the change. On 2026-12-05 the first start after the migration showed the notice with no earlier copy ([finding 104](../reviews/2026-11-23-ui-findings.md)), so this part stays open.
-   - Owner: [task 287](../tasks/studio-v1-task-287-the-start-notice-and-what-changed-outside-studio.md), "Status".
-5. Finding 105: on the tab **Credits** of a track, set **Support links** to "Support links of this track", then select **Add a support link**. The field **Address** has the required mark, as the field **Text** has. Then remove the address of a support link and select **Review**. Studio does not write the feed, and the sheet "Feed Check" says "Stops the write" for that support link.
+4. Finding 105: on the tab **Credits** of a track, set **Support links** to "Support links of this track", then select **Add a support link**. The field **Address** has the required mark, as the field **Text** has. Then remove the address of a support link and select **Review**. Studio does not write the feed, and the sheet "Feed Check" says "Stops the write" for that support link.
    - Owner: [ADR 0309](../adr/0309-a-support-link-needs-an-address.md) item 4 and [finding 105](../reviews/2026-11-23-ui-findings.md).
 
 ## Server
@@ -36,6 +34,8 @@ When a check passes, record the result in its owner and remove the item here in 
    - Owner: [the checks of rc.32](../reviews/2026-11-22-rc32-checks.md).
 4. rc.30 steps 9 and 10: **Follow the Move**, then **Use This File Host**. Examine the feed address and **Media files**. Then **Move It Back…** between two real file hosts.
    - Owner: [the checks of rc.30](../reviews/2026-11-21-rc30-checks.md).
+5. ADR 0315 (task 295): change a release outside Studio, with no edit in Studio. Then open Studio. Overview shows no notice and no mark for that release, and the tile shows the new title.
+   - Owner: [ADR 0315](../adr/0315-only-a-conflict-from-outside-gives-a-notice.md), "Visual Checks".
 
 ## Outside Services
 

@@ -1506,11 +1506,15 @@ Evidence: `LIST_MAX_DEPTH = 6` in `crates/core/src/connector.rs:78`. [ADR 0019](
 
 Recommendation: improvement. A larger depth, or a notice that names the folders that Studio did not open. Each one changes ADR 0295 item 116, so it needs the operator's decision.
 
+Operator choice in the questionnaire with drawings, 2026-12-06: "Depth 6 and a notice". Studio keeps the depth of 6 and names each folder that it did not open.
+
 ### Finding 131: Studio has no step that gives many releases one artist page
 
 Observed on 2026-12-06 by the agent, in the same walk. Overview says "97 releases have no artist yet". The user must open each release and set **Artist**. Some artist names have more than one spelling, for example "Matt the Tall" and "Matt The Tall". Three releases have no artist name.
 
 Recommendation: improvement. A step that selects many releases, for example all the releases with the same artist name, and gives them one artist page. Show drawings before a decision.
+
+Operator choice in the questionnaire with drawings, 2026-12-06: "Both". "No artist yet" on Overview groups the releases by artist name, and the artist page gets a sheet that adds releases from the collection (finding 132).
 
 ### Finding 132: "＋ Add release" on an artist page makes only a new release
 
@@ -1518,11 +1522,15 @@ Observed on 2026-12-06 by the agent, in the same walk. On a new artist page, **�
 
 Recommendation: improvement. The action can also offer the releases in the collection, as **＋ Publish an artist** does on a publisher page. Show drawings before a decision.
 
+Operator choice in the questionnaire with drawings, 2026-12-06: "Both" (see finding 131). **＋ Add release** opens a sheet with the releases of the collection, with the same artist name first, and **＋ Make a new release**.
+
 ### Finding 133: Studio does not tell about two files with the same feed GUID
 
 Observed on 2026-12-06 by the agent, in the same walk. Two pairs of files have the same feed GUID: `Sat_Skirmish/oldfeed/the_satellite_skirmish_album.xml` and `Sat_Skirmish/the_satellite_skirmish_album.xml` (`b39fc3b2…`), and `satspotlightsymphony copy 1.xml` and `satspotlightsymphony.xml` (`9e3cea98…`). Studio adds each file as a different feed, with no notice. An app uses only one file of each pair. A change to the other file has no effect in the apps.
 
 Recommendation: defect. Studio must tell the user when two feeds have the same GUID, and help the user keep one. Show drawings before a decision.
+
+Operator choice in the questionnaire with drawings, 2026-12-06: "When adding, and Overview". The found list marks the pair and selects one file. Overview shows a notice for a pair in the collection.
 
 ### Finding 134: the accounts on the getalby.com node give no address
 
@@ -1531,3 +1539,5 @@ Observed on 2026-12-06 by the agent, in the same walk. Many feeds pay the node `
 Inference, not tested: keysend payments to these accounts possibly do not get to the artists at this time. The agent sent no payment.
 
 Recommendation: improvement. Studio can tell the user that the provider no longer knows the account, and that the payments possibly do not arrive. The words need the operator's decision, because Studio cannot prove the loss.
+
+Operator choice, 2026-12-06: the words must be more direct. The operator states that this getalby.com node is no longer available, and that the artist needs a wallet to get the payments.

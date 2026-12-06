@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   pageTabs, tabsFit, mediumKind, feedKind, trackCountText, roleChoice, roleHint, keptRoleFolds, linkRoleChoices, toggleRole, isEditable, isReadOnly, reviewHost, moveNote, isPublisher, isPlaylist, noFileNotice, trackKey, isTrack,
-  leftPanel, groupDestinations, releasesList, overviewModel, notWrittenFeeds, overviewFilter, legacyView, legacyNav, addressSearch, unlinkedPlaylists, sortLabel, sortEntries, compareNames, byName, segmentKey, releaseCountText,
+  leftPanel, groupDestinations, releasesList, overviewModel, sameGuidGroups, notWrittenFeeds, overviewFilter, legacyView, legacyNav, addressSearch, unlinkedPlaylists, sortLabel, sortEntries, compareNames, byName, segmentKey, releaseCountText,
   startNav, pushNav, backNav, forwardNav, canBack, canForward, setScroll, overviewView,
   narrowStack, openFeedView, publisherGroups, releaseRows, releaseMoves, moveTarget, moveRelease, isReleaseEntry, entryFeed, placeText, draftLabel, toolbarStatus, showsChangeSet, newFeedView, navAtWidth, rowPath, pagePath, toggleRow, revealRows, widthNav, wideView, publisherArt, mosaicCells, otherFeedText, mediumProblemView, mediumProblemCause,
 } from '../ui/shell.js';
@@ -1587,4 +1587,46 @@ test('UI finding 117: an image row with no loaded image shows a tile with the lo
     'UI finding 117: the empty row preview shows the logo mark. Add the rule span.row-preview .mark to styles.css.');
   assert.match(editor, /<span class="row-preview" aria-hidden="true"><span class="mark"/,
     'UI finding 117: ArtworkRow in editor.js puts the logo mark in the empty row preview.');
+});
+
+test('Overview counts same GUID files after the other notices', () => {
+  const fix = 'ADR 0322 items 9 and 10: count all grouped files after not-written. Fix overviewModel.';
+  const feeds = [
+    { ...album, same_guid_group: 0, draft_state: 'new', release_ids: [] },
+    { ...album, id: 2, same_guid_group: 0 },
+    { ...album, id: 3, same_guid_group: null },
+  ];
+  const notices = overviewModel({ feeds }).notices;
+  assert.equal(notices.at(-1).id, 'same-guid', fix);
+  assert.equal(notices.at(-1).text, '2 feed files have the same GUID as another feed file.', fix);
+  assert.equal(notices.at(-1).action, 'same-guid', fix);
+  assert.equal(notices.at(-2).id, 'not-written', fix);
+  assert.equal(overviewModel({ feeds: [{ ...album, same_guid_group: null }] }).notices.some((row) => row.id === 'same-guid'), false, fix);
+  assert.equal(overviewModel({ feeds, query: 'absent', filter: 'playlists' }).notices.at(-1).text, notices.at(-1).text, fix);
+});
+
+test('sameGuidGroups sorts groups and gives feed addresses and file hosts', () => {
+  const fix = 'ADR 0322 items 8 and 11: sort groups by their first title and show addresses and file hosts. Fix sameGuidGroups.';
+  const feeds = [
+    { id: 1, title: 'Zulu', public_url: 'https://example/z', connector_id: 7, same_guid_group: 0 },
+    { id: 2, title: 'Beta', public_url: 'https://example/b', connector_id: 7, same_guid_group: 1 },
+    { id: 3, title: 'Alpha', path: 'alpha.xml', connector_id: 8, same_guid_group: 1 },
+    { id: 4, title: 'Yankee', public_url: 'https://example/y', connector_id: 7, same_guid_group: 0 },
+    { id: 5, title: 'Other', same_guid_group: null },
+  ];
+  const groups = sameGuidGroups(feeds, [{ id: 7, name: 'Home' }, { id: 8, name: 'Archive' }]);
+  assert.deepEqual(groups.map((group) => group.id), [1, 0], fix);
+  assert.deepEqual(groups[0].feeds.map((feed) => [feed.title, feed.address, feed.host]), [
+    ['Alpha', 'alpha.xml', 'Archive'], ['Beta', 'https://example/b', 'Home'],
+  ], fix);
+  assert.deepEqual(sameGuidGroups([feeds[0], feeds[1]]), [], fix);
+});
+
+test('the same GUID sheet uses the shared removal operation and reloads the collection', () => {
+  const fix = 'ADR 0322 item 12: keep the confirmation and undo through removeFeedFromCollection. Fix SameGuidSheet.';
+  const source = readFileSync(new URL('../ui/app.js', import.meta.url), 'utf8');
+  const sheet = source.slice(source.indexOf('function SameGuidSheet('), source.indexOf('function ChangedFeedsSheet('));
+  assert.match(sheet, /removeFeedFromCollection\(feed, deleteUndo, onListChanged\)/, fix);
+  assert.match(sheet, /groups.length === 0.*close\(\)/, fix);
+  assert.match(sheet, /Remove from Collection/, fix);
 });

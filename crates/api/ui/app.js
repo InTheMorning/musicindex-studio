@@ -23,7 +23,7 @@ import {
   prfOutputOf, passkeyBrowserCode, defaultPasskeyName,
   nip46State, nip46ErrorText, isBunkerAddress, qrSource, UNLOCK_AGAIN_TEXT, needsRecentUnlock,
 } from './account.js';
-import { addMenuEntries, addSearchRows, addPageSearchGroups, foundReleaseStep, addRowIsArtist, addSheetRows, addResultMark, addFoundValues, foundPageValues, foundPages, foundIndexPage, findLabel, MAKE_TYPES, RELEASE_KINDS, makeFields, makeTitle, feedFileStart, freeFeedFile, parentCard, shouldAddTracksAfterNewRelease, makeTypeVisible, folderMatchReport, deepFolderReport, copyValueLabel, sourceHostValueIds, sourceHostLine, sourceHostTitle, copyLine, bringFilesLabel, missingRecipientLine } from './addfeeds.js';
+import { addMenuEntries, addSearchRows, addPageSearchGroups, foundReleaseStep, addRowIsArtist, addSheetRows, addResultMark, addFoundValues, foundPageValues, foundPages, foundIndexPage, findLabel, MAKE_TYPES, RELEASE_KINDS, makeFields, makeTitle, feedFileStart, freeFeedFile, parentCard, shouldAddTracksAfterNewRelease, makeTypeVisible, folderMatchReport, deepFolderReport, startSelection as startFeedSelection, toggleSelection, copyValueLabel, sourceHostValueIds, sourceHostLine, sourceHostTitle, copyLine, bringFilesLabel, missingRecipientLine } from './addfeeds.js';
 import { WELCOME, HOST_STEP, showWelcome, welcomeSteps, pathTexts, hostStepModel, hostTypeOptions, welcomeBody, releaseAdd, releaseArtistChoices, libraryResult } from './welcome.js';
 import { isLiveItem } from './live.js';
 import { appRowLines, pairingPhase, pairingNotice, doneRemovesApp } from './apps.js';
@@ -58,7 +58,7 @@ import {
 } from './move.js';
 import {
   mediumKind, feedKind, FIRST_CLASS_ROLES, roleWord, kindGlow, isEditable, isReadOnly, isPublisher, isPlaylist, noFileNotice, trackKey, isTrack,
-  placeText, draftLabel, toolbarStatus, leftPanel, releasesList, overviewModel, overviewFilter, notWrittenFeeds, legacyNav, addressSearch, sortLabel, sortEntries, mosaicCells, otherFeedText, mediumProblemView, mediumProblemCause, feedCover,
+  placeText, draftLabel, toolbarStatus, leftPanel, releasesList, overviewModel, sameGuidGroups, overviewFilter, notWrittenFeeds, legacyNav, addressSearch, sortLabel, sortEntries, mosaicCells, otherFeedText, mediumProblemView, mediumProblemCause, feedCover,
   startNav, pushNav, backNav, forwardNav, overviewView, canBack, canForward, setScroll,
   isFeedView, openFeedView, newFeedView, navAtWidth, toggleRow, revealRows, pageTabs, tabsFit, showsRootButtons, rootNav, segmentKey, isTabChange, pageStateView, makeRequestOrder } from './shell.js';
 import { pageActions, headMenuItems, tabRowMenuItems, catalogReview,
@@ -3058,7 +3058,7 @@ function FolderFeeds({ connector, onAdded, asked = false }) {
   const loadFeeds = () => api(`/connectors/${connector.id}/feeds`).then((list) => {
     setDeepReport(deepFolderReport(list));
     const others = list.feeds.filter((f) => !f.in_collection);
-    setFound(others); setChosen(others.map((f) => f.path)); setLoadError(null);
+    setFound(others); setChosen(startFeedSelection(others)); setLoadError(null);
   }, (e) => { setFound([]); setLoadError(e); });
   useEffect(() => { loadFeeds(); }, [connector.id]);
   const notice = deepReport && html`<div class="notice deep-folder-report" role="status">
@@ -3072,7 +3072,7 @@ function FolderFeeds({ connector, onAdded, asked = false }) {
   if (!found) return asked ? html`<div class="notice" role="status">Studio reads the ${connector.kind === 's3' ? 'bucket' : 'folder'}…</div>` : null;
   if (found.length === 0) return withNotice(asked ? html`<div class="notice" role="status">Each feed in this ${connector.kind === 's3' ? 'bucket' : 'folder'} is in Studio.</div>` : null);
   if (result) return withNotice(html`<div class="notice" role="status">Studio added ${result} feed${result === 1 ? '' : 's'} from “${connector.name}”.</div>`);
-  const toggle = (path) => setChosen(chosen.includes(path) ? chosen.filter((p) => p !== path) : [...chosen, path]);
+  const toggle = (path) => setChosen((current) => toggleSelection(found, current, path));
   const add = () => run(async () => {
     for (const path of chosen) {
       const feed = await api('/feeds', { method: 'POST', body: { connector_id: connector.id, path } });
@@ -3089,8 +3089,9 @@ function FolderFeeds({ connector, onAdded, asked = false }) {
         return html`<label class="choice">
           <input type="checkbox" checked=${chosen.includes(f.path)} onChange=${() => toggle(f.path)} />
           <span class=${`dot ${kind.dot}`}></span>
-          <span class="text"><span class="title">${f.title || f.path}</span>
-            <span class="sub">${kind.label}${f.medium_problem ? ` · ${mediumProblemCause(f.medium_problem)}` : ''}${f.blocked ? ' · blocked: directories do not show it' : ''} · <span class="mono">${f.path}</span></span></span>
+          <span class="text"><span class="title">${f.title || f.path}${f.same_guid_group != null && html` <span class="default-tag">Same GUID</span>`}</span>
+            <span class="sub">${kind.label}${f.medium_problem ? ` · ${mediumProblemCause(f.medium_problem)}` : ''}${f.blocked ? ' · blocked: directories do not show it' : ''} · <span class="mono">${f.path}</span></span>
+            ${f.same_guid_group != null && html`<span class="sub">An app uses only one of these files.</span>`}</span>
         </label>`;
       })}
     </fieldset>
@@ -4457,9 +4458,10 @@ function GroupPage({ feeds, connectors, marked, group, changedFeeds, onOpen, cat
 // tiles (`overviewModel`). The filter and the search are part of the view, and
 // `onChange` replaces them. A collection with no feed starts at the Welcome
 // page (ADR 0260 item 1, ADR 0263 item 1).
-function OverviewPage({ feeds, connectors, marked, filter, query, changedFeeds, onChange, onOpen, onAddedFeed, onConnect, catalogSet, catalogUndo }) {
+function OverviewPage({ feeds, connectors, marked, filter, query, changedFeeds, onChange, onOpen, onAddedFeed, onConnect, catalogSet, catalogUndo, onListChanged }) {
   const { results: outside, takes = {} } = useContext(OutsideContext);
   const [outsideList, setOutsideList] = useState(false);
+  const [sameGuidList, setSameGuidList] = useState(false);
   const notice = startNotice(feeds, takes);
   const [adding, setAdding] = useState(null);
   if (showWelcome(feeds)) return html`<${WelcomePage} connectors=${connectors} feeds=${feeds} onAdded=${onAddedFeed} />`;
@@ -4518,7 +4520,7 @@ function OverviewPage({ feeds, connectors, marked, filter, query, changedFeeds, 
         <div class="actions"><button class="button" type="button" onClick=${() => setOutsideList(true)}>Show the List</button></div>
       </div>`}
       ${model.notices.length > 0 && html`<div class="group overview-notices">
-        ${model.notices.map((notice) => html`<button key=${notice.id} class="link-row overview-notice" type="button" onClick=${() => onOpen(notice.view)}>
+        ${model.notices.map((notice) => html`<button key=${notice.id} class="link-row overview-notice" type="button" onClick=${() => notice.action === 'same-guid' ? setSameGuidList(true) : onOpen(notice.view)}>
           <span class="text"><span class="label">${notice.text}</span></span>
           <span class="go" aria-hidden="true">›</span>
         </button>`)}
@@ -4537,8 +4539,33 @@ function OverviewPage({ feeds, connectors, marked, filter, query, changedFeeds, 
     </section>
     ${adding && html`<${AddFeedRowSheet} open=${adding.open} connectors=${connectors} feeds=${feeds}
       start=${adding.start} onAdded=${addedRelease} onConnect=${onConnect} onClose=${() => setAdding(null)} />`}
+    ${sameGuidList && html`<${SameGuidSheet} feeds=${feeds} connectors=${connectors} onListChanged=${onListChanged} onClose=${() => setSameGuidList(false)} />`}
     ${outsideList && html`<${ChangedFeedsSheet} feeds=${notice?.choose || []} onOpen=${(feed) => { setOutsideList(false); onOpen({ name: 'feed', id: feed.id }); }} onClose=${() => setOutsideList(false)} />`}
   </div>`;
+}
+
+function SameGuidSheet({ feeds, connectors, onListChanged, onClose }) {
+  const ref = useSheet(true);
+  const deleteUndo = useDeleteUndo();
+  const { busy, error, run } = useAction();
+  const groups = sameGuidGroups(feeds, connectors);
+  useEffect(() => { if (groups.length === 0) ref.current?.close(); }, [feeds]);
+  const remove = (feed) => run(() => removeFeedFromCollection(feed, deleteUndo, onListChanged));
+  return html`<dialog ref=${ref} class="sheet small" aria-labelledby="same-guid-title" onClose=${onClose}>
+    <header><h2 id="same-guid-title">Files with the same GUID</h2><button class="button quiet icon-button" type="button" aria-label="Close" onClick=${() => ref.current.close()}>✕</button></header>
+    <div class="body">
+      <p>An app uses only one file of a GUID. Keep the file that apps use, and remove the other files from Studio. Studio does not delete a file from your host.</p>
+      ${groups.map((group) => html`<div class="group rows" key=${group.id}>
+        ${group.feeds.map((feed) => html`<div class="link-row static" key=${feed.id}>
+          <span class="text"><span class="label">${feed.title}</span><span class="summary mono" data-fit-allow-break>${feed.address}</span><span class="summary">${feed.host}</span>
+            <span class="actions"><button class="button destructive" type="button" disabled=${busy} onClick=${() => remove(feed)}>Remove from Collection</button></span>
+          </span>
+        </div>`)}
+      </div>`)}
+      <${ErrorNotice} error=${error} />
+    </div>
+    <footer><button class="button" type="button" onClick=${() => ref.current.close()}>Close</button></footer>
+  </dialog>`;
 }
 
 // The feeds that wait for a choice of the user (ADR 0288 item 10). A row
@@ -5222,7 +5249,7 @@ function Shell({ vault, onLock, version }) {
       filter=${overviewFilter(view)} query=${typeof view.query === 'string' ? view.query : ''}
       changedFeeds=${changedFeeds} onChange=${changeOverview}
       onOpen=${(target) => go(target)}
-      onAddedFeed=${addedFeed} onConnect=${() => go({ name: 'hosts' })} />`;
+      onAddedFeed=${addedFeed} onListChanged=${() => load()} onConnect=${() => go({ name: 'hosts' })} />`;
   }
 
   const navValue = { coarse, canBack: canBack(nav), canForward: canForward(nav), back, forward, setLeaveGuard,

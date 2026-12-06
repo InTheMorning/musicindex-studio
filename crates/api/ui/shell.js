@@ -1232,13 +1232,30 @@ function compareTiles(a, b) {
 
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
+// The API gives group IDs. The sheet sorts their rows by title (ADR 0322 items 8 to 11).
+export function sameGuidGroups(list, connectors = []) {
+  const groups = new Map();
+  for (const feed of byName(list, (row) => row.title)) {
+    if (feed.same_guid_group == null) continue;
+    const id = feed.same_guid_group;
+    if (!groups.has(id)) groups.set(id, { id, feeds: [] });
+    groups.get(id).feeds.push({
+      ...feed,
+      title: feed.title || 'Untitled feed',
+      address: feed.public_url || feed.path || '',
+      host: connectors.find((host) => host.id === feed.connector_id)?.name || 'No file host',
+    });
+  }
+  return [...groups.values()].filter((group) => group.feeds.length > 1);
+}
+
 // The model of Overview (ADR 0263 items 3 to 5, ADR 0264). `filter` is
 // "all", "releases" or "playlists". `query` is the text of the search, and
 // `marked` is the ID of the feed that the last Back selection left marked.
 // The function lists the feed list fields as they are (ADR 0065). It gives:
 // - `filters`: the segments of the filter, each with `id`, `label` and `current`.
 // - `countsText`: the counts line, with no count of zero.
-// - `notices`: the notice rows, each with `id`, `text` and the `view` that it opens.
+// - `notices`: rows with `id`, `text` and a `view` or sheet `action`.
 // - `parts`: the release part, then the playlist part. A part with no tile that
 //   shows is not in the list. A part has `id` and `headings`.
 // - `empty` and `emptyText`: true when no tile shows, and the text for it.
@@ -1393,6 +1410,13 @@ export function overviewModel({ feeds, filter = 'all', query = '', marked = null
       view: { name: 'releases', group: 'not-written' },
     });
   }
+
+  const sameGuidCount = list.filter((feed) => feed.same_guid_group != null).length;
+  if (sameGuidCount > 0) notices.push({
+    id: 'same-guid',
+    text: `${sameGuidCount} feed files have the same GUID as another feed file.`,
+    action: 'same-guid',
+  });
 
   const empty = parts.length === 0;
   return {

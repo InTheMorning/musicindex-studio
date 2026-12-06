@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { addMenuEntries, addSearchRows, addPageSearchGroups, foundReleaseStep, addRowIsArtist, addSheetRows, addResultMark, addFoundValues, foundPageValues, foundPages, foundIndexPage, makeFields, makeTitle, feedFileStart, freeFeedFile, parentCard, MAKE_TYPES, RELEASE_KINDS, makeTypeVisible, folderMatchReport, deepFolderReport } from '../ui/addfeeds.js';
+import { addMenuEntries, addSearchRows, addPageSearchGroups, foundReleaseStep, addRowIsArtist, addSheetRows, addResultMark, addFoundValues, foundPageValues, foundPages, foundIndexPage, makeFields, makeTitle, feedFileStart, freeFeedFile, parentCard, MAKE_TYPES, RELEASE_KINDS, makeTypeVisible, folderMatchReport, deepFolderReport, startSelection, toggleSelection } from '../ui/addfeeds.js';
 
 import { releaseAdd } from '../ui/welcome.js';
 
@@ -364,4 +364,30 @@ test('deepFolderReport names the skipped folders and gives a next step', () => {
   const report = deepFolderReport({ deep_folder_count: 25, deep_folders: paths });
   assert.deepEqual(report.paths, paths, owner);
   assert.equal(report.more, 'and 5 more', owner);
+});
+
+const sameGuidFiles = [
+  { path: 'z.xml', same_guid_group: 0 },
+  { path: 'b.xml', same_guid_group: null },
+  { path: 'a.xml', same_guid_group: 0 },
+  { path: 'd.xml', same_guid_group: 1 },
+  { path: 'c.xml', same_guid_group: 1 },
+  { path: 'e.xml' },
+];
+
+test('startSelection selects the first path of each GUID group', () => {
+  const fix = 'ADR 0322 item 6: select the first sorted path of each group and all ungrouped paths. Fix startSelection.';
+  assert.deepEqual(startSelection(sameGuidFiles), ['a.xml', 'b.xml', 'c.xml', 'e.xml'], fix);
+  assert.deepEqual(startSelection([]), [], fix);
+  assert.equal(sameGuidFiles[0].path, 'z.xml', fix);
+});
+
+test('toggleSelection replaces only the selected GUID group and clears one path', () => {
+  const fix = 'ADR 0322 item 6: replace only the selected group. Fix toggleSelection.';
+  const chosen = startSelection(sameGuidFiles);
+  const next = toggleSelection(sameGuidFiles, chosen, 'z.xml');
+  assert.deepEqual(next, ['b.xml', 'c.xml', 'e.xml', 'z.xml'], fix);
+  assert.deepEqual(toggleSelection(sameGuidFiles, next, 'c.xml'), ['b.xml', 'e.xml', 'z.xml'], fix);
+  assert.deepEqual(toggleSelection(sameGuidFiles, [], 'b.xml'), ['b.xml'], fix);
+  assert.deepEqual(chosen, ['a.xml', 'b.xml', 'c.xml', 'e.xml'], fix);
 });

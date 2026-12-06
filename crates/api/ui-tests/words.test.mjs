@@ -129,6 +129,8 @@ test('a role that the two sides of a link give has a filled dot', () => {
 // word "host" alone in a UI text is the role `host`, or a network name.
 // Each permitted text is a piece of a string that holds the word "host".
 const HOST_ALLOWED = [
+  // ADR 0322 item 11 gives this sentence for the same GUID sheet.
+  'Studio does not delete a file from your host.',
   // The role `host` of a publisher feed and of a person.
   "['host', 'Hosts']",
   "p.role || 'host'",

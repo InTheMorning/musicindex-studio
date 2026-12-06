@@ -1481,6 +1481,12 @@ pub(crate) async fn list_feeds(State(shared): State<Shared>) -> ApiResult {
         let expired = crate::temporary::expired_areas(w)?;
         // The cover image comes from the same source as the file list. A
         // feed with no readable source has no image and no link.
+        let same_guid_groups = w.collection.same_guid_groups()?;
+        let same_guid_by_id: std::collections::HashMap<_, _> = same_guid_groups
+            .iter()
+            .enumerate()
+            .flat_map(|(group, ids)| ids.iter().map(move |id| (*id, group)))
+            .collect();
         let feed_rows = w.collection.feeds()?;
         let needs_hosts = feed_rows
             .iter()
@@ -1528,6 +1534,7 @@ pub(crate) async fn list_feeds(State(shared): State<Shared>) -> ApiResult {
             {
                 value["medium"] = json!(feed.medium);
             }
+            value["same_guid_group"] = json!(same_guid_by_id.get(&row.id));
             value["draft_state"] = json!(state);
             let written = if row.last_version.is_some() {
                 pipeline::written_copy(&w.collection, library.as_ref(), row)
@@ -3228,7 +3235,7 @@ pub(crate) async fn connector_feeds(
             .filter_map(|f| f.path)
             .collect();
         let (_, known_guids) = collection_keys(w)?;
-        let feeds: Vec<Value> = candidates
+        let mut feeds: Vec<Value> = candidates
             .feeds
             .iter()
             .map(|c| {
@@ -3242,6 +3249,34 @@ pub(crate) async fn connector_feeds(
                 value
             })
             .collect();
+        let mut by_guid: std::collections::HashMap<String, Vec<usize>> =
+            std::collections::HashMap::new();
+        for (index, feed) in feeds.iter_mut().enumerate() {
+            feed["same_guid_group"] = Value::Null;
+            if feed["in_collection"] == true {
+                continue;
+            }
+            if let Some(guid) = feed["podcast_guid"].as_str() {
+                let guid = guid.trim().to_ascii_lowercase();
+                if !guid.is_empty() {
+                    by_guid.entry(guid).or_default().push(index);
+                }
+            }
+        }
+        for indices in by_guid.values_mut() {
+            indices.sort_by(|a, b| feeds[*a]["path"].as_str().cmp(&feeds[*b]["path"].as_str()));
+        }
+        let mut groups: Vec<_> = by_guid.into_values().filter(|ids| ids.len() > 1).collect();
+        groups.sort_by(|a, b| {
+            feeds[a[0]]["path"]
+                .as_str()
+                .cmp(&feeds[b[0]]["path"].as_str())
+        });
+        for (group, indices) in groups.iter().enumerate() {
+            for &index in indices {
+                feeds[index]["same_guid_group"] = json!(group);
+            }
+        }
         Ok(Json(json!({
             "feeds": feeds,
             "truncated": candidates.truncated,

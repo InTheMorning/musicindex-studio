@@ -814,6 +814,82 @@ async fn an_external_guid_change_appears_in_diff_and_stops_an_unconfirmed_write(
 }
 
 #[tokio::test]
+async fn the_host_groups_candidate_files_with_the_same_guid() {
+    let fix = "ADR 0322 items 5 to 7: group only new candidates by normalized GUID and first path. Fix connector_feeds.";
+    let app = app();
+    set_up(&app).await;
+    for (path, guid) in [
+        ("a.xml", Some(" new-guid ")),
+        ("b.xml", Some("NEW-GUID")),
+        ("c.xml", Some("different")),
+        ("d.xml", None),
+        ("e.xml", Some("second")),
+        ("f.xml", Some("SECOND")),
+    ] {
+        let xml = match guid {
+            Some(guid) => FEED.replace("g-1", guid),
+            None => FEED.replace("<podcast:guid>g-1</podcast:guid>", ""),
+        };
+        std::fs::write(app.feeds.path().join(path), xml).expect(fix);
+    }
+    let (_, connectors) = call(&app, "GET", "/api/v1/connectors", None).await;
+    let (status, body) = call(
+        &app,
+        "GET",
+        &format!("/api/v1/connectors/{}/feeds", connectors[0]["id"]),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{fix}");
+    let feeds = body["feeds"].as_array().expect(fix);
+    let group = |path| {
+        feeds.iter().find(|feed| feed["path"] == path).expect(fix)["same_guid_group"].clone()
+    };
+    assert_eq!(group("a.xml"), json!(0), "{fix}");
+    assert_eq!(group("b.xml"), json!(0), "{fix}");
+    assert_eq!(group("c.xml"), Value::Null, "{fix}");
+    assert_eq!(group("d.xml"), Value::Null, "{fix}");
+    assert_eq!(group("e.xml"), json!(1), "{fix}");
+    assert_eq!(group("f.xml"), json!(1), "{fix}");
+    assert_eq!(group("album.xml"), Value::Null, "{fix}");
+}
+
+#[tokio::test]
+async fn the_feed_list_gives_same_guid_groups() {
+    let fix = "ADR 0322 item 8: give collection groups and null for other feeds. Fix list_feeds.";
+    let app = app();
+    set_up(&app).await;
+    let mut ids = Vec::new();
+    {
+        let mut collection =
+            studio_core::collection::Collection::open(&app.data.path().join("collection.sqlite"))
+                .expect(fix);
+        for guid in ["GUID-A", " guid-a ", "other", ""] {
+            let id = collection.add_feed(None, None).expect(fix);
+            let xml = format!(
+                "<rss xmlns:podcast=\"https://podcastindex.org/namespace/1.0\"><channel><podcast:guid>{guid}</podcast:guid></channel></rss>"
+            );
+            let feed =
+                studio_core::feed::Feed::read(&studio_core::xml::Document::parse(&xml).expect(fix))
+                    .expect(fix);
+            collection
+                .record_state(id, &feed, &studio_core::connector::Version::new("v1"))
+                .expect(fix);
+            ids.push(id.0);
+        }
+    }
+    let (status, body) = call(&app, "GET", "/api/v1/feeds", None).await;
+    assert_eq!(status, StatusCode::OK, "{fix}");
+    let feeds = body.as_array().expect(fix);
+    let group =
+        |id| feeds.iter().find(|feed| feed["id"] == id).expect(fix)["same_guid_group"].clone();
+    assert_eq!(group(ids[0]), json!(0), "{fix}");
+    assert_eq!(group(ids[1]), json!(0), "{fix}");
+    assert_eq!(group(ids[2]), Value::Null, "{fix}");
+    assert_eq!(group(ids[3]), Value::Null, "{fix}");
+}
+
+#[tokio::test]
 async fn the_host_reports_deep_folders_and_the_file_limit() {
     let owner = "ADR 0322 items 1 to 3: give deep folder paths, their count and the file limit from connector_feeds.";
     let app = app();

@@ -2,7 +2,7 @@
 
 Decision: [ADR 0322](../adr/0322-deep-folders-same-guid-feeds-releases-for-an-artist-page-and-a-closed-node.md) items 5 to 12. UI finding 133 of the [UI findings](../reviews/2026-11-23-ui-findings.md).
 
-Status: open. Start after task 302, because the two tasks change `FolderFeeds` and `connector_feeds`.
+Status: done.
 
 ## Work
 
@@ -64,3 +64,43 @@ Visual, by the main session with a screenshot walk:
 ## Report
 
 Report the changed files, the new test names and the test counts. Do not commit. The main session reads the diff, runs the checks and commits.
+
+## Result
+
+The API gives candidate groups and collection groups. The UI selects one candidate of each group.
+Overview shows the notice and the sheet. Removal uses the existing confirmation and undo operation.
+The word guard permits the sentence from ADR 0322 item 11.
+
+Extended components: `connector_feeds`, `Collection`, `list_feeds`, `FolderFeeds` and `overviewModel`.
+New component: the pure selection model in `addfeeds.js`.
+The sheet uses `useSheet` and `removeFeedFromCollection` without changes to these shared functions.
+No feed rule was added to the UI (ADR 0065). The API supplies each group ID.
+
+New Rust tests:
+
+- `same_guid_groups_ignore_case_spaces_and_pending_guids`
+- `the_host_groups_candidate_files_with_the_same_guid`
+- `the_feed_list_gives_same_guid_groups`
+
+New Node tests:
+
+- `startSelection selects the first path of each GUID group`
+- `toggleSelection replaces only the selected GUID group and clears one path`
+- `Overview counts same GUID files after the other notices`
+- `sameGuidGroups sorts groups and gives feed addresses and file hosts`
+- `the same GUID sheet uses the shared removal operation and reloads the collection`
+
+The screenshot walk examined the folder list, Overview and the sheet at 1280 px and 390 px, in Light and Dark.
+Each candidate row shows the mark and the hint. The list selects only the first path.
+Selection of the second path clears the first path.
+
+The removal confirmation stays. After removal, the group and the notice disappear, the sheet closes, and the bar shows Undo.
+The edge and fit checks gave no findings. The sheet checks at 390 px and 761 px gave no findings.
+Screenshots and check records are in `.studio-dev/task304/shots/`.
+
+Checks passed: `tools/gate.sh`, the three new Rust tests, and the 170 tests of the two changed Node test modules.
+The gate passed 2,347 Rust tests and 1,247 Node tests. This includes 981 core unit tests and 575 API unit tests.
+The gate also passed formatting, Clippy and the ADR link guard.
+The shared STE checker found no defects in this result section. Earlier task text was left unchanged.
+
+Main session check: the main session read the diff and examined the screenshots of the walk. The Astra review found no defect. The main session ran the Node tests and the gate.

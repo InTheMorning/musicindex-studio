@@ -2365,6 +2365,35 @@ impl Collection {
         Ok(rows)
     }
 
+    /// Groups of feed IDs with the same real podcast GUID
+    ///
+    /// Groups follow the first feed ID. Empty and pending GUIDs have no group.
+    ///
+    /// # Errors
+    ///
+    /// Gives a [`CollectionError`] when SQLite fails.
+    pub fn same_guid_groups(&self) -> Result<Vec<Vec<FeedId>>, CollectionError> {
+        let mut groups: Vec<Vec<FeedId>> = Vec::new();
+        let mut positions = HashMap::new();
+        for row in self.feeds()? {
+            let Some(guid) = row.podcast_guid else {
+                continue;
+            };
+            let guid = guid.trim().to_ascii_lowercase();
+            if guid.is_empty() || guid.starts_with("pending-") {
+                continue;
+            }
+            let next = groups.len();
+            let position = *positions.entry(guid).or_insert(next);
+            if position == next {
+                groups.push(Vec::new());
+            }
+            groups[position].push(row.id);
+        }
+        groups.retain(|group| group.len() > 1);
+        Ok(groups)
+    }
+
     /// Keep the facts of a feed after a read or a write: its identity, its
     /// title, its version, the GUID of each item (ADR 0008), and the
     /// addresses that the feed gives for itself (ADR 0021).
@@ -6599,6 +6628,41 @@ mod tests {
         db.pragma_update(None, "user_version", newer).unwrap();
         drop(db);
         assert!(Collection::open(&path).is_err());
+    }
+
+    #[test]
+    fn same_guid_groups_ignore_case_spaces_and_pending_guids() {
+        let fix = "ADR 0322 item 8: group real GUIDs without case or end spaces. Fix Collection::same_guid_groups.";
+        let mut collection = Collection::open_in_memory().expect(fix);
+        let guids = [
+            Some(" Guid-A "),
+            Some("guid-a"),
+            Some("other"),
+            Some("pending-new"),
+            Some(" PENDING-new "),
+            None,
+            Some(""),
+            Some(" "),
+            Some("B"),
+            Some("b"),
+        ];
+        let mut ids = Vec::new();
+        for guid in guids {
+            let id = collection.add_feed(None, None).expect(fix);
+            collection
+                .db
+                .execute(
+                    "UPDATE feeds SET podcast_guid = ?2 WHERE id = ?1",
+                    params![id.0, guid],
+                )
+                .expect(fix);
+            ids.push(id);
+        }
+        assert_eq!(
+            collection.same_guid_groups().expect(fix),
+            vec![vec![ids[0], ids[1]], vec![ids[8], ids[9]]],
+            "{fix}"
+        );
     }
 
     #[test]

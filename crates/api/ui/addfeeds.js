@@ -390,3 +390,24 @@ export function shouldAddTracksAfterNewRelease(makeInfo) {
   if (!makeInfo || makeInfo.type !== 'album') return false;
   return !makeInfo.copied || makeInfo.copyFailed === true;
 }
+
+// The API gives the groups. Selection uses only their IDs (ADR 0322 item 6).
+export function startSelection(feeds) {
+  const groups = new Set();
+  return [...feeds].sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0)
+    .filter((feed) => {
+      if (feed.same_guid_group == null) return true;
+      if (groups.has(feed.same_guid_group)) return false;
+      groups.add(feed.same_guid_group);
+      return true;
+    }).map((feed) => feed.path);
+}
+
+export function toggleSelection(feeds, chosen, path) {
+  if (chosen.includes(path)) return chosen.filter((item) => item !== path);
+  const feed = feeds.find((item) => item.path === path);
+  if (!feed) return chosen;
+  const others = feed.same_guid_group == null ? [] : feeds
+    .filter((item) => item.same_guid_group === feed.same_guid_group).map((item) => item.path);
+  return [...chosen.filter((item) => !others.includes(item)), path];
+}

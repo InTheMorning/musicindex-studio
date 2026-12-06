@@ -1538,7 +1538,7 @@ Recommendation: defect. Studio must tell the user when two feeds have the same G
 
 Operator choice in the questionnaire with drawings, 2026-12-06: "When adding, and Overview". The found list marks the pair and selects one file. Overview shows a notice for a pair in the collection.
 
-Decision: [ADR 0322](../adr/0322-deep-folders-same-guid-feeds-releases-for-an-artist-page-and-a-closed-node.md) items 5 to 12. Not built yet.
+Decision: [ADR 0322](../adr/0322-deep-folders-same-guid-feeds-releases-for-an-artist-page-and-a-closed-node.md) items 5 to 12. Built in task 304.
 
 ### Finding 134: the accounts on the getalby.com node give no address
 

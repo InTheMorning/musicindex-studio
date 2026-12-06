@@ -2949,9 +2949,9 @@ export function DraftToolbar({ feed, feedId, feedConnectorId, draft, onWritten, 
 }
 
 // The undo and redo controls shared by each editable page (ADR 0227 item 2).
-export function UndoButtons({ canUndo, canRedo, undo, redo }) {
+export function UndoButtons({ canUndo, canRedo, undo, redo, hideRedo = false }) {
   return html`<button class="button icon-button undo" type="button" aria-label="Undo" title="Undo (Ctrl+Z)" disabled=${!canUndo} onClick=${undo}><${Icon} name="undo-2" /></button>
-    <button class="button icon-button redo" type="button" aria-label="Redo" title="Redo (Ctrl+Shift+Z)" disabled=${!canRedo} onClick=${redo}><${Icon} name="undo-2" mirrored=${true} /></button>`;
+    ${(!hideRedo || canRedo) && html`<button class="button icon-button redo" type="button" aria-label="Redo" title="Redo (Ctrl+Shift+Z)" disabled=${!canRedo} onClick=${redo}><${Icon} name="undo-2" mirrored=${true} /></button>`}`;
 }
 
 // The page takes undo keys before the desktop script. An open sheet keeps its own undo.
@@ -2969,7 +2969,7 @@ export function useUndoKeys(undo, redo, enabled = true) {
   }, [undo, redo, enabled]);
 }
 
-// The bar controls of the delete step (ADR 0228 items 3 and 6). A page that
+// The bar controls of the delete step (ADR 0320 items 1 to 5). A page that
 // opens after Delete Person or Remove from Collection shows them in its bar.
 // The bar shows nothing while no delete step exists.
 export function DeleteUndoBar() {
@@ -2978,8 +2978,20 @@ export function DeleteUndoBar() {
   const shown = model.canUndo || model.canRedo || model.text !== '';
   useUndoKeys(step.undo, step.redo, model.canUndo || model.canRedo);
   if (!shown) return null;
-  return html`<div class="draft-toolbar"><${UndoButtons} canUndo=${model.canUndo} canRedo=${model.canRedo} undo=${step.undo} redo=${step.redo} />
-    <span class=${`draft-status${model.error ? ' error' : ''}`} role="status">${model.text}</span></div>`;
+  return html`<div class="bar-undo"><${UndoButtons} hideRedo=${true} canUndo=${model.canUndo} canRedo=${model.canRedo} undo=${step.undo} redo=${step.redo} />
+    <span class=${`draft-status bar-undo-status${model.error ? ' error' : ''}`} role="status">${model.text}</span></div>`;
+}
+
+// The page status of a delete stays until the page closes (ADR 0320 items 6 to 9).
+export function DeleteUndoLine() {
+  const { model, leaveLine } = useDeleteUndo();
+  const shown = useRef(false);
+  if (model.line) shown.current = true;
+  useEffect(() => () => {
+    if (shown.current) leaveLine();
+  }, []);
+  if (!model.line) return null;
+  return html`<p class=${`delete-undo-line${model.error ? ' error' : ''}`} role="status">${model.line}</p>`;
 }
 
 // ---- The editor pages (ADR 0029 items 5 to 10) ----

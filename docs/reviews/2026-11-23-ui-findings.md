@@ -1472,4 +1472,6 @@ Operator choice in the questionnaire with drawings, 2026-12-05: "Tab menu + ⋯ 
 
 Observed on 2026-12-05 by the operator on the server, rc.36, on a phone. After a delete, the page "Not written (1)" has a second bar row with **Undo**, **Redo** and "Prosperous Soul is deleted.". The row stays while the app is open (ADR 0228 items 3 and 4), and **Redo** shows also when it cannot do a step. The operator asked for a proposal that shows less.
 
-Recommendation: improvement. Show drawings before a decision. The owners are ADR 0228 items 1 to 5 and ADR 0290 item 8. Status: open.
+Recommendation: improvement. Show drawings before a decision. The owners are ADR 0228 items 1 to 5 and ADR 0290 item 8.
+
+Operator choice in the questionnaire with drawings, 2026-12-05: "Undo icon in top row". The status text then broke musicindex ADR 0026 R-NOTICE-1 item 3, and the operator selected "Line on the page". [ADR 0320](../adr/0320-the-undo-of-a-delete-is-in-the-top-row-of-the-bar.md) gives the change, and [task 300](../tasks/studio-v1-task-300-the-undo-of-a-delete-in-the-top-row.md) builds it. Status: done in task 300 on 2026-12-05. The visual gate for the operator is open.

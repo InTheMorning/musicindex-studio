@@ -43,6 +43,9 @@ When a check passes, record the result in its owner and remove the item here in 
 
 8. ADR 0319 (task 299, after the deploy): on the iPhone, open a release. One row shows the tab menu and **⋯**, and the page head has no **⋯**. Touch **⋯**, then "Tracks and Sections": the outline page shows. After a write that Music Index has not read, the notice shows **Dismiss** and **⋯**. Touch **⋯**: **Check Again** and **Send the Podping Again** show.
    - Owner: [ADR 0319](../adr/0319-a-menu-holds-the-podping-actions-and-the-tab-row-holds-the-page-menu.md), and [task 299](../tasks/studio-v1-task-299-podping-menu-and-the-narrow-tab-row.md).
+9. ADR 0320 (task 300, after the deploy): on the iPhone, discard a release that was never written. The list page shows **Undo** in the top row of the bar, and the line "{title} is removed from your collection." is the first line of the page.
+   - Open a different page and go back: only **Undo** shows. Touch **Undo**: the release comes back, and **Redo** shows adjacent to **Undo**.
+   - Owner: [ADR 0320](../adr/0320-the-undo-of-a-delete-is-in-the-top-row-of-the-bar.md), and [task 300](../tasks/studio-v1-task-300-the-undo-of-a-delete-in-the-top-row.md).
 
 ## Outside Services
 

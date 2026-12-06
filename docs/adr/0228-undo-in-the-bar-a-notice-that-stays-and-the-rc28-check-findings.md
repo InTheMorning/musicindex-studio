@@ -18,6 +18,7 @@
 - Changed by: [ADR 0295](0295-catalog-and-overview.md) items 28 and 112, on 2026-12-03. It restates the change of the archived [ADR 0282](../archive/adr/0282-catalog-and-overview.md) items 28 and 112 of 2026-11-30, which restates the archived [ADR 0263](../archive/adr/0263-overview-is-the-start-page-and-each-page-keeps-the-sequence-of-its-feed.md) items 5 and 11 of 2026-11-25. Studio opens Overview after Remove from Collection (item 2). The button that opens the outline page has the name "‹ Sections" (item 18).
 - Changed by: [ADR 0302](0302-feed-check.md) item 19, on 2026-12-04. It restates the change of the archived [ADR 0275](../archive/adr/0275-a-page-has-one-feed-check-row-and-the-findings-open-in-a-sheet.md) item 1 of 2026-11-29. Item 13 is deleted: the page has no tab **Issues**.
 - Restated by: [ADR 0318](0318-the-shell-and-the-editor-pages.md) item 14, on 2026-12-05. ADR 0318 owns items 11 and 12. A change of the button that opens the outline page changes ADR 0318.
+- Restated by: [ADR 0320](0320-the-undo-of-a-delete-is-in-the-top-row-of-the-bar.md) items 1 to 3 and 5 to 11, on 2026-12-05. ADR 0320 owns items 3 to 5. A change of the bar controls of a delete changes ADR 0320.
 
 ## Context
 

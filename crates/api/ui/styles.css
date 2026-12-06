@@ -920,6 +920,8 @@ button.tree-toggle:hover { background: var(--fill-soft); }
   row-gap: 6px;
 }
 .bar > .draft-toolbar { margin-left: auto; }
+/* The delete controls stay in the top row (ADR 0320 item 5). */
+.bar > .bar-undo { display: flex; align-items: center; flex: none; gap: 10px; }
 .bar-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* The feed title part of a breadcrumb title (review of task 014c, defect 5). */
 .bar-title .muted { color: var(--muted); font-weight: 400; }
@@ -953,10 +955,14 @@ button.tree-toggle:hover { background: var(--fill-soft); }
   padding: 0;
 }
 .bar-title-button {
+  display: block;
   flex: 1 1 0;
   min-width: 0;
   padding: 0 8px;
   text-align: start;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .bar-home:active, .bar-title-button:active { background: var(--fill-soft); }
 .bar-mark {
@@ -979,6 +985,16 @@ button.tree-toggle:hover { background: var(--fill-soft); }
    status text changes (ADR 0227 item 2). The narrow layout sets it to 0. */
 .draft-status { color: var(--muted); font-size: var(--text-callout); font-weight: 500; white-space: nowrap; min-width: 10.5em; }
 .draft-status.error { color: var(--error); }
+/* Reuse the draft status tokens for the page line (ADR 0320 items 6 to 9). */
+.delete-undo-line { color: var(--muted); font-size: var(--text-callout); font-weight: 500; }
+.delete-undo-line.error { color: var(--error); }
+@media (min-width: 761px) {
+  .delete-undo-line { display: none; }
+}
+@media (max-width: 760px) {
+  .bar > .bar-undo { gap: 8px; }
+  .bar-undo-status { display: none; }
+}
 
 /* The review sheet and the versions sheet (ADR 0029 items 2 and 3). A sheet
    sits on the second background level, and a group inside it sits on the

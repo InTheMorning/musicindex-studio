@@ -23,9 +23,9 @@ test('ADR 0228 items 3 and 4: after a delete the bar model has the text and an e
   const { api, calls } = fakeApi();
   let done = 0;
   const control = makeDeleteUndo(api, { done: () => { done += 1; } });
-  assert.deepEqual(control.model(), { text: '', error: false, canUndo: false, canRedo: false });
+  assert.deepEqual(control.model(), { text: '', line: '', error: false, canUndo: false, canRedo: false });
   control.record('Ann is deleted.', async () => calls.push('DELETE again'));
-  assert.deepEqual(control.model(), { text: 'Ann is deleted.', error: false, canUndo: true, canRedo: false });
+  assert.deepEqual(control.model(), { text: 'Ann is deleted.', line: 'Ann is deleted.', error: false, canUndo: true, canRedo: false });
   await control.undo();
   assert.deepEqual(calls, ['POST /undo']);
   assert.equal(done, 1);
@@ -56,7 +56,7 @@ test('ADR 0228 item 5: a failed undo shows the error of the core and removes the
   const control = makeDeleteUndo(api, { done: () => { done += 1; } });
   control.record('Ann is deleted.', async () => {});
   await control.undo();
-  assert.deepEqual(control.model(), { text: 'The undo record is gone.', error: true, canUndo: false, canRedo: false });
+  assert.deepEqual(control.model(), { text: 'The undo record is gone.', line: 'The undo record is gone.', error: true, canUndo: false, canRedo: false });
   assert.equal(done, 0);
   control.record('Bo is deleted.', async () => {});
   assert.equal(control.model().error, false);
@@ -83,4 +83,32 @@ test('ADR 0228 items 3 to 5: each call of useDeleteUndo() names an action of the
         `ADR 0228 items 3 to 5: ${name} calls deleteUndo.${match[1]}, and useDeleteUndo() does not give it. Add the action to DELETE_UNDO_ACTIONS in crates/api/ui/undonotice.js.`);
     }
   }
+});
+
+
+test('ADR 0320 item 7: leaving the page clears only its status line', () => {
+  let changes = 0;
+  const control = makeDeleteUndo(async () => {}, { changed: () => { changes += 1; } });
+  control.record('Ann is deleted.', async () => {});
+  assert.equal(control.model().line, 'Ann is deleted.', 'ADR 0320 item 6: show the delete text in the page line.');
+  control.leaveLine();
+  assert.equal(changes, 2, 'ADR 0320 item 7: notify the provider after leaveLine.');
+  assert.deepEqual(control.model(), { text: 'Ann is deleted.', line: '', error: false, canUndo: true, canRedo: false },
+    'ADR 0320 item 7: clear the line and keep the bar text and Undo.');
+  control.record('Bo is deleted.', async () => {});
+  assert.equal(control.model().line, 'Bo is deleted.', 'ADR 0320 item 6: reset the line after each delete.');
+});
+
+test('ADR 0320 items 2 and 9: errors survive page changes and a successful undo enables Redo', async () => {
+  const control = makeDeleteUndo(fakeApi('/undo').api);
+  control.record('Ann is deleted.', async () => {});
+  control.leaveLine();
+  await control.undo();
+  control.leaveLine();
+  assert.equal(control.model().line, 'The undo record is gone.', 'ADR 0320 item 9: keep the error after leaveLine.');
+  const success = makeDeleteUndo(fakeApi().api);
+  success.record('Bo is deleted.', async () => {});
+  await success.undo();
+  assert.equal(success.model().canRedo, true, 'ADR 0320 item 2: enable Redo after a successful undo.');
+  assert.equal(success.model().line, '', 'ADR 0320 item 6: clear the delete text after Undo.');
 });

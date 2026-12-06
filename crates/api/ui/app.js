@@ -9,7 +9,7 @@ import { UI_SCALES, SCALE_KEY, normalizeScale, measureWindowUnits } from './uisc
 import { LOCK_HINT, START_HINT, lockChoiceText } from './vaultlock.js';
 import { serverFilesRows, sizeText, SERVER_FILES_NOTE } from './assets.js';
 import { failedLine } from './failures.js';
-import { OPEN_REVIEW, OPEN_MERGE, OPEN_FEED_MOVE, PublisherPath, MoveAllSheet, MoveRefusal, PageChangeSheet, GatherPagesSheet, AlbumEditor, DraftToolbar, OpenChangeSetContext, useSheet, DiffView, IndexWarning, signPlanned, currentSignerChoice, ANNOUNCE_RELOAD, OUTSIDE_RECHECK, OUTSIDE_TAKE, restoreDeletedFile, AnnounceChoice, UndoButtons, useUndoKeys, DeleteUndoBar, removeFeedFromCollection, ManualUploadSheet } from './editor.js';
+import { OPEN_REVIEW, OPEN_MERGE, OPEN_FEED_MOVE, PublisherPath, MoveAllSheet, MoveRefusal, PageChangeSheet, GatherPagesSheet, AlbumEditor, DraftToolbar, OpenChangeSetContext, useSheet, DiffView, IndexWarning, signPlanned, currentSignerChoice, ANNOUNCE_RELOAD, OUTSIDE_RECHECK, OUTSIDE_TAKE, restoreDeletedFile, AnnounceChoice, UndoButtons, useUndoKeys, DeleteUndoBar, DeleteUndoLine, removeFeedFromCollection, ManualUploadSheet } from './editor.js';
 import { removeLabel } from './writeresult.js';
 import {
   recipientKey,
@@ -3931,7 +3931,7 @@ function ChangeSetPage({ id, go, onChanged, feeds, connectors, catalogUndo, retu
       ${(pendingWrite || catalog) && html`<button class="button primary" type="button" disabled=${writing || busy || addressBlocked || guidBlocked || !pendingWrite} onClick=${writeAll}>
         ${writing ? 'Writing…' : catalog ? 'Write' : writeLabel(pending)}</button>`}</div>`;
   return html`<div><${Bar}><span class="bar-title">Review the changes</span>
-    ${catalog && catalogUndo?.canUndo && html`<${UndoButtons} canUndo=${catalogUndo.canUndo} canRedo=${false} undo=${catalogUndo.undo} redo=${() => {}} />`}
+    ${catalog && catalogUndo?.canUndo && html`<${UndoButtons} hideRedo=${true} canUndo=${catalogUndo.canUndo} canRedo=${false} undo=${catalogUndo.undo} redo=${() => {}} />`}
     ${!catalog && controls}<//><section class="section">
     ${notFound
       ? html`<div class="notice" role="status"><strong>Studio did not find these changes.</strong>It is written or discarded.
@@ -4413,8 +4413,9 @@ function GroupPage({ feeds, connectors, marked, group, changedFeeds, onOpen, cat
   const hasRows = releases.rows.length > 0;
   return html`<div>
     <${Bar}><span class="bar-title">${title}</span><${DeleteUndoBar} />
-      ${catalogUndo?.canUndo && html`<${UndoButtons} canUndo=${catalogUndo.canUndo} canRedo=${false} undo=${catalogUndo.undo} redo=${() => {}} />`}<//>
+      ${catalogUndo?.canUndo && html`<${UndoButtons} hideRedo=${true} canUndo=${catalogUndo.canUndo} canRedo=${false} undo=${catalogUndo.undo} redo=${() => {}} />`}<//>
     <section class="releases">
+      <${DeleteUndoLine} />
       <div class="releases-head">
         <h1>${title}</h1>
       </div>
@@ -4490,7 +4491,7 @@ function OverviewPage({ feeds, connectors, marked, filter, query, changedFeeds, 
   };
   return html`<div>
     <${Bar}><span class="bar-title">Overview</span><${DeleteUndoBar} />
-      ${catalogUndo?.canUndo && html`<${UndoButtons} canUndo=${catalogUndo.canUndo} canRedo=${false} undo=${catalogUndo.undo} redo=${() => {}} />`}
+      ${catalogUndo?.canUndo && html`<${UndoButtons} hideRedo=${true} canUndo=${catalogUndo.canUndo} canRedo=${false} undo=${catalogUndo.undo} redo=${() => {}} />`}
       ${catalogSet?.open
         ? html`<div class="draft-toolbar"><span class="draft-status" role="status">${toolbarStatus({}, catalogSet).text}</span>
             <button class="button primary" type="button" onClick=${() => onOpen(changeSetView(catalogSet))}>Review</button></div>`
@@ -4498,6 +4499,7 @@ function OverviewPage({ feeds, connectors, marked, filter, query, changedFeeds, 
             <button class="button primary" type="button" onClick=${() => onOpen({ name: 'releases', group: 'not-written' })}>Review</button></div>`}
     <//>
     <section class="releases overview">
+      <${DeleteUndoLine} />
       <div class="releases-head">
         <h1>Overview</h1>
         <div class="releases-tools"><${AddMenu} release=${more} head=${null} from=${undefined} onOpenForm=${setAdding} /></div>

@@ -2,7 +2,7 @@
 // the pages and call the API. The functions of `people.js` give each text
 // and each state, and the core applies each rule (ADR 0042, ADR 0065).
 import { html, useState, useEffect, useRef } from './vendor/htm-preact-standalone.module.js';
-import { useSheet, NostrKeyRow, NostrSheet, UndoButtons, useUndoKeys, DeleteUndoBar } from './editor.js';
+import { useSheet, NostrKeyRow, NostrSheet, UndoButtons, useUndoKeys, DeleteUndoBar, DeleteUndoLine } from './editor.js';
 import { makeHistory, focusedField, isOperationStep } from './undohistory.js';
 import { useDeleteUndo, undoNoticeText, UNDO_COMPLETE } from './undonotice.js';
 
@@ -269,6 +269,7 @@ export function PeoplePage({ feeds, go, sort, reversed, onOrder }) {
     })} />`,
   };
   return html`<div><${Bar}><span class="bar-title">People</span><${DeleteUndoBar} /><//><section class="section">
+    <${DeleteUndoLine} />
     <${ErrorNotice} error=${error} />
     ${data === null && !error && html`<p class="empty" role="status">Loading the people…</p>`}
     ${sections.map((id) => html`<${Fragment} key=${id}>${sectionViews[id]()}<//>`)}

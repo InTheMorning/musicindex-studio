@@ -12,6 +12,7 @@
 - Source: [UI findings](../reviews/2026-11-23-ui-findings.md), findings 49, 54, 56 and 59.
 - Bar: crosses modules (the feed check of the core, the editor, the Catalog shell and the People pages). An agent can also put back the notice of ADR 0282 item 95 or the line sequence of ADR 0207 item 40 by mistake.
 
+- Changed by: [ADR 0320](0320-the-undo-of-a-delete-is-in-the-top-row-of-the-bar.md) item 4, on 2026-12-05. The bar shows no **Redo** for a Catalog step.
 ## Context
 
 The walks of the White Triangles and TJ tutorials of 2026-12-02 found four problems:

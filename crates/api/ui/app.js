@@ -2473,10 +2473,10 @@ function FeedAddress({ url }) {
 }
 
 // In a narrow window, each page other than the root page has two buttons that
-// open the root page (musicindex ADR 0080 R-TITLE-1 and R-TITLE-2). The home
-// button is the musicindex mark, and it is the first control of the bar,
-// before Back and Forward (R-SHELL-2 item 6). The title button is the title
-// area after them. The first child is the title. The other children, such as
+// open the root page (musicindex ADR 0080 R-TITLE-1 and R-TITLE-2). Back is
+// the first control of the bar (R-NAV-1 item 1). The home button is the
+// musicindex mark, after Back and Forward (R-SHELL-2 item 6). The title button
+// is the title area after the home button. The first child is the title. The other children, such as
 // the draft toolbar, stay after the title button. They keep one place at each
 // width, so a change of width does not mount the draft toolbar again and close
 // its open sheet (ADR 0214).
@@ -2486,8 +2486,6 @@ export function Bar({ back = true, children }) {
   const [title, ...rest] = items;
   const rootButtons = back && nav && nav.rootButtons;
   return html`<div class="bar">
-    ${rootButtons && html`<button class="bar-home" type="button" aria-label="Destinations"
-      onClick=${nav.toRoot}><span class="bar-mark" aria-hidden="true"></span></button>`}
     ${back && nav && (nav.coarse
       ? html`<button class="button icon-button back" type="button" aria-label="Back"
           disabled=${!nav.canBack} onClick=${nav.back}><${Chevron} direction="back" /></button>`
@@ -2495,6 +2493,8 @@ export function Bar({ back = true, children }) {
           disabled=${!nav.canBack} onClick=${nav.back}><${Chevron} direction="back" /></button>
         <button class="button icon-button" type="button" aria-label="Forward" title="Forward"
           disabled=${!nav.canForward} onClick=${nav.forward}><${Chevron} direction="forward" /></button>`)}
+    ${rootButtons && html`<button class="bar-home" type="button" aria-label="Destinations"
+      onClick=${nav.toRoot}><span class="bar-mark" aria-hidden="true"></span></button>`}
     ${rootButtons
       ? html`<button class="bar-title-button" type="button" onClick=${nav.toRoot}>${title}<span class="visually-hidden">, Destinations</span></button>`
       : title}

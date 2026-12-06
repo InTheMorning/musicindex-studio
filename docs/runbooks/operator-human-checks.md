@@ -36,6 +36,10 @@ When a check passes, record the result in its owner and remove the item here in 
    - Owner: [the checks of rc.30](../reviews/2026-11-21-rc30-checks.md).
 5. ADR 0315 (task 295): change a release outside Studio, with no edit in Studio. Then open Studio. Overview shows no notice and no mark for that release, and the tile shows the new title.
    - Owner: [ADR 0315](../adr/0315-only-a-conflict-from-outside-gives-a-notice.md), "Visual Checks".
+6. Task 298 (after the deploy): on the iPhone, open a release and a part of it. Back shows at the top left, then the mark, then the title. Touch the mark: the root page "Studio" shows in one action. Open a part again and touch Back: the release shows.
+   - Owner: musicindex ADR 0080 R-SHELL-2 item 6, and [task 298](../tasks/studio-v1-task-298-back-before-the-mark.md).
+7. ADR 0317 (task 297, after the deploy): on the iPhone, open an artist page. **Versions** is a round icon, **Review** has its text, and the page head has no **Read Again**. Open **⋯**: it stays inside the screen and ends with "Refresh".
+   - Owner: [ADR 0317](../adr/0317-secondary-feed-buttons-are-icons-in-the-narrow-layout.md), "Visual Checks".
 
 ## Outside Services
 

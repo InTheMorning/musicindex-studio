@@ -43,9 +43,10 @@ test('a root page at a later entry has no back control', () => {
 });
 
 // The order of the bar is in the template of `Bar`, and no Node test renders
-// it. This check reads the source: the home button comes before the back
-// control, and the title button comes after Forward (R-SHELL-2 item 6).
-test('the home button is the first control of the bar, and the title button follows Forward', () => {
+// it. This check reads the source: Back is the first control, the home button
+// comes after Back and Forward, and the title button comes after the home
+// button (R-SHELL-2 item 6).
+test('Back is the first control of the bar, and the home button follows Forward', () => {
   const source = readFileSync(new URL('../ui/app.js', import.meta.url), 'utf8');
   const start = source.indexOf('export function Bar(');
   const body = source.slice(start, source.indexOf('\n}\n', start));
@@ -53,10 +54,10 @@ test('the home button is the first control of the bar, and the title button foll
   const back = body.indexOf('aria-label="Back"');
   const forward = body.indexOf('aria-label="Forward"');
   const title = body.indexOf('class="bar-title-button"');
-  const order = 'musicindex ADR 0080 R-SHELL-2 item 6: the order is the home button, Back, Forward, then the title button. '
+  const order = 'musicindex ADR 0080 R-SHELL-2 item 6: the order is Back, Forward, the home button, then the title button. '
     + 'Fix the template of Bar in crates/api/ui/app.js.';
   assert.ok(home >= 0 && back >= 0 && forward >= 0 && title >= 0, order);
-  assert.ok(home < back && back < forward && forward < title, order);
+  assert.ok(back < forward && forward < home && home < title, order);
   assert.match(body, /class="bar-home"[^>]*aria-label="Destinations"/,
     'musicindex ADR 0080 R-TITLE-1 item 7: the accessible name of the home button is "Destinations". Fix Bar in crates/api/ui/app.js.');
 });

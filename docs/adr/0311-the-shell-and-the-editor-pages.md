@@ -4,6 +4,7 @@
 - Date: 2026-12-05
 - Owner: operator
 - Accepted: 2026-12-05. The operator accepted the consolidation rule of each changed decision (global decision of 2026-11-14, musicindex-research `df7b823`). ADR 0258 had three "Changed by" lines, the limit of that decision. The operator choice of 2026-12-05 on the grouping of the first tab of a release changes its items 22 and 32. Thus the rule applies to area 5, "Add and release fields", of the [ADR consolidation plan](../plans/adr-consolidation-plan.md). This ADR makes no new decision. It restates each live rule of ADR 0258 with each change from ADR 0295, ADR 0274 and ADR 0306. It keeps each item number of ADR 0258.
+- Restatement updated on 2026-12-05: musicindex ADR 0080 (revised in place at musicindex `026782b`, operator choice relayed by the orchestrator session) puts Back before the home button in a narrow window. Items 10 to 12 restate the new order. This is not a Studio decision, so it adds no "Changed by" line. [Task 298](../tasks/studio-v1-task-298-back-before-the-mark.md) built it.
 - Supersedes: [ADR 0258](../archive/adr/0258-the-shell-and-the-editor-pages.md), The Shell And The Editor Pages. ADR 0258 names the ADR that it superseded, and that ADR is in `docs/archive/adr/`.
 - Changed by: [ADR 0312](0312-the-first-tab-of-a-release-groups-its-fields-by-what-they-describe.md) item 1, on 2026-12-05. Items 22 and 32: on a release, "Explicit" is the last field of the group "This release", and "Hide from apps" is in the group "This feed".
 - Changed by: [ADR 0313](0313-hide-from-apps-is-in-the-feed-section-and-a-track-groups-its-fields.md) items 1 to 8, on 2026-12-05. Items 22, 32 and 33: "Hide from apps" is the first row of the section "Feed" on each feed page, and "Explicit" is the last field of the first section. Item 38: the tab Track has the groups "This track" and "Files".
@@ -55,18 +56,18 @@ The earlier context stays correct:
 
 ### Back
 
-10. The editor bar has the back control of musicindex ADR 0080 R-NAV-2 at its leading edge. In a narrow window, it follows the home button of item 11. The controls are the icons `‹ ›` on Desktop, and the circular icon button `‹` named "Back" on Touch (musicindex ADR 0080 R-NAV-3).
+10. The editor bar has the back control of musicindex ADR 0080 R-NAV-2 at its leading edge, in each layout (R-NAV-1 item 1). The controls are the icons `‹ ›` on Desktop, and the circular icon button `‹` named "Back" on Touch (musicindex ADR 0080 R-NAV-3).
 
 ### Narrow Width
 
-11. At 760 px or less, Studio is one stack (musicindex ADR 0080 R-SHELL-2). It has no menu button and no drawer. musicindex ADR 0070 gives the website the same stack. On each page other than the root page, the bar starts with the home button, then the back control of item 10. Forward with a mouse and the title button follow (R-SHELL-2 item 6). The home button is the musicindex mark, and its accessible name is "Destinations" (R-TITLE-2).
+11. At 760 px or less, Studio is one stack (musicindex ADR 0080 R-SHELL-2). It has no menu button and no drawer. musicindex ADR 0070 gives the website the same stack. On each page other than the root page, the bar starts with the back control of item 10, then Forward with a mouse, then the home button, then the title button (R-SHELL-2 item 6). The home button is the musicindex mark, and its accessible name is "Destinations" (R-TITLE-2).
 
-    The left edge of the mark is on the content margin, and its target extends into the margin (operator selection of 2026-11-16, relayed by the orchestrator session). The title button is the title area.
+    The back control starts at the content margin. The home button starts after the back control or Forward, with the bar gap (R-TITLE-1 item 2). The title button is the title area.
 
     The two buttons add the root page as a new history entry after the current entry, with `history.pushState` (R-TITLE-1 item 4). Back on that root page opens the page that the user left, and Forward has no page after the action.
 
     The root page and a wide window have no home button, and the back control is the first control of the bar. Studio shows no edge indicator.
-12. At 760 px or less, the bar of a feed has two rows. The first row has the home button, the back control and the title button. The second row has the draft status, then "Versions" and "Review". No part of the bar is hidden.
+12. At 760 px or less, the bar of a feed has two rows. The first row has the back control, the home button and the title button. The second row has the draft status, then "Versions" and "Review". No part of the bar is hidden.
 13. The root page "Studio" shows the destinations of item 1. It has no back control. Overview stays the start page (item 4), and the root page is below it in the stack. People, File hosts and Settings stay at the bottom, in the two layouts (ADR 0305 items 14 and 15). The root page ends with the collection row, then "Lock Studio" or "Unlock Studio", then "Sign Out" on a server (ADR 0242 item 3). The root page has the color of the left panel, and its bar has the color of the other bars.
 
 14. At narrow width, a tap on a release or a feed opens its feed page (ADR 0223 item 8). The button "‹ Sections" is at the left of the select menu of the tabs. It opens the outline page (ADR 0228 items 11 and 12, ADR 0295 item 112).

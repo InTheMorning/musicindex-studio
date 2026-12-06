@@ -1443,3 +1443,23 @@ Observed on 2026-12-05 by the operator on the server, rc.36, on a phone. The ope
 Recommendation: improvement. Show mockups of the buttons that can get an icon before a decision (for example **Read Again**, **Versions**, **Show**, **‹ Catalog** and **+ Add**). An icon button keeps its text as its accessible name.
 
 Operator choice in the questionnaire with mockups, 2026-12-05: "Secondary icons". **Versions** and **Read Again** are icons in the narrow layout, **Review** keeps its text, and the bar does not repeat the status of the page head. [ADR 0317](../adr/0317-secondary-feed-buttons-are-icons-in-the-narrow-layout.md) gives the change, and [task 297](../tasks/studio-v1-task-297-secondary-feed-buttons-are-icons-in-the-narrow-layout.md) builds it. Operator choice before the build, 2026-12-05: **Read Again** goes into the menu **⋯** with the name "Refresh", and each feed page with "Refresh" has **⋯**. Task 297 built it in the narrow and wide layouts. Status: done.
+
+### Finding 123: the text of the podping notice goes past the window edge
+
+Observed on 2026-12-05 by the operator on the server, rc.36, on a phone. In the notice "You wrote this feed at … Music Index reads it after it gets the podping.", the text and the address of the podping line go past the right edge of the window.
+
+Cause: `.write-notice` is a grid with an `auto` column. An `auto` column grows to the full width of the address in the podping line, so the text of the notice does not wrap at the window width. The fit walks had no data with a write notice, so no walk showed it.
+
+Correction: the column is `minmax(0, 1fr)`. A page with the real `styles.css` and the markup of the notice at 390 px: before, the text went 264 px past the right edge. After, the notice is 16 to 374 px, and the fit check gives no finding. Status: done.
+
+### Finding 124: the buttons of the podping notice take space
+
+Observed on 2026-12-05 by the operator on the server, rc.36, on a phone. The operator asked to put **Check Again** and **Send the Podping Again** behind a button **⋯**.
+
+Recommendation: improvement. Show mockups of the notice with **⋯** before a decision. Status: open.
+
+### Finding 125: the button "‹ Sections" and the tab menu take space
+
+Observed on 2026-12-05 by the operator on the server, rc.36, on a phone. On a release page at narrow width, the row with **‹ Sections** and the tab menu "Release ⌄" is not satisfactory. The operator asked for a review of ways to show less.
+
+Recommendation: improvement. Show mockups before a decision. Status: open.

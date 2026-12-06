@@ -2505,7 +2505,10 @@ button.outline-feed {
 /* The write notice keeps its space while Music Index answers (task 269).
    The wait text and the held notice use one grid cell, so the held notice
    gives the height. */
-.write-notice { display: grid; align-content: center; }
+/* UI finding 123: the column is minmax(0, 1fr). An auto column grows to the
+   full width of the address of a podping line, and the notice text then goes
+   past the window edge at narrow width. */
+.write-notice { display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; }
 /* UI finding 82: the confirmation keeps the height of the earlier states,
    with its content in the middle, and its line has the check of "Sent". */
 .write-notice strong.write-confirmed { display: flex; align-items: center; gap: 6px; }

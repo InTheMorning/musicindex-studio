@@ -32,9 +32,9 @@ Review shows each change before Studio writes it:
 
 ![The review of a change to the description of a release](docs/user-guide/images/review.png)
 
-Value routes tell podcast apps where to send the payments of listeners:
+The tab **Payments** tells podcast apps where to send the payments of listeners:
 
-![The value routes of a release, with two recipients](docs/user-guide/images/value-routes.png)
+![The tab Payments of a release, with two recipients](docs/user-guide/images/value-routes.png)
 
 ## What it does today
 

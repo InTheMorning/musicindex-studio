@@ -1024,10 +1024,11 @@ async fn a_granted_change_with_a_changed_draft_is_refused_and_listed_with_the_fe
         c.set_status(grant_id, studio_app_client::ShowStatus::Live)
     })
     .await;
-    assert!(matches!(
+    assert_eq!(
         result,
-        Err(ClientError::Other { status: 409, .. })
-    ));
+        Err(ClientError::DraftWithChanges),
+        "ADR 0110 item 28: 409 draft_open gives DraftWithChanges. Fix map_error in studio-app-client"
+    );
     assert_eq!(album_xml(&live), before);
     let (_, grants) = call(
         &live.app,

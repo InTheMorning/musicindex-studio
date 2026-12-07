@@ -1,4 +1,4 @@
-//! The errors of the client (ADR 0110 item 9).
+//! The errors of the client (ADR 0110 item 28).
 
 use std::fmt;
 
@@ -27,6 +27,12 @@ pub enum Error {
     /// The live value is not on the live value origin, or its protocol is not
     /// permitted (`live_value_invalid`).
     LiveValueInvalid,
+    /// The feed has a draft with changes that the user did not write
+    /// (409 `draft_open`, ADR 0303 item 51). Studio writes no granted change
+    /// while that draft exists. The refusal ends when the user writes or
+    /// discards the draft in Studio. Studio saves each edit to the draft, so
+    /// a save alone does not end it. The app can send the change again later.
+    DraftWithChanges,
     /// The grant does not name this app, or the grant ended (404).
     NotGranted,
     /// The grant vault key is not correct, or the host needs a secret that the
@@ -75,6 +81,9 @@ impl fmt::Display for Error {
             ),
             Self::LiveValueInvalid => f.write_str(
                 "Studio refuses the live value: it is not on the live value origin or its protocol is not permitted",
+            ),
+            Self::DraftWithChanges => f.write_str(
+                "the feed has a draft with changes in Studio: send the change again after the user writes or discards the draft",
             ),
             Self::NotGranted => f.write_str(
                 "the grant does not name this app or the grant ended: stop the writes for this show",

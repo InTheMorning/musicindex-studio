@@ -505,7 +505,7 @@ fn error_code(body: &str) -> String {
         .unwrap_or_default()
 }
 
-/// Map an error answer to an error type (ADR 0110 item 9).
+/// Map an error answer to an error type (ADR 0110 item 28).
 fn map_error(status: u16, code: &str) -> Error {
     match (status, code) {
         (401, "app_code_invalid") => Error::CodeInvalid,
@@ -514,6 +514,7 @@ fn map_error(status: u16, code: &str) -> Error {
         (401, _) => Error::SignatureInvalid,
         (409, "app_key_in_use") => Error::KeyInUse,
         (400, "live_value_invalid") => Error::LiveValueInvalid,
+        (409, "draft_open") => Error::DraftWithChanges,
         (404, _) => Error::NotGranted,
         (423, _) => Error::VaultLocked,
         (429, _) => Error::TooManyAttempts,

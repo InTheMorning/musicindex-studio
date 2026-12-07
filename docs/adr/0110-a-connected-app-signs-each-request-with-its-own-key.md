@@ -5,6 +5,7 @@
 - Owner: operator
 - Accepted: 2026-11-01 by the operator, from the mockups in `.studio-dev/mockup-110/site/grant.js`, screens 6 to 8.
 - Changed by: [ADR 0323](0323-a-live-item-has-a-socket-io-and-a-music-index-live-value.md) items 11 and 12, on 2026-12-07. Item 23: the removal of a live value can name one protocol. Item 26 applies to each live value.
+- Amended: 2026-12-07 by an operator decision that the orchestrator session sent. Item 28 names the error type of the refusal `draft_open`, so that musicindex-live-publisher can tell it from an unknown refusal.
 - Revised: 2026-11-01 by the operator, from the security review of the plan on the same day. The mockups of screens 1 to 3, 6 to 6c and 7 to 11 give its screens. The amendment changes each section of the decision, and closes SEC-09. The app gets a pairing text from Studio, and a grant names one app and fixes its live value address. A shared client crate does the protocol for the app.
 - Changes: [ADR 0054](../archive/adr/0054-live-items-connected-apps-and-show-grants.md) item 9 (the token of a connected app) and item 12 (the apps of a grant).
 - Changes: [ADR 0058](0058-grant-vaults-and-connected-apps-on-the-server.md) items 4, 5, 8, 9, 11, 15, 17, 18, 19 and 20 (the app key, the wrappers, a new app, a removed app, the granted write, the apps from before, the routes, the index, the limits and the text of ADR 0003 item 4).
@@ -94,7 +95,7 @@
 
 ### The Client Crate
 
-28. The Studio repository has a crate `studio-app-client` for apps. It does the full client protocol: the pairing, the signed requests, the wrapper and the four operations. An app gives it a signer, so that the app keeps its key in its own storage (item 2).
+28. The Studio repository has a crate `studio-app-client` for apps. It does the full client protocol: the pairing, the signed requests, the wrapper and the four operations. An app gives it a signer, so that the app keeps its key in its own storage (item 2). Each refusal that an app can act on has its own error type, and an unknown code gives `Other`. The refusal 409 `draft_open` of ADR 0303 item 51 gives `DraftWithChanges`. It ends when the user writes or discards the draft.
 29. The crate keeps the grant vault key in memory only, and clears it when the grant ends. It writes no pairing text, signed event or grant vault key to a log.
 30. The API tests of Studio use the crate as their client. Thus the client and the server cannot drift apart. A change of the protocol changes the crate in the same commit.
 31. The crate has the AGPL-3.0 license of the workspace. The live publisher has the same license.

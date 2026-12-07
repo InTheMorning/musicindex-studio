@@ -317,11 +317,12 @@ fn a_code_error_is_not_a_clock_error() {
 
 #[test]
 fn each_error_answer_has_its_error_type() {
-    let cases: [(u16, &str, Error); 9] = [
+    let cases: [(u16, &str, Error); 10] = [
         (409, "app_code_used", Error::CodeUsed),
         (401, "app_key_required", Error::KeyRequired),
         (409, "app_key_in_use", Error::KeyInUse),
         (400, "live_value_invalid", Error::LiveValueInvalid),
+        (409, "draft_open", Error::DraftWithChanges),
         (404, "not_found", Error::NotGranted),
         (423, "vault_locked", Error::VaultLocked),
         (429, "too_many_attempts", Error::TooManyAttempts),
@@ -333,7 +334,7 @@ fn each_error_answer_has_its_error_type() {
         assert_eq!(
             app(&server).whoami(),
             Err(expected),
-            "ADR 0110 item 9: {status} {code} needs its own error type. Fix map_error"
+            "ADR 0110 item 28: {status} {code} needs its own error type. Fix map_error"
         );
     }
     let server = Server::start(|_, _| Resp::error(503, "x"));
@@ -397,7 +398,7 @@ fn no_error_text_holds_the_code_an_event_or_a_key() {
     for secret in ["K7M2", "Q9XD", "Nostr "] {
         assert!(
             !shown.contains(secret),
-            "ADR 0110 item 9: no secret in {shown}"
+            "ADR 0110 item 29: no secret in {shown}"
         );
     }
 }

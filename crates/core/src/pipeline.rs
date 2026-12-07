@@ -352,6 +352,7 @@ impl From<ConnectorError> for PipelineError {
         let kind = match error.kind() {
             ConnectorErrorKind::Conflict => PipelineErrorKind::Conflict,
             ConnectorErrorKind::SignatureMissing => PipelineErrorKind::SignatureMissing,
+            ConnectorErrorKind::VaultLocked => PipelineErrorKind::VaultLocked,
             _ => PipelineErrorKind::Connector,
         };
         Self::new(kind, error.to_string())

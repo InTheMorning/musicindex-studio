@@ -1565,3 +1565,5 @@ Observed on 2026-12-07 by the operator, on the server at 390 px on an iPhone. Th
 Cause, from the code: `secret_of` in `crates/core/src/connector.rs` gives `ConnectorErrorKind::Unauthorized` when the vault is locked. `crates/api/src/error.rs` maps that kind to 502 `host_unauthorized`. The UI opens the unlock sheet only for 423 `vault_locked` (`crates/api/ui/app.js`, the function that runs a request). Each step that makes a connector from a row with a secret can give this error, not only Save. The guide says that Studio asks for an unlock when a step needs a secret.
 
 Recommendation: defect. A locked vault gives 423 `vault_locked`, so the unlock sheet opens and the request runs again after the unlock. A test covers the save of a host with a secret while the vault is locked.
+
+Built in [task 308](../tasks/studio-v1-task-308-a-locked-vault-opens-the-unlock-sheet.md).

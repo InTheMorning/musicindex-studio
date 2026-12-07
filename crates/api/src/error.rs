@@ -151,6 +151,7 @@ impl From<ConnectorError> for ApiError {
                 (StatusCode::UNPROCESSABLE_ENTITY, "invalid_config")
             }
             ConnectorErrorKind::Unauthorized => (StatusCode::BAD_GATEWAY, "host_unauthorized"),
+            ConnectorErrorKind::VaultLocked => (StatusCode::LOCKED, "vault_locked"),
             ConnectorErrorKind::Unavailable => {
                 (StatusCode::SERVICE_UNAVAILABLE, "host_unavailable")
             }
@@ -457,6 +458,14 @@ impl From<studio_core::nip46::PlannedError> for ApiError {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_connector_with_a_locked_vault_gives_the_unlock_code() {
+        let locked = ConnectorError::new(ConnectorErrorKind::VaultLocked, "the vault is locked");
+        let error = ApiError::from(locked);
+        assert_eq!(error.status, StatusCode::LOCKED);
+        assert_eq!(error.code, "vault_locked");
+    }
 
     #[test]
     fn a_host_that_refuses_or_is_away_gives_its_own_code() {

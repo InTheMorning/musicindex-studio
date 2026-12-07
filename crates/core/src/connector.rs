@@ -155,6 +155,8 @@ pub enum ConnectorErrorKind {
     Unsupported,
     /// The host refused the credentials.
     Unauthorized,
+    /// The connector needs a secret from the vault, and the vault is locked.
+    VaultLocked,
     /// Studio cannot connect to the host.
     Unavailable,
     /// The host does not refuse a conditional write that is not correct.
@@ -634,7 +636,7 @@ pub(crate) fn length_error(path: &str, length: u64) -> ConnectorError {
 ///
 /// # Errors
 ///
-/// Gives [`ConnectorErrorKind::Unauthorized`] when the row has a secret and
+/// Gives [`ConnectorErrorKind::VaultLocked`] when the row has a secret and
 /// the vault is locked. Gives [`ConnectorErrorKind::InvalidConfig`] when the
 /// vault does not have the secret. The messages hold no secret.
 fn secret_of(
@@ -646,7 +648,7 @@ fn secret_of(
     };
     let Some(vault) = vault else {
         return Err(ConnectorError::new(
-            ConnectorErrorKind::Unauthorized,
+            ConnectorErrorKind::VaultLocked,
             "the vault is locked",
         ));
     };
@@ -717,7 +719,7 @@ pub fn check_blossom_servers(servers: &[String], policy: &NetPolicy) -> Result<(
 /// # Errors
 ///
 /// Gives [`ConnectorErrorKind::InvalidConfig`] when the kind is not known or
-/// the configuration is not valid. Gives [`ConnectorErrorKind::Unauthorized`]
+/// the configuration is not valid. Gives [`ConnectorErrorKind::VaultLocked`]
 /// when the row has a secret and the vault is locked.
 pub fn from_row(
     row: &ConnectorRow,
@@ -858,7 +860,7 @@ mod tests {
         assert!(secret_of(&row(None), Some(&vault)).unwrap().is_none());
 
         let error = secret_of(&row(Some("host-1")), None).unwrap_err();
-        assert_eq!(error.kind(), ConnectorErrorKind::Unauthorized);
+        assert_eq!(error.kind(), ConnectorErrorKind::VaultLocked);
         assert_eq!(error.to_string(), "the vault is locked");
 
         let error = secret_of(&row(Some("other")), Some(&vault)).unwrap_err();
@@ -934,7 +936,7 @@ mod tests {
         let error = from_row(&row(Some("host-1")), None, &NetPolicy::Open)
             .err()
             .unwrap();
-        assert_eq!(error.kind(), ConnectorErrorKind::Unauthorized);
+        assert_eq!(error.kind(), ConnectorErrorKind::VaultLocked);
     }
 
     #[test]

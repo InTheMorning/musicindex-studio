@@ -6347,6 +6347,25 @@ async fn an_s3_host_is_added_after_the_provider_test_and_keeps_its_key_in_the_va
 }
 
 #[tokio::test]
+async fn editing_an_s3_host_with_a_locked_vault_gives_the_unlock_code() {
+    let server = studio_core::testing::fake_s3::FakeS3::start("bk");
+    let app = app();
+    make_vault(&app).await;
+    let (status, host) = call(&app, "POST", "/api/v1/connectors", Some(s3_body(&server))).await;
+    assert_eq!(status, StatusCode::CREATED);
+    call(&app, "POST", "/api/v1/vault/lock", None).await;
+    let (status, body) = call(
+        &app,
+        "PUT",
+        &format!("/api/v1/connectors/{}", host["id"]),
+        Some(json!({ "base_url": "https://new.example.com/m" })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::LOCKED);
+    assert_eq!(body["error"]["code"], "vault_locked");
+}
+
+#[tokio::test]
 async fn an_s3_host_needs_the_vault() {
     let server = studio_core::testing::fake_s3::FakeS3::start("bk");
     let app = app();

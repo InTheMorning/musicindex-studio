@@ -70,7 +70,11 @@ impl From<CollectionError> for InventoryError {
 
 impl From<ConnectorError> for InventoryError {
     fn from(error: ConnectorError) -> Self {
-        Self::new(InventoryErrorKind::Connector, error.to_string())
+        let kind = match error.kind() {
+            crate::connector::ConnectorErrorKind::VaultLocked => InventoryErrorKind::VaultLocked,
+            _ => InventoryErrorKind::Connector,
+        };
+        Self::new(kind, error.to_string())
     }
 }
 

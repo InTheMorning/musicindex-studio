@@ -6,3 +6,6 @@
 # Local agent and editor settings.
 /.claude/
 /.idea/
+
+# Python bytecode caches.
+__pycache__/

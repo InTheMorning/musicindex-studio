@@ -1,7 +1,7 @@
 # Studio v1 Task 017: A New Album Feed
 
 Plan: [Studio v1 phase plan](../plans/studio-v1-phase-plan.md), Phase 6.
-Decisions: [ADR 0032](../adr/0032-new-releases-formats-paths-and-new-feeds.md) items 6 to 9, [ADR 0008](../adr/0008-feed-types-and-feed-identity.md) item 2 and [ADR 0007](../adr/0007-draft-diff-write-and-announce.md).
+Decisions: [ADR 0032](../adr/0032-new-releases-formats-paths-and-new-feeds.md) items 6 to 9, [ADR 0008](../archive/adr/0008-feed-types-and-feed-identity.md) item 2 and [ADR 0007](../adr/0007-draft-diff-write-and-announce.md).
 
 ## Goal
 

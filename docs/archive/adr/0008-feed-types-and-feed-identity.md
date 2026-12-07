@@ -1,11 +1,13 @@
+> Archived: superseded by [ADR 0325](../../adr/0325-feed-types-and-feed-identity.md) on 2026-12-07. ADR 0325 restates each live rule of this ADR, with the changes of ADR 0127, ADR 0265 and ADR 0293. Item N of ADR 0325 is item N of this ADR.
+
 # ADR 0008: Feed Types And Feed Identity
 
-- Status: Accepted
+- Status: Superseded by ADR 0325
 - Date: 2026-10-22
 - Owner: operator
-- Changed by: [ADR 0127](0127-a-changed-feed-gets-a-new-build-date.md). A change of a feed also sets `lastBuildDate`.
-- Changed by: [ADR 0265](0265-a-changed-feed-names-studio-as-its-generator.md). A change of a feed also sets the channel `generator`.
-- Changed by: [ADR 0293](0293-a-file-host-for-an-upload-by-hand.md) items 6 to 8, on 2026-12-03. Item 2: a new feed on a `manual` file host gets a random GUID.
+- Changed by: [ADR 0127](../../adr/0127-a-changed-feed-gets-a-new-build-date.md). A change of a feed also sets `lastBuildDate`.
+- Changed by: [ADR 0265](../../adr/0265-a-changed-feed-names-studio-as-its-generator.md). A change of a feed also sets the channel `generator`.
+- Changed by: [ADR 0293](../../adr/0293-a-file-host-for-an-upload-by-hand.md) items 6 to 8, on 2026-12-03. Item 2: a new feed on a `manual` file host gets a random GUID.
 
 ## Context
 

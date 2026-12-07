@@ -10,7 +10,7 @@
 - Changed by: [ADR 0263](0263-overview-is-the-start-page-and-each-page-keeps-the-sequence-of-its-feed.md) item 8, on 2026-11-25. A feed with a corrected type shows in Overview (item 2).
 - Changes: [ADR 0090](0090-studio-names-the-feeds-that-it-does-not-edit.md) item 1. A feed with a bad or missing medium tag gets the text and the menu of this record, not only the facts.
 - Changes: [ADR 0019](../../adr/0019-select-a-feed-from-the-host.md) item 5. A candidate with a bad or missing medium tag names the cause.
-- Uses: [ADR 0174](0174-a-feed-check-gives-findings-and-repairs-through-the-draft.md) item 6 for a repair through the draft, [ADR 0012](../../adr/0012-lossless-tree-with-a-typed-model.md) for the unknown elements, [ADR 0008](../../adr/0008-feed-types-and-feed-identity.md) for the feed types, [ADR 0065](../../adr/0065-the-core-applies-each-feed-rule.md) for the feed rules in the core.
+- Uses: [ADR 0174](0174-a-feed-check-gives-findings-and-repairs-through-the-draft.md) item 6 for a repair through the draft, [ADR 0012](../../adr/0012-lossless-tree-with-a-typed-model.md) for the unknown elements, [ADR 0008](0008-feed-types-and-feed-identity.md) for the feed types, [ADR 0065](../../adr/0065-the-core-applies-each-feed-rule.md) for the feed rules in the core.
 - Source: [the UI findings of 2026-11-23](../../reviews/2026-11-23-ui-findings.md), findings 3 and 10.
 - Bar: crosses modules and changes which feeds Studio writes. Items 1 to 3 are in the core, and item 6 is in the API. Items 4, 8 and 9 are in the UI. Without this record, an agent can keep ADR 0090 item 1 and show only the facts of such a feed.
 

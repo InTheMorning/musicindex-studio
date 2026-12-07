@@ -4,7 +4,7 @@
 - Date: 2026-11-02
 - Owner: operator
 - Accepted: 2026-11-02 by the operator. The operator asked the planning model to collect the facts and to make the correct choice. This record gives the facts and the choice.
-- Uses: [ADR 0008](0008-feed-types-and-feed-identity.md) and [ADR 0012](0012-lossless-tree-with-a-typed-model.md) for the bytes that the writer keeps. [ADR 0114](0114-the-review-shows-the-changes-in-words-and-marks-the-changed-part-of-a-line.md) for the marks of the review.
+- Uses: [ADR 0325](0325-feed-types-and-feed-identity.md) and [ADR 0012](0012-lossless-tree-with-a-typed-model.md) for the bytes that the writer keeps. [ADR 0114](0114-the-review-shows-the-changes-in-words-and-marks-the-changed-part-of-a-line.md) for the marks of the review.
 
 ## Context
 

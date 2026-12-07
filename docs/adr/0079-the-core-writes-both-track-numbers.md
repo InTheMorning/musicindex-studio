@@ -18,7 +18,7 @@
 
 1. The core models the text of `itunes:episode` of an item. It keeps the attributes of the element.
 2. When the core gives each track its position (ADR 0024 item 2), it sets the position as the `podcast:episode` and as the `itunes:episode` of the track. It adds each element that the track does not have.
-3. Without a change of sequence, the core does not add or change an `itunes:episode`. A read and a write with no edit give the same bytes ([ADR 0008](0008-feed-types-and-feed-identity.md), ADR 0012).
+3. Without a change of sequence, the core does not add or change an `itunes:episode`. A read and a write with no edit give the same bytes ([ADR 0325](0325-feed-types-and-feed-identity.md), ADR 0012).
 4. The editor shows one track number. It tells the user that Studio sets the two elements from the sequence.
 
 ## Alternatives Considered

@@ -5,7 +5,7 @@
 - Owner: operator, with the technical choices of the planning model
 - Accepted: 2026-11-04 by the operator. The operator selected the exception to the writer rule and a new date on a granted write. The operator also selected a second time source as the protection from a wrong clock.
 - Source: [research request on a feed check with repairs](../plans/research-feed-check-request.md), item F2. Research note `research_notes/studio/improving-the-state-of-feeds.md` in `../musicindex-research`. Stophammer record `docs/reviews/last-build-date-behavior-research.md`.
-- Changes: [ADR 0008](0008-feed-types-and-feed-identity.md) and [ADR 0012](0012-lossless-tree-with-a-typed-model.md), for the rule that the writer changes only what the user changed.
+- Changes: [ADR 0008](../archive/adr/0008-feed-types-and-feed-identity.md) and [ADR 0012](0012-lossless-tree-with-a-typed-model.md), for the rule that the writer changes only what the user changed.
 - Changes: [ADR 0054](../archive/adr/0054-live-items-connected-apps-and-show-grants.md) items 13 and 15, for a granted write.
 - Changes: [ADR 0126](../archive/adr/0126-studio-refuses-a-bad-move-link.md) items 8 and 26, for the request of this record.
 - Changes: [ADR 0012](0012-lossless-tree-with-a-typed-model.md), A Lossless XML Tree With A Typed Model. ADR 0012 names the changed items.
@@ -111,7 +111,7 @@ On 2026-11-04, after task 092, a one-time check ran in copies of both repositori
 - With no server answer, Studio writes no new date.
 - A later change of a feed never has an earlier date than the change before it.
 - A clock difference never stops a write.
-- The feed GUID and each item GUID do not change (ADR 0008).
+- The feed GUID and each item GUID do not change (ADR 0325).
 
 ## Non-goals
 

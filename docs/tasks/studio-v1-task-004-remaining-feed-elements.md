@@ -1,7 +1,7 @@
 # Studio v1 Task 004: Remaining Feed Elements
 
 Plan: [Studio v1 phase plan](../plans/studio-v1-phase-plan.md), Phase 1.
-Decisions: [ADR 0008](../adr/0008-feed-types-and-feed-identity.md) and [ADR 0012](../adr/0012-lossless-tree-with-a-typed-model.md).
+Decisions: [ADR 0008](../archive/adr/0008-feed-types-and-feed-identity.md) and [ADR 0012](../adr/0012-lossless-tree-with-a-typed-model.md).
 
 ## Goal
 

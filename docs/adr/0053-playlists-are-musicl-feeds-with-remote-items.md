@@ -8,7 +8,7 @@
 
 ## Context
 
-[ADR 0008](0008-feed-types-and-feed-identity.md) item 1 makes playlists (`podcast:medium` `musicL`) a v1 feed type. Studio reads them, but the UI shows them as read-only.
+[ADR 0325](0325-feed-types-and-feed-identity.md) item 1 makes playlists (`podcast:medium` `musicL`) a v1 feed type. Studio reads them, but the UI shows them as read-only.
 
 The research of 2026-10-26 gives these observations:
 
@@ -24,7 +24,7 @@ On 2026-10-26 the operator selected the scope and the track sources below.
 ## Decision
 
 1. Studio edits a `musicL` feed that it can write, as it edits an album feed.
-2. The user can make a new playlist. It is a new feed with `podcast:medium` `musicL`, made as a new album feed is made ([ADR 0032](0032-new-releases-formats-paths-and-new-feeds.md)). Its GUID comes from its address ([ADR 0008](0008-feed-types-and-feed-identity.md) item 2).
+2. The user can make a new playlist. It is a new feed with `podcast:medium` `musicL`, made as a new album feed is made ([ADR 0032](0032-new-releases-formats-paths-and-new-feeds.md)). Its GUID comes from its address ([ADR 0325](0325-feed-types-and-feed-identity.md) item 2).
 3. The playlist page edits the channel fields that apply: title, author, description, image, link and language. It has the value routes of the channel, with the value editor of the album page.
 4. Each track of a playlist is a `podcast:remoteItem` of the channel, with `feedGuid`, `itemGuid` and `medium="music"`. It has `feedUrl` and `title` when Studio knows them.
 5. The track picker has two sources:

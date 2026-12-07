@@ -7,7 +7,7 @@
 - Amended: 2026-12-03 by the operator, items 31 and 32. The tutorial walk found a loop: on a site that gives a new address at each upload, each upload put a new `feedUrl` into the other feed of a link. The operator selected the recommended drawing: a link has only the `feedGuid` while the check box of item 1 is off.
 - Technical choices: each item that the four drawings do not give is a choice of the main session. An independent review of the first draft found 13 gaps, and this text closes them.
 - Changes: [ADR 0006](0006-connectors-and-the-v1-set.md). The set of connectors gets the kind `manual` (items 1 to 5).
-- Changes: [ADR 0008](0008-feed-types-and-feed-identity.md) item 2, [ADR 0255](../archive/adr/0255-publisher-feeds-announcements-and-show-grants.md) item 2 and [ADR 0122](0122-a-new-user-starts-with-a-default-file-host.md) item 8. A new feed on a `manual` file host gets a random GUID (items 6 to 8).
+- Changes: [ADR 0008](../archive/adr/0008-feed-types-and-feed-identity.md) item 2, [ADR 0255](../archive/adr/0255-publisher-feeds-announcements-and-show-grants.md) item 2 and [ADR 0122](0122-a-new-user-starts-with-a-default-file-host.md) item 8. A new feed on a `manual` file host gets a random GUID (items 6 to 8).
 - Changes: [ADR 0007](0007-draft-diff-write-and-announce.md) items 3 and 4 and [ADR 0015](0015-connector-interface-and-write-pipeline.md) items 8 and 9. For a `manual` file host, the check of the live file and the snapshot occur before the save of the feed file (items 15 and 16).
 - Changes: [ADR 0287](0287-library-and-file-operations.md) item 59 and [ADR 0283](../archive/adr/0283-feed-moves-and-retirement.md) items 64 and 162. A feed on a `manual` file host has no self link and no tag that names its own address, except when its file host keeps an address on a replace (items 9 to 11).
 - Changes: [ADR 0255](../archive/adr/0255-publisher-feeds-announcements-and-show-grants.md) items 5, 12 and 22. A link can join a feed on a `manual` file host. A link has no `feedUrl` while the site does not keep an address on a replace, and no `feedUrl` until the address is known. A first upload announces the address that Studio verified (items 29 to 32 and 27).
@@ -37,8 +37,8 @@ The write pipeline of Studio writes with a conditional write, keeps a snapshot f
 
 ### The Feed GUID
 
-6. Studio gives a new feed on a `manual` file host a random UUID (version 4) as `podcast:guid` when it makes the feed. This applies to a new release, a new page and a copy (ADR 0297 item 11). ADR 0008 item 2, ADR 0303 item 2 and ADR 0122 items 5 to 8 do not apply to it.
-7. A feed that already has a GUID keeps it when it moves to or from a `manual` file host (ADR 0008).
+6. Studio gives a new feed on a `manual` file host a random UUID (version 4) as `podcast:guid` when it makes the feed. This applies to a new release, a new page and a copy (ADR 0297 item 11). ADR 0325 item 2, ADR 0303 item 2 and ADR 0122 items 5 to 8 do not apply to it.
+7. A feed that already has a GUID keeps it when it moves to or from a `manual` file host (ADR 0325).
 8. A feed with a placeholder GUID (ADR 0122 item 5) that moves to a `manual` file host gets a random GUID with the move. The core changes each `feedGuid` that named the placeholder in the drafts of the collection, as ADR 0122 item 8 does.
 
 ### The Self Link

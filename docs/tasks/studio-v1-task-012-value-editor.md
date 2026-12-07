@@ -1,7 +1,7 @@
 # Studio v1 Task 012: The Value Editor
 
 Plan: [Studio v1 phase plan](../plans/studio-v1-phase-plan.md), Phase 5.
-Decisions: [ADR 0008](../adr/0008-feed-types-and-feed-identity.md) and [ADR 0022](../adr/0022-the-editor-sends-the-model-with-entry-keys.md).
+Decisions: [ADR 0008](../archive/adr/0008-feed-types-and-feed-identity.md) and [ADR 0022](../adr/0022-the-editor-sends-the-model-with-entry-keys.md).
 Depends on: [task 011](studio-v1-task-011-album-editor.md).
 
 ## Goal

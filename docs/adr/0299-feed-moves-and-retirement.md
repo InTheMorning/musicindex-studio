@@ -15,7 +15,7 @@
 - Changes: [ADR 0228](0228-undo-in-the-bar-a-notice-that-stays-and-the-rc28-check-findings.md) item 9, the button of a sent podping line (items 144 to 147).
 - Changes: [ADR 0184](0184-after-a-move-studio-shows-the-podping-of-the-move.md) item 7, the button of a sent line of the move notice (item 146).
 - Changes: [ADR 0261](0261-one-add-menu-the-parent-of-a-new-release-and-the-check-after-rc29.md) item 27. A feed with a done delete does not show the Retire block, and its notice has only **Put the File Back** (items 123, 124 and 127).
-- Uses: [ADR 0007](0007-draft-diff-write-and-announce.md) for the draft, the diff and the write. [ADR 0008](0008-feed-types-and-feed-identity.md) for the feed identity. [ADR 0015](0015-connector-interface-and-write-pipeline.md) for the write pipeline. [ADR 0287](0287-library-and-file-operations.md) items 1 to 3 for the library.
+- Uses: [ADR 0007](0007-draft-diff-write-and-announce.md) for the draft, the diff and the write. [ADR 0325](0325-feed-types-and-feed-identity.md) for the feed identity. [ADR 0015](0015-connector-interface-and-write-pipeline.md) for the write pipeline. [ADR 0287](0287-library-and-file-operations.md) items 1 to 3 for the library.
 - Uses: [ADR 0287](0287-library-and-file-operations.md) items 30 to 38 for the host operations. [ADR 0063](0063-one-switch-hides-a-feed-from-apps.md) for "Hide from apps". [ADR 0065](0065-the-core-applies-each-feed-rule.md) for the rules in the core.
 - Uses: [ADR 0127](0127-a-changed-feed-gets-a-new-build-date.md) for the time request. [ADR 0287](0287-library-and-file-operations.md) items 43 to 58 for the Files page. [ADR 0184](0184-after-a-move-studio-shows-the-podping-of-the-move.md), [ADR 0189](0189-a-move-sends-one-podping-of-the-old-address.md), [ADR 0190](0190-review-gives-the-return-wait-of-music-index.md) and [ADR 0191](0191-a-return-warning-has-the-warning-color-and-a-sent-podping-can-go-again.md) for the podping of a move and the return warning. [ADR 0193](0193-a-destructive-button-is-the-first-button-of-its-row.md) for a destructive button.
 - Uses: [ADR 0204](0204-feed-files-moves-and-the-server.md) items 16 to 21 for a feed move and its pointer file. [ADR 0207](0207-recipients-change-sets-and-wallets.md) items 24 to 33 and 52 for a change set. [ADR 0211](0211-studio-follows-a-move-that-a-different-studio-made.md) for a follow. [ADR 0228](0228-undo-in-the-bar-a-notice-that-stays-and-the-rc28-check-findings.md) item 10 for the height of the notice. [ADR 0287](0287-library-and-file-operations.md) items 97 and 98 for the notice of a deleted feed.
@@ -91,7 +91,7 @@ This ADR keeps each "Changes" line of ADR 0283 and ADR 0284 that names a current
 
 19. The draft of a read-only feed has no file host. Review shows the diff, and the write needs a file host first. Review gives two choices: **Connect the File Host of This File** and "Move to a file host" ([ADR 0277](../archive/adr/0277-shell-and-navigation.md) item 23).
 20. **Connect the File Host of This File** opens File hosts. When a connector links the feed by its `podcast:guid` ([ADR 0020](0020-first-run-asks-one-question.md)), the feed gets that connector and keeps its address. The draft stays. When the SHA-256 of the file on the file host is not the base of the draft, the write shows a conflict.
-21. "Move to a file host" selects a connected file host. That file host becomes the host of the feed XML and the default host of new files (ADR 0287 item 19). A read-only feed has no path. On the new file host, the path of the feed XML is the release folder, then the file name of the public address (ADR 0287 item 20). The feed keeps its `podcast:guid` and each item GUID (ADR 0008).
+21. "Move to a file host" selects a connected file host. That file host becomes the host of the feed XML and the default host of new files (ADR 0287 item 19). A read-only feed has no path. On the new file host, the path of the feed XML is the release folder, then the file name of the public address (ADR 0287 item 20). The feed keeps its `podcast:guid` and each item GUID (ADR 0325).
 22. A move from a read-only feed sets no redirect and writes no pointer file, because Studio cannot write the first file host. This changes the archived ADR 0035 items 19 and 20 only for a move from a read-only feed. ADR 0287 items 60 and 61 restate them with this change. **Use the New Address** on a `manual` file host records a move to the new address in the same way. Studio cannot change the file at the address before that move, so that file gets no `itunes:new-feed-url` ([ADR 0293](0293-a-file-host-for-an-upload-by-hand.md) item 29).
 23. Before the write of such a move, Review tells the user that the file at the address before the move stays and does not change. An app that reads that address continues to receive the feed from before the move.
 24. The write announces the address before the move. A move with no address before the move announces the new address ([ADR 0303](0303-publisher-feeds-announcements-and-show-grants.md) item 22, from [ADR 0189](0189-a-move-sends-one-podping-of-the-old-address.md) items 1 and 2). After **Use the New Address** on a `manual` file host, the write announces the new address (ADR 0293 item 29).
@@ -361,7 +361,7 @@ This ADR keeps each "Changes" line of ADR 0283 and ADR 0284 that names a current
 ### Invariants
 
 152. A move does not remove a file from the file host from before until the new feed is written and the new URLs are reachable.
-153. The feed GUID and each item GUID do not change in a move, also in a move from a read-only feed (ADR 0008).
+153. The feed GUID and each item GUID do not change in a move, also in a move from a read-only feed (ADR 0325).
 154. Studio does not select silently between two different addresses for one feed.
 155. An inferred folder address does not replace an address that the user typed.
 156. The write of a draft with no file host does not occur.
@@ -421,7 +421,7 @@ The archived ADRs give the alternatives of each rule. These are the important al
 
 - A connector writes media files and feed files. The self-hosted file host obeys the same connector interface as each other file host.
 - A move of a media file changes its URL. Studio updates each feed that refers to that file, through the write pipeline (ADR 0007).
-- A move of a feed file writes `itunes:new-feed-url` (ADR 0008). Studio gives a redirect from the previous URL when the previous file host can do it (ADR 0204 items 17 and 18).
+- A move of a feed file writes `itunes:new-feed-url` (ADR 0325). Studio gives a redirect from the previous URL when the previous file host can do it (ADR 0204 items 17 and 18).
 - The collection schema has the address source and the recorded difference ([ADR 0014](0014-collection-in-sqlite.md)). A feed without `atom:link rel="self"` depends on discovery or on the folder address.
 - `isEditable` opens the editor with a draft with no file host. The core starts a draft with no connector, and the write refuses that draft until it has a file host.
 - The large hero stays only in the read-only view of the other feed types. The task of ADR 0067 corrects its cover and its "File" text.

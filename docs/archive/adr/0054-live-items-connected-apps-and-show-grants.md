@@ -17,7 +17,7 @@
 
 ## Context
 
-[ADR 0008](../../adr/0008-feed-types-and-feed-identity.md) item 1 makes live items (`podcast:liveItem`) a v1 feed type. The core reads them and keeps them losslessly. Studio has no editor for them.
+[ADR 0008](0008-feed-types-and-feed-identity.md) item 1 makes live items (`podcast:liveItem`) a v1 feed type. The core reads them and keeps them losslessly. Studio has no editor for them.
 
 The research of 2026-10-26 gives these observations:
 
@@ -36,7 +36,7 @@ On 2026-10-26 the operator selected the decisions below.
 ### The Live Item Editor
 
 1. A live item is in an album feed that Studio can write, or in a show feed. A show feed is a new feed with `podcast:medium` `music` that the user makes for live items. Its form is that of a new album feed ([ADR 0032](../../adr/0032-new-releases-formats-paths-and-new-feeds.md)).
-2. A new live item gets a new UUID v4 `guid`, the status `pending`, and a `start` time from the user. The `guid` does not change after that ([ADR 0008](../../adr/0008-feed-types-and-feed-identity.md)).
+2. A new live item gets a new UUID v4 `guid`, the status `pending`, and a `start` time from the user. The `guid` does not change after that ([ADR 0008](0008-feed-types-and-feed-identity.md)).
 3. The live item page edits the title, the description, the image, `start`, `end`, the stream enclosure, `podcast:contentLink` and the item value routes. It shows `podcast:liveValue`, and the user can change it or remove it.
 4. Studio does not write a live item with no `start`, no `contentLink`, or a `status` that is not `pending`, `live` or `ended`. The write stops before any change on a host, as for an incorrect address.
 5. "Go live" changes the status from `pending` to `live`, and "End the show" changes it from `live` to `ended`. Each one changes the draft and opens the review sheet. The user writes, and the announcement of ADR 0052 follows.

@@ -8,7 +8,7 @@
 
 The [Phase 6 visual check](../reviews/2026-10-23-phase-6-visual-check.md) has this open item. A removed track and a new import of the same file give a new item GUID. Listener apps then show a new track. The user has no other method to change the audio of a track.
 
-[ADR 0008](0008-feed-types-and-feed-identity.md) keeps each item GUID. An import does not replace a file in the release folder ([ADR 0034](0034-an-import-reuses-the-same-file-on-the-host.md), [ADR 0287](0287-library-and-file-operations.md) item 15). A new master of a song frequently has the same file name as the file from before.
+[ADR 0325](0325-feed-types-and-feed-identity.md) keeps each item GUID. An import does not replace a file in the release folder ([ADR 0034](0034-an-import-reuses-the-same-file-on-the-host.md), [ADR 0287](0287-library-and-file-operations.md) item 15). A new master of a song frequently has the same file name as the file from before.
 
 On 2026-10-25 the operator selected a button on the track page.
 
@@ -38,5 +38,5 @@ On 2026-10-25 the operator selected a button on the track page.
 
 ## Invariants
 
-- A replacement does not change the item GUID ([ADR 0008](0008-feed-types-and-feed-identity.md)).
+- A replacement does not change the item GUID ([ADR 0325](0325-feed-types-and-feed-identity.md)).
 - A replacement does not write over a file in the release folder or on a host.

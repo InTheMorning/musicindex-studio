@@ -10,7 +10,7 @@ Phase 5 makes the album editor. The UI edits the typed model of a draft ([ADR 00
 
 Each list entry of the typed model keeps the source element that it came from. The writer uses that element to keep the source bytes of the entry and each element in it that the core does not model. JSON cannot transmit the source element to the UI and back. The core must thus find the source element of each entry again when the UI sends a change.
 
-ADR 0008 does not let a GUID change without a user action. An editor that can add a track must give the new track a GUID.
+ADR 0325 does not let a GUID change without a user action. An editor that can add a track must give the new track a GUID.
 
 ADR 0007 leaves the snapshot retention limit open. Phase 5 shows the snapshot list.
 

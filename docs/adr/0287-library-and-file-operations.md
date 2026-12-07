@@ -18,7 +18,7 @@
 - Changes: [ADR 0034](0034-an-import-reuses-the-same-file-on-the-host.md) item 3. A different file at the host path gets a new name (item 109).
 - Changes: [ADR 0037](0037-button-roles.md), the examples of the action role (item 110).
 - Changes: [ADR 0153](0153-the-people-list-has-a-sort-and-names-sort-with-numbers.md) item 7 and [ADR 0155](0155-the-sort-menu-names-both-directions.md) item 1, the name "Page Order" (item 100).
-- Uses: [ADR 0006](0006-connectors-and-the-v1-set.md) for the connectors. [ADR 0007](0007-draft-diff-write-and-announce.md) for the draft, the diff and the write. [ADR 0008](0008-feed-types-and-feed-identity.md) for the feed identity. [ADR 0012](0012-lossless-tree-with-a-typed-model.md) for the lossless tree. [ADR 0014](0014-collection-in-sqlite.md) for the collection.
+- Uses: [ADR 0006](0006-connectors-and-the-v1-set.md) for the connectors. [ADR 0007](0007-draft-diff-write-and-announce.md) for the draft, the diff and the write. [ADR 0325](0325-feed-types-and-feed-identity.md) for the feed identity. [ADR 0012](0012-lossless-tree-with-a-typed-model.md) for the lossless tree. [ADR 0014](0014-collection-in-sqlite.md) for the collection.
 - Uses: [ADR 0043](0043-phase-9-connectors-and-the-interface-change.md) items 7 to 9 for the confirmation of the new files. [ADR 0193](0193-a-destructive-button-is-the-first-button-of-its-row.md) for the place of a destructive button.
 - Uses: [ADR 0204](0204-feed-files-moves-and-the-server.md) for the remote files, the downloads, the folder scan, the pointer file and the server library. [ADR 0303](0303-publisher-feeds-announcements-and-show-grants.md) for the links and the announcements.
 - Uses: [ADR 0223](0223-a-split-in-shares-or-percent-a-release-search-and-one-tap-on-a-phone.md) item 10 for **Choose Folder…** of the first-run library sheet. [ADR 0277](../archive/adr/0277-shell-and-navigation.md) items 5 and 61 for the access rule and the tiers. ADR 0277 items 97 to 99, 104 and 105 for the start folder of the folder dialog and the routes of the desktop app.
@@ -174,7 +174,7 @@ This ADR keeps each "Changes" line of the nine ADRs that names a current ADR. A 
 
 ### A Move Of The Feed XML
 
-59. When the feed XML goes to a different host, the feed keeps its `podcast:guid` (ADR 0008). Studio writes the feed to the new host with its new self link.
+59. When the feed XML goes to a different host, the feed keeps its `podcast:guid` (ADR 0325). Studio writes the feed to the new host with its new self link.
 60. When the first host can make an HTTP 301 redirect, Studio sets a redirect from the address before the move to the new address. Each connector tells if it can make a redirect (ADR 0204 item 17). A move from a read-only feed sets no redirect (ADR 0299 item 22).
 61. When it cannot, Studio writes a last version of the feed at the address before the move, with `itunes:new-feed-url`. Studio keeps that file, and item 33 does not apply to it (ADR 0204 item 20). A move from a read-only feed writes no pointer file (ADR 0299 item 22).
 62. All the steps of the move are in one diff. The write announces the feed as ADR 0204 item 21 and ADR 0303 item 18 give. Stophammer reads the podping, so Studio sends no separate notice to the musicindex API.
@@ -318,7 +318,7 @@ The archived ADRs give the alternatives of each rule. These are the important al
 
 - The library needs disk space for each audio file that the user downloads.
 - A move of a file to a different host is a change of its placement. The file moves of ADR 0299 item 4 use this method.
-- A feed on a host that Studio cannot write, such as Wavlake, can go to a different host. That is a move of the feed file, with `itunes:new-feed-url` (ADR 0008).
+- A feed on a host that Studio cannot write, such as Wavlake, can go to a different host. That is a move of the feed file, with `itunes:new-feed-url` (ADR 0325).
 - The import route writes into the release folder, not into the store.
 - Each write updates the inventory of the hosts that it touched.
 - The list of a large host takes time. [ADR 0019](0019-select-a-feed-from-the-host.md) limits the depth and the number of files of a list.

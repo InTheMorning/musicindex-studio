@@ -8,7 +8,7 @@
 
 ## Context
 
-[ADR 0008](0008-feed-types-and-feed-identity.md) requires that a read and a write with no edit keep the meaning of a feed.
+[ADR 0325](0325-feed-types-and-feed-identity.md) requires that a read and a write with no edit keep the meaning of a feed.
 It also requires that the core does not both model an element and pass it through.
 [ADR 0007](0007-draft-diff-write-and-announce.md) shows a diff before each write. A diff of a full feed that the writer put in a new sequence is not easy to examine.
 

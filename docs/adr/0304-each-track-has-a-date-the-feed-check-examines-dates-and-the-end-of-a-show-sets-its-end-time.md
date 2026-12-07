@@ -9,7 +9,7 @@
 - Bar: crosses modules (the add forms, the core write of a date, the feed check, the live rules and the show grants). It also prevents an opposite choice by mistake: without this record, an agent keeps a new track with no `pubDate`, and "End the show" keeps an end time in the future.
 - Changes: [ADR 0302](0302-feed-check.md) items 5 and 11. Two new finding kinds, and a missing item `pubDate` is not an absent optional element (items 5 to 12).
 - Changes: [ADR 0303](0303-publisher-feeds-announcements-and-show-grants.md) items 40 and 48. "End the show" also sets the end time, and a show grant covers that change (items 13 to 15).
-- Uses: [ADR 0007](0007-draft-diff-write-and-announce.md), [ADR 0008](0008-feed-types-and-feed-identity.md), [ADR 0065](0065-the-core-applies-each-feed-rule.md), [ADR 0093](0093-dates-and-times-use-a-picker-in-local-time.md) and [ADR 0227](0227-undo-and-redo.md). ADR 0302 items 80 to 85 give the row of the findings `no_duration`, which item 7 follows.
+- Uses: [ADR 0007](0007-draft-diff-write-and-announce.md), [ADR 0325](0325-feed-types-and-feed-identity.md), [ADR 0065](0065-the-core-applies-each-feed-rule.md), [ADR 0093](0093-dates-and-times-use-a-picker-in-local-time.md) and [ADR 0227](0227-undo-and-redo.md). ADR 0302 items 80 to 85 give the row of the findings `no_duration`, which item 7 follows.
 
 ## Context
 
@@ -39,7 +39,7 @@ On 2026-12-04 the operator opened one feed that Studio wrote in four podcast app
 9. A new finding kind `date_not_read`, with the level Notice, applies to a channel `pubDate`, an item `pubDate` or a `lastBuildDate` whose text the core cannot read. Its reason gives the source text, as ADR 0093 item 8 does.
 10. When the core can read the text after one small correction, such as a one-digit hour, the finding has the button **Correct the Date**. The repair writes the same time in the RFC 2822 form of the core. Review shows the change. The UI gets no new field for the channel date of a release. This is the choice of the operator. A `lastBuildDate` gets no button, because each write gives a new build date ([ADR 0127](0127-a-changed-feed-gets-a-new-build-date.md)). Its reason says that the next write corrects it. This is a choice of the main session (2026-12-04).
 11. When the core cannot correct the text, a finding of an item has **Open the Track**, and the date field of ADR 0093 item 8 replaces it. A finding of the channel has no button.
-12. The core gives each finding, the release date, the correction and each repair. The UI shows them and calculates no date (ADR 0065). The correction is the only text change that the core makes to a date, and it makes it only after the button. A read and a write with no edit keep the bytes (ADR 0008).
+12. The core gives each finding, the release date, the correction and each repair. The UI shows them and calculates no date (ADR 0065). The correction is the only text change that the core makes to a date, and it makes it only after the button. A read and a write with no edit keep the bytes (ADR 0325).
 
 ### The End Of A Show (R4)
 

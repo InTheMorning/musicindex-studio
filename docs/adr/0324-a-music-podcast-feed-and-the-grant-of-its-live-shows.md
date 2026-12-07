@@ -5,7 +5,7 @@
 - Owner: operator
 - Proposed: 2026-12-07 by the main agent session, from a task of the orchestrator session. The task gives the request and two choices of the operator on 2026-12-07. The operator answered questions 1 to 4 on 2026-12-07, through the orchestrator session. The section "Answers Of The Operator" gives them.
 - Accepted: 2026-12-07 by the operator, through the orchestrator session. The operator selected option B of the open point in the section "Feed Findings": The OnlyBoosts Social Hour moves to the later set.
-- Changes, after the acceptance: [ADR 0008](0008-feed-types-and-feed-identity.md) item 1 (the feed types). [ADR 0303](0303-publisher-feeds-announcements-and-show-grants.md) item 36 (the feeds that hold a live item). [ADR 0321](0321-catalog-and-overview.md) item 64 (the feeds that Studio does not edit) and the rows of the Catalog panel and the parts of Overview. [ADR 0302](0302-feed-check.md) items 58 and 62 (the medium problem and its menu).
+- Changes, after the acceptance: [ADR 0325](0325-feed-types-and-feed-identity.md) item 1 (the feed types). [ADR 0303](0303-publisher-feeds-announcements-and-show-grants.md) item 36 (the feeds that hold a live item). [ADR 0321](0321-catalog-and-overview.md) item 64 (the feeds that Studio does not edit) and the rows of the Catalog panel and the parts of Overview. [ADR 0302](0302-feed-check.md) items 58 and 62 (the medium problem and its menu).
 - Uses: [ADR 0299](0299-feed-moves-and-retirement.md) for the move of a feed to a file host that Studio writes. [ADR 0323](0323-a-live-item-has-a-socket-io-and-a-music-index-live-value.md) for the two live values. [ADR 0161](0161-a-live-item-needs-a-stream-and-a-content-link-is-recommended.md) for the checks of a live item.
 - Bar: crosses repositories (Studio, Stophammer, Rainbrook, musicindex and musicindex-live-publisher). Without this record, an agent can make a podcast a release, and give its episodes the checks of a track.
 - Scope note: musicindex-research `research_notes/studio/podcast-feed-type-scope.md`, commit `7377b71`. The note is advisory.
@@ -37,7 +37,7 @@ Facts on 2026-12-07:
 
 1. A feed with `podcast:medium` `podcast`, in uppercase or lowercase letters, is a **podcast**. Studio edits a podcast. Its screen word is "Podcast".
 2. Studio edits a podcast only on a file host that Studio can write, as a release (ADR 0299). A podcast on another host shows the page of ADR 0321 item 64. Its text becomes: "This podcast is not on a file host that Studio can write. Move it to a file host in Studio to edit it."
-3. Each item of a podcast is an **episode**. In phase 1, Studio does not change an episode. A read and a write with no edit keep each episode with the same meaning (ADR 0008, invariants). The collection keeps each episode GUID (ADR 0008 item 3).
+3. Each item of a podcast is an **episode**. In phase 1, Studio does not change an episode. A read and a write with no edit keep each episode with the same meaning (ADR 0325, invariants). The collection keeps each episode GUID (ADR 0325 item 3).
 4. A podcast is not a release. In phase 1 it has no link to an artist, label or publisher page. Studio keeps a `podcast:publisher` that a podcast already has, with no change. A playlist does not offer an episode as a track.
 5. The release findings of the feed check do not apply to a podcast. The checks of a live item (ADR 0161) apply. Phase 1 adds no finding for an episode.
 

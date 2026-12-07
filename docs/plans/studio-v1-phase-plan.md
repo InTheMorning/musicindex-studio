@@ -122,7 +122,7 @@ A phase gets task files in `docs/tasks/` before work starts.
 
 ### Phase 1: Feed Model, Reader And Writer
 
-- Model the four feed types, value blocks and value time splits ([ADR 0008](../adr/0008-feed-types-and-feed-identity.md)).
+- Model the four feed types, value blocks and value time splits ([ADR 0325](../adr/0325-feed-types-and-feed-identity.md)).
 - Tasks: [002](../tasks/studio-v1-task-002-lossless-xml-tree.md), [003](../tasks/studio-v1-task-003-feed-model.md) and [004](../tasks/studio-v1-task-004-remaining-feed-elements.md) are complete.
 - Keep each element that the core does not model.
 - Mechanical check: a corpus of published feeds gives the same meaning after a read and a write with no edit. The corpus includes MSP 2.0, Podtunes, Wavlake and Sovereign Feeds output.
@@ -165,7 +165,7 @@ A phase gets task files in `docs/tasks/` before work starts.
 - Tasks: [016](../tasks/studio-v1-task-016-cover-art.md) (cover art), [017](../tasks/studio-v1-task-017-new-album-feed.md) (a new album feed) and [018](../tasks/studio-v1-task-018-import-music-files.md) (the import, in four packets) are complete. The [visual check](../reviews/2026-10-23-phase-6-visual-check.md) passes. [Task 019](../tasks/studio-v1-task-019-lossless-import.md) (an MP3 enclosure for a lossless import, in four packets) is complete, and its check passes. [Task 020](../tasks/studio-v1-task-020-reuse-the-file-on-the-host.md) (an import uses the same file on the host) is complete, and its check passes. The [review checklist](../reviews/2026-10-23-phase-6-review-checklist.md) applies to each.
 - [Task 024](../tasks/studio-v1-task-024-phase-6-open-items.md) corrects the six open items of the visual check, and its check passes.
 - Show the art of the album and of each track in the editor ([ADR 0025](../adr/0025-studio-serves-cover-art.md)).
-- Make a new album feed in a connected folder. Its feed GUID comes from its address ([ADR 0008](../adr/0008-feed-types-and-feed-identity.md)).
+- Make a new album feed in a connected folder. Its feed GUID comes from its address ([ADR 0325](../adr/0325-feed-types-and-feed-identity.md)).
 - Import audio files and art into the draft. The approved write puts them on the host ([ADR 0026](../adr/0026-import-music-files-through-the-draft.md)).
 - Mechanical check: an import of tagged test files gives one track for each file, with its title, track number, duration, size and type.
 - Mechanical check: an approved write puts each file on the host before the feed file, and does not replace a file that exists.
@@ -194,7 +194,7 @@ A phase gets task files in `docs/tasks/` before work starts.
 
 - Decision: [ADR 0041](../archive/adr/0041-publisher-feeds-and-two-way-links.md). It decides how a release refers to its publisher feeds, and what Studio changes in the release feeds.
 - Task: [025](../tasks/studio-v1-task-025-publisher-feeds.md), in four packets, is complete. The [review checklist](../reviews/2026-10-25-phase-8-review-checklist.md) applies to each. The [visual check](../reviews/2026-10-25-phase-8-visual-check.md) passes.
-- Make and edit publisher feeds for labels and artists, with a `podcast:remoteItem` for each release ([ADR 0008](../adr/0008-feed-types-and-feed-identity.md)).
+- Make and edit publisher feeds for labels and artists, with a `podcast:remoteItem` for each release ([ADR 0325](../adr/0325-feed-types-and-feed-identity.md)).
 - Each link goes in the two directions, with the same `rel` on the two sides.
 - Visual check: the operator makes a label feed and an artist feed for the releases in the collection.
 

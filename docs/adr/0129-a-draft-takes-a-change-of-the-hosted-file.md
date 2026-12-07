@@ -37,7 +37,7 @@ When the hosted file changes after a draft starts, the conflict check stops the 
 ## Invariants
 
 - The merge changes only the draft.
-- The feed GUID and each item GUID do not change (ADR 0008).
+- The feed GUID and each item GUID do not change (ADR 0325).
 - The UI calculates no merge (ADR 0065).
 
 ## Acceptance Criteria

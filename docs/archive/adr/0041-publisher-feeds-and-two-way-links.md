@@ -15,7 +15,7 @@
 
 Phase 8 of the [Studio v1 phase plan](../../plans/studio-v1-phase-plan.md) makes and edits publisher feeds for labels and artists. The plan asks for a decision on two questions: how a release refers to its publisher feed, and what Studio changes in the release feeds.
 
-[ADR 0008](../../adr/0008-feed-types-and-feed-identity.md) item 1 makes publisher feeds a v1 feed type, with `remoteItem` and the `rel` role set of Podcast Namespace PR #793. The core reads and writes `podcast:publisher` and the channel `podcast:remoteItem` elements now.
+[ADR 0008](0008-feed-types-and-feed-identity.md) item 1 makes publisher feeds a v1 feed type, with `remoteItem` and the `rel` role set of Podcast Namespace PR #793. The core reads and writes `podcast:publisher` and the channel `podcast:remoteItem` elements now.
 
 The corpus and the published feeds use one structure:
 
@@ -31,7 +31,7 @@ On 2026-10-25 the operator decided the questions of items 5, 8, 9 and 11.
 ### Publisher Feeds
 
 1. A publisher feed has `podcast:medium` `publisher`. It has a role, `artist` or `label`. The collection keeps the role of each publisher feed.
-2. The user makes a new publisher feed in "Add feeds", with a host, a file name, a name and a role. The feed GUID is the UUIDv5 of its address ([ADR 0008](../../adr/0008-feed-types-and-feed-identity.md) item 2). The draft gives the name to `title` and to `itunes:author`. The feed gets a release folder ([ADR 0035](0035-a-release-library-is-the-master-of-each-feed.md) item 1).
+2. The user makes a new publisher feed in "Add feeds", with a host, a file name, a name and a role. The feed GUID is the UUIDv5 of its address ([ADR 0008](0008-feed-types-and-feed-identity.md) item 2). The draft gives the name to `title` and to `itunes:author`. The feed gets a release folder ([ADR 0035](0035-a-release-library-is-the-master-of-each-feed.md) item 1).
 3. A publisher feed on a connected host is editable. Its page has the title, the name, the description, the image, the website, the role and the list of releases. It has a Files page, as a release has.
 4. A publisher feed from a host can have no recorded role. Then Studio takes the `rel` of its `medium="music"` items when each one gives the same value, `artist` or `label`. If not, the user selects the role before the first change of a link.
 
@@ -86,4 +86,4 @@ Visual, for the operator:
 
 - No feed changes without a diff that the user saw, or a change that a show grant of the user covers ([ADR 0007](../../adr/0007-draft-diff-write-and-announce.md), [ADR 0054](0054-live-items-connected-apps-and-show-grants.md)).
 - A link has the same `rel` on its two sides.
-- A link does not change the feed GUID or an item GUID ([ADR 0008](../../adr/0008-feed-types-and-feed-identity.md)).
+- A link does not change the feed GUID or an item GUID ([ADR 0008](0008-feed-types-and-feed-identity.md)).

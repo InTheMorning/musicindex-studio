@@ -54,7 +54,7 @@ The operator answered twelve questions in three rounds. This ADR records the ans
 
 ### A Move Of The Feed XML
 
-18. When the feed XML goes to a different host, the feed keeps its `podcast:guid` ([ADR 0008](../../adr/0008-feed-types-and-feed-identity.md)). Studio writes the feed to the new host with its new self link.
+18. When the feed XML goes to a different host, the feed keeps its `podcast:guid` ([ADR 0008](0008-feed-types-and-feed-identity.md)). Studio writes the feed to the new host with its new self link.
 19. When the first host can make an HTTP 301 redirect, Studio sets a redirect from the address before the move to the new address. Each connector tells if it can make a redirect.
 20. When it cannot, Studio writes a last version of the feed at the address before the move, with `itunes:new-feed-url`. Studio keeps that file, and item 17 does not apply to it.
 21. After the write, Studio tells the musicindex API and Podcast Index the new address. All the steps are in one diff.
@@ -95,7 +95,7 @@ When Phase 7 implements this ADR, these rules change:
 
 - The library needs disk space for each audio file that the user downloads.
 - A move of a file to a different host becomes a change of its placement. The file moves of [ADR 0283](0283-feed-moves-and-retirement.md) item 4 use this method.
-- A feed on a host that Studio cannot write, such as Wavlake, can go to a different host. That is a move of the feed file, with `itunes:new-feed-url` ([ADR 0008](../../adr/0008-feed-types-and-feed-identity.md)).
+- A feed on a host that Studio cannot write, such as Wavlake, can go to a different host. That is a move of the feed file, with `itunes:new-feed-url` ([ADR 0008](0008-feed-types-and-feed-identity.md)).
 
 ## Invariants
 

@@ -95,7 +95,7 @@
 
 ### The Client Crate
 
-28. The Studio repository has a crate `studio-app-client` for apps. It does the full client protocol: the pairing, the signed requests, the wrapper and the four operations. An app gives it a signer, so that the app keeps its key in its own storage (item 2). Each refusal that an app can act on has its own error type, and an unknown code gives `Other`. The refusal 409 `draft_open` of ADR 0303 item 51 gives `DraftWithChanges`. It ends when the user writes or discards the draft.
+28. The Studio repository has a crate `studio-app-client` for apps. It does the full client protocol: the pairing, the signed requests, the wrapper and the four operations. An app gives it a signer, so that the app keeps its key in its own storage (item 2). Each refusal that an app can act on has its own error type, and an unknown code gives `Other`. The refusal 409 `draft_open` of ADR 0327 item 51 gives `DraftWithChanges`. It ends when the user writes or discards the draft.
 29. The crate keeps the grant vault key in memory only, and clears it when the grant ends. It writes no pairing text, signed event or grant vault key to a log.
 30. The API tests of Studio use the crate as their client. Thus the client and the server cannot drift apart. A change of the protocol changes the crate in the same commit.
 31. The crate has the AGPL-3.0 license of the workspace. The live publisher has the same license.

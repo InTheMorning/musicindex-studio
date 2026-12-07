@@ -140,7 +140,6 @@ This is the index of the project documents. The user guide is in [docs/user-guid
 - [ADR 0201: People opens before the Lightning address lookups](adr/0201-people-opens-before-the-lightning-address-lookups.md)
 - [ADR 0202: An http image shows from its https address](adr/0202-an-http-image-shows-from-its-https-address.md)
 - [ADR 0204: Feed files, feed moves and the server shell](adr/0204-feed-files-moves-and-the-server.md)
-- [ADR 0303: Publisher feeds, announcements and show grants](adr/0303-publisher-feeds-announcements-and-show-grants.md)
 - [ADR 0304: Each track has a date, the feed check examines dates, and the end of a show sets its end time](adr/0304-each-track-has-a-date-the-feed-check-examines-dates-and-the-end-of-a-show-sets-its-end-time.md)
 - [ADR 0306: The tab Payments, the places of support links and recommended music, and the Nostr picture of a credit](adr/0306-the-tab-payments-the-places-of-support-links-and-recommended-music-and-the-nostr-picture-of-a-credit.md)
 - [ADR 0308: A live show has no recording](adr/0308-a-live-show-has-no-recording.md)
@@ -204,6 +203,7 @@ This is the index of the project documents. The user guide is in [docs/user-guid
 - [ADR 0324: A music podcast feed and the grant of its live shows](adr/0324-a-music-podcast-feed-and-the-grant-of-its-live-shows.md)
 - [ADR 0325: Feed types and feed identity](adr/0325-feed-types-and-feed-identity.md)
 - [ADR 0326: Feed check](adr/0326-feed-check.md)
+- [ADR 0327: Publisher feeds, announcements and show grants](adr/0327-publisher-feeds-announcements-and-show-grants.md)
 - [ADR 0299: Feed moves and retirement](adr/0299-feed-moves-and-retirement.md)
 - [ADR 0300: The retire rows, the section "Retire and remove" and the file list of a delete](adr/0300-the-retire-rows-the-section-retire-and-remove-and-the-file-list-of-a-delete.md)
 - [ADR 0285: A release that was never written is discarded](adr/0285-a-release-that-was-never-written-is-discarded.md)
@@ -930,3 +930,4 @@ Superseded decisions. Read them for research only. They bind no change.
 - [ADR 0213: A release starts on the page of its artist](archive/adr/0213-a-release-starts-on-the-page-of-its-artist.md), superseded by ADR 0256
 - [ADR 0008: Feed types and feed identity](archive/adr/0008-feed-types-and-feed-identity.md), superseded by ADR 0325
 - [ADR 0302: Feed check](archive/adr/0302-feed-check.md), superseded by ADR 0326
+- [ADR 0303: Publisher feeds, announcements and show grants](archive/adr/0303-publisher-feeds-announcements-and-show-grants.md), superseded by ADR 0327

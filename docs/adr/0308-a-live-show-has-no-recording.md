@@ -7,7 +7,7 @@
 - Source: finding 102 of the [UI findings](../reviews/2026-11-23-ui-findings.md).
 - Technical choices: items 3 and 5 are choices of the main session. The operator can change each of them.
 - Bar: crosses modules: the live page, the file picker, the API tests and the user guide. It also prevents an opposite choice by mistake. Without this record, an agent can read the "Recording" field of an earlier version as a feature that is missing.
-- Changes: [ADR 0303](0303-publisher-feeds-announcements-and-show-grants.md) item 41. An `ended` live item gets no recording (item 1).
+- Changes: [ADR 0303](../archive/adr/0303-publisher-feeds-announcements-and-show-grants.md) item 41. An `ended` live item gets no recording (item 1).
 - Changes: [ADR 0173](0173-a-live-show-problem-shows-at-its-field.md) item 3. The page of a show always has the Stream section (item 4).
 - Changes: [ADR 0130](0130-the-facts-of-an-audio-file-stay-locked.md) item 6. The page of a show does not use the component of the audio facts (item 6).
 - Uses: [ADR 0026](0026-import-music-files-through-the-draft.md), [ADR 0033](0033-a-lossless-import-gives-an-mp3-enclosure.md), [ADR 0065](0065-the-core-applies-each-feed-rule.md) and [ADR 0162](0162-studio-fills-and-checks-the-stream-of-a-live-show.md).

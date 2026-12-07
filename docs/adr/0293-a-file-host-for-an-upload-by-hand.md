@@ -37,7 +37,7 @@ The write pipeline of Studio writes with a conditional write, keeps a snapshot f
 
 ### The Feed GUID
 
-6. Studio gives a new feed on a `manual` file host a random UUID (version 4) as `podcast:guid` when it makes the feed. This applies to a new release, a new page and a copy (ADR 0297 item 11). ADR 0325 item 2, ADR 0303 item 2 and ADR 0122 items 5 to 8 do not apply to it.
+6. Studio gives a new feed on a `manual` file host a random UUID (version 4) as `podcast:guid` when it makes the feed. This applies to a new release, a new page and a copy (ADR 0297 item 11). ADR 0325 item 2, ADR 0327 item 2 and ADR 0122 items 5 to 8 do not apply to it.
 7. A feed that already has a GUID keeps it when it moves to or from a `manual` file host (ADR 0325).
 8. A feed with a placeholder GUID (ADR 0122 item 5) that moves to a `manual` file host gets a random GUID with the move. The core changes each `feedGuid` that named the placeholder in the drafts of the collection, as ADR 0122 item 8 does.
 
@@ -76,8 +76,8 @@ The write pipeline of Studio writes with a conditional write, keeps a snapshot f
 
 ### Links Between Pages And Releases
 
-30. A link can join a feed on a `manual` file host (ADR 0303 item 5). Each side keeps its own diff and its own write (ADR 0303 item 8). A change set with a feed on a `manual` file host shows **Upload by Hand…** for that feed, and the release comes before its pages, as ADR 0303 item 8 says.
-31. While the check box of item 1 is off, a link to a feed on a `manual` file host has the `feedGuid` and no `feedUrl`. ADR 0303 item 12 allows this. Each upload on such a site gives a new address. A `feedUrl` would then put a new change into the other feed of the link after each upload, and that loop does not end. Music Index and Podcast Index find a linked feed by its `feedGuid`. When the check box is on, the link has the `feedUrl` of the known address. A link to a feed with no known address has no `feedUrl`.
+30. A link can join a feed on a `manual` file host (ADR 0327 item 5). Each side keeps its own diff and its own write (ADR 0327 item 8). A change set with a feed on a `manual` file host shows **Upload by Hand…** for that feed, and the release comes before its pages, as ADR 0327 item 8 says.
+31. While the check box of item 1 is off, a link to a feed on a `manual` file host has the `feedGuid` and no `feedUrl`. ADR 0327 item 12 allows this. Each upload on such a site gives a new address. A `feedUrl` would then put a new change into the other feed of the link after each upload, and that loop does not end. Music Index and Podcast Index find a linked feed by its `feedGuid`. When the check box is on, the link has the `feedUrl` of the known address. A link to a feed with no known address has no `feedUrl`.
 32. Item 20 or item 29 can record an address while the check box of item 1 is on. The core then puts the `feedUrl` into each draft that links to the feed by its GUID. Each of these drafts gets its own Review and its own write. With the check box off, the core changes no draft.
 
 ### Moves, Retirement And Deletion

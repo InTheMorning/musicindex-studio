@@ -5,6 +5,7 @@
 - Owner: operator
 - Accepted: 2026-12-07. The operator accepted the consolidation rule of each changed decision (global decision of 2026-11-14, musicindex-research `df7b823`). ADR 0302 had three "Changed by" lines, the limit of that decision, and [ADR 0324](0324-a-music-podcast-feed-and-the-grant-of-its-live-shows.md) changes its items 58 and 62. The rule thus applies again to area 1, "Feed check and Issues", of the [ADR consolidation plan](../plans/adr-consolidation-plan.md). This ADR makes no new decision, and it restates each live rule of ADR 0302 with the changes of ADR 0304, ADR 0309 and ADR 0316.
 - Supersedes: [ADR 0302](../archive/adr/0302-feed-check.md), Feed Check. ADR 0302 names the ADRs that it superseded, and these ADRs are in `docs/archive/adr/`.
+- Changed by: [ADR 0324](0324-a-music-podcast-feed-and-the-grant-of-its-live-shows.md) item 12, on 2026-12-07. Items 58 and 62: the medium menu offers "Podcast (podcast)".
 - Uses: [ADR 0304](0304-each-track-has-a-date-the-feed-check-examines-dates-and-the-end-of-a-show-sets-its-end-time.md) items 5 to 12 for the two date findings, [ADR 0309](0309-a-support-link-needs-an-address.md) item 2 for `no_support_address` and [ADR 0316](0316-the-feed-check-reads-at-page-open-and-show-needs-a-row.md) items 1 to 6 for the reads at page open. Items 5, 7, 11, 18, 24, 70 and 72 restate their changes. These three ADRs stay current for their other items.
 - Changes: [ADR 0217](0217-a-new-artist-sees-the-result-of-a-write-the-payment-types-and-an-undo-of-a-merge.md) items 7 and 11. The menu "Type" selects the fields that show, and each type has its own address field (items 53 to 55).
 - Changes: [ADR 0164](0164-the-releases-of-a-publisher-feed-have-an-add-row.md) item 3. A new release with no track opens with the sheet "Add tracks" (items 56 and 57).
@@ -103,7 +104,7 @@ Three current ADRs give a finding of this area with no line that changes ADR 027
 19. The page of each feed that the editor opens has no tab **Issues**. The tab label "Issues ({n})" is deleted. The other tabs and their sequence do not change (ADR 0277 item 46).
 20. The count of the findings is the count of the local findings and of the last reads in this session of Studio. The API keeps the last read facts of each feed in memory until the feed changes or Studio stops. An address that a read did not reach does not count. The row "Feed check" shows this count (item 70). On a release page, item 51 gives the count.
 21. The lead text "Studio does not change the feed until you select a button. Each change goes to the draft, and you review it before the write." is deleted. The sheet "Feed Check" shows each finding as one row with its level, its title, its reason and its buttons (item 73). A read-only feed has no button (item 22).
-22. A read-only feed shows its findings with no button. A connected app or a show grant can wait for a draft: a granted change stops while the feed has a draft with changes ([ADR 0303](0303-publisher-feeds-announcements-and-show-grants.md) item 51). When the feed has a grant, the sheet "Feed Check" says this above the rows (item 73).
+22. A read-only feed shows its findings with no button. A connected app or a show grant can wait for a draft: a granted change stops while the feed has a draft with changes ([ADR 0327](0327-publisher-feeds-announcements-and-show-grants.md) item 51). When the feed has a grant, the sheet "Feed Check" says this above the rows (item 73).
 23. When the sheet "Feed Check" has no row, it shows "Studio found no problem in this feed." Its footer has **Check Again** (item 74).
 
 ### What Music Index Holds
@@ -133,7 +134,7 @@ Three current ADRs give a finding of this area with no line that changes ADR 027
 
     The check finds such a link with no request.
 40. The finding `link_guid_old` has the level Warning. Its title is "A link to {title} has an old GUID". Its reason gives the old GUID and the GUID of the feed. Its button is **Use the GUID of {title}**. The repair sets the `feedGuid` of each such link of the draft that names that feed. The repair changes only the draft of this feed.
-41. Before a change of the Catalog (ADR 0321 items 82 and 88) sets the roles, the move corrects each link of item 39 in the drafts that it changes. Thus the match of ADR 0303 item 12 then finds the release, and the release gets its role.
+41. Before a change of the Catalog (ADR 0321 items 82 and 88) sets the roles, the move corrects each link of item 39 in the drafts that it changes. Thus the match of ADR 0327 item 12 then finds the release, and the release gets its role.
 
 ### The Findings Of A Release
 
@@ -391,7 +392,7 @@ ADR 0273 superseded seven ADRs. This table keeps the map of ADR 0273 for them. E
 | ADR 0174 items 13 to 16 | 15 to 18 |
 | ADR 0174 item 17 | 19 (changed: ADR 0228 item 13, the tab label; ADR 0239, the tabs; ADR 0275 item 1, no tab) |
 | ADR 0174 items 18 and 19 | 20 and 21 |
-| ADR 0174 item 20 | 22 (changed: ADR 0175 item 9; the grant rule of ADR 0054 item 16 is now ADR 0303 item 51) |
+| ADR 0174 item 20 | 22 (changed: ADR 0175 item 9; the grant rule of ADR 0054 item 16 is now ADR 0327 item 51) |
 | ADR 0174 item 21 | 23 |
 | ADR 0175 item 1 | 24 and 25 (changed: ADR 0228 items 8 to 10 and ADR 0229 items 4 and 5, named at item 25) |
 | ADR 0175 item 2 | 26 |

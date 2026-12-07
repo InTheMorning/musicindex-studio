@@ -19,7 +19,7 @@
 - Uses: [ADR 0287](0287-library-and-file-operations.md) items 30 to 38 for the host operations. [ADR 0063](0063-one-switch-hides-a-feed-from-apps.md) for "Hide from apps". [ADR 0065](0065-the-core-applies-each-feed-rule.md) for the rules in the core.
 - Uses: [ADR 0127](0127-a-changed-feed-gets-a-new-build-date.md) for the time request. [ADR 0287](0287-library-and-file-operations.md) items 43 to 58 for the Files page. [ADR 0184](0184-after-a-move-studio-shows-the-podping-of-the-move.md), [ADR 0189](0189-a-move-sends-one-podping-of-the-old-address.md), [ADR 0190](0190-review-gives-the-return-wait-of-music-index.md) and [ADR 0191](0191-a-return-warning-has-the-warning-color-and-a-sent-podping-can-go-again.md) for the podping of a move and the return warning. [ADR 0193](0193-a-destructive-button-is-the-first-button-of-its-row.md) for a destructive button.
 - Uses: [ADR 0204](0204-feed-files-moves-and-the-server.md) items 16 to 21 for a feed move and its pointer file. [ADR 0207](0207-recipients-change-sets-and-wallets.md) items 24 to 33 and 52 for a change set. [ADR 0211](0211-studio-follows-a-move-that-a-different-studio-made.md) for a follow. [ADR 0228](0228-undo-in-the-bar-a-notice-that-stays-and-the-rc28-check-findings.md) item 10 for the height of the notice. [ADR 0287](0287-library-and-file-operations.md) items 97 and 98 for the notice of a deleted feed.
-- Uses: [ADR 0303](0303-publisher-feeds-announcements-and-show-grants.md) for links, announcements and grants. [ADR 0261](0261-one-add-menu-the-parent-of-a-new-release-and-the-check-after-rc29.md) items 23, 24 and 28 to 30. They give the hold of a move plan, the first delete sheet and the remote records of a deleted feed. [ADR 0277](../archive/adr/0277-shell-and-navigation.md) items 22 to 25 for the words "file host".
+- Uses: [ADR 0327](0327-publisher-feeds-announcements-and-show-grants.md) for links, announcements and grants. [ADR 0261](0261-one-add-menu-the-parent-of-a-new-release-and-the-check-after-rc29.md) items 23, 24 and 28 to 30. They give the hold of a move plan, the first delete sheet and the remote records of a deleted feed. [ADR 0277](../archive/adr/0277-shell-and-navigation.md) items 22 to 25 for the words "file host".
 - Uses: [ADR 0291](0291-a-copy-brings-its-files-and-names-the-values-of-its-source-host.md) items 19 to 22 and [ADR 0293](0293-a-file-host-for-an-upload-by-hand.md) items 9 to 11, 29 and 33 to 35. Items 12, 22, 24, 64, 68, 76, 80, 108, 112 and 162 restate their changes of this area. These two ADRs stay current for their other areas.
 - Uses: [ADR 0285](0285-a-release-that-was-never-written-is-discarded.md) item 2 for a feed that was never written (item 95). [ADR 0259](0259-studio-checks-each-feed-and-the-left-panel-marks-its-state.md) for the outside check (item 12).
 - Uses: Stophammer ADR 0052, ADR 0056, ADR 0057, ADR 0067, ADR 0079, ADR 0083 and ADR 0097 own the rules of the index. This ADR cites them and does not restate them as rules of Studio. musicindex ADR 0068 R-STATUS-1 for the warning style.
@@ -94,12 +94,12 @@ This ADR keeps each "Changes" line of ADR 0283 and ADR 0284 that names a current
 21. "Move to a file host" selects a connected file host. That file host becomes the host of the feed XML and the default host of new files (ADR 0287 item 19). A read-only feed has no path. On the new file host, the path of the feed XML is the release folder, then the file name of the public address (ADR 0287 item 20). The feed keeps its `podcast:guid` and each item GUID (ADR 0325).
 22. A move from a read-only feed sets no redirect and writes no pointer file, because Studio cannot write the first file host. This changes the archived ADR 0035 items 19 and 20 only for a move from a read-only feed. ADR 0287 items 60 and 61 restate them with this change. **Use the New Address** on a `manual` file host records a move to the new address in the same way. Studio cannot change the file at the address before that move, so that file gets no `itunes:new-feed-url` ([ADR 0293](0293-a-file-host-for-an-upload-by-hand.md) item 29).
 23. Before the write of such a move, Review tells the user that the file at the address before the move stays and does not change. An app that reads that address continues to receive the feed from before the move.
-24. The write announces the address before the move. A move with no address before the move announces the new address ([ADR 0303](0303-publisher-feeds-announcements-and-show-grants.md) item 22, from [ADR 0189](0189-a-move-sends-one-podping-of-the-old-address.md) items 1 and 2). After **Use the New Address** on a `manual` file host, the write announces the new address (ADR 0293 item 29).
+24. The write announces the address before the move. A move with no address before the move announces the new address ([ADR 0327](0327-publisher-feeds-announcements-and-show-grants.md) item 22, from [ADR 0189](0189-a-move-sends-one-podping-of-the-old-address.md) items 1 and 2). After **Use the New Address** on a `manual` file host, the write announces the new address (ADR 0293 item 29).
 25. Each file of the feed keeps its address after the move. The user can move the files on the Files page (items 76 to 90, ADR 0287 items 38 to 42).
 
 ### What Does Not Change For A Read-Only Feed
 
-26. A link between a publisher feed and a release needs a connector for each feed (ADR 0303 item 5). A read-only feed has no link until it has a file host.
+26. A link between a publisher feed and a release needs a connector for each feed (ADR 0327 item 5). A read-only feed has no link until it has a file host.
 27. No write occurs without a diff that the user saw. The write occurs only through `pipeline::write_draft` (ADR 0015).
 
 ### The Names Of A Body
@@ -165,7 +165,7 @@ This ADR keeps each "Changes" line of ADR 0283 and ADR 0284 that names a current
 
 51. A published feed with a bad link stays readable. Studio refuses only a write, and an import or a read gives no refusal.
 52. A change set applies items 28 to 50 to each feed. A refused feed keeps its draft, and the refusal does not stop the other feeds.
-53. A granted write reads no feed and gets no refusal from items 28 to 50, because it changes no link (ADR 0303 items 48 and 50). The time request of ADR 0127 item 21 can go out, and it reads no feed. The write that records the grant is a normal write. This rule keeps a host failure or a stale link from a stop of a live show.
+53. A granted write reads no feed and gets no refusal from items 28 to 50, because it changes no link (ADR 0327 items 48 and 50). The time request of ADR 0127 item 21 can go out, and it reads no feed. The write that records the grant is a normal write. This rule keeps a host failure or a stale link from a stop of a live show.
 54. A feed with no connector gets the same check when it gets a write.
 55. A refusal gives the source of its first address: the tag, the self link or the move. The box says where the address came from, what is wrong and what can occur. It also says what changed on a file host and what the user can do. The self link notice and the return warning also say why they show and what the user can do.
 
@@ -328,7 +328,7 @@ This ADR keeps each "Changes" line of ADR 0283 and ADR 0284 that names a current
 132. A refused deletion (ADR 0287 item 34) does not count. A diff with only refused deletions has no write.
 133. A write that changes the feed and also deletes a file keeps **Write to the File Host**. Items 118 to 120 do not change.
 134. A write of only deletions (item 130) sends no podping. The feed file does not change, so an index has nothing new to read. `plan_announcements` (`crates/core/src/pipeline.rs`) plans no announcement and gives the skip cause `feed_unchanged`.
-135. The review footer shows the line "No podping: this write does not change the feed." in the position of the check box (ADR 0303 item 19). The UI shows the cause from the core and adds no rule about the operations.
+135. The review footer shows the line "No podping: this write does not change the feed." in the position of the check box (ADR 0327 item 19). The UI shows the cause from the core and adds no rule about the operations.
 
 ### The Domain Line
 

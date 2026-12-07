@@ -1,18 +1,20 @@
+> Archived: superseded by [ADR 0327]](../../adr/0327-publisher-feeds-announcements-and-show-grants.md) on 2026-12-07. ADR 0327 restates each live rule of this ADR, with the changes of ADR 0304, ADR 0308 and ADR 0323. Item N of ADR 0327 is item N of this ADR.
+
 # ADR 0303: Publisher Feeds, Announcements And Show Grants
 
-- Status: Accepted
+- Status: Superseded by ADR 0327
 - Date: 2026-12-04
 - Owner: operator
-- Accepted: 2026-12-04. The operator accepted the consolidation rule of each changed decision (global decision of 2026-11-14, musicindex-research `df7b823`). ADR 0255 had three "Changed by" lines, the limit of that decision. The [ADR consolidation plan](../plans/adr-consolidation-plan.md) puts ADR 0255 in area 17, "Live shows and connected apps", with its second area in "Review, write and announcements". This ADR makes no new decision, and it restates each live rule of ADR 0255, with its changes.
-- Supersedes: [ADR 0255](../archive/adr/0255-publisher-feeds-announcements-and-show-grants.md), Publisher Feeds, Announcements And Show Grants.
-- Changed by: [ADR 0304](0304-each-track-has-a-date-the-feed-check-examines-dates-and-the-end-of-a-show-sets-its-end-time.md) items 13 and 14, on 2026-12-04. Item 40: "End the show" also sets a future or empty end time to the time of the change. Item 48: a show grant covers that end time.
-- Changed by: [ADR 0308](0308-a-live-show-has-no-recording.md) item 1, on 2026-12-04. Item 41: a live show has no recording. An `ended` live item keeps its stream.
-- Changed by: [ADR 0323](0323-a-live-item-has-a-socket-io-and-a-music-index-live-value.md) items 1, 6 and 9, on 2026-12-07. Items 38, 45 and 48: a live item can have a Socket.IO and a Music Index `podcast:liveValue`, and a grant covers each value.
-- Uses: [ADR 0007](0007-draft-diff-write-and-announce.md) for the draft, the diff and the write. [ADR 0325](0325-feed-types-and-feed-identity.md) for the feed types and the GUIDs. [ADR 0287](0287-library-and-file-operations.md) items 6 to 13 for the release folder. [ADR 0045](0045-phase-9-crates-test-servers-and-host-forms.md) for the test servers.
-- Uses: these current ADRs own a part of this area. This ADR names each one at its item. [ADR 0058](0058-grant-vaults-and-connected-apps-on-the-server.md) (the grant vaults and the apps on the server), [ADR 0075](0075-the-publisher-page-has-payments-and-credits.md) (the payments and the credits of a publisher feed), [ADR 0321](0321-catalog-and-overview.md) (the roles of a publisher feed, of each link and of the form, and a playlist as a release), [ADR 0122](0122-a-new-user-starts-with-a-default-file-host.md) (the placeholder GUID), [ADR 0110](0110-a-connected-app-signs-each-request-with-its-own-key.md) (the key of an app and the pairing), [ADR 0127](0127-a-changed-feed-gets-a-new-build-date.md) (the build date), [ADR 0277](../archive/adr/0277-shell-and-navigation.md) items 38 to 52 (the tabs and the outline).
-- Uses: these current ADRs also own a part of this area. [ADR 0136](0136-one-announcement-choice-at-the-write.md) (the announcement choice), [ADR 0161](0161-a-live-item-needs-a-stream-and-a-content-link-is-recommended.md) (the checks of a live item), [ADR 0184](0184-after-a-move-studio-shows-the-podping-of-the-move.md) (the podping of a move), [ADR 0189](0189-a-move-sends-one-podping-of-the-old-address.md) (the address of a move), [ADR 0190](0190-review-gives-the-return-wait-of-music-index.md) (the send time of a return), [ADR 0191](0191-a-return-warning-has-the-warning-color-and-a-sent-podping-can-go-again.md) (the podping that goes again), [ADR 0251](0251-review-writes-the-two-sides-of-a-changed-link.md) (the write of the two sides of a link).
-- Uses: [ADR 0257](0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md) items 3, 9, 10 and 12, [ADR 0321](0321-catalog-and-overview.md) item 75 and [ADR 0293](0293-a-file-host-for-an-upload-by-hand.md) items 6, 27 and 30 to 32. Items 2, 5, 8, 9, 10, 12, 14 and 22 restate their changes of this area. These three ADRs stay current for their other areas.
-- Uses: [ADR 0299](0299-feed-moves-and-retirement.md) items 134 and 135 (a write of only deletions sends no podping) and items 144 to 147 (the button of a podping line). Items 19 and 35 name these changes.
+- Accepted: 2026-12-04. The operator accepted the consolidation rule of each changed decision (global decision of 2026-11-14, musicindex-research `df7b823`). ADR 0255 had three "Changed by" lines, the limit of that decision. The [ADR consolidation plan](../../plans/adr-consolidation-plan.md) puts ADR 0255 in area 17, "Live shows and connected apps", with its second area in "Review, write and announcements". This ADR makes no new decision, and it restates each live rule of ADR 0255, with its changes.
+- Supersedes: [ADR 0255](0255-publisher-feeds-announcements-and-show-grants.md), Publisher Feeds, Announcements And Show Grants.
+- Changed by: [ADR 0304]](../../adr/0304-each-track-has-a-date-the-feed-check-examines-dates-and-the-end-of-a-show-sets-its-end-time.md) items 13 and 14, on 2026-12-04. Item 40: "End the show" also sets a future or empty end time to the time of the change. Item 48: a show grant covers that end time.
+- Changed by: [ADR 0308]](../../adr/0308-a-live-show-has-no-recording.md) item 1, on 2026-12-04. Item 41: a live show has no recording. An `ended` live item keeps its stream.
+- Changed by: [ADR 0323]](../../adr/0323-a-live-item-has-a-socket-io-and-a-music-index-live-value.md) items 1, 6 and 9, on 2026-12-07. Items 38, 45 and 48: a live item can have a Socket.IO and a Music Index `podcast:liveValue`, and a grant covers each value.
+- Uses: [ADR 0007]](../../adr/0007-draft-diff-write-and-announce.md) for the draft, the diff and the write. [ADR 0325]](../../adr/0325-feed-types-and-feed-identity.md) for the feed types and the GUIDs. [ADR 0287]](../../adr/0287-library-and-file-operations.md) items 6 to 13 for the release folder. [ADR 0045]](../../adr/0045-phase-9-crates-test-servers-and-host-forms.md) for the test servers.
+- Uses: these current ADRs own a part of this area. This ADR names each one at its item. [ADR 0058]](../../adr/0058-grant-vaults-and-connected-apps-on-the-server.md) (the grant vaults and the apps on the server), [ADR 0075]](../../adr/0075-the-publisher-page-has-payments-and-credits.md) (the payments and the credits of a publisher feed), [ADR 0321]](../../adr/0321-catalog-and-overview.md) (the roles of a publisher feed, of each link and of the form, and a playlist as a release), [ADR 0122]](../../adr/0122-a-new-user-starts-with-a-default-file-host.md) (the placeholder GUID), [ADR 0110]](../../adr/0110-a-connected-app-signs-each-request-with-its-own-key.md) (the key of an app and the pairing), [ADR 0127]](../../adr/0127-a-changed-feed-gets-a-new-build-date.md) (the build date), [ADR 0277](0277-shell-and-navigation.md) items 38 to 52 (the tabs and the outline).
+- Uses: these current ADRs also own a part of this area. [ADR 0136]](../../adr/0136-one-announcement-choice-at-the-write.md) (the announcement choice), [ADR 0161]](../../adr/0161-a-live-item-needs-a-stream-and-a-content-link-is-recommended.md) (the checks of a live item), [ADR 0184]](../../adr/0184-after-a-move-studio-shows-the-podping-of-the-move.md) (the podping of a move), [ADR 0189]](../../adr/0189-a-move-sends-one-podping-of-the-old-address.md) (the address of a move), [ADR 0190]](../../adr/0190-review-gives-the-return-wait-of-music-index.md) (the send time of a return), [ADR 0191]](../../adr/0191-a-return-warning-has-the-warning-color-and-a-sent-podping-can-go-again.md) (the podping that goes again), [ADR 0251]](../../adr/0251-review-writes-the-two-sides-of-a-changed-link.md) (the write of the two sides of a link).
+- Uses: [ADR 0257]](../../adr/0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md) items 3, 9, 10 and 12, [ADR 0321]](../../adr/0321-catalog-and-overview.md) item 75 and [ADR 0293]](../../adr/0293-a-file-host-for-an-upload-by-hand.md) items 6, 27 and 30 to 32. Items 2, 5, 8, 9, 10, 12, 14 and 22 restate their changes of this area. These three ADRs stay current for their other areas.
+- Uses: [ADR 0299]](../../adr/0299-feed-moves-and-retirement.md) items 134 and 135 (a write of only deletions sends no podping) and items 144 to 147 (the button of a podping line). Items 19 and 35 name these changes.
 - Source: the archived ADRs keep their context, their sources, their alternatives and the operator selection of each rule.
 
 ## Context
@@ -36,7 +38,7 @@
 ### Publisher Feeds
 
 1. A publisher feed has `podcast:medium` `publisher`. It has a set of roles from the nine roles of musicindex ADR 0097 R-ROLE-1. The collection keeps the set of each publisher feed, inferred or confirmed (ADR 0321 items 5, 6 and 9).
-2. The user makes a new publisher feed in "Add feeds", with a host, a file name, a name and a role. The feed GUID is the UUIDv5 of its address (ADR 0325 item 2). On a `manual` file host, the new feed gets a random UUID (version 4) in place of it ([ADR 0293](0293-a-file-host-for-an-upload-by-hand.md) item 6). The draft gives the name to `title` and to `itunes:author`. The feed gets a release folder (ADR 0287 item 1). The form has the roles "Artist", "Label" and "Publisher" (ADR 0321 item 13).
+2. The user makes a new publisher feed in "Add feeds", with a host, a file name, a name and a role. The feed GUID is the UUIDv5 of its address (ADR 0325 item 2). On a `manual` file host, the new feed gets a random UUID (version 4) in place of it ([ADR 0293]](../../adr/0293-a-file-host-for-an-upload-by-hand.md) item 6). The draft gives the name to `title` and to `itunes:author`. The feed gets a release folder (ADR 0287 item 1). The form has the roles "Artist", "Label" and "Publisher" (ADR 0321 item 13).
 3. A publisher feed on a connected host is editable. Its page has the title, the name, the description, the image, the website, the roles and the list of releases. The publisher page also edits the value block, the support links, the people and the license (ADR 0075). The pages of a publisher feed are tabs (ADR 0277 item 46). A publisher feed has no outline (ADR 0321 item 51). It has a Files page, as a release has.
 4. A publisher feed from a host can have no confirmed set of roles. Then Studio records an inferred set from the `rel` of its channel `remoteItem` elements (ADR 0321 items 3 and 7). A set becomes confirmed when the user selects it, or when Studio records it for a change of a link (ADR 0321 item 8). A feed with no recorded set and no inferred set needs a set that the user selects before the first change of a link.
 
@@ -54,25 +56,25 @@
    Review of a feed also writes each linked feed whose link changed, with a check box that is on and locked (ADR 0251 items 1 to 9). One press of **Write to the File Host** writes each release first and each page after it (ADR 0251 item 7). The check box "Send a podping" applies to each of these writes. A change set with a feed on a `manual` file host shows **Upload by Hand…** for that feed. The release comes before its pages (ADR 0293 item 30).
 
    If the release write fails, Studio does not write the artist page. If the artist page write fails, the release stays written, and Review shows the artist page error. Before Studio adds the link of a new release, it starts a draft of the artist page when that page has none.
-9. A release can have more than one publisher feed. The first one in the sequence of `podcast:publisher` is the primary publisher. The page of a release shows its links in the fields **Artist**, **Label** and **Publisher** of ADR 0257 items 1 and 20. These changes of [ADR 0257](0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md) apply:
+9. A release can have more than one publisher feed. The first one in the sequence of `podcast:publisher` is the primary publisher. The page of a release shows its links in the fields **Artist**, **Label** and **Publisher** of ADR 0257 items 1 and 20. These changes of [ADR 0257]](../../adr/0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md) apply:
     - A release has at most one link with the role `artist`, one with the role `label` and one with the role `hosting`. A link with the role `curator` does not change (ADR 0257 item 9). The core refuses a link that gives a release a second page of one of these roles, with the error code `role_taken` (ADR 0257 item 10).
     - Studio writes the items of `podcast:publisher` in this sequence: the publisher, the label, then the artist page. An app that reads only the first item gets the publisher. The user does not change the sequence (ADR 0257 item 12).
 
-10. The publisher page shows the releases in the sequence of the channel `remoteItem` elements of item 6. The user changes the sequence there. A new link of a release to a page goes first in the channel of the page ([ADR 0321](0321-catalog-and-overview.md) item 75).
+10. The publisher page shows the releases in the sequence of the channel `remoteItem` elements of item 6. The user changes the sequence there. A new link of a release to a page goes first in the channel of the page ([ADR 0321]](../../adr/0321-catalog-and-overview.md) item 75).
 11. A change of the set of roles adds or removes that role in the `rel` of each link in the draft of the publisher feed (ADR 0321 item 24). A role that the user removed from one link stays off that link. This applies to the two kinds of release. It also changes the `rel` of the link in the draft of each linked release (ADR 0321 items 3 and 24).
 12. The `feedGuid` of a link is the `podcast:guid` of the draft of the other feed. When the other feed has no draft, it is the `podcast:guid` of its hosted file. The `feedUrl` is the public address of the other feed. A feed with a placeholder GUID has no public address, so its link has no `feedUrl` (ADR 0122 item 5). These rules apply to a link to a feed on a `manual` file host (ADR 0293 items 31 and 32):
     - While the check box "This site keeps the address when I replace a file" of that file host is off, the link has the `feedGuid` and no `feedUrl`.
     - When the check box is on, the link has the `feedUrl` of the known address. A link to a feed with no known address has no `feedUrl`.
     - Studio can record an address of such a feed while the check box is on. Then the core puts the `feedUrl` into each draft that links to the feed by its GUID. Each of these drafts gets its own Review and its own write. With the check box off, the core changes no draft.
 13. Studio keeps each `remoteItem` that it did not make. A link to a feed that is not in the collection shows as "Not in the collection". The user can remove it from the open feed. That removal changes no other feed.
-14. In a release, Studio changes only `podcast:publisher` for a link. A change of the field **Artist** of a release also writes `itunes:author`: the title of the artist page with an empty release alias, else the alias ([ADR 0257](0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md) item 3). In a publisher feed, Studio changes only the fields of item 3 and the channel `remoteItem` elements.
+14. In a release, Studio changes only `podcast:publisher` for a link. A change of the field **Artist** of a release also writes `itunes:author`: the title of the artist page with an empty release alias, else the alias ([ADR 0257]](../../adr/0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md) item 3). In a publisher feed, Studio changes only the fields of item 3 and the channel `remoteItem` elements.
 
 ### The Method Of An Announcement
 
 15. Studio announces a feed with one request: `GET <hub>?url=<feed address>&podping=1`. A request always has `podping=1` (ADR 0136 item 3). The hub is `https://hub.podcastindex.org/pubnotify`. A shell can select a different hub, for example a local test server.
 16. The request uses no key, no Hive account and no secret.
 17. A response with the status 200 is a success. A response with the JSON `status` `false` or `"false"` is a refusal. Each other status, each refusal and each network failure is a failure.
-18. Studio does not send a separate notice to the musicindex API. Stophammer reads the podping and crawls the feed. This changes the archived ADR 0035 item 21: "the musicindex API" is reached through the podping. With this change, ADR 0287 item 62 is in force, and [ADR 0204](0204-feed-files-moves-and-the-server.md) item 21 gives the announcement of a move.
+18. Studio does not send a separate notice to the musicindex API. Stophammer reads the podping and crawls the feed. This changes the archived ADR 0035 item 21: "the musicindex API" is reached through the podping. With this change, ADR 0287 item 62 is in force, and [ADR 0204]](../../adr/0204-feed-files-moves-and-the-server.md) item 21 gives the announcement of a move.
 
 ### The Announcement Choice
 
@@ -86,7 +88,7 @@
 
 ### The Addresses
 
-21. Studio announces the public address of the feed ([ADR 0299](0299-feed-moves-and-retirement.md) items 5 to 14).
+21. Studio announces the public address of the feed ([ADR 0299]](../../adr/0299-feed-moves-and-retirement.md) items 5 to 14).
 22. A write with a move of the feed XML announces one address: the address before the move. A move with no address before the move announces the new address (ADR 0189 items 1 and 2). On a `manual` file host, Review can be unable to know the address of the feed before the upload. Then Review says "Studio announces the address that you paste.", and the write announces the address that the upload verified (ADR 0293 item 27).
 23. A feed with no public address gets no announcement. A write is not blocked for this reason.
 24. The first write of a new release or a new publisher feed gets an announcement, as each other write does.
@@ -115,23 +117,23 @@
 
 ### The Live Item Editor
 
-36. A live item is in an album feed that Studio can write, or in a show feed. A show feed is a new feed with `podcast:medium` `music` that the user makes for live items. Its form is that of a new album feed ([ADR 0032](0032-new-releases-formats-paths-and-new-feeds.md)).
+36. A live item is in an album feed that Studio can write, or in a show feed. A show feed is a new feed with `podcast:medium` `music` that the user makes for live items. Its form is that of a new album feed ([ADR 0032]](../../adr/0032-new-releases-formats-paths-and-new-feeds.md)).
 37. A new live item gets a new UUID v4 `guid`, the status `pending`, and a `start` time from the user. The `guid` does not change after that (ADR 0325).
 38. The page of a live show edits the title, the description, the image, `start`, `end`, the stream enclosure, `podcast:contentLink` and the item value routes. It shows `podcast:liveValue`, and the user can change it or remove it. The tab Live Shows of the feed page has one row for each show, and the page of one show keeps this tab (ADR 0277 item 49). The page also removes the show:
     - The page of a live show has the button **Remove the Show** at its end. It is destructive.
-    - The button opens a confirm with the title `Remove “{title}”?` and the destructive button **Remove the Show** ([ADR 0193](0193-a-destructive-button-is-the-first-button-of-its-row.md)).
+    - The button opens a confirm with the title `Remove “{title}”?` and the destructive button **Remove the Show** ([ADR 0193]](../../adr/0193-a-destructive-button-is-the-first-button-of-its-row.md)).
     - The text of the confirm is "Studio removes the show from the draft. The feed changes at the next write." For a show with the status `live`, the text also says "Apps lose the stream of this show at that write."
     - After the confirm, Studio removes the live item from the draft and shows the tab **Live Shows**. Review shows the removal before the write, as each change of the draft.
     - The tab **Live Shows** has no remove control on its rows. The removal adds no rule to the UI. A rule of the core about a live item with a grant stays in the core.
 39. Studio does not write a live item with no `start`, with a `status` that is not `pending`, `live` or `ended`, or with no stream. ADR 0161 items 1 to 9 give the checks of the stream and the warning for a live item with no content link. A refusal stops the write before any change on a host, as for an incorrect address.
 40. "Go live" changes the status from `pending` to `live`, and "End the show" changes it from `live` to `ended`. Each one changes the draft and opens the review sheet. The user writes, and the announcement follows.
-41. An `ended` live item can get a recording. The user imports an audio file, as for a track ([ADR 0026](0026-import-music-files-through-the-draft.md), [ADR 0033](0033-a-lossless-import-gives-an-mp3-enclosure.md)), and the enclosure of the live item points to it.
+41. An `ended` live item can get a recording. The user imports an audio file, as for a track ([ADR 0026]](../../adr/0026-import-music-files-through-the-draft.md), [ADR 0033]](../../adr/0033-a-lossless-import-gives-an-mp3-enclosure.md)), and the enclosure of the live item points to it.
 
 ### Connected Apps
 
 42. A connected app is a program of the user, for example musicindex-live-publisher, that asks Studio to write a live item change. Studio owns the vault, the collection and the write. The other app does not open them.
 43. The user adds a connected app in Studio with a name. The app pairs with a one-time pairing text, and signs each request with its own key. Studio keeps no token of an app (ADR 0110 items 1 to 11). The user can remove the app at any time.
-44. The routes for connected apps are under `/app/v1/`. Each request needs a signed event of the key of an active app, and no other credential (ADR 0110 items 12 to 16). The pairing request has the signed event of a new key (ADR 0110 items 10 and 13). The routes need a loopback `Host` on the desktop, and the server serves them on the public origin (ADR 0058 item 16). The `/api/` routes do not accept the credential of an app. Thus the rule of [ADR 0277](../archive/adr/0277-shell-and-navigation.md) items 5 and 12 for `/api/` does not change.
+44. The routes for connected apps are under `/app/v1/`. Each request needs a signed event of the key of an active app, and no other credential (ADR 0110 items 12 to 16). The pairing request has the signed event of a new key (ADR 0110 items 10 and 13). The routes need a loopback `Host` on the desktop, and the server serves them on the public origin (ADR 0058 item 16). The `/api/` routes do not accept the credential of an app. Thus the rule of [ADR 0277](0277-shell-and-navigation.md) items 5 and 12 for `/api/` does not change.
 45. A connected app can only list its show grants, change the status of a granted live item, and set or remove its `podcast:liveValue`. ADR 0110 also gives the routes of the pairing, of the identity of the app, and of the wrapper of a grant (ADR 0110 item 23).
 
 ### Show Grants
@@ -187,7 +189,7 @@ The superseded ADRs give the alternatives of each original decision.
 
 ## Non-Goals
 
-- `podcast:podroll` and the `feedImg` attribute in a publisher feed. [ADR 0268](0268-a-track-has-its-own-support-links-and-a-feed-has-recommended-music.md) gives the podroll of each feed.
+- `podcast:podroll` and the `feedImg` attribute in a publisher feed. [ADR 0268]](../../adr/0268-a-track-has-its-own-support-links-and-a-feed-has-recommended-music.md) gives the podroll of each feed.
 - A change of the `title` or the `feedUrl` of a link after a change of the title or the address of the other feed.
 - A link to a feed that is not in the collection.
 
@@ -223,7 +225,7 @@ No test examines item 60, because it is an open point.
 
 Visual: no new visual check. The visual check of the archived ADR 0041 passed (`docs/reviews/2026-10-25-phase-8-visual-check.md`).
 
-Human, by the operator. The review files and the [operator human checks](../runbooks/operator-human-checks.md) give the state of each gate. Two human tests of the superseded ADRs stay open until they run:
+Human, by the operator. The review files and the [operator human checks](../../runbooks/operator-human-checks.md) give the state of each gate. Two human tests of the superseded ADRs stay open until they run:
 
 - The archived ADR 0052: after a write of a real feed, the hub accepts the request. A podping with the feed address appears, and Stophammer crawls the feed.
 - The archived ADR 0054: a connected app uses the contract against a real Studio during a test show.

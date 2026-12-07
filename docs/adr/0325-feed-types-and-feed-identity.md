@@ -5,6 +5,7 @@
 - Owner: operator
 - Accepted: 2026-12-07. The operator accepted the consolidation rule of each changed decision (global decision of 2026-11-14, musicindex-research `df7b823`). ADR 0008 had three "Changed by" lines, the limit of that decision, and [ADR 0324](0324-a-music-podcast-feed-and-the-grant-of-its-live-shows.md) changes its item 1. The rule thus applies to ADR 0008, in area 14, "Core and feed identity", of the [ADR consolidation plan](../plans/adr-consolidation-plan.md). This ADR makes no new decision, and it restates each live rule of ADR 0008 with the changes of ADR 0127, ADR 0265 and ADR 0293.
 - Supersedes: [ADR 0008](../archive/adr/0008-feed-types-and-feed-identity.md), Feed Types And Feed Identity.
+- Changed by: [ADR 0324](0324-a-music-podcast-feed-and-the-grant-of-its-live-shows.md) items 1 to 5, on 2026-12-07. Item 1: a feed with `podcast:medium` `podcast` is a podcast, and Studio edits it.
 - Uses: [ADR 0127](0127-a-changed-feed-gets-a-new-build-date.md) for the build date and [ADR 0265](0265-a-changed-feed-names-studio-as-its-generator.md) for the generator tag. [ADR 0293](0293-a-file-host-for-an-upload-by-hand.md) items 6 to 8 give the GUID of a feed on a `manual` file host. These three ADRs stay current. Each one holds the details of its change.
 - Uses: [ADR 0012](0012-lossless-tree-with-a-typed-model.md) for the lossless tree and the typed model. [ADR 0122](0122-a-new-user-starts-with-a-default-file-host.md) for the placeholder GUID.
 

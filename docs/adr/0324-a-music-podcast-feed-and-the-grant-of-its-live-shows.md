@@ -5,7 +5,10 @@
 - Owner: operator
 - Proposed: 2026-12-07 by the main agent session, from a task of the orchestrator session. The task gives the request and two choices of the operator on 2026-12-07. The operator answered questions 1 to 4 on 2026-12-07, through the orchestrator session. The section "Answers Of The Operator" gives them.
 - Accepted: 2026-12-07 by the operator, through the orchestrator session. The operator selected option B of the open point in the section "Feed Findings": The OnlyBoosts Social Hour moves to the later set.
-- Changes, after the acceptance: [ADR 0325](0325-feed-types-and-feed-identity.md) item 1 (the feed types). [ADR 0303](0303-publisher-feeds-announcements-and-show-grants.md) item 36 (the feeds that hold a live item). [ADR 0321](0321-catalog-and-overview.md) item 64 (the feeds that Studio does not edit) and the rows of the Catalog panel and the parts of Overview. [ADR 0326](0326-feed-check.md) items 58 and 62 (the medium problem and its menu).
+- Changes: [ADR 0325](0325-feed-types-and-feed-identity.md) item 1. A podcast is a feed type of Studio (item 1).
+- Changes: [ADR 0327](0327-publisher-feeds-announcements-and-show-grants.md) item 36. A live item can be in a podcast that Studio can write (item 8).
+- Changes: [ADR 0321](0321-catalog-and-overview.md) items 32, 42, 43 and 64. The panel row "Podcasts", the part "Podcasts" of Overview and the text of a podcast that Studio cannot write (items 2 and 10).
+- Changes: [ADR 0326](0326-feed-check.md) items 58 and 62. The medium menu offers "Podcast (podcast)" (item 12).
 - Uses: [ADR 0299](0299-feed-moves-and-retirement.md) for the move of a feed to a file host that Studio writes. [ADR 0323](0323-a-live-item-has-a-socket-io-and-a-music-index-live-value.md) for the two live values. [ADR 0161](0161-a-live-item-needs-a-stream-and-a-content-link-is-recommended.md) for the checks of a live item.
 - Bar: crosses repositories (Studio, Stophammer, Rainbrook, musicindex and musicindex-live-publisher). Without this record, an agent can make a podcast a release, and give its episodes the checks of a track.
 - Scope note: musicindex-research `research_notes/studio/podcast-feed-type-scope.md`, commit `7377b71`. The note is advisory.
@@ -50,8 +53,8 @@ Facts on 2026-12-07:
 
 ### The Live Shows Of A Podcast
 
-8. A live item can be in a podcast that Studio can write. This adds a third feed to ADR 0303 item 36. Each rule of ADR 0303 items 37 to 52 applies to that live item, as in an album feed. The rules of ADR 0161, ADR 0308 and ADR 0323 also apply. The core gives the medium test of the route that adds a live item.
-9. A show grant of a podcast live item is the same as a grant of an album live item. The contract of the connected apps (ADR 0303 items 42 to 52, ADR 0110) does not change. musicindex-live-publisher needs no change of protocol.
+8. A live item can be in a podcast that Studio can write. This adds a third feed to ADR 0327 item 36. Each rule of ADR 0327 items 37 to 52 applies to that live item, as in an album feed. The rules of ADR 0161, ADR 0308 and ADR 0323 also apply. The core gives the medium test of the route that adds a live item.
+9. A show grant of a podcast live item is the same as a grant of an album live item. The contract of the connected apps (ADR 0327 items 42 to 52, ADR 0110) does not change. musicindex-live-publisher needs no change of protocol.
 
 ### The Catalog, A New Podcast And A Feed With No Medium
 
@@ -65,7 +68,7 @@ Facts on 2026-12-07:
 
 ### The Consolidations
 
-14. ADR 0008, ADR 0302 and ADR 0303 have three "Changed by" lines. Before this ADR changes them, one consolidation ADR restates each of them with its changes, in the form of ADR 0302 and ADR 0303. A consolidation makes no new decision. The code task of this ADR starts after the consolidations.
+14. ADR 0008, ADR 0302 and ADR 0303 had three "Changed by" lines. Before this ADR changes them, one consolidation ADR restates each of them with its changes. A consolidation makes no new decision. [ADR 0325](0325-feed-types-and-feed-identity.md) restates ADR 0008, [ADR 0326](0326-feed-check.md) restates ADR 0302 and [ADR 0327](0327-publisher-feeds-announcements-and-show-grants.md) restates ADR 0303. The code task of this ADR starts after the consolidations.
 
 ### Other Repositories
 

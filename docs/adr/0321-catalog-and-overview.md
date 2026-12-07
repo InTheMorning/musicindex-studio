@@ -19,7 +19,8 @@
 - Changes: [ADR 0228](0228-undo-in-the-bar-a-notice-that-stays-and-the-rc28-check-findings.md) items 5 and 11. Studio opens Overview after Remove from Collection (item 28). At 760 px or less, the first item of the menu **⋯** in the tab row opens the outline page (item 112).
 - Changes: [ADR 0257](0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md) item 5. The value "Not published" of the menu **Publisher** is "Self-published" (item 84).
 - Changed by: [ADR 0322](0322-deep-folders-same-guid-feeds-releases-for-an-artist-page-and-a-closed-node.md) items 9, 14 and 17, on 2026-12-06. It changes item 29 (a notice row for feed files with the same GUID), item 43 (the rows of "No artist yet" in groups by artist name) and item 71 (**＋ Add release** opens a sheet with the releases of the collection).
-- Uses: [ADR 0257](0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md) items 1 to 16 for the fields Artist, Label and Publisher of a release and for one page for each role. It also gives the changes of the actions of a page. [ADR 0303](0303-publisher-feeds-announcements-and-show-grants.md) items 1 to 14 for a publisher feed and its links. [ADR 0251](0251-review-writes-the-two-sides-of-a-changed-link.md) for the write of the two sides of a link.
+- Changed by: [ADR 0324](0324-a-music-podcast-feed-and-the-grant-of-its-live-shows.md) items 2 and 10, on 2026-12-07. Items 32, 42 and 43: the panel row and the Overview part "Podcasts". Item 64: a podcast that Studio cannot write gives its own text.
+- Uses: [ADR 0257](0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md) items 1 to 16 for the fields Artist, Label and Publisher of a release and for one page for each role. It also gives the changes of the actions of a page. [ADR 0327](0327-publisher-feeds-announcements-and-show-grants.md) items 1 to 14 for a publisher feed and its links. [ADR 0251](0251-review-writes-the-two-sides-of-a-changed-link.md) for the write of the two sides of a link.
 - Uses: [ADR 0207](0207-recipients-change-sets-and-wallets.md) items 24 to 33 for a change set. [ADR 0227](0227-undo-and-redo.md) for Undo, also of a role change, and [ADR 0228](0228-undo-in-the-bar-a-notice-that-stays-and-the-rc28-check-findings.md) for the button **Undo** of the bar. [ADR 0259](0259-studio-checks-each-feed-and-the-left-panel-marks-its-state.md) for the condition of a draft and the marks. [ADR 0326](0326-feed-check.md) items 58 to 67 for a feed with a medium problem. [ADR 0305](0305-shell-and-navigation.md) for the shell, the outline and the tiers of a page. [ADR 0318](0318-the-shell-and-the-editor-pages.md) item 14 for the narrow stack.
 - Uses: [ADR 0297](0297-find-on-music-index-in-an-add-form.md) items 2 to 21 and [ADR 0298](0298-a-page-search-has-three-groups-and-a-found-release-says-what-it-gives.md) items 1 to 12 for a search on Music Index. [ADR 0261](0261-one-add-menu-the-parent-of-a-new-release-and-the-check-after-rc29.md) items 1 to 3 and 5 for the menu **＋ Add** and the forms. [ADR 0081](0081-a-position-menu-sets-the-sequence-of-a-list.md) for the position of an entry. [ADR 0191](0191-a-return-warning-has-the-warning-color-and-a-sent-podping-can-go-again.md) item 1 for the warning style. [ADR 0065](0065-the-core-applies-each-feed-rule.md) for the rules that the core applies, and for no feed rule in the UI.
 - Uses: [ADR 0290](0290-durations-from-the-files-undo-in-the-bar-paid-addresses-first-and-a-shorter-catalog-review.md) items 7 to 10 and 15 to 20, [ADR 0291](0291-a-copy-brings-its-files-and-names-the-values-of-its-source-host.md) items 12 to 15 and [ADR 0292](0292-a-copy-names-a-missing-recipient-brought-files-get-track-names-and-the-sheet-line-names-the-change.md) items 8 to 10. Items 87, 95 to 97, 99 and 103 restate their changes of the Catalog. [ADR 0320](0320-the-undo-of-a-delete-is-in-the-top-row-of-the-bar.md) item 4 changed ADR 0290 item 8, and item 99 restates that change. These four ADRs stay current for their other areas.
@@ -51,7 +52,7 @@ ADR 0320 item 4 changed ADR 0290 item 8 on 2026-12-05: a Catalog step has no **R
 
 [Task 281](../tasks/studio-v1-task-281-the-catalog-findings-of-the-rc35-check.md) records one reading of ADR 0296 item 2, as a main session choice of 2026-12-04. ADR 0296 item 2 changes the values of the menu of item 73, not its conditions. Item 73 restates that reading.
 
-This ADR keeps each "Changes" line of ADR 0295 that names a current ADR. ADR 0295 also had "Changes" lines for the archived ADR 0255 and ADR 0258. [ADR 0303](0303-publisher-feeds-announcements-and-show-grants.md) and [ADR 0318](0318-the-shell-and-the-editor-pages.md) restate those changes, so this ADR does not keep these lines. ADR 0295 cited the archived ADR 0277 for the shell. This ADR cites ADR 0305, which restates it.
+This ADR keeps each "Changes" line of ADR 0295 that names a current ADR. ADR 0295 also had "Changes" lines for the archived ADR 0255 and ADR 0258. [ADR 0327](0327-publisher-feeds-announcements-and-show-grants.md) and [ADR 0318](0318-the-shell-and-the-editor-pages.md) restate those changes, so this ADR does not keep these lines. ADR 0295 cited the archived ADR 0277 for the shell. This ADR cites ADR 0305, which restates it.
 
 The earlier context stays correct. ADR 0282 superseded ten ADRs, and the item map of the archived ADR 0295 keeps their map. ADR 0257 has its first area in "Add and release fields", and this ADR cites it for the fields of a release. ADR 0243 had its first area here. Thus this ADR restates its depth of a folder search and the sheet of Use the LNURL Address (items 113 to 116).
 
@@ -59,7 +60,7 @@ The earlier context stays correct. ADR 0282 superseded ten ADRs, and the item ma
 
 ### Releases And Publisher Feeds
 
-1. A release is an album (`music`) or a playlist (`musicL`). A link joins a publisher feed and a release, with the checks of [ADR 0303](0303-publisher-feeds-announcements-and-show-grants.md) item 5.
+1. A release is an album (`music`) or a playlist (`musicL`). A link joins a publisher feed and a release, with the checks of [ADR 0327](0327-publisher-feeds-announcements-and-show-grants.md) item 5.
 2. The channel `remoteItem` in the publisher feed has the `medium` value of the release: `music` or `musicL`. The link in the release is a `remoteItem` with `medium="publisher"` in `podcast:publisher`.
 3. Studio reads the roles of a publisher feed from its `music` items and its `musicL` items (item 7). A change of the roles changes the `rel` of the two kinds of item.
 4. The playlist page has the section "Linked artist and label pages" (ADR 0257 item 20), with the tier "details" (ADR 0305 item 61). The publisher page offers the playlists of the collection as releases.
@@ -69,7 +70,7 @@ The earlier context stays correct. ADR 0282 superseded ten ADRs, and the item ma
 5. A publisher feed has a set of roles from the known roles of musicindex ADR 0097 R-ROLE-1: artist, label, hosting, curator, producer, host, author, network, sponsor. Studio keeps the set in that sequence.
 6. The collection keeps the set of each publisher feed, and a status: inferred or confirmed.
 7. Studio reads `rel` as musicindex ADR 0067 item 82 does. A value with a comma is a comma list, and each other value is a list separated by white space. Each word is lowercased. A word that is not a known role is not recorded (musicindex ADR 0097 R-ROLE-3). When Studio reads a publisher feed that has no confirmed set, it records an inferred set: each role that the `rel` of a channel `remoteItem` with `medium="music"` or `medium="musicL"` gives.
-8. A set becomes confirmed when the user selects it, or when Studio records it for a change of a link (ADR 0303 item 4).
+8. A set becomes confirmed when the user selects it, or when Studio records it for a change of a link (ADR 0327 item 4).
 9. A collection from before ADR 0082 keeps its recorded role as a confirmed set of one role.
 
 ### The Type Label And The Dot
@@ -513,7 +514,7 @@ Item N of this ADR is item N of ADR 0295. For N from 1 to 120, it is also item N
 | ADR 0295 item 118 | 118 (closed: ADR 0296 items 1 and 9) |
 | ADR 0295 item 119 | 119 (changed: ADR 0319, the labels "Tracks and Sections" and "Sections") |
 | ADR 0295 item 133 | 133 (closed: ADR 0320 item 4) |
-| ADR 0295 "Changes" lines of the archived ADR 0255 and ADR 0258 | None. ADR 0303 and ADR 0318 restate them |
+| ADR 0295 "Changes" lines of the archived ADR 0255 and ADR 0258 | None. ADR 0327 and ADR 0318 restate them |
 | ADR 0296 items 1 to 9 | 69, 71 to 76 and 118 |
 | ADR 0296 items 10 to 16 | 48 |
 | ADR 0296 items 17 to 21 | 44, 45 and 48 |

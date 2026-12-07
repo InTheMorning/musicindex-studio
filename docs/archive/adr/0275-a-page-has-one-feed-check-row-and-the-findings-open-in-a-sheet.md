@@ -1,4 +1,4 @@
-> Archived: superseded by [ADR 0302](../../adr/0302-feed-check.md) on 2026-12-04. ADR 0302 restates each live rule of this ADR. Its item map gives the new item of each item.
+> Archived: superseded by [ADR 0302](0302-feed-check.md) on 2026-12-04. ADR 0302 restates each live rule of this ADR. Its item map gives the new item of each item.
 
 # ADR 0275: A Page Has One Feed Check Row, And The Findings Open In A Sheet
 

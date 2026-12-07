@@ -1,4 +1,4 @@
-> Archived: superseded by [ADR 0302](../../adr/0302-feed-check.md) on 2026-12-04. ADR 0302 restates each live rule of this ADR, with the same item numbers. Its item map gives the new item of each item.
+> Archived: superseded by [ADR 0302](0302-feed-check.md) on 2026-12-04. ADR 0302 restates each live rule of this ADR, with the same item numbers. Its item map gives the new item of each item.
 
 # ADR 0273: Feed Check And Issues
 

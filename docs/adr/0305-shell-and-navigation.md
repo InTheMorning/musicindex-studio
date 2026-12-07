@@ -12,7 +12,7 @@
 - Changes: [ADR 0216](0216-the-linux-packages-of-the-desktop-app.md) item 1 and its consequence on the binary name. The installed program is `musicindex-studio-desktop` (items 101 and 102).
 - Uses: [ADR 0318](0318-the-shell-and-the-editor-pages.md) for the destinations, the narrow stack, the bar of a narrow window and the start values of the page sequences. [ADR 0321](0321-catalog-and-overview.md) item 51 for "‹ Catalog". [ADR 0321](0321-catalog-and-overview.md) items 27, 28 and 42 for Overview and the panel sequence.
 - Uses: [ADR 0278](0278-people.md) items 36 and 44 for the bottom group and the sections of a person. [ADR 0272](0272-add-to-a-person-write-the-key-and-start-with-what-studio-found.md) items 10 and 11 for the tab Profile. [ADR 0242](0242-the-collection-row-of-the-footer-opens-switch-collection.md) for the collection row and its sheet.
-- Uses: [ADR 0157](0157-the-page-tabs-are-a-segmented-control.md) items 1 and 2 and [ADR 0197](0197-the-tabs-and-the-field-rows-follow-the-editor-column.md) for the look of the tabs and the field rows. [ADR 0302](0302-feed-check.md) item 19 for the tab sequences. [ADR 0227](0227-undo-and-redo.md) items 2 and 9 for Undo and Redo. [ADR 0321](0321-catalog-and-overview.md) item 96 for the bar of a change set.
+- Uses: [ADR 0157](0157-the-page-tabs-are-a-segmented-control.md) items 1 and 2 and [ADR 0197](0197-the-tabs-and-the-field-rows-follow-the-editor-column.md) for the look of the tabs and the field rows. [ADR 0326](0326-feed-check.md) item 19 for the tab sequences. [ADR 0227](0227-undo-and-redo.md) items 2 and 9 for Undo and Redo. [ADR 0321](0321-catalog-and-overview.md) item 96 for the bar of a change set.
 - Uses: [ADR 0110](0110-a-connected-app-signs-each-request-with-its-own-key.md) items 12 to 16 and [ADR 0303](0303-publisher-feeds-announcements-and-show-grants.md) item 44 for the `/app/v1/` routes. [ADR 0287](0287-library-and-file-operations.md) item 55 for the folder dialog. [ADR 0149](0149-the-desktop-app-has-many-collections.md) for the collections of the desktop app.
 - Uses: [ADR 0016](0016-ui-without-a-build-step.md), [ADR 0058](0058-grant-vaults-and-connected-apps-on-the-server.md), [ADR 0059](0059-uploads-in-parts-and-the-home-screen-app.md), [ADR 0062](0062-a-file-picker-for-each-file-field.md), [ADR 0116](0116-the-page-of-a-person-has-save-and-discard.md) items 8 and 10, and [ADR 0259](0259-studio-checks-each-feed-and-the-left-panel-marks-its-state.md) item 15.
 - Uses: musicindex ADR 0022 (the shared Lucide icons), musicindex ADR 0032 R-DOT-1 (the type dot) and musicindex ADR 0059 R-SET-1 to R-SET-5 (the layout of Settings).
@@ -113,7 +113,7 @@ Items 1 to 13 apply to the local mode. The server shell uses sign-in sessions ([
 
 ### The Tabs Of A Feed Page
 
-46. The page of a feed has tabs below its head. A feed that the editor does not open has no tabs. The tabs are, in this sequence (ADR 0302 item 19):
+46. The page of a feed has tabs below its head. A feed that the editor does not open has no tabs. The tabs are, in this sequence (ADR 0326 item 19):
     - A release (medium `music`): Release, Live Shows, Value Routes, Credits, Files and Settings.
     - A publisher feed (an artist, a label or a publisher, [ADR 0321](0321-catalog-and-overview.md)): its type word, Value Routes, Credits, Files and Settings.
     - A playlist: Playlist, Tracks, Value Routes, Files and Settings.

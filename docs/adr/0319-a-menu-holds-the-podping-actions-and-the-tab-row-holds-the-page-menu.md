@@ -9,7 +9,7 @@
 - Changes: [ADR 0299](0299-feed-moves-and-retirement.md) items 145 and 147, for the notice after a write. **Send the Podping Again** is an item of the menu **⋯** of the notice, not a button in the podping line (items 1 to 3).
 - Changes: [ADR 0317](0317-secondary-feed-buttons-are-icons-in-the-narrow-layout.md) items 3 and 6. At narrow width, the menu **⋯** with "Refresh" is in the tab row when the page has a tab row (item 5).
 - Changes: [ADR 0295](../archive/adr/0295-catalog-and-overview.md) item 112. The button "‹ Sections" goes. The menu item "Tracks and Sections" or "Sections" opens the outline page (item 7).
-- Uses: [ADR 0302](0302-feed-check.md) items 24 and 25 (**Check Again** of the notice after a write), [ADR 0228](0228-undo-in-the-bar-a-notice-that-stays-and-the-rc28-check-findings.md) item 10 (the notice keeps its height), musicindex ADR 0080 (an icon button has an accessible name).
+- Uses: [ADR 0326](0326-feed-check.md) items 24 and 25 (**Check Again** of the notice after a write), [ADR 0228](0228-undo-in-the-bar-a-notice-that-stays-and-the-rc28-check-findings.md) item 10 (the notice keeps its height), musicindex ADR 0080 (an icon button has an accessible name).
 - Bar: crosses modules (the notice model, the page tabs and the page head). Without this record, an agent puts the button back in the podping line, or puts "‹ Sections" back at the left of the tab menu.
 
 ## Context
@@ -23,7 +23,7 @@ At 760 px or less, a release page has a row with the button "‹ Sections" and t
 ### The Notice After A Write
 
 1. A podping line of the notice after a write has no button.
-2. The actions row of the notice has **Dismiss**, then a menu button **⋯** at its right. The menu holds **Check Again** when the notice gives it (ADR 0302 item 25). Then it holds **Send the Podping Again** or **Send the Podping** when a podping line gives that action (ADR 0299 items 144 and 145). The items keep this sequence.
+2. The actions row of the notice has **Dismiss**, then a menu button **⋯** at its right. The menu holds **Check Again** when the notice gives it (ADR 0326 item 25). Then it holds **Send the Podping Again** or **Send the Podping** when a podping line gives that action (ADR 0299 items 144 and 145). The items keep this sequence.
 3. The menu button **⋯** shows only when the menu has an item. Its accessible name is "More for the podping". The actions row stays when the button comes or goes, so the notice keeps its height (ADR 0228 item 10).
 4. At 760 px or less, a podping line of the notice after a write does not show the address of the feed. It shows the state and the time. At a larger width, the line shows the address as before.
 
@@ -33,7 +33,7 @@ At 760 px or less, a release page has a row with the button "‹ Sections" and t
 6. On a release and on a playlist, the tab row has no button "‹ Sections". The row holds the select menu of the tabs and the menu button **⋯**.
 7. The first item of that menu opens the outline page (ADR 0318 item 14). It replaces "‹ Sections". On a release, its label is "Tracks and Sections". On a playlist, its label is "Sections", because the outline of a playlist has no tracks (ADR 0318 item 7). A separator follows it. Then the menu holds the actions of the page and "Refresh", as ADR 0317 items 3 and 6 give them.
 8. The stack of ADR 0318 item 14 does not change: Overview, the feed page, the outline page and a part.
-9. On a publisher page, the button "‹ Catalog" stays at the left of the select menu of the tabs (ADR 0302 item 69). The menu button **⋯** is at the right of the select menu. The menu has no item for the outline, because a publisher feed has no outline.
+9. On a publisher page, the button "‹ Catalog" stays at the left of the select menu of the tabs (ADR 0326 item 69). The menu button **⋯** is at the right of the select menu. The menu has no item for the outline, because a publisher feed has no outline.
 10. A page with no tab row keeps the menu **⋯** in its page head. An example is a track page. A layout wider than 760 px keeps the menu **⋯** in the page head, and it does not change.
 
 ## Durable And Situational Rules

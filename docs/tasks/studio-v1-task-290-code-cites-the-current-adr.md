@@ -13,7 +13,7 @@ Status: done. The grep of packet 290a gives only citations of musicindex ADR 025
 | --- | --- | --- |
 | ADR 0255 | [ADR 0303](../adr/0303-publisher-feeds-announcements-and-show-grants.md) | The same. "ADR 0255 item N" becomes "ADR 0303 item N". |
 | ADR 0283 | [ADR 0299](../adr/0299-feed-moves-and-retirement.md) | The same. "ADR 0283 item N" becomes "ADR 0299 item N". |
-| ADR 0275 | [ADR 0302](../adr/0302-feed-check.md) | Use the table below. |
+| ADR 0275 | [ADR 0302](../archive/adr/0302-feed-check.md) | Use the table below. |
 | ADR 0284 | [ADR 0299](../adr/0299-feed-moves-and-retirement.md) | Use the table below. |
 
 ADR 0275 item to ADR 0302 item. When the table gives more than one item, use the first item. If the comment describes the rule of a different item in the list, use that item.

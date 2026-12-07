@@ -7,7 +7,7 @@
 - Technical choices: the main session selected a finding of the feed check for the warning (item 2), its level and its texts.
 - Bar: crosses repositories. musicindex ADR 0093 R-FEED-6 gives the rule, and this record gives the location of each part in Studio. Without this record, an agent can put the warning only in the log, where a desktop user does not see it.
 - Changes: [ADR 0219](../archive/adr/0219-a-release-checklist-and-a-check-of-the-address-type.md) item 1. The feed check gets the finding kind `unknown_fee`, with the level Warning.
-- Uses: musicindex ADR 0093 R-FEED-6 item 3, musicindex ADR 0093 R-FEED-3 and R-FEED-4 item 5, musicindex ADR 0087 R-WORD-12. [ADR 0302](0302-feed-check.md) for the levels and the Check tab.
+- Uses: musicindex ADR 0093 R-FEED-6 item 3, musicindex ADR 0093 R-FEED-3 and R-FEED-4 item 5, musicindex ADR 0087 R-WORD-12. [ADR 0326](0326-feed-check.md) for the levels and the Check tab.
 
 ## Context
 

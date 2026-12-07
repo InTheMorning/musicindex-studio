@@ -7,9 +7,9 @@
 - Source: the research note `research_notes/studio/rss-dates-and-live-items.md` of musicindex-research, commit `e5493b3`, with its capture `sources/captures/2026-12-04-test-album-in-apps/`. Recommendations R1 to R4.
 - Technical choices: items 2, 3, 7, 12 and 16, and the `lastBuildDate` sentence of item 10, are choices of the main session. The operator can change each of them.
 - Bar: crosses modules (the add forms, the core write of a date, the feed check, the live rules and the show grants). It also prevents an opposite choice by mistake: without this record, an agent keeps a new track with no `pubDate`, and "End the show" keeps an end time in the future.
-- Changes: [ADR 0302](0302-feed-check.md) items 5 and 11. Two new finding kinds, and a missing item `pubDate` is not an absent optional element (items 5 to 12).
+- Changes: [ADR 0302](../archive/adr/0302-feed-check.md) items 5 and 11. Two new finding kinds, and a missing item `pubDate` is not an absent optional element (items 5 to 12).
 - Changes: [ADR 0303](0303-publisher-feeds-announcements-and-show-grants.md) items 40 and 48. "End the show" also sets the end time, and a show grant covers that change (items 13 to 15).
-- Uses: [ADR 0007](0007-draft-diff-write-and-announce.md), [ADR 0325](0325-feed-types-and-feed-identity.md), [ADR 0065](0065-the-core-applies-each-feed-rule.md), [ADR 0093](0093-dates-and-times-use-a-picker-in-local-time.md) and [ADR 0227](0227-undo-and-redo.md). ADR 0302 items 80 to 85 give the row of the findings `no_duration`, which item 7 follows.
+- Uses: [ADR 0007](0007-draft-diff-write-and-announce.md), [ADR 0325](0325-feed-types-and-feed-identity.md), [ADR 0065](0065-the-core-applies-each-feed-rule.md), [ADR 0093](0093-dates-and-times-use-a-picker-in-local-time.md) and [ADR 0227](0227-undo-and-redo.md). ADR 0326 items 80 to 85 give the row of the findings `no_duration`, which item 7 follows.
 
 ## Context
 
@@ -32,10 +32,10 @@ On 2026-12-04 the operator opened one feed that Studio wrote in four podcast app
 
 ### The Feed Check Examines Dates (R2 And R3)
 
-5. A missing `pubDate` of an item is not an "absent optional element" of ADR 0302 item 5. The research shows that each examined app then shows a different date and sequence.
+5. A missing `pubDate` of an item is not an "absent optional element" of ADR 0326 item 5. The research shows that each examined app then shows a different date and sequence.
 6. A new finding kind `no_pub_date`, with the level Notice, applies to each track and episode with no `pubDate`. Its title is "{track} has no date". Its reason is "Each app shows a different date, and the sequence of the tracks can change."
-7. The sheet shows one row above the findings `no_pub_date`, as ADR 0302 item 80 does for `no_duration`. The row says "{n} tracks have no date" or "1 track has no date". When the release has a release date, the row has the button **Use the Release Date**. Each finding keeps its own row with **Open the Track**. This is a choice of the main session.
-8. **Use the Release Date** gives the first track with no date the release date, and each next track with no date is one second older, as in item 2. The core makes the change in the draft, in one edit, and one **Undo** removes it (ADR 0227). Review shows it before the write (ADR 0302 item 4). With no release date, the row has no button.
+7. The sheet shows one row above the findings `no_pub_date`, as ADR 0326 item 80 does for `no_duration`. The row says "{n} tracks have no date" or "1 track has no date". When the release has a release date, the row has the button **Use the Release Date**. Each finding keeps its own row with **Open the Track**. This is a choice of the main session.
+8. **Use the Release Date** gives the first track with no date the release date, and each next track with no date is one second older, as in item 2. The core makes the change in the draft, in one edit, and one **Undo** removes it (ADR 0227). Review shows it before the write (ADR 0326 item 4). With no release date, the row has no button.
 9. A new finding kind `date_not_read`, with the level Notice, applies to a channel `pubDate`, an item `pubDate` or a `lastBuildDate` whose text the core cannot read. Its reason gives the source text, as ADR 0093 item 8 does.
 10. When the core can read the text after one small correction, such as a one-digit hour, the finding has the button **Correct the Date**. The repair writes the same time in the RFC 2822 form of the core. Review shows the change. The UI gets no new field for the channel date of a release. This is the choice of the operator. A `lastBuildDate` gets no button, because each write gives a new build date ([ADR 0127](0127-a-changed-feed-gets-a-new-build-date.md)). Its reason says that the next write corrects it. This is a choice of the main session (2026-12-04).
 11. When the core cannot correct the text, a finding of an item has **Open the Track**, and the date field of ADR 0093 item 8 replaces it. A finding of the channel has no button.
@@ -54,7 +54,7 @@ On 2026-12-04 the operator opened one feed that Studio wrote in four podcast app
 
 - No new track is written with no `pubDate`.
 - No feed rule in the UI (ADR 0065). The core gives the dates, the findings, the corrections and the end time.
-- The check changes no feed. Each repair changes the draft only after its button (ADR 0302 item 4).
+- The check changes no feed. Each repair changes the draft only after its button (ADR 0326 item 4).
 
 ## Mechanical Guards
 

@@ -13,7 +13,7 @@
 - Technical choices: the main session selected the attributes that Studio writes (item 9), the row text (item 7) and the error text of item 16. The operator did not receive them as a question.
 - Bar: opposite choice by mistake. Without this record, an agent can copy the funding editor for a track, or make a Stop for a podroll entry that another tool wrote.
 - Source: the request of the operator on 2026-11-26, through the orchestrator. The survey `research_notes/music-feeds/funding-and-podroll.md` of musicindex-research commit 002b6d0 gives the state of each project. Its "Gaps" item 3 is the Studio gap.
-- Uses: [ADR 0145](0145-each-sheet-that-adds-a-value-has-one-layout.md) for the sheet "Add a Support Link". [ADR 0053](0053-playlists-are-musicl-feeds-with-remote-items.md) item 4 for the picker sheet of a playlist. [ADR 0302](0302-feed-check.md) items 39 and 40 for a link check of the podroll. [ADR 0249](0249-studio-strongly-discourages-a-feed-guid-change.md) item 9 for the read of Music Index by feed address.
+- Uses: [ADR 0145](0145-each-sheet-that-adds-a-value-has-one-layout.md) for the sheet "Add a Support Link". [ADR 0053](0053-playlists-are-musicl-feeds-with-remote-items.md) item 4 for the picker sheet of a playlist. [ADR 0326](0326-feed-check.md) items 39 and 40 for a link check of the podroll. [ADR 0249](0249-studio-strongly-discourages-a-feed-guid-change.md) item 9 for the read of Music Index by feed address.
 
 ## Context
 

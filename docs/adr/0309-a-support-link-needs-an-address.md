@@ -7,8 +7,8 @@
 - Source: finding 105 of the [UI findings](../reviews/2026-11-23-ui-findings.md).
 - Technical choices: the level Stop (item 2) and the refusal of the write (item 3) are choices of the main session. The operator can change each of them.
 - Bar: opposite choice by mistake. ADR 0023 item 2 says that an empty field is no address, and thus no defect. Without this record, an agent can read an empty support link address as correct.
-- Changes: [ADR 0302](0302-feed-check.md) item 11. The finding kind `no_support_address` applies to each feed (item 2).
-- Changes: [ADR 0302](0302-feed-check.md) item 7. The core gives the level Stop to `no_support_address` (item 2).
+- Changes: [ADR 0302](../archive/adr/0302-feed-check.md) item 11. The finding kind `no_support_address` applies to each feed (item 2).
+- Changes: [ADR 0302](../archive/adr/0302-feed-check.md) item 7. The core gives the level Stop to `no_support_address` (item 2).
 - Uses: [ADR 0023](0023-web-addresses-and-audio-file-facts.md) items 2 to 4 for the address fields and the refusal of a write. [ADR 0245](0245-review-repairs-short-addresses-and-offers-the-people-values.md) item 3 for the place of a field in words. [ADR 0268](0268-a-track-has-its-own-support-links-and-a-feed-has-recommended-music.md) for the support links of a track.
 
 ## Context

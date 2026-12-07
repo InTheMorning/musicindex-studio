@@ -5,7 +5,7 @@
 - Owner: operator
 - Proposed: 2026-12-07 by the main agent session, from a task of the orchestrator session. The task gives the request and two choices of the operator on 2026-12-07. The operator answered questions 1 to 4 on 2026-12-07, through the orchestrator session. The section "Answers Of The Operator" gives them.
 - Accepted: 2026-12-07 by the operator, through the orchestrator session. The operator selected option B of the open point in the section "Feed Findings": The OnlyBoosts Social Hour moves to the later set.
-- Changes, after the acceptance: [ADR 0325](0325-feed-types-and-feed-identity.md) item 1 (the feed types). [ADR 0303](0303-publisher-feeds-announcements-and-show-grants.md) item 36 (the feeds that hold a live item). [ADR 0321](0321-catalog-and-overview.md) item 64 (the feeds that Studio does not edit) and the rows of the Catalog panel and the parts of Overview. [ADR 0302](0302-feed-check.md) items 58 and 62 (the medium problem and its menu).
+- Changes, after the acceptance: [ADR 0325](0325-feed-types-and-feed-identity.md) item 1 (the feed types). [ADR 0303](0303-publisher-feeds-announcements-and-show-grants.md) item 36 (the feeds that hold a live item). [ADR 0321](0321-catalog-and-overview.md) item 64 (the feeds that Studio does not edit) and the rows of the Catalog panel and the parts of Overview. [ADR 0326](0326-feed-check.md) items 58 and 62 (the medium problem and its menu).
 - Uses: [ADR 0299](0299-feed-moves-and-retirement.md) for the move of a feed to a file host that Studio writes. [ADR 0323](0323-a-live-item-has-a-socket-io-and-a-music-index-live-value.md) for the two live values. [ADR 0161](0161-a-live-item-needs-a-stream-and-a-content-link-is-recommended.md) for the checks of a live item.
 - Bar: crosses repositories (Studio, Stophammer, Rainbrook, musicindex and musicindex-live-publisher). Without this record, an agent can make a podcast a release, and give its episodes the checks of a track.
 - Scope note: musicindex-research `research_notes/studio/podcast-feed-type-scope.md`, commit `7377b71`. The note is advisory.
@@ -57,7 +57,7 @@ Facts on 2026-12-07:
 
 10. The left panel gets the row "Podcasts" after "Other feeds". It opens a list page of the podcasts. Overview gets a part "Podcasts" after the playlists, with a tile for each podcast. "Other feeds" keeps only the feeds that Studio does not edit (answer A of question 2).
 11. "Add feeds" does not make a new podcast in phase 1. Studio edits a podcast that it finds on a connected file host, or that the user moves to one (ADR 0299) (answer A of question 3).
-12. The medium menu of ADR 0302 item 62 gets the fourth value "Podcast (podcast)". It is the suggested value when no item of the feed has a `podcast:valueTimeSplit` and no `music` link (answer A of question 4).
+12. The medium menu of ADR 0326 item 62 gets the fourth value "Podcast (podcast)". It is the suggested value when no item of the feed has a `podcast:valueTimeSplit` and no `music` link (answer A of question 4).
 
 ### The Later Phases
 

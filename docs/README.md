@@ -190,7 +190,6 @@ This is the index of the project documents. The user guide is in [docs/user-guid
 - [ADR 0269: A change from outside gives choices by case and names its writer](adr/0269-a-change-from-outside-gives-choices-by-case-and-names-its-writer.md)
 - [ADR 0271: A page link in Review](adr/0271-a-page-link-in-review.md)
 - [ADR 0272: Add to a person, write the key, and start with what Studio found](adr/0272-add-to-a-person-write-the-key-and-start-with-what-studio-found.md)
-- [ADR 0302: Feed check](adr/0302-feed-check.md)
 - [ADR 0274: A text names a music feed a release](adr/0274-a-text-names-a-music-feed-a-release.md)
 - [ADR 0276: A person has one list of Nostr keys](adr/0276-a-person-has-one-list-of-nostr-keys.md)
 - [ADR 0305: Shell and navigation](adr/0305-shell-and-navigation.md)
@@ -204,6 +203,7 @@ This is the index of the project documents. The user guide is in [docs/user-guid
 - [ADR 0323: A live item has a Socket.IO and a Music Index live value](adr/0323-a-live-item-has-a-socket-io-and-a-music-index-live-value.md)
 - [ADR 0324: A music podcast feed and the grant of its live shows](adr/0324-a-music-podcast-feed-and-the-grant-of-its-live-shows.md)
 - [ADR 0325: Feed types and feed identity](adr/0325-feed-types-and-feed-identity.md)
+- [ADR 0326: Feed check](adr/0326-feed-check.md)
 - [ADR 0299: Feed moves and retirement](adr/0299-feed-moves-and-retirement.md)
 - [ADR 0300: The retire rows, the section "Retire and remove" and the file list of a delete](adr/0300-the-retire-rows-the-section-retire-and-remove-and-the-file-list-of-a-delete.md)
 - [ADR 0285: A release that was never written is discarded](adr/0285-a-release-that-was-never-written-is-discarded.md)
@@ -929,3 +929,4 @@ Superseded decisions. Read them for research only. They bind no change.
 - [ADR 0205: Publisher feeds, announcements and show grants](archive/adr/0205-publisher-feeds-announcements-and-show-grants.md), superseded by ADR 0255
 - [ADR 0213: A release starts on the page of its artist](archive/adr/0213-a-release-starts-on-the-page-of-its-artist.md), superseded by ADR 0256
 - [ADR 0008: Feed types and feed identity](archive/adr/0008-feed-types-and-feed-identity.md), superseded by ADR 0325
+- [ADR 0302: Feed check](archive/adr/0302-feed-check.md), superseded by ADR 0326

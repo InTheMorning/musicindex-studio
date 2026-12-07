@@ -347,7 +347,7 @@ This ADR keeps each "Changes" line of ADR 0283 and ADR 0284 that names a current
 ### Send The Podping Again
 
 144. A podping line with the state "Sent" has no button while Music Index has not answered.
-145. In the notice after a write, a line with the state "Failed" has **Send the Podping Again**. A sent line gets it in the state "no reply" of [ADR 0302](0302-feed-check.md) items 24 and 25.
+145. In the notice after a write, a line with the state "Failed" has **Send the Podping Again**. A sent line gets it in the state "no reply" of [ADR 0326](0326-feed-check.md) items 24 and 25.
 146. In the notice after a move, a failed line always has **Send the Podping Again**. A sent line gets it after the wait of the write notice (`WRITE_NOTICE_AGE`, 5 minutes) from the time of the podping.
 147. The button is in the podping line, at its right. The address in the line becomes shorter to give the button its space. The button does not add a row, so the notice keeps its height when the button comes or goes (ADR 0228 item 10).
 

@@ -10,7 +10,7 @@
 - Uses: [ADR 0041](../archive/adr/0041-publisher-feeds-and-two-way-links.md) for the two-way link and its notices. [ADR 0260](0260-the-welcome-page-and-the-first-steps.md) item 8 for the first-step rows. [ADR 0007](0007-draft-diff-write-and-announce.md) for the write.
 - Changed by: [ADR 0213](../archive/adr/0213-a-release-starts-on-the-page-of-its-artist.md) items 1, 4 and 6 to 8: only the page of an artist has the add row, and the form of a release has its own fields.
 - Changed by: [ADR 0224](../archive/adr/0224-a-finding-that-stops-the-write-and-a-new-release-opens-add-tracks.md) items 7 and 8, on 2026-11-19. Item 3: a new release with no track opens with the sheet "Add tracks".
-- Changed by: [ADR 0302](0302-feed-check.md) items 56 and 57, on 2026-12-04. It restates the change of the archived [ADR 0273](../archive/adr/0273-feed-check-and-issues.md) items 56 and 57 of 2026-11-29, which restates the archived ADR 0224. Item 3: a new release with no track opens with the sheet "Add tracks".
+- Changed by: [ADR 0326](0326-feed-check.md) items 56 and 57, on 2026-12-07. It restates the change of the archived [ADR 0302](../archive/adr/0302-feed-check.md) items 56 and 57 of 2026-12-04, which restates the change of the archived [ADR 0273](../archive/adr/0273-feed-check-and-issues.md) items 56 and 57 of 2026-11-29, which restates the archived ADR 0224. Item 3: a new release with no track opens with the sheet "Add tracks".
 
 ## Context
 

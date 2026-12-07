@@ -1,14 +1,11 @@
-# ADR 0302: Feed Check
+# ADR 0326: Feed Check
 
 - Status: Accepted
-- Date: 2026-12-04
+- Date: 2026-12-07
 - Owner: operator
-- Accepted: 2026-12-04. The operator accepted the consolidation rule of each changed decision (global decision of 2026-11-14, musicindex-research `df7b823`). ADR 0273 had three "Changed by" lines, the limit of that decision. Thus the rule applies to area 1, "Feed check and Issues", of the [ADR consolidation plan](../plans/adr-consolidation-plan.md). This ADR makes no new decision, and it restates each live rule of the ADRs that it supersedes, with their changes.
-- Supersedes: [ADR 0273](../archive/adr/0273-feed-check-and-issues.md), Feed Check And Issues.
-- Supersedes: [ADR 0275](../archive/adr/0275-a-page-has-one-feed-check-row-and-the-findings-open-in-a-sheet.md), A Page Has One Feed Check Row, And The Findings Open In A Sheet.
-- Changed by: [ADR 0304](0304-each-track-has-a-date-the-feed-check-examines-dates-and-the-end-of-a-show-sets-its-end-time.md) items 5 to 12, on 2026-12-04. Item 5: a missing item `pubDate` is not an absent optional element. Item 11: the finding kinds `no_pub_date` and `date_not_read`.
-- Changed by: [ADR 0309](0309-a-support-link-needs-an-address.md) item 2, on 2026-12-05. Items 7 and 11: the finding kind `no_support_address` with the level Stop.
-- Changed by: [ADR 0316](0316-the-feed-check-reads-at-page-open-and-show-needs-a-row.md) items 1 to 6, on 2026-12-05. Items 18, 24 and 72: the reads run one time when the page opens. Item 70: the row has **Show** only when the sheet has a row.
+- Accepted: 2026-12-07. The operator accepted the consolidation rule of each changed decision (global decision of 2026-11-14, musicindex-research `df7b823`). ADR 0302 had three "Changed by" lines, the limit of that decision, and [ADR 0324](0324-a-music-podcast-feed-and-the-grant-of-its-live-shows.md) changes its items 58 and 62. The rule thus applies again to area 1, "Feed check and Issues", of the [ADR consolidation plan](../plans/adr-consolidation-plan.md). This ADR makes no new decision, and it restates each live rule of ADR 0302 with the changes of ADR 0304, ADR 0309 and ADR 0316.
+- Supersedes: [ADR 0302](../archive/adr/0302-feed-check.md), Feed Check. ADR 0302 names the ADRs that it superseded, and these ADRs are in `docs/archive/adr/`.
+- Uses: [ADR 0304](0304-each-track-has-a-date-the-feed-check-examines-dates-and-the-end-of-a-show-sets-its-end-time.md) items 5 to 12 for the two date findings, [ADR 0309](0309-a-support-link-needs-an-address.md) item 2 for `no_support_address` and [ADR 0316](0316-the-feed-check-reads-at-page-open-and-show-needs-a-row.md) items 1 to 6 for the reads at page open. Items 5, 7, 11, 18, 24, 70 and 72 restate their changes. These three ADRs stay current for their other items.
 - Changes: [ADR 0217](0217-a-new-artist-sees-the-result-of-a-write-the-payment-types-and-an-undo-of-a-merge.md) items 7 and 11. The menu "Type" selects the fields that show, and each type has its own address field (items 53 to 55).
 - Changes: [ADR 0164](0164-the-releases-of-a-publisher-feed-have-an-add-row.md) item 3. A new release with no track opens with the sheet "Add tracks" (items 56 and 57).
 - Changes: [ADR 0019](0019-select-a-feed-from-the-host.md) item 5. A candidate with a bad or missing medium tag names the cause (item 67).
@@ -58,13 +55,13 @@ Three current ADRs give a finding of this area with no line that changes ADR 027
     - A split sum other than 100. `split` is "The number of shares".
     - A media type other than `audio/mpeg`.
     - A track with no image.
-    - An absent optional element, such as `podcast:locked`.
+    - An absent optional element, such as `podcast:locked`. A missing `pubDate` of an item is not an absent optional element (ADR 0304 item 5).
 6. The findings of item 11 give no finding for a GUID that differs between the local feed and the index. Such a difference needs a lookup of a feed by URL in Stophammer, as condition 5 of ADR 0299 item 36 does. Items 24 to 38 give what Music Index holds.
 
 ### The Levels
 
 7. The levels are **Stop**, **Warning**, **Notice** and **Question**.
-    - A stop finding is a condition that makes Review refuse the write. The core gives the level Stop to `no_artist_page` and to `no_publisher_page`. ADR 0245 item 1 gives it to `short_address`.
+    - A stop finding is a condition that makes Review refuse the write. The core gives the level Stop to `no_artist_page` and to `no_publisher_page`. ADR 0245 item 1 gives it to `short_address`, and ADR 0309 item 2 gives it to `no_support_address`.
     - A new finding that stops the write must get the level Stop.
     - A notice has a repair or a button that opens the field.
     - A question needs a value from the user, and it has no repair.
@@ -74,7 +71,7 @@ Three current ADRs give a finding of this area with no line that changes ADR 027
 
 ### The Findings Of A Feed
 
-11. These findings apply to each feed. A new finding kind needs a decision record that changes this item. Items 27, 30, 40 and 42 give more kinds, and the current ADRs in the "Uses" lines give the others. These are ADR 0234 item 5, ADR 0244 item 2, ADR 0245 item 1, ADR 0249 items 6 and 11, ADR 0256 item 18 and ADR 0268 item 14.
+11. These findings apply to each feed. A new finding kind needs a decision record that changes this item. Items 27, 30, 40 and 42 give more kinds, and the current ADRs in the "Uses" lines give the others. These are ADR 0234 item 5, ADR 0244 item 2, ADR 0245 item 1, ADR 0249 items 6 and 11, ADR 0256 item 18, ADR 0268 item 14, ADR 0304 items 6 and 9 (`no_pub_date` and `date_not_read`) and ADR 0309 item 2 (`no_support_address`).
 
 | Kind | Level | Condition | Repair |
 |---|---|---|---|
@@ -99,7 +96,7 @@ Three current ADRs give a finding of this area with no line that changes ADR 027
 15. `move_not_confirmed` reads the URL of the tag with the chain reader of ADR 0299 items 28 to 36, with its limit of 10 hops. The finding shows when the chain has an end at a URL that is not the URL of the tag.
 16. `http_file` reads the `https` address of the file. The two addresses give the same file when the two `Content-Length` values are equal and the first 64 KiB of each are equal. When a server does not answer a range request, the check gives no finding for that file.
 17. **Read the Size** sends the `HEAD` request of ADR 0023 item 5, and it puts `Content-Length` into `length`. The value goes into the draft as a locked fact (ADR 0130).
-18. The local findings come again at each change of the draft. The reads run when the sheet "Feed Check" opens (item 72), and when the user selects **Check Again**. They do not run when the page opens. A failed read gives no finding. The sheet shows its address as a row "Not read" (item 73).
+18. The local findings come again at each change of the draft. The reads run one time when the page opens, and they start after the first answer of the local check (ADR 0316 item 1). They run again when the user selects **Check Again** (item 72). A save of the draft does not run them again. A failed read gives no finding. The sheet shows its address as a row "Not read" (item 73).
 
 ### No Tab Issues
 
@@ -111,7 +108,7 @@ Three current ADRs give a finding of this area with no line that changes ADR 027
 
 ### What Music Index Holds
 
-24. The reads of item 18 also send `GET /v1/feeds/{guid}` and `GET /v1/feeds/{guid}/copies` to the Music Index API of Studio. For the check, they go out only when the sheet "Feed Check" opens and when the user selects **Check Again** (item 72). A failed read gives a row "Not read" (item 73) with the address of the request.
+24. The reads of item 18 also send `GET /v1/feeds/{guid}` and `GET /v1/feeds/{guid}/copies` to the Music Index API of Studio. For the check, they go out only when the page opens and when the user selects **Check Again** (item 18). A failed read gives a row "Not read" (item 73) with the address of the request.
 25. After a write with a podping, the feed page shows a notice with the state of the podping. For that notice, Studio also sends `GET /v1/feeds/{guid}` at intervals, until Music Index has read the write. A limit stops the requests, and **Check Again** on the notice starts them again. A write with a move shows only the notice of ADR 0184. ADR 0228 items 8 to 10 give the **Dismiss** button, the time that the notice stays and its height. ADR 0228 item 9 and ADR 0299 items 144 and 145 give the button of a podping line.
 26. The facts of the index stay in memory with the other facts of item 20. A feed with no `podcast:guid` gives no request.
 27. The finding `index_address_differs` has the level Notice. It shows when the `feed_url` of the index is not the public address of the feed.
@@ -225,16 +222,17 @@ Three current ADRs give a finding of this area with no line that changes ADR 027
 ### The Row Feed Check
 
 69. The page of each feed that the editor opens, other than a release, shows one row "Feed check" under its header and above its tabs. These are a publisher feed of each role (an artist, a label, a publisher or a curator) and a playlist. The row shows at all times. At a narrow width, it is above the button "‹ Catalog" and the menu of the tabs.
-70. The row has four conditions:
-    - Before the first answer of the check: the mark "–" and the text "Checking…". The row has no button.
-    - When the first check fails: the mark "–" and the text "Not checked". The row has the button **Show**, and the sheet shows the error and **Check Again**.
-    - With no finding: the mark "✓" and the text "No problem". The row has the button **Show**.
+70. The row has these conditions (ADR 0316 items 2 and 3):
+    - While the reads run: the mark "–" and the text "Checking…". The row has no button.
+    - With no finding and no address that a read did not reach: the mark "✓" and the text "No problem". The row has no button.
     - With one finding or more: the mark "×" and the text "1 finding" or "{n} findings". The row has the button **Show**.
+    - With no finding, and one address or more that a read did not reach: the mark "–" and the text "1 address not read" or "{n} addresses not read". The row has the button **Show**.
+    - When the check fails: the mark "–" and the text "Not checked". The row has the button **Show**, and the sheet shows the error and **Check Again**.
 71. The row has the same height in each condition, also with no button. A change of the count moves no section.
 
 ### The Sheet Feed Check
 
-72. **Show** opens the sheet "Feed Check: {title}". The reads of items 18 and 24 run when the sheet opens and when the user selects **Check Again**. They do not run when the page opens. Thus "the check opens" in the earlier records means that this sheet opens.
+72. **Show** opens the sheet "Feed Check: {title}". The sheet shows the result of the reads of items 18 and 24, which run when the page opens (item 18). **Check Again** in the sheet runs them again. The line of the index (item 34) gives no button in the row. It shows in the sheet when the sheet opens for a different row (ADR 0316 item 5).
 73. The sheet shows these parts in this sequence:
     - The text of a read-only feed or of a show grant (item 22).
     - The findings, in the sequence of item 9, with the level, the title, the reason and the buttons of each finding.
@@ -279,7 +277,7 @@ The archived ADRs give the alternatives of each original decision. ADR 0275 give
 
 ## How This Decision Is Checked
 
-Mechanical. The tests of the archived ADRs and of the changing ADRs enforce these items, and this ADR adds no test. A test name or a failure message can name an archived ADR, and the item map gives the new item.
+Mechanical. The tests of the archived ADRs and of the changing ADRs enforce these items, and this ADR adds no test. The checks of ADR 0304, ADR 0309 and ADR 0316 examine the changes of items 5, 7, 11, 18, 24, 70 and 72. A test name or a failure message can name an archived ADR, and the item map gives the new item.
 
 - Core tests in `crates/core/src/feed_check.rs` examine items 5, 7, 8, 11, 14, 42, 43 and 68. Examples are `a_feed_with_no_condition_gives_no_finding`, `the_spelling_rule_has_three_changes`, `a_refused_link_gives_no_finding`, `a_split_sum_other_than_100_gives_no_finding`, `release_findings_apply_only_to_music_releases`, `old_link_check_requires_an_unknown_guid_and_accepts_url_spelling`, `page_findings_follow_adr_0213_for_releases_playlists_shows_and_publishers` and `a_publisher_link_with_no_role_gets_its_title_and_artist_repair`.
 - Core tests in `crates/core/tests/feed_check_repair.rs` examine the repairs of items 12, 17, 40 and 45. Examples are `add_the_link_with_a_body_that_has_another_guid_changes_no_draft_and_gives_the_reason`, `read_the_size_sets_the_length_of_the_enclosure`, `use_the_guid_of_repairs_channel_and_podroll_links_only`, `address_type_repair_changes_matching_feed_and_track_recipients_only` and `a_stale_revision_and_a_wrong_proof_change_nothing`.
@@ -312,6 +310,21 @@ Human, by the operator. The review files and the [operator human checks](../runb
 - The human gate of the archived ADR 0175 stays open until it runs. In the AppImage, the check of a real feed shows what Music Index holds, and **Copy the Report** puts the report on the clipboard. **Copy the Report** is in the sheet of item 76.
 
 ## Item Map
+
+### The Items Of ADR 0302
+
+Item N of this ADR is item N of ADR 0302. The archived [ADR 0302](../archive/adr/0302-feed-check.md) has the map for the ADRs that it replaced. The sections after this one keep that map, and "this ADR" in them names ADR 0302, with the same item numbers as this ADR.
+
+| Earlier item | New item |
+| --- | --- |
+| ADR 0302 items 1 to 85 | 1 to 85, each with the same number. The rows below give the items with a change |
+| ADR 0302 item 5 | 5 (changed: ADR 0304 item 5, a missing item `pubDate`) |
+| ADR 0302 item 7 | 7 (changed: ADR 0309 item 2, the level Stop of `no_support_address`) |
+| ADR 0302 item 11 | 11 (changed: ADR 0304 items 6 and 9 and ADR 0309 item 2, three finding kinds) |
+| ADR 0302 item 18 | 18 (changed: ADR 0316 item 1, the reads run when the page opens) |
+| ADR 0302 item 24 | 24 (changed: ADR 0316 item 1) |
+| ADR 0302 item 70 | 70 (changed: ADR 0316 items 2 and 3, the conditions of the row) |
+| ADR 0302 item 72 | 72 (changed: ADR 0316 items 1 and 5) |
 
 ### The Items Of ADR 0273, ADR 0275 And The Changes After Them
 

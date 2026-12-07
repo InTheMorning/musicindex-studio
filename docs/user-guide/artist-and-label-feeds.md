@@ -49,9 +49,10 @@ Studio does not put these recipients into the releases of the feed.
 ## Make a new release for an artist feed or a label feed
 
 1. Open an artist page.
-2. At the end of **Releases**, select **＋ Add a Release**.
-3. Type the title. **Artist** starts with the name of the artist.
-4. Select **Make the Release**.
+2. At the end of **Releases**, select **＋ Add release**.
+3. If the sheet opens, select **＋ Make a new release**.
+4. Type the title. **Artist** starts with the name of the artist.
+5. Select **Make the Release**.
 
 A new label page with no release shows the row **Add a release**. Select it to make a release that the label puts out.
 
@@ -62,9 +63,16 @@ This change also changes two drafts. Write both feeds through Review.
 
 ## Add a release to an artist feed or a label feed
 
-1. Open the artist feed or the label feed.
-2. In **Releases**, select a release in the field **Release**.
-3. Select **Add the Release**.
+1. Open the artist page.
+2. In **Releases**, select **＋ Add release**.
+3. Select the releases to add. Studio selects releases in "Same artist name" at the start.
+4. Select the button that shows the number of releases to add.
+
+The sheet also lists other releases with no artist below "In your collection".
+If each release has an artist page, Studio opens the form for a new release.
+To change an existing artist, change the **Artist** field of the release.
+
+On a label page, select a release in **Release**, then select **Add the Release**.
 
 The list shows only releases from your collection that have a file host. A release is an album or a playlist.
 Each row says "In the collection" or "Not in the collection".

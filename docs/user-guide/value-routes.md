@@ -35,6 +35,9 @@ The form has these fields:
 
 To copy many recipients of a different feed, select **Copy from a Feed** below the form. Type the name of the feed, open it or one of its tracks and select the recipients. Each row shows the share in that feed, and the new recipient gets no split. Then select **Add N Recipients**.
 
+A warning identifies a recipient on a node that is no longer available. The node cannot receive payments.
+The artist needs a new wallet for payments. On the wallet page, select **Change Address** and type the new address.
+
 ## An open recipient
 
 Each line shows the name, a bar, the percent and the address.

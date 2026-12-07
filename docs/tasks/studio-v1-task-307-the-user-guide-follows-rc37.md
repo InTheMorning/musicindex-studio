@@ -2,7 +2,7 @@
 
 Decision: no new rule. The pages describe the UI of 0.1.0-rc.37 and of `HEAD`. [ADR 0188](../adr/0188-the-readme-is-a-landing-page-for-an-artist.md) item 7 gives the link test. [Task 301](studio-v1-task-301-the-user-guide-follows-rc36.md) used the same method for rc.36.
 
-Status: open.
+Status: done. ChatGPT (`gpt-6.1-terra -e medium`) changed 4 pages. The main session corrected one sentence.
 
 ## Problem
 

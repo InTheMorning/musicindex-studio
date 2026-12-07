@@ -22,6 +22,10 @@ Each tile shows the cover, the title and the date. To open a release, select its
 
 Above the groups, a line gives the counts. Notices tell you, for example, that a release has no artist page or that pages are not written. Select a notice to open its list.
 
+A notice also shows when feed files in your collection have the same GUID.
+Select it to open "Files with the same GUID". Keep the file that apps use.
+Select **Remove from Collection** for the other files and confirm each removal. Studio does not erase them from the file host.
+
 ### Find a release
 
 Type in **Search the collection** to find a release by its title or by the name of its artist, label or curator page.
@@ -61,6 +65,9 @@ A release of two feeds shows on the page of each feed. The row names the other f
 Select **Artist Page** or **Label Page** to edit that page.
 
 **No artist yet** lists the releases that have no artist page.
+The list groups releases by artist name. The search limits the releases that each group step changes.
+Select **Make an Artist Page** to make a page and add the releases of a group.
+If a matching page exists, select the button that names it. You can also select a page in **Use an artist page**.
 
 **Other feeds** lists the feeds that Studio does not edit, for example a podcast. Their page shows only the facts of the feed.
 To add a link, see [Artist and label feeds](artist-and-label-feeds.md).

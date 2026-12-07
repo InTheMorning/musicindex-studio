@@ -41,6 +41,14 @@ Feeds that you add this way are read-only until you connect the file host that h
 
 ## From a file host folder
 
+When you connect a file host or select **Find Other Feeds**, Studio searches its folder.
+Studio does not examine folders six levels below the start folder. A notice lists a maximum of 20 of these folders.
+To find their feeds, select **＋ Add a File Host** and give the folder that holds the feeds.
+
+In the found feeds list, "Same GUID" marks files with the same identity.
+An app uses only one of these files. Studio selects one file from each group.
+You can select a different file, but only one file from each group.
+
 If you connected a file host, open the find sheet and select **Add from a File Host Folder…**.
 
 1. If you have more than one file host, select it in **File host**.

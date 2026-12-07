@@ -1557,3 +1557,11 @@ Decision: [ADR 0322](../adr/0322-deep-folders-same-guid-feeds-releases-for-an-ar
 Observed on 2026-12-06 by the agent, in the screenshot walk of task 302. The user connects a local folder. Studio shows "Studio also found these feeds in this folder" at the top of File hosts. Then the user selects **Find Other Feeds** on the card of the host. Studio shows a second list with the same feeds in the card, and the first list stays at the top. The deep folder notice of ADR 0322 item 2 shows above each list, thus two times. This behavior was there before task 302. The notice only follows each list.
 
 Recommendation: defect. One search result shows one time. Show drawings before a decision.
+
+### Finding 136: a locked vault gives a login error in place of the unlock sheet
+
+Observed on 2026-12-07 by the operator, on the server at 390 px on an iPhone. The vault is locked. The user edits an S3 or R2 file host and selects **Save**. Studio shows "Studio could not finish this. The file host refused the login. Check the login of the file host in File hosts." Only **Details** shows "the vault is locked". The form has no unlock control, so the user cannot do the step that the error asks for.
+
+Cause, from the code: `secret_of` in `crates/core/src/connector.rs` gives `ConnectorErrorKind::Unauthorized` when the vault is locked. `crates/api/src/error.rs` maps that kind to 502 `host_unauthorized`. The UI opens the unlock sheet only for 423 `vault_locked` (`crates/api/ui/app.js`, the function that runs a request). Each step that makes a connector from a row with a secret can give this error, not only Save. The guide says that Studio asks for an unlock when a step needs a secret.
+
+Recommendation: defect. A locked vault gives 423 `vault_locked`, so the unlock sheet opens and the request runs again after the unlock. A test covers the save of a host with a secret while the vault is locked.

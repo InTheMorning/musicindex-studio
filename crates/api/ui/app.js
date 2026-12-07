@@ -1152,6 +1152,9 @@ function SftpHostForm({ onAdded, submitLabel = 'Accept and Add the Server', busy
       case 'no_conditions':
         notice = html`<div class="notice error" role="alert"><strong>Studio cannot write to this server safely</strong>${error.message}</div>`;
         break;
+      case 'host_permission_denied':
+        notice = html`<div class="notice error" role="alert"><strong>${errorStep(error)}</strong></div>`;
+        break;
       case 'host_unauthorized':
         notice = html`<div class="notice error" role="alert"><strong>The server refused the login.</strong></div>`;
         break;

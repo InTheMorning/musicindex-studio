@@ -100,7 +100,13 @@ const SIGN_MESSAGES = {
   signer_invalid: 'The signer gave an answer that Studio does not accept. Use a different signer.',
 };
 
-export function signErrorText(code) {
+// `failedTitle` names the linked feed that the signer did not sign. Without
+// it, the text names the feed of the Review.
+export function signErrorText(code, writtenFeeds = [], failedTitle = null) {
+  if (code === 'signer_refused' && writtenFeeds.length > 0) {
+    const failed = failedTitle ? `“${failedTitle}”` : 'this feed';
+    return `Your signer did not sign. Studio did not write ${failed}. Studio wrote: ${writtenFeeds.map((feed) => feed.title || 'Untitled feed').join(', ')}.`;
+  }
   return SIGN_MESSAGES[code] || null;
 }
 

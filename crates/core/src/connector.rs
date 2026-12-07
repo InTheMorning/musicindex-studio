@@ -155,6 +155,8 @@ pub enum ConnectorErrorKind {
     Unsupported,
     /// The host refused the credentials.
     Unauthorized,
+    /// The host refused the operation on this path, after a correct login.
+    PermissionDenied,
     /// The connector needs a secret from the vault, and the vault is locked.
     VaultLocked,
     /// Studio cannot connect to the host.

@@ -1,3 +1,4 @@
+import { SignError, signErrorText } from '../ui/signing.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { writeResult, alsoRows, rowsToWrite, pageWriteFailed, writeInOrder, neverWritten, removeLabel, reviewRemoveLabel, discardFailureTitle } from '../ui/writeresult.js';
@@ -186,4 +187,37 @@ test('a failed page write keeps the release written and names the page', async (
 
 test('the notice of a failed page write names the page', () => {
   assert.equal(pageWriteFailed('Artist'), 'Studio could not write Artist.');
+});
+
+
+test('a signer refusal names each feed already written', async () => {
+  for (const failAt of [0, 1, 2, 3, 4]) {
+    const titles = ['Album A', 'Album B', 'Artist', 'Label'];
+    let position = 0;
+    const run = (title) => async () => {
+      if (position++ === failAt) throw new SignError('signer_refused', 'refused');
+      return { title };
+    };
+    const promise = writeInOrder({
+      before: titles.slice(0, 2).map((title) => ({ title, run: run(title) })),
+      release: run(titles[2]),
+      pages: [{ title: titles[3], run: run(titles[3]) }],
+    });
+    if (failAt === 4) {
+      assert.equal((await promise).pageFeeds[0].title, 'Label');
+      continue;
+    }
+    await assert.rejects(promise, (error) => {
+      assert.equal(error.code, 'signer_refused');
+      assert.deepEqual(error.writtenFeeds.map((feed) => feed.title), titles.slice(0, failAt));
+      assert.equal(signErrorText(error.code, error.writtenFeeds), failAt === 0
+        ? 'Your signer did not sign. Studio wrote nothing.'
+        : `Your signer did not sign. Studio did not write this feed. Studio wrote: ${titles.slice(0, failAt).join(', ')}.`);
+      if (error.pageTitle && failAt > 0) {
+        assert.equal(signErrorText(error.code, error.writtenFeeds, error.pageTitle),
+          `Your signer did not sign. Studio did not write “${error.pageTitle}”. Studio wrote: ${titles.slice(0, failAt).join(', ')}.`);
+      }
+      return true;
+    });
+  }
 });

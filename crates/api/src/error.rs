@@ -151,6 +151,9 @@ impl From<ConnectorError> for ApiError {
                 (StatusCode::UNPROCESSABLE_ENTITY, "invalid_config")
             }
             ConnectorErrorKind::Unauthorized => (StatusCode::BAD_GATEWAY, "host_unauthorized"),
+            ConnectorErrorKind::PermissionDenied => {
+                (StatusCode::BAD_GATEWAY, "host_permission_denied")
+            }
             ConnectorErrorKind::VaultLocked => (StatusCode::LOCKED, "vault_locked"),
             ConnectorErrorKind::Unavailable => {
                 (StatusCode::SERVICE_UNAVAILABLE, "host_unavailable")
@@ -222,59 +225,7 @@ impl From<PipelineError> for ApiError {
             return Self::new(StatusCode::CONFLICT, "in_change_set", error.to_string())
                 .with_details(json!({ "feeds": error.blocked_feeds() }));
         }
-        let (status, code) = match error.kind() {
-            PipelineErrorKind::ReadOnly => (StatusCode::CONFLICT, "read_only"),
-            PipelineErrorKind::NotFound => (StatusCode::NOT_FOUND, "not_found"),
-            PipelineErrorKind::Network => (StatusCode::BAD_GATEWAY, "network"),
-            PipelineErrorKind::NoDraft => (StatusCode::CONFLICT, "no_draft"),
-            PipelineErrorKind::GuidChangeUnconfirmed => {
-                (StatusCode::CONFLICT, "guid_change_unconfirmed")
-            }
-            PipelineErrorKind::GuidChangeRefused => (StatusCode::CONFLICT, "guid_change_refused"),
-            PipelineErrorKind::DiffNotApproved => (StatusCode::CONFLICT, "diff_not_approved"),
-            PipelineErrorKind::StaleRevision => (StatusCode::CONFLICT, "stale_revision"),
-            PipelineErrorKind::BadAddress => (StatusCode::UNPROCESSABLE_ENTITY, "bad_address"),
-            PipelineErrorKind::BadKey => (StatusCode::UNPROCESSABLE_ENTITY, "bad_key"),
-            PipelineErrorKind::BadLiveItem => (StatusCode::UNPROCESSABLE_ENTITY, "bad_live_item"),
-            PipelineErrorKind::InvalidLiveValue => {
-                (StatusCode::UNPROCESSABLE_ENTITY, "invalid_live_value")
-            }
-            PipelineErrorKind::InvalidModel => (StatusCode::UNPROCESSABLE_ENTITY, "invalid_model"),
-            PipelineErrorKind::Conflict => (StatusCode::CONFLICT, "conflict"),
-            PipelineErrorKind::IndexHoldsFeed => (StatusCode::CONFLICT, "index_holds_feed"),
-            PipelineErrorKind::InvalidFeed => (StatusCode::UNPROCESSABLE_ENTITY, "invalid_feed"),
-            PipelineErrorKind::NoPublicAddress => {
-                (StatusCode::UNPROCESSABLE_ENTITY, "no_public_address")
-            }
-            PipelineErrorKind::FileExists => (StatusCode::CONFLICT, "file_exists"),
-            // A feed with no release folder cannot take an import, the
-            // same as a workspace with no library folder (ADR 0036
-            // item 1 and item 5).
-            PipelineErrorKind::NoFolder => (StatusCode::CONFLICT, "no_library"),
-            PipelineErrorKind::NotReachable => (StatusCode::BAD_GATEWAY, "not_reachable"),
-            PipelineErrorKind::VaultLocked => (StatusCode::LOCKED, "vault_locked"),
-            // ADR 0204 item 12: a copy waits for the download of its file.
-            PipelineErrorKind::WaitingForDownload => (StatusCode::CONFLICT, "waiting_for_download"),
-            // ADR 0105 item 10: a pending file that Studio removed.
-            PipelineErrorKind::FileMissing => (StatusCode::CONFLICT, "file_missing"),
-            // ADR 0050 item 12: the signed events for the planned events.
-            PipelineErrorKind::SignatureMissing => (StatusCode::CONFLICT, "signature_required"),
-            PipelineErrorKind::SignatureInvalid => {
-                (StatusCode::UNPROCESSABLE_ENTITY, "signature_invalid")
-            }
-            PipelineErrorKind::PlanExpired => (StatusCode::CONFLICT, "plan_expired"),
-            // ADR 0303 items 48 to 51: the refusals of a granted write.
-            PipelineErrorKind::GrantNotActive => (StatusCode::CONFLICT, "grant_ended"),
-            PipelineErrorKind::DraftOpen => (StatusCode::CONFLICT, "draft_open"),
-            PipelineErrorKind::BadStatus => (StatusCode::CONFLICT, "bad_status"),
-            PipelineErrorKind::StreamNotLive => (StatusCode::CONFLICT, "stream_not_live"),
-            PipelineErrorKind::AppNotActive => (StatusCode::CONFLICT, "app_not_active"),
-            PipelineErrorKind::NotCovered => (StatusCode::UNPROCESSABLE_ENTITY, "not_covered"),
-            PipelineErrorKind::InvalidOperation => {
-                (StatusCode::UNPROCESSABLE_ENTITY, "invalid_change_set")
-            }
-            _ => (StatusCode::BAD_GATEWAY, "pipeline"),
-        };
+        let (status, code) = pipeline_status(error.kind());
         let mut api_error = Self::new(status, code, error.to_string());
         if let Some((draft_started, file_changed)) = error.conflict_times() {
             api_error.details = Some(json!({
@@ -283,6 +234,63 @@ impl From<PipelineError> for ApiError {
             }));
         }
         api_error
+    }
+}
+
+fn pipeline_status(kind: PipelineErrorKind) -> (StatusCode, &'static str) {
+    match kind {
+        PipelineErrorKind::ReadOnly => (StatusCode::CONFLICT, "read_only"),
+        PipelineErrorKind::NotFound => (StatusCode::NOT_FOUND, "not_found"),
+        PipelineErrorKind::Network => (StatusCode::BAD_GATEWAY, "network"),
+        PipelineErrorKind::NoDraft => (StatusCode::CONFLICT, "no_draft"),
+        PipelineErrorKind::GuidChangeUnconfirmed => {
+            (StatusCode::CONFLICT, "guid_change_unconfirmed")
+        }
+        PipelineErrorKind::GuidChangeRefused => (StatusCode::CONFLICT, "guid_change_refused"),
+        PipelineErrorKind::DiffNotApproved => (StatusCode::CONFLICT, "diff_not_approved"),
+        PipelineErrorKind::StaleRevision => (StatusCode::CONFLICT, "stale_revision"),
+        PipelineErrorKind::BadAddress => (StatusCode::UNPROCESSABLE_ENTITY, "bad_address"),
+        PipelineErrorKind::BadKey => (StatusCode::UNPROCESSABLE_ENTITY, "bad_key"),
+        PipelineErrorKind::BadLiveItem => (StatusCode::UNPROCESSABLE_ENTITY, "bad_live_item"),
+        PipelineErrorKind::InvalidLiveValue => {
+            (StatusCode::UNPROCESSABLE_ENTITY, "invalid_live_value")
+        }
+        PipelineErrorKind::InvalidModel => (StatusCode::UNPROCESSABLE_ENTITY, "invalid_model"),
+        PipelineErrorKind::Conflict => (StatusCode::CONFLICT, "conflict"),
+        PipelineErrorKind::IndexHoldsFeed => (StatusCode::CONFLICT, "index_holds_feed"),
+        PipelineErrorKind::InvalidFeed => (StatusCode::UNPROCESSABLE_ENTITY, "invalid_feed"),
+        PipelineErrorKind::NoPublicAddress => {
+            (StatusCode::UNPROCESSABLE_ENTITY, "no_public_address")
+        }
+        PipelineErrorKind::FileExists => (StatusCode::CONFLICT, "file_exists"),
+        // A feed with no release folder cannot take an import, the
+        // same as a workspace with no library folder (ADR 0036
+        // item 1 and item 5).
+        PipelineErrorKind::NoFolder => (StatusCode::CONFLICT, "no_library"),
+        PipelineErrorKind::NotReachable => (StatusCode::BAD_GATEWAY, "not_reachable"),
+        PipelineErrorKind::NotVerified => (StatusCode::BAD_GATEWAY, "write_not_verified"),
+        PipelineErrorKind::VaultLocked => (StatusCode::LOCKED, "vault_locked"),
+        // ADR 0204 item 12: a copy waits for the download of its file.
+        PipelineErrorKind::WaitingForDownload => (StatusCode::CONFLICT, "waiting_for_download"),
+        // ADR 0105 item 10: a pending file that Studio removed.
+        PipelineErrorKind::FileMissing => (StatusCode::CONFLICT, "file_missing"),
+        // ADR 0050 item 12: the signed events for the planned events.
+        PipelineErrorKind::SignatureMissing => (StatusCode::CONFLICT, "signature_required"),
+        PipelineErrorKind::SignatureInvalid => {
+            (StatusCode::UNPROCESSABLE_ENTITY, "signature_invalid")
+        }
+        PipelineErrorKind::PlanExpired => (StatusCode::CONFLICT, "plan_expired"),
+        // ADR 0303 items 48 to 51: the refusals of a granted write.
+        PipelineErrorKind::GrantNotActive => (StatusCode::CONFLICT, "grant_ended"),
+        PipelineErrorKind::DraftOpen => (StatusCode::CONFLICT, "draft_open"),
+        PipelineErrorKind::BadStatus => (StatusCode::CONFLICT, "bad_status"),
+        PipelineErrorKind::StreamNotLive => (StatusCode::CONFLICT, "stream_not_live"),
+        PipelineErrorKind::AppNotActive => (StatusCode::CONFLICT, "app_not_active"),
+        PipelineErrorKind::NotCovered => (StatusCode::UNPROCESSABLE_ENTITY, "not_covered"),
+        PipelineErrorKind::InvalidOperation => {
+            (StatusCode::UNPROCESSABLE_ENTITY, "invalid_change_set")
+        }
+        _ => (StatusCode::BAD_GATEWAY, "pipeline"),
     }
 }
 
@@ -346,6 +354,16 @@ impl From<studio_core::web::WebError> for ApiError {
         if error.kind() == studio_core::web::WebErrorKind::Decode {
             return Self::new(StatusCode::BAD_GATEWAY, "index_answer", error.to_string());
         }
+        if error.kind() == studio_core::web::WebErrorKind::IndexAnswerTooLarge {
+            return Self::new(
+                StatusCode::BAD_GATEWAY,
+                "index_answer_too_large",
+                error.to_string(),
+            );
+        }
+        if error.kind() == studio_core::web::WebErrorKind::Status {
+            return Self::new(StatusCode::BAD_GATEWAY, "service_error", error.to_string());
+        }
         let code = match error.kind() {
             studio_core::web::WebErrorKind::InvalidAddress => Some("invalid_address"),
             // ADR 0025, ADR 0032 item 13: the core read a file that is not
@@ -367,9 +385,8 @@ impl From<DownloadError> for ApiError {
     fn from(error: DownloadError) -> Self {
         let (status, code) = match error.kind() {
             // ADR 0204 item 10: the download breaks a limit setting.
-            DownloadErrorKind::TooLarge | DownloadErrorKind::NoSpace => {
-                (StatusCode::UNPROCESSABLE_ENTITY, "download_limit")
-            }
+            DownloadErrorKind::TooLarge => (StatusCode::UNPROCESSABLE_ENTITY, "download_limit"),
+            DownloadErrorKind::NoSpace => (StatusCode::UNPROCESSABLE_ENTITY, "download_no_space"),
             DownloadErrorKind::NoSource => (StatusCode::UNPROCESSABLE_ENTITY, "no_source"),
             DownloadErrorKind::Collection => (StatusCode::INTERNAL_SERVER_ERROR, "collection"),
             _ => (StatusCode::BAD_GATEWAY, "download"),
@@ -478,5 +495,88 @@ mod tests {
         let error = ApiError::from(unavailable);
         assert_eq!(error.status, StatusCode::SERVICE_UNAVAILABLE);
         assert_eq!(error.code, "host_unavailable");
+    }
+
+    #[test]
+    fn permission_denied_has_its_own_code() {
+        let error = ApiError::from(ConnectorError::new(
+            ConnectorErrorKind::PermissionDenied,
+            "refused",
+        ));
+        assert_eq!(error.status, StatusCode::BAD_GATEWAY);
+        assert_eq!(error.code, "host_permission_denied");
+    }
+
+    #[test]
+    fn write_verification_and_reachability_have_separate_codes() {
+        assert_eq!(
+            pipeline_status(PipelineErrorKind::NotVerified),
+            (StatusCode::BAD_GATEWAY, "write_not_verified")
+        );
+        assert_eq!(
+            pipeline_status(PipelineErrorKind::NotReachable),
+            (StatusCode::BAD_GATEWAY, "not_reachable")
+        );
+    }
+
+    #[test]
+    fn web_errors_keep_their_causes() {
+        use studio_core::testing::TestServer;
+        use studio_core::web::{MAX_IMAGE_BYTES, Web};
+        let server = TestServer::start(Vec::new());
+        server.set_file(
+            "/image.png",
+            vec![0; usize::try_from(MAX_IMAGE_BYTES + 1).unwrap()],
+            "image/png",
+            true,
+        );
+        server.set("/v1/search", 200, vec![0; 4 * 1024 * 1024 + 1]);
+        server.set("/failed", 503, Vec::new());
+        let web = Web::new();
+        let error = ApiError::from(web.get_image(&server.url("/image.png")).unwrap_err());
+        assert_eq!(
+            (error.status, error.code),
+            (StatusCode::UNPROCESSABLE_ENTITY, "too_large")
+        );
+        let index = studio_core::musicindex::MusicIndex::new(web.clone(), &server.url(""));
+        let error = ApiError::from(index.search_words("music").unwrap_err());
+        assert_eq!(
+            (error.status, error.code),
+            (StatusCode::BAD_GATEWAY, "index_answer_too_large")
+        );
+        let error = ApiError::from(web.get(&server.url("/failed"), 100).unwrap_err());
+        assert_eq!(
+            (error.status, error.code),
+            (StatusCode::BAD_GATEWAY, "service_error")
+        );
+        let error = ApiError::from(web.get("http://127.0.0.1:0/", 100).unwrap_err());
+        assert_eq!(
+            (error.status, error.code),
+            (StatusCode::BAD_GATEWAY, "network")
+        );
+    }
+
+    #[test]
+    fn download_limits_have_separate_codes() {
+        use studio_core::download::{MAX_FILE_SETTING, MIN_FREE_SETTING, check_limits};
+        let dir = tempfile::tempdir().unwrap();
+        let library = studio_core::library::Library::open(dir.path()).unwrap();
+        let collection = studio_core::collection::Collection::open_in_memory().unwrap();
+        collection
+            .set_setting(MAX_FILE_SETTING, &json!(1000))
+            .unwrap();
+        let error = ApiError::from(check_limits(&collection, &library, 1001).unwrap_err());
+        assert_eq!(
+            (error.status, error.code),
+            (StatusCode::UNPROCESSABLE_ENTITY, "download_limit")
+        );
+        collection
+            .set_setting(MIN_FREE_SETTING, &json!(u64::MAX))
+            .unwrap();
+        let error = ApiError::from(check_limits(&collection, &library, 1).unwrap_err());
+        assert_eq!(
+            (error.status, error.code),
+            (StatusCode::UNPROCESSABLE_ENTITY, "download_no_space")
+        );
     }
 }

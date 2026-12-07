@@ -481,7 +481,7 @@ fn failure(response: &Response, conflict: bool) -> ConnectorError {
     match code {
         FX_OK => protocol("unexpected status OK"),
         FX_NO_SUCH_FILE => ConnectorError::new(ConnectorErrorKind::NotFound, message),
-        FX_PERMISSION_DENIED => ConnectorError::new(ConnectorErrorKind::Unauthorized, message),
+        FX_PERMISSION_DENIED => ConnectorError::new(ConnectorErrorKind::PermissionDenied, message),
         FX_FAILURE if conflict => ConnectorError::new(ConnectorErrorKind::Conflict, message),
         _ => ConnectorError::new(
             ConnectorErrorKind::Io,
@@ -781,7 +781,7 @@ mod tests {
         assert_eq!(kind(FX_NO_SUCH_FILE, false), ConnectorErrorKind::NotFound);
         assert_eq!(
             kind(FX_PERMISSION_DENIED, false),
-            ConnectorErrorKind::Unauthorized
+            ConnectorErrorKind::PermissionDenied
         );
         assert_eq!(kind(FX_FAILURE, true), ConnectorErrorKind::Conflict);
         assert_eq!(kind(FX_FAILURE, false), ConnectorErrorKind::Io);

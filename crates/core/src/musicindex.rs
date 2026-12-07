@@ -846,7 +846,11 @@ impl MusicIndex {
     /// Gives a [`WebError`] when the request fails.
     pub fn feed_presence(&self, feed_guid: &str) -> Result<IndexPresence, WebError> {
         let url = format!("{}/v1/feeds/{}", self.base, filter_guid(feed_guid));
-        match self.web.get(&url, MAX_RESPONSE_BYTES) {
+        match self
+            .web
+            .get(&url, MAX_RESPONSE_BYTES)
+            .map_err(WebError::for_index)
+        {
             Ok(file) => Ok(serde_json::from_slice::<Envelope<FeedData>>(&file.bytes)
                 .ok()
                 .map_or(IndexPresence::Absent, |e| {
@@ -873,11 +877,15 @@ impl MusicIndex {
     ///
     /// Gives a [`WebError`] when the request fails or its answer is invalid.
     pub fn feeds_by_url(&self, url: &str) -> Result<Vec<(String, String)>, WebError> {
-        let answer = match self.web.get_with_query(
-            &format!("{}/v1/feeds/by-url", self.base),
-            &[("url", url)],
-            MAX_RESPONSE_BYTES,
-        ) {
+        let answer = match self
+            .web
+            .get_with_query(
+                &format!("{}/v1/feeds/by-url", self.base),
+                &[("url", url)],
+                MAX_RESPONSE_BYTES,
+            )
+            .map_err(WebError::for_index)
+        {
             Ok(answer) => answer,
             Err(error) if error.kind() == WebErrorKind::Status && error.status() == Some(404) => {
                 return Ok(Vec::new());
@@ -899,7 +907,11 @@ impl MusicIndex {
     #[must_use]
     pub fn return_wait(&self, guid: &str) -> ReturnWait {
         let url = format!("{}/v1/feeds/{}", self.base, filter_guid(guid));
-        let Ok(file) = self.web.get(&url, MAX_RESPONSE_BYTES) else {
+        let Ok(file) = self
+            .web
+            .get(&url, MAX_RESPONSE_BYTES)
+            .map_err(WebError::for_index)
+        else {
             return ReturnWait::Unknown;
         };
         let Ok(body) = serde_json::from_slice::<serde_json::Value>(&file.bytes) else {
@@ -934,7 +946,11 @@ impl MusicIndex {
                 .map(|c| ("cursor", c))
                 .into_iter()
                 .collect();
-            let file = match self.web.get_with_query(&url, &query, MAX_RESPONSE_BYTES) {
+            let file = match self
+                .web
+                .get_with_query(&url, &query, MAX_RESPONSE_BYTES)
+                .map_err(WebError::for_index)
+            {
                 Ok(file) => file,
                 Err(e) if e.kind() == WebErrorKind::Status && e.status() == Some(404) => {
                     return Ok((page > 0).then_some(copies));
@@ -966,11 +982,15 @@ impl MusicIndex {
     /// Gives a [`WebError`] when the request fails.
     pub fn feed_routes(&self, feed_guid: &str) -> Result<Option<IndexRoutes>, WebError> {
         let url = format!("{}/v1/feeds/{}", self.base, filter_guid(feed_guid));
-        match self.web.get_with_query(
-            &url,
-            &[("include", "payment_routes,tracks"), ("limit", "200")],
-            MAX_RESPONSE_BYTES,
-        ) {
+        match self
+            .web
+            .get_with_query(
+                &url,
+                &[("include", "payment_routes,tracks"), ("limit", "200")],
+                MAX_RESPONSE_BYTES,
+            )
+            .map_err(WebError::for_index)
+        {
             Ok(file) => Ok(
                 serde_json::from_slice::<Envelope<FeedRoutesData>>(&file.bytes)
                     .ok()
@@ -1003,6 +1023,7 @@ impl MusicIndex {
         match self
             .web
             .get_with_query(&url, &[("include", "payment_routes")], MAX_RESPONSE_BYTES)
+            .map_err(WebError::for_index)
         {
             Ok(file) => Ok(
                 serde_json::from_slice::<Envelope<TrackRoutesData>>(&file.bytes)
@@ -1023,11 +1044,15 @@ impl MusicIndex {
     /// Gives a [`WebError`] when the request fails.
     pub fn feed_keys(&self, feed_guid: &str) -> Result<Option<FeedKeys>, WebError> {
         let url = format!("{}/v1/feeds/{}", self.base, filter_guid(feed_guid));
-        match self.web.get_with_query(
-            &url,
-            &[("include", "source_ids,source_contributors")],
-            MAX_RESPONSE_BYTES,
-        ) {
+        match self
+            .web
+            .get_with_query(
+                &url,
+                &[("include", "source_ids,source_contributors")],
+                MAX_RESPONSE_BYTES,
+            )
+            .map_err(WebError::for_index)
+        {
             Ok(file) => Ok(serde_json::from_slice::<Envelope<KeysData>>(&file.bytes)
                 .ok()
                 .map(|e| FeedKeys {
@@ -1062,11 +1087,15 @@ impl MusicIndex {
     /// Gives a [`WebError`] when the request of the feed fails.
     pub fn feed_credits(&self, feed_guid: &str) -> Result<Vec<IndexCredit>, WebError> {
         let url = format!("{}/v1/feeds/{}", self.base, filter_guid(feed_guid));
-        let file = match self.web.get_with_query(
-            &url,
-            &[("include", "source_contributors,tracks"), ("limit", "200")],
-            MAX_RESPONSE_BYTES,
-        ) {
+        let file = match self
+            .web
+            .get_with_query(
+                &url,
+                &[("include", "source_contributors,tracks"), ("limit", "200")],
+                MAX_RESPONSE_BYTES,
+            )
+            .map_err(WebError::for_index)
+        {
             Ok(file) => file,
             Err(e) if e.kind() == WebErrorKind::Status && e.status() == Some(404) => {
                 return Ok(Vec::new());
@@ -1092,6 +1121,7 @@ impl MusicIndex {
                     &[("include", "source_contributors")],
                     MAX_RESPONSE_BYTES,
                 )
+                .map_err(WebError::for_index)
                 .ok()
                 .and_then(|file| serde_json::from_slice::<Envelope<CreditsData>>(&file.bytes).ok())
                 .and_then(|e| e.data.source_contributors);
@@ -1130,7 +1160,8 @@ impl MusicIndex {
         query.extend(filters.iter().map(|(name, value)| (*name, value.as_str())));
         Ok(self
             .web
-            .get_with_query(&url, &query, MAX_RESPONSE_BYTES)?
+            .get_with_query(&url, &query, MAX_RESPONSE_BYTES)
+            .map_err(WebError::for_index)?
             .bytes)
     }
 
@@ -1234,7 +1265,8 @@ impl MusicIndex {
                 &url,
                 &[("from", prefix), ("limit", "20")],
                 MAX_RESPONSE_BYTES,
-            )?
+            )
+            .map_err(WebError::for_index)?
             .bytes;
         let rows: Vec<ArtistNameRow> = decode_search(&bytes)?;
         let wanted = prefix.to_lowercase();
@@ -1259,11 +1291,15 @@ impl MusicIndex {
     /// Gives a [`WebError`] when the request fails.
     pub fn publisher_values(&self, feed_guid: &str) -> Result<Option<PublisherValues>, WebError> {
         let url = format!("{}/v1/feeds/{}", self.base, filter_guid(feed_guid));
-        match self.web.get_with_query(
-            &url,
-            &[("include", "source_links,source_ids,payment_routes")],
-            MAX_RESPONSE_BYTES,
-        ) {
+        match self
+            .web
+            .get_with_query(
+                &url,
+                &[("include", "source_links,source_ids,payment_routes")],
+                MAX_RESPONSE_BYTES,
+            )
+            .map_err(WebError::for_index)
+        {
             Ok(file) => Ok(
                 serde_json::from_slice::<Envelope<PublisherFeedData>>(&file.bytes)
                     .ok()
@@ -1284,6 +1320,7 @@ impl MusicIndex {
         match self
             .web
             .get_with_query(&url, &[("include", "remote_items")], MAX_RESPONSE_BYTES)
+            .map_err(WebError::for_index)
         {
             Ok(file) => Ok(
                 serde_json::from_slice::<Envelope<RemoteItemsData>>(&file.bytes)

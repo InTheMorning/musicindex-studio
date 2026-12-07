@@ -3,9 +3,15 @@
 // import it.
 
 export const ERROR_STEPS = Object.freeze({
+  feed_address_not_public: { step: 'Studio can read only a public address. Type the public address of the feed.', needsUser: true },
+  index_answer_too_large: { step: 'Music Index gave an answer that is too large for Studio. Try again later.', needsUser: false },
+  host_permission_denied: { step: 'The file host refused to let Studio change this folder. Give the login write permission on the folder, or select a different folder.', needsUser: true },
+  write_not_verified: { step: 'Studio wrote the files, but the file host does not show them as Studio wrote them. Try again. If this occurs again, examine the files on the file host.', needsUser: false },
+  download_no_space: { step: 'There is not enough free disk space for this download. Make space free, or change "Free space to keep, in MB" in Settings.', needsUser: true },
+  service_error: { step: 'The other server gave an error. Try again later.', needsUser: false },
   offline: { step: 'Make sure that Studio is still running, then try again.', needsUser: false },
-  network: { step: 'Check the internet connection of this computer, then try again.', needsUser: false },
-  not_reachable: { step: 'Check the internet connection of this computer, then try again.', needsUser: false },
+  network: { step: 'Check the internet connection, then try again.', needsUser: false },
+  not_reachable: { step: 'Check the internet connection, then try again.', needsUser: false },
   host_unavailable: { step: 'The file host did not answer. Check the connection, then try again.', needsUser: false },
   host_unauthorized: { step: 'The file host refused the login. Check the login of the file host in File hosts.', needsUser: true },
   vault_locked: { step: 'Unlock the vault, then try again.', needsUser: true },
@@ -16,8 +22,8 @@ export const ERROR_STEPS = Object.freeze({
   in_change_set: { step: 'Write or discard the changes first.', needsUser: true },
   no_public_address: { step: 'Give this file host a public address in File hosts.', needsUser: true },
   address_not_public: { step: 'Give this file host a public address in File hosts.', needsUser: true },
-  too_large: { step: 'The file is too large. Use a smaller file, or change the limit in Settings.', needsUser: true },
-  download_limit: { step: 'The file is too large. Use a smaller file, or change the limit in Settings.', needsUser: true },
+  too_large: { step: 'The file is too large. Use a smaller file.', needsUser: true },
+  download_limit: { step: 'The file is too large. Use a smaller file, or change "Largest download, in MB" in Settings.', needsUser: true },
   index_unreachable: { step: 'Studio cannot read Music Index now. Try again.', needsUser: false },
 });
 

@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { ERROR_STEPS, errorStep, retryHelps } from '../ui/errors.js';
 
 test('each known code has its task step', () => {
-  assert.equal(Object.keys(ERROR_STEPS).length, 16);
+  assert.equal(Object.keys(ERROR_STEPS).length, 22);
   for (const [code, row] of Object.entries(ERROR_STEPS)) {
     assert.equal(errorStep({ code }), row.step);
   }
@@ -67,4 +67,30 @@ test('Find the GUID shows the address with no match and the step of no answer (A
   assert.equal(errorStep({ code: 'index_unreachable' }), 'Studio cannot read Music Index now. Try again.',
     'ADR 0268 item 16: give index_unreachable its step in ERROR_STEPS in crates/api/ui/errors.js.');
   assert.equal(retryHelps({ code: 'index_unreachable', status: 502 }), true);
+});
+
+
+test('each separated error gives its cause and its next step', () => {
+  const expected = {
+    feed_address_not_public: 'Studio can read only a public address. Type the public address of the feed.',
+    index_answer_too_large: 'Music Index gave an answer that is too large for Studio. Try again later.',
+    host_permission_denied: 'The file host refused to let Studio change this folder. Give the login write permission on the folder, or select a different folder.',
+    write_not_verified: 'Studio wrote the files, but the file host does not show them as Studio wrote them. Try again. If this occurs again, examine the files on the file host.',
+    download_no_space: 'There is not enough free disk space for this download. Make space free, or change "Free space to keep, in MB" in Settings.',
+    download_limit: 'The file is too large. Use a smaller file, or change "Largest download, in MB" in Settings.',
+    service_error: 'The other server gave an error. Try again later.',
+    network: 'Check the internet connection, then try again.',
+    not_reachable: 'Check the internet connection, then try again.',
+    too_large: 'The file is too large. Use a smaller file.',
+  };
+  for (const [code, text] of Object.entries(expected)) assert.equal(errorStep({ code }), text);
+  assert.equal(retryHelps({ code: 'host_permission_denied', status: 502 }), false);
+  for (const code of ['index_answer_too_large', 'service_error', 'write_not_verified']) {
+    assert.equal(retryHelps({ code, status: 502 }), true);
+  }
+});
+
+test('the SFTP add form uses the permission step', async () => {
+  const source = await readFile(new URL('../ui/app.js', import.meta.url), 'utf8');
+  assert.match(source, /case 'host_permission_denied':[\s\S]*?errorStep\(error\)/);
 });

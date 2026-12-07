@@ -110,45 +110,50 @@ export function pageWriteFailed(title) {
   return `Studio could not write ${title}.`;
 }
 
-// Write the release first. Write each page after it, one by one, in order.
-// `release` is an async function that gives the written feed. A page is
-// `{ title, run }`, and `run` is an async function that gives its written
-// feed. `onReleaseWritten(feed)` runs after the release write and before the
-// first page write.
-//
-// When the release write fails, no page is written and the error goes up as
-// it is. When a page write fails, the release stays written and the next
-// pages are not written. The error gets the field `pageTitle`, so that
-// Review can name the page. The function gives the written release and the
-// written pages.
+// Write `before`, the primary feed, and `pages` in sequence.
+// `onReleaseWritten(feed)` runs after the primary feed write.
+// `onLinkedWritten(feed)` runs after each linked feed write.
+// If a write fails, later writes do not run. Earlier writes stay.
+// The error holds `writtenFeeds` and, for a linked feed, `pageTitle` and `pageId`.
+// The result holds the written primary feed and the written linked feeds.
 export async function writeInOrder({ before = [], release, pages, onReleaseWritten, onLinkedWritten }) {
-  const beforeFeeds = [];
-  for (const item of before) {
-    try {
-      const feed = await item.run();
-      beforeFeeds.push(feed);
-      if (onLinkedWritten) await onLinkedWritten(feed);
-    } catch (e) {
-      const error = e && typeof e === 'object' ? e : new Error(String(e));
-      error.pageTitle = item.title;
-      error.pageId = item.id;
-      throw error;
+  const writtenFeeds = [];
+  try {
+    const beforeFeeds = [];
+    for (const item of before) {
+      try {
+        const feed = await item.run();
+        beforeFeeds.push(feed);
+        writtenFeeds.push({ ...feed, title: feed.title || item.title });
+        if (onLinkedWritten) await onLinkedWritten(feed);
+      } catch (e) {
+        const error = e && typeof e === 'object' ? e : new Error(String(e));
+        error.pageTitle = item.title;
+        error.pageId = item.id;
+        throw error;
+      }
     }
-  }
-  const feed = await release();
-  if (onReleaseWritten) await onReleaseWritten(feed);
-  const pageFeeds = [];
-  for (const page of pages) {
-    try {
-      const feed = await page.run();
-      pageFeeds.push(feed);
-      if (onLinkedWritten) await onLinkedWritten(feed);
-    } catch (e) {
-      const error = e && typeof e === 'object' ? e : new Error(String(e));
-      error.pageTitle = page.title;
-      error.pageId = page.id;
-      throw error;
+    const feed = await release();
+    writtenFeeds.push(feed);
+    if (onReleaseWritten) await onReleaseWritten(feed);
+    const pageFeeds = [];
+    for (const page of pages) {
+      try {
+        const feed = await page.run();
+        pageFeeds.push(feed);
+        writtenFeeds.push({ ...feed, title: feed.title || page.title });
+        if (onLinkedWritten) await onLinkedWritten(feed);
+      } catch (e) {
+        const error = e && typeof e === 'object' ? e : new Error(String(e));
+        error.pageTitle = page.title;
+        error.pageId = page.id;
+        throw error;
+      }
     }
+    return { feed, beforeFeeds, pageFeeds };
+  } catch (e) {
+    const error = e && typeof e === 'object' ? e : new Error(String(e));
+    error.writtenFeeds = writtenFeeds;
+    throw error;
   }
-  return { feed, beforeFeeds, pageFeeds };
 }

@@ -667,6 +667,8 @@ This is the index of the project documents. The user guide is in [docs/user-guid
 - [Studio v1 task 306: One artist for many releases, UI](tasks/studio-v1-task-306-one-artist-for-many-releases-ui.md)
 - [Studio v1 task 307: The user guide follows rc.37](tasks/studio-v1-task-307-the-user-guide-follows-rc37.md)
 - [Studio v1 task 308: A locked vault opens the unlock sheet](tasks/studio-v1-task-308-a-locked-vault-opens-the-unlock-sheet.md)
+- [Studio v1 task 309: Messages that the app keeps](tasks/studio-v1-task-309-messages-that-the-app-keeps.md)
+- [Studio v1 task 310: A signer control on the change set Review](tasks/studio-v1-task-310-a-signer-control-on-the-change-set-review.md)
 
 ## Reviews
 

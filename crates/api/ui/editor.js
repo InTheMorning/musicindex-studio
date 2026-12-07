@@ -2538,7 +2538,9 @@ function ReviewSheet({ feed, feedId, feedConnectorId, draft, open, mergeRequest 
     ? html`<div class="notice" role="status"><p>The release is written. Its address is now in “${pageFailure.pageTitle}”, so “${pageFailure.pageTitle}” has a new change. Open it and select <strong>Review</strong>.</p>
         <div class="actions"><button class="button" type="button" onClick=${() => { ref.current.close(); go({ name: 'feed', id: pageFailure.pageId }); }}>Open ${pageFailure.pageTitle}</button></div></div>`
     : pageFailure
-    ? html`<div><${ErrorNotice} error=${pageFailure} action=${pageWriteFailed(pageFailure.pageTitle)} />
+    ? html`<div>${pageFailure.code === 'signer_refused'
+        ? html`<div class="notice error" role="alert"><strong>${signErrorText(pageFailure.code, pageFailure.writtenFeeds, pageFailure.pageTitle)}</strong></div>`
+        : html`<${ErrorNotice} error=${pageFailure} action=${pageWriteFailed(pageFailure.pageTitle)} />`}
         ${pageFailure.code === 'conflict' && pageFailure.pageId != null && html`<div class="actions"><button class="button" type="button" onClick=${() => { window.dispatchEvent(new CustomEvent(OUTSIDE_TAKE, { detail: { id: pageFailure.pageId, result: 'choose' } })); go({ name: 'feed', id: pageFailure.pageId }); }}>Open ${pageFailure.pageTitle}</button></div>`}</div>`
     : conflict
     ? html`<div class="notice error" role="alert"><strong>${conflictText.heading}</strong>
@@ -2550,7 +2552,7 @@ function ReviewSheet({ feed, feedId, feedConnectorId, draft, open, mergeRequest 
       : refusalOfError(error)
         ? null
         : signErrorText(error && error.code)
-          ? html`<div class="notice error" role="alert"><strong>${signErrorText(error.code)}</strong></div>`
+          ? html`<div class="notice error" role="alert"><strong>${signErrorText(error.code, error.writtenFeeds)}</strong></div>`
           : html`<${ErrorNotice} error=${error} action=${discarding ? discardFailureTitle() : isPublisher(feeds.find((f) => f.id === feedId) || {}) ? 'Studio could not write the page.' : 'Studio could not write the release.'} onRetry=${retry} />`;
   const hasWork = !pageRefusal && !linkedStop && !addressPanel && diff && (diff.changed || diff.operations.length > 0 || diff.blocked.length > 0 || !!diff.feed_move || diff.grants.length > 0);
   return html`<dialog ref=${ref} class="sheet" aria-labelledby="review-title" onClose=${onClose}>

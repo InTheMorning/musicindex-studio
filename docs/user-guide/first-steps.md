@@ -27,7 +27,7 @@ Select a file host in the menu. Then select **Make the Page**.
 ## Start a label page
 
 The steps are the same. Type the name of your label in **Label name**.
-The page of your label page shows three rows: **Add an artist**, **Add a release** and **Find an artist that is online**.
+Your label page shows two rows: **Add an artist** and **Add a release**.
 
 ## Add your first release
 

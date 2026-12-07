@@ -2400,6 +2400,7 @@ fn a_host_file_that_changed_after_the_scan_stops_the_deletion_with_conflict() {
 struct CheckedHost {
     inner: LocalFolder,
     wrong_size: Option<String>,
+    missing: Option<(String, std::sync::atomic::AtomicBool)>,
     no_read: Option<String>,
 }
 
@@ -2431,6 +2432,12 @@ impl Connector for CheckedHost {
     }
 
     fn stat(&self, path: &str) -> Result<Option<connector::ListedFile>, connector::ConnectorError> {
+        if let Some((missing, seen)) = &self.missing
+            && path == missing
+            && seen.swap(true, std::sync::atomic::Ordering::Relaxed)
+        {
+            return Ok(None);
+        }
         let mut listed = self.inner.stat(path)?;
         if let Some(file) = listed.as_mut()
             && Some(path) == self.wrong_size.as_deref()
@@ -2508,9 +2515,14 @@ fn upload_and_delete(s: &mut Setup) -> UploadAndDelete {
     }
 }
 
-/// Write the draft of `upload_and_delete` and expect `NotReachable`. The
+/// Write the draft of `upload_and_delete` and check the error kind. The
 /// deletion of the same write must not occur.
-fn write_that_does_not_pass(s: &mut Setup, draft: &UploadAndDelete, addresses: &dyn AddressCheck) {
+fn write_that_does_not_pass(
+    s: &mut Setup,
+    draft: &UploadAndDelete,
+    addresses: &dyn AddressCheck,
+    expected: PipelineErrorKind,
+) {
     let error = pipeline::write_draft(
         &mut s.collection,
         &s.hosts,
@@ -2521,7 +2533,7 @@ fn write_that_does_not_pass(s: &mut Setup, draft: &UploadAndDelete, addresses: &
         &draft.diff_id,
     )
     .unwrap_err();
-    assert_eq!(error.kind(), PipelineErrorKind::NotReachable);
+    assert_eq!(error.kind(), expected);
 
     // The feed file is already written, and the upload is on the host.
     // The deletion did not run.
@@ -2542,11 +2554,32 @@ fn stat_with_a_different_size_stops_the_write_before_the_deletions() {
         draft.connector_id,
         Box::new(CheckedHost {
             inner,
+            missing: None,
             wrong_size: Some(draft.upload_path.clone()),
             no_read: None,
         }),
     );
-    write_that_does_not_pass(&mut s, &draft, &PassAll);
+    write_that_does_not_pass(&mut s, &draft, &PassAll, PipelineErrorKind::NotVerified);
+}
+
+#[test]
+fn a_missing_written_file_stops_the_write_before_the_deletions() {
+    let mut s = setup();
+    let draft = upload_and_delete(&mut s);
+    let inner = LocalFolder::new(s.dir.path(), Some("https://music.example".into()));
+    s.hosts.insert(
+        draft.connector_id,
+        Box::new(CheckedHost {
+            inner,
+            wrong_size: None,
+            missing: Some((
+                draft.upload_path.clone(),
+                std::sync::atomic::AtomicBool::new(false),
+            )),
+            no_read: None,
+        }),
+    );
+    write_that_does_not_pass(&mut s, &draft, &PassAll, PipelineErrorKind::NotVerified);
 }
 
 #[test]
@@ -2556,7 +2589,7 @@ fn a_public_address_that_fails_the_check_stops_the_write_before_the_deletions() 
     let addresses = FailOn {
         failing: vec![draft.upload_url.clone()],
     };
-    write_that_does_not_pass(&mut s, &draft, &addresses);
+    write_that_does_not_pass(&mut s, &draft, &addresses, PipelineErrorKind::NotReachable);
 }
 
 #[test]
@@ -2566,7 +2599,7 @@ fn a_feed_address_that_fails_the_check_stops_the_write_before_the_deletions() {
     let addresses = FailOn {
         failing: vec!["https://music.example/album.xml".to_owned()],
     };
-    write_that_does_not_pass(&mut s, &draft, &addresses);
+    write_that_does_not_pass(&mut s, &draft, &addresses, PipelineErrorKind::NotReachable);
 }
 
 #[test]
@@ -2577,7 +2610,7 @@ fn after_a_write_that_does_not_pass_the_draft_starts_from_the_written_feed() {
     let addresses = FailOn {
         failing: vec![draft.upload_url.clone()],
     };
-    write_that_does_not_pass(&mut s, &draft, &addresses);
+    write_that_does_not_pass(&mut s, &draft, &addresses, PipelineErrorKind::NotReachable);
 
     // The base of the draft is the written version. The draft XML stays.
     let kept = s.collection.draft(s.feed).unwrap().unwrap();
@@ -2619,7 +2652,7 @@ fn a_second_write_after_a_write_that_does_not_pass_confirms_again_and_deletes() 
     let addresses = FailOn {
         failing: vec![draft.upload_url.clone()],
     };
-    write_that_does_not_pass(&mut s, &draft, &addresses);
+    write_that_does_not_pass(&mut s, &draft, &addresses, PipelineErrorKind::NotReachable);
 
     // The diff ID from before the failed write is not current.
     let error = pipeline::write_draft(
@@ -2662,7 +2695,7 @@ fn a_confirmation_compares_the_host_file_with_the_library_file() {
     let addresses = FailOn {
         failing: vec![draft.upload_url.clone()],
     };
-    write_that_does_not_pass(&mut s, &draft, &addresses);
+    write_that_does_not_pass(&mut s, &draft, &addresses, PipelineErrorKind::NotReachable);
 
     // The confirmation keeps the library file of the upload.
     let operations = s.collection.draft_operations(s.feed).unwrap();
@@ -2688,7 +2721,7 @@ fn a_confirmation_compares_the_host_file_with_the_library_file() {
         &next.id,
     )
     .unwrap_err();
-    assert_eq!(error.kind(), PipelineErrorKind::NotReachable);
+    assert_eq!(error.kind(), PipelineErrorKind::NotVerified);
     assert!(s.dir.path().join("stray.jpg").exists());
 }
 
@@ -2701,6 +2734,7 @@ fn the_confirmation_does_not_read_the_uploaded_file() {
         draft.connector_id,
         Box::new(CheckedHost {
             inner,
+            missing: None,
             wrong_size: None,
             no_read: Some(draft.upload_path.clone()),
         }),

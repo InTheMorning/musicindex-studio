@@ -975,6 +975,8 @@ pub enum Cause {
     /// Each other split of a block is a fee, or the block has no other
     /// recipient (Add and Remove).
     OnlyFees,
+    /// The non-fee recipients of a block have a total split of 0.
+    SplitsZero,
     /// A split that is not a fee is not a non-negative integer (Add and
     /// Remove).
     SplitNotNumber,
@@ -1654,7 +1656,11 @@ fn remove_from_block(block: &mut ValueBlock, wallet: &Wallet) -> BlockResult {
         }
     }
     if removes_share && splits.iter().sum::<u64>() == 0 {
-        return BlockResult::Skipped(Cause::OnlyFees);
+        return BlockResult::Skipped(if splits.is_empty() {
+            Cause::OnlyFees
+        } else {
+            Cause::SplitsZero
+        });
     }
     let scaled = scale(&splits, total);
     set_splits(block, &positions, &scaled, &splits);
@@ -1678,7 +1684,11 @@ fn add_to_block(block: &mut ValueBlock, added: Recipient, percent: u64) -> Block
         splits.push(split);
     }
     if splits.iter().sum::<u64>() == 0 {
-        return BlockResult::Skipped(Cause::OnlyFees);
+        return BlockResult::Skipped(if splits.is_empty() {
+            Cause::OnlyFees
+        } else {
+            Cause::SplitsZero
+        });
     }
     let scaled = scale(&splits, 100 - percent);
     set_splits(block, &positions, &scaled, &splits);
@@ -1699,6 +1709,7 @@ fn pick_cause(causes: &[Cause], operation: &RecipientOperation) -> Cause {
     }
     for wanted in [
         Cause::SplitNotNumber,
+        Cause::SplitsZero,
         Cause::OnlyFees,
         Cause::HasRecipient,
         Cause::HasNewAddress,
@@ -3544,6 +3555,42 @@ mod tests {
         let added = &feed.values[0].value.recipients[2].value;
         assert_eq!(added.custom_key, None);
         assert_eq!(added.name.as_deref(), Some("New"));
+    }
+
+    #[test]
+    fn zero_non_fee_splits_give_splits_zero() {
+        let mut zero = Feed {
+            values: vec![block(vec![
+                recipient("a", "0"),
+                recipient("b", "0"),
+                fee("f", "5"),
+            ])],
+            ..Feed::default()
+        };
+        let before = zero.clone();
+        assert_eq!(
+            apply(&mut zero, &wallet("n"), &add(10)),
+            Outcome::not_changed(Cause::SplitsZero)
+        );
+        assert_eq!(
+            apply(&mut zero, &wallet("a"), &RecipientOperation::Remove),
+            Outcome::not_changed(Cause::SplitsZero)
+        );
+        assert_eq!(zero, before);
+    }
+
+    #[test]
+    fn a_block_with_only_fees_gives_only_fees() {
+        let mut fees = Feed {
+            values: vec![block(vec![fee("f", "5")])],
+            ..Feed::default()
+        };
+        let before = fees.clone();
+        assert_eq!(
+            apply(&mut fees, &wallet("n"), &add(10)),
+            Outcome::not_changed(Cause::OnlyFees)
+        );
+        assert_eq!(fees, before);
     }
 
     #[test]

@@ -102,10 +102,11 @@ pub enum PipelineErrorKind {
     /// The feed has no release folder yet, so Studio cannot import a file
     /// into it (ADR 0036 item 5).
     NoFolder,
-    /// A new address of the feed is not on its host after the uploads
-    /// and the copies. The write stops before the deletions (ADR 0036
-    /// item 15).
+    /// Studio cannot read a public address after the uploads and copies.
+    /// The write stops before the deletions (ADR 0036 item 15).
     NotReachable,
+    /// A written file is missing from its host or has a different size.
+    NotVerified,
     /// A host operation of the draft waits for the download of a remote
     /// library file (ADR 0204 item 12).
     WaitingForDownload,
@@ -5075,10 +5076,9 @@ pub fn library_file_in_use(
 ///
 /// Gives [`PipelineErrorKind::FileExists`] when a file exists already at
 /// the planned path of an upload or a copy. Gives
-/// [`PipelineErrorKind::NotReachable`] when a new file does not pass the
-/// check of its size or its public address, or when the public address of
-/// the feed file fails. The feed file is already written in both cases.
-/// In the second case, Studio deletes no file. The draft then starts from
+/// [`PipelineErrorKind::NotVerified`] when a written file is missing or has a different size.
+/// Gives [`PipelineErrorKind::NotReachable`] when Studio cannot read a public address.
+/// After either check fails, Studio deletes no file. The draft then starts from
 /// the written feed file. It keeps each deletion, and it gets a
 /// confirmation for each new file (ADR 0043 item 9).
 ///
@@ -7381,14 +7381,15 @@ fn written_feed_url(
 ///
 /// # Errors
 ///
-/// Gives [`PipelineErrorKind::NotReachable`] with the name of each file
-/// that did not pass.
+/// Gives [`PipelineErrorKind::NotVerified`] for a missing file or a different size.
+/// Gives [`PipelineErrorKind::NotReachable`] for an address that Studio cannot read.
 fn confirm_new_addresses(
     hosts: &Hosts,
     addresses: &dyn AddressCheck,
     operations: &[HostOperation],
     feed_url: Option<&str>,
 ) -> Result<(), PipelineError> {
+    let mut not_verified = false;
     let mut failed: Vec<String> = Vec::new();
     for operation in operations {
         if !matches!(
@@ -7401,10 +7402,12 @@ fn confirm_new_addresses(
         let listed = target.stat(&operation.path)?;
         match listed {
             None => {
+                not_verified = true;
                 failed.push(format!("{} is not on its file host", operation.path));
                 continue;
             }
             Some(file) if file.size != operation.size => {
+                not_verified = true;
                 failed.push(format!(
                     "{} has {} bytes on its file host, not {}",
                     operation.path, file.size, operation.size
@@ -7431,7 +7434,11 @@ fn confirm_new_addresses(
         Ok(())
     } else {
         Err(PipelineError::new(
-            PipelineErrorKind::NotReachable,
+            if not_verified {
+                PipelineErrorKind::NotVerified
+            } else {
+                PipelineErrorKind::NotReachable
+            },
             format!(
                 "these files did not pass the check, and Studio deleted nothing: {}",
                 failed.join("; ")

@@ -322,6 +322,7 @@ const CAUSES = {
   has_new_address: 'The value block has the new address already.',
   no_value_block: 'The feed has no value block.',
   only_fees: 'Each split of the value block is a fee.',
+  splits_zero: 'Each split of the value block is 0.',
   split_not_number: 'A split of the value block is not a number.',
   bad_percent: 'The percentage must be a number from 1 to 99.',
   no_node_recipient: 'Each value block has the LNURL address already.',

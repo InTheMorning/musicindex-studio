@@ -475,3 +475,9 @@ test('recipientRow warns for the first closed node of a wallet', () => {
   'This getalby.com node is no longer available. Payments to it do not arrive. The artist needs a new wallet to get payments.', fix);
   assert.equal(recipientRow({ address: 'open', node_closed: false }).warning, null, fix);
 });
+
+
+test('zero splits have their own cause text', () => {
+  assert.equal(causeText({ cause: 'splits_zero' }), 'Each split of the value block is 0.');
+  assert.equal(causeText({ cause: 'only_fees' }), 'Each split of the value block is a fee.');
+});

@@ -61,6 +61,7 @@ Select **Examine the Changes** to look at the draft again.
 ## Write to the file host
 
 1. Select **Write to the File Host**.
+   For a file host of the kind **Upload by hand**, the button is **Upload by Hand…**. See [Upload by hand](hosts.md#upload-by-hand).
 2. Studio writes the feed. Review stays open and shows the result and the public address.
 
 For a new release, Review also shows the changes to its artist page or label page. Studio writes them together. Examine these changes before you write.
@@ -114,7 +115,7 @@ If a button shows, select it:
 - **Remove the Tag** removes `itunes:new-feed-url` from the draft.
 - **Use the Public Address** sets the self link to the address of the feed.
 
-The button changes the draft. Studio then examines the changes again. The diff shows only that one change.
+The button changes the draft. Studio then examines the changes again. The diff shows the change with the other changes of the draft.
 
 A refusal can come after the new feed file is on the new file host. This happens when the new file host does not give the feed that Studio put there.
 Studio then writes no pointer file, and the feed stays at its address. The file stays on the new file host.

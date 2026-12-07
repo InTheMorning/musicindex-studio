@@ -7314,7 +7314,7 @@ async fn the_media_route_gives_the_size_and_the_type_of_a_file() {
     )
     .await;
     assert_eq!(status, StatusCode::BAD_GATEWAY);
-    assert_eq!(body["error"]["code"], "network");
+    assert_eq!(body["error"]["code"], "service_error");
 }
 
 /// A held image comes from the release folder (ADR 0109 item 5). The planned
@@ -13806,7 +13806,8 @@ async fn with_the_policy_public_a_feed_and_a_media_address_on_loopback_give_422(
         Some(json!({ "addresses": [server.url("/publisher.xml")] })),
     )
     .await;
-    assert_not_public(status, &body, "127.0.0.1");
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(body["error"]["code"], "feed_address_not_public");
     let (status, body) = call(
         &app,
         "POST",

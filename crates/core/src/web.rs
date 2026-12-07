@@ -26,6 +26,8 @@ pub enum WebErrorKind {
     Status,
     /// The file is larger than the limit.
     TooLarge,
+    /// The Music Index answer is larger than its fixed limit.
+    IndexAnswerTooLarge,
     /// The connection or the transfer failed.
     Network,
     /// The response has a `Content-Type` that is not an image type
@@ -57,6 +59,13 @@ impl WebError {
             message: message.into(),
             body: Vec::new(),
         }
+    }
+
+    pub(crate) fn for_index(mut self) -> Self {
+        if self.kind == WebErrorKind::TooLarge {
+            self.kind = WebErrorKind::IndexAnswerTooLarge;
+        }
+        self
     }
 
     /// An answer that cannot decode (ADR 0151 item 7).

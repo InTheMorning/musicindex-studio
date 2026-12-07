@@ -3333,7 +3333,7 @@ pub(crate) async fn discover(
         {
             return Err(ApiError::new(
                 StatusCode::UNPROCESSABLE_ENTITY,
-                "address_not_public",
+                "feed_address_not_public",
                 refused.message.clone(),
             ));
         }

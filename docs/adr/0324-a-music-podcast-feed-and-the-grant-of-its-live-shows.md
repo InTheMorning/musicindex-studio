@@ -3,15 +3,15 @@
 - Status: Proposed
 - Date: 2026-12-07
 - Owner: operator
-- Proposed: 2026-12-07 by the main agent session, from a task of the orchestrator session. The task gives the request and two choices of the operator on 2026-12-07. The section "Questions To The Operator" holds the open decisions. Items 6, 9, 11 and 12 depend on them.
-- Changes, after the acceptance: [ADR 0008](0008-feed-types-and-feed-identity.md) item 1 (the feed types). [ADR 0303](0303-publisher-feeds-announcements-and-show-grants.md) item 36 (the feeds that hold a live item). [ADR 0321](0321-catalog-and-overview.md) item 64 (the feeds that Studio does not edit). With answer A of question 4, [ADR 0302](0302-feed-check.md) items 58 and 62 (the medium problem and its menu).
+- Proposed: 2026-12-07 by the main agent session, from a task of the orchestrator session. The task gives the request and two choices of the operator on 2026-12-07. The operator answered questions 1 to 4 on 2026-12-07, through the orchestrator session. The section "Answers Of The Operator" gives them. The section "Feed Findings" gives one open point for the operator.
+- Changes, after the acceptance: [ADR 0008](0008-feed-types-and-feed-identity.md) item 1 (the feed types). [ADR 0303](0303-publisher-feeds-announcements-and-show-grants.md) item 36 (the feeds that hold a live item). [ADR 0321](0321-catalog-and-overview.md) item 64 (the feeds that Studio does not edit) and the rows of the Catalog panel and the parts of Overview. [ADR 0302](0302-feed-check.md) items 58 and 62 (the medium problem and its menu).
 - Uses: [ADR 0299](0299-feed-moves-and-retirement.md) for the move of a feed to a file host that Studio writes. [ADR 0323](0323-a-live-item-has-a-socket-io-and-a-music-index-live-value.md) for the two live values. [ADR 0161](0161-a-live-item-needs-a-stream-and-a-content-link-is-recommended.md) for the checks of a live item.
 - Bar: crosses repositories (Studio, Stophammer, Rainbrook, musicindex and musicindex-live-publisher). Without this record, an agent can make a podcast a release, and give its episodes the checks of a track.
 - Scope note: musicindex-research `research_notes/studio/podcast-feed-type-scope.md`, commit `7377b71`. The note is advisory.
 
 ## Context
 
-The request of the operator on 2026-12-07: "Studio must accept a new feed type: podcast. Someone with a music podcast would use it with a grant for their live shows and eventually to upload chapters + art, VTS and new episodes."
+The request of the operator on 2026-12-07: Studio accepts a new feed type, the podcast. The owner of a music podcast uses it with a grant for the live shows. Later, the owner also uses it to upload chapters and art, VTS entries and new episodes.
 
 The choices of the operator on 2026-12-07:
 
@@ -42,7 +42,9 @@ Facts on 2026-12-07:
 
 ### The Page Of A Podcast
 
-6. The page of a podcast has the tabs and sections of answer A or B of question 1. Each answer has the tab **Live Shows** and a list **Episodes** with the title and the date of each episode. The list has no edit control in phase 1.
+6. The page of a podcast edits the channel fields that a release page edits: title, description, image, website, payments (the value block) and support links. It has the tab **Live Shows** and a list **Episodes** with the title and the date of each episode. The list has no edit control in phase 1 (answer A of question 1).
+
+    Phase 1 is accepted when Studio edits each podcast of the acceptance set: The OnlyBoosts Social Hour, Mutton, Mead & Music and Homegrown Hits. Bowl After Bowl and Plebchain Radio are the later set. A later phase closes their gaps (question 1). The section "Feed Findings" gives the facts of each feed.
 7. The type label is "Podcast". The type dot has the color that musicindex gives to a podcast (item 16).
 
 ### The Live Shows Of A Podcast
@@ -52,9 +54,9 @@ Facts on 2026-12-07:
 
 ### The Catalog, A New Podcast And A Feed With No Medium
 
-10. Answer A or B of question 2 gives the place of a podcast in the Catalog panel and on Overview.
-11. Answer A or B of question 3 tells if "Add feeds" can make a new podcast.
-12. Answer A or B of question 4 tells if the medium menu of ADR 0302 item 62 offers "Podcast (podcast)".
+10. The left panel gets the row "Podcasts" after "Other feeds". It opens a list page of the podcasts. Overview gets a part "Podcasts" after the playlists, with a tile for each podcast. "Other feeds" keeps only the feeds that Studio does not edit (answer A of question 2).
+11. "Add feeds" does not make a new podcast in phase 1. Studio edits a podcast that it finds on a connected file host, or that the user moves to one (ADR 0299) (answer A of question 3).
+12. The medium menu of ADR 0302 item 62 gets the fourth value "Podcast (podcast)". It is the suggested value when no item of the feed has a `podcast:valueTimeSplit` and no `music` link (answer A of question 4).
 
 ### The Later Phases
 
@@ -62,7 +64,7 @@ Facts on 2026-12-07:
 
 ### The Consolidations
 
-14. ADR 0008 and ADR 0303 have three "Changed by" lines. Before this ADR changes them, one consolidation ADR restates each of them with its changes, in the form of ADR 0302 and ADR 0303. ADR 0302 gets a consolidation too with answer A of question 4. A consolidation makes no new decision. The code task of this ADR starts after the consolidations.
+14. ADR 0008, ADR 0302 and ADR 0303 have three "Changed by" lines. Before this ADR changes them, one consolidation ADR restates each of them with its changes, in the form of ADR 0302 and ADR 0303. A consolidation makes no new decision. The code task of this ADR starts after the consolidations.
 
 ### Other Repositories
 
@@ -72,66 +74,54 @@ Facts on 2026-12-07:
     - musicindex-live-publisher: a check that its list of shows does not expect a `music` feed. The protocol does not change (item 9).
 16. musicindex owns the colors of the type dot (musicindex ADR 0032 R-DOT-1) and the screen words of a type. musicindex gives the color and the word of a podcast for the three apps. Until then, Studio uses the dot of a feed with no role.
 
-## Questions To The Operator
+## Answers Of The Operator
 
-### Question 1: What Does The Page Of A Podcast Edit In Phase 1?
+The operator answered on 2026-12-07. The orchestrator session sent the answers.
 
-- **A (Recommended): the channel fields and the live shows.** The page edits what a release page edits on its channel: title, description, image, website, payments (the value block) and support links. It has the tab **Live Shows** and the read-only list **Episodes**.
-    - Good: a live show with no recipients of its own uses the recipients of the channel ("This show uses the release recipients"). With A, the user can correct them in Studio.
-    - Bad: more screens to build and to check in phase 1.
-- **B: only the live shows.** The page shows the channel fields as facts with no edit control. It has the tab **Live Shows** and the list **Episodes**.
-    - Good: the smallest phase 1.
-    - Bad: the user cannot correct the recipients of a live show without the recipients of its own.
+- Question 1: answer A, with an acceptance set. Studio grows step by step to a full podcast feed editor, and music show features come first. The OnlyBoosts Social Hour, Mutton, Mead & Music and Homegrown Hits must be editable in Studio. A later phase finds out if Studio can also edit Bowl After Bowl and Plebchain Radio. Item 6 gives it.
+- Question 2: answer A, the row "Podcasts" and a part on Overview. Item 10 gives it.
+- Question 3: answer A, no new podcast in phase 1. Item 11 gives it.
+- Question 4: answer A, the menu offers "Podcast (podcast)". Item 12 gives it, with the consolidation of ADR 0302 (item 14).
 
-```text
-A                                    B
-PODCAST  The Jam Hour                PODCAST  The Jam Hour
-[Details] [Live Shows] [Payments]    [Live Shows]
-Title        [The Jam Hour     ]     Title        The Jam Hour
-Description  [Songs from ...   ]     Description  Songs from ...
-EPISODES (no edit)                   EPISODES (no edit)
-  Ep 12  The blues   2026-11-30        Ep 12  The blues   2026-11-30
-```
+The drawings of the questions are in the commit of the proposal, `f3aa9f5`.
 
-### Question 2: Where Is A Podcast In The Catalog Panel And On Overview?
+## Feed Findings
 
-- **A (Recommended): its own row "Podcasts".** The left panel gets the row "Podcasts" after "Other feeds". It opens a list page of the podcasts. Overview gets a part "Podcasts" after the playlists, with a tile for each podcast.
-    - Good: a podcast is easy to find, and "Other feeds" keeps its meaning of feeds that Studio does not edit.
-    - Bad: a new row and a new part on Overview.
-- **B: in "Other feeds".** A podcast stays in "Other feeds", but its page opens in the editor.
-    - Good: no new row.
-    - Bad: "Other feeds" then holds feeds that Studio edits and feeds that it does not edit.
+The main session read the five feeds on 2026-12-07. The addresses are from the Podcast Index (PI). The host is from the HTTP headers and the address. A probe test read each file with the core reader, wrote it with no edit, and then wrote it with a changed channel title. The probe is not in the repository.
 
-```text
-A                          B
-Overview                   Overview
-CATALOG                    CATALOG
-  Labels / Artists ...       Labels / Artists ...
-No artist yet              No artist yet
-No curator yet             No curator yet
-Other feeds                Other feeds      <- podcasts here
-Podcasts        <- new
-```
+| Feed | Set | Address | Host | Studio writes the host | `podcast:medium` | Items | Live items |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Homegrown Hits | acceptance | `https://feed.homegrownhits.xyz/feed.xml` (PI 6611624) | Apache on its own domain | Not known | `podcast` | 162 | 1, with no live value |
+| Mutton, Mead & Music | acceptance | `https://mmmusic.show/podcast/feed.xml` (PI 6594523) | Apache on its own domain | Not known | `podcast` | 165 | 1 ended, with a `socket.io` live value |
+| The OnlyBoosts Social Hour | acceptance | `https://serve.podhome.fm/rss/de0bcde8-964b-4d71-9280-85d0ca2682c8` (PI 8125803) | podhome.fm, a podcast hosting company | No | `podcast` | 3 | 0 |
+| Bowl After Bowl | later | `https://feed.bowlafterbowl.com/feed.xml` (PI 946122) | Apache on its own domain | Not known | no tag | 470 | 2, each with a `socket.io` live value |
+| Plebchain Radio | later | `https://feeds.fountain.fm/xRzQd3loNa0ItnvWXcOz` (PI 6414268) | Fountain, a podcast hosting company | No | `podcast` | 183 | 0 |
 
-### Question 3: Can "Add Feeds" Make A New Podcast In Phase 1?
+The channel elements that Studio drops or changes on a write:
 
-- **A (Recommended): no.** Studio edits a podcast that it finds on a connected file host, or that the user moves to one (ADR 0299). New episodes are phase 4.
-    - Good: it follows the operator choice that a podcaster moves the feed first. Stophammer refuses a new podcast with no known song. Thus the index does not show a new empty podcast.
-    - Bad: a person with no podcast cannot start one in Studio.
-- **B: yes, a form "Make the Podcast".** It makes a podcast with a title and no episode. The user then adds live shows.
-    - Good: a podcast with live shows only can start in Studio.
-    - Bad: Stophammer refuses it until the gap of item 15 is closed. Podcast apps show it with no episode.
+- Each of the five feeds reads and writes with no edit to the same bytes. The JSON round trip of the model also gives the same bytes.
+- A changed channel title changes only the title line in each feed. Studio thus drops no channel element and changes no other channel element.
+- A write of the pipeline also sets `lastBuildDate` (ADR 0127) and the generator tag (ADR 0265), by design.
 
-### Question 4: A Feed With No `podcast:medium` Tag
+Other facts:
 
-Many podcast feeds have no `podcast:medium` tag. Studio now asks the user to select a music type for such a feed (ADR 0302 items 58 and 62).
+- Homegrown Hits has 1999 `podcast:valueTimeSplit` entries and 161 chapter files. Its live item gets the warning of ADR 0161 for a missing content link.
+- Mutton, Mead & Music has `podcast:locked` `yes`. The old address on DigitalOcean Spaces gave 502.
+- Bowl After Bowl has no `podcast:medium`. Item 12 gives it the type "Podcast" in one step. One live item is pending on 2026-12-08.
+- "Not known": the HTTP headers do not tell if the owner can give Studio a connector (for example SFTP) to the Apache server. This is an inference from the headers only.
 
-- **A (Recommended): the menu also offers "Podcast (podcast)".** The menu of ADR 0302 item 62 gets a fourth value. It is the suggested value when no item of the feed has a `podcast:valueTimeSplit` and no `music` link.
-    - Good: a podcaster can give a podcast its type in one step, with no wrong type.
-    - Bad: ADR 0302 then also needs a consolidation (item 14).
-- **B: no change of the menu.** A podcast with no tag stays in the medium problem notice. The user adds the tag outside Studio.
-    - Good: ADR 0302 does not change.
-    - Bad: most podcasts on a host have no tag, so most podcasters must edit the file by hand before Studio can open it.
+### Open Point For The Operator
+
+The OnlyBoosts Social Hour is in the acceptance set, but its host is podhome.fm. Studio writes only a file host (item 2, ADR 0299). Thus Studio cannot edit this feed until it is on a file host that Studio writes. The orchestrator said that this is a finding for the operator, not a reason to widen the host choice. These are the options:
+
+- **A (Recommended): the owner moves the feed to a file host (ADR 0299) before the acceptance check of phase 1.** Phase 1 builds no new host. The acceptance check of The OnlyBoosts Social Hour waits for the move.
+    - Good: no change of the operator choice of a file host. The feed has 3 items and no live item, so a move is small.
+    - Bad: the check of this feed depends on the owner.
+- **B: The OnlyBoosts Social Hour moves to the later set.** The acceptance set is then Homegrown Hits and Mutton, Mead & Music.
+    - Good: phase 1 does not wait for an owner.
+    - Bad: phase 1 covers fewer shows than the operator named.
+
+For Homegrown Hits and Mutton, Mead & Music, the owner must give Studio a connector to the server. If an owner cannot do that, the feed has the same open point.
 
 ## Consequences
 
@@ -148,7 +138,9 @@ Mechanical:
 - An API test: a granted change of a podcast live item writes as for an album, with the two live values of ADR 0323.
 - A core test: the release findings do not apply to a podcast, and the checks of a live item apply.
 - A UI test: the view model of a podcast gives the label "Podcast", the tab **Live Shows** and the list **Episodes** with no edit control.
-- A UI test for answer A of question 2: the panel rows and the Overview parts give "Podcasts".
+- A UI test: the panel rows and the Overview parts give "Podcasts" (item 10).
+- A UI test: the medium menu offers "Podcast (podcast)", and suggests it for a feed with no `podcast:valueTimeSplit` and no `music` link (item 12).
+- A core test: each feed of the acceptance set reads and writes with no edit to the same bytes, from a copy in the test data.
 
 Visual, by the main session with screenshots:
 

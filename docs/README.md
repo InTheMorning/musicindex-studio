@@ -672,6 +672,7 @@ This is the index of the project documents. The user guide is in [docs/user-guid
 - [Studio v1 task 309: Messages that the app keeps](tasks/studio-v1-task-309-messages-that-the-app-keeps.md)
 - [Studio v1 task 310: A signer control on the change set Review](tasks/studio-v1-task-310-a-signer-control-on-the-change-set-review.md)
 - [Studio v1 task 311: A Socket.IO and a Music Index live value](tasks/studio-v1-task-311-a-socket-io-and-a-music-index-live-value.md)
+- [Studio v1 task 312: A podcast and its live shows](tasks/studio-v1-task-312-a-podcast-and-its-live-shows.md)
 
 ## Reviews
 

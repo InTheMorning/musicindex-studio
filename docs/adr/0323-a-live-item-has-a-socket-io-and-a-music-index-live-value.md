@@ -7,7 +7,7 @@
 - Technical choices: items 2, 3, 6, 7, 9, 11 and 12 give details that the drawings did not show. They are choices of the main agent session. The operator did not receive them as a question. The operator can change each of them.
 - Changes: [ADR 0303](0303-publisher-feeds-announcements-and-show-grants.md) items 38, 45 and 48. A live item can have more than one `podcast:liveValue`. [ADR 0110](0110-a-connected-app-signs-each-request-with-its-own-key.md) items 23 and 26. The route that removes a live value can name one protocol, and the check of item 26 applies to each value.
 - Uses: [ADR 0173](0173-a-live-show-problem-shows-at-its-field.md) for the place of a warning. [ADR 0161](0161-a-live-item-needs-a-stream-and-a-content-link-is-recommended.md) for the level of a warning.
-- Bar: a change across repositories (Studio, the app client, musicindex-live-publisher, Stophammer and the apps). The feed order is difficult to change after apps read it. Without this record, an agent can put the Music Index value first, and older apps then lose the live value.
+- Bar: crosses repositories (Studio, the app client, musicindex-live-publisher, Stophammer and the apps). The feed order is difficult to change after apps read it. Without this record, an agent can put the Music Index value first, and older apps then lose the live value.
 
 ## Context
 

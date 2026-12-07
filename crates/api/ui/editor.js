@@ -27,7 +27,7 @@ import { refusalView, refusalOfError, noticeViews, blocksWrite, repairRoute, ret
 import { pickFromIndex, remoteItemFromPick, addTrack, hasTrack, removeTrack, trackRow, tracksSummary, remoteFeedFromPick, pickFromCollectionFeed, hasRecommended, addRecommended, removeRecommended, recommendedRow } from './playlist.js';
 import { moveTo, trackMoves, trackArt } from './order.js';
 import { announceSkipLine, announceStatus, announceHint, isWaiting, ANNOUNCE_FOOTER_LABEL } from './announce.js';
-import { npubOf, eventsToSign, signAll, signErrorText, signSummary, signProgressLabel, SignError, remoteSigner, signerChoice } from './signing.js';
+import { npubOf, eventsToSign, signAll, signErrorText, signSummary, signProgressLabel, SignError, remoteSigner, signerChoice, signerNeed } from './signing.js';
 import { SignerConnect } from './signer.js';
 import { progressPercent, sharedTitles, sharedTitleText } from './upload.js';
 import { conflictNotice } from './conflict.js';
@@ -2240,7 +2240,7 @@ function ReviewSheet({ feed, feedId, feedConnectorId, draft, open, mergeRequest 
   const loadRemote = () => api('/signer').then(setRemote, () => setRemote({ state: 'none', pubkey: null }));
   useEffect(() => { if (open && !hasNip07) loadRemote(); }, [open]);
   const choice = signerChoice({ hasNip07, remote, events: toSign });
-  const needsSigner = choice.kind === 'connect' || choice.kind === 'differs' || choice.kind === 'loading';
+  const { needed: needsSigner, label: signerLabel } = signerNeed({ hasNip07, remote, events: toSign });
   const connected = () => { setConnecting(false); loadRemote(); };
   // The artist pages that Review writes with a new release (ADR 0231 items 7
   // to 10). The diff of each page is the diff of its own write.
@@ -2686,7 +2686,7 @@ function ReviewSheet({ feed, feedId, feedConnectorId, draft, open, mergeRequest 
       ${diff && choice.kind === 'differs' && html`<div class="notice error" role="alert"><strong>${signErrorText('signer_key_differs')}</strong></div>`}
       ${diff && needsSigner && choice.kind !== 'loading' && !connecting && html`<div class="actions">
         <button class="button action" type="button" disabled=${busy} onClick=${() => setConnecting(true)}>
-          ${choice.kind === 'differs' ? 'Connect a Different Signer' : 'Connect a Signer'}</button>
+          ${signerLabel}</button>
       </div>`}
       ${diff && connecting && html`<${SignerConnect} onConnected=${connected} onCancel=${() => setConnecting(false)} />`}
       ${showsExamine({ merge, diff, stale }) && html`<div class="actions">

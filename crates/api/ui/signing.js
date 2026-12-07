@@ -21,6 +21,12 @@ export function eventsToSign(diff) {
   return entries.filter((entry) => entry.user_signs).map((entry) => entry.event);
 }
 
+// Collect the events of loaded diffs for feeds that need a write.
+export function changeSetEventsToSign(feedIds, diffs, statuses) {
+  return feedIds.filter((id) => statuses[id]?.state !== 'written')
+    .flatMap((id) => eventsToSign(diffs[id]?.diff));
+}
+
 // Ask the signer to sign each event in sequence. `onProgress(done, total)`
 // is called after each signed event. A signed event must keep the ID of
 // the planned event. If the ID is different, the error code is
@@ -69,6 +75,15 @@ export function signerChoice({ hasNip07, remote, events }) {
   if (remote.state !== 'connected' || !remote.pubkey) return { kind: 'connect' };
   const same = events.every((event) => event.pubkey === remote.pubkey);
   return { kind: same ? 'remote' : 'differs', pubkey: remote.pubkey };
+}
+
+// The two Review pages use the same signer control and button label.
+export function signerNeed(options) {
+  const { kind } = signerChoice(options);
+  return {
+    needed: ['connect', 'differs', 'loading'].includes(kind),
+    label: kind === 'differs' ? 'Connect a Different Signer' : 'Connect a Signer',
+  };
 }
 
 // The view of an answer of `GET /api/v1/signer` while the UI connects a

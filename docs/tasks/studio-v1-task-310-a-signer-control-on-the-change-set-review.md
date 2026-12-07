@@ -2,7 +2,7 @@
 
 Decision: no new rule. This task corrects finding 137 of the [UI findings](../reviews/2026-11-23-ui-findings.md). The Review of a change set can say "Connect a signer first", but it has no signer control. Operator choice (2026-12-07): drawing A. The change set Review shows **Connect a Signer** before the write, as the Review of one feed does. **Write** stays off until a signer is connected.
 
-Status: open. Start it after task 309 is committed, because both tasks change `crates/api/ui/app.js`.
+Status: done. ChatGPT (`gpt-6.1-sol -e medium`) made the change. The operator check with a real signer is open.
 
 ## Base components
 
@@ -51,3 +51,26 @@ Visual, by the main session with the screenshot harness:
 ## Report
 
 The changed files, the tests and their output, and `git status --short`.
+
+## Implementation checks
+
+- The two Review pages use `signerNeed` for the signer control and its label.
+- `changeSetEventsToSign` collects events from loaded diffs and excludes written feeds. The main session changed it to give only the events: `signSummary` counts events, not feeds, and the count of feeds had no other user.
+- The change set Review uses `SignerConnect` and reads the signer state after the connection.
+- `writeChangeSetFeed` has no change. No feed rule was added to the UI (ADR 0065).
+- The component search found the required signer components in the paths above.
+  No matching JavaScript signer component was found in `../musicindex-lib`.
+- The UI tests passed: 1,262 tests, zero failures.
+- `cargo test -p studio-api` passed: 589 unit tests and one integration test, zero failures.
+- The changed UI modules passed syntax checks as `.mjs` copies.
+- The screenshot harness checked the Review with simulated API answers.
+  With no signer, the control shows and **Write** is off.
+  After the connection, the control disappears and **Write** is on.
+  With no signing events, no signer control shows.
+  The `$edges()` checks found no defects.
+  The isolated harness reported HTTP 404 responses for startup resources that it did not serve.
+- Test files and screenshots are in `.studio-dev/task310/`.
+
+Visual, by the operator with a real signer:
+
+- On a change set Review with a feed on a Blossom or relay host and no connected signer, **Connect a Signer** connects the signer, and **Write** then writes each feed.

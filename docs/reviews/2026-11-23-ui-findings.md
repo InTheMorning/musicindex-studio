@@ -1573,7 +1573,7 @@ Built in [task 308](../tasks/studio-v1-task-308-a-locked-vault-opens-the-unlock-
 Observed on 2026-12-07 by an independent code review (ChatGPT `gpt-6-astra -e high`) after finding 136. The main session examined the cited code of each finding. "Confirmed" means that the main session read the cause in the code. "Likely" means that the cited code agrees, but the main session did not follow the full path to the screen.
 
 - **137** (confirmed). The Review of a change set says "Studio found no signer. This write needs your signer. Connect a signer first." (`signing.js`, `no_signer`). That page has no signer control. The Review of one feed has **Connect a Signer** (`editor.js`, near `SignerConnect`), but the change set Review (`app.js`, `controls`) does not. The user cannot write.
-  Operator choice (2026-12-07): drawing A, a **Connect a Signer** row before the write. Task 310.
+  Operator choice (2026-12-07): drawing A, a **Connect a Signer** row before the write. Built in task 310.
 - **138** (confirmed). Find feeds with a private feed address gives "Give this file host a public address in File hosts." (`address_not_public`). The refused address is the feed address that the user typed, not a file host (`routes.rs`, discover route).
 - **139** (likely). A Music Index answer larger than the fixed limit gives "The file is too large. Use a smaller file, or change the limit in Settings." (`too_large`). The user did not give a file, and no setting changes that limit (`musicindex.rs`).
 - **140** (confirmed). The guide section "Write to the file host" says "Select **Write to the File Host**." For a host of the kind `manual`, the button is **Upload by Hand…** (`editor.js`). No guide page names that button.

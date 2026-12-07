@@ -64,7 +64,7 @@ import {
 import { pageActions, headMenuItems, tabRowMenuItems, catalogReview,
   pageDropRows, pageDropDecision, topDropChanges, leaveAllBody, previewPath, startSelection, pageChangeBody } from './movepages.js';
 import {
-  eventsToSign, signErrorText,
+  eventsToSign, changeSetEventsToSign, signerChoice, signerNeed, signSummary, signErrorText,
   npubOf, addressLines, linesText, invalidConfigField, blossomDefaultName, siteAddress, siteNameFromGuid, isNsec,
 } from './signing.js';
 import { onTreeKey } from './listkeys.js';
@@ -3792,6 +3792,12 @@ function ChangeSetPage({ id, go, onChanged, feeds, connectors, catalogUndo, retu
   const [statuses, setStatuses] = useState({});
   const [openId, setOpenId] = useState(null);
   const [diffs, setDiffs] = useState({});
+  const [remote, setRemote] = useState(null);
+  const [connecting, setConnecting] = useState(false);
+  const hasNip07 = !!window.nostr;
+  const loadRemote = () => api('/signer').then(setRemote, () => setRemote({ state: 'none', pubkey: null }));
+  useEffect(() => { if (!hasNip07) loadRemote(); }, [id]);
+  const connected = () => { setConnecting(false); if (!hasNip07) loadRemote(); };
   const [proposalAnswer, setProposalAnswer] = useState(null);
   const [guidTexts, setGuidTexts] = useState({});
   const [writing, setWriting] = useState(false);
@@ -3854,6 +3860,9 @@ function ChangeSetPage({ id, go, onChanged, feeds, connectors, catalogUndo, retu
     <span class="label">${row.title}</span>${row.placeChanges.map((change) => html`<span class="summary">${change}</span>`)}
   </span></div>`;
   const order = set ? writableIds(set) : [];
+  const toSign = changeSetEventsToSign(order, diffs, statuses);
+  const choice = signerChoice({ hasNip07, remote, events: toSign });
+  const { needed: needsSigner, label: signerLabel } = signerNeed({ hasNip07, remote, events: toSign });
   // The address panel and the People panel of the review (ADR 0245 items 5
   // to 7 and 11 to 13). A change of `reviewTick` reads the findings again.
   const [reviewTick, setReviewTick] = useState(0);
@@ -3946,7 +3955,7 @@ function ChangeSetPage({ id, go, onChanged, feeds, connectors, catalogUndo, retu
     return Boolean(shown && shown.diff && shown.diff.guid_change && !guidChangeView(shown.diff.guid_change, guidTexts[feedId] || '').confirmed);
   });
   const controls = set && html`<div class="draft-toolbar"><button class="button destructive" type="button" disabled=${writing || busy} onClick=${discard}>Discard</button>
-      ${(pendingWrite || catalog) && html`<button class="button primary" type="button" disabled=${writing || busy || addressBlocked || guidBlocked || !pendingWrite} onClick=${writeAll}>
+      ${(pendingWrite || catalog) && html`<button class="button primary" type="button" disabled=${writing || busy || addressBlocked || guidBlocked || needsSigner || !pendingWrite} onClick=${writeAll}>
         ${writing ? 'Writing…' : catalog ? 'Write' : writeLabel(pending)}</button>`}</div>`;
   return html`<div><${Bar}><span class="bar-title">Review the changes</span>
     ${catalog && catalogUndo?.canUndo && html`<${UndoButtons} hideRedo=${true} canUndo=${catalogUndo.canUndo} canRedo=${false} undo=${catalogUndo.undo} redo=${() => {}} />`}
@@ -4012,6 +4021,14 @@ function ChangeSetPage({ id, go, onChanged, feeds, connectors, catalogUndo, retu
         html`<${IndexWarning} key=${`warning-${feed.feed_id}`} reason=${shown?.diff ? shown.diff.index_warning : feed.index_warning} title=${feed.title} />`, openFeed];
       })}</div></section>
       ${catalog && controls}
+      ${needsSigner && choice.kind !== 'loading' && html`
+        <p class="hint" role="status">${signSummary(toSign.length)}</p>
+        ${choice.kind === 'differs' && html`<div class="notice error" role="alert"><strong>${signErrorText('signer_key_differs')}</strong></div>`}
+        ${connecting
+          ? html`<${SignerConnect} onConnected=${connected} onCancel=${() => setConnecting(false)} />`
+          : html`<div class="actions"><button class="button action" type="button" disabled=${writing || busy}
+              onClick=${() => setConnecting(true)}>${signerLabel}</button></div>`}
+      `}
       ${addressBlocked && html`<p class="hint" role="status">${findings.address.write}</p>`}
       <${ReviewCorrectSheet} target=${correcting} feeds=${feeds} onApplied=${() => findings.act(readAgain)} onClose=${() => setCorrecting(null)} />
       ${manualUpload && html`<${ManualUploadSheet} feedId=${manualUpload.feedId} hostName=${manualUpload.hostName} diff=${manualUpload.diff}

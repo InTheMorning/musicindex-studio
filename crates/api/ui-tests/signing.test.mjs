@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  eventsToSign, signAll, signErrorText, signSummary, signProgressLabel,
+  eventsToSign, changeSetEventsToSign, signerNeed, signAll, signErrorText, signSummary, signProgressLabel,
   addressLines, invalidConfigField, blossomDefaultName, npubOf, siteAddress,
   siteNameFromGuid, isNsec,
 } from '../ui/signing.js';
@@ -147,4 +147,28 @@ test('signerView reads the answer of the signer route', () => {
 test('the texts of the NIP-46 signer step', () => {
   assert.match(signErrorText('signer_key_differs'), /different key/);
   assert.notEqual(signErrorText('signer_timeout'), null);
+});
+
+test('signerNeed gives the control state and label for each signer choice', () => {
+  const events = [ev('e1')];
+  const cases = [
+    [false, null, events, true, 'Connect a Signer'],
+    [false, { state: 'none' }, events, true, 'Connect a Signer'],
+    [false, { state: 'connected', pubkey: 'b'.repeat(64) }, events, true, 'Connect a Different Signer'],
+    [false, { state: 'connected', pubkey: events[0].pubkey }, events, false, 'Connect a Signer'],
+    [true, null, events, false, 'Connect a Signer'],
+    [false, null, [], false, 'Connect a Signer'],
+  ];
+  for (const [hasNip07, remote, events, needed, label] of cases) {
+    assert.deepEqual(signerNeed({ hasNip07, remote, events }), { needed, label });
+  }
+});
+
+test('change set signing excludes written feeds and missing diffs', () => {
+  const diffs = { 1: { diff }, 2: { diff }, 4: { error: new Error('unavailable') },
+    5: { diff: { events: [{ user_signs: false, event: ev('vault') }] } }, 6: { diff } };
+  const statuses = { 2: { state: 'written' }, 6: { state: 'failed' } };
+  assert.deepEqual(changeSetEventsToSign([1, 2, 3, 4, 5, 6], diffs, statuses),
+    [ev('e1'), ev('e3'), ev('e1'), ev('e3')]);
+  assert.deepEqual(changeSetEventsToSign([], {}, {}), []);
 });

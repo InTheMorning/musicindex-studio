@@ -1567,3 +1567,22 @@ Cause, from the code: `secret_of` in `crates/core/src/connector.rs` gives `Conne
 Recommendation: defect. A locked vault gives 423 `vault_locked`, so the unlock sheet opens and the request runs again after the unlock. A test covers the save of a host with a secret while the vault is locked.
 
 Built in [task 308](../tasks/studio-v1-task-308-a-locked-vault-opens-the-unlock-sheet.md).
+
+### Findings 137 to 148: messages and guide sentences that the app does not keep
+
+Observed on 2026-12-07 by an independent code review (ChatGPT `gpt-6-astra -e high`) after finding 136. The main session examined the cited code of each finding. "Confirmed" means that the main session read the cause in the code. "Likely" means that the cited code agrees, but the main session did not follow the full path to the screen.
+
+- **137** (confirmed). The Review of a change set says "Studio found no signer. This write needs your signer. Connect a signer first." (`signing.js`, `no_signer`). That page has no signer control. The Review of one feed has **Connect a Signer** (`editor.js`, near `SignerConnect`), but the change set Review (`app.js`, `controls`) does not. The user cannot write.
+- **138** (confirmed). Find feeds with a private feed address gives "Give this file host a public address in File hosts." (`address_not_public`). The refused address is the feed address that the user typed, not a file host (`routes.rs`, discover route).
+- **139** (likely). A Music Index answer larger than the fixed limit gives "The file is too large. Use a smaller file, or change the limit in Settings." (`too_large`). The user did not give a file, and no setting changes that limit (`musicindex.rs`).
+- **140** (confirmed). The guide section "Write to the file host" says "Select **Write to the File Host**." For a host of the kind `manual`, the button is **Upload by Hand…** (`editor.js`). No guide page names that button.
+- **141** (confirmed). An SFTP folder with no write permission gives "The server refused the login." `FX_PERMISSION_DENIED` maps to `Unauthorized` (`sftp_wire.rs`), and the login was correct.
+- **142** (likely). A written file with the wrong size on the host gives "Check the internet connection of this computer, then try again." (`not_reachable`). The size check in `pipeline.rs` read the host, so the connection operates.
+- **143** (confirmed). A download with too little free disk space gives "The file is too large. Use a smaller file, or change the limit in Settings." `DownloadErrorKind::NoSpace` and `TooLarge` share the code `download_limit` (`error.rs`).
+- **144** (confirmed). **Add to All Releases** on a block whose recipients all have the split 0 says "Each split of the value block is a fee." `Cause::OnlyFees` is given for each block with a split sum of 0 (`change_set.rs`).
+- **145** (confirmed). An HTTP error answer from Music Index gives "Check the internet connection of this computer, then try again." (`network`). `WebErrorKind::Status` falls into the code `network` (`error.rs`). On a server, the request also comes from the server, not from "this computer".
+- **146** (likely). A signer refusal after linked releases are written says "Your signer did not sign. Studio wrote nothing." `writeInOrder` writes the releases before the page (`writeresult.js`).
+- **147** (likely). The guide says that after a repair button in Review "The diff shows only that one change." The repair changes the draft, and the diff compares the full draft with its base, so the earlier edits stay in the diff.
+- **148** (confirmed). The guide `first-steps.md` says that a new label page shows three rows, with **Find an artist that is online**. `FIRST_STEPS.label` in `welcome.js` has only two rows.
+
+Recommendation: defects. 137 needs a control, so show drawings first. The others are text corrections, or one error code that becomes two codes.

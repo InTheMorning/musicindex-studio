@@ -202,6 +202,7 @@ This is the index of the project documents. The user guide is in [docs/user-guid
 - [ADR 0281: A track page has tabs, and the profile of a person holds its values](adr/0281-a-track-page-has-tabs-and-the-profile-of-a-person-holds-its-values.md)
 - [ADR 0321: Catalog and Overview](adr/0321-catalog-and-overview.md)
 - [ADR 0322: Deep folders, feeds with the same GUID, releases for an artist page and a closed node](adr/0322-deep-folders-same-guid-feeds-releases-for-an-artist-page-and-a-closed-node.md)
+- [ADR 0323: A live item has a Socket.IO and a Music Index live value](adr/0323-a-live-item-has-a-socket-io-and-a-music-index-live-value.md)
 - [ADR 0299: Feed moves and retirement](adr/0299-feed-moves-and-retirement.md)
 - [ADR 0300: The retire rows, the section "Retire and remove" and the file list of a delete](adr/0300-the-retire-rows-the-section-retire-and-remove-and-the-file-list-of-a-delete.md)
 - [ADR 0285: A release that was never written is discarded](adr/0285-a-release-that-was-never-written-is-discarded.md)
@@ -669,6 +670,7 @@ This is the index of the project documents. The user guide is in [docs/user-guid
 - [Studio v1 task 308: A locked vault opens the unlock sheet](tasks/studio-v1-task-308-a-locked-vault-opens-the-unlock-sheet.md)
 - [Studio v1 task 309: Messages that the app keeps](tasks/studio-v1-task-309-messages-that-the-app-keeps.md)
 - [Studio v1 task 310: A signer control on the change set Review](tasks/studio-v1-task-310-a-signer-control-on-the-change-set-review.md)
+- [Studio v1 task 311: A Socket.IO and a Music Index live value](tasks/studio-v1-task-311-a-socket-io-and-a-music-index-live-value.md)
 
 ## Reviews
 

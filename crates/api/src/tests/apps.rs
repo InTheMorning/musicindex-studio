@@ -896,6 +896,10 @@ async fn a_granted_live_value_on_another_origin_with_http_or_a_wrong_protocol_gi
             "wss://other.example/value".to_owned(),
             "socket.io".to_owned(),
         ),
+        (
+            "wss://other.example/music".to_owned(),
+            "musicindex".to_owned(),
+        ),
         ("ws://example.com/value".to_owned(), "socket.io".to_owned()),
         (
             "wss://example.com/value".to_owned(),
@@ -933,7 +937,7 @@ async fn a_granted_live_value_on_another_origin_with_http_or_a_wrong_protocol_gi
         .iter()
         .map(|w| w["cause"].as_str().unwrap())
         .collect();
-    assert_eq!(causes, ["live_value_invalid"; 6]);
+    assert_eq!(causes, ["live_value_invalid"; 7]);
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -1470,4 +1474,57 @@ fn no_log_line_of_the_app_routes_holds_a_body_a_header_a_pairing_text_or_a_key()
             "ADR 0110 item 17: the routes of the connected apps must not log ({macro_name}). Return an error code and write nothing to a log."
         );
     }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_granted_live_value_changes_one_protocol_and_delete_can_remove_each() {
+    let live = live_app().await;
+    let id = set_up(&live.app).await;
+    let (client, app_id, _) = paired(&live, "Show tool").await;
+    let read = live.app.feeds.path().join("album.xml");
+    granted_show(&live.app, id, app_id, &|| {
+        std::fs::read_to_string(&read).unwrap()
+    })
+    .await;
+    let grant_id = on(&client, Client::shows).await.unwrap()[0].grant_id;
+    for protocol in ["musicindex", "socket.io"] {
+        on(&client, move |c| {
+            c.set_live_value(grant_id, &format!("wss://example.com/{protocol}"), protocol)
+        })
+        .await
+        .unwrap();
+    }
+    on(&client, move |c| {
+        c.set_live_value(grant_id, "wss://example.com/new", "musicindex")
+    })
+    .await
+    .unwrap();
+    let shows = on(&client, Client::shows).await.unwrap();
+    assert_eq!(shows[0].live_value.as_ref().unwrap().protocol, "socket.io");
+    assert_eq!(shows[0].live_values.len(), 2);
+    assert_eq!(shows[0].live_values[1].protocol, "musicindex");
+    assert_eq!(shows[0].live_values[1].uri, "wss://example.com/new");
+    let xml = album_xml(&live);
+    assert!(
+        xml.find("protocol=\"socket.io\"").unwrap() < xml.find("protocol=\"musicindex\"").unwrap()
+    );
+    let result = on(&client, move |c| {
+        c.remove_live_value_of(grant_id, "musicindex")
+    })
+    .await
+    .unwrap();
+    assert_eq!(result.live_values.len(), 1);
+    assert_eq!(result.live_values[0].protocol, "socket.io");
+    assert!(!album_xml(&live).contains("musicindex"));
+    on(&client, move |c| {
+        c.set_live_value(grant_id, "wss://example.com/music", "musicindex")
+    })
+    .await
+    .unwrap();
+    let result = on(&client, move |c| c.remove_live_value(grant_id))
+        .await
+        .unwrap();
+    assert!(result.live_value.is_none());
+    assert_eq!(result.live_values, []);
+    assert!(!album_xml(&live).contains("liveValue"));
 }

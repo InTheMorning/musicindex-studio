@@ -67,8 +67,8 @@ pub enum LiveProblemLevel {
 pub struct LiveProblem {
     /// The `guid` of the live item. It is empty when the item has none.
     pub guid: String,
-    /// The field with the problem: `start`, `end`, `stream`, `contentLink`
-    /// or `status`.
+    /// The field with the problem: `start`, `end`, `stream`, `contentLink`,
+    /// `socket.io` or `status`.
     pub field: String,
     /// Whether the problem stops the write.
     pub level: LiveProblemLevel,
@@ -237,6 +237,33 @@ pub fn check_granted_live_value(uri: &str, protocol: &str, origin: &str) -> Resu
     Ok(())
 }
 
+/// Set the first live value with this protocol, or add a new value.
+pub fn set_live_value(item: &mut LiveItem, protocol: &str, uri: &str) {
+    if let Some(entry) = item
+        .live_values
+        .iter_mut()
+        .find(|entry| entry.protocol.as_deref() == Some(protocol))
+    {
+        entry.uri = Some(uri.to_owned());
+    } else {
+        item.live_values.push(Entry::new(crate::feed::LiveValue {
+            uri: Some(uri.to_owned()),
+            protocol: Some(protocol.to_owned()),
+        }));
+    }
+}
+
+/// Remove the first live value with this protocol.
+pub fn remove_live_value(item: &mut LiveItem, protocol: Option<&str>) {
+    if let Some(index) = item
+        .live_values
+        .iter()
+        .position(|entry| entry.protocol.as_deref() == protocol)
+    {
+        item.live_values.remove(index);
+    }
+}
+
 /// Check the live value of each live item of a feed with
 /// [`check_live_value`].
 ///
@@ -245,7 +272,7 @@ pub fn check_granted_live_value(uri: &str, protocol: &str, origin: &str) -> Resu
 /// Gives the first error of [`check_live_value`].
 pub fn check_live_values(feed: &Feed) -> Result<(), LiveError> {
     for Entry { value: live, .. } in &feed.live_items {
-        if let Some(value) = &live.live_value {
+        for value in &live.live_values {
             check_live_value(
                 value.uri.as_deref().unwrap_or_default(),
                 value.protocol.as_deref().unwrap_or_default(),
@@ -419,6 +446,16 @@ pub fn stream_types_agree(left: &str, right: &str) -> bool {
     filled_stream_type(left).eq_ignore_ascii_case(&filled_stream_type(right))
 }
 
+fn socket_io_warning(live: &LiveItem) -> Option<&'static str> {
+    let has_protocol = |protocol| {
+        live.live_values
+            .iter()
+            .any(|entry| entry.protocol.as_deref() == Some(protocol))
+    };
+    (has_protocol("musicindex") && !has_protocol("socket.io"))
+        .then_some("Podcasting 2.0 apps use only the Socket.IO address. Add it too.")
+}
+
 /// Give the problems of the live items of a feed.
 #[must_use]
 pub fn problems(feed: &Feed) -> Vec<LiveProblem> {
@@ -430,10 +467,9 @@ pub fn problems(feed: &Feed) -> Vec<LiveProblem> {
             i64::try_from(duration.as_secs()).unwrap_or(i64::MAX)
         });
     for Entry { value: live, .. } in &feed.live_items {
-        let guid = live.item.guid.clone().unwrap_or_default();
         let mut add = |level: LiveProblemLevel, field: &str, text: &str| {
             found.push(LiveProblem {
-                guid: guid.clone(),
+                guid: live.item.guid.clone().unwrap_or_default(),
                 field: field.to_owned(),
                 level,
                 text: text.to_owned(),
@@ -441,6 +477,9 @@ pub fn problems(feed: &Feed) -> Vec<LiveProblem> {
                 server_type_label: None,
             });
         };
+        if let Some(text) = socket_io_warning(live) {
+            add(Warning, "socket.io", text);
+        }
         // A blank start is the same as no start, because the editor can
         // send an empty text.
         if live.start.as_deref().is_none_or(|s| s.trim().is_empty()) {

@@ -2,7 +2,7 @@
 
 Decision: [ADR 0323](../adr/0323-a-live-item-has-a-socket-io-and-a-music-index-live-value.md). Read it first. It owns each rule of this task.
 
-Status: open.
+Status: done. ChatGPT (`gpt-6.1-sol -e medium`) made the change. The main session examined the diff, ran the checks and examined the screenshots.
 
 ## Base components
 
@@ -64,3 +64,11 @@ Visual, by the main session with screenshots:
 ## Report
 
 The changed files, the method of change 2, the place of the sort of change 3, the test names and their output, and `git status --short`.
+
+## Implementation checks
+
+- Change 2: a serde `alias` and a function that reads the old `live_value` object, or null, as a list with zero or one entry. The core test `old_draft_live_value_json_loads_as_one_list_entry` loads the old shape.
+- Change 3: the sort is in `LiveItem::write_fields` in `crates/core/src/feed.rs`. Each model to XML sync uses it. The sort is stable.
+- The live show page saves a live value through the draft route `PUT /feeds/{id}/live-items/{guid}/live-value`. The route uses the core functions of change 4. Review waits until a change of this route is saved.
+- The main session ran `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace` and the UI tests: all passed, with 1,264 UI tests.
+- Screenshots of a served Studio are in `.studio-dev/task311/shots/`. At 1280 px and 390 px, the section "Live value" shows **Socket.IO address**, **Music Index address**, the warning at the Socket.IO field, and an `sse` row with **Remove**. The warning goes away after a Socket.IO address is added. `$edges()` found no defects.

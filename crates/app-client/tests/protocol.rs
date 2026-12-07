@@ -432,3 +432,27 @@ fn a_key_file_has_mode_0600_in_a_folder_with_mode_0700() {
         Err(Error::Signer(_))
     ));
 }
+
+#[test]
+fn remove_live_value_body_has_a_protocol_only_when_given() {
+    let server = studio(Arc::new(AtomicI64::new(0)));
+    let client = app(&server);
+    client.remove_live_value_of(5, "musicindex").unwrap();
+    client.remove_live_value(5).unwrap();
+    let requests = server.requests();
+    let deletes: Vec<_> = requests
+        .iter()
+        .filter(|request| request.method == "DELETE")
+        .collect();
+    assert_eq!(deletes.len(), 2);
+    assert_eq!(deletes[0].json()["protocol"], "musicindex");
+    assert!(
+        !deletes[1]
+            .json()
+            .as_object()
+            .unwrap()
+            .contains_key("protocol")
+    );
+    assert_eq!(deletes[0].json()["grant_key"], GRANT_KEY);
+    assert_eq!(deletes[1].json()["grant_key"], GRANT_KEY);
+}

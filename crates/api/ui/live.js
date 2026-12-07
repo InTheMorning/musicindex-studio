@@ -2,8 +2,8 @@
 // browser state. The Node tests in `ui-tests/live.test.mjs` examine it.
 //
 // An entry of `live_items` in the draft model has `status`, `start`, `end`,
-// `item` (the fields of an item, such as `title` and `guid`), `live_value`
-// (`uri` and `protocol`, or null), `content_links` (each with `href` and
+// `item` (the fields of an item, such as `title` and `guid`), `live_values`
+// (each with `uri` and `protocol`), `content_links` (each with `href` and
 // `label`) and the entry key `_cid`.
 
 // The key of a live item: its GUID, or its client ID when it has no GUID.
@@ -199,7 +199,7 @@ export function grantBoxState(feedHostSigner) {
 // item 2): `show`, `stream`, `links` or `status`. The page of a show has the
 // Stream section for each status, because a live show has no recording
 // (ADR 0308 items 3 and 4).
-const PROBLEM_GROUPS = { start: 'show', end: 'show', stream: 'stream', contentLink: 'links' };
+const PROBLEM_GROUPS = { start: 'show', end: 'show', stream: 'stream', contentLink: 'links', 'socket.io': 'live-value' };
 export function problemGroup(problem) {
   return PROBLEM_GROUPS[problem.field] || 'status';
 }
@@ -266,4 +266,35 @@ export function hasBadAddress(bad, path) {
 export function checkTypeWarning(result, selected) {
   if (!selected || !result || !result.type_warning || !result.fill_type) return null;
   return { text: result.type_warning, fillType: result.fill_type, fillLabel: result.fill_label || result.fill_type };
+}
+
+
+// The core gives the warning. This function selects its field.
+export function liveValueView(live, problems = []) {
+  const values = live.live_values || [];
+  return {
+    fields: [
+      { protocol: 'socket.io', label: 'Socket.IO address' },
+      { protocol: 'musicindex', label: 'Music Index address' },
+    ].map((field) => ({
+      ...field,
+      uri: values.find((value) => value.protocol === field.protocol)?.uri || '',
+      warning: problems.find((problem) => problem.guid === live.item.guid
+        && problem.field === field.protocol)?.text || null,
+    })),
+    rows: values.filter((value) => !['socket.io', 'musicindex'].includes(value.protocol)),
+  };
+}
+
+// Keep the server sequence and keys after a save, with the client IDs.
+export function savedLiveValues(local = [], saved = [], sent = local) {
+  const content = (value) => [value.uri, value.protocol];
+  if (JSON.stringify(local.map(content)) !== JSON.stringify(sent.map(content))) return local;
+  const remaining = [...local];
+  return saved.map((value) => {
+    const index = remaining.findIndex((old) => old.uri === value.uri && old.protocol === value.protocol);
+    if (index < 0) return value;
+    const [old] = remaining.splice(index, 1);
+    return { ...value, _cid: old._cid };
+  });
 }

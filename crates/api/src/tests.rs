@@ -13679,7 +13679,7 @@ async fn the_core_refuses_a_long_or_control_live_value_in_a_draft_save() {
     assert_eq!(status, StatusCode::OK, "{draft}");
     let long = "a".repeat(2049);
     let mut model = draft["model"].clone();
-    model["live_items"][0]["live_value"] = json!({ "uri": long, "protocol": "socket.io" });
+    model["live_items"][0]["live_values"] = json!([{ "uri": long, "protocol": "socket.io" }]);
     let (status, body) = call(
         &app,
         "PUT",
@@ -24752,5 +24752,81 @@ async fn artist_releases_keeps_hosted_link_without_starting_a_draft() {
             .unwrap()
             .is_none(),
         "{message}"
+    );
+}
+
+#[tokio::test]
+async fn live_value_draft_route_edits_one_protocol_and_returns_the_socket_io_warning() {
+    let app = app();
+    let id = set_up(&app).await;
+    let (_, draft) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/feeds/{id}/live-items"),
+        Some(json!({ "title": "Show", "start": "2099-11-01T10:00:00Z" })),
+    )
+    .await;
+    let guid = draft["model"]["live_items"][0]["item"]["guid"]
+        .as_str()
+        .unwrap();
+    let route = format!("/api/v1/feeds/{id}/live-items/{guid}/live-value");
+    for protocol in ["socket.io", "musicindex", "sse"] {
+        let (status, answer) = call(
+            &app,
+            "PUT",
+            &route,
+            Some(json!({ "protocol": protocol, "uri": format!("https://example.com/{protocol}") })),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{answer}");
+    }
+    let (status, answer) = call(
+        &app,
+        "PUT",
+        &route,
+        Some(json!({ "protocol": "musicindex", "uri": "https://example.com/new" })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{answer}");
+    let values = answer["model"]["live_items"][0]["live_values"]
+        .as_array()
+        .unwrap();
+    assert_eq!(values.len(), 3);
+    assert_eq!(values[0]["protocol"], "socket.io");
+    assert_eq!(values[1]["uri"], "https://example.com/new");
+    assert_eq!(values[2]["protocol"], "sse");
+    let (status, answer) = call(
+        &app,
+        "PUT",
+        &route,
+        Some(json!({ "protocol": "socket.io", "uri": "" })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{answer}");
+    let values = answer["model"]["live_items"][0]["live_values"]
+        .as_array()
+        .unwrap();
+    assert_eq!(values.len(), 2);
+    assert_eq!(values[0]["protocol"], "musicindex");
+    assert!(
+        answer["live_problems"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|problem| problem["field"] == "socket.io" && problem["level"] == "warning")
+    );
+    let (_, answer) = call(
+        &app,
+        "PUT",
+        &route,
+        Some(json!({ "protocol": "sse", "uri": null })),
+    )
+    .await;
+    assert_eq!(
+        answer["model"]["live_items"][0]["live_values"]
+            .as_array()
+            .unwrap()
+            .len(),
+        1
     );
 }

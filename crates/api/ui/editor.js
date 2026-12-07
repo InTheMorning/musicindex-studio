@@ -16,7 +16,7 @@ import { withCids, STATUS, clearHistories } from './draft.js';
 import { roleSummary } from './roles.js';
 import { feedKind, mediumKind, toolbarStatus, statusInHead, showsChangeSet, ROLES, FIRST_CLASS_ROLES, roleWord, roleHint, keptRoleFolds, relLabel, linkRoleChoices, roleChoice, toggleRole, trackKey, isTrack, isPublisher, isPlaylist, isReadOnly, reviewHost, moveNote, byName, newFeedView, pageLevel, pagePath, publisherGroups, entryFeed, isReleaseEntry, moveRelease, moveTarget, pageStateView, unlinkedReleases, addReleasesSheet } from './shell.js';
 import { MenuControl } from './menu.js';
-import { isLiveItem, liveKey, liveDot, nextAction, showSummary, statusLabel, grantActive, grantSummary, grantWriteText, grantBoxState, hostUsesSigner, OTHER_TYPE, typeIsSelected, typeMenuState, filledType, checkLine, checkTypeWarning, hasBadAddress, problemGroup, setLiveStreamType, viewAfterLiveGone, withoutLive } from './live.js';
+import { isLiveItem, liveKey, liveDot, nextAction, showSummary, statusLabel, grantActive, grantSummary, grantWriteText, grantBoxState, hostUsesSigner, OTHER_TYPE, typeIsSelected, typeMenuState, filledType, checkLine, checkTypeWarning, hasBadAddress, problemGroup, setLiveStreamType, viewAfterLiveGone, withoutLive, liveValueView } from './live.js';
 import { grantControl, draftBlockedNotice } from './apps.js';
 import { checkRows, unreadableRows, hasShowGrant, checkTexts, pageRefusalView, indexWarningView, refusalPageCandidates, linkedRefusalView, NEW_PAGE_CHOICE, guidChangeView, repairAddresses, wrongAddressSet, COPY_SHEET_TEXT, WAYS_SHEET_TEXT, proposalsPanelView, durationRow, durationReadText, pubDateRow, withDurations } from './feedcheck.js';
 import { plainAddress } from './media.js';
@@ -4707,6 +4707,17 @@ function LiveShowsPage({ feed, model, go, onAdding }) {
   </section>`;
 }
 
+function LiveValueField({ id, value, busy, onChange }) {
+  const [text, setText] = useState(value.uri);
+  useEffect(() => setText(value.uri), [value.uri]);
+  return html`<${Field} id=${id} label=${value.label} value=${text}
+    onInput=${(event) => setText(event.target.value)}
+    onBlur=${() => { if (text !== value.uri) onChange(optional(text)); }}
+    readOnly=${busy} aria-describedby=${value.warning ? `${id}-warning` : undefined}>
+    ${value.warning && html`<p id=${`${id}-warning`} class="live-line field-warning">${value.warning}</p>`}
+  <//>`;
+}
+
 function LivePage({ feed, model, update, bad, liveIndex, draft, go }) {
   const lives = model.live_items;
   const live = lives[liveIndex];
@@ -4785,11 +4796,11 @@ function LivePage({ feed, model, update, bad, liveIndex, draft, go }) {
   };
   const typeMenu = typeMenuState(stream.media_type, draft.streamTypes || [], otherPicked);
   const checkResult = check && checkLine(check.result, check.at);
-  const value = live.live_value || { uri: null, protocol: null };
-  const valueField = (name) => (text) => {
-    const next = set(value, name, text);
-    field('live_value')(next.uri === null && next.protocol === null ? null : next);
-  };
+  const liveValues = liveValueView(live, draft.liveProblems || []);
+  const changeValue = (protocol, uri) => action.run(() => draft.changeSaved(() =>
+    api(`/feeds/${feed.id}/live-items/${encodeURIComponent(live.item.guid)}/live-value`, {
+      method: 'PUT', body: { protocol, uri },
+    })));
   const links = live.content_links;
   const next = nextAction(live.status);
   const problems = (draft.liveProblems || []).filter((p) => p.guid === live.item.guid);
@@ -4924,10 +4935,15 @@ function LivePage({ feed, model, update, bad, liveIndex, draft, go }) {
 
     <section class="page-section"><h2>Live value</h2>
       <div class="group">
-        <${TextField} id=${`${id}-value-uri`} label="Live value address" value=${value.uri} onChange=${valueField('uri')} />
-        <${TextField} id=${`${id}-value-protocol`} label="Live value protocol" value=${value.protocol} onChange=${valueField('protocol')} />
-        ${live.live_value && html`<div class="actions"><button class="button destructive" type="button"
-          onClick=${() => field('live_value')(null)}>Remove the Live Value</button></div>`}
+        ${liveValues.fields.map((value) => html`<${LiveValueField} key=${value.protocol}
+          id=${`${id}-value-${value.protocol}`} value=${value} busy=${action.busy}
+          onChange=${(uri) => changeValue(value.protocol, uri)} />`)}
+        ${liveValues.rows.map((value, index) => html`<div class="link-row" key=${value.key ?? index}>
+          <span class="label">${value.protocol || 'No protocol'}</span>
+          <span class="summary" data-fit-allow-break>${value.uri || 'No address'}</span>
+          <button class="button destructive" type="button" disabled=${action.busy}
+            onClick=${() => changeValue(value.protocol, null)}>Remove</button>
+        </div>`)}
       </div>
     </section>
 

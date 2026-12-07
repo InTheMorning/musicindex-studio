@@ -38,9 +38,15 @@ Studio opens the page of the show. The tab **Live Shows** lists the show with it
 | Show | **Title**, **Description**, **Start time**, **End time** and **Image address**. Select **Choose…** to pick an image file. |
 | Stream | **Stream address**, **Stream type** and **Check Stream**. It shows for each status. |
 | Content links | **Add a content link**. Each link has **Link address** and **Link text**. |
-| Live value | **Live value address** and **Live value protocol**. Select **Remove the Live Value** to remove it. |
+| Live value | **Socket.IO address** and **Music Index address**. Remove the text from a field to remove its value. |
 | Payments | Recipients for this show. |
 | More | **Identity** shows the show GUID. |
+
+Studio writes the Socket.IO value first, then the Music Index value.
+Other protocols follow in their draft sequence.
+Each other protocol has a row with its address and **Remove**.
+A Music Index value without a Socket.IO value shows a warning at **Socket.IO address**.
+Podcasting 2.0 apps use only the Socket.IO address.
 
 A show needs a start time and a stream.
 The stream needs a **Stream address** and a **Stream type**.

@@ -7,6 +7,7 @@ import { withSavedCover } from './cover.js';
 import { makeHistory, focusedField, isOperationStep, positions, rekey, keysOf, restoreKeys, carryCids, carryCidsByContent, clearHistories as clearHistoryMap } from './undohistory.js';
 import { changedPlacesWithCids, proposalsWithCids } from './people.js';
 import { indexedPath } from './changemark.js';
+import { savedLiveValues } from './live.js';
 
 const histories = new Map();
 
@@ -75,6 +76,12 @@ export function copyServerFields(local, saved, found, sent = null) {
   return {
     ...local,
     ...(sent && local.op3 === sent.op3 ? { op3: saved.op3 } : {}),
+    live_items: (local.live_items || []).map((live) => {
+      const index = found.get(live._cid);
+      const from = index === undefined ? null : saved.live_items?.[index];
+      const before = sent?.live_items?.find((entry) => entry._cid === live._cid);
+      return from ? { ...live, live_values: savedLiveValues(live.live_values, withCids(from.live_values), before?.live_values) } : live;
+    }),
     items: local.items.map((item) => {
       const index = found.get(item._cid);
       const from = index === undefined ? null : saved.items[index];
@@ -152,6 +159,7 @@ export function useDraft(feedId) {
   const [error, setError] = useState(null);
   // The number of user edits. After an edit, a diff is not current.
   const [edits, setEdits] = useState(0);
+  const pendingChanges = useRef(new Set());
   const current = useRef(null);
   const revision = useRef(null);
   const dirty = useRef(false);
@@ -251,7 +259,8 @@ export function useDraft(feedId) {
     // The server keeps the save. When the user selected a different feed
     // during the save, this hook does not show the result.
     const found = positions(sent);
-    rememberServer(feedId, rekey(sent, found), saved.revision, found);
+    const synchronized = copyServerFields(rekey(sent, found), saved.model, found, sent);
+    rememberServer(feedId, synchronized, saved.revision, keysOf(synchronized));
     if (active.current !== feedId) return;
     revision.current = saved.revision;
     const copied = copyServerFields(rekey(current.current, found), saved.model, found, sent);
@@ -271,8 +280,15 @@ export function useDraft(feedId) {
   };
 
   // Send each change that is not saved. Only one save runs at a time.
-  const flush = useCallback(async () => {
+  const flush = useCallback(async (skipChanges = false) => {
     clearTimeout(timer.current);
+    try {
+      if (!skipChanges) await Promise.all(pendingChanges.current);
+    } catch (e) {
+      setError(e);
+      setStatus('failed');
+      return false;
+    }
     while (dirty.current || inflight.current) {
       if (inflight.current) {
         await inflight.current.catch(() => {});
@@ -294,6 +310,26 @@ export function useDraft(feedId) {
     setStatus('saved');
     return true;
   }, [feedId]);
+
+  // Review waits for a change that saves through a separate draft route.
+  const changeSaved = async (work) => {
+    const promise = (async () => {
+      if (!(await flush(true))) return;
+      history.record(current.current, focusedField(), Date.now());
+      const answer = await work();
+      if (active.current !== feedId) return;
+      show(answer);
+      setCanUndo(history.canUndo);
+      setCanRedo(history.canRedo);
+      setEdits((count) => count + 1);
+    })();
+    pendingChanges.current.add(promise);
+    try {
+      return await promise;
+    } finally {
+      pendingChanges.current.delete(promise);
+    }
+  };
 
   const update = useCallback((change, undoField) => {
     setStepError(null);
@@ -405,5 +441,5 @@ export function useDraft(feedId) {
     timer.current = setTimeout(flush, SAVE_DELAY);
   }, [feedId, flush, history, runStep]);
 
-  return { model, changed, hidden, op3Tracks, grantBlocked, liveProblems, streamTypes, hasHost, draftState, bad, proposals, changedPlaces, status, error, edits, update, putBack, flush, load, show, undo, redo, canUndo, canRedo, recordOperation, forgetOperation, stepError };
+  return { model, changed, hidden, op3Tracks, grantBlocked, liveProblems, streamTypes, hasHost, draftState, bad, proposals, changedPlaces, status, error, edits, update, putBack, flush, load, show, undo, redo, canUndo, canRedo, recordOperation, forgetOperation, stepError, changeSaved };
 }

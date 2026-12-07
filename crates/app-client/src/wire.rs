@@ -84,6 +84,9 @@ pub struct Show {
     /// The live value now in the feed.
     #[serde(default)]
     pub live_value: Option<LiveValue>,
+    /// Each live value in the feed sequence.
+    #[serde(default)]
+    pub live_values: Vec<LiveValue>,
     /// The live value origin that the grant fixes.
     #[serde(default)]
     pub live_value_origin: Option<String>,
@@ -121,6 +124,9 @@ pub struct LiveValueRequest<'a> {
 /// Body of `DELETE /app/v1/shows/{grant_id}/live-value`.
 #[derive(Serialize)]
 pub struct GrantKeyRequest<'a> {
+    /// The protocol to remove. With none, remove each live value.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub protocol: Option<&'a str>,
     /// The grant vault key.
     pub grant_key: &'a str,
 }
@@ -137,6 +143,9 @@ pub struct WriteResult {
     /// The live value after the write.
     #[serde(default)]
     pub live_value: Option<LiveValue>,
+    /// Each live value in the feed sequence.
+    #[serde(default)]
+    pub live_values: Vec<LiveValue>,
 }
 
 /// The body of an error answer.

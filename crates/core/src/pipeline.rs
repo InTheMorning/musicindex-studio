@@ -6463,14 +6463,15 @@ fn apply_grant_change(
             live::check_live_value(uri, protocol).map_err(|e| {
                 PipelineError::new(PipelineErrorKind::InvalidLiveValue, e.to_string())
             })?;
-            live_item.live_value = Some(crate::feed::LiveValue {
-                uri: Some(uri.clone()),
-                protocol: Some(protocol.clone()),
-            });
+            live::set_live_value(live_item, protocol, uri);
             Ok(())
         }
-        GrantChange::RemoveLiveValue => {
-            live_item.live_value = None;
+        GrantChange::RemoveLiveValue { protocol } => {
+            if let Some(protocol) = protocol {
+                live::remove_live_value(live_item, Some(protocol));
+            } else {
+                live_item.live_values.clear();
+            }
             Ok(())
         }
     }

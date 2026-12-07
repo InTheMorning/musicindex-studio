@@ -440,7 +440,7 @@ const LIVE_ITEM: Table = &[
         key: "item",
         via: Via::Within(ITEM),
     },
-    object("live_value", Ns::Podcast, "liveValue", LIVE_VALUE),
+    list("live_values", Ns::Podcast, "liveValue", LIVE_VALUE),
     list("content_links", Ns::Podcast, "contentLink", CONTENT_LINK),
 ];
 

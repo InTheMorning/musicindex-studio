@@ -33,7 +33,10 @@ pub enum GrantChange {
         protocol: String,
     },
     /// Remove `podcast:liveValue`.
-    RemoveLiveValue,
+    RemoveLiveValue {
+        /// The protocol to remove. With none, remove each live value.
+        protocol: Option<String>,
+    },
 }
 
 impl GrantChange {
@@ -44,7 +47,7 @@ impl GrantChange {
             Self::GoLive => "go_live",
             Self::End => "end",
             Self::SetLiveValue { .. } => "set_live_value",
-            Self::RemoveLiveValue => "remove_live_value",
+            Self::RemoveLiveValue { .. } => "remove_live_value",
         }
     }
 }
@@ -431,7 +434,7 @@ pub fn covered(before: &Feed, after: &Feed, item_guid: &str, now: i64) -> bool {
     let mut entry = old.clone();
     entry.value = new.value.clone();
     entry.value.status.clone_from(&old.value.status);
-    entry.value.live_value.clone_from(&old.value.live_value);
+    entry.value.live_values.clone_from(&old.value.live_values);
     entry.value.end.clone_from(&old.value.end);
     let mut changed = after.clone();
     changed.live_items[index] = entry;
@@ -598,10 +601,10 @@ mod tests {
         let after = changed(|f| show(f).status = Some("live".into()));
         assert!(covered(&before, &after, "show-1", now));
         let after = changed(|f| {
-            show(f).live_value = Some(LiveValue {
+            show(f).live_values = vec![crate::feed::Entry::new(LiveValue {
                 uri: Some("wss://example.com/value".into()),
                 protocol: Some("socket.io".into()),
-            });
+            })];
         });
         assert!(covered(&before, &after, "show-1", now));
         assert!(covered(&before, &before, "show-1", now));

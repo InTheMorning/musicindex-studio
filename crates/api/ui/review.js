@@ -174,7 +174,7 @@ export const KEY_WORDS = {
   episode: 'Episode', explicit: 'Explicit', field: 'Field', fundings: 'Support links', guid: 'GUID',
   hidden: 'Hide from apps', image: 'Image', images: 'Images', item: 'Live item', items: 'Tracks', itunes_block: 'itunes:block tag',
   itunes_episode: 'itunes:episode tag', keywords: 'Keywords', language: 'Language', length: 'Size',
-  license: 'License', link: 'Link', live_items: 'Live items', live_value: 'Live payments', locked: 'Locked',
+  license: 'License', link: 'Link', live_items: 'Live items', live_values: 'Live payments', locked: 'Locked',
   managing_editor: 'Managing editor', media_type: 'File type', medium: 'Medium', method: 'Method',
   name: 'Name', new_feed_url: 'New feed address', op3: 'OP3', owner: 'Owner', persons: 'Credits',
   podcast_guid: 'Podcast GUID', podroll: 'Recommended music (podroll)', pub_date: 'Publication date',

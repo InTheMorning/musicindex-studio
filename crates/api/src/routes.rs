@@ -5474,6 +5474,48 @@ pub(crate) async fn add_live_item(
 }
 
 #[derive(Deserialize)]
+pub(crate) struct SentLiveValue {
+    protocol: Option<String>,
+    uri: Option<String>,
+}
+
+/// Change one live value in the draft through the core.
+pub(crate) async fn set_live_value(
+    State(shared): State<Shared>,
+    Path((id, guid)): Path<(i64, String)>,
+    Json(body): Json<SentLiveValue>,
+) -> ApiResult {
+    blocking(shared, move |w| {
+        let id = FeedId(id);
+        ensure_draft(w, id)?;
+        let (mut model, revision) = pipeline::draft_model(&w.collection, id)?;
+        let entry = model
+            .live_items
+            .iter_mut()
+            .find(|entry| entry.item.guid.as_deref() == Some(&guid))
+            .ok_or_else(|| {
+                ApiError::new(
+                    StatusCode::NOT_FOUND,
+                    "not_found",
+                    "The draft has no show with this GUID.",
+                )
+            })?;
+        if let Some(uri) = body.uri.as_deref().filter(|uri| !uri.trim().is_empty()) {
+            live::set_live_value(
+                &mut entry.value,
+                body.protocol.as_deref().unwrap_or_default(),
+                uri,
+            );
+        } else {
+            live::remove_live_value(&mut entry.value, body.protocol.as_deref());
+        }
+        pipeline::replace_model(&w.collection, id, &revision, model)?;
+        draft_json(w, id)
+    })
+    .await
+}
+
+#[derive(Deserialize)]
 pub(crate) struct SentLiveStatus {
     status: String,
 }
@@ -11049,6 +11091,7 @@ pub(crate) async fn list_shows(
                 "start": Value::Null,
                 "end": Value::Null,
                 "live_value": Value::Null,
+                "live_values": [],
                 "live_value_origin": show.live_value_origin,
             });
             if let Some(Some(hosted)) = read.get(&show.feed_id) {
@@ -11064,7 +11107,8 @@ pub(crate) async fn list_shows(
                 entry["status"] = json!(live.status);
                 entry["start"] = json!(live.start);
                 entry["end"] = json!(live.end);
-                entry["live_value"] = json!(live.live_value);
+                entry["live_value"] = json!(live.live_values.first().map(|entry| &entry.value));
+                entry["live_values"] = json!(live.live_values);
             }
             shows.push(entry);
         }
@@ -11184,7 +11228,8 @@ fn granted_write(
     Ok(Json(json!({
         "version": version.as_str(),
         "status": live.and_then(|l| l.status.clone()),
-        "live_value": live.and_then(|l| l.live_value.clone()),
+        "live_value": live.and_then(|l| l.live_values.first().map(|entry| &entry.value)),
+        "live_values": live.map(|l| l.live_values.as_slice()).unwrap_or_default(),
     })))
 }
 
@@ -11242,6 +11287,14 @@ pub(crate) async fn put_show_live_value(
     granted_change_timed(shared, grant_id, app, body.grant_key, change).await
 }
 
+#[derive(Deserialize, Default)]
+struct RemoveLiveValueBody {
+    #[serde(default)]
+    grant_key: zeroize::Zeroizing<String>,
+    #[serde(default)]
+    protocol: Option<String>,
+}
+
 /// Remove the `podcast:liveValue` of a show through its grant.
 pub(crate) async fn delete_show_live_value(
     State(shared): State<Shared>,
@@ -11249,13 +11302,15 @@ pub(crate) async fn delete_show_live_value(
     Path(grant_id): Path<i64>,
     body: axum::body::Bytes,
 ) -> ApiResult {
-    let body: GrantedBody = app_body(&body)?;
+    let body: RemoveLiveValueBody = app_body(&body)?;
     granted_change_timed(
         shared,
         grant_id,
         app,
         body.grant_key,
-        grant::GrantChange::RemoveLiveValue,
+        grant::GrantChange::RemoveLiveValue {
+            protocol: body.protocol,
+        },
     )
     .await
 }

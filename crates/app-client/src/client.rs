@@ -270,7 +270,28 @@ impl Client {
     /// The same as [`Client::set_status`].
     pub fn remove_live_value(&self, grant_id: i64) -> Result<WriteResult, Error> {
         self.write(grant_id, "DELETE", "live-value", |key| {
-            to_body(&GrantKeyRequest { grant_key: key })
+            to_body(&GrantKeyRequest {
+                grant_key: key,
+                protocol: None,
+            })
+        })
+    }
+
+    /// Remove the first live value with this protocol.
+    ///
+    /// # Errors
+    ///
+    /// The same as [`Client::set_status`].
+    pub fn remove_live_value_of(
+        &self,
+        grant_id: i64,
+        protocol: &str,
+    ) -> Result<WriteResult, Error> {
+        self.write(grant_id, "DELETE", "live-value", |key| {
+            to_body(&GrantKeyRequest {
+                grant_key: key,
+                protocol: Some(protocol),
+            })
         })
     }
 

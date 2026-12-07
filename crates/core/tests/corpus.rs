@@ -199,7 +199,7 @@ fn a_changed_live_value_changes_only_its_uri() {
     let name = "kolomona-podcast-v4vmusic-live.xml";
     let (mut doc, mut feed) = corpus_feed(name);
     let before = doc.write();
-    let value = feed.live_items[0].value.live_value.as_mut().unwrap();
+    let value = &mut feed.live_items[0].value.live_values[0].value;
     assert_eq!(
         value.uri.as_deref(),
         Some("https://ws.sirlibre.com/event?event_id=cmvck2ow60001o4018uz02dmv")

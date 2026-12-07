@@ -4623,7 +4623,13 @@ fn granted_writes_go_live_set_the_live_value_and_end_the_show() {
     };
     granted(&mut s, &guid, &set, now + 1).unwrap();
     assert!(live(&s).contains("wss://example.com/value"));
-    granted(&mut s, &guid, &GrantChange::RemoveLiveValue, now + 2).unwrap();
+    granted(
+        &mut s,
+        &guid,
+        &GrantChange::RemoveLiveValue { protocol: None },
+        now + 2,
+    )
+    .unwrap();
     assert!(!live(&s).contains("liveValue"));
     granted(&mut s, &guid, &set, now + 3).unwrap();
     granted(&mut s, &guid, &GrantChange::End, now + 4).unwrap();
@@ -4665,7 +4671,13 @@ fn granted_writes_go_live_set_the_live_value_and_end_the_show() {
             "end"
         ]
     );
-    let error = granted(&mut s, &guid, &GrantChange::RemoveLiveValue, now + 5).unwrap_err();
+    let error = granted(
+        &mut s,
+        &guid,
+        &GrantChange::RemoveLiveValue { protocol: None },
+        now + 5,
+    )
+    .unwrap_err();
     assert_eq!(error.kind(), PipelineErrorKind::GrantNotActive);
 }
 

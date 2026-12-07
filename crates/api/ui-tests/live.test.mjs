@@ -6,13 +6,13 @@ import {
   liveKey, isLiveItem, statusLabel, nextAction, showSummary,
   grantLimit, grantActive, grantSummary, grantWriteText,
   hostUsesSigner, grantBoxState,
-  OTHER_TYPE, typeIsSelected, typeMenuState, filledType, checkLine, checkTypeWarning, hasBadAddress, problemGroup, viewAfterLiveGone, withoutLive,
+  OTHER_TYPE, typeIsSelected, typeMenuState, filledType, checkLine, checkTypeWarning, hasBadAddress, problemGroup, viewAfterLiveGone, withoutLive, liveValueView, savedLiveValues,
 } from '../ui/live.js';
 
 const link = { href: 'https://example.com/show', label: 'Watch' };
 const live = {
   _cid: 4, status: 'pending', start: '2026-11-01T10:00:00Z', end: null,
-  item: { guid: 'g-1', title: 'Show' }, live_value: null, content_links: [link],
+  item: { guid: 'g-1', title: 'Show' }, live_values: [], content_links: [link],
 };
 
 test('withoutLive removes only the show of the key (ADR 0303 item 38)', () => {
@@ -254,4 +254,39 @@ test('a live show that the model does not have gives the tab Live Shows', () => 
   // No model: the draft loads, and the view stays.
   assert.equal(viewAfterLiveGone(view, null), null);
   assert.equal(viewAfterLiveGone({ ...view, page: 'lives' }, { live_items: [] }), null);
+});
+
+test('live value fields and other protocol rows use the core warning (ADR 0323)', () => {
+  const warning = 'Podcasting 2.0 apps use only the Socket.IO address. Add it too.';
+  const show = { ...live, live_values: [
+    { key: 0, protocol: 'musicindex', uri: 'https://example.com/music' },
+    { key: 1, protocol: 'sse', uri: 'https://example.com/events' },
+    { key: 2, protocol: 'musicindex', uri: 'https://example.com/duplicate' },
+  ] };
+  const problems = [
+    { guid: 'another-show', field: 'socket.io', text: 'Other' },
+    { guid: live.item.guid, field: 'socket.io', text: warning },
+  ];
+  const view = liveValueView(show, problems);
+  assert.deepEqual(view.fields, [
+    { protocol: 'socket.io', label: 'Socket.IO address', uri: '', warning },
+    { protocol: 'musicindex', label: 'Music Index address', uri: 'https://example.com/music', warning: null },
+  ]);
+  assert.deepEqual(view.rows, [show.live_values[1]]);
+  assert.equal(liveValueView(show).fields[0].warning, null);
+  assert.equal(problemGroup(problems[1]), 'live-value');
+  assert.deepEqual(liveValueView(live).rows, []);
+});
+
+test('a saved live value sequence keeps server keys and client IDs (ADR 0323)', () => {
+  const local = [
+    { key: 0, _cid: 10, uri: 'music', protocol: 'musicindex' },
+    { key: 1, _cid: 11, uri: 'socket', protocol: 'socket.io' },
+    { key: 2, _cid: 12, uri: 'socket', protocol: 'socket.io' },
+  ];
+  const saved = [local[1], local[2], local[0]].map((value, key) => ({ ...value, key, _cid: 100 + key }));
+  assert.deepEqual(savedLiveValues(local, saved).map(({ key, _cid }) => [key, _cid]),
+    [[0, 11], [1, 12], [2, 10]]);
+  const changed = [{ ...local[0], uri: 'new' }, ...local.slice(1)];
+  assert.equal(savedLiveValues(changed, saved, local), changed);
 });

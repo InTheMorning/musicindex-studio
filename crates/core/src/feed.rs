@@ -880,9 +880,32 @@ pub struct LiveItem {
     /// The elements that a live item has in common with an item.
     pub item: Item,
     /// `podcast:liveValue`.
-    pub live_value: Option<LiveValue>,
+    #[serde(
+        default,
+        alias = "live_value",
+        deserialize_with = "read_live_values_json"
+    )]
+    pub live_values: Vec<Entry<LiveValue>>,
     /// The `podcast:contentLink` elements.
     pub content_links: Vec<Entry<ContentLink>>,
+}
+
+fn read_live_values_json<'de, D>(deserializer: D) -> Result<Vec<Entry<LiveValue>>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    #[derive(serde::Deserialize)]
+    #[serde(untagged)]
+    enum Stored {
+        List(Vec<Entry<LiveValue>>),
+        One(Option<LiveValue>),
+    }
+    Ok(
+        match <Stored as serde::Deserialize>::deserialize(deserializer)? {
+            Stored::List(values) => values,
+            Stored::One(value) => value.into_iter().map(Entry::new).collect(),
+        },
+    )
 }
 
 impl Modeled for LiveItem {
@@ -895,7 +918,7 @@ impl Modeled for LiveItem {
             start: element.attribute("start").map(str::to_owned),
             end: element.attribute("end").map(str::to_owned),
             item: Item::read_fields(element),
-            live_value: read_one(element),
+            live_values: read_list(element),
             content_links: read_list(element),
         }
     }
@@ -909,12 +932,22 @@ impl Modeled for LiveItem {
         // position, as the elements of an item do.
         let hosted = names.hosted_item(self.item.guid.as_deref());
         let mut c = Children::new(element, &[], names, hosted);
-        c.one(self.live_value.as_ref());
+        let mut values = self.live_values.clone();
+        values.sort_by_key(|entry| match entry.protocol.as_deref() {
+            Some("socket.io") => 0,
+            Some("musicindex") => 1,
+            _ => 2,
+        });
+        c.list(&values);
         c.list(&self.content_links);
     }
 
     fn adopt(&mut self, draft: Option<&Self>) -> Result<(), KeyError> {
         self.item.adopt_fields(draft.map(|d| &d.item))?;
+        adopt_list(
+            &mut self.live_values,
+            draft.map(|d| d.live_values.as_slice()),
+        )?;
         adopt_list(
             &mut self.content_links,
             draft.map(|d| d.content_links.as_slice()),

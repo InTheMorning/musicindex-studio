@@ -574,6 +574,10 @@ fn workspace_router_with_shared(workspace: Workspace) -> (Router, WorkspaceHandl
             "/feeds/{id}/live-items/{guid}/status",
             post(routes::set_live_status),
         )
+        .route(
+            "/feeds/{id}/live-items/{guid}/live-value",
+            put(routes::set_live_value),
+        )
         .route("/feeds/{id}/listing", post(routes::set_listing))
         .route(
             "/feeds/{id}/listing/{platform}",

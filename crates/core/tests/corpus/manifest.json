@@ -256,5 +256,25 @@
   "sha256": "852c92a6e53360b554fa5022076024a3ee9b7424283c6b33d76e510b20445070",
   "bytes": 17410,
   "source": "Fixture: DeMu template feed-with-comments.xml at commit 4e2a1dc (de-mu/demu-feed-template). Not a published feed."
+ },
+ {
+  "file": "homegrownhits-podcast-homegrown-hits.xml",
+  "url": "https://feed.homegrownhits.xyz/feed.xml",
+  "final_url": "https://feed.homegrownhits.xyz/feed.xml",
+  "fetched_at": "2026-12-07T15:19:00+00:00",
+  "sha256": "8d88628014fc90af7729f06780a315f98cfe0fd0d3c24ce92935aa5515236251",
+  "bytes": 1350921,
+  "feed_guid": "ac746d09-7c3b-5bcd-b28a-f12d6456ca8f",
+  "medium": "podcast"
+ },
+ {
+  "file": "mmmusic-podcast-mutton-mead-and-music.xml",
+  "url": "https://mmmusic.show/podcast/feed.xml",
+  "final_url": "https://mmmusic.show/podcast/feed.xml",
+  "fetched_at": "2026-12-07T15:19:00+00:00",
+  "sha256": "f5db05178f9c3d719ddbb179ad37eabda510b5e5c5b5af00630b0173f8e29673",
+  "bytes": 2004527,
+  "feed_guid": "8d3aa9e5-1e42-5108-a7e0-463883d35e14",
+  "medium": "podcast"
  }
 ]

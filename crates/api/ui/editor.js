@@ -14,7 +14,7 @@ import { onListKey, onTreeKey } from './listkeys.js';
 import { creditPickRows, supportPickRows, creditChoices, creditFillRows, creditFillValue, creditFillNote, creditFillNoteText, CREDIT_FIELD_LABELS, fundingChoices, nostrChoices, withPersonValues, filterRows, nostrPickRows, feedWord, memberRowLine, memberSectionNote, applyProposals, proposalAt, proposalUnder, flatProposals, fromPeopleSummary, isChangedField, isChangedEntry, isChangedList, changeSetView, nostrPictureProposal } from './people.js';
 import { withCids, STATUS, clearHistories } from './draft.js';
 import { roleSummary } from './roles.js';
-import { feedKind, mediumKind, toolbarStatus, statusInHead, showsChangeSet, ROLES, FIRST_CLASS_ROLES, roleWord, roleHint, keptRoleFolds, relLabel, linkRoleChoices, roleChoice, toggleRole, trackKey, isTrack, isPublisher, isPlaylist, isReadOnly, reviewHost, moveNote, byName, newFeedView, pageLevel, pagePath, publisherGroups, entryFeed, isReleaseEntry, moveRelease, moveTarget, pageStateView, unlinkedReleases, addReleasesSheet } from './shell.js';
+import { feedKind, mediumKind, toolbarStatus, statusInHead, showsChangeSet, ROLES, FIRST_CLASS_ROLES, roleWord, roleHint, keptRoleFolds, relLabel, linkRoleChoices, roleChoice, toggleRole, trackKey, isTrack, isPublisher, isPlaylist, isPodcast, podcastSections, podcastEpisodes, isReadOnly, reviewHost, moveNote, byName, newFeedView, pageLevel, pagePath, publisherGroups, entryFeed, isReleaseEntry, moveRelease, moveTarget, pageStateView, unlinkedReleases, addReleasesSheet } from './shell.js';
 import { MenuControl } from './menu.js';
 import { isLiveItem, liveKey, liveDot, nextAction, showSummary, statusLabel, grantActive, grantSummary, grantWriteText, grantBoxState, hostUsesSigner, OTHER_TYPE, typeIsSelected, typeMenuState, filledType, checkLine, checkTypeWarning, hasBadAddress, problemGroup, setLiveStreamType, viewAfterLiveGone, withoutLive, liveValueView } from './live.js';
 import { grantControl, draftBlockedNotice } from './apps.js';
@@ -3885,6 +3885,27 @@ function ListingField({ id, feedId, draft, model }) {
     </details>`}`;
 }
 
+function PodcastPage({ feed, model, update, bad, draft, onArtwork, onRemoved, onListChanged }) {
+  const shown = {
+    channel: (section) => html`<section class="page-section"><h2>Podcast</h2><div class="group">
+      <${ChannelFields} feedId=${feed.id} draft=${draft} model=${model} update=${update} bad=${bad}
+        onArtwork=${onArtwork} fields=${section.fields} />
+    </div></section>`,
+    episodes: () => html`<section class="page-section"><h2>Episodes</h2><div class="group">
+      ${podcastEpisodes(model).map((episode) => html`<div class="link-row static" key=${episode.key}>
+        <span class="text"><span class="title">${episode.title}</span>
+          <span class="sub">${episode.date ? timeText(episode.date) : 'No date'}</span></span>
+      </div>`)}
+    </div></section>`,
+    feed: (section) => html`<section class="page-section"><h2>Feed</h2><div class="group">
+      <${ChannelFields} feedId=${feed.id} draft=${draft} model=${model} update=${update} bad=${bad} fields=${section.fields} />
+      <${FeedFacts} feed=${feed} />
+    </div></section>`,
+    retire: () => html`<${RetireAndRemove} feed=${feed} draft=${draft} onRemoved=${onRemoved} onListChanged=${onListChanged} />`,
+  };
+  return showSections(podcastSections(), shown);
+}
+
 function AlbumPage({ feed, feeds, model, update, bad, draft, go, onAdding, onImporting, onRemoved, onListChanged, onArtwork, release = false }) {
   const proposalState = useContext(ProposalContext);
   const openPage = (page) => go({ name: 'feed', id: feed.id, ...page });
@@ -6441,12 +6462,13 @@ export function AlbumEditor({ feed, feeds, draft, view, go, adding, onAdding, im
   // 0041 item 3).
   const publisher = isPublisher(feed);
   const playlist = isPlaylist(feed);
+  const podcast = isPodcast(feed);
   let body;
   // When the track key of the view is not in the model, for example after a
   // write that gave each item a new client ID, the editor shows the album
   // page (task 014c, Architecture).
   if (page === 'settings') {
-    body = html`<${SettingsPage} model=${model} update=${update} album=${!publisher && !playlist} feedId=${feed.id} bad=${draft.bad}
+    body = html`<${SettingsPage} model=${model} update=${update} album=${!publisher && !playlist && !podcast} feedId=${feed.id} bad=${draft.bad}
       op3Tracks=${draft.op3Tracks} />`;
   } else if (publisher && page !== 'files' && page !== 'credits' && page !== 'recipients') {
     body = html`<${PublisherPage} feed=${feed} feeds=${feeds} model=${model} update=${update} bad=${draft.bad}
@@ -6456,7 +6478,7 @@ export function AlbumEditor({ feed, feeds, draft, view, go, adding, onAdding, im
     body = html`<${PlaylistTracksPage} feed=${feed} model=${model} update=${update} />`;
   } else if (playlist && page !== 'recipients' && page !== 'files') {
     body = html`<${PlaylistPage} feed=${feed} feeds=${feeds} draft=${draft} model=${model} update=${update} bad=${draft.bad} go=${go} onRemoved=${onRemoved} onListChanged=${onListChanged} onArtwork=${onArtwork} />`;
-  } else if (page === 'track' && trackIndex !== -1) {
+  } else if (page === 'track' && trackIndex !== -1 && !podcast) {
     // A key for each entry, so that one track or show does not keep the
     // state of the one before it, for example an open "Properties".
     body = html`<${TrackPage} key=${model.items[trackIndex]._cid} feed=${feed} model=${model} update=${update} bad=${draft.bad} trackIndex=${trackIndex} go=${go} onArtwork=${onArtwork} view=${view} />`;
@@ -6464,13 +6486,16 @@ export function AlbumEditor({ feed, feeds, draft, view, go, adding, onAdding, im
     body = html`<${LivePage} key=${model.live_items[liveIndex]._cid} feed=${feed} model=${model} update=${update} bad=${draft.bad} liveIndex=${liveIndex} draft=${draft} go=${go} />`;
   } else if (page === 'lives' && !publisher && !playlist) {
     body = html`<${LiveShowsPage} feed=${feed} model=${model} go=${go} onAdding=${onAdding} />`;
-  } else if (page === 'credits') {
+  } else if (page === 'credits' && !podcast) {
     body = html`<${CreditsPage} model=${model} update=${update} bad=${draft.bad} />`;
   } else if (page === 'recipients') {
     body = html`<${RecipientsPage} model=${model} update=${update} bad=${draft.bad} openAdd=${addRecipient} onAddOpened=${onAddRecipientOpened} wrongAddresses=${wrongAddressSet(check.check)} />`;
   } else if (page === 'files') {
     body = html`<${FilesPage} feed=${feed} connectors=${connectors} onOpsChanged=${onOpsChanged} reloadKey=${filesReloadKey}
       differences=${differences} onRescan=${onRescan} />`;
+  } else if (podcast) {
+    body = html`<${PodcastPage} feed=${feed} model=${model} update=${update} bad=${draft.bad} draft=${draft}
+      onArtwork=${onArtwork} onRemoved=${onRemoved} onListChanged=${onListChanged} />`;
   } else {
     // The API gives `kind_shown` only for a feed with the medium `music`
     // (ADR 0256 items 13 and 15).
@@ -6521,11 +6546,11 @@ export function AlbumEditor({ feed, feeds, draft, view, go, adding, onAdding, im
       onPress=${onPressFinding} onClose=${onCloseCheck} actionBusy=${findingActionBusy} actionError=${findingActionError} />
     ${artwork && !staleArtwork && html`<${ArtworkSheet} feed=${feed} model=${model} update=${update} bad=${draft.bad} artwork=${artwork}
       trackIndex=${artworkTrack} onClose=${() => onArtwork(null)} />`}
-    ${!publisher && !playlist && html`<${AddTrackSheet} open=${adding === true} onClose=${() => onAdding(false)} onAdd=${onAdd}
+    ${!publisher && !playlist && !podcast && html`<${AddTrackSheet} open=${adding === true} onClose=${() => onAdding(false)} onAdd=${onAdd}
       onFiles=${() => { onAdding(false); onImporting(true); }} />`}
     ${!publisher && !playlist && html`<${AddLiveSheet} open=${adding === 'live'} onClose=${() => onAdding(false)}
       onAdd=${onAddLive} busy=${addLive.busy} error=${addLive.error} />`}
-    ${!publisher && !playlist && html`<${ImportSheet} feedId=${feed.id} open=${importing} hasAlbumImage=${Boolean(coverOf(model))}
+    ${!publisher && !playlist && !podcast && html`<${ImportSheet} feedId=${feed.id} open=${importing} hasAlbumImage=${Boolean(coverOf(model))}
       onClose=${() => onImporting(false)} onAdd=${onImport}
       onAddress=${() => { onImporting(false); onAdding(true); }} />`}
     <${MoveReleaseSheet} open=${feedMove !== null} feed=${feed} connectors=${connectors} start=${feedMove && feedMove.start}

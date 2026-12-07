@@ -432,11 +432,14 @@ fn push_failed_read(hops: &[crate::move_link::Hop], net: &mut NetworkFacts) {
     }
 }
 
-/// The reads that the feed needs. An address gets one read.
+/// The reads that the feed needs. An address gets one read. The episodes
+/// of a podcast get no read, because phase 1 gives no finding for an
+/// episode (ADR 0324 item 5).
 fn jobs_of(feed: &Feed) -> Vec<Job> {
     let mut jobs = Vec::new();
     let mut seen = HashSet::new();
-    for entry in &feed.items {
+    let podcast = crate::medium_problem::is_podcast(feed.medium.as_deref());
+    for entry in feed.items.iter().filter(|_| !podcast) {
         let Some(enclosure) = &entry.value.enclosure else {
             continue;
         };
@@ -893,6 +896,16 @@ mod tests {
         );
         assert_eq!(net.unreadable, [url]);
         assert!(net.content_lengths.is_empty());
+    }
+
+    #[test]
+    fn the_episodes_of_a_podcast_get_no_read() {
+        let mut feed = feed_with_track("http://files.example/episode.mp3", Some("500"));
+        feed.medium = Some("podcast".into());
+        let files = ScriptedFileReads::empty();
+        let net = gather(&links(feed), &ScriptedReader::empty(), &files);
+        assert_eq!(files.reads(), Vec::<String>::new());
+        assert_eq!(net.unreadable, Vec::<String>::new());
     }
 
     #[test]

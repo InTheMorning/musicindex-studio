@@ -225,7 +225,12 @@ fn credit_slots(feed: &Feed) -> Vec<(String, String, &[Entry<Person>])> {
         "persons".to_owned(),
         &feed.persons[..],
     )];
-    for (index, entry) in feed.items.iter().enumerate() {
+    for (index, entry) in feed
+        .items
+        .iter()
+        .enumerate()
+        .filter(|_| !crate::medium_problem::is_podcast(feed.medium.as_deref()))
+    {
         slots.push((
             entry.value.guid.clone().unwrap_or_default(),
             format!("items/{index}/persons"),
@@ -244,8 +249,9 @@ fn credit_slots(feed: &Feed) -> Vec<(String, String, &[Entry<Person>])> {
 
 /// The same lists as [`credit_slots`], to change them.
 fn credit_lists(feed: &mut Feed) -> Vec<(String, &mut Vec<Entry<Person>>)> {
+    let podcast = crate::medium_problem::is_podcast(feed.medium.as_deref());
     let mut lists = vec![("channel".to_owned(), &mut feed.persons)];
-    for entry in &mut feed.items {
+    for entry in feed.items.iter_mut().filter(|_| !podcast) {
         lists.push((
             entry.value.guid.clone().unwrap_or_default(),
             &mut entry.value.persons,
@@ -757,7 +763,12 @@ pub fn possible_corrections(
     for entry in &feed.persons {
         add_credit(CorrectionPlace::Channel, &entry.value);
     }
-    for (index, entry) in feed.items.iter().enumerate() {
+    for (index, entry) in feed
+        .items
+        .iter()
+        .enumerate()
+        .filter(|_| !crate::medium_problem::is_podcast(feed.medium.as_deref()))
+    {
         let place = CorrectionPlace::Item {
             number: u32::try_from(index + 1).unwrap_or(u32::MAX),
             title: entry.value.title.clone().unwrap_or_default(),
@@ -803,7 +814,12 @@ pub fn possible_corrections(
     for block in &feed.values {
         add_block(CorrectionPlace::Channel, &block.value);
     }
-    for (index, entry) in feed.items.iter().enumerate() {
+    for (index, entry) in feed
+        .items
+        .iter()
+        .enumerate()
+        .filter(|_| !crate::medium_problem::is_podcast(feed.medium.as_deref()))
+    {
         let place = CorrectionPlace::Item {
             number: u32::try_from(index + 1).unwrap_or(u32::MAX),
             title: entry.value.title.clone().unwrap_or_default(),
@@ -1772,9 +1788,11 @@ pub fn apply(feed: &mut Feed, wallet: &Wallet, operation: &RecipientOperation) -
         apply_credits(persons, operation) || changed
     };
     let channel = run(&mut feed.values, &mut feed.persons);
+    let podcast = crate::medium_problem::is_podcast(feed.medium.as_deref());
     let items = feed
         .items
         .iter_mut()
+        .filter(|_| !podcast)
         .map(|item| run(&mut item.value.values, &mut item.value.persons))
         .filter(|&changed| changed)
         .count();
@@ -3090,6 +3108,29 @@ mod tests {
     }
 
     #[test]
+    fn podcast_credit_slots_exclude_episodes() {
+        let mut feed = Feed {
+            medium: Some("podcast".into()),
+            ..Feed::default()
+        };
+        let mut episode = crate::feed::Item {
+            guid: Some("episode-1".into()),
+            ..Default::default()
+        };
+        episode.persons.push(Entry::new(crate::feed::Person {
+            name: "Ann Bell".into(),
+            ..Default::default()
+        }));
+        feed.items.push(Entry::new(episode));
+        feed.live_items
+            .push(Entry::new(crate::feed::LiveItem::default()));
+        let slots = credit_slots(&feed);
+        assert_eq!(slots.len(), 2);
+        assert_eq!(slots[1].1, "live_items/0/item/persons");
+        assert_eq!(credit_lists(&mut feed).len(), 2);
+    }
+
+    #[test]
     fn proposals_name_each_empty_credit_value_and_change_no_draft() {
         let owner = "ADR 0280 items 1 and 11: proposals read the drafts and change none. Select the values in person_picks.";
         let mut collection = Collection::open_in_memory().unwrap();
@@ -3432,6 +3473,29 @@ mod tests {
         assert_eq!(scale(&[1, 1], 3), [2, 1]);
         assert_eq!(scale(&[2, 5, 5], 10), [1, 5, 4]);
         assert_eq!(scale(&[0, 0], 10), [0, 0]);
+    }
+
+    #[test]
+    fn podcast_people_change_leaves_episode_unchanged() {
+        let mut feed = feed();
+        feed.medium = Some("podcast".into());
+        let episode = feed.items[0].clone();
+        let operation = RecipientOperation::ChangeAddress {
+            address: "new".into(),
+            custom_key: None,
+            custom_value: None,
+            recipient_type: Some("lnaddress".into()),
+        };
+        let outcome = apply(&mut feed, &wallet("a"), &operation);
+        assert!(matches!(
+            outcome,
+            Outcome::Changed {
+                items: 0,
+                live_items: 1,
+                ..
+            }
+        ));
+        assert_eq!(feed.items[0], episode);
     }
 
     #[test]

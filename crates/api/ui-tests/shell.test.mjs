@@ -948,7 +948,7 @@ test('a publisher feed shows its cover, then the mosaic of its releases, then th
 
 test('a feed that the editor does not open is only in Other feeds', () => {
   const message = 'ADR 0090 item 2: Releases and "No artist yet" hold only albums and playlists, and "Other feeds" holds each other feed. Use isRelease of crates/api/ui/shell.js.';
-  const show = { id: 80, title: 'A Podcast', medium: 'podcast', publisher_ids: [], added_at: 5, draft_state: 'none' };
+  const show = { id: 80, title: 'A Video', medium: 'video', publisher_ids: [], added_at: 5, draft_state: 'none' };
   const single = { id: 81, title: 'A Single', medium: 'music', no_artist: true, publisher_ids: [], added_at: 4, draft_state: 'none' };
   const feeds = [show, single];
   assert.deepEqual(releasesList({ feeds, connectors: [], sort: 'newest', view: 'rows', group: 'none' }).rows.map((r) => r.id), [81], message);
@@ -957,7 +957,7 @@ test('a feed that the editor does not open is only in Other feeds', () => {
   assert.equal(other.head.title, 'Other feeds', message);
   const panel = leftPanel({ view: { name: 'overview' }, feeds, model: null, vaultOpen: false });
   assert.deepEqual(panel.top.map((e) => [e.label, e.count]), [['Overview', undefined], ['No artist yet', 1], ['Other feeds', 1]], message);
-  assert.equal(otherFeedText(show), 'This feed has the type “podcast”. Studio edits albums, playlists, and artist and label feeds, so it shows only the facts of this feed.', 'ADR 0090 item 1: the page gives the type of the feed.');
+  assert.equal(otherFeedText(show), 'This feed has the type “video”. Studio edits albums, playlists, and artist and label feeds, so it shows only the facts of this feed.', 'ADR 0090 item 1: the page gives the type of the feed.');
   assert.match(otherFeedText({ medium: null }), /^This feed has no type\./);
 });
 
@@ -1466,7 +1466,7 @@ test('a curator row with a playlist has the open button and shows its playlists 
 
 test('the panel gives "No curator yet" only when a playlist has no curator page, and "No artist yet" holds albums only (ADR 0263 items 9 and 11)', () => {
   const message = 'ADR 0263 items 9 and 11: the panel ends with "No artist yet" (albums only), "No curator yet" (playlists with no curator page) and "Other feeds". Use groupDestinations of crates/api/ui/shell.js.';
-  const other = { id: 80, title: 'Podcast', medium: 'podcast' };
+  const other = { id: 80, title: 'Video', medium: 'video' };
   const loose = { id: 81, title: 'Loose', medium: 'music', no_artist: true, publisher_ids: [] };
   const rows = groupDestinations([...playlistFeeds, loose, other], { name: 'overview' }, []);
   assert.deepEqual(rows.slice(-3).map((r) => [r.id, r.label, r.count]),
@@ -1492,7 +1492,7 @@ test('the three list pages give the rows of item 7, the sequence of item 5 and n
   assert.equal(list.rows[2].date, null, message);
   const album = { id: 93, title: 'Solo', medium: 'music', no_artist: true, publisher_ids: [], author: 'Ann', release_date: '2024-02-03T00:00:00Z' };
   assert.equal(releasesList({ feeds: [album], connectors: [], group: 'none' }).rows[0].artistLine, 'Artist: Ann', 'ADR 0263 item 7: an album row has the artist.');
-  const podcast = { id: 94, title: 'Show', medium: 'podcast' };
+  const podcast = { id: 94, title: 'Show', medium: 'video' };
   const others = releasesList({ feeds: [podcast, curator], connectors: [], sort: 'az', group: 'other' });
   assert.deepEqual([others.rows.map((r) => r.id), others.sorts, others.letters], [[94], undefined, undefined], message);
 });

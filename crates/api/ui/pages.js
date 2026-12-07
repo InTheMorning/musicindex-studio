@@ -26,6 +26,12 @@ const PAGES = {
     { id: 'feed', tier: 'setup', fields: release ? ['nostr', 'listing'] : ['listing'], rows: ['facts'] },
     { id: 'retire', tier: 'setup' },
   ],
+  podcast: () => [
+    { id: 'channel', tier: 'identity', fields: ['title', 'artwork', 'description', 'link'] },
+    { id: 'episodes', tier: 'content', editable: false },
+    { id: 'feed', tier: 'setup', fields: ['listing'], rows: ['facts'] },
+    { id: 'retire', tier: 'setup' },
+  ],
   publisher: () => [
     // The role says what the page is, so it is first (ADR 0075 item 1, as
     // amended on 2026-11-02).

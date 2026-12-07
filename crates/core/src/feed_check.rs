@@ -355,6 +355,7 @@ pub fn old_links(feed: &Feed, targets: &[LinkTarget]) -> Vec<OldLink> {
         .chain(
             feed.publisher
                 .iter()
+                .filter(|_| !crate::medium_problem::is_podcast(feed.medium.as_deref()))
                 .flat_map(|publisher| &publisher.remote_items),
         );
     for entry in links {
@@ -419,7 +420,9 @@ pub fn correct_old_links(
             fix(&mut entry.value, &mut changed);
         }
     }
-    if let Some(publisher) = &mut feed.publisher {
+    if !crate::medium_problem::is_podcast(feed.medium.as_deref())
+        && let Some(publisher) = &mut feed.publisher
+    {
         for entry in &mut publisher.remote_items {
             fix(&mut entry.value, &mut changed);
         }
@@ -587,7 +590,11 @@ pub fn check(feed: &Feed, facts: &Facts) -> Vec<Finding> {
         true,
         &mut found,
     );
-    for entry in &feed.items {
+    for entry in feed
+        .items
+        .iter()
+        .filter(|_| !crate::medium_problem::is_podcast(feed.medium.as_deref()))
+    {
         check_date_text(
             entry.value.pub_date.as_deref(),
             entry.value.title.as_deref().unwrap_or("A track"),
@@ -628,6 +635,16 @@ pub fn check(feed: &Feed, facts: &Facts) -> Vec<Finding> {
             field: None,
             place: None,
             target_title: None,
+        });
+    }
+    if crate::medium_problem::is_podcast(feed.medium.as_deref()) {
+        found.retain(|finding| {
+            !feed.items.iter().any(|item| {
+                item.value
+                    .guid
+                    .as_ref()
+                    .is_some_and(|guid| finding.entry.as_ref() == Some(guid))
+            })
         });
     }
     found
@@ -1444,6 +1461,53 @@ mod tests {
     }
 
     #[test]
+    fn podcast_publisher_links_are_not_checked_or_corrected() {
+        let mut feed = clean();
+        feed.medium = Some("PODCAST".into());
+        feed.publisher = Some(Publisher {
+            remote_items: vec![old_guid_link(Some("old-guid"), Some("https://host/a.xml"))],
+        });
+        let before = feed.publisher.clone();
+        let facts = old_link_facts();
+        assert_eq!(old_links(&feed, &facts.link_targets), Vec::new());
+        assert!(
+            !check(&feed, &facts)
+                .iter()
+                .any(|f| f.kind == FindingKind::LinkGuidOld)
+        );
+        assert_eq!(correct_old_links(&mut feed, &facts.link_targets, None), 0);
+        assert_eq!(feed.publisher, before);
+    }
+
+    #[test]
+    fn podcast_episode_has_no_findings_and_live_show_is_checked() {
+        let mut feed = clean();
+        feed.medium = Some("podcast".into());
+        feed.items.push(Entry::new(Item {
+            guid: Some("episode-1".into()),
+            enclosure: Some(Enclosure {
+                url: Some("http://example.com/audio.mp3".into()),
+                ..Enclosure::default()
+            }),
+            ..Item::default()
+        }));
+        feed.live_items.push(Entry::new(LiveItem {
+            status: Some("pending".into()),
+            ..LiveItem::default()
+        }));
+        assert!(
+            !check(&feed, &facts())
+                .iter()
+                .any(|f| f.entry.as_deref() == Some("episode-1"))
+        );
+        assert!(
+            crate::live::problems(&feed)
+                .iter()
+                .any(|p| p.field == "stream")
+        );
+    }
+
+    #[test]
     fn index_warning_checks_only_empty_music_without_channel_value() {
         let mut feed = clean();
         feed.medium = Some("music".to_owned());
@@ -1880,6 +1944,10 @@ mod tests {
                 .any(|f| f.kind == FindingKind::NoTracks)
         );
         feed.medium = Some("podcast".into());
+        let problems = crate::live::problems(&feed);
+        assert!(problems.iter().any(|problem| problem.field == "start"));
+        assert!(problems.iter().any(|problem| problem.field == "stream"));
+        assert_eq!(page_refusal(&feed), None);
         assert!(!check(&feed, &facts()).iter().any(|f| matches!(
             f.kind,
             FindingKind::NoTracks | FindingKind::NoCover | FindingKind::NoRecipient

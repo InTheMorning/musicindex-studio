@@ -101,6 +101,12 @@ mod tests {
             "music",
             &[("b1", "Three")],
         );
+        add(
+            &mut collection,
+            "https://m.example/podcast.xml",
+            "podcast",
+            &[("episode-1", "Episode")],
+        );
         let tracks = own_tracks(&collection).unwrap();
         let keys: Vec<_> = tracks
             .iter()

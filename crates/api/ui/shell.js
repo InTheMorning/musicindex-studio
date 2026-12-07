@@ -4,6 +4,7 @@
 // components in `app.js` and `editor.js` use these functions. The Node tests
 // in `crates/api/ui-tests/` examine them.
 import { liveKey, isLiveItem, statusLabel } from './live.js';
+import { pageSequence } from './pages.js';
 import { coverOf } from './cover.js';
 import { moveAmong } from './order.js';
 import { catalogChangeCount } from './movepages.js';
@@ -58,6 +59,7 @@ export function mediumKind(medium, roles = [], confirmed = false) {
     }
     case 'musicl': return { dot: 'playlist', label: 'Playlist' };
     case 'music': return { dot: 'feed', label: 'Album' };
+    case 'podcast': return { dot: 'feed hollow', label: 'Podcast' };
     default: return { dot: 'feed', label: 'Feed' };
   }
 }
@@ -126,7 +128,7 @@ export function isPublisher(feed) {
 // The notice of a feed with no file on its file host names the kind of
 // the feed: a playlist, a publisher feed or a release (UI finding 116).
 export function noFileNotice(feed) {
-  const noun = isPlaylist(feed) ? 'playlist' : isPublisher(feed) ? 'feed' : 'release';
+  const noun = isPodcast(feed) ? 'podcast' : isPlaylist(feed) ? 'playlist' : isPublisher(feed) ? 'feed' : 'release';
   return `The file host has no file for this ${noun} yet.`;
 }
 
@@ -135,10 +137,29 @@ export function isPlaylist(feed) {
   return (feed.medium || '').toLowerCase() === 'musicl';
 }
 
-// Is this feed an album, a publisher feed or a playlist that the editor can
-// open? A feed with no connector opens too (ADR 0029 item 4, ADR 0303 item 3,
-// ADR 0053 item 1, ADR 0067 item 1).
+// The podcast feed type (ADR 0324 item 1).
+export function isPodcast(feed) {
+  return (feed.medium || '').toLowerCase() === 'podcast';
+}
+
+// The sections of the podcast page (ADR 0324 item 6).
+export function podcastSections() {
+  return pageSequence('podcast');
+}
+
+// The episode list has no controls (ADR 0324 items 3 and 6).
+export function podcastEpisodes(model) {
+  return (model.items || []).map((item, index) => ({
+    key: item.guid || item._cid || index,
+    title: item.title || 'Untitled episode',
+    date: item.pub_date || null,
+  })).sort((a, b) => (Date.parse(b.date) || 0) - (Date.parse(a.date) || 0));
+}
+
+// A podcast needs a connector. The other edited types also open without one
+// (ADR 0324 item 2, ADR 0067 item 1).
 export function isEditable(feed) {
+  if (isPodcast(feed)) return Boolean(feed.connector_id);
   return mediumKind(feed.medium).label === 'Album' || isPublisher(feed) || isPlaylist(feed);
 }
 
@@ -150,6 +171,7 @@ export function isRelease(feed) {
 
 // The hint of a feed that the editor does not open (ADR 0090 item 1).
 export function otherFeedText(feed) {
+  if (isPodcast(feed)) return 'This podcast is not on a file host that Studio can write. Move it to a file host in Studio to edit it.';
   const medium = feed.medium ? `the type “${feed.medium}”` : 'no type';
   return `This feed has ${medium}. Studio edits albums, playlists, and artist and label feeds, so it shows only the facts of this feed.`;
 }
@@ -270,7 +292,7 @@ function outlineItems(feed, view, model, narrow) {
   const above = view.from ? openFeedView(view.from.group, narrow, fromPath(pathOfFrom(view.from).slice(0, -1))) : null;
   const items = narrow ? [] : [{ id: 'catalog', label: 'Catalog', ...(above ? { target: above } : {}) }];
   // A playlist has no track pages, so its tracks are a tab (ADR 0053 item 4).
-  if (!isEditable(feed) || isPlaylist(feed) || !model) return items;
+  if (!isEditable(feed) || isPlaylist(feed) || isPodcast(feed) || !model) return items;
   model.items.forEach((item, i) => {
     const key = trackKey(item);
     items.push({
@@ -306,7 +328,7 @@ export function pageTabs(feed, view) {
     ? [first, routes, credits, files, settings]
     : isPlaylist(feed)
       ? [first, { page: 'tracks', label: 'Tracks' }, routes, files, settings]
-      : [first, { page: 'lives', label: 'Live Shows' }, routes, credits, files, settings];
+      : [first, { page: 'lives', label: 'Live Shows' }, routes, ...(isPodcast(feed) ? [] : [credits]), files, settings];
   const shown = page === 'live' ? 'lives' : page;
   return list.map((tab) => ({ ...tab, current: tab.page === shown }));
 }
@@ -1038,13 +1060,19 @@ export function groupDestinations(feeds, view, open = [], { all = false } = {}) 
       count: other, countText: `${other} ${other === 1 ? 'feed' : 'feeds'}`, countLabel: `${other} ${other === 1 ? 'feed' : 'feeds'}`, current: shown('other'), opens: !shown('other'),
     });
   }
+  const podcasts = list.filter(isPodcast).length;
+  if (podcasts > 0) rows.push({
+    id: 'group-podcasts', group: 'podcasts', label: 'Podcasts', dot: null,
+    count: podcasts, countText: plural(podcasts, 'podcast', 'podcasts'), countLabel: plural(podcasts, 'podcast', 'podcasts'),
+    current: shown('podcasts'), opens: !shown('podcasts'),
+  });
   return rows;
 }
 
 // The feeds that are not a publisher feed and not a release (ADR 0090
 // item 2).
 export function otherFeeds(feeds) {
-  return feeds.filter((feed) => !isPublisher(feed) && !isRelease(feed));
+  return feeds.filter((feed) => !isPublisher(feed) && !isRelease(feed) && !isPodcast(feed));
 }
 
 // The IDs of each feed above and below `owner`, from the levels that the
@@ -1412,7 +1440,9 @@ export function overviewModel({ feeds, filter = 'all', query = '', marked = null
     .map((page) => heading(`curator-${page.id}`, 1, page, displayTitle(page), curators.get(page.id)));
   if (noCurator.length > 0) playlistHeadings.push(heading('no-curator', 1, null, 'No curator yet', noCurator));
 
-  const parts = [{ id: 'releases', headings: releaseHeadings }, { id: 'playlists', headings: playlistHeadings }]
+  const podcasts = filter === 'all' ? list.filter((feed) => isPodcast(feed) && matches(feed)) : [];
+  const parts = [{ id: 'releases', headings: releaseHeadings }, { id: 'playlists', headings: playlistHeadings },
+    { id: 'podcasts', headings: podcasts.length ? [heading('podcasts', 1, null, 'Podcasts', podcasts)] : [] }]
     .filter((part) => part.headings.length > 0);
 
   // The counts line and the notice rows (ADR 0263 item 3). The counts cover
@@ -1428,6 +1458,7 @@ export function overviewModel({ feeds, filter = 'all', query = '', marked = null
     [roleCount('curator'), 'curator', 'curators'],
     [list.filter(isAlbum).length, 'release', 'releases'],
     [list.filter(isPlaylist).length, 'playlist', 'playlists'],
+    [list.filter(isPodcast).length, 'podcast', 'podcasts'],
   ].filter(([n]) => n > 0).map(([n, one, many]) => plural(n, one, many)).join(' · ');
   const notices = [];
   const noArtistCount = unlinkedReleases(list).length;
@@ -1496,6 +1527,9 @@ export function releasesList({ feeds, connectors, marked, group, query = '' }) {
   } else if (group === 'no-curator') {
     chosen = unlinkedPlaylists(list);
     head = { id: null, title: 'No curator yet', typeLabel: null, dot: null, note: 'These playlists have no curator page.' };
+  } else if (group === 'podcasts') {
+    chosen = list.filter(isPodcast);
+    head = { id: null, title: 'Podcasts', typeLabel: null, dot: null, note: null };
   } else if (group === 'other') {
     chosen = otherFeeds(list);
     head = { id: null, title: 'Other feeds', typeLabel: null, dot: null, note: 'Studio edits albums, playlists, and artist and label feeds. It shows only the facts of these feeds.' };

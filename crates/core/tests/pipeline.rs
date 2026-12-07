@@ -149,7 +149,7 @@ fn correct_medium_repairs_each_problem_through_the_draft() {
         (FEED.replace("<podcast:medium>music</podcast:medium>", "<podcast:meduim>music</podcast:meduim>"), "musicL", "<podcast:meduim>"),
         (FEED.replace("<podcast:medium>music</podcast:medium>", "<medium>music</medium>"), "publisher", "<medium>"),
         (FEED.replace("<podcast:medium>music</podcast:medium>", "<podcast:medium>msuic</podcast:medium>"), "music", "msuic"),
-        (FEED.replace("    <podcast:medium>music</podcast:medium>\n", "").replace("<guid>track-1</guid>", "<guid>track-1</guid><enclosure url=\"https://music.example/track.mp3\" type=\"audio/mpeg\" length=\"1\" />"), "music", "<podcast:medium>"),
+        (FEED.replace("    <podcast:medium>music</podcast:medium>\n", "").replace("<guid>track-1</guid>", "<guid>track-1</guid><enclosure url=\"https://music.example/track.mp3\" type=\"audio/mpeg\" length=\"1\" />"), "podcast", "<podcast:medium>"),
     ];
     for (source, medium, removed) in cases {
         let setup = setup_with(&source);
@@ -4209,6 +4209,35 @@ fn a_write_that_stops_with_conflict_queues_nothing() {
     let error = write_s(&mut s, &diff.id).unwrap_err();
     assert_eq!(error.kind(), PipelineErrorKind::Conflict);
     assert_eq!(queued(&s.collection, s.feed), 0);
+}
+
+#[test]
+fn podcast_write_preserves_each_episode_bytes() {
+    let source = FEED.replace("<podcast:medium>music</podcast:medium>", "<podcast:medium>podcast</podcast:medium>")
+        .replace("  </channel>", "    <item><title>Second</title><guid>episode-2</guid><!-- keep --></item>\n  </channel>");
+    let items = |xml: &str| -> Vec<String> {
+        xml.split("<item>")
+            .skip(1)
+            .map(|part| format!("<item>{}</item>", part.split_once("</item>").unwrap().0))
+            .collect()
+    };
+    let before = items(&source);
+    let mut s = setup_with(&source);
+    pipeline::start_draft(&s.collection, s.connector.as_ref(), s.feed).unwrap();
+    pipeline::edit_draft(&s.collection, s.feed, |feed| {
+        feed.title = Some("Changed podcast".into());
+        let mut show = studio_core::live::new_live_item("Show", "2026-11-01T10:00:00Z");
+        show.item.enclosure = Some(Enclosure {
+            url: Some("https://example.com/live.mp3".into()),
+            media_type: Some("audio/mpeg".into()),
+            ..Default::default()
+        });
+        feed.live_items.push(Entry::new(show));
+    })
+    .unwrap();
+    let diff = pipeline::diff(&s.collection, &s.hosts, &s.library, s.feed).unwrap();
+    write_s(&mut s, &diff.id).unwrap();
+    assert_eq!(items(&live(&s)), before);
 }
 
 #[test]

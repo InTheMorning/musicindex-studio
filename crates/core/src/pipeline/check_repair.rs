@@ -29,12 +29,12 @@ pub fn correct_medium(
     sent_revision: &str,
     medium: &str,
 ) -> Result<DraftRow, PipelineError> {
-    if !["music", "musicL", "publisher"].contains(&medium) {
+    let Some(medium) = crate::medium_problem::edited_medium(medium) else {
         return Err(PipelineError::new(
             PipelineErrorKind::InvalidOperation,
-            "ADR 0250 item 7: correct_medium accepts only music, musicL or publisher",
+            "ADR 0250 item 7: correct_medium accepts only music, musicL, publisher or podcast",
         ));
-    }
+    };
     let mut draft = checked_draft(collection, id, sent_revision)?;
     let mut document = Document::parse_bytes(&draft.draft_xml)?;
     let problem = crate::medium_problem::medium_problem(&document).ok_or_else(|| {

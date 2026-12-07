@@ -31,7 +31,23 @@ pub struct MediumProblem {
     pub suggested: Option<String>,
 }
 
-const EDITED: [&str; 3] = ["music", "musicL", "publisher"];
+const EDITED: [&str; 4] = ["music", "musicL", "publisher", "podcast"];
+
+/// Test the podcast medium without case sensitivity (ADR 0324 item 1)
+#[must_use]
+pub fn is_podcast(medium: Option<&str>) -> bool {
+    medium.is_some_and(|value| value.eq_ignore_ascii_case("podcast"))
+}
+
+/// Give the canonical edited medium (ADR 0324 item 12)
+#[must_use]
+pub fn edited_medium(medium: &str) -> Option<&'static str> {
+    EDITED
+        .iter()
+        .copied()
+        .find(|value| value.eq_ignore_ascii_case(medium))
+}
+
 const KNOWN: [&str; 19] = [
     "podcast",
     "music",
@@ -157,8 +173,24 @@ fn find_medium_problem(document: &Document, can_find_line: bool) -> Option<Mediu
         kind: MediumProblemKind::NoTag,
         tag: None,
         line: None,
-        suggested: None,
+        suggested: (!direct
+            .iter()
+            .any(|element| element.is(Ns::None, "item") && has_time_split(element))
+            && !has_music_link(channel))
+        .then(|| "podcast".to_owned()),
     })
+}
+
+fn has_time_split(element: &Element) -> bool {
+    element.is(Ns::Podcast, "valueTimeSplit") || element.elements().any(has_time_split)
+}
+
+fn has_music_link(element: &Element) -> bool {
+    (element.is(Ns::Podcast, "remoteItem")
+        && element
+            .attribute("medium")
+            .is_some_and(|medium| medium.eq_ignore_ascii_case("music")))
+        || element.elements().any(has_music_link)
 }
 
 struct SpanLocation<'a> {
@@ -359,13 +391,40 @@ mod tests {
             parse("<rss><channel><item><enclosure type=\"audio/mpeg\" /></item></channel></rss>");
         let problem = medium_problem(&missing).expect("audio feed needs a type choice");
         assert_eq!(problem.kind, MediumProblemKind::NoTag);
-        assert_eq!(problem.suggested, None);
+        assert_eq!(problem.suggested.as_deref(), Some("podcast"));
         assert_eq!(
             medium_problem(&parse(
                 "<rss><channel><item><enclosure type=\"image/jpeg\" /></item></channel></rss>"
             )),
             None
         );
+    }
+
+    #[test]
+    fn missing_medium_suggests_podcast_only_without_music_links_or_time_splits() {
+        for (extra, suggested) in [
+            ("", Some("podcast")),
+            (
+                "<podcast:value><podcast:valueTimeSplit startTime=\"0\" /></podcast:value>",
+                None,
+            ),
+            ("</item><podcast:remoteItem medium=\"MuSiC\" /><item>", None),
+            (
+                "</item><podcast:remoteItem medium=\"publisher\" /><item>",
+                Some("podcast"),
+            ),
+        ] {
+            let xml = format!(
+                "<rss xmlns:podcast=\"https://podcastindex.org/namespace/1.0\"><channel><item><enclosure type=\"audio/mpeg\" />{extra}</item></channel></rss>"
+            );
+            let problem = medium_problem(&parse(&xml)).unwrap();
+            assert_eq!(problem.suggested.as_deref(), suggested, "{extra}");
+        }
+        assert!(super::is_podcast(Some("PODCAST")));
+        assert!(!super::is_podcast(None));
+        assert_eq!(super::edited_medium("PODCAST"), Some("podcast"));
+        assert!(crate::live::accepts_medium(Some("PODCAST")));
+        assert!(!crate::live::accepts_medium(Some("video")));
     }
 
     #[test]

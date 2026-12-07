@@ -3,6 +3,13 @@
 use crate::datetime::parse_time;
 use crate::feed::{Entry, Feed, LiveItem};
 
+/// Test whether the feed medium permits live shows (ADR 0324 item 8)
+#[must_use]
+pub fn accepts_medium(medium: Option<&str>) -> bool {
+    medium.is_none_or(|value| value.eq_ignore_ascii_case("music"))
+        || crate::medium_problem::is_podcast(medium)
+}
+
 /// The status of a live item.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LiveStatus {

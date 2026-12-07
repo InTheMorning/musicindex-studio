@@ -32,6 +32,7 @@ Most steps are the same in the two. A page tells you when a step is different.
 - [Make a new release](new-release.md)
 - [Artist and label feeds](artist-and-label-feeds.md)
 - [Playlists](playlists.md)
+- [Podcasts](podcasts.md)
 
 ## Edit a release
 

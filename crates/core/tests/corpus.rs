@@ -177,14 +177,16 @@ fn corpus_feed(name: &str) -> (Document, Feed) {
     (doc, feed)
 }
 
-/// ADR 0161: no corpus live item gets a refusal. One corpus feed has a live
-/// item with no content link, and it gets a warning.
+/// ADR 0161: no corpus live item gets a refusal. Two feeds get content link warnings.
 #[test]
-fn no_corpus_live_item_gets_a_refusal_and_pixel_palace_gets_a_warning() {
+fn no_corpus_live_item_gets_a_refusal_and_missing_content_links_get_warnings() {
     for (name, bytes) in corpus() {
         let feed = Feed::read(&Document::parse_bytes(&bytes).unwrap()).unwrap();
         let found = studio_core::live::problems(&feed);
-        if name == "behindthesch3m3s-music-pixel-palace.xml" {
+        if matches!(
+            name.as_str(),
+            "behindthesch3m3s-music-pixel-palace.xml" | "homegrownhits-podcast-homegrown-hits.xml"
+        ) {
             assert_eq!(found.len(), 1, "{name}: {found:?}");
             assert_eq!(found[0].text, "This show has no content link.");
             assert_eq!(found[0].level, studio_core::live::LiveProblemLevel::Warning);
@@ -279,5 +281,40 @@ fn the_check_of_each_corpus_feed_changes_no_byte() {
             doc.write().as_bytes() == bytes,
             "{name}: the check changed the feed"
         );
+    }
+}
+
+#[test]
+fn podcasts_keep_episode_guids_and_publisher_after_a_channel_edit() {
+    for name in [
+        "homegrownhits-podcast-homegrown-hits.xml",
+        "mmmusic-podcast-mutton-mead-and-music.xml",
+    ] {
+        let (mut document, mut feed) = corpus_feed(name);
+        assert!(studio_core::medium_problem::is_podcast(
+            feed.medium.as_deref()
+        ));
+        let episodes = feed.items.clone();
+        let publisher = feed.publisher.clone();
+        assert_ne!(episodes.len(), 0);
+        let mut collection = studio_core::collection::Collection::open_in_memory().unwrap();
+        let id = collection.add_feed(None, None).unwrap();
+        collection
+            .record_state(
+                id,
+                &feed,
+                &studio_core::connector::Version::new("podcast-test"),
+            )
+            .unwrap();
+        let expected: Vec<_> = episodes
+            .iter()
+            .filter_map(|episode| episode.guid.clone())
+            .collect();
+        assert_eq!(collection.item_guids(id).unwrap(), expected, "{name}");
+        feed.title = Some("Changed podcast title".into());
+        feed.write(&mut document).unwrap();
+        let reread = Feed::read(&Document::parse(&document.write()).unwrap()).unwrap();
+        assert_eq!(reread.items, episodes, "{name}");
+        assert_eq!(reread.publisher, publisher, "{name}");
     }
 }

@@ -1,4 +1,4 @@
-import { unlinkedReleases, unlinkedPlaylists, otherFeeds } from './shell.js';
+import { unlinkedReleases, unlinkedPlaylists, otherFeeds, isPodcast } from './shell.js';
 import { INDEX_READ_AGAIN_MS, INDEX_READ_AGAIN_MAX } from './releasemove.js';
 import { musicindexFeedUrl } from './people.js';
 
@@ -85,10 +85,12 @@ export function newerStudioNotice(writer, version) {
 function kindsText(feeds) {
   const releases = feeds.filter((feed) => feed.medium === 'music' || feed.type === 'release');
   const playlists = feeds.filter((feed) => feed.medium === 'musicL' || feed.medium === 'playlist');
-  const pages = feeds.length - releases.length - playlists.length;
+  const podcasts = feeds.filter(isPodcast);
+  const pages = feeds.length - releases.length - playlists.length - podcasts.length;
   const parts = [];
   if (releases.length) parts.push(`${releases.length} ${releases.length === 1 ? 'release' : 'releases'}`);
   if (playlists.length) parts.push(`${playlists.length} ${playlists.length === 1 ? 'playlist' : 'playlists'}`);
+  if (podcasts.length) parts.push(`${podcasts.length} ${podcasts.length === 1 ? 'podcast' : 'podcasts'}`);
   if (pages) parts.push(`${pages} ${pages === 1 ? 'page' : 'pages'}`);
   return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}` : parts[0];
 }
@@ -322,6 +324,7 @@ export function panelSet(feeds, group) {
   if (group === 'none') return unlinkedReleases(list);
   if (group === 'no-curator') return unlinkedPlaylists(list);
   if (group === 'other') return otherFeeds(list);
+  if (group === 'podcasts') return list.filter(isPodcast);
   const byId = new Map(list.map((feed) => [feed.id, feed]));
   const owner = byId.get(group);
   if (!owner) return [];

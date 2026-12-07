@@ -24830,3 +24830,53 @@ async fn live_value_draft_route_edits_one_protocol_and_returns_the_socket_io_war
         1
     );
 }
+
+#[tokio::test]
+async fn podcast_live_shows_require_a_writable_connector_and_a_supported_medium() {
+    for medium in ["podcast", "PODCAST", "video"] {
+        let app = app();
+        std::fs::write(
+            app.feeds.path().join("album.xml"),
+            FEED.replace(
+                "<podcast:medium>music</podcast:medium>",
+                &format!("<podcast:medium>{medium}</podcast:medium>"),
+            ),
+        )
+        .unwrap();
+        let id = set_up(&app).await;
+        let (status, body) = call(
+            &app,
+            "POST",
+            &format!("/api/v1/feeds/{id}/live-items"),
+            Some(json!({ "title": "Podcast show", "start": "2099-01-01T12:00:00Z" })),
+        )
+        .await;
+        if medium == "video" {
+            assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{body}");
+            assert_eq!(
+                body["error"]["message"],
+                "Only an album feed or a podcast can have a live show."
+            );
+        } else {
+            assert_eq!(status, StatusCode::OK, "{body}");
+            assert_eq!(
+                body["model"]["live_items"][0]["item"]["title"],
+                "Podcast show"
+            );
+            let db = rusqlite::Connection::open(app.data.path().join("collection.sqlite")).unwrap();
+            db.execute("UPDATE feeds SET connector_id = NULL WHERE id = ?1", [id])
+                .unwrap();
+            let (status, body) = call(
+                &app,
+                "POST",
+                &format!("/api/v1/feeds/{id}/live-items"),
+                Some(json!({ "title": "Refused show", "start": "2099-01-01T12:00:00Z" })),
+            )
+            .await;
+            assert_eq!(status, StatusCode::CONFLICT, "{body}");
+            assert_eq!(body["error"]["code"], "read_only");
+            let (_, after) = call(&app, "GET", &format!("/api/v1/feeds/{id}/draft"), None).await;
+            assert_eq!(after["model"]["live_items"].as_array().unwrap().len(), 1);
+        }
+    }
+}

@@ -1,12 +1,13 @@
 # Live shows
 
-A live show is an item in a music feed.
+A live show is an item in an album feed or a podcast.
 Apps use it to show that you play live and to link to the stream.
 You can start and end a show in Studio, or let a connected app do it. See [Connected apps and show grants](connected-apps.md).
 
 ## Make a show feed
 
-You can add a live show to any album feed.
+You can add a live show to an album feed or a podcast on a connected file host.
+See [Podcasts](podcasts.md).
 To keep your shows in their own feed, make a show feed.
 
 1. On **Overview**, select **＋ Add**, then select **Show**.

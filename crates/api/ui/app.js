@@ -57,7 +57,7 @@ import {
   importFacts, importOpenView, importErrorText, importSelectText, IMPORT_HINT, DESKTOP_IMPORT_HINT,
 } from './move.js';
 import {
-  mediumKind, feedKind, FIRST_CLASS_ROLES, roleWord, kindGlow, isEditable, isReadOnly, isPublisher, isPlaylist, noFileNotice, trackKey, isTrack,
+  mediumKind, feedKind, FIRST_CLASS_ROLES, roleWord, kindGlow, isEditable, isReadOnly, isPublisher, isPlaylist, isPodcast, noFileNotice, trackKey, isTrack,
   placeText, draftLabel, toolbarStatus, leftPanel, releasesList, artistNameGroups, overviewModel, sameGuidGroups, overviewFilter, notWrittenFeeds, legacyNav, addressSearch, sortLabel, sortEntries, mosaicCells, otherFeedText, mediumProblemView, mediumProblemCause, feedCover,
   startNav, pushNav, backNav, forwardNav, overviewView, canBack, canForward, setScroll,
   isFeedView, openFeedView, newFeedView, navAtWidth, toggleRow, revealRows, pageTabs, tabsFit, showsRootButtons, rootNav, segmentKey, isTabChange, pageStateView, makeRequestOrder } from './shell.js';
@@ -2576,7 +2576,7 @@ function ReadOnlyFeed({ feed, onChanged, onRemoved, onListChanged }) {
             ${mediumView.menu
               ? html`<${Field} id="medium-type" label="Type of this feed" select value=${medium} onChange=${(event) => setMedium(event.target.value)}>
                   <option value="">Select a type</option><option value="music">Release (music)</option>
-                  <option value="musicL">Playlist (musicL)</option><option value="publisher">Artist or label page (publisher)</option>
+                  <option value="musicL">Playlist (musicL)</option><option value="publisher">Artist or label page (publisher)</option><option value="podcast">Podcast (podcast)</option>
                 <//>
                 <div class="actions"><button class="button primary" type="button" disabled=${busy || !medium || !revision} onClick=${correctMedium}>Review the Change</button></div>`
               : html`<p>${mediumView.hostLine}</p>`}
@@ -2867,7 +2867,7 @@ function EditableFeed({ feed, feeds, draft, view, go, adding, onAdding, importin
   // The action of **Write {page}…** in the sheet. It is not the action of
   // the menu item "Refresh".
   const findingAction = useAction();
-  const release = !isPublisher(feed) && !isPlaylist(feed);
+  const release = !isPublisher(feed) && !isPlaylist(feed) && !isPodcast(feed);
   const pageStatus = pageStateView(feed, draft);
   const checklist = release ? releaseChecklist(check.check, { failed: check.failed, reading: check.reading, deleted: pageStatus.checklist === 'deleted' }) : null;
   const feedRow = release ? checklist.feed : pageStatus.checklist === 'deleted'
@@ -4585,7 +4585,7 @@ function OverviewPage({ feeds, connectors, marked, filter, query, changedFeeds, 
           aria-pressed=${item.current ? 'true' : 'false'} onClick=${() => onChange({ filter: item.id })}>${item.label}</button>`)}
       </div>
       ${model.parts.map((part) => html`<div class="overview-part" key=${part.id}>
-        ${part.headings.map((heading) => renderHeading(heading, part.id === 'playlists' ? ['playlist', 'playlists'] : ['release', 'releases']))}
+        ${part.headings.map((heading) => renderHeading(heading, part.id === 'podcasts' ? ['podcast', 'podcasts'] : part.id === 'playlists' ? ['playlist', 'playlists'] : ['release', 'releases']))}
       </div>`)}
       ${model.empty && (query.trim()
         ? html`<p class="hint">${model.emptyText}</p>`

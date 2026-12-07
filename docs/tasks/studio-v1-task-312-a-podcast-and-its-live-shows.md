@@ -2,7 +2,7 @@
 
 Decision: [ADR 0324](../adr/0324-a-music-podcast-feed-and-the-grant-of-its-live-shows.md), phase 1. Read it first. It owns each rule of this task. Also read [ADR 0325](../adr/0325-feed-types-and-feed-identity.md), [ADR 0326](../adr/0326-feed-check.md) items 58 to 62 and [ADR 0327](../adr/0327-publisher-feeds-announcements-and-show-grants.md) items 36 to 52.
 
-Status: open.
+Status: done. ChatGPT (`gpt-6.1-sol -e medium`) made the change, and `gpt-6.1-terra -e medium` made the review corrections. `gpt-6-astra -e high` reviewed the first diff. The main session examined the diff, ran the checks and examined the screenshots.
 
 ## Base components
 
@@ -73,3 +73,32 @@ Open item, not a criterion of this task: the acceptance check of phase 1 needs a
 ## Report
 
 The changed files, the list of change 2, the decision of change 4 on the preselection, the test names and their output, and `git status --short`.
+
+## Review Corrections
+
+An independent review of the first diff found these defects. Correct each one. The diff of the first run is in the working tree. Keep it.
+
+1. **No finding for an episode (ADR 0324 items 3 and 5).** In `crates/core/src/feed_check.rs`, `check` gives no finding for an episode of a podcast. For a podcast, skip the loop over `feed.items` (the date checks and `check_item`). At the end of `check`, for a podcast, remove each finding whose `entry` is the GUID of an episode. Each other check of the channel and of the live items stays. A repair thus cannot change an episode.
+2. **No People proposal for an episode (item 3).** In `crates/core/src/change_set.rs`, `credit_slots` gives no slot for an episode of a podcast. Each other place that makes a People proposal or a change for an item of a podcast follows the same rule. Find them with `grep -n "items/" crates/core/src/change_set.rs crates/core/src/people.rs`.
+3. **The `podcast:publisher` stays (item 4).** For a podcast, `old_links`, `correct_old_links` and `check_links` in `crates/core/src/feed_check.rs` do not include the entries of `feed.publisher`. A repair thus does not change the publisher block.
+4. **Narrow tab menu.** In `crates/api/ui/movepages.js`, `tabRowMenuItems` gives the label "Sections" for a podcast, as for a playlist.
+5. **Tests.**
+    - Core test: a podcast with an episode with no date, no duration and an `http` enclosure gives no finding with that episode GUID. A pending live item with no stream in the same feed still gives its live item problem.
+    - Core test: a podcast with a `podcast:publisher` `remoteItem` that has an old GUID gives no old link finding, and `correct_old_links` does not change it.
+    - Core test: `credit_slots`, or the public function that uses it, gives no slot for an episode of a podcast with episode credits.
+    - Pipeline test in `crates/core/tests/pipeline.rs`: a podcast draft with a changed channel title and a new live item writes each episode with no change of a byte. Compare the text of each `<item>` element before and after the write.
+    - UI test: `tabRowMenuItems` gives "Sections" for a podcast.
+
+Not changed, with the reason:
+
+- `live::accepts_medium(None)` stays true. A feed with no medium is an album for the UI, as before this task.
+- `PodcastPage` follows the section pattern of `PlaylistPage` and `AlbumPage`. It is not a copy of a component.
+
+The constraints of this task apply. Run the checks of the acceptance criteria again. Add to the report file `docs/reviews/2026-12-07-task312-podcast-implementation.md` a section "Review corrections" with the changed files and the new test names.
+
+## Implementation checks
+
+- Review: points 1, 2, 3, 5 and 6 of the review were correct, and the section "Review Corrections" gives their corrections. The main session did not accept two points, and that section gives the reason.
+- The screenshots of the main session found one more defect: the feed check read the file address of each episode, and the sheet showed a row "Not read" for each episode. The main session corrected it. `jobs_of` in `crates/core/src/feed_reads.rs` sends no read for an episode of a podcast. The test is `the_episodes_of_a_podcast_get_no_read`.
+- The main session ran `tools/gate.sh`. It runs the cargo tests, Clippy, the format check, the UI tests and the document checks, and each check passed.
+- Screenshots of a served Studio with a copy of Mutton, Mead & Music on a local file host are in `.studio-dev/task312/shots/`. At 1280 px and 390 px they show: the row "Podcasts" in the Catalog panel, the part "Podcasts" on Overview, the page of the podcast with the fields Title, Artwork, Description and Website, and the list **Episodes** with 165 rows and no control. They also show the tab **Live Shows** with the ended live show, and the tab **Payments** with the support links. `$edges()` found no defects.

@@ -51,7 +51,7 @@ test('ADR 0317: the page head has no Read Again button, and its menu shows for e
 
 test('ADR 0319 items 7 and 9: the tab row menu opens the outline', () => {
   const head = [{ id: 'refresh', label: 'Refresh', separatorBefore: false }, { id: 'other', label: 'Other' }];
-  for (const [medium, label] of [['music', 'Tracks and Sections'], ['musicL', 'Sections']]) {
+  for (const [medium, label] of [['music', 'Tracks and Sections'], ['musicL', 'Sections'], ['podcast', 'Sections']]) {
     assert.deepEqual(tabRowMenuItems({ medium }, head), [
       { id: 'outline', label }, { ...head[0], separatorBefore: true }, head[1],
     ], 'ADR 0319 item 7: put the outline first in tabRowMenuItems. Add a separator before the head items.');

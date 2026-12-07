@@ -1525,14 +1525,17 @@ pub(crate) async fn list_feeds(State(shared): State<Shared>) -> ApiResult {
                 .and_then(|rss_image| rss_image.url.clone());
             let mut value =
                 serde_json::to_value(row).map_err(|e| ApiError::internal(e.to_string()))?;
-            if !matches!(
-                row.medium.as_deref(),
-                Some("music" | "musicL" | "publisher")
-            ) && let Some(feed) = feed.as_ref()
-                && matches!(
-                    feed.medium.as_deref(),
-                    Some("music" | "musicL" | "publisher")
-                )
+            if row
+                .medium
+                .as_deref()
+                .and_then(studio_core::medium_problem::edited_medium)
+                .is_none()
+                && let Some(feed) = feed.as_ref()
+                && feed
+                    .medium
+                    .as_deref()
+                    .and_then(studio_core::medium_problem::edited_medium)
+                    .is_some()
             {
                 value["medium"] = json!(feed.medium);
             }
@@ -5457,12 +5460,12 @@ pub(crate) async fn add_live_item(
         if title.is_empty() || start.is_empty() {
             return Err(invalid("give the title and the start time of the show"));
         }
-        ensure_draft(w, id)?;
+        ensure_writable_draft(w, id)?;
         let (mut model, revision) = pipeline::draft_model(&w.collection, id)?;
-        // A feed with no medium is an album for the UI, so it can also
-        // have a live show.
-        if !matches!(model.medium.as_deref(), None | Some("music")) {
-            return Err(invalid("only a music feed can have a live show"));
+        if !live::accepts_medium(model.medium.as_deref()) {
+            return Err(invalid(
+                "Only an album feed or a podcast can have a live show.",
+            ));
         }
         model
             .live_items

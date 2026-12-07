@@ -1,0 +1,41 @@
+# Podcasts
+
+Studio edits a podcast on a file host that Studio can write.
+Open **Podcasts** in the Catalog to find your podcasts.
+Overview also shows **Podcasts** after the playlists.
+
+## Edit the podcast
+
+The first tab has the title, description, image, and website.
+The tab **Payments** has the payment recipients and support links.
+Select **Review** to examine your changes before you write them.
+See [Review and write your changes](review-and-write.md).
+
+## Live shows
+
+The tab **Live Shows** lists the live shows of the podcast.
+You can add a live show, change its fields, and start or end it.
+A connected app can change a show under your show grant.
+The show has a Socket.IO live value and a Music Index live value.
+See [Live shows](live-shows.md) and [Connected apps and show grants](connected-apps.md).
+
+## Episodes
+
+The section **Episodes** lists the title and date of each episode, newest first.
+In this phase, you cannot change an episode or add a new episode in Studio.
+You cannot change chapters, chapter images, or value time splits.
+Studio keeps the episodes and their GUIDs when you edit the podcast fields.
+A podcast episode is not a track that a playlist can use.
+
+## Use a file host
+
+A podcast without a connected file host is read-only.
+Move it to a file host that Studio can write before you edit it.
+Use the move instructions from your podcast host.
+Make sure that the old feed address still gives the feed.
+Keep the feed GUID and each episode GUID during the move.
+
+Connect the destination file host in Studio.
+Then add the podcast from its folder on that file host.
+See [Connect a file host](hosts.md) and [Add feeds that you already have](add-feeds.md).
+Studio does not make a new podcast in this phase.

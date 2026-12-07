@@ -1,3 +1,4 @@
+import { isPodcast } from './shell.js';
 import { feedWord } from './people.js';
 
 // The result of a write to one feed (ADR 0217 items 2 to 4). `writtenIds` are
@@ -86,6 +87,7 @@ export function typeWord(feed) {
   const medium = (feed?.medium || '').toLowerCase();
   if (medium === 'music') return 'Release';
   if (medium === 'musicl') return 'Playlist';
+  if (isPodcast(feed)) return 'Podcast';
   if (medium === 'publisher') {
     const word = feedWord(feed);
     return word.charAt(0).toUpperCase() + word.slice(1);

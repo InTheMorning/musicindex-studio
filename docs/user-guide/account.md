@@ -45,7 +45,7 @@ You can make a new recovery key when you export the account. The export needs it
 
 An export makes one file with your feeds, drafts, versions, people, vault and connected apps.
 Use the file to move to a different server, or to Studio on your computer.
-The export changes nothing. Your account stays on this server until you remove it.
+The export removes nothing. Your account stays on this server until you remove it.
 
 1. Select **Export Account** in **Move this account**.
 2. If the vault is locked, or if you did not unlock it in the last 5 minutes, Studio asks you to unlock it.
@@ -74,7 +74,7 @@ The file can come from a different server or from Studio on a computer.
 3. Select **Select the File**, and select the file. Studio sends the file and checks it.
 4. Read the facts of the file: its account, its date and its content.
 5. Open the vault of the file with your passphrase, or select **Use the Recovery Key**. A Nostr vault opens with a signer.
-6. If the file has no email address, type the email address of the new account.
+6. If you use the passphrase or the recovery key, and the file has no email address, type the email address of the account.
 7. Select **Open and Make the Account**.
 
 The import changes no feed and writes nothing to your file hosts.

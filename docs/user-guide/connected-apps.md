@@ -17,7 +17,7 @@ Without a grant, Studio writes only changes that you reviewed.
 3. Select **Make Pairing Text**. Studio asks you to unlock the vault if it is locked.
 4. Select **Copy**. Studio shows the pairing text as dots. Studio shows "Copied" when the text is on the clipboard.
 5. Paste the pairing text into the app in 15 minutes. For example, run `musicindex-live-publisher studio connect` on your own computer.
-6. Wait for the app to say that it is connected. The notice in Studio then shows "is connected" and the short key of the app.
+6. Wait for the app to say that it is connected. The notice in Studio then shows "is connected".
 7. Compare the key in the line of the app with the key that the app shows.
 8. Select **Done**.
 
@@ -55,7 +55,7 @@ Each app has a line in the panel **Connected apps**.
 
 - The name of the app.
 - **Key**. The short form of the public key of the app. A waiting app shows "No key yet".
-- The number of shows that you gave to the app, and **Last used**. **Last used** shows the time and the address of the last request.
+- The number of shows that you gave to the app, and **Last used**. **Last used** shows the time of the last request, and its address when Studio knows it.
 - **Live value address**. The address where the listeners of the app get the live value.
 
 To change the live value address, remove the app and connect it again.

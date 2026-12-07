@@ -1,9 +1,10 @@
 # ADR 0324: A Music Podcast Feed And The Grant Of Its Live Shows
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-07
 - Owner: operator
-- Proposed: 2026-12-07 by the main agent session, from a task of the orchestrator session. The task gives the request and two choices of the operator on 2026-12-07. The operator answered questions 1 to 4 on 2026-12-07, through the orchestrator session. The section "Answers Of The Operator" gives them. The section "Feed Findings" gives one open point for the operator.
+- Proposed: 2026-12-07 by the main agent session, from a task of the orchestrator session. The task gives the request and two choices of the operator on 2026-12-07. The operator answered questions 1 to 4 on 2026-12-07, through the orchestrator session. The section "Answers Of The Operator" gives them.
+- Accepted: 2026-12-07 by the operator, through the orchestrator session. The operator selected option B of the open point in the section "Feed Findings": The OnlyBoosts Social Hour moves to the later set.
 - Changes, after the acceptance: [ADR 0008](0008-feed-types-and-feed-identity.md) item 1 (the feed types). [ADR 0303](0303-publisher-feeds-announcements-and-show-grants.md) item 36 (the feeds that hold a live item). [ADR 0321](0321-catalog-and-overview.md) item 64 (the feeds that Studio does not edit) and the rows of the Catalog panel and the parts of Overview. [ADR 0302](0302-feed-check.md) items 58 and 62 (the medium problem and its menu).
 - Uses: [ADR 0299](0299-feed-moves-and-retirement.md) for the move of a feed to a file host that Studio writes. [ADR 0323](0323-a-live-item-has-a-socket-io-and-a-music-index-live-value.md) for the two live values. [ADR 0161](0161-a-live-item-needs-a-stream-and-a-content-link-is-recommended.md) for the checks of a live item.
 - Bar: crosses repositories (Studio, Stophammer, Rainbrook, musicindex and musicindex-live-publisher). Without this record, an agent can make a podcast a release, and give its episodes the checks of a track.
@@ -44,7 +45,7 @@ Facts on 2026-12-07:
 
 6. The page of a podcast edits the channel fields that a release page edits: title, description, image, website, payments (the value block) and support links. It has the tab **Live Shows** and a list **Episodes** with the title and the date of each episode. The list has no edit control in phase 1 (answer A of question 1).
 
-    Phase 1 is accepted when Studio edits each podcast of the acceptance set: The OnlyBoosts Social Hour, Mutton, Mead & Music and Homegrown Hits. Bowl After Bowl and Plebchain Radio are the later set. A later phase closes their gaps (question 1). The section "Feed Findings" gives the facts of each feed.
+    Phase 1 is accepted when Studio edits each podcast of the acceptance set: Mutton, Mead & Music and Homegrown Hits. The OnlyBoosts Social Hour, Bowl After Bowl and Plebchain Radio are the later set. A later phase closes their gaps (question 1). The section "Feed Findings" gives the facts of each feed.
 7. The type label is "Podcast". The type dot has the color that musicindex gives to a podcast (item 16).
 
 ### The Live Shows Of A Podcast
@@ -78,7 +79,7 @@ Facts on 2026-12-07:
 
 The operator answered on 2026-12-07. The orchestrator session sent the answers.
 
-- Question 1: answer A, with an acceptance set. Studio grows step by step to a full podcast feed editor, and music show features come first. The OnlyBoosts Social Hour, Mutton, Mead & Music and Homegrown Hits must be editable in Studio. A later phase finds out if Studio can also edit Bowl After Bowl and Plebchain Radio. Item 6 gives it.
+- Question 1: answer A, with an acceptance set. Studio grows step by step to a full podcast feed editor, and music show features come first. The OnlyBoosts Social Hour, Mutton, Mead & Music and Homegrown Hits must be editable in Studio. A later phase finds out if Studio can also edit Bowl After Bowl and Plebchain Radio. Item 6 gives it. The decision of the open point in the section "Feed Findings" moved The OnlyBoosts Social Hour to the later set.
 - Question 2: answer A, the row "Podcasts" and a part on Overview. Item 10 gives it.
 - Question 3: answer A, no new podcast in phase 1. Item 11 gives it.
 - Question 4: answer A, the menu offers "Podcast (podcast)". Item 12 gives it, with the consolidation of ADR 0302 (item 14).
@@ -93,7 +94,7 @@ The main session read the five feeds on 2026-12-07. The addresses are from the P
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Homegrown Hits | acceptance | `https://feed.homegrownhits.xyz/feed.xml` (PI 6611624) | Apache on its own domain | Not known | `podcast` | 162 | 1, with no live value |
 | Mutton, Mead & Music | acceptance | `https://mmmusic.show/podcast/feed.xml` (PI 6594523) | Apache on its own domain | Not known | `podcast` | 165 | 1 ended, with a `socket.io` live value |
-| The OnlyBoosts Social Hour | acceptance | `https://serve.podhome.fm/rss/de0bcde8-964b-4d71-9280-85d0ca2682c8` (PI 8125803) | podhome.fm, a podcast hosting company | No | `podcast` | 3 | 0 |
+| The OnlyBoosts Social Hour | later | `https://serve.podhome.fm/rss/de0bcde8-964b-4d71-9280-85d0ca2682c8` (PI 8125803) | podhome.fm, a podcast hosting company | No | `podcast` | 3 | 0 |
 | Bowl After Bowl | later | `https://feed.bowlafterbowl.com/feed.xml` (PI 946122) | Apache on its own domain | Not known | no tag | 470 | 2, each with a `socket.io` live value |
 | Plebchain Radio | later | `https://feeds.fountain.fm/xRzQd3loNa0ItnvWXcOz` (PI 6414268) | Fountain, a podcast hosting company | No | `podcast` | 183 | 0 |
 
@@ -110,18 +111,18 @@ Other facts:
 - Bowl After Bowl has no `podcast:medium`. Item 12 gives it the type "Podcast" in one step. One live item is pending on 2026-12-08.
 - "Not known": the HTTP headers do not tell if the owner can give Studio a connector (for example SFTP) to the Apache server. This is an inference from the headers only.
 
-### Open Point For The Operator
+### The Decision Of The Open Point
 
-The OnlyBoosts Social Hour is in the acceptance set, but its host is podhome.fm. Studio writes only a file host (item 2, ADR 0299). Thus Studio cannot edit this feed until it is on a file host that Studio writes. The orchestrator said that this is a finding for the operator, not a reason to widen the host choice. These are the options:
+The OnlyBoosts Social Hour was in the first acceptance set, but its host is podhome.fm. Studio writes only a file host (item 2, ADR 0299). The operator did not widen the host choice. The operator had two options:
 
-- **A (Recommended): the owner moves the feed to a file host (ADR 0299) before the acceptance check of phase 1.** Phase 1 builds no new host. The acceptance check of The OnlyBoosts Social Hour waits for the move.
-    - Good: no change of the operator choice of a file host. The feed has 3 items and no live item, so a move is small.
-    - Bad: the check of this feed depends on the owner.
-- **B: The OnlyBoosts Social Hour moves to the later set.** The acceptance set is then Homegrown Hits and Mutton, Mead & Music.
-    - Good: phase 1 does not wait for an owner.
-    - Bad: phase 1 covers fewer shows than the operator named.
+- A: the owner moves the feed to a file host (ADR 0299) before the acceptance check of phase 1.
+- B: The OnlyBoosts Social Hour moves to the later set.
 
-For Homegrown Hits and Mutton, Mead & Music, the owner must give Studio a connector to the server. If an owner cannot do that, the feed has the same open point.
+The operator selected B on 2026-12-07. The acceptance set is Homegrown Hits and Mutton, Mead & Music.
+
+### Open Item Of The Acceptance Check
+
+The acceptance check of phase 1 needs a write path from Studio to the Apache servers of Homegrown Hits and Mutton, Mead & Music, for example SFTP. The owner of each feed gives the connector. This item does not stop the acceptance of this ADR. If an owner cannot give a write path, the main session reports it to the operator.
 
 ## Consequences
 

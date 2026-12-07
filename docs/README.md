@@ -203,7 +203,7 @@ This is the index of the project documents. The user guide is in [docs/user-guid
 - [ADR 0321: Catalog and Overview](adr/0321-catalog-and-overview.md)
 - [ADR 0322: Deep folders, feeds with the same GUID, releases for an artist page and a closed node](adr/0322-deep-folders-same-guid-feeds-releases-for-an-artist-page-and-a-closed-node.md)
 - [ADR 0323: A live item has a Socket.IO and a Music Index live value](adr/0323-a-live-item-has-a-socket-io-and-a-music-index-live-value.md)
-- [ADR 0324: A music podcast feed and the grant of its live shows](adr/0324-a-music-podcast-feed-and-the-grant-of-its-live-shows.md) (Proposed)
+- [ADR 0324: A music podcast feed and the grant of its live shows](adr/0324-a-music-podcast-feed-and-the-grant-of-its-live-shows.md)
 - [ADR 0299: Feed moves and retirement](adr/0299-feed-moves-and-retirement.md)
 - [ADR 0300: The retire rows, the section "Retire and remove" and the file list of a delete](adr/0300-the-retire-rows-the-section-retire-and-remove-and-the-file-list-of-a-delete.md)
 - [ADR 0285: A release that was never written is discarded](adr/0285-a-release-that-was-never-written-is-discarded.md)

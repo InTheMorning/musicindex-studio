@@ -244,8 +244,14 @@ impl DownloadQueue {
     fn work(self: Arc<Self>) {
         while let Some(file) = self.next() {
             if let Some(workspace) = self.workspace() {
-                self.download(&workspace, file);
+                let done = self.download(&workspace, file);
+                // The entry stays until the copy plan has run, so that the
+                // end of the downloads also tells that the draft has the new
+                // addresses (ADR 0291 item 3).
                 self.finish_copy_group(&workspace, file);
+                if done {
+                    self.inner().entries.remove(&file.0);
+                }
             }
             self.inner().active.remove(&file.0);
             self.wake.notify_all();
@@ -304,14 +310,15 @@ impl DownloadQueue {
         workspace: &Arc<Mutex<Workspace>>,
         file: LibraryFileId,
         part: &std::path::Path,
-    ) {
+    ) -> bool {
         let _ = std::fs::remove_file(part);
         let message = crate::workspace::storage_full().coded();
-        self.fail(workspace, file, &message);
+        self.fail(workspace, file, &message)
     }
 
-    /// Record a failure in memory and in the collection.
-    fn fail(&self, workspace: &Arc<Mutex<Workspace>>, file: LibraryFileId, message: &str) {
+    /// Record a failure in memory and in the collection. Gives `false`, the
+    /// result of a download that did not put its file in the library.
+    fn fail(&self, workspace: &Arc<Mutex<Workspace>>, file: LibraryFileId, message: &str) -> bool {
         self.update(file, |entry| {
             entry.state = State::Failed;
             entry.message = Some(message.to_owned());
@@ -319,18 +326,22 @@ impl DownloadQueue {
         if let Ok(w) = workspace.lock() {
             let _ = w.collection.fail_download(file, message);
         }
+        false
     }
 
-    /// One download, from the source to `download::finish`.
-    fn download(&self, workspace: &Arc<Mutex<Workspace>>, file: LibraryFileId) {
+    /// One download, from the source to `download::finish`. Gives `true`
+    /// when the file is in the library, and the caller then removes its entry.
+    fn download(&self, workspace: &Arc<Mutex<Workspace>>, file: LibraryFileId) -> bool {
         let Some(stop) = self.get(file).map(|entry| Arc::clone(&entry.stop)) else {
-            return;
+            return false;
         };
         self.update(file, |entry| entry.state = State::Running);
 
         // Step 1: with the lock, read the source and the limits.
         let prepared = {
-            let Ok(w) = workspace.lock() else { return };
+            let Ok(w) = workspace.lock() else {
+                return false;
+            };
             (|| -> Result<_, String> {
                 let row = w.collection.library_file(file).map_err(|e| e.to_string())?;
                 if row.local {
@@ -372,8 +383,7 @@ impl DownloadQueue {
                 if let Ok(w) = workspace.lock() {
                     let _ = w.collection.remove_download(file);
                 }
-                self.inner().entries.remove(&file.0);
-                return;
+                return true;
             }
             Err(message) => return self.fail(workspace, file, &message),
         };
@@ -407,7 +417,7 @@ impl DownloadQueue {
             return self.fail_storage_full(workspace, file, &part);
         }
         match result {
-            Err(error) if error.kind() == DownloadErrorKind::Stopped => return,
+            Err(error) if error.kind() == DownloadErrorKind::Stopped => return false,
             Err(error) => return self.fail(workspace, file, &error.to_string()),
             Ok(_) => {}
         }
@@ -421,7 +431,9 @@ impl DownloadQueue {
 
         // Step 4: with the lock, move the bytes to their name and record them.
         let finished = {
-            let Ok(w) = workspace.lock() else { return };
+            let Ok(w) = workspace.lock() else {
+                return false;
+            };
             w.collection
                 .library_file(file)
                 .map_err(|e| e.to_string())
@@ -430,11 +442,6 @@ impl DownloadQueue {
                         .map_err(|e| e.to_string())
                 })
         };
-        match finished {
-            Ok(()) => {
-                self.inner().entries.remove(&file.0);
-            }
-            Err(message) => self.fail(workspace, file, &message),
-        }
+        finished.map_or_else(|message| self.fail(workspace, file, &message), |()| true)
     }
 }

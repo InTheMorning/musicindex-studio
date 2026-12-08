@@ -157,7 +157,7 @@ Situational rules:
 - The desktop app is a Tauri window on the local API, with no Tauri command for the page ([ADR 0305](docs/adr/0305-shell-and-navigation.md) items 104 and 134). Its collections follow [ADR 0149](docs/adr/0149-the-desktop-app-has-many-collections.md).
 - The core refuses a write with a bad move link, and the user has no override ([ADR 0299](docs/adr/0299-feed-moves-and-retirement.md) items 28 to 55). A moved feed names its own address ([ADR 0299](docs/adr/0299-feed-moves-and-retirement.md) items 64 to 75).
 - A check for a change from outside writes nothing and needs no vault ([ADR 0259](docs/adr/0259-studio-checks-each-feed-and-the-left-panel-marks-its-state.md)). The public address comparison follows [ADR 0299](docs/adr/0299-feed-moves-and-retirement.md) item 8 and [ADR 0291](docs/adr/0291-a-copy-brings-its-files-and-names-the-values-of-its-source-host.md) items 19 to 22.
-- Each screenshot walk checks the fit at 390 px and 761 px (musicindex ADR 0065, [ADR 0214](docs/adr/0214-each-sheet-fits-the-window-and-the-walk-opens-it.md)). A new sheet goes into `tools/sheets.json` in the commit that adds it, because no check finds a missing entry.
+- Each screenshot walk checks the fit at 390 px and 761 px (musicindex ADR 0065, [ADR 0214](docs/adr/0214-each-sheet-fits-the-window-and-the-walk-opens-it.md)).
 - Do not copy code from `../mi-studio` ([ADR 0001](docs/adr/0001-one-core-with-desktop-and-server-shells.md)).
 
 Documentation:

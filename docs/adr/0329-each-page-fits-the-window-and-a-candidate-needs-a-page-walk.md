@@ -4,7 +4,8 @@
 - Date: 2026-12-08
 - Owner: operator
 - Accepted: 2026-12-08 by the operator, through the orchestrator session. Operator choice on 2026-12-08: option A with one addition. The gate runs only the test of the page list. The full page walk runs before each release candidate, and the release script refuses a candidate with no record of a walk that passed.
-- Changes: [ADR 0214](0214-each-sheet-fits-the-window-and-the-walk-opens-it.md) items 5 to 10. The pages get a list and a walk step, as the sheets have. The list of the pages has a test for completeness, and the list of the sheets does not have one.
+- Revised: 2026-12-08, through the orchestrator session, with the same operator choice of 2026-12-08. Item 11 adds the test of the list of the sheets.
+- Changes: [ADR 0214](0214-each-sheet-fits-the-window-and-the-walk-opens-it.md) items 5 to 10. The pages get a list and a walk step, as the sheets have. The list of the pages and the list of the sheets each have a test for completeness.
 - Uses: musicindex ADR 0065 R-FIT-2 (the widths 390 px and 761 px) and R-FIT-3 (the faults). [ADR 0100](0100-each-release-candidate-has-a-notes-file.md) for the notes file of a candidate. [ADR 0066](0066-the-server-ships-as-a-container-image.md) for the release script.
 - Bar: difficult to change later. The release script and each candidate notes file depend on the line of item 7. Without this record, an agent can add a page with no entry in the list, or make a candidate with no walk.
 
@@ -59,6 +60,11 @@ TMPDIR=$PWD/.studio-dev/walk/tmp .studio-dev/walk/build.sh
 9. The failure message names this section and the fix: run the walk on a commit after the last change under `crates/api/ui/`, add the line, and commit the notes file.
 10. The candidates from `0.1.0-rc.1` to `0.1.0-rc.39` have no line. The check does not examine them.
 
+### The Sheet List
+
+11. `crates/api/ui-tests/sheet-list.test.mjs` finds each component of `crates/api/ui/*.js` that has a `<dialog` element. It fails when no entry of `tools/sheets.json` has a `source` that starts with the file name and names the component. `tools/gate.sh` runs it with the other Node tests.
+12. The sheet walk of ADR 0214 removes the navigation state at the start of each pass, as item 4 does. Each entry then starts at Overview at each width.
+
 ## Alternatives Considered
 
 ### The full walk in the gate
@@ -75,11 +81,11 @@ A change in `tools/pages.json` or in the core can also change a page. The walk t
 
 ## Consequences
 
-- Each new view, tab or feed page needs an entry in `tools/pages.json`, and the test of item 3 tells the author.
+- Each new view, tab or feed page needs an entry in `tools/pages.json`, and the test of item 3 tells the author. Each new component with a dialog needs an entry in `tools/sheets.json`, and the test of item 11 tells the author.
 - The release takes 20 to 28 minutes more when the UI changed after the last walk.
 - The draft GitHub Release gets the notes file as its notes (ADR 0100), so the testers also see the line of item 7.
 - The walk harness is in `.studio-dev/walk`, which Git ignores, as for ADR 0214. A new computer needs a copy of it.
-- The list of the sheets has no test for completeness (ADR 0214, section "How This Decision Is Checked"). On 2026-12-08, 8 components with a dialog had no name in `tools/sheets.json`: `ParentSheet`, `AddFindSheet`, `SwitchCollectionSheet`, `SameGuidSheet`, `ChangedFeedsSheet`, `PageChangeSheet`, `FeedConnectedApps` and `LinkRolesSheet`. Some of them can be covered by an entry with another source name. This is open work.
+- The test of item 11 finds a component with a `<dialog` element. It does not find a menu or a popover, and it does not find a dialog that a component gets from a second component. The entries of those stay a step of the review.
 
 ## How This Decision Is Checked
 
@@ -92,5 +98,8 @@ Mechanical:
     - An unknown commit, or a commit that is not an ancestor.
     - A change of `crates/api/ui/styles.css` after the walk commit. The version `0.1.0-rc.39` passed with no notes line.
 - The page walk on 2026-12-08, after `20fa11f`: 47 entries, 188 checks, no fault.
+- `crates/api/ui-tests/sheet-list.test.mjs` (item 11). Negative test on 2026-12-08: with the list from before item 11, the test failed and named the 8 components `ParentSheet`, `AddFindSheet`, `SwitchCollectionSheet`, `SameGuidSheet`, `ChangedFeedsSheet`, `PageChangeSheet`, `FeedConnectedApps` and `LinkRolesSheet`.
+- The sheet walk of the 8 new entries on 2026-12-08: 7 entries at 390 px and 761 px, no fault. The data conditions are `walk`, `same-guid` and `connected-app`. The entry "Switch Collection" needs the condition `collections`, and the walk harness cannot give that condition. Its walk is open.
+- The full sheet walk on the `walk` data on 2026-12-08, with the harness from before item 12 and with the harness of item 12: 15 older entries did not open with each harness. Their open steps name labels that changed after the last full walk on 2026-11-17, for example the tab "Value Routes". The correction of these steps is open work.
 
 Visual: make the window 390 px wide. Open a release with a long live show title, and open the tab **Live Shows**. The page does not scroll horizontally, and the status of each show is in view.

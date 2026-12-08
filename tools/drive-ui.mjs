@@ -333,6 +333,10 @@ const walkSheets = async (path, data = 'walk') => {
       await send('Page.navigate', { url: 'about:blank' });
       await sleep(200);
       await send('Page.navigate', { url });
+      await sleep(800);
+      // Each pass starts at Overview, as in the page walk (ADR 0329 item 4).
+      await evaluate(`sessionStorage.removeItem('studio-nav'); 1`);
+      await send('Page.reload', {});
       await sleep(1500);
       await evaluate(helpers);
       try {

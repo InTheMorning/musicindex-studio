@@ -3,7 +3,7 @@
 - Status: Accepted
 - Date: 2026-11-15
 - Revised: 2026-11-17, section "Consequences": the walk data of task 166.
-- Changed by: [ADR 0329](0329-each-page-fits-the-window-and-a-candidate-needs-a-page-walk.md) items 1 to 10, on 2026-12-08. The pages get a list, a test for completeness and a walk step, as the sheets have. A candidate needs a page walk that passed.
+- Changed by: [ADR 0329](0329-each-page-fits-the-window-and-a-candidate-needs-a-page-walk.md) items 1 to 11, on 2026-12-08. The pages get a list, a test for completeness and a walk step, as the sheets have. The list of the sheets gets a test for completeness. A candidate needs a page walk that passed.
 - Owner: operator, with the technical choices of the planning model
 - Accepted: 2026-11-15 by the operator, through musicindex ADR 0077 (musicindex `ff65fb9`, revised in `d3db352`). The operator selected that a bottom sheet in a narrow window spans the window, with the window margin as its inner padding.
 - Technical choices: the planning model selected items 4 and 6 to 10, and the shape of the list in item 5.
@@ -63,7 +63,7 @@ Mechanical:
   - Each fault of R-FIT-3 in the sheet.
 - Negative test: the CSS gets the width `min(760px, 100vw - 32px)` from before and 12 px of right padding in the header. The walk then exits with status 1 and gives the two messages of R-SHEET-2 item 5.
 
-The walk cannot prove that the list of item 5 is complete. The last review of a diff that adds a sheet examines the list.
+`crates/api/ui-tests/sheet-list.test.mjs` ([ADR 0329](0329-each-page-fits-the-window-and-a-candidate-needs-a-page-walk.md) item 11) fails when a component with a dialog has no entry in the list of item 5.
 
 Visual: make the window 390 px wide. Open People, the person, and Actions → Edit on a wallet row. The sheet spans the window from side to side, and its content has a minimum of 16 px on each side. Each field is in view. The sheet does not scroll horizontally.
 

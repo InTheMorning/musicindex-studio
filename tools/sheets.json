@@ -1,5 +1,5 @@
 {
-  "about": "The list of each sheet, dialog and popover of Studio (musicindex ADR 0077 R-SHEET-2 item 2, ADR 0214). tools/drive-ui.mjs opens each entry with the step {\"sheets\": \"tools/sheets.json\", \"data\": NAME} and examines it at 390 px and at 761 px. `source` is the file and the component. `open` holds drive-ui steps that start at the start address in a 1280 px window. `panel` selects the open panel to examine, and the default is \"dialog[open]\". `data` names the condition that the entry needs, and the default is \"walk\": the walk data of .studio-dev/walk with the setup of ADR 0076. Add each new sheet to this list in the commit that adds the sheet.",
+  "about": "The list of each sheet, dialog and popover of Studio (musicindex ADR 0077 R-SHEET-2 item 2, ADR 0214). tools/drive-ui.mjs opens each entry with the step {\"sheets\": \"tools/sheets.json\", \"data\": NAME} and examines it at 390 px and at 761 px. `source` is the file and the component. `open` holds drive-ui steps that start at the start address in a 1280 px window. `panel` selects the open panel to examine, and the default is \"dialog[open]\". `data` names the condition that the entry needs, and the default is \"walk\": the walk data of .studio-dev/walk with the setup of ADR 0076. crates/api/ui-tests/sheet-list.test.mjs fails when a component with a dialog has no entry (ADR 0329 item 11).",
   "sheets": [
     {
       "name": "Add a Feed",
@@ -1263,6 +1263,153 @@
         {
           "wait": 1000,
           "js": "Array.from(document.querySelectorAll('dialog[open] button')).find((button) => button.textContent.includes('Upload by Hand'))?.click()"
+        },
+        {
+          "wait": 800
+        }
+      ]
+    },
+    {
+      "name": "New Release: Select an Artist Page",
+      "source": "app.js ParentSheet",
+      "open": [
+        {
+          "wait": 1500,
+          "js": "document.querySelector('main .add-menu [aria-haspopup=menu]').click(); 1"
+        },
+        {
+          "wait": 400,
+          "js": "$go('Release', '.sort-menu')"
+        },
+        {
+          "wait": 1000,
+          "js": "document.getElementById('release-parent-select').click(); 1"
+        },
+        {
+          "wait": 800
+        }
+      ]
+    },
+    {
+      "name": "New Release: Find a Release to Copy",
+      "source": "app.js AddFindSheet",
+      "open": [
+        {
+          "wait": 1500,
+          "js": "document.querySelector('main .add-menu [aria-haspopup=menu]').click(); 1"
+        },
+        {
+          "wait": 400,
+          "js": "$go('Release', '.sort-menu')"
+        },
+        {
+          "wait": 1000,
+          "js": "$go('Find a Release to Copy', 'dialog[open]')"
+        },
+        {
+          "wait": 1000
+        }
+      ]
+    },
+    {
+      "name": "Switch Collection",
+      "source": "app.js SwitchCollectionSheet",
+      "data": "collections",
+      "open": [
+        {
+          "wait": 1500,
+          "js": "$go('Switch Collection…', 'nav')"
+        },
+        {
+          "wait": 600
+        }
+      ]
+    },
+    {
+      "name": "Files with the Same GUID",
+      "source": "app.js SameGuidSheet",
+      "data": "same-guid",
+      "open": [
+        {
+          "wait": 1500,
+          "js": "$go('have the same GUID', 'main')"
+        },
+        {
+          "wait": 800
+        }
+      ]
+    },
+    {
+      "name": "Changed Outside Studio and Here",
+      "source": "app.js ChangedFeedsSheet",
+      "open": [
+        {
+          "wait": 1500,
+          "js": "window.dispatchEvent(new CustomEvent('studio-outside-take', { detail: { id: 9, result: 'choose' } })); 1"
+        },
+        {
+          "wait": 800,
+          "js": "$go('Show the List', 'main')"
+        },
+        {
+          "wait": 800
+        }
+      ]
+    },
+    {
+      "name": "Catalog: Choose a Publisher",
+      "source": "editor.js PageChangeSheet",
+      "open": [
+        {
+          "wait": 1500,
+          "js": "$go('More for Label B', 'nav')"
+        },
+        {
+          "wait": 400,
+          "js": "$go('publisher…', '.sort-menu')"
+        },
+        {
+          "wait": 1500
+        }
+      ]
+    },
+    {
+      "name": "Let an App Manage Live Shows",
+      "source": "editor.js FeedConnectedApps",
+      "data": "connected-app",
+      "open": [
+        {
+          "wait": 3000,
+          "js": "$go('Album 1', 'main')"
+        },
+        {
+          "wait": 1200,
+          "js": "$tab('Live Shows')"
+        },
+        {
+          "wait": 1200,
+          "js": "$go('Let an App Manage Live Shows…')"
+        },
+        {
+          "wait": 800
+        }
+      ]
+    },
+    {
+      "name": "Change Roles of a Linked Release",
+      "source": "editor.js LinkRolesSheet",
+      "open": [
+        {
+          "wait": 1500,
+          "js": "$go('Label A')"
+        },
+        {
+          "wait": 1500,
+          "js": "$go('More for Album 1', 'main')"
+        },
+        {
+          "wait": 400,
+          "js": "$go('Change Roles…', '.sort-menu')"
         },
         {
           "wait": 800

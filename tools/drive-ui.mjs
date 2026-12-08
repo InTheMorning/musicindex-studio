@@ -76,6 +76,12 @@
 // not have. The step {"sheets": path, "data": "collections"} opens only the
 // entries with that key. The default is "walk".
 // A finding of the sheet check is a fit finding.
+// A step {"pages": "tools/pages.json"} opens each page of that list (ADR
+// 0329). For each entry, each theme (dark and light) and each width of
+// R-FIT-2, it loads the start address again, sets the theme, runs the steps of
+// `open` at the start size of the entry (`size`, default 1280 × 1000), and
+// runs the page fit check at that width. It saves a screenshot
+// pages-NAME-THEME-WIDTH.png. `data` selects the entries as for sheets.
 // $fieldText() gives each visible text field and select with text smaller
 // than 16 px. iOS Safari zooms the page when such a field gets the focus
 // (musicindex ADR 0206 R-TYPE-1, Body on Touch). Use it with "touch": true.
@@ -282,8 +288,8 @@ const fitFindings = [];
 // overflow and overlap checks then examine only the controls in the sheet: an
 // open menu covers the page, and that is not an overlap (R-SHEET-2 item 3).
 const inSheet = (controls) => controls.split(', ').flatMap((c) => [`dialog[open] ${c}`, `.sort-menu ${c}`]).join(', ');
-const fit = async (sheet = null, widths = fitWidths, panel = 'dialog[open], .sort-menu') => {
-  if (sheet === null) fitRan = true;
+const fit = async (sheet = null, widths = fitWidths, panel = 'dialog[open], .sort-menu', marks = true) => {
+  if (sheet === null && marks) fitRan = true;
   const height = size ? size[1] : 1000;
   const scope = sheet === null ? '' : JSON.stringify({
     controls: inSheet('button, [role=button], [role=radio], [role=tab], .segment'),
@@ -336,6 +342,50 @@ const walkSheets = async (path, data = 'walk') => {
         break;
       }
       await fit(entry.name, [width], entry.panel || 'dialog[open]');
+    }
+  }
+};
+// Open each page of a list (ADR 0329). A page that does not open is a
+// finding, so that the list stays correct.
+const walkPages = async (path, data = 'walk') => {
+  const list = JSON.parse(readFileSync(path, 'utf8'));
+  for (const entry of list.pages.filter((e) => (e.data || 'walk') === data)) {
+    const [w, h] = entry.size || [1280, 1000];
+    for (const theme of ['dark', 'light']) {
+      for (const width of fitWidths) {
+        await runStep({ size: [w, h] });
+        await send('Page.navigate', { url: 'about:blank' });
+        await sleep(200);
+        await send('Page.navigate', { url });
+        await sleep(800);
+        // The app restores its navigation from sessionStorage. Each entry
+        // starts at Overview, so the state of one entry does not move the next.
+        await evaluate(`sessionStorage.removeItem('studio-nav'); localStorage.setItem('studio-theme', '${theme}'); 1`);
+        await send('Page.reload', {});
+        await sleep(1500);
+        await evaluate(helpers);
+        try {
+          // The page loads its data after the start. A step that finds no
+          // element yet throws before it acts, so the walk tries it again.
+          for (const step of entry.open) {
+            for (let attempt = 1; ; attempt += 1) {
+              try { await runStep(step); break; } catch (e) {
+                if (attempt >= 8) throw e;
+                await sleep(500);
+              }
+            }
+          }
+        } catch (e) {
+          fitFindings.push(`ADR 0329: the page "${entry.name}" did not open. Correct its "open" steps in ${path}.\n${String(e.message).slice(0, 200)}`);
+          break;
+        }
+        const before = fitFindings.length;
+        await fit(null, [width], undefined, false);
+        for (let i = before; i < fitFindings.length; i += 1) fitFindings[i] = `On the page "${entry.name}" (${theme}): ${fitFindings[i]}`;
+        await send('Emulation.setDeviceMetricsOverride', { width, height: h, deviceScaleFactor: 1, mobile: false });
+        await sleep(300);
+        await shot(`pages-${entry.name.replace(/[^A-Za-z0-9]+/g, '-')}-${theme}-${width}`);
+      }
     }
   }
 };
@@ -401,6 +451,7 @@ async function runStep(step) {
   if (step.fit) await fit();
   if (step.sheet) await fit(step.sheet);
   if (step.sheets) await walkSheets(step.sheets, step.data);
+  if (step.pages) { await walkPages(step.pages, step.data); fitRan = true; }
 }
 for (const step of steps) await runStep(step);
 if (!fitRan) await fit();

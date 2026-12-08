@@ -7,6 +7,8 @@
 #
 # The candidate needs its notes file docs/releases/VERSION.md in the commit
 # of the tag (ADR 0100). The script stops before its first change without it.
+# The notes file also needs the line "Fit walk: pass at SHA" of
+# tools/check-fit-walk.sh (ADR 0329).
 #
 # The script does the steps of the runbooks in their sequence:
 #   1. It sets VERSION in Cargo.toml and Cargo.lock, and commits only these
@@ -173,6 +175,8 @@ if [[ ! "${version}" =~ ^0\.1\.0-rc\.[1-9]$ ]]; then
         die "ADR 0100 item 3: the notes file ${notes} has changes that are not committed. Commit them, then run this script again."
     fi
 fi
+# ADR 0329: the page walk passed on the UI of the candidate.
+tools/check-fit-walk.sh "${version}" "${tagged:-HEAD}" || exit 1
 [[ -z "${remote_tag}" && -n "${local_tag}" ]] && steps+=("Push the tag ${tag}.")
 steps+=("Wait for server-image.yml on the tag.")
 [[ "${deploy}" == 1 ]] && steps+=("Run tools/deploy-server.sh --release ${version}.")

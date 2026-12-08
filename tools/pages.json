@@ -1,0 +1,923 @@
+{
+  "about": "The list of each page of Studio (ADR 0329). tools/drive-ui.mjs opens each entry with the step {\"pages\": \"tools/pages.json\"} and checks the fit at 390 px and at 761 px in the dark and the light theme (musicindex ADR 0065 R-FIT-2 and R-FIT-3). `covers` names the destination: a view of the router, a tab as VIEW:TAB, or a feed page as \"feed KIND:PAGE\". crates/api/ui-tests/page-list.test.mjs fails when a destination has no entry. `open` holds drive-ui steps from the start address at the size `size` (default 1280 × 1000). `data` names the condition that the entry needs. The default is \"walk\": the walk data of .studio-dev/walk with setup-pages.py.",
+  "pages": [
+    {
+      "name": "Overview",
+      "covers": "overview",
+      "source": "app.js Overview",
+      "open": [
+        {
+          "wait": 1200
+        }
+      ]
+    },
+    {
+      "name": "Releases",
+      "covers": "releases",
+      "source": "app.js Releases",
+      "open": [
+        {
+          "wait": 1500,
+          "js": "$go('Releases')"
+        },
+        {
+          "wait": 1200
+        }
+      ]
+    },
+    {
+      "name": "File hosts",
+      "covers": "hosts",
+      "source": "app.js HostsPage",
+      "open": [
+        {
+          "wait": 1500,
+          "js": "$go('File hosts')"
+        },
+        {
+          "wait": 1200
+        }
+      ]
+    },
+    {
+      "name": "Settings General",
+      "covers": "settings:general",
+      "source": "app.js SettingsPage",
+      "open": [
+        {
+          "wait": 1500,
+          "js": "$go('Settings')"
+        },
+        {
+          "wait": 1200,
+          "js": "$tab('General')"
+        },
+        {
+          "wait": 1200
+        }
+      ]
+    },
+    {
+      "name": "Settings Nostr",
+      "covers": "settings:nostr",
+      "source": "app.js SettingsPage",
+      "open": [
+        {
+          "wait": 1500,
+          "js": "$go('Settings')"
+        },
+        {
+          "wait": 1200,
+          "js": "$tab('Nostr')"
+        },
+        {
+          "wait": 1200
+        }
+      ]
+    },
+    {
+      "name": "Settings Apps",
+      "covers": "settings:apps",
+      "source": "app.js SettingsPage",
+      "open": [
+        {
+          "wait": 1500,
+          "js": "$go('Settings')"
+        },
+        {
+          "wait": 1200,
+          "js": "$tab('Apps')"
+        },
+        {
+          "wait": 1200
+        }
+      ]
+    },
+    {
+      "name": "Settings Data",
+      "covers": "settings:data",
+      "source": "app.js SettingsPage",
+      "open": [
+        {
+          "wait": 1500,
+          "js": "$go('Settings')"
+        },
+        {
+          "wait": 1200,
+          "js": "$tab('Data')"
+        },
+        {
+          "wait": 1200
+        }
+      ]
+    },
+    {
+      "name": "People",
+      "covers": "people",
+      "source": "peoplepages.js PeoplePage",
+      "open": [
+        {
+          "wait": 1500,
+          "js": "$go('People')"
+        },
+        {
+          "wait": 1200
+        }
+      ]
+    },
+    {
+      "name": "Person Profile",
+      "covers": "person:profile",
+      "source": "peoplepages.js PersonPage",
+      "open": [
+        {
+          "wait": 1500,
+          "js": "$go('People')"
+        },
+        {
+          "wait": 1200,
+          "js": "$go('Prosperous Soul', 'main')"
+        },
+        {
+          "wait": 1200,
+          "js": "$tab('Profile')"
+        },
+        {
+          "wait": 1200
+        }
+      ]
+    },
+    {
+      "name": "Person Credits",
+      "covers": "person:feeds",
+      "source": "peoplepages.js PersonPage",
+      "open": [
+        {
+          "wait": 1500,
+          "js": "$go('People')"
+        },
+        {
+          "wait": 1200,
+          "js": "$go('Prosperous Soul', 'main')"
+        },
+        {
+          "wait": 1200,
+          "js": "$tab('Credits')"
+        },
+        {
+          "wait": 1200
+        }
+      ]
+    },
+    {
+      "name": "Person Payment",
+      "covers": "person:payment",
+      "source": "peoplepages.js PersonPage",
+      "open": [
+        {
+          "wait": 1500,
+          "js": "$go('People')"
+        },
+        {
+          "wait": 1200,
+          "js": "$go('Prosperous Soul', 'main')"
+        },
+        {
+          "wait": 1200,
+          "js": "$tab('Payment')"
+        },
+        {
+          "wait": 1200
+        }
+      ]
+    },
+    {
+      "name": "Person Settings",
+      "covers": "person:settings",
+      "source": "peoplepages.js PersonPage",
+      "open": [
+        {
+          "wait": 1500,
+          "js": "$go('People')"
+        },
+        {
+          "wait": 1200,
+          "js": "$go('Prosperous Soul', 'main')"
+        },
+        {
+          "wait": 1200,
+          "js": "$tab('Settings')"
+        },
+        {
+          "wait": 1200
+        }
+      ]
+    },
+    {
+      "name": "Check your feeds",
+      "covers": "check",
+      "source": "peoplepages.js CheckPage",
+      "open": [
+        {
+          "wait": 1500,
+          "js": "$go('People')"
+        },
+        {
+          "wait": 1200,
+          "js": "$go('Prosperous Soul', 'main')"
+        },
+        {
+          "wait": 1200,
+          "js": "$go('Check your feeds', 'main')"
+        },
+        {
+          "wait": 1200
+        }
+      ]
+    },
+    {
+      "name": "Payee",
+      "covers": "wallet",
+      "source": "peoplepages.js WalletPage",
+      "open": [
+        {
+          "wait": 1500,
+          "js": "$go('People')"
+        },
+        {
+          "wait": 1200,
+          "js": "$go('Payees with no person')"
+        },
+        {
+          "wait": 1200,
+          "js": "$go('Adam Curry', 'main')"
+        },
+        {
+          "wait": 1200
+        }
+      ]
+    },
+    {
+      "name": "Change set",
+      "covers": "change-set",
+      "source": "peoplepages.js ChangeSetPage",
+      "open": [
+        {
+          "wait": 1500,
+          "js": "$go('People')"
+        },
+        {
+          "wait": 1200,
+          "js": "$go('Payees with no person')"
+        },
+        {
+          "wait": 1200,
+          "js": "$go('Adam Curry', 'main')"
+        },
+        {
+          "wait": 1200,
+          "js": "$go('Change Address', 'main')"
+        },
+        {
+          "wait": 1200,
+          "js": "$fill('op-address', '02abababababababababababababababababababababababababababababababab')"
+        },
+        {
+          "wait": 1500,
+          "js": "document.querySelector('dialog[open] button.primary').click(); 1"
+        },
+        {
+          "wait": 1200
+        }
+      ]
+    },
+    {
+      "name": "Outline",
+      "covers": "outline",
+      "source": "app.js Outline",
+      "open": [
+        {
+          "wait": 1500,
+          "js": "$go('Album 2', 'main')"
+        },
+        {
+          "wait": 1200,
+          "js": "document.querySelector('.outline-feed').click()"
+        },
+        {
+          "wait": 1200
+        }
+      ]
+    },
+    {
+      "name": "Catalog",
+      "covers": "root",
+      "source": "app.js CatalogRoot; the root page shows only in a narrow window (shell.js showsRootButtons)",
+      "open": [
+        {
+          "wait": 1500,
+          "js": "document.querySelector('.bar-home').click(); 1"
+        },
+        {
+          "wait": 1200
+        }
+      ],
+      "size": [
+        390,
+        844
+      ]
+    },
+    {
+      "name": "Album 2 Release",
+      "covers": "feed release:album",
+      "source": "app.js FeedPage, shell.js pageTabs",
+      "open": [
+        {
+          "wait": 1500,
+          "js": "$go('Album 2', 'main')"
+        },
+        {
+          "wait": 1200,
+          "js": "$tab('Release')"
+        },
+        {
+          "wait": 1200
+        }
+      ]
+    },
+    {
+      "name": "Album 2 Live Shows",
+      "covers": "feed release:lives",
+      "source": "app.js FeedPage, shell.js pageTabs",
+      "open": [
+        {
+          "wait": 1500,
+          "js": "$go('Album 2', 'main')"
+        },
+        {
+          "wait": 1200,
+          "js": "$tab('Live Shows')"
+        },
+        {
+          "wait": 1200
+        }
+      ]
+    },
+    {
+      "name": "Album 2 Payments",
+      "covers": "feed release:recipients",
+      "source": "app.js FeedPage, shell.js pageTabs",
+      "open": [
+        {
+          "wait": 1500,
+          "js": "$go('Album 2', 'main')"
+        },
+        {
+          "wait": 1200,
+          "js": "$tab('Payments')"
+        },
+        {
+          "wait": 1200
+        }
+      ]
+    },
+    {
+      "name": "Album 2 Credits",
+      "covers": "feed release:credits",
+      "source": "app.js FeedPage, shell.js pageTabs",
+      "open": [
+        {
+          "wait": 1500,
+          "js": "$go('Album 2', 'main')"
+        },
+        {
+          "wait": 1200,
+          "js": "$tab('Credits')"
+        },
+        {
+          "wait": 1200
+        }
+      ]
+    },
+    {
+      "name": "Album 2 Files",
+      "covers": "feed release:files",
+      "source": "app.js FeedPage, shell.js pageTabs",
+      "open": [
+        {
+          "wait": 1500,
+          "js": "$go('Album 2', 'main')"
+        },
+        {
+          "wait": 1200,
+          "js": "$tab('Files')"
+        },
+        {
+          "wait": 1200
+        }
+      ]
+    },
+    {
+      "name": "Album 2 Settings",
+      "covers": "feed release:settings",
+      "source": "app.js FeedPage, shell.js pageTabs",
+      "open": [
+        {
+          "wait": 1500,
+          "js": "$go('Album 2', 'main')"
+        },
+        {
+          "wait": 1200,
+          "js": "$tab('Settings')"
+        },
+        {
+          "wait": 1200
+        }
+      ]
+    },
+    {
+      "name": "Label B first tab",
+      "covers": "feed publisher:album",
+      "source": "app.js FeedPage, shell.js pageTabs",
+      "open": [
+        {
+          "wait": 1500,
+          "js": "$go('Label B')"
+        },
+        {
+          "wait": 1200
+        }
+      ]
+    },
+    {
+      "name": "Label B Payments",
+      "covers": "feed publisher:recipients",
+      "source": "app.js FeedPage, shell.js pageTabs",
+      "open": [
+        {
+          "wait": 1500,
+          "js": "$go('Label B')"
+        },
+        {
+          "wait": 1200,
+          "js": "$tab('Payments')"
+        },
+        {
+          "wait": 1200
+        }
+      ]
+    },
+    {
+      "name": "Label B Credits",
+      "covers": "feed publisher:credits",
+      "source": "app.js FeedPage, shell.js pageTabs",
+      "open": [
+        {
+          "wait": 1500,
+          "js": "$go('Label B')"
+        },
+        {
+          "wait": 1200,
+          "js": "$tab('Credits')"
+        },
+        {
+          "wait": 1200
+        }
+      ]
+    },
+    {
+      "name": "Label B Files",
+      "covers": "feed publisher:files",
+      "source": "app.js FeedPage, shell.js pageTabs",
+      "open": [
+        {
+          "wait": 1500,
+          "js": "$go('Label B')"
+        },
+        {
+          "wait": 1200,
+          "js": "$tab('Files')"
+        },
+        {
+          "wait": 1200
+        }
+      ]
+    },
+    {
+      "name": "Label B Settings",
+      "covers": "feed publisher:settings",
+      "source": "app.js FeedPage, shell.js pageTabs",
+      "open": [
+        {
+          "wait": 1500,
+          "js": "$go('Label B')"
+        },
+        {
+          "wait": 1200,
+          "js": "$tab('Settings')"
+        },
+        {
+          "wait": 1200
+        }
+      ]
+    },
+    {
+      "name": "Playlist first tab",
+      "covers": "feed playlist:album",
+      "source": "app.js FeedPage, shell.js pageTabs",
+      "open": [
+        {
+          "wait": 1500,
+          "js": "$go('No curator yet')"
+        },
+        {
+          "wait": 1200,
+          "js": "$go('Playlist', 'main')"
+        },
+        {
+          "wait": 1200
+        }
+      ]
+    },
+    {
+      "name": "Playlist Tracks",
+      "covers": "feed playlist:tracks",
+      "source": "app.js FeedPage, shell.js pageTabs",
+      "open": [
+        {
+          "wait": 1500,
+          "js": "$go('No curator yet')"
+        },
+        {
+          "wait": 1200,
+          "js": "$go('Playlist', 'main')"
+        },
+        {
+          "wait": 1200,
+          "js": "$tab('Tracks')"
+        },
+        {
+          "wait": 1200
+        }
+      ]
+    },
+    {
+      "name": "Playlist Payments",
+      "covers": "feed playlist:recipients",
+      "source": "app.js FeedPage, shell.js pageTabs",
+      "open": [
+        {
+          "wait": 1500,
+          "js": "$go('No curator yet')"
+        },
+        {
+          "wait": 1200,
+          "js": "$go('Playlist', 'main')"
+        },
+        {
+          "wait": 1200,
+          "js": "$tab('Payments')"
+        },
+        {
+          "wait": 1200
+        }
+      ]
+    },
+    {
+      "name": "Playlist Files",
+      "covers": "feed playlist:files",
+      "source": "app.js FeedPage, shell.js pageTabs",
+      "open": [
+        {
+          "wait": 1500,
+          "js": "$go('No curator yet')"
+        },
+        {
+          "wait": 1200,
+          "js": "$go('Playlist', 'main')"
+        },
+        {
+          "wait": 1200,
+          "js": "$tab('Files')"
+        },
+        {
+          "wait": 1200
+        }
+      ]
+    },
+    {
+      "name": "Playlist Settings",
+      "covers": "feed playlist:settings",
+      "source": "app.js FeedPage, shell.js pageTabs",
+      "open": [
+        {
+          "wait": 1500,
+          "js": "$go('No curator yet')"
+        },
+        {
+          "wait": 1200,
+          "js": "$go('Playlist', 'main')"
+        },
+        {
+          "wait": 1200,
+          "js": "$tab('Settings')"
+        },
+        {
+          "wait": 1200
+        }
+      ]
+    },
+    {
+      "name": "Podcast first tab",
+      "covers": "feed podcast:album",
+      "source": "app.js FeedPage, shell.js pageTabs",
+      "open": [
+        {
+          "wait": 1500,
+          "js": "$go('Podcasts')"
+        },
+        {
+          "wait": 1200,
+          "js": "$go('Podcast', 'main')"
+        },
+        {
+          "wait": 1200
+        }
+      ]
+    },
+    {
+      "name": "Podcast Live Shows",
+      "covers": "feed podcast:lives",
+      "source": "app.js FeedPage, shell.js pageTabs",
+      "open": [
+        {
+          "wait": 1500,
+          "js": "$go('Podcasts')"
+        },
+        {
+          "wait": 1200,
+          "js": "$go('Podcast', 'main')"
+        },
+        {
+          "wait": 1200,
+          "js": "$tab('Live Shows')"
+        },
+        {
+          "wait": 1200
+        }
+      ]
+    },
+    {
+      "name": "Podcast Payments",
+      "covers": "feed podcast:recipients",
+      "source": "app.js FeedPage, shell.js pageTabs",
+      "open": [
+        {
+          "wait": 1500,
+          "js": "$go('Podcasts')"
+        },
+        {
+          "wait": 1200,
+          "js": "$go('Podcast', 'main')"
+        },
+        {
+          "wait": 1200,
+          "js": "$tab('Payments')"
+        },
+        {
+          "wait": 1200
+        }
+      ]
+    },
+    {
+      "name": "Podcast Files",
+      "covers": "feed podcast:files",
+      "source": "app.js FeedPage, shell.js pageTabs",
+      "open": [
+        {
+          "wait": 1500,
+          "js": "$go('Podcasts')"
+        },
+        {
+          "wait": 1200,
+          "js": "$go('Podcast', 'main')"
+        },
+        {
+          "wait": 1200,
+          "js": "$tab('Files')"
+        },
+        {
+          "wait": 1200
+        }
+      ]
+    },
+    {
+      "name": "Podcast Settings",
+      "covers": "feed podcast:settings",
+      "source": "app.js FeedPage, shell.js pageTabs",
+      "open": [
+        {
+          "wait": 1500,
+          "js": "$go('Podcasts')"
+        },
+        {
+          "wait": 1200,
+          "js": "$go('Podcast', 'main')"
+        },
+        {
+          "wait": 1200,
+          "js": "$tab('Settings')"
+        },
+        {
+          "wait": 1200
+        }
+      ]
+    },
+    {
+      "name": "Track Track",
+      "covers": "feed track:track",
+      "source": "editor.js TrackPage, pages.js trackTabs",
+      "open": [
+        {
+          "wait": 1500,
+          "js": "$go('Album 2', 'main')"
+        },
+        {
+          "wait": 1200,
+          "js": "document.querySelector('main .track-row .track-open').click(); 1"
+        },
+        {
+          "wait": 1200,
+          "js": "$tab('Track')"
+        },
+        {
+          "wait": 1200
+        }
+      ]
+    },
+    {
+      "name": "Track Credits",
+      "covers": "feed track:credits",
+      "source": "editor.js TrackPage, pages.js trackTabs",
+      "open": [
+        {
+          "wait": 1500,
+          "js": "$go('Album 2', 'main')"
+        },
+        {
+          "wait": 1200,
+          "js": "document.querySelector('main .track-row .track-open').click(); 1"
+        },
+        {
+          "wait": 1200,
+          "js": "$tab('Credits')"
+        },
+        {
+          "wait": 1200
+        }
+      ]
+    },
+    {
+      "name": "Track Lyrics",
+      "covers": "feed track:lyrics",
+      "source": "editor.js TrackPage, pages.js trackTabs",
+      "open": [
+        {
+          "wait": 1500,
+          "js": "$go('Album 2', 'main')"
+        },
+        {
+          "wait": 1200,
+          "js": "document.querySelector('main .track-row .track-open').click(); 1"
+        },
+        {
+          "wait": 1200,
+          "js": "$tab('Lyrics')"
+        },
+        {
+          "wait": 1200
+        }
+      ]
+    },
+    {
+      "name": "Track Payments",
+      "covers": "feed track:payments",
+      "source": "editor.js TrackPage, pages.js trackTabs",
+      "open": [
+        {
+          "wait": 1500,
+          "js": "$go('Album 2', 'main')"
+        },
+        {
+          "wait": 1200,
+          "js": "document.querySelector('main .track-row .track-open').click(); 1"
+        },
+        {
+          "wait": 1200,
+          "js": "$tab('Payments')"
+        },
+        {
+          "wait": 1200
+        }
+      ]
+    },
+    {
+      "name": "Track More",
+      "covers": "feed track:more",
+      "source": "editor.js TrackPage, pages.js trackTabs",
+      "open": [
+        {
+          "wait": 1500,
+          "js": "$go('Album 2', 'main')"
+        },
+        {
+          "wait": 1200,
+          "js": "document.querySelector('main .track-row .track-open').click(); 1"
+        },
+        {
+          "wait": 1200,
+          "js": "$tab('More')"
+        },
+        {
+          "wait": 1200
+        }
+      ]
+    },
+    {
+      "name": "Live show",
+      "covers": "feed live",
+      "source": "editor.js LivePage",
+      "open": [
+        {
+          "wait": 1500,
+          "js": "$go('Album 2', 'main')"
+        },
+        {
+          "wait": 1200,
+          "js": "$tab('Live Shows')"
+        },
+        {
+          "wait": 1200,
+          "js": "$go('Now Live', 'main')"
+        },
+        {
+          "wait": 1200
+        }
+      ]
+    },
+    {
+      "name": "Followed feed",
+      "covers": "feed followed",
+      "source": "app.js FeedPage",
+      "open": [
+        {
+          "wait": 1500,
+          "js": "$go('Into The Doerfel-Verse')"
+        },
+        {
+          "wait": 1200
+        }
+      ]
+    },
+    {
+      "name": "Live Shows, no grant",
+      "covers": "feed release:lives",
+      "source": "editor.js FeedGrantSection",
+      "open": [
+        {
+          "wait": 1500,
+          "js": "$go('Album 1', 'main')"
+        },
+        {
+          "wait": 1200,
+          "js": "$tab('Live Shows')"
+        },
+        {
+          "wait": 1200
+        }
+      ]
+    },
+    {
+      "name": "Live Shows, approval sheet",
+      "covers": "feed release:lives",
+      "source": "editor.js FeedGrantSection",
+      "open": [
+        {
+          "wait": 1500,
+          "js": "$go('Album 1', 'main')"
+        },
+        {
+          "wait": 1200,
+          "js": "$tab('Live Shows')"
+        },
+        {
+          "wait": 1200,
+          "js": "$go('Let an App Manage Live Shows…')"
+        },
+        {
+          "wait": 1200
+        }
+      ]
+    }
+  ]
+}

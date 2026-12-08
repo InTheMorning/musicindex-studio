@@ -3812,6 +3812,14 @@ function writeFailText(e) {
 // reads it again.
 const UNLOCKED = 'studio-unlocked';
 
+// A line with a payment address in it. The address can break inside a word
+// (musicindex ADR 0065 R-FIT-3 item 3), and the other words cannot.
+function addressInLine(line, address) {
+  const at = address ? line.indexOf(address) : -1;
+  if (at < 0) return line;
+  return html`${line.slice(0, at)}<span class="mono" data-fit-allow-break>${address}</span>${line.slice(at + address.length)}`;
+}
+
 function ChangeSetPage({ id, go, onChanged, feeds, connectors, catalogUndo, returnView }) {
   const [set, setSet] = useState(null);
   const [known, setKnown] = useState([]);
@@ -3993,7 +4001,7 @@ function ChangeSetPage({ id, go, onChanged, feeds, connectors, catalogUndo, retu
       : html`<${ErrorNotice} error=${error} />`}
     ${set === null && !error && html`<p class="empty" role="status">Loading the changes…</p>`}
     ${set && html`<header class="recipient-head"><h1>${changeTitle(set.operation)}</h1>
-      <p class="hint">${set.person_id != null ? changeLine(set, personName) : operationLine(set.operation, nameOf(known, set.recipient))}</p></header>
+      <p class="hint">${set.person_id != null ? changeLine(set, personName) : addressInLine(operationLine(set.operation, nameOf(known, set.recipient)), set.operation && set.operation.address)}</p></header>
       ${catalog && html`<section class="page-section"><h2>${catalog.title}</h2><div class="group rows">
         ${catalog.rows.map((row) => html`<div key=${row.id}>${catalogRow(row)}
           ${row.releases.length > 0 && html`<details class="disclosure">

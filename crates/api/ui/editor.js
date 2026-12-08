@@ -4674,7 +4674,7 @@ function LiveShowsPage({ feed, model, go, onAdding, connectors, draft }) {
   return html`<section class="page-section"><h2>Live shows</h2>
     ${lives.length === 0
       ? html`<p class="hint">No live show yet.</p>`
-      : html`<div class="group">${lives.map((live) => html`<button key=${live._cid} class="link-row" type="button"
+      : html`<div class="group">${lives.map((live) => html`<button key=${live._cid} class="link-row live-row" type="button"
           onClick=${() => go({ name: 'feed', id: feed.id, page: 'live', track: liveKey(live) })}>
           <span class="label">${fromPeopleSummary(live.item.title || 'Untitled show', proposalUnder(`live_items/${live._cid}/`, proposalState.proposals))}${isChangedEntry(`live_items/${live._cid}`, changeState.changedPlaces) && html` <${ChangedCount} path=${`live_items/${live._cid}`} label="Live show" />`}</span>
           <span class="summary">${statusLabel(live.status)}</span>

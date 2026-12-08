@@ -1618,6 +1618,10 @@ select option { background: var(--level-3); color: var(--text); }
 .link-row .title { flex: 1; min-width: 0; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .link-row .summary { flex: 1; min-width: 0; color: var(--muted); font-size: var(--text-callout); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .link-row .go { color: var(--muted); }
+/* A live show title is text of the user, and it can be long. It wraps, and the
+   status stays in view (musicindex ADR 0065 R-FIT-3). */
+.live-row .label { flex: 0 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.live-row .summary { flex: none; }
 .link-row .count { color: var(--muted); font-size: var(--text-callout); white-space: nowrap; font-variant-numeric: tabular-nums; }
 /* A row with its title above its text. The text wraps, so that a narrow
    window shows all of it (ADR 0212 item 2). */
@@ -2343,6 +2347,8 @@ button.outline-feed {
 .group > .live-line { padding: 10px 16px; }
 .group > .live-line ul { margin: 4px 0 0; padding-left: 20px; }
 .grant-writes { list-style: none; margin: 0; padding: 0 16px 10px; display: grid; gap: 8px; color: var(--muted); font-size: var(--text-callout); }
+/* A row can name a show by its GUID, a word with no break (ADR 0328 item 23). */
+.grant-writes li { min-width: 0; overflow-wrap: anywhere; }
 .grant-checks { padding: 10px 16px; display: grid; gap: 8px; }
 .grant-checks .hint { margin: 0; }
 /* A release row of the publisher page: the title, its state, and the

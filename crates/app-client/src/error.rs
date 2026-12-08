@@ -52,6 +52,11 @@ pub enum Error {
         /// The name of the field.
         field: String,
     },
+    /// A change cleared a field that a live item needs (`field_required`).
+    FieldRequired {
+        /// The name of the field: `title`, `start` or `enclosure`.
+        field: String,
+    },
     /// More than 60 requests in one minute (`too_many_attempts`).
     TooManyAttempts,
     /// Studio did not answer, or the answer is not correct.
@@ -109,6 +114,9 @@ impl fmt::Display for Error {
             Self::TooManyPending => f.write_str("the feed already has twenty pending live items"),
             Self::BadStatus => f.write_str("this status change is not permitted"),
             Self::LiveItemInvalid{field} => write!(f,"the live item field {field} is invalid"),
+            Self::FieldRequired { field } => {
+                write!(f, "a live item needs the field {field}, so it cannot be cleared")
+            }
             Self::TooManyAttempts => {
                 f.write_str("too many requests: wait one minute and send the request again")
             }

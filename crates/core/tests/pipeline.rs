@@ -6923,8 +6923,8 @@ fn each_granted_write_queues_an_announcement_with_announcements_disabled() {
     let fields = studio_core::live::LiveItemFields::from_live(&hosted_feed(&s).live_items[0]);
     for (offset, change) in [
         GrantChange::Create(Box::new(fields)),
-        GrantChange::Change(Box::new(studio_core::live::LiveItemFields {
-            title: Some("Prepared show".into()),
+        GrantChange::Change(Box::new(studio_core::live::LiveItemPatch {
+            title: studio_core::live::FieldPatch::Set("Prepared show".into()),
             ..Default::default()
         })),
         GrantChange::SetLiveValue {

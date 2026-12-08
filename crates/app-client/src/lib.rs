@@ -126,6 +126,6 @@ pub use pairing::PairingText;
 pub use signer::{AppSigner, FileSigner, MemorySigner};
 
 pub use wire::{
-    Created, FeedGrant, LiveContentLink, LiveEnclosure, LiveItem, LiveItemFields, LiveItemValue,
-    LiveRecipient, LiveValue, WriteResult,
+    Created, FeedGrant, FieldPatch, LiveContentLink, LiveEnclosure, LiveItem, LiveItemFields,
+    LiveItemPatch, LiveItemValue, LiveRecipient, LiveValue, WriteResult,
 };

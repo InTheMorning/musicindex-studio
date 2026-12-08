@@ -10,7 +10,7 @@
 //! | `GET /app/v1/feeds/{grant_id}/wrapper` | none | [`Wrapper`] |
 //! | `GET /app/v1/feeds/{grant_id}/live-items` | none | array of [`LiveItem`] |
 //! | `POST /app/v1/feeds/{grant_id}/live-items` | [`LiveItemFields`] and key | [`Created`] |
-//! | `PATCH /app/v1/feeds/{grant_id}/live-items/{guid}` | [`LiveItemFields`] and key | [`WriteResult`] |
+//! | `PATCH /app/v1/feeds/{grant_id}/live-items/{guid}` | [`LiveItemPatch`] and key | [`WriteResult`] |
 //! | `POST /app/v1/feeds/{grant_id}/live-items/{guid}/status` | [`StatusRequest`] | [`WriteResult`] |
 //! | `PUT /app/v1/feeds/{grant_id}/live-items/{guid}/live-value` | [`LiveValueRequest`] | [`WriteResult`] |
 //! | `DELETE /app/v1/feeds/{grant_id}/live-items/{guid}/live-value` | [`GrantKeyRequest`] | [`WriteResult`] |
@@ -188,6 +188,101 @@ pub struct LiveItemFields {
     pub content_link: Option<LiveContentLink>,
     /// The item payment block.
     pub value: Option<LiveItemValue>,
+}
+
+/// One field of a JSON merge patch (RFC 7396, ADR 0328 item 6).
+///
+/// [`FieldPatch::Keep`] leaves the field out of the body, so Studio keeps the
+/// value. [`FieldPatch::Clear`] sends `null`, so Studio removes the value.
+/// [`FieldPatch::Set`] sends the new value.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub enum FieldPatch<T> {
+    /// Keep the value.
+    #[default]
+    Keep,
+    /// Remove the value.
+    Clear,
+    /// Replace the value.
+    Set(T),
+}
+
+impl<T> FieldPatch<T> {
+    /// Is the field left out of the body?
+    #[must_use]
+    pub const fn is_keep(&self) -> bool {
+        matches!(self, Self::Keep)
+    }
+}
+
+impl<T> From<Option<T>> for FieldPatch<T> {
+    /// `Some` sets the value, and `None` keeps it.
+    fn from(value: Option<T>) -> Self {
+        value.map_or(Self::Keep, Self::Set)
+    }
+}
+
+impl<T: Serialize> Serialize for FieldPatch<T> {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        match self {
+            Self::Keep | Self::Clear => serializer.serialize_none(),
+            Self::Set(value) => serializer.serialize_some(value),
+        }
+    }
+}
+
+impl<'de, T: Deserialize<'de>> Deserialize<'de> for FieldPatch<T> {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        Ok(Option::<T>::deserialize(deserializer)?.map_or(Self::Clear, Self::Set))
+    }
+}
+
+/// The body of `PATCH /app/v1/feeds/{grant_id}/live-items/{guid}`: a JSON
+/// merge patch of the fields of ADR 0328 item 6. Studio answers 400
+/// `field_required`, with the field name in `details.field`, when the patch
+/// clears the title, the start or the enclosure. A cleared `value` makes the
+/// item use the value block of the channel.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LiveItemPatch {
+    /// The title. It cannot be cleared.
+    #[serde(default, skip_serializing_if = "FieldPatch::is_keep")]
+    pub title: FieldPatch<String>,
+    /// The description.
+    #[serde(default, skip_serializing_if = "FieldPatch::is_keep")]
+    pub description: FieldPatch<String>,
+    /// The image address.
+    #[serde(default, skip_serializing_if = "FieldPatch::is_keep")]
+    pub image: FieldPatch<String>,
+    /// The start time with its time zone. It cannot be cleared.
+    #[serde(default, skip_serializing_if = "FieldPatch::is_keep")]
+    pub start: FieldPatch<String>,
+    /// The end time with its time zone.
+    #[serde(default, skip_serializing_if = "FieldPatch::is_keep")]
+    pub end: FieldPatch<String>,
+    /// The stream enclosure. It cannot be cleared.
+    #[serde(default, skip_serializing_if = "FieldPatch::is_keep")]
+    pub enclosure: FieldPatch<LiveEnclosure>,
+    /// The content link.
+    #[serde(default, skip_serializing_if = "FieldPatch::is_keep")]
+    pub content_link: FieldPatch<LiveContentLink>,
+    /// The item payment block.
+    #[serde(default, skip_serializing_if = "FieldPatch::is_keep")]
+    pub value: FieldPatch<LiveItemValue>,
+}
+
+impl From<LiveItemFields> for LiveItemPatch {
+    /// Each field that is `Some` is set, and each other field is kept.
+    fn from(fields: LiveItemFields) -> Self {
+        Self {
+            title: fields.title.into(),
+            description: fields.description.into(),
+            image: fields.image.into(),
+            start: fields.start.into(),
+            end: fields.end.into(),
+            enclosure: fields.enclosure.into(),
+            content_link: fields.content_link.into(),
+            value: fields.value.into(),
+        }
+    }
 }
 
 /// The stream of a live item.

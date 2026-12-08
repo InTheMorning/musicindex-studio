@@ -2,6 +2,7 @@
 
 use crate::datetime::parse_time;
 use crate::feed::{Entry, Feed, LiveItem};
+use serde::{Deserialize, Serialize};
 
 /// Test whether the feed medium permits live shows (ADR 0324 item 8)
 #[must_use]
@@ -652,6 +653,169 @@ pub struct LiveRecipient {
     pub custom_value: Option<String>,
 }
 
+impl LiveEnclosure {
+    fn to_feed(&self) -> crate::feed::Enclosure {
+        crate::feed::Enclosure {
+            url: self.url.clone(),
+            media_type: self.media_type.clone(),
+            length: self.length.clone(),
+        }
+    }
+}
+
+impl LiveContentLink {
+    fn to_feed(&self) -> Entry<crate::feed::ContentLink> {
+        Entry::new(crate::feed::ContentLink {
+            href: self.url.clone(),
+            label: self.text.clone().unwrap_or_default(),
+        })
+    }
+}
+
+impl LiveItemValue {
+    fn to_feed(&self) -> Entry<crate::feed::ValueBlock> {
+        Entry::new(crate::feed::ValueBlock {
+            value_type: self.value_type.clone(),
+            method: self.method.clone(),
+            suggested: self.suggested.clone(),
+            recipients: self
+                .recipients
+                .iter()
+                .map(|r| {
+                    Entry::new(crate::feed::Recipient {
+                        name: r.name.clone(),
+                        recipient_type: r.recipient_type.clone(),
+                        address: r.address.clone(),
+                        split: r.split.clone(),
+                        fee: r.fee.clone(),
+                        custom_key: r.custom_key.clone(),
+                        custom_value: r.custom_value.clone(),
+                    })
+                })
+                .collect(),
+            time_splits: Vec::new(),
+        })
+    }
+}
+
+/// One field of a JSON merge patch (RFC 7396, ADR 0328 item 6). A missing
+/// field keeps its value, `null` clears it, and a value replaces it.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub enum FieldPatch<T> {
+    /// The field is missing: keep the value.
+    #[default]
+    Keep,
+    /// The field is `null`: remove the value.
+    Clear,
+    /// The field has a value: replace the value.
+    Set(T),
+}
+
+impl<T> FieldPatch<T> {
+    /// Is the field missing from the patch?
+    #[must_use]
+    pub const fn is_keep(&self) -> bool {
+        matches!(self, Self::Keep)
+    }
+
+    /// Apply the patch to an optional value.
+    pub fn apply_to<U>(&self, target: &mut Option<U>, convert: impl FnOnce(&T) -> U) {
+        match self {
+            Self::Keep => {}
+            Self::Clear => *target = None,
+            Self::Set(value) => *target = Some(convert(value)),
+        }
+    }
+}
+
+impl<T: Serialize> Serialize for FieldPatch<T> {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        match self {
+            Self::Keep | Self::Clear => serializer.serialize_none(),
+            Self::Set(value) => serializer.serialize_some(value),
+        }
+    }
+}
+
+impl<'de, T: Deserialize<'de>> Deserialize<'de> for FieldPatch<T> {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        // A missing field never calls this function: `#[serde(default)]`
+        // gives `Keep`.
+        Ok(Option::<T>::deserialize(deserializer)?.map_or(Self::Clear, Self::Set))
+    }
+}
+
+/// The body of a change of a live item under a feed grant: a JSON merge
+/// patch of the fields of ADR 0328 item 6.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LiveItemPatch {
+    /// The title. A live item needs a title, so `null` is refused.
+    #[serde(default, skip_serializing_if = "FieldPatch::is_keep")]
+    pub title: FieldPatch<String>,
+    /// The description.
+    #[serde(default, skip_serializing_if = "FieldPatch::is_keep")]
+    pub description: FieldPatch<String>,
+    /// The image address.
+    #[serde(default, skip_serializing_if = "FieldPatch::is_keep")]
+    pub image: FieldPatch<String>,
+    /// The start time. A live item needs it, so `null` is refused.
+    #[serde(default, skip_serializing_if = "FieldPatch::is_keep")]
+    pub start: FieldPatch<String>,
+    /// The end time.
+    #[serde(default, skip_serializing_if = "FieldPatch::is_keep")]
+    pub end: FieldPatch<String>,
+    /// The stream. A live item needs it (ADR 0161), so `null` is refused.
+    #[serde(default, skip_serializing_if = "FieldPatch::is_keep")]
+    pub enclosure: FieldPatch<LiveEnclosure>,
+    /// The content link.
+    #[serde(default, skip_serializing_if = "FieldPatch::is_keep")]
+    pub content_link: FieldPatch<LiveContentLink>,
+    /// The item value block. With `null`, the value block of the channel
+    /// applies (ADR 0328 item 9).
+    #[serde(default, skip_serializing_if = "FieldPatch::is_keep")]
+    pub value: FieldPatch<LiveItemValue>,
+}
+
+impl LiveItemPatch {
+    /// The first field that a live item needs and that the patch clears.
+    #[must_use]
+    pub const fn cleared_required(&self) -> Option<&'static str> {
+        if matches!(self.title, FieldPatch::Clear) {
+            Some("title")
+        } else if matches!(self.start, FieldPatch::Clear) {
+            Some("start")
+        } else if matches!(self.enclosure, FieldPatch::Clear) {
+            Some("enclosure")
+        } else {
+            None
+        }
+    }
+
+    /// Apply the patch. The caller refuses a patch with
+    /// [`Self::cleared_required`] first.
+    pub fn apply(&self, live: &mut LiveItem) {
+        self.title.apply_to(&mut live.item.title, String::clone);
+        self.description
+            .apply_to(&mut live.item.description, String::clone);
+        self.image.apply_to(&mut live.item.image, String::clone);
+        self.start.apply_to(&mut live.start, String::clone);
+        self.end.apply_to(&mut live.end, String::clone);
+        self.enclosure
+            .apply_to(&mut live.item.enclosure, LiveEnclosure::to_feed);
+        match &self.content_link {
+            FieldPatch::Keep => {}
+            FieldPatch::Clear => live.content_links.clear(),
+            FieldPatch::Set(link) => live.content_links = vec![link.to_feed()],
+        }
+        match &self.value {
+            FieldPatch::Keep => {}
+            FieldPatch::Clear => live.item.values.clear(),
+            FieldPatch::Set(value) => live.item.values = vec![value.to_feed()],
+        }
+    }
+}
+
 impl LiveItemFields {
     /// Apply only the fields that the request supplies.
     pub fn apply(&self, live: &mut LiveItem) {
@@ -668,40 +832,13 @@ impl LiveItemFields {
         set!(&self.start, live.start);
         set!(&self.end, live.end);
         if let Some(enclosure) = &self.enclosure {
-            live.item.enclosure = Some(crate::feed::Enclosure {
-                url: enclosure.url.clone(),
-                media_type: enclosure.media_type.clone(),
-                length: enclosure.length.clone(),
-            });
+            live.item.enclosure = Some(enclosure.to_feed());
         }
         if let Some(link) = &self.content_link {
-            live.content_links = vec![Entry::new(crate::feed::ContentLink {
-                href: link.url.clone(),
-                label: link.text.clone().unwrap_or_default(),
-            })];
+            live.content_links = vec![link.to_feed()];
         }
         if let Some(value) = &self.value {
-            live.item.values = vec![Entry::new(crate::feed::ValueBlock {
-                value_type: value.value_type.clone(),
-                method: value.method.clone(),
-                suggested: value.suggested.clone(),
-                recipients: value
-                    .recipients
-                    .iter()
-                    .map(|r| {
-                        Entry::new(crate::feed::Recipient {
-                            name: r.name.clone(),
-                            recipient_type: r.recipient_type.clone(),
-                            address: r.address.clone(),
-                            split: r.split.clone(),
-                            fee: r.fee.clone(),
-                            custom_key: r.custom_key.clone(),
-                            custom_value: r.custom_value.clone(),
-                        })
-                    })
-                    .collect(),
-                time_splits: Vec::new(),
-            })];
+            live.item.values = vec![value.to_feed()];
         }
     }
 

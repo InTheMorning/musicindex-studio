@@ -16,8 +16,8 @@ use crate::error::Error;
 use crate::pairing::{PairingText, live_value_origin, studio_origin};
 use crate::signer::AppSigner;
 use crate::wire::{
-    Created, ErrorBody, FeedGrant, GrantKeyRequest, LiveItem, LiveItemFields, LiveValue,
-    LiveValueRequest, PairRequest, StatusRequest, WhoAmI, Wrapper, WriteResult,
+    Created, ErrorBody, FeedGrant, GrantKeyRequest, LiveItem, LiveItemFields, LiveItemPatch,
+    LiveValue, LiveValueRequest, PairRequest, StatusRequest, WhoAmI, Wrapper, WriteResult,
 };
 
 /// The kind of a signed request event (NIP-98).
@@ -237,18 +237,22 @@ impl Client {
         })
     }
 
-    /// Change only the fields that are Some.
+    /// Change the fields of a live item with a JSON merge patch. A field
+    /// that is [`FieldPatch::Keep`](crate::wire::FieldPatch::Keep) stays,
+    /// and [`FieldPatch::Clear`](crate::wire::FieldPatch::Clear) removes it.
     ///
     /// # Errors
-    /// Gives a protocol, validation, or connection error.
+    /// Gives a protocol, validation, or connection error. A clear of the
+    /// title, the start or the enclosure gives the status 400 with the code
+    /// `field_required`.
     pub fn change_live_item(
         &self,
         grant_id: i64,
         guid: &str,
-        fields: &LiveItemFields,
+        patch: &LiveItemPatch,
     ) -> Result<WriteResult, Error> {
         self.write(grant_id, "PATCH", &item_route(guid, ""), |key| {
-            fields_body(key, fields)
+            patch_body(key, patch)
         })
     }
 
@@ -408,13 +412,17 @@ impl Client {
                 || matches!(code.as_str(), "app_code_invalid" | "app_key_required")
             {
                 let mut error = map_error(answer.status, &code);
-                if code == "live_item_invalid" {
+                if matches!(code.as_str(), "live_item_invalid" | "field_required") {
                     let field = serde_json::from_str::<ErrorBody>(&answer.body)
                         .ok()
                         .and_then(|b| b.error.details)
                         .and_then(|d| d["field"].as_str().map(str::to_owned))
                         .unwrap_or_default();
-                    error = Error::LiveItemInvalid { field };
+                    error = if code == "field_required" {
+                        Error::FieldRequired { field }
+                    } else {
+                        Error::LiveItemInvalid { field }
+                    };
                 }
                 return Err(error);
             }
@@ -612,6 +620,19 @@ fn fields_body(key: &str, fields: &LiveItemFields) -> Result<Vec<u8>, Error> {
     to_body(&Body {
         grant_key: key,
         fields,
+    })
+}
+
+fn patch_body(key: &str, patch: &LiveItemPatch) -> Result<Vec<u8>, Error> {
+    #[derive(Serialize)]
+    struct Body<'a> {
+        grant_key: &'a str,
+        #[serde(flatten)]
+        patch: &'a LiveItemPatch,
+    }
+    to_body(&Body {
+        grant_key: key,
+        patch,
     })
 }
 

@@ -11189,14 +11189,35 @@ pub(crate) async fn create_granted_live_item(
     Ok((StatusCode::CREATED, answer))
 }
 
-/// Change the permitted fields of a pending or live item.
+#[derive(Deserialize, Default)]
+#[serde(deny_unknown_fields)]
+struct GrantedPatch {
+    #[serde(default)]
+    grant_key: Zeroizing<String>,
+    #[serde(flatten)]
+    patch: studio_core::live::LiveItemPatch,
+}
+
+/// Change the permitted fields of a pending or live item. The body is a JSON
+/// merge patch (RFC 7396): a missing field stays, and `null` clears a field
+/// that a live item can leave empty.
 pub(crate) async fn change_granted_live_item(
     State(shared): State<Shared>,
     Extension(app): Extension<ConnectedApp>,
     Path((id, guid)): Path<(i64, String)>,
     body: axum::body::Bytes,
 ) -> ApiResult {
-    let body: GrantedFields = match app_body(&body) {
+    let parsed =
+        app_body::<GrantedPatch>(&body).and_then(|body| match body.patch.cleared_required() {
+            Some(field) => Err(ApiError::new(
+                StatusCode::BAD_REQUEST,
+                "field_required",
+                format!("a live item needs the field {field}, so null cannot clear it"),
+            )
+            .with_details(serde_json::json!({ "field": field }))),
+            None => Ok(body),
+        });
+    let body = match parsed {
         Ok(body) => body,
         Err(error) => {
             return blocking(shared, move |w| {
@@ -11219,7 +11240,7 @@ pub(crate) async fn change_granted_live_item(
         guid,
         app,
         body.grant_key,
-        grant::GrantChange::Change(Box::new(body.fields)),
+        grant::GrantChange::Change(Box::new(body.patch)),
     )
     .await
 }

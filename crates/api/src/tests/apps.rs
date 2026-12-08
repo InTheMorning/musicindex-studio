@@ -1528,6 +1528,116 @@ async fn approve(live: &Live, feed: i64, app: i64) -> i64 {
     body["id"].as_i64().unwrap()
 }
 
+/// The item fields of [`live_fields`], with each field that a live item can
+/// leave empty.
+fn full_live_fields() -> studio_app_client::LiveItemFields {
+    studio_app_client::LiveItemFields {
+        description: Some("A show".into()),
+        image: Some("https://example.com/show.jpg".into()),
+        end: Some("2099-12-08T14:00:00Z".into()),
+        content_link: Some(studio_app_client::LiveContentLink {
+            url: Some("https://example.com/watch".into()),
+            text: Some("Watch".into()),
+        }),
+        value: Some(studio_app_client::LiveItemValue {
+            value_type: Some("lightning".into()),
+            method: Some("lnaddress".into()),
+            suggested: Some("0.00002".into()),
+            recipients: vec![studio_app_client::LiveRecipient {
+                name: Some("Artist".into()),
+                recipient_type: Some("lnaddress".into()),
+                address: Some("artist@example.com".into()),
+                split: Some("100".into()),
+                ..Default::default()
+            }],
+        }),
+        ..live_fields()
+    }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_merge_patch_clears_each_optional_field_and_keeps_the_others() {
+    use studio_app_client::LiveItemPatch;
+    let live = live_app().await;
+    let feed = set_up(&live.app).await;
+    let (client, app, _) = paired(&live, "Tool").await;
+    let grant = approve(&live, feed, app).await;
+    lock(&live.app).await;
+    let guid = on(&client, move |c| {
+        c.create_live_item(grant, &full_live_fields())
+    })
+    .await
+    .unwrap()
+    .guid;
+    let item = move |client: &studio_app_client::Client, guid: &str| {
+        client
+            .live_items(grant)
+            .unwrap()
+            .into_iter()
+            .find(|item| item.guid == guid)
+            .unwrap()
+    };
+    let g = guid.clone();
+    let made = on(&client, move |c| item(c, &g)).await;
+    assert_eq!(made.fields, full_live_fields());
+    // ADR 0328 item 6: a clear is a change of a permitted field. Each clear
+    // passes the diff check of item 24, and each other field stays.
+    // A JSON null in the body is a clear (RFC 7396).
+    let clear =
+        |field: &str| -> LiveItemPatch { serde_json::from_value(json!({ field: null })).unwrap() };
+    for name in ["description", "image", "end", "content_link", "value"] {
+        let patch = clear(name);
+        let g = guid.clone();
+        on(&client, move |c| c.change_live_item(grant, &g, &patch))
+            .await
+            .unwrap_or_else(|e| panic!("the clear of {name} was refused: {e}"));
+    }
+    let g = guid.clone();
+    let after = on(&client, move |c| item(c, &g)).await;
+    assert_eq!(
+        after.fields,
+        live_fields(),
+        "each optional field is empty, and the required fields stay"
+    );
+    let xml = album_xml(&live);
+    let doc = Document::parse(&xml).unwrap();
+    let element = doc
+        .root()
+        .child(Ns::None, "channel")
+        .unwrap()
+        .elements()
+        .find(|e| {
+            e.is(Ns::Podcast, "liveItem")
+                && e.child(Ns::None, "guid").is_some_and(|g| g.text() == guid)
+        })
+        .unwrap();
+    assert!(element.attribute("end").is_none());
+    for (ns, name) in [
+        (Ns::None, "description"),
+        (Ns::Podcast, "contentLink"),
+        (Ns::Podcast, "value"),
+    ] {
+        assert!(
+            element.child(ns, name).is_none(),
+            "the cleared {name} is still in the feed"
+        );
+    }
+    // ADR 0328 item 6: a live item needs a title, a start and a stream.
+    for field in ["title", "start", "enclosure"] {
+        let patch = clear(field);
+        let g = guid.clone();
+        assert_eq!(
+            on(&client, move |c| c.change_live_item(grant, &g, &patch)).await,
+            Err(ClientError::FieldRequired {
+                field: field.into()
+            }),
+        );
+    }
+    let g = guid.clone();
+    let unchanged = on(&client, move |c| item(c, &g)).await;
+    assert_eq!(unchanged.fields, live_fields());
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 #[expect(
     clippy::too_many_lines,
@@ -1575,7 +1685,7 @@ async fn one_feed_grant_covers_two_live_items_and_the_full_lifecycle() {
         c.change_live_item(
             grant,
             &g,
-            &studio_app_client::LiveItemFields {
+            &studio_app_client::LiveItemPatch::from(studio_app_client::LiveItemFields {
                 title: Some("Prepared".into()),
                 value: Some(studio_app_client::LiveItemValue {
                     value_type: Some("lightning".into()),
@@ -1592,7 +1702,7 @@ async fn one_feed_grant_covers_two_live_items_and_the_full_lifecycle() {
                     }],
                 }),
                 ..Default::default()
-            },
+            }),
         )
     })
     .await
@@ -1680,7 +1790,7 @@ async fn one_feed_grant_covers_two_live_items_and_the_full_lifecycle() {
         on(&client, move |c| c.change_live_item(
             grant,
             &g,
-            &live_fields()
+            &live_fields().into()
         ))
         .await,
         Err(ClientError::BadStatus)

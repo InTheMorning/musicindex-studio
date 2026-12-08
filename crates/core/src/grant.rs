@@ -14,7 +14,7 @@ pub enum GrantChange {
     /// Make a pending live item.
     Create(Box<crate::live::LiveItemFields>),
     /// Change the permitted fields.
-    Change(Box<crate::live::LiveItemFields>),
+    Change(Box<crate::live::LiveItemPatch>),
     /// Delete a pending or ended live item.
     Delete,
     /// The status changes from `pending` to `live`.
@@ -536,6 +536,40 @@ mod tests {
         let mut removed = after.clone();
         removed.live_items.clear();
         assert!(!covered(&after, &removed, "show", 0));
+    }
+
+    #[test]
+    fn a_merge_patch_clear_passes_the_diff_check_of_item_24() {
+        use crate::live::{FieldPatch, LiveItemPatch};
+        let mut before = feed();
+        let full: LiveItemPatch = serde_json::from_value(serde_json::json!({
+            "description": "A show",
+            "image": "https://example.com/show.jpg",
+            "end": "2026-12-08T12:00:00Z",
+            "content_link": {"url": "https://example.com/watch", "text": "Watch"},
+            "value": {"type": "lightning", "method": "lnaddress", "recipients": []},
+        }))
+        .unwrap();
+        full.apply(&mut before.live_items[0]);
+        let clear: LiveItemPatch = serde_json::from_value(serde_json::json!({
+            "description": null, "image": null, "end": null, "content_link": null, "value": null,
+        }))
+        .unwrap();
+        assert_eq!(clear.description, FieldPatch::Clear);
+        assert_eq!(clear.title, FieldPatch::Keep);
+        assert_eq!(clear.cleared_required(), None);
+        let mut after = before.clone();
+        clear.apply(&mut after.live_items[0]);
+        let live = &after.live_items[0];
+        assert_eq!(live.item.title.as_deref(), Some("Show"));
+        assert!(live.item.description.is_none() && live.item.image.is_none() && live.end.is_none());
+        assert!(live.content_links.is_empty() && live.item.values.is_empty());
+        assert!(covered(&before, &after, "show", 0));
+        for field in ["title", "start", "enclosure"] {
+            let patch: LiveItemPatch =
+                serde_json::from_value(serde_json::json!({ field: null })).unwrap();
+            assert_eq!(patch.cleared_required(), Some(field));
+        }
     }
 
     #[test]

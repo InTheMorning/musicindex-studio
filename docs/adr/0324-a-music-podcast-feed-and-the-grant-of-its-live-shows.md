@@ -5,6 +5,7 @@
 - Owner: operator
 - Proposed: 2026-12-07 by the main agent session, from a task of the orchestrator session. The task gives the request and two choices of the operator on 2026-12-07. The operator answered questions 1 to 4 on 2026-12-07, through the orchestrator session. The section "Answers Of The Operator" gives them.
 - Accepted: 2026-12-07 by the operator, through the orchestrator session. The operator selected option B of the open point in the section "Feed Findings": The OnlyBoosts Social Hour moves to the later set.
+- Changed by: [ADR 0328](0328-a-feed-grant-lets-an-app-manage-the-live-items-of-a-feed.md) items 1 to 5, on 2026-12-08. Item 9: a feed grant covers the live items of a podcast.
 - Changes: [ADR 0325](0325-feed-types-and-feed-identity.md) item 1. A podcast is a feed type of Studio (item 1).
 - Changes: [ADR 0327](0327-publisher-feeds-announcements-and-show-grants.md) item 36. A live item can be in a podcast that Studio can write (item 8).
 - Changes: [ADR 0321](0321-catalog-and-overview.md) items 32, 42, 43 and 64. The panel row "Podcasts", the part "Podcasts" of Overview and the text of a podcast that Studio cannot write (items 2 and 10).

@@ -204,7 +204,7 @@ This is the index of the project documents. The user guide is in [docs/user-guid
 - [ADR 0325: Feed types and feed identity](adr/0325-feed-types-and-feed-identity.md)
 - [ADR 0326: Feed check](adr/0326-feed-check.md)
 - [ADR 0327: Publisher feeds, announcements and show grants](adr/0327-publisher-feeds-announcements-and-show-grants.md)
-- [ADR 0328: A feed grant lets an app manage the live items of a feed](adr/0328-a-feed-grant-lets-an-app-manage-the-live-items-of-a-feed.md) (Proposed)
+- [ADR 0328: A feed grant lets an app manage the live items of a feed](adr/0328-a-feed-grant-lets-an-app-manage-the-live-items-of-a-feed.md)
 - [ADR 0299: Feed moves and retirement](adr/0299-feed-moves-and-retirement.md)
 - [ADR 0300: The retire rows, the section "Retire and remove" and the file list of a delete](adr/0300-the-retire-rows-the-section-retire-and-remove-and-the-file-list-of-a-delete.md)
 - [ADR 0285: A release that was never written is discarded](adr/0285-a-release-that-was-never-written-is-discarded.md)

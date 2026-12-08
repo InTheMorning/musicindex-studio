@@ -1,12 +1,13 @@
 # ADR 0328: A Feed Grant Lets An App Manage The Live Items Of A Feed
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-08
 - Owner: operator
-- Proposed: 2026-12-08 by the main agent session, from step 1 of the brief of the orchestrator session (musicindex-research `research_notes/Live RSS metadata delivery paths/hitit-feed-grant-brief.md`, commit `a17927a`). The brief gives three choices of the operator on 2026-12-08. The section "Questions To The Operator" holds the open decisions. Items 9, 16, 19, 23, 28 and 32 depend on them.
-- Changes, after the acceptance: [ADR 0327](0327-publisher-feeds-announcements-and-show-grants.md) items 45 to 53 (the show grant becomes a feed grant). [ADR 0110](0110-a-connected-app-signs-each-request-with-its-own-key.md) items 19, 23, 25, 27, 28, 42 and 43 (the grant check box, the routes, the client crate and the signals). [ADR 0058](0058-grant-vaults-and-connected-apps-on-the-server.md) items 1, 6, 10 and 13 (one grant vault for each feed grant, and the refusal codes). [ADR 0324](0324-a-music-podcast-feed-and-the-grant-of-its-live-shows.md) item 9 (the grant of a podcast live item).
+- Proposed: 2026-12-08 by the main agent session, from step 1 of the brief of the orchestrator session (musicindex-research `research_notes/Live RSS metadata delivery paths/hitit-feed-grant-brief.md`, commit `a17927a`). The brief gives three choices of the operator on 2026-12-08. The section "Answers Of The Operator" gives the answers to the six questions.
+- Accepted: 2026-12-08 by the operator, through the orchestrator session. The operator answered questions 1, 2 and 4. The orchestrator selected option A of questions 3, 5 and 6, and these three answers stay open for the operator.
+- Changes: [ADR 0327](0327-publisher-feeds-announcements-and-show-grants.md) items 45 to 53 (the show grant becomes a feed grant). [ADR 0110](0110-a-connected-app-signs-each-request-with-its-own-key.md) items 19, 23, 25, 27, 28, 42 and 43 (the grant check box, the routes, the client crate and the signals). [ADR 0058](0058-grant-vaults-and-connected-apps-on-the-server.md) items 1, 6, 10 and 13 (one grant vault for each feed grant, and the refusal codes). [ADR 0324](0324-a-music-podcast-feed-and-the-grant-of-its-live-shows.md) item 9 (the grant of a podcast live item).
 - Uses: [ADR 0327](0327-publisher-feeds-announcements-and-show-grants.md) items 36 to 41 for the live item and its checks. [ADR 0323](0323-a-live-item-has-a-socket-io-and-a-music-index-live-value.md) for the two live values. [ADR 0161](0161-a-live-item-needs-a-stream-and-a-content-link-is-recommended.md) for the checks of a stream. [ADR 0304](0304-each-track-has-a-date-the-feed-check-examines-dates-and-the-end-of-a-show-sets-its-end-time.md) item 13 for the end time. [ADR 0288](0288-studio-takes-each-change-from-outside-at-the-start.md) for the merge of a change into a draft.
-- Bar: crosses repositories (Studio, HitIt and musicindex-live-publisher), and the protocol of the connected apps is difficult to change after the apps use it. Without this record, an agent can keep one grant for each live item, or let an app change the payment routes of a feed.
+- Bar: crosses repositories (Studio, HitIt and musicindex-live-publisher), and the protocol of the connected apps is difficult to change after the apps use it. Without this record, an agent can keep one grant for each live item, or let an app change the payment routes of the channel.
 
 ## Context
 
@@ -18,7 +19,7 @@ The operator gave this direction on 2026-12-08. After a pairing with a feed in S
 2. A feed grant stays until the user removes it in Studio.
 3. An app can delete a live item that is `pending` or `ended`. It cannot delete a `live` item.
 
-The reasons of ADR 0110 stay: the pairing text, the key pair of the app, the fixed live value origin and the shared client crate. The operator accepts a risk. A stolen app key can add, change and delete the live items that are not `live`, in each granted feed of that app. A stolen key cannot change the live value origin, the payment routes or another part of the feed.
+The reasons of ADR 0110 stay: the pairing text, the key pair of the app, the fixed live value origin and the shared client crate. The operator accepts a risk. A stolen app key can add, change and delete the live items that are not `live`, in each granted feed of that app. A stolen key can also set the item value block of those live items (item 9). It cannot change the live value origin, the channel value block or another part of the feed.
 
 Terms:
 
@@ -51,10 +52,10 @@ On 2026-12-08, at about 01:06 UTC, the first granted write of the app "hitit tes
     - Change the status from `pending` to `live`, and from `live` to `ended`.
     - Set, change or remove each `podcast:liveValue` of a live item that is `pending` or `live` (ADR 0323 item 9).
     - Delete a live item that is `pending` or `ended`.
-6. An app can set these fields of a live item: the title, the description, the image address, `start`, `end`, the stream enclosure (address, type and length), `podcast:contentLink` (address and text) and each `podcast:liveValue`. An app cannot set the `guid`, the item value routes, `podcast:person` or another element.
+6. An app can set these fields of a live item: the title, the description, the image address, `start`, `end`, the stream enclosure (address, type and length), `podcast:contentLink` (address and text), each `podcast:liveValue` and the item value block (item 9). An app cannot set the `guid`, `podcast:person` or another element.
 7. Studio gives a new live item a new UUID v4 `guid` (ADR 0327 item 37). The answer gives the `guid` to the app. The `guid` does not change after that.
 8. Each live value that an app sets passes the check of ADR 0110 item 26: the origin of the `uri` is the origin of the grant.
-9. A new live item has no item value routes. The value routes of the channel thus apply to it. Question 4 asks if an app can copy the item value routes of an earlier live item.
+9. An app can set the item value block of a live item that it makes or changes: one `podcast:value` element and its `podcast:valueRecipient` elements. When the app sets no item value block, the value block of the channel applies. The checks of the value block of a release apply, and the live value origin of ADR 0110 item 24 does not change. The reason of the operator: HitIt keeps its key safe, and Studio can remove a stolen key (item 3).
 10. The checks of ADR 0327 item 39 and ADR 0161 apply to each granted write. Studio refuses a live item with no stream, with no `start`, or with a status that is not `pending`, `live` or `ended`. The refusal is 422 `live_item_invalid`, and it names the field. When an app changes the status to `ended`, the core sets the end time as ADR 0304 item 13 gives.
 
 ### The Grant Vault
@@ -92,7 +93,7 @@ On 2026-12-08, at about 01:06 UTC, the first granted write of the app "hitit tes
 19. The user approves a feed grant on the feed page, in the tab **Live Shows**. The tab has the section "Connected apps", with one row for each feed grant and the button **Let an App Manage Live Shows…**.
 20. The button opens a sheet. The sheet has a select menu of the active apps and the live value origin of the selected app. It gives the list of item 5 in words. Its primary button is **Allow**. The sheet makes no feed change and needs no Review.
 21. Each row of the section names the app and its live value origin, and has the destructive button **Remove**. A confirm with the title `Remove the grant of “{app}”?` comes first ([ADR 0193](0193-a-destructive-button-is-the-first-button-of-its-row.md)). After the removal, the app gets 404 `no_grant` for this feed.
-22. The page of each connected app lists its feed grants, each with **Remove**.
+22. The page of each connected app lists its feed grants, each with **Remove**. The pairing sheet ends with a line that tells the user to open the tab **Live Shows** of a feed.
 23. The list of granted writes of ADR 0327 item 52 moves to the section "Connected apps". It lists each granted write and each refused granted write, with the app, the live item, the change, the cause and the time.
 
 ### A Granted Write
@@ -101,17 +102,17 @@ On 2026-12-08, at about 01:06 UTC, the first granted write of the app "hitit tes
 25. A granted write is not an edit of the user. It never writes a change of the draft (ADR 0327 item 51).
 26. ADR 0327 item 53 becomes: no write occurs without a diff that the user has seen, or a change that a feed grant of the user covers.
 27. ADR 0327 item 57 stays: a connected app never gets a secret of the vault, and a granted write changes only what the grant covers.
-28. A granted write announces as ADR 0327 item 50 gives, with no check box. Question 2 asks if each operation announces.
-29. A granted write while the feed has a draft with changes follows the answer of question 1.
+28. Each granted write announces with a podping, as ADR 0327 item 50 gives, with no check box. The queue of ADR 0327 item 30 joins two announcements of one address within its wait.
+29. Studio refuses a granted write with 409 `draft_open` while the feed has a draft with changes (ADR 0327 item 51). The app tries the write again after the user writes or discards the draft.
 
 ### The Show Grants From Before
 
 30. No new show grant is made. The grant check box of ADR 0110 item 19 leaves the review sheet. The notice of ADR 0110 item 42 names the feed grant in place of the show.
-31. Question 3 gives what occurs to each active show grant at the upgrade.
+31. The upgrade ends each active show grant. The app then gets 404 `no_grant`, and the user approves a feed grant.
 
 ### The Limits
 
-32. A feed has at most 20 live items with the status `pending` from all apps. A create over that limit gives 409 `too_many_pending`. Question 5 asks for the number.
+32. A feed has at most 20 live items with the status `pending` from all apps. A create over that limit gives 409 `too_many_pending`.
 33. The request limits of ADR 0110 item 40 apply to each route.
 
 ## Finding 1
@@ -140,58 +141,24 @@ These checks find the cause:
 docker compose logs studio --since 2026-12-08T00:30:00Z --until 2026-12-08T01:30:00Z | grep -E 'grant vault|grant'
 ```
 
-## Questions To The Operator
+## Answers Of The Operator
 
-The main agent session gives a recommendation for each question.
+The operator answered on 2026-12-08, through the orchestrator session. The proposed version in commit `8fcd304` gives the options of each question, with their good and bad points.
 
-### Question 1: A Granted Write While The Feed Has A Draft With Changes
-
-Today Studio refuses a granted write with 409 `draft_open` when the feed has a draft with changes (ADR 0327 item 51). A feed grant covers a full podcast feed, and the user can edit its channel while HitIt runs a show.
-
-- A. Refuse, as today. Good: no new code, and the rule is simple. Bad: an edit of the description in Studio stops each start and stop of HitIt until the user writes or discards the draft.
-- B. Write the hosted file, and merge the live item into the draft when the draft has no change of that live item (the merge of ADR 0288). Refuse only when the draft changed the same live item. Good: the user and HitIt do not stop each other. Bad: more code, and a merge test for each operation.
-- Recommendation: B.
-
-### Question 2: Does Each Granted Write Announce?
-
-Today each granted write announces (ADR 0327 item 50).
-
-- A. Each granted write announces. Good: Podcast Index and the apps see a new `pending` item soon, so listeners see the next show. Bad: more podpings, also for a small change of a title.
-- B. Only a status change announces. Good: fewer podpings. Bad: a new show shows in the apps only after the next podping or crawl.
-- Recommendation: A. The queue of ADR 0327 item 30 already joins two announcements of one address within its wait.
-
-### Question 3: The Active Show Grants At The Upgrade
-
-- A. End each show grant at the upgrade. The user approves a feed grant again. Good: one model, and the old code goes away in the same change. Bad: an app that runs a show at the upgrade gets 404 `no_grant`.
-- B. Change each active show grant into a feed grant of the same feed and app. Good: no action of the user. Bad: the app gets a wider right that the user did not approve.
-- Recommendation: A. Only test feeds have show grants now, and the live publisher stops its Studio work (brief, row 4).
-
-### Question 4: Can An App Set The Payment Routes Of A Live Item?
-
-- A. No. A new live item has no item value routes, and the value routes of the channel apply (item 9). Good: a stolen key cannot send payments to a different wallet. Bad: a show with guests needs the user in Studio to add their splits.
-- B. An app can copy the item value routes of an earlier live item of the same feed. Good: a regular show keeps its splits with no work in Studio. Bad: more code, and a copy of an old split that is no longer correct.
-- Recommendation: A, now. B can come later with its own record.
-
-### Question 5: The Limit Of Pending Live Items
-
-- A. 20 pending live items for each feed. Good: a stolen key cannot fill a feed with many items. Bad: a show with many planned dates must remove old items.
-- B. No limit. Good: no refusal. Bad: a stolen key can add items until the feed is too large for the apps.
-- Recommendation: A, with 20.
-
-### Question 6: Where Does The User Approve A Feed Grant?
-
-- A. In the tab **Live Shows** of the feed (items 19 to 22). Good: the user sees the right next to the shows that it changes. Bad: a user who pairs HitIt first must then find the feed.
-- B. On the page of the app, after the pairing: a list of the feeds with a check box for each. Good: one place right after the pairing. Bad: the right is not visible on the feed page.
-- C. A and B: the approval in two places, and the list in the two places. Good: each path works. Bad: two controls for one setting.
-- Recommendation: A, and the page of the app lists the feed grants with **Remove** (item 22). The pairing sheet ends with a line that tells the user to open the tab **Live Shows** of a feed.
+1. A granted write while the feed has a draft with changes: A, refuse, as today (item 29). Not chosen: B, a merge into the draft as ADR 0288 gives.
+2. Each granted write announces: A (item 28). Not chosen: B, only a status change announces.
+3. The active show grants at the upgrade: A, end each one (item 31). Not chosen: B, a change into a feed grant, because the app then gets a wider right that the user did not approve. Choice of the orchestrator, open for the operator.
+4. The payment routes of a live item: the operator permits the item value block of a live item (item 9). The words of the operator: "permit for live item. hitit protects its credentials and studio can revoke a stolen key." Not chosen: A, no item value block, and B, a copy of the value block of an earlier live item.
+5. The limit of pending live items: A, 20 for each feed (item 32). Not chosen: B, no limit. Choice of the orchestrator, open for the operator.
+6. The place of the approval: A, the tab **Live Shows**, the list on the page of the app and a line in the pairing sheet (items 19 to 22). Not chosen: B, the page of the app only, and C, an approval in two places. Choice of the orchestrator, open for the operator.
 
 ## Consequences
 
 - One approval covers each show of a feed. HitIt needs no copy of a `guid`.
-- A stolen app key can add, change and delete the live items that are not `live` in each granted feed, until the user removes the app. It cannot change the payment routes, the channel or the releases.
-- The core changes the grant table: a grant names a feed and an app, and no live item. A migration ends each show grant, or changes it, as question 3 gives.
+- A stolen app key can add, change and delete the live items that are not `live` in each granted feed, until the user removes the app. It can send the payments of those live items to a different wallet (item 9). It cannot change the channel value block, the channel or the releases.
+- The core changes the grant table: a grant names a feed and an app, and no live item. A migration ends each show grant (item 31).
 - The client crate changes its operations, and HitIt uses it (HitIt ADR 0122 and its next ADR). The live publisher stops its Studio code (publisher ADR 0020 and its next ADR).
-- After the acceptance, ADR 0327, ADR 0110, ADR 0058 and ADR 0324 each get a "Changed by" line in the same commit. Each of them then has two "Changed by" lines.
+- ADR 0327, ADR 0110, ADR 0058 and ADR 0324 each get a "Changed by" line in the commit of the acceptance. Each of them has two or fewer "Changed by" lines.
 
 ## Checks
 
@@ -199,7 +166,11 @@ Mechanical. The build task adds these tests in `crates/api/src/tests/apps.rs` an
 
 - An app makes a live item, sets its live value, starts it, ends it and deletes it under one feed grant. The hosted file has each step, and a second live item of the same feed needs no new grant (items 5 to 7).
 - A delete of a `live` item gives 409 `item_live` (item 5).
-- A change of the title of the channel or of the item value routes under a feed grant is refused (items 6 and 24).
+- A change of the title of the channel or of the channel value block under a feed grant is refused (items 6 and 24).
+- An app sets the item value block of a live item, and the hosted file has it. A live item with no item value block uses the value block of the channel (item 9).
+- A granted write while the feed has a draft with changes gives 409 `draft_open` (item 29).
+- Each granted write puts one announcement in the queue (item 28).
+- An active show grant from before ends at the upgrade (item 31).
 - A write of the feed by the user does not change the grant vault key, and the next granted write with the old key passes (item 13).
 - A change of the host secret makes the grant vault again. The next granted write with the old key gives 409 `grant_key_stale`, and the client crate gets the wrapper again and passes (items 13 and 14).
 - The approval of a feed grant on a host with a secret, while the user vault is locked, gives 423 `vault_locked`, and makes no grant (item 12).

@@ -4,6 +4,7 @@
 - Date: 2026-10-26
 - Owner: operator
 - Changed by: [ADR 0110](0110-a-connected-app-signs-each-request-with-its-own-key.md). Items 4, 5, 8, 9, 11, 15, 17, 18, 19 and 20 change. The app key is the key of the app, and the app signs each request. A grant vault has only the wrapper of the app that its grant names. A removed app causes a new grant vault key at the next unlock, and the index holds public keys.
+- Changed by: [ADR 0328](0328-a-feed-grant-lets-an-app-manage-the-live-items-of-a-feed.md) items 11 to 15, on 2026-12-08. Items 1, 6, 10 and 13: one grant vault for each feed grant, a key that a user write does not change, and the codes `grant_key_stale` and `grant_vault_incomplete`.
 - Changes: [ADR 0003](0003-user-unlocked-secret-vault.md), Each User Unlocks A Secret Vault. ADR 0003 names the changed items.
 - Changes: [ADR 0054](../archive/adr/0054-live-items-connected-apps-and-show-grants.md), Live Items, Connected Apps And Show Grants. ADR 0054 names the changed items.
 

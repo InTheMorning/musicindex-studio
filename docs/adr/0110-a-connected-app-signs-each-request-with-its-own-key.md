@@ -5,6 +5,7 @@
 - Owner: operator
 - Accepted: 2026-11-01 by the operator, from the mockups in `.studio-dev/mockup-110/site/grant.js`, screens 6 to 8.
 - Changed by: [ADR 0323](0323-a-live-item-has-a-socket-io-and-a-music-index-live-value.md) items 11 and 12, on 2026-12-07. Item 23: the removal of a live value can name one protocol. Item 26 applies to each live value.
+- Changed by: [ADR 0328](0328-a-feed-grant-lets-an-app-manage-the-live-items-of-a-feed.md) items 16 to 23 and 30, on 2026-12-08. Items 19, 23, 25, 27, 28, 42 and 43: the routes `/app/v1/feeds` replace `/app/v1/shows`, the grant check box leaves Review, and the notice names the feed grant.
 - Amended: 2026-12-07 by an operator decision that the orchestrator session sent. Item 28 names the error type of the refusal `draft_open`, so that musicindex-live-publisher can tell it from an unknown refusal.
 - Revised: 2026-11-01 by the operator, from the security review of the plan on the same day. The mockups of screens 1 to 3, 6 to 6c and 7 to 11 give its screens. The amendment changes each section of the decision, and closes SEC-09. The app gets a pairing text from Studio, and a grant names one app and fixes its live value address. A shared client crate does the protocol for the app.
 - Changes: [ADR 0054](../archive/adr/0054-live-items-connected-apps-and-show-grants.md) item 9 (the token of a connected app) and item 12 (the apps of a grant).

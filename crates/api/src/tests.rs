@@ -11200,12 +11200,43 @@ fn app_with_lookup(relays: Vec<String>) -> App {
     }
 }
 
+/// An address on 127.0.0.1 that no server answers.
+///
+/// The socket stays bound for the life of the test process, and it does not
+/// listen. Each connection to the port is refused, and no parallel test can
+/// bind the port and answer there. The socket has no `SO_REUSEADDR`, so a
+/// bind of the port with `SO_REUSEADDR` also fails.
+fn dead_address() -> std::net::SocketAddr {
+    let socket = socket2::Socket::new(socket2::Domain::IPV4, socket2::Type::STREAM, None).unwrap();
+    socket
+        .bind(&std::net::SocketAddr::from(([127, 0, 0, 1], 0)).into())
+        .unwrap();
+    let address = socket.local_addr().unwrap().as_socket().unwrap();
+    // The port stays held until the test process ends.
+    std::mem::forget(socket);
+    address
+}
+
 /// The address of a relay that no server answers.
 fn dead_relay() -> String {
-    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-    let port = listener.local_addr().unwrap().port();
-    drop(listener);
-    format!("ws://127.0.0.1:{port}")
+    format!("ws://{}", dead_address())
+}
+
+#[test]
+fn a_dead_relay_holds_its_port_and_refuses_each_connection() {
+    let address = dead_relay();
+    let port: u16 = address.rsplit(':').next().unwrap().parse().unwrap();
+    // A fake relay of a parallel test binds with SO_REUSEADDR (std does).
+    assert!(
+        std::net::TcpListener::bind(("127.0.0.1", port)).is_err(),
+        "a second server could bind the port of {address}"
+    );
+    let error = std::net::TcpStream::connect(("127.0.0.1", port)).unwrap_err();
+    assert_eq!(
+        error.kind(),
+        std::io::ErrorKind::ConnectionRefused,
+        "{error}"
+    );
 }
 
 const NOSTR_SECRET_HEX: &str = "0101010101010101010101010101010101010101010101010101010101010101";
@@ -11554,9 +11585,7 @@ async fn an_nsite_host_with_a_relay_that_has_no_server_gives_503_and_changes_not
 
     // A Blossom server with no answer gives the same result.
     let mut body = servers.body("vault");
-    let dead = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-    body["servers"] = json!([format!("http://{}", dead.local_addr().unwrap())]);
-    drop(dead);
+    body["servers"] = json!([format!("http://{}", dead_address())]);
     let (status, answer) = call(&app, "POST", "/api/v1/connectors", Some(body)).await;
     assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE, "{answer}");
     assert_eq!(answer["error"]["code"], "host_unavailable");

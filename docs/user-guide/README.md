@@ -50,7 +50,7 @@ Most steps are the same in the two. A page tells you when a step is different.
 ## Live shows and other apps
 
 - [Live shows](live-shows.md)
-- [Connected apps and show grants](connected-apps.md)
+- [Connected apps and feed grants](connected-apps.md)
 
 ## After you write
 

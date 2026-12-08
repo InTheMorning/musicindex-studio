@@ -14,7 +14,7 @@ export const CHECK_NONE = 'Studio found no problem in this feed.';
 export const CHECK_READ_ONLY = 'This feed has no file host, so Studio shows the findings and does not repair them.';
 
 // The text of a feed with a show grant (item 20, ADR 0303 item 51).
-export const CHECK_GRANT = 'This feed has a show grant. A granted change waits while the draft has changes. A repair adds a change to the draft.';
+export const CHECK_GRANT = 'This feed has a feed grant. Studio refuses a granted change while the draft has changes. A repair adds a change to the draft.';
 
 // The notice of an address that a read did not reach (item 16).
 export const CHECK_UNREADABLE = 'Studio could not read this address.';
@@ -477,14 +477,9 @@ export function unreadableRows(check) {
   return check.unreadable.map((url) => ({ key: url, level: 'Not read', title: url, reason: CHECK_UNREADABLE }));
 }
 
-// Does the feed have an active show grant? `grants` is the list of the
-// route of the grants of a feed. `liveItems` is `model.live_items`. `now` is
-// in seconds.
-export function hasShowGrant(grants, liveItems, now) {
-  return (grants || []).some((grant) => {
-    const live = (liveItems || []).find((l) => l.item && l.item.guid === grant.item_guid);
-    return grantActive(grant, live, now);
-  });
+// The API gives the active feed grants, without a show time limit.
+export function hasFeedGrant(grants) {
+  return (grants || []).some(grantActive);
 }
 
 // The texts of the sheet "Feed Check", in the order that the sheet shows them

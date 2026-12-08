@@ -16,9 +16,9 @@ import { withCids, STATUS, clearHistories } from './draft.js';
 import { roleSummary } from './roles.js';
 import { feedKind, mediumKind, toolbarStatus, statusInHead, showsChangeSet, ROLES, FIRST_CLASS_ROLES, roleWord, roleHint, keptRoleFolds, relLabel, linkRoleChoices, roleChoice, toggleRole, trackKey, isTrack, isPublisher, isPlaylist, isPodcast, podcastSections, podcastEpisodes, isReadOnly, reviewHost, moveNote, byName, newFeedView, pageLevel, pagePath, publisherGroups, entryFeed, isReleaseEntry, moveRelease, moveTarget, pageStateView, unlinkedReleases, addReleasesSheet } from './shell.js';
 import { MenuControl } from './menu.js';
-import { isLiveItem, liveKey, liveDot, nextAction, showSummary, statusLabel, grantActive, grantSummary, grantWriteText, grantBoxState, hostUsesSigner, OTHER_TYPE, typeIsSelected, typeMenuState, filledType, checkLine, checkTypeWarning, hasBadAddress, problemGroup, setLiveStreamType, viewAfterLiveGone, withoutLive, liveValueView } from './live.js';
-import { grantControl, draftBlockedNotice } from './apps.js';
-import { checkRows, unreadableRows, hasShowGrant, checkTexts, pageRefusalView, indexWarningView, refusalPageCandidates, linkedRefusalView, NEW_PAGE_CHOICE, guidChangeView, repairAddresses, wrongAddressSet, COPY_SHEET_TEXT, WAYS_SHEET_TEXT, proposalsPanelView, durationRow, durationReadText, pubDateRow, withDurations } from './feedcheck.js';
+import { isLiveItem, liveKey, liveDot, nextAction, showSummary, statusLabel, grantHistory, grantBoxState, hostUsesSigner, OTHER_TYPE, typeIsSelected, typeMenuState, filledType, checkLine, checkTypeWarning, hasBadAddress, problemGroup, setLiveStreamType, viewAfterLiveGone, withoutLive, liveValueView } from './live.js';
+import { feedGrantRows, feedGrantChoices, FEED_GRANT_PERMISSIONS, draftBlockedNotice } from './apps.js';
+import { checkRows, unreadableRows, hasFeedGrant, checkTexts, pageRefusalView, indexWarningView, refusalPageCandidates, linkedRefusalView, NEW_PAGE_CHOICE, guidChangeView, repairAddresses, wrongAddressSet, COPY_SHEET_TEXT, WAYS_SHEET_TEXT, proposalsPanelView, durationRow, durationReadText, pubDateRow, withDurations } from './feedcheck.js';
 import { plainAddress } from './media.js';
 import { addressParts } from './breaks.js';
 import { buildDateNotices } from './builddate.js';
@@ -1963,48 +1963,6 @@ function AnnounceFooterChoice({ choice, skip }) {
   </div>`;
 }
 
-// The grant control of each pending show of the draft (ADR 0303 item 46,
-// ADR 0110 item 19). `grantControl` of `apps.js` chooses the control: a
-// check box for one app, a select menu for two or more apps and a disabled
-// menu for no app. The control asks the grant route and takes the new diff
-// from its response, so the sheet needs no second request. `diff.grants`
-// gives the GUID of each show that has a grant request, and `diff.apps` and
-// `diff.grant_apps` give the active apps and the app of each grant.
-// A host with "My signer" cannot do a granted write (ADR 0058 item 14).
-// `signerHost` is true for that host. The control is then disabled, with the
-// reason, unless the draft already has the grant. The user can remove it.
-function GrantChecks({ feedId, model, diff, busy, signerHost, onDiff, run }) {
-  const shows = ((model && model.live_items) || []).filter((l) => l.status === 'pending' && l.item && l.item.guid);
-  if (shows.length === 0) return null;
-  const change = (guid, appId) => run(async () => {
-    const path = `/feeds/${feedId}/grants/${encodeURIComponent(guid)}`;
-    onDiff(await api(path, appId === null ? { method: 'DELETE' } : { method: 'PUT', body: { app_id: appId } }));
-  });
-  return html`<div class="group grant-checks">
-    ${shows.map((l) => {
-      const guid = l.item.guid;
-      const c = grantControl({
-        apps: diff.apps || [], grantApps: diff.grant_apps || {}, guid,
-        signerNote: grantBoxState(signerHost).note,
-        showTitle: shows.length > 1 ? l.item.title : undefined,
-      });
-      const id = `grant-${guid}`;
-      return html`<div key=${guid}>
-        ${c.kind === 'check'
-          ? html`<label class="check"><input type="checkbox" disabled=${busy || c.disabled} checked=${c.checked}
-              onChange=${(e) => change(guid, e.target.checked ? c.appId : null)} />
-              <span>${c.label}</span></label>`
-          : html`<div class="field"><label for=${id}>${c.label}</label>
-              <div class="field-body"><select id=${id} disabled=${busy || c.disabled} value=${c.value}
-                onChange=${(e) => change(guid, e.target.value === '' ? null : Number(e.target.value))}>
-                ${c.options.map((o) => html`<option value=${o.value}>${o.text}</option>`)}
-              </select></div></div>`}
-        ${c.notes.map((note) => html`<p class="hint" key=${note}>${note}</p>`)}
-      </div>`;
-    })}
-  </div>`;
-}
-
 // The name of the event that tells the feed page to load the announcements
 // again, such as after a write.
 export const ANNOUNCE_RELOAD = 'studio-announce-reload';
@@ -2231,7 +2189,6 @@ function ReviewSheet({ feed, feedId, feedConnectorId, draft, open, mergeRequest 
     manualFinish.current?.(null);
     manualFinish.current = null;
   };
-  const signerHost = hostUsesSigner((connectors || []).find((c) => c.id === hostId));
   // The signer of the write: the NIP-07 signer of the browser, or else the
   // NIP-46 signer of the workspace (ADR 0056 items 17 and 18).
   const [remote, setRemote] = useState(null);
@@ -2371,7 +2328,7 @@ function ReviewSheet({ feed, feedId, feedConnectorId, draft, open, mergeRequest 
       throw e;
     }
     const { feed, beforeFeeds, pageFeeds } = written;
-    if (deletion || diff.grants.length > 0) {
+    if (deletion) {
       ref.current.close();
     } else {
       const writtenConnectorId = feed.connector_id || hostId;
@@ -2554,7 +2511,7 @@ function ReviewSheet({ feed, feedId, feedConnectorId, draft, open, mergeRequest 
         : signErrorText(error && error.code)
           ? html`<div class="notice error" role="alert"><strong>${signErrorText(error.code, error.writtenFeeds)}</strong></div>`
           : html`<${ErrorNotice} error=${error} action=${discarding ? discardFailureTitle() : isPublisher(feeds.find((f) => f.id === feedId) || {}) ? 'Studio could not write the page.' : 'Studio could not write the release.'} onRetry=${retry} />`;
-  const hasWork = !pageRefusal && !linkedStop && !addressPanel && diff && (diff.changed || diff.operations.length > 0 || diff.blocked.length > 0 || !!diff.feed_move || diff.grants.length > 0);
+  const hasWork = !pageRefusal && !linkedStop && !addressPanel && diff && (diff.changed || diff.operations.length > 0 || diff.blocked.length > 0 || !!diff.feed_move);
   return html`<dialog ref=${ref} class="sheet" aria-labelledby="review-title" onClose=${onClose}>
     <header>
       <h2 id="review-title" ref=${result ? resultTitle : undefined} tabIndex=${result ? -1 : undefined}>${result ? result.title : 'Review changes'}</h2>
@@ -2680,7 +2637,6 @@ function ReviewSheet({ feed, feedId, feedConnectorId, draft, open, mergeRequest 
       ${hasWork && draft.model && draft.hidden && html`<div class="notice" role="status">
         <strong>This feed will be hidden from apps.</strong> Apps and directories do not list it after the write.</div>`}
       <${ErrorNotice} error=${announce.error} />
-      ${diff && html`<${GrantChecks} feedId=${feedId} model=${draft.model} diff=${diff} busy=${busy} signerHost=${signerHost} onDiff=${setDiff} run=${run} />`}
       ${waiting && html`<p class="hint" role="status">Wait for each download, then write.</p>`}
       ${diff && toSign.length > 0 && html`<p class="hint" role="status">${signSummary(toSign.length)}</p>`}
       ${diff && choice.kind === 'differs' && html`<div class="notice error" role="alert"><strong>${signErrorText('signer_key_differs')}</strong></div>`}
@@ -4711,7 +4667,7 @@ function ContentLinks({ id, links, onChange, changedPath }) {
 // change the draft and open the review sheet (ADR 0303 items 38 and 40).
 // The tab "Live Shows" of an album (ADR 0239 item 5): one row for each show,
 // then the button that opens the sheet "Add a live show".
-function LiveShowsPage({ feed, model, go, onAdding }) {
+function LiveShowsPage({ feed, model, go, onAdding, connectors, draft }) {
   const proposalState = useContext(ProposalContext);
   const changeState = useContext(ChangeContext);
   const lives = model.live_items || [];
@@ -4725,7 +4681,88 @@ function LiveShowsPage({ feed, model, go, onAdding }) {
           <span class="go" aria-hidden="true">›</span>
         </button>`)}</div>`}
     <div class="actions"><button class="button action" type="button" onClick=${() => onAdding('live')}>＋ Add a Live Show</button></div>
-  </section>`;
+  </section>
+  <${FeedConnectedApps} feed=${feed} model=${model} connectors=${connectors} draft=${draft} />`;
+}
+
+// The feed grant section and its approval sheet (ADR 0328 items 19 to 23).
+function FeedConnectedApps({ feed, model, connectors, draft }) {
+  const [data, setData] = useState(null);
+  const [open, setOpen] = useState(false);
+  const [selected, setSelected] = useState('');
+  const { busy, error, run } = useAction();
+  const ref = useSheet(open);
+  const load = async () => {
+    const [grants, apps] = await Promise.all([api(`/feeds/${feed.id}/grants`), api('/apps')]);
+    setData({ grants, apps });
+  };
+  useEffect(() => {
+    setData(null);
+    run(load);
+    const reload = () => run(load);
+    window.addEventListener(ANNOUNCE_RELOAD, reload);
+    return () => window.removeEventListener(ANNOUNCE_RELOAD, reload);
+  }, [feed.id]);
+  const rows = feedGrantRows(data?.grants);
+  const choices = feedGrantChoices(data?.apps, data?.grants);
+  const choice = choices.find((app) => app.value === selected);
+  const signer = grantBoxState(hostUsesSigner((connectors || []).find((host) => host.id === feed.connector_id)));
+  const remove = async (grant) => {
+    if (!await askConfirm(CONFIRMS.removeFeedGrant(grant.name))) return;
+    run(async () => {
+      if (!await draft.flush()) return;
+      await api(`/feeds/${feed.id}/grants/${grant.id}`, { method: 'DELETE' });
+      await draft.load(true);
+      await load();
+      window.dispatchEvent(new Event(ANNOUNCE_RELOAD));
+    });
+  };
+  const allow = (event) => {
+    event.preventDefault();
+    if (!choice || busy) return;
+    run(async () => {
+      if (!await draft.flush()) return;
+      await api(`/feeds/${feed.id}/grants`, { method: 'POST', body: { app_id: Number(choice.value) } });
+      setOpen(false);
+      await draft.load(true);
+      await load();
+      window.dispatchEvent(new Event(ANNOUNCE_RELOAD));
+    });
+  };
+  const stamp = (seconds) => new Date(seconds * 1000).toLocaleString();
+  const writes = grantHistory(data?.grants, model.live_items || [], stamp);
+  return html`<section class="page-section"><h2>Connected apps</h2><div class="group settings-group">
+    ${!data && !error && html`<p class="hint">Loading connected apps…</p>`}
+    ${data && !data.apps.some((app) => app.state === 'active') && html`<p class="hint">Add an app on the Connected apps page in Settings.</p>`}
+    ${data && rows.length === 0 && html`<p class="hint">No app has a feed grant.</p>`}
+    ${rows.length > 0 && html`<ul class="app-list">${rows.map((grant) => html`<li key=${grant.id}>
+      <span class="app-name">${grant.name}<span class="hint" data-fit-allow-break>Live value address ${grant.live_value_origin}</span></span>
+      <span class="app-buttons"><button class="button destructive" type="button" disabled=${busy}
+        aria-label=${`Remove the grant of ${grant.name}`} onClick=${() => remove(grant)}>${grant.removeLabel}</button></span>
+    </li>`)}</ul>`}
+    <div class="actions"><button class="button action" type="button" disabled=${busy || !data || choices.length === 0 || signer.disabled}
+      onClick=${() => { setSelected(choices[0]?.value || ''); setOpen(true); }}>Let an App Manage Live Shows…</button></div>
+    ${signer.note && html`<p class="hint">${signer.note}</p>`}
+    ${data && choices.length === 0 && data.apps.some((app) => app.state === 'active') && html`<p class="hint">Each active app already has a feed grant.</p>`}
+    ${writes.length > 0 && html`<h3>Granted writes</h3><ul class="grant-writes">${writes.map((write, index) =>
+      html`<li key=${index} data-fit-allow-break>${write}</li>`)}</ul>`}
+    ${!open && html`<${ErrorNotice} error=${error} />`}
+    ${!data && error && html`<button class="button action" type="button" disabled=${busy} onClick=${() => run(load)}>Try Again</button>`}
+  </div></section>
+  <dialog ref=${ref} class="sheet small" aria-labelledby="feed-grant-title" onClose=${() => setOpen(false)}>
+    <header><h2 id="feed-grant-title">Let an app manage live shows</h2>
+      <button class="button quiet icon-button" type="button" aria-label="Close" disabled=${busy} onClick=${() => setOpen(false)}>✕</button></header>
+    <form class="body" id="feed-grant-form" onSubmit=${allow}><div class="group rows">
+      <${ChoiceSelect} id="feed-grant-app" label="App" value=${selected} options=${choices.map((app) => [app.value, app.text])} disabled=${busy} onChange=${setSelected} />
+      ${choice && html`<p class="hint" data-fit-allow-break>Live value address: ${choice.origin}</p>`}
+      <div class="live-line"><p>This app can do these operations on this feed:</p>
+      <ul>${FEED_GRANT_PERMISSIONS.map((text) => html`<li key=${text}>${text}</li>`)}</ul></div>
+      <p class="hint">The feed grant stays until you remove it, remove the app, or remove or retire the feed.</p>
+      <${ErrorNotice} error=${error} />
+    </div></form>
+    <footer><button class="button" type="button" disabled=${busy} onClick=${() => setOpen(false)}>Cancel</button>
+      <${SubmitButton} busy=${busy} off=${!choice} form="feed-grant-form">Allow<//></footer>
+  </dialog>`;
 }
 
 function LiveValueField({ id, value, busy, onChange }) {
@@ -4830,31 +4867,6 @@ function LivePage({ feed, model, update, bad, liveIndex, draft, go }) {
     && (field === 'end' ? p.field === 'end' : field === 'other' ? p.field !== 'end' : true))
     .map((p) => html`<p class=${`live-line ${p.level === 'refusal' ? 'field-error' : 'field-warning'}`} key=${p.field + p.text}>${p.text}</p>`);
   const start = timeText(live.start);
-  // The grant of this show and its granted writes. The list loads when the
-  // page opens and after each write.
-  const guid = live.item.guid;
-  const [grants, setGrants] = useState(null);
-  const loadGrants = () => api(`/feeds/${feed.id}/grants`).then(setGrants, () => {});
-  useEffect(() => {
-    setGrants(null);
-    loadGrants();
-    window.addEventListener(ANNOUNCE_RELOAD, loadGrants);
-    return () => window.removeEventListener(ANNOUNCE_RELOAD, loadGrants);
-  }, [feed.id, guid]);
-  const grant = (grants || []).find((g) => g.item_guid === guid) || null;
-  // The name of the app of the grant.
-  const [appList, setAppList] = useState([]);
-  useEffect(() => { api('/apps').then(setAppList, () => {}); }, [feed.id, guid]);
-  const grantApp = grant && appList.find((a) => a.id === grant.app_id);
-  const nowSeconds = Date.now() / 1000;
-  const grantText = (seconds) => new Date(seconds * 1000).toLocaleString();
-  const stopGrant = async () => {
-    if (!await askConfirm(CONFIRMS.stopGrant())) return;
-    action.run(async () => {
-      await api(`/feeds/${feed.id}/grants/${encodeURIComponent(guid)}/end`, { method: 'POST' });
-      await loadGrants();
-    });
-  };
   const changeStatus = (status) => action.run(async () => {
     // Send each edit first, so that the status route works on the draft that
     // the user sees.
@@ -4888,18 +4900,6 @@ function LivePage({ feed, model, update, bad, liveIndex, draft, go }) {
         ${next && html`<p class="hint">The button changes the draft and opens the review sheet. The file host does not change until you write.</p>`}
       </div>
     </section>
-
-    ${grants && guid && html`<section class="page-section"><h2>Grant</h2>
-      <div class="group">
-        <p class="live-line">${grantSummary(grant, live, nowSeconds, grantText, grantApp ? grantApp.name : null)}</p>
-        ${grant && grant.writes.length > 0 && html`<ul class="grant-writes">
-          ${grant.writes.map((write, index) => html`<li key=${index}>${grantWriteText(write, grantText)}</li>`)}
-        </ul>`}
-        ${grantActive(grant, live, nowSeconds) && html`<div class="actions"><button class="button destructive" type="button"
-          disabled=${action.busy} onClick=${stopGrant}>Stop the Grant</button></div>`}
-        ${!grant && live.status === 'pending' && html`<p class="hint">Ask for a grant in the review sheet.</p>`}
-      </div>
-    </section>`}
 
     <section class="page-section"><h2>Show</h2>
       <div class="group">
@@ -6319,7 +6319,7 @@ function FeedCheckSheet({ feed, model, update, check, release, open, onPress, on
     api(`/feeds/${feed.id}/grants`).then(setGrants, () => {});
   }, [feed.id, open]);
   const answer = check.check;
-  const grant = hasShowGrant(grants, model.live_items, Date.now() / 1000);
+  const grant = hasFeedGrant(grants);
   const texts = checkTexts(answer, { grant, release });
   const rows = checkRows(answer, { release });
   const duration = durationRow(answer, durationResult);
@@ -6485,7 +6485,7 @@ export function AlbumEditor({ feed, feeds, draft, view, go, adding, onAdding, im
   } else if (page === 'live' && liveIndex !== -1 && !publisher && !playlist) {
     body = html`<${LivePage} key=${model.live_items[liveIndex]._cid} feed=${feed} model=${model} update=${update} bad=${draft.bad} liveIndex=${liveIndex} draft=${draft} go=${go} />`;
   } else if (page === 'lives' && !publisher && !playlist) {
-    body = html`<${LiveShowsPage} feed=${feed} model=${model} go=${go} onAdding=${onAdding} />`;
+    body = html`<${LiveShowsPage} feed=${feed} model=${model} go=${go} onAdding=${onAdding} connectors=${connectors} draft=${draft} />`;
   } else if (page === 'credits' && !podcast) {
     body = html`<${CreditsPage} model=${model} update=${update} bad=${draft.bad} />`;
   } else if (page === 'recipients') {
@@ -6534,7 +6534,7 @@ export function AlbumEditor({ feed, feeds, draft, view, go, adding, onAdding, im
   const proposalView = proposalsPanelView({ people });
   return html`<${PickerContext.Provider} value=${{ feedId: feed.id, connectors, draft, onOpsChanged }}><${ChangeContext.Provider} value=${{ draft, changedPlaces: draft.changedPlaces || { fields: [], new_entries: [], removed_from: [] } }}><${ProposalContext.Provider} value=${{ proposals: flatProposals(people), useProposal }}><div class="page">
     ${draft.grantBlocked && (() => {
-      const n = draftBlockedNotice(draft.grantBlocked, draft.grantBlocked.start ? timeText(draft.grantBlocked.start) : null);
+      const n = draftBlockedNotice(draft.grantBlocked);
       return html`<div class="notice" role="status"><strong>${n.title}</strong> ${n.text}</div>`;
     })()}
     ${proposalView && html`<section class="page-section"><h2>${proposalView.title}</h2><div class="group">

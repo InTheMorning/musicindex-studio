@@ -2,7 +2,7 @@
 
 Decision: [ADR 0328](../adr/0328-a-feed-grant-lets-an-app-manage-the-live-items-of-a-feed.md). Read it first. It owns each rule of this task. Also read [ADR 0327](../adr/0327-publisher-feeds-announcements-and-show-grants.md) items 36 to 57, [ADR 0110](../adr/0110-a-connected-app-signs-each-request-with-its-own-key.md) and [ADR 0058](../adr/0058-grant-vaults-and-connected-apps-on-the-server.md).
 
-Status: part a is done (`gpt-6.1-sol -e medium`; `gpt-6-astra -e high` reviewed it, and Sol made the corrections). Part b is open. The code search is in `.studio-dev/task-313/search-answer.md` and in the run file that it names.
+Status: part a is done (`gpt-6.1-sol -e medium`; `gpt-6-astra -e high` reviewed it, and Sol made the corrections). Part b is done (`gpt-6.1-sol -e medium`). The main session corrected three layout defects and one text that disagreed with item 29. The main session examined the visual criteria in the screenshots in `.studio-dev/task-313/b/shots` and `.studio-dev/task-313/b2/shots`. The human check waits for the operator. The code search is in `.studio-dev/task-313/search-answer.md` and in the run file that it names.
 
 The task has two parts. Each part is one commit that passes `tools/gate.sh`.
 

@@ -79,59 +79,16 @@ export function showSummary(live, timeText) {
   return timeText ? `${label} · starts ${timeText}` : label;
 }
 
-// ---- Show grants (ADR 0303 items 46 to 52) ----
-
-const DAY = 24 * 60 * 60;
-
-// The time of an ISO 8601 text in seconds since the Unix epoch, or null.
-// The text needs a zone, as in the core. A zone with no colon, such as
-// `-0600`, gets a colon first.
-function secondsOf(text) {
-  if (typeof text !== 'string') return null;
-  const value = text.trim();
-  if (!/T.*(Z|[+-]\d{2}(:?\d{2})?)$/i.test(value)) return null;
-  const fixed = value.replace(/([+-]\d{2})(\d{2})$/, '$1:$2').replace(/([+-]\d{2})$/, '$1:00');
-  const ms = Date.parse(/[+-]\d{2}:\d{2}$|Z$/i.test(fixed) ? fixed : `${fixed}:00`);
-  return Number.isNaN(ms) ? null : Math.floor(ms / 1000);
-}
-
-// The time when the grant of a live item ends: 24 hours after its `end`, or
-// after its `start` when `end` is blank. It is null when a time cannot be
-// read. The core has the same rule (ADR 0303 item 49).
-export function grantLimit(liveItem) {
-  const start = secondsOf(liveItem && liveItem.start);
-  if (start === null) return null;
-  const endText = liveItem.end && String(liveItem.end).trim();
-  if (!endText) return start + DAY;
-  const end = secondsOf(endText);
-  return end === null ? null : end + DAY;
-}
-
-// Is the grant active at `now` (seconds)? It has no `ended_at`, and its
-// limit is not past.
-export function grantActive(grant, liveItem, now) {
-  if (!grant || grant.ended_at !== null && grant.ended_at !== undefined) return false;
-  const limit = grantLimit(liveItem);
-  return limit === null || now < limit;
-}
-
-// The state of a grant in one sentence. `timeText` turns a time in seconds
-// into text in the language of the user. The caller gives it, so that this
-// module has no date formatting that depends on the browser.
-export function grantSummary(grant, liveItem, now, timeText, appName = null) {
-  if (!grant) return 'No grant.';
-  const who = appName || 'The app';
-  if (grant.ended_at !== null && grant.ended_at !== undefined) {
-    return `The grant ended at ${timeText(grant.ended_at)}.`;
-  }
-  const limit = grantLimit(liveItem);
-  if (limit !== null && limit <= now) return `The grant ended at ${timeText(limit)}.`;
-  return limit === null
-    ? `${who} can start and end this show.`
-    : `${who} can start and end this show until ${timeText(limit)}.`;
+// A feed grant has no time limit (ADR 0328 item 4).
+export function grantActive(grant) {
+  return Boolean(grant) && !grant.legacy && grant.ended_at == null;
 }
 
 const WRITE_TEXT = {
+  create: 'Made the show',
+  change: 'Changed the show',
+  delete: 'Deleted the show',
+  status: 'Changed the status',
   go_live: 'Went live',
   end: 'Ended the show',
   set_live_value: 'Set the live value',
@@ -140,6 +97,10 @@ const WRITE_TEXT = {
 
 // What a refused change says: the change that did not happen.
 const REFUSED_TEXT = {
+  create: 'Show not made',
+  change: 'Show not changed',
+  delete: 'Show not deleted',
+  status: 'Status not changed',
   go_live: 'Not started',
   end: 'Not ended',
   set_live_value: 'Live value not set',
@@ -158,16 +119,27 @@ const CAUSE_TEXT = {
 
 // One granted write as a line: the app, the change and the time. A refused
 // write has a `cause`, and the line gives it (screen 11).
-export function grantWriteText(write, timeText) {
+export function grantWriteText(write, timeText, liveItems = []) {
+  const live = liveItems.find((item) => item.item.guid === write.item_guid);
+  const title = live?.item.title || write.item_guid || 'Live show not recorded';
+  const who = `${write.app_name} · ${title}`;
   if (write.cause) {
     const what = REFUSED_TEXT[write.change] || 'Change not made';
     const why = CAUSE_TEXT[write.cause] || 'Studio refused the change';
-    return `${write.app_name} · ${what}: ${why} · ${timeText(write.written_at)}`;
+    return `${who} · ${what}: ${why} · ${timeText(write.written_at)}`;
   }
-  return `${write.app_name} · ${WRITE_TEXT[write.change] || write.change} · ${timeText(write.written_at)}`;
+  return `${who} · ${WRITE_TEXT[write.change] || write.change} · ${timeText(write.written_at)}`;
 }
 
-// ---- The grant check box and the host (ADR 0058 items 14 and 15) ----
+// Old show grant records keep the live item GUID on their parent grant.
+export function grantHistory(grants = [], liveItems = [], timeText) {
+  return grants.flatMap((grant) => (grant.writes || []).map((write) => ({
+    ...write, item_guid: write.item_guid || grant.item_guid,
+  }))).sort((a, b) => b.written_at - a.written_at)
+    .map((write) => grantWriteText(write, timeText, liveItems));
+}
+
+// The host of a feed grant (ADR 0058 items 14 and 15).
 
 // Does the host use "My signer"? An nsite or Blossom host signs with the
 // signer of the user, or with a key in the vault. `connector` is a row of
@@ -182,9 +154,7 @@ export function hostUsesSigner(connector) {
   return Boolean(config) && config.signing !== 'vault';
 }
 
-// The state of the grant check box. A host with "My signer" cannot do a
-// granted write, because no person is present to sign. The box is then
-// disabled, and `note` gives the reason.
+// A host with "My signer" needs a person to sign each write.
 export function grantBoxState(feedHostSigner) {
   if (feedHostSigner) {
     return {

@@ -2,7 +2,7 @@
 
 A live show is an item in an album feed or a podcast.
 Apps use it to show that you play live and to link to the stream.
-You can start and end a show in Studio, or let a connected app do it. See [Connected apps and show grants](connected-apps.md).
+You can start and end a show in Studio, or let a connected app do it. See [Connected apps and feed grants](connected-apps.md).
 
 ## Make a show feed
 
@@ -29,13 +29,13 @@ Studio opens the show feed on **Release**. Select **Live Shows** to add a live s
 5. Select **＋ Add the Show**.
 
 Studio opens the page of the show. The tab **Live Shows** lists the show with its status.
+The section **Connected apps** on that tab holds feed grants and granted writes.
 
 ## The page of a show
 
 | Section | What it holds |
 | --- | --- |
 | Status | The status: "Planned", "Live now" or "Ended". It also lists the problems of the show. A problem in red stops a write. A warning in orange does not stop it. |
-| Grant | The grant of the show. See [Connected apps and show grants](connected-apps.md). |
 | Show | **Title**, **Description**, **Start time**, **End time** and **Image address**. Select **Choose…** to pick an image file. |
 | Stream | **Stream address**, **Stream type** and **Check Stream**. It shows for each status. |
 | Content links | **Add a content link**. Each link has **Link address** and **Link text**. |
@@ -101,17 +101,17 @@ See [Review and write your changes](review-and-write.md).
 ## Before a show with a grant
 
 When you give a grant to a connected app, the app starts and ends the show for you.
-See [Give a grant for a show](connected-apps.md#give-a-grant-for-a-show).
+See [Give a feed grant](connected-apps.md#give-a-feed-grant).
 Studio refuses a granted change while the feed has a draft with changes.
 
 1. Before the show, write or discard each draft of the feed.
 2. Select **Review** and **Write to the File Host** to write. Select **Discard the Draft** to discard.
 
 While a grant is active and the feed has a draft with changes, each page of the feed shows a notice.
-It names the app and the show and gives the start time. For example: "Live Publisher cannot start Friday Night Signals while this draft has changes".
+It names the app and the feed grant. Write or discard the draft. Then the app can change the live shows again.
 The notice goes away when the draft has no change.
 
-When Studio refuses a granted change, the section **Grant** lists it with the cause.
+When Studio refuses a granted change, the section **Connected apps** on **Live Shows** lists it with the cause.
 See [See what a grant did](connected-apps.md#see-what-a-grant-did).
 
 ## Add the recording

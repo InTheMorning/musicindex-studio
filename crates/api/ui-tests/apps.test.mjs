@@ -2,8 +2,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { CONFIRMS, confirmButtons } from '../ui/confirms.js';
 import {
-  appRowLines, pairingPhase, pairingNotice, doneRemovesApp, grantControl, draftBlockedNotice,
+  appRowLines, pairingPhase, pairingNotice, doneRemovesApp, feedGrantRows, feedGrantChoices, PAIRING_NEXT, FEED_GRANT_PERMISSIONS, draftBlockedNotice,
 } from '../ui/apps.js';
 
 const timeText = (s) => `t${s}`;
@@ -24,16 +25,16 @@ test('a waiting app shows no key and the time when the code ends (screen 7)', ()
 test('an app that paired and has no show shows screen 6c lines', () => {
   const lines = appRowLines(active, timeText, clockText);
   assert.equal(lines.key, 'npub1lp7w…9k2q');
-  assert.equal(lines.status, 'No show yet');
+  assert.equal(lines.status, 'No feed grant yet');
   assert.equal(lines.address, 'wss://live.musicindex.org');
 });
 
 test('an app with shows gives the count and the last use (screen 7)', () => {
   const used = { ...active, shows: [{ grant_id: 1 }], last_used_at: 5, last_address: '203.0.113.7' };
-  assert.equal(appRowLines(used, timeText, clockText).status, '1 show · Last used t5 from 203.0.113.7');
+  assert.equal(appRowLines(used, timeText, clockText).status, '1 feed grant · Last used t5 from 203.0.113.7');
   const two = { ...active, shows: [{ grant_id: 1 }, { grant_id: 2 }], last_used_at: 5 };
-  assert.equal(appRowLines(two, timeText, clockText).status, '2 shows · Last used t5');
-  assert.equal(appRowLines({ ...active, shows: [{ grant_id: 1 }] }, timeText, clockText).status, '1 show · Not used yet');
+  assert.equal(appRowLines(two, timeText, clockText).status, '2 feed grants · Last used t5');
+  assert.equal(appRowLines({ ...active, shows: [{ grant_id: 1 }] }, timeText, clockText).status, '1 feed grant · Not used yet');
 });
 
 test('an app with a token shows Connect Again and the text of screen 8', () => {
@@ -87,55 +88,58 @@ test('the pairing text uses SecretInput and goes to no other place (ADR 0110 ite
     'ADR 0110 item 37: the app panel keeps no code of the token protocol. Delete it.');
 });
 
-const one = [{ id: 1, name: 'Live Publisher', short_key: 'npub1a', live_value_origin: 'wss://live.musicindex.org' }];
-const two = [...one, { id: 2, name: 'Test Publisher', short_key: 'npub1b', live_value_origin: 'wss://t.example' }];
-
-test('one app gives a check box with its name and live value address (screen 1)', () => {
-  const c = grantControl({ apps: one, grantApps: {}, guid: 'g', signerNote: null });
-  assert.equal(c.kind, 'check');
-  assert.equal(c.label, 'Let Live Publisher start and end this show, and set its live value');
-  assert.deepEqual(c.notes, ['Live value address: wss://live.musicindex.org']);
-  assert.equal(c.checked, false);
-  assert.equal(c.appId, 1);
-  assert.equal(grantControl({ apps: one, grantApps: { g: 1 }, guid: 'g', signerNote: null }).checked, true);
+test('feed grant rows show each active app, its origin and Remove', () => {
+  const grant = { id: 3, app_id: 1, app_name: 'HitIt', live_value_origin: 'wss://live.example', ended_at: null };
+  assert.deepEqual(feedGrantRows([grant, { ...grant, id: 4, ended_at: 9 }, { ...grant, id: 5, legacy: true }]),
+    [{ ...grant, name: 'HitIt', removeLabel: 'Remove' }]);
+  assert.deepEqual(feedGrantRows(), []);
 });
 
-test('two or more apps give a select menu with No app first (screen 2)', () => {
-  const c = grantControl({ apps: two, grantApps: {}, guid: 'g', signerNote: null });
-  assert.equal(c.kind, 'select');
-  assert.equal(c.label, 'Connected app for this show');
-  assert.deepEqual(c.options.map((o) => o.text), ['No app', 'Live Publisher', 'Test Publisher']);
-  assert.equal(c.value, '');
-  assert.equal(c.notes[0], 'This app can start and end this show, and set its live value. No other app can.');
-  assert.equal(grantControl({ apps: two, grantApps: { g: 2 }, guid: 'g', signerNote: null }).value, '2');
-  const same = grantControl({ apps: [one[0], { ...two[1], name: 'Live Publisher' }], grantApps: {}, guid: 'g', signerNote: null });
-  assert.equal(same.options[2].text, 'Live Publisher · npub1b');
+test('the feed grant menu omits waiting apps and apps with an active grant', () => {
+  const apps = [active, { ...active, id: 2, name: 'Other' }, { ...active, id: 3, state: 'waiting' },
+    { ...active, id: 4, state: 'token' }];
+  const grants = [{ app_id: 1, ended_at: null }, { app_id: 2, ended_at: 7 }];
+  assert.deepEqual(feedGrantChoices(apps, grants), [{ value: '2', text: 'Other', origin: active.live_value_origin }]);
+  assert.deepEqual(feedGrantChoices([], []), []);
+  assert.equal(feedGrantChoices([active, { ...active, id: 2 }])[1].text, `${active.name} · ${active.short_key}`);
 });
 
-test('no app gives a disabled menu and the note of screen 3', () => {
-  const c = grantControl({ apps: [], grantApps: {}, guid: 'g', signerNote: null });
-  assert.equal(c.kind, 'none');
-  assert.equal(c.disabled, true);
-  assert.deepEqual(c.options, [{ value: '', text: 'No app' }]);
-  assert.deepEqual(c.notes, ['No app is connected. Connect an app in Settings.']);
+test('Review has no grant control and approval uses the feed grant routes', () => {
+  const editor = readFileSync(new URL('../ui/editor.js', import.meta.url), 'utf8');
+  const review = editor.slice(editor.indexOf('function DraftToolbar'), editor.indexOf('function DraftToolbar') + 40000);
+  assert.doesNotMatch(editor, /GrantChecks|grantControl|diff\.grants|grant_apps/);
+  assert.doesNotMatch(review, /Let an App Manage Live Shows/);
+  assert.match(editor, /<\$\{FeedConnectedApps\}/);
+  assert.match(editor, /body: \{ app_id: Number\(choice.value\) \}/);
+  assert.match(editor, /CONFIRMS.removeFeedGrant\(grant.name\)/);
 });
 
-test('a host with My signer disables the control unless the draft has the grant', () => {
-  const note = 'Connected apps cannot write to a file host with My signer.';
-  assert.equal(grantControl({ apps: one, grantApps: {}, guid: 'g', signerNote: note }).disabled, true);
-  assert.equal(grantControl({ apps: one, grantApps: { g: 1 }, guid: 'g', signerNote: note }).disabled, false);
-  assert.equal(grantControl({ apps: two, grantApps: {}, guid: 'g', signerNote: note }).disabled, true);
-  assert.ok(grantControl({ apps: one, grantApps: {}, guid: 'g', signerNote: note }).notes.includes(note));
+test('the pairing notice directs the user to the Live Shows tab of a feed', () => {
+  assert.equal(PAIRING_NEXT, 'To allow live show changes, open the Live Shows tab of a feed.');
+  const app = readFileSync(new URL('../ui/app.js', import.meta.url), 'utf8');
+  assert.match(app, /\$\{PAIRING_NEXT\}/);
+  assert.match(app, /api\(`\/apps\/\$\{app.id\}\/grants`\)/);
 });
 
-test('a show title joins the label when the draft has many shows', () => {
-  assert.match(grantControl({ apps: one, grantApps: {}, guid: 'g', signerNote: null, showTitle: 'Night' }).label, /: Night$/);
+test('the approval names each permitted operation, including payments and deletion', () => {
+  assert.equal(FEED_GRANT_PERMISSIONS.length, 6);
+  assert.ok(FEED_GRANT_PERMISSIONS.some((text) => text.includes('payment recipients')));
+  assert.ok(FEED_GRANT_PERMISSIONS.some((text) => text.includes('Delete planned or ended')));
 });
 
-test('the draft notice names the app, the show and the start (screens 9 and 10)', () => {
-  const n = draftBlockedNotice({ app_name: 'Live Publisher', show_title: 'Friday Night Signals' }, 'Friday 21:00');
-  assert.equal(n.title, 'Live Publisher cannot start Friday Night Signals while this draft has changes');
-  assert.equal(n.text, 'Write or discard the draft before Friday 21:00. Select Review to write it.');
-  assert.equal(draftBlockedNotice({ app_name: '', show_title: null }, null).text,
-    'Write or discard the draft before the show starts. Select Review to write it.');
+test('the draft notice names the feed grant and app', () => {
+  const n = draftBlockedNotice({ app_name: 'HitIt' });
+  assert.equal(n.title, 'The feed grant of HitIt cannot be used while this draft has changes');
+  assert.equal(n.text, 'Write or discard the draft to allow live show changes. Select Review to write it.');
+});
+
+test('feed grant removal names the app and keeps Cancel as the safe action', () => {
+  const confirm = CONFIRMS.removeFeedGrant('HitIt');
+  assert.equal(confirm.title, 'Remove the grant of “HitIt”?');
+  assert.equal(confirm.action, 'Remove');
+  assert.equal(confirm.role, 'destructive');
+  const buttons = confirmButtons(confirm);
+  assert.equal(buttons[0].label, 'Remove');
+  assert.equal(buttons.at(-1).label, 'Cancel');
+  assert.equal(buttons.at(-1).focus, true);
 });

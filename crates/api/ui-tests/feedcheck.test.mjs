@@ -3,7 +3,7 @@ import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import {
-  checkCount, checkRows, unreadableRows, repairLabel, hasShowGrant, checkTexts,
+  checkCount, checkRows, unreadableRows, repairLabel, hasFeedGrant, checkTexts,
   PAGE_FINDING_TEXT, pageRefusalView, linkedRefusalView, NEW_PAGE_CHOICE, guidChangeView,
   addressPanelView, repairAddresses, peoplePanelView, proposalsPanelView, ADDRESS_WRITE_LINE,
   releaseChecklist, wrongAddressSet, refusalPageCandidates,
@@ -427,15 +427,15 @@ test('the texts of the page follow items 19 to 21', () => {
   assert.equal(CHECK_NONE, 'Studio found no problem in this feed.');
 });
 
-test('a show grant is active until it ends', () => {
+test('a feed grant is active until it ends', () => {
   const live = [{ item: { guid: 'live-1' }, start: '2026-11-10T10:00:00Z', end: '2026-11-10T11:00:00Z' }];
   const now = Date.parse('2026-11-10T12:00:00Z') / 1000;
-  const owner = 'ADR 0303 item 49: check hasShowGrant in feedcheck.js.';
-  assert.equal(hasShowGrant([{ item_guid: 'live-1', ended_at: null }], live, now), true, owner);
-  assert.equal(hasShowGrant([{ item_guid: 'live-1', ended_at: 5 }], live, now), false, owner);
-  assert.equal(hasShowGrant([{ item_guid: 'live-1', ended_at: null }], live, now + 3 * 86400), false, owner);
-  assert.equal(hasShowGrant([], live, now), false, owner);
-  assert.equal(hasShowGrant(null, live, now), false, owner);
+  const owner = 'ADR 0328 item 4: check hasFeedGrant in feedcheck.js.';
+  assert.equal(hasFeedGrant([{ item_guid: 'live-1', ended_at: null }], live, now), true, owner);
+  assert.equal(hasFeedGrant([{ item_guid: 'live-1', ended_at: 5 }], live, now), false, owner);
+  assert.equal(hasFeedGrant([{ ended_at: null }], live, now + 3 * 86400), true, owner);
+  assert.equal(hasFeedGrant([], live, now), false, owner);
+  assert.equal(hasFeedGrant(null, live, now), false, owner);
 });
 
 const shortFinding = (extra = {}) => ({

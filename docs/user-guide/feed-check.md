@@ -35,7 +35,7 @@ The line below the findings says when Music Index has not read your last write y
 Each change goes to the draft. Open **Review** to see it. The feed file changes only when you write the draft.
 If you do not want a change, change the field again, or discard the draft.
 
-If a feed has a show grant, a granted change waits while the draft has changes. The page tells you this.
+If a feed has a feed grant, Studio refuses a granted change while the draft has changes. The page tells you this.
 
 ## Check Again
 

@@ -12,7 +12,7 @@ Studio usually sends the podping 30 seconds after the write. A return can delay 
 
 Clear the box when you save frequently and do not want to announce each save. An index then learns about the write only when it reads the feed by itself.
 
-A write under a show grant always announces, because a live show needs it.
+Each write with a feed grant announces the feed.
 
 ## See the announcement in the review
 

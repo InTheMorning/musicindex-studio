@@ -1,4 +1,4 @@
-# Connected apps and show grants
+# Connected apps and feed grants
 
 A connected app is an application that asks Studio to change a live show.
 Studio keeps the vault, the collection and the write.
@@ -7,7 +7,7 @@ The other app does not get a secret from your vault.
 Each app has its own key pair. The app makes the key pair and keeps the private key.
 Studio keeps only the public key of the app. Each request of the app has a signature from its private key.
 
-A show grant lets a connected app change one show without your approval of each change.
+A feed grant lets a connected app manage the live shows of one feed without your approval of each change.
 Without a grant, Studio writes only changes that you reviewed.
 
 ## Connect an app
@@ -47,7 +47,7 @@ When the app says that the pairing text was already used, a different program po
 ## Use one pairing for each computer
 
 - Make one pairing for each computer or copy of the app. Give each one its own name.
-- A grant gives one app one show. To use a different copy, approve the show again and select that copy.
+- A feed grant gives one app access to one feed. To use a different copy, approve a feed grant for that copy.
 
 ## What the line of an app shows
 
@@ -55,8 +55,10 @@ Each app has a line in the panel **Connected apps**.
 
 - The name of the app.
 - **Key**. The short form of the public key of the app. A waiting app shows "No key yet".
-- The number of shows that you gave to the app, and **Last used**. **Last used** shows the time of the last request, and its address when Studio knows it.
+- The number of feed grants, and **Last used**. **Last used** shows the time of the last request, and its address when Studio knows it.
 - **Live value address**. The address where the listeners of the app get the live value.
+
+Each app also lists its feed grants with the feed title and **Remove**.
 
 To change the live value address, remove the app and connect it again.
 
@@ -77,66 +79,80 @@ Its line shows "Token from before key pairs" and "Studio no longer accepts token
 **Remove** also stops a waiting app. Use it when a computer is lost or a key is stolen.
 The app can then not change any show.
 
-## Give a grant for a show
+## Give a feed grant
 
-You give a grant when you write a planned show.
+1. Open an album feed, a show feed or a podcast on a connected file host.
+2. Select the tab **Live Shows**.
+3. In **Connected apps**, select **Let an App Manage Live Shows…**.
+4. Select the app in **App**.
+5. Read the live value address and the list of permitted operations.
+6. Select **Allow**.
+7. Unlock the vault if Studio asks.
 
-1. Open the page of a planned show. See [Live shows](live-shows.md).
-2. Select **Review** in the toolbar.
-3. Select the app for the show.
-4. Select **Write to the File Host**.
+The app menu lists active apps that have no feed grant on this feed.
+If no app is connected, add an app on the page **Connected apps** in **Settings**.
+Approval changes no feed data and needs no Review.
+A file host that uses **My signer** cannot accept a feed grant.
+No person can sign during a granted write.
 
-The control in the review sheet depends on the number of connected apps:
+## What a feed grant allows
 
-- One app. Select the check box "Let (name of the app) start and end this show, and set its live value". The sheet shows the live value address of the app.
-- Two or more apps. Select the app in **Connected app for this show**. The default is **No app**.
-- No app. The menu is disabled. The sheet shows "No app is connected. Connect an app in Settings."
+The app can do these operations on the live shows of the feed:
 
-A grant names one app. No other app can change the show.
-A file host that uses **My signer** cannot do a granted write. During a granted write, no person can use the signer.
-If the feed file is on such a file host, the control is disabled.
+- Show the list of live shows.
+- Make a planned live show.
+- Change a planned or live show.
+- Start a planned show and end a live show.
+- Set, change or remove the live values of a planned or live show.
+- Remove a planned or ended show.
 
-## What a grant allows
+The app cannot remove a live show or change an ended show.
+It can change the title, description, image, times, stream, content link, live values and payment recipients of a permitted show.
+It cannot change the channel, its payment recipients, the tracks or a different feed.
+A live value must use the live value address shown at approval.
+Without payment recipients of its own, a live show uses the payment recipients of the feed.
+Studio permits at most 20 planned live shows in a feed from all apps.
 
-With a grant, the app can change only the show that the grant names:
-
-- Start the show.
-- End the show.
-- Set the live value.
-- Remove the live value.
-
-The app cannot change anything else. It cannot read your vault, change other shows or change other feeds.
-It can set a live value only on the live value address that you saw in the review sheet.
-
-The grant ends 24 hours after the end time of the show.
-If the show has no end time, it ends 24 hours after the start time.
-The grant can end before this time.
-It ends when the show has the status **Ended**, leaves the feed, you stop the grant or you remove the app.
+The feed grant has no time limit.
+It stays until you remove it, remove the app, or remove or retire the feed.
+The feed grant stays when a show ends or is deleted.
+Each subsequent show needs no new approval.
+An upgrade from show grants ends those grants. Give a feed grant to let the app work again.
 
 A granted change is refused in these cases:
 
 - The feed has a draft with changes. Write or discard the draft first.
-- The grant ended.
-- The live value does not pass the check for the live value address.
-- The grant vault does not open.
+- The feed grant ended.
+- The live value address is not permitted.
+- The show has no correct stream or start time.
+- The requested status change is not permitted.
+- The grant vault lacks a needed secret.
 
-A granted write works while the vault is locked.
-Each grant has a small grant vault. It holds a copy of the secrets of the file host of the feed file only.
+A granted write works while your vault is locked.
+Each feed grant on a host with a secret has a small grant vault.
+It holds only the secrets of the host of the feed XML.
+If the grant vault lacks a needed secret, open your vault in Studio one time.
+Each granted write announces the feed.
 
 ## See what a grant did
 
-Open the page of the show. The section **Grant** tells you the state of the grant.
-It lists each granted write with the app, the change and the time.
-A refused change shows the app, what did not happen, the cause and the time.
-For example: "Live Publisher · Not started: the feed had a draft with changes".
+1. Open the tab **Live Shows** of the feed.
+2. Read **Granted writes** in **Connected apps**.
+
+Each row names the app, live show, change and time.
+A refused change also gives the cause.
+For a deleted show, Studio shows its GUID when the title is no longer available.
+The list also keeps writes and refusals from earlier show grants.
 
 **Last used** on the line of the app tells you when the app last sent a request.
-If you do not know that time, remove the app and connect it again.
+If you do not recognize the time, remove the app and connect it again.
 
-## Stop a grant
+## Remove a feed grant
 
-1. Open the page of the show.
-2. In the section **Grant**, select **Stop the Grant**.
-3. Confirm.
+1. Open the tab **Live Shows** of the feed.
+2. In **Connected apps**, select **Remove** on the row of the app.
+3. Confirm with **Remove**.
 
-Connected apps cannot change the show.
+You can also select **Remove** on the row of the feed grant on the page **Connected apps**.
+The app can no longer change the live shows of this feed.
+Its grants on other feeds stay active.

@@ -52,10 +52,10 @@ export const CONFIRMS = {
     'Remove the support links of this track?',
     'The track then uses the support links of the release.',
     'Remove the Support Links'),
-  stopGrant: () => destructive(
-    'Stop the grant?',
-    'Connected apps can no longer change this show.',
-    'Stop the Grant'),
+  removeFeedGrant: (name) => destructive(
+    `Remove the grant of “${name}”?`,
+    'This app can no longer change the live shows of this feed.',
+    'Remove'),
   removeLiveShow: (title, live) => destructive(
     `Remove “${title || 'Untitled show'}”?`,
     `Studio removes the show from the draft. The feed changes at the next write.${live && live.status === 'live' ? ' Apps lose the stream of this show at that write.' : ''}`,

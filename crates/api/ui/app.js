@@ -26,7 +26,7 @@ import {
 import { addMenuEntries, addSearchRows, addPageSearchGroups, foundReleaseStep, addRowIsArtist, addSheetRows, addResultMark, addFoundValues, foundPageValues, foundPages, foundIndexPage, findLabel, MAKE_TYPES, RELEASE_KINDS, makeFields, makeTitle, feedFileStart, freeFeedFile, parentCard, shouldAddTracksAfterNewRelease, makeTypeVisible, folderMatchReport, deepFolderReport, startSelection as startFeedSelection, toggleSelection, copyValueLabel, sourceHostValueIds, sourceHostLine, sourceHostTitle, copyLine, bringFilesLabel, missingRecipientLine } from './addfeeds.js';
 import { WELCOME, HOST_STEP, showWelcome, welcomeSteps, pathTexts, hostStepModel, hostTypeOptions, welcomeBody, releaseAdd, releaseArtistChoices, libraryResult } from './welcome.js';
 import { isLiveItem } from './live.js';
-import { appRowLines, pairingPhase, pairingNotice, doneRemovesApp } from './apps.js';
+import { appRowLines, pairingPhase, pairingNotice, doneRemovesApp, PAIRING_NEXT } from './apps.js';
 import { CONFIRMS, confirmButtons } from './confirms.js';
 import { changeTitle, afterDiscard, changeLine, changeSetView, openLabel } from './people.js';
 import { makeSettingsDraft, changeSetting, settingsDraftView, discardSettings, saveSettings, asksSettingsLeave, lockStartMenu, SETTING_TABS } from './settingsdraft.js';
@@ -3198,11 +3198,17 @@ function ConnectedAppsPanel() {
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState('');
   const [made, setMade] = useState(null);
+  const [grants, setGrants] = useState({});
   const [phase, setPhase] = useState('waiting');
   const [copied, setCopied] = useState(false);
   const { busy, error, run } = useAction();
-  const load = () => api('/apps').then(setApps);
-  useEffect(() => { load(); }, []);
+  const load = async () => {
+    const list = await api('/apps');
+    const entries = await Promise.all(list.map(async (app) => [app.id, await api(`/apps/${app.id}/grants`)]));
+    setGrants(Object.fromEntries(entries));
+    setApps(list);
+  };
+  useEffect(() => { run(load); }, []);
   const timeText = (seconds) => new Date(seconds * 1000).toLocaleString();
   const clockText = (seconds) => new Date(seconds * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   // While the app waits, read its state every 2 seconds. The app pairs when
@@ -3247,6 +3253,14 @@ function ConnectedAppsPanel() {
       await load();
     });
   };
+  const removeGrant = async (app, grant) => {
+    if (!await askConfirm(CONFIRMS.removeFeedGrant(app.name))) return;
+    run(async () => {
+      await api(`/feeds/${grant.feed_id}/grants/${grant.id}`, { method: 'DELETE' });
+      await load();
+      window.dispatchEvent(new Event(ANNOUNCE_RELOAD));
+    });
+  };
   // An app from before the key pairs has a token, which Studio refuses. The
   // button removes it and makes a pairing text for the same name.
   const connectAgain = (app) => run(async () => {
@@ -3265,7 +3279,11 @@ function ConnectedAppsPanel() {
     if (removes) await api(`/apps/${id}`, { method: 'DELETE' }).catch((e) => { if (e.status !== 404) throw e; });
     await load();
   });
-  if (!apps) return null;
+  if (!apps) return html`<section class="page-section"><h2>Connected apps</h2><div class="group">
+    <${ErrorNotice} error=${error} />
+    ${error ? html`<button class="button action" type="button" disabled=${busy} onClick=${() => run(load)}>Try Again</button>`
+      : html`<p class="hint">Loading connected apps…</p>`}
+  </div></section>`;
   const notice = made && pairingNotice(made, phase);
   return html`<section class="page-section settings-section">
     <h2>Connected apps</h2><div class="group settings-group">
@@ -3273,6 +3291,7 @@ function ConnectedAppsPanel() {
     ${apps.length > 0 && html`<ul class="app-list">
       ${apps.map((a) => {
         const lines = appRowLines(a, timeText, clockText);
+        const appGrants = (grants[a.id] || []).filter((grant) => grant.ended_at == null);
         return html`<li key=${a.id}>
           <span class="app-name">${a.name}
             <span class="hint">Key <span class="mono">${lines.key}</span></span>
@@ -3284,6 +3303,13 @@ function ConnectedAppsPanel() {
             ${lines.connectAgain && html`<button class="button action" type="button" disabled=${busy}
               aria-label=${`Connect the app ${a.name} again`} onClick=${() => connectAgain(a)}>Connect Again</button>`}
           </span>
+          ${appGrants.length > 0 && html`<ul class="app-grants" aria-label=${`Feed grants of ${a.name}`}>
+            ${appGrants.map((grant) => html`<li key=${grant.id}>
+              <span class="app-name">${grant.feed_title || 'Untitled feed'}<span class="hint">Feed grant</span></span>
+              <span class="app-buttons"><button class="button destructive" type="button" disabled=${busy}
+                aria-label=${`Remove the grant of ${a.name} for ${grant.feed_title || 'Untitled feed'}`}
+                onClick=${() => removeGrant(a, grant)}>Remove</button></span>
+            </li>`)}</ul>`}
         </li>`;
       })}
     </ul>`}
@@ -3292,6 +3318,7 @@ function ConnectedAppsPanel() {
       ${notice.text && html`<${SecretInput} id="app-pairing-text" name="the pairing text" class="mono token-field" readonly
         aria-label="Pairing text" value=${notice.text} />`}
       <p class="hint">${notice.hint}</p>
+      <p class="hint">${PAIRING_NEXT}</p>
       <div class="actions">
         ${notice.copy && html`<button class="button" type="button" onClick=${copy}>${copied ? 'Copied' : 'Copy'}</button>`}
         <button class="button" type="button" disabled=${busy} onClick=${done}>Done</button>

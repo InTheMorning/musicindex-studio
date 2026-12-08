@@ -15,9 +15,10 @@ See [Review and write your changes](review-and-write.md).
 
 The tab **Live Shows** lists the live shows of the podcast.
 You can add a live show, change its fields, and start or end it.
-A connected app can change a show under your show grant.
+A connected app can make, change, start, end and delete permitted live shows with your feed grant.
+Approve or remove the feed grant in **Connected apps** on the tab **Live Shows**.
 The show has a Socket.IO live value and a Music Index live value.
-See [Live shows](live-shows.md) and [Connected apps and show grants](connected-apps.md).
+See [Live shows](live-shows.md) and [Connected apps and feed grants](connected-apps.md).
 
 ## Episodes
 

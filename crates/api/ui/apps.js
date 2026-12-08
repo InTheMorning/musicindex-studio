@@ -1,6 +1,5 @@
 // The connected apps: the lines of each app row, the pairing notice and the
-// grant control of the review sheet (ADR 0110 items 7, 8, 19 and 37). The
-// core gives each state and each value. This module only chooses the text
+// feed grant views (ADR 0328). The core gives each state and each value. This module only chooses the text
 // (ADR 0065). It has no Preact and no browser state (ADR 0042).
 
 const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
@@ -26,7 +25,7 @@ export function appRowLines(app, timeText, clockText) {
     };
   }
   const shows = app.shows || [];
-  const parts = [shows.length === 0 ? 'No show yet' : plural(shows.length, 'show', 'shows')];
+  const parts = [shows.length === 0 ? 'No feed grant yet' : plural(shows.length, 'feed grant', 'feed grants')];
   if (app.last_used_at) {
     parts.push(`Last used ${timeText(app.last_used_at)}${app.last_address ? ` from ${app.last_address}` : ''}`);
   } else if (shows.length > 0) {
@@ -82,66 +81,43 @@ export function doneRemovesApp(phase) {
   return phase === 'waiting';
 }
 
-// The control of the review sheet that gives a show to an app (screens 1 to
-// 3). `apps` is `diff.apps`, the active apps. `grantApps` is
-// `diff.grant_apps`, the app of each granted show. `signerNote` is the note
-// of a file host with My signer, or null. The result has the kind of the
-// control: `none` (a disabled menu), `check` (one app) or `select` (two or
-// more apps). `appId` is the app of the grant, or null.
-export function grantControl({ apps, grantApps, guid, signerNote, showTitle }) {
-  const appId = grantApps && grantApps[guid] !== undefined ? grantApps[guid] : null;
-  const granted = appId !== null && appId !== undefined;
-  const blocked = Boolean(signerNote) && !granted;
-  const notes = [];
-  const suffix = showTitle === undefined ? '' : `: ${showTitle || 'Untitled show'}`;
-  if (apps.length === 0) {
-    return {
-      kind: 'none',
-      label: `Connected app for this show${suffix}`,
-      options: [{ value: '', text: 'No app' }],
-      value: '',
-      disabled: true,
-      notes: ['No app is connected. Connect an app in Settings.'],
-      appId: null,
-    };
-  }
-  if (signerNote) notes.push(signerNote);
-  if (apps.length === 1) {
-    const [app] = apps;
-    return {
-      kind: 'check',
-      label: `Let ${app.name} start and end this show, and set its live value${suffix}`,
-      checked: granted,
-      disabled: blocked,
-      notes: [`Live value address: ${app.live_value_origin}`, ...notes],
-      appId: app.id,
-    };
-  }
-  const names = apps.map((a) => a.name);
-  const options = [{ value: '', text: 'No app' }, ...apps.map((a) => ({
-    value: String(a.id),
-    text: names.filter((n) => n === a.name).length > 1 && a.short_key ? `${a.name} · ${a.short_key}` : a.name,
-  }))];
-  return {
-    kind: 'select',
-    label: `Connected app for this show${suffix}`,
-    options,
-    value: granted ? String(appId) : '',
-    disabled: blocked,
-    notes: ['This app can start and end this show, and set its live value. No other app can.', ...notes],
-    appId: granted ? appId : null,
-  };
+// The section uses the active grants that the API gives (ADR 0328).
+export function feedGrantRows(grants = []) {
+  return grants.filter((grant) => !grant.legacy && grant.ended_at == null).map((grant) => ({
+    ...grant, name: grant.app_name || 'Removed app', removeLabel: 'Remove',
+  }));
 }
+
+// Omit apps that already have a grant on this feed.
+export function feedGrantChoices(apps = [], grants = []) {
+  const rows = feedGrantRows(grants);
+  return apps.filter((app) => app.state === 'active' && !rows.some((grant) => grant.app_id === app.id))
+    .map((app) => ({
+      value: String(app.id),
+      text: apps.filter((other) => other.name === app.name).length > 1 && app.short_key
+        ? `${app.name} · ${app.short_key}` : app.name,
+      origin: app.live_value_origin,
+    }));
+}
+
+export const FEED_GRANT_PERMISSIONS = [
+  'List the live shows of this feed.',
+  'Make planned live shows.',
+  'Change planned or live shows and their payment recipients.',
+  'Start planned shows and end live shows.',
+  'Set, change or remove the live values of planned or live shows.',
+  'Delete planned or ended shows.',
+];
+
+export const PAIRING_NEXT = 'To allow live show changes, open the Live Shows tab of a feed.';
 
 // The notice at the top of each editor page of a feed whose active grant a
 // draft with changes blocks (screens 9 and 10, ADR 0110 item 42).
-// `blocked` is `grant_blocked_by_draft` of the feed state. `startText` is
-// the start time of the show in the language of the user, or null.
-export function draftBlockedNotice(blocked, startText) {
+// `blocked` is `grant_blocked_by_draft` of the feed state.
+export function draftBlockedNotice(blocked) {
   const app = blocked.app_name || 'The app';
-  const show = blocked.show_title || 'the show';
   return {
-    title: `${app} cannot start ${show} while this draft has changes`,
-    text: `Write or discard the draft before ${startText || 'the show starts'}. Select Review to write it.`,
+    title: `The feed grant of ${app} cannot be used while this draft has changes`,
+    text: 'Write or discard the draft to allow live show changes. Select Review to write it.',
   };
 }

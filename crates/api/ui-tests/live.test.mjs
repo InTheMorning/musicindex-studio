@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import {
   liveKey, isLiveItem, statusLabel, nextAction, showSummary,
-  grantLimit, grantActive, grantSummary, grantWriteText,
+  grantActive, grantWriteText, grantHistory,
   hostUsesSigner, grantBoxState,
   OTHER_TYPE, typeIsSelected, typeMenuState, filledType, checkLine, checkTypeWarning, hasBadAddress, problemGroup, viewAfterLiveGone, withoutLive, liveValueView, savedLiveValues,
 } from '../ui/live.js';
@@ -60,65 +60,35 @@ test('a live show has no recording (ADR 0308 items 1 and 3)', async () => {
     'ADR 0308 item 3: the page of a show has the Stream section for each status. Remove the condition of the Stream section in LivePage.');
 });
 
-// ---- Show grants ----
-
 const stamp = (s) => `t${s}`;
-const day = 24 * 60 * 60;
-const startSeconds = Date.parse('2026-11-01T10:00:00Z') / 1000;
 
-test('the limit of a grant is 24 hours after the end, or after the start with no end', () => {
-  assert.equal(grantLimit(live), startSeconds + day);
-  assert.equal(grantLimit({ ...live, end: '' }), startSeconds + day);
-  assert.equal(grantLimit({ ...live, end: '2026-11-01T12:00:00Z' }), startSeconds + 2 * 3600 + day);
-  assert.equal(grantLimit({ ...live, start: '2021-09-26T07:30:00.000-0600', end: null }),
-    Date.parse('2021-09-26T13:30:00Z') / 1000 + day);
-});
-
-test('the limit of a grant is null when a time cannot be read', () => {
-  assert.equal(grantLimit({ ...live, start: null }), null);
-  assert.equal(grantLimit({ ...live, start: 'soon' }), null);
-  assert.equal(grantLimit({ ...live, start: '2026-11-01T10:00:00' }), null);
-  assert.equal(grantLimit({ ...live, end: 'later' }), null);
-});
-
-test('the summary of a grant covers each case', () => {
-  const open = { id: 1, item_guid: 'g-1', created_at: 5, ended_at: null, writes: [] };
-  const now = startSeconds;
-  assert.equal(grantSummary(null, live, now, stamp), 'No grant.');
-  assert.equal(grantSummary(open, live, now, stamp, 'Live Publisher'),
-    `Live Publisher can start and end this show until ${stamp(startSeconds + day)}.`);
-  assert.equal(grantSummary(open, live, now, stamp),
-    `The app can start and end this show until ${stamp(startSeconds + day)}.`);
-  assert.equal(grantSummary({ ...open, ended_at: 77 }, live, now, stamp), 'The grant ended at t77.');
-  assert.equal(grantSummary(open, live, startSeconds + day + 1, stamp),
-    `The grant ended at ${stamp(startSeconds + day)}.`);
-  assert.equal(grantSummary(open, { ...live, start: null }, now, stamp, 'Live Publisher'),
-    'Live Publisher can start and end this show.');
-  assert.equal(grantActive(open, live, now), true);
-  assert.equal(grantActive(open, live, startSeconds + day), false);
-  assert.equal(grantActive({ ...open, ended_at: 1 }, live, now), false);
-  assert.equal(grantActive(null, live, now), false);
+test('a feed grant stays active without a time limit or a live item', () => {
+  assert.equal(grantActive({ ended_at: null }), true);
+  assert.equal(grantActive({ ended_at: 0 }), false);
+  assert.equal(grantActive({ ended_at: 7 }), false);
+  assert.equal(grantActive({ legacy: true, ended_at: null }), false);
+  assert.equal(grantActive(null), false);
 });
 
 test('the text of a granted write names the app, the change and the time', () => {
   const write = (change) => ({ app_name: 'Show tool', change, written_at: 9 });
-  assert.equal(grantWriteText(write('go_live'), stamp), 'Show tool · Went live · t9');
-  assert.equal(grantWriteText(write('end'), stamp), 'Show tool · Ended the show · t9');
-  assert.equal(grantWriteText(write('set_live_value'), stamp), 'Show tool · Set the live value · t9');
-  assert.equal(grantWriteText(write('remove_live_value'), stamp), 'Show tool · Removed the live value · t9');
+  assert.equal(grantWriteText(write('go_live'), stamp), 'Show tool · Live show not recorded · Went live · t9');
+  assert.equal(grantWriteText(write('end'), stamp), 'Show tool · Live show not recorded · Ended the show · t9');
+  assert.equal(grantWriteText(write('set_live_value'), stamp), 'Show tool · Live show not recorded · Set the live value · t9');
+  assert.equal(grantWriteText(write('remove_live_value'), stamp), 'Show tool · Live show not recorded · Removed the live value · t9');
 });
 
 test('a refused write gives its cause (ADR 0110 item 43, screen 11)', () => {
   const refused = (change, cause) => ({ app_name: 'Live Publisher', change, written_at: 9, cause });
   assert.equal(grantWriteText(refused('go_live', 'draft_with_changes'), stamp),
-    'Live Publisher · Not started: the feed had a draft with changes · t9');
+    'Live Publisher · Live show not recorded · Not started: the feed had a draft with changes · t9');
   assert.equal(grantWriteText(refused('end', 'grant_ended'), stamp),
-    'Live Publisher · Not ended: the grant had ended · t9');
+    'Live Publisher · Live show not recorded · Not ended: the grant had ended · t9');
   assert.equal(grantWriteText(refused('set_live_value', 'live_value_invalid'), stamp),
-    'Live Publisher · Live value not set: Studio refused the live value · t9');
+    'Live Publisher · Live show not recorded · Live value not set: Studio refused the live value · t9');
   assert.equal(grantWriteText(refused('remove_live_value', 'vault_not_open'), stamp),
-    'Live Publisher · Live value not removed: the grant vault did not open · t9');
-  assert.equal(grantWriteText({ ...refused('go_live', null) }, stamp), 'Live Publisher · Went live · t9');
+    'Live Publisher · Live show not recorded · Live value not removed: the grant vault did not open · t9');
+  assert.equal(grantWriteText({ ...refused('go_live', null) }, stamp), 'Live Publisher · Live show not recorded · Went live · t9');
 });
 
 test('the grant box is disabled for a host with My signer, with the reason', () => {
@@ -289,4 +259,24 @@ test('a saved live value sequence keeps server keys and client IDs (ADR 0323)', 
     [[0, 11], [1, 12], [2, 10]]);
   const changed = [{ ...local[0], uri: 'new' }, ...local.slice(1)];
   assert.equal(savedLiveValues(changed, saved, local), changed);
+});
+
+test('grant history names the live item and the new feed grant operations', () => {
+  const write = { app_name: 'HitIt', item_guid: 'g-1', written_at: 9 };
+  const text = (change, cause = null) => grantWriteText({ ...write, change, cause }, stamp, [live]);
+  assert.equal(text('create'), 'HitIt · Show · Made the show · t9');
+  assert.equal(text('change'), 'HitIt · Show · Changed the show · t9');
+  assert.equal(text('delete'), 'HitIt · Show · Deleted the show · t9');
+  assert.equal(text('delete', 'grant_ended'), 'HitIt · Show · Show not deleted: the grant had ended · t9');
+  assert.match(grantWriteText({ ...write, change: 'delete' }, stamp), /HitIt · g-1 · Deleted/);
+});
+
+test('grant history keeps ended and legacy records with their live item names', () => {
+  const record = { app_name: 'HitIt', change: 'go_live', written_at: 5, item_guid: null };
+  const legacy = { legacy: true, item_guid: 'g-1', ended_at: 8, writes: [record] };
+  const ended = { ended_at: 9, writes: [{ ...record, item_guid: 'g-1', change: 'end', written_at: 7 }] };
+  assert.deepEqual(grantHistory([legacy, ended], [live], stamp), [
+    'HitIt · Show · Ended the show · t7', 'HitIt · Show · Went live · t5',
+  ]);
+  assert.deepEqual(grantHistory([], [], stamp), []);
 });

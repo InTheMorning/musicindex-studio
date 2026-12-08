@@ -179,6 +179,55 @@ The data folder has this content:
 
 The vault files are encrypted, and no file holds a plain secret. Each file in `grants/` opens with its grant key. The server keeps that key encrypted for the public key of the connected app. A copy of the disk together with the private key of a connected app gives the host secret of an active grant (ADR 0058). Keep the backups as safe as the server.
 
+### Feed grants
+
+[ADR 0328](../adr/0328-a-feed-grant-lets-an-app-manage-the-live-items-of-a-feed.md) gives each app a grant for one feed.
+The grant permits live item operations until the user removes it, removes the app, or retires the feed.
+Removing the feed from the collection also removes its grants.
+The upgrade ends active show grants. Their write records remain available.
+
+A grant vault holds only the secrets of the feed XML host.
+Approval on a host with a secret requires an open user vault.
+A granted write works while the user vault is locked.
+A user write keeps the grant vault key.
+
+A changed host secret or a different XML host makes a new grant vault and key.
+At the next unlock, Studio also repairs a grant vault that lacks a required secret.
+
+| App route at `/app/v1/` | Operation |
+| --- | --- |
+| `GET /feeds` | Show the feed grants of the app. |
+| `GET /feeds/{grant_id}/wrapper` | Read the encrypted grant vault key. |
+| `GET /feeds/{grant_id}/live-items` | Show the live items. |
+| `POST /feeds/{grant_id}/live-items` | Make a pending live item. |
+| `PATCH /feeds/{grant_id}/live-items/{guid}` | Change the permitted fields. |
+| `POST /feeds/{grant_id}/live-items/{guid}/status` | Start or end the live item. |
+| `PUT /feeds/{grant_id}/live-items/{guid}/live-value` | Set one live value. |
+| `DELETE /feeds/{grant_id}/live-items/{guid}/live-value` | Remove one protocol or all live values. |
+| `DELETE /feeds/{grant_id}/live-items/{guid}` | Remove a pending or ended live item. |
+
+Each app request needs a signed event. Each write body includes the grant vault key.
+
+The routes at `/app/v1/shows` no longer exist.
+The client repeats a write one time after `409 grant_key_stale`, with a new wrapper.
+For `423 grant_vault_incomplete`, open the vault in Studio one time.
+App routes do not give `vault_locked`.
+
+A changed user draft stops a granted write with `409 draft_open`.
+A feed can have twenty pending live items across all apps.
+Each granted write announces the feed.
+
+The user routes are at `/api/v1/`:
+
+| Route | Operation |
+| --- | --- |
+| `GET /feeds/{id}/grants` | Show the grants and write records of a feed. |
+| `POST /feeds/{id}/grants` | Give approval for a grant with an `app_id` in the body. |
+| `DELETE /feeds/{id}/grants/{grant_id}` | Remove a feed grant. |
+| `GET /apps/{id}/grants` | Show the feed grants of an app. |
+
+### Make a backup
+
 To make a backup while the server runs, copy each SQLite file with the SQLite backup command, and copy the other files after it:
 
 ```sh

@@ -831,6 +831,36 @@ CREATE TABLE outside_changes (
 DROP TABLE IF EXISTS outside_changes;
 DROP TABLE IF EXISTS outside_copies;
 ",
+    r"
+UPDATE show_grants SET ended_at = CAST(strftime('%s', 'now') AS INTEGER) WHERE ended_at IS NULL;
+DELETE FROM draft_grants;
+CREATE TABLE feed_grants (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    feed_id INTEGER NOT NULL REFERENCES feeds(id) ON DELETE CASCADE,
+    app_id INTEGER NOT NULL,
+    live_value_origin TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    ended_at INTEGER,
+    end_cause TEXT
+);
+INSERT INTO sqlite_sequence (name, seq) SELECT 'feed_grants', COALESCE(MAX(id), 0) FROM show_grants;
+CREATE UNIQUE INDEX feed_grants_active ON feed_grants(feed_id, app_id) WHERE ended_at IS NULL;
+ALTER TABLE grant_writes RENAME TO old_grant_writes;
+CREATE TABLE grant_writes (
+    id INTEGER PRIMARY KEY,
+    grant_id INTEGER REFERENCES show_grants(id) ON DELETE CASCADE,
+    feed_grant_id INTEGER REFERENCES feed_grants(id) ON DELETE CASCADE,
+    item_guid TEXT,
+    app_name TEXT NOT NULL,
+    change TEXT NOT NULL,
+    written_at INTEGER NOT NULL,
+    cause TEXT
+);
+INSERT INTO grant_writes (id, grant_id, item_guid, app_name, change, written_at, cause)
+SELECT w.id, w.grant_id, g.item_guid, w.app_name, w.change, w.written_at, w.cause
+FROM old_grant_writes w JOIN show_grants g ON g.id = w.grant_id;
+DROP TABLE old_grant_writes;
+",
 ];
 
 /// `root` as a relative path under `data_dir`, when it is a folder inside
@@ -3669,70 +3699,14 @@ impl Collection {
         Ok(())
     }
 
-    /// Keep a show grant that the draft of a feed asks for (ADR 0303
-    /// item 11). The grant names one app (ADR 0110 item 19). A grant of the
-    /// same live item that is there already takes the new app.
-    ///
-    /// # Errors
-    ///
-    /// Gives a [`CollectionError`] when SQLite fails.
-    pub fn add_draft_grant(
-        &self,
-        feed: FeedId,
-        item_guid: &str,
-        app_id: i64,
-    ) -> Result<(), CollectionError> {
-        self.db.execute(
-            "INSERT INTO draft_grants (feed_id, item_guid, app_id) VALUES (?1, ?2, ?3)
-             ON CONFLICT (feed_id, item_guid) DO UPDATE SET app_id = ?3",
-            params![feed.0, item_guid, app_id],
-        )?;
-        Ok(())
-    }
-
-    /// The app that a show grant of the draft names, or `None` when the
-    /// draft has no such grant (ADR 0110 item 19).
-    ///
-    /// # Errors
-    ///
-    /// Gives a [`CollectionError`] when SQLite fails.
-    pub fn draft_grant_app(
-        &self,
-        feed: FeedId,
-        item_guid: &str,
-    ) -> Result<Option<i64>, CollectionError> {
-        Ok(self
-            .db
-            .query_row(
-                "SELECT app_id FROM draft_grants WHERE feed_id = ?1 AND item_guid = ?2",
-                params![feed.0, item_guid],
-                |r| r.get::<_, Option<i64>>(0),
-            )
-            .optional()?
-            .flatten())
-    }
-
-    /// Remove a show grant from the draft of a feed. A grant that is not
-    /// there gives no error.
-    ///
-    /// # Errors
-    ///
-    /// Gives a [`CollectionError`] when SQLite fails.
-    pub fn remove_draft_grant(&self, feed: FeedId, item_guid: &str) -> Result<(), CollectionError> {
-        self.db.execute(
-            "DELETE FROM draft_grants WHERE feed_id = ?1 AND item_guid = ?2",
-            params![feed.0, item_guid],
-        )?;
-        Ok(())
-    }
-
     /// The item GUID of each show grant that the draft of a feed asks for,
     /// in the sequence of the GUIDs.
     ///
     /// # Errors
     ///
     /// Gives a [`CollectionError`] when SQLite fails.
-    pub fn draft_grants(&self, feed: FeedId) -> Result<Vec<String>, CollectionError> {
+    #[cfg(test)]
+    pub(crate) fn draft_grants(&self, feed: FeedId) -> Result<Vec<String>, CollectionError> {
         let mut statement = self
             .db
             .prepare("SELECT item_guid FROM draft_grants WHERE feed_id = ?1 ORDER BY item_guid")?;
@@ -6000,6 +5974,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("collection.sqlite");
         let mut collection = Collection::open(&path).unwrap();
+        remove_feed_grant_schema_for_migration_test(&collection);
         let feed = collection.add_feed(None, None).unwrap();
         collection.record_feed_write(feed, 100, Some(90)).unwrap();
         collection
@@ -6042,8 +6017,8 @@ mod tests {
         let collection = Collection::open(&path).unwrap();
         assert_eq!(
             collection.schema_version().unwrap(),
-            64,
-            "ADR 0315 item 5: apply migration 64 to schema 63."
+            SCHEMA_VERSION,
+            "ADR 0315 item 5: apply migration 64 and each later migration."
         );
         let count: i64 = collection
             .db
@@ -6062,7 +6037,7 @@ mod tests {
         let collection = Collection::open(&path).unwrap();
         assert_eq!(
             collection.schema_version().unwrap(),
-            64,
+            SCHEMA_VERSION,
             "ADR 0315 item 5: the migrated collection opens again."
         );
     }
@@ -6072,7 +6047,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("collection.sqlite");
         let collection = Collection::open(&path).unwrap();
-        assert_eq!(SCHEMA_VERSION, 64);
+        assert_eq!(SCHEMA_VERSION, 65);
         assert_eq!(collection.schema_version().unwrap(), SCHEMA_VERSION);
         collection
             .add_connector("local", "Home", "{}", None)
@@ -6108,6 +6083,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("collection.sqlite");
         let mut collection = Collection::open(&path).unwrap();
+        remove_feed_grant_schema_for_migration_test(&collection);
         let upper = collection.add_feed(None, None).unwrap();
         let lower = collection.add_feed(None, None).unwrap();
         let draft = DraftRow {
@@ -8221,20 +8197,19 @@ mod tests {
             crate::apps::app_for_pubkey(&collection, "aa").unwrap(),
             None
         );
-        let grant = crate::grant::grant_for(&collection, FeedId(1), "show")
-            .unwrap()
+        let ended: Option<i64> = collection
+            .db()
+            .query_row("SELECT ended_at FROM show_grants WHERE id=1", [], |row| {
+                row.get(0)
+            })
             .unwrap();
-        assert!(
-            grant.ended_at.is_some(),
-            "ADR 0110 item 38: the migration must end each grant from before"
-        );
-        assert_eq!(grant.app_id, None);
+        assert!(ended.is_some());
         assert_eq!(
             collection.draft_grants(FeedId(1)).unwrap(),
             Vec::<String>::new()
         );
         // The list of granted writes keeps its entry.
-        let writes = crate::grant::writes(&collection, grant.id).unwrap();
+        let writes = crate::grant::writes(&collection, 1).unwrap();
         assert_eq!(writes.len(), 1);
         assert_eq!(writes[0].cause, None);
         // The wrappers went out of the grant vault file. The records stay.
@@ -8337,27 +8312,17 @@ mod tests {
         let mut collection = Collection::open(&path).unwrap();
         assert_eq!(collection.schema_version().unwrap(), SCHEMA_VERSION);
         let feed = collection.add_feed(None, None).unwrap();
-        collection.add_draft_grant(feed, "b", 1).unwrap();
-        collection.add_draft_grant(feed, "a", 1).unwrap();
-        collection.add_draft_grant(feed, "a", 2).unwrap();
-        assert_eq!(collection.draft_grant_app(feed, "a").unwrap(), Some(2));
-        assert_eq!(collection.draft_grant_app(feed, "none").unwrap(), None);
-        assert_eq!(collection.draft_grants(feed).unwrap(), ["a", "b"]);
-        collection.remove_draft_grant(feed, "b").unwrap();
-        assert_eq!(collection.draft_grants(feed).unwrap(), ["a"]);
-        // The grants of the draft go out with the draft.
-        collection.delete_draft(feed).unwrap();
-        assert_eq!(collection.draft_grants(feed).unwrap(), Vec::<String>::new());
-
-        crate::grant::record(&collection, feed, "a", 1, "wss://live.example.com", 1).unwrap();
-        let grant = crate::grant::grant_for(&collection, feed, "a")
+        crate::grant::record(&collection, feed, 1, "wss://live.example.com", 1).unwrap();
+        let grant = crate::grant::grant_for(&collection, feed, 1)
             .unwrap()
             .unwrap();
-        crate::grant::add_write(
+        crate::grant::add_record(
             &collection,
             grant.id,
+            "a",
             "Tool",
             &crate::grant::GrantChange::GoLive,
+            None,
             2,
         )
         .unwrap();
@@ -8397,5 +8362,41 @@ mod tests {
         assert_eq!(error.kind(), CollectionErrorKind::NotFound);
         let error = collection.record_upload_part(&row.id, 0, 1).unwrap_err();
         assert_eq!(error.kind(), CollectionErrorKind::NotFound);
+    }
+    #[test]
+    fn feed_grant_migration_ends_show_grants_and_preserves_their_write_history() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("collection.sqlite");
+        let db = Connection::open(&path).unwrap();
+        for migration in &MIGRATIONS[..64] {
+            db.execute_batch(migration).unwrap();
+        }
+        db.pragma_update(None, "user_version", 64).unwrap();
+        db.execute_batch("INSERT INTO feeds (id,created_at) VALUES (1,1);
+            INSERT INTO show_grants (id,feed_id,item_guid,created_at,app_id,live_value_origin) VALUES (1,1,'show',1,7,'wss://live.example.com');
+            INSERT INTO grant_writes (grant_id,app_name,change,written_at) VALUES (1,'Tool','go_live',2);").unwrap();
+        drop(db);
+        let c = Collection::open(&path).unwrap();
+        let ended: Option<i64> = c
+            .db()
+            .query_row("SELECT ended_at FROM show_grants WHERE id=1", [], |r| {
+                r.get(0)
+            })
+            .unwrap();
+        assert!(ended.is_some());
+        assert_eq!(crate::grant::open_grants(&c).unwrap(), Vec::new());
+        let history = crate::grant::writes(&c, 1).unwrap();
+        assert_eq!(history.len(), 1);
+        assert_eq!(history[0].item_guid.as_deref(), Some("show"));
+        let new = crate::grant::record(&c, FeedId(1), 7, "wss://live.example.com", 3).unwrap();
+        assert!(new.id > 1);
+        assert_eq!(crate::grant::writes(&c, new.id).unwrap(), Vec::new());
+    }
+    fn remove_feed_grant_schema_for_migration_test(c: &Collection) {
+        c.db().execute_batch("ALTER TABLE grant_writes RENAME TO new_grant_writes;
+            CREATE TABLE grant_writes (id INTEGER PRIMARY KEY,grant_id INTEGER NOT NULL REFERENCES show_grants(id) ON DELETE CASCADE,app_name TEXT NOT NULL,change TEXT NOT NULL,written_at INTEGER NOT NULL,cause TEXT);
+            INSERT INTO grant_writes SELECT id,grant_id,app_name,change,written_at,cause FROM new_grant_writes WHERE grant_id IS NOT NULL;
+            DROP TABLE new_grant_writes;
+            DROP TABLE feed_grants;").unwrap();
     }
 }

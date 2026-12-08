@@ -35,9 +35,23 @@ pub enum Error {
     DraftWithChanges,
     /// The grant does not name this app, or the grant ended (404).
     NotGranted,
-    /// The grant vault key is not correct, or the host needs a secret that the
-    /// grant vault does not hold (`vault_locked`).
-    VaultLocked,
+    /// The request key does not open the grant vault.
+    GrantKeyStale,
+    /// The grant vault lacks a required host secret.
+    GrantVaultIncomplete,
+    /// The feed has no such live item.
+    NoItem,
+    /// A live item cannot be deleted while live.
+    ItemLive,
+    /// The feed already has twenty pending live items.
+    TooManyPending,
+    /// The requested status change is not permitted.
+    BadStatus,
+    /// A live item field fails validation.
+    LiveItemInvalid {
+        /// The name of the field.
+        field: String,
+    },
     /// More than 60 requests in one minute (`too_many_attempts`).
     TooManyAttempts,
     /// Studio did not answer, or the answer is not correct.
@@ -86,11 +100,15 @@ impl fmt::Display for Error {
                 "the feed has a draft with changes in Studio: send the change again after the user writes or discards the draft",
             ),
             Self::NotGranted => f.write_str(
-                "the grant does not name this app or the grant ended: stop the writes for this show",
+                "this app has no active feed grant. Stop the writes for this feed.",
             ),
-            Self::VaultLocked => f.write_str(
-                "the grant vault key is not correct or the grant vault lacks a secret that the host needs: stop the writes for this show",
-            ),
+            Self::GrantKeyStale => f.write_str("get the grant wrapper again"),
+            Self::GrantVaultIncomplete => f.write_str("the grant vault lacks a required secret: open the vault in Studio one time"),
+            Self::NoItem => f.write_str("the feed has no such live item"),
+            Self::ItemLive => f.write_str("end the live item before its deletion"),
+            Self::TooManyPending => f.write_str("the feed already has twenty pending live items"),
+            Self::BadStatus => f.write_str("this status change is not permitted"),
+            Self::LiveItemInvalid{field} => write!(f,"the live item field {field} is invalid"),
             Self::TooManyAttempts => {
                 f.write_str("too many requests: wait one minute and send the request again")
             }

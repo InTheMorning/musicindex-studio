@@ -1,6 +1,6 @@
 # studio-app-client
 
-This crate lets an app connect to musicindex Studio. It does the full protocol of [ADR 0110](../../docs/adr/0110-a-connected-app-signs-each-request-with-its-own-key.md): the pairing, the signed requests, the grant vault key and the four operations of a show. The crate has the AGPL-3.0 license. The crate documentation (`cargo doc --open`) has an example of each step.
+This crate lets an app connect to musicindex Studio. It implements [ADR 0110](../../docs/adr/0110-a-connected-app-signs-each-request-with-its-own-key.md) and [ADR 0328](../../docs/adr/0328-a-feed-grant-lets-an-app-manage-the-live-items-of-a-feed.md). It supplies pairing, signed requests, grant vault keys, and live item operations. The crate has the AGPL-3.0 license. The crate documentation (`cargo doc --open`) has an example of each step.
 
 ## What The User Does
 
@@ -8,7 +8,7 @@ This crate lets an app connect to musicindex Studio. It does the full protocol o
 2. Studio shows a pairing text, for example `https://studio.musicindex.org#pair=K7M2-Q9XD`. It works one time, for 15 minutes.
 3. The user copies the pairing text into the app. The app reads it from the clipboard or from a prompt that does not show the text.
 4. The user selects Done in Studio after the app says that it is connected.
-5. For each show, the user approves a diff in Studio and selects the app in the grant. A grant names one app.
+5. Give approval for one feed grant for the app in Studio. The grant covers the live items of that feed.
 
 ## What The App Keeps
 
@@ -16,7 +16,7 @@ This crate lets an app connect to musicindex Studio. It does the full protocol o
 - The origin of Studio. After the first pairing, the app can accept the code alone, for example `K7M2-Q9XD`.
 - Its live value origin: the scheme, host and port where its listeners get the live value, for example `wss://live.example.com`. To change it, the user connects the app again.
 
-The app does not keep the pairing text. The client keeps the grant vault key in memory only. It clears the key when the show ends, when the grant ends, and after the error `NotGranted` or `VaultLocked`.
+The app does not keep the pairing text. The client keeps the grant vault key in memory only. It keeps the key after an item ends. It clears the key after `NotGranted` or `GrantVaultIncomplete`.
 
 ## What The App Does Not Log
 
@@ -48,6 +48,12 @@ The error texts of the crate hold none of these. Do not add them to your own mes
 | `KeyInUse` | Make a new key and pair again. |
 | `LiveValueInvalid` | Examine the live value origin. To change it, the user connects the app again. |
 | `NotGranted` | Stop the writes for this show. Tell the operator. |
-| `VaultLocked` | Stop the writes for this show. Tell the operator. |
+| `GrantKeyStale` | The client gets the wrapper again and repeats the write one time. |
+| `GrantVaultIncomplete` | Open the vault in Studio one time. |
+| `NoItem` | Read the live items again. |
+| `ItemLive` | Stop the item before its deletion. |
+| `TooManyPending` | Remove a pending item before making a different one. |
+| `BadStatus` | Read the item status before the next change. |
+| `LiveItemInvalid` | Correct the field that the error names. |
 | `TooManyAttempts` | Wait one minute. Then send the request again. |
 | `Network` | Send the request again. The client signs a new event. |

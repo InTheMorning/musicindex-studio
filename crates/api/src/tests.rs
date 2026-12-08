@@ -19393,15 +19393,7 @@ fn add_app_with_grant(app: &App) {
     let key = studio_app_client::AppSigner::public_key(&signer).to_hex();
     studio_core::apps::pair(&collection, &code, &key, "wss://example.com").unwrap();
     let feed = collection.feeds().unwrap()[0].id;
-    studio_core::grant::record(
-        &collection,
-        feed,
-        "guid-1",
-        connected.id,
-        "wss://example.com",
-        1,
-    )
-    .unwrap();
+    studio_core::grant::record(&collection, feed, connected.id, "wss://example.com", 1).unwrap();
 }
 
 /// After an import, each app shows Connect Again and no grant stays

@@ -34,7 +34,7 @@ pub struct Wrapper {
 /// caller keeps the key in the user vault and does not keep it anywhere
 /// else.
 ///
-/// A secret ID that the user vault does not have is left out.
+/// A missing secret stops the operation.
 ///
 /// # Errors
 ///
@@ -47,9 +47,10 @@ pub fn make(
 ) -> Result<(VaultFile, Zeroizing<String>), VaultError> {
     let mut grant = OpenVault::create_with_no_wrapper()?;
     for id in secret_ids {
-        if let Some(secret) = user_vault.get(id)? {
-            grant.put(id, &secret)?;
-        }
+        let secret = user_vault
+            .get(id)?
+            .ok_or_else(|| VaultError::corrupt("the user vault lacks a required host secret"))?;
+        grant.put(id, &secret)?;
     }
     let key = grant.key_for_signer();
     let mut file = grant.file().clone();
@@ -237,10 +238,17 @@ mod tests {
     }
 
     #[test]
+    fn a_missing_user_vault_secret_stops_grant_vault_creation() {
+        let collection = Collection::open_in_memory().unwrap();
+        let (app, _) = active_app(&collection, "Tool");
+        assert!(make(&user_vault(), &["host-2", "missing"], &app).is_err());
+    }
+
+    #[test]
     fn the_grant_vault_has_only_the_records_of_the_secret_ids() {
         let collection = Collection::open_in_memory().unwrap();
         let (app, keys) = active_app(&collection, "Tool");
-        let (file, _) = make(&user_vault(), &["host-2", "missing"], &app).unwrap();
+        let (file, _) = make(&user_vault(), &["host-2"], &app).unwrap();
         let key = decrypt_key(&file, &app, &keys).unwrap();
         let opened = open_with_key(file, &key).unwrap();
         assert_eq!(opened.ids().collect::<Vec<_>>(), ["host-2"]);

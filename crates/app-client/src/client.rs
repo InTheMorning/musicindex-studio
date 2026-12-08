@@ -16,8 +16,8 @@ use crate::error::Error;
 use crate::pairing::{PairingText, live_value_origin, studio_origin};
 use crate::signer::AppSigner;
 use crate::wire::{
-    ErrorBody, GrantKeyRequest, LiveValueRequest, PairRequest, Show, StatusRequest, WhoAmI,
-    Wrapper, WriteResult,
+    Created, ErrorBody, FeedGrant, GrantKeyRequest, LiveItem, LiveItemFields, LiveValue,
+    LiveValueRequest, PairRequest, StatusRequest, WhoAmI, Wrapper, WriteResult,
 };
 
 /// The kind of a signed request event (NIP-98).
@@ -64,7 +64,7 @@ struct State {
 ///
 /// The client signs each request with a new event. It corrects a clock
 /// difference of 5 minutes or less. It keeps a grant vault key in memory only,
-/// and clears it when the grant ends, or when a write gives 404 or 423.
+/// and clears it when the grant ends or the grant vault is incomplete.
 ///
 /// ```no_run
 /// use studio_app_client::{Client, FileSigner, PairingText};
@@ -203,94 +203,124 @@ impl Client {
         decode(&text)
     }
 
-    /// `GET /app/v1/shows`: the show grants of the app. The client clears the
-    /// grant vault key of each grant that this list no longer has.
+    /// List the feed grants of this app.
     ///
     /// # Errors
-    ///
-    /// Gives an [`Error`] as the module documentation lists.
-    pub fn shows(&self) -> Result<Vec<Show>, Error> {
-        let text = self.send("GET", "/app/v1/shows", None)?;
-        let shows: Vec<Show> = decode(&text)?;
+    /// Gives a protocol or connection error.
+    pub fn feeds(&self) -> Result<Vec<FeedGrant>, Error> {
+        let feeds: Vec<FeedGrant> = decode(&self.send("GET", "/app/v1/feeds", None)?)?;
         self.lock()
             .keys
-            .retain(|id, _| shows.iter().any(|show| show.grant_id == *id));
-        Ok(shows)
+            .retain(|id, _| feeds.iter().any(|f| f.grant_id == *id));
+        Ok(feeds)
     }
 
-    /// Go live or end a show: `POST /app/v1/shows/{grant_id}/status`. This
-    /// writes the feed. The first write of a grant gets the wrapper first.
-    /// After `Ended`, the client clears the grant vault key.
+    /// List the live items of a granted feed.
     ///
     /// # Errors
+    /// Gives a protocol or connection error.
+    pub fn live_items(&self, grant_id: i64) -> Result<Vec<LiveItem>, Error> {
+        decode(&self.send("GET", &format!("/app/v1/feeds/{grant_id}/live-items"), None)?)
+    }
+
+    /// Make a pending live item.
     ///
-    /// Gives [`Error::NotGranted`] or [`Error::VaultLocked`], and then clears
-    /// the key. It gives other errors as the module documentation lists.
-    pub fn set_status(&self, grant_id: i64, status: ShowStatus) -> Result<WriteResult, Error> {
-        let result = self.write(grant_id, "POST", "status", |key| {
+    /// # Errors
+    /// Gives a protocol, validation, or connection error.
+    pub fn create_live_item(
+        &self,
+        grant_id: i64,
+        fields: &LiveItemFields,
+    ) -> Result<Created, Error> {
+        self.write(grant_id, "POST", "live-items", |key| {
+            fields_body(key, fields)
+        })
+    }
+
+    /// Change only the fields that are Some.
+    ///
+    /// # Errors
+    /// Gives a protocol, validation, or connection error.
+    pub fn change_live_item(
+        &self,
+        grant_id: i64,
+        guid: &str,
+        fields: &LiveItemFields,
+    ) -> Result<WriteResult, Error> {
+        self.write(grant_id, "PATCH", &item_route(guid, ""), |key| {
+            fields_body(key, fields)
+        })
+    }
+
+    /// Start or end a live item.
+    ///
+    /// # Errors
+    /// Gives a protocol, status, or connection error.
+    pub fn set_status(
+        &self,
+        grant_id: i64,
+        guid: &str,
+        status: ShowStatus,
+    ) -> Result<WriteResult, Error> {
+        self.write(grant_id, "POST", &item_route(guid, "/status"), |key| {
             to_body(&StatusRequest {
                 status: status.as_str(),
                 grant_key: key,
             })
-        })?;
-        if status == ShowStatus::Ended {
-            self.forget_grant_key(grant_id);
-        }
-        Ok(result)
+        })
     }
 
-    /// Set the live value of a show: `PUT /app/v1/shows/{grant_id}/live-value`.
-    /// The `uri` must be on the live value origin of the grant. This writes
-    /// the feed.
+    /// Set one live value on the origin of the grant.
     ///
     /// # Errors
-    ///
-    /// Gives [`Error::LiveValueInvalid`] when Studio refuses the value. It
-    /// gives other errors as [`Client::set_status`] does.
+    /// Gives a protocol, live value, or connection error.
     pub fn set_live_value(
         &self,
         grant_id: i64,
-        uri: &str,
-        protocol: &str,
+        guid: &str,
+        value: &LiveValue,
     ) -> Result<WriteResult, Error> {
-        self.write(grant_id, "PUT", "live-value", |key| {
+        self.write(grant_id, "PUT", &item_route(guid, "/live-value"), |key| {
             to_body(&LiveValueRequest {
-                uri,
-                protocol,
+                uri: &value.uri,
+                protocol: &value.protocol,
                 grant_key: key,
             })
         })
     }
 
-    /// Remove the live value of a show:
-    /// `DELETE /app/v1/shows/{grant_id}/live-value`. This writes the feed.
+    /// Remove one protocol, or all live values when protocol is None.
     ///
     /// # Errors
+    /// Gives a protocol or connection error.
+    pub fn remove_live_value(
+        &self,
+        grant_id: i64,
+        guid: &str,
+        protocol: Option<&str>,
+    ) -> Result<WriteResult, Error> {
+        self.write(
+            grant_id,
+            "DELETE",
+            &item_route(guid, "/live-value"),
+            |key| {
+                to_body(&GrantKeyRequest {
+                    grant_key: key,
+                    protocol,
+                })
+            },
+        )
+    }
+
+    /// Delete a pending or ended live item.
     ///
-    /// The same as [`Client::set_status`].
-    pub fn remove_live_value(&self, grant_id: i64) -> Result<WriteResult, Error> {
-        self.write(grant_id, "DELETE", "live-value", |key| {
+    /// # Errors
+    /// Gives a protocol, status, or connection error.
+    pub fn delete_live_item(&self, grant_id: i64, guid: &str) -> Result<WriteResult, Error> {
+        self.write(grant_id, "DELETE", &item_route(guid, ""), |key| {
             to_body(&GrantKeyRequest {
                 grant_key: key,
                 protocol: None,
-            })
-        })
-    }
-
-    /// Remove the first live value with this protocol.
-    ///
-    /// # Errors
-    ///
-    /// The same as [`Client::set_status`].
-    pub fn remove_live_value_of(
-        &self,
-        grant_id: i64,
-        protocol: &str,
-    ) -> Result<WriteResult, Error> {
-        self.write(grant_id, "DELETE", "live-value", |key| {
-            to_body(&GrantKeyRequest {
-                grant_key: key,
-                protocol: Some(protocol),
             })
         })
     }
@@ -317,7 +347,7 @@ impl Client {
         if let Some(key) = self.lock().keys.get(&grant_id) {
             return Ok(key.clone());
         }
-        let path = format!("/app/v1/shows/{grant_id}/wrapper");
+        let path = format!("/app/v1/feeds/{grant_id}/wrapper");
         let text = self.send("GET", &path, None)?;
         let wrapper: Wrapper = decode(&text)?;
         let sender = PublicKey::from_hex(&wrapper.sender)
@@ -325,30 +355,39 @@ impl Client {
         let key = self
             .signer
             .nip44_decrypt(&sender, &wrapper.ciphertext)
-            .map_err(|_| Error::VaultLocked)?;
+            .map_err(|_| Error::GrantKeyStale)?;
         self.lock().keys.insert(grant_id, key.clone());
         Ok(key)
     }
 
-    fn write(
+    fn write<T: DeserializeOwned>(
         &self,
         grant_id: i64,
         method: &str,
         route: &str,
-        body: impl FnOnce(&str) -> Result<Vec<u8>, Error>,
-    ) -> Result<WriteResult, Error> {
-        let key = self.grant_key(grant_id)?;
-        let body = Zeroizing::new(body(&key)?);
-        let path = format!("/app/v1/shows/{grant_id}/{route}");
-        match self.send(method, &path, Some(&body)) {
-            Ok(text) => decode(&text),
-            Err(error) => {
-                if matches!(error, Error::NotGranted | Error::VaultLocked) {
+        body: impl Fn(&str) -> Result<Vec<u8>, Error>,
+    ) -> Result<T, Error> {
+        let path = format!("/app/v1/feeds/{grant_id}/{route}");
+        for attempt in 0..2 {
+            let key = self.grant_key(grant_id)?;
+            let bytes = Zeroizing::new(body(&key)?);
+            match self.send(method, &path, Some(&bytes)) {
+                Ok(text) => return decode(&text),
+                Err(Error::GrantKeyStale) if attempt == 0 => {
                     self.forget_grant_key(grant_id);
                 }
-                Err(error)
+                Err(error) => {
+                    if matches!(
+                        error,
+                        Error::NotGranted | Error::GrantVaultIncomplete | Error::GrantKeyStale
+                    ) {
+                        self.forget_grant_key(grant_id);
+                    }
+                    return Err(error);
+                }
             }
         }
+        unreachable!("the second attempt returns")
     }
 
     /// Send one request, signed with a new event. Corrects the clock as ADR
@@ -368,7 +407,16 @@ impl Client {
             if answer.status != 401
                 || matches!(code.as_str(), "app_code_invalid" | "app_key_required")
             {
-                return Err(map_error(answer.status, &code));
+                let mut error = map_error(answer.status, &code);
+                if code == "live_item_invalid" {
+                    let field = serde_json::from_str::<ErrorBody>(&answer.body)
+                        .ok()
+                        .and_then(|b| b.error.details)
+                        .and_then(|d| d["field"].as_str().map(str::to_owned))
+                        .unwrap_or_default();
+                    error = Error::LiveItemInvalid { field };
+                }
+                return Err(error);
             }
             // 401 for a signature: the clock can be the cause.
             let Some(server) = answer.date.as_deref().and_then(parse_http_date) else {
@@ -440,6 +488,12 @@ impl Client {
             ("POST", body) => self
                 .agent
                 .post(url)
+                .header("Authorization", authorization)
+                .header("Content-Type", json)
+                .send(body.unwrap_or_default()),
+            ("PATCH", body) => self
+                .agent
+                .patch(url)
                 .header("Authorization", authorization)
                 .header("Content-Type", json)
                 .send(body.unwrap_or_default()),
@@ -515,8 +569,16 @@ fn map_error(status: u16, code: &str) -> Error {
         (409, "app_key_in_use") => Error::KeyInUse,
         (400, "live_value_invalid") => Error::LiveValueInvalid,
         (409, "draft_open") => Error::DraftWithChanges,
+        (404, "no_item") => Error::NoItem,
         (404, _) => Error::NotGranted,
-        (423, _) => Error::VaultLocked,
+        (409, "grant_key_stale") => Error::GrantKeyStale,
+        (409, "item_live") => Error::ItemLive,
+        (409, "too_many_pending") => Error::TooManyPending,
+        (409, "bad_status") => Error::BadStatus,
+        (422, "live_item_invalid") => Error::LiveItemInvalid {
+            field: String::new(),
+        },
+        (423, _) => Error::GrantVaultIncomplete,
         (429, _) => Error::TooManyAttempts,
         (500..=599, _) => Error::Network(format!("Studio gave the status {status}")),
         _ => Error::Other {
@@ -538,4 +600,31 @@ fn hex(bytes: &[u8]) -> String {
             let _ = write!(text, "{b:02x}");
             text
         })
+}
+
+fn fields_body(key: &str, fields: &LiveItemFields) -> Result<Vec<u8>, Error> {
+    #[derive(Serialize)]
+    struct Body<'a> {
+        grant_key: &'a str,
+        #[serde(flatten)]
+        fields: &'a LiveItemFields,
+    }
+    to_body(&Body {
+        grant_key: key,
+        fields,
+    })
+}
+
+fn item_route(guid: &str, suffix: &str) -> String {
+    // Encode each byte outside the unreserved URL set, including slashes.
+    let guid = guid.bytes().fold(String::new(), |mut out, byte| {
+        use std::fmt::Write as _;
+        if byte.is_ascii_alphanumeric() || b"-._~".contains(&byte) {
+            out.push(char::from(byte));
+        } else {
+            let _ = write!(out, "%{byte:02X}");
+        }
+        out
+    });
+    format!("live-items/{guid}{suffix}")
 }

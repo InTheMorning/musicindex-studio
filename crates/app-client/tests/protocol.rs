@@ -46,12 +46,12 @@ fn studio(skew: Arc<AtomicI64>) -> Server {
             ("POST", "/app/v1/pair") | ("GET", "/app/v1/whoami") => {
                 Resp::json(200, r#"{"id":1,"name":"Tool","state":"active"}"#)
             }
-            ("GET", "/app/v1/shows") => Resp::json(
+            ("GET", "/app/v1/feeds") => Resp::json(
                 200,
                 r#"[{"grant_id":5,"feed_id":2,"item_guid":"g","status":"pending","live_value_origin":"wss://live.example.com"}]"#,
             ),
-            ("GET", "/app/v1/shows/5/wrapper") => Resp::json(200, &encrypt_for(&event.pubkey)),
-            (_, p) if p.starts_with("/app/v1/shows/5/") => {
+            ("GET", "/app/v1/feeds/5/wrapper") => Resp::json(200, &encrypt_for(&event.pubkey)),
+            (_, p) if p.starts_with("/app/v1/feeds/5/") => {
                 if req.json()["grant_key"] == GRANT_KEY {
                     Resp::json(200, r#"{"version":"v1","status":"live"}"#)
                 } else {
@@ -75,12 +75,19 @@ fn each_request_carries_a_fresh_event_with_correct_tags() {
     let client = app(&server);
     client.whoami().unwrap();
     client.whoami().unwrap();
-    client.shows().unwrap();
-    client.set_status(5, ShowStatus::Live).unwrap();
+    client.feeds().unwrap();
+    client.set_status(5, "g", ShowStatus::Live).unwrap();
     client
-        .set_live_value(5, "wss://live.example.com/a", "lnurlp")
+        .set_live_value(
+            5,
+            "g",
+            &studio_app_client::LiveValue {
+                uri: "wss://live.example.com/a".into(),
+                protocol: "lnurlp".into(),
+            },
+        )
         .unwrap();
-    client.remove_live_value(5).unwrap();
+    client.remove_live_value(5, "g", None).unwrap();
 
     let requests = server.requests();
     let mut ids = std::collections::HashSet::new();
@@ -133,20 +140,20 @@ fn pair_sends_the_code_and_the_origin_in_the_signed_body() {
 }
 
 #[test]
-fn the_grant_key_is_cleared_at_the_end_404_and_423() {
+fn ending_an_item_keeps_the_key_and_an_unknown_grant_has_no_key() {
     let server = studio(Arc::new(AtomicI64::new(0)));
     let client = app(&server);
-    client.set_status(5, ShowStatus::Live).unwrap();
+    client.set_status(5, "g", ShowStatus::Live).unwrap();
     assert!(client.holds_grant_key(5));
-    client.set_status(5, ShowStatus::Ended).unwrap();
+    client.set_status(5, "g", ShowStatus::Ended).unwrap();
     assert!(
-        !client.holds_grant_key(5),
-        "ADR 0110 item 29: clear the grant vault key when the grant ends"
+        client.holds_grant_key(5),
+        "ADR 0328: ending an item keeps the feed grant key"
     );
 
     // 404 for a grant that the app does not have: no key, NotGranted.
     assert_eq!(
-        client.set_status(9, ShowStatus::Live),
+        client.set_status(9, "g", ShowStatus::Live),
         Err(Error::NotGranted)
     );
     assert!(!client.holds_grant_key(9));
@@ -173,19 +180,22 @@ fn a_423_and_a_404_from_a_write_clear_the_key() {
     origin_set.lock().unwrap().clone_from(&server.origin);
     let client = app(&server);
     assert_eq!(
-        client.set_status(5, ShowStatus::Live),
-        Err(Error::VaultLocked)
+        client.set_status(5, "g", ShowStatus::Live),
+        Err(Error::GrantVaultIncomplete)
     );
     assert!(
         !client.holds_grant_key(5),
         "ADR 0110 item 29: clear the grant vault key after 423"
     );
-    assert_eq!(client.remove_live_value(5), Err(Error::NotGranted));
+    assert_eq!(
+        client.remove_live_value(5, "g", None),
+        Err(Error::NotGranted)
+    );
     assert!(
         !client.holds_grant_key(5),
         "ADR 0110 item 29: clear the key after 404"
     );
-    client.remove_live_value(5).unwrap();
+    client.remove_live_value(5, "g", None).unwrap();
     let wrappers = server
         .requests()
         .iter()
@@ -198,12 +208,12 @@ fn a_423_and_a_404_from_a_write_clear_the_key() {
 fn a_grant_that_is_not_in_the_list_any_more_loses_its_key() {
     let server = studio(Arc::new(AtomicI64::new(0)));
     let client = app(&server);
-    client.set_status(5, ShowStatus::Live).unwrap();
+    client.set_status(5, "g", ShowStatus::Live).unwrap();
     client.forget_grant_key(5);
     assert!(!client.holds_grant_key(5));
-    client.set_status(5, ShowStatus::Live).unwrap();
+    client.set_status(5, "g", ShowStatus::Live).unwrap();
     assert!(client.holds_grant_key(5));
-    client.shows().unwrap();
+    client.feeds().unwrap();
     assert!(client.holds_grant_key(5), "grant 5 is still in the list");
 }
 
@@ -324,7 +334,7 @@ fn each_error_answer_has_its_error_type() {
         (400, "live_value_invalid", Error::LiveValueInvalid),
         (409, "draft_open", Error::DraftWithChanges),
         (404, "not_found", Error::NotGranted),
-        (423, "vault_locked", Error::VaultLocked),
+        (423, "vault_locked", Error::GrantVaultIncomplete),
         (429, "too_many_attempts", Error::TooManyAttempts),
         (401, "app_code_invalid", Error::CodeInvalid),
         (401, "app_signature_invalid", Error::SignatureInvalid),
@@ -438,8 +448,10 @@ fn a_key_file_has_mode_0600_in_a_folder_with_mode_0700() {
 fn remove_live_value_body_has_a_protocol_only_when_given() {
     let server = studio(Arc::new(AtomicI64::new(0)));
     let client = app(&server);
-    client.remove_live_value_of(5, "musicindex").unwrap();
-    client.remove_live_value(5).unwrap();
+    client
+        .remove_live_value(5, "g", Some("musicindex"))
+        .unwrap();
+    client.remove_live_value(5, "g", None).unwrap();
     let requests = server.requests();
     let deletes: Vec<_> = requests
         .iter()
@@ -456,4 +468,78 @@ fn remove_live_value_body_has_a_protocol_only_when_given() {
     );
     assert_eq!(deletes[0].json()["grant_key"], GRANT_KEY);
     assert_eq!(deletes[1].json()["grant_key"], GRANT_KEY);
+}
+
+#[test]
+fn a_stale_grant_key_gets_a_new_wrapper_and_repeats_the_write_once() {
+    for fail_again in [false, true] {
+        let mut writes = 0;
+        let server = Server::start(move |req, _| {
+            if req.path.ends_with("/wrapper") {
+                return Resp::json(200, &encrypt_for(&req.event().unwrap().pubkey));
+            }
+            writes += 1;
+            if writes == 1 || fail_again {
+                Resp::error(409, "grant_key_stale")
+            } else {
+                Resp::json(200, r#"{"version":"v2","status":"live"}"#)
+            }
+        });
+        let client = app(&server);
+        let result = client.set_status(5, "g", ShowStatus::Live);
+        if fail_again {
+            assert_eq!(result, Err(Error::GrantKeyStale));
+            assert!(!client.holds_grant_key(5));
+        } else {
+            assert_eq!(result.unwrap().version.as_deref(), Some("v2"));
+            assert!(client.holds_grant_key(5));
+        }
+        let requests = server.requests();
+        assert_eq!(requests.len(), 4);
+        assert_eq!(
+            requests
+                .iter()
+                .filter(|r| r.path.ends_with("/wrapper"))
+                .count(),
+            2
+        );
+        assert_ne!(
+            requests[1].event().unwrap().id,
+            requests[3].event().unwrap().id
+        );
+    }
+}
+
+#[test]
+fn feed_grant_errors_have_distinct_variants_and_the_invalid_field() {
+    let cases = [
+        (404, "no_item", Error::NoItem),
+        (404, "no_grant", Error::NotGranted),
+        (409, "item_live", Error::ItemLive),
+        (409, "too_many_pending", Error::TooManyPending),
+        (409, "bad_status", Error::BadStatus),
+        (409, "grant_key_stale", Error::GrantKeyStale),
+        (423, "grant_vault_incomplete", Error::GrantVaultIncomplete),
+    ];
+    for (status, code, expected) in cases {
+        let server = Server::start(move |_, _| Resp::error(status, code));
+        assert_eq!(app(&server).whoami(), Err(expected));
+    }
+    let server = Server::start(|_, _| {
+        Resp::json(
+            422,
+            r#"{"error":{"code":"live_item_invalid","details":{"field":"value"}}}"#,
+        )
+    });
+    assert_eq!(
+        app(&server).whoami(),
+        Err(Error::LiveItemInvalid {
+            field: "value".into()
+        })
+    );
+    assert!(
+        Error::GrantVaultIncomplete
+            .to_string()
+            .contains("open the vault in Studio one time")
+    );
 }

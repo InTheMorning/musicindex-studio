@@ -583,15 +583,15 @@ fn workspace_router_with_shared(workspace: Workspace) -> (Router, WorkspaceHandl
             "/feeds/{id}/listing/{platform}",
             post(routes::set_platform_listing),
         )
-        .route("/feeds/{id}/grants", get(routes::list_feed_grants))
         .route(
-            "/feeds/{id}/grants/{guid}",
-            put(routes::put_draft_grant).delete(routes::delete_draft_grant),
+            "/feeds/{id}/grants",
+            get(routes::list_feed_grants).post(routes::approve_feed_grant),
         )
         .route(
-            "/feeds/{id}/grants/{guid}/end",
-            post(routes::end_feed_grant),
+            "/feeds/{id}/grants/{grant_id}",
+            axum::routing::delete(routes::end_feed_grant),
         )
+        .route("/apps/{id}/grants", get(routes::list_app_grants))
         .route("/feeds/{id}/diff", get(routes::get_diff))
         .route("/feeds/{id}/keep-known-guid", post(routes::keep_known_guid))
         .route("/feeds/{id}/write", post(routes::write_feed))
@@ -661,12 +661,24 @@ fn workspace_router_with_shared(workspace: Workspace) -> (Router, WorkspaceHandl
     let app_api = Router::new()
         .route("/pair", post(routes::pair_app))
         .route("/whoami", get(routes::whoami))
-        .route("/shows", get(routes::list_shows))
-        .route("/shows/{grant_id}/wrapper", get(routes::show_wrapper))
-        .route("/shows/{grant_id}/status", post(routes::set_show_status))
+        .route("/feeds", get(routes::list_granted_feeds))
+        .route("/feeds/{grant_id}/wrapper", get(routes::feed_wrapper))
         .route(
-            "/shows/{grant_id}/live-value",
-            put(routes::put_show_live_value).delete(routes::delete_show_live_value),
+            "/feeds/{grant_id}/live-items",
+            get(routes::list_granted_live_items).post(routes::create_granted_live_item),
+        )
+        .route(
+            "/feeds/{grant_id}/live-items/{guid}",
+            axum::routing::patch(routes::change_granted_live_item)
+                .delete(routes::delete_granted_live_item),
+        )
+        .route(
+            "/feeds/{grant_id}/live-items/{guid}/status",
+            post(routes::set_live_item_status),
+        )
+        .route(
+            "/feeds/{grant_id}/live-items/{guid}/live-value",
+            put(routes::put_live_item_value).delete(routes::delete_live_item_value),
         )
         .with_state(Arc::clone(&shared))
         .layer(middleware::from_fn_with_state(

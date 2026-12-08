@@ -450,7 +450,7 @@ pub fn remove_app_at(collection: &Collection, id: i64, now: i64) -> Result<(), C
         ));
     }
     collection.db().execute(
-        "UPDATE show_grants SET ended_at = ?2 WHERE app_id = ?1 AND ended_at IS NULL",
+        "UPDATE feed_grants SET ended_at = ?2, end_cause = 'app_removed' WHERE app_id = ?1 AND ended_at IS NULL",
         rusqlite::params![id, now],
     )?;
     collection
@@ -511,7 +511,7 @@ pub fn reset_after_import(collection: &Collection, now: i64) -> Result<(), Colle
         [],
     )?;
     db.execute(
-        "UPDATE show_grants SET ended_at = ?1 WHERE ended_at IS NULL",
+        "UPDATE feed_grants SET ended_at = ?1, end_cause = 'app_removed' WHERE ended_at IS NULL",
         [now],
     )?;
     db.execute("DELETE FROM draft_grants", [])?;
@@ -1076,10 +1076,16 @@ mod tests {
         let feed = collection.add_feed(None, None).unwrap();
         let (app, code) = started(&collection, 1);
         pair_at(&collection, &code, &keys().public_key().to_hex(), ORIGIN, 2).unwrap();
-        crate::grant::record(&collection, feed, "a", app.id, ORIGIN, 3).unwrap();
-        collection.add_draft_grant(feed, "b", app.id).unwrap();
+        let approved = crate::grant::record(&collection, feed, app.id, ORIGIN, 3).unwrap();
+        collection
+            .db()
+            .execute(
+                "INSERT INTO draft_grants (feed_id,item_guid,app_id) VALUES (?1,'b',?2)",
+                rusqlite::params![feed.0, app.id],
+            )
+            .unwrap();
         remove_app_at(&collection, app.id, 50).unwrap();
-        let grant = crate::grant::grant_for(&collection, feed, "a")
+        let grant = crate::grant::grant(&collection, approved.id)
             .unwrap()
             .unwrap();
         assert_eq!(grant.ended_at, Some(50));

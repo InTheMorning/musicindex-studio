@@ -570,6 +570,181 @@ pub fn problems(feed: &Feed) -> Vec<LiveProblem> {
     found
 }
 
+/// The fields that a feed grant permits (ADR 0328 item 6).
+#[derive(Debug, Clone, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LiveItemFields {
+    /// The title.
+    pub title: Option<String>,
+    /// The description.
+    pub description: Option<String>,
+    /// The image address.
+    pub image: Option<String>,
+    /// The start time with its time zone.
+    pub start: Option<String>,
+    /// The end time with its time zone.
+    pub end: Option<String>,
+    /// The stream enclosure.
+    pub enclosure: Option<LiveEnclosure>,
+    /// The content link.
+    pub content_link: Option<LiveContentLink>,
+    /// The item payment block.
+    pub value: Option<LiveItemValue>,
+}
+
+/// The stream of a live item.
+#[derive(Debug, Clone, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LiveEnclosure {
+    /// The stream address.
+    pub url: Option<String>,
+    /// The media type.
+    #[serde(rename = "type")]
+    pub media_type: Option<String>,
+    /// The length in bytes.
+    pub length: Option<String>,
+}
+
+/// A link to the live show page.
+#[derive(Debug, Clone, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LiveContentLink {
+    /// The page address.
+    pub url: Option<String>,
+    /// The link text.
+    pub text: Option<String>,
+}
+
+/// The payment block of a live item.
+#[derive(Debug, Clone, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LiveItemValue {
+    /// The payment type.
+    #[serde(rename = "type")]
+    pub value_type: Option<String>,
+    /// The payment method.
+    pub method: Option<String>,
+    /// The suggested amount.
+    pub suggested: Option<String>,
+    /// The payment recipients.
+    #[serde(default)]
+    pub recipients: Vec<LiveRecipient>,
+}
+
+/// One payment recipient.
+#[derive(Debug, Clone, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LiveRecipient {
+    /// The recipient name.
+    pub name: Option<String>,
+    /// The recipient type.
+    #[serde(rename = "type")]
+    pub recipient_type: Option<String>,
+    /// The payment address.
+    pub address: Option<String>,
+    /// The share of the payment.
+    pub split: Option<String>,
+    /// Whether the recipient takes a fee.
+    pub fee: Option<String>,
+    /// The custom record key.
+    pub custom_key: Option<String>,
+    /// The custom record value.
+    pub custom_value: Option<String>,
+}
+
+impl LiveItemFields {
+    /// Apply only the fields that the request supplies.
+    pub fn apply(&self, live: &mut LiveItem) {
+        macro_rules! set {
+            ($source:expr, $target:expr) => {
+                if let Some(value) = $source {
+                    $target = Some(value.clone());
+                }
+            };
+        }
+        set!(&self.title, live.item.title);
+        set!(&self.description, live.item.description);
+        set!(&self.image, live.item.image);
+        set!(&self.start, live.start);
+        set!(&self.end, live.end);
+        if let Some(enclosure) = &self.enclosure {
+            live.item.enclosure = Some(crate::feed::Enclosure {
+                url: enclosure.url.clone(),
+                media_type: enclosure.media_type.clone(),
+                length: enclosure.length.clone(),
+            });
+        }
+        if let Some(link) = &self.content_link {
+            live.content_links = vec![Entry::new(crate::feed::ContentLink {
+                href: link.url.clone(),
+                label: link.text.clone().unwrap_or_default(),
+            })];
+        }
+        if let Some(value) = &self.value {
+            live.item.values = vec![Entry::new(crate::feed::ValueBlock {
+                value_type: value.value_type.clone(),
+                method: value.method.clone(),
+                suggested: value.suggested.clone(),
+                recipients: value
+                    .recipients
+                    .iter()
+                    .map(|r| {
+                        Entry::new(crate::feed::Recipient {
+                            name: r.name.clone(),
+                            recipient_type: r.recipient_type.clone(),
+                            address: r.address.clone(),
+                            split: r.split.clone(),
+                            fee: r.fee.clone(),
+                            custom_key: r.custom_key.clone(),
+                            custom_value: r.custom_value.clone(),
+                        })
+                    })
+                    .collect(),
+                time_splits: Vec::new(),
+            })];
+        }
+    }
+
+    /// Read the permitted fields of a live item.
+    #[must_use]
+    pub fn from_live(live: &LiveItem) -> Self {
+        Self {
+            title: live.item.title.clone(),
+            description: live.item.description.clone(),
+            image: live.item.image.clone(),
+            start: live.start.clone(),
+            end: live.end.clone(),
+            enclosure: live.item.enclosure.as_ref().map(|e| LiveEnclosure {
+                url: e.url.clone(),
+                media_type: e.media_type.clone(),
+                length: e.length.clone(),
+            }),
+            content_link: live.content_links.first().map(|l| LiveContentLink {
+                url: l.href.clone(),
+                text: Some(l.label.clone()),
+            }),
+            value: live.item.values.first().map(|v| LiveItemValue {
+                value_type: v.value_type.clone(),
+                method: v.method.clone(),
+                suggested: v.suggested.clone(),
+                recipients: v
+                    .recipients
+                    .iter()
+                    .map(|r| LiveRecipient {
+                        name: r.name.clone(),
+                        recipient_type: r.recipient_type.clone(),
+                        address: r.address.clone(),
+                        split: r.split.clone(),
+                        fee: r.fee.clone(),
+                        custom_key: r.custom_key.clone(),
+                        custom_value: r.custom_value.clone(),
+                    })
+                    .collect(),
+            }),
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

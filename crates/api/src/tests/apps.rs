@@ -9,6 +9,9 @@ use std::sync::atomic::{AtomicI64, Ordering};
 use sha2::{Digest, Sha256};
 use studio_app_client::nostr::prelude::Tag;
 use studio_app_client::{AppSigner, Client, Error as ClientError, MemorySigner, PairingText};
+use studio_core::collection::FeedId;
+use studio_core::feed::Feed;
+use studio_core::xml::{Document, Ns};
 
 use super::*;
 use crate::{WallClock, WorkspaceHandle};
@@ -239,13 +242,7 @@ async fn granted_show(app: &App, id: i64, app_id: i64, live_xml: &dyn Fn() -> St
     )
     .await;
     assert_eq!(status, StatusCode::OK);
-    let grant_path = format!("{base}/grants/{guid}");
-    let (status, body) = call(app, "PUT", &grant_path, Some(json!({ "app_id": app_id }))).await;
-    assert_eq!(status, StatusCode::OK, "{body}");
-    let (status, diff) = call(app, "PUT", &grant_path, Some(json!({ "app_id": app_id }))).await;
-    assert_eq!(status, StatusCode::OK, "{diff}");
-    assert_eq!(diff["grants"], json!([guid]));
-    assert_eq!(diff["grant_apps"][&guid], app_id);
+    let (_, diff) = call(app, "GET", &format!("{base}/diff"), None).await;
     let (status, body) = call(
         app,
         "POST",
@@ -255,6 +252,14 @@ async fn granted_show(app: &App, id: i64, app_id: i64, live_xml: &dyn Fn() -> St
     .await;
     assert_eq!(status, StatusCode::OK, "{body}");
     assert!(live_xml().contains("status=\"pending\""));
+    let (status, grant) = call(
+        app,
+        "POST",
+        &format!("{base}/grants"),
+        Some(json!({"app_id":app_id})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{grant}");
     guid
 }
 
@@ -477,7 +482,7 @@ async fn each_condition_of_item_13_gives_401_app_signature_invalid() {
     }
     // The u tag is not the address of the request.
     let mut s = signed(&live, "GET", path, b"");
-    s.url = format!("{}/app/v1/shows", live.origin);
+    s.url = format!("{}/app/v1/feeds", live.origin);
     let (status, body, _) = raw(&live, "GET", path, Some(ok(s)), b"").await;
     expect_refused("a u tag of another route", status, body);
     let mut s = signed(&live, "GET", path, b"");
@@ -489,7 +494,7 @@ async fn each_condition_of_item_13_gives_401_app_signature_invalid() {
     let (status, body, _) = raw(&live, "GET", path, Some(ok(s)), b"").await;
     expect_refused("a method tag of another method", status, body);
     // A body with no payload tag, and a wrong payload tag.
-    let route = "/app/v1/shows/1/status";
+    let route = "/app/v1/feeds/1/live-items/g/status";
     let body_bytes = br#"{"status":"live","grant_key":"x"}"#;
     let mut s = signed(&live, "POST", route, body_bytes);
     s.payload = None;
@@ -548,7 +553,7 @@ async fn a_bearer_header_gives_401_app_key_required_and_the_app_layer_refuses_a_
         assert!(!text.contains(token));
     }
     // A body over 64 KiB is refused before the hash.
-    let route = "/app/v1/shows/1/status";
+    let route = "/app/v1/feeds/1/live-items/g/status";
     let big = vec![b'a'; 64 * 1024 + 1];
     let header = header_of(&signer, &signed(&live, "POST", route, &big));
     let (status, body, _) = raw(&live, "POST", route, Some(header), &big).await;
@@ -632,127 +637,20 @@ async fn after_the_server_clock_goes_back_an_accepted_event_is_refused() {
 // ---- Grants ----
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn a_grant_names_one_active_app_and_the_review_sheet_gets_the_apps() {
+async fn feed_grant_approval_requires_an_active_app_and_rejects_duplicates() {
     let live = live_app().await;
     let id = set_up(&live.app).await;
-    // No app: 422 app_required.
-    let base = format!("/api/v1/feeds/{id}");
-    let (status, draft) = call(
-        &live.app,
-        "POST",
-        &format!("{base}/live-items"),
-        Some(json!({ "title": "Show", "start": "2099-11-01T10:00:00Z" })),
-    )
-    .await;
-    assert_eq!(status, StatusCode::OK, "{draft}");
-    let guid = draft["model"]["live_items"][0]["item"]["guid"]
-        .as_str()
-        .unwrap()
-        .to_owned();
-    let grant_path = format!("{base}/grants/{guid}");
-    for body in [None, Some(json!({})), Some(json!({ "app_id": 99 }))] {
-        let (status, error) = call(&live.app, "PUT", &grant_path, body).await;
-        assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{error}");
-        assert_eq!(
-            error["error"]["code"], "app_required",
-            "ADR 0110 item 19: a grant with no active app must give 422 app_required"
-        );
-    }
-    // A waiting app is not active.
-    let (waiting, _) = add_app(&live, "Waiting").await;
-    let (status, error) = call(
-        &live.app,
-        "PUT",
-        &grant_path,
-        Some(json!({ "app_id": waiting })),
-    )
-    .await;
+    let path = format!("/api/v1/feeds/{id}/grants");
+    let (status, error) = call(&live.app, "POST", &path, Some(json!({"app_id":99}))).await;
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{error}");
     assert_eq!(error["error"]["code"], "app_required");
-
-    let (_client, app_id, signer) = paired(&live, "Show tool").await;
-    let (status, diff) = call(
-        &live.app,
-        "PUT",
-        &grant_path,
-        Some(json!({ "app_id": app_id })),
-    )
-    .await;
-    assert_eq!(status, StatusCode::OK, "{diff}");
-    assert_eq!(diff["grant_apps"][&guid], app_id);
-    let apps = diff["apps"].as_array().unwrap();
-    assert_eq!(apps.len(), 1, "the waiting app is not in the list: {diff}");
-    assert_eq!(apps[0]["id"], app_id);
-    assert_eq!(apps[0]["name"], "Show tool");
-    assert_eq!(apps[0]["live_value_origin"], LIVE_ORIGIN);
-    assert_eq!(
-        apps[0]["short_key"],
-        studio_core::apps::short_key(&signer.public_key().to_hex())
-    );
-}
-
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn the_approval_of_a_grant_fails_when_its_app_is_not_active() {
-    let live = live_app().await;
-    let id = set_up(&live.app).await;
-    let (_, app_id, _) = paired(&live, "Show tool").await;
-    let base = format!("/api/v1/feeds/{id}");
-    let (_, draft) = call(
-        &live.app,
-        "POST",
-        &format!("{base}/live-items"),
-        Some(json!({ "title": "Show", "start": "2099-11-01T10:00:00Z" })),
-    )
-    .await;
-    let guid = draft["model"]["live_items"][0]["item"]["guid"]
-        .as_str()
-        .unwrap()
-        .to_owned();
-    let mut model = draft["model"].clone();
-    model["live_items"][0]["content_links"] =
-        json!([{ "href": "https://example.com/show", "label": "Watch" }]);
-    model["live_items"][0]["item"]["enclosure"] = json!({
-        "url": "https://example.com/live.mp3",
-        "length": "0",
-        "media_type": "audio/mpeg",
-    });
-    call(
-        &live.app,
-        "PUT",
-        &format!("{base}/draft"),
-        Some(json!({ "revision": draft["revision"], "model": model })),
-    )
-    .await;
-    let (_, diff) = call(
-        &live.app,
-        "PUT",
-        &format!("{base}/grants/{guid}"),
-        Some(json!({ "app_id": app_id })),
-    )
-    .await;
-    // The app goes back to the state token (an import does this) before the
-    // write.
-    let connection =
-        rusqlite::Connection::open(live.app.data.path().join("collection.sqlite")).unwrap();
-    connection
-        .execute(
-            "UPDATE connected_apps SET state = 'token', pubkey = NULL",
-            [],
-        )
-        .unwrap();
-    let (status, body) = call(
-        &live.app,
-        "POST",
-        &format!("{base}/write"),
-        Some(json!({ "diff_id": diff["id"] })),
-    )
-    .await;
-    assert_eq!(status, StatusCode::CONFLICT, "{body}");
-    assert_eq!(
-        body["error"]["code"], "app_not_active",
-        "ADR 0110 item 19: the approval of a grant with an app that is not active must fail, not skip the grant"
-    );
-    assert!(!album_xml(&live).contains("Show"), "the write must not run");
+    let (client, app_id, _) = paired(&live, "Tool").await;
+    let (status, grant) = call(&live.app, "POST", &path, Some(json!({"app_id":app_id}))).await;
+    assert_eq!(status, StatusCode::OK, "{grant}");
+    let (status, error) = call(&live.app, "POST", &path, Some(json!({"app_id":app_id}))).await;
+    assert_eq!(status, StatusCode::CONFLICT, "{error}");
+    assert_eq!(error["error"]["code"], "grant_exists");
+    assert_eq!(on(&client, Client::feeds).await.unwrap().len(), 1);
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -782,10 +680,14 @@ async fn a_granted_write_asks_the_time_with_the_lock_free_and_sets_the_build_dat
         })
         .await;
     assert!(!album_xml(&live).contains("lastBuildDate"));
-    let grant_id = on(&client, Client::shows).await.unwrap()[0].grant_id;
+    let grant_id = on(&client, Client::feeds).await.unwrap()[0].grant_id;
     assert_ne!(guid, "");
     on(&client, move |c| {
-        c.set_status(grant_id, studio_app_client::ShowStatus::Live)
+        c.set_status(
+            grant_id,
+            &show_guid(c, grant_id),
+            studio_app_client::ShowStatus::Live,
+        )
     })
     .await
     .unwrap();
@@ -797,9 +699,11 @@ async fn a_granted_write_asks_the_time_with_the_lock_free_and_sets_the_build_dat
         "ADR 0127 item 21: the time request of a granted write ran while the workspace was locked. Ask the servers in granted_change_timed."
     );
     // The next granted write in 10 minutes sends no new request.
-    on(&client, move |c| c.remove_live_value(grant_id))
-        .await
-        .unwrap();
+    on(&client, move |c| {
+        c.remove_live_value(grant_id, &show_guid(c, grant_id), None)
+    })
+    .await
+    .unwrap();
     assert_eq!(log.requests().len(), 2);
 }
 
@@ -809,50 +713,64 @@ async fn a_connected_app_starts_a_show_sets_its_live_value_and_ends_it() {
     let id = set_up(&live.app).await;
     let (client, app_id, _) = paired(&live, "Show tool").await;
     let read = live.app.feeds.path().join("album.xml");
-    let guid = granted_show(&live.app, id, app_id, &|| {
+    let _guid = granted_show(&live.app, id, app_id, &|| {
         std::fs::read_to_string(&read).unwrap()
     })
     .await;
 
-    let shows = on(&client, Client::shows).await.unwrap();
+    let shows = on(&client, Client::feeds).await.unwrap();
     assert_eq!(shows.len(), 1);
     let show = &shows[0];
     assert_eq!(show.feed_id, id);
     assert_eq!(show.feed_title.as_deref(), Some("Album"));
-    assert_eq!(show.item_guid, guid);
-    assert_eq!(show.title.as_deref(), Some("Show"));
-    assert_eq!(show.status.as_deref(), Some("pending"));
-    assert_eq!(show.start.as_deref(), Some("2099-11-01T10:00:00Z"));
-    assert_eq!(show.live_value_origin.as_deref(), Some(LIVE_ORIGIN));
+
+    assert_eq!(Some(show.live_value_origin.as_str()), Some(LIVE_ORIGIN));
     let grant_id = show.grant_id;
 
     let result = on(&client, move |c| {
-        c.set_status(grant_id, studio_app_client::ShowStatus::Live)
+        c.set_status(
+            grant_id,
+            &show_guid(c, grant_id),
+            studio_app_client::ShowStatus::Live,
+        )
     })
     .await
     .unwrap();
     assert_eq!(result.status.as_deref(), Some("live"));
     assert!(album_xml(&live).contains("status=\"live\""));
     let result = on(&client, move |c| {
-        c.set_live_value(grant_id, "wss://example.com/value", "socket.io")
+        c.set_live_value(
+            grant_id,
+            &show_guid(c, grant_id),
+            &studio_app_client::LiveValue {
+                uri: "wss://example.com/value".into(),
+                protocol: "socket.io".into(),
+            },
+        )
     })
     .await
     .unwrap();
     assert_eq!(result.live_value.unwrap().uri, "wss://example.com/value");
     assert!(album_xml(&live).contains("uri=\"wss://example.com/value\""));
-    let result = on(&client, move |c| c.remove_live_value(grant_id))
-        .await
-        .unwrap();
+    let result = on(&client, move |c| {
+        c.remove_live_value(grant_id, &show_guid(c, grant_id), None)
+    })
+    .await
+    .unwrap();
     assert!(result.live_value.is_none());
     assert!(!album_xml(&live).contains("liveValue"));
     let result = on(&client, move |c| {
-        c.set_status(grant_id, studio_app_client::ShowStatus::Ended)
+        c.set_status(
+            grant_id,
+            &show_guid(c, grant_id),
+            studio_app_client::ShowStatus::Ended,
+        )
     })
     .await
     .unwrap();
     assert_eq!(result.status.as_deref(), Some("ended"));
-    assert!(!client.holds_grant_key(grant_id));
-    assert_eq!(on(&client, Client::shows).await.unwrap().len(), 0);
+    assert!(client.holds_grant_key(grant_id));
+    assert_eq!(on(&client, Client::feeds).await.unwrap().len(), 1);
 
     let (status, grants) = call(
         &live.app,
@@ -888,7 +806,7 @@ async fn a_granted_live_value_on_another_origin_with_http_or_a_wrong_protocol_gi
         std::fs::read_to_string(&read).unwrap()
     })
     .await;
-    let grant_id = on(&client, Client::shows).await.unwrap()[0].grant_id;
+    let grant_id = on(&client, Client::feeds).await.unwrap()[0].grant_id;
     let before = album_xml(&live);
     let long = format!("wss://example.com/{}", "a".repeat(2049));
     for (uri, protocol) in [
@@ -913,7 +831,11 @@ async fn a_granted_live_value_on_another_origin_with_http_or_a_wrong_protocol_gi
         ),
     ] {
         let result = on(&client, move |c| {
-            c.set_live_value(grant_id, &uri, &protocol)
+            c.set_live_value(
+                grant_id,
+                &show_guid(c, grant_id),
+                &studio_app_client::LiveValue { uri, protocol },
+            )
         })
         .await;
         assert!(
@@ -961,7 +883,7 @@ async fn an_app_that_the_grant_does_not_name_gets_404_and_no_wrapper() {
     .unwrap()
     .unwrap();
     let two = Arc::new(two);
-    assert_eq!(on(&two, Client::shows).await.unwrap().len(), 0);
+    assert_eq!(on(&two, Client::feeds).await.unwrap().len(), 0);
     let (_, grants) = call(
         &live.app,
         "GET",
@@ -971,7 +893,11 @@ async fn an_app_that_the_grant_does_not_name_gets_404_and_no_wrapper() {
     .await;
     let grant_id = grants[0]["id"].as_i64().unwrap();
     let result = on(&two, move |c| {
-        c.set_status(grant_id, studio_app_client::ShowStatus::Live)
+        c.set_status(
+            grant_id,
+            &show_guid(c, grant_id),
+            studio_app_client::ShowStatus::Live,
+        )
     })
     .await;
     assert!(
@@ -980,7 +906,7 @@ async fn an_app_that_the_grant_does_not_name_gets_404_and_no_wrapper() {
     );
     assert!(!album_xml(&live).contains("status=\"live\""));
     // The wrapper route gives 404 too, and no wrapper.
-    let route = format!("/app/v1/shows/{grant_id}/wrapper");
+    let route = format!("/app/v1/feeds/{grant_id}/wrapper");
     let header = header_of(&two_signer, &signed(&live, "GET", &route, b""));
     let (status, body, text) = raw(&live, "GET", &route, Some(header), b"").await;
     assert_eq!(status, StatusCode::NOT_FOUND, "{body}");
@@ -997,7 +923,7 @@ async fn a_granted_change_with_a_changed_draft_is_refused_and_listed_with_the_fe
         std::fs::read_to_string(&read).unwrap()
     })
     .await;
-    let grant_id = on(&client, Client::shows).await.unwrap()[0].grant_id;
+    let grant_id = on(&client, Client::feeds).await.unwrap()[0].grant_id;
     // No draft change: the feed state has no notice.
     let (_, draft) = call(&live.app, "GET", &format!("/api/v1/feeds/{id}/draft"), None).await;
     assert_eq!(draft["grant_blocked_by_draft"], Value::Null);
@@ -1017,11 +943,15 @@ async fn a_granted_change_with_a_changed_draft_is_refused_and_listed_with_the_fe
         "ADR 0110 item 42: the feed state must give the notice. Call grant_blocked_by_draft in draft_json."
     );
     assert_eq!(block["app_name"], "Show tool");
-    assert_eq!(block["show_title"], "Show");
-    assert_eq!(block["start"], "2099-11-01T10:00:00Z");
+    assert!(block["show_title"].is_null());
+    assert!(block["start"].is_null());
     let before = album_xml(&live);
     let result = on(&client, move |c| {
-        c.set_status(grant_id, studio_app_client::ShowStatus::Live)
+        c.set_status(
+            grant_id,
+            &show_guid(c, grant_id),
+            studio_app_client::ShowStatus::Live,
+        )
     })
     .await;
     assert_eq!(
@@ -1050,32 +980,32 @@ async fn a_granted_change_with_a_changed_draft_is_refused_and_listed_with_the_fe
 async fn stopping_a_grant_ends_it_for_the_connected_app() {
     let live = live_app().await;
     let id = set_up(&live.app).await;
-    let (client, app_id, _) = paired(&live, "Show tool").await;
+    let (client, app_id, signer) = paired(&live, "Show tool").await;
     let read = live.app.feeds.path().join("album.xml");
     let guid = granted_show(&live.app, id, app_id, &|| {
         std::fs::read_to_string(&read).unwrap()
     })
     .await;
-    let grant_id = on(&client, Client::shows).await.unwrap()[0].grant_id;
+    let grant_id = on(&client, Client::feeds).await.unwrap()[0].grant_id;
     let (status, body) = call(
         &live.app,
-        "POST",
-        &format!("/api/v1/feeds/{id}/grants/{guid}/end"),
+        "DELETE",
+        &format!("/api/v1/feeds/{id}/grants/{grant_id}"),
         None,
     )
     .await;
     assert_eq!(status, StatusCode::OK, "{body}");
+    let path = format!("/app/v1/feeds/{grant_id}/live-items/{guid}/status");
+    let bytes = br#"{"status":"live"}"#;
+    let header = header_of(&signer, &signed(&live, "POST", &path, bytes));
+    let (status, error, _) = raw(&live, "POST", &path, Some(header), bytes).await;
+    assert_eq!(status, StatusCode::NOT_FOUND, "{error}");
+    assert_eq!(error["error"]["code"], "no_grant");
     let result = on(&client, move |c| {
-        c.set_status(grant_id, studio_app_client::ShowStatus::Live)
+        c.set_status(grant_id, &guid, studio_app_client::ShowStatus::Live)
     })
     .await;
-    assert!(
-        matches!(
-            result,
-            Err(ClientError::NotGranted | ClientError::Other { status: 409, .. })
-        ),
-        "{result:?}"
-    );
+    assert_eq!(result, Err(ClientError::NotGranted));
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -1192,9 +1122,11 @@ async fn live_status(show: &SftpShow, status: &'static str) -> Result<(), Client
     } else {
         studio_app_client::ShowStatus::Ended
     };
-    on(&show.client, move |c| c.set_status(grant, status))
-        .await
-        .map(|_| ())
+    on(&show.client, move |c| {
+        c.set_status(grant, &show_guid(c, grant), status)
+    })
+    .await
+    .map(|_| ())
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -1209,7 +1141,14 @@ async fn a_connected_app_writes_through_the_grant_vault_while_the_user_vault_is_
     assert!(host_xml().contains("status=\"live\""));
     let grant = show.grant;
     on(&show.client, move |c| {
-        c.set_live_value(grant, "wss://example.com/value", "socket.io")
+        c.set_live_value(
+            grant,
+            &show_guid(c, grant),
+            &studio_app_client::LiveValue {
+                uri: "wss://example.com/value".into(),
+                protocol: "socket.io".into(),
+            },
+        )
     })
     .await
     .unwrap();
@@ -1217,23 +1156,23 @@ async fn a_connected_app_writes_through_the_grant_vault_while_the_user_vault_is_
     assert_eq!(grant_files(&live.app), [format!("{}.json", show.grant)]);
     live_status(&show, "ended").await.unwrap();
     assert!(host_xml().contains("status=\"ended\""));
-    // After the end, the grant vault file is gone at once.
-    assert_eq!(grant_files(&live.app), Vec::<String>::new());
+    // The feed grant and its vault remain after an item ends.
+    assert_eq!(grant_files(&live.app), [format!("{}.json", show.grant)]);
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn a_wrong_grant_vault_key_gives_423_and_the_list_has_the_cause() {
+async fn a_wrong_grant_vault_key_gives_409_and_the_list_has_the_cause() {
     let mut server = studio_core::testing::sshd::TestSshd::start();
     let live = live_app().await;
     let (id, show) = sftp_show(&live, &mut server).await;
     // A signed request with a key that does not open the grant vault.
-    let route = format!("/app/v1/shows/{}/status", show.grant);
+    let route = format!("/app/v1/feeds/{}/live-items/show-1/status", show.grant);
     let body = br#"{"status":"live","grant_key":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="}"#;
     let header = header_of(&show.signer, &signed(&live, "POST", &route, body));
     let (status, error, _) = raw(&live, "POST", &route, Some(header), body).await;
-    assert_eq!(status, StatusCode::LOCKED, "{error}");
+    assert_eq!(status, StatusCode::CONFLICT, "{error}");
     assert_eq!(
-        error["error"]["code"], "vault_locked",
+        error["error"]["code"], "grant_key_stale",
         "ADR 0110 item 23: a wrong grant vault key must give 423 vault_locked"
     );
     assert!(
@@ -1248,7 +1187,7 @@ async fn a_wrong_grant_vault_key_gives_423_and_the_list_has_the_cause() {
         None,
     )
     .await;
-    assert_eq!(grants[0]["writes"][0]["cause"], "vault_not_open");
+    assert_eq!(grants[0]["writes"][0]["cause"], "grant_key_stale");
     // The right key still works.
     live_status(&show, "live").await.unwrap();
 }
@@ -1397,14 +1336,14 @@ async fn an_app_lists_its_shows_while_the_user_vault_is_locked() {
     let live = live_app().await;
     let (_, show) = sftp_show(&live, &mut server).await;
     lock(&live.app).await;
-    let shows = on(&show.client, Client::shows).await.unwrap();
+    let shows = on(&show.client, Client::feeds).await.unwrap();
     assert_eq!(shows.len(), 1);
     assert_eq!(shows[0].grant_id, show.grant);
-    assert_eq!(shows[0].live_value_origin.as_deref(), Some(LIVE_ORIGIN));
+    assert_eq!(Some(shows[0].live_value_origin.as_str()), Some(LIVE_ORIGIN));
     // The first write works, and then the list is the same.
     live_status(&show, "live").await.unwrap();
     unlock(&live.app).await;
-    let shows = on(&show.client, Client::shows).await.unwrap();
+    let shows = on(&show.client, Client::feeds).await.unwrap();
     assert_eq!(shows.len(), 1);
 }
 
@@ -1496,21 +1435,35 @@ async fn a_granted_live_value_changes_one_protocol_and_delete_can_remove_each() 
             std::fs::read_to_string(&read).unwrap()
         })
         .await;
-        let grant_id = on(&client, Client::shows).await.unwrap()[0].grant_id;
+        let grant_id = on(&client, Client::feeds).await.unwrap()[0].grant_id;
         for protocol in ["musicindex", "socket.io"] {
             on(&client, move |c| {
-                c.set_live_value(grant_id, &format!("wss://example.com/{protocol}"), protocol)
+                c.set_live_value(
+                    grant_id,
+                    &show_guid(c, grant_id),
+                    &studio_app_client::LiveValue {
+                        uri: format!("wss://example.com/{protocol}"),
+                        protocol: protocol.into(),
+                    },
+                )
             })
             .await
             .unwrap();
         }
         on(&client, move |c| {
-            c.set_live_value(grant_id, "wss://example.com/new", "musicindex")
+            c.set_live_value(
+                grant_id,
+                &show_guid(c, grant_id),
+                &studio_app_client::LiveValue {
+                    uri: "wss://example.com/new".into(),
+                    protocol: "musicindex".into(),
+                },
+            )
         })
         .await
         .unwrap();
-        let shows = on(&client, Client::shows).await.unwrap();
-        assert_eq!(shows[0].live_value.as_ref().unwrap().protocol, "socket.io");
+        let shows = on(&client, move |c| c.live_items(grant_id)).await.unwrap();
+        assert_eq!(shows[0].live_values[0].protocol, "socket.io");
         assert_eq!(shows[0].live_values.len(), 2);
         assert_eq!(shows[0].live_values[1].protocol, "musicindex");
         assert_eq!(shows[0].live_values[1].uri, "wss://example.com/new");
@@ -1520,7 +1473,7 @@ async fn a_granted_live_value_changes_one_protocol_and_delete_can_remove_each() 
                 < xml.find("protocol=\"musicindex\"").unwrap()
         );
         let result = on(&client, move |c| {
-            c.remove_live_value_of(grant_id, "musicindex")
+            c.remove_live_value(grant_id, &show_guid(c, grant_id), Some("musicindex"))
         })
         .await
         .unwrap();
@@ -1528,15 +1481,651 @@ async fn a_granted_live_value_changes_one_protocol_and_delete_can_remove_each() 
         assert_eq!(result.live_values[0].protocol, "socket.io");
         assert!(!album_xml(&live).contains("musicindex"));
         on(&client, move |c| {
-            c.set_live_value(grant_id, "wss://example.com/music", "musicindex")
+            c.set_live_value(
+                grant_id,
+                &show_guid(c, grant_id),
+                &studio_app_client::LiveValue {
+                    uri: "wss://example.com/music".into(),
+                    protocol: "musicindex".into(),
+                },
+            )
         })
         .await
         .unwrap();
-        let result = on(&client, move |c| c.remove_live_value(grant_id))
-            .await
-            .unwrap();
+        let result = on(&client, move |c| {
+            c.remove_live_value(grant_id, &show_guid(c, grant_id), None)
+        })
+        .await
+        .unwrap();
         assert!(result.live_value.is_none());
         assert_eq!(result.live_values, []);
         assert!(!album_xml(&live).contains("liveValue"));
     }
+}
+
+fn live_fields() -> studio_app_client::LiveItemFields {
+    studio_app_client::LiveItemFields {
+        title: Some("App show".into()),
+        start: Some("2099-12-08T12:00:00Z".into()),
+        enclosure: Some(studio_app_client::LiveEnclosure {
+            url: Some("https://example.com/live.mp3".into()),
+            media_type: Some("audio/mpeg".into()),
+            length: Some("0".into()),
+        }),
+        ..Default::default()
+    }
+}
+
+async fn approve(live: &Live, feed: i64, app: i64) -> i64 {
+    let (status, body) = call(
+        &live.app,
+        "POST",
+        &format!("/api/v1/feeds/{feed}/grants"),
+        Some(json!({"app_id": app})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    body["id"].as_i64().unwrap()
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+#[expect(
+    clippy::too_many_lines,
+    reason = "the test checks one grant through the full live item lifecycle"
+)]
+async fn one_feed_grant_covers_two_live_items_and_the_full_lifecycle() {
+    let live = live_app().await;
+    let channel_value = r#"<podcast:value type="lightning" method="lnaddress" suggested="0.00001"><podcast:valueRecipient name="Channel" type="lnaddress" address="channel@example.com" split="100"/></podcast:value>"#;
+    std::fs::write(
+        live.app.feeds.path().join("album.xml"),
+        FEED.replace("<channel>", &format!("<channel>{channel_value}")),
+    )
+    .unwrap();
+    let feed = set_up(&live.app).await;
+    let (client, app, _) = paired(&live, "Tool").await;
+    let grant = approve(&live, feed, app).await;
+    lock(&live.app).await;
+    let created = on(&client, move |c| c.create_live_item(grant, &live_fields()))
+        .await
+        .unwrap();
+    let guid = created.guid;
+    assert_eq!(uuid::Uuid::parse_str(&guid).unwrap().get_version_num(), 4);
+    assert!(album_xml(&live).contains(&guid));
+    let before = Feed::read(&Document::parse(&album_xml(&live)).unwrap()).unwrap();
+    assert!(
+        before
+            .live_items
+            .iter()
+            .all(|item| item.item.values.is_empty())
+    );
+    assert_eq!(before.values.len(), 1);
+    let other = on(&client, move |c| c.create_live_item(grant, &live_fields()))
+        .await
+        .unwrap();
+    assert_ne!(guid, other.guid);
+    assert_eq!(
+        on(&client, move |c| c.live_items(grant))
+            .await
+            .unwrap()
+            .len(),
+        2
+    );
+    let g = guid.clone();
+    on(&client, move |c| {
+        c.change_live_item(
+            grant,
+            &g,
+            &studio_app_client::LiveItemFields {
+                title: Some("Prepared".into()),
+                value: Some(studio_app_client::LiveItemValue {
+                    value_type: Some("lightning".into()),
+                    method: Some("lnaddress".into()),
+                    suggested: Some("0.00002".into()),
+                    recipients: vec![studio_app_client::LiveRecipient {
+                        name: Some("Artist".into()),
+                        recipient_type: Some("lnaddress".into()),
+                        address: Some("artist@example.com".into()),
+                        split: Some("100".into()),
+                        fee: Some("false".into()),
+                        custom_key: Some("818818".into()),
+                        custom_value: Some("artist".into()),
+                    }],
+                }),
+                ..Default::default()
+            },
+        )
+    })
+    .await
+    .unwrap();
+    let xml = album_xml(&live);
+    assert!(xml.contains("<title>Prepared</title>"));
+    let doc = Document::parse(&xml).unwrap();
+    let channel = doc.root().child(Ns::None, "channel").unwrap();
+    let channel_block = channel.child(Ns::Podcast, "value").unwrap();
+    assert_eq!(channel_block.attribute("suggested"), Some("0.00001"));
+    assert_eq!(
+        channel_block
+            .child(Ns::Podcast, "valueRecipient")
+            .unwrap()
+            .attribute("address"),
+        Some("channel@example.com")
+    );
+    let item = channel
+        .elements()
+        .find(|item| {
+            item.is(Ns::Podcast, "liveItem")
+                && item
+                    .child(Ns::None, "guid")
+                    .is_some_and(|g| g.text() == guid)
+        })
+        .unwrap();
+    let block = item.child(Ns::Podcast, "value").unwrap();
+    for (name, value) in [
+        ("type", "lightning"),
+        ("method", "lnaddress"),
+        ("suggested", "0.00002"),
+    ] {
+        assert_eq!(block.attribute(name), Some(value));
+    }
+    let recipient = block.child(Ns::Podcast, "valueRecipient").unwrap();
+    for (name, value) in [
+        ("name", "Artist"),
+        ("type", "lnaddress"),
+        ("address", "artist@example.com"),
+        ("split", "100"),
+        ("fee", "false"),
+        ("customKey", "818818"),
+        ("customValue", "artist"),
+    ] {
+        assert_eq!(recipient.attribute(name), Some(value));
+    }
+    let after = Feed::read(&doc).unwrap();
+    assert_eq!(before.values, after.values);
+    assert!(xml.contains(channel_value));
+    let g = guid.clone();
+    on(&client, move |c| {
+        c.set_live_value(
+            grant,
+            &g,
+            &studio_app_client::LiveValue {
+                uri: "wss://example.com/value".into(),
+                protocol: "socket.io".into(),
+            },
+        )
+    })
+    .await
+    .unwrap();
+    assert!(album_xml(&live).contains("wss://example.com/value"));
+    let g = guid.clone();
+    on(&client, move |c| {
+        c.set_status(grant, &g, studio_app_client::ShowStatus::Live)
+    })
+    .await
+    .unwrap();
+    assert!(album_xml(&live).contains("status=\"live\""));
+    let g = guid.clone();
+    assert_eq!(
+        on(&client, move |c| c.delete_live_item(grant, &g)).await,
+        Err(ClientError::ItemLive)
+    );
+    let g = guid.clone();
+    on(&client, move |c| {
+        c.set_status(grant, &g, studio_app_client::ShowStatus::Ended)
+    })
+    .await
+    .unwrap();
+    assert!(album_xml(&live).contains("status=\"ended\""));
+    let g = guid.clone();
+    assert_eq!(
+        on(&client, move |c| c.change_live_item(
+            grant,
+            &g,
+            &live_fields()
+        ))
+        .await,
+        Err(ClientError::BadStatus)
+    );
+    let removed_guid = guid.clone();
+    on(&client, move |c| c.delete_live_item(grant, &guid))
+        .await
+        .unwrap();
+    assert!(!album_xml(&live).contains(&removed_guid));
+    assert_eq!(
+        on(&client, move |c| c.live_items(grant))
+            .await
+            .unwrap()
+            .len(),
+        1
+    );
+    assert_eq!(
+        on(&client, move |c| c.set_status(
+            grant,
+            "missing",
+            studio_app_client::ShowStatus::Live
+        ))
+        .await,
+        Err(ClientError::NoItem)
+    );
+    let (_, history) = call(
+        &live.app,
+        "GET",
+        &format!("/api/v1/feeds/{feed}/grants"),
+        None,
+    )
+    .await;
+    assert!(
+        history[0]["writes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|w| w["item_guid"].is_string())
+    );
+    let (status, _) = call(
+        &live.app,
+        "DELETE",
+        &format!("/api/v1/feeds/{feed}/grants/{grant}"),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(
+        on(&client, move |c| c.live_items(grant)).await,
+        Err(ClientError::NotGranted)
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn granted_creation_checks_the_stream_and_the_pending_limit() {
+    let live = live_app().await;
+    let feed = set_up(&live.app).await;
+    let (client, app, _) = paired(&live, "Tool").await;
+    let grant = approve(&live, feed, app).await;
+    let error = on(&client, move |c| {
+        let mut fields = live_fields();
+        fields.enclosure = None;
+        c.create_live_item(grant, &fields)
+    })
+    .await
+    .unwrap_err();
+    assert_eq!(
+        error,
+        ClientError::LiveItemInvalid {
+            field: "stream".into()
+        }
+    );
+    let error = on(&client, move |c| {
+        let mut fields = live_fields();
+        fields.value = Some(studio_app_client::LiveItemValue::default());
+        c.create_live_item(grant, &fields)
+    })
+    .await
+    .unwrap_err();
+    assert_eq!(
+        error,
+        ClientError::LiveItemInvalid {
+            field: "value".into()
+        }
+    );
+    for _ in 0..20 {
+        on(&client, move |c| c.create_live_item(grant, &live_fields()))
+            .await
+            .unwrap();
+    }
+    assert_eq!(
+        on(&client, move |c| c.create_live_item(grant, &live_fields())).await,
+        Err(ClientError::TooManyPending)
+    );
+    assert_eq!(
+        on(&client, move |c| c.live_items(grant))
+            .await
+            .unwrap()
+            .len(),
+        20
+    );
+    let (other, other_app, _) = paired(&live, "Other app").await;
+    let other_grant = approve(&live, feed, other_app).await;
+    assert_eq!(
+        on(&other, move |c| c
+            .create_live_item(other_grant, &live_fields()))
+        .await,
+        Err(ClientError::TooManyPending)
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn old_show_routes_are_removed() {
+    let live = live_app().await;
+    let (_, _, signer) = paired(&live, "Tool").await;
+    let request = signed(&live, "GET", "/app/v1/shows", &[]);
+    let header = header_of(&signer, &request);
+    let (status, _, _) = raw(&live, "GET", "/app/v1/shows", Some(header), &[]).await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+}
+
+fn show_guid(client: &Client, grant: i64) -> String {
+    client
+        .live_items(grant)
+        .ok()
+        .and_then(|items| items.first().map(|item| item.guid.clone()))
+        .unwrap_or_else(|| "missing".into())
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn locked_approval_makes_no_grant_on_a_host_with_a_secret() {
+    let mut server = studio_core::testing::sshd::TestSshd::start();
+    let live = live_app().await;
+    let (feed, show) = sftp_show(&live, &mut server).await;
+    let path = format!("/api/v1/feeds/{feed}/grants");
+    call(&live.app, "DELETE", &format!("{path}/{}", show.grant), None).await;
+    lock(&live.app).await;
+    let (status, error) = call(
+        &live.app,
+        "POST",
+        &path,
+        Some(json!({"app_id":show.app_id})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::LOCKED, "{error}");
+    assert_eq!(error["error"]["code"], "vault_locked");
+    let (_, grants) = call(&live.app, "GET", &path, None).await;
+    assert_eq!(grants.as_array().unwrap().len(), 1);
+    assert!(grants[0]["ended_at"].is_i64());
+    assert_eq!(grant_files(&live.app), Vec::<String>::new());
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_user_write_keeps_the_grant_key_and_the_next_locked_write_passes() {
+    let mut server = studio_core::testing::sshd::TestSshd::start();
+    let live = live_app().await;
+    let (feed, show) = sftp_show(&live, &mut server).await;
+    live_status(&show, "live").await.unwrap();
+    let path = live
+        .app
+        .data
+        .path()
+        .join(format!("grants/{}.json", show.grant));
+    let before = std::fs::read(&path).unwrap();
+    let base = format!("/api/v1/feeds/{feed}");
+    let (_, draft) = call(&live.app, "GET", &format!("{base}/draft"), None).await;
+    let mut model = draft["model"].clone();
+    model["title"] = json!("User title");
+    let (status, answer) = call(
+        &live.app,
+        "PUT",
+        &format!("{base}/draft"),
+        Some(json!({"revision":draft["revision"],"model":model})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{answer}");
+    let (_, diff) = call(&live.app, "GET", &format!("{base}/diff"), None).await;
+    let (status, answer) = call(
+        &live.app,
+        "POST",
+        &format!("{base}/write"),
+        Some(json!({"diff_id":diff["id"]})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{answer}");
+    assert_eq!(std::fs::read(&path).unwrap(), before);
+    lock(&live.app).await;
+    live_status(&show, "ended").await.unwrap();
+    assert!(show.client.holds_grant_key(show.grant));
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_changed_host_secret_returns_stale_and_the_client_refreshes_its_key() {
+    let mut server = studio_core::testing::sshd::TestSshd::start();
+    let live = live_app().await;
+    let (_, show) = sftp_show(&live, &mut server).await;
+    live_status(&show, "live").await.unwrap();
+    let connector = show.connector;
+    live.handle
+        .with_workspace(move |w| {
+            let row = w
+                .collection
+                .connector(studio_core::collection::ConnectorId(connector))
+                .unwrap();
+            let secret = row.secret_ref.unwrap();
+            let vault = w.vault.as_mut().unwrap();
+            let mut value = vault.get(&secret).unwrap().unwrap().to_vec();
+            value.push(b' ');
+            vault.put(&secret, &value).unwrap();
+        })
+        .await;
+    let path = live
+        .app
+        .data
+        .path()
+        .join(format!("grants/{}.json", show.grant));
+    let before = std::fs::read(&path).unwrap();
+    let (status, answer) = call(
+        &live.app,
+        "PUT",
+        &format!("/api/v1/connectors/{connector}"),
+        Some(json!({"name":"Changed secret"})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{answer}");
+    assert_ne!(std::fs::read(&path).unwrap(), before);
+    lock(&live.app).await;
+    live_status(&show, "ended").await.unwrap();
+    let connection =
+        rusqlite::Connection::open(live.app.data.path().join("collection.sqlite")).unwrap();
+    let stale: i64 = connection
+        .query_row(
+            "SELECT COUNT(*) FROM grant_writes WHERE feed_grant_id=?1 AND cause='grant_key_stale'",
+            [show.grant],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(stale, 1);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_incomplete_grant_vault_is_repaired_at_unlock() {
+    let mut server = studio_core::testing::sshd::TestSshd::start();
+    let live = live_app().await;
+    let (_, show) = sftp_show(&live, &mut server).await;
+    let grant = show.grant;
+    live.handle
+        .with_workspace(move |w| {
+            let key = w
+                .vault
+                .as_ref()
+                .unwrap()
+                .get(&format!("grant-vault/{grant}"))
+                .unwrap()
+                .unwrap();
+            let key = String::from_utf8(key.to_vec()).unwrap();
+            let file = studio_core::vault::VaultFile::load(&w.grant_vault_path(grant)).unwrap();
+            let mut open = file.open_with_key(&key).unwrap();
+            let ids: Vec<String> = open.ids().map(str::to_owned).collect();
+            for id in ids {
+                open.remove(&id);
+            }
+            open.file().save(&w.grant_vault_path(grant)).unwrap();
+        })
+        .await;
+    lock(&live.app).await;
+    assert_eq!(
+        live_status(&show, "live").await,
+        Err(ClientError::GrantVaultIncomplete)
+    );
+    unlock(&live.app).await;
+    lock(&live.app).await;
+    live_status(&show, "live").await.unwrap();
+}
+
+fn change_hosted_feed(live: &Live, edit: impl FnOnce(&mut Feed)) {
+    let mut doc = Document::parse(&album_xml(live)).unwrap();
+    let original = doc.clone();
+    let mut feed = Feed::read(&doc).unwrap();
+    edit(&mut feed);
+    feed.write_hosted(&mut doc, Some(&original)).unwrap();
+    std::fs::write(live.app.feeds.path().join("album.xml"), doc.write()).unwrap();
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_granted_status_change_validates_the_stream_before_the_probe() {
+    struct NoProbe;
+    impl studio_core::stream::StreamCheck for NoProbe {
+        fn check_stream(&self, _url: &str) -> studio_core::stream::StreamStatus {
+            panic!("an invalid live item must not reach the stream probe");
+        }
+    }
+    let live = live_app().await;
+    let feed = set_up(&live.app).await;
+    let (client, app, signer) = paired(&live, "Tool").await;
+    let grant = approve(&live, feed, app).await;
+    let created = on(&client, move |c| c.create_live_item(grant, &live_fields()))
+        .await
+        .unwrap();
+    change_hosted_feed(&live, |feed| feed.live_items[0].item.enclosure = None);
+    live.handle
+        .with_workspace(|w| {
+            w.stream_check = Some(crate::workspace::StreamChecker(Arc::new(NoProbe)));
+        })
+        .await;
+    let path = format!("/app/v1/feeds/{grant}/live-items/{}/status", created.guid);
+    let bytes = br#"{"status":"live"}"#;
+    let header = header_of(&signer, &signed(&live, "POST", &path, bytes));
+    let (status, error, _) = raw(&live, "POST", &path, Some(header), bytes).await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{error}");
+    assert_eq!(error["error"]["code"], "live_item_invalid");
+    assert_eq!(error["error"]["details"]["field"], "stream");
+    assert!(album_xml(&live).contains("status=\"pending\""));
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_granted_write_preserves_validation_fields_of_other_live_items() {
+    let live = live_app().await;
+    let feed = set_up(&live.app).await;
+    let (client, app, signer) = paired(&live, "Tool").await;
+    let grant = approve(&live, feed, app).await;
+    let created = on(&client, move |c| c.create_live_item(grant, &live_fields()))
+        .await
+        .unwrap();
+    on(&client, move |c| c.create_live_item(grant, &live_fields()))
+        .await
+        .unwrap();
+    let original = album_xml(&live);
+    let path = format!("/app/v1/feeds/{grant}/live-items/{}", created.guid);
+    for field in ["start", "end", "status"] {
+        std::fs::write(live.app.feeds.path().join("album.xml"), &original).unwrap();
+        change_hosted_feed(&live, |feed| {
+            let item = &mut feed.live_items[1];
+            match field {
+                "start" => item.start = None,
+                "end" => item.end = Some("invalid".into()),
+                "status" => item.status = Some("invalid".into()),
+                _ => unreachable!(),
+            }
+        });
+        let bytes = br#"{"title":"Changed"}"#;
+        let header = header_of(&signer, &signed(&live, "PATCH", &path, bytes));
+        let (status, error, _) = raw(&live, "PATCH", &path, Some(header), bytes).await;
+        assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{error}");
+        assert_eq!(error["error"]["code"], "live_item_invalid");
+        assert_eq!(error["error"]["details"]["field"], field);
+    }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn refused_fields_and_ended_grants_enter_the_grant_history() {
+    let live = live_app().await;
+    let feed = set_up(&live.app).await;
+    let (_, app, signer) = paired(&live, "Tool").await;
+    let grant = approve(&live, feed, app).await;
+    let path = format!("/app/v1/feeds/{grant}/live-items/item-guid");
+    let bytes = br#"{"guid":"forbidden"}"#;
+    let header = header_of(&signer, &signed(&live, "PATCH", &path, bytes));
+    let (status, error, _) = raw(&live, "PATCH", &path, Some(header), bytes).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{error}");
+    assert_eq!(error["error"]["code"], "invalid_body");
+    let (status, _) = call(
+        &live.app,
+        "DELETE",
+        &format!("/api/v1/feeds/{feed}/grants/{grant}"),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    let bytes = br#"{"title":"Changed"}"#;
+    let header = header_of(&signer, &signed(&live, "PATCH", &path, bytes));
+    let (status, error, _) = raw(&live, "PATCH", &path, Some(header), bytes).await;
+    assert_eq!(status, StatusCode::NOT_FOUND, "{error}");
+    assert_eq!(error["error"]["code"], "no_grant");
+    let (_, rows) = call(
+        &live.app,
+        "GET",
+        &format!("/api/v1/feeds/{feed}/grants"),
+        None,
+    )
+    .await;
+    let writes = rows[0]["writes"].as_array().unwrap();
+    assert_eq!(writes.len(), 2);
+    assert!(writes.iter().all(|r| r["item_guid"] == "item-guid"));
+    assert!(writes.iter().any(|r| r["cause"] == "invalid_body"));
+    assert!(writes.iter().any(|r| r["cause"] == "no_grant"));
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_created_item_returns_201_when_the_host_refuses_reads_after_the_write() {
+    let server = studio_core::testing::fake_s3::FakeS3::start("bk");
+    let live = live_app().await;
+    let feed = set_up(&live.app).await;
+    let (_, app, signer) = paired(&live, "Tool").await;
+    server.put_object("feeds/album.xml", album_xml(&live).as_bytes());
+    let (status, host) = call(
+        &live.app,
+        "POST",
+        "/api/v1/connectors",
+        Some(s3_body(&server)),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{host}");
+    let connector = studio_core::collection::ConnectorId(host["id"].as_i64().unwrap());
+    live.handle
+        .run(move |w| {
+            w.collection.set_feed_location(
+                FeedId(feed),
+                connector,
+                "album.xml",
+                Some("https://cdn.example.com/feeds/album.xml"),
+            )?;
+            Ok(())
+        })
+        .await
+        .unwrap();
+    let grant = approve(&live, feed, app).await;
+    let path = format!("/app/v1/feeds/{grant}/wrapper");
+    let header = header_of(&signer, &signed(&live, "GET", &path, b""));
+    let (status, wrapper, _) = raw(&live, "GET", &path, Some(header), b"").await;
+    assert_eq!(status, StatusCode::OK, "{wrapper}");
+    let sender =
+        studio_app_client::nostr::prelude::PublicKey::from_hex(wrapper["sender"].as_str().unwrap())
+            .unwrap();
+    let key = signer
+        .nip44_decrypt(&sender, wrapper["ciphertext"].as_str().unwrap())
+        .unwrap();
+    let mut body = serde_json::to_value(live_fields()).unwrap();
+    body["grant_key"] = json!(key.as_str());
+    let bytes = serde_json::to_vec(&body).unwrap();
+    server.refuse_reads_after_put();
+    let path = format!("/app/v1/feeds/{grant}/live-items");
+    let header = header_of(&signer, &signed(&live, "POST", &path, &bytes));
+    let (status, result, _) = raw(&live, "POST", &path, Some(header), &bytes).await;
+    assert_eq!(status, StatusCode::CREATED, "{result}");
+    assert_eq!(result["status"], "pending");
+    assert!(result["version"].is_string());
+    let guid = result["guid"].as_str().unwrap();
+    let xml = String::from_utf8(server.object("feeds/album.xml").unwrap()).unwrap();
+    assert!(xml.contains(guid));
+    live.handle
+        .run(move |w| {
+            assert!(w.hosts()?.get(connector)?.read("album.xml").is_err());
+            Ok(())
+        })
+        .await
+        .unwrap();
 }

@@ -1,8 +1,7 @@
 //! `studio-app-client`: the client of a connected app for musicindex Studio.
 //!
 //! The crate does the full protocol of [ADR 0110]: the pairing, the signed
-//! requests, the wrapper of a grant vault key and the four operations of a
-//! show. It does not depend on `studio-core`. Studio tests the crate against
+//! requests, the grant vault key wrapper, and the live item operations of a feed grant. It does not depend on `studio-core`. Studio tests the crate against
 //! its own API in each CI run.
 //!
 //! # Rules for the app
@@ -64,15 +63,15 @@
 //! # Ok::<(), Box<dyn std::error::Error>>(())
 //! ```
 //!
-//! ## 4. Find the shows
+//! ## 4. Find the feed grants
 //!
 //! ```no_run
 //! # use studio_app_client::{Client, FileSigner};
 //! # let client = Client::connect("https://studio.example.com", FileSigner::load_or_create("studio.key")?)?;
 //! let me = client.whoami()?;
 //! println!("{} is {:?}", me.name, me.state);
-//! for show in client.shows()? {
-//!     println!("grant {}: {:?}", show.grant_id, show.title);
+//! for show in client.feeds()? {
+//!     println!("grant {}: {:?}", show.grant_id, show.feed_title);
 //! }
 //! # Ok::<(), Box<dyn std::error::Error>>(())
 //! ```
@@ -86,22 +85,22 @@
 //! # use studio_app_client::{Client, FileSigner, ShowStatus};
 //! # let client = Client::connect("https://studio.example.com", FileSigner::load_or_create("studio.key")?)?;
 //! # let grant_id = 1;
-//! client.set_status(grant_id, ShowStatus::Live)?;
-//! client.set_live_value(grant_id, "wss://live.example.com/shows/1", "lnurlp")?;
-//! client.remove_live_value(grant_id)?;
+//! client.set_status(grant_id, "item-guid", ShowStatus::Live)?;
+//! client.set_live_value(grant_id, "item-guid", &studio_app_client::LiveValue { uri: "wss://live.example.com/shows/1".into(), protocol: "socket.io".into() })?;
+//! client.remove_live_value(grant_id, "item-guid", None)?;
 //! # Ok::<(), Box<dyn std::error::Error>>(())
 //! ```
 //!
 //! ## 6. End the show
 //!
-//! After `Ended`, the client clears the grant vault key.
+//! After `Ended`, the client keeps the feed grant vault key.
 //!
 //! ```no_run
 //! # use studio_app_client::{Client, FileSigner, ShowStatus};
 //! # let client = Client::connect("https://studio.example.com", FileSigner::load_or_create("studio.key")?)?;
 //! # let grant_id = 1;
-//! client.set_status(grant_id, ShowStatus::Ended)?;
-//! assert!(!client.holds_grant_key(grant_id));
+//! client.set_status(grant_id, "item-guid", ShowStatus::Ended)?;
+//! assert!(client.holds_grant_key(grant_id));
 //! # Ok::<(), Box<dyn std::error::Error>>(())
 //! ```
 //!
@@ -125,3 +124,8 @@ pub use error::Error;
 pub use nostr;
 pub use pairing::PairingText;
 pub use signer::{AppSigner, FileSigner, MemorySigner};
+
+pub use wire::{
+    Created, FeedGrant, LiveContentLink, LiveEnclosure, LiveItem, LiveItemFields, LiveItemValue,
+    LiveRecipient, LiveValue, WriteResult,
+};

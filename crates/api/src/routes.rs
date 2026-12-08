@@ -1371,7 +1371,7 @@ pub(crate) async fn update_connector(
         // feeds that use the host are made again (ADR 0058 item 7).
         for feed in w.collection.feeds()? {
             if feed.connector_id == Some(id) {
-                w.sync_grant_vaults(Some(feed.id));
+                w.sync_grant_vaults();
             }
         }
         to_json(w.collection.connector(id)?)
@@ -5893,12 +5893,7 @@ fn diff_json_with_streams(
     let (index_at_address, index_unread) = index_at_draft_address(w, id)?;
     let guid_change = pipeline::guid_change_at(&w.collection, id, &index_at_address)?;
     let also_write = linked_feeds_to_write(w, &library, id)?;
-    // The app of each grant of the draft, for the review sheet (ADR 0110
-    // item 19).
-    let mut grant_apps = serde_json::Map::new();
-    for guid in &diff.grants {
-        grant_apps.insert(guid.clone(), json!(w.collection.draft_grant_app(id, guid)?));
-    }
+    let grant_apps = serde_json::Map::<String, Value>::new();
     let mut response = json!({
         "id": diff.id.as_str(),
         "unified": diff.unified,
@@ -6429,7 +6424,7 @@ pub(crate) async fn write_feed(
         // The write can record a grant, change the secret of the host or move
         // the feed XML. The grant vaults of the feed are made again (ADR 0058
         // items 6 and 7).
-        w.sync_grant_vaults(Some(id));
+        w.sync_grant_vaults();
         let answer = to_json(w.collection.feed(id)?)?;
         let return_read = if is_return {
             let row = w.collection.feed(id)?;
@@ -7584,7 +7579,7 @@ pub(crate) async fn set_feed_host(
                 pipeline::clear_feed_host(&w.collection, id)?;
             }
         }
-        w.sync_grant_vaults(Some(id));
+        w.sync_grant_vaults();
         Ok(())
     })
     .await
@@ -8388,7 +8383,7 @@ pub(crate) async fn move_release(
             w.collection
                 .set_files_connector(feed_id, Some(plan.target))?;
         }
-        w.sync_grant_vaults(Some(feed_id));
+        w.sync_grant_vaults();
         Ok(())
     })
     .await
@@ -10463,7 +10458,7 @@ pub(crate) async fn index_feed_tracks(
 fn app_json(w: &Workspace, app: &ConnectedApp) -> Result<Value, ApiError> {
     let mut shows = Vec::new();
     for show in grant::open_grants(&w.collection)? {
-        if show.app_id != Some(app.id) {
+        if show.app_id != app.id {
             continue;
         }
         let writes = grant::writes(&w.collection, show.id)?;
@@ -10476,7 +10471,7 @@ fn app_json(w: &Workspace, app: &ConnectedApp) -> Result<Value, ApiError> {
             "grant_id": show.id,
             "feed_id": show.feed_id,
             "feed_title": w.collection.feed(show.feed_id)?.title,
-            "item_guid": show.item_guid,
+            "live_value_origin": show.live_value_origin,
             "created_at": show.created_at,
             "last_write_at": last_write_at,
         }));
@@ -10583,7 +10578,7 @@ pub(crate) async fn remove_app(
         w.app_changed(&crate::workspace::AppChange::Removed { app_id: id });
         // Each grant vault of the app goes with its grant (ADR 0110
         // item 21).
-        w.sync_grant_vaults(None);
+        w.sync_grant_vaults();
         Ok(StatusCode::NO_CONTENT)
     })
     .await
@@ -10804,240 +10799,184 @@ fn unix_now() -> u64 {
         .map_or(0, |d| d.as_secs())
 }
 
-/// Add a show grant to the draft or remove it, and give the new diff, so
-/// that the review sheet needs no second request. The guid must be a
-/// `pending` live item of the draft. The route never writes to a host.
-/// A grant names one active app (ADR 0110 item 19): an add carries the app
-/// ID of the request, which can be missing.
-fn change_draft_grant(
-    w: &Workspace,
-    id: FeedId,
-    guid: &str,
-    edit: GrantEdit,
-) -> Result<(), ApiError> {
-    ensure_draft(w, id)?;
-    let (model, _) = pipeline::draft_model(&w.collection, id)?;
-    if !grant::is_pending_live_item(&model, guid) {
-        return Err(ApiError::new(
-            StatusCode::UNPROCESSABLE_ENTITY,
-            "invalid_grant",
-            "only a pending live show of the draft can get a grant",
-        ));
-    }
-    if let GrantEdit::Add(app_id) = edit {
-        let app_required = || {
-            ApiError::new(
-                StatusCode::UNPROCESSABLE_ENTITY,
-                "app_required",
-                "ADR 0110 item 19: a grant names one active app. Select an app for the grant",
-            )
-        };
-        let app_id = app_id.ok_or_else(app_required)?;
-        let active = apps::app(&w.collection, app_id)?.is_some_and(|app| {
-            app.state == apps::AppState::Active && app.live_value_origin.is_some()
-        });
-        if !active {
-            return Err(app_required());
-        }
-        w.collection.add_draft_grant(id, guid, app_id)?;
-    } else {
-        w.collection.remove_draft_grant(id, guid)?;
-    }
-    Ok(())
-}
-
-/// A change of the show grant of a draft.
-#[derive(Clone, Copy)]
-enum GrantEdit {
-    /// Ask for the grant, for the app of the request.
-    Add(Option<i64>),
-    /// Remove the grant.
-    Remove,
-}
-
-#[derive(Deserialize, Default)]
+/// The app that a feed grant names.
+#[derive(Deserialize)]
 pub(crate) struct GrantApp {
-    #[serde(default)]
-    app_id: Option<i64>,
+    app_id: i64,
 }
 
-/// Ask for a show grant in the draft (ADR 0303 item 46). The body names the
-/// app: `{"app_id": 3}`. A body with no active app gives 422
-/// `app_required` (ADR 0110 item 19).
-pub(crate) async fn put_draft_grant(
+/// Approve a feed grant without a feed edit or Review.
+pub(crate) async fn approve_feed_grant(
     State(shared): State<Shared>,
-    Path((id, guid)): Path<(i64, String)>,
-    body: axum::body::Bytes,
-) -> ApiResult {
-    let body: GrantApp = app_body(&body)?;
-    let id = FeedId(id);
-    diff_after(shared, id, move |w| {
-        change_draft_grant(w, id, &guid, GrantEdit::Add(body.app_id))
-    })
-    .await
-}
-
-/// Remove a show grant from the draft (ADR 0303 item 46).
-pub(crate) async fn delete_draft_grant(
-    State(shared): State<Shared>,
-    Path((id, guid)): Path<(i64, String)>,
-) -> ApiResult {
-    let id = FeedId(id);
-    diff_after(shared, id, move |w| {
-        change_draft_grant(w, id, &guid, GrantEdit::Remove)
-    })
-    .await
-}
-
-/// End the open grant of a live item: "Stop the grant" on the live item
-/// page (ADR 0303 item 52). After it, a connected app gets 409
-/// `grant_ended` for this show. A grant that has ended stays ended.
-pub(crate) async fn end_feed_grant(
-    State(shared): State<Shared>,
-    Path((id, guid)): Path<(i64, String)>,
+    Path(id): Path<i64>,
+    Json(body): Json<GrantApp>,
 ) -> ApiResult {
     blocking(shared, move |w| {
-        let id = FeedId(id);
-        w.collection.feed(id)?;
-        let Some(show) = grant::grant_for(&w.collection, id, &guid)? else {
-            return Err(ApiError::new(
-                StatusCode::NOT_FOUND,
-                "no_grant",
-                "this show has no grant",
-            ));
+        let row = w.collection.feed(FeedId(id))?;
+        let invalid = || {
+            ApiError::new(
+                StatusCode::UNPROCESSABLE_ENTITY,
+                "feed_grant_not_allowed",
+                "this feed cannot get a feed grant",
+            )
         };
-        grant::end(
+        let host = w
+            .collection
+            .connector(row.connector_id.ok_or_else(invalid)?)?;
+        let library = w.library()?;
+        let feed = crate::workspace::library_feed_or_written(&w.collection, Some(&library), &row)
+            .ok_or_else(invalid)?;
+        if !grant::approval_allowed(&row, &host, &feed) {
+            return Err(invalid());
+        }
+        let app = apps::app(&w.collection, body.app_id)?
+            .filter(|app| app.state == apps::AppState::Active)
+            .ok_or_else(|| {
+                ApiError::new(
+                    StatusCode::UNPROCESSABLE_ENTITY,
+                    "app_required",
+                    "select an active app",
+                )
+            })?;
+        let origin = app.live_value_origin.as_deref().ok_or_else(invalid)?;
+        if grant::grant_for(&w.collection, row.id, app.id)?.is_some() {
+            return Err(ApiError::new(
+                StatusCode::CONFLICT,
+                "grant_exists",
+                "this app already has a feed grant",
+            ));
+        }
+        if host.secret_ref.is_some() && w.vault.is_none() {
+            return Err(ApiError::vault_locked());
+        }
+        let pending = grant::begin_approval(
             &w.collection,
-            show.id,
-            i64::try_from(unix_now()).unwrap_or(i64::MAX),
+            row.id,
+            app.id,
+            origin,
+            i64::try_from(w.now_secs()).unwrap_or(i64::MAX),
         )?;
-        let ended = grant::grant(&w.collection, show.id)?.unwrap_or(show);
-        // The grant vault of the grant goes (ADR 0058 item 10).
-        w.sync_grant_vaults(None);
-        Ok(Json(json!({
-            "id": ended.id,
-            "item_guid": ended.item_guid,
-            "ended_at": ended.ended_at,
-        })))
+        if let Err(error) = w.prepare_feed_grant(&pending) {
+            grant::cancel_approval(&w.collection, pending.id)?;
+            w.sync_grant_vaults();
+            return Err(error);
+        }
+        let grant = grant::finish_approval(&w.collection, pending)?;
+        to_json(grant)
     })
     .await
 }
 
-/// The show grants of a feed with their granted writes, for the live item
-/// page (ADR 0303 item 52).
+/// Remove a feed grant.
+pub(crate) async fn end_feed_grant(
+    State(shared): State<Shared>,
+    Path((id, grant_id)): Path<(i64, i64)>,
+) -> ApiResult {
+    blocking(shared, move |w| {
+        let grant = grant::grant(&w.collection, grant_id)?
+            .filter(|g| g.feed_id == FeedId(id))
+            .ok_or_else(no_grant)?;
+        grant::end(
+            &w.collection,
+            grant.id,
+            i64::try_from(w.now_secs()).unwrap_or(i64::MAX),
+            "user_removed",
+        )?;
+        w.sync_grant_vaults();
+        Ok(Json(json!({"id":grant.id,"removed":true})))
+    })
+    .await
+}
+
+/// List the feed grants and their write records.
 pub(crate) async fn list_feed_grants(
     State(shared): State<Shared>,
     Path(id): Path<i64>,
 ) -> ApiResult {
-    blocking(shared, move |w| {
-        let id = FeedId(id);
-        w.collection.feed(id)?;
-        let mut list = Vec::new();
-        for show in grant::grants(&w.collection, id)? {
-            let writes = grant::writes(&w.collection, show.id)?;
-            list.push(json!({
-                "id": show.id,
-                "item_guid": show.item_guid,
-                "created_at": show.created_at,
-                "ended_at": show.ended_at,
-                "app_id": show.app_id,
-                "live_value_origin": show.live_value_origin,
-                "writes": writes
-                    .iter()
-                    .map(|write| json!({
-                        "app_name": write.app_name,
-                        "change": write.change,
-                        "written_at": write.written_at,
-                        "cause": write.cause,
-                    }))
-                    .collect::<Vec<_>>(),
-            }));
+    blocking(shared,move |w| {
+        w.collection.feed(FeedId(id))?;
+        let mut list=grant::grants(&w.collection,FeedId(id))?.into_iter().map(|g| {
+            let writes=grant::writes(&w.collection,g.id)?;
+            let app=apps::app(&w.collection,g.app_id)?;
+            Ok(json!({"id":g.id,"feed_id":g.feed_id,"app_id":g.app_id,"app_name":app.map(|a| a.name),
+                "live_value_origin":g.live_value_origin,"created_at":g.created_at,"ended_at":g.ended_at,"end_cause":g.end_cause,"writes":writes}))
+        }).collect::<Result<Vec<Value>,ApiError>>()?;
+        for history in grant::legacy_history(&w.collection,FeedId(id))? {
+            let mut value=serde_json::to_value(history).map_err(|_|ApiError::internal("the grant history cannot be read"))?;
+            value["legacy"]=json!(true);
+            list.push(value);
         }
-        Ok(Json(Value::Array(list)))
+        Ok(Json(json!(list)))
+    }).await
+}
+
+/// List the feed grants of an app for the user.
+pub(crate) async fn list_app_grants(
+    State(shared): State<Shared>,
+    Path(id): Path<i64>,
+) -> ApiResult {
+    blocking(shared, move |w| {
+        let mut grants = Vec::new();
+        for row in w.collection.feeds()? {
+            for grant in grant::grants(&w.collection, row.id)?
+                .into_iter()
+                .filter(|g| g.app_id == id)
+            {
+                let mut value = serde_json::to_value(&grant)
+                    .map_err(|_| ApiError::internal("the grant cannot be read"))?;
+                value["feed_title"] = json!(row.title);
+                grants.push(value);
+            }
+        }
+        Ok(Json(json!(grants)))
     })
     .await
 }
 
-/// The feed that the host of a feed gives now, or `None` when the feed has
-/// no host or no file. A host that needs the locked vault gives 423
-/// `vault_locked`.
-fn hosted_feed(w: &Workspace, hosts: &Hosts, id: FeedId) -> Result<Option<Feed>, ApiError> {
-    let row = w.collection.feed(id)?;
-    let (Some(connector_id), Some(path)) = (row.connector_id, row.path.as_deref()) else {
-        return Ok(None);
-    };
-    let Some(file) = hosts.get(connector_id)?.read(path)? else {
-        return Ok(None);
-    };
-    let doc = studio_core::xml::Document::parse_bytes(&file.bytes)
-        .map_err(|e| ApiError::from(pipeline::PipelineError::from(e)))?;
-    let feed = Feed::read(&doc).map_err(|e| ApiError::from(pipeline::PipelineError::from(e)))?;
-    Ok(Some(feed))
+fn no_grant() -> ApiError {
+    ApiError::new(
+        StatusCode::NOT_FOUND,
+        "no_grant",
+        "this app has no active feed grant",
+    )
 }
 
-/// The show grant that names the app (ADR 0110 item 19). Another app, or
-/// no such grant, gives 404 `no_grant`: the answer does not tell the app
-/// that the grant of a different app exists.
-fn grant_of_app(
-    w: &Workspace,
-    grant_id: i64,
-    app: &ConnectedApp,
-) -> Result<grant::ShowGrant, ApiError> {
-    grant::grant(&w.collection, grant_id)?
-        .filter(|show| show.app_id == Some(app.id))
-        .ok_or_else(|| {
-            ApiError::new(
-                StatusCode::NOT_FOUND,
-                "no_grant",
-                format!("show grant {grant_id} does not exist for this app"),
-            )
-        })
+fn grant_of_app(w: &Workspace, id: i64, app: &ConnectedApp) -> Result<grant::FeedGrant, ApiError> {
+    grant::grant(&w.collection, id)?
+        .filter(|g| g.app_id == app.id && g.ended_at.is_none())
+        .ok_or_else(no_grant)
 }
 
-/// The hosts for a granted write of one grant (ADR 0058 items 11 and 13).
-/// The secrets come from the grant vault, which the grant vault key of the
-/// signed body opens. The user vault is never read, also when it is open. A
-/// grant on a host with no secret needs no grant vault.
-///
-/// # Errors
-///
-/// Gives 423 `vault_locked` when the grant vault does not open with the
-/// key, and an [`ApiError`] when a connector fails.
 fn grant_hosts(
     w: &Workspace,
-    show: &grant::ShowGrant,
+    grant: &grant::FeedGrant,
     key: &str,
     signing: &Signing,
 ) -> Result<Hosts, ApiError> {
-    // An ended grant needs no grant vault. The write then gives
-    // `grant_ended` first.
-    let vault = if show.ended_at.is_some() {
-        None
-    } else {
-        w.open_grant_vault(show, key)?
-    };
-    w.hosts_with_grant_vault(vault.as_ref(), signing)
+    let vault = w.open_grant_vault(grant, key)?;
+    w.hosts_with_grant_vault(
+        vault.as_ref(),
+        signing,
+        w.collection
+            .feed(grant.feed_id)?
+            .connector_id
+            .ok_or_else(no_grant)?,
+    )
 }
 
-/// The wrapper of the grant vault key for the app (ADR 0110 item 23). The
-/// app decrypts it with its own key, and sends the grant vault key in the
-/// body of each write. A grant on a host with no secret gets a wrapper of a
-/// random key that the write ignores. A grant vault that Studio has not made
-/// yet gives 423 `vault_locked`: the user must unlock Studio once.
-pub(crate) async fn show_wrapper(
+/// Get the wrapper of the grant vault key.
+pub(crate) async fn feed_wrapper(
     State(shared): State<Shared>,
     Extension(app): Extension<ConnectedApp>,
-    Path(grant_id): Path<i64>,
+    Path(id): Path<i64>,
 ) -> ApiResult {
     blocking(shared, move |w| {
-        let show = grant_of_app(w, grant_id, &app)?;
-        if show.ended_at.is_some() {
-            return Err(grant_ended());
-        }
-        let wrapper = if w.grant_needs_vault(&show)? {
-            let file = studio_core::vault::VaultFile::load(&w.grant_vault_path(show.id))
-                .map_err(|_| ApiError::vault_locked())?;
-            studio_core::grant_vault::wrapper(&file, app.id).ok_or_else(ApiError::vault_locked)?
+        let grant = grant_of_app(w, id, &app)?;
+        let wrapper = if w.grant_needs_vault(&grant)? {
+            let file = studio_core::vault::VaultFile::load(&w.grant_vault_path(id))
+                .map_err(|_| ApiError::grant_vault_incomplete())?;
+            studio_core::grant_vault::wrapper(&file, app.id)
+                .ok_or_else(ApiError::grant_vault_incomplete)?
         } else {
             studio_core::grant_vault::placeholder_wrapper(&app)
                 .map_err(|_| ApiError::internal("the wrapper cannot be made"))?
@@ -11047,91 +10986,61 @@ pub(crate) async fn show_wrapper(
     .await
 }
 
-fn grant_ended() -> ApiError {
-    ApiError::new(
-        StatusCode::CONFLICT,
-        "grant_ended",
-        "the show grant ended: stop the writes for this show",
-    )
-}
-
-/// Each active show grant of the app (ADR 0303 item 43). The route has no
-/// grant vault key, so it reads the hosted file of a feed only from a host
-/// that needs no secret. A show on a host with a secret is in the list with
-/// its feed and its live value origin, and with no status, no times and no
-/// live value: the write result gives the status.
-pub(crate) async fn list_shows(
+/// List the active feed grants of the signed app.
+pub(crate) async fn list_granted_feeds(
     State(shared): State<Shared>,
     Extension(app): Extension<ConnectedApp>,
 ) -> ApiResult {
+    blocking(shared,move |w| {
+        let feeds=grant::open_grants(&w.collection)?.into_iter().filter(|g| g.app_id==app.id).map(|g| {
+            let row=w.collection.feed(g.feed_id)?;
+            Ok(json!({"grant_id":g.id,"feed_id":g.feed_id,"feed_title":row.title,"feed_guid":row.podcast_guid,"live_value_origin":g.live_value_origin}))
+        }).collect::<Result<Vec<Value>,ApiError>>()?;
+        Ok(Json(json!(feeds)))
+    }).await
+}
+
+/// List the live items from the release folder, without a vault key.
+pub(crate) async fn list_granted_live_items(
+    State(shared): State<Shared>,
+    Extension(app): Extension<ConnectedApp>,
+    Path(id): Path<i64>,
+) -> ApiResult {
     blocking(shared, move |w| {
-        let now = w.now_secs();
-        let signing = Signing::default();
-        let hosts = w.hosts_with_grant_vault(None, &signing)?;
-        let mut read: std::collections::HashMap<FeedId, Option<Feed>> =
-            std::collections::HashMap::new();
-        let mut shows = Vec::new();
-        for show in grant::open_grants(&w.collection)? {
-            if show.app_id != Some(app.id) {
-                continue;
-            }
-            if let std::collections::hash_map::Entry::Vacant(entry) = read.entry(show.feed_id) {
-                let hosted = match hosted_feed(w, &hosts, show.feed_id) {
-                    Ok(hosted) => hosted,
-                    Err(error) if error.code() == "vault_locked" => None,
-                    Err(error) => return Err(error),
-                };
-                entry.insert(hosted);
-            }
-            let row = w.collection.feed(show.feed_id)?;
-            let mut entry = json!({
-                "grant_id": show.id,
-                "feed_id": show.feed_id,
-                "feed_title": row.title,
-                "item_guid": show.item_guid,
-                "title": Value::Null,
-                "status": Value::Null,
-                "start": Value::Null,
-                "end": Value::Null,
-                "live_value": Value::Null,
-                "live_values": [],
-                "live_value_origin": show.live_value_origin,
-            });
-            if let Some(Some(hosted)) = read.get(&show.feed_id) {
-                if grant::active(&w.collection, show.feed_id, &show.item_guid, hosted, now)?
-                    .is_none()
-                {
-                    continue;
-                }
-                let Some(live) = grant::live_item(hosted, &show.item_guid) else {
-                    continue;
-                };
-                entry["title"] = json!(live.item.title);
-                entry["status"] = json!(live.status);
-                entry["start"] = json!(live.start);
-                entry["end"] = json!(live.end);
-                entry["live_value"] = json!(live.live_values.first().map(|entry| &entry.value));
-                entry["live_values"] = json!(live.live_values);
-            }
-            shows.push(entry);
-        }
-        Ok(Json(Value::Array(shows)))
+        let grant = grant_of_app(w, id, &app)?;
+        let row = w.collection.feed(grant.feed_id)?;
+        let library = w.library()?;
+        let feed = crate::workspace::library_feed_or_written(&w.collection, Some(&library), &row)
+            .ok_or_else(|| ApiError::internal("the feed XML is not available"))?;
+        let items = feed
+            .live_items
+            .iter()
+            .map(|entry| {
+                let mut value = serde_json::to_value(studio_core::live::LiveItemFields::from_live(
+                    &entry.value,
+                ))
+                .map_err(|_| ApiError::internal("the live item cannot be read"))?;
+                value["guid"] = json!(entry.item.guid);
+                value["status"] = json!(entry.status);
+                value["live_values"] = json!(
+                    entry
+                        .live_values
+                        .iter()
+                        .map(|e| &e.value)
+                        .collect::<Vec<_>>()
+                );
+                Ok(value)
+            })
+            .collect::<Result<Vec<Value>, ApiError>>()?;
+        Ok(Json(json!(items)))
     })
     .await
 }
 
-/// Write one granted change for a connected app (ADR 0303 item 50, ADR
-/// 0058 items 11 to 13). Give the version, the status and the live value
-/// after the write. The app never gets a secret. The connectors get their
-/// secrets from the grant vault, which the grant vault key of the body
-/// opens. The user vault can be locked, and the write never reads it.
-/// A granted write with the checked time (ADR 0127 item 21). The time
-/// requests run with no lock, with the limit of the source. A request that
-/// fails never stops the write. The user vault and the grant vault do not
-/// matter here: the URL is the public address of the feed.
 async fn granted_change_timed(
     shared: Shared,
-    grant_id: i64,
+    id: i64,
+    guid: String,
     app: ConnectedApp,
     key: Zeroizing<String>,
     change: grant::GrantChange,
@@ -11140,66 +11049,54 @@ async fn granted_change_timed(
     with_checked_time(
         shared,
         move |w| {
-            let feed_url = grant_of_app(w, grant_id, &named)
+            let feed_url = grant_of_app(w, id, &named)
                 .ok()
-                .and_then(|show| w.collection.feed(show.feed_id).ok())
-                .and_then(|row| row.public_url);
+                .and_then(|g| w.collection.feed(g.feed_id).ok())
+                .and_then(|r| r.public_url);
             Ok(TimeNeed::Servers { feed_url })
         },
-        move |w, checked| granted_change(w, grant_id, &app, &key, &change, checked),
+        move |w, checked| granted_change(w, id, &guid, &app, &key, &change, checked),
     )
     .await
 }
 
 fn granted_change(
     w: &mut Workspace,
-    grant_id: i64,
+    id: i64,
+    guid: &str,
     app: &ConnectedApp,
     key: &str,
     change: &grant::GrantChange,
     checked: Option<CheckedTime>,
 ) -> ApiResult {
-    let result = granted_write(w, grant_id, app, key, change, checked);
-    // A write can end the grant, and then the grant vault goes.
-    w.sync_grant_vaults(None);
-    result.map_err(ApiError::for_app)
-}
-
-fn granted_write(
-    w: &mut Workspace,
-    grant_id: i64,
-    app: &ConnectedApp,
-    key: &str,
-    change: &grant::GrantChange,
-    checked: Option<CheckedTime>,
-) -> ApiResult {
-    // The write counts as work until it ends (ADR 0124 item 17).
-    let _work = w.work().write();
-    let show = grant_of_app(w, grant_id, app)?;
+    let grant = match grant_of_app(w, id, app) {
+        Ok(grant) => grant,
+        Err(error) => {
+            record_app_refusal(w, id, guid, app, change, &error)?;
+            return Err(error);
+        }
+    };
     let now = w.now_secs();
-    // The diff of the granted write makes its signing plan at `now`.
     let signing = Signing {
         plan_time: Some(now),
         signed: Vec::new(),
     };
-    let hosts = match grant_hosts(w, &show, key, &signing) {
+    let hosts = match grant_hosts(w, &grant, key, &signing) {
         Ok(hosts) => hosts,
         Err(error) => {
-            // ADR 0110 item 43: a grant vault that does not open is a cause
-            // in the list of granted writes.
-            if error.code() == "vault_locked" && show.ended_at.is_none() {
-                grant::add_refusal(
-                    &w.collection,
-                    show.id,
-                    &app.name,
-                    change,
-                    grant::Refusal::VaultNotOpen,
-                    i64::try_from(now).unwrap_or(i64::MAX),
-                )?;
-            }
-            return Err(error);
+            grant::add_record(
+                &w.collection,
+                id,
+                guid,
+                &app.name,
+                change,
+                Some(error.code()),
+                i64::try_from(now).unwrap_or(i64::MAX),
+            )?;
+            return Err(error.for_app());
         }
     };
+    let _work = w.work().write();
     let library = w.library()?;
     let addresses: &dyn pipeline::AddressCheck = match &w.address_check {
         Some(check) => check.0.as_ref(),
@@ -11212,35 +11109,124 @@ fn granted_write(
         &library,
         addresses,
         streams.as_ref(),
-        show.feed_id,
-        &show.item_guid,
+        id,
+        guid,
         change,
         &app.name,
         checked,
         now,
-    )?;
-    // The write put its announcements into the queue (ADR 0303).
+    )
+    .map_err(|e| ApiError::from(e).for_app())?;
     w.announcer.wake();
-    let hosted = hosted_feed(w, &hosts, show.feed_id)?;
-    if let Some(feed) = &hosted {
-        w.record_remote_files_with(show.feed_id, feed, || Ok(hosts));
-    }
-    let live = hosted
-        .as_ref()
-        .and_then(|feed| grant::live_item(feed, &show.item_guid));
-    Ok(Json(json!({
-        "version": version.as_str(),
-        "status": live.and_then(|l| l.status.clone()),
-        "live_value": live.and_then(|l| l.live_values.first().map(|entry| &entry.value)),
-        "live_values": live.map(|l| l.live_values.as_slice()).unwrap_or_default(),
-    })))
+    let hosted = w
+        .collection
+        .written_xml(grant.feed_id)?
+        .map(|xml| {
+            let doc = Document::parse_bytes(&xml).map_err(pipeline::PipelineError::from)?;
+            Feed::read(&doc).map_err(pipeline::PipelineError::from)
+        })
+        .transpose()?;
+    let live = hosted.as_ref().and_then(|f| grant::live_item(f, guid));
+    Ok(Json(
+        json!({"guid":guid,"version":version.as_str(),"status":live.and_then(|l| l.status.clone()),
+        "live_value":live.and_then(|l| l.live_values.first().map(|e| &e.value)),
+        "live_values":live.map(|l| l.live_values.iter().map(|e| &e.value).collect::<Vec<_>>()).unwrap_or_default()}),
+    ))
 }
 
-/// The body of a granted write: the grant vault key from the wrapper, and
-/// the fields of the route (ADR 0110 item 23). The key clears its memory
-/// when it is dropped, and it shows no text in debug output.
+fn record_app_refusal(
+    w: &Workspace,
+    id: i64,
+    guid: &str,
+    app: &ConnectedApp,
+    change: &grant::GrantChange,
+    error: &ApiError,
+) -> Result<(), ApiError> {
+    if grant::grant(&w.collection, id)?.is_some_and(|g| g.app_id == app.id) {
+        grant::add_record(
+            &w.collection,
+            id,
+            guid,
+            &app.name,
+            change,
+            Some(error.code()),
+            i64::try_from(w.now_secs()).unwrap_or(i64::MAX),
+        )?;
+    }
+    Ok(())
+}
+
 #[derive(Deserialize, Default)]
-pub(crate) struct GrantedBody {
+#[serde(deny_unknown_fields)]
+struct GrantedFields {
+    #[serde(default)]
+    grant_key: Zeroizing<String>,
+    #[serde(flatten)]
+    fields: studio_core::live::LiveItemFields,
+}
+
+/// Make a pending live item under a feed grant.
+pub(crate) async fn create_granted_live_item(
+    State(shared): State<Shared>,
+    Extension(app): Extension<ConnectedApp>,
+    Path(id): Path<i64>,
+    body: axum::body::Bytes,
+) -> Result<(StatusCode, Json<Value>), ApiError> {
+    let body: GrantedFields = app_body(&body)?;
+    let guid = studio_core::live::new_live_item("", "")
+        .item
+        .guid
+        .expect("a new item has a GUID");
+    let answer = granted_change_timed(
+        shared,
+        id,
+        guid,
+        app,
+        body.grant_key,
+        grant::GrantChange::Create(Box::new(body.fields)),
+    )
+    .await?;
+    Ok((StatusCode::CREATED, answer))
+}
+
+/// Change the permitted fields of a pending or live item.
+pub(crate) async fn change_granted_live_item(
+    State(shared): State<Shared>,
+    Extension(app): Extension<ConnectedApp>,
+    Path((id, guid)): Path<(i64, String)>,
+    body: axum::body::Bytes,
+) -> ApiResult {
+    let body: GrantedFields = match app_body(&body) {
+        Ok(body) => body,
+        Err(error) => {
+            return blocking(shared, move |w| {
+                record_app_refusal(
+                    w,
+                    id,
+                    &guid,
+                    &app,
+                    &grant::GrantChange::Change(Box::default()),
+                    &error,
+                )?;
+                Err(error)
+            })
+            .await;
+        }
+    };
+    granted_change_timed(
+        shared,
+        id,
+        guid,
+        app,
+        body.grant_key,
+        grant::GrantChange::Change(Box::new(body.fields)),
+    )
+    .await
+}
+
+#[derive(Deserialize, Default)]
+#[serde(deny_unknown_fields)]
+struct GrantedBody {
     #[serde(default)]
     grant_key: Zeroizing<String>,
     #[serde(default)]
@@ -11248,72 +11234,83 @@ pub(crate) struct GrantedBody {
     #[serde(default)]
     uri: String,
     #[serde(default)]
-    protocol: String,
+    protocol: Option<String>,
 }
 
-/// Start or end a show through its grant: `live` or `ended`.
-pub(crate) async fn set_show_status(
+/// Start or end a live item.
+pub(crate) async fn set_live_item_status(
     State(shared): State<Shared>,
     Extension(app): Extension<ConnectedApp>,
-    Path(grant_id): Path<i64>,
+    Path((id, guid)): Path<(i64, String)>,
     body: axum::body::Bytes,
 ) -> ApiResult {
     let body: GrantedBody = app_body(&body)?;
     let change = match body.status.as_str() {
         "live" => grant::GrantChange::GoLive,
         "ended" => grant::GrantChange::End,
-        _ => {
-            return Err(ApiError::new(
-                StatusCode::CONFLICT,
-                "bad_status",
-                "the status is live or ended",
-            ));
-        }
+        _ => grant::GrantChange::InvalidStatus,
     };
-    granted_change_timed(shared, grant_id, app, body.grant_key, change).await
+    granted_change_timed(shared, id, guid, app, body.grant_key, change).await
 }
 
-/// Set or change the `podcast:liveValue` of a show through its grant. The
-/// core refuses a value that is not on the live value origin of the grant
-/// with 400 `live_value_invalid` (ADR 0110 item 26).
-pub(crate) async fn put_show_live_value(
+/// Set the live value of a live item.
+pub(crate) async fn put_live_item_value(
     State(shared): State<Shared>,
     Extension(app): Extension<ConnectedApp>,
-    Path(grant_id): Path<i64>,
+    Path((id, guid)): Path<(i64, String)>,
     body: axum::body::Bytes,
 ) -> ApiResult {
     let body: GrantedBody = app_body(&body)?;
-    let change = grant::GrantChange::SetLiveValue {
-        uri: body.uri.trim().to_owned(),
-        protocol: body.protocol.trim().to_owned(),
-    };
-    granted_change_timed(shared, grant_id, app, body.grant_key, change).await
-}
-
-#[derive(Deserialize, Default)]
-struct RemoveLiveValueBody {
-    #[serde(default)]
-    grant_key: zeroize::Zeroizing<String>,
-    #[serde(default)]
-    protocol: Option<String>,
-}
-
-/// Remove the `podcast:liveValue` of a show through its grant.
-pub(crate) async fn delete_show_live_value(
-    State(shared): State<Shared>,
-    Extension(app): Extension<ConnectedApp>,
-    Path(grant_id): Path<i64>,
-    body: axum::body::Bytes,
-) -> ApiResult {
-    let body: RemoveLiveValueBody = app_body(&body)?;
     granted_change_timed(
         shared,
-        grant_id,
+        id,
+        guid,
+        app,
+        body.grant_key,
+        grant::GrantChange::SetLiveValue {
+            uri: body.uri,
+            protocol: body.protocol.unwrap_or_default(),
+        },
+    )
+    .await
+}
+
+/// Remove a live value by protocol, or remove all live values.
+pub(crate) async fn delete_live_item_value(
+    State(shared): State<Shared>,
+    Extension(app): Extension<ConnectedApp>,
+    Path((id, guid)): Path<(i64, String)>,
+    body: axum::body::Bytes,
+) -> ApiResult {
+    let body: GrantedBody = app_body(&body)?;
+    granted_change_timed(
+        shared,
+        id,
+        guid,
         app,
         body.grant_key,
         grant::GrantChange::RemoveLiveValue {
             protocol: body.protocol,
         },
+    )
+    .await
+}
+
+/// Delete a pending or ended live item.
+pub(crate) async fn delete_granted_live_item(
+    State(shared): State<Shared>,
+    Extension(app): Extension<ConnectedApp>,
+    Path((id, guid)): Path<(i64, String)>,
+    body: axum::body::Bytes,
+) -> ApiResult {
+    let body: GrantedBody = app_body(&body)?;
+    granted_change_timed(
+        shared,
+        id,
+        guid,
+        app,
+        body.grant_key,
+        grant::GrantChange::Delete,
     )
     .await
 }

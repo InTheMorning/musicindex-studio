@@ -231,10 +231,6 @@ async fn granted_show(
     )
     .await;
     assert_eq!(draft.status, StatusCode::OK, "{:?}", draft.json);
-    let guid = draft.json["model"]["live_items"][0]["item"]["guid"]
-        .as_str()
-        .unwrap()
-        .to_owned();
     let mut model = draft.json["model"].clone();
     model["live_items"][0]["content_links"] =
         json!([{ "href": "https://example.com/show", "label": "Watch" }]);
@@ -252,14 +248,7 @@ async fn granted_show(
     )
     .await;
     assert_eq!(saved.status, StatusCode::OK, "{:?}", saved.json);
-    let diff = lapi(
-        live,
-        who,
-        "PUT",
-        &format!("{base}/grants/{guid}"),
-        Some(json!({ "app_id": app_id })),
-    )
-    .await;
+    let diff = lapi(live, who, "GET", &format!("{base}/diff"), None).await;
     assert_eq!(diff.status, StatusCode::OK, "{:?}", diff.json);
     let written = lapi(
         live,
@@ -270,6 +259,15 @@ async fn granted_show(
     )
     .await;
     assert_eq!(written.status, StatusCode::OK, "{:?}", written.json);
+    let approved = lapi(
+        live,
+        who,
+        "POST",
+        &format!("{base}/grants"),
+        Some(json!({"app_id":app_id})),
+    )
+    .await;
+    assert_eq!(approved.status, StatusCode::OK, "{:?}", approved.json);
     let grants = lapi(live, who, "GET", &format!("{base}/grants"), None).await;
     (id, root, grants.json[0]["id"].as_i64().unwrap())
 }
@@ -528,11 +526,18 @@ async fn an_app_goes_live_through_the_public_origin_after_the_user_signed_out() 
     .await;
     assert_eq!(out.status, StatusCode::OK);
 
-    let shows = on(&client, Client::shows).await.unwrap();
+    let shows = on(&client, Client::feeds).await.unwrap();
     assert_eq!(shows.len(), 1);
     assert_eq!(shows[0].grant_id, grant);
     let result = on(&client, move |c| {
-        c.set_status(grant, studio_app_client::ShowStatus::Live)
+        c.set_status(
+            grant,
+            &c.live_items(grant)
+                .ok()
+                .and_then(|items| items.first().map(|item| item.guid.clone()))
+                .unwrap_or_else(|| "missing".into()),
+            studio_app_client::ShowStatus::Live,
+        )
     })
     .await
     .unwrap();
@@ -557,9 +562,16 @@ async fn the_app_of_one_user_cannot_see_the_shows_of_another_user() {
     let (one, one_app, _, _) = user_with_app(&live, "one@example.org").await;
     let (_, _, two_client, _) = user_with_app(&live, "two@example.org").await;
     let (_, root, grant) = granted_show(&live, &one, &mut sshd, one_app).await;
-    assert_eq!(on(&two_client, Client::shows).await.unwrap().len(), 0);
+    assert_eq!(on(&two_client, Client::feeds).await.unwrap().len(), 0);
     let result = on(&two_client, move |c| {
-        c.set_status(grant, studio_app_client::ShowStatus::Live)
+        c.set_status(
+            grant,
+            &c.live_items(grant)
+                .ok()
+                .and_then(|items| items.first().map(|item| item.guid.clone()))
+                .unwrap_or_else(|| "missing".into()),
+            studio_app_client::ShowStatus::Live,
+        )
     })
     .await;
     assert!(
@@ -630,7 +642,7 @@ async fn after_an_import_each_app_is_connect_again_and_the_account_has_no_grant(
     add_feed_to(&one.app, "heycitizen@example.org");
     let collection = user_collection(&one.app, "heycitizen@example.org");
     let feed = collection.feeds().unwrap()[0].id;
-    studio_core::grant::record(&collection, feed, "guid-1", app_id, LIVE_ORIGIN, 1).unwrap();
+    studio_core::grant::record(&collection, feed, app_id, LIVE_ORIGIN, 1).unwrap();
     drop(collection);
     let archive = {
         let ticket = lapi(

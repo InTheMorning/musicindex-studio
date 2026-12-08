@@ -34,6 +34,14 @@ impl<T> Entry<T> {
         }
     }
 
+    /// Compare the value and its source without the list position.
+    pub(crate) fn same_content(&self, other: &Self) -> bool
+    where
+        T: PartialEq,
+    {
+        self.value == other.value && self.origin == other.origin
+    }
+
     /// The position of the entry in its list when the core read it. A new
     /// entry has no key.
     #[must_use]

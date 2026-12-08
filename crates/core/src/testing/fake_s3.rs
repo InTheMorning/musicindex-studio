@@ -170,6 +170,14 @@ struct Upload {
     parts: BTreeMap<u32, Part>,
 }
 
+#[derive(Debug, Default, PartialEq, Eq)]
+enum ReadFailure {
+    #[default]
+    Off,
+    AfterPut,
+    Active,
+}
+
 /// What the server keeps and the switches of a test.
 #[derive(Debug, Default)]
 struct State {
@@ -177,6 +185,7 @@ struct State {
     uploads: HashMap<String, Upload>,
     next_upload: u32,
     refuse_all: bool,
+    read_failure: ReadFailure,
     ignore_delete_condition: bool,
     ignore_put_conditions: bool,
 }
@@ -234,6 +243,11 @@ impl FakeS3 {
     /// When true, each request gets 403 `AccessDenied`.
     pub fn refuse_all(&self, refuse: bool) {
         self.with(|state| state.refuse_all = refuse);
+    }
+
+    /// Refuse object reads after the next PUT that completes.
+    pub fn refuse_reads_after_put(&self) {
+        self.with(|state| state.read_failure = ReadFailure::AfterPut);
     }
 
     /// When true, DELETE ignores `If-Match`, as R2 possibly does.
@@ -476,6 +490,9 @@ fn route(bucket: &str, state: &mut State, request: &Request) -> Reply {
             (Some(number), Some(id)) => upload_part(state, request, id, number),
             _ => put(state, request, key),
         },
+        ("GET" | "HEAD", false) if state.read_failure == ReadFailure::Active => {
+            Reply::error(503, "ServiceUnavailable", "The object cannot be read")
+        }
         ("GET" | "HEAD", false) => get(state, request, key),
         ("DELETE", false) => match upload {
             Some(id) => abort(state, id),
@@ -542,6 +559,9 @@ fn put(state: &mut State, request: &Request, key: &str) -> Reply {
             etag: etag.clone(),
         },
     );
+    if state.read_failure == ReadFailure::AfterPut {
+        state.read_failure = ReadFailure::Active;
+    }
     Reply::empty(200).with_etag(&etag)
 }
 

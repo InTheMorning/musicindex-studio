@@ -6,11 +6,15 @@
 //! | --- | --- | --- |
 //! | `POST /app/v1/pair` | [`PairRequest`] | [`WhoAmI`] |
 //! | `GET /app/v1/whoami` | none | [`WhoAmI`] |
-//! | `GET /app/v1/shows` | none | array of [`Show`] |
-//! | `GET /app/v1/shows/{grant_id}/wrapper` | none | [`Wrapper`] |
-//! | `POST /app/v1/shows/{grant_id}/status` | [`StatusRequest`] | [`WriteResult`] |
-//! | `PUT /app/v1/shows/{grant_id}/live-value` | [`LiveValueRequest`] | [`WriteResult`] |
-//! | `DELETE /app/v1/shows/{grant_id}/live-value` | [`GrantKeyRequest`] | [`WriteResult`] |
+//! | `GET /app/v1/feeds` | none | array of [`FeedGrant`] |
+//! | `GET /app/v1/feeds/{grant_id}/wrapper` | none | [`Wrapper`] |
+//! | `GET /app/v1/feeds/{grant_id}/live-items` | none | array of [`LiveItem`] |
+//! | `POST /app/v1/feeds/{grant_id}/live-items` | [`LiveItemFields`] and key | [`Created`] |
+//! | `PATCH /app/v1/feeds/{grant_id}/live-items/{guid}` | [`LiveItemFields`] and key | [`WriteResult`] |
+//! | `POST /app/v1/feeds/{grant_id}/live-items/{guid}/status` | [`StatusRequest`] | [`WriteResult`] |
+//! | `PUT /app/v1/feeds/{grant_id}/live-items/{guid}/live-value` | [`LiveValueRequest`] | [`WriteResult`] |
+//! | `DELETE /app/v1/feeds/{grant_id}/live-items/{guid}/live-value` | [`GrantKeyRequest`] | [`WriteResult`] |
+//! | `DELETE /app/v1/feeds/{grant_id}/live-items/{guid}` | key | [`WriteResult`] |
 //!
 //! An error answer has the body `{"error":{"code":"...","message":"..."}}`.
 
@@ -55,44 +59,47 @@ pub struct LiveValue {
     pub protocol: String,
 }
 
-/// One entry of `GET /app/v1/shows`.
-#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
-pub struct Show {
-    /// The ID of the grant. It is in the path of the other routes.
+/// One feed grant of the connected app.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+pub struct FeedGrant {
+    /// The grant ID for each route.
     pub grant_id: i64,
-    /// The ID of the feed in Studio.
-    #[serde(default)]
+    /// The feed ID in Studio.
     pub feed_id: i64,
     /// The title of the feed.
-    #[serde(default)]
     pub feed_title: Option<String>,
-    /// The `guid` of the live item.
-    #[serde(default)]
-    pub item_guid: String,
-    /// The title of the live item.
-    #[serde(default)]
-    pub title: Option<String>,
-    /// The status of the live item: `pending`, `live` or `ended`.
-    #[serde(default)]
-    pub status: Option<String>,
-    /// The start time of the show, as the feed has it.
-    #[serde(default)]
-    pub start: Option<String>,
-    /// The end time of the show, as the feed has it.
-    #[serde(default)]
-    pub end: Option<String>,
-    /// The live value now in the feed.
-    #[serde(default)]
-    pub live_value: Option<LiveValue>,
-    /// Each live value in the feed sequence.
-    #[serde(default)]
-    pub live_values: Vec<LiveValue>,
-    /// The live value origin that the grant fixes.
-    #[serde(default)]
-    pub live_value_origin: Option<String>,
+    /// The GUID of the feed.
+    pub feed_guid: Option<String>,
+    /// The fixed live value origin.
+    pub live_value_origin: String,
 }
 
-/// Body of `GET /app/v1/shows/{grant_id}/wrapper` (ADR 0110 item 23).
+/// A live item and its permitted fields.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+pub struct LiveItem {
+    /// The permanent item GUID.
+    pub guid: String,
+    /// The current status.
+    pub status: String,
+    /// The editable fields.
+    #[serde(flatten)]
+    pub fields: LiveItemFields,
+    /// Each live value of the item.
+    #[serde(default)]
+    pub live_values: Vec<LiveValue>,
+}
+
+/// The answer to a successful creation.
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+pub struct Created {
+    /// The new UUID v4 GUID.
+    pub guid: String,
+    /// The result of the write.
+    #[serde(flatten)]
+    pub result: WriteResult,
+}
+
+/// Body of `GET /app/v1/feeds/{grant_id}/wrapper` (ADR 0110 item 23).
 #[derive(Debug, Clone, Deserialize)]
 pub struct Wrapper {
     /// The public key of the random sender key, as hexadecimal text.
@@ -101,7 +108,7 @@ pub struct Wrapper {
     pub ciphertext: String,
 }
 
-/// Body of `POST /app/v1/shows/{grant_id}/status`.
+/// Body of `POST /app/v1/feeds/{grant_id}/live-items/{guid}/status`.
 #[derive(Serialize)]
 pub struct StatusRequest<'a> {
     /// `live` or `ended`.
@@ -110,7 +117,7 @@ pub struct StatusRequest<'a> {
     pub grant_key: &'a str,
 }
 
-/// Body of `PUT /app/v1/shows/{grant_id}/live-value`.
+/// Body of `PUT /app/v1/feeds/{grant_id}/live-items/{guid}/live-value`.
 #[derive(Serialize)]
 pub struct LiveValueRequest<'a> {
     /// The address on the live value origin.
@@ -121,7 +128,7 @@ pub struct LiveValueRequest<'a> {
     pub grant_key: &'a str,
 }
 
-/// Body of `DELETE /app/v1/shows/{grant_id}/live-value`.
+/// Body of `DELETE /app/v1/feeds/{grant_id}/live-items/{guid}/live-value`.
 #[derive(Serialize)]
 pub struct GrantKeyRequest<'a> {
     /// The protocol to remove. With none, remove each live value.
@@ -158,4 +165,87 @@ pub(crate) struct ErrorBody {
 #[derive(Deserialize)]
 pub(crate) struct ErrorDetail {
     pub code: String,
+    #[serde(default)]
+    pub details: Option<serde_json::Value>,
+}
+
+/// The fields that a feed grant permits (ADR 0328 item 6).
+#[derive(Debug, Clone, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct LiveItemFields {
+    /// The title.
+    pub title: Option<String>,
+    /// The description.
+    pub description: Option<String>,
+    /// The image address.
+    pub image: Option<String>,
+    /// The start time with its time zone.
+    pub start: Option<String>,
+    /// The end time with its time zone.
+    pub end: Option<String>,
+    /// The stream enclosure.
+    pub enclosure: Option<LiveEnclosure>,
+    /// The content link.
+    pub content_link: Option<LiveContentLink>,
+    /// The item payment block.
+    pub value: Option<LiveItemValue>,
+}
+
+/// The stream of a live item.
+#[derive(Debug, Clone, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LiveEnclosure {
+    /// The stream address.
+    pub url: Option<String>,
+    /// The media type.
+    #[serde(rename = "type")]
+    pub media_type: Option<String>,
+    /// The length in bytes.
+    pub length: Option<String>,
+}
+
+/// A link to the live show page.
+#[derive(Debug, Clone, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LiveContentLink {
+    /// The page address.
+    pub url: Option<String>,
+    /// The link text.
+    pub text: Option<String>,
+}
+
+/// The payment block of a live item.
+#[derive(Debug, Clone, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LiveItemValue {
+    /// The payment type.
+    #[serde(rename = "type")]
+    pub value_type: Option<String>,
+    /// The payment method.
+    pub method: Option<String>,
+    /// The suggested amount.
+    pub suggested: Option<String>,
+    /// The payment recipients.
+    #[serde(default)]
+    pub recipients: Vec<LiveRecipient>,
+}
+
+/// One payment recipient.
+#[derive(Debug, Clone, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LiveRecipient {
+    /// The recipient name.
+    pub name: Option<String>,
+    /// The recipient type.
+    #[serde(rename = "type")]
+    pub recipient_type: Option<String>,
+    /// The payment address.
+    pub address: Option<String>,
+    /// The share of the payment.
+    pub split: Option<String>,
+    /// Whether the recipient takes a fee.
+    pub fee: Option<String>,
+    /// The custom record key.
+    pub custom_key: Option<String>,
+    /// The custom record value.
+    pub custom_value: Option<String>,
 }

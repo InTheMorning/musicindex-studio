@@ -763,7 +763,7 @@ fn fill_copy(source: &Path, target: &Path) -> Result<(), CollectionsError> {
     Ok(())
 }
 
-/// Remove the connected apps and the show grants of a copy (ADR 0149 item 10).
+/// Remove the connected apps and the grants of a copy (ADR 0149 item 10).
 fn clear_apps(path: &Path) -> Result<(), CollectionsError> {
     let fail = |e: rusqlite::Error| CollectionsError::io(path, &e);
     let db = rusqlite::Connection::open(path).map_err(fail)?;
@@ -772,6 +772,7 @@ fn clear_apps(path: &Path) -> Result<(), CollectionsError> {
         "grant_writes",
         "draft_grants",
         "show_grants",
+        "feed_grants",
         "connected_apps",
     ] {
         if table_exists(&db, table).map_err(fail)? {
@@ -1041,7 +1042,7 @@ mod tests {
             .unwrap();
         drop(db);
         let raw = rusqlite::Connection::open(main.join(DATABASE)).unwrap();
-        for table in ["connected_apps", "announcements"] {
+        for table in ["connected_apps", "feed_grants", "announcements"] {
             let columns: Vec<(String, String)> = raw
                 .prepare(&format!("PRAGMA table_info({table})"))
                 .unwrap()
@@ -1092,7 +1093,12 @@ mod tests {
         assert!(!copy.join("grants").exists(), "ADR 0149 item 10");
         assert!(!copy.join(LOCK_FILE).exists());
         let raw = rusqlite::Connection::open(copy.join(DATABASE)).unwrap();
-        for table in ["connected_apps", "show_grants", "announcements"] {
+        for table in [
+            "connected_apps",
+            "show_grants",
+            "feed_grants",
+            "announcements",
+        ] {
             let count: i64 = raw
                 .query_row(&format!("SELECT COUNT(*) FROM {table}"), [], |r| r.get(0))
                 .unwrap();

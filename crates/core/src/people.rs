@@ -4081,6 +4081,7 @@ const FEED_DELETE_TABLES: &[(&str, &str)] = &[
     ("signing_plans", "feed_id"),
     ("announcements", "feed_id"),
     ("show_grants", "feed_id"),
+    ("feed_grants", "feed_id"),
     ("grant_writes", "grant_id"),
     ("change_set_feeds", "feed_id"),
     ("change_set_kept_levels", "upper_id"),
@@ -4122,7 +4123,9 @@ fn delete_snapshot(
         }
         let predicate = match *table {
             "downloads" => "library_file_id IN (SELECT id FROM library_files WHERE feed_id = ?1)",
-            "grant_writes" => "grant_id IN (SELECT id FROM show_grants WHERE feed_id = ?1)",
+            "grant_writes" => {
+                "grant_id IN (SELECT id FROM show_grants WHERE feed_id = ?1) OR feed_grant_id IN (SELECT id FROM feed_grants WHERE feed_id = ?1)"
+            }
             "kept_levels" | "change_set_kept_levels" | "catalog_step_kept_levels" => {
                 "upper_id = ?1 OR lower_id = ?1"
             }
@@ -4277,6 +4280,10 @@ pub fn remove_feed(collection: &Collection, id: FeedId) -> Result<(), Collection
     let pending = feed_has_pending_removal(collection, id)?;
     let cleanup = release_link_cleanup(collection, id)?;
     let tx = collection.db().unchecked_transaction()?;
+    tx.execute(
+        "UPDATE feed_grants SET ended_at = unixepoch(), end_cause = 'feed_removed' WHERE feed_id = ?1 AND ended_at IS NULL",
+        [id.0],
+    )?;
     let mut snapshot = delete_snapshot(&tx, FEED_DELETE_TABLES, id.0)?;
     if snapshot["feeds"]["rows"]
         .as_array()

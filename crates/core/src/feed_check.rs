@@ -1159,6 +1159,28 @@ fn normalize(url: &str) -> Option<String> {
     Some(out)
 }
 
+/// Check an item value block with the release recipient checks.
+#[must_use]
+pub fn value_problem(block: &crate::feed::ValueBlock) -> Option<String> {
+    let feed = Feed {
+        medium: Some("music".into()),
+        values: vec![crate::feed::Entry::new(block.clone())],
+        ..Feed::default()
+    };
+    let mut findings = Vec::new();
+    check_recipient_types(&feed, &mut findings);
+    check_release(&feed, &mut findings);
+    findings
+        .into_iter()
+        .find(|f| {
+            matches!(
+                f.kind,
+                FindingKind::WrongAddressType | FindingKind::NoRecipient
+            )
+        })
+        .map(|finding| finding.reason)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

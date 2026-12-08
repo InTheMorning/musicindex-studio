@@ -78,6 +78,14 @@ pub enum PipelineErrorKind {
     /// does not agree with the stream address, or a bad status (ADR 0303
     /// item 4, ADR 0161).
     BadLiveItem,
+    /// The feed has no such live item.
+    NoItem,
+    /// A live item cannot be deleted while live.
+    ItemLive,
+    /// The feed has twenty pending live items.
+    TooManyPending,
+    /// A granted live item field is invalid.
+    LiveItemInvalid,
     /// A live value has a long address or protocol, or a control character
     /// (task 072d).
     InvalidLiveValue,
@@ -125,7 +133,7 @@ pub enum PipelineErrorKind {
     /// The signing plan of the feed is missing, or it expired. The user
     /// must review the diff again (ADR 0050 item 12).
     PlanExpired,
-    /// The live item has no show grant, or its grant ended (ADR 0303
+    /// The live item has no feed grant, or its grant ended (ADR 0303
     /// item 14).
     GrantNotActive,
     /// The feed has a draft with a change that the user can approve, so a
@@ -146,9 +154,6 @@ pub enum PipelineErrorKind {
     /// The stream of a live item is not live, so a change to `live` is
     /// refused (ADR 0162 items 6 and 7).
     StreamNotLive,
-    /// A show grant of the draft names an app that is not active now, so
-    /// the write would drop the grant with no message (ADR 0110 item 19).
-    AppNotActive,
     /// A link of the draft is not correct, so stage 1 refuses the write.
     /// [`PipelineError::bad_move_link`] gives the condition and each hop
     /// (ADR 0126 items 9 and 10).
@@ -166,6 +171,7 @@ pub struct PipelineError {
     /// Boxed so that the error stays small.
     bad_fields: Option<Box<BadFields>>,
     blocked_feeds: Option<Box<[BlockedChangeSetFeed]>>,
+    live_field: Option<Box<str>>,
 }
 
 /// A feed with unwritten changes in a different change set.
@@ -249,6 +255,7 @@ impl PipelineError {
             conflict_times: None,
             bad_fields: None,
             blocked_feeds: None,
+            live_field: None,
         }
     }
 
@@ -285,6 +292,7 @@ impl PipelineError {
             conflict_times: None,
             bad_fields: None,
             blocked_feeds: None,
+            live_field: None,
         }
     }
 
@@ -298,6 +306,18 @@ impl PipelineError {
     #[must_use]
     pub fn blocked_feeds(&self) -> &[BlockedChangeSetFeed] {
         self.blocked_feeds.as_deref().unwrap_or_default()
+    }
+
+    fn invalid_live(field: impl Into<String>, message: impl Into<String>) -> Self {
+        let mut error = Self::new(PipelineErrorKind::LiveItemInvalid, message);
+        error.live_field = Some(field.into().into_boxed_str());
+        error
+    }
+
+    /// The field of a live item validation error.
+    #[must_use]
+    pub fn live_field(&self) -> Option<&str> {
+        self.live_field.as_deref()
     }
 
     /// The kind of the error.
@@ -780,8 +800,7 @@ pub fn draft_edited(collection: &Collection, id: FeedId) -> Result<bool, Pipelin
         || draft.draft_xml != draft.base_xml
         || collection.draft_feed_move(id)?.is_some()
         || !collection.draft_operations(id)?.is_empty()
-        || !collection.draft_files(id)?.is_empty()
-        || !collection.draft_grants(id)?.is_empty())
+        || !collection.draft_files(id)?.is_empty())
 }
 
 /// Read a feed that has no connector from its public address, and keep its
@@ -3326,9 +3345,14 @@ fn diff_planned(
 ) -> Result<Diff, PipelineError> {
     ensure_manual_self_link(collection, id)?;
     let feed_row = collection.feed(id)?;
-    let draft = one_cover(current_draft(collection, id)?)?;
+    let draft = current_draft(collection, id)?;
+    let draft = if granted { draft } else { one_cover(draft)? };
     let feed = Feed::read(&Document::parse_bytes(&draft.draft_xml)?)?;
-    let (operations, blocked) = host_operations(collection, library, hosts, &feed_row, &feed)?;
+    let (operations, blocked) = if granted {
+        (Vec::new(), Vec::new())
+    } else {
+        host_operations(collection, library, hosts, &feed_row, &feed)?
+    };
     let feed_move = feed_move(collection, hosts, &feed_row)?;
     let mut extra = operation_bytes(collection, hosts, &operations)?;
     extra.extend(feed_move_bytes(feed_move.as_ref()));
@@ -3342,8 +3366,7 @@ fn diff_planned(
         granted,
     )?;
     extra.extend(announce_bytes(&announcements, announce_skip));
-    let grants = draft_grant_list(collection, id, &feed)?;
-    extra.extend(grant_bytes(&grant_apps(collection, id, &grants)?));
+    let grants = Vec::new();
     let files = upload_files(collection, &operations)?;
     let diff_id = diff_id(&draft, &extra);
     let changes = host_changes(
@@ -3876,99 +3899,6 @@ fn announce_bytes(planned: &[PlannedAnnouncement], skip: Option<AnnounceSkip>) -
     if let Some(skip) = skip {
         bytes.push(0);
         bytes.extend_from_slice(skip.as_str().as_bytes());
-    }
-    bytes
-}
-
-/// The `guid` of each live item of `feed` that gets a show grant at the
-/// write: each grant of the draft for a `pending` live item of `feed`, in
-/// the sequence of the live items (ADR 0303 item 46). [`diff_at`] and
-/// [`write_draft_signed`] both call this function.
-///
-/// # Errors
-///
-/// Gives a [`PipelineError`] when the collection fails.
-fn draft_grant_list(
-    collection: &Collection,
-    id: FeedId,
-    feed: &Feed,
-) -> Result<Vec<String>, PipelineError> {
-    let asked: HashSet<String> = collection.draft_grants(id)?.into_iter().collect();
-    let mut grants: Vec<String> = Vec::new();
-    for entry in &feed.live_items {
-        let Some(guid) = entry.value.item.guid.as_deref() else {
-            continue;
-        };
-        if asked.contains(guid)
-            && grant::is_pending_live_item(feed, guid)
-            && !grants.iter().any(|g| g == guid)
-        {
-            grants.push(guid.to_owned());
-        }
-    }
-    Ok(grants)
-}
-
-/// The app that each grant of `grants` names (ADR 0110 item 19).
-///
-/// # Errors
-///
-/// Gives a [`PipelineError`] when the collection fails.
-fn grant_apps(
-    collection: &Collection,
-    id: FeedId,
-    grants: &[String],
-) -> Result<Vec<(String, Option<i64>)>, PipelineError> {
-    grants
-        .iter()
-        .map(|guid| Ok((guid.clone(), collection.draft_grant_app(id, guid)?)))
-        .collect()
-}
-
-/// Give [`PipelineErrorKind::AppNotActive`] when an app of `grants` is not
-/// active now, or has no live value origin (ADR 0110 items 19 and 25).
-///
-/// # Errors
-///
-/// Gives a [`PipelineError`] when the collection fails or an app is not
-/// active.
-fn ensure_grant_apps_active(
-    collection: &Collection,
-    grants: &[(String, Option<i64>)],
-) -> Result<(), PipelineError> {
-    for (guid, app_id) in grants {
-        let active = match app_id {
-            Some(app_id) => crate::apps::app(collection, *app_id)?.is_some_and(|app| {
-                app.state == crate::apps::AppState::Active && app.live_value_origin.is_some()
-            }),
-            None => false,
-        };
-        if !active {
-            return Err(PipelineError::new(
-                PipelineErrorKind::AppNotActive,
-                format!(
-                    "ADR 0110 item 19: the show grant of {guid} names an app that is not active. Select an active app for the grant, or remove the grant"
-                ),
-            ));
-        }
-    }
-    Ok(())
-}
-
-/// The bytes that [`diff_id`] adds for the show grants, in the form of
-/// [`announce_bytes`]. A change of a grant of the draft, or of its app, after
-/// the diff changes the ID (ADR 0303 item 46, ADR 0110 item 19).
-fn grant_bytes(grants: &[(String, Option<i64>)]) -> Vec<u8> {
-    let mut bytes = Vec::new();
-    bytes.push(0);
-    bytes.extend_from_slice(b"grants");
-    for (guid, app_id) in grants {
-        bytes.push(0);
-        bytes.extend_from_slice(guid.as_bytes());
-        bytes.push(0);
-        if let Some(app_id) = app_id {
-            bytes.extend_from_slice(app_id.to_string().as_bytes());
-        }
     }
     bytes
 }
@@ -5701,7 +5631,12 @@ fn write_draft_signed_inner(
         target
     };
     let connector = hosts.get(connector_id)?;
-    let draft = one_cover(current_draft(collection, id)?)?;
+    let draft = current_draft(collection, id)?;
+    let draft = if matches!(links, LinkCheck::GrantedWrite) {
+        draft
+    } else {
+        one_cover(draft)?
+    };
     let feed = Feed::read(&Document::parse_bytes(&draft.draft_xml)?)?;
     let guid_change = guid_change_of(
         row.known_guid.as_deref(),
@@ -5730,7 +5665,11 @@ fn write_draft_signed_inner(
             ));
         }
     }
-    let (operations, _blocked) = host_operations(collection, library, hosts, &row, &feed)?;
+    let (operations, _blocked) = if matches!(links, LinkCheck::GrantedWrite) {
+        (Vec::new(), Vec::new())
+    } else {
+        host_operations(collection, library, hosts, &row, &feed)?
+    };
     let feed_move = feed_move(collection, hosts, &row)?;
     let deleting_feed = collection.has_draft_feed_delete(id)?;
     if deleting_feed {
@@ -5756,14 +5695,6 @@ fn write_draft_signed_inner(
         granted,
     )?;
     extra.extend(announce_bytes(&announcements, announce_skip));
-    let grants = draft_grant_list(collection, id, &feed)?;
-    // The apps of the grants are read now. The draft goes out later in this
-    // function, and its grants go with it.
-    let grant_apps = grant_apps(collection, id, &grants)?;
-    extra.extend(grant_bytes(&grant_apps));
-    // ADR 0110 item 19: a grant needs an active app. No grant is dropped
-    // with no message.
-    ensure_grant_apps_active(collection, &grant_apps)?;
     if &diff_id(&draft, &extra) != approved {
         return Err(PipelineError::new(
             PipelineErrorKind::DiffNotApproved,
@@ -5860,6 +5791,10 @@ fn write_draft_signed_inner(
         .filter(|p| p.level == crate::live::LiveProblemLevel::Refusal)
         .collect();
     if !live_refusals.is_empty() {
+        if granted {
+            let problem = &live_refusals[0];
+            return Err(PipelineError::invalid_live(&problem.field, &problem.text));
+        }
         let texts: Vec<String> = live_refusals
             .iter()
             .map(|p| format!("{} ({})", p.text, p.guid))
@@ -5874,6 +5809,9 @@ fn write_draft_signed_inner(
             .into_iter()
             .find(|problem| problem.level == crate::live::LiveProblemLevel::Refusal)
     {
+        if granted {
+            return Err(PipelineError::invalid_live(problem.field, problem.text));
+        }
         return Err(PipelineError::new(
             PipelineErrorKind::BadLiveItem,
             problem.text,
@@ -6141,8 +6079,20 @@ fn write_draft_signed_inner(
         collection.remove_feed_host_delete(id)?;
     }
 
-    // Step 5: the draft, its host operations, its feed move and its
-    // grants go out.
+    if deleting_feed || feed.hidden() {
+        for grant in grant::grants(collection, id)?
+            .into_iter()
+            .filter(|g| g.ended_at.is_none())
+        {
+            grant::end(
+                collection,
+                grant.id,
+                i64::try_from(now).unwrap_or(i64::MAX),
+                "feed_retired",
+            )?;
+        }
+    }
+    // Remove the completed draft and its plans.
     collection.remove_draft_operations(id)?;
     collection.remove_draft_feed_move(id)?;
     collection.remove_draft_feed_delete(id)?;
@@ -6153,7 +6103,6 @@ fn write_draft_signed_inner(
     // each grant whose live item is not in the written feed, or has the
     // status `ended` (ADR 0303 item 49). This occurs before the scans, so
     // that a failed scan does not lose the record.
-    record_grants(collection, id, &feed, &grant_apps, now)?;
 
     // Step 6: the feed is written, and each step on a host passed. The
     // announcements go into the queue before the scans, so that a failed
@@ -6242,14 +6191,13 @@ fn remove_sent_assets(
     let _ = crate::assets::remove_hosted(collection, library, Some(&sent), &find);
 }
 
-/// Write one change that a show grant covers, with no diff that the user
+/// Write one change that a feed grant covers, with no diff that the user
 /// examines (ADR 0303 items 50 and 51). `now` is the time in seconds since
 /// the Unix epoch.
 ///
 /// The steps are:
 ///
-/// 1. The grant of the live item must be active at `now`, with the feed
-///    that the host gives now.
+/// 1. The feed grant must be active. Studio reads the hosted file.
 /// 2. A draft of the user with no change goes out. A draft with a change
 ///    stops the write, and it does not change.
 /// 3. Studio makes a draft from the hosted file, and applies `change` to
@@ -6261,8 +6209,7 @@ fn remove_sent_assets(
 /// 5. Studio makes the diff and writes it through [`write_draft_signed`],
 ///    with the ID of that diff. The snapshot, the conflict check and the
 ///    announcements are the same as for each write.
-/// 6. Studio records the granted write. After [`GrantChange::End`], the
-///    grant ends.
+/// 6. Studio records the granted write and its live item GUID.
 ///
 /// After step 3, each error removes the draft of step 3 and its signing
 /// plan. Thus the feed keeps no draft that the user did not make.
@@ -6286,7 +6233,7 @@ pub fn write_granted(
     library: &Library,
     addresses: &dyn AddressCheck,
     streams: &dyn crate::stream::StreamCheck,
-    feed_id: FeedId,
+    grant_id: i64,
     item_guid: &str,
     change: &GrantChange,
     app_name: &str,
@@ -6298,40 +6245,49 @@ pub fn write_granted(
     let written_at = i64::try_from(now).unwrap_or(i64::MAX);
     // ADR 0110 item 26: the live value check is in the core. It runs
     // before the host read, with the origin that the grant keeps.
-    let value_check = check_granted_change(collection, feed_id, item_guid, change);
-    let version = match value_check.and_then(|()| {
-        write_granted_with(
-            collection,
-            hosts,
-            library,
-            addresses,
-            Some(&streams),
-            feed_id,
-            item_guid,
-            apply,
-            checked,
-            now,
-        )
-    }) {
-        Ok(version) => version,
-        Err(error) => {
-            // ADR 0110 item 43: a refused write adds its cause to the list.
-            if let Some(cause) = refusal_of(error.kind())
-                && let Some(grant) = grant::grant_for(collection, feed_id, item_guid)?
-            {
-                grant::add_refusal(collection, grant.id, app_name, change, cause, written_at)?;
+    let value_check = check_granted_change(collection, grant_id, change);
+    let version =
+        match value_check.and_then(|()| {
+            write_granted_with(
+                collection,
+                hosts,
+                library,
+                addresses,
+                Some(&streams),
+                grant_id,
+                item_guid,
+                apply,
+                checked,
+                now,
+            )
+        }) {
+            Ok(version) => version,
+            Err(error) => {
+                // ADR 0110 item 43: a refused write adds its cause to the list.
+                if let Some(grant) = grant::grant(collection, grant_id)? {
+                    grant::add_record(
+                        collection,
+                        grant.id,
+                        item_guid,
+                        app_name,
+                        change,
+                        Some(refusal_of(error.kind()).map_or_else(
+                            || granted_error_code(error.kind()),
+                            grant::Refusal::as_str,
+                        )),
+                        written_at,
+                    )?;
+                }
+                return Err(error);
             }
-            return Err(error);
-        }
-    };
-    let grant = grant::grant_for(collection, feed_id, item_guid)?.ok_or_else(|| {
+        };
+    let grant = grant::grant(collection, grant_id)?.ok_or_else(|| {
         PipelineError::new(PipelineErrorKind::GrantNotActive, "the grant is not there")
     })?;
     // Step 6: the record of the granted write (ADR 0303 item 52).
-    grant::add_write(collection, grant.id, app_name, change, written_at)?;
-    if *change == GrantChange::End {
-        grant::end(collection, grant.id, written_at)?;
-    }
+    grant::add_record(
+        collection, grant.id, item_guid, app_name, change, None, written_at,
+    )?;
     Ok(version)
 }
 
@@ -6352,13 +6308,13 @@ pub fn write_granted_edit(
     hosts: &Hosts,
     library: &Library,
     addresses: &dyn AddressCheck,
-    feed_id: FeedId,
+    grant_id: i64,
     item_guid: &str,
     edit: impl FnOnce(&mut Feed) -> Result<(), PipelineError>,
     now: u64,
 ) -> Result<Version, PipelineError> {
     write_granted_with(
-        collection, hosts, library, addresses, None, feed_id, item_guid, edit, None, now,
+        collection, hosts, library, addresses, None, grant_id, item_guid, edit, None, now,
     )
 }
 
@@ -6373,21 +6329,20 @@ pub fn write_granted_edit(
 /// [`live::check_granted_live_value`] refuses.
 fn check_granted_change(
     collection: &Collection,
-    feed_id: FeedId,
-    item_guid: &str,
+    grant_id: i64,
     change: &GrantChange,
 ) -> Result<(), PipelineError> {
     let GrantChange::SetLiveValue { uri, protocol } = change else {
         return Ok(());
     };
-    let Some(grant) = grant::grant_for(collection, feed_id, item_guid)? else {
+    let Some(grant) = grant::grant(collection, grant_id)? else {
         return Ok(());
     };
     if grant.ended_at.is_some() {
         return Ok(());
     }
     // A grant with no origin has no address that it permits.
-    let origin = grant.live_value_origin.as_deref().unwrap_or_default();
+    let origin = &grant.live_value_origin;
     live::check_granted_live_value(uri, protocol, origin)
         .map_err(|e| PipelineError::new(PipelineErrorKind::InvalidLiveValue, e.to_string()))
 }
@@ -6406,6 +6361,11 @@ fn apply_grant_change(
     streams: &dyn crate::stream::StreamCheck,
     now: u64,
 ) -> Result<(), PipelineError> {
+    match change {
+        GrantChange::Create(fields) => return create_granted_item(feed, item_guid, fields),
+        GrantChange::Delete => return delete_granted_item(feed, item_guid),
+        _ => {}
+    }
     let live_item = feed
         .live_items
         .iter_mut()
@@ -6413,14 +6373,31 @@ fn apply_grant_change(
         .find(|live| live.item.guid.as_deref() == Some(item_guid))
         .ok_or_else(|| {
             PipelineError::new(
-                PipelineErrorKind::GrantNotActive,
+                PipelineErrorKind::NoItem,
                 format!("the hosted feed has no live item {item_guid}"),
             )
         })?;
+    if live_item.status.as_deref() == Some("ended") {
+        return Err(PipelineError::new(
+            PipelineErrorKind::BadStatus,
+            "an ended live item cannot change",
+        ));
+    }
     let bad_status = |error: live::LiveError| {
         PipelineError::new(PipelineErrorKind::BadStatus, error.to_string())
     };
     match change {
+        GrantChange::Create(_) | GrantChange::Delete => {
+            unreachable!("handled before the item borrow")
+        }
+        GrantChange::InvalidStatus => Err(PipelineError::new(
+            PipelineErrorKind::BadStatus,
+            "the status must be live or ended",
+        )),
+        GrantChange::Change(fields) => {
+            fields.apply(live_item);
+            Ok(())
+        }
         GrantChange::GoLive => {
             live::set_status(
                 live_item,
@@ -6428,6 +6405,14 @@ fn apply_grant_change(
                 i64::try_from(now).unwrap_or(i64::MAX),
             )
             .map_err(bad_status)?;
+            if let Some(problem) = live::problems(feed)
+                .into_iter()
+                .find(|p| p.level == live::LiveProblemLevel::Refusal)
+            {
+                return Err(PipelineError::invalid_live(problem.field, problem.text));
+            }
+            let live_item = grant::live_item(feed, item_guid)
+                .expect("the live item was found before its status changed");
             // ADR 0162 item 7: a granted change to `live` gets the check of
             // the stream, and the same refusal as the change of the user.
             let url = live_item
@@ -6448,7 +6433,7 @@ fn apply_grant_change(
                 .unwrap_or_default();
             match stream_check_problem(&status, media_type) {
                 Some((crate::live::LiveProblemLevel::Refusal, text, _, _)) => {
-                    Err(PipelineError::new(PipelineErrorKind::BadLiveItem, text))
+                    Err(PipelineError::invalid_live("stream", text))
                 }
                 _ => Ok(()),
             }
@@ -6477,6 +6462,57 @@ fn apply_grant_change(
     }
 }
 
+fn create_granted_item(
+    feed: &mut Feed,
+    item_guid: &str,
+    fields: &live::LiveItemFields,
+) -> Result<(), PipelineError> {
+    if feed
+        .live_items
+        .iter()
+        .filter(|e| e.status.as_deref().and_then(LiveStatus::parse) == Some(LiveStatus::Pending))
+        .count()
+        >= 20
+    {
+        return Err(PipelineError::new(
+            PipelineErrorKind::TooManyPending,
+            "the feed has twenty pending live items",
+        ));
+    }
+    let mut live = live::new_live_item("", "");
+    live.item.guid = Some(item_guid.to_owned());
+    fields.apply(&mut live);
+    feed.live_items.push(crate::feed::Entry::new(live));
+    Ok(())
+}
+
+fn delete_granted_item(feed: &mut Feed, item_guid: &str) -> Result<(), PipelineError> {
+    let index = feed
+        .live_items
+        .iter()
+        .position(|e| e.item.guid.as_deref() == Some(item_guid))
+        .ok_or_else(|| {
+            PipelineError::new(PipelineErrorKind::NoItem, "the feed has no such live item")
+        })?;
+    match feed.live_items[index].status.as_deref() {
+        Some("live") => {
+            return Err(PipelineError::new(
+                PipelineErrorKind::ItemLive,
+                "end the live item before its deletion",
+            ));
+        }
+        Some("pending" | "ended") => {}
+        _ => {
+            return Err(PipelineError::new(
+                PipelineErrorKind::BadStatus,
+                "the live item has an invalid status",
+            ));
+        }
+    }
+    feed.live_items.remove(index);
+    Ok(())
+}
+
 /// The cause of a refused granted write, from the error of the write
 /// (ADR 0110 item 43). An error with no cause in the list gives `None`.
 fn refusal_of(kind: PipelineErrorKind) -> Option<grant::Refusal> {
@@ -6500,7 +6536,7 @@ fn write_granted_with(
     library: &Library,
     addresses: &dyn AddressCheck,
     streams: Option<&dyn crate::stream::StreamCheck>,
-    feed_id: FeedId,
+    grant_id: i64,
     item_guid: &str,
     edit: impl FnOnce(&mut Feed) -> Result<(), PipelineError>,
     checked: Option<CheckedTime>,
@@ -6514,11 +6550,12 @@ fn write_granted_with(
     };
     // Step 1: the grant must be active. A grant that ended needs no read
     // of the host.
-    if grant::grant_for(collection, feed_id, item_guid)?
-        .is_none_or(|grant| grant.ended_at.is_some())
-    {
+    if grant::grant(collection, grant_id)?.is_none_or(|grant| grant.ended_at.is_some()) {
         return Err(not_active());
     }
+    let feed_id = grant::grant(collection, grant_id)?
+        .ok_or_else(not_active)?
+        .feed_id;
     let row = collection.feed(feed_id)?;
     let (connector_id, path) = writable(&row)?;
     let hosted = hosts
@@ -6527,13 +6564,10 @@ fn write_granted_with(
         .ok_or_else(not_active)?;
     let hosted_doc = Document::parse_bytes(&hosted.bytes)?;
     let hosted_feed = Feed::read(&hosted_doc)?;
-    if grant::active(collection, feed_id, item_guid, &hosted_feed, now)?.is_none() {
-        return Err(not_active());
-    }
 
     // Step 2: a draft of the user never goes to a host through a grant.
     if let Some(draft) = collection.draft(feed_id)? {
-        if user_draft_has_change(collection, feed_id, &draft, &hosted.bytes)? {
+        if user_draft_has_change(collection, feed_id, &draft)? {
             return Err(PipelineError::new(
                 PipelineErrorKind::DraftOpen,
                 "the feed has a draft with changes; write or discard the draft first",
@@ -6554,6 +6588,7 @@ fn write_granted_with(
         let mut doc = hosted_doc.clone();
         let mut changed = hosted_feed.clone();
         edit(&mut changed)?;
+        validate_granted_item(&changed, item_guid)?;
         // The new date is the one change outside the live item that the
         // grant covers. With no checked time, or a base date that stays,
         // the date does not change (ADR 0127 item 21).
@@ -6581,7 +6616,7 @@ fn write_granted_with(
         let not_covered = || {
             PipelineError::new(
                 PipelineErrorKind::NotCovered,
-                "the change is not one that the show grant covers",
+                "the change is not one that the feed grant covers",
             )
         };
         if !grant::covered(
@@ -6624,9 +6659,25 @@ fn write_granted_with(
     result
 }
 
-/// True when the draft of the user has a change that the user can
-/// approve: different bytes than the hosted file, a host operation, a feed
-/// move, or a show grant for a `pending` live item of the draft.
+fn validate_granted_item(changed: &Feed, item_guid: &str) -> Result<(), PipelineError> {
+    if let Some(problem) = live::problems(changed)
+        .into_iter()
+        .find(|p| p.guid == item_guid && p.level == live::LiveProblemLevel::Refusal)
+    {
+        return Err(PipelineError::invalid_live(problem.field, problem.text));
+    }
+    if let Some(item) = grant::live_item(changed, item_guid) {
+        for block in &item.item.values {
+            if let Some(problem) = crate::feed_check::value_problem(&block.value) {
+                return Err(PipelineError::invalid_live("value", problem));
+            }
+        }
+    }
+    Ok(())
+}
+
+/// The draft needs user approval when its bytes change or it has a host
+/// operation, feed move or feed delete.
 ///
 /// # Errors
 ///
@@ -6635,20 +6686,18 @@ fn user_draft_has_change(
     collection: &Collection,
     id: FeedId,
     draft: &DraftRow,
-    hosted: &[u8],
 ) -> Result<bool, PipelineError> {
-    if draft.draft_xml != hosted
+    if draft.draft_xml != draft.base_xml
+        || collection.has_draft_feed_delete(id)?
         || !collection.draft_operations(id)?.is_empty()
         || collection.draft_feed_move(id)?.is_some()
     {
         return Ok(true);
     }
-    // The bytes are the bytes of the hosted file, so they are a feed.
-    let feed = Feed::read(&Document::parse_bytes(&draft.draft_xml)?)?;
-    Ok(!draft_grant_list(collection, id, &feed)?.is_empty())
+    Ok(false)
 }
 
-/// The state of a feed whose active show grant a draft with changes blocks
+/// The state of a feed whose active feed grant a draft with changes blocks
 /// (ADR 0110 item 42). The UI shows a notice with these values and keeps no
 /// copy of the rule of ADR 0303 item 51.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
@@ -6666,7 +6715,7 @@ pub struct GrantBlock {
 }
 
 /// The state `grant_blocked_by_draft` of a feed (ADR 0110 item 42): an
-/// active show grant exists and the feed has a draft with changes. `hosted`
+/// active feed grant exists and the feed has a draft with changes. `hosted`
 /// is the feed file that the host gives now, and `now` is the time in
 /// seconds since the Unix epoch. Gives `None` when no active grant is
 /// blocked.
@@ -6678,88 +6727,30 @@ pub struct GrantBlock {
 pub fn grant_blocked_by_draft(
     collection: &Collection,
     id: FeedId,
-    hosted: &[u8],
-    now: u64,
+    _hosted: &[u8],
+    _now: u64,
 ) -> Result<Option<GrantBlock>, PipelineError> {
     let open: Vec<_> = grant::grants(collection, id)?
         .into_iter()
         .filter(|show| show.ended_at.is_none())
         .collect();
-    if open.is_empty() {
-        return Ok(None);
-    }
-    let hosted_feed = Feed::read(&Document::parse_bytes(hosted)?)?;
-    let mut blocked = None;
-    for show in open {
-        if grant::active(collection, id, &show.item_guid, &hosted_feed, now)?.is_some() {
-            blocked = Some(show);
-            break;
-        }
-    }
-    let Some(show) = blocked else {
+    let Some(show) = open.into_iter().next() else {
         return Ok(None);
     };
     let Some(draft) = collection.draft(id)? else {
         return Ok(None);
     };
-    if !user_draft_has_change(collection, id, &draft, hosted)? {
+    if !user_draft_has_change(collection, id, &draft)? {
         return Ok(None);
     }
-    let live = grant::live_item(&hosted_feed, &show.item_guid);
-    let app_name = match show.app_id {
-        Some(app_id) => crate::apps::app(collection, app_id)?.map(|app| app.name),
-        None => None,
-    };
+    let app_name = crate::apps::app(collection, show.app_id)?.map(|app| app.name);
     Ok(Some(GrantBlock {
         state: "grant_blocked_by_draft",
         grant_id: show.id,
         app_name: app_name.unwrap_or_default(),
-        show_title: live.and_then(|live| live.item.title.clone()),
-        start: live.and_then(|live| live.start.clone()),
+        show_title: None,
+        start: None,
     }))
-}
-
-/// Record the grants of a write, and end each grant that the written feed
-/// ends (ADR 0303 items 47 and 49). Each grant names its app and keeps the
-/// live value origin of that app at the approval (ADR 0110 items 19 and
-/// 25). The write refused a grant whose app is not active before it ran.
-///
-/// # Errors
-///
-/// Gives a [`PipelineError`] when the collection fails.
-fn record_grants(
-    collection: &Collection,
-    id: FeedId,
-    written: &Feed,
-    grants: &[(String, Option<i64>)],
-    now: u64,
-) -> Result<(), PipelineError> {
-    let now = i64::try_from(now).unwrap_or(i64::MAX);
-    for (guid, app_id) in grants {
-        // `ensure_grant_apps_active` examined each app before the write.
-        let app = app_id
-            .map(|app_id| crate::apps::app(collection, app_id))
-            .transpose()?
-            .flatten();
-        if let Some(app) = app
-            && let (crate::apps::AppState::Active, Some(origin)) =
-                (app.state, &app.live_value_origin)
-        {
-            grant::record(collection, id, guid, app.id, origin, now)?;
-        }
-    }
-    for open in grant::grants(collection, id)? {
-        if open.ended_at.is_some() {
-            continue;
-        }
-        let ended = grant::live_item(written, &open.item_guid).is_none_or(|live| {
-            live.status.as_deref().and_then(LiveStatus::parse) == Some(LiveStatus::Ended)
-        });
-        if ended {
-            grant::end(collection, open.id, now)?;
-        }
-    }
-    Ok(())
 }
 
 /// Call `finish` on each host of `ids`, in the sequence of the host IDs.
@@ -7747,6 +7738,21 @@ fn diff_id(draft: &DraftRow, extra: &[u8]) -> DiffId {
     bytes.extend_from_slice(&draft.draft_xml);
     bytes.extend_from_slice(extra);
     DiffId(sha256_hex(&[&bytes]))
+}
+
+/// The refusal code of a granted operation.
+#[must_use]
+pub fn granted_error_code(kind: PipelineErrorKind) -> &'static str {
+    match kind {
+        PipelineErrorKind::NoItem => "no_item",
+        PipelineErrorKind::ItemLive => "item_live",
+        PipelineErrorKind::TooManyPending => "too_many_pending",
+        PipelineErrorKind::LiveItemInvalid | PipelineErrorKind::BadLiveItem => "live_item_invalid",
+        PipelineErrorKind::BadStatus => "bad_status",
+        PipelineErrorKind::DraftOpen => "draft_open",
+        PipelineErrorKind::GrantNotActive => "no_grant",
+        _ => "write_refused",
+    }
 }
 
 #[cfg(test)]

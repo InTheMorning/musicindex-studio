@@ -33,7 +33,7 @@ use zeroize::Zeroizing;
 
 use studio_core::announce::{self, Timing};
 use studio_core::apps;
-use studio_core::grant::{self, ShowGrant};
+use studio_core::grant::{self, FeedGrant};
 use studio_core::grant_vault;
 
 use crate::announcer::Announcer;
@@ -454,7 +454,7 @@ impl WorkspaceHandle {
     pub async fn reset_apps_after_import(&self) -> Result<(), ApiError> {
         self.run(|w| {
             apps::reset_after_import(&w.collection, clock_now())?;
-            w.sync_grant_vaults(None);
+            w.sync_grant_vaults();
             Ok(())
         })
         .await
@@ -1076,7 +1076,7 @@ impl Workspace {
             self.vault = Some(vault);
             self.touch_vault();
             self.start_unlock_failed = false;
-            self.sync_grant_vaults(None);
+            self.sync_grant_vaults();
         } else if self.vault_path.exists() {
             self.start_unlock_failed = true;
         }
@@ -1624,7 +1624,7 @@ impl Workspace {
         self.start_unlock_failed = false;
         self.touch_vault();
         self.mark_unlocked();
-        self.sync_grant_vaults(None);
+        self.sync_grant_vaults();
         Ok(())
     }
 
@@ -1634,7 +1634,7 @@ impl Workspace {
         self.start_unlock_failed = false;
         self.touch_vault();
         self.mark_unlocked();
-        self.sync_grant_vaults(None);
+        self.sync_grant_vaults();
         Ok(())
     }
 
@@ -1648,7 +1648,7 @@ impl Workspace {
         self.start_unlock_failed = false;
         self.touch_vault();
         self.mark_unlocked();
-        self.sync_grant_vaults(None);
+        self.sync_grant_vaults();
         Ok(())
     }
 
@@ -1669,7 +1669,7 @@ impl Workspace {
         self.start_unlock_failed = false;
         self.touch_vault();
         self.mark_unlocked();
-        self.sync_grant_vaults(None);
+        self.sync_grant_vaults();
         Ok(())
     }
 
@@ -1916,9 +1916,10 @@ impl Workspace {
         &self,
         vault: Option<&OpenVault>,
         signing: &Signing,
+        connector_id: studio_core::collection::ConnectorId,
     ) -> Result<Hosts, ApiError> {
         let mut hosts = Hosts::new();
-        for row in self.collection.connectors()? {
+        for row in [self.collection.connector(connector_id)?] {
             if let Some(secret_ref) = row.secret_ref.as_deref() {
                 let held = vault.is_some_and(|v| matches!(v.get(secret_ref), Ok(Some(_))));
                 if !held {
@@ -1956,7 +1957,7 @@ impl Workspace {
 
     /// True when the host of the feed XML of the grant needs a secret, so
     /// the grant has a grant vault file (ADR 0058 item 2).
-    pub(crate) fn grant_needs_vault(&self, show: &ShowGrant) -> Result<bool, ApiError> {
+    pub(crate) fn grant_needs_vault(&self, show: &FeedGrant) -> Result<bool, ApiError> {
         Ok(!self.grant_secret_ids(show.feed_id)?.is_empty())
     }
 
@@ -1969,48 +1970,37 @@ impl Workspace {
         self.grants_dir.join(format!("{grant_id}.json"))
     }
 
-    /// Open the grant vault of a show with the grant vault key from the
-    /// signed body of the request (ADR 0110 item 23). The caller has
-    /// examined that the grant names the app. Gives `None` when the host of
-    /// the feed XML needs no secret.
+    /// Open the grant vault with the key from the signed request.
+    /// The user vault is not read.
     ///
     /// # Errors
-    ///
-    /// Gives 423 `vault_locked` when the host needs a secret and the grant
-    /// vault is not there, when the key does not open it, or when the grant
-    /// vault does not hold the secret (ADR 0058 item 13).
+    /// Gives `grant_key_stale` for a wrong key and `grant_vault_incomplete` for a missing secret or file.
     pub(crate) fn open_grant_vault(
         &self,
-        show: &ShowGrant,
+        show: &FeedGrant,
         key: &str,
     ) -> Result<Option<OpenVault>, ApiError> {
         let secret_ids = self.grant_secret_ids(show.feed_id)?;
         if secret_ids.is_empty() {
             return Ok(None);
         }
-        let file =
-            VaultFile::load(&self.grant_path(show.id)).map_err(|_| ApiError::vault_locked())?;
-        let vault = grant_vault::open_with_key(file, key).map_err(|_| ApiError::vault_locked())?;
+        let file = VaultFile::load(&self.grant_path(show.id))
+            .map_err(|_| ApiError::grant_vault_incomplete())?;
+        let vault =
+            grant_vault::open_with_key(file, key).map_err(|_| ApiError::grant_key_stale())?;
         for id in &secret_ids {
             if !matches!(vault.get(id), Ok(Some(_))) {
-                return Err(ApiError::vault_locked());
+                return Err(ApiError::grant_vault_incomplete());
             }
         }
         Ok(Some(vault))
     }
 
-    /// Keep the grant vaults current (ADR 0058 items 6 to 10). The function
-    /// does each step that is possible now, and nothing else:
-    ///
-    /// - With the user vault open, it makes each missing grant vault of an
-    ///   active grant, makes again the grant vaults of the `refresh` feed,
-    ///   and adds the missing wrapper of the app that the grant names.
-    /// - Always, it removes each wrapper of another app, and it removes
-    ///   the grant vault and the record of each grant that is not active.
-    ///
-    /// An error goes into the log with no secret, and the next grant still
-    /// runs. The function never fails its caller.
-    pub(crate) fn sync_grant_vaults(&mut self, refresh: Option<FeedId>) {
+    /// Keep the grant vaults current (ADR 0328 items 11 to 14).
+    /// An open user vault repairs missing secrets and changed XML hosts.
+    /// Other writes keep the grant vault key.
+    /// Errors go to the log, and the next grant still runs.
+    pub(crate) fn sync_grant_vaults(&mut self) {
         let apps = match apps::apps(&self.collection) {
             Ok(apps) => apps,
             Err(error) => {
@@ -2026,14 +2016,14 @@ impl Workspace {
             }
         };
         let now = crate::announcer::now();
-        let shows: Vec<ShowGrant> = open
+        let shows: Vec<FeedGrant> = open
             .into_iter()
             .filter(|show| !self.grant_is_over(show, now))
             .collect();
         let keep: BTreeSet<i64> = shows.iter().map(|show| show.id).collect();
         self.remove_stale_grant_vaults(&keep);
         for show in &shows {
-            if let Err(message) = self.sync_one_grant(show, &apps, refresh) {
+            if let Err(message) = self.sync_one_grant(show, &apps) {
                 eprintln!(
                     "studio: the grant vault of grant {} failed: {message}",
                     show.id
@@ -2042,27 +2032,21 @@ impl Workspace {
         }
     }
 
+    /// Make the grant vault before an approval succeeds.
+    pub(crate) fn prepare_feed_grant(&mut self, grant: &FeedGrant) -> Result<(), ApiError> {
+        if self.grant_needs_vault(grant)? && self.vault.is_none() {
+            return Err(ApiError::vault_locked());
+        }
+        let apps = apps::apps(&self.collection)?;
+        self.sync_one_grant(grant, &apps)
+            .map_err(|_| ApiError::grant_vault_incomplete())
+    }
+
     /// True when the grant is over for certain. The check reads the feed XML
     /// in the release folder, so that it needs no host and no secret. When
     /// the function cannot tell, it gives `false`, and the grant stays.
-    fn grant_is_over(&self, show: &ShowGrant, now: u64) -> bool {
-        if show.ended_at.is_some() {
-            return true;
-        }
-        let Ok(row) = self.collection.feed(show.feed_id) else {
-            return false;
-        };
-        let Ok(library) = self.library() else {
-            return false;
-        };
-        let Ok(feed) = library_feed(&library, &row) else {
-            return false;
-        };
-        if grant::live_item(&feed, &show.item_guid).is_none() {
-            return false;
-        }
-        grant::active(&self.collection, show.feed_id, &show.item_guid, &feed, now)
-            .is_ok_and(|active| active.is_none())
+    fn grant_is_over(&self, grant: &FeedGrant, _now: u64) -> bool {
+        grant.ended_at.is_some() || self.collection.feed(grant.feed_id).is_err()
     }
 
     /// Remove each grant vault file and each user vault record of a grant
@@ -2088,8 +2072,12 @@ impl Workspace {
         let stale: Vec<String> = vault
             .ids()
             .filter(|id| {
-                id.strip_prefix(GRANT_RECORD_PREFIX)
-                    .is_some_and(|n| n.parse::<i64>().map_or(true, |n| !keep.contains(&n)))
+                id.strip_prefix(GRANT_RECORD_PREFIX).is_some_and(|n| {
+                    n.split('/')
+                        .next()
+                        .and_then(|n| n.parse::<i64>().ok())
+                        .is_none_or(|n| !keep.contains(&n))
+                })
             })
             .map(str::to_owned)
             .collect();
@@ -2107,9 +2095,8 @@ impl Workspace {
     /// The steps of [`Workspace::sync_grant_vaults`] for one active grant.
     fn sync_one_grant(
         &mut self,
-        show: &ShowGrant,
+        show: &FeedGrant,
         apps: &[apps::ConnectedApp],
-        refresh: Option<FeedId>,
     ) -> Result<(), String> {
         let secret_ids = self.grant_secret_ids(show.feed_id).map_err(|e| e.code())?;
         let path = self.grant_path(show.id);
@@ -2118,7 +2105,7 @@ impl Workspace {
         // (ADR 0110 item 20).
         let app = apps
             .iter()
-            .find(|app| Some(app.id) == show.app_id && app.state == apps::AppState::Active);
+            .find(|app| app.id == show.app_id && app.state == apps::AppState::Active);
         if secret_ids.is_empty() {
             // A host with no secret needs no grant vault.
             let _ = std::fs::remove_file(&path);
@@ -2144,9 +2131,35 @@ impl Workspace {
                 (Some(file), Some(key)) => file.clone().open_with_key(key).is_ok(),
                 _ => false,
             };
-            if refresh == Some(show.feed_id) || !usable {
+            let same_secrets = match (&file, &key, &self.vault) {
+                (Some(file), Some(key), Some(user)) => file.clone().open_with_key(key).is_ok_and(|grant| {
+                    grant.ids().collect::<BTreeSet<_>>() == secret_ids.iter().map(String::as_str).collect::<BTreeSet<_>>()
+                    && secret_ids.iter().all(|id| matches!((grant.get(id), user.get(id)), (Ok(Some(a)), Ok(Some(b))) if a == b))
+                }),
+                _ => false,
+            };
+            let host = self
+                .collection
+                .feed(show.feed_id)
+                .map_err(|e| e.to_string())?
+                .connector_id;
+            let host_record = format!("{record}/host");
+            let current_host = host.map(|id| id.0.to_string()).unwrap_or_default();
+            let same_host = self
+                .vault
+                .as_ref()
+                .and_then(|v| v.get(&host_record).ok().flatten())
+                .is_some_and(|bytes| bytes.as_slice() == current_host.as_bytes());
+            if !usable || !same_secrets || !same_host {
                 let app = app.ok_or("the app of the grant is not active")?;
-                return self.make_grant_vault(&secret_ids, app, &path, &record);
+                self.make_grant_vault(&secret_ids, app, &path, &record)?;
+                if let Some(vault) = self.vault.as_mut() {
+                    vault
+                        .put(&host_record, current_host.as_bytes())
+                        .map_err(|e| e.to_string())?;
+                }
+                self.save_vault().map_err(|e| e.code())?;
+                return Ok(());
             }
         }
         let Some(file) = file.as_mut() else {
@@ -2425,7 +2438,7 @@ pub(crate) fn spawn_grant_sync(shared: &Arc<Mutex<Workspace>>) {
                 return;
             };
             if let Ok(mut w) = lock_workspace(&shared) {
-                w.sync_grant_vaults(None);
+                w.sync_grant_vaults();
             }
             drop(shared);
             std::thread::sleep(GRANT_SYNC_INTERVAL);

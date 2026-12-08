@@ -61,6 +61,16 @@ impl ApiError {
             self.status = StatusCode::BAD_REQUEST;
             self.code = "live_value_invalid";
         }
+        if self.code == "bad_live_item" {
+            self.code = "live_item_invalid";
+        }
+        if self.code == "grant_ended" {
+            self.code = "no_grant";
+            self.status = StatusCode::NOT_FOUND;
+        }
+        if self.code == "vault_locked" {
+            return Self::grant_vault_incomplete();
+        }
         self
     }
 
@@ -73,6 +83,22 @@ impl ApiError {
     /// The code and the message as one text, for a record in a collection.
     pub(crate) fn coded(&self) -> String {
         format!("{}: {}", self.code, self.message)
+    }
+
+    pub(crate) fn grant_vault_incomplete() -> Self {
+        Self::new(
+            StatusCode::LOCKED,
+            "grant_vault_incomplete",
+            "open the vault in Studio one time",
+        )
+    }
+
+    pub(crate) fn grant_key_stale() -> Self {
+        Self::new(
+            StatusCode::CONFLICT,
+            "grant_key_stale",
+            "get the grant wrapper again",
+        )
     }
 
     pub(crate) fn vault_locked() -> Self {
@@ -227,6 +253,9 @@ impl From<PipelineError> for ApiError {
         }
         let (status, code) = pipeline_status(error.kind());
         let mut api_error = Self::new(status, code, error.to_string());
+        if let Some(field) = error.live_field() {
+            api_error.details = Some(json!({"field": field}));
+        }
         if let Some((draft_started, file_changed)) = error.conflict_times() {
             api_error.details = Some(json!({
                 "draft_started": draft_started,
@@ -283,9 +312,14 @@ fn pipeline_status(kind: PipelineErrorKind) -> (StatusCode, &'static str) {
         // ADR 0303 items 48 to 51: the refusals of a granted write.
         PipelineErrorKind::GrantNotActive => (StatusCode::CONFLICT, "grant_ended"),
         PipelineErrorKind::DraftOpen => (StatusCode::CONFLICT, "draft_open"),
+        PipelineErrorKind::NoItem => (StatusCode::NOT_FOUND, "no_item"),
+        PipelineErrorKind::ItemLive => (StatusCode::CONFLICT, "item_live"),
+        PipelineErrorKind::TooManyPending => (StatusCode::CONFLICT, "too_many_pending"),
+        PipelineErrorKind::LiveItemInvalid => {
+            (StatusCode::UNPROCESSABLE_ENTITY, "live_item_invalid")
+        }
         PipelineErrorKind::BadStatus => (StatusCode::CONFLICT, "bad_status"),
         PipelineErrorKind::StreamNotLive => (StatusCode::CONFLICT, "stream_not_live"),
-        PipelineErrorKind::AppNotActive => (StatusCode::CONFLICT, "app_not_active"),
         PipelineErrorKind::NotCovered => (StatusCode::UNPROCESSABLE_ENTITY, "not_covered"),
         PipelineErrorKind::InvalidOperation => {
             (StatusCode::UNPROCESSABLE_ENTITY, "invalid_change_set")

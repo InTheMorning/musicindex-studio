@@ -4362,10 +4362,9 @@ fn draft_with_show(s: &Setup) -> String {
 fn write_granted_show(s: &mut Setup) -> String {
     let guid = draft_with_show(s);
     let app = new_app(s);
-    s.collection.add_draft_grant(s.feed, &guid, app).unwrap();
+    grant::record(&s.collection, s.feed, app, APP_ORIGIN, 1).unwrap();
     let diff =
         pipeline::diff_at(&s.collection, &s.hosts, &s.library, s.feed, during_show()).unwrap();
-    assert_eq!(diff.grants, std::slice::from_ref(&guid));
     pipeline::write_draft_signed(
         &mut s.collection,
         &s.hosts,
@@ -4392,13 +4391,14 @@ fn granted(
     change: &GrantChange,
     now: u64,
 ) -> Result<Version, pipeline::PipelineError> {
+    let active_grant = grant::grants(&s.collection, s.feed).unwrap()[0].id;
     pipeline::write_granted(
         &mut s.collection,
         &s.hosts,
         &s.library,
         &PassAll,
         &StreamLive,
-        s.feed,
+        active_grant,
         guid,
         change,
         "Show tool",
@@ -4435,13 +4435,15 @@ fn a_granted_go_live_with_a_stream_that_is_not_live_is_refused_and_recorded() {
     let mut s = setup();
     let guid = write_granted_show(&mut s);
     let before = live(&s);
+
+    let active_grant = grant::grants(&s.collection, s.feed).unwrap()[0].id;
     let error = pipeline::write_granted(
         &mut s.collection,
         &s.hosts,
         &s.library,
         &PassAll,
         &StreamDown,
-        s.feed,
+        active_grant,
         &guid,
         &GrantChange::GoLive,
         "Show tool",
@@ -4456,10 +4458,7 @@ fn a_granted_go_live_with_a_stream_that_is_not_live_is_refused_and_recorded() {
     );
     assert_eq!(live(&s), before);
     assert!(s.collection.draft(s.feed).unwrap().is_none());
-    let hosted = hosted_feed(&s);
-    let active = grant::active(&s.collection, s.feed, &guid, &hosted, during_show())
-        .unwrap()
-        .unwrap();
+    let active = grant::grant(&s.collection, grant_id(&s)).unwrap().unwrap();
     let writes = grant::writes(&s.collection, active.id).unwrap();
     assert_eq!(
         writes.last().unwrap().cause.as_deref(),
@@ -4471,13 +4470,15 @@ fn a_granted_go_live_with_a_stream_that_is_not_live_is_refused_and_recorded() {
     assert!(live(&s).contains("status=\"live\""));
 
     // The change to `ended` has no check.
+
+    let active_grant = grant::grants(&s.collection, s.feed).unwrap()[0].id;
     pipeline::write_granted(
         &mut s.collection,
         &s.hosts,
         &s.library,
         &PassAll,
         &StreamDown,
-        s.feed,
+        active_grant,
         &guid,
         &GrantChange::End,
         "Show tool",
@@ -4498,13 +4499,15 @@ fn a_granted_write_refuses_a_live_stream_with_a_different_type() {
         server_type: Some("audio/aac"),
         cause: None,
     };
+
+    let active_grant = grant::grants(&s.collection, s.feed).unwrap()[0].id;
     let error = pipeline::write_granted(
         &mut s.collection,
         &s.hosts,
         &s.library,
         &PassAll,
         &streams,
-        s.feed,
+        active_grant,
         &guid,
         &GrantChange::SetLiveValue {
             uri: "wss://example.com/value".to_owned(),
@@ -4559,87 +4562,6 @@ fn a_granted_write_makes_no_read_and_gets_no_refusal_of_stage_1() {
 }
 
 #[test]
-fn a_written_draft_grant_becomes_an_active_grant_and_the_draft_grants_go_out() {
-    let mut s = setup();
-    let guid = write_granted_show(&mut s);
-    assert!(live(&s).contains("status=\"pending\""));
-    let hosted = hosted_feed(&s);
-    let active = grant::active(&s.collection, s.feed, &guid, &hosted, during_show())
-        .unwrap()
-        .unwrap();
-    assert_eq!(active.item_guid, guid);
-    assert_eq!(active.ended_at, None);
-    assert_eq!(
-        s.collection.draft_grants(s.feed).unwrap(),
-        Vec::<String>::new()
-    );
-    assert!(s.collection.draft(s.feed).unwrap().is_none());
-}
-
-#[test]
-fn a_draft_grant_for_an_item_that_is_not_pending_is_not_in_the_diff() {
-    let s = setup();
-    let guid = draft_with_show(&s);
-    let app = new_app(&s);
-    s.collection
-        .add_draft_grant(s.feed, "no-such-item", app)
-        .unwrap();
-    let diff = pipeline::diff(&s.collection, &s.hosts, &s.library, s.feed).unwrap();
-    assert_eq!(diff.grants, Vec::<String>::new());
-    pipeline::edit_draft(&s.collection, s.feed, |f| {
-        f.live_items[0].value.status = Some("live".into());
-    })
-    .unwrap();
-    let app = new_app(&s);
-    s.collection.add_draft_grant(s.feed, &guid, app).unwrap();
-    let diff = pipeline::diff(&s.collection, &s.hosts, &s.library, s.feed).unwrap();
-    assert_eq!(diff.grants, Vec::<String>::new());
-}
-
-#[test]
-fn a_change_of_the_draft_grant_after_the_diff_gives_diff_not_approved() {
-    let mut s = setup();
-    let guid = draft_with_show(&s);
-    let diff = pipeline::diff(&s.collection, &s.hosts, &s.library, s.feed).unwrap();
-    assert_eq!(diff.grants, Vec::<String>::new());
-    let app = new_app(&s);
-    s.collection.add_draft_grant(s.feed, &guid, app).unwrap();
-    let error = pipeline::write_draft(
-        &mut s.collection,
-        &s.hosts,
-        &s.library,
-        &PassAll,
-        &ScriptedReader::empty(),
-        s.feed,
-        &diff.id,
-    )
-    .unwrap_err();
-    assert_eq!(error.kind(), PipelineErrorKind::DiffNotApproved);
-
-    // The removal of the grant after the diff also changes the ID.
-    let with_grant = pipeline::diff(&s.collection, &s.hosts, &s.library, s.feed).unwrap();
-    assert_ne!(with_grant.id, diff.id);
-    s.collection.remove_draft_grant(s.feed, &guid).unwrap();
-    let error = pipeline::write_draft(
-        &mut s.collection,
-        &s.hosts,
-        &s.library,
-        &PassAll,
-        &ScriptedReader::empty(),
-        s.feed,
-        &with_grant.id,
-    )
-    .unwrap_err();
-    assert_eq!(error.kind(), PipelineErrorKind::DiffNotApproved);
-    assert_eq!(live(&s), FEED);
-    assert!(
-        grant::grant_for(&s.collection, s.feed, &guid)
-            .unwrap()
-            .is_none()
-    );
-}
-
-#[test]
 fn granted_writes_go_live_set_the_live_value_and_end_the_show() {
     let mut s = setup();
     let guid = write_granted_show(&mut s);
@@ -4678,10 +4600,8 @@ fn granted_writes_go_live_set_the_live_value_and_end_the_show() {
     assert_eq!(s.collection.snapshots(s.feed).unwrap().len(), 6);
     assert!(s.collection.draft(s.feed).unwrap().is_none());
 
-    let record = grant::grant_for(&s.collection, s.feed, &guid)
-        .unwrap()
-        .unwrap();
-    assert_eq!(record.ended_at, Some(i64::try_from(now + 4).unwrap()));
+    let record = grant::grant(&s.collection, grant_id(&s)).unwrap().unwrap();
+    assert_eq!(record.ended_at, None);
     let changes: Vec<String> = grant::writes(&s.collection, record.id)
         .unwrap()
         .into_iter()
@@ -4707,44 +4627,7 @@ fn granted_writes_go_live_set_the_live_value_and_end_the_show() {
         now + 5,
     )
     .unwrap_err();
-    assert_eq!(error.kind(), PipelineErrorKind::GrantNotActive);
-}
-
-#[test]
-fn a_written_grant_names_its_app_and_keeps_the_origin_of_that_app() {
-    let mut s = setup();
-    let guid = draft_with_show(&s);
-    let app = new_app(&s);
-    let other = new_app(&s);
-    s.collection.add_draft_grant(s.feed, &guid, app).unwrap();
-    let first =
-        pipeline::diff_at(&s.collection, &s.hosts, &s.library, s.feed, during_show()).unwrap();
-    // A different app in the draft grant gives a different diff ID.
-    s.collection.add_draft_grant(s.feed, &guid, other).unwrap();
-    let second =
-        pipeline::diff_at(&s.collection, &s.hosts, &s.library, s.feed, during_show()).unwrap();
-    assert_ne!(
-        first.id, second.id,
-        "ADR 0110 item 19: the app of a grant must be part of the diff ID. Add the app ID to grant_bytes."
-    );
-    pipeline::write_draft_signed(
-        &mut s.collection,
-        &s.hosts,
-        &s.library,
-        &PassAll,
-        pipeline::LinkCheck::Check(&ScriptedReader::empty()),
-        s.feed,
-        &second.id,
-        &[],
-        during_show(),
-        None,
-    )
-    .unwrap();
-    let record = grant::grant_for(&s.collection, s.feed, &guid)
-        .unwrap()
-        .unwrap();
-    assert_eq!(record.app_id, Some(other));
-    assert_eq!(record.live_value_origin.as_deref(), Some(APP_ORIGIN));
+    assert_eq!(error.kind(), PipelineErrorKind::BadStatus);
 }
 
 #[test]
@@ -4753,6 +4636,7 @@ fn a_live_value_off_the_origin_of_the_grant_is_refused_and_listed() {
     let guid = write_granted_show(&mut s);
     let before = live(&s);
     let now = during_show();
+
     let hint = "ADR 0110 item 26: pipeline::write_granted must refuse this live value with InvalidLiveValue. Call live::check_granted_live_value before the write.";
     for (uri, protocol) in [
         ("wss://evil.example/value", "socket.io"),
@@ -4776,9 +4660,7 @@ fn a_live_value_off_the_origin_of_the_grant_is_refused_and_listed() {
     }
     assert_eq!(live(&s), before);
     assert!(s.collection.draft(s.feed).unwrap().is_none());
-    let record = grant::grant_for(&s.collection, s.feed, &guid)
-        .unwrap()
-        .unwrap();
+    let record = grant::grant(&s.collection, grant_id(&s)).unwrap().unwrap();
     let list = grant::writes(&s.collection, record.id).unwrap();
     assert_eq!(
         list.len(),
@@ -4806,16 +4688,21 @@ fn a_live_value_off_the_origin_of_the_grant_is_refused_and_listed() {
 fn a_refused_granted_write_adds_its_cause_to_the_list_of_granted_writes() {
     let mut s = setup();
     let guid = write_granted_show(&mut s);
-    let record = grant::grant_for(&s.collection, s.feed, &guid)
-        .unwrap()
-        .unwrap();
+    let record = grant::grant(&s.collection, grant_id(&s)).unwrap().unwrap();
     // A draft with changes.
     pipeline::start_draft(&s.collection, s.connector.as_ref(), s.feed).unwrap();
     pipeline::edit_draft(&s.collection, s.feed, |f| f.title = Some("Changed".into())).unwrap();
     let error = granted(&mut s, &guid, &GrantChange::GoLive, during_show()).unwrap_err();
     assert_eq!(error.kind(), PipelineErrorKind::DraftOpen);
-    // A grant that is not active any more.
+    // A removed feed grant is not active.
     let end = u64::try_from(studio_core::datetime::parse_time(SHOW_END).unwrap()).unwrap();
+    grant::end(
+        &s.collection,
+        record.id,
+        i64::try_from(end).unwrap(),
+        "user_removed",
+    )
+    .unwrap();
     let error = granted(&mut s, &guid, &GrantChange::GoLive, end + 24 * 3600 + 1).unwrap_err();
     assert_eq!(error.kind(), PipelineErrorKind::GrantNotActive);
     let list = grant::writes(&s.collection, record.id).unwrap();
@@ -4834,7 +4721,7 @@ fn a_refused_granted_write_adds_its_cause_to_the_list_of_granted_writes() {
 #[test]
 fn an_active_grant_and_a_draft_with_changes_give_grant_blocked_by_draft() {
     let mut s = setup();
-    let guid = write_granted_show(&mut s);
+    let _guid = write_granted_show(&mut s);
     let hosted = live(&s).into_bytes();
     let blocked = |s: &Setup, now: u64| {
         pipeline::grant_blocked_by_draft(&s.collection, s.feed, &hosted, now).unwrap()
@@ -4849,19 +4736,16 @@ fn an_active_grant_and_a_draft_with_changes_give_grant_blocked_by_draft() {
         "ADR 0110 item 42: the feed state must give grant_blocked_by_draft"
     );
     assert_eq!(found.app_name, "Show tool");
-    assert_eq!(found.show_title.as_deref(), Some("Show"));
-    assert_eq!(found.start.as_deref(), Some(SHOW_START));
+    assert_eq!(found.show_title, None);
+    assert_eq!(found.start, None);
     let end = u64::try_from(studio_core::datetime::parse_time(SHOW_END).unwrap()).unwrap();
-    assert_eq!(
-        blocked(&s, end + 24 * 3600 + 1),
-        None,
-        "the grant is not active"
+    assert!(
+        blocked(&s, end + 24 * 3600 + 1).is_some(),
+        "a feed grant has no time limit"
     );
     // An ended grant gives no state.
-    let record = grant::grant_for(&s.collection, s.feed, &guid)
-        .unwrap()
-        .unwrap();
-    grant::end(&s.collection, record.id, 1).unwrap();
+    let record = grant::grant(&s.collection, grant_id(&s)).unwrap().unwrap();
+    grant::end(&s.collection, record.id, 1, "user_removed").unwrap();
     assert_eq!(blocked(&s, during_show()), None);
 }
 
@@ -4871,12 +4755,14 @@ fn a_change_of_the_title_with_a_granted_write_gives_not_covered() {
     let guid = write_granted_show(&mut s);
     let before = live(&s);
     let snapshots = s.collection.snapshots(s.feed).unwrap().len();
+
+    let active_grant = grant::grants(&s.collection, s.feed).unwrap()[0].id;
     let error = pipeline::write_granted_edit(
         &mut s.collection,
         &s.hosts,
         &s.library,
         &PassAll,
-        s.feed,
+        active_grant,
         &guid,
         |feed| {
             feed.live_items[0].value.status = Some("live".into());
@@ -4912,7 +4798,7 @@ fn a_granted_write_while_the_user_has_a_changed_draft_gives_draft_open() {
 }
 
 #[test]
-fn a_draft_with_only_a_grant_or_a_host_operation_is_a_change_and_an_empty_draft_goes_out() {
+fn a_host_operation_blocks_a_granted_write_and_an_empty_draft_goes_out() {
     let mut s = setup();
     let guid = write_granted_show(&mut s);
 
@@ -4921,30 +4807,8 @@ fn a_draft_with_only_a_grant_or_a_host_operation_is_a_change_and_an_empty_draft_
     granted(&mut s, &guid, &GrantChange::GoLive, during_show()).unwrap();
     assert!(s.collection.draft(s.feed).unwrap().is_none());
 
-    // A draft grant is a change that the user can approve. The live item
-    // is live now, so the grant of the draft must be for a new show.
-    let other = draft_with_show(&s);
-    let diff = pipeline::diff(&s.collection, &s.hosts, &s.library, s.feed).unwrap();
-    pipeline::write_draft(
-        &mut s.collection,
-        &s.hosts,
-        &s.library,
-        &PassAll,
-        &ScriptedReader::empty(),
-        s.feed,
-        &diff.id,
-    )
-    .unwrap();
-    pipeline::start_draft(&s.collection, s.connector.as_ref(), s.feed).unwrap();
-    let app = new_app(&s);
-    s.collection.add_draft_grant(s.feed, &other, app).unwrap();
-    let error = granted(&mut s, &guid, &GrantChange::End, during_show()).unwrap_err();
-    assert_eq!(error.kind(), PipelineErrorKind::DraftOpen);
-    assert_eq!(s.collection.draft_grants(s.feed).unwrap(), [other]);
-    assert!(s.collection.draft(s.feed).unwrap().is_some());
-
     // A host operation is also a change.
-    s.collection.remove_draft_grants(s.feed).unwrap();
+    pipeline::start_draft(&s.collection, s.connector.as_ref(), s.feed).unwrap();
     s.collection
         .add_draft_operation(
             s.feed,
@@ -4960,20 +4824,6 @@ fn a_draft_with_only_a_grant_or_a_host_operation_is_a_change_and_an_empty_draft_
 }
 
 #[test]
-fn a_granted_write_24_hours_and_1_second_after_the_end_gives_grant_not_active() {
-    let mut s = setup();
-    let guid = write_granted_show(&mut s);
-    let end = u64::try_from(studio_core::datetime::parse_time(SHOW_END).unwrap()).unwrap();
-    let before = live(&s);
-    let error = granted(&mut s, &guid, &GrantChange::GoLive, end + 24 * 3600 + 1).unwrap_err();
-    assert_eq!(error.kind(), PipelineErrorKind::GrantNotActive);
-    assert_eq!(live(&s), before);
-    assert!(s.collection.draft(s.feed).unwrap().is_none());
-    // One second before the limit, the grant is still active.
-    granted(&mut s, &guid, &GrantChange::GoLive, end + 24 * 3600 - 1).unwrap();
-}
-
-#[test]
 fn a_bad_status_change_and_a_locked_vault_leave_no_draft() {
     let mut s = setup();
     let guid = write_granted_show(&mut s);
@@ -4984,13 +4834,15 @@ fn a_bad_status_change_and_a_locked_vault_leave_no_draft() {
     let connector_id = s.collection.feed(s.feed).unwrap().connector_id.unwrap();
     let mut locked = Hosts::new();
     locked.insert_locked(connector_id);
+
+    let active_grant = grant::grants(&s.collection, s.feed).unwrap()[0].id;
     let error = pipeline::write_granted(
         &mut s.collection,
         &locked,
         &s.library,
         &PassAll,
         &StreamLive,
-        s.feed,
+        active_grant,
         &guid,
         &GrantChange::GoLive,
         "Show tool",
@@ -5004,7 +4856,7 @@ fn a_bad_status_change_and_a_locked_vault_leave_no_draft() {
 }
 
 #[test]
-fn a_user_write_that_ends_the_show_or_removes_it_ends_the_grant() {
+fn a_user_write_that_removes_a_live_item_keeps_the_feed_grant() {
     let mut s = setup();
     let guid = write_granted_show(&mut s);
     pipeline::start_draft(&s.collection, s.connector.as_ref(), s.feed).unwrap();
@@ -5020,12 +4872,10 @@ fn a_user_write_that_ends_the_show_or_removes_it_ends_the_grant() {
         &diff.id,
     )
     .unwrap();
-    let record = grant::grant_for(&s.collection, s.feed, &guid)
-        .unwrap()
-        .unwrap();
-    assert!(record.ended_at.is_some());
+    let record = grant::grant(&s.collection, grant_id(&s)).unwrap().unwrap();
+    assert!(record.ended_at.is_none());
     let error = granted(&mut s, &guid, &GrantChange::GoLive, during_show()).unwrap_err();
-    assert_eq!(error.kind(), PipelineErrorKind::GrantNotActive);
+    assert_eq!(error.kind(), PipelineErrorKind::NoItem);
 }
 
 const OLD: &str = "https://music.example/old.png";
@@ -5827,13 +5677,15 @@ fn a_linked_draft_with_different_bytes_on_the_host_gives_a_conflict_at_the_write
 fn a_granted_write_of_a_feed_with_no_connector_stays_refused() {
     let mut s = public_setup();
     pipeline::start_public_draft(&s.collection, &s.library, s.feed).unwrap();
+
+    let active_grant = -1;
     let result = pipeline::write_granted(
         &mut s.collection,
         &s.hosts,
         &s.library,
         &PassAll,
         &StreamLive,
-        s.feed,
+        active_grant,
         "live-1",
         &GrantChange::GoLive,
         "Show tool",
@@ -6775,13 +6627,14 @@ fn granted_at(
     change: &GrantChange,
     checked: Option<i64>,
 ) -> Result<Version, pipeline::PipelineError> {
+    let active_grant = grant::grants(&s.collection, s.feed).unwrap()[0].id;
     pipeline::write_granted(
         &mut s.collection,
         &s.hosts,
         &s.library,
         &PassAll,
         &StreamLive,
-        s.feed,
+        active_grant,
         guid,
         change,
         "Show tool",
@@ -6993,4 +6846,195 @@ fn a_granted_write_with_no_server_answer_completes_with_no_new_date() {
     granted_at(&mut s, &guid, &GrantChange::GoLive, None).unwrap();
     assert_eq!(hosted_feed(&s).last_build_date, None);
     assert!(live(&s).contains("status=\"live\""));
+}
+
+fn grant_id(s: &Setup) -> i64 {
+    grant::grants(&s.collection, s.feed).unwrap()[0].id
+}
+
+#[test]
+fn a_granted_write_ignores_a_locked_media_host_and_plans_no_file_operation() {
+    let mut s = setup();
+    let guid = write_granted_show(&mut s);
+    let media = s
+        .collection
+        .add_connector("sftp", "Media", "{}", Some("media-secret"))
+        .unwrap();
+    s.collection
+        .set_files_connector(s.feed, Some(media))
+        .unwrap();
+    s.collection
+        .add_library_file(
+            s.feed,
+            "track.mp3",
+            123,
+            None,
+            "audio/mpeg",
+            false,
+            Some("https://media.example/track.mp3"),
+            None,
+        )
+        .unwrap();
+    s.hosts.insert_locked(media);
+    granted(&mut s, &guid, &GrantChange::GoLive, during_show()).unwrap();
+    assert!(live(&s).contains("status=\"live\""));
+    assert_eq!(s.collection.draft_operations(s.feed).unwrap(), Vec::new());
+}
+
+#[test]
+fn a_granted_write_refuses_a_change_of_the_channel_value_block() {
+    let mut s = setup();
+    let guid = write_granted_show(&mut s);
+    let grant = grant_id(&s);
+    let before = live(&s);
+    let error = pipeline::write_granted_edit(
+        &mut s.collection,
+        &s.hosts,
+        &s.library,
+        &PassAll,
+        grant,
+        &guid,
+        |feed| {
+            feed.values
+                .push(Entry::new(studio_core::feed::ValueBlock::default()));
+            Ok(())
+        },
+        during_show(),
+    )
+    .unwrap_err();
+    assert_eq!(error.kind(), PipelineErrorKind::NotCovered);
+    assert_eq!(live(&s), before);
+}
+
+#[test]
+fn each_granted_write_queues_an_announcement_with_announcements_disabled() {
+    let mut s = setup();
+    write_granted_show(&mut s);
+    announce::AnnounceSettings { enabled: false }
+        .save(&s.collection)
+        .unwrap();
+    for row in announce::recent(&s.collection, s.feed).unwrap() {
+        s.collection
+            .set_announcement_state(row.id, AnnouncementState::Sent)
+            .unwrap();
+    }
+    let initial = announce::recent(&s.collection, s.feed).unwrap().len();
+    let created_guid = studio_core::live::new_live_item("", "").item.guid.unwrap();
+    let fields = studio_core::live::LiveItemFields::from_live(&hosted_feed(&s).live_items[0]);
+    for (offset, change) in [
+        GrantChange::Create(Box::new(fields)),
+        GrantChange::Change(Box::new(studio_core::live::LiveItemFields {
+            title: Some("Prepared show".into()),
+            ..Default::default()
+        })),
+        GrantChange::SetLiveValue {
+            uri: "wss://example.com/value".into(),
+            protocol: "socket.io".into(),
+        },
+        GrantChange::RemoveLiveValue { protocol: None },
+        GrantChange::GoLive,
+        GrantChange::End,
+        GrantChange::Delete,
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        granted(&mut s, &created_guid, &change, during_show()).unwrap();
+        let rows = announce::recent(&s.collection, s.feed).unwrap();
+        assert_eq!(rows.len(), initial + offset + 1);
+        let waiting: Vec<_> = rows
+            .iter()
+            .filter(|r| r.state == AnnouncementState::Waiting)
+            .collect();
+        assert_eq!(waiting.len(), 1);
+        assert!(waiting[0].podping);
+        s.collection
+            .set_announcement_state(waiting[0].id, AnnouncementState::Sent)
+            .unwrap();
+    }
+}
+
+#[test]
+fn a_granted_write_preserves_different_channel_images() {
+    let mut s = setup();
+    let guid = write_granted_show(&mut s);
+    let images = r#"<itunes:image xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd" href="https://example.com/itunes.jpg"/><image><url>https://example.com/rss.jpg</url><title>RSS cover</title><link>https://example.com</link></image>"#;
+    let xml = live(&s).replace("<channel>", &format!("<channel>{images}"));
+    fs::write(s.dir.path().join("album.xml"), &xml).unwrap();
+    let before = hosted_feed(&s);
+    granted(&mut s, &guid, &GrantChange::GoLive, during_show()).unwrap();
+    let after = hosted_feed(&s);
+    assert_eq!(after.image, before.image);
+    assert_eq!(after.rss_image, before.rss_image);
+    assert!(live(&s).contains(images));
+}
+
+#[test]
+fn a_feed_delete_blocks_a_granted_write_and_keeps_its_marker() {
+    let mut s = setup();
+    let guid = write_granted_show(&mut s);
+    pipeline::start_draft(&s.collection, s.connector.as_ref(), s.feed).unwrap();
+    s.collection.set_draft_feed_delete(s.feed).unwrap();
+    let draft = s.collection.draft(s.feed).unwrap();
+    let before = live(&s);
+    let error = granted(&mut s, &guid, &GrantChange::GoLive, during_show()).unwrap_err();
+    assert_eq!(error.kind(), PipelineErrorKind::DraftOpen);
+    assert!(s.collection.has_draft_feed_delete(s.feed).unwrap());
+    assert_eq!(s.collection.draft(s.feed).unwrap(), draft);
+    assert_eq!(live(&s), before);
+}
+
+#[test]
+fn an_empty_draft_does_not_block_a_granted_write_after_an_outside_change() {
+    let mut s = setup();
+    let guid = write_granted_show(&mut s);
+    pipeline::start_draft(&s.collection, s.connector.as_ref(), s.feed).unwrap();
+    let xml = live(&s).replace("<title>Album</title>", "<title>Outside title</title>");
+    fs::write(s.dir.path().join("album.xml"), xml).unwrap();
+    granted(&mut s, &guid, &GrantChange::GoLive, during_show()).unwrap();
+    assert_eq!(hosted_feed(&s).title.as_deref(), Some("Outside title"));
+    assert_eq!(
+        hosted_feed(&s).live_items[0].status.as_deref(),
+        Some("live")
+    );
+    assert!(s.collection.draft(s.feed).unwrap().is_none());
+}
+
+#[test]
+fn undo_of_feed_removal_keeps_its_grant_ended() {
+    let mut s = setup();
+    let guid = write_granted_show(&mut s);
+    let id = grant_id(&s);
+    studio_core::people::remove_feed(&s.collection, s.feed).unwrap();
+    studio_core::people::undo_delete(&s.collection).unwrap();
+    let grant = grant::grant(&s.collection, id).unwrap().unwrap();
+    assert!(grant.ended_at.is_some());
+    assert_eq!(grant.end_cause.as_deref(), Some("feed_removed"));
+    let before = live(&s);
+    let error = granted(&mut s, &guid, &GrantChange::GoLive, during_show()).unwrap_err();
+    assert_eq!(error.kind(), PipelineErrorKind::GrantNotActive);
+    assert_eq!(live(&s), before);
+}
+
+#[test]
+fn an_interrupted_approval_has_no_active_grant() {
+    let s = setup();
+    let app = new_app(&s);
+    let pending = grant::begin_approval(&s.collection, s.feed, app, APP_ORIGIN, 1).unwrap();
+    assert_eq!(grant::open_grants(&s.collection).unwrap(), Vec::new());
+    let path = s.dir.path().join("collection.sqlite");
+    drop(s.collection);
+    let collection = Collection::open(&path).unwrap();
+    assert_eq!(grant::open_grants(&collection).unwrap(), Vec::new());
+    assert!(
+        grant::grant_for(&collection, s.feed, app)
+            .unwrap()
+            .is_none()
+    );
+    let active = grant::finish_approval(&collection, pending).unwrap();
+    assert!(active.ended_at.is_none());
+    assert_eq!(
+        grant::grant_for(&collection, s.feed, app).unwrap(),
+        Some(active)
+    );
 }

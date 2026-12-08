@@ -10,33 +10,16 @@
         },
         {
           "wait": 800,
-          "js": "$go('Add a Feed')"
+          "js": "$go('Add', 'main')"
         },
         {
-          "wait": 800,
-          "js": "$go('By address or name')"
+          "wait": 400,
+          "js": "$go('Release', '.sort-menu')"
         },
         {
           "wait": 800
         }
       ]
-    },
-    {
-      "name": "Releases sort menu",
-      "source": "app.js SortMenu, menu.js",
-      "open": [
-        {
-          "js": "$go('Releases')"
-        },
-        {
-          "wait": 800,
-          "js": "document.querySelector('main [aria-haspopup=menu]').click(); 1"
-        },
-        {
-          "wait": 400
-        }
-      ],
-      "panel": ".sort-menu"
     },
     {
       "name": "Credit",
@@ -91,7 +74,7 @@
         },
         {
           "wait": 1200,
-          "js": "$tab('Credits')"
+          "js": "$tab('Payments')"
         },
         {
           "wait": 800,
@@ -111,7 +94,7 @@
         },
         {
           "wait": 1200,
-          "js": "$go('Add tracks')"
+          "js": "$go('Add Tracks')"
         },
         {
           "wait": 800
@@ -127,7 +110,7 @@
         },
         {
           "wait": 1200,
-          "js": "$go('Add tracks')"
+          "js": "$go('Add Tracks')"
         },
         {
           "wait": 800,
@@ -309,7 +292,7 @@
         },
         {
           "wait": 1200,
-          "js": "$tab('Value Routes')"
+          "js": "$tab('Payments')"
         },
         {
           "wait": 800,
@@ -329,7 +312,7 @@
         },
         {
           "wait": 1200,
-          "js": "$tab('Value Routes')"
+          "js": "$tab('Payments')"
         },
         {
           "wait": 800,
@@ -353,7 +336,7 @@
         },
         {
           "wait": 1200,
-          "js": "$tab('Value Routes')"
+          "js": "$tab('Payments')"
         },
         {
           "wait": 800,
@@ -361,10 +344,11 @@
         },
         {
           "wait": 400,
-          "js": "document.querySelector('.recipient[open] [aria-haspopup=menu]').click(); 1"
+          "js": "document.querySelector(\"main [aria-label^='Actions for 02aa']\").click(); 1"
         },
         {
-          "wait": 400
+          "wait": 400,
+          "js": "document.querySelector('.sort-menu') ? 1 : x"
         }
       ],
       "panel": ".sort-menu"
@@ -378,7 +362,7 @@
         },
         {
           "wait": 1200,
-          "js": "$tab('Value Routes')"
+          "js": "$tab('Payments')"
         },
         {
           "wait": 800,
@@ -386,7 +370,7 @@
         },
         {
           "wait": 400,
-          "js": "document.querySelector('.recipient[open] [aria-haspopup=menu]').click(); 1"
+          "js": "document.querySelector(\"main [aria-label^='Actions for 02aa']\").click(); 1"
         },
         {
           "wait": 400,
@@ -443,6 +427,10 @@
         },
         {
           "wait": 1500,
+          "js": "$tab('Payment')"
+        },
+        {
+          "wait": 1000,
           "js": "$go('Add a Wallet')"
         },
         {
@@ -463,7 +451,11 @@
         },
         {
           "wait": 1500,
-          "js": "$actions('Node address')"
+          "js": "$tab('Payment')"
+        },
+        {
+          "wait": 1000,
+          "js": "$go('Actions for soul@getalby.com')"
         },
         {
           "wait": 400,
@@ -487,7 +479,11 @@
         },
         {
           "wait": 1500,
-          "js": "$actions('Node address')"
+          "js": "$tab('Payment')"
+        },
+        {
+          "wait": 1000,
+          "js": "$go('Actions for soul@getalby.com')"
         },
         {
           "wait": 400
@@ -508,6 +504,10 @@
         },
         {
           "wait": 1500,
+          "js": "$tab('Credits')"
+        },
+        {
+          "wait": 1000,
           "js": "$go('Add a Credit Name')"
         },
         {
@@ -528,6 +528,10 @@
         },
         {
           "wait": 1500,
+          "js": "$tab('Payment')"
+        },
+        {
+          "wait": 1000,
           "js": "$go('Add a Support Link')"
         },
         {
@@ -608,6 +612,10 @@
         },
         {
           "wait": 1500,
+          "js": "$tab('Settings')"
+        },
+        {
+          "wait": 1000,
           "js": "$go('Merge with a Person')"
         },
         {
@@ -628,6 +636,10 @@
         },
         {
           "wait": 1500,
+          "js": "$tab('Settings')"
+        },
+        {
+          "wait": 1000,
           "js": "$go('Add to All Releases')"
         },
         {
@@ -648,7 +660,11 @@
         },
         {
           "wait": 1500,
-          "js": "$go('Delete')"
+          "js": "$tab('Settings')"
+        },
+        {
+          "wait": 1000,
+          "js": "$go('Delete Person')"
         },
         {
           "wait": 600
@@ -951,14 +967,14 @@
         },
         {
           "wait": 1500,
-          "js": "$go('Delete from File Host…')"
+          "js": "$go('Delete from File Host…','main')"
         },
         {
           "wait": 800,
-          "js": "$go('Remove the file', 'dialog[open]')"
+          "js": "$go('Delete the feed','dialog[open]')"
         },
         {
-          "wait": 800
+          "wait": 1200
         }
       ]
     },
@@ -969,10 +985,6 @@
       "open": [
         {
           "js": "$go('Label B')"
-        },
-        {
-          "wait": 800,
-          "js": "$go('Label B', 'main')"
         },
         {
           "wait": 1500,
@@ -989,11 +1001,11 @@
       "data": "playlist",
       "open": [
         {
-          "js": "$go('Releases')"
+          "js": "$go('Playlists','main')"
         },
         {
           "wait": 800,
-          "js": "$go('Playlist', 'main')"
+          "js": "[...document.querySelectorAll('main button span')].find(s=>s.textContent.trim()==='Playlist').closest('button').click(); 1"
         },
         {
           "wait": 1500,
@@ -1039,7 +1051,7 @@
         },
         {
           "wait": 1500,
-          "js": "$go('Show')"
+          "js": "[...document.querySelectorAll('main button')].find(b => b.textContent.trim() === 'Show').click(); 1"
         },
         {
           "wait": 1000,
@@ -1064,7 +1076,7 @@
         },
         {
           "wait": 1500,
-          "js": "$go('Show')"
+          "js": "[...document.querySelectorAll('main button')].find(b => b.textContent.trim() === 'Show').click(); 1"
         },
         {
           "wait": 1000,
@@ -1106,11 +1118,15 @@
         },
         {
           "wait": 1500,
-          "js": "$go('Link to an Artist or Label Page', 'main')"
+          "js": "$tab('Profile')"
+        },
+        {
+          "wait": 800,
+          "js": "$go('Link to Their Artist or Label Page', 'main')"
         },
         {
           "wait": 1200,
-          "js": "(() => { const d = [...document.querySelectorAll('dialog[open] details')].find(d => d.querySelector('summary').textContent.includes('Your artist and label pages')); if (!d.open) d.querySelector('summary').click(); })()"
+          "js": "(() => { const d = [...document.querySelectorAll('dialog[open] details')].find(d => d.querySelector('summary').textContent.includes('Other pages in your collection')); if (!d.open) d.querySelector('summary').click(); })()"
         },
         {
           "wait": 400,
@@ -1160,7 +1176,7 @@
         },
         {
           "wait": 1500,
-          "js": "$go('Find a Page for Prosperous Soul', 'main')"
+          "js": "$go('Find Another Page', 'main')"
         },
         {
           "wait": 3000,
@@ -1210,7 +1226,7 @@
         },
         {
           "wait": 1500,
-          "js": "$go('Show')"
+          "js": "[...document.querySelectorAll('main button')].find(b => b.textContent.trim() === 'Show').click(); 1"
         },
         {
           "wait": 800
@@ -1242,7 +1258,7 @@
         },
         {
           "wait": 1000,
-          "js": "const role = document.querySelector('#pub-role'); role.value = 'hosting'; role.dispatchEvent(new Event('change', { bubbles: true })); 'Role change requested'"
+          "js": "(() => { const role = document.querySelector('#pub-role'); role.value = 'hosting'; role.dispatchEvent(new Event('change', { bubbles: true })); return 'Role change requested'; })()"
         },
         {
           "wait": 1000
@@ -1318,12 +1334,17 @@
       "open": [
         {
           "wait": 1500,
-          "js": "$go('Switch Collection…', 'nav')"
+          "js": "document.querySelector('button.collection-mark') && document.querySelector('button.collection-mark').checkVisibility() ? 1 : $go('Destinations')"
         },
         {
-          "wait": 600
+          "wait": 800,
+          "js": "(() => { const m = [...document.querySelectorAll('button.collection-mark')].find((b) => b.checkVisibility()); m.scrollIntoView(); m.click(); return 1; })()"
+        },
+        {
+          "wait": 800
         }
-      ]
+      ],
+      "openAtWidth": true
     },
     {
       "name": "Files with the Same GUID",

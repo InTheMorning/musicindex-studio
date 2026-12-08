@@ -175,7 +175,7 @@ if [[ ! "${version}" =~ ^0\.1\.0-rc\.[1-9]$ ]]; then
         die "ADR 0100 item 3: the notes file ${notes} has changes that are not committed. Commit them, then run this script again."
     fi
 fi
-# ADR 0329: the page walk passed on the UI of the candidate.
+# ADR 0329: the page walk and the full sheet walk passed on the UI of the candidate.
 tools/check-fit-walk.sh "${version}" "${tagged:-HEAD}" || exit 1
 [[ -z "${remote_tag}" && -n "${local_tag}" ]] && steps+=("Push the tag ${tag}.")
 steps+=("Wait for server-image.yml on the tag.")

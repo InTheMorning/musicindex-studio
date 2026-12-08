@@ -329,7 +329,10 @@ const walkSheets = async (path, data = 'walk') => {
   const start = size ? [...size] : null;
   for (const entry of list.sheets.filter((e) => (e.data || 'walk') === data)) {
     for (const width of fitWidths) {
-      if (start) await runStep({ size: [start[0], start[1]], touch: start[2] });
+      // A sheet in the left panel closes when the panel leaves the page at a
+      // narrow width, so its entry opens at the width of the check.
+      if (entry.openAtWidth) await runStep({ size: [width, start ? start[1] : 800], touch: start ? start[2] : undefined });
+      else if (start) await runStep({ size: [start[0], start[1]], touch: start[2] });
       await send('Page.navigate', { url: 'about:blank' });
       await sleep(200);
       await send('Page.navigate', { url });
@@ -339,15 +342,43 @@ const walkSheets = async (path, data = 'walk') => {
       await send('Page.reload', {});
       await sleep(1500);
       await evaluate(helpers);
+      await waitForLoad(entry.name);
       try {
-        for (const step of entry.open) await runStep(step);
+        // As in the page walk (ADR 0329 item 5): the page loads its data after
+        // the start, so a step that finds no element yet is tried again.
+        for (const step of entry.open) {
+          for (let attempt = 1; ; attempt += 1) {
+            try { await runStep(step); break; } catch (e) {
+              if (attempt >= 8) throw e;
+              await sleep(500);
+            }
+          }
+        }
       } catch (e) {
-        fitFindings.push(sheetMessage({ fault: 'no-sheet' }, entry.name, start ? start[0] : 0) + `\n${String(e.message).slice(0, 200)}`);
+        await shot(`no-sheet-${entry.name.replace(/[^A-Za-z0-9]+/g, '-')}-${width}`);
+        fitFindings.push(sheetMessage({ fault: 'no-sheet' }, entry.name, entry.openAtWidth ? width : start ? start[0] : 0) + `\n${String(e.message).slice(0, 200)}`);
         break;
       }
       await fit(entry.name, [width], entry.panel || 'dialog[open]');
     }
   }
+};
+// The app shell and the collection load after a reload. A normal load takes
+// less than one second, but a load can stop for some seconds. The walk waits
+// until both loads end, at most 30 seconds, and writes each load longer than
+// 3 seconds, so that a slow load is a record and not a missing sheet.
+const waitForLoad = async (name) => {
+  const ms = await evaluate(`new Promise((done) => {
+    const t0 = performance.now();
+    const check = () => {
+      const text = document.body ? document.body.innerText : 'Loading Studio';
+      const loading = text.includes('Loading Studio') || text.includes('Loading your collection');
+      if (!loading || performance.now() - t0 > 30000) done(Math.round(performance.now() - t0));
+      else setTimeout(check, 50);
+    };
+    check();
+  })`);
+  if (ms > 3000) console.log(`slow load: ${ms} ms before "${name}"`);
 };
 // Open each page of a list (ADR 0329). A page that does not open is a
 // finding, so that the list stays correct.
@@ -368,6 +399,7 @@ const walkPages = async (path, data = 'walk') => {
         await send('Page.reload', {});
         await sleep(1500);
         await evaluate(helpers);
+        await waitForLoad(entry.name);
         try {
           // The page loads its data after the start. A step that finds no
           // element yet throws before it acts, so the walk tries it again.

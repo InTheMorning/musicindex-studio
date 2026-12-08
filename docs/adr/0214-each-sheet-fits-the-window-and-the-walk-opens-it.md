@@ -3,7 +3,7 @@
 - Status: Accepted
 - Date: 2026-11-15
 - Revised: 2026-11-17, section "Consequences": the walk data of task 166.
-- Changed by: [ADR 0329](0329-each-page-fits-the-window-and-a-candidate-needs-a-page-walk.md) items 1 to 11, on 2026-12-08. The pages get a list, a test for completeness and a walk step, as the sheets have. The list of the sheets gets a test for completeness. A candidate needs a page walk that passed.
+- Changed by: [ADR 0329](0329-each-page-fits-the-window-and-a-candidate-needs-a-page-walk.md) items 1 to 15, on 2026-12-08. The pages get a list, a test for completeness and a walk step, as the sheets have. The list of the sheets gets a test for completeness. An entry can open at the width of the check, and the condition `collections` has a walk binary. A candidate needs a page walk and a full sheet walk that passed.
 - Owner: operator, with the technical choices of the planning model
 - Accepted: 2026-11-15 by the operator, through musicindex ADR 0077 (musicindex `ff65fb9`, revised in `d3db352`). The operator selected that a bottom sheet in a narrow window spans the window, with the window margin as its inner padding.
 - Technical choices: the planning model selected items 4 and 6 to 10, and the shape of the list in item 5.

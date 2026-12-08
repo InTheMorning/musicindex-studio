@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# The fit walk line of a release candidate (ADR 0329 items 4 and 5).
+# The fit walk line of a release candidate (ADR 0329 items 7 to 10).
 #
 # Usage:
 #   tools/check-fit-walk.sh VERSION [COMMIT]
@@ -10,9 +10,10 @@
 #
 #   Fit walk: pass at SHA
 #
-# SHA is the commit that the page walk passed on. It must be COMMIT or an
-# ancestor of COMMIT, and no file under crates/api/ui/ changed from SHA to
-# COMMIT. The candidates up to 0.1.0-rc.39 have no line (ADR 0329 item 6).
+# SHA is the commit that the page walk and the full sheet walk passed on
+# (ADR 0329 items 6 and 15). It must be COMMIT or an ancestor of COMMIT, and
+# no file under crates/api/ui/ changed from SHA to COMMIT. The candidates up
+# to 0.1.0-rc.39 have no line (ADR 0329 item 10).
 #
 set -euo pipefail
 
@@ -27,7 +28,7 @@ if [[ "${version}" =~ ^0\.1\.0-rc\.([0-9]+)$ ]] && ((BASH_REMATCH[1] <= 39)); th
     exit 0
 fi
 
-fix="Fix: run the page walk of ADR 0329 items 4 to 6 on a commit after the last change under crates/api/ui/. When it passes, add the line \"Fit walk: pass at SHA\" to ${notes}, commit it, then run this script again."
+fix="Fix: run the page walk of ADR 0329 item 6 and the full sheet walk of item 15 on a commit after the last change under crates/api/ui/. When both pass, add the line \"Fit walk: pass at SHA\" to ${notes}, commit it, then run this script again."
 die() {
     echo "release-candidate: ADR 0329 §The Walk Before A Candidate: $1" >&2
     echo "${fix}" >&2

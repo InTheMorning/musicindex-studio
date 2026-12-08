@@ -62,6 +62,16 @@ function PersonUndo({ label, target, onUndo }) {
     }}><${Icon} name="return" /></button>`;
 }
 
+// The note of "Edit a Wallet" names the other addresses of the wallet. A node
+// address has no break point, so only each address can break inside a word
+// (musicindex ADR 0065 R-FIT-3 item 3, ADR 0230 R-SHEET-1).
+const noteWithAddresses = (text, addresses) => {
+  const found = addresses.filter(Boolean);
+  if (found.length === 0) return text;
+  const pattern = new RegExp(`(${found.map((a) => a.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`);
+  return text.split(pattern).map((part, i) => (i % 2 === 1 ? html`<span data-fit-allow-break>${part}</span>` : part));
+};
+
 // The panel explains the selected payment address type (ADR 0217 item 8).
 export function TypePanel({ type }) {
   const ln = type === 'lnaddress';
@@ -620,7 +630,7 @@ function LinkForm({ kind, personId, edit = null, onCancel, onAdded }) {
         onUse=${(next) => setValues((current) => takeOtherType(current, 'recipient_type', next))} />`}</${Field}>`))}
     ${form.nostrKey && html`<${NostrKeyRow} label="Nostr key" name=${values.name} value=${values.npub}
       onOpen=${() => setKeyOpen(true)} />`}</div>
-    ${editing && (edit.note || walletEditNote(edit.others)) && html`<p class="hint" role="status">${edit.note || walletEditNote(edit.others)}</p>`}`;
+    ${editing && (edit.note || walletEditNote(edit.others)) && html`<p class="hint wallet-note" role="status">${noteWithAddresses(edit.note || walletEditNote(edit.others), edit.others || [])}</p>`}`;
   const payees = addWalletSections(recipients || []).filter((section) => section.id === 'payees')
     .flatMap((section) => section.rows).map((row) => html`<${ListRow} key=${JSON.stringify(row.body)} title=${row.title} lines=${row.lines} count=${row.count}
       chevron=${false} selected=${walletSelected(values, row.body)} onClick=${() => setValues((current) => ({ ...current, ...walletValues(row.body) }))} />`);

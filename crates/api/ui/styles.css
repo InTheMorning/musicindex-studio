@@ -1204,8 +1204,11 @@ dialog.sheet > *, .sheet .body > * { min-width: 0; }
     z-index: -1;
   }
   .stack-page { display: flex; flex-direction: column; gap: 8px; padding: 8px 16px 24px; min-height: calc(var(--window-height) - var(--bar-h)); }
-  .stack-page header { display: flex; align-items: center; justify-content: space-between; padding: 0 6px 8px; }
-  .stack-page footer { margin-top: auto; display: grid; gap: 2px; padding-top: 8px; border-top: 1px solid var(--sep); }
+  /* Only the header and the footer of the page match, not those of a sheet
+     in the page, such as "Switch Collection" (musicindex ADR 0230
+     R-SHEET-1). */
+  .stack-page > header { display: flex; align-items: center; justify-content: space-between; padding: 0 6px 8px; }
+  .stack-page > footer { margin-top: auto; display: grid; gap: 2px; padding-top: 8px; border-top: 1px solid var(--sep); }
   /* The bar of a feed has two rows at this width: the back control and the
      title, then the draft status with "Versions" and "Review" (ADR 0318
      item 12). At 320 px a long status such as "Saved, not written" and both
@@ -1313,6 +1316,10 @@ textarea:focus { background: var(--fill); }
 /* The addresses of a feed or a folder. A long address breaks on any character. */
 .address-list { list-style: none; display: grid; gap: 4px; margin: 6px 0; }
 .address-list .mono { overflow-wrap: anywhere; }
+/* The note of "Edit a Wallet" names each other address of the wallet. A node
+   address has no break point, so it wraps at any place (musicindex ADR 0230
+   R-SHEET-1). The UI marks each address with data-fit-allow-break. */
+.wallet-note { overflow-wrap: anywhere; }
 .address-list .feed-line { display: grid; gap: 2px; }
 .address-list .feed-line > .button.link { justify-self: start; }
 /* The scroll to the result of a new file host stops below the sticky bar. */

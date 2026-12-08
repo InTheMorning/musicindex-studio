@@ -4,11 +4,13 @@
 //! It has a temporary configuration and temporary keys. Only key login
 //! works. It sends no request to another computer.
 
+use std::collections::HashSet;
 use std::fs;
 use std::io::{BufRead, BufReader, Read};
 use std::net::{Ipv4Addr, SocketAddr, TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
+use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::thread;
 use std::time::{Duration, Instant};
@@ -21,6 +23,24 @@ pub const KEY_PASSPHRASE: &str = "test passphrase";
 
 /// A number that makes each folder name different in this process.
 static FOLDERS: AtomicUsize = AtomicUsize::new(0);
+
+/// The ports of the servers of this process. `free_port` does not give one of
+/// them, so a server that starts again keeps its port while it is stopped.
+static PORTS: Mutex<Option<HashSet<u16>>> = Mutex::new(None);
+
+/// Add or remove a port in `PORTS`. Gives false when `add` finds the port
+/// there already.
+fn reserve(port: u16, add: bool) -> bool {
+    let mut ports = PORTS
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let ports = ports.get_or_insert_with(HashSet::new);
+    if add {
+        ports.insert(port)
+    } else {
+        ports.remove(&port)
+    }
+}
 
 /// An `sshd` child process with its folder. Dropping the value stops the
 /// process and removes the folder.
@@ -77,7 +97,10 @@ impl TestSshd {
             server.write_config();
             match server.spawn() {
                 Ok(()) => return server,
-                Err(text) => last = text,
+                Err(text) => {
+                    reserve(server.port, false);
+                    last = text;
+                }
             }
         }
         panic!("sshd did not accept connections: {last}");
@@ -163,10 +186,14 @@ impl TestSshd {
     /// Panics when the new key or the new process fails.
     pub fn with_host_key_change(&mut self) {
         self.stop();
+        // A listener holds the port while the new key is made, so that a
+        // listener of another test cannot take it.
+        let hold = TcpListener::bind((Ipv4Addr::LOCALHOST, self.port));
         let host = self.folder.join("host_key");
         fs::remove_file(&host).expect("the old host key");
         fs::remove_file(self.folder.join("host_key.pub")).expect("the old public host key");
         keygen(&host, "");
+        drop(hold);
         if let Err(text) = self.spawn() {
             panic!("sshd did not accept connections: {text}");
         }
@@ -211,18 +238,23 @@ impl TestSshd {
         let address = SocketAddr::from((Ipv4Addr::LOCALHOST, self.port));
         let end = Instant::now() + Duration::from_secs(10);
         loop {
-            if let Ok(stream) = TcpStream::connect_timeout(&address, Duration::from_millis(200)) {
+            // A banner counts only while this child runs. When the port is
+            // taken, this child stops, and another server can send the banner.
+            let exited = child.try_wait().expect("the sshd state").is_some();
+            if !exited
+                && let Ok(stream) = TcpStream::connect_timeout(&address, Duration::from_millis(200))
+            {
                 let left = end.saturating_duration_since(Instant::now());
                 let _ = stream.set_read_timeout(Some(left.min(Duration::from_millis(200))));
                 let mut banner = String::new();
                 if BufReader::new(stream).read_line(&mut banner).is_ok()
                     && banner.starts_with("SSH-2.0-")
+                    && child.try_wait().expect("the sshd state").is_none()
                 {
                     self.child = Some(child);
                     return Ok(());
                 }
             }
-            let exited = child.try_wait().expect("the sshd state").is_some();
             if exited || Instant::now() > end {
                 let _ = child.kill();
                 let _ = child.wait();
@@ -261,17 +293,24 @@ impl TestSshd {
 const START_ATTEMPTS: usize = 5;
 
 /// A loopback port that was free a moment ago.
+/// The port is not one of `PORTS`, and it is added to `PORTS`.
 fn free_port() -> u16 {
-    TcpListener::bind((Ipv4Addr::LOCALHOST, 0))
-        .expect("a loopback port")
-        .local_addr()
-        .expect("a local address")
-        .port()
+    loop {
+        let port = TcpListener::bind((Ipv4Addr::LOCALHOST, 0))
+            .expect("a loopback port")
+            .local_addr()
+            .expect("a local address")
+            .port();
+        if reserve(port, true) {
+            return port;
+        }
+    }
 }
 
 impl Drop for TestSshd {
     fn drop(&mut self) {
         self.stop();
+        reserve(self.port, false);
         let _ = fs::remove_dir_all(&self.folder);
     }
 }
@@ -358,6 +397,23 @@ mod tests {
         assert_ne!(before, after);
         let session = connect(&server);
         assert_eq!(seen_fingerprint(&session), after);
+    }
+
+    // The gate of 2026-12-08 failed in host_key_change_gives_a_new_fingerprint:
+    // another server took the port during the restart and sent the banner.
+    #[test]
+    fn a_start_on_the_port_of_another_server_fails() {
+        let other = TestSshd::start();
+        let mut server = TestSshd::start();
+        server.stop();
+        reserve(server.port, false);
+        server.port = other.port();
+        server.write_config();
+        assert!(
+            server.spawn().is_err(),
+            "the banner of the other server counted"
+        );
+        assert_ne!(free_port(), other.port());
     }
 
     #[test]

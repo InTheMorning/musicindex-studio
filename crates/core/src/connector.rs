@@ -926,9 +926,7 @@ mod tests {
         use crate::testing::blossom::TestBlossom;
         let server = TestBlossom::start();
         check_blossom_servers(&[server.url()], &NetPolicy::Open).unwrap();
-        let dead = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-        let address = format!("http://{}", dead.local_addr().unwrap());
-        drop(dead);
+        let address = format!("http://{}", crate::testing::dead_address());
         let error = check_blossom_servers(&[address], &NetPolicy::Open).unwrap_err();
         assert_eq!(error.kind(), ConnectorErrorKind::Unavailable);
     }

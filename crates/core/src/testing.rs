@@ -11,6 +11,33 @@ pub mod sshd;
 
 pub use hub::{HubRequest, TestHub};
 
+/// An address on 127.0.0.1 that no server answers.
+///
+/// The socket stays bound for the life of the test process, and it does not
+/// listen. Each connection to the port is refused, and no parallel test can
+/// bind the port and answer there. The socket has no `SO_REUSEADDR`, so a
+/// bind of the port with `SO_REUSEADDR` also fails.
+///
+/// # Panics
+///
+/// Panics when the system gives no socket or no port.
+#[must_use]
+pub fn dead_address() -> std::net::SocketAddr {
+    let socket =
+        socket2::Socket::new(socket2::Domain::IPV4, socket2::Type::STREAM, None).expect("a socket");
+    socket
+        .bind(&std::net::SocketAddr::from(([127, 0, 0, 1], 0)).into())
+        .expect("a port");
+    let address = socket
+        .local_addr()
+        .expect("an address")
+        .as_socket()
+        .expect("an IP address");
+    // The port stays held until the test process ends.
+    std::mem::forget(socket);
+    address
+}
+
 use std::collections::HashMap;
 use std::fmt::Write as _;
 use std::io::{BufRead, BufReader, Write};
@@ -335,5 +362,24 @@ impl RangeServer {
     #[must_use]
     pub fn ranges(&self) -> Vec<Option<String>> {
         self.state.lock().expect("the state").ranges.clone()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn a_dead_address_holds_its_port_and_refuses_each_connection() {
+        let address = super::dead_address();
+        // A test server binds with SO_REUSEADDR, as the std listener does.
+        assert!(
+            std::net::TcpListener::bind(address).is_err(),
+            "a second server could bind the port of {address}"
+        );
+        let error = std::net::TcpStream::connect(address).expect_err("a refusal");
+        assert_eq!(
+            error.kind(),
+            std::io::ErrorKind::ConnectionRefused,
+            "{error}"
+        );
     }
 }

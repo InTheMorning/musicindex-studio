@@ -728,9 +728,7 @@ mod tests {
         )
         .expect("an exchange");
         assert!(found.event.is_none());
-        let closed = TcpListener::bind("127.0.0.1:0").expect("a port");
-        let url = format!("ws://{}", closed.local_addr().expect("an address"));
-        drop(closed);
+        let url = dead_relay();
         let error = exchange(
             &[url],
             &filter,
@@ -776,11 +774,8 @@ mod tests {
             .kind(Kind::Custom(35128))
     }
 
-    fn dead_address() -> String {
-        let listener = TcpListener::bind("127.0.0.1:0").expect("a port");
-        let port = listener.local_addr().expect("an address").port();
-        drop(listener);
-        format!("ws://127.0.0.1:{port}")
+    fn dead_relay() -> String {
+        format!("ws://{}", crate::testing::dead_address())
     }
 
     #[test]
@@ -878,7 +873,7 @@ mod tests {
         assert_eq!(result.events, vec![mine]);
         assert_eq!(result.end, FetchEnd::Eose);
         assert!(started.elapsed() < Duration::from_secs(3));
-        let error = fetch_until(&dead_address(), &filter(&a), SHORT, &NetPolicy::Open).unwrap_err();
+        let error = fetch_until(&dead_relay(), &filter(&a), SHORT, &NetPolicy::Open).unwrap_err();
         assert_eq!(error.kind(), ConnectorErrorKind::Unavailable);
         let error =
             fetch_until(&relay.url(), &filter(&a), SHORT, &NetPolicy::public()).unwrap_err();
@@ -983,7 +978,7 @@ mod tests {
         let a = keys(1);
         let e = event(&a, 100, "site", "x");
         relay.insert(e.clone());
-        let relays = vec![dead_address(), relay.url()];
+        let relays = vec![dead_relay(), relay.url()];
         let reads = newest(&relays, &filter(&a), SHORT, &NetPolicy::Open);
         assert_eq!(
             reads.results[0]
@@ -998,7 +993,7 @@ mod tests {
 
     #[test]
     fn newest_gives_unavailable_when_no_relay_answers() {
-        let reads = newest(&[dead_address()], &Filter::new(), SHORT, &NetPolicy::Open);
+        let reads = newest(&[dead_relay()], &Filter::new(), SHORT, &NetPolicy::Open);
         let error = reads.into_newest().expect_err("no answer");
         assert_eq!(error.kind(), ConnectorErrorKind::Unavailable);
     }
@@ -1058,7 +1053,7 @@ mod tests {
 
     #[test]
     fn key_lists_gives_unavailable_when_no_relay_answers() {
-        let error = key_lists(&keys(1).public_key(), &[dead_address()]).expect_err("no answer");
+        let error = key_lists(&keys(1).public_key(), &[dead_relay()]).expect_err("no answer");
         assert_eq!(error.kind(), ConnectorErrorKind::Unavailable);
     }
 

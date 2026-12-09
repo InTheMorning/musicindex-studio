@@ -372,9 +372,9 @@ const FILES: &[(&str, &str, &[u8])] = &[
         include_bytes!("../ui/assets/figtree-latin-ext.woff2"),
     ),
     (
-        "assets/favicon.svg",
+        "assets/studio-icon-dark.svg",
         "image/svg+xml",
-        include_bytes!("../ui/assets/favicon.svg"),
+        include_bytes!("../ui/assets/studio-icon-dark.svg"),
     ),
     (
         "assets/musicindex-lockup-horizontal.svg",
@@ -382,24 +382,24 @@ const FILES: &[(&str, &str, &[u8])] = &[
         include_bytes!("../ui/assets/musicindex-lockup-horizontal.svg"),
     ),
     (
-        "assets/icon-192.png",
+        "assets/studio-icon-192.png",
         "image/png",
-        include_bytes!("../ui/assets/icon-192.png"),
+        include_bytes!("../ui/assets/studio-icon-192.png"),
     ),
     (
-        "assets/icon-512.png",
+        "assets/studio-icon-512.png",
         "image/png",
-        include_bytes!("../ui/assets/icon-512.png"),
+        include_bytes!("../ui/assets/studio-icon-512.png"),
     ),
     (
-        "assets/icon-maskable-512.png",
+        "assets/studio-icon-maskable-512.png",
         "image/png",
-        include_bytes!("../ui/assets/icon-maskable-512.png"),
+        include_bytes!("../ui/assets/studio-icon-maskable-512.png"),
     ),
     (
-        "assets/apple-touch-icon.png",
+        "assets/studio-apple-touch-icon.png",
         "image/png",
-        include_bytes!("../ui/assets/apple-touch-icon.png"),
+        include_bytes!("../ui/assets/studio-apple-touch-icon.png"),
     ),
     // The licenses of the vendored files.
     (

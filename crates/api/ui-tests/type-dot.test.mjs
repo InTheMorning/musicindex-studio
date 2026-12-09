@@ -67,6 +67,17 @@ test('code colors match tokens.json in both themes', () => {
   }
 });
 
+test('the label colors on the accent and on the accent tint match tokens.json', () => {
+  const owners = { 'on-accent': 'musicindex ADR 0063 R-CHECK-5', 'accent-on-tint': 'musicindex ADR 0130 R-ACT-13' };
+  for (const [name, owner] of Object.entries(owners)) {
+    const expected = new Set([tokens.color.dark[name], tokens.color.light[name]].map((value) => value.toLowerCase()));
+    assert.deepEqual(values(`--${name}`), expected,
+      `${owner}: --${name} differs from tokens.json. Copy the shared token values into styles.css.`);
+  }
+  assert.match(rule('.button.action') ?? '', /color:\s*var\(--accent-on-tint\)/,
+    'musicindex ADR 0130 R-ACT-13 item 2: the label of .button.action must use var(--accent-on-tint), not var(--accent).');
+});
+
 test('a live show is red only when it is live now', () => {
   assert.equal(liveDot('live'), 'live');
   assert.equal(liveDot('pending'), 'feed');

@@ -54,7 +54,8 @@
   /* The gap of the focus ring on a control with the accent fill
      (musicindex ADR 0212 R-FOCUS-2 item 6, focus-ring.studio.filled-offset). */
   --focus-filled-offset: 2px;
-  /* These two wait for the shared tokens of musicindex ADR 0063 R-CHECK-5. */
+  /* --check-border waits for a shared token of musicindex ADR 0063 R-CHECK-5.
+     --on-accent is the label and the mark on the accent (tokens.json). */
   --check-border: #6a708a;
   --on-accent: #0b0d13;
   --art-shadow: rgba(0, 0, 0, .5);
@@ -203,13 +204,16 @@
 
 /* Button role tints (ADR 0037): an action button and a destructive
    button each use a pale fill of their own color, not an entity color
-   and not a level token. */
+   and not a level token. The label on the accent tint has its own color
+   (musicindex ADR 0130 R-ACT-13). */
 :root {
   --accent-tint: rgba(45, 123, 255, .18);
+  --accent-on-tint: #669fff;
   --error-tint: rgba(255, 105, 97, .16);
 }
 :root[data-theme="light"] {
   --accent-tint: rgba(10, 91, 214, .12);
+  --accent-on-tint: #0a57cd;
   --error-tint: rgba(196, 30, 58, .1);
 }
 
@@ -332,7 +336,7 @@ code, .mono {
 .button.primary {
   background: var(--accent);
   border-color: transparent;
-  color: #fff;
+  color: var(--on-accent);
 }
 .button.primary:hover { filter: brightness(1.08); }
 /* A control with the accent fill has its focus ring 2 px outside it, with the
@@ -348,7 +352,7 @@ code, .mono {
 /* An action button: an accent label on a pale accent tint. A destructive
    button: an error label on a pale error tint. Neither is a primary
    button (ADR 0037 items 1 to 4). */
-.button.action { background: var(--accent-tint); border-color: transparent; color: var(--accent); }
+.button.action { background: var(--accent-tint); border-color: transparent; color: var(--accent-on-tint); }
 .button.action:hover { filter: brightness(1.1); }
 .button.action:active { filter: brightness(.92); }
 .button.destructive { background: var(--error-tint); border-color: transparent; color: var(--error); }
@@ -1151,7 +1155,7 @@ dialog.sheet > *, .sheet .body > * { min-width: 0; }
 .retire-domain { padding: 0 16px 12px; }
 .retire-domain:empty { display: none; }
 .delete-step .num { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--fill-soft); color: var(--muted); font-weight: 700; }
-.delete-step.done .num { background: var(--accent); color: #fff; }
+.delete-step.done .num { background: var(--accent); color: var(--on-accent); }
 .delete-step .text { flex: 1; min-width: 12rem; display: grid; gap: 2px; }
 .delete-step .summary { overflow-wrap: anywhere; }
 .link-row.delete-choice { width: 100%; padding-block: 12px; text-align: left; }
@@ -2273,7 +2277,7 @@ button.outline-feed {
   background: var(--fill-soft);
   color: var(--text);
 }
-.welcome-icon.primary { background: var(--accent); color: #fff; }
+.welcome-icon.primary { background: var(--accent); color: var(--on-accent); }
 .welcome-icon .icon, .step-icon .icon { display: block; width: 22px; height: 22px; }
 .first-step { margin-bottom: 16px; }
 /* The button goes to its own line when the text has less than 14rem. */
@@ -2293,7 +2297,7 @@ button.outline-feed {
   font-size: var(--text-caption-2);
   font-weight: 700;
 }
-.steps-line li.now .step-mark, .steps-line li.done .step-mark { background: var(--accent); color: #fff; box-shadow: none; }
+.steps-line li.now .step-mark, .steps-line li.done .step-mark { background: var(--accent); color: var(--on-accent); box-shadow: none; }
 /* The differences of an entry of the check of a person (ADR 0203 items 68 and 69). */
 .disclosure > .actions { padding: 0 16px 12px; }
 .difference + .difference { margin-top: 12px; }
@@ -2749,7 +2753,7 @@ span.row-preview .mark {
 /* A value that is already there keeps its content, in gray, with a tag (ADR 0146 item 3). */
 .pick-name { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; min-width: 0; }
 .pick-name > .title, .pick-name > .label { flex: none; max-width: 100%; }
-.taken-tag { display: inline-flex; align-items: center; gap: 3px; padding: 0 6px; border-radius: 6px; background: var(--accent-tint); color: var(--accent); font-size: var(--text-footnote); font-weight: 600; }
+.taken-tag { display: inline-flex; align-items: center; gap: 3px; padding: 0 6px; border-radius: 6px; background: var(--accent-tint); color: var(--accent-on-tint); font-size: var(--text-footnote); font-weight: 600; }
 .taken-tag .icon { display: block; width: 12px; height: 12px; stroke-width: 3; }
 .pick-taken .label, .pick-taken .title, .pick-taken .summary, .pick-taken .sub, .pick-taken .person-art, .pick-taken img { opacity: .5; }
 /* A row of a sheet that fills the form, with "Add to People" beside it (ADR 0144). */
@@ -2781,7 +2785,7 @@ span.row-preview .mark {
 .attribute dd .copy-button { position: absolute; top: -4px; right: 0; }
 .attribute-sub { display: block; color: var(--muted); }
 /* The tag of the default address (ADR 0139 item 2). It has the radius of a badge (musicindex ADR 0206 R-RADIUS-1). */
-.default-tag { display: inline-flex; align-items: center; gap: 3px; margin-left: 6px; padding: 0 6px; border-radius: 6px; background: var(--accent-tint); color: var(--accent); font-size: var(--text-footnote); font-weight: 600; vertical-align: 1px; }
+.default-tag { display: inline-flex; align-items: center; gap: 3px; margin-left: 6px; padding: 0 6px; border-radius: 6px; background: var(--accent-tint); color: var(--accent-on-tint); font-size: var(--text-footnote); font-weight: 600; vertical-align: 1px; }
 .default-tag .icon { display: block; width: 12px; height: 12px; stroke-width: 3; }
 /* The default value of a list: the tag is in the place of Make Default
    (ADR 0196 item 10). The hidden button gives the width of the slot. */

@@ -78,6 +78,32 @@ test('the label colors on the accent and on the accent tint match tokens.json', 
     'musicindex ADR 0130 R-ACT-13 item 2: the label of .button.action must use var(--accent-on-tint), not var(--accent).');
 });
 
+test('a state of a tinted button changes only the alpha of the tint', () => {
+  const owner14 = 'musicindex ADR 0131 R-ACT-14 item 2';
+  const actionRules = [...css.matchAll(/(?:^|\n)([^{}\n]*\.button\.action[^{}]*)\{([^}]*)\}/g)];
+  for (const [, selector, body] of actionRules) {
+    const colors = [...body.matchAll(/(?<![\w-])color\s*:\s*([^;]+)/g)].map((m) => m[1].trim());
+    assert.ok(!/filter|opacity/.test(body) && colors.every((c) => c === 'var(--accent-on-tint)'),
+      `${owner14}: "${selector.trim()}" changes the label. Change only the alpha of the tint with --accent-tint-hover or --accent-tint-pressed.`);
+  }
+  // A state tint has the color of a theme tint, and at most .03 more alpha.
+  const parts = (value) => {
+    const m = value.match(/^rgba\((\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)\)$/);
+    return { rgb: m.slice(1, 4).join(','), alpha: Number(m[4]) };
+  };
+  const rests = ['dark', 'light'].map((theme) => parts(tokens.color[theme]['accent-tint']));
+  for (const value of [...values('--accent-tint-hover'), ...values('--accent-tint-pressed')]) {
+    const state = parts(value);
+    const rest = rests.find((r) => r.rgb === state.rgb);
+    assert.ok(rest && state.alpha > rest.alpha && state.alpha - rest.alpha <= 0.03 + 1e-9,
+      `${owner14}: the state tint ${value} must have the color of accent-tint and add .03 or less to its alpha.`);
+  }
+  assert.match(css, /\.hero \.button\.action[^{]*\{[^}]*var\(--tint-plate\)/,
+    'musicindex ADR 0131 R-ACT-14 item 1: a tinted button in the glow header .hero needs an opaque plate of var(--tint-plate) below its tint.');
+  assert.deepEqual(values('--tint-plate'), new Set(['var(--bg)']),
+    'musicindex ADR 0131 R-ACT-14 item 1: --tint-plate must be var(--bg), the background token.');
+});
+
 test('a live show is red only when it is live now', () => {
   assert.equal(liveDot('live'), 'live');
   assert.equal(liveDot('pending'), 'feed');

@@ -205,15 +205,23 @@
 /* Button role tints (ADR 0037): an action button and a destructive
    button each use a pale fill of their own color, not an entity color
    and not a level token. The label on the accent tint has its own color
-   (musicindex ADR 0130 R-ACT-13). */
+   (musicindex ADR 0130 R-ACT-13). Hover and pressed add .02 and .03 to
+   the alpha of the tint, and the label keeps 4.5:1 (ADR 0131 R-ACT-14). */
 :root {
   --accent-tint: rgba(45, 123, 255, .18);
-  --accent-on-tint: #669fff;
+  --accent-tint-hover: rgba(45, 123, 255, .2);
+  --accent-tint-pressed: rgba(45, 123, 255, .21);
+  --accent-on-tint: #6ba2ff;
+  /* The opaque plate below a tint in the glow header is the page background
+     token of tokens.json (musicindex ADR 0131 R-ACT-14 item 1). */
+  --tint-plate: var(--bg);
   --error-tint: rgba(255, 105, 97, .16);
 }
 :root[data-theme="light"] {
   --accent-tint: rgba(10, 91, 214, .12);
-  --accent-on-tint: #0a57cd;
+  --accent-tint-hover: rgba(10, 91, 214, .14);
+  --accent-tint-pressed: rgba(10, 91, 214, .15);
+  --accent-on-tint: #0954c6;
   --error-tint: rgba(196, 30, 58, .1);
 }
 
@@ -352,9 +360,17 @@ code, .mono {
 /* An action button: an accent label on a pale accent tint. A destructive
    button: an error label on a pale error tint. Neither is a primary
    button (ADR 0037 items 1 to 4). */
-.button.action { background: var(--accent-tint); border-color: transparent; color: var(--accent-on-tint); }
-.button.action:hover { filter: brightness(1.1); }
-.button.action:active { filter: brightness(.92); }
+.button.action { --tint: var(--accent-tint); background: var(--tint); border-color: transparent; color: var(--accent-on-tint); }
+/* A state changes only the alpha of the tint. A filter would also change the
+   label (musicindex ADR 0131 R-ACT-14 item 2). */
+.button.action:not(:disabled):not([aria-disabled="true"]):hover { --tint: var(--accent-tint-hover); background: var(--tint); }
+.button.action:not(:disabled):not([aria-disabled="true"]):active { --tint: var(--accent-tint-pressed); background: var(--tint); }
+/* The glow of the page header shows through a notice. An opaque plate of the
+   page background below the tint keeps the label contrast of the
+   background (musicindex ADR 0131 R-ACT-14 item 1). */
+.hero .button.action,
+.hero .button.action:not(:disabled):not([aria-disabled="true"]):hover,
+.hero .button.action:not(:disabled):not([aria-disabled="true"]):active { background: linear-gradient(var(--tint), var(--tint)), var(--tint-plate); }
 .button.destructive { background: var(--error-tint); border-color: transparent; color: var(--error); }
 .button.destructive:hover { filter: brightness(1.1); }
 .button.destructive:active { filter: brightness(.92); }

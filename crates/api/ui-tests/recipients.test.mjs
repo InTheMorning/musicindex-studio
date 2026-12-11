@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {
   isFee,
   recipientRow, rowLines, placesText, useRow, outcomeText, causeText, blockedText,
-  initialStatuses, refreshedStatuses, addressLines, lnaddressOf, nodeOf, recipientTitle, lookupHint, memberStart, startType, operationLine, suggestionField, breakParts, OTHER_ADDRESS, startWrite, finishWrite, nextToWrite, statusText, writableIds, writeLabel, retryStatuses, nameOf, statusError, changeSetWriteOrder,
+  initialStatuses, refreshedStatuses, addressLines, lnaddressOf, nodeOf, recipientTitle, lookupHint, memberStart, startType, operationLine, suggestionField, breakParts, OTHER_ADDRESS, startWrite, finishWrite, setAfterWrite, nextToWrite, statusText, writableIds, writeLabel, retryStatuses, nameOf, statusError, changeSetWriteOrder,
   walletActions, walletSheet, walletSheetStart, walletTypeChange, walletDetailsLine, walletSheetBody, walletSheetReady, WALLET_TYPES, addressProblem, CUSTOM_KEY_HINT, shareParts, percentages, feeLine, percentText, startSplits,
 } from '../ui/recipients.js';
 import { memberLine } from '../ui/people.js';
@@ -189,6 +189,15 @@ test('the write status after one failure keeps the next feed Waiting', () => {
   assert.equal(statusText(statuses[2]), 'Written');
   assert.equal(nextToWrite(statuses, [1, 2]), null);
   assert.equal(retryStatuses(statuses)[1].state, 'waiting');
+});
+
+test('the change set closes with its last write (UI finding 153)', async () => {
+  const open = { id: 3, open: true, feeds: [] };
+  const fail = (status) => async () => { throw Object.assign(new Error('x'), { status }); };
+  const owner = 'UI finding 153: fix setAfterWrite in recipients.js. A closed set has no Discard.';
+  assert.deepEqual(await setAfterWrite(open, fail(404)), { ...open, open: false }, owner);
+  assert.deepEqual(await setAfterWrite(open, fail(500)), open, owner);
+  assert.deepEqual(await setAfterWrite(open, async () => ({ id: 3, open: true, feeds: [1] })), { id: 3, open: true, feeds: [1] }, owner);
 });
 
 const wallet = {

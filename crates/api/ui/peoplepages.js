@@ -39,7 +39,7 @@ import {
   personChoices, hasItem, addToTitle, ADD_TO_HINT, addToRows, addItemsBody, MORE_HINT, profileRows, linkSection,
   NEW_MEMBER_HINT, NEW_PERSON_HINT, checkSheetTitle, checkSheetStart, checkSheetChoices, checkSheetHint, checkSheetPerson,
   checkSheetLabel, checkSheetReady, websiteRows, NEW_PERSON, SELECT_PERSON, WALLET_TO_PERSON_HINT, walletToPersonStart, walletToPersonReady,
-  walletToPersonLabel, correctCount, correctButtonLabel, correctTitle, correctFeedIds, correctStart, correctKeyStart, correctOptions,
+  walletToPersonLabel, correctCount, correctButtonLabel, correctTitle, correctFeedIds, correctStart, correctKeyStart, correctOptions, shownCorrection,
   correctKeyChoices, correctBody, correctAnySelected, correctRows, CORRECT_OMITTED, CORRECT_EMPTY,
   moreRows, NO_OTHER_TEXT, mergeTitle, mergeHint, mergeLinks, mergeResult, mergeBody, afterMissing,
   detailList, LINK_HINT, linkChoices, linkRows, pickLink, pageSuggestions, addAllPageSuggestions, hasPageSuggestions, hasLinkedPages, linkedPageChanges, linkedPageSelection, linkedPageChangeLines, linkedPageBody, creditPosition, afterCredits, savedValues, pendingKeys, pendingTabCount, pendingStatus, isPending, saveBody, nicknameBody, afterNicknameSave, leaveText, checkGroups, checkFeedLines, checkKeys, checkIntro, CHANGE_ROWS, CHANGE_NOTE,
@@ -1649,16 +1649,18 @@ function CorrectForm({ person, check, titles, go, onCancel, onlyIds = null, onAp
   }, [JSON.stringify(fields), JSON.stringify(possible)]);
   const rows = list ? list.rows : [];
   const ids = checkedIds(rows);
+  const options = correctOptions(person, fields, profiles, check, possible, list ? ids : null);
   // ADR 0245 item 12: in a review, the button applies the corrections to the
   // drafts and makes no change set. The review then reads the diffs again.
   const submit = () => run(async () => {
+    const operation = correctBody(shownCorrection(fields, options));
     if (onApplied) {
-      await api(`/people/${person.id}/correct-drafts`, { method: 'POST', body: { operation: correctBody(fields), feed_ids: ids } });
+      await api(`/people/${person.id}/correct-drafts`, { method: 'POST', body: { operation, feed_ids: ids } });
       onCancel();
       await onApplied();
       return;
     }
-    const made = await api(`/people/${person.id}/changes`, { method: 'POST', body: { operation: correctBody(fields), feed_ids: ids } });
+    const made = await api(`/people/${person.id}/changes`, { method: 'POST', body: { operation, feed_ids: ids } });
     go({ name: 'change-set', id: made.id });
   });
   const choices = correctKeyChoices(person, profiles);
@@ -1670,7 +1672,7 @@ function CorrectForm({ person, check, titles, go, onCancel, onlyIds = null, onAp
       <section class="page-section"><h2>Changes</h2><div class="group rows">
         ${choices.length > 0 && html`<${ChoiceSelect} id="correct-key" label="Key" value=${fields.npub} options=${choices}
           onChange=${(npub) => set({ npub })} />`}
-        ${correctOptions(person, fields, profiles, check, possible, list ? ids : null).map((o) => html`<${FeedCheckRow} key=${o.id} title=${o.label} text=${o.line}
+        ${options.map((o) => html`<${FeedCheckRow} key=${o.id} title=${o.label} text=${o.line}
           checked=${fields[o.id]} onChange=${() => set({ [o.id]: !fields[o.id] })} />`)}</div></section>
       ${list === null && !previewError && html`<p class="empty" role="status">Checking the feeds…</p>`}
       ${list !== null && rows.length === 0 && !previewError && html`<p class="empty">${CORRECT_EMPTY}</p>`}

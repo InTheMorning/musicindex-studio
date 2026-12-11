@@ -1602,3 +1602,19 @@ Observed on 2026-12-11 by the agent, in the [agent checks of the older steps](20
 - **154**. The sheets "Add from MSP 2.0 Backups…" and "Add from a File Host Folder…" keep the "…" of their buttons in their titles (`app.js`). The "…" tells that a button opens a sheet, so the title does not need it.
 
 Recommendation: defects. Each correction is small and needs no drawing. For finding 153, remove **Discard** after the last write.
+
+Corrected on 2026-12-11: findings 149 to 154. The Node tests examine findings 149 to 153. The agent saw the corrections in a browser walk, with the fit check at 390 px and 761 px.
+
+- **149**. The button of the sheet sends only the changes that the sheet shows (`shownCorrection` in `people.js`). The line also names the picture and the website each alone.
+- **150** and **151**. The Simplified view shows the short form of a node address, and "Type: Node Address → LNURL Address". The Detailed view keeps the full address.
+- **152**. The page has the title "Correct the Feeds".
+- **153**. The page has no **Discard** after the last write (`setAfterWrite` in `recipients.js`).
+- **154**. The two titles have no "…". The walk showed the MSP title from the Welcome page. No page opens the folder form with its own title now, so the walk did not show that title. No test examines the two titles.
+
+### Finding 155: the correction sheet hides its options when no selected change has a feed
+
+Observed on 2026-12-11 by the agent, in the browser walk of findings 149 to 154. The defect is older than these corrections. It is open.
+
+- **155**. In the sheet "Correct the Feeds", clear the last selected option. The sheet then hides each option and says "Each selected feed is correct." The user cannot select the option again and must close the sheet. The same fault occurs at the start when the only possible change is "Replace other addresses named …", because that option starts not selected. **Correct 1 Feed** then opens a sheet with no option, and the user cannot do the correction. `correctOptions` (`people.js`) gets the IDs of the selected feed rows. With no selected change, the preview has no rows, so no option stays (ADR 0294 item 15).
+
+Recommendation: a defect. Keep each option that has a place in a feed of the sheet while no change is selected. Also give a different text when feeds need a correction and no change is selected, because "Each selected feed is correct." is then false.

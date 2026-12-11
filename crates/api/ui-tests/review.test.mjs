@@ -468,3 +468,12 @@ test('ADR 0293 item 14: Review names a brought file and not its placeholder', as
     'ADR 0293 item 14: the simplified Review uses pendingText. Fix valueText in review.js.');
   assert.equal(pendingText('https://site.example/a.mp3'), 'https://site.example/a.mp3', 'A real address stays as it is.');
 });
+
+test('a changed recipient shows a short node address and the words of its type (UI findings 150 and 151)', () => {
+  const node = `03${'a'.repeat(64)}`;
+  const group = { kind: 'list', name: 'values' };
+  const address = changeRow(group, { op: 'changed', path: 'recipients.address', entry: 'Ann', old: node, new: 'ann@a.example' }, null);
+  assert.equal(address.text, `Recipients · Address: ${shortKey(node)} → ann@a.example`, 'UI finding 150: show a node address with shortKey in valueText of review.js.');
+  const type = changeRow(group, { op: 'changed', path: 'recipients.recipient_type', entry: 'Ann', old: 'node', new: 'lnaddress' }, null);
+  assert.equal(type.text, 'Recipients · Type: Node Address → LNURL Address', 'UI finding 151: give recipient_type a word in KEY_WORDS, and its value a word in valueText of review.js.');
+});

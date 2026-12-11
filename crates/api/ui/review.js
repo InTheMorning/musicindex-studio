@@ -6,7 +6,7 @@
 
 import { shortKey } from './nostrkey.js';
 import { profileName, keyWarning } from './people.js';
-import { percentages, percentText, isFee, recipientTitle, WALLET_TYPES } from './recipients.js';
+import { percentages, percentText, isFee, recipientTitle, WALLET_TYPES, NODE_ADDRESS } from './recipients.js';
 
 const rowText = (row) => row.parts.map((part) => part.text).join('');
 
@@ -186,7 +186,7 @@ export const KEY_WORDS = {
   values: 'Payments', web_master: 'Webmaster', last_build_date: 'Build date', generator: 'Generator', publisher: 'Artist or label',
   // Keys of the entries that the list above does not name.
   npub: 'Nostr key', role: 'Role', group: 'Group', href: 'Website', img: 'Picture',
-  address: 'Address', feed_url: 'Address', feed_guid: 'Feed GUID', split: 'Split', fee: 'Fee', type: 'Type', purpose: 'Purpose', text: 'Text',
+  address: 'Address', recipient_type: 'Type', feed_url: 'Address', feed_guid: 'Feed GUID', split: 'Split', fee: 'Fee', type: 'Type', purpose: 'Purpose', text: 'Text',
 };
 
 export const keyWord = (key) => KEY_WORDS[key] || key;
@@ -243,6 +243,10 @@ export function valueText(value, path, profiles, short = false) {
     if (short) return name || shortKey(value);
     return name ? `${name} (${shortKey(value)})` : shortKey(value);
   }
+  // A node address shows as a short key, as in an added recipient. The view
+  // "Detailed" shows it in full (UI finding 150).
+  if (lastKey(path) === 'address' && NODE_ADDRESS.test(value)) return shortKey(value);
+  if (lastKey(path) === 'recipient_type') return typeWord(value);
   if (typeof value === 'object') return brief(value) || JSON.stringify(value);
   if (TIME_KEYS.has(lastKey(path))) return localTime(String(value)) ?? String(value);
   return pendingText(String(value));

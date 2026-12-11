@@ -14,7 +14,7 @@ import { removeLabel } from './writeresult.js';
 import {
   recipientKey,
   outcomeText, blockedText, operationLine, nameOf, writableIds, firstOpenId, initialStatuses, refreshedStatuses, startWrite,
-  finishWrite, nextToWrite, retryStatuses, statusText, statusError, writeLabel, hasWrittenFeed, changeSetWriteOrder,
+  finishWrite, nextToWrite, retryStatuses, statusText, statusError, writeLabel, hasWrittenFeed, setAfterWrite, changeSetWriteOrder,
 } from './recipients.js';
 import {
   bootView, signInEvent, normalEmail, authErrorText, unlockMethods, accountName, deleteConfirmation,
@@ -3971,7 +3971,7 @@ function ChangeSetPage({ id, go, onChanged, feeds, connectors, catalogUndo, retu
     }
     setWriting(false);
     await onChanged();
-    try { setSet(await api(`/change-sets/${id}`)); } catch (_) { /* The set closes when each feed is written. */ }
+    setSet(await setAfterWrite(set, () => api(`/change-sets/${id}`)));
   };
   const discard = async () => {
     if (hasWrittenFeed(set, statuses) && !await askConfirm(CONFIRMS.discardChanges())) return;
@@ -3989,7 +3989,7 @@ function ChangeSetPage({ id, go, onChanged, feeds, connectors, catalogUndo, retu
     // The core also refuses an unconfirmed GUID change (ADR 0249 item 4). Thus a diff that is not loaded does not block the button.
     return Boolean(shown && shown.diff && shown.diff.guid_change && !guidChangeView(shown.diff.guid_change, guidTexts[feedId] || '').confirmed);
   });
-  const controls = set && html`<div class="draft-toolbar"><button class="button destructive" type="button" disabled=${writing || busy} onClick=${discard}>Discard</button>
+  const controls = set && set.open !== false && html`<div class="draft-toolbar"><button class="button destructive" type="button" disabled=${writing || busy} onClick=${discard}>Discard</button>
       ${(pendingWrite || catalog) && html`<button class="button primary" type="button" disabled=${writing || busy || addressBlocked || guidBlocked || needsSigner || !pendingWrite} onClick=${writeAll}>
         ${writing ? 'Writing…' : catalog ? 'Write' : writeLabel(pending)}</button>`}</div>`;
   return html`<div><${Bar}><span class="bar-title">Review the changes</span>
@@ -4076,7 +4076,7 @@ function ChangeSetPage({ id, go, onChanged, feeds, connectors, catalogUndo, retu
             const current = statuses;
             setStatuses(finishWrite(current, manualUpload.feedId, null));
             await onChanged();
-            setSet(await api(`/change-sets/${id}`).catch(() => null));
+            setSet(await setAfterWrite(set, () => api(`/change-sets/${id}`)));
           }
           setManualUpload(null);
           manualFinish.current?.(true);
@@ -4809,7 +4809,7 @@ function StartSheet({ path, connectors, feeds, onAdded, onClose }) {
 export function AddFeedRowSheet({ open, connectors, feeds, start, onAdded, onConnect, onClose }) {
   const [found, setFound] = useState(null);
   const titles = { album: 'New release', publisher: 'Make a new artist or label page', show: 'Make a new show', playlist: 'Make a new playlist',
-    find: 'Add from Music Index', folder: 'Add from a File Host Folder…', msp: 'Add from MSP 2.0 Backups…' };
+    find: 'Add from Music Index', folder: 'Add from a File Host Folder', msp: 'Add from MSP 2.0 Backups' };
   const title = titles[open] || '';
   return html`<${AddFeedSheet} open=${open} title=${title} connectors=${connectors} feeds=${feeds}
     found=${found} setFound=${setFound} start=${start} onAdded=${onAdded} onConnect=${onConnect}

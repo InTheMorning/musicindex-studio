@@ -545,6 +545,7 @@ export function changeTitle(operation) {
     // The credit of a member on its artist or label feed (ADR 0118 item 12).
     case 'credit_feed': return 'Add to the Credits';
     case 'remove_person': return 'Remove';
+    case 'correct': return 'Correct the Feeds';
     default: return 'Change';
   }
 }
@@ -1932,7 +1933,7 @@ export function changeLine(set, name) {
       return `Remove ${who} as ${joinList(parts)} from ${feedCount(n)}`;
     }
     case 'correct': {
-      const parts = [op.npub && 'the Nostr key', op.payment && 'the payment address', (op.img || op.href) && 'the picture and the information address',
+      const parts = [op.npub && 'the Nostr key', op.payment && 'the payment address', op.img && 'the picture', op.href && 'the website',
         op.role && 'the role', op.other_payees && 'the payees with this name'].filter(Boolean);
       return `Correct ${joinList(parts)} of ${who} in ${feedCount(n)}`;
     }
@@ -2024,6 +2025,14 @@ export function correctOptions(person, fields, profiles = null, check = null, po
 // The choices of the menu "Key", or an empty list for a person with one key.
 export const correctKeyChoices = (person, profiles = null) => ((person.keys || []).length < 2 ? []
   : person.keys.map((k) => [k.npub, profileName(k.npub, profiles) || shortKey(k.npub)]));
+
+// The fields with only the changes that the sheet shows. `options` is the
+// answer of `correctOptions` for the selected feeds. A hidden change has no
+// place in a selected feed, and Review must not name it (UI finding 149).
+export function shownCorrection(fields, options) {
+  const shown = new Set(options.map((option) => option.id));
+  return Object.fromEntries(Object.entries(fields).map(([id, value]) => [id, id === 'npub' || shown.has(id) ? value : false]));
+}
 
 // The `PersonOperation` of the correction. The core checks each value.
 export function correctBody(fields) {

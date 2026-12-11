@@ -29,4 +29,4 @@ This review records the agent checks of eight older steps. They come from [the o
 
 ## Findings
 
-The checks found six defects. [The UI findings](2026-11-23-ui-findings.md) record them as findings 149 to 154. They are not corrected.
+The checks found six defects. [The UI findings](2026-11-23-ui-findings.md) record them as findings 149 to 154. The agent corrected them on the same day. The walk of the corrections found finding 155, which is open.

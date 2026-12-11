@@ -483,6 +483,17 @@ export function writeLabel(count) {
   return `Write ${plural(count, 'Feed', 'Feeds')}`;
 }
 
+// The change set after a write. `read` gets it from the API. The core closes
+// the set with its last write, and the API then answers 404. The page keeps
+// the set with `open` false, and shows no Discard (UI finding 153).
+export async function setAfterWrite(set, read) {
+  try {
+    return await read();
+  } catch (e) {
+    return e.status === 404 ? { ...set, open: false } : set;
+  }
+}
+
 export function hasWrittenFeed(changeSet, statuses) {
   return (changeSet.feeds || []).some((feed) => feed.written_at != null || (statuses[feed.feed_id] || {}).state === 'written');
 }
@@ -519,7 +530,7 @@ export function walletActions(entry) {
 export const WALLET_TYPES = [['lnaddress', 'LNURL Address'], ['node', 'Node Address']];
 
 const LNURL_ADDRESS = /^[^@\s/]+@[^@\s/]+$/;
-const NODE_ADDRESS = /^[0-9a-fA-F]{66}$/;
+export const NODE_ADDRESS = /^[0-9a-fA-F]{66}$/;
 
 // Check an address against the selected type. The other type is given when
 // the address matches it, so the form can offer a correction.

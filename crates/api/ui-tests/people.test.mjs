@@ -1105,7 +1105,7 @@ test('the merge sheet gives the links of the other person and the result line', 
 import {
   NEW_PERSON, SELECT_PERSON, checkSheetTitle, checkSheetStart, checkSheetChoices, checkSheetHint, checkSheetPerson, checkSheetLabel, checkSheetReady,
   walletToPersonStart, walletToPersonReady, walletToPersonLabel, correctCount, correctButtonLabel, correctFeedIds,
-  correctStart, correctKeyStart, correctOptions, otherPayeesLine, otherWalletCount, correctKeyChoices, correctBody, correctAnySelected, correctRows, correctPlaceLine, CORRECT_EMPTY,
+  correctStart, correctKeyStart, correctOptions, shownCorrection, otherPayeesLine, otherWalletCount, correctKeyChoices, correctBody, correctAnySelected, correctRows, correctPlaceLine, CORRECT_EMPTY,
 } from '../ui/people.js';
 import { addWalletSections, walletBodyOf } from '../ui/recipients.js';
 
@@ -1230,7 +1230,16 @@ test('the correction rows show each selected action at its core place', () => {
 
 test('the change line of a correction names the selected changes', () => {
   const op = { kind: 'correct', npub: 'npub1a', payment: true, other_payees: false, img: 'x', href: null, role: null };
-  assert.equal(changeLine({ operation: op, feeds: [{}, {}] }, 'Hey'), 'Correct the Nostr key, the payment address and the picture and the information address of Hey in 2 feeds');
+  assert.equal(changeLine({ operation: op, feeds: [{}, {}] }, 'Hey'), 'Correct the Nostr key, the payment address and the picture of Hey in 2 feeds');
+  assert.equal(changeTitle(op), 'Correct the Feeds', 'UI finding 152: give changeTitle in people.js a case for "correct".');
+});
+
+test('a correction sends only the changes that the sheet shows (UI finding 149)', () => {
+  const possible = { feeds: [{ feed_id: 1, changes: [{ kind: 'key', places: [{ kind: 'channel' }] }] }] };
+  const start = correctStart(CORRECT_PERSON);
+  const body = correctBody(shownCorrection(start, correctOptions(CORRECT_PERSON, start, null, null, possible)));
+  assert.deepEqual(body, { kind: 'correct', key: 'npub1a', payment: false, picture: false, website: false, role: false, other_payees: false },
+    'UI finding 149: use shownCorrection of people.js before correctBody in CorrectForm. Review must not name a change that has no place.');
 });
 
 test('the sheet Add to a Person of a payee asks for a person first', () => {

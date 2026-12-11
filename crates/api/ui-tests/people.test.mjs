@@ -1105,7 +1105,7 @@ test('the merge sheet gives the links of the other person and the result line', 
 import {
   NEW_PERSON, SELECT_PERSON, checkSheetTitle, checkSheetStart, checkSheetChoices, checkSheetHint, checkSheetPerson, checkSheetLabel, checkSheetReady,
   walletToPersonStart, walletToPersonReady, walletToPersonLabel, correctCount, correctButtonLabel, correctFeedIds,
-  correctStart, correctKeyStart, correctOptions, shownCorrection, otherPayeesLine, otherWalletCount, correctKeyChoices, correctBody, correctAnySelected, correctRows, correctPlaceLine, CORRECT_EMPTY,
+  correctStart, correctKeyStart, correctOptions, shownCorrection, otherPayeesLine, otherWalletCount, correctKeyChoices, correctBody, correctAnySelected, correctRows, correctPlaceLine, CORRECT_EMPTY, correctOfferIds, correctEmptyText,
 } from '../ui/people.js';
 import { addWalletSections, walletBodyOf } from '../ui/recipients.js';
 
@@ -1240,6 +1240,21 @@ test('a correction sends only the changes that the sheet shows (UI finding 149)'
   const body = correctBody(shownCorrection(start, correctOptions(CORRECT_PERSON, start, null, null, possible)));
   assert.deepEqual(body, { kind: 'correct', key: 'npub1a', payment: false, picture: false, website: false, role: false, other_payees: false },
     'UI finding 149: use shownCorrection of people.js before correctBody in CorrectForm. Review must not name a change that has no place.');
+});
+
+test('an option of the correction sheet stays after the user clears it (UI finding 155)', () => {
+  const owner = 'ADR 0294 item 15: give correctOptions the feeds of correctOfferIds in CorrectForm, not the feed rows of the preview.';
+  const place = [{ kind: 'channel' }];
+  const possible = { feeds: [{ feed_id: 1, changes: [{ kind: 'key', places: place }] }, { feed_id: 2, changes: [{ kind: 'role', places: place }] }] };
+  const start = correctStart(CORRECT_PERSON);
+  const ids = (rows) => correctOptions(CORRECT_PERSON, start, null, null, possible, correctOfferIds(possible, rows)).map((o) => o.id);
+  assert.deepEqual(ids([]), ['key', 'role'], owner);
+  assert.deepEqual(ids([{ id: 2, checked: true }]), ['key', 'role'], owner);
+  assert.deepEqual(ids([{ id: 1, checked: false }, { id: 2, checked: true }]), ['role'], owner);
+  const options = [{ id: 'key' }];
+  assert.equal(correctEmptyText({ key: false, picture: true }, options), 'Select a change to see its feeds.', 'ADR 0294 item 21: the feeds are not correct while no shown change is selected.');
+  assert.equal(correctEmptyText({ key: true }, options), CORRECT_EMPTY);
+  assert.equal(correctEmptyText({ key: false }, []), CORRECT_EMPTY);
 });
 
 test('the sheet Add to a Person of a payee asks for a person first', () => {

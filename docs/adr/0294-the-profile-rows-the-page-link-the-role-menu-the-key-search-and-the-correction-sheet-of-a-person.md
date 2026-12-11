@@ -63,6 +63,7 @@ The operator check of rc.35 on 2026-12-03 found six problems on the page of a pe
 ### The Sheet "Correct The Feeds" (Findings 72 And 73)
 
 15. The sheet shows a change only when the core finds at least one place for it in the selected feeds. A change with no place has no row. This changes ADR 0278 item 71.
+    Operator choice (2026-12-11, finding 155): a feed is a selected feed until the user clears its row. A change thus keeps its row after the user clears the change.
 15a. The core gives, for each feed of the sheet, each change that it can make there and its places, also for a change that is not selected. The UI selects the rows of item 15 and the lines of item 19 from this result and from the selections. A selection does not ask the core again. A change of the menu "Key" asks the core again.
 16. The change "Picture and information address" becomes two changes, "Picture" and "Website". Each one has its own row by item 15. A person with no picture thus has no row "Picture".
 17. Each line of a change names the action in neutral words, with no count:
@@ -76,6 +77,7 @@ The operator check of rc.35 on 2026-12-03 found six problems on the page of a pe
 19. Each feed row names each place of a selected change and its action, one line each, for example "Track 4 "Lies": put their Nostr key". A change in the channel says "Release: put their Nostr key". A live item says "Live show "{title}": put their Nostr key". The core gives the places. The UI makes the words only.
 20. A feed with no change after the selected changes is not in the list (ADR 0278 item 72 stays).
 21. With no change left for any selected feed, the sheet says "Each selected feed is correct." and the primary button is disabled.
+    Operator choice (2026-12-11, finding 155): while the sheet shows changes and none is selected, it says "Select a change to see its feeds."
 
 ## Invariants
 

@@ -1613,8 +1613,10 @@ Corrected on 2026-12-11: findings 149 to 154. The Node tests examine findings 14
 
 ### Finding 155: the correction sheet hides its options when no selected change has a feed
 
-Observed on 2026-12-11 by the agent, in the browser walk of findings 149 to 154. The defect is older than these corrections. It is open.
+Observed on 2026-12-11 by the agent, in the browser walk of findings 149 to 154. The defect is older than these corrections.
 
 - **155**. In the sheet "Correct the Feeds", clear the last selected option. The sheet then hides each option and says "Each selected feed is correct." The user cannot select the option again and must close the sheet. The same fault occurs at the start when the only possible change is "Replace other addresses named …", because that option starts not selected. **Correct 1 Feed** then opens a sheet with no option, and the user cannot do the correction. `correctOptions` (`people.js`) gets the IDs of the selected feed rows. With no selected change, the preview has no rows, so no option stays (ADR 0294 item 15).
 
 Recommendation: a defect. Keep each option that has a place in a feed of the sheet while no change is selected. Also give a different text when feeds need a correction and no change is selected, because "Each selected feed is correct." is then false.
+
+Corrected on 2026-12-11: finding 155. An option stays while it has a place in a feed that the user did not clear (`correctOfferIds` in `people.js`). With no selected change, the sheet says "Select a change to see its feeds." ADR 0294 items 15 and 21 have the operator choice. A Node test examines the rule. The browser walk showed the two cases of the finding, and the fit check passed at 390 px and 761 px.

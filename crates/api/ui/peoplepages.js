@@ -40,7 +40,7 @@ import {
   NEW_MEMBER_HINT, NEW_PERSON_HINT, checkSheetTitle, checkSheetStart, checkSheetChoices, checkSheetHint, checkSheetPerson,
   checkSheetLabel, checkSheetReady, websiteRows, NEW_PERSON, SELECT_PERSON, WALLET_TO_PERSON_HINT, walletToPersonStart, walletToPersonReady,
   walletToPersonLabel, correctCount, correctButtonLabel, correctTitle, correctFeedIds, correctStart, correctKeyStart, correctOptions, shownCorrection,
-  correctKeyChoices, correctBody, correctAnySelected, correctRows, CORRECT_OMITTED, CORRECT_EMPTY,
+  correctKeyChoices, correctBody, correctAnySelected, correctRows, CORRECT_OMITTED, correctOfferIds, correctEmptyText,
   moreRows, NO_OTHER_TEXT, mergeTitle, mergeHint, mergeLinks, mergeResult, mergeBody, afterMissing,
   detailList, LINK_HINT, linkChoices, linkRows, pickLink, pageSuggestions, addAllPageSuggestions, hasPageSuggestions, hasLinkedPages, linkedPageChanges, linkedPageSelection, linkedPageChangeLines, linkedPageBody, creditPosition, afterCredits, savedValues, pendingKeys, pendingTabCount, pendingStatus, isPending, saveBody, nicknameBody, afterNicknameSave, leaveText, checkGroups, checkFeedLines, checkKeys, checkIntro, CHANGE_ROWS, CHANGE_NOTE,
   addPersonValue, removePersonValue, editPersonValue, personValueLine, addressMenu,
@@ -1649,11 +1649,11 @@ function CorrectForm({ person, check, titles, go, onCancel, onlyIds = null, onAp
   }, [JSON.stringify(fields), JSON.stringify(possible)]);
   const rows = list ? list.rows : [];
   const ids = checkedIds(rows);
-  const options = correctOptions(person, fields, profiles, check, possible, list ? ids : null);
+  const options = correctOptions(person, fields, profiles, check, possible, correctOfferIds(possible, rows));
   // ADR 0245 item 12: in a review, the button applies the corrections to the
   // drafts and makes no change set. The review then reads the diffs again.
   const submit = () => run(async () => {
-    const operation = correctBody(shownCorrection(fields, options));
+    const operation = correctBody(shownCorrection(fields, correctOptions(person, fields, profiles, check, possible, ids)));
     if (onApplied) {
       await api(`/people/${person.id}/correct-drafts`, { method: 'POST', body: { operation, feed_ids: ids } });
       onCancel();
@@ -1675,7 +1675,7 @@ function CorrectForm({ person, check, titles, go, onCancel, onlyIds = null, onAp
         ${options.map((o) => html`<${FeedCheckRow} key=${o.id} title=${o.label} text=${o.line}
           checked=${fields[o.id]} onChange=${() => set({ [o.id]: !fields[o.id] })} />`)}</div></section>
       ${list === null && !previewError && html`<p class="empty" role="status">Checking the feeds…</p>`}
-      ${list !== null && rows.length === 0 && !previewError && html`<p class="empty">${CORRECT_EMPTY}</p>`}
+      ${list !== null && rows.length === 0 && !previewError && html`<p class="empty">${correctEmptyText(fields, options)}</p>`}
       ${rows.length > 0 && html`<${FeedChecks} rows=${rows} setRows=${(next) => setList({ ...list, rows: next })} empty="" separate />`}
       ${rows.length > 0 && list.omitted > 0 && html`<p class="hint">${CORRECT_OMITTED}</p>`}
       <${ErrorNotice} error=${previewError || error} />

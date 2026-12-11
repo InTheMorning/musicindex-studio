@@ -1951,6 +1951,7 @@ export const correctButtonLabel = (n) => `Correct ${plural(n, 'Feed', 'Feeds')}`
 export const correctTitle = (name) => `Correct the Feeds: ${name}`;
 export const CORRECT_OMITTED = 'A feed with no change is not in the list.';
 export const CORRECT_EMPTY = 'Each selected feed is correct.';
+export const CORRECT_NO_CHANGE = 'Select a change to see its feeds.';
 
 // The IDs of the feeds that the preview covers: each feed that is not correct.
 export const correctFeedIds = (check) => ((check && check.feeds) || []).filter((f) => f.state !== 'correct').map((f) => f.feed_id);
@@ -2002,6 +2003,18 @@ export function otherPayeesLine(name, defaultAddress, count) {
 // The number of the findings `other_wallet` in the check of a person.
 export const otherWalletCount = (check) => ((check && check.feeds) || [])
   .reduce((n, f) => n + (f.findings || []).filter((x) => x.kind === 'other_wallet').length, 0);
+
+// The feeds that give the options of the sheet: each feed with a possible
+// change, without the rows that the user cleared. A feed with no row stays,
+// because its row comes back with its change (UI finding 155).
+export function correctOfferIds(possible, rows) {
+  const cleared = new Set(rows.filter((row) => !row.checked).map((row) => row.id));
+  return ((possible && possible.feeds) || []).map((feed) => feed.feed_id).filter((id) => !cleared.has(id));
+}
+
+// The text of the sheet with no feed row.
+export const correctEmptyText = (fields, options) => (
+  options.length > 0 && !options.some((option) => fields[option.id]) ? CORRECT_NO_CHANGE : CORRECT_EMPTY);
 
 // The changes of the sheet: only a kind with a place in a selected feed (ADR
 // 0294 item 15). `selectedIds` is null before the feed rows are known.

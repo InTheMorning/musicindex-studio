@@ -33,4 +33,4 @@ The cause is not proved. Server items 6 to 9 stay open for the iPhone. They pass
 
 ## Finding
 
-The checks found finding 156 in [the UI findings](2026-11-23-ui-findings.md). It is not corrected.
+The checks found finding 156 in [the UI findings](2026-11-23-ui-findings.md). The agent corrected it on the same day.

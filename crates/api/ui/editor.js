@@ -62,7 +62,7 @@ import { manualUploadRows, manualNewAddressWarning, MANUAL_UPLOAD_TEXT } from '.
 
 // A text where only each web address can break inside a word (musicindex ADR
 // 0065 R-FIT-3 item 3).
-const breakableText = (text) => addressParts(text).map((part) => (part.address
+export const breakableText = (text) => addressParts(text).map((part) => (part.address
   ? html`<span data-fit-allow-break>${part.text}</span>` : part.text));
 
 // `values.js` imports `withCids` from this file, so that it does not need

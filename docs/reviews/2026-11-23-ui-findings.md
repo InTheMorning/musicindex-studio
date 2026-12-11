@@ -1627,4 +1627,6 @@ Observed on 2026-12-11 by the agent, in the [check of task 310](2026-12-11-agent
 
 - **156**. In the Review of a change set, the text of a refused write contains a long web address. The address breaks inside a word at 390 px and at 761 px, and the fit check reports it. The address does not have the mark `data-fit-allow-break` (musicindex ADR 0065 R-FIT-3, musicindex ADR 0080 R-FIT-1 item 2).
 
-Recommendation: a defect. Use `addressInLine` (`app.js`) for the address in this text.
+Recommendation: a defect. Mark the address in this text.
+
+Corrected on 2026-12-11: finding 156. The text uses `breakableText` (`editor.js`), which marks each web address. The File hosts page had a copy of that code and now uses the same function. No Node test examines the text of the page, so the check is a browser walk with a refused write and the fit check.

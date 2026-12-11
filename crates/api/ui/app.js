@@ -9,7 +9,7 @@ import { UI_SCALES, SCALE_KEY, normalizeScale, measureWindowUnits } from './uisc
 import { LOCK_HINT, START_HINT, lockChoiceText } from './vaultlock.js';
 import { serverFilesRows, sizeText, SERVER_FILES_NOTE } from './assets.js';
 import { failedLine } from './failures.js';
-import { OPEN_REVIEW, OPEN_MERGE, OPEN_FEED_MOVE, PublisherPath, MoveAllSheet, MoveRefusal, PageChangeSheet, GatherPagesSheet, AlbumEditor, DraftToolbar, OpenChangeSetContext, useSheet, DiffView, IndexWarning, signPlanned, currentSignerChoice, ANNOUNCE_RELOAD, OUTSIDE_RECHECK, OUTSIDE_TAKE, restoreDeletedFile, AnnounceChoice, UndoButtons, useUndoKeys, DeleteUndoBar, DeleteUndoLine, removeFeedFromCollection, ManualUploadSheet } from './editor.js';
+import { OPEN_REVIEW, OPEN_MERGE, OPEN_FEED_MOVE, PublisherPath, MoveAllSheet, MoveRefusal, PageChangeSheet, GatherPagesSheet, AlbumEditor, DraftToolbar, OpenChangeSetContext, useSheet, DiffView, IndexWarning, signPlanned, currentSignerChoice, ANNOUNCE_RELOAD, OUTSIDE_RECHECK, OUTSIDE_TAKE, restoreDeletedFile, AnnounceChoice, UndoButtons, useUndoKeys, DeleteUndoBar, DeleteUndoLine, removeFeedFromCollection, ManualUploadSheet, breakableText } from './editor.js';
 import { removeLabel } from './writeresult.js';
 import {
   recipientKey,
@@ -39,7 +39,6 @@ import { DeleteUndoProvider, useDeleteUndo, undoNoticeText, UNDO_COMPLETE } from
 const settingsHistory = makeHistory();
 import { PeoplePage, PersonPage, CheckPage, WalletPage, PersonArt, useLookup, useReviewFindings, ReviewPanels, ReviewCorrectSheet } from './peoplepages.js';
 import { deletedNotice } from './feeddelete.js';
-import { addressParts } from './breaks.js';
 import { addressDifferenceRows, OUTSIDE_LIMIT, OUTSIDE_SETTING_LABEL, OUTSIDE_SETTING_HINT, NOT_SAVED_MARK, notWrittenPages, outsideMark, outsideNotice, noticeCheck, readOnlyHostNotice, indexNotice, releaseMusicIndexLink, moveNotice, moveAgainDelay, writeNotice, writeNoticeMenu, writeWaitView, nextNoticeLoad, eachLimited, panelSet, stateMark, feedsToCheck, newerStudioNotice, startNotice, startsNow } from './outsidecheck.js';
 import { collectionMark, collectionRow, collectionSectionActions, collectionSheet, collectionAction, switchCollectionRows, CLOSED_EXPORT_HINT, COLLECTIONS_HINT, OPENING_TEXT } from './collectionlist.js';
 import { localInputToIso, isoToLocalInput, zoneHint, nowInput, unreadDateHint, splitLocalInput, joinLocalInput, hourOptions, minuteOptions } from './datetime.js';
@@ -3502,7 +3501,7 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
                 ${disagreeing.map((f) => html`<li class="feed-line" key=${f.id}><button class="button link" type="button" onClick=${() => onOpen(f.id)}>${f.title}</button>
                   <span>Feed: <span class="mono" data-fit-allow-break>${f.address}</span></span>
                   <span>Folder: <span class="mono" data-fit-allow-break>${f.folderAddress}</span></span>
-                  <span>${addressParts(f.text).map((part) => (part.address ? html`<span data-fit-allow-break>${part.text}</span>` : part.text))}</span></li>`)}
+                  <span>${breakableText(f.text)}</span></li>`)}
               </ul></dd>`}
           </dl>
           ${isNsite && html`<div class="actions">
@@ -4020,7 +4019,7 @@ function ChangeSetPage({ id, go, onChanged, feeds, connectors, catalogUndo, retu
         const cause = [blocked, statusError(status)].filter(Boolean);
         const summary = html`<span class="text"><span class="label">${feed.title || 'Untitled feed'}</span>
             <span class="summary">${outcome.text}</span>
-            ${cause.map((text) => html`<span class="summary field-error">${text}</span>`)}</span>
+            ${cause.map((text) => html`<span class="summary field-error">${breakableText(text)}</span>`)}</span>
           ${status && html`<span class=${`status ${status.state}`} role="status">${statusText(status)}</span>`}`;
         if (!outcome.changed) return html`<div key=${feed.feed_id} class="link-row static">${summary}</div>`;
         const shown = diffs[feed.feed_id];

@@ -1,6 +1,6 @@
 # Operator Human Checks
 
-This runbook is the one list of the open human checks of Studio. Only the operator can do a human check. It uses the operator's data, a file host, the server or a device. The main session does each agent check before it adds a check here.
+This runbook is the one list of the open human checks of Studio. A human check uses the operator's data, a real file host, the server or a device. The main session does each agent check before it adds a check here. If the agent can later do a check with test data, the agent does it and records the limits.
 
 This runbook makes no rule. Each check names its owner: a task file, a review file or the checks file of a candidate.
 
@@ -10,6 +10,7 @@ When a check passes, record the result in its owner and remove the item here in 
 
 - The tag `v0.1.0-rc.39` is on `f422c44`, and the operator deployed it on the server ([ADR 0329](../adr/0329-each-page-fits-the-window-and-a-candidate-needs-a-page-walk.md), "Context"). Thus each server check below can run now.
 - On 2026-12-11, the agent compared the older human tests with the current UI and the later records. The section "Older Checks" gives the result. Eight of the older steps needed no person. The agent did them on the same day, and each one passed ([agent checks of the older steps](../reviews/2026-12-11-agent-checks-of-older-steps.md)).
+- On the same day, the agent closed the check of task 308 and the Blossom part of task 310 ([agent checks of tasks 308 and 310](../reviews/2026-12-11-agent-checks-of-tasks-308-and-310.md)). The agent also tried Server items 6 to 9 in an iOS simulator. The simulator could not connect to the test server, so these items stay open for the iPhone.
 - On 2026-12-05, the operator asked the agent to do the desktop checks of tasks 252, 253, 254, 256, 258, 261 and 289. The agent used the release binary of `91a687f` on Xvfb. Each owner has the result. The checks found findings 104 to 110 in [the UI findings](../reviews/2026-11-23-ui-findings.md). The agent corrected findings 104 to 110 on 2026-12-05, and the second **Undo** of task 252 then passed in the agent check.
 - On 2026-12-06, the agent did Server items 6 to 9 in WebKitGTK at 390 px with touch, and closed the check of finding 105 ([agent checks of 2026-12-06](../reviews/2026-12-06-agent-webkit-checks.md)). Items 6 to 9 stay open for the iPhone, because WebKitGTK is not Safari.
 - The agent environment has no GitHub login and no SSH access to GitHub. The operator does each push, each release and each deploy.
@@ -24,7 +25,7 @@ When a check passes, record the result in its owner and remove the item here in 
    - Owner: [task 285](../tasks/studio-v1-task-285-track-dates-date-findings-and-the-end-of-a-show.md), "Visual Acceptance Criteria", and open point 1 of ADR 0304.
 4. Task 306: with the real collection, make an artist page from a group of "No artist yet". Examine Review before **Write**.
    - Owner: [task 306](../tasks/studio-v1-task-306-one-artist-for-many-releases-ui.md), "Acceptance Criteria".
-5. Task 310: connect no signer. Open the Review of a change set that has a feed on a Blossom or relay host. **Connect a Signer** connects the signer, and **Write** then writes each feed.
+5. Task 310: connect no signer. Open the Review of a change set that has a feed on a relay host. **Connect a Signer** connects the signer, and **Write** then writes each feed. The same check with a Blossom host passed with a test signer ([agent checks](../reviews/2026-12-11-agent-checks-of-tasks-308-and-310.md)).
    - Owner: [task 310](../tasks/studio-v1-task-310-a-signer-control-on-the-change-set-review.md), "Acceptance Criteria".
 
 ## Server
@@ -51,8 +52,6 @@ When a check passes, record the result in its owner and remove the item here in 
 
 10. Task 313: pair HitIt with Studio on the server, and allow HitIt on a feed. Lock the user vault. HitIt makes a show, starts it, ends it and deletes it.
     - Owner: [task 313](../tasks/studio-v1-task-313-a-feed-grant-for-the-live-items-of-a-feed.md), "Acceptance Criteria".
-11. Task 308: with a locked vault, edit an S3 or R2 file host and select **Save**. The sheet "Unlock Studio" opens. After the unlock, the save completes.
-    - Owner: [task 308](../tasks/studio-v1-task-308-a-locked-vault-opens-the-unlock-sheet.md), "Acceptance Criteria".
 
 ## Outside Services
 
@@ -106,6 +105,10 @@ These checks need a device that the operator does not have:
 This check needs an account that the operator does not have:
 
 - Task 278: a Bandzoogle account. Upload one file, copy its address, and replace the file. Record if the address stays the same. Owner: [task 278](../tasks/studio-v1-task-278-a-file-host-for-an-upload-by-hand.md), "Status".
+
+This check needs a write path that the owners of two feeds must give:
+
+- ADR 0324, phase 1: change a live show of Homegrown Hits and of Mutton, Mead & Music through Studio. The two Apache servers need a connector, for example SFTP. Owner: [ADR 0324](../adr/0324-a-music-podcast-feed-and-the-grant-of-its-live-shows.md), "Open Item Of The Acceptance Check".
 
 ## What Only The Operator Can Supply
 

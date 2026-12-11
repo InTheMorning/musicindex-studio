@@ -2,7 +2,7 @@
 
 Decision: no new rule. This task corrects finding 137 of the [UI findings](../reviews/2026-11-23-ui-findings.md). The Review of a change set can say "Connect a signer first", but it has no signer control. Operator choice (2026-12-07): drawing A. The change set Review shows **Connect a Signer** before the write, as the Review of one feed does. **Write** stays off until a signer is connected.
 
-Status: done. ChatGPT (`gpt-6.1-sol -e medium`) made the change. The operator check with a real signer is open.
+Status: done. ChatGPT (`gpt-6.1-sol -e medium`) made the change. The check with a Blossom host passed on 2026-12-11 with a test signer ([agent checks](../reviews/2026-12-11-agent-checks-of-tasks-308-and-310.md)). The operator check with a relay host is open.
 
 ## Base components
 

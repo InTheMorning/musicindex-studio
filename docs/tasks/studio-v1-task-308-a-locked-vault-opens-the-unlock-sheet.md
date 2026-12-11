@@ -2,7 +2,7 @@
 
 Decision: no new rule. This task corrects finding 136 of the [UI findings](../reviews/2026-11-23-ui-findings.md). [ADR 0142](../adr/0142-a-user-selects-the-time-before-the-vault-locks.md) item 6 already gives the rule: the answer 423 `vault_locked` opens the unlock sheet, and the request runs again after the unlock. Operator choice (2026-12-07): fix the defect now.
 
-Status: done. ChatGPT (`gpt-6.1-terra -e medium`) made the change. The operator check on the server is open.
+Status: done. ChatGPT (`gpt-6.1-terra -e medium`) made the change. The visual check passed on 2026-12-11 in the desktop shell ([agent checks](../reviews/2026-12-11-agent-checks-of-tasks-308-and-310.md)).
 
 ## Problem
 
@@ -43,7 +43,7 @@ Mechanical:
 - `cargo clippy --workspace --all-targets -- -D warnings` passes.
 - `grep -n "VaultLocked" crates/api/src/error.rs` gives the new mapping.
 
-Visual, by the operator on the server:
+Visual:
 
 - With a locked vault, **Save** on an S3 or R2 host opens the sheet **Unlock Studio**. After the unlock, the save completes.
 

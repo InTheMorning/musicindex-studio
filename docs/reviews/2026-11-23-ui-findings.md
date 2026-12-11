@@ -1620,3 +1620,11 @@ Observed on 2026-12-11 by the agent, in the browser walk of findings 149 to 154.
 Recommendation: a defect. Keep each option that has a place in a feed of the sheet while no change is selected. Also give a different text when feeds need a correction and no change is selected, because "Each selected feed is correct." is then false.
 
 Corrected on 2026-12-11: finding 155. An option stays while it has a place in a feed that the user did not clear (`correctOfferIds` in `people.js`). With no selected change, the sheet says "Select a change to see its feeds." ADR 0294 items 15 and 21 have the operator choice. A Node test examines the rule. The browser walk showed the two cases of the finding, and the fit check passed at 390 px and 761 px.
+
+### Finding 156: a refused write in a change set breaks an address inside a word
+
+Observed on 2026-12-11 by the agent, in the [check of task 310](2026-12-11-agent-checks-of-tasks-308-and-310.md).
+
+- **156**. In the Review of a change set, the text of a refused write contains a long web address. The address breaks inside a word at 390 px and at 761 px, and the fit check reports it. The address does not have the mark `data-fit-allow-break` (musicindex ADR 0065 R-FIT-3, musicindex ADR 0080 R-FIT-1 item 2).
+
+Recommendation: a defect. Use `addressInLine` (`app.js`) for the address in this text.

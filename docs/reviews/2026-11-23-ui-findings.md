@@ -1640,3 +1640,9 @@ Observed on 2026-12-11 by the operator, in step 2 of the [checks of rc.40](2026-
 The [screenshot of the iPhone](assets/2026-12-11-finding-157-live-shows-iphone.png) shows the fault.
 
 Recommendation: a defect. Find the part that is wider than the screen with the real live show values in Safari or WebKitGTK, and correct it. Then add the cause to the page walk if the test data did not show it.
+
+Cause: in the narrow layout, the title of the bar is the button `.bar-title-button`. It holds the title and the hidden label ", Destinations" (`.visually-hidden`, `position: absolute`). The button had no position, so the containing block of the label was the bar, and the button did not clip the label. With the Touch text sizes of musicindex ADR 0206 R-TYPE-1, the long title put the label at 425 px. The scroll width of the bar was then 426 px in a window of 390 px. iOS let the page scroll by that width, and WebKitGTK did not.
+
+The page walk did not find the fault for two reasons. It uses a fine pointer, so the title had the macOS text sizes and fit. Also, the fit check of `tools/fit-check.mjs` does not examine an element with the class `visually-hidden`.
+
+Corrected on 2026-12-11: finding 157. The button has `position: relative` (`styles.css`), so it clips its hidden label. The agent did the check in WebKitGTK at 390 px with the hosted feed of the release, and with each Touch rule of the style sheet on. The scroll width of the bar went from 426 px to 390 px, and the title keeps its ellipsis. A check on the iPhone after the next deploy stays open.

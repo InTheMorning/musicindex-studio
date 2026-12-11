@@ -975,7 +975,11 @@ button.tree-toggle:hover { background: var(--fill-soft); }
   justify-content: center;
   padding: 0;
 }
+/* The button is the containing block of its hidden label ", Destinations",
+   so that it clips that label. Without it, a long title put the label past
+   the right edge, and iOS let the page scroll to the side (finding 157). */
 .bar-title-button {
+  position: relative;
   display: block;
   flex: 1 1 0;
   min-width: 0;

@@ -69,7 +69,8 @@ The list groups releases by artist name. The search limits the releases that eac
 Select **Make an Artist Page** to make a page and add the releases of a group.
 If a matching page exists, select the button that names it. You can also select a page in **Use an artist page**.
 
-**Other feeds** lists the feeds that Studio does not edit, for example a podcast. Their page shows only the facts of the feed.
+**Podcasts** lists podcast feeds. See [Podcasts](podcasts.md).
+**Other feeds** lists feeds that Studio does not edit. Their page shows only the facts of the feed.
 To add a link, see [Artist and label feeds](artist-and-label-feeds.md).
 
 ## The outline of a release
@@ -78,13 +79,15 @@ When you open a release, the left panel shows its outline.
 The outline lists the content of the release.
 
 For an album, the outline has its title, one entry for each track, and **Add tracks**.
-An artist or label feed has its title and its releases. A playlist has its title.
+An artist or label feed opens its page directly. A playlist has its title in the outline.
 
 Select the title to open the page of the release. The page has tabs:
 
 - A music release has **Release**, **Live Shows**, **Payments**, **Credits**, **Files** and **Settings**.
 - An artist or label feed has **Artist** or **Label**, **Payments**, **Credits**, **Files** and **Settings**.
 - A playlist has **Playlist**, **Tracks**, **Payments**, **Files** and **Settings**.
+- A show feed has **Release**, **Live Shows**, **Payments**, **Credits**, **Files** and **Settings**.
+- A podcast has **Podcast**, **Live Shows**, **Payments**, **Files** and **Settings**.
 
 In a narrow window, use the tab row to change pages. The **⋯** menu opens the outline. A track page has five tabs: **Track**, **Credits**, **Lyrics**, **Payments** and **More**.
 

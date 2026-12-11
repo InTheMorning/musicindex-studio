@@ -1,7 +1,9 @@
 # Add Studio to the home screen
 
 You can put Studio on the home screen of a phone.
-Studio then opens like an app, with no browser bar. Its name on the home screen is "Studio".
+Studio then opens like an app, with no browser bar.
+The app name is "Music Index Studio", and its short name is "Studio".
+Its icon is a black mark on a gold circle.
 
 ## On an iPhone
 

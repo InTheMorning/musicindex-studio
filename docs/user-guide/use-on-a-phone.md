@@ -14,7 +14,9 @@ These methods are easy on a phone:
 
 On a phone, Studio shows one page at a time. It opens on **Overview**.
 Select the back button to go back. Select it more times to go to the first page.
-The first page lists **Overview**, the top artists and labels, **File hosts**, **Settings**, and **Lock Studio** or **Unlock Studio**.
+The first page lists **Overview**, the top artists and labels, **People**, **File hosts**, and **Settings**.
+It also shows **Lock Studio** or **Unlock Studio** when a vault exists.
+
 Select a release to open its page. To see the outline of the release, open **⋯** in the tab row. Select **Tracks and Sections**.
 See [Find and open a release](find-your-way.md).
 
@@ -35,7 +37,8 @@ See [Add, import and change tracks](tracks.md).
 ## Sign with the signer on your phone
 
 A file host with **My signer** needs a signature for each write.
-If the browser has no signer extension, the review sheet shows **Connect a Signer**.
+If the browser has no signer extension and no remote signer is connected, Review shows **Connect a Signer**.
+If the connected signer has a different key, Review shows **Connect a Different Signer**.
 Connect Amber or a bunker as for a sign-in. Then select **Write to the File Host**.
 See [Review and write your changes](review-and-write.md).
 

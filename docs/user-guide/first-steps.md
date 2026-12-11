@@ -10,7 +10,18 @@ Select a row on the Welcome page.
 
 - **I make music** starts your artist page. Your releases go on it.
 - **I run a label** starts your label page. Your artists and releases go on it.
+- **I publish music for other artists** starts your publisher page. Your artists and labels go on it.
 - **My music is online already** brings in music that is online. See [Add feeds that you already have](add-feeds.md).
+
+## I used MSP 2.0
+
+1. Select **Import the Backups** below the rows.
+2. Select **Choose Backup Files** and select the .json files that MSP 2.0 saved.
+3. Select **Import 1 Backup**, or the button that shows the number of selected backups, to add the feeds.
+
+Studio keeps the edit tokens from the backup files in your vault.
+If you have no vault, Studio asks you to make one. See [Passphrase, unlock and lock](vault.md).
+On a server, the vault exists from the sign-up. If it is locked, Studio asks you to unlock it.
 
 ## Start an artist page
 
@@ -35,7 +46,7 @@ The page of your artist page shows **Add your first release**.
 Select **Add a Release**. The sheet asks for the same fields as a new release. See [Make a new release](new-release.md).
 
 Studio adds the new album to the releases of your artist page.
-When your artist page has releases, this row does not show. Select **＋ Add a Release** at the end of **Releases** to make the next album.
+When your artist page has releases, this row does not show. Select **＋ Add release** at the end of **Releases** to make the next album.
 
 ## Review and write your first pages
 
@@ -44,7 +55,7 @@ To write your new pages to the file host, follow these steps.
 
 1. Select **Review** in the toolbar.
 2. Read each change.
-3. Select **Write to the File Host**.
+3. Select **Write to the File Host**. For **Upload by hand**, select **Upload by Hand…**.
 
 The first write of an artist page and of its album goes through **Review**.
 For more about this step, see [Review and write your changes](review-and-write.md).

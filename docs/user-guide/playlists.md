@@ -5,7 +5,7 @@ Studio keeps only the links to the tracks. It does not copy the audio.
 
 ## Make a playlist
 
-You need a file host with a public address. See [Connect a file host](hosts.md).
+You need a file host. Without a public address, Studio gives the playlist a placeholder GUID. See [Connect a file host](hosts.md).
 
 1. On **Overview**, select **＋ Add**, then select **Playlist**.
 2. Select the file host in **File host** if you have more than one.
@@ -22,12 +22,13 @@ Write it to make the file. See [Review and write your changes](review-and-write.
 
 A playlist has these tabs:
 
-- **Playlist**. Fields: **Title**, **Author**, **Description**, **Website** and **Feed facts**. Open **Artwork** to change **Cover image address**. Open **Settings** to change **Language**.
+- **Playlist**. Fields include **Title**, **Author**, **Description** and **Website**. Open **Artwork** to change the cover image.
 - **Tracks**
 - **Payments**. See [Value routes](value-routes.md).
 - **Files**. See [Manage the files of a release](release-files.md).
-- Read the **Feed check** row above the tabs. Select **Show** when the button is available.
-- **Settings**.
+- **Settings**. This tab includes **Language**.
+
+Read the **Feed check** row above the tabs. Select **Show** when the button is available.
 
 ## Add tracks
 

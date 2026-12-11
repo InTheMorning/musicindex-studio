@@ -25,8 +25,8 @@ Under **Type of file host**, select one of these:
 | Blossom server | You keep media files on a Blossom server. |
 | Upload by hand | You upload files to a site with no API. |
 
-The public address of a file host is the web address that publishes its files.
-Studio needs it to know the address of each feed.
+For the other types, a public address identifies where the files are published.
+An **Upload by hand** file host has no public address of its own.
 
 ## Upload by hand
 
@@ -35,7 +35,11 @@ Studio needs it to know the address of each feed.
 3. Select **This site keeps the address when I replace a file** if applicable.
 4. Select **Add the File Host**.
 
-Upload each file. Give Studio its address so that Studio can examine it.
+Select **Save File** for each file, upload it, and paste its address into Studio.
+Studio reads the file at that address and compares it with the saved file.
+If a media file is different, Studio offers **Use It Anyway** or **Paste Again**.
+After the media files pass their checks, select **Review the Feed** and upload the feed.
+Studio checks that the feed at the pasted address matches the approved feed.
 
 ## Folder on this computer
 
@@ -151,8 +155,10 @@ Studio shows "Feeds use this file host." Move those feeds to a different file ho
 
 The settings of Studio are not on the File hosts page. Select **Settings** at the bottom of the left panel. The Settings page has these tabs:
 
-- **General**: the lock, the window and the version.
-- **Account**, on a server only. See [Your account on a server](account.md).
-- **Nostr**: the **Nostr search relay** for a name search.
-- **Apps**. See [Connected apps and show grants](connected-apps.md).
-- **Data**. The section **Library** has the largest download and the free space to keep, in MB. Change a limit, then select **Save**.
+- **General**: **Appearance**, **Lock**, **Window**, **Outside changes** and **Version**. Some sections depend on the device or shell.
+- **Account**, on a server only: **Account**. See [Your account on a server](account.md).
+- **Nostr**: **Nostr** has the **Nostr search relay** for a name search.
+- **Apps**: **Connected apps**. See [Connected apps and feed grants](connected-apps.md).
+- **Data**: **Collections** in the desktop app, or **Move Studio** in the desktop program.
+  It also has **Library**, or **Files on this server** when the server keeps no audio or images.
+  **Library** has the largest download and the free space to keep, in MB. Change a limit, then select **Save**.

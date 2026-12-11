@@ -61,7 +61,7 @@ The track page has five tabs: **Track**, **Credits**, **Lyrics**, **Payments** a
 Select a tab to show its section.
 
 - **Track** has two blocks, each with its heading above the fields. **This track** has **Title**, **Artwork**, **Description** and **Publication date**, in that sequence.
-  Select the date and time with your system picker, in your local time.
+  Select the date with the date picker. Select the local hour and minute with the two menus.
   **Files** has the audio address, player and **Properties**, then the music video.
 - **Credits**. Select **Use the release credits** or **Credits for this track**. Support links are also here.
 - **Lyrics**. Select **Add a lyrics file**.

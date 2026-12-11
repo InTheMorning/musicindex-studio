@@ -70,6 +70,7 @@ On a server, a write that needs a secret needs an open vault.
 If the vault is locked, Studio shows the sheet **Unlock Studio**. After the unlock, Studio writes.
 See [Passphrase, unlock and lock](vault.md).
 
+The review of a feed or a change set shows the signer control when a write needs your signer.
 If a feed needs your Nostr signer, the sheet says "This write signs N events with your signer."
 The button then shows "Signing 0 of N…", and the number increases after each signature.
 Your signer asks you to approve each signature.
@@ -105,6 +106,7 @@ Studio refuses the write in these cases:
 - An address is not a public address.
 
 The sheet shows "Studio refuses this write." It lists each address, with the cause below it.
+A change set shows the cause on the feed row.
 Studio tells you what changed on the file hosts. You cannot write over a refusal.
 The button **Write to the File Host** is disabled while the refusal shows.
 
@@ -165,12 +167,29 @@ Select **Apply My Edits to the New File**. Studio shows what stays and what come
 
 Select **Apply to the Draft**. Nothing changes on a file host. Examine the changes, then write them. To remove your edits, select **Discard the Draft**.
 
+## A change from outside Studio
+
+When Studio starts and each time **Overview** opens, Studio checks the public address of each feed. A feed page also checks its feed when it opens. Studio compares the file with the last file that Studio read or wrote.
+
+A row of the left panel shows one mark for its feed and its releases. A row with no mark has the current file. Hold the pointer on a mark to see its name.
+
+- A warning cloud marks an outside change.
+- A blue pencil marks changes that are not written.
+- A spinner means **Checking**. A dashed circle means **Not checked**.
+
+- **Changed outside Studio** means that the hosted file has different bytes. At the start, Studio takes a newer file when the draft has no edits. Studio merges a draft with edits when no field changed in the draft and the hosted file. These changes give no notice. When the draft and the hosted file changed the same field, **Overview** shows a notice. Select **Show the List**, open the feed, and select the values to keep.
+- **Moved outside Studio** means that the hosted file names a new address. A write from Studio can put the feed back on the old file host. **Show the Difference** opens the merge in Review. **Keep This File Host** hides the notice until the hosted file changes again.
+- The feed page also asks Music Index for the address of the feed. If it reads the feed from a different address, a notice gives both addresses. A different collection or a different tool can hold this feed.
+
+The check writes nothing to the file host. During a session, a check does not change the draft. If a read fails, the page shows nothing new. A feed with no public address has no check. To stop these requests, open **Settings**, then **Outside changes**, and clear **Check for outside changes**.
+
 ## Discard the draft
 
 For a new release that Studio has not written, select **Discard the Release…** in Review. Studio asks before it discards the release. Nothing on the file host changes.
 
 Select **Discard the Draft** in the sheet. Studio asks you to confirm.
 Each change that you did not write goes out. The hosted file does not change.
+A change set has no **Discard** button after its last write.
 
 ## Go back to an earlier version
 

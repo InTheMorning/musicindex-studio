@@ -41,13 +41,15 @@ On the desktop, the Unlock page asks for your passphrase. If you set **Unlock on
 
 ## Unlock Studio on the desktop
 
-Studio asks for your passphrase unless **Unlock on this computer** opens the vault from the computer keyring.
+When a step needs the locked vault, Studio opens the sheet **Unlock Studio**.
+Type your passphrase in **Passphrase**, then select **Unlock**.
+Studio then tries the step again.
+
+You can also set Studio to unlock the vault from the computer keyring at startup:
 
 1. Open **Settings**, then **General**, then **Lock**.
 2. Set **At start** to **Unlock on this computer**.
 3. Select **Save**.
-
-To unlock with your passphrase, type it in **Passphrase**, then select **Unlock**.
 
 If the passphrase is incorrect, Studio shows "The passphrase is not correct."
 

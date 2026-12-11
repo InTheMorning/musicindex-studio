@@ -41,8 +41,9 @@ The page **Artist** or **Label** has these sections:
 1. Open the artist feed or the label feed.
 2. Select **Payments** to add payment recipients and support links.
 3. Select **Credits** to add people.
-4. Select **Settings** to add the license.
-5. Examine the diff, and write the feed.
+4. Select **Files** to manage the files of the feed.
+5. Select **Settings** to add the license.
+6. Examine the diff, and write the feed.
 
 Studio does not put these recipients into the releases of the feed.
 
@@ -68,15 +69,16 @@ This change also changes two drafts. Write both feeds through Review.
 3. Select the releases to add. Studio selects releases in "Same artist name" at the start.
 4. Select the button that shows the number of releases to add.
 
-The sheet also lists other releases with no artist below "In your collection".
-If each release has an artist page, Studio opens the form for a new release.
+The sheet opens for a writable artist page when releases have no artist page.
+It also lists other releases with no artist page below "In your collection".
+When no release is available, Studio opens the sheet for a new release.
 To change an existing artist, change the **Artist** field of the release.
 
-On a label page, select a release in **Release**, then select **Add the Release**.
+On a label page, select **＋ Link a Release**. Select a release in **Release**, then select **Add the Release**.
 
 The list shows only releases from your collection that have a file host. A release is an album or a playlist.
-Each row says "In the collection" or "Not in the collection".
-Open the menu **More** of a release to move it, for example with **Move Up**. Select **Remove** in that menu to remove it.
+A release that is not in your collection shows "Not in your collection". Other rows show other summaries.
+Open the menu **More** of a release to move it, for example with **Move Up**. Select **Remove from This Page** to remove it.
 
 A link changes two drafts: the draft of the artist feed or label feed, and the draft of the release.
 Studio then shows a notice such as "Studio also changed the draft of ...".
@@ -93,7 +95,7 @@ If the feed has no role, Studio asks you to select the role first.
 
 ## Remove a link
 
-Select **Remove** on the row.
+Open the menu **More** on the release row. Select **Remove from This Page**.
 If the other feed is in your collection, Studio changes both drafts.
 If it is not, Studio only changes the open feed.
 
@@ -101,5 +103,6 @@ If it is not, Studio only changes the open feed.
 
 A web address must not have a space, and some apps fail on it. A feed from a different tool can have such an address.
 
-The list **Releases** names each address with a space. Select **Correct All** to change each space to `%20` in the draft. Examine the change in Review, then write it. Studio makes this change only when you select the button.
+The list **Releases** names each address with a space. Select **Correct the Address** for one address or **Correct All N** for more.
+The button changes each space to `%20` in the draft. Examine the change in Review, then write it.
 

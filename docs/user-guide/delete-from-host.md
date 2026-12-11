@@ -1,4 +1,4 @@
-# Delete a Feed File
+# Delete a feed file
 
 Studio can retire a feed before it deletes the feed file. A retire asks Music Index to remove the entry.
 Studio cannot examine Podcast Index. The entry can keep its last payment recipients after the file is gone.
@@ -7,9 +7,9 @@ Studio cannot examine Podcast Index. The entry can keep its last payment recipie
 
 1. Open the feed. Go to the section **Retire and remove**.
 2. Select **Delete from File Host…**. A sheet opens.
-   - Select **Put the feed on a different file host** to move it.
+   - Select **Move the feed to a different file host** to move it.
    - Select **Take the feed out of the apps** to retire it.
-   - **Delete the file** shows only when Studio confirms that removal can proceed.
+   - **Delete the feed** shows only when Studio confirms that the removal can continue.
 
 ## Retire the feed
 
@@ -17,8 +17,8 @@ Studio shows three steps in the section **Retire and remove**. Each step has its
 Studio reads Music Index when this page opens and when you select **Check Again** on step 2.
 Keep the feed address after you delete the file. A different address does not restore the entry.
 
-1. Review and write the change that hides the feed from apps.
-2. Select **Check Again** to read the current answer from Music Index. Studio cannot check Podcast Index.
+1. Select **Review** and write the change that hides the feed from apps. Until the write, step 1 says "Not written yet." Step 2 waits for step 1.
+2. After the write, step 1 shows the write time and if a podping went out. While the page is open, Studio checks Music Index again for 10 minutes after the write. Select **Check Again** to read the current answer after that time. Studio cannot check Podcast Index.
 3. When Music Index removes the entry, select **Delete the Feed**.
 
 Wait until Music Index confirms removal before you select **Delete the Feed** on step 3.
@@ -29,7 +29,8 @@ Review and write that change through the usual write flow.
 
 The delete sheet names the file host and path. It lists the files that Studio deletes and keeps.
 Select **Also delete the audio and image files** to include those files in the draft.
-Studio keeps pointer files and files that a different feed uses.
+Open "Show the files" to select individual files. Use **Select All** or **Deselect All** to change the full selection.
+Studio lists the files that stay. These files include pointer files and files that a different feed uses.
 
 Type the feed title in the field. Type the same text as the title.
 If the feed has no title, type its file name.

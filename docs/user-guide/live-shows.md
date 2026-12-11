@@ -107,12 +107,11 @@ Studio refuses a granted change while the feed has a draft with changes.
 1. Before the show, write or discard each draft of the feed.
 2. Select **Review** and **Write to the File Host** to write. Select **Discard the Draft** to discard.
 
-While a grant is active and the feed has a draft with changes, each page of the feed shows a notice.
-It names the app and the feed grant. Write or discard the draft. Then the app can change the live shows again.
-The notice goes away when the draft has no change.
+While a grant is in effect and the feed has a draft with changes, each page of the feed shows a notice.
+It names the app, for example "The feed grant of {app} cannot be used while this draft has changes".
+Write or discard the draft. Then the app can change the live shows again.
 
-When Studio refuses a granted change, the section **Connected apps** on **Live Shows** lists it with the cause.
-See [See what a grant did](connected-apps.md#see-what-a-grant-did).
+For the cases in which Studio refuses a granted change, see [What a feed grant allows](connected-apps.md#what-a-feed-grant-allows).
 
 ## Add the recording
 

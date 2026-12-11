@@ -23,22 +23,7 @@ Studio asks for this folder one time only.
 The Settings page shows the folder. You cannot move the library to a different folder in this version.
 This step is for the desktop only.
 
-## The Welcome page
-
-Studio shows "Welcome to Studio" while your collection is empty.
-
-- **I make music** and **I run a label** start your artist page or label page. See [Start your artist page or label page](first-steps.md).
-- **My music is online already** finds your artist or releases by address or by name. See [Add feeds that you already have](add-feeds.md).
-
-### I used MSP 2.0
-
-1. Select **Import the Backups** below the rows.
-2. Select **Choose Backup Files** and select the .json files that MSP 2.0 saved.
-3. Select **Import 1 Backup**, or the button that shows the number of selected backups, to add the feeds.
-
-Studio keeps the edit tokens from the backup files in your vault.
-If you have no vault, Studio asks you to make one. See [Passphrase, unlock and lock](vault.md).
-On a server, the vault exists from the sign-up. If it is locked, Studio asks you to unlock it.
+See [Start your artist page or label page](first-steps.md) for the Welcome page.
 
 ## Open Studio later
 

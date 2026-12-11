@@ -6,34 +6,6 @@ The desktop app opens Studio in its own window. The program `studio-desktop` ope
 On a server, you do not start Studio. You open the address of the server and sign in.
 See [Sign in to a Studio server](sign-in.md).
 
-## Start the app
-
-The archive starts Studio in your web browser. For the app window, see "Start the app window" below.
-A GitHub Release can give an archive for Windows, macOS or Linux.
-The archive has the file `START-HERE.md`. It gives the steps to start Studio from the archive.
-See [Start Music Index Studio](../runbooks/install-desktop.md).
-
-1. Extract the full archive into a folder that you can keep.
-2. On Windows, open `studio-desktop.exe`.
-3. On macOS or Linux, open a terminal in that folder and run `./studio-desktop`.
-
-You can also start Studio from the source code with this command:
-
-```sh
-cargo run -p studio-desktop -- --data-dir .studio-dev/data
-```
-
-Studio prints its version, its data folder and its address. The address looks like this:
-
-```text
-http://127.0.0.1:PORT/#token=...
-```
-
-1. Copy the full address. Include the text after `#`.
-2. Paste the address into your web browser.
-
-Studio shows the Studio page. Keep the terminal open while you use Studio.
-
 ## Start the app window
 
 The desktop app opens Studio in its own window. It does not use your web browser.
@@ -63,6 +35,34 @@ Select **Quit** in the tray menu to stop Studio.
 When you start the app a second time, it shows the first window.
 If a different Studio uses the same data folder, the app shows "Studio is already running." and stops.
 This also applies to `studio-desktop`. Only one Studio can use a data folder at a time.
+
+## Start the program in a browser
+
+The archive starts Studio in your web browser.
+A GitHub Release can give an archive for Windows, macOS or Linux.
+The archive has the file `START-HERE.md`. It gives the steps to start Studio from the archive.
+See [Start Music Index Studio](../runbooks/install-desktop.md).
+
+1. Extract the full archive into a folder that you can keep.
+2. On Windows, open `studio-desktop.exe`.
+3. On macOS or Linux, open a terminal in that folder and run `./studio-desktop`.
+
+You can also start Studio from the source code with this command:
+
+```sh
+cargo run -p studio-desktop -- --data-dir .studio-dev/data
+```
+
+Studio prints its version, its data folder and its address. The address looks like this:
+
+```text
+http://127.0.0.1:PORT/#token=...
+```
+
+1. Copy the full address. Include the text after `#`.
+2. Paste the address into your web browser.
+
+Studio shows the Studio page. Keep the terminal open while you use Studio.
 
 ## Why the address has a token
 
@@ -124,21 +124,33 @@ See [Manage the files of a release](release-files.md).
 Studio can make one file with your feeds, drafts, versions, people and vault.
 A person who has this file can read your feeds, drafts, versions and People list. Your passwords and keys stay locked in your vault. Keep this file private.
 
-1. Open **Settings**, then **Data**. In **Collections**, select **Actions** for the collection, then **Export…**.
-2. Read the facts. Clear **Include the audio and images** to make a smaller file.
-3. Select **Export Collection**, and keep the file that Studio downloads.
+### Export a collection
 
-With `studio-desktop`, the tab **Data** has the section **Move Studio**. Select **Export Studio** there.
+1. Open **Settings**, then **Data**.
+2. In **Collections**, select **Actions** for the collection, then **Export…**.
+3. Read the facts. Clear **Include the audio and images** to make a smaller file.
+4. Select **Export Collection**, and keep the file that Studio downloads.
 
-To import a file in the app, open **Settings**, then **Data**, then **Collections**, and select **Import an Account File…**. Studio makes a new collection and opens it. With `studio-desktop`, use `--data-dir` with a new folder.
-An import is possible only while the collection has no feed. It cannot replace data.
+With `studio-desktop`, open **Settings**, then **Data**. In **Move Studio**, select **Export Studio**.
+
+### Import into the desktop app
+
+1. Open **Settings**, then **Data**, then **Collections**.
+2. Select **Import an Account File…**. Studio makes a new collection and opens it.
+3. Select **Import an Account** on the Welcome page.
+4. Select **Select the File**, and select the exported file.
+5. Read the facts. Open the vault with its passphrase or recovery key.
+6. Select **Open and Import**.
+
+### Import with `studio-desktop`
+
+Use `--data-dir` with a new folder. Import is possible only while the collection has no feed.
 
 1. Open **Overview**.
 2. Select **Import an Account**.
-3. Select **Select the File**, and select the file of **Export Account** from a server or of **Export Studio**.
-4. Read the facts of the file.
-5. Open the vault of the file with its passphrase or with its recovery key.
-6. Select **Open and Import**.
+3. Select **Select the File**, and select the exported file.
+4. Read the facts. Open the vault with its passphrase or recovery key.
+5. Select **Open and Import**.
 
 Studio then has your feeds, drafts, versions, people, vault and connected apps.
 The import changes no feed and writes nothing to your file hosts.
@@ -159,7 +171,9 @@ Only the open collection runs. A connected app can write only to it, and its que
 
 ## Stop Studio
 
-Press Ctrl+C in the terminal.
+For the app window, select **Quit** in the tray menu.
+You can also close the window when **Quit on Close** is selected.
+For `studio-desktop`, press Ctrl+C in the terminal.
 Studio does not change a feed when you stop it.
 Your drafts stay in the collection.
 

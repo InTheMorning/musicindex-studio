@@ -108,6 +108,8 @@ The app can do these operations on the live shows of the feed:
 
 The app cannot remove a live show or change an ended show.
 It can change the title, description, image, times, stream, content link, live values and payment recipients of a permitted show.
+It can also clear an optional field of a live show.
+
 It cannot change the channel, its payment recipients, the tracks or a different feed.
 A live value must use the live value address shown at approval.
 Without payment recipients of its own, a live show uses the payment recipients of the feed.

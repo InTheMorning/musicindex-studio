@@ -28,7 +28,10 @@ The other rows and sheet titles are:
 3. Select the button of the form, for example **Make the Release**.
 
 A copy gets the values, the tracks and the payment recipients of the found feed. It gets a new identity.
-Its tracks play from the audio addresses of the found feed until you move the release.
+
+When the copy has files, you can move them to your file host. Studio selects the check box at the start.
+Studio downloads the files when you make the copy. The first write puts them on your file host.
+If the check box is not selected, the tracks use the audio addresses of the found feed.
 
 The artist of the found feed can be different from the artist of the form. Then the form tells you that the payments go to the recipients of the found feed. Examine them on **Payments** before the write.
 If Studio cannot read the feed file, the form gets only the values of Music Index. Studio then tells you that it copies no tracks and no payment recipients.

@@ -113,6 +113,9 @@ for (let i = 0; i < 50 && !target; i++) {
   await sleep(200);
   try { target = await (await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, { method: 'PUT' })).json(); } catch (_) {}
 }
+// Chromium stops at its start when its socket path is longer than 107
+// characters. It adds 45 characters to TMPDIR.
+if (!target) throw new Error(`Chromium did not answer on port ${port}. TMPDIR has ${tmpdir().length} characters, and more than 62 stops Chromium. With a shorter TMPDIR, run the command again.`);
 const ws = new WebSocket(target.webSocketDebuggerUrl);
 await new Promise((r) => ws.addEventListener('open', r));
 let id = 0;

@@ -1630,3 +1630,13 @@ Observed on 2026-12-11 by the agent, in the [check of task 310](2026-12-11-agent
 Recommendation: a defect. Mark the address in this text.
 
 Corrected on 2026-12-11: finding 156. The text uses `breakableText` (`editor.js`), which marks each web address. The File hosts page had a copy of that code and now uses the same function. No Node test examines the text of the page, so the check is a browser walk with a refused write and the fit check.
+
+### Finding 157: the tab Live Shows moves to the side on the iPhone
+
+Observed on 2026-12-11 by the operator, in step 2 of the [checks of rc.40](2026-12-11-rc40-checks.md). The server runs `v0.1.0-rc.40` (`d9e809f`). The release is "HeyCitizen's Test Album", and the device is the iPhone in Firefox. Firefox on iOS uses WebKit, the same engine as Safari.
+
+- **157**. On the tab **Live Shows** of a release, the page moves to the side. The left edge of the bar, the cover and the check marks of the release checklist are outside the screen, and an empty band shows at the right. Thus one part of the page is wider than the screen. The page walk at 390 px passed in Chromium at `22c3953`, with the test data.
+
+The [screenshot of the iPhone](assets/2026-12-11-finding-157-live-shows-iphone.png) shows the fault.
+
+Recommendation: a defect. Find the part that is wider than the screen with the real live show values in Safari or WebKitGTK, and correct it. Then add the cause to the page walk if the test data did not show it.

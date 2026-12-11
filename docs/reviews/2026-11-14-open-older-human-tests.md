@@ -4,6 +4,8 @@ Date: 2026-11-14
 
 The [operator human checks](../runbooks/operator-human-checks.md) give the steps that stay open, with the current control names. Use that list for a check.
 
+Steps B2, B5 to B10 and the two other drop targets of D2 passed on 2026-12-11, in the [agent checks of the older steps](2026-12-11-agent-checks-of-older-steps.md).
+
 This record is advisory. It states no rule. Each test keeps its owner, which is the ADR in its line.
 
 The record lists each human test of Phase 12 (tests 5 to 9) and of tasks 049 to 093 that was open on 2026-11-14.

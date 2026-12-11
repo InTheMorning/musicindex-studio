@@ -1589,3 +1589,16 @@ Observed on 2026-12-07 by an independent code review (ChatGPT `gpt-6-astra -e hi
 Recommendation: defects. 137 needs a control, so show drawings first. The others are text corrections, or one error code that becomes two codes.
 
 Built in task 309: findings 138 to 148.
+
+### Findings 149 to 154: the Review of a People change and two sheet titles
+
+Observed on 2026-12-11 by the agent, in the [agent checks of the older steps](2026-12-11-agent-checks-of-older-steps.md). The agent saw each defect on the screen and read its cause in the code. Findings 149 to 153 are in the Review of a change set. They do not change the data that Studio writes.
+
+- **149**. The line of a correction names parts that Studio did not change. The sheet offered only the Nostr key, and the write changed only the key. Review said "Correct the Nostr key, the payment address and the role of Ann Bell in 2 feeds". `correctStart` (`people.js`) starts each part as selected, also a part that the sheet does not show. `changeLine` then names each selected part.
+- **150**. After **Use This Address**, the Simplified view shows a full node address. The address breaks inside a word at 390 px and at 761 px (musicindex ADR 0065 R-FIT-3). An added recipient shows the short form of its address (`review.js`), but a changed address does not.
+- **151**. The same view shows the code name "recipient_type". `KEY_WORDS` (`review.js`) has no word for it.
+- **152**. The page of a correction has the title "Change". `changeTitle` (`people.js`) has no case for `correct`.
+- **153**. After each feed is written, the page still shows **Discard**. The button then gives the confirmation sheet, and after it the notice "Studio did not find these changes." The change set closes with its last write. `controls` (`app.js`) does not examine that state.
+- **154**. The sheets "Add from MSP 2.0 Backups…" and "Add from a File Host Folder…" keep the "…" of their buttons in their titles (`app.js`). The "…" tells that a button opens a sheet, so the title does not need it.
+
+Recommendation: defects. Each correction is small and needs no drawing. For finding 153, remove **Discard** after the last write.

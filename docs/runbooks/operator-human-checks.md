@@ -9,7 +9,7 @@ When a check passes, record the result in its owner and remove the item here in 
 ## State On 2026-12-11
 
 - The tag `v0.1.0-rc.39` is on `f422c44`, and the operator deployed it on the server ([ADR 0329](../adr/0329-each-page-fits-the-window-and-a-candidate-needs-a-page-walk.md), "Context"). Thus each server check below can run now.
-- On 2026-12-11, the agent compared the older human tests with the current UI and the later records. The sections "Older Checks" and "Older Checks That An Agent Can Do" give the result.
+- On 2026-12-11, the agent compared the older human tests with the current UI and the later records. The section "Older Checks" gives the result. Eight of the older steps needed no person. The agent did them on the same day, and each one passed ([agent checks of the older steps](../reviews/2026-12-11-agent-checks-of-older-steps.md)).
 - On 2026-12-05, the operator asked the agent to do the desktop checks of tasks 252, 253, 254, 256, 258, 261 and 289. The agent used the release binary of `91a687f` on Xvfb. Each owner has the result. The checks found findings 104 to 110 in [the UI findings](../reviews/2026-11-23-ui-findings.md). The agent corrected findings 104 to 110 on 2026-12-05, and the second **Undo** of task 252 then passed in the agent check.
 - On 2026-12-06, the agent did Server items 6 to 9 in WebKitGTK at 390 px with touch, and closed the check of finding 105 ([agent checks of 2026-12-06](../reviews/2026-12-06-agent-webkit-checks.md)). Items 6 to 9 stay open for the iPhone, because WebKitGTK is not Safari.
 - The agent environment has no GitHub login and no SSH access to GitHub. The operator does each push, each release and each deploy.
@@ -88,23 +88,9 @@ In other places:
 2. In the container of the server, run `stat -c %a /data /data/users /data/users/*/vault.json` and `grep core /proc/1/limits`. The modes are `700`, `700` and `600`, and the core limit is `0`. (E1)
 3. After iPhone step 2, look for an audio copy in the data folder of the user on the server. The folder has no copy. (E3)
 
-## Older Checks That An Agent Can Do
-
-These steps need no real host, no outside service and no device. Thus they are not operator checks. No record gives a result for them, and each one stays open until an agent does it with the test servers or the release binary on Xvfb.
-
-| Step | Check with the current UI |
-| --- | --- |
-| B2 | On the tab **Payments** of an artist page, add a recipient and a support link. Review shows the two changes. |
-| B5 | Open **Check your feeds** of a person with a different key in a credit. Use **Correct N Feeds**, then **Detailed**, **Show the Whole File** and **Show Only the Changes**. After the write, each feed is correct. |
-| B6 | Make a person from a suggestion. Use **Use This Address**, **Rename**, **Add to All Releases** and **Remove from Feeds** one time each. Each sheet lists the feeds that it changes. |
-| B7 | Change two fields of a person. **Discard** gives back the values, and **Save** keeps them. The copy of a Nostr key gives the full `npub`. |
-| B8 | Merge two persons and delete one person. No feed gets a draft. Link a person to an artist page and a label page, write, then remove one link and write. |
-| B9 | With two sessions of one account, change the passphrase in one session. The other session goes to the sign-in page. |
-| B10 | Play a track. The audio request goes to the file host. |
-| D2 | In the desktop app, drop a file on "Add from MSP 2.0 Backups…" and on the account import. |
-
 ## Older Steps That Are Closed
 
+- B2, B5 to B10 and the two other drop targets of D2 passed in [the agent checks of 2026-12-11](../reviews/2026-12-11-agent-checks-of-older-steps.md).
 - D1 passed in [the desktop walk of 2026-11-23](../reviews/2026-11-23-desktop-check-walk.md), and D2 passed there on **Add tracks**.
 - D3 used the "Start from" flow, which is removed ([ADR 0256](../adr/0256-a-release-starts-on-the-page-of-its-artist.md)).
 - E2 needs no person. `tools/deploy-server.sh` writes the digest into `.env`, and it compares the digest of the container at each deploy.

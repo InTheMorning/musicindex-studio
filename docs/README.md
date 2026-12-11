@@ -699,6 +699,7 @@ This is the index of the project documents. The user guide is in [docs/user-guid
 - [Checks of 0.1.0-rc.36 for the operator](reviews/2026-12-05-rc36-checks.md)
 - [Agent checks in WebKitGTK on 2026-12-06](reviews/2026-12-06-agent-webkit-checks.md)
 - [Checks of 0.1.0-rc.37 for the operator](reviews/2026-12-06-rc37-checks.md)
+- [Agent checks of the older steps on 2026-12-11](reviews/2026-12-11-agent-checks-of-older-steps.md)
 - [Task 009 visual check, 2026-10-22](reviews/2026-10-22-task-009-visual-check.md)
 - [Task 011 visual check, 2026-10-22](reviews/2026-10-22-task-011-visual-check.md)
 - [Task 012 visual check, 2026-10-22](reviews/2026-10-22-task-012-visual-check.md)

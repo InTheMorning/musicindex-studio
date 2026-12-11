@@ -243,12 +243,14 @@ This ADR keeps each "Changes" line of the nine ADRs that names a current ADR. A 
 92. A file of a feed that changed in the local folder shows a row in the list of library changes. Its button **Restore** has the name **Restore the Hosted Copy…**. The label names the result (musicindex ADR 0080 R-ACT-3 item 3), and "…" shows that a confirmation follows.
 93. The button has the destructive style (R-ACT-3 item 1). It is the first button of its row, before **Use the New File** (musicindex ADR 0064 R-ACT-8, ADR 0193).
 94. A click opens a confirmation through `askConfirm`, from the entry of `CONFIRMS` in `crates/api/ui/confirms.js`. The text says that the changed local file is lost. The action button is **Restore the Hosted Copy**.
-95. A button that writes over local data or deletes local data with no confirmation gets the same treatment, or this ADR lists it with the reason. On 2026-11-12, a search found no other such button:
-    - **Forget the File** removes the record of a missing file. It removes no local bytes.
+95. A button that writes over local data or deletes local data with no confirmation gets the same treatment, or this ADR lists it with the reason. These buttons remove no local bytes:
+    - **Forget the File** acts on the record of a missing file. When Studio knows a copy on a file host or a source address, it keeps the record as not local, and no confirmation shows. When Studio knows neither, it removes the record and cannot put it back. The button then has the name **Forget the File…**, and the entry `forgetFile` of `CONFIRMS` asks first (musicindex ADR 0080 R-ACT-3 item 4).
     - **Download Again** writes to a missing local path. It writes over no local bytes.
     - **Use the New File** puts the changed local file into the draft. It removes no local bytes.
     - **Delete** of a hosted copy adds a deletion to the change set, which the user reviews before the write.
     - **Read Again** reads the feed again and keeps a draft with edits.
+
+    Operator choice (2026-12-11): **Forget the File** asks first only when it removes the record.
 96. A Node test proves that the confirmation entry exists and has the destructive role, and that the restore action of the row calls `askConfirm`.
 
 ### A Deleted Release Has A Notice Under Its Head

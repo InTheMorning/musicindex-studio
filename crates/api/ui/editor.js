@@ -4,7 +4,7 @@
 // the draft saves automatically.
 import { html, useState, useEffect, useRef, createContext, useContext } from './vendor/htm-preact-standalone.module.js';
 import { useDeleteUndo, undoNoticeText } from './undonotice.js';
-import { CONFIRMS } from './confirms.js';
+import { CONFIRMS, fileHasSource } from './confirms.js';
 import { VIEWS, VIEW_LABELS, VIEW_HINTS, normalizeView, shownLines, codePieces, codeRuns, localTimeNote, runs, commonIndent, stripIndent, moreLabel, fieldRows, guardRow, changeKeys, MERGE_TITLE, MERGE_INTRO, MERGE_HEADINGS, mergeRows, mergeReady, showsExamine, streamProblemRows, replacedGeneratorNotice } from './review.js';
 import { addReleasesToArtist, LoadErrorNotice, FeedCheckRow, ArtWithDot, onSegmentKey, dropAreaClass, useFileDrop, api, repairOnBlur, saveTicket, useMedia, assetMode, askConfirm, CopyButton, RoleMenu, useRoleList, sendInParts, DateTimeField, DurationField, Field, ChoiceSelect, SearchField, SearchInput, ErrorNotice, useAction, addressSource, ImageThumb, useImage, useHeldFiles, heldFilesNow, SessionContext, Icon, AddFeedRowSheet, inDesktopApp, NavContext, PageTabs, SubmitButton } from './app.js';
 import { AlbumPayments, TrackPayments } from './values.js';
@@ -5668,10 +5668,14 @@ function ChangeRow({ difference, file, busy, onAct }) {
     buttons = html`<button class="button action" type="button" disabled=${off}
       onClick=${() => act({ action: 'add', path: difference.path })}>Add to the Library</button>`;
   } else if (difference.kind === 'missing') {
-    const hasSource = file && (file.copies.length > 0 || file.source_url);
+    const hasSource = fileHasSource(file);
     text = html`Missing: ${name}`;
     buttons = html`<button class="button destructive" type="button" disabled=${off}
-        onClick=${() => act({ action: 'forget', file: difference.file })}>Forget the File</button>
+        onClick=${async () => {
+          if (hasSource || await askConfirm(CONFIRMS.forgetFile(difference.path))) {
+            await act({ action: 'forget', file: difference.file });
+          }
+        }}>${hasSource ? 'Forget the File' : 'Forget the File…'}</button>
       ${hasSource && html`<button class="button action" type="button" disabled=${off}
         onClick=${() => act({ action: 'download', file: difference.file })}>Download Again</button>`}`;
   } else {

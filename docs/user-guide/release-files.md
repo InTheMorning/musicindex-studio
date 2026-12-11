@@ -29,7 +29,7 @@ Each difference is one row. Select a button to decide:
 | Difference | Buttons |
 | --- | --- |
 | New file | **Add to the Library** |
-| Missing file | **Download Again** (when Studio has a source), **Forget the File** |
+| Missing file | **Download Again** (when Studio has a source), **Forget the File**. Studio asks first when it has no source, because it cannot put the entry back. |
 | Changed file | **Use the New File**, **Restore the Hosted Copy…** (when a file host holds a copy) |
 
 ## Choose the file hosts

@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { CONFIRMS, confirmButtons } from '../ui/confirms.js';
+import { CONFIRMS, confirmButtons, fileHasSource } from '../ui/confirms.js';
 import { isTitleCase } from '../ui/casing.js';
 
 const uiDir = new URL('../ui/', import.meta.url);
@@ -78,6 +78,23 @@ test('restore the hosted copy is destructive and asks first (ADR 0195)', () => {
   const restore = editor.indexOf("action: 'restore'", confirm);
   assert.ok(confirm >= 0 && restore > confirm,
     'ADR 0195: call CONFIRMS.restoreHostedCopy through askConfirm before the restore action.');
+});
+
+test('forget the file asks first only when Studio knows no copy and no address (ADR 0287 item 95)', () => {
+  const owner = 'ADR 0287 item 95';
+  assert.equal(fileHasSource({ copies: [], source_url: null }), false, `${owner}: a file with no copy and no address has no source.`);
+  assert.equal(fileHasSource(undefined), false, `${owner}: ask when the file row is not known.`);
+  assert.equal(fileHasSource({ copies: [{ path: 'a.mp3' }], source_url: null }), true, `${owner}: a copy on a file host is a source.`);
+  assert.equal(fileHasSource({ copies: [], source_url: 'https://a.example/a.mp3' }), true, `${owner}: an address is a source.`);
+
+  const entry = CONFIRMS.forgetFile('a.mp3');
+  assert.equal(entry.role, 'destructive', `${owner}: mark Forget the File as destructive in confirms.js.`);
+  assert.match(entry.text, /cannot put it back/, `${owner}: say that Studio cannot put the entry back.`);
+
+  const editor = readFileSync(new URL('../ui/editor.js', import.meta.url), 'utf8');
+  assert.match(editor, /if \(hasSource \|\| await askConfirm\(CONFIRMS\.forgetFile\([^)]*\)\)\) \{\s*await act\(\{ action: 'forget'/,
+    `${owner}: call askConfirm before the forget action of a file with no source, in ChangeRow of editor.js.`);
+  assert.equal(editor.split("action: 'forget'").length, 2, `${owner}: keep one forget action, behind the confirmation.`);
 });
 
 test('each entry gives a title, a text, an action and a role', () => {

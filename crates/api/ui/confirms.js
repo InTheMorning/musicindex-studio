@@ -8,6 +8,10 @@ export const CONFIRMS = {
     `Restore the hosted copy of “${name}”?`,
     'Studio downloads the copy on the file host and writes it over the changed file in your folder. The changes in the local file are lost.',
     'Restore the Hosted Copy'),
+  forgetFile: (name) => destructive(
+    `Forget the file “${name}”?`,
+    'Studio knows no copy of this file on a file host and no address for it. Studio removes the entry from its library and cannot put it back.',
+    'Forget the File'),
   deleteOldFilesNow: (count, host) => destructive(
     `Delete ${count === 1 ? 'the old file' : `the ${count} old files`} before the move is ready?`,
     `An app that still uses an old address gets an error. You review each deletion, and ${host} keeps the files until you write.`,
@@ -107,6 +111,12 @@ export const CONFIRMS = {
     role: 'primary',
   }),
 };
+
+// True when Studio knows a copy of a library file on a file host, or the
+// address that the file came from. The core then keeps the entry of the file
+// when the user forgets it, so no confirmation is necessary (ADR 0287 item
+// 95). A row with no file answers false, and the user gets the question.
+export const fileHasSource = (file) => Boolean(file && (file.copies.length > 0 || file.source_url));
 
 // The buttons of a confirmation sheet, left to right (ADR 0193 items 5 and
 // 6). A destructive action is first. The cancel button gets the first focus.

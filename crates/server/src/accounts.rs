@@ -1388,9 +1388,11 @@ mod tests {
     #[test]
     fn a_challenge_works_one_time_and_an_expired_one_never() {
         let accounts = Accounts::open_in_memory().unwrap();
+        let before = now();
         let (challenge, end) = accounts.create_challenge().unwrap().unwrap();
+        let after = now();
         assert_eq!(challenge.len(), 64);
-        assert_eq!(end - now(), CHALLENGE_SECONDS);
+        assert!((before..=after).contains(&(end - CHALLENGE_SECONDS)));
         assert!(accounts.take_challenge(&challenge).unwrap());
         assert!(!accounts.take_challenge(&challenge).unwrap());
         assert!(!accounts.take_challenge("unknown").unwrap());

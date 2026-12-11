@@ -213,7 +213,7 @@ impl TestSshd {
              StrictModes no\n\
              PidFile none\n\
              Subsystem sftp internal-sftp\n\
-             LogLevel ERROR\n",
+             LogLevel INFO\n",
             port = self.port,
             host = self.folder.join("host_key").display(),
             keys = self.folder.join("authorized_keys").display(),
@@ -238,10 +238,19 @@ impl TestSshd {
         let address = SocketAddr::from((Ipv4Addr::LOCALHOST, self.port));
         let end = Instant::now() + Duration::from_secs(10);
         loop {
-            // A banner counts only while this child runs. When the port is
-            // taken, this child stops, and another server can send the banner.
+            // A banner counts only after this child writes that it listens.
+            // When the port is taken, this child stops, but under load it can
+            // still run when another server sends the banner.
             let exited = child.try_wait().expect("the sshd state").is_some();
+            let listening = fs::read_to_string(&errors).is_ok_and(|text| {
+                text.contains(&format!(
+                    "Server listening on {address_text} port {port}.",
+                    address_text = Ipv4Addr::LOCALHOST,
+                    port = self.port
+                ))
+            });
             if !exited
+                && listening
                 && let Ok(stream) = TcpStream::connect_timeout(&address, Duration::from_millis(200))
             {
                 let left = end.saturating_duration_since(Instant::now());

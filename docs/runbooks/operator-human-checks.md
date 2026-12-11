@@ -6,9 +6,10 @@ This runbook makes no rule. Each check names its owner: a task file, a review fi
 
 When a check passes, record the result in its owner and remove the item here in the same change. When a task adds a human check, add the item here in the same change.
 
-## State On 2026-12-06
+## State On 2026-12-11
 
-- The tag `v0.1.0-rc.37` is on `eadd838`, and `origin/main` has it. The operator deployed rc.37 on 2026-12-06. The [checks of rc.37](../reviews/2026-12-06-rc37-checks.md) give the steps after its deploy. Server items 6 to 9 can run now.
+- The tag `v0.1.0-rc.39` is on `f422c44`, and the operator deployed it on the server ([ADR 0329](../adr/0329-each-page-fits-the-window-and-a-candidate-needs-a-page-walk.md), "Context"). Thus each server check below can run now.
+- On 2026-12-11, the agent compared the older human tests with the current UI and the later records. The sections "Older Checks" and "Older Checks That An Agent Can Do" give the result.
 - On 2026-12-05, the operator asked the agent to do the desktop checks of tasks 252, 253, 254, 256, 258, 261 and 289. The agent used the release binary of `91a687f` on Xvfb. Each owner has the result. The checks found findings 104 to 110 in [the UI findings](../reviews/2026-11-23-ui-findings.md). The agent corrected findings 104 to 110 on 2026-12-05, and the second **Undo** of task 252 then passed in the agent check.
 - On 2026-12-06, the agent did Server items 6 to 9 in WebKitGTK at 390 px with touch, and closed the check of finding 105 ([agent checks of 2026-12-06](../reviews/2026-12-06-agent-webkit-checks.md)). Items 6 to 9 stay open for the iPhone, because WebKitGTK is not Safari.
 - The agent environment has no GitHub login and no SSH access to GitHub. The operator does each push, each release and each deploy.
@@ -21,6 +22,10 @@ When a check passes, record the result in its owner and remove the item here in 
    - Owner: [task 284](../tasks/studio-v1-task-284-the-retire-findings-of-the-rc35-check.md), "Visual Acceptance Criteria".
 3. Task 285: open the test release again in the four apps of the research note.
    - Owner: [task 285](../tasks/studio-v1-task-285-track-dates-date-findings-and-the-end-of-a-show.md), "Visual Acceptance Criteria", and open point 1 of ADR 0304.
+4. Task 306: with the real collection, make an artist page from a group of "No artist yet". Examine Review before **Write**.
+   - Owner: [task 306](../tasks/studio-v1-task-306-one-artist-for-many-releases-ui.md), "Acceptance Criteria".
+5. Task 310: connect no signer. Open the Review of a change set that has a feed on a Blossom or relay host. **Connect a Signer** connects the signer, and **Write** then writes each feed.
+   - Owner: [task 310](../tasks/studio-v1-task-310-a-signer-control-on-the-change-set-review.md), "Acceptance Criteria".
 
 ## Server
 
@@ -44,19 +49,65 @@ When a check passes, record the result in its owner and remove the item here in 
    - Open a different page and go back: only **Undo** shows. Touch **Undo**: the release comes back, and **Redo** shows adjacent to **Undo**.
    - Owner: [ADR 0320](../adr/0320-the-undo-of-a-delete-is-in-the-top-row-of-the-bar.md), and [task 300](../tasks/studio-v1-task-300-the-undo-of-a-delete-in-the-top-row.md).
 
+10. Task 313: pair HitIt with Studio on the server, and allow HitIt on a feed. Lock the user vault. HitIt makes a show, starts it, ends it and deletes it.
+    - Owner: [task 313](../tasks/studio-v1-task-313-a-feed-grant-for-the-live-items-of-a-feed.md), "Acceptance Criteria".
+11. Task 308: with a locked vault, edit an S3 or R2 file host and select **Save**. The sheet "Unlock Studio" opens. After the unlock, the save completes.
+    - Owner: [task 308](../tasks/studio-v1-task-308-a-locked-vault-opens-the-unlock-sheet.md), "Acceptance Criteria".
+
 ## Outside Services
 
 1. Check E items 1 and 3: a new picture on a Music Index page with a read-only link shows with **Add**. The sandbox of the agents cannot load pictures from outside hosts.
    - Owner: [the walk of 2026-11-14](../reviews/2026-11-14-human-check-walk.md) and [the checks of rc.30](../reviews/2026-11-21-rc30-checks.md), step 11.
 
-## Older Open Human Tests
+## Older Checks
 
-[The walk of the older human tests](../reviews/2026-11-14-open-older-human-tests.md) keeps the other open checks of Phase 12 and of tasks 049 to 093. [The desktop walk of 2026-11-23](../reviews/2026-11-23-desktop-check-walk.md) changes that list:
+These checks come from [the walk of the older human tests](../reviews/2026-11-14-open-older-human-tests.md) of Phase 12 and of tasks 049 to 093. That record gives the owner of each step. The step number is in parentheses. The text below has the current control names, so use it and not the text of that record.
 
-- Step D1 passed.
-- Step D2 passed only on **Add tracks**.
-- Step D3 used the removed "Start from" flow. It is not a check now.
-- Step D4 needs a second app, and it stays open.
+On the server, with a computer:
+
+1. Sign up with the NIP-07 extension. Sign out and sign in again. (A1)
+2. On the Welcome page, select **I make music** and give a name. Keep "Try it here (temporary)". Make the artist page. Then connect a file host and move the page to it. The hosted feed has a real GUID. (A2)
+3. Add a release from the page of the artist, and write it. Review writes the release and its artist page, and the release has the link to the page. (A3)
+4. On a test release, set "OP3 statistics" to on in the tab **Settings**. Set the role of one credit to "Vocalist". Change a title that has an apostrophe. Write the feed. Review marks only the changed words. A track plays in an app, and the OP3 link opens the OP3 page. (B1)
+5. In People, examine a Fountain address, an Alby address and a Strike address. Use **Use the LNURL Address** to write one feed. The hosted feed has `type="lnaddress"` and `method="lnaddress"`. (B3)
+6. In a credit, find a Nostr key by name. On the artist page, find a key by NIP-05 address. Write the feed. On a track, change "Use the release credits" to "Credits for this track". Each credit of the track keeps its key. (B4)
+7. Select **Export Account**. Import the file in Studio on the desktop, open a draft and write it. (B11)
+
+On the iPhone:
+
+1. Use "Add to Home Screen". Studio opens with no browser bar. (C1)
+2. Add a track with **The Audio Is Already Online**. Add a second track from a file, write the draft, and select **Download to This Device**. The file comes to the phone. (C2)
+3. Upload a WAV file of more than 200 MiB on a mobile network, with one change of the network. The upload completes. (C3)
+4. Do not use the phone for the lock time of Settings. The vault locks, the session stays, and the next write asks for an unlock. (C4)
+5. On the tab **Profile** of a person, select **Add a Nostr Key**. Find the key by name and add it. (C5)
+6. Optional: sign in with a NIP-46 signer, if one works on the iPhone. Record the signer and the result. (C6)
+
+In other places:
+
+1. After a move of a feed, read the new address with a podcast app. The app plays the feed. Do this with Server item 4. (D4)
+2. In the container of the server, run `stat -c %a /data /data/users /data/users/*/vault.json` and `grep core /proc/1/limits`. The modes are `700`, `700` and `600`, and the core limit is `0`. (E1)
+3. After iPhone step 2, look for an audio copy in the data folder of the user on the server. The folder has no copy. (E3)
+
+## Older Checks That An Agent Can Do
+
+These steps need no real host, no outside service and no device. Thus they are not operator checks. No record gives a result for them, and each one stays open until an agent does it with the test servers or the release binary on Xvfb.
+
+| Step | Check with the current UI |
+| --- | --- |
+| B2 | On the tab **Payments** of an artist page, add a recipient and a support link. Review shows the two changes. |
+| B5 | Open **Check your feeds** of a person with a different key in a credit. Use **Correct N Feeds**, then **Detailed**, **Show the Whole File** and **Show Only the Changes**. After the write, each feed is correct. |
+| B6 | Make a person from a suggestion. Use **Use This Address**, **Rename**, **Add to All Releases** and **Remove from Feeds** one time each. Each sheet lists the feeds that it changes. |
+| B7 | Change two fields of a person. **Discard** gives back the values, and **Save** keeps them. The copy of a Nostr key gives the full `npub`. |
+| B8 | Merge two persons and delete one person. No feed gets a draft. Link a person to an artist page and a label page, write, then remove one link and write. |
+| B9 | With two sessions of one account, change the passphrase in one session. The other session goes to the sign-in page. |
+| B10 | Play a track. The audio request goes to the file host. |
+| D2 | In the desktop app, drop a file on "Add from MSP 2.0 Backups…" and on the account import. |
+
+## Older Steps That Are Closed
+
+- D1 passed in [the desktop walk of 2026-11-23](../reviews/2026-11-23-desktop-check-walk.md), and D2 passed there on **Add tracks**.
+- D3 used the "Start from" flow, which is removed ([ADR 0256](../adr/0256-a-release-starts-on-the-page-of-its-artist.md)).
+- E2 needs no person. `tools/deploy-server.sh` writes the digest into `.env`, and it compares the digest of the container at each deploy.
 
 ## Blocked Checks
 
@@ -75,7 +126,7 @@ This check needs an account that the operator does not have:
 | Necessary item | Why | Supply |
 | --- | --- | --- |
 | A GitHub login, or the operator, for each push and release | The agent environment has no GitHub login and no SSH access. | Each release candidate |
-| The network to outside picture hosts and relays | The sandbox of the agents stops these requests. It can reach the public Music Index. | Check E |
+| The network to outside picture hosts and relays | The sandbox of the agents stops these requests. It can reach the public Music Index. | Check E, and the older check B4 |
 | A sign-in on the server | `GET /api/status` needs a session and its CSRF header, so the agent cannot read the version of the server. | Each check on the server |
 | A real file host and a real podping | The test servers of the agents are local. | Tasks 284 and 287, rc.30 steps 9 and 10 |
 | The four apps of the research note on a device | The agents have no device with these apps. | Task 285 |

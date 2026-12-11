@@ -52,6 +52,8 @@ When a check passes, record the result in its owner and remove the item here in 
 
 10. Task 313: pair HitIt with Studio on the server, and allow HitIt on a feed. Lock the user vault. HitIt makes a show, starts it, ends it and deletes it.
     - Owner: [task 313](../tasks/studio-v1-task-313-a-feed-grant-for-the-live-items-of-a-feed.md), "Acceptance Criteria".
+11. Finding 157 (after the deploy of `11d1f36` or later): on the iPhone, open "HeyCitizen's Test Album" and its tab **Live Shows**. The page does not move to the side, and the bar title ends with "…".
+    - Owner: finding 157 of [the UI findings](../reviews/2026-11-23-ui-findings.md).
 
 ## Outside Services
 

@@ -8,6 +8,7 @@ pub use nostr::{ContactContext, NostrWay, contact, send};
 use std::fmt;
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use musicindex_publisher::link_state::LinkState;
 use serde::{Deserialize, Serialize};
 
 use crate::collection::{
@@ -16,6 +17,7 @@ use crate::collection::{
 use crate::discover;
 use crate::feed::{Feed, RemoteItem};
 use crate::library::Library;
+use crate::link_state::LinkStateWords;
 use crate::musicindex::{LinkDirection, MusicIndex};
 use crate::pipeline::PipelineError;
 use crate::publisher::{self, PublisherError};
@@ -78,14 +80,6 @@ impl LinkFeed {
     }
 }
 
-/// The typed state for part a. The shared words come in part e.
-#[derive(Debug, Clone, Copy, Serialize)]
-#[serde(rename_all = "snake_case")]
-pub enum LinkState {
-    /// One feed declares the link.
-    Claim,
-}
-
 /// A verified candidate and its sentence parts.
 #[derive(Debug, Clone, Serialize)]
 pub struct WaitingLink {
@@ -97,13 +91,14 @@ pub struct WaitingLink {
     pub page: LinkFeed,
     /// The release of the link.
     pub release: LinkFeed,
-    /// The typed link state.
-    pub state: LinkState,
+    /// The link state and its words. One feed declares the link, so it is
+    /// a claim (ADR 0333 item 7).
+    pub link: LinkStateWords,
     /// The roles from the verified side.
     pub roles: Vec<PublisherRole>,
     /// The sentence for the link row.
     pub sentence: String,
-    /// The type of the other feed and the role words.
+    /// The kind of the other feed, for example "Release".
     pub summary: String,
     /// The side that the draft gets after the user selects Accept.
     pub your_side: String,
@@ -279,7 +274,7 @@ pub fn refresh(
                 },
                 page,
                 release,
-                state: LinkState::Claim,
+                link: LinkStateWords::new::<&str>(LinkState::Claim, &[]),
                 roles: Vec::new(),
                 sentence: String::new(),
                 summary: String::new(),
@@ -369,7 +364,8 @@ fn verify_candidate(web: &Web, link: &mut WaitingLink) {
     } else {
         format!(" as {roles}")
     };
-    link.summary = link_summary(link.other(), &link.roles);
+    kind_word(link.other()).clone_into(&mut link.summary);
+    link.link = claim_words(&link.roles);
     link.your_side = match link.key.kind {
         LinkKind::PageListsRelease => format!(
             "{} lists {}{role_phrase}.",
@@ -550,10 +546,12 @@ pub fn view(
             result.to_confirm.push(link);
         }
     }
-    for link in collection.outgoing_links()? {
+    for mut link in collection.outgoing_links()? {
+        kind_word(link.sides().1).clone_into(&mut link.summary);
         if link.confirmed_at.is_some() {
             result.confirmed.push(link);
         } else {
+            link.link = Some(claim_words(&link.roles));
             result.waiting_for_them.push(link);
         }
     }
@@ -657,7 +655,7 @@ pub struct OutgoingLink {
     pub roles: Vec<PublisherRole>,
     /// The sentence of the written side.
     pub sentence: String,
-    /// The type of the other feed and its roles.
+    /// The kind of the other feed, for example "Release".
     pub summary: String,
     /// The request time in Unix seconds.
     pub requested_at: Option<i64>,
@@ -670,6 +668,10 @@ pub struct OutgoingLink {
     /// stay.
     #[serde(default)]
     pub nostr_sent_at: Option<i64>,
+    /// The link state and its words, for a link that waits for the other
+    /// feed (ADR 0333 item 7). The Inbox read sets it.
+    #[serde(skip_deserializing)]
+    pub link: Option<LinkStateWords>,
 }
 
 impl OutgoingLink {
@@ -870,7 +872,7 @@ fn outgoing_candidates(
             } else {
                 format!("{} names {}{phrase}.", own.title, page_feed.title)
             };
-            let summary = link_summary(if page { &release } else { &page_feed }, &roles);
+            let summary = kind_word(if page { &release } else { &page_feed }).to_owned();
             candidates.push(OutgoingLink {
                 key,
                 page: page_feed,
@@ -882,26 +884,28 @@ fn outgoing_candidates(
                 requested_way: None,
                 confirmed_at: None,
                 nostr_sent_at: None,
+                link: None,
             });
         }
     }
     (candidates, read_feeds)
 }
 
-fn link_summary(other: &LinkFeed, roles: &[PublisherRole]) -> String {
-    let kind = match other.medium.as_deref() {
+/// The kind word of the other feed of a link (ADR 0330 item 8).
+fn kind_word(other: &LinkFeed) -> &'static str {
+    match other.medium.as_deref() {
         Some("music") => "Release",
         Some("musicL") => "Playlist",
         Some("publisher") => "Page",
         Some("podcast") => "Podcast",
         _ => "Feed",
-    };
-    let words = role_words(roles);
-    if words.is_empty() {
-        kind.into()
-    } else {
-        format!("{kind} · {words}")
     }
+}
+
+/// The words of a claim with the roles of the link (ADR 0333 item 7).
+fn claim_words(roles: &[PublisherRole]) -> LinkStateWords {
+    let roles = roles.iter().map(|role| role.as_str()).collect::<Vec<_>>();
+    LinkStateWords::new(LinkState::Claim, &roles)
 }
 
 /// The ways that the other feed supports

@@ -2,7 +2,7 @@
 
 Decision: [ADR 0330](../adr/0330-an-inbox-lists-the-links-that-wait-for-your-side.md), [ADR 0331](../adr/0331-a-request-to-confirm-a-link-uses-the-contact-ways-of-the-other-feed.md) and [ADR 0333](../adr/0333-studio-shows-the-four-link-states-of-musicindex-adr-0143.md). Read them first. They own each rule of this task. Also read [ADR 0251](../adr/0251-review-writes-the-two-sides-of-a-changed-link.md), [ADR 0257](../adr/0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md), [ADR 0288](../adr/0288-studio-takes-each-change-from-outside-at-the-start.md) and [ADR 0057](../adr/0057-the-private-network-guard-of-the-server.md).
 
-Status: parts a (`8426601`) and b (`6a11346`) are built. Part c is built with its corrections c2 (`4394cea`), and the orchestrator passed its visual check. Part d is built, and its visual check waits for the orchestrator. Part e is open. It pins musicindex-lib `f44a634`, which is pushed and has `publisher/src/link_state.rs` (ADR 0333 item 2).
+Status: parts a (`8426601`) and b (`6a11346`) are built. Parts c (`4394cea`, with its corrections c2) and d (`30362d6`) are built, and the orchestrator passed their visual checks. Part e is built. It pins musicindex-lib `f44a634` (ADR 0333 item 2).
 
 The task has five parts. Each part is one commit that passes `tools/gate.sh`.
 
@@ -197,6 +197,34 @@ Main session reading of ADR 0331, 2026-12-12, recorded here as small points insi
 
 Checks for part d: `cargo fmt --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test -p studio-core --test inbox`, `cargo test -p studio-core nip46`, `cargo test -p studio-core relay`, the Inbox tests of `crates/api/src/tests.rs`, `tools/node --test crates/api/ui-tests/*.test.mjs`, and the `.mjs` syntax check of each changed UI file.
 
+## Part e: The Words Of A Link State
+
+Read ADR 0333 items 1 to 9. Part e takes the words of each link state from `musicindex_publisher::link_state` at musicindex-lib `f44a634`. It changes the search sheet "Find a page for {name}" and the rows of the Inbox.
+
+| Component | Status | Location | Reason |
+| --- | --- | --- | --- |
+| Link state words | new | crates/core/src/link_state.rs | Searched crates/core/src/lookup.rs, crates/core/src/inbox.rs and the musicindex-lib crates `search` and `value`. No Studio module gives the words of a link state. The new module only maps the shared `LinkState` to the response. |
+| Shared link states | reuse | ~/build/musicindex-lib/publisher/src/link_state.rs | `LinkState::label`, `help_text`, `marker` and `row_text` (ADR 0333 item 1). |
+| Shared role words | reuse | ~/build/musicindex-lib/publisher/src/roles.rs | `KnownRole::screen_word` gives "Label" and "Publisher". |
+| Search rows | extend | crates/core/src/lookup.rs | `LookupRow` gets the field `link` from the level (ADR 0333 item 3). |
+| Inbox rows | extend | crates/core/src/inbox.rs | `WaitingLink` and `OutgoingLink` get the field `link` (ADR 0333 item 7). |
+| Search sheet levels and type lines | extend | crates/api/ui/people.js | `LOOKUP_LEVELS` and `lookupKind` (ADR 0333 items 4 and 5). |
+| Search row | extend | crates/api/ui/peoplepages.js | `LookupRow` shows the help text (ADR 0333 item 6). |
+| Inbox view model and rows | extend | crates/api/ui/inbox.js, crates/api/ui/inboxpage.js | `inboxView` and the row render (ADR 0333 item 7). |
+
+1. The core module `link_state` gives `LinkStateWords` for a `LinkState` and the roles of a row. It has the label, the help text and the marker of the shared library. It also has the role words, the state words and the row text. The state words are `row_text("")` of the shared library, for example "claim". A row with no role word gives the label as its row text, for example "Claim".
+2. A search row gets `link` from its kind (ADR 0333 item 3). A row with two-way links and no role gets no `link`.
+3. A row of "To confirm" and a row of "Waiting for the other side" get the words of a claim with the roles of the link. A row of the fold "Confirmed" gets no `link`. The field `summary` gives only the kind of the other feed, for example "Release". The Inbox read makes it again for each stored row.
+4. The search sheet gets the headings, the notes and the type lines of ADR 0333 items 4 and 5. The help text is the tooltip of the type line and the `aria-description` of the row. The dot stays `aria-hidden`.
+5. An Inbox row shows a hollow dot in the color of its first role, the kind of the other feed, the role words, then the state words in the muted color. An example is "Release · Label · claim". The help text is the tooltip.
+6. The People guide gets the new headings and notes.
+
+Operator choice, 2026-12-12 (main session): Studio adds only the crate `musicindex-publisher` at `f44a634`. The crates `musicindex-search` (`e84bab5`) and `musicindex-value` (`5e35cf5`) keep their pins, because the search crate has a diff of about 11,000 lines up to `f44a634`. The build then has two copies of the search crate. A later task moves the three pins to one revision.
+
+Main session reading of ADR 0333 item 7, recorded as a small point inside the accepted decision: ADR 0330 item 8 asks for the kind of the other feed in the summary line. The Inbox row keeps that kind word before the role words. The view model has the row text of the core, "Label · claim", with the label "Claim".
+
+Checks for part e: `cargo fmt --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test -p studio-core --lib lookup:: link_state::`, `cargo test -p studio-core --test inbox`, the Inbox and search tests of `crates/api/src/tests.rs`, `tools/node --test crates/api/ui-tests/*.test.mjs`, and the `.mjs` syntax check of each changed UI file.
+
 ## Constraints
 
 - Write comments, UI texts and guide text in ASD-STE100 Simplified Technical English: `/home/citizen/.agents/skills/asd-ste100/SKILL.md`.
@@ -247,6 +275,13 @@ Mechanical, part d, in `crates/core/tests/inbox.rs`, `crates/core/src/connector/
 - An API test: `POST /api/inbox/send` publishes one gift wrap to the `TestRelay`, records the way `nostr`, and gives `can_send_at` 7 days later. A second send before that time is refused (item 11).
 - A Node test of the sheet model gives **Send the Request**, the "Sent on" text before 7 days, and **Send Again** after 7 days.
 
+Mechanical, part e, in `crates/core/src/link_state.rs`, `crates/core/src/lookup.rs`, `crates/core/tests/inbox.rs` and `crates/api/ui-tests/`:
+
+- A core test gives the link state of ADR 0333 item 3 for a row of each level, and no state for a level 2 row with no name match.
+- A core test gives the label, the help text and the row text from `musicindex_publisher::LinkState`, not from a Studio string.
+- A Node test gives the headings and the notes of ADR 0333 item 4, and the type lines of item 5.
+- A Node test of the Inbox view model gives the label "Claim" and the row text "Label · claim" for a claim of the role label.
+
 Visual, by the main session with screenshots in the dark and the light theme:
 
 - The row Inbox and its count in the left panel, at 390 px, 761 px and the desktop width.
@@ -255,3 +290,5 @@ Visual, by the main session with screenshots in the dark and the light theme:
 - Part c: the section "Waiting for the other side" with rows and the fold "Confirmed" open, at 390 px, 761 px and the desktop width.
 - Part c: the sheet "Ask {name} to Confirm" with each way selected, and with Music Index only.
 - Part d: the sheet with the Nostr way before a send and after a send (the "Sent on" text). The sheet with each reason text of part d item 5. Each at 390 px and the desktop width.
+- Part e: the search sheet with a row of each level. The tooltip of a type line shows the help text.
+- Part e: a claim row of the Inbox. The hollow dot, the role word and the muted word "claim" are readable.

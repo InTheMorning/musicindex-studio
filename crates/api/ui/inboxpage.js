@@ -4,7 +4,16 @@ import { api, Bar, CopyButton, ErrorNotice, useAction } from './app.js';
 import { useSheet, DraftToolbar, OPEN_REVIEW } from './editor.js';
 import { useDraft } from './draft.js';
 import { PickFold, RowList } from './pickers.js';
-import { inboxView, acceptSheet, acceptanceBody, reviewFeedCount, reviewLabel, nostrSheet } from './inbox.js';
+import { inboxView, claimLine, acceptSheet, acceptanceBody, reviewFeedCount, reviewLabel, nostrSheet } from './inbox.js';
+
+// The type line of a row. A claim has a hollow dot and the help text of its
+// state as the tooltip (ADR 0333 items 6 and 7). A row with no link state
+// gives the kind of the other feed only.
+function typeLine(link) {
+  const line = claimLine(link);
+  if (!line) return html`<span class="summary">${link.summary}</span>`;
+  return html`<span class="summary" title=${line.help} aria-description=${line.help}><span class=${`dot ${line.dot}`} aria-hidden="true"></span>${line.lead}${line.state && html` · <span class="state-word">${line.state}</span>`}</span>`;
+}
 
 export function InboxPage({ data, error, onData, onRefresh, feeds, connectors, onChanged, go }) {
   const action = useAction();
@@ -23,7 +32,7 @@ export function InboxPage({ data, error, onData, onRefresh, feeds, connectors, o
     onData(await api('/inbox/requested', { method: 'POST', body: { key: asking.key, way } }));
   });
   const outgoingRow = (link, confirmed = false) => html`<div class="link-row static inbox-row" key=${JSON.stringify(link.key)}>
-    <span class="text"><span class="label">${link.sentence}</span><span class="summary">${link.summary}</span>
+    <span class="text"><span class="label">${link.sentence}</span>${typeLine(link)}
       ${(confirmed || link.asked) && html`<span class="summary">${confirmed ? link.confirmed : link.asked}</span>`}</span>
     ${!confirmed && html`<div class="actions"><button class="button" type="button" disabled=${action.busy} onClick=${() => ask(link)}>Ask to Confirm…</button></div>`}
   </div>`;
@@ -35,7 +44,7 @@ export function InboxPage({ data, error, onData, onRefresh, feeds, connectors, o
     onData(await api('/inbox'));
   };
   const row = (link, hidden = false) => html`<div class="link-row static inbox-row" key=${JSON.stringify(link.key)}>
-    <span class="text"><span class="label">${link.sentence}</span><span class="summary">${link.summary}</span>
+    <span class="text"><span class="label">${link.sentence}</span>${typeLine(link)}
       ${link.blocked_by && html`<span class="summary">${link.blocked_by}</span>`}
       ${hidden && html`<span class="summary">${link.cause}</span>`}</span>
     <div class="actions">

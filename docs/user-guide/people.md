@@ -94,9 +94,11 @@ Select **Find a Page for {name}** on the page of a person. For a person with a l
 
 The feeds are in three levels:
 
-- **Verified role**: the feed and its albums link to each other. They give the role.
-- **Verified two-way links**: the feed and its albums link to each other, but they give no role.
-- **Name only**: only the name matches. No album links back to this feed.
+- **Confirmed**: the feed and its releases name each other and give the role.
+- **Two-way links**: the feed and its releases name each other. The role comes from the release, or they give no role.
+- **Claims**: no release names this feed back. Only the name matches.
+
+Put the pointer on the type line of a row to see what its state means.
 
 Select a feed to see its values. The sheet has two sections:
 

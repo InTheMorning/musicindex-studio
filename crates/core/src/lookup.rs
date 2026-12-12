@@ -12,12 +12,14 @@
 
 use std::collections::HashMap;
 
+use musicindex_publisher::link_state::LinkState;
 use serde::Serialize;
 
 use crate::change_set::RecipientKey;
 use crate::collection::{Collection, CollectionError};
 use crate::feed::Recipient;
 use crate::keysend::{self, Lookup, LookupResult};
+use crate::link_state::LinkStateWords;
 use crate::musicindex::{IndexSearchRequest, MusicIndex, PublisherHit, PublisherValues};
 use crate::people::{self, PersonId};
 use crate::web::{Web, WebError, host_of};
@@ -92,6 +94,9 @@ pub struct LookupRow {
     /// The values of the feed. Each value is false when the detail is not
     /// read.
     pub has: Has,
+    /// The link state of the row and its words (ADR 0333 item 3). Missing
+    /// for a row with two-way links and no role.
+    pub link: Option<LinkStateWords>,
 }
 
 /// The state of a value for one person (ADR 0117 item 5).
@@ -269,6 +274,7 @@ pub(crate) fn is_channel_route(recipient: &Recipient) -> bool {
 /// The row of a search hit, without its detail.
 fn row_of(hit: &PublisherHit) -> LookupRow {
     let (level, kind) = classify(hit);
+    let link = link_state_of(&kind);
     let releases = match kind {
         Kind::Unverified => None,
         _ => hit.two_way_link_count,
@@ -282,6 +288,17 @@ fn row_of(hit: &PublisherHit) -> LookupRow {
         releases,
         host: None,
         has: Has::default(),
+        link,
+    }
+}
+
+/// The link state of a row from its kind (ADR 0333 item 3).
+fn link_state_of(kind: &Kind) -> Option<LinkStateWords> {
+    match kind {
+        Kind::Role { roles } => Some(LinkStateWords::new(LinkState::Confirmed, roles)),
+        Kind::InferredArtist => Some(LinkStateWords::new(LinkState::RoleFromRelease, &["artist"])),
+        Kind::NoRole => None,
+        Kind::Unverified => Some(LinkStateWords::new::<&str>(LinkState::Claim, &[])),
     }
 }
 
@@ -620,6 +637,48 @@ mod tests {
         };
         assert_eq!(classify(&zero), (Level::NameOnly, Kind::Unverified));
         assert_eq!(classify(&hit("g5")), (Level::NameOnly, Kind::Unverified));
+    }
+
+    #[test]
+    fn each_level_gives_its_link_state() {
+        // ADR 0333 item 3: level 1 is Confirmed, level 2 with a name match
+        // is Role from the release, level 2 with no name match has no
+        // state, and level 3 is Claim.
+        let words = |hit: &PublisherHit| row_of(hit).link.map(|link| link.row_text);
+        let role = PublisherHit {
+            two_way_link_count: Some(3),
+            agreed_roles: vec!["label".to_owned()],
+            ..hit("g1")
+        };
+        assert_eq!(
+            row_of(&role).link,
+            Some(LinkStateWords::new(LinkState::Confirmed, &["label"]))
+        );
+        assert_eq!(words(&role).as_deref(), Some("Label"));
+        let inferred = PublisherHit {
+            two_way_link_count: Some(2),
+            confirmed_release_artists: vec!["Ann Lee".to_owned()],
+            title: Some("Ann Lee".to_owned()),
+            ..hit("g2")
+        };
+        assert_eq!(
+            words(&inferred).as_deref(),
+            Some("Artist · role from the release")
+        );
+        let no_role = PublisherHit {
+            two_way_link_count: Some(2),
+            confirmed_release_artists: vec!["Someone Else".to_owned()],
+            ..hit("g3")
+        };
+        assert_eq!(row_of(&no_role).link, None);
+        let claim = PublisherHit {
+            two_way_link_count: Some(0),
+            ..hit("g4")
+        };
+        let link = row_of(&claim).link.expect("a claim");
+        assert_eq!(link.label, LinkState::Claim.label());
+        assert_eq!(link.help_text, LinkState::Claim.help_text());
+        assert_eq!(link.row_text, "Claim");
     }
 
     #[test]

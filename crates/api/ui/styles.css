@@ -2710,6 +2710,8 @@ button.outline-feed {
 /* The type dot before the type line of a row, as in the musicindex lookup
    (ADR 0117 item 7). */
 .summary > .dot { display: inline-block; vertical-align: middle; margin-inline-end: 6px; }
+/* The words of a link state after the role words (ADR 0333 item 7). */
+.summary .state-word { color: var(--muted); }
 .change-diff { padding: 4px 16px 12px; position: relative; }
 .change-diff .diff { margin: 0; }
 

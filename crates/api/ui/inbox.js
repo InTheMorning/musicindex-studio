@@ -3,13 +3,29 @@ import { linkRoleChoices } from './shell.js';
 
 export const INBOX_EMPTY = 'No link waits for your side.';
 
+// The type line of a claim row (ADR 0333 item 7): a hollow dot in the color
+// of the first role, the kind of the other feed and the role words, then the
+// state words in the muted color. The core gives each word.
+export function claimLine(link) {
+  const words = link.link;
+  if (!words) return null;
+  return {
+    dot: `${(link.roles || [])[0] || 'feed'} hollow`,
+    lead: [link.summary, words.role_text].filter(Boolean).join(' · '),
+    state: words.state_text,
+    label: words.label,
+    rowText: words.row_text,
+    help: words.help_text,
+  };
+}
+
 export function inboxView(data) {
-  const rows = (data?.to_confirm || []).map((link) => ({ ...link, accept: link.can_accept === true }));
+  const rows = (data?.to_confirm || []).map((link) => ({ ...link, accept: link.can_accept === true, line: claimLine(link) }));
   const accepted = rows.filter((row) => row.accept);
   return {
     rows,
     hidden: data?.not_shown || [],
-    waiting: (data?.waiting_for_them || []).map((link) => ({ ...link,
+    waiting: (data?.waiting_for_them || []).map((link) => ({ ...link, line: claimLine(link),
       asked: link.requested_at ? `Asked by ${link.requested_way} on ${new Date(link.requested_at * 1000).toLocaleString()}` : null,
     })),
     showWaiting: (data?.waiting_for_them || []).length > 0,

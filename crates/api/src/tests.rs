@@ -24921,7 +24921,11 @@ async fn inbox_decline_and_show_again_change_no_draft() {
     assert_eq!(status, StatusCode::OK, "{result}");
     assert_eq!(result["to_confirm"].as_array().unwrap().len(), 1);
     assert_eq!(result["to_confirm"][0]["release"]["id"], id);
-    assert_eq!(result["to_confirm"][0]["state"], "claim");
+    assert_eq!(result["to_confirm"][0]["link"]["label"], "Claim");
+    assert_eq!(
+        result["to_confirm"][0]["link"]["marker"],
+        "hollow_with_claim"
+    );
     let key = result["to_confirm"][0]["key"].clone();
     let (status, declined) = call(&app, "POST", "/api/v1/inbox/decline", Some(key.clone())).await;
     assert_eq!(status, StatusCode::OK);

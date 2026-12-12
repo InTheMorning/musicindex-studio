@@ -33,6 +33,7 @@ pub mod inbox;
 pub mod inventory;
 pub mod keysend;
 pub mod library;
+pub mod link_state;
 pub mod live;
 pub mod lookup;
 pub mod manual_upload;

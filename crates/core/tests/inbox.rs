@@ -170,8 +170,14 @@ fn inbox_finds_both_kinds_and_excludes_collection_links() {
         result.to_confirm[0].roles,
         [PublisherRole::Artist, PublisherRole::Label]
     );
-    assert_eq!(result.to_confirm[0].summary, "Release · artist, label");
-    assert_eq!(result.to_confirm[1].summary, "Page · artist");
+    assert_eq!(result.to_confirm[0].summary, "Release");
+    assert_eq!(result.to_confirm[0].link.row_text, "Artist · Label · claim");
+    assert_eq!(result.to_confirm[1].summary, "Page");
+    assert_eq!(result.to_confirm[1].link.row_text, "Artist · claim");
+    // ADR 0333 item 7: a waiting link is a claim, with the words of the
+    // shared library.
+    assert_eq!(result.to_confirm[1].link.label, "Claim");
+    assert_eq!(result.to_confirm[1].link.state_text, "claim");
     for link in &result.to_confirm {
         let (writer, other) = match link.key.kind {
             LinkKind::PageListsRelease => (&link.page.title, &link.release.title),
@@ -738,6 +744,9 @@ fn outgoing_reads_written_sides_and_excludes_collection_feeds() {
             }
         );
         assert_eq!(link.roles, [PublisherRole::Artist]);
+        let words = link.link.as_ref().expect("the claim words");
+        assert_eq!(words.label, "Claim");
+        assert_eq!(words.row_text, "Artist · claim");
         assert!(link.sentence.contains(if medium == "publisher" {
             " lists "
         } else {

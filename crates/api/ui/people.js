@@ -5,7 +5,7 @@
 
 import { shortKey } from './nostrkey.js';
 import { titleCase } from './casing.js';
-import { feedKind, isPublisher, isReadOnly, roleWord, compareNames, letterGroups } from './shell.js';
+import { feedKind, isPublisher, isReadOnly, compareNames, letterGroups } from './shell.js';
 import { placesText, recipientTitle, percentText, WALLET_TYPES, ADDRESS_HINTS, addressField } from './recipients.js';
 
 // The People proposals of a draft (ADR 0280 items 2 to 5). These functions
@@ -2620,11 +2620,12 @@ export const FIND_WAIT = 'Searching…';
 // The note of the sheet "From Music Index" (ADR 0163 item 10).
 export const FILL_NOTE = 'Studio puts the values in the fields and the page in the links. Select Save to keep them. Studio changes no feed.';
 
-// The levels of the search sheet, in sequence (ADR 0117 items 4 and 6).
+// The levels of the search sheet, in sequence (ADR 0117 item 4, ADR 0333
+// item 4).
 export const LOOKUP_LEVELS = [
-  { level: 'role', heading: 'Verified role', note: 'The feed and its releases link to each other, and both give the role.' },
-  { level: 'two_way', heading: 'Verified two-way links', note: 'The feed and its releases link to each other, but they give no role.' },
-  { level: 'name_only', heading: 'Name only', note: 'Only the name matches. No release links back to this feed.' },
+  { level: 'role', heading: 'Confirmed', note: 'The feed and its releases name each other and give the role.' },
+  { level: 'two_way', heading: 'Two-way links', note: 'The feed and its releases name each other. The role comes from the release, or they give no role.' },
+  { level: 'name_only', heading: 'Claims', note: 'No release names this feed back. Only the name matches.' },
 ];
 
 // The rows of a search in their levels. A level with no row is left out. In
@@ -2633,24 +2634,20 @@ export const lookupGroups = (rows) => LOOKUP_LEVELS
   .map((group) => ({ ...group, rows: (rows || []).filter((row) => row.level === group.level) }))
   .filter((group) => group.rows.length > 0);
 
-// The dot class and the type line of a row (ADR 0117 item 4). The count holds
-// releases of each kind, so it says "release" (musicindex ADR 0085 R-WORD-9
-// item 5). The row gives no track count of each release. The dot of a
-// role is filled. The dots of the other kinds are hollow.
+// The dot class, the type line and the help text of a row (ADR 0117 item 4,
+// ADR 0333 items 3, 5 and 6). The core gives the words of the link state.
+// The count holds releases of each kind, so it says "release" (musicindex
+// ADR 0085 R-WORD-9 item 5). The dot of a confirmed role is filled. The dots
+// of the other kinds are hollow.
 export function lookupKind(row) {
   const kind = row.kind || {};
+  const link = row.link || null;
+  const count = row.releases == null ? '' : ` · ${plural(row.releases, 'release', 'releases')}`;
   switch (kind.type) {
-    case 'role': {
-      const roles = kind.roles || [];
-      const count = row.releases == null ? '' : ` · ${plural(row.releases, 'release', 'releases')}`;
-      return { dot: roles[0] || 'feed', text: `${roles.map(roleWord).join(' · ')}${count}` };
-    }
-    case 'inferred_artist': {
-      const count = row.releases == null ? '' : ` · ${plural(row.releases, 'release', 'releases')}`;
-      return { dot: 'artist hollow', text: `Inferred artist${count}` };
-    }
-    case 'no_role': return { dot: 'feed hollow', text: 'Feed · two-way links, no role' };
-    default: return { dot: 'feed hollow', text: 'Unverified link' };
+    case 'role': return { dot: (kind.roles || [])[0] || 'feed', text: `${link?.row_text ?? ''}${count}`, help: link?.help_text ?? null };
+    case 'inferred_artist': return { dot: 'artist hollow', text: `${link?.row_text ?? ''}${count}`, help: link?.help_text ?? null };
+    case 'no_role': return { dot: 'feed hollow', text: 'Feed · two-way links, no role', help: null };
+    default: return { dot: 'feed hollow', text: link?.row_text ?? '', help: link?.help_text ?? null };
   }
 }
 

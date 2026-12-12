@@ -846,14 +846,16 @@ function FindForm({ personId, name, feeds, person, values, mode, query, onQuery,
 }
 
 // A row of a search: the picture, the title, the type line with its dot, and
-// the line of the values (ADR 0117 items 4 and 7).
+// the line of the values (ADR 0117 items 4 and 7). The help text of the link
+// state is the tooltip of the type line and the description of the row
+// (ADR 0333 item 6).
 export function LookupRow({ row, onClick }) {
   const kind = lookupKind(row);
   const detail = hasLine(row);
-  return html`<button class="link-row" type="button" onClick=${onClick}>
+  return html`<button class="link-row" type="button" onClick=${onClick} aria-description=${kind.help || undefined}>
     <${PersonArt} person=${{ img: row.image_url, name: row.title || '' }} />
     <span class="text"><span class="label">${row.title || 'Untitled feed'}</span>
-      <span class="summary"><span class=${`dot ${kind.dot}`} aria-hidden="true"></span>${kind.text}</span>
+      <span class="summary" title=${kind.help || undefined}><span class=${`dot ${kind.dot}`} aria-hidden="true"></span>${kind.text}</span>
       ${detail && html`<span class="summary">${detail}</span>`}</span>
     <span class="go">›</span></button>`;
 }
@@ -899,7 +901,7 @@ function ValuesForm({ personId, row, feeds, shown, onBack, onFill }) {
     <div class="body">
       <div class="group"><div class="link-row static"><${PersonArt} person=${{ img: row.image_url, name: title }} />
         <span class="text"><span class="label">${title}</span>
-          <span class="summary"><span class=${`dot ${kind.dot}`} aria-hidden="true"></span>${kind.text}</span>
+          <span class="summary" title=${kind.help || undefined} aria-description=${kind.help || undefined}><span class=${`dot ${kind.dot}`} aria-hidden="true"></span>${kind.text}</span>
           <a class="button link index-link" href=${musicindexFeedUrl(row.feed_guid)} target="_blank" rel="noopener">Open on musicindex.org</a></span></div></div>
       <${ErrorNotice} error=${error} />
       ${loading && html`<p class="empty" role="status">${VALUES_WAIT}</p>`}

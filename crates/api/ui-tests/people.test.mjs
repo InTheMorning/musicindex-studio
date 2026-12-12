@@ -1361,17 +1361,31 @@ const ROW = (kind, extra = {}) => ({
   has: { picture: true, website: true, wallet: true, npub: false }, ...extra,
 });
 
-test('the dot and the type line of each kind of row (ADR 0117 item 4)', () => {
-  assert.deepEqual(lookupKind(ROW({ type: 'role', roles: ['artist'] })), { dot: 'artist', text: 'Artist · 3 releases' });
-  assert.deepEqual(lookupKind(ROW({ type: 'role', roles: ['label'] }, { releases: 1 })), { dot: 'label', text: 'Label · 1 release' });
-  assert.deepEqual(lookupKind(ROW({ type: 'role', roles: ['label'] }, { releases: 2 })), { dot: 'label', text: 'Label · 2 releases' });
-  assert.deepEqual(lookupKind(ROW({ type: 'inferred_artist' }, { releases: 1 })), { dot: 'artist hollow', text: 'Inferred artist · 1 release' });
-  assert.deepEqual(lookupKind(ROW({ type: 'no_role' }, { level: 'two_way', releases: 2 })), { dot: 'feed hollow', text: 'Feed · two-way links, no role' });
-  assert.deepEqual(lookupKind(ROW({ type: 'unverified' }, { level: 'name_only', releases: null })), { dot: 'feed hollow', text: 'Unverified link' });
+// The words of each state, as the core gives them from musicindex_publisher
+// (ADR 0333 items 1 and 3).
+const WORDS = {
+  artist: { label: 'Confirmed', help_text: 'The two feeds name each other and give this role.', marker: 'filled', role_text: 'Artist', state_text: '', row_text: 'Artist' },
+  label: { label: 'Confirmed', help_text: 'The two feeds name each other and give this role.', marker: 'filled', role_text: 'Label', state_text: '', row_text: 'Label' },
+  inferred: { label: 'Role from the release', help_text: 'The two feeds name each other. The role comes from the release.', marker: 'hollow', role_text: 'Artist', state_text: 'role from the release', row_text: 'Artist · role from the release' },
+  claim: { label: 'Claim', help_text: 'Only one feed names the other. The link waits for the other feed.', marker: 'hollow_with_claim', role_text: '', state_text: 'claim', row_text: 'Claim' },
+};
+
+test('the dot, the type line and the help text of each kind of row (ADR 0333 items 3, 5 and 6)', () => {
+  assert.deepEqual(lookupKind(ROW({ type: 'role', roles: ['artist'] }, { link: WORDS.artist })), { dot: 'artist', text: 'Artist · 3 releases', help: WORDS.artist.help_text });
+  assert.deepEqual(lookupKind(ROW({ type: 'role', roles: ['label'] }, { releases: 1, link: WORDS.label })), { dot: 'label', text: 'Label · 1 release', help: WORDS.label.help_text });
+  assert.deepEqual(lookupKind(ROW({ type: 'role', roles: ['label'] }, { releases: 2, link: WORDS.label })), { dot: 'label', text: 'Label · 2 releases', help: WORDS.label.help_text });
+  assert.deepEqual(lookupKind(ROW({ type: 'inferred_artist' }, { releases: 1, link: WORDS.inferred })), { dot: 'artist hollow', text: 'Artist · role from the release · 1 release', help: WORDS.inferred.help_text });
+  assert.deepEqual(lookupKind(ROW({ type: 'no_role' }, { level: 'two_way', releases: 2, link: null })), { dot: 'feed hollow', text: 'Feed · two-way links, no role', help: null });
+  assert.deepEqual(lookupKind(ROW({ type: 'unverified' }, { level: 'name_only', releases: null, link: WORDS.claim })), { dot: 'feed hollow', text: 'Claim', help: WORDS.claim.help_text });
 });
 
 test('the groups of a search keep the three levels in sequence and leave out an empty level (ADR 0117 item 4)', () => {
-  assert.deepEqual(LOOKUP_LEVELS.map((l) => l.heading), ['Verified role', 'Verified two-way links', 'Name only']);
+  assert.deepEqual(LOOKUP_LEVELS.map((l) => l.heading), ['Confirmed', 'Two-way links', 'Claims']);
+  assert.deepEqual(LOOKUP_LEVELS.map((l) => l.note), [
+    'The feed and its releases name each other and give the role.',
+    'The feed and its releases name each other. The role comes from the release, or they give no role.',
+    'No release names this feed back. Only the name matches.',
+  ], 'ADR 0333 item 4 gives the notes of the levels.');
   const rows = [
     ROW({ type: 'unverified' }, { feed_guid: 'c', level: 'name_only' }),
     ROW({ type: 'role', roles: ['artist'] }, { feed_guid: 'a' }),
@@ -1379,9 +1393,9 @@ test('the groups of a search keep the three levels in sequence and leave out an 
     ROW({ type: 'role', roles: ['label'] }, { feed_guid: 'd' }),
   ];
   const groups = lookupGroups(rows);
-  assert.deepEqual(groups.map((g) => g.heading), ['Verified role', 'Verified two-way links', 'Name only']);
+  assert.deepEqual(groups.map((g) => g.heading), ['Confirmed', 'Two-way links', 'Claims']);
   assert.deepEqual(groups[0].rows.map((r) => r.feed_guid), ['a', 'd'], 'ADR 0117 item 4: a level keeps the sequence of the search.');
-  assert.deepEqual(lookupGroups([rows[1]]).map((g) => g.heading), ['Verified role']);
+  assert.deepEqual(lookupGroups([rows[1]]).map((g) => g.heading), ['Confirmed']);
   assert.deepEqual(lookupGroups([]), []);
 });
 

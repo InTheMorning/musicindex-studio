@@ -1,0 +1,98 @@
+# ADR 0330: An Inbox Lists The Links That Wait For Your Side
+
+- Status: Proposed
+- Date: 2026-12-12
+- Owner: operator
+- Proposed: 2026-12-12 by the main agent session, from mockups 7 and 8 of the People in RSS mockups (`.studio-dev/mockup-people-rss/`, not in Git). The operator asked for an inbox of link requests on 2026-12-12.
+- Operator choice: 2026-12-12, from drawings in the questionnaire. The row Inbox is above People. Accept opens a short sheet before the write. The menu "Send as" of a request starts on "Anonymous (a new key)".
+- Changes, after the acceptance: [ADR 0278](0278-people.md) item 36 (the sequence of the bottom group). ADR 0278 has three "Changed by" lines. Thus the People area needs one consolidated ADR before this ADR is accepted (global CLAUDE.md §Consolidate A Changed Decision).
+- Uses: [ADR 0327](0327-publisher-feeds-announcements-and-show-grants.md) items 6, 7 and 55 for the two sides of a link and the same `rel` on each side. [ADR 0321](0321-catalog-and-overview.md) items 7, 22 and 23 for the roles of a link. [ADR 0257](0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md) for one page of each role. [ADR 0251](0251-review-writes-the-two-sides-of-a-changed-link.md) for a link inside the collection.
+- Uses: [ADR 0288](0288-studio-takes-each-change-from-outside-at-the-start.md) for the start step. [ADR 0057](0057-the-private-network-guard-of-the-server.md) for each read on a server. [ADR 0329](0329-each-page-fits-the-window-and-a-candidate-needs-a-page-walk.md) item 1 for the page list. [ADR 0278](0278-people.md) items 19 and 70 for no link without the user and no calculation in the UI.
+- Uses: Stophammer ADR 0049 §4 for the fields `music_names_publisher`, `publisher_lists_music` and `two_way_validated` of `GET /v1/feeds/{guid}?include=publisher`.
+- Bar: crosses modules (the shell, the core links and the Music Index client), and it depends on a suite decision. Without this record, an agent can put the row in a different place, or let Accept write with no review.
+
+## Context
+
+A link between a release and an artist, label or publisher page has two sides. The release names the page in `podcast:publisher`, and the page lists the release in a channel `podcast:remoteItem`, with the same `rel` (ADR 0327 items 6, 7 and 55). When the two feeds are in one collection, Review writes the two sides (ADR 0251). When the other feed is in a different collection or in a different tool, one side waits. The user does not know that it waits.
+
+On 2026-12-12 the operator asked for an inbox of requests to confirm a link. Each request has an Accept for the second side. The mockups 7 and 8 show the row, the page, the sheet "Accept the Link" and a sheet that sends a request.
+
+Music Index already calculates the two sides of each publisher link. A read of `GET /v1/feeds/{guid}?include=publisher` gives one row for each link, with `music_names_publisher`, `publisher_lists_music` and `two_way_validated` (Stophammer ADR 0049 §4). Studio does not read these fields today. Thus Studio can find a link that waits for its side with no message and no new route.
+
+A request that a person sends needs a request form and a transport that each tool of the suite can read. That is a suite decision. This ADR does not make it. The person links of the draft "People In RSS" (musicindex-research `abe175e`) need namespace discussion #800, which has no pull request. This ADR does not include them.
+
+Terms:
+
+- Waiting link: a feed outside the collection has a link to a feed of the collection, and the feed of the collection does not have the other side. Project term, new.
+- Inbox: the destination that lists the waiting links. Project term, new.
+
+## Decision
+
+### The Waiting Links
+
+1. The core finds the waiting links of two kinds from Music Index:
+    - A release outside the collection names a page of the collection. The read of the page gives a row with `music_names_publisher` true and `publisher_lists_music` false.
+    - A page outside the collection lists a release of the collection. The read of the release gives a row with `publisher_lists_music` true and `music_names_publisher` false.
+2. A link between two feeds of the collection is not a waiting link. Review writes its two sides (ADR 0251).
+3. Before the core gives a waiting link, it reads the hosted file of the other feed and finds the side of that link in it. A link that the file does not have is not shown, because the index can be old. The proof of a link is the public feed, not the index.
+4. The core reads the index and the files at the start step (ADR 0288) and when the user selects **Refresh** on the Inbox page. Each read on a server follows ADR 0057. Studio makes no request to a Nostr relay for the Inbox.
+5. The core gives each waiting link with its two feeds and its state. It also gives the roles from the `rel` of the other side and the time of the read. The UI calculates nothing (ADR 0278 item 70).
+
+### The Row In The Left Panel
+
+6. The bottom group of the left panel starts with **Inbox**, with the Lucide icon `inbox`. The sequence is Inbox, People, File hosts, Settings, then Lock Studio. The other rows of ADR 0278 item 36 keep their places after these rows.
+7. The row shows the count of the waiting links in "To confirm" with the class `count badge`. When the count is 0, the row shows no count.
+
+### The Inbox Page
+
+8. The page has these sections in this sequence:
+    - "To confirm": one row for each waiting link. The row gives a sentence, for example "Harbor Records names Night Ferry as artist of Salt Flats", and a summary line with the kind of the other feed and the roles. It has **Decline** and **Accept** (primary). When the section has two rows or more, it starts with **Accept All N…**.
+    - A closed fold "Not shown: N". It holds each declined link and each link that the index gives and that the hosted file does not have, with the cause.
+9. When "To confirm" is empty, the page says "No link waits for your side."
+10. **Decline** writes no feed. It moves the link into the fold with the cause "Declined". The fold has **Show Again** for a declined link.
+
+### Accept
+
+11. **Accept** opens the sheet "Accept the Link". **Accept All N…** opens the sheet "Accept N Links" with the same content for each link. The sheet shows the two sides: the side that the other feed has, and the side that your feed gets. It has the roles of the link as check boxes. The user can clear a role, as ADR 0321 item 23 lets.
+12. The primary button of the sheet is **Review in N Feeds**. It puts the side of each accepted link into the draft of your feed and opens Review. Review writes the feed and sends the podping, as for each other change.
+13. For a waiting link of the second kind in item 1, the side is a `podcast:remoteItem` in `podcast:publisher` of the release. A release has one page for each role (ADR 0257). When the release already has a page for a role of the link, the row names that page and has no **Accept**. It keeps **Decline**.
+14. Accept changes no value block and no split.
+
+### Later Parts
+
+15. The sheet that sends a request (mockup 8b), the section "Sent by you" and a transport by message wait for the suite decision on the request form. When they come, the menu "Send as" starts on "Anonymous (a new key)" (operator choice, 2026-12-12).
+16. A link to a person (a credit with `feedGuid`, a person feed and `rel="member"`) waits for #800 and for a person feed in Studio.
+
+## Acceptance Criteria
+
+Mechanical:
+
+- A core test gives the two kinds of item 1 from index rows of a test server, and no waiting link for a link inside the collection (item 2).
+- A core test gives no waiting link when the hosted file of the other feed does not have its side (item 3).
+- A core test gives no **Accept** for a link of the second kind when the release has a page for its role (item 13).
+- A core test puts the side of an accepted link into the draft, with the `rel` that the user kept, and changes no value block (items 12 and 14).
+- A Node test of the shell model gives the sequence of item 6 and the count of item 7.
+- `tools/pages.json` has an entry for the Inbox page, and `page-list.test.mjs` passes (ADR 0329 item 1).
+
+Visual:
+
+- The row Inbox and its count in the left panel, at 390 px, 761 px and the desktop width, in the dark and the light theme.
+- The Inbox page with rows, with no row, and with the fold open.
+- The sheet "Accept the Link" and the sheet "Accept N Links".
+
+## Consequences
+
+- At each start, Studio makes one index read for each page and each release of the collection, and one read for each hosted file of a waiting link. Inference: for a collection of 40 feeds, this is 40 index reads. The read of the largest publisher feed on 2026-09-26 took about 160 ms more with `include=publisher` (Stophammer `docs/API.md`).
+- A link that another tool writes becomes visible to the user before the user writes the other side.
+- The Inbox works with Music Index only. A user with no network sees an empty Inbox and the time of the last read.
+
+## Options Not Chosen
+
+- Inbox below People. Not chosen by the operator: the count is easier to see first.
+- One click writes the feed. Not chosen by the operator: each write of a public feed keeps one review.
+- A sheet button that writes the feed directly ("Write Your Feed" in mockup 8a). Not chosen: Review already writes the two sides, the podping and the announcement choice, and a second write path is a changed copy of it.
+- Messages first. Not chosen: the index already gives the waiting links of publisher feeds, and the request form is a suite decision.
+
+## Questions To The Operator
+
+- Item 10 uses the label **Decline**. Mockup 7 had "Not Me". A page is not a person, so "Not Me" is not correct for a label or an artist page.

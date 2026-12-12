@@ -206,6 +206,7 @@ This is the index of the project documents. The user guide is in [docs/user-guid
 - [ADR 0327: Publisher feeds, announcements and show grants](adr/0327-publisher-feeds-announcements-and-show-grants.md)
 - [ADR 0328: A feed grant lets an app manage the live items of a feed](adr/0328-a-feed-grant-lets-an-app-manage-the-live-items-of-a-feed.md)
 - [ADR 0329: Each page fits the window, and a candidate needs a page walk](adr/0329-each-page-fits-the-window-and-a-candidate-needs-a-page-walk.md)
+- [ADR 0330: An inbox lists the links that wait for your side](adr/0330-an-inbox-lists-the-links-that-wait-for-your-side.md) (Proposed)
 - [ADR 0299: Feed moves and retirement](adr/0299-feed-moves-and-retirement.md)
 - [ADR 0300: The retire rows, the section "Retire and remove" and the file list of a delete](adr/0300-the-retire-rows-the-section-retire-and-remove-and-the-file-list-of-a-delete.md)
 - [ADR 0285: A release that was never written is discarded](adr/0285-a-release-that-was-never-written-is-discarded.md)
@@ -823,6 +824,7 @@ Each release candidate after 0.1.0-rc.8 has one notes file ([ADR 0100](adr/0100-
 
 - [Handoff: the Studio client of the live publisher, 2026-11-01](notes/2026-11-01-live-publisher-studio-client.md)
 - [Roles, levels and words of the music structure](notes/2026-11-24-roles-levels-and-words.md)
+- [Link requests: advice for the suite, 2026-12-12](notes/2026-12-12-link-requests-advice-for-the-suite.md)
 
 ## Archive
 

@@ -2,7 +2,7 @@
 
 Decision: [ADR 0330](../adr/0330-an-inbox-lists-the-links-that-wait-for-your-side.md), [ADR 0331](../adr/0331-a-request-to-confirm-a-link-uses-the-contact-ways-of-the-other-feed.md) and [ADR 0333](../adr/0333-studio-shows-the-four-link-states-of-musicindex-adr-0143.md). Read them first. They own each rule of this task. Also read [ADR 0251](../adr/0251-review-writes-the-two-sides-of-a-changed-link.md), [ADR 0257](../adr/0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md), [ADR 0288](../adr/0288-studio-takes-each-change-from-outside-at-the-start.md) and [ADR 0057](../adr/0057-the-private-network-guard-of-the-server.md).
 
-Status: parts a (`8426601`) and b (`6a11346`) are built. Parts c (`4394cea`, with its corrections c2) and d (`30362d6`) are built, and the orchestrator passed their visual checks. Part e (`cce5553`) is built. It pins musicindex-lib `f44a634` (ADR 0333 item 2). Part f is open. It comes from the revision of ADR 0330 item 2 on 2026-12-12.
+Status: parts a (`8426601`) and b (`6a11346`) are built. Parts c (`4394cea`, with its corrections c2) and d (`30362d6`) are built, and the orchestrator passed their visual checks. Part e (`cce5553`) is built. It pins musicindex-lib `f44a634` (ADR 0333 item 2). Part f is built. It comes from the revision of ADR 0330 item 2 on 2026-12-12.
 
 The task has six parts. Each part is one commit that passes `tools/gate.sh`.
 

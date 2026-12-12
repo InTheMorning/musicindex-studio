@@ -157,7 +157,7 @@ impl Setup {
 }
 
 #[test]
-fn inbox_finds_both_kinds_and_excludes_collection_links() {
+fn inbox_finds_both_kinds_from_outside() {
     let mut s = Setup::new();
     let page = s.feed("page.xml", "publisher");
     let release = s.feed("release.xml", "music");
@@ -201,10 +201,94 @@ fn inbox_finds_both_kinds_and_excludes_collection_links() {
     );
     assert_eq!(result.to_confirm[1].key.kind, LinkKind::ReleaseNamesPage);
     assert!(result.checked_at.is_some());
+}
+
+/// ADR 0330 item 2: a link between two feeds of the collection is a waiting
+/// link while one side is missing and Studio has no pending change of it.
+#[test]
+fn inbox_shows_an_inside_half_link_with_no_pending_change() {
+    let mut s = Setup::new();
+    let page = s.feed("page.xml", "publisher");
+    let release = s.feed("release.xml", "music");
+    s.add_side(release, &s.guid(page), "Page");
     s.candidate(page, &s.guid(release), "/inside", "artist");
-    let result = inbox::view(&s.collection, None, &s.snapshot()).unwrap();
+    let snapshot = s.snapshot();
+    assert_eq!(s.server.requests("/inside"), 1);
+    let result = inbox::view(&s.collection, None, &snapshot).unwrap();
     assert_eq!(result.to_confirm.len(), 1);
-    assert_eq!(s.server.requests("/inside"), 0);
+    let link = &result.to_confirm[0];
+    assert_eq!(link.key.kind, LinkKind::PageListsRelease);
+    assert_eq!(link.release.id, Some(release.0));
+    assert_eq!(link.release.guid, s.guid(release));
+    assert!(link.can_accept);
+    assert!(link.cause.is_none());
+
+    // A pending change removes the side of the release: no row.
+    let saved = s.collection.draft(release).unwrap().unwrap();
+    pipeline::edit_draft(&s.collection, release, |feed| {
+        feed.publisher.as_mut().unwrap().remote_items.clear();
+    })
+    .unwrap();
+    assert!(
+        inbox::view(&s.collection, None, &snapshot)
+            .unwrap()
+            .to_confirm
+            .is_empty()
+    );
+    s.collection.save_draft(release, &saved).unwrap();
+    assert_eq!(
+        inbox::view(&s.collection, None, &snapshot)
+            .unwrap()
+            .to_confirm
+            .len(),
+        1
+    );
+
+    // A pending change writes the side of the page: no row.
+    s.add_side(page, &s.guid(release), "Release");
+    assert!(
+        inbox::view(&s.collection, None, &snapshot)
+            .unwrap()
+            .to_confirm
+            .is_empty()
+    );
+}
+
+#[test]
+fn inbox_accepts_an_inside_half_link_into_the_own_draft() {
+    let mut s = Setup::new();
+    let page = s.feed("page.xml", "publisher");
+    let release = s.feed("release.xml", "music");
+    s.add_side(page, &s.guid(release), "Release");
+    s.candidate(release, &s.guid(page), "/inside", "artist");
+    let before = [s.model(page), s.model(release)];
+    let snapshot = s.snapshot();
+    let result = inbox::view(&s.collection, None, &snapshot).unwrap();
+    assert_eq!(result.to_confirm.len(), 1);
+    assert_eq!(result.to_confirm[0].key.kind, LinkKind::ReleaseNamesPage);
+    assert_eq!(result.to_confirm[0].page.id, Some(page.0));
+    let choice = Acceptance {
+        key: result.to_confirm[0].key.clone(),
+        roles: vec![PublisherRole::Artist],
+    };
+    assert_eq!(
+        inbox::accept(&s.collection, None, &snapshot, &s.web, &[choice]).unwrap(),
+        [release]
+    );
+    let side = s.model(release).publisher.unwrap().remote_items;
+    assert_eq!(side.len(), 1);
+    assert_eq!(side[0].feed_guid, Some(s.guid(page)));
+    assert_eq!(side[0].rel.as_deref(), Some("artist"));
+    assert_eq!(s.model(page).remote_items, before[0].remote_items);
+    for (index, id) in [page, release].into_iter().enumerate() {
+        assert_eq!(s.model(id).values, before[index].values);
+    }
+    assert!(
+        inbox::view(&s.collection, None, &snapshot)
+            .unwrap()
+            .to_confirm
+            .is_empty()
+    );
 }
 
 #[test]

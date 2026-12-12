@@ -123,6 +123,13 @@ impl WaitingLink {
             LinkKind::ReleaseNamesPage => &self.page,
         }
     }
+
+    fn other_mut(&mut self) -> &mut LinkFeed {
+        match self.key.kind {
+            LinkKind::PageListsRelease => &mut self.release,
+            LinkKind::ReleaseNamesPage => &mut self.page,
+        }
+    }
 }
 
 /// The last complete read. An index error does not replace it.
@@ -244,13 +251,16 @@ pub fn refresh(
             if !agrees || candidate.feed_guid.is_empty() {
                 continue;
             }
-            if feeds.iter().any(|(row, model)| {
-                link_feed(row, model.as_ref()).is_some_and(|feed| feed.guid == candidate.feed_guid)
-            }) {
+            // ADR 0330 item 2: a feed of the collection can be the other
+            // feed. It gets its id. The hosted check below stays.
+            let inside = feeds.iter().find_map(|(row, model)| {
+                link_feed(row, model.as_ref()).filter(|feed| feed.guid == candidate.feed_guid)
+            });
+            if inside.as_ref().is_some_and(|feed| feed.guid == own.guid) {
                 continue;
             }
             let other = LinkFeed {
-                id: None,
+                id: inside.and_then(|feed| feed.id),
                 guid: candidate.feed_guid,
                 url: candidate.feed_url,
                 title: candidate
@@ -402,6 +412,25 @@ fn role_words(roles: &[PublisherRole]) -> String {
         .join(", ")
 }
 
+/// The remote items that hold the side of `kind` in `feed`.
+fn side_items(feed: &Feed, kind: LinkKind) -> &[crate::feed::Entry<RemoteItem>] {
+    match kind {
+        LinkKind::PageListsRelease => &feed.remote_items,
+        LinkKind::ReleaseNamesPage => feed
+            .publisher
+            .as_ref()
+            .map_or(&[][..], |publisher| publisher.remote_items.as_slice()),
+    }
+}
+
+/// The kind of the side that the other feed of a link writes.
+const fn other_kind(kind: LinkKind) -> LinkKind {
+    match kind {
+        LinkKind::PageListsRelease => LinkKind::ReleaseNamesPage,
+        LinkKind::ReleaseNamesPage => LinkKind::PageListsRelease,
+    }
+}
+
 fn matches_feed(item: &RemoteItem, feed: &LinkFeed) -> bool {
     item.item_guid.is_none()
         && match item.feed_guid.as_deref() {
@@ -501,27 +530,31 @@ pub fn view(
             LinkKind::PageListsRelease => &link.page.guid,
             LinkKind::ReleaseNamesPage => &link.release.guid,
         };
-        if link_feed(row, model.as_ref()).is_none_or(|feed| &feed.guid != own_guid)
-            || feeds.iter().any(|(row, model)| {
-                link_feed(row, model.as_ref()).is_some_and(|feed| feed.guid == link.other().guid)
-            })
-        {
+        let Some(own) = link_feed(row, model.as_ref()).filter(|feed| &feed.guid == own_guid) else {
             continue;
-        }
-        if let Some(feed) = model {
-            let items = match link.key.kind {
-                LinkKind::PageListsRelease => &feed.remote_items,
-                LinkKind::ReleaseNamesPage => feed
-                    .publisher
-                    .as_ref()
-                    .map_or(&[][..], |publisher| publisher.remote_items.as_slice()),
-            };
-            if items
-                .iter()
-                .any(|item| matches_feed(&item.value, link.other()))
-            {
+        };
+        // ADR 0330 item 2: an inside link shows only while the model of the
+        // other feed still has its side. With no side there, Studio has a
+        // pending change that removes the link.
+        if let Some((other_row, other_model)) = feeds.iter().find(|(row, model)| {
+            link_feed(row, model.as_ref()).is_some_and(|feed| feed.guid == link.other().guid)
+        }) {
+            let has_side = other_model.as_ref().is_some_and(|feed| {
+                side_items(feed, other_kind(link.key.kind))
+                    .iter()
+                    .any(|item| matches_feed(&item.value, &own))
+            });
+            if !has_side {
                 continue;
             }
+            link.other_mut().id = Some(other_row.id.0);
+        }
+        if let Some(feed) = model
+            && side_items(feed, link.key.kind)
+                .iter()
+                .any(|item| matches_feed(&item.value, link.other()))
+        {
+            continue;
         }
         if collection.link_declined(
             &link.key.page_guid,

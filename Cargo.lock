@@ -3038,7 +3038,7 @@ dependencies = [
 [[package]]
 name = "musicindex-build-info"
 version = "0.1.0"
-source = "git+https://github.com/InTheMorning/musicindex-lib?rev=e6d11118d33069c26c01368f7de71524988039c6#e6d11118d33069c26c01368f7de71524988039c6"
+source = "git+https://github.com/InTheMorning/musicindex-lib?rev=28668fe607bd1830ea4ea7c3ebf37b212512671d#28668fe607bd1830ea4ea7c3ebf37b212512671d"
 dependencies = [
  "serde",
 ]
@@ -3046,26 +3046,16 @@ dependencies = [
 [[package]]
 name = "musicindex-publisher"
 version = "0.1.0"
-source = "git+https://github.com/InTheMorning/musicindex-lib?rev=f44a63479fe21c4ff7a88b0b106940a40fdbefb6#f44a63479fe21c4ff7a88b0b106940a40fdbefb6"
+source = "git+https://github.com/InTheMorning/musicindex-lib?rev=28668fe607bd1830ea4ea7c3ebf37b212512671d#28668fe607bd1830ea4ea7c3ebf37b212512671d"
 dependencies = [
- "musicindex-search 0.1.0 (git+https://github.com/InTheMorning/musicindex-lib?rev=f44a63479fe21c4ff7a88b0b106940a40fdbefb6)",
+ "musicindex-search",
  "regex",
 ]
 
 [[package]]
 name = "musicindex-search"
 version = "0.1.0"
-source = "git+https://github.com/InTheMorning/musicindex-lib?rev=e84bab570ef53fb6daad3fc59681ec64abe5417f#e84bab570ef53fb6daad3fc59681ec64abe5417f"
-dependencies = [
- "chrono",
- "serde_json",
- "unicode-normalization",
-]
-
-[[package]]
-name = "musicindex-search"
-version = "0.1.0"
-source = "git+https://github.com/InTheMorning/musicindex-lib?rev=f44a63479fe21c4ff7a88b0b106940a40fdbefb6#f44a63479fe21c4ff7a88b0b106940a40fdbefb6"
+source = "git+https://github.com/InTheMorning/musicindex-lib?rev=28668fe607bd1830ea4ea7c3ebf37b212512671d#28668fe607bd1830ea4ea7c3ebf37b212512671d"
 dependencies = [
  "chrono",
  "serde_json",
@@ -3075,7 +3065,7 @@ dependencies = [
 [[package]]
 name = "musicindex-value"
 version = "0.1.0"
-source = "git+https://github.com/InTheMorning/musicindex-lib?rev=5e35cf5c39a8ff68c64267156d0a7165c43f1826#5e35cf5c39a8ff68c64267156d0a7165c43f1826"
+source = "git+https://github.com/InTheMorning/musicindex-lib?rev=28668fe607bd1830ea4ea7c3ebf37b212512671d#28668fe607bd1830ea4ea7c3ebf37b212512671d"
 
 [[package]]
 name = "ndk"
@@ -4927,7 +4917,7 @@ dependencies = [
  "lofty",
  "mp3lame-encoder",
  "musicindex-publisher",
- "musicindex-search 0.1.0 (git+https://github.com/InTheMorning/musicindex-lib?rev=e84bab570ef53fb6daad3fc59681ec64abe5417f)",
+ "musicindex-search",
  "musicindex-value",
  "nostr",
  "quick-xml",

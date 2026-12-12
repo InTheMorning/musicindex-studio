@@ -222,6 +222,8 @@ Read ADR 0333 items 1 to 9. Part e takes the words of each link state from `musi
 
 Studio session choice, 2026-12-12, accepted by the orchestrator: Studio adds only the crate `musicindex-publisher` at `f44a634`. The crates `musicindex-search` (`e84bab5`) and `musicindex-value` (`5e35cf5`) keep their pins, because the search crate has a diff of about 11,000 lines up to `f44a634`. The build then has two copies of the search crate. A later task moves the three pins to one revision.
 
+Pin follow-up, 2026-12-12, accepted by the orchestrator: the crates `musicindex-search`, `musicindex-value`, `musicindex-publisher` and `musicindex-build-info` use musicindex-lib `28668fe`. The build has one copy of each crate. `note_code` gives the codes `role_unavailable` and `too_many_exclusions` for the two new causes of the search crate.
+
 Main session reading of ADR 0333 item 7, recorded as a small point inside the accepted decision: ADR 0330 item 8 asks for the kind of the other feed in the summary line. The Inbox row keeps that kind word before the role words. The view model has the row text of the core, "Label · claim", with the label "Claim".
 
 Checks for part e: `cargo fmt --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test -p studio-core --lib lookup:: link_state::`, `cargo test -p studio-core --test inbox`, the Inbox and search tests of `crates/api/src/tests.rs`, `tools/node --test crates/api/ui-tests/*.test.mjs`, and the `.mjs` syntax check of each changed UI file.

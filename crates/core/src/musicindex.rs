@@ -235,7 +235,8 @@ fn decode_search<T: serde::de::DeserializeOwned>(bytes: &[u8]) -> Result<T, WebE
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct SearchNote {
     /// The cause: `library_only`, `conflict`, `exclusions_only`, `not_supported`,
-    /// `no_index_part`, `needs_a_word` or `not_for_publishers`.
+    /// `no_index_part`, `role_unavailable`, `too_many_exclusions`,
+    /// `needs_a_word` or `not_for_publishers`.
     pub code: &'static str,
     /// The text that the UI shows.
     pub message: String,
@@ -476,6 +477,8 @@ fn note_code(plan: &IndexSearchPlan) -> &'static str {
         IndexSearchPlan::Skip(IndexSkip::Unsupported(_)) => "not_supported",
         IndexSearchPlan::Skip(IndexSkip::ExclusionsOnly) => "exclusions_only",
         IndexSearchPlan::Skip(IndexSkip::NoIndexPart) => "no_index_part",
+        IndexSearchPlan::Skip(IndexSkip::RoleUnavailable) => "role_unavailable",
+        IndexSearchPlan::Skip(IndexSkip::TooManyExclusions) => "too_many_exclusions",
     }
 }
 
@@ -1910,6 +1913,15 @@ mod tests {
         assert_eq!(code("-remix"), "exclusions_only");
         assert_eq!(code("ann -kind:single"), "not_supported");
         assert_eq!(code("in:index"), "no_index_part");
+        // The node states no `search_role_filter`, so a `role:` field
+        // sends no request (musicindex ADR 0118 R-QUERY-23 item 5).
+        assert_eq!(code("ann role:label"), "role_unavailable");
+        // The node takes up to 10 `not_` parameters in one request.
+        let eleven = (1..=11).map(|n| format!("-w{n}")).collect::<Vec<_>>();
+        assert_eq!(
+            code(&format!("ann {}", eleven.join(" "))),
+            "too_many_exclusions"
+        );
         let message = |text: &str| match plan_search(text, false) {
             SearchPlan::Skip(Some(note)) => note.message,
             other => panic!("{text} must give a note, got {other:?}"),

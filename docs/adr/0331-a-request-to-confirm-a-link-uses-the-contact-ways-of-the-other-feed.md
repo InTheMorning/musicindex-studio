@@ -1,14 +1,16 @@
 # ADR 0331: A Request To Confirm A Link Uses The Contact Ways Of The Other Feed
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-12
 - Owner: operator
+- Accepted: 2026-12-12 by the operator, through the orchestrator session, with ADR 0330 and ADR 0332 in commit `b626eb3`.
 - Proposed: 2026-12-12 by the main agent session, on the request of the orchestrator session after question 1 of the [suite note](../notes/2026-12-12-link-requests-advice-for-the-suite.md).
 - Operator choice: 2026-12-12, through the orchestrator session, quoted: "we extract any information we can from the target, then provide ways to contact based on that. nostr uses the declared key in the user's master publisher feed to send. musicindex remains anonymous".
 - Orchestrator reading, 2026-12-12: Studio reads each contact item that the other feed gives, and shows only the contact ways that the other feed supports. A Nostr message is signed with the key that the master publisher feed of the user declares, not with a new random key. The anonymous path is the Music Index path.
 - Operator choice: 2026-12-12, through the orchestrator session, for questions 1 and 4. The master publisher feed is the publisher page (`podcast:publisher`, the role `hosting`) of the feed with the first side. A user with two publisher pages sends with two keys (item 7). Studio sends only, and reads no relay to receive a request (item 12).
 - Orchestrator choice: 2026-12-12, for questions 2 and 3. The operator did not get these questions. The request object is one JSON object with a version field, with addresses only and no free text (item 10). A request goes to the relays of the kind 10050 list of the receiver, as NIP-17 gives (item 9).
-- Changes, after the acceptance: none. [ADR 0330](0330-an-inbox-lists-the-links-that-wait-for-your-side.md) (Proposed) gives the Inbox, and this ADR adds a section and a sheet to it.
+- Changes: none.
+- Uses: [ADR 0330](0330-an-inbox-lists-the-links-that-wait-for-your-side.md) for the Inbox page. ADR 0330 item 15 names the section and the sheet that this ADR adds to it.
 - Uses: [ADR 0074](0074-nostr-keys-for-artists-labels-and-contributors.md) item 2 for the feed key in `<podcast:txt purpose="npub">`, and item 1 for the `npub` of `podcast:person`. [ADR 0276](0276-a-person-has-one-list-of-nostr-keys.md) for the keys of a person. [ADR 0051](0051-the-core-signs-nostr-events-with-secp256k1.md) for the signature of an event. [ADR 0057](0057-the-private-network-guard-of-the-server.md) for each read and each send on a server.
 - Uses: Stophammer ADR 0103 for the scheme `nostr_npub` in `source_entity_ids` of `include=source_ids`. Stophammer ADR 0049 §4 for the two sides of a publisher link.
 - Bar: crosses repositories (the request reaches the tool of another user), and a sent message is difficult to change later. Without this record, an agent can send from a new random key, or send free text in a request.

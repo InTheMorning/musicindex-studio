@@ -4,6 +4,7 @@
 - Date: 2026-12-12
 - Owner: operator
 - Accepted: 2026-12-12. The operator accepted the consolidation rule of each changed decision (global decision of 2026-11-14, musicindex-research `df7b823`). On 2026-12-12 the orchestrator session asked for this consolidation before the acceptance of ADR 0330, which changes item 36. This ADR makes no new decision. It restates each live rule of ADR 0278, with each change from a subsequent ADR.
+- Changed by: [ADR 0330](0330-an-inbox-lists-the-links-that-wait-for-your-side.md) item 6, on 2026-12-12. Item 36: the bottom group starts with **Inbox**, then People.
 - Supersedes: [ADR 0278](../archive/adr/0278-people.md), People.
 - Uses: [ADR 0091](../archive/adr/0091-a-change-set-edits-one-recipient-in-many-feeds.md) for the change sets. [ADR 0095](../archive/adr/0095-a-lightning-address-and-its-node-key-are-one-recipient.md) for the wallets. [ADR 0065](0065-the-core-applies-each-feed-rule.md) for the feed rules. [ADR 0057](0057-the-private-network-guard-of-the-server.md) for the network policy. [ADR 0028](0028-summary-lines-and-one-open-entry.md) for the entries. [ADR 0143](0143-a-feed-row-names-the-tracks-of-a-person.md) for the places.
 - Uses: musicindex ADR 0075 R-VALUE-5 (musicindex `bf58554`) for the shares method of item 62.

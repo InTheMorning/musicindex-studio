@@ -1,12 +1,13 @@
 # ADR 0330: An Inbox Lists The Links That Wait For Your Side
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-12
 - Owner: operator
+- Accepted: 2026-12-12 by the operator, through the orchestrator session, with ADR 0331 and ADR 0332 in commit `b626eb3`. The label **Decline** of item 10 stays as written.
 - Proposed: 2026-12-12 by the main agent session, from mockups 7 and 8 of the People in RSS mockups (`.studio-dev/mockup-people-rss/`, not in Git). The operator asked for an inbox of link requests on 2026-12-12.
 - Operator choice: 2026-12-12, from drawings in the questionnaire. The row Inbox is above People. Accept opens a short sheet before the write.
 - Operator choice: 2026-12-12, through the orchestrator session, for question 1 of the [suite note](../notes/2026-12-12-link-requests-advice-for-the-suite.md). It replaces the questionnaire choice that a request starts on "Anonymous (a new key)". A Nostr request uses the key of the master publisher feed of the user, and the Music Index path stays anonymous. [ADR 0331](0331-a-request-to-confirm-a-link-uses-the-contact-ways-of-the-other-feed.md) (Proposed) gives the request sheet.
-- Changes, after the acceptance: [ADR 0332](0332-people.md) item 36 (the sequence of the bottom group).
+- Changes: [ADR 0332](0332-people.md) item 36 (the sequence of the bottom group).
 - Uses: [ADR 0327](0327-publisher-feeds-announcements-and-show-grants.md) items 6, 7 and 55 for the two sides of a link and the same `rel` on each side. [ADR 0321](0321-catalog-and-overview.md) items 7, 22 and 23 for the roles of a link. [ADR 0257](0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md) for one page of each role. [ADR 0251](0251-review-writes-the-two-sides-of-a-changed-link.md) for a link inside the collection.
 - Uses: [ADR 0288](0288-studio-takes-each-change-from-outside-at-the-start.md) for the start step. [ADR 0057](0057-the-private-network-guard-of-the-server.md) for each read on a server. [ADR 0329](0329-each-page-fits-the-window-and-a-candidate-needs-a-page-walk.md) item 1 for the page list. [ADR 0332](0332-people.md) items 19 and 70 for no link without the user and no calculation in the UI.
 - Uses: Stophammer ADR 0049 §4 for the fields `music_names_publisher`, `publisher_lists_music` and `two_way_validated` of `GET /v1/feeds/{guid}?include=publisher`.
@@ -97,4 +98,4 @@ Visual:
 
 ## Questions To The Operator
 
-- Item 10 uses the label **Decline**. Mockup 7 had "Not Me". A page is not a person, so "Not Me" is not correct for a label or an artist page.
+No question is open. Item 10 uses the label **Decline**. Mockup 7 had "Not Me", but a page is not a person. The operator accepted the label with this ADR on 2026-12-12.

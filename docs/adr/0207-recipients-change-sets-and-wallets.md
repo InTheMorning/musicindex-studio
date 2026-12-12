@@ -36,7 +36,7 @@
 
 ### The Destination And The Pages
 
-8. People is the first destination of the bottom group of the left panel, in the place of "Recipients". The sequence is People, File hosts, Settings, then Lock Studio (ADR 0332 item 36, [ADR 0318](0318-the-shell-and-the-editor-pages.md) item 1).
+8. People is a destination of the bottom group of the left panel, in the place of "Recipients". The sequence is Inbox, People, File hosts, Settings, then Lock Studio (ADR 0332 item 36, [ADR 0330](0330-an-inbox-lists-the-links-that-wait-for-your-side.md) item 6, [ADR 0318](0318-the-shell-and-the-editor-pages.md) item 1).
 9. The People page lists each wallet that no person holds in the fold "Payees with no person" (ADR 0332 item 37). The number of feeds of a row comes from the same model of each feed as the feed list of item 10: the draft of the feed, or else its library copy. Thus the two lists give the same number.
 10. A row opens the page of the person or of the wallet. Each sheet of an operation lists the feeds with check boxes, below its own fields, and each check box starts selected. A feed row shows the type and the places of the recipient: "Channel", the number of tracks and the number of live items (ADR 0332 item 74). The page has no list of feeds with check boxes (ADR 0332 item 49).
 11. The page of a wallet with no person has the section "Change your feeds" (ADR 0332 item 80). Its operations are Change Address, Rename, Use the LNURL Address, Add to All Releases and Remove from Feeds. The page of a person has the operations of ADR 0332 item 26.

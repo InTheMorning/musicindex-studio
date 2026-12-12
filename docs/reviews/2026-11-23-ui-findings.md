@@ -1678,3 +1678,17 @@ Observed on 2026-12-12 by the operator, in the desktop app at `7db8fbf`. The pag
 Operator choice, 2026-12-12: the menu keeps the color and the texture of the segmented control at narrow widths.
 
 Recommendation: an improvement. Give the closed menu the selected look of R-SELECT-1, with the chevron in the text color. R-SELECT-1 does not name a closed menu, and the rule is shared with the other apps. Thus the orchestrator must agree to a line in musicindex ADR 0051 before the change.
+
+### Findings 161 to 163: person feeds, the People list and the message after an export
+
+Observed on 2026-12-12 by the operator, in the desktop app at `7db8fbf` on a copy of the operator data.
+
+- **161**. Studio cannot make a person feed. ADR 0330 item 16 and ADR 0331 item 6 put the person links after namespace discussion #800 and after a person feed in Studio. The draft "People in RSS" (musicindex-research `abe175e`) gives the model: `podcast:medium` `person`, and a two-way link from a credit with `feedGuid`. The operator wants a control that makes a person feed.
+- **162**. The People list does not show which people have a page. A row gives the name, the role words, the payment address and the count of feeds with a credit. The row of Middle Season does not tell that Middle Season has an artist page in the collection. No row can tell about a person feed, because item 161 is not built.
+- **163**. After **Export People**, the desktop app shows a system message box: "Studio saved studio-people (1).json in your Downloads folder." The box stops all work until the user clicks **OK**. It does not let the user open the file or its folder, and the user cannot select the name or the folder before the save. The name has " (1)", but the app plans " 2" for a name that is in use (`free_path` in `downloads.rs`, ADR 0124 item 6). WebKitGTK thus did not use the planned name.
+
+Recommendation:
+
+- **161**: a feature that crosses the repositories of the suite. The format and the time before #800 are a suite decision for the orchestrator. Studio then needs mockups and an ADR.
+- **162**: an improvement that needs mockups. Each row shows a marker for an artist or label page and for a person feed. A row with no page shows how to make one.
+- **163**: a defect. **Export People** opens the system save sheet. The sheet starts with the name and the Downloads folder. After the save, the page shows a short notice with **Show in Folder**, and no message box stops the work. ADR 0305 item 108 then needs a change for an export that the user starts.

@@ -122,6 +122,42 @@ pub struct IndexCredit {
     pub npub: Option<String>,
 }
 
+/// The direction of a waiting link in the other feed.
+#[derive(Debug, Clone, Copy, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum LinkDirection {
+    /// A release names a page.
+    MusicToPublisher,
+    /// A page lists an album.
+    PublisherToMusic,
+    /// A page lists a playlist.
+    PublisherToPlaylist,
+    /// Studio does not know this direction.
+    #[serde(other)]
+    Unknown,
+}
+
+/// One channel link that waits for this feed (ADR 0330).
+#[derive(Debug, Clone, Deserialize)]
+pub struct WaitingLink {
+    /// The direction of the indexed link.
+    pub direction: LinkDirection,
+    /// The GUID of the other feed.
+    pub feed_guid: String,
+    /// The address of the other feed.
+    pub feed_url: Option<String>,
+    /// The title of the other feed.
+    pub feed_title: Option<String>,
+    /// The `podcast:medium` of the other feed.
+    pub feed_medium: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct FeedProblemsPage {
+    data: Vec<serde_json::Value>,
+    pagination: Pagination,
+}
+
 /// The Nostr keys that musicindex records for a feed (ADR 0074 item 9).
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct FeedKeys {
@@ -792,6 +828,71 @@ impl MusicIndex {
         Self {
             web,
             base: base.trim_end_matches('/').to_owned(),
+        }
+    }
+
+    /// Read each waiting channel link of a feed through the last page.
+    ///
+    /// # Errors
+    ///
+    /// Gives a [`WebError`] when the read fails or the answer is invalid.
+    pub fn waiting_links(&self, guid: &str) -> Result<Vec<WaitingLink>, WebError> {
+        let url = format!("{}/v1/feed-problems", self.base);
+        let mut links = Vec::new();
+        let mut cursor: Option<String> = None;
+        let mut seen = std::collections::HashSet::new();
+        loop {
+            let mut query = vec![("guid", guid)];
+            if let Some(cursor) = cursor.as_deref() {
+                query.push(("cursor", cursor));
+            }
+            let file = match self
+                .web
+                .get_with_query(&url, &query, MAX_RESPONSE_BYTES)
+                .map_err(WebError::for_index)
+            {
+                Ok(file) => file,
+                Err(error) if error.status() == Some(404) => return Ok(Vec::new()),
+                Err(error) => return Err(error),
+            };
+            let page: FeedProblemsPage = serde_json::from_slice(&file.bytes).map_err(|error| {
+                WebError::decode(format!("Music Index gave an invalid problem list: {error}"))
+            })?;
+            for row in page.data {
+                if row.get("kind").and_then(serde_json::Value::as_str) != Some("waiting_link") {
+                    continue;
+                }
+                let Some(link) = row.get("waiting_link").filter(|link| link.is_object()) else {
+                    continue;
+                };
+                if !link
+                    .get("track_guid")
+                    .is_some_and(serde_json::Value::is_null)
+                {
+                    continue;
+                }
+                if let Ok(link) = serde_json::from_value::<WaitingLink>(link.clone())
+                    && link.direction != LinkDirection::Unknown
+                {
+                    links.push(link);
+                }
+            }
+            if !page.pagination.has_more {
+                return Ok(links);
+            }
+            let next = page
+                .pagination
+                .cursor
+                .filter(|cursor| !cursor.is_empty())
+                .ok_or_else(|| {
+                    WebError::decode("Music Index gave no cursor for the next problem page.")
+                })?;
+            if !seen.insert(next.clone()) {
+                return Err(WebError::decode(
+                    "Music Index gave the same problem page cursor again.",
+                ));
+            }
+            cursor = Some(next);
         }
     }
 

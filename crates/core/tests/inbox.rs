@@ -1,0 +1,655 @@
+//! Checks of the Inbox core (ADR 0330).
+
+use serde_json::json;
+use studio_core::collection::{Collection, ConnectorId, FeedId, PublisherRole};
+use studio_core::connector::{LocalFolder, Version};
+use studio_core::feed::{Entry, Feed, Publisher, RemoteItem};
+use studio_core::inbox::{self, Acceptance, LinkKind};
+use studio_core::library::Library;
+use studio_core::musicindex::MusicIndex;
+use studio_core::pipeline;
+use studio_core::testing::TestServer;
+use studio_core::web::Web;
+
+struct Setup {
+    dir: tempfile::TempDir,
+    collection: Collection,
+    connector: LocalFolder,
+    connector_id: ConnectorId,
+    server: TestServer,
+    index: MusicIndex,
+    web: Web,
+}
+
+impl Setup {
+    fn new() -> Self {
+        let dir = tempfile::tempdir().unwrap();
+        let collection = Collection::open_in_memory().unwrap();
+        let connector = LocalFolder::new(dir.path(), Some("https://music.example".into()));
+        let connector_id = collection
+            .add_connector("local", "Local", &connector.config(), None)
+            .unwrap();
+        let server = TestServer::start(Vec::new());
+        let web = Web::new();
+        let index = MusicIndex::new(web.clone(), &server.url(""));
+        Self {
+            dir,
+            collection,
+            connector,
+            connector_id,
+            server,
+            index,
+            web,
+        }
+    }
+
+    fn feed(&mut self, path: &str, medium: &str) -> FeedId {
+        let id = pipeline::new_feed(
+            &mut self.collection,
+            &self.connector,
+            self.connector_id,
+            path,
+            path,
+            "Artist",
+            medium,
+        )
+        .unwrap();
+        if medium == "publisher" {
+            self.collection
+                .set_publisher_roles(id, &[PublisherRole::Artist, PublisherRole::Label], true)
+                .unwrap();
+        }
+        id
+    }
+
+    fn model(&self, id: FeedId) -> Feed {
+        pipeline::draft_model(&self.collection, id).unwrap().0
+    }
+
+    fn guid(&self, id: FeedId) -> String {
+        self.model(id).podcast_guid.unwrap()
+    }
+
+    fn problem(&self, id: FeedId, other: &str, path: &str, direction: &str) -> serde_json::Value {
+        let page = self.model(id).medium.as_deref() == Some("publisher");
+        json!({
+            "kind":"waiting_link", "feed_guid":self.guid(id), "feed_url":null,
+            "feed_title":"Own", "seen_at":1,
+            "waiting_link": {
+                "direction":direction, "feed_guid":other,
+                "feed_url":self.server.url(path), "feed_title":"Other",
+                "feed_medium":if page {"music"} else {"publisher"}, "track_guid":null, "rel":"artist"
+            },
+            "warning":null, "source_answer":null
+        })
+    }
+
+    fn problem_page(&self, target: &str, rows: &[serde_json::Value], next: Option<&str>) {
+        self.server.set(
+            target,
+            200,
+            serde_json::to_vec(&json!({
+                "data": rows, "pagination":{"cursor":next,"has_more":next.is_some()},
+                "meta":{"api_version":"v1"}
+            }))
+            .unwrap(),
+        );
+    }
+
+    fn candidate(&self, id: FeedId, other: &str, path: &str, rel: &str) {
+        let page = self.model(id).medium.as_deref() == Some("publisher");
+        let direction = if page {
+            "music_to_publisher"
+        } else {
+            "publisher_to_music"
+        };
+        let mut row = self.problem(id, other, path, direction);
+        row["waiting_link"]["rel"] = json!(rel);
+        self.problem_page(
+            &format!("/v1/feed-problems?guid={}", self.guid(id)),
+            &[row],
+            None,
+        );
+        self.hosted(id, other, path, rel, true);
+    }
+
+    fn add_side(&self, id: FeedId, other: &str, title: &str) {
+        pipeline::edit_draft(&self.collection, id, |feed| {
+            let item = Entry::new(RemoteItem {
+                feed_guid: Some(other.into()),
+                title: Some(title.into()),
+                rel: Some("artist".into()),
+                ..RemoteItem::default()
+            });
+            if feed.medium.as_deref() == Some("publisher") {
+                feed.remote_items.push(item);
+            } else {
+                feed.publisher
+                    .get_or_insert_with(Publisher::default)
+                    .remote_items
+                    .push(item);
+            }
+        })
+        .unwrap();
+    }
+
+    fn hosted(&self, id: FeedId, other: &str, path: &str, rel: &str, present: bool) {
+        let page = self.model(id).medium.as_deref() == Some("publisher");
+        let link = if present {
+            format!(
+                "<podcast:remoteItem feedGuid=\"{}\" rel=\"{rel}\"/>",
+                self.guid(id)
+            )
+        } else {
+            String::new()
+        };
+        let side = if page {
+            format!("<podcast:publisher>{link}</podcast:publisher>")
+        } else {
+            link
+        };
+        self.server.set(path, 200, format!("<rss xmlns:podcast=\"https://podcastindex.org/namespace/1.0\"><channel><title>Other</title><podcast:guid>{other}</podcast:guid><podcast:medium>{}</podcast:medium>{side}</channel></rss>", if page {"music"} else {"publisher"}).into_bytes());
+    }
+
+    fn snapshot(&self) -> inbox::Snapshot {
+        inbox::refresh(&self.collection, None, &self.index, &self.web).unwrap()
+    }
+}
+
+#[test]
+fn inbox_finds_both_kinds_and_excludes_collection_links() {
+    let mut s = Setup::new();
+    let page = s.feed("page.xml", "publisher");
+    let release = s.feed("release.xml", "music");
+    s.candidate(page, "outside-release", "/outside-release", "artist label");
+    s.candidate(release, "outside-page", "/outside-page", "artist");
+    let result = inbox::view(&s.collection, None, &s.snapshot()).unwrap();
+    assert_eq!(result.to_confirm.len(), 2);
+    assert_eq!(result.to_confirm[0].key.kind, LinkKind::PageListsRelease);
+    assert_eq!(
+        result.to_confirm[0].roles,
+        [PublisherRole::Artist, PublisherRole::Label]
+    );
+    assert_eq!(result.to_confirm[1].key.kind, LinkKind::ReleaseNamesPage);
+    assert!(result.checked_at.is_some());
+    s.candidate(page, &s.guid(release), "/inside", "artist");
+    let result = inbox::view(&s.collection, None, &s.snapshot()).unwrap();
+    assert_eq!(result.to_confirm.len(), 1);
+    assert_eq!(s.server.requests("/inside"), 0);
+}
+
+#[test]
+fn inbox_hides_a_link_missing_from_the_hosted_feed() {
+    let mut s = Setup::new();
+    let page = s.feed("page.xml", "publisher");
+    s.candidate(page, "outside", "/outside", "artist");
+    s.hosted(page, "outside", "/outside", "artist", false);
+    let result = inbox::view(&s.collection, None, &s.snapshot()).unwrap();
+    assert!(result.to_confirm.is_empty());
+    assert_eq!(
+        result.not_shown[0].cause.as_deref(),
+        Some("The feed of Other does not have this link.")
+    );
+}
+
+#[test]
+fn inbox_names_the_page_that_has_the_release_role() {
+    let mut s = Setup::new();
+    let release = s.feed("release.xml", "music");
+    pipeline::edit_draft(&s.collection, release, |feed| {
+        feed.publisher = Some(Publisher {
+            remote_items: vec![Entry::new(RemoteItem {
+                feed_guid: Some("existing".into()),
+                title: Some("Existing Artist".into()),
+                rel: Some("artist".into()),
+                ..RemoteItem::default()
+            })],
+        });
+    })
+    .unwrap();
+    s.candidate(release, "outside", "/outside", "artist");
+    let snapshot = s.snapshot();
+    let result = inbox::view(&s.collection, None, &snapshot).unwrap();
+    assert!(!result.to_confirm[0].can_accept);
+    assert!(
+        result.to_confirm[0]
+            .blocked_by
+            .as_ref()
+            .unwrap()
+            .contains("Existing Artist")
+    );
+    let before = s.collection.draft(release).unwrap();
+    assert!(
+        inbox::accept(
+            &s.collection,
+            None,
+            &snapshot,
+            &s.web,
+            &[Acceptance {
+                key: result.to_confirm[0].key.clone(),
+                roles: vec![PublisherRole::Artist]
+            }]
+        )
+        .is_err()
+    );
+    assert_eq!(s.collection.draft(release).unwrap(), before);
+}
+
+#[test]
+fn inbox_accepts_only_selected_roles_and_preserves_value_blocks() {
+    let mut s = Setup::new();
+    let page = s.feed("page.xml", "publisher");
+    let release = s.feed("release.xml", "music");
+    for id in [page, release] {
+        let mut draft = s.collection.draft(id).unwrap().unwrap();
+        let xml = String::from_utf8(draft.draft_xml).unwrap().replace("</channel>", "<podcast:value type=\"lightning\" method=\"keysend\"><podcast:valueRecipient name=\"Paid\" address=\"abc\" type=\"node\" split=\"100\"/></podcast:value></channel>");
+        draft.draft_xml = xml.into_bytes();
+        s.collection.save_draft(id, &draft).unwrap();
+    }
+    let before = [s.model(page), s.model(release)];
+    s.candidate(page, "outside-release", "/outside-release", "artist label");
+    s.candidate(release, "outside-page", "/outside-page", "artist label");
+    let snapshot = s.snapshot();
+    let result = inbox::view(&s.collection, None, &snapshot).unwrap();
+    let choices = result
+        .to_confirm
+        .iter()
+        .map(|link| Acceptance {
+            key: link.key.clone(),
+            roles: vec![PublisherRole::Label],
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(
+        inbox::accept(&s.collection, None, &snapshot, &s.web, &choices).unwrap(),
+        [page, release]
+    );
+    assert_eq!(s.model(page).remote_items[0].rel.as_deref(), Some("label"));
+    assert_eq!(
+        s.model(release).publisher.unwrap().remote_items[0]
+            .rel
+            .as_deref(),
+        Some("label")
+    );
+    for (index, id) in [page, release].into_iter().enumerate() {
+        assert_eq!(s.model(id).values, before[index].values);
+        assert!(
+            !s.dir
+                .path()
+                .join(if id == page {
+                    "page.xml"
+                } else {
+                    "release.xml"
+                })
+                .exists()
+        );
+    }
+    assert!(
+        inbox::view(&s.collection, None, &snapshot)
+            .unwrap()
+            .to_confirm
+            .is_empty()
+    );
+}
+
+#[test]
+fn inbox_accept_rejects_stale_proof_and_unoffered_roles() {
+    let mut s = Setup::new();
+    let page = s.feed("page.xml", "publisher");
+    s.candidate(page, "outside", "/outside", "artist");
+    let snapshot = s.snapshot();
+    let key = snapshot.links[0].key.clone();
+    let before = s.collection.draft(page).unwrap();
+    assert!(
+        inbox::accept(
+            &s.collection,
+            None,
+            &snapshot,
+            &s.web,
+            &[Acceptance {
+                key: key.clone(),
+                roles: vec![PublisherRole::Label]
+            }]
+        )
+        .is_err()
+    );
+    s.hosted(page, "outside", "/outside", "artist", false);
+    assert!(
+        inbox::accept(
+            &s.collection,
+            None,
+            &snapshot,
+            &s.web,
+            &[Acceptance {
+                key,
+                roles: vec![PublisherRole::Artist]
+            }]
+        )
+        .is_err()
+    );
+    assert_eq!(s.collection.draft(page).unwrap(), before);
+}
+
+#[test]
+fn inbox_hosted_reads_use_the_public_network_guard() {
+    let mut s = Setup::new();
+    let page = s.feed("page.xml", "publisher");
+    s.candidate(page, "outside", "/outside", "artist");
+    let snapshot = inbox::refresh(
+        &s.collection,
+        None,
+        &s.index,
+        &Web::with_policy(&studio_core::net::NetPolicy::public()),
+    )
+    .unwrap();
+    let result = inbox::view(&s.collection, None, &snapshot).unwrap();
+    assert!(result.to_confirm.is_empty());
+    assert!(result.not_shown[0].cause.is_some());
+    assert_eq!(s.server.requests("/outside"), 0);
+}
+
+#[test]
+fn inbox_accept_rolls_back_a_batch_when_a_later_link_fails() {
+    let mut s = Setup::new();
+    let page = s.feed("page.xml", "publisher");
+    let release = s.feed("release.xml", "music");
+    s.candidate(page, "outside-release", "/outside-release", "artist");
+    s.candidate(release, "outside-page", "/outside-page", "label");
+    let snapshot = s.snapshot();
+    let choices = snapshot
+        .links
+        .iter()
+        .map(|link| Acceptance {
+            key: link.key.clone(),
+            roles: link.roles.clone(),
+        })
+        .collect::<Vec<_>>();
+    s.collection.delete_draft(release).unwrap();
+    let before = s.collection.draft(page).unwrap();
+    assert!(inbox::accept(&s.collection, None, &snapshot, &s.web, &choices).is_err());
+    assert_eq!(s.collection.draft(page).unwrap(), before);
+}
+
+#[test]
+fn inbox_accept_can_clear_all_roles_and_hides_an_old_guid() {
+    let mut s = Setup::new();
+    let page = s.feed("page.xml", "publisher");
+    s.candidate(page, "outside", "/outside", "artist label");
+    let snapshot = s.snapshot();
+    let choices = [Acceptance {
+        key: snapshot.links[0].key.clone(),
+        roles: Vec::new(),
+    }];
+    assert_eq!(
+        inbox::accept(&s.collection, None, &snapshot, &s.web, &choices).unwrap(),
+        [page]
+    );
+    assert_eq!(s.model(page).remote_items[0].rel, None);
+    pipeline::edit_draft(&s.collection, page, |feed| {
+        feed.remote_items.clear();
+        feed.podcast_guid = Some("changed-guid".into());
+    })
+    .unwrap();
+    assert!(
+        inbox::view(&s.collection, None, &snapshot)
+            .unwrap()
+            .to_confirm
+            .is_empty()
+    );
+}
+
+#[test]
+fn inbox_reads_all_problem_pages_and_ignores_other_rows() {
+    let mut s = Setup::new();
+    let page = s.feed("page.xml", "publisher");
+    let target = format!("/v1/feed-problems?guid={}", s.guid(page));
+    let valid = s.problem(page, "outside", "/outside", "music_to_publisher");
+    let mut track = valid.clone();
+    track["waiting_link"]["track_guid"] = json!("track-guid");
+    let mut missing_track = valid.clone();
+    missing_track["waiting_link"]
+        .as_object_mut()
+        .unwrap()
+        .remove("track_guid");
+    let mut unknown_kind = valid.clone();
+    unknown_kind["kind"] = json!("future_problem");
+    let mut null_link = valid.clone();
+    null_link["waiting_link"] = json!(null);
+    s.problem_page(
+        &target,
+        &[
+            json!({"kind":"non_web_url","waiting_link":null,"warning":{"text":"Stored warning"}}),
+            unknown_kind,
+            null_link,
+            track,
+            missing_track,
+            s.problem(page, "unknown", "/unknown", "future_direction"),
+            s.problem(page, "wrong", "/wrong", "publisher_to_music"),
+        ],
+        Some("next page&2"),
+    );
+    s.problem_page(&format!("{target}&cursor=next%20page%262"), &[valid], None);
+    s.hosted(page, "outside", "/outside", "label", true);
+    let result = inbox::view(&s.collection, None, &s.snapshot()).unwrap();
+    assert_eq!(result.to_confirm.len(), 1);
+    assert_eq!(result.to_confirm[0].roles, [PublisherRole::Label]);
+    assert_eq!(s.server.requests("/v1/feed-problems"), 2);
+    assert_eq!(s.server.requests("/unknown"), 0);
+    assert_eq!(s.server.requests("/wrong"), 0);
+}
+
+#[test]
+fn inbox_checks_directions_for_pages_albums_and_playlists() {
+    for medium in ["publisher", "music", "musicL", "podcast"] {
+        for direction in [
+            "music_to_publisher",
+            "publisher_to_music",
+            "publisher_to_playlist",
+        ] {
+            let mut s = Setup::new();
+            let id = s.feed("feed.xml", medium);
+            let row = s.problem(id, "outside", "/outside", direction);
+            s.problem_page(
+                &format!("/v1/feed-problems?guid={}", s.guid(id)),
+                &[row],
+                None,
+            );
+            s.hosted(id, "outside", "/outside", "artist", true);
+            let result = inbox::view(&s.collection, None, &s.snapshot()).unwrap();
+            let expected = match medium {
+                "publisher" => direction == "music_to_publisher",
+                "music" | "musicL" => direction != "music_to_publisher",
+                _ => false,
+            };
+            assert_eq!(result.to_confirm.len(), usize::from(expected));
+            assert_eq!(s.server.requests("/outside"), usize::from(expected));
+        }
+    }
+}
+
+#[test]
+fn inbox_unknown_feed_is_empty_and_bad_pagination_is_an_error() {
+    let s = Setup::new();
+    assert!(s.index.waiting_links("unknown").unwrap().is_empty());
+    s.problem_page("/v1/feed-problems?guid=repeat", &[], Some("same"));
+    s.problem_page(
+        "/v1/feed-problems?guid=repeat&cursor=same",
+        &[],
+        Some("same"),
+    );
+    assert!(s.index.waiting_links("repeat").is_err());
+    s.server.set(
+        "/v1/feed-problems?guid=missing-cursor",
+        200,
+        br#"{"data":[],"pagination":{"cursor":null,"has_more":true}}"#.to_vec(),
+    );
+    assert!(s.index.waiting_links("missing-cursor").is_err());
+    s.problem_page("/v1/feed-problems?guid=failed-page", &[], Some("next"));
+    s.server.set(
+        "/v1/feed-problems?guid=failed-page&cursor=next",
+        503,
+        b"Unavailable".to_vec(),
+    );
+    assert!(s.index.waiting_links("failed-page").is_err());
+}
+
+#[test]
+fn inbox_uses_the_written_file_instead_of_an_old_snapshot() {
+    for medium in ["publisher", "music"] {
+        for current_has_link in [false, true] {
+            let mut s = Setup::new();
+            let id = s.feed("feed.xml", medium);
+            s.candidate(id, "outside", "/outside", "artist");
+            let empty = s.collection.draft(id).unwrap().unwrap().draft_xml;
+            s.add_side(id, "outside", "Other");
+            let linked = s.collection.draft(id).unwrap().unwrap().draft_xml;
+            let (current, old) = if current_has_link {
+                (&linked, &empty)
+            } else {
+                (&empty, &linked)
+            };
+            s.collection
+                .add_snapshot(id, &Version::new("old"), old)
+                .unwrap();
+            s.collection.record_feed_write(id, 1, None).unwrap();
+            s.collection.record_written_xml(id, current).unwrap();
+            s.collection.delete_draft(id).unwrap();
+            let snapshot = s.snapshot();
+            let result = inbox::view(&s.collection, None, &snapshot).unwrap();
+            assert_eq!(result.to_confirm.len(), usize::from(!current_has_link));
+            assert_eq!(snapshot.links.len(), 1);
+        }
+    }
+}
+
+#[test]
+fn inbox_checks_release_roles_in_the_written_file() {
+    let mut s = Setup::new();
+    let id = s.feed("release.xml", "music");
+    s.candidate(id, "outside", "/outside", "artist");
+    let old = s.collection.draft(id).unwrap().unwrap().draft_xml;
+    s.collection
+        .add_snapshot(id, &Version::new("old"), &old)
+        .unwrap();
+    s.add_side(id, "existing", "Written Artist");
+    let current = s.collection.draft(id).unwrap().unwrap().draft_xml;
+    s.collection.record_feed_write(id, 1, None).unwrap();
+    s.collection.record_written_xml(id, &current).unwrap();
+    s.collection.delete_draft(id).unwrap();
+    let result = inbox::view(&s.collection, None, &s.snapshot()).unwrap();
+    assert_eq!(result.to_confirm.len(), 1);
+    assert!(!result.to_confirm[0].can_accept);
+    assert!(
+        result.to_confirm[0]
+            .blocked_by
+            .as_ref()
+            .unwrap()
+            .contains("Written Artist")
+    );
+}
+
+#[test]
+fn inbox_uses_the_hosted_copy_of_an_imported_feed() {
+    for medium in ["publisher", "music"] {
+        let mut s = Setup::new();
+        let id = s.feed("feed.xml", medium);
+        s.candidate(id, "outside", "/outside", "artist");
+        let library = Library::open(s.dir.path().join("library")).unwrap();
+        let folder = library.create_folder("", "imported").unwrap();
+        s.collection.set_feed_folder(id, &folder).unwrap();
+        s.add_side(
+            id,
+            if medium == "publisher" {
+                "outside"
+            } else {
+                "existing"
+            },
+            "Hosted Artist",
+        );
+        let bytes = s.collection.draft(id).unwrap().unwrap().draft_xml;
+        library.write_feed_xml(&folder, "feed.xml", &bytes).unwrap();
+        s.collection.delete_draft(id).unwrap();
+        assert!(s.collection.written_xml(id).unwrap().is_none());
+        assert_eq!(s.collection.snapshots(id).unwrap().len(), 0);
+        let snapshot = inbox::refresh(&s.collection, Some(&library), &s.index, &s.web).unwrap();
+        let result = inbox::view(&s.collection, Some(&library), &snapshot).unwrap();
+        if medium == "publisher" {
+            assert!(result.to_confirm.is_empty());
+        } else {
+            assert_eq!(result.to_confirm.len(), 1);
+            assert!(!result.to_confirm[0].can_accept);
+            assert!(
+                result.to_confirm[0]
+                    .blocked_by
+                    .as_ref()
+                    .unwrap()
+                    .contains("Hosted Artist")
+            );
+        }
+    }
+}
+
+#[test]
+fn inbox_accept_keeps_track_references_separate_from_feed_links() {
+    for keep_track in [true, false] {
+        let mut s = Setup::new();
+        let page = s.feed("page.xml", "publisher");
+        s.candidate(page, "outside", "/outside", "artist label");
+        let track = RemoteItem {
+            feed_guid: Some("outside".into()),
+            item_guid: Some("track-guid".into()),
+            rel: Some("artist".into()),
+            title: Some("Track title".into()),
+            medium: Some("music".into()),
+            ..RemoteItem::default()
+        };
+        pipeline::edit_draft(&s.collection, page, |feed| {
+            feed.remote_items.push(Entry::new(track.clone()));
+        })
+        .unwrap();
+        let mut draft = s.collection.draft(page).unwrap().unwrap();
+        draft.base_xml = draft.draft_xml.clone();
+        s.collection.save_draft(page, &draft).unwrap();
+        if !keep_track {
+            pipeline::edit_draft(&s.collection, page, |feed| feed.remote_items.clear()).unwrap();
+        }
+        let snapshot = s.snapshot();
+        assert_eq!(
+            inbox::accept(
+                &s.collection,
+                None,
+                &snapshot,
+                &s.web,
+                &[Acceptance {
+                    key: snapshot.links[0].key.clone(),
+                    roles: vec![PublisherRole::Label]
+                }]
+            )
+            .unwrap(),
+            [page]
+        );
+        let model = s.model(page);
+        let tracks = model
+            .remote_items
+            .iter()
+            .filter(|item| item.item_guid.is_some())
+            .collect::<Vec<_>>();
+        assert_eq!(tracks.len(), usize::from(keep_track));
+        if keep_track {
+            assert_eq!(tracks[0].value, track);
+        }
+        let links = model
+            .remote_items
+            .iter()
+            .filter(|item| item.item_guid.is_none())
+            .collect::<Vec<_>>();
+        assert_eq!(links.len(), 1);
+        assert_eq!(links[0].feed_guid.as_deref(), Some("outside"));
+        assert_eq!(links[0].rel.as_deref(), Some("label"));
+        assert!(
+            inbox::view(&s.collection, None, &snapshot)
+                .unwrap()
+                .to_confirm
+                .is_empty()
+        );
+    }
+}

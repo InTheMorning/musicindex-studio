@@ -818,6 +818,8 @@ pub struct Workspace {
     pub(crate) time_keeper: Arc<Mutex<TimeKeeper>>,
     pub(crate) server_time: ServerTimeSource,
     pub(crate) index: MusicIndex,
+    pub(crate) inbox: studio_core::inbox::Snapshot,
+    pub(crate) inbox_error: Option<String>,
     /// The relays that give the relay list and the server list of a key
     /// (ADR 0048 item 3). A test sets the address of a test relay.
     pub(crate) lookup_relays: Vec<String>,
@@ -1021,6 +1023,8 @@ impl Workspace {
             link_reader: default_link_reader(),
             file_reader: default_file_reader(),
             check_facts: HashMap::new(),
+            inbox: studio_core::inbox::Snapshot::default(),
+            inbox_error: None,
             time_keeper: Arc::new(Mutex::new(TimeKeeper::new())),
             server_time: default_server_time(),
             index: MusicIndex::new(Web::with_policy(&NetPolicy::Open), DEFAULT_API),

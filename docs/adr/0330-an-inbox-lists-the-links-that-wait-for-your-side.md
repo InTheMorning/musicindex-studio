@@ -10,7 +10,8 @@
 - Changes: [ADR 0332](0332-people.md) item 36 (the sequence of the bottom group).
 - Uses: [ADR 0327](0327-publisher-feeds-announcements-and-show-grants.md) items 6, 7 and 55 for the two sides of a link and the same `rel` on each side. [ADR 0321](0321-catalog-and-overview.md) items 7, 22 and 23 for the roles of a link. [ADR 0257](0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md) for one page of each role. [ADR 0251](0251-review-writes-the-two-sides-of-a-changed-link.md) for a link inside the collection.
 - Uses: [ADR 0288](0288-studio-takes-each-change-from-outside-at-the-start.md) for the start step. [ADR 0057](0057-the-private-network-guard-of-the-server.md) for each read on a server. [ADR 0329](0329-each-page-fits-the-window-and-a-candidate-needs-a-page-walk.md) item 1 for the page list. [ADR 0332](0332-people.md) items 19 and 70 for no link without the user and no calculation in the UI.
-- Uses: Stophammer ADR 0049 §4 for the fields `music_names_publisher`, `publisher_lists_music` and `two_way_validated` of `GET /v1/feeds/{guid}?include=publisher`.
+- Uses: Stophammer ADR 0129 for the `waiting_link` rows of `GET /v1/feed-problems`.
+- Corrected: 2026-12-12 by the main agent session, before the build. The accepted text read the waiting links from `GET /v1/feeds/{guid}?include=publisher`. That read gives only the links that the feed itself declares (Stophammer `src/query.rs`, `publisher_row_target`), so it cannot give a waiting link. Item 1, the context and the first consequence now name `GET /v1/feed-problems` of Stophammer ADR 0129. The two kinds of item 1 and each other item stay the same.
 - Bar: crosses modules (the shell, the core links and the Music Index client), and it depends on a suite decision. Without this record, an agent can put the row in a different place, or let Accept write with no review.
 - Changed by: [ADR 0333](0333-studio-shows-the-four-link-states-of-musicindex-adr-0143.md), on 2026-12-12. Item 8: the summary line of a row gives the role word and "· claim", for example "Label · claim".
 
@@ -20,7 +21,7 @@ A link between a release and an artist, label or publisher page has two sides. T
 
 On 2026-12-12 the operator asked for an inbox of requests to confirm a link. Each request has an Accept for the second side. The mockups 7 and 8 show the row, the page, the sheet "Accept the Link" and a sheet that sends a request.
 
-Music Index already calculates the two sides of each publisher link. A read of `GET /v1/feeds/{guid}?include=publisher` gives one row for each link, with `music_names_publisher`, `publisher_lists_music` and `two_way_validated` (Stophammer ADR 0049 §4). Studio does not read these fields today. Thus Studio can find a link that waits for its side with no message and no new route.
+Music Index calculates the two sides of each publisher link. A read of `GET /v1/feed-problems?guid={guid}` gives one `waiting_link` row for each link that a different feed declares and that this feed does not declare (Stophammer ADR 0129). The `direction` of the row tells which side this feed must write. Thus Studio can find a link that waits for its side with no message.
 
 A request that a person sends needs a request form and a transport that each tool of the suite can read. That is a suite decision. This ADR does not make it. The person links of the draft "People In RSS" (musicindex-research `abe175e`) need namespace discussion #800, which has no pull request. This ADR does not include them.
 
@@ -34,8 +35,9 @@ Terms:
 ### The Waiting Links
 
 1. The core finds the waiting links of two kinds from Music Index:
-    - A release outside the collection names a page of the collection. The read of the page gives a row with `music_names_publisher` true and `publisher_lists_music` false.
-    - A page outside the collection lists a release of the collection. The read of the release gives a row with `publisher_lists_music` true and `music_names_publisher` false.
+    - A release outside the collection names a page of the collection. The read of the page gives a `waiting_link` row with the direction `music_to_publisher`.
+    - A page outside the collection lists a release of the collection. The read of the release gives a `waiting_link` row with the direction `publisher_to_music` or `publisher_to_playlist`.
+    - The core ignores a row with a `track_guid`, a `kind` or a `direction` that it does not know.
 2. A link between two feeds of the collection is not a waiting link. Review writes its two sides (ADR 0251).
 3. Before the core gives a waiting link, it reads the hosted file of the other feed and finds the side of that link in it. A link that the file does not have is not shown, because the index can be old. The proof of a link is the public feed, not the index.
 4. The core reads the index and the files at the start step (ADR 0288) and when the user selects **Refresh** on the Inbox page. Each read on a server follows ADR 0057. Studio makes no request to a Nostr relay for the Inbox.
@@ -85,7 +87,7 @@ Visual:
 
 ## Consequences
 
-- At each start, Studio makes one index read for each page and each release of the collection, and one read for each hosted file of a waiting link. Inference: for a collection of 40 feeds, this is 40 index reads. The read of the largest publisher feed on 2026-09-26 took about 160 ms more with `include=publisher` (Stophammer `docs/API.md`).
+- At each start, Studio makes one index read for each page and each release of the collection, and one read for each hosted file of a waiting link. Inference: for a collection of 40 feeds, this is 40 index reads. The node does not fetch a feed for this route (Stophammer `docs/API.md`).
 - A link that another tool writes becomes visible to the user before the user writes the other side.
 - The Inbox works with Music Index only. A user with no network sees an empty Inbox and the time of the last read.
 

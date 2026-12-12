@@ -14,6 +14,7 @@ mod error;
 mod feed_check;
 mod feed_retire;
 mod import;
+mod inbox;
 mod media;
 mod people;
 mod routes;
@@ -413,6 +414,11 @@ fn workspace_router_with_shared(workspace: Workspace) -> (Router, WorkspaceHandl
             "/musicindex/feeds/{guid}/tracks/{track}/recipients",
             get(routes::index_track_recipients),
         )
+        .route("/inbox", get(inbox::get))
+        .route("/inbox/refresh", post(inbox::refresh))
+        .route("/inbox/decline", post(inbox::decline))
+        .route("/inbox/show-again", post(inbox::show_again))
+        .route("/inbox/accept", post(inbox::accept))
         .route("/feeds/import", post(routes::import_feeds))
         .route("/import/msp", post(routes::import_msp))
         .route("/feeds", get(routes::list_feeds).post(routes::add_feed))

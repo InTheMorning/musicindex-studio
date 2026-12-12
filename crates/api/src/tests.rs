@@ -24867,3 +24867,188 @@ async fn podcast_live_shows_require_a_writable_connector_and_a_supported_medium(
         }
     }
 }
+
+/// The index and hosted feed fixtures for an incoming label link.
+fn inbox_servers() -> (
+    studio_core::testing::TestServer,
+    studio_core::testing::TestServer,
+) {
+    let (index, _) = musicindex_lookup_server();
+    let hosted = web_feeds();
+    hosted.set("/inbox-page", 200, br#"<rss xmlns:podcast="https://podcastindex.org/namespace/1.0"><channel><title>Outside Label</title><podcast:guid>outside-label</podcast:guid><podcast:medium>publisher</podcast:medium><podcast:remoteItem feedGuid="g-1" rel="label"/></channel></rss>"#.to_vec());
+    index.set(
+        "/v1/feed-problems?guid=g-1",
+        200,
+        serde_json::to_vec(&json!({
+            "data":[{
+                "kind":"waiting_link", "feed_guid":"g-1", "feed_url":null,
+                "feed_title":"Album", "seen_at":1,
+                "waiting_link":{
+                    "direction":"publisher_to_music", "feed_guid":"outside-label",
+                    "feed_url":hosted.url("/inbox-page"), "feed_title":"Outside Label",
+                    "feed_medium":"publisher", "track_guid":null, "rel":"label"
+                },
+                "warning":null, "source_answer":null
+            }],
+            "pagination":{"cursor":null,"has_more":false}, "meta":{"api_version":"v1"}
+        }))
+        .unwrap(),
+    );
+    (index, hosted)
+}
+
+async fn inbox_setup(app: &App) -> i64 {
+    let id = set_up(app).await;
+    let (status, result) = call(app, "POST", &format!("/api/v1/feeds/{id}/refresh"), None).await;
+    assert_eq!(status, StatusCode::OK, "{result}");
+    id
+}
+
+#[tokio::test]
+async fn inbox_decline_and_show_again_change_no_draft() {
+    let (index, _hosted) = inbox_servers();
+    let app = app_with_index(&index.url(""));
+    let id = inbox_setup(&app).await;
+    let db = rusqlite::Connection::open(app.data.path().join("collection.sqlite")).unwrap();
+    let drafts = || {
+        db.query_row("SELECT count(*) FROM drafts", [], |row| {
+            row.get::<_, i64>(0)
+        })
+        .unwrap()
+    };
+    let before = drafts();
+    let (status, result) = call(&app, "POST", "/api/v1/inbox/refresh", None).await;
+    assert_eq!(status, StatusCode::OK, "{result}");
+    assert_eq!(result["to_confirm"].as_array().unwrap().len(), 1);
+    assert_eq!(result["to_confirm"][0]["release"]["id"], id);
+    assert_eq!(result["to_confirm"][0]["state"], "claim");
+    let key = result["to_confirm"][0]["key"].clone();
+    let (status, declined) = call(&app, "POST", "/api/v1/inbox/decline", Some(key.clone())).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(declined["to_confirm"], json!([]));
+    assert_eq!(declined["not_shown"][0]["cause"], "Declined");
+    let (status, shown) = call(&app, "POST", "/api/v1/inbox/show-again", Some(key)).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(shown["to_confirm"].as_array().unwrap().len(), 1);
+    assert_eq!(shown["not_shown"], json!([]));
+    assert_eq!(drafts(), before);
+}
+
+#[tokio::test]
+async fn inbox_keeps_the_last_read_after_an_index_error() {
+    let (index, hosted) = inbox_servers();
+    let app = app_with_index(&index.url(""));
+    inbox_setup(&app).await;
+    let (_, first) = call(&app, "POST", "/api/v1/inbox/refresh", None).await;
+    index.set("/v1/feed-problems?guid=g-1", 503, b"Unavailable".to_vec());
+    let (status, failed) = call(&app, "POST", "/api/v1/inbox/refresh", None).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(failed["to_confirm"], first["to_confirm"]);
+    assert_eq!(failed["checked_at"], first["checked_at"]);
+    assert!(failed["error"].as_str().is_some());
+    let count = index.requests("/v1/feed-problems");
+    let hosted_count = hosted.requests("/inbox-page");
+    let (_, cached) = call(&app, "GET", "/api/v1/inbox", None).await;
+    assert_eq!(cached, failed);
+    assert_eq!(index.requests("/v1/feed-problems"), count);
+    assert_eq!(hosted.requests("/inbox-page"), hosted_count);
+}
+
+#[tokio::test]
+async fn inbox_accept_changes_only_the_collection_draft() {
+    let (index, hosted) = inbox_servers();
+    let app = app_with_index(&index.url(""));
+    let id = inbox_setup(&app).await;
+    let bytes = std::fs::read(app.feeds.path().join("album.xml")).unwrap();
+    let (_, result) = call(&app, "POST", "/api/v1/inbox/refresh", None).await;
+    let (status, accepted) = call(
+        &app,
+        "POST",
+        "/api/v1/inbox/accept",
+        Some(json!({
+            "links":[{"key":result["to_confirm"][0]["key"],"roles":["label"]}]
+        })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{accepted}");
+    assert_eq!(accepted["feed_ids"], json!([id]));
+    let model = draft_model(&app, id).await;
+    assert!(
+        model["publisher"]["remote_items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|item| item["feed_guid"] == "outside-label" && item["rel"] == "label")
+    );
+    assert_eq!(
+        std::fs::read(app.feeds.path().join("album.xml")).unwrap(),
+        bytes
+    );
+    assert!(hosted.requests("/inbox-page") >= 2);
+    let (_, remaining) = call(&app, "GET", "/api/v1/inbox", None).await;
+    assert_eq!(remaining["to_confirm"], json!([]));
+}
+
+#[tokio::test]
+async fn inbox_routes_require_the_collection_access_token() {
+    let app = app();
+    for (method, path, body) in [
+        ("GET", "/api/v1/inbox", None),
+        ("POST", "/api/v1/inbox/refresh", None),
+        ("POST", "/api/v1/inbox/decline", Some(json!({}))),
+        ("POST", "/api/v1/inbox/show-again", Some(json!({}))),
+        ("POST", "/api/v1/inbox/accept", Some(json!({"links":[]}))),
+    ] {
+        let mut req = request(method, path, body);
+        req.headers_mut().remove(header::AUTHORIZATION);
+        let (status, _, _) = send(&app, req).await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED, "{path}");
+    }
+}
+
+#[tokio::test]
+async fn inbox_accept_starts_a_draft_when_the_feed_has_none() {
+    let (index, _hosted) = inbox_servers();
+    let app = app_with_index(&index.url(""));
+    let id = inbox_setup(&app).await;
+    let db = rusqlite::Connection::open(app.data.path().join("collection.sqlite")).unwrap();
+    db.execute("DELETE FROM drafts WHERE feed_id = ?1", [id])
+        .unwrap();
+    let drafts = || {
+        db.query_row(
+            "SELECT count(*) FROM drafts WHERE feed_id = ?1",
+            [id],
+            |row| row.get::<_, i64>(0),
+        )
+        .unwrap()
+    };
+    let bytes = std::fs::read(app.feeds.path().join("album.xml")).unwrap();
+    let (status, result) = call(&app, "POST", "/api/v1/inbox/refresh", None).await;
+    assert_eq!(status, StatusCode::OK, "{result}");
+    assert_eq!(result["to_confirm"].as_array().unwrap().len(), 1);
+    assert_eq!(drafts(), 0);
+    let (status, accepted) = call(
+        &app,
+        "POST",
+        "/api/v1/inbox/accept",
+        Some(json!({
+            "links":[{"key":result["to_confirm"][0]["key"],"roles":["label"]}]
+        })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{accepted}");
+    assert_eq!(accepted["feed_ids"], json!([id]));
+    assert_eq!(drafts(), 1);
+    let model = draft_model(&app, id).await;
+    assert!(
+        model["publisher"]["remote_items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|item| item["feed_guid"] == "outside-label" && item["rel"] == "label")
+    );
+    assert_eq!(
+        std::fs::read(app.feeds.path().join("album.xml")).unwrap(),
+        bytes
+    );
+}

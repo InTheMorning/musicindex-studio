@@ -1,0 +1,134 @@
+//! Collection routes for the Inbox (ADR 0330).
+
+use axum::{Json, extract::State, http::StatusCode};
+use serde::Deserialize;
+use serde_json::json;
+use studio_core::{
+    collection::PublisherRole,
+    inbox::{self, InboxError, LinkKey},
+};
+
+use crate::error::ApiError;
+use crate::routes::{ApiResult, Shared, blocking, ensure_writable_draft, to_json};
+use crate::workspace::Workspace;
+
+impl From<InboxError> for ApiError {
+    fn from(error: InboxError) -> Self {
+        match error {
+            InboxError::Collection(e) => e.into(),
+            InboxError::Publisher(e) => e.into(),
+            InboxError::Index(e) => e.into(),
+            InboxError::Invalid(message) => {
+                Self::new(StatusCode::UNPROCESSABLE_ENTITY, "invalid_link", message)
+            }
+        }
+    }
+}
+
+fn response(w: &Workspace) -> ApiResult {
+    let library = w.library().ok();
+    let mut result = inbox::view(&w.collection, library.as_ref(), &w.inbox)?;
+    result.error.clone_from(&w.inbox_error);
+    to_json(result)
+}
+
+pub(crate) async fn get(State(shared): State<Shared>) -> ApiResult {
+    blocking(shared, |w| response(w)).await
+}
+
+pub(crate) async fn refresh(State(shared): State<Shared>) -> ApiResult {
+    blocking(shared, |w| {
+        let library = w.library().ok();
+        match inbox::refresh(&w.collection, library.as_ref(), &w.index, &w.web) {
+            Ok(snapshot) => {
+                w.inbox = snapshot;
+                w.inbox_error = None;
+            }
+            Err(InboxError::Index(error)) => w.inbox_error = Some(error.to_string()),
+            Err(error) => return Err(error.into()),
+        }
+        response(w)
+    })
+    .await
+}
+
+pub(crate) async fn decline(State(shared): State<Shared>, Json(key): Json<LinkKey>) -> ApiResult {
+    set_declined(shared, key, true).await
+}
+
+pub(crate) async fn show_again(
+    State(shared): State<Shared>,
+    Json(key): Json<LinkKey>,
+) -> ApiResult {
+    set_declined(shared, key, false).await
+}
+
+async fn set_declined(shared: Shared, key: LinkKey, declined: bool) -> ApiResult {
+    blocking(shared, move |w| {
+        inbox::decline(&w.collection, &key, declined)?;
+        response(w)
+    })
+    .await
+}
+
+#[derive(Deserialize)]
+pub(crate) struct AcceptBody {
+    links: Vec<AcceptedLink>,
+}
+
+#[derive(Deserialize)]
+struct AcceptedLink {
+    key: LinkKey,
+    roles: Vec<String>,
+}
+
+pub(crate) async fn accept(
+    State(shared): State<Shared>,
+    Json(body): Json<AcceptBody>,
+) -> ApiResult {
+    blocking(shared, move |w| {
+        let accepted = body
+            .links
+            .into_iter()
+            .map(|link| {
+                let roles = link
+                    .roles
+                    .iter()
+                    .map(|role| PublisherRole::parse(role))
+                    .collect::<Option<Vec<_>>>()
+                    .ok_or_else(|| {
+                        ApiError::new(
+                            StatusCode::UNPROCESSABLE_ENTITY,
+                            "invalid_link",
+                            "The link has an unknown role.",
+                        )
+                    })?;
+                Ok(inbox::Acceptance {
+                    key: link.key,
+                    roles,
+                })
+            })
+            .collect::<Result<Vec<_>, ApiError>>()?;
+        let library = w.library().ok();
+        let current = inbox::view(&w.collection, library.as_ref(), &w.inbox)?;
+        for choice in &accepted {
+            let link = current
+                .to_confirm
+                .iter()
+                .find(|link| link.key == choice.key && link.can_accept)
+                .ok_or_else(|| {
+                    ApiError::new(
+                        StatusCode::UNPROCESSABLE_ENTITY,
+                        "invalid_link",
+                        "This link cannot be accepted. Refresh the Inbox.",
+                    )
+                })?;
+            ensure_writable_draft(w, link.feed_id())?;
+        }
+        let changed = inbox::accept(&w.collection, library.as_ref(), &w.inbox, &w.web, &accepted)?;
+        Ok(Json(
+            json!({ "feed_ids": changed.iter().map(|id| id.0).collect::<Vec<_>>() }),
+        ))
+    })
+    .await
+}

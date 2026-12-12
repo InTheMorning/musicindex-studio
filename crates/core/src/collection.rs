@@ -861,6 +861,14 @@ SELECT w.id, w.grant_id, g.item_guid, w.app_name, w.change, w.written_at, w.caus
 FROM old_grant_writes w JOIN show_grants g ON g.id = w.grant_id;
 DROP TABLE old_grant_writes;
 ",
+    r"
+CREATE TABLE declined_links (
+    page_guid TEXT NOT NULL,
+    release_guid TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    PRIMARY KEY (page_guid, release_guid, kind)
+);
+",
 ];
 
 /// `root` as a relative path under `data_dir`, when it is a folder inside
@@ -1949,6 +1957,46 @@ impl Collection {
             params![address, checked_at],
         )?;
         Ok(())
+    }
+
+    /// Record or remove a declined link without changing a feed.
+    ///
+    /// # Errors
+    ///
+    /// Gives a [`CollectionError`] when SQLite fails.
+    pub fn set_link_declined(
+        &self,
+        page: &str,
+        release: &str,
+        kind: &str,
+        declined: bool,
+    ) -> Result<(), CollectionError> {
+        if declined {
+            self.db.execute(
+                "INSERT OR IGNORE INTO declined_links VALUES (?1, ?2, ?3)",
+                params![page, release, kind],
+            )?;
+        } else {
+            self.db.execute(
+                "DELETE FROM declined_links WHERE page_guid=?1 AND release_guid=?2 AND kind=?3",
+                params![page, release, kind],
+            )?;
+        }
+        Ok(())
+    }
+
+    /// Give the declined state of one link.
+    ///
+    /// # Errors
+    ///
+    /// Gives a [`CollectionError`] when SQLite fails.
+    pub fn link_declined(
+        &self,
+        page: &str,
+        release: &str,
+        kind: &str,
+    ) -> Result<bool, CollectionError> {
+        Ok(self.db.query_row("SELECT EXISTS(SELECT 1 FROM declined_links WHERE page_guid=?1 AND release_guid=?2 AND kind=?3)", params![page, release, kind], |row| row.get(0))?)
     }
 
     /// A setting value, or `None` when it is not set (ADR 0036 item 1).
@@ -5986,6 +6034,7 @@ mod tests {
              DROP TABLE manual_host_files;
              DROP TABLE manual_upload_sessions;
              DROP TABLE manual_feed_addresses;
+             DROP TABLE declined_links;
              PRAGMA user_version = 56;",
             )
             .unwrap();
@@ -6047,7 +6096,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("collection.sqlite");
         let collection = Collection::open(&path).unwrap();
-        assert_eq!(SCHEMA_VERSION, 65);
+        assert_eq!(SCHEMA_VERSION, 66);
         assert_eq!(collection.schema_version().unwrap(), SCHEMA_VERSION);
         collection
             .add_connector("local", "Home", "{}", None)
@@ -6113,6 +6162,7 @@ mod tests {
              DROP TABLE manual_host_files;
              DROP TABLE manual_upload_sessions;
              DROP TABLE manual_feed_addresses;
+             DROP TABLE declined_links;
              PRAGMA user_version = 52;",
             )
             .unwrap();
@@ -8398,5 +8448,48 @@ mod tests {
             INSERT INTO grant_writes SELECT id,grant_id,app_name,change,written_at,cause FROM new_grant_writes WHERE grant_id IS NOT NULL;
             DROP TABLE new_grant_writes;
             DROP TABLE feed_grants;").unwrap();
+    }
+    #[test]
+    fn inbox_migration_adds_declined_links_and_keeps_them_after_reopen() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("collection.sqlite");
+        let db = Connection::open(&path).unwrap();
+        let previous = migration_index("CREATE TABLE declined_links");
+        for migration in &MIGRATIONS[..previous] {
+            db.execute_batch(migration).unwrap();
+        }
+        db.pragma_update(None, "user_version", i64::try_from(previous).unwrap())
+            .unwrap();
+        drop(db);
+        let collection = Collection::open(&path).unwrap();
+        assert_eq!(collection.schema_version().unwrap(), SCHEMA_VERSION);
+        collection
+            .set_link_declined("page", "release", "page_lists_release", true)
+            .unwrap();
+        assert!(
+            collection
+                .link_declined("page", "release", "page_lists_release")
+                .unwrap()
+        );
+        assert!(
+            !collection
+                .link_declined("page", "release", "release_names_page")
+                .unwrap()
+        );
+        drop(collection);
+        let collection = Collection::open(&path).unwrap();
+        assert!(
+            collection
+                .link_declined("page", "release", "page_lists_release")
+                .unwrap()
+        );
+        collection
+            .set_link_declined("page", "release", "page_lists_release", false)
+            .unwrap();
+        assert!(
+            !collection
+                .link_declined("page", "release", "page_lists_release")
+                .unwrap()
+        );
     }
 }

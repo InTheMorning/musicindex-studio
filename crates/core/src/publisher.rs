@@ -429,6 +429,27 @@ pub fn link(
     Ok(())
 }
 
+/// A collection feed or a verified public feed for a page link.
+#[derive(Debug, Clone)]
+pub enum PageRelease {
+    /// A release of the collection.
+    Collection(FeedId),
+    /// A release verified in its public feed.
+    Remote(RemoteItem),
+}
+
+impl From<FeedId> for PageRelease {
+    fn from(id: FeedId) -> Self {
+        Self::Collection(id)
+    }
+}
+
+impl From<RemoteItem> for PageRelease {
+    fn from(item: RemoteItem) -> Self {
+        Self::Remote(item)
+    }
+}
+
 /// Add a release to a publisher page without changing the release draft.
 ///
 /// # Errors
@@ -437,21 +458,41 @@ pub fn link(
 pub fn list_on_page(
     collection: &Collection,
     publisher: FeedId,
-    release: FeedId,
+    release: impl Into<PageRelease>,
     link_roles: Option<&[PublisherRole]>,
 ) -> Result<(), PublisherError> {
     let publisher_row = check_publisher(collection, publisher)?;
-    let release_row = check_release(collection, release)?;
+    let (release_medium, release_party) = match release.into() {
+        PageRelease::Collection(id) => {
+            let row = check_release(collection, id)?;
+            (row.medium.clone(), party(collection, &row)?)
+        }
+        PageRelease::Remote(item) => {
+            if !is_release(item.medium.as_deref()) {
+                return Err(PublisherError::new(
+                    PublisherErrorKind::NotRelease,
+                    "The other feed is not a release.",
+                ));
+            }
+            (
+                item.medium,
+                Party {
+                    guid: item.feed_guid,
+                    url: item.feed_url,
+                    title: item.title,
+                },
+            )
+        }
+    };
     check_connector(&publisher_row)?;
     let publisher_party = party(collection, &publisher_row)?;
-    let release_party = party(collection, &release_row)?;
     check_named(&publisher_party, "publisher")?;
     check_named(&release_party, "release")?;
     let feed_roles = roles(collection, publisher)?;
     let selected = selected_link_roles(link_roles, &feed_roles)?;
     let rel = rel_of(&selected);
     let link = RemoteItem {
-        medium: release_row.medium,
+        medium: release_medium,
         feed_guid: release_party.guid.clone(),
         feed_url: release_party.url.clone(),
         title: release_party.title.clone(),
@@ -471,6 +512,68 @@ pub fn list_on_page(
         );
     })?;
     Ok(())
+}
+
+/// Add only the page side to a release draft.
+///
+/// # Errors
+///
+/// Gives a [`PublisherError`] for a role conflict, invalid identity, or draft error.
+pub fn name_on_release(
+    collection: &Collection,
+    release: FeedId,
+    page: &RemoteItem,
+    requested: &[PublisherRole],
+) -> Result<(), PublisherError> {
+    let row = check_release(collection, release)?;
+    check_connector(&row)?;
+    let target = Party {
+        guid: page.feed_guid.clone(),
+        url: page.feed_url.clone(),
+        title: page.title.clone(),
+    };
+    check_named(&target, "page")?;
+    let (feed, _) = pipeline::draft_model(collection, release)?;
+    if let Some(message) = remote_role_conflict(collection, &feed, page, requested)? {
+        return Err(PublisherError::new(PublisherErrorKind::RoleTaken, message));
+    }
+    let base = pipeline::draft_base_model(collection, release)?;
+    let mut link = page.clone();
+    link.medium = Some("publisher".into());
+    link.rel = nonempty_rel(rel_of(requested));
+    pipeline::edit_draft(collection, release, |feed| {
+        let links = feed.publisher.get_or_insert_with(Publisher::default);
+        upsert(
+            &mut links.remote_items,
+            base.as_ref()
+                .and_then(|base| base.publisher.as_ref())
+                .map_or(&[], |base| &base.remote_items),
+            &target,
+            link,
+            NewLink::Last,
+        );
+        sort_publisher_links(links);
+    })?;
+    Ok(())
+}
+
+/// Name an existing page that prevents a remote link.
+///
+/// # Errors
+///
+/// Gives a [`PublisherError`] when the collection cannot be read.
+pub fn remote_role_conflict(
+    collection: &Collection,
+    feed: &Feed,
+    page: &RemoteItem,
+    requested: &[PublisherRole],
+) -> Result<Option<String>, PublisherError> {
+    let target = Party {
+        guid: page.feed_guid.clone(),
+        url: page.feed_url.clone(),
+        title: page.title.clone(),
+    };
+    role_conflict(collection, feed, Some(&target), requested)
 }
 
 fn selected_link_roles(
@@ -673,9 +776,21 @@ pub fn check_role_available(
         Some(id) => Some(party(collection, &collection.feed(id)?)?),
         None => None,
     };
-    let (release_feed, _) = pipeline::draft_model(collection, release)?;
-    let Some(links) = release_feed.publisher else {
-        return Ok(());
+    let (feed, _) = pipeline::draft_model(collection, release)?;
+    if let Some(message) = role_conflict(collection, &feed, publisher_party.as_ref(), requested)? {
+        return Err(PublisherError::new(PublisherErrorKind::RoleTaken, message));
+    }
+    Ok(())
+}
+
+fn role_conflict(
+    collection: &Collection,
+    release_feed: &Feed,
+    publisher_party: Option<&Party>,
+    requested: &[PublisherRole],
+) -> Result<Option<String>, PublisherError> {
+    let Some(links) = &release_feed.publisher else {
+        return Ok(None);
     };
     for (role, role_name) in [
         (PublisherRole::Artist, "artist"),
@@ -687,22 +802,17 @@ pub fn check_role_available(
         }
         let taken = links.remote_items.iter().find(|item| {
             roles_from_rel(item.value.rel.as_deref().unwrap_or_default()).contains(&role)
-                && publisher_party
-                    .as_ref()
-                    .is_none_or(|own| !names(&item.value, own))
+                && publisher_party.is_none_or(|own| !names(&item.value, own))
         });
         if let Some(item) = taken {
             let page = page_title(collection, &item.value)?;
             let release_title = release_feed.title.as_deref().unwrap_or("This release");
-            return Err(PublisherError::new(
-                PublisherErrorKind::RoleTaken,
-                format!(
-                    "{release_title} already has the {role_name} page {page}. Change it in the fields of the release."
-                ),
-            ));
+            return Ok(Some(format!(
+                "{release_title} already has the {role_name} page {page}. Change it in the fields of the release."
+            )));
         }
     }
-    Ok(())
+    Ok(None)
 }
 
 /// The name of the page that a link item names: the title of the item, or
@@ -1428,12 +1538,18 @@ fn upsert(
     link: RemoteItem,
     place: NewLink,
 ) {
-    if let Some(entry) = items.iter_mut().find(|entry| names(&entry.value, feed)) {
+    if let Some(entry) = items
+        .iter_mut()
+        .find(|entry| entry.item_guid.is_none() && names(&entry.value, feed))
+    {
         update_link(&mut entry.value, &link);
         return;
     }
 
-    let Some(base_index) = base.iter().position(|entry| names(&entry.value, feed)) else {
+    let Some(base_index) = base
+        .iter()
+        .position(|entry| entry.item_guid.is_none() && names(&entry.value, feed))
+    else {
         let at = match place {
             NewLink::Last => items.len(),
             NewLink::BeforeReleases => items

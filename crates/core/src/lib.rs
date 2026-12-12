@@ -29,6 +29,7 @@ pub mod folder_scan;
 pub mod grant;
 pub mod grant_vault;
 pub mod guid;
+pub mod inbox;
 pub mod inventory;
 pub mod keysend;
 pub mod library;

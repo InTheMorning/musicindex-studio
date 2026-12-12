@@ -12,6 +12,7 @@
 - Uses: [ADR 0288](0288-studio-takes-each-change-from-outside-at-the-start.md) for the start step. [ADR 0057](0057-the-private-network-guard-of-the-server.md) for each read on a server. [ADR 0329](0329-each-page-fits-the-window-and-a-candidate-needs-a-page-walk.md) item 1 for the page list. [ADR 0332](0332-people.md) items 19 and 70 for no link without the user and no calculation in the UI.
 - Uses: Stophammer ADR 0049 §4 for the fields `music_names_publisher`, `publisher_lists_music` and `two_way_validated` of `GET /v1/feeds/{guid}?include=publisher`.
 - Bar: crosses modules (the shell, the core links and the Music Index client), and it depends on a suite decision. Without this record, an agent can put the row in a different place, or let Accept write with no review.
+- Changed by: [ADR 0333](0333-studio-shows-the-four-link-states-of-musicindex-adr-0143.md), on 2026-12-12. Item 8: the summary line of a row gives the role word and "· claim", for example "Label · claim".
 
 ## Context
 

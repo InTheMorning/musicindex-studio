@@ -14,6 +14,7 @@
 - Uses: [ADR 0074](0074-nostr-keys-for-artists-labels-and-contributors.md) item 2 for the feed key in `<podcast:txt purpose="npub">`, and item 1 for the `npub` of `podcast:person`. [ADR 0276](0276-a-person-has-one-list-of-nostr-keys.md) for the keys of a person. [ADR 0051](0051-the-core-signs-nostr-events-with-secp256k1.md) for the signature of an event. [ADR 0057](0057-the-private-network-guard-of-the-server.md) for each read and each send on a server.
 - Uses: Stophammer ADR 0103 for the scheme `nostr_npub` in `source_entity_ids` of `include=source_ids`. Stophammer ADR 0049 §4 for the two sides of a publisher link.
 - Bar: crosses repositories (the request reaches the tool of another user), and a sent message is difficult to change later. Without this record, an agent can send from a new random key, or send free text in a request.
+- Changed by: [ADR 0333](0333-studio-shows-the-four-link-states-of-musicindex-adr-0143.md), on 2026-12-12. Item 2: the row gives the role word and "· claim", as ADR 0330 item 8 does.
 
 ## Context
 

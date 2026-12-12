@@ -10,6 +10,7 @@
 - Uses: [ADR 0116](0116-the-page-of-a-person-has-save-and-discard.md) for the pending changes. [ADR 0098](../archive/adr/0098-the-people-module.md) items 5 and 6 for the fields and the links of a person. [ADR 0095](../archive/adr/0095-a-lightning-address-and-its-node-key-are-one-recipient.md) for the keysend lookup. [ADR 0074](0074-nostr-keys-for-artists-labels-and-contributors.md) for the Nostr keys. [ADR 0057](0057-the-private-network-guard-of-the-server.md) for the requests. [ADR 0109](0109-images-and-audio-load-from-their-hosts.md) for the pictures. musicindex ADR 0067 items 47 to 49 and 89, ADR 0032 R-DOT-1 and ADR 0033 R-WORD-3 for the dots and the words.
 - Revised: 2026-11-14. musicindex ADR 0067 replaces musicindex ADR 0010. The citation names the items of ADR 0067. No rule changes.
 - Changed by: [ADR 0228](0228-undo-in-the-bar-a-notice-that-stays-and-the-rc28-check-findings.md) item 18, on 2026-11-20. Item 1: a person with a linked page has the quiet text button "Find Another Page" in the role line.
+- Changed by: [ADR 0333](0333-studio-shows-the-four-link-states-of-musicindex-adr-0143.md), on 2026-12-12. Items 4 and 6: the levels have the headings "Confirmed", "Two-way links" and "Claims", and the type lines use the words of musicindex ADR 0143.
 
 ## Context
 

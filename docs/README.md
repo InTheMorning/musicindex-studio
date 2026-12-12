@@ -208,6 +208,7 @@ This is the index of the project documents. The user guide is in [docs/user-guid
 - [ADR 0330: An inbox lists the links that wait for your side](adr/0330-an-inbox-lists-the-links-that-wait-for-your-side.md)
 - [ADR 0331: A request to confirm a link uses the contact ways of the other feed](adr/0331-a-request-to-confirm-a-link-uses-the-contact-ways-of-the-other-feed.md)
 - [ADR 0332: People](adr/0332-people.md)
+- [ADR 0333: Studio shows the four link states of musicindex ADR 0143](adr/0333-studio-shows-the-four-link-states-of-musicindex-adr-0143.md)
 - [ADR 0299: Feed moves and retirement](adr/0299-feed-moves-and-retirement.md)
 - [ADR 0300: The retire rows, the section "Retire and remove" and the file list of a delete](adr/0300-the-retire-rows-the-section-retire-and-remove-and-the-file-list-of-a-delete.md)
 - [ADR 0285: A release that was never written is discarded](adr/0285-a-release-that-was-never-written-is-discarded.md)

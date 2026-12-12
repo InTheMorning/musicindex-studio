@@ -4,7 +4,8 @@
 - Date: 2026-12-12
 - Owner: operator
 - Proposed: 2026-12-12 by the main agent session, from mockups 7 and 8 of the People in RSS mockups (`.studio-dev/mockup-people-rss/`, not in Git). The operator asked for an inbox of link requests on 2026-12-12.
-- Operator choice: 2026-12-12, from drawings in the questionnaire. The row Inbox is above People. Accept opens a short sheet before the write. The menu "Send as" of a request starts on "Anonymous (a new key)".
+- Operator choice: 2026-12-12, from drawings in the questionnaire. The row Inbox is above People. Accept opens a short sheet before the write.
+- Operator choice: 2026-12-12, through the orchestrator session, for question 1 of the [suite note](../notes/2026-12-12-link-requests-advice-for-the-suite.md). It replaces the questionnaire choice that a request starts on "Anonymous (a new key)". A Nostr request uses the key of the master publisher feed of the user, and the Music Index path stays anonymous. [ADR 0331](0331-a-request-to-confirm-a-link-uses-the-contact-ways-of-the-other-feed.md) (Proposed) gives the request sheet.
 - Changes, after the acceptance: [ADR 0278](0278-people.md) item 36 (the sequence of the bottom group). ADR 0278 has three "Changed by" lines. Thus the People area needs one consolidated ADR before this ADR is accepted (global CLAUDE.md §Consolidate A Changed Decision).
 - Uses: [ADR 0327](0327-publisher-feeds-announcements-and-show-grants.md) items 6, 7 and 55 for the two sides of a link and the same `rel` on each side. [ADR 0321](0321-catalog-and-overview.md) items 7, 22 and 23 for the roles of a link. [ADR 0257](0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md) for one page of each role. [ADR 0251](0251-review-writes-the-two-sides-of-a-changed-link.md) for a link inside the collection.
 - Uses: [ADR 0288](0288-studio-takes-each-change-from-outside-at-the-start.md) for the start step. [ADR 0057](0057-the-private-network-guard-of-the-server.md) for each read on a server. [ADR 0329](0329-each-page-fits-the-window-and-a-candidate-needs-a-page-walk.md) item 1 for the page list. [ADR 0278](0278-people.md) items 19 and 70 for no link without the user and no calculation in the UI.
@@ -60,7 +61,7 @@ Terms:
 
 ### Later Parts
 
-15. The sheet that sends a request (mockup 8b), the section "Sent by you" and a transport by message wait for the suite decision on the request form. When they come, the menu "Send as" starts on "Anonymous (a new key)" (operator choice, 2026-12-12).
+15. The Inbox reads no Nostr message. The section of the links that wait for the other side and the sheet that sends a request are in ADR 0331. The first side of a link in a public feed is the anonymous request: the Inbox of the other user finds it through Music Index, with no sender identity.
 16. A link to a person (a credit with `feedGuid`, a person feed and `rel="member"`) waits for #800 and for a person feed in Studio.
 
 ## Acceptance Criteria
@@ -92,6 +93,7 @@ Visual:
 - One click writes the feed. Not chosen by the operator: each write of a public feed keeps one review.
 - A sheet button that writes the feed directly ("Write Your Feed" in mockup 8a). Not chosen: Review already writes the two sides, the podping and the announcement choice, and a second write path is a changed copy of it.
 - Messages first. Not chosen: the index already gives the waiting links of publisher feeds, and the request form is a suite decision.
+- A Nostr request from a new random key. Not chosen by the operator on 2026-12-12: the Music Index path is the anonymous path, and a Nostr request names its sender.
 
 ## Questions To The Operator
 

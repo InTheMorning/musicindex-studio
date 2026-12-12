@@ -1669,6 +1669,8 @@ Observed on 2026-12-12 by the operator, in the desktop app at `7db8fbf` on a cop
 
 Recommendation: an improvement that needs mockups and a decision. Each row tells the relation of the other feed to the user (a feed of the collection, a known feed, or a feed that the user does not know), the proof (the feed that lists the link, and when Studio read it), and the effect of each button. The agent makes mockups first. No code changes before the operator selects a layout.
 
+Decision: on 2026-12-12 the operator selected layout B of the mockups (three groups by the relation of the other feed). [ADR 0334](../adr/0334-an-inbox-row-tells-who-sent-the-claim-and-people-rows-show-their-pages.md) (Proposed) gives it. No code changes yet.
+
 ### Finding 160: the tab menu at narrow widths loses the selected look of the tabs
 
 Observed on 2026-12-12 by the operator, in the desktop app at `7db8fbf`. The page is the Credits tab of a release.
@@ -1691,4 +1693,6 @@ Recommendation:
 
 - **161**: a feature that crosses the repositories of the suite. The format and the time before #800 are a suite decision for the orchestrator. Studio then needs mockups and an ADR.
 - **162**: an improvement that needs mockups. Each row shows a marker for an artist or label page and for a person feed. A row with no page shows how to make one.
+
+Decision for 162: on 2026-12-12 the operator selected the markers of the mockups, with an outline marker for each missing page or person feed. [ADR 0334](../adr/0334-an-inbox-row-tells-who-sent-the-claim-and-people-rows-show-their-pages.md) (Proposed) items 11 to 15 give them. The person feed markers wait for finding 161.
 - **163**: a defect. **Export People** opens the system save sheet. The sheet starts with the name and the Downloads folder. After the save, the page shows a short notice with **Show in Folder**, and no message box stops the work. ADR 0305 item 108 then needs a change for an export that the user starts.

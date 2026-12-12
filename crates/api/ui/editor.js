@@ -2843,7 +2843,7 @@ const ARTIST_PAGE_FORM = 'publisher';
 
 // The toolbar of the editor: the draft status, and the buttons that open
 // the review sheet and the versions sheet (ADR 0029 items 1 to 3).
-export function DraftToolbar({ feed, feedId, feedConnectorId, draft, onWritten, connectors, feeds, onListChanged, onOpenHosts, onOpsChanged, onOpsCleared, go, needsMerge = false, headStatus = null }) {
+export function DraftToolbar({ feed, feedId, feedConnectorId, draft, onWritten, connectors, feeds, onListChanged, onOpenHosts, onOpsChanged, onOpsCleared, go, needsMerge = false, headStatus = null, onReviewClose }) {
   // null, 'review' or 'versions': the sheet that is open now.
   const [open, setOpen] = useState(null);
   const [mergeRequest, setMergeRequest] = useState(0);
@@ -2897,7 +2897,7 @@ export function DraftToolbar({ feed, feedId, feedConnectorId, draft, onWritten, 
       <span class="button-text">Versions</span></button>
     <button class="button primary" type="button" onClick=${() => { if (showSet) go(changeSetView(changeSet)); else { setOpen('review'); if (needsMerge) setMergeRequest((n) => n + 1); } }}>Review</button>
     <${ReviewSheet} feed=${feed} feedId=${feedId} feedConnectorId=${feedConnectorId} draft=${draft} open=${open === 'review'} mergeRequest=${mergeRequest}
-      onWritten=${onWritten} onClose=${() => setOpen(null)} connectors=${connectors} onOpenHosts=${onOpenHosts}
+      onWritten=${onWritten} onClose=${() => { setOpen(null); onReviewClose?.(); }} connectors=${connectors} onOpenHosts=${onOpenHosts}
       feeds=${feeds} onListChanged=${onListChanged} onMakeArtist=${(request) => setMaking(request || {})} linkedPage=${linkedPage} setLinkedPage=${setLinkedPage}
       onOpsChanged=${onOpsChanged} onOpsCleared=${onOpsCleared} go=${go} />
     ${making && html`<${AddFeedRowSheet} open=${ARTIST_PAGE_FORM} connectors=${connectors} feeds=${feeds || []}

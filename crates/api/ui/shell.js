@@ -378,8 +378,9 @@ const inReleases = (view) => view.name === 'change-set' && view.area === 'releas
 // less. `vaultLocked` is true on a server with a locked vault: the row
 // "Unlock Studio" then takes the place of "Lock Studio" (ADR 0318 item 1).
 export function leftPanel({ view, feeds, model, vaultOpen, vaultLocked = false, narrow = false, collection = null,
-  serverMode = false, collectionCount = 0, open = [] }) {
+  serverMode = false, collectionCount = 0, open = [], inboxCount = 0 }) {
   const bottom = [
+    { id: 'inbox', label: 'Inbox', icon: 'inbox', current: view.name === 'inbox', count: inboxCount || null },
     // The People destination holds the page of a person, the page of a
     // wallet and the review of a change set (ADR 0203 items 36 and 79).
     {

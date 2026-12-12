@@ -1436,6 +1436,44 @@
           "wait": 800
         }
       ]
+    },
+    {
+      "name": "Accept the Link",
+      "source": "inboxpage.js AcceptLinksSheet",
+      "data": "inbox",
+      "open": [
+        {
+          "js": "$go('Inbox')"
+        },
+        {
+          "wait": 1200
+        },
+        {
+          "js": "$go('Accept', 'main')"
+        },
+        {
+          "wait": 500
+        }
+      ]
+    },
+    {
+      "name": "Accept N Links",
+      "source": "inboxpage.js AcceptLinksSheet",
+      "data": "inbox",
+      "open": [
+        {
+          "js": "$go('Inbox')"
+        },
+        {
+          "wait": 1200
+        },
+        {
+          "js": "$go('Accept All 2…', 'main')"
+        },
+        {
+          "wait": 500
+        }
+      ]
     }
   ]
 }

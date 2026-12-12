@@ -170,6 +170,29 @@ fn inbox_finds_both_kinds_and_excludes_collection_links() {
         result.to_confirm[0].roles,
         [PublisherRole::Artist, PublisherRole::Label]
     );
+    assert_eq!(result.to_confirm[0].summary, "Release · artist, label");
+    assert_eq!(result.to_confirm[1].summary, "Page · artist");
+    for link in &result.to_confirm {
+        let (writer, other) = match link.key.kind {
+            LinkKind::PageListsRelease => (&link.page.title, &link.release.title),
+            LinkKind::ReleaseNamesPage => (&link.release.title, &link.page.title),
+        };
+        let verb = match link.key.kind {
+            LinkKind::PageListsRelease => "lists",
+            LinkKind::ReleaseNamesPage => "names",
+        };
+        assert!(
+            link.your_side
+                .starts_with(&format!("{writer} {verb} {other}")),
+            "{}",
+            link.your_side
+        );
+    }
+    assert!(
+        result.to_confirm[0]
+            .your_side
+            .ends_with(" as artist, label.")
+    );
     assert_eq!(result.to_confirm[1].key.kind, LinkKind::ReleaseNamesPage);
     assert!(result.checked_at.is_some());
     s.candidate(page, &s.guid(release), "/inside", "artist");

@@ -2941,6 +2941,20 @@ span.row-preview .mark {
 .link-row.add:disabled { color: var(--muted); cursor: default; }
 .link-row.add:disabled:hover { background: none; }
 
+/* The Inbox uses the shared rows, folds and sheets. */
+/* The count of the Inbox row (ADR 0330 item 7). It is a small pill, not the
+   56 px format badge of a file row. */
+.row .count.badge {
+  width: auto; min-width: 20px; padding: 1px 7px; border-radius: 999px; letter-spacing: 0;
+  color: var(--on-accent); background: var(--accent);
+}
+.inbox-sides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.inbox-side { display: grid; gap: 4px; padding: 12px 14px; border-radius: 12px; background: var(--fill); }
+.inbox-side .eyebrow { color: var(--muted); font-size: var(--text-footnote); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+@media (max-width: 760px) {
+  .inbox-sides { grid-template-columns: minmax(0, 1fr); }
+}
+
 /* musicindex ADR 0206 R-TYPE-1: with Touch, a field has the Body size of 17 px.
    iOS Safari zooms the page when a field with text under 16 px gets the focus.
    This rule is the last rule of the file, and its selector is as specific as

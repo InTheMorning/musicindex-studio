@@ -197,6 +197,16 @@ const FILES: &[(&str, &str, &[u8])] = &[
         include_bytes!("../ui/duration.js"),
     ),
     (
+        "inbox.js",
+        "text/javascript; charset=utf-8",
+        include_bytes!("../ui/inbox.js"),
+    ),
+    (
+        "inboxpage.js",
+        "text/javascript; charset=utf-8",
+        include_bytes!("../ui/inboxpage.js"),
+    ),
+    (
         "people.js",
         "text/javascript; charset=utf-8",
         include_bytes!("../ui/people.js"),

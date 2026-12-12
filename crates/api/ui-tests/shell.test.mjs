@@ -147,7 +147,7 @@ test('with no open feed, the left panel gives Overview at the top (ADR 0263 item
   const panel = leftPanel({ view: { name: 'overview' }, feeds: [album], model: null, vaultOpen: true });
   assert.equal(panel.kind, 'destinations');
   assert.equal(panel.top[0].id, 'overview');
-  assert.deepEqual(panel.bottom.map((e) => e.id), ['people', 'hosts', 'settings', 'lock']);
+  assert.deepEqual(panel.bottom.map((e) => e.id), ['inbox', 'people', 'hosts', 'settings', 'lock']);
   assert.equal(panel.top[0].current, true);
   assert.equal(JSON.stringify(panel).includes('Select a feed'), false);
 });
@@ -161,13 +161,13 @@ test('Overview stays current on the Overview page', () => {
 
 test('Unlock Studio takes the place of Lock Studio on a server with a locked vault', () => {
   const panel = leftPanel({ view: { name: 'overview' }, feeds: [], model: null, vaultOpen: false, vaultLocked: true });
-  assert.deepEqual(panel.bottom.map((e) => [e.id, e.label]), [['people', 'People'], ['hosts', 'File hosts'], ['settings', 'Settings'], ['unlock', 'Unlock Studio']]);
+  assert.deepEqual(panel.bottom.map((e) => [e.id, e.label]), [['inbox', 'Inbox'], ['people', 'People'], ['hosts', 'File hosts'], ['settings', 'Settings'], ['unlock', 'Unlock Studio']]);
 });
 
 test('Lock Studio shows only when the vault is open', () => {
   const panel = leftPanel({ view: { name: 'hosts' }, feeds: [], model: null, vaultOpen: false });
-  assert.deepEqual(panel.bottom.map((e) => e.id), ['people', 'hosts', 'settings']);
-  assert.equal(panel.bottom[1].current, true);
+  assert.deepEqual(panel.bottom.map((e) => e.id), ['inbox', 'people', 'hosts', 'settings']);
+  assert.equal(panel.bottom[2].current, true);
 });
 
 test('an open album gives the outline of ADR 0239 item 1', () => {
@@ -374,24 +374,24 @@ test('the root page has no current destination, and gives People, File hosts and
   const panel = leftPanel({ view: { name: 'root' }, feeds: [album], model: null, vaultOpen: false });
   assert.equal(panel.kind, 'destinations');
   assert.equal(panel.top.every((e) => e.current === false), true);
-  assert.deepEqual(panel.bottom.map((e) => e.id), ['people', 'hosts', 'settings']);
+  assert.deepEqual(panel.bottom.map((e) => e.id), ['inbox', 'people', 'hosts', 'settings']);
 });
 
 test('ADR 0241 items 1 and 8 and ADR 0242 items 1, 3 and 6: leftPanel adds the footer rows in sequence', () => {
   const base = { view: { name: 'root' }, feeds: [], model: null, vaultOpen: false };
   const owner = 'ADR 0241 items 1 and 8, ADR 0242 items 1, 3 and 6: fix leftPanel in crates/api/ui/shell.js.';
   const server = leftPanel({ ...base, serverMode: true, vaultLocked: true, collectionCount: 2, narrow: true });
-  assert.deepEqual(server.bottom.map((item) => item.id), ['people', 'hosts', 'settings', 'unlock', 'signout'], owner);
+  assert.deepEqual(server.bottom.map((item) => item.id), ['inbox', 'people', 'hosts', 'settings', 'unlock', 'signout'], owner);
   assert.equal(server.bottom.at(-1).label, 'Sign Out', owner);
   const two = leftPanel({ ...base, collection: 'Collection: Test', collectionCount: 2, vaultOpen: true });
-  assert.deepEqual(two.bottom.map((item) => item.id), ['people', 'hosts', 'settings', 'collection', 'lock'], owner);
-  assert.equal(two.bottom[3].label, 'Collection: Test', owner);
-  assert.equal(two.bottom[3].mark, true, owner);
+  assert.deepEqual(two.bottom.map((item) => item.id), ['inbox', 'people', 'hosts', 'settings', 'collection', 'lock'], owner);
+  assert.equal(two.bottom[4].label, 'Collection: Test', owner);
+  assert.equal(two.bottom[4].mark, true, owner);
   const one = leftPanel({ ...base, collection: null, collectionCount: 1 });
-  assert.deepEqual(one.bottom.map((item) => item.id), ['people', 'hosts', 'settings', 'collection'], owner);
-  assert.equal(one.bottom[3].label, 'Switch Collection…', owner);
-  assert.equal(one.bottom[3].mark, false, owner);
-  assert.deepEqual(leftPanel({ ...base, collectionCount: 0 }).bottom.map((item) => item.id), ['people', 'hosts', 'settings'], owner);
+  assert.deepEqual(one.bottom.map((item) => item.id), ['inbox', 'people', 'hosts', 'settings', 'collection'], owner);
+  assert.equal(one.bottom[4].label, 'Switch Collection…', owner);
+  assert.equal(one.bottom[4].mark, false, owner);
+  assert.deepEqual(leftPanel({ ...base, collectionCount: 0 }).bottom.map((item) => item.id), ['inbox', 'people', 'hosts', 'settings'], owner);
 });
 
 test('Back from the outline marks the feed on Releases, and Back from a part keeps no mark', () => {
@@ -554,7 +554,7 @@ test('overviewView gives the scroll of the nearest Releases entry and does not c
 
 test('Settings is current on the view settings', () => {
   const panel = leftPanel({ view: { name: 'settings' }, feeds: [], model: null, vaultOpen: true });
-  assert.deepEqual(panel.bottom.map((e) => [e.id, e.current]), [['people', false], ['hosts', false], ['settings', true], ['lock', false]]);
+  assert.deepEqual(panel.bottom.map((e) => [e.id, e.current]), [['inbox', false], ['people', false], ['hosts', false], ['settings', true], ['lock', false]]);
 });
 
 test('A change set of a move marks File hosts and is below it (ADR 0148 item 17)', () => {
@@ -583,8 +583,8 @@ test('People is current on each view of its area (ADR 0203 item 36)', () => {
     assert.equal(people.icon, 'users', 'ADR 0203 item 36: People has the Lucide icon users.');
   }
   const panel = leftPanel({ view: { name: 'overview' }, feeds: [], model: null, vaultOpen: true });
-  assert.deepEqual(panel.bottom.map((e) => e.id), ['people', 'hosts', 'settings', 'lock'],
-    'ADR 0203 item 36: the bottom is People, File hosts, Settings, then Lock Studio.');
+  assert.deepEqual(panel.bottom.map((e) => e.id), ['inbox', 'people', 'hosts', 'settings', 'lock'],
+    'ADR 0203 item 36: the bottom starts with Inbox, People, File hosts, Settings, then Lock Studio.');
   assert.equal(panel.bottom.find((e) => e.id === 'people').current, false);
 });
 

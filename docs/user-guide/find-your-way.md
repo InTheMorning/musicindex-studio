@@ -6,6 +6,7 @@ Studio has a left panel with these entries:
 
 - **Overview**
 - The **Catalog** tree of publisher, label and artist pages
+- **Inbox** (at the bottom)
 - **People** (at the bottom)
 - **File hosts** (at the bottom)
 - **Settings** (at the bottom)
@@ -13,6 +14,21 @@ Studio has a left panel with these entries:
 - **Unlock Studio** (at the bottom, on a server with a locked vault)
 
 Studio starts on **Overview**.
+
+## Inbox
+
+Select **Inbox** to see links that wait for your side.
+The count shows the links in **To confirm**.
+Select **Refresh** to read the links again. The page shows the time of the last read.
+
+Select **Accept** to examine the two sides of a link.
+Keep the roles that you want. Then select **Review in N Feeds**.
+Studio adds your side to each draft and opens Review for each changed feed.
+Review shows each change before you write it.
+
+Select **Decline** to move a link into **Not shown**. This changes no feed.
+Select **Show Again** in **Not shown** to show a declined link in **To confirm** again.
+When your feed already has a page for the same role, the row has no **Accept**.
 
 ## The Overview page
 
@@ -115,7 +131,8 @@ They move through the pages that you opened.
 
 When the window is 760 pixels wide or less, Studio shows one page at a time. It opens on **Overview**.
 Select the back button to go to the first page.
-The first page lists **Overview**, the top artists and labels, **People**, **File hosts**, **Settings** and **Lock Studio**. On a server with a locked vault, it shows **Unlock Studio**, not **Lock Studio**.
+The first page lists **Overview** and the top artists and labels.
+It also lists **Inbox**, **People**, **File hosts**, **Settings** and **Lock Studio**. On a server with a locked vault, it shows **Unlock Studio**, not **Lock Studio**.
 On a phone, select a release to open its page directly. Open **⋯** in the tab row and select **Tracks and Sections** to open its outline.
 Use the back button to go back.
 

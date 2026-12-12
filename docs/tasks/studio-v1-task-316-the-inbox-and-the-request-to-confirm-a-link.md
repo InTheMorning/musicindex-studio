@@ -82,6 +82,8 @@ Checks for part a2: `cargo fmt --check`, `cargo clippy -p studio-core -p studio-
 5. The start step reads the Inbox after the outside checks of ADR 0288.
 6. Add the page to `tools/pages.json` and the two sheets to `tools/sheets.json`.
 7. Add a short section "Inbox" to `docs/user-guide/people.md` or to the guide page that describes the left panel. Find the correct page with `grep`.
+8. The summary line of a row comes from the core, not from the UI (ADR 0332 item 70, ADR 0333 item 2). Add a field `summary` to `WaitingLink` in `crates/core/src/inbox.rs`. In part b it gives the kind of the other feed and the role words, for example "Release · label". Part e adds the state word of ADR 0333 item 7.
+9. The mockups are in `.studio-dev/mockup-people-rss/people-in-rss-mockups.html` (mockups 7 and 8) and in `.studio-dev/mockup-people-rss/shots/i-above.png` and `i-accept.png`. Follow their layout. Use the existing row, fold, sheet and count badge parts of `crates/api/ui/` (for example `people.js` and `menu.js`). Do not make a changed copy of a part.
 
 ## Constraints
 

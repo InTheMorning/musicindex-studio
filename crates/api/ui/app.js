@@ -37,6 +37,7 @@ import { DeleteUndoProvider, useDeleteUndo, undoNoticeText, UNDO_COMPLETE } from
 // The undo history of the Settings draft. It stays when the user opens a
 // different page and comes back (ADR 0227 item 7).
 const settingsHistory = makeHistory();
+import { InboxPage } from './inboxpage.js';
 import { PeoplePage, PersonPage, CheckPage, WalletPage, PersonArt, useLookup, useReviewFindings, ReviewPanels, ReviewCorrectSheet } from './peoplepages.js';
 import { deletedNotice } from './feeddelete.js';
 import { addressDifferenceRows, OUTSIDE_LIMIT, OUTSIDE_SETTING_LABEL, OUTSIDE_SETTING_HINT, NOT_SAVED_MARK, notWrittenPages, outsideMark, outsideNotice, noticeCheck, readOnlyHostNotice, indexNotice, releaseMusicIndexLink, moveNotice, moveAgainDelay, writeNotice, writeNoticeMenu, writeWaitView, nextNoticeLoad, eachLimited, panelSet, stateMark, feedsToCheck, newerStudioNotice, startNotice, startsNow } from './outsidecheck.js';
@@ -2364,6 +2365,7 @@ function Chevron({ direction }) {
 // icons/lucide/<name>.svg. The icon is decoration, and the label of the row
 // gives the accessible name.
 const ICONS = {
+  inbox: () => html`<polyline points="22 12 16 12 14 15 10 15 8 12 2 12" /><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" />`,
   history: () => html`<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /><path d="M12 7v5l4 2" />`,
   grip: () => html`<circle cx="9" cy="5" r="1" /><circle cx="9" cy="12" r="1" /><circle cx="9" cy="19" r="1" /><circle cx="15" cy="5" r="1" /><circle cx="15" cy="12" r="1" /><circle cx="15" cy="19" r="1" />`,
   'at-sign': () => html`<circle cx="12" cy="12" r="4" /><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8" />`,
@@ -4360,7 +4362,7 @@ function panelRows(items, go, onLock, onSignOut, onSwitch, busy) {
       : item.id === 'signout'
       ? html`<button class="row" type="button" disabled=${busy} onClick=${onSignOut}><${Icon} name=${item.icon} />${item.label}</button>`
       : html`<button class="row" type="button" aria-current=${currentAttr(item)}
-          onClick=${() => { if (item.opens ?? !item.current) go({ name: item.id }); }}><${Icon} name=${item.icon} />${item.label}</button>`))}`;
+          onClick=${() => { if (item.opens ?? !item.current) go({ name: item.id }); }}><${Icon} name=${item.icon} /><span class="row-label">${item.label}</span>${item.count && html`<span class="count badge">${item.count}</span>`}</button>`))}`;
 }
 
 // ADR 0241 item 5: show one row for each collection in Settings order.
@@ -5187,13 +5189,22 @@ function Shell({ vault, onLock, version }) {
   const releasesOpened = useRef({ shown: false, count: 0 });
   if (view.name === 'overview' && !releasesOpened.current.shown) releasesOpened.current.count += 1;
   releasesOpened.current.shown = view.name === 'overview';
-  const { results, takes, running, check, remember } = useOutsideChecks(feeds, releasesOpened.current.count, load);
+  const [inbox, setInbox] = useState(null);
+  const [inboxError, setInboxError] = useState(null);
+  const refreshInbox = async () => {
+    try {
+      const answer = await api('/inbox/refresh', { method: 'POST' });
+      setInbox(answer);
+      setInboxError(null);
+    } catch (error) { setInboxError(error); }
+  };
+  const { results, takes, running, check, remember } = useOutsideChecks(feeds, releasesOpened.current.count, load, refreshInbox);
   const outsideValue = { feeds: feeds || [], results, takes, running, check, remember, version };
   const catalogUndo = catalogUndoButtons(catalogHistory.current.canUndo, view.name, catalogSet?.operation?.kind === 'catalog');
   const panel = leftPanel({
     view, feeds: feeds || [], model: draft.model, vaultOpen: vault === 'open',
     vaultLocked: serverMode && vault === 'locked', narrow, collection, serverMode,
-    collectionCount: collectionState.count, open: openRows,
+    collectionCount: collectionState.count, open: openRows, inboxCount: inbox?.to_confirm.length || 0,
   });
 
   // A new feed opens its page. The list is loaded before the page opens.
@@ -5305,6 +5316,9 @@ function Shell({ vault, onLock, version }) {
       onOpen=${(id) => go({ name: 'feed', id })} onMoved=${async (id) => { await load(); go({ name: 'change-set', id, area: 'hosts' }); }} />`;
   } else if (view.name === 'settings') {
     main = html`<${SettingsPage} view=${view} go=${go} version=${version} />`;
+  } else if (view.name === 'inbox') {
+    main = html`<${InboxPage} data=${inbox} error=${inboxError} onData=${setInbox} onRefresh=${refreshInbox}
+      feeds=${feeds} connectors=${connectors} onChanged=${load} go=${go} />`;
   } else if (view.name === 'people') {
     // The People list keeps its sort in the navigation record, as a feed
     // group does (ADR 0085 item 8, ADR 0153).
@@ -6179,7 +6193,9 @@ function WindowPanel({ draft, draftState, changed, causes }) {
 // each time the Releases page opens (`key` changes). At most 4 reads run at
 // one time (ADR 0259 item 11). No worker runs. A failed request keeps the
 // result before it.
-function useOutsideChecks(feeds, key, onListChanged) {
+function useOutsideChecks(feeds, key, onListChanged, onStartDone) {
+  const startDone = useRef(false);
+  const startRead = useRef(null);
   const [results, setResults] = useState({});
   const [takes, setTakes] = useState({});
   const [running, setRunning] = useState(() => new Set());
@@ -6213,8 +6229,17 @@ function useOutsideChecks(feeds, key, onListChanged) {
     }
   });
   useEffect(() => {
-    if (signature === null || signature === '') return undefined;
-    read(signature.split(',').map(Number), true).catch(() => {});
+    if (signature === null) return undefined;
+    const previous = startRead.current;
+    const pending = (previous || Promise.resolve()).then(() => read(signature ? signature.split(',').map(Number) : [], true));
+    const pendingResult = pending.catch(() => {});
+    startRead.current = pendingResult;
+    pendingResult.then(() => {
+      if (!startDone.current && startRead.current === pendingResult) {
+        startDone.current = true;
+        onStartDone?.();
+      }
+    });
     return undefined;
   }, [signature, key]);
   // The check that a click on a row with the mark "Not checked" starts (ADR
@@ -6229,7 +6254,7 @@ function useOutsideChecks(feeds, key, onListChanged) {
   useEffect(() => {
     const unlocked = () => {
       const ids = [...waitingRef.current];
-      read(ids).catch(() => {});
+      read(ids).then(() => { if (ids.length) onStartDone?.(); }).catch(() => {});
     };
     // A write sends the ID of the written feed. The feed is checked again, so
     // the result from before the write does not stay (task 210 item 3).

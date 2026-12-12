@@ -100,6 +100,10 @@ pub struct WaitingLink {
     pub roles: Vec<PublisherRole>,
     /// The sentence for the link row.
     pub sentence: String,
+    /// The type of the other feed and the role words.
+    pub summary: String,
+    /// The side that the draft gets after the user selects Accept.
+    pub your_side: String,
     /// `true` when the user can accept the link.
     pub can_accept: bool,
     /// The existing page that prevents the new link.
@@ -267,6 +271,8 @@ pub fn refresh(
                 state: LinkState::Claim,
                 roles: Vec::new(),
                 sentence: String::new(),
+                summary: String::new(),
+                your_side: String::new(),
                 can_accept: false,
                 blocked_by: None,
                 cause: None,
@@ -350,6 +356,28 @@ fn verify_candidate(web: &Web, link: &mut WaitingLink) {
         String::new()
     } else {
         format!(" as {roles}")
+    };
+    let kind = match link.other().medium.as_deref() {
+        Some("music") => "Release",
+        Some("musicL") => "Playlist",
+        Some("publisher") => "Page",
+        Some("podcast") => "Podcast",
+        _ => "Feed",
+    };
+    link.summary = if roles.is_empty() {
+        kind.to_owned()
+    } else {
+        format!("{kind} · {roles}")
+    };
+    link.your_side = match link.key.kind {
+        LinkKind::PageListsRelease => format!(
+            "{} lists {}{role_phrase}.",
+            link.page.title, link.release.title
+        ),
+        LinkKind::ReleaseNamesPage => format!(
+            "{} names {}{role_phrase}.",
+            link.release.title, link.page.title
+        ),
     };
     link.sentence = match link.key.kind {
         LinkKind::PageListsRelease => format!(

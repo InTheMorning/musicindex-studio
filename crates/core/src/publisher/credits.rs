@@ -207,6 +207,26 @@ fn credits(
     })
 }
 
+/// Read the publisher field from the written collection feeds.
+///
+/// # Errors
+/// Gives a publisher error when the collection or release cannot be read.
+pub fn written_release_publisher(
+    collection: &Collection,
+    library: Option<&Library>,
+    release: FeedId,
+) -> Result<Option<ReleasePage>, PublisherError> {
+    let feeds = collection
+        .feeds()?
+        .into_iter()
+        .map(|row| {
+            let model = pipeline::written_copy(collection, library, &row);
+            (row, model)
+        })
+        .collect::<Vec<_>>();
+    Ok(credits(collection, &feeds, release)?.publisher)
+}
+
 /// Read the release credits without changing a draft.
 ///
 /// # Errors

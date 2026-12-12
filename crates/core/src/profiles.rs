@@ -244,12 +244,10 @@ fn person_keys(out: &mut Vec<(String, String)>, persons: &[Entry<Person>]) {
     }
 }
 
-/// The person keys and the feed key of a feed, as a name and an `npub`.
-/// The name of the feed key is the author of the feed, or its title.
+/// Read only the channel keys of a feed.
 #[must_use]
-pub fn feed_keys(feed: &Feed) -> Vec<(String, String)> {
+pub fn channel_keys(feed: &Feed) -> Vec<(String, String)> {
     let mut out = Vec::new();
-    person_keys(&mut out, &feed.persons);
     for txt in &feed.txts {
         if txt.purpose.as_deref() == Some("npub")
             && let Some(npub) = npub_text(&txt.value.value)
@@ -258,6 +256,16 @@ pub fn feed_keys(feed: &Feed) -> Vec<(String, String)> {
             out.push((name.cloned().unwrap_or_default(), npub));
         }
     }
+    out
+}
+
+/// The person keys and the feed key of a feed, as a name and an `npub`.
+/// The name of the feed key is the author of the feed, or its title.
+#[must_use]
+pub fn feed_keys(feed: &Feed) -> Vec<(String, String)> {
+    let mut out = Vec::new();
+    person_keys(&mut out, &feed.persons);
+    out.extend(channel_keys(feed));
     for item in &feed.items {
         person_keys(&mut out, &item.persons);
     }

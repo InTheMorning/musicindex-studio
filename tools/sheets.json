@@ -1493,6 +1493,31 @@
           "wait": 800
         }
       ]
+    },
+    {
+      "name": "Ask the Other Feed to Confirm by Nostr",
+      "source": "inboxpage.js AskConfirmSheet",
+      "data": "inbox-nostr",
+      "open": [
+        {
+          "js": "$go('Inbox')"
+        },
+        {
+          "wait": 800
+        },
+        {
+          "js": "$go('Ask to Confirm…', 'main')"
+        },
+        {
+          "wait": 800
+        },
+        {
+          "js": "$pick('Nostr')"
+        },
+        {
+          "wait": 300
+        }
+      ]
     }
   ]
 }

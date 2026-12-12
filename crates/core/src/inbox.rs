@@ -2,6 +2,9 @@
 //!
 //! Reads use the supplied network policy. The accept operation changes drafts only.
 
+mod nostr;
+pub use nostr::{ContactContext, NostrWay, contact, send};
+
 use std::fmt;
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -162,6 +165,8 @@ pub enum InboxError {
     Publisher(PublisherError),
     /// The index read could not complete.
     Index(WebError),
+    /// A connector could not send the request.
+    Connector(crate::connector::ConnectorError),
     /// The selection is invalid or stale.
     Invalid(String),
 }
@@ -172,6 +177,7 @@ impl fmt::Display for InboxError {
             Self::Collection(e) => e.fmt(f),
             Self::Publisher(e) => e.fmt(f),
             Self::Index(e) => e.fmt(f),
+            Self::Connector(error) => error.fmt(f),
             Self::Invalid(message) => f.write_str(message),
         }
     }
@@ -183,6 +189,7 @@ impl std::error::Error for InboxError {
             Self::Collection(e) => Some(e),
             Self::Publisher(e) => Some(e),
             Self::Index(e) => Some(e),
+            Self::Connector(error) => Some(error),
             Self::Invalid(_) => None,
         }
     }
@@ -658,6 +665,11 @@ pub struct OutgoingLink {
     pub requested_way: Option<String>,
     /// The confirmation time in Unix seconds.
     pub confirmed_at: Option<i64>,
+    /// The time of the last Nostr request in Unix seconds. A later Email or
+    /// Website request does not change it, so the 7 days of ADR 0331 item 11
+    /// stay.
+    #[serde(default)]
+    pub nostr_sent_at: Option<i64>,
 }
 
 impl OutgoingLink {
@@ -745,6 +757,7 @@ fn refresh_outgoing(
                 link.requested_at = old.requested_at;
                 link.requested_way.clone_from(&old.requested_way);
                 link.confirmed_at = old.confirmed_at;
+                link.nostr_sent_at = old.nostr_sent_at;
             }
             collection.save_outgoing_link(&link)?;
         }
@@ -868,6 +881,7 @@ fn outgoing_candidates(
                 requested_at: None,
                 requested_way: None,
                 confirmed_at: None,
+                nostr_sent_at: None,
             });
         }
     }
@@ -905,6 +919,10 @@ pub struct Contact {
     pub request: LinkRequest,
     /// The contact read error, when one exists.
     pub error: Option<String>,
+    /// The cause when a known receiver key cannot get a request.
+    pub nostr_reason: Option<String>,
+    #[serde(skip)]
+    receiver_key: Option<String>,
 }
 
 /// One contact way and its address
@@ -918,6 +936,9 @@ pub struct ContactWay {
     pub address: Option<String>,
     /// The address that opens the contact app.
     pub url: Option<String>,
+    /// The Nostr sender, receiver and send time.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub nostr: Option<NostrWay>,
 }
 
 /// The addresses of the written link, with no free text
@@ -953,7 +974,7 @@ fn outgoing_link(collection: &Collection, key: &LinkKey) -> Result<OutgoingLink,
 ///
 /// # Errors
 /// Gives an error when the collection or the link cannot be read.
-pub fn contact(collection: &Collection, web: &Web, key: &LinkKey) -> Result<Contact, InboxError> {
+fn contact_read(collection: &Collection, web: &Web, key: &LinkKey) -> Result<Contact, InboxError> {
     let link = outgoing_link(collection, key)?;
     let (own, other) = link.sides();
     let words = role_words(&link.roles);
@@ -979,6 +1000,8 @@ pub fn contact(collection: &Collection, web: &Web, key: &LinkKey) -> Result<Cont
             item_guid: None,
         },
         error: None,
+        nostr_reason: None,
+        receiver_key: None,
     };
     let read = other
         .url
@@ -988,6 +1011,10 @@ pub fn contact(collection: &Collection, web: &Web, key: &LinkKey) -> Result<Cont
     match read {
         Ok(read) if read.feed.podcast_guid.as_deref() == Some(&other.guid) => {
             let feed = read.feed;
+            result.receiver_key = crate::profiles::channel_keys(&feed)
+                .into_iter()
+                .next()
+                .map(|(_, key)| key);
             let email = [
                 feed.owner.as_ref().and_then(|owner| owner.email.as_deref()),
                 feed.managing_editor.as_deref(),
@@ -1010,6 +1037,7 @@ pub fn contact(collection: &Collection, web: &Web, key: &LinkKey) -> Result<Cont
                     )
                 );
                 result.ways.push(ContactWay {
+                    nostr: None,
                     way: "email",
                     label: "Email",
                     address: Some(address),
@@ -1020,6 +1048,7 @@ pub fn contact(collection: &Collection, web: &Web, key: &LinkKey) -> Result<Cont
                 url::Url::parse(address).is_ok_and(|url| matches!(url.scheme(), "http" | "https"))
             }) {
                 result.ways.push(ContactWay {
+                    nostr: None,
                     way: "website",
                     label: "Website",
                     url: Some(address.clone()),
@@ -1031,6 +1060,7 @@ pub fn contact(collection: &Collection, web: &Web, key: &LinkKey) -> Result<Cont
         Err(error) => result.error = Some(error),
     }
     result.ways.push(ContactWay {
+        nostr: None,
         way: "music_index",
         label: "Music Index",
         address: None,
@@ -1071,11 +1101,20 @@ pub fn requested(collection: &Collection, key: &LinkKey, way: &str) -> Result<()
     let label = match way {
         "email" => "Email",
         "website" => "Website",
-        _ => return Err(InboxError::Invalid("Select Email or Website.".into())),
+        "nostr" => "Nostr",
+        _ => {
+            return Err(InboxError::Invalid(
+                "Select Email, Website or Nostr.".into(),
+            ));
+        }
     };
     let mut link = outgoing_link(collection, key)?;
-    link.requested_at = Some(now());
+    let time = now();
+    link.requested_at = Some(time);
     link.requested_way = Some(label.into());
+    if way == "nostr" {
+        link.nostr_sent_at = Some(time);
+    }
     Ok(collection.save_outgoing_link(&link)?)
 }
 

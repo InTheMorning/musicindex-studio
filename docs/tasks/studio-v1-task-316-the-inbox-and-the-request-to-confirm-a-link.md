@@ -2,14 +2,14 @@
 
 Decision: [ADR 0330](../adr/0330-an-inbox-lists-the-links-that-wait-for-your-side.md), [ADR 0331](../adr/0331-a-request-to-confirm-a-link-uses-the-contact-ways-of-the-other-feed.md) and [ADR 0333](../adr/0333-studio-shows-the-four-link-states-of-musicindex-adr-0143.md). Read them first. They own each rule of this task. Also read [ADR 0251](../adr/0251-review-writes-the-two-sides-of-a-changed-link.md), [ADR 0257](../adr/0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md), [ADR 0288](../adr/0288-studio-takes-each-change-from-outside-at-the-start.md) and [ADR 0057](../adr/0057-the-private-network-guard-of-the-server.md).
 
-Status: parts a (`8426601`) and b (`6a11346`) are built. Part c is built with its corrections c2. The main session made the part c screenshots, and the check of the visual criteria by the orchestrator is open. Part d is next. Part e waits for a pushed musicindex-lib revision with `publisher/src/link_state.rs` (ADR 0333 item 2).
+Status: parts a (`8426601`) and b (`6a11346`) are built. Part c is built with its corrections c2 (`4394cea`), and the orchestrator passed its visual check. Part d is built, and its visual check waits for the orchestrator. Part e is open. It pins musicindex-lib `f44a634`, which is pushed and has `publisher/src/link_state.rs` (ADR 0333 item 2).
 
 The task has five parts. Each part is one commit that passes `tools/gate.sh`.
 
 - Part a: the core and the server routes of the Inbox (ADR 0330 items 1 to 5, 10, 12 to 14).
 - Part b: the UI of the Inbox (ADR 0330 items 6 to 12) and its guide text.
 - Part c: the section "Waiting for the other side" and the sheet with the ways Music Index, Email and Website (ADR 0331 items 1 to 5, 10 and 11). The main session writes its details after part b.
-- Part d: the Nostr way (ADR 0331 items 7 to 9). The main session writes its details after part c.
+- Part d: the Nostr way (ADR 0331 items 4 and 7 to 12).
 - Part e: the link state words of ADR 0333 in the search sheet and the Inbox. The main session writes its details when the lib revision exists.
 
 ## Base components
@@ -143,6 +143,60 @@ An independent review of the part c diff found these defects. Correct each one i
 
 Checks for part c2: `cargo fmt --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test -p studio-core --test inbox`.
 
+## Part d: The Nostr Way
+
+Read ADR 0331 items 4, 5 and 7 to 12, and ADR 0051. Read NIP-17, NIP-44 and NIP-59 for the message form. Part d adds the Nostr way to the sheet of part c. It does not change the other three ways.
+
+Base components of part d, in addition to the tables above:
+
+| Component | Status | Location | Reason |
+| --- | --- | --- | --- |
+| Contact ways | extend | crates/core/src/inbox.rs | `contact` gives the ways of part c. Add the Nostr way and the reason when it is not available. |
+| Feed key in a feed | reuse | crates/core/src/profiles.rs | `feed_keys` reads the channel `podcast:txt` with `purpose="npub"`. |
+| Feed key in the index | reuse | crates/core/src/musicindex.rs | `MusicIndex::feed_keys` gives the `nostr_npub` values of `source_ids`. |
+| Event signature | reuse | crates/core/src/nostr_events.rs | `sign_with_keys` and `parse_secret_key`. |
+| Relay lists of a key | extend | crates/core/src/connector/relay.rs | `key_lists` reads kinds 10002 and 10063 from `LOOKUP_RELAYS`. Add the relays of the kind 10050 list. |
+| Relay write | reuse | crates/core/src/connector/relay.rs | `publish` sends `EVENT` and waits for `OK`. `connect` applies the network policy of ADR 0057. |
+| NIP-44 | reuse | crates/core/src/nip46.rs | `nostr::nips::nip44` (feature `nip44`) encrypts. `RemoteSigner::nip44_encrypt` and `RemoteSigner::sign_event` do it with the NIP-46 signer. |
+| NIP-46 permissions | extend | crates/core/src/nip46.rs | `PERMISSIONS`. Add `sign_event:13` (ADR 0331, Consequences). |
+| Vault keys of hosts | extend | crates/core/src/connector.rs | `secret_of` gives the secret of a connector row. Add one public function that gives the `Keys` of each nsite and Blossom row with the signing mode `vault`. |
+| NIP-46 signer slot | reuse | crates/api/src/workspace.rs | `SignerSlot::Connected` holds the `RemoteSigner` of the user. |
+| Test relay and signer | reuse | crates/core/src/testing/relay.rs, crates/core/src/testing/signer.rs | `TestRelay` and `TestSigner`. Extend `TestSigner` only if it cannot sign kind 13. |
+| Request record | reuse | crates/core/src/inbox.rs | `requested` sets `requested_at` and `requested_way`. Add the way `nostr`. |
+
+1. Receiver key (item 4). In `contact`, the feed key of the other feed is the first `npub` of `profiles::feed_keys` of the hosted file. When the file has none, use the first `nostr_npub` value of `MusicIndex::feed_keys(other_guid)`. A read error of the index gives no key and no error text.
+2. Master publisher feed (item 7). The feed with the first side is the collection feed of the link. When it is a page, the master publisher feed is that page. When it is a release, the master publisher feed is the page of its field Publisher (`podcast:publisher`, the role `hosting`) in the written copy. The sender key is the first `npub` of `profiles::channel_keys` of the written copy of the master publisher feed. Use the existing release model for the field Publisher. Do not write a second parser of `podcast:publisher`.
+3. Sender secret (item 8). Studio can sign as the sender key when one of these is true:
+    - A connector row of the kind nsite or Blossom has the signing mode `vault`. Its secret parses to `Keys` with the public key of the sender.
+    - The workspace has a connected NIP-46 signer, and its public key is the sender key.
+   When both are true, use the vault keys. NIP-07 in the browser is not a source in part d (see the main session reading below).
+4. Receiver relays (item 9). Extend `key_lists` so that it also gives the `relay` tags of the newest kind 10050 event of the key. Read them from `LOOKUP_RELAYS`. Use a maximum of 3 relays, in the order of the list.
+5. The Nostr way. The core gives the way `nostr` with the label "Nostr" after **Website** and before **Music Index**. It gives the way only when these items exist: the receiver key, the sender key, the sender secret and one receiver relay or more. When the receiver key exists and a different item is missing, the core gives no Nostr way and gives one reason text. The sheet shows the reason below the select menu "Way". The texts:
+    - No sender key: "Add a Nostr key to {master publisher page title} to send by Nostr."
+    - No sender secret: "To send by Nostr, Studio needs the secret of {npub of the sender, short form}. Add it to a file host, or connect a signer with that key."
+    - No receiver relays: "{other title} has no list of relays for messages, so Studio cannot send by Nostr."
+    - A release with no page in its field Publisher: "Add a publisher page to {release title} to send by Nostr." (main session choice, 2026-12-12)
+    - A release whose page in the field Publisher is not in the collection: "{page title} is not in Studio. Studio sends by Nostr only from a publisher page in Studio." (main session choice, 2026-12-12)
+   The short form of an `npub` is the form that the People page uses. Reuse it.
+6. The message (items 9 and 10). A core function makes the three events of NIP-17 and NIP-59:
+    - The rumor: kind 14, not signed, with the sender key as `pubkey` and the fixed text of part c item 5 as `content`. It has a `p` tag with the receiver key and the tag `["link_request", "{request object as JSON}"]`. The request object is the `LinkRequest` of part c.
+    - The seal: kind 13, with the sender key and no tags. Its `content` is the rumor JSON, encrypted with NIP-44 from the sender to the receiver. Its `created_at` is a random time of 0 to 2 days in the past. The sender signs it.
+    - The gift wrap: kind 1059, with a new random key and a `p` tag with the receiver key. Its `content` is the seal JSON, encrypted with NIP-44 from the random key to the receiver. Its `created_at` is a random time of 0 to 2 days in the past. The random key signs it.
+   With vault keys, the core does each step. With the NIP-46 signer, the seal uses `RemoteSigner::nip44_encrypt` and `RemoteSigner::sign_event`, and the core does the gift wrap. The text holds no free text from the user.
+7. Send. `POST /api/inbox/send` takes a `LinkKey`. The server makes the contact ways again, and refuses when the Nostr way is not available. Then it makes the message. It publishes the gift wrap to each receiver relay with `relay::publish` and the network policy of the workspace. When one relay or more gives `OK`, the core records the request with the way `nostr`. Then the route gives the Inbox response. When no relay gives `OK`, the route gives an error with the relay errors and records nothing.
+8. Send Again (item 11). The last Nostr request of a link can be less than 7 days old. Then the Nostr way of the sheet gives no primary button. A later Email or Website request does not change this time (correction after the independent review, 2026-12-12). It shows "Sent on {date}. You can send again on {date + 7 days}." After 7 days the primary button is **Send Again**. Before the first Nostr request it is **Send the Request**. The core gives `can_send_at` (Unix seconds or null) with the Nostr way. The UI compares it with the current time and formats only the dates.
+9. UI. When the Nostr way is selected, the sheet shows these items: the sender page and its short `npub` ("From {page} ({npub})"), the receiver short `npub`, the fixed text, and the primary button of item 8. While the send runs, the button is busy, as the other busy buttons of Studio are. An error shows with `ErrorNotice` in the sheet. After a send, the sheet closes and the Inbox shows the "Asked by Nostr on {date}" line.
+10. Studio reads no relay to receive a request (item 12). Do not add a relay read for kinds 14, 13 or 1059.
+11. Update the sheet entry in `tools/sheets.json` and the Inbox section of `docs/user-guide/find-your-way.md` for the Nostr way.
+
+Main session reading of ADR 0331, 2026-12-12, recorded here as small points inside the accepted decision:
+
+- "The signer of the user" in item 8 is the NIP-46 signer that the workspace holds. A NIP-07 signer in the browser cannot be used by the server, and the desktop app has no NIP-07 signer. Open point: NIP-07 as a sender source, for a later part. The orchestrator accepted part d without it on 2026-12-12 and recorded the point for the operator.
+- The tag name `link_request` and the fields of the request object are in ADR 0331 items 9 and 10 (revision of 2026-12-12, orchestrator choice). That revision goes in the commit of part d.
+- "Send Again after 7 days" applies only to the Nostr way, because only that way sends from Studio.
+
+Checks for part d: `cargo fmt --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test -p studio-core --test inbox`, `cargo test -p studio-core nip46`, `cargo test -p studio-core relay`, the Inbox tests of `crates/api/src/tests.rs`, `tools/node --test crates/api/ui-tests/*.test.mjs`, and the `.mjs` syntax check of each changed UI file.
+
 ## Constraints
 
 - Write comments, UI texts and guide text in ASD-STE100 Simplified Technical English: `/home/citizen/.agents/skills/asd-ste100/SKILL.md`.
@@ -181,6 +235,18 @@ Mechanical, part c, in `crates/core/tests/inbox.rs`, `crates/api/src/tests.rs` a
 - A migration test gives the new schema version.
 - A Node test of the Inbox view model gives no section with no outgoing link, the "Asked by" line, and the fold count.
 
+Mechanical, part d, in `crates/core/tests/inbox.rs`, `crates/core/src/connector/relay.rs`, `crates/api/src/tests.rs` and `crates/api/ui-tests/`:
+
+- A core test gives the Nostr way for a feed with a key (items 4, 5 and 9). The sender page has a key in the vault, and the receiver has a kind 10050 list on a `TestRelay`.
+- A core test gives the receiver key from `MusicIndex::feed_keys` when the hosted file has no `podcast:txt` key (item 4).
+- A core test selects the master publisher feed of a release (its field Publisher) and of a page (the page) (item 7). It gives two different sender keys for two releases with two publisher pages.
+- Core tests give no Nostr way and the reason text of part d item 5 in each of its five cases (items 7 to 9).
+- A core test opens the gift wrap with the receiver key (items 9 and 10). The wrap key is not the sender key. The seal is kind 13, and the sender key signs it. The rumor is kind 14 with the fixed text. Its `link_request` tag holds the request object with no other field.
+- A core test makes the seal with a `TestSigner` and gives the same rumor (item 8).
+- A relay test gives the relays of a kind 10050 list from `key_lists`.
+- An API test: `POST /api/inbox/send` publishes one gift wrap to the `TestRelay`, records the way `nostr`, and gives `can_send_at` 7 days later. A second send before that time is refused (item 11).
+- A Node test of the sheet model gives **Send the Request**, the "Sent on" text before 7 days, and **Send Again** after 7 days.
+
 Visual, by the main session with screenshots in the dark and the light theme:
 
 - The row Inbox and its count in the left panel, at 390 px, 761 px and the desktop width.
@@ -188,3 +254,4 @@ Visual, by the main session with screenshots in the dark and the light theme:
 - The sheet "Accept the Link" and the sheet "Accept N Links".
 - Part c: the section "Waiting for the other side" with rows and the fold "Confirmed" open, at 390 px, 761 px and the desktop width.
 - Part c: the sheet "Ask {name} to Confirm" with each way selected, and with Music Index only.
+- Part d: the sheet with the Nostr way before a send and after a send (the "Sent on" text). The sheet with each reason text of part d item 5. Each at 390 px and the desktop width.

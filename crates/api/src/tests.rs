@@ -24999,6 +24999,7 @@ async fn inbox_routes_require_the_collection_access_token() {
         ("POST", "/api/v1/inbox/show-again", Some(json!({}))),
         ("POST", "/api/v1/inbox/accept", Some(json!({"links":[]}))),
         ("POST", "/api/v1/inbox/contact", Some(json!({}))),
+        ("POST", "/api/v1/inbox/send", Some(json!({}))),
         ("POST", "/api/v1/inbox/requested", Some(json!({}))),
     ] {
         let mut req = request(method, path, body);
@@ -25106,6 +25107,133 @@ async fn inbox_requested_records_the_time_and_way() {
         "POST",
         "/api/v1/inbox/requested",
         Some(json!({"key":key,"way":"music_index"})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+}
+
+fn inbox_nostr_fixture() -> (
+    App,
+    studio_core::testing::relay::TestRelay,
+    studio_core::testing::TestServer,
+    studio_core::testing::TestServer,
+) {
+    use nostr::prelude::{Kind, Tag, Timestamp, UnsignedEvent};
+    use studio_core::nostr_events::sign_with_keys;
+    let relay = studio_core::testing::relay::TestRelay::start();
+    let sender = nostr_keys(1);
+    let receiver = nostr_keys(2);
+    let list = UnsignedEvent::new(
+        receiver.public_key(),
+        Timestamp::from(100),
+        Kind::Custom(10050),
+        vec![Tag::parse(["relay", &relay.url()]).unwrap()],
+        "",
+    );
+    relay.insert(sign_with_keys(list, &receiver).unwrap());
+    let hosted = web_feeds();
+    hosted.set("/nostr-inbox", 200, format!("<rss xmlns:podcast=\"https://podcastindex.org/namespace/1.0\"><channel><title>Other</title><podcast:guid>other-nostr</podcast:guid><podcast:txt purpose=\"npub\">{}</podcast:txt></channel></rss>", nostr_npub(2)).into_bytes());
+    let (index, _) = musicindex_lookup_server();
+    index.set("/v1/feed-problems?guid=other-nostr", 200, serde_json::to_vec(&json!({
+        "data":[{"kind":"waiting_link","waiting_link":{"direction":"publisher_to_music","feed_guid":"sender-nostr","track_guid":null}}],
+        "pagination":{"cursor":null,"has_more":false}
+    })).unwrap());
+    let data = tempfile::tempdir().unwrap();
+    let feeds = tempfile::tempdir().unwrap();
+    let mut w = Workspace::open(data.path())
+        .unwrap()
+        .with_musicindex(&index.url(""))
+        .with_lookup_relays(vec![relay.url()]);
+    let xml = format!(
+        "<rss xmlns:podcast=\"https://podcastindex.org/namespace/1.0\"><channel><title>Sender</title><podcast:guid>sender-nostr</podcast:guid><podcast:medium>publisher</podcast:medium><podcast:txt purpose=\"npub\">{}</podcast:txt><podcast:remoteItem feedGuid=\"other-nostr\" feedUrl=\"{}\" title=\"Other\" medium=\"music\" rel=\"artist\"/></channel></rss>",
+        nostr_npub(1),
+        hosted.url("/nostr-inbox")
+    );
+    let model =
+        studio_core::feed::Feed::read(&studio_core::xml::Document::parse(&xml).unwrap()).unwrap();
+    let id = w
+        .collection
+        .add_feed(Some("https://example.com/sender.xml"), None)
+        .unwrap();
+    w.collection
+        .record_state(id, &model, &studio_core::connector::Version::new("v1"))
+        .unwrap();
+    w.collection.record_feed_write(id, 1, None).unwrap();
+    w.collection.record_written_xml(id, xml.as_bytes()).unwrap();
+    w.collection
+        .add_connector(
+            "blossom",
+            "Sender host",
+            "{\"signing\":\"vault\"}",
+            Some("nostr-inbox-host"),
+        )
+        .unwrap();
+    let mut vault = studio_core::vault::OpenVault::create_with_no_wrapper().unwrap();
+    vault
+        .put(
+            "nostr-inbox-host",
+            json!({"secret_key":sender.secret_key().to_secret_hex()})
+                .to_string()
+                .as_bytes(),
+        )
+        .unwrap();
+    w.vault = Some(vault);
+    let app = App {
+        router: local_router(w, Access::with_token(TOKEN, 4100)),
+        data,
+        feeds,
+    };
+    (app, relay, hosted, index)
+}
+
+#[tokio::test]
+async fn inbox_send_publishes_one_wrap_and_refuses_an_early_second_send() {
+    let (app, relay, _hosted, _index) = inbox_nostr_fixture();
+    let (status, view) = call(&app, "POST", "/api/v1/inbox/refresh", None).await;
+    assert_eq!(status, StatusCode::OK, "{view}");
+    let key = view["waiting_for_them"][0]["key"].clone();
+    assert!(key.is_object(), "{view}");
+    let (status, sent) = call(&app, "POST", "/api/v1/inbox/send", Some(key.clone())).await;
+    assert_eq!(status, StatusCode::OK, "{sent}");
+    assert_eq!(sent["waiting_for_them"][0]["requested_way"], "Nostr");
+    let requested_at = sent["waiting_for_them"][0]["requested_at"]
+        .as_i64()
+        .unwrap();
+    // An Email request after the send keeps the 7 days of the Nostr way.
+    let (status, asked) = call(
+        &app,
+        "POST",
+        "/api/v1/inbox/requested",
+        Some(json!({"key":key,"way":"email"})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{asked}");
+    assert_eq!(asked["waiting_for_them"][0]["requested_way"], "Email");
+    let (status, contact) = call(&app, "POST", "/api/v1/inbox/contact", Some(key.clone())).await;
+    assert_eq!(status, StatusCode::OK, "{contact}");
+    let way = contact["ways"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|way| way["way"] == "nostr")
+        .unwrap();
+    assert_eq!(way["nostr"]["can_send_at"], requested_at + 7 * 86400);
+    let (status, _) = call(&app, "POST", "/api/v1/inbox/send", Some(key.clone())).await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(relay.received(), 1);
+    assert_eq!(
+        relay
+            .events()
+            .iter()
+            .filter(|event| event.kind.as_u16() == 1059)
+            .count(),
+        1
+    );
+    let (status, _) = call(
+        &app,
+        "POST",
+        "/api/v1/inbox/requested",
+        Some(json!({"key":key,"way":"nostr"})),
     )
     .await;
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);

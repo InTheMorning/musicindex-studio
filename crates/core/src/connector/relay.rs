@@ -295,8 +295,11 @@ pub(crate) fn fetch(
                 let event = message
                     .get(2)
                     .and_then(|v| serde_json::from_value::<Event>(v.clone()).ok());
+                // A relay can send an event that the filter does not match,
+                // for example a list from a different key.
                 if let Some(event) = event
                     && event.verify().is_ok()
+                    && filter.match_event(&event, MatchEventOptions::new())
                 {
                     events.push(event);
                 }
@@ -612,6 +615,8 @@ pub struct KeyLists {
     pub relays: Vec<String>,
     /// The Blossom servers of the key (BUD-03, kind 10063).
     pub servers: Vec<String>,
+    /// The message relays of the key (NIP-17, kind 10050).
+    pub message_relays: Vec<String>,
 }
 
 /// The values of the tags with a name, in the sequence of the event.
@@ -651,22 +656,25 @@ pub fn key_lists(
     public_key: &PublicKey,
     lookup_relays: &[String],
 ) -> Result<KeyLists, ConnectorError> {
+    key_lists_with_policy(public_key, lookup_relays, &NetPolicy::Open)
+}
+
+/// Read the key lists with the supplied network policy.
+///
+/// # Errors
+/// Gives a connector error when no lookup relay answers.
+pub fn key_lists_with_policy(
+    public_key: &PublicKey,
+    lookup_relays: &[String],
+    policy: &NetPolicy,
+) -> Result<KeyLists, ConnectorError> {
     let filter = |kind: u16| Filter::new().author(*public_key).kind(Kind::Custom(kind));
-    let relay_list = newest(
-        lookup_relays,
-        &filter(10002),
-        RELAY_TIMEOUT,
-        &NetPolicy::Open,
-    )
-    .into_newest()?;
-    let server_list = newest(
-        lookup_relays,
-        &filter(10063),
-        RELAY_TIMEOUT,
-        &NetPolicy::Open,
-    )
-    .into_newest()?;
+    let relay_list = newest(lookup_relays, &filter(10002), RELAY_TIMEOUT, policy).into_newest()?;
+    let server_list = newest(lookup_relays, &filter(10063), RELAY_TIMEOUT, policy).into_newest()?;
+    let message_list =
+        newest(lookup_relays, &filter(10050), RELAY_TIMEOUT, policy).into_newest()?;
     Ok(KeyLists {
+        message_relays: tag_values(message_list.as_ref(), "relay", false),
         relays: tag_values(relay_list.as_ref(), "r", true),
         servers: tag_values(server_list.as_ref(), "server", false),
     })
@@ -881,7 +889,7 @@ mod tests {
     }
 
     #[test]
-    fn fetch_drops_an_event_with_a_bad_signature() {
+    fn fetch_drops_an_event_with_a_bad_signature_or_another_author() {
         // A relay that sends a changed event is made with a raw server.
         let listener = TcpListener::bind("127.0.0.1:0").expect("a port");
         let port = listener.local_addr().expect("an address").port();
@@ -890,6 +898,9 @@ mod tests {
         let mut bad_json = serde_json::to_value(event(&a, 101, "two", "bad")).expect("JSON");
         bad_json["content"] = json!("changed");
         let good_json = serde_json::to_value(&good).expect("JSON");
+        // A valid event from a different key that the filter does not match.
+        let other_json =
+            serde_json::to_value(event(&keys(2), 102, "three", "other")).expect("JSON");
         let server = thread::spawn(move || {
             let (stream, _) = listener.accept().expect("a client");
             let mut socket = tungstenite::accept(stream).expect("a handshake");
@@ -898,7 +909,7 @@ mod tests {
             };
             let request: Value = serde_json::from_str(text.as_str()).expect("JSON");
             let sub = request[1].clone();
-            for value in [bad_json, good_json] {
+            for value in [bad_json, other_json, good_json] {
                 socket
                     .send(Message::text(json!(["EVENT", sub, value]).to_string()))
                     .expect("sent");
@@ -1042,6 +1053,32 @@ mod tests {
         let lists = key_lists(&a.public_key(), &[relay.url()]).expect("lists");
         assert_eq!(lists.relays, ["wss://one.example", "wss://two.example"]);
         assert_eq!(lists.servers, ["https://blob.example"]);
+    }
+
+    #[test]
+    fn key_lists_gives_the_newest_message_relays_in_list_sequence() {
+        let relay = TestRelay::start();
+        let key = keys(1);
+        relay.insert(list_event(
+            &key,
+            100,
+            10050,
+            vec![tag(&["relay", "wss://old.example"])],
+        ));
+        relay.insert(list_event(
+            &key,
+            200,
+            10050,
+            vec![
+                tag(&["relay", "wss://two.example"]),
+                tag(&["relay", "wss://one.example"]),
+            ],
+        ));
+        let lists = key_lists(&key.public_key(), &[relay.url()]).expect("key lists");
+        assert_eq!(
+            lists.message_relays,
+            ["wss://two.example", "wss://one.example"]
+        );
     }
 
     #[test]

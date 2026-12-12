@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { inboxView, acceptSheet, acceptanceBody, reviewFeedCount, reviewLabel } from '../ui/inbox.js';
+import { inboxView, acceptSheet, acceptanceBody, reviewFeedCount, reviewLabel, nostrSheet } from '../ui/inbox.js';
 import { leftPanel } from '../ui/shell.js';
 
 const link = (id, can_accept = true) => ({
@@ -62,4 +62,14 @@ test('outgoing rows have request dates and the confirmed fold count', () => {
   assert.equal(view.confirmedTitle, 'Confirmed: 1');
   assert.equal(view.confirmed[0].confirmed, `Confirmed on ${new Date(456000).toLocaleString()}`);
   assert.equal(view.waiting[0].sentence, data.waiting_for_them[0].sentence);
+});
+
+test('the Nostr sheet permits the first send and waits seven days before another send', () => {
+  assert.equal(nostrSheet({ nostr: { requested_at: null, can_send_at: null } }, 100).button, 'Send the Request');
+  const way = { nostr: { requested_at: 100, can_send_at: 604900 } };
+  const waiting = nostrSheet(way, 604899);
+  assert.equal(waiting.button, null);
+  assert.equal(waiting.sent, `Sent on ${new Date(100000).toLocaleString()}. You can send again on ${new Date(604900000).toLocaleString()}.`);
+  assert.equal(nostrSheet(way, 604900).button, 'Send Again');
+  assert.equal(nostrSheet(way, 604900).sent, null);
 });

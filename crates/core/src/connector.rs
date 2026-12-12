@@ -667,6 +667,31 @@ fn secret_of(
     }
 }
 
+/// Read the vault keys of nsite and Blossom rows.
+///
+/// Rows with no available vault key give no key.
+#[must_use]
+pub fn vault_keys(rows: &[ConnectorRow], vault: Option<&OpenVault>) -> Vec<::nostr::prelude::Keys> {
+    #[derive(serde::Deserialize)]
+    struct Secret {
+        secret_key: String,
+    }
+    rows.iter()
+        .filter_map(|row| {
+            if !matches!(row.kind.as_str(), "nsite" | "blossom") {
+                return None;
+            }
+            let config: serde_json::Value = serde_json::from_str(&row.config).ok()?;
+            if config.get("signing").and_then(serde_json::Value::as_str) != Some("vault") {
+                return None;
+            }
+            let bytes = secret_of(row, vault).ok()??;
+            let secret: Secret = serde_json::from_slice(&bytes).ok()?;
+            nostr_events::parse_secret_key(&Zeroizing::new(secret.secret_key)).ok()
+        })
+        .collect()
+}
+
 /// The newest manifest of the site of an nsite row on each relay of the
 /// row.
 ///

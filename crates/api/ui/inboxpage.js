@@ -4,7 +4,7 @@ import { api, Bar, CopyButton, ErrorNotice, useAction } from './app.js';
 import { useSheet, DraftToolbar, OPEN_REVIEW } from './editor.js';
 import { useDraft } from './draft.js';
 import { PickFold, RowList } from './pickers.js';
-import { inboxView, acceptSheet, acceptanceBody, reviewFeedCount, reviewLabel } from './inbox.js';
+import { inboxView, acceptSheet, acceptanceBody, reviewFeedCount, reviewLabel, nostrSheet } from './inbox.js';
 
 export function InboxPage({ data, error, onData, onRefresh, feeds, connectors, onChanged, go }) {
   const action = useAction();
@@ -64,7 +64,10 @@ export function InboxPage({ data, error, onData, onRefresh, feeds, connectors, o
       <${PickFold} id="inbox-not-shown" title=${`Not shown: ${view.hidden.length}`} showCount=${false} startOpen=${false}
         selector=":scope > .inbox-row button" rows=${view.hidden.map((link) => row(link, true))} />
     </section>
-    ${asking && html`<${AskConfirmSheet} contact=${asking} onRequested=${record} onClose=${() => setAsking(null)} />`}
+    ${asking && html`<${AskConfirmSheet} contact=${asking} onRequested=${record} onSend=${async () => {
+      onData(await api('/inbox/send', { method: 'POST', body: asking.key }));
+      setAsking(null);
+    }} onClose=${() => setAsking(null)} />`}
     ${accepting && html`<${AcceptLinksSheet} key=${accepting.title} sheet=${accepting} onAccept=${accept} onClose=${() => setAccepting(null)} />`}
     ${reviewing.length > 0 && html`<${InboxReview} key=${reviewing[0]} id=${reviewing[0]} feeds=${feeds} connectors=${connectors}
       onChanged=${onChanged} go=${go} onClose=${() => setReviewing((ids) => ids.slice(1))} />`}
@@ -120,26 +123,37 @@ function InboxReview({ id, feeds, connectors, onChanged, go, onClose }) {
   </section>`;
 }
 
-function AskConfirmSheet({ contact, onRequested, onClose }) {
+function AskConfirmSheet({ contact, onRequested, onSend, onClose }) {
   const ref = useSheet(true);
+  const action = useAction();
   const [selected, setSelected] = useState(contact.ways[0].way);
   const way = contact.ways.find((entry) => entry.way === selected);
-  return html`<dialog ref=${ref} class="sheet" aria-labelledby="ask-confirm-title" onClose=${onClose}>
+  const nostr = nostrSheet(way);
+  const close = () => { if (!action.busy) ref.current.close(); };
+  return html`<dialog ref=${ref} class="sheet" aria-labelledby="ask-confirm-title" onClose=${onClose}
+    onCancel=${(event) => { if (action.busy) event.preventDefault(); }}>
     <header><h2 id="ask-confirm-title">Ask ${contact.title} to Confirm</h2>
-      <button class="button quiet icon-button" type="button" aria-label="Close" onClick=${() => ref.current.close()}>✕</button></header>
+      <button class="button quiet icon-button" type="button" aria-label="Close" disabled=${action.busy} onClick=${close}>✕</button></header>
     <div class="body">
       <p>${contact.sentence}</p>
       <${ErrorNotice} error=${contact.error ? new Error(contact.error) : null} />
-      <label class="field"><span>Way</span><select value=${selected} onChange=${(event) => setSelected(event.target.value)}>
+      <label class="field"><span>Way</span><select value=${selected} disabled=${action.busy} onChange=${(event) => setSelected(event.target.value)}>
         ${contact.ways.map((entry) => html`<option key=${entry.way} value=${entry.way}>${entry.label}</option>`)}
       </select></label>
+      ${contact.nostr_reason && html`<p class="hint">${contact.nostr_reason}</p>`}
+      <${ErrorNotice} error=${action.error} />
+      ${selected === 'nostr' && html`<p>From ${way.nostr.sender_page} (${way.nostr.sender})</p>
+        <p>To ${way.nostr.receiver}</p>`}
       ${way.address && html`<p data-fit-allow-break>${way.address}</p>`}
       ${selected === 'music_index'
         ? html`<p>Their Inbox shows this link through Music Index. Music Index does not name you.</p>`
         : html`<p>${contact.text}</p>
+          ${selected === 'nostr' && nostr.sent && html`<p role="status">${nostr.sent}</p>`}
           ${selected === 'website' && html`<${CopyButton} text=${contact.text} label="the request text" onCopy=${() => onRequested(selected)} />`}`}
     </div>
-    <footer><button class="button" type="button" onClick=${() => ref.current.close()}>Close</button>
+    <footer><button class="button" type="button" disabled=${action.busy} onClick=${close}>Close</button>
+      ${selected === 'nostr' && nostr.button && html`<button class="button primary" type="button" disabled=${action.busy}
+        aria-busy=${action.busy ? 'true' : undefined} onClick=${() => action.run(onSend)}>${action.busy ? 'Sending…' : nostr.button}</button>`}
       ${way.url && html`<a class="button primary" href=${way.url} target="_blank" rel="noopener noreferrer" onClick=${() => onRequested(selected)}>${selected === 'email' ? 'Open an Email' : 'Open the Website'}</a>`}
     </footer>
   </dialog>`;

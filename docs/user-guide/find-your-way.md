@@ -41,6 +41,18 @@ With **Email**, select **Open an Email** to open your mail app with the request 
 With **Website**, select **Copy**. Select **Open the Website** to open the website.
 Studio records the request date when you select one of these buttons.
 
+With **Nostr**, the sheet shows the sender page, the sender key and the receiver key.
+Select **Send the Request** to send the fixed text.
+For a release, Studio uses the key of its Publisher page.
+For a page, Studio uses that page's key.
+The vault or a connected signer must hold its secret.
+When Nostr is not available, the sheet gives the cause if the other feed has a key.
+
+After a send, the row shows **Asked by Nostr** and the date.
+You can select **Send Again** after 7 days.
+Before that date, the sheet shows when you can send again.
+Studio reads no Nostr message for the Inbox.
+
 With **Music Index**, their Inbox shows the link. Music Index does not name you.
 Select **Close**.
 

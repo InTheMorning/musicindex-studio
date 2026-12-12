@@ -825,7 +825,11 @@ fn outgoing_contacts_and_address_only_request() {
         ("<link>javascript:alert(1)</link>", None),
     ] {
         s.server.set("/outside", 200, format!("<rss xmlns:itunes=\"http://www.itunes.com/dtds/podcast-1.0.dtd\" xmlns:podcast=\"https://podcastindex.org/namespace/1.0\"><channel><title>Other</title><podcast:guid>outside</podcast:guid>{fields}</channel></rss>").into_bytes());
-        let contact = inbox::contact(&s.collection, &s.web, &key).unwrap();
+        let contact = inbox::contact(
+            &inbox::ContactContext::new(&s.collection, &s.web, &s.index),
+            &key,
+        )
+        .unwrap();
         if let Some(email) = expected {
             assert_eq!(
                 contact.ways.iter().map(|way| way.label).collect::<Vec<_>>(),
@@ -848,7 +852,11 @@ fn outgoing_contacts_and_address_only_request() {
         assert!(request["feedUrl"].as_str().is_some());
     }
     s.server.set("/outside", 503, b"Unavailable".to_vec());
-    let contact = inbox::contact(&s.collection, &s.web, &key).unwrap();
+    let contact = inbox::contact(
+        &inbox::ContactContext::new(&s.collection, &s.web, &s.index),
+        &key,
+    )
+    .unwrap();
     assert_eq!(contact.ways[0].label, "Music Index");
     assert!(contact.error.is_some());
 }
@@ -896,9 +904,12 @@ fn outgoing_guid_only_resolves_contact_address() {
         Some(s.server.url("/outside").as_str())
     );
     assert_eq!(
-        inbox::contact(&s.collection, &s.web, &view.waiting_for_them[0].key)
-            .unwrap()
-            .ways[0]
+        inbox::contact(
+            &inbox::ContactContext::new(&s.collection, &s.web, &s.index),
+            &view.waiting_for_them[0].key
+        )
+        .unwrap()
+        .ways[0]
             .label,
         "Email"
     );
@@ -943,7 +954,11 @@ fn outgoing_email_encodes_address_and_body_line_breaks() {
         )
         .unwrap();
     s.server.set("/outside", 200, b"<rss xmlns:itunes=\"http://www.itunes.com/dtds/podcast-1.0.dtd\" xmlns:podcast=\"https://podcastindex.org/namespace/1.0\"><channel><title>Other</title><podcast:guid>outside</podcast:guid><itunes:owner><itunes:email>unlikely?address@example.com</itunes:email></itunes:owner></channel></rss>".to_vec());
-    let contact = inbox::contact(&s.collection, &s.web, key).unwrap();
+    let contact = inbox::contact(
+        &inbox::ContactContext::new(&s.collection, &s.web, &s.index),
+        key,
+    )
+    .unwrap();
     let url = contact.ways[0].url.as_deref().unwrap();
     assert!(url.starts_with("mailto:unlikely%3Faddress@example.com?"));
     let body = url.split("&body=").nth(1).unwrap();
@@ -1020,7 +1035,11 @@ fn outgoing_drafts_do_not_create_rows_and_contact_text_omits_empty_roles() {
     let xml = s.collection.draft(id).unwrap().unwrap().draft_xml;
     s.collection.record_written_xml(id, &xml).unwrap();
     let view = inbox::view(&s.collection, None, &s.snapshot()).unwrap();
-    let contact = inbox::contact(&s.collection, &s.web, &view.waiting_for_them[0].key).unwrap();
+    let contact = inbox::contact(
+        &inbox::ContactContext::new(&s.collection, &s.web, &s.index),
+        &view.waiting_for_them[0].key,
+    )
+    .unwrap();
     assert_eq!(
         contact.text,
         "written.xml links to Other. Studio, or each tool with an Inbox, can confirm it."
@@ -1036,4 +1055,472 @@ fn outgoing_drafts_do_not_create_rows_and_contact_text_omits_empty_roles() {
     draft_only.add_side(id, "outside", "Other");
     let view = inbox::view(&draft_only.collection, None, &draft_only.snapshot()).unwrap();
     assert!(view.waiting_for_them.is_empty());
+}
+
+fn nostr_keys(byte: u8) -> nostr::prelude::Keys {
+    nostr::prelude::Keys::new(nostr::prelude::SecretKey::from_slice(&[byte; 32]).unwrap())
+}
+
+fn npub(keys: &nostr::prelude::Keys) -> String {
+    use nostr::nips::nip19::ToBech32;
+    keys.public_key().to_bech32().unwrap()
+}
+
+fn message_list(relay: &studio_core::testing::relay::TestRelay, receiver: &nostr::prelude::Keys) {
+    use nostr::prelude::{Kind, Tag, Timestamp, UnsignedEvent};
+    let event = UnsignedEvent::new(
+        receiver.public_key(),
+        Timestamp::from(100),
+        Kind::Custom(10050),
+        vec![Tag::parse(["relay", &relay.url()]).unwrap()],
+        "",
+    );
+    relay.insert(studio_core::nostr_events::sign_with_keys(event, receiver).unwrap());
+}
+
+fn sender_vault(s: &Setup, keys: &nostr::prelude::Keys) -> studio_core::vault::OpenVault {
+    let mut vault = studio_core::vault::OpenVault::create_with_no_wrapper().unwrap();
+    vault
+        .put(
+            "nostr-host",
+            serde_json::to_string(&json!({"secret_key": keys.secret_key().to_secret_hex()}))
+                .unwrap()
+                .as_bytes(),
+        )
+        .unwrap();
+    s.collection
+        .add_connector(
+            "blossom",
+            "Nostr host",
+            &json!({"signing":"vault", "public_key": keys.public_key().to_hex()}).to_string(),
+            Some("nostr-host"),
+        )
+        .unwrap();
+    vault
+}
+
+fn written_key(s: &Setup, id: FeedId, keys: &nostr::prelude::Keys) {
+    pipeline::edit_draft(&s.collection, id, |feed| {
+        feed.txts = vec![Entry::new(studio_core::feed::Txt {
+            purpose: Some("npub".into()),
+            value: npub(keys),
+        })];
+    })
+    .unwrap();
+    s.collection.record_feed_write(id, 1, None).unwrap();
+    s.collection
+        .record_written_xml(id, &s.collection.draft(id).unwrap().unwrap().draft_xml)
+        .unwrap();
+}
+
+fn receiver_feed(s: &Setup, receiver: Option<&nostr::prelude::Keys>) {
+    let txt = receiver
+        .map(|keys| format!("<podcast:txt purpose=\"npub\">{}</podcast:txt>", npub(keys)))
+        .unwrap_or_default();
+    s.server.set("/outside", 200, format!("<rss xmlns:podcast=\"https://podcastindex.org/namespace/1.0\"><channel><title>Other</title><podcast:guid>outside</podcast:guid><managingEditor>other@example.com</managingEditor><link>https://example.com</link>{txt}</channel></rss>").into_bytes());
+}
+
+fn outgoing_key(s: &Setup) -> inbox::LinkKey {
+    inbox::view(&s.collection, None, &s.snapshot())
+        .unwrap()
+        .waiting_for_them[0]
+        .key
+        .clone()
+}
+
+fn open_request(
+    wrap: &nostr::prelude::Event,
+    receiver: &nostr::prelude::Keys,
+    sender: nostr::prelude::PublicKey,
+    contact: &inbox::Contact,
+) {
+    use nostr::nips::nip44;
+    use nostr::prelude::{Event, UnsignedEvent};
+    assert!(wrap.verify().is_ok());
+    assert_eq!(wrap.kind.as_u16(), 1059);
+    assert_ne!(wrap.pubkey, sender);
+    assert_eq!(wrap.tags.len(), 1);
+    assert_eq!(
+        wrap.tags.iter().next().unwrap().as_slice(),
+        ["p", &receiver.public_key().to_hex()]
+    );
+    let seal: Event = serde_json::from_str(
+        &nip44::decrypt(receiver.secret_key(), &wrap.pubkey, &wrap.content).unwrap(),
+    )
+    .unwrap();
+    assert!(seal.verify().is_ok());
+    assert_eq!(seal.kind.as_u16(), 13);
+    assert_eq!(seal.pubkey, sender);
+    assert!(seal.tags.is_empty());
+    let rumor_json = nip44::decrypt(receiver.secret_key(), &sender, &seal.content).unwrap();
+    let rumor: UnsignedEvent = serde_json::from_str(&rumor_json).unwrap();
+    assert_eq!(rumor.id, Some(rumor.compute_id()));
+    assert_eq!(rumor.pubkey, sender);
+    assert_eq!(rumor.kind.as_u16(), 14);
+    assert_eq!(rumor.content, contact.text);
+    assert_eq!(rumor.tags.len(), 2);
+    let request_tag = rumor
+        .tags
+        .iter()
+        .find(|tag| tag.as_slice()[0] == "link_request")
+        .unwrap();
+    let request: serde_json::Value = serde_json::from_str(&request_tag.as_slice()[1]).unwrap();
+    assert_eq!(request, serde_json::to_value(&contact.request).unwrap());
+    assert_eq!(request.as_object().unwrap().len(), 4);
+    let raw: serde_json::Value = serde_json::from_str(&rumor_json).unwrap();
+    assert!(raw.get("sig").is_none());
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs();
+    for time in [wrap.created_at.as_secs(), seal.created_at.as_secs()] {
+        assert!(time <= now && time >= now - 2 * 86400 - 5);
+    }
+}
+
+#[test]
+fn nostr_vault_request_has_the_three_events_and_records_only_an_accepted_send() {
+    let mut s = Setup::new();
+    let page = s.outgoing("publisher");
+    let sender = nostr_keys(1);
+    let receiver = nostr_keys(2);
+    written_key(&s, page, &sender);
+    receiver_feed(&s, Some(&receiver));
+    let vault = sender_vault(&s, &sender);
+    let relay = studio_core::testing::relay::TestRelay::start();
+    message_list(&relay, &receiver);
+    let key = outgoing_key(&s);
+    let cx = inbox::ContactContext::new(&s.collection, &s.web, &s.index)
+        .vault(Some(&vault))
+        .lookup_relays(&[relay.url()]);
+    let contact = inbox::contact(&cx, &key).unwrap();
+    assert_eq!(
+        contact.ways.iter().map(|way| way.way).collect::<Vec<_>>(),
+        ["email", "website", "nostr", "music_index"]
+    );
+    relay.refuse_events(Some("Request refused"));
+    assert!(
+        inbox::send(&cx, &key)
+            .unwrap_err()
+            .to_string()
+            .contains("Request refused")
+    );
+    assert!(
+        inbox::view(&s.collection, None, &inbox::Snapshot::default())
+            .unwrap()
+            .waiting_for_them[0]
+            .requested_at
+            .is_none()
+    );
+    relay.refuse_events(None);
+    inbox::send(&cx, &key).unwrap();
+    let wraps = relay
+        .events()
+        .into_iter()
+        .filter(|event| event.kind.as_u16() == 1059)
+        .collect::<Vec<_>>();
+    assert_eq!(wraps.len(), 1);
+    open_request(&wraps[0], &receiver, sender.public_key(), &contact);
+    let contact = inbox::contact(&cx, &key).unwrap();
+    let way = contact
+        .ways
+        .iter()
+        .find_map(|way| way.nostr.as_ref())
+        .unwrap();
+    assert_eq!(
+        way.can_send_at,
+        way.requested_at.map(|time| time + 7 * 86400)
+    );
+    assert!(inbox::send(&cx, &key).is_err());
+    assert_eq!(relay.received(), 2);
+}
+
+#[test]
+fn nostr_receiver_uses_the_index_key_when_the_file_has_no_channel_key() {
+    let mut s = Setup::new();
+    let page = s.outgoing("publisher");
+    let sender = nostr_keys(1);
+    let receiver = nostr_keys(2);
+    written_key(&s, page, &sender);
+    receiver_feed(&s, None);
+    s.server.set(
+        "/v1/feeds/de",
+        200,
+        serde_json::to_vec(
+            &json!({"data":{"source_ids":[{"scheme":"nostr_npub","value":npub(&receiver)}]}}),
+        )
+        .unwrap(),
+    );
+    let vault = sender_vault(&s, &sender);
+    let relay = studio_core::testing::relay::TestRelay::start();
+    message_list(&relay, &receiver);
+    let key = outgoing_key(&s);
+    let cx = inbox::ContactContext::new(&s.collection, &s.web, &s.index)
+        .vault(Some(&vault))
+        .lookup_relays(&[relay.url()]);
+    assert!(
+        inbox::contact(&cx, &key)
+            .unwrap()
+            .ways
+            .iter()
+            .any(|way| way.way == "nostr")
+    );
+    s.server.set("/v1/feeds/de", 500, vec![]);
+    let contact = inbox::contact(&cx, &key).unwrap();
+    assert!(contact.error.is_none());
+    assert!(contact.nostr_reason.is_none());
+    assert!(!contact.ways.iter().any(|way| way.way == "nostr"));
+}
+
+#[test]
+fn nostr_gives_each_unavailable_cause() {
+    let mut s = Setup::new();
+    let page = s.outgoing("publisher");
+    let sender = nostr_keys(1);
+    let receiver = nostr_keys(2);
+    receiver_feed(&s, Some(&receiver));
+    let relay = studio_core::testing::relay::TestRelay::start();
+    let key = outgoing_key(&s);
+    let read = |vault| {
+        inbox::contact(
+            &inbox::ContactContext::new(&s.collection, &s.web, &s.index)
+                .vault(vault)
+                .lookup_relays(&[relay.url()]),
+            &key,
+        )
+        .unwrap()
+    };
+    assert_eq!(
+        read(None).nostr_reason.as_deref(),
+        Some("Add a Nostr key to written.xml to send by Nostr.")
+    );
+    written_key(&s, page, &sender);
+    assert_eq!(
+        read(None).nostr_reason,
+        Some(format!(
+            "To send by Nostr, Studio needs the secret of {}. Add it to a file host, or connect a signer with that key.",
+            musicindex_value::short_address(&npub(&sender))
+        ))
+    );
+    let vault = sender_vault(&s, &sender);
+    let contact = read(Some(&vault));
+    assert_eq!(
+        contact.nostr_reason.as_deref(),
+        Some("Other has no list of relays for messages, so Studio cannot send by Nostr.")
+    );
+    assert!(!contact.ways.iter().any(|way| way.way == "nostr"));
+}
+
+#[test]
+fn nostr_names_a_release_with_no_publisher_page_in_studio() {
+    let receiver = nostr_keys(2);
+    let relay = studio_core::testing::relay::TestRelay::start();
+    let read = |s: &Setup| {
+        inbox::contact(
+            &inbox::ContactContext::new(&s.collection, &s.web, &s.index)
+                .lookup_relays(&[relay.url()]),
+            &outgoing_key(s),
+        )
+        .unwrap()
+    };
+    let mut s = Setup::new();
+    s.outgoing("music");
+    receiver_feed(&s, Some(&receiver));
+    assert_eq!(
+        read(&s).nostr_reason.as_deref(),
+        Some("Add a publisher page to written.xml to send by Nostr.")
+    );
+    let mut s = Setup::new();
+    let release = s.outgoing("music");
+    pipeline::edit_draft(&s.collection, release, |feed| {
+        feed.publisher
+            .as_mut()
+            .unwrap()
+            .remote_items
+            .push(Entry::new(RemoteItem {
+                feed_guid: Some("outside-host".into()),
+                title: Some("Far Host".into()),
+                rel: Some("hosting".into()),
+                medium: Some("publisher".into()),
+                ..RemoteItem::default()
+            }));
+    })
+    .unwrap();
+    let xml = s.collection.draft(release).unwrap().unwrap().draft_xml;
+    s.collection.record_written_xml(release, &xml).unwrap();
+    receiver_feed(&s, Some(&receiver));
+    assert_eq!(
+        read(&s).nostr_reason.as_deref(),
+        Some(
+            "Far Host is not in Studio. Studio sends by Nostr only from a publisher page in Studio."
+        )
+    );
+}
+
+#[test]
+fn nostr_remote_signer_makes_the_same_request_and_vault_keys_take_priority() {
+    use studio_core::net::NetPolicy;
+    use studio_core::nip46::RemoteSigner;
+    let mut s = Setup::new();
+    let page = s.outgoing("publisher");
+    let sender = nostr_keys(0x31);
+    let receiver = nostr_keys(2);
+    written_key(&s, page, &sender);
+    receiver_feed(&s, Some(&receiver));
+    let relay = studio_core::testing::relay::TestRelay::start();
+    message_list(&relay, &receiver);
+    let signer = studio_core::testing::signer::TestSigner::start(&relay.url());
+    let (pending, uri) = RemoteSigner::nostrconnect(&[relay.url()], &NetPolicy::Open).unwrap();
+    assert!(uri.contains("sign_event:13"));
+    signer.connect(&uri);
+    let remote = pending
+        .wait(std::time::Instant::now() + std::time::Duration::from_secs(10))
+        .unwrap();
+    let key = outgoing_key(&s);
+    let cx = inbox::ContactContext::new(&s.collection, &s.web, &s.index)
+        .signer(Some(&remote))
+        .lookup_relays(&[relay.url()]);
+    let contact = inbox::contact(&cx, &key).unwrap();
+    inbox::send(&cx, &key).unwrap();
+    let wrap = relay
+        .events()
+        .into_iter()
+        .find(|event| event.kind.as_u16() == 1059)
+        .unwrap();
+    open_request(&wrap, &receiver, sender.public_key(), &contact);
+    let methods = signer.methods();
+    assert!(methods.contains(&"nip44_encrypt".to_string()));
+    assert!(methods.contains(&"sign_event".to_string()));
+    let vault = sender_vault(&s, &sender);
+    let cx = cx.vault(Some(&vault));
+    inbox::contact(&cx, &key).unwrap();
+    assert_eq!(signer.methods(), methods);
+}
+
+#[test]
+fn nostr_uses_the_written_publisher_field_for_each_release() {
+    let mut s = Setup::new();
+    let receiver = nostr_keys(2);
+    let relay = studio_core::testing::relay::TestRelay::start();
+    message_list(&relay, &receiver);
+    let mut expected = Vec::new();
+    let mut vault = studio_core::vault::OpenVault::create_with_no_wrapper().unwrap();
+    for n in [3, 4] {
+        let page = s.feed(&format!("publisher-{n}.xml"), "publisher");
+        let sender = nostr_keys(n);
+        written_key(&s, page, &sender);
+        let secret_ref = format!("host-{n}");
+        vault
+            .put(
+                &secret_ref,
+                serde_json::to_string(&json!({"secret_key":sender.secret_key().to_secret_hex()}))
+                    .unwrap()
+                    .as_bytes(),
+            )
+            .unwrap();
+        s.collection
+            .add_connector(
+                "nsite",
+                "Publisher host",
+                "{\"signing\":\"vault\"}",
+                Some(&secret_ref),
+            )
+            .unwrap();
+        let release = s.feed(&format!("release-{n}.xml"), "music");
+        s.add_side(release, "outside", "Other");
+        pipeline::edit_draft(&s.collection, release, |feed| {
+            let items = &mut feed.publisher.as_mut().unwrap().remote_items;
+            items[0].value.feed_url = Some(s.server.url("/outside"));
+            items.push(Entry::new(RemoteItem {
+                feed_guid: Some(s.guid(page)),
+                title: Some(format!("publisher-{n}.xml")),
+                rel: Some("hosting".into()),
+                medium: Some("publisher".into()),
+                ..RemoteItem::default()
+            }));
+        })
+        .unwrap();
+        let bytes = s.collection.draft(release).unwrap().unwrap().draft_xml;
+        s.collection.record_feed_write(release, 1, None).unwrap();
+        s.collection.record_written_xml(release, &bytes).unwrap();
+        let row = s.problem(release, &s.guid(release), "/own", "music_to_publisher");
+        expected.push((release, sender, row));
+    }
+    s.problem_page(
+        "/v1/feed-problems?guid=outside",
+        &expected
+            .iter()
+            .map(|(_, _, row)| row.clone())
+            .collect::<Vec<_>>(),
+        None,
+    );
+    receiver_feed(&s, Some(&receiver));
+    let view = inbox::view(&s.collection, None, &s.snapshot()).unwrap();
+    assert_eq!(view.waiting_for_them.len(), 2);
+    let cx = inbox::ContactContext::new(&s.collection, &s.web, &s.index)
+        .vault(Some(&vault))
+        .lookup_relays(&[relay.url()]);
+    for (release, sender, _) in expected {
+        let link = view
+            .waiting_for_them
+            .iter()
+            .find(|link| link.release.id == Some(release.0))
+            .unwrap();
+        let contact = inbox::contact(&cx, &link.key).unwrap();
+        let way = contact
+            .ways
+            .iter()
+            .find_map(|way| way.nostr.as_ref())
+            .unwrap();
+        assert_eq!(way.sender, musicindex_value::short_address(&npub(&sender)));
+        assert!(way.sender_page.starts_with("publisher-"));
+    }
+}
+
+#[test]
+fn nostr_sends_to_only_three_relays_and_accepts_one_success() {
+    use nostr::prelude::{Kind, Tag, Timestamp, UnsignedEvent};
+    let mut s = Setup::new();
+    let page = s.outgoing("publisher");
+    let sender = nostr_keys(1);
+    let receiver = nostr_keys(2);
+    written_key(&s, page, &sender);
+    receiver_feed(&s, Some(&receiver));
+    let vault = sender_vault(&s, &sender);
+    let relays = (0..4)
+        .map(|_| studio_core::testing::relay::TestRelay::start())
+        .collect::<Vec<_>>();
+    relays[0].refuse_events(Some("Request refused"));
+    let list = UnsignedEvent::new(
+        receiver.public_key(),
+        Timestamp::from(200),
+        Kind::Custom(10050),
+        relays
+            .iter()
+            .map(|relay| Tag::parse(["relay", &relay.url()]).unwrap())
+            .collect::<Vec<_>>(),
+        "",
+    );
+    relays[0].insert(studio_core::nostr_events::sign_with_keys(list, &receiver).unwrap());
+    let key = outgoing_key(&s);
+    let cx = inbox::ContactContext::new(&s.collection, &s.web, &s.index)
+        .vault(Some(&vault))
+        .lookup_relays(&[relays[0].url()]);
+    inbox::send(&cx, &key).unwrap();
+    assert_eq!(
+        relays
+            .iter()
+            .map(studio_core::testing::relay::TestRelay::received)
+            .collect::<Vec<_>>(),
+        [1, 1, 1, 0]
+    );
+    assert_eq!(relays[1].events()[0].id, relays[2].events()[0].id);
+    assert_eq!(
+        inbox::view(&s.collection, None, &inbox::Snapshot::default())
+            .unwrap()
+            .waiting_for_them[0]
+            .requested_way
+            .as_deref(),
+        Some("Nostr")
+    );
 }

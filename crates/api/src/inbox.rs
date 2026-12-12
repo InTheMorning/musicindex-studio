@@ -10,7 +10,7 @@ use studio_core::{
 
 use crate::error::ApiError;
 use crate::routes::{ApiResult, Shared, blocking, ensure_writable_draft, to_json};
-use crate::workspace::Workspace;
+use crate::workspace::{SignerSlot, Workspace};
 
 impl From<InboxError> for ApiError {
     fn from(error: InboxError) -> Self {
@@ -18,6 +18,7 @@ impl From<InboxError> for ApiError {
             InboxError::Collection(e) => e.into(),
             InboxError::Publisher(e) => e.into(),
             InboxError::Index(e) => e.into(),
+            InboxError::Connector(e) => e.into(),
             InboxError::Invalid(message) => {
                 Self::new(StatusCode::UNPROCESSABLE_ENTITY, "invalid_link", message)
             }
@@ -135,7 +136,36 @@ pub(crate) async fn accept(
 
 pub(crate) async fn contact(State(shared): State<Shared>, Json(key): Json<LinkKey>) -> ApiResult {
     blocking(shared, move |w| {
-        to_json(inbox::contact(&w.collection, &w.web, &key)?)
+        let library = w.library().ok();
+        to_json(inbox::contact(&contact_context(w, library.as_ref()), &key)?)
+    })
+    .await
+}
+
+fn contact_context<'a>(
+    w: &'a Workspace,
+    library: Option<&'a studio_core::library::Library>,
+) -> inbox::ContactContext<'a> {
+    let signer = match &w.signer {
+        SignerSlot::Connected(signer) => Some(signer.as_ref()),
+        _ => None,
+    };
+    let context = inbox::ContactContext::new(&w.collection, &w.web, &w.index)
+        .library(library)
+        .vault(w.vault.as_ref())
+        .signer(signer)
+        .policy(&w.net_policy);
+    #[cfg(test)]
+    let context = context.lookup_relays(&w.lookup_relays);
+    context
+}
+
+pub(crate) async fn send(State(shared): State<Shared>, Json(key): Json<LinkKey>) -> ApiResult {
+    blocking(shared, move |w| {
+        let library = w.library().ok();
+        inbox::send(&contact_context(w, library.as_ref()), &key)?;
+        w.touch_vault();
+        response(w)
     })
     .await
 }
@@ -151,6 +181,13 @@ pub(crate) async fn requested(
     Json(body): Json<RequestedBody>,
 ) -> ApiResult {
     blocking(shared, move |w| {
+        if !matches!(body.way.as_str(), "email" | "website") {
+            return Err(ApiError::new(
+                StatusCode::UNPROCESSABLE_ENTITY,
+                "invalid_link",
+                "Select Email or Website.",
+            ));
+        }
         inbox::requested(&w.collection, &body.key, &body.way)?;
         response(w)
     })

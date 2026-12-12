@@ -23,7 +23,7 @@ mod credits;
 pub use credits::{
     ArtistReleases, ReleaseCredits, ReleasePage, add_releases_to_artist, artist_release_drafts,
     clear_release_alias, release_credit_drafts, release_credits, releases_without_artist,
-    remove_other_pages, set_release_page,
+    remove_other_pages, set_release_page, written_release_publisher,
 };
 
 mod page_change;

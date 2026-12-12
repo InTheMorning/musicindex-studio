@@ -33,7 +33,7 @@ pub const APP_NAME: &str = "Music Index Studio";
 /// The permissions that Studio asks for: the sign-in event, the nsite
 /// manifest and the Blossom authorization (ADR 0056 item 13), and NIP-44.
 pub const PERMISSIONS: &str =
-    "sign_event:27235,sign_event:35128,sign_event:24242,nip44_encrypt,nip44_decrypt";
+    "sign_event:27235,sign_event:35128,sign_event:24242,sign_event:13,nip44_encrypt,nip44_decrypt";
 
 /// The time that a request to the signer can take.
 pub const REQUEST_TIMEOUT: Duration = Duration::from_secs(60);
@@ -152,7 +152,7 @@ fn random_hex(bytes: usize) -> Result<String, Nip46Error> {
     Ok(text)
 }
 
-fn new_keys() -> Result<Keys, Nip46Error> {
+pub(crate) fn new_keys() -> Result<Keys, Nip46Error> {
     loop {
         let mut bytes = Zeroizing::new([0_u8; 32]);
         getrandom::fill(bytes.as_mut()).map_err(|_| Nip46Error::Invalid("no random source"))?;

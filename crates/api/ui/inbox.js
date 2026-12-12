@@ -43,3 +43,14 @@ export function reviewFeedCount(links) {
 export function reviewLabel(count) {
   return count === 1 ? 'Review in 1 Feed' : `Review in ${count} Feeds`;
 }
+
+// Only dates and the send time affect this display aid.
+export function nostrSheet(way, now = Date.now() / 1000) {
+  const data = way?.nostr;
+  if (!data) return { button: null, sent: null };
+  const waiting = data.can_send_at != null && now < data.can_send_at;
+  return {
+    button: waiting ? null : data.requested_at != null ? 'Send Again' : 'Send the Request',
+    sent: waiting ? `Sent on ${new Date(data.requested_at * 1000).toLocaleString()}. You can send again on ${new Date(data.can_send_at * 1000).toLocaleString()}.` : null,
+  };
+}

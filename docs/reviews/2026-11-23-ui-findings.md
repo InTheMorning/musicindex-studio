@@ -1646,3 +1646,35 @@ Cause: in the narrow layout, the title of the bar is the button `.bar-title-butt
 The page walk did not find the fault for two reasons. It uses a fine pointer, so the title had the macOS text sizes and fit. Also, the fit check of `tools/fit-check.mjs` does not examine an element with the class `visually-hidden`.
 
 Corrected on 2026-12-11: finding 157. The button has `position: relative` (`styles.css`), so it clips its hidden label. The agent did the check in WebKitGTK at 390 px with the hosted feed of the release, and with each Touch rule of the style sheet on. The scroll width of the bar went from 426 px to 390 px, and the title keeps its ellipsis. A check on the iPhone after the next deploy stays open.
+
+### Finding 158: a feed with no file host cannot start its draft after its hosted file changed
+
+Observed on 2026-12-12 by the operator, in the desktop app at `7db8fbf` on a copy of the operator data. The collection is "tj", and the page is Middle Season. The agent then did the same steps in a browser walk on a copy of the same data, and saw the same fault.
+
+- **158**. Open Middle Season. The bar shows "Not saved", the page shows "No changes", and a red notice says "Studio could not save the change. The page changed in a different place. Open the page again, then do the change again." The user did not make a change. Open the page again, or refresh it, and the notice comes again. The user thus cannot edit the page.
+
+The [screenshot of the walk](assets/2026-12-12-finding-158-middle-season.png) shows the fault.
+
+Cause: Middle Season has no file host. Studio starts its draft from the feed XML in its release folder (`start_public_draft` in `pipeline.rs`, ADR 0067 items 3 and 4). That function refuses when the folder file is not the last read version: `GET /api/v1/feeds/3/draft` gives 409 `conflict`, "the release folder has a different feed XML; read the feed again". The hosted file changed after the import.
+
+Each read (`refresh_public` in `pipeline.rs`, and the read in `outside.rs`) records the new version, but no read writes the new bytes to the release folder. Only the import, the migration and the write of a draft write that file. In the copy, the folder file is from 2026-11-23 (`sha256:d7a7c59…`), and the last read version is `sha256:572dc78…`. Only 1 of 39 feeds with no file host has this fault. The step in the notice is also incorrect: "Open the page again" cannot correct the fault.
+
+Recommendation: a defect. The fault is older than task 316: `refresh_public` is from 2026-10-22. A read of a feed with no file host must keep the release folder in step. This applies when the folder file is the last read version and the draft has no edit. The folder file can also hold a written copy that the user did not upload. Studio must not replace that copy, so this condition needs a decision before the correction.
+
+### Finding 159: an Inbox row does not tell what the claim is and what Accept does
+
+Observed on 2026-12-12 by the operator, in the desktop app at `7db8fbf` on a copy of the operator data. The [screenshot of the live walk](assets/2026-12-12-finding-159-inbox-rows.png) shows the rows of "tj".
+
+- **159**. A row of **To confirm** gives one sentence, for example "The Doerfels lists Don't Forget Me.", and the type line "Page · claim". The row does not tell which feed is the feed of the user, or who makes the claim. It also does not tell what proves the claim, or what **Accept** and **Decline** change. 14 rows link two feeds of the collection, but they look the same as a claim from a stranger. The user thus cannot know if a claim is safe to accept.
+
+Recommendation: an improvement that needs mockups and a decision. Each row tells the relation of the other feed to the user (a feed of the collection, a known feed, or a feed that the user does not know), the proof (the feed that lists the link, and when Studio read it), and the effect of each button. The agent makes mockups first. No code changes before the operator selects a layout.
+
+### Finding 160: the tab menu at narrow widths loses the selected look of the tabs
+
+Observed on 2026-12-12 by the operator, in the desktop app at `7db8fbf`. The page is the Credits tab of a release.
+
+- **160**. At a wide window, the tabs are a segmented control. The selected tab has the gradient, the inner edge and the top highlight of the selected look (musicindex ADR 0051 R-SEG-1 and R-SELECT-1). At a narrow window, the tabs change to a closed menu (ADR 0197 item 4). The menu has the gray fill of a plain button (`.button.page-tab-menu` in `styles.css`). The control thus loses its color and its texture, and it looks like a different type of control.
+
+Operator choice, 2026-12-12: the menu keeps the color and the texture of the segmented control at narrow widths.
+
+Recommendation: an improvement. Give the closed menu the selected look of R-SELECT-1, with the chevron in the text color. R-SELECT-1 does not name a closed menu, and the rule is shared with the other apps. Thus the orchestrator must agree to a line in musicindex ADR 0051 before the change.

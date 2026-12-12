@@ -50,3 +50,16 @@ test('the sheet keeps selected roles and counts each changed feed once', () => {
   assert.equal(reviewLabel(1), 'Review in 1 Feed');
   assert.equal(reviewLabel(2), 'Review in 2 Feeds');
 });
+
+test('outgoing rows have request dates and the confirmed fold count', () => {
+  assert.equal(inboxView({}).showWaiting, false);
+  const data = { waiting_for_them: [{ ...link(1), requested_at: 123, requested_way: 'Email' }, link(2)],
+    confirmed: [{ ...link(3), confirmed_at: 456 }] };
+  const view = inboxView(data);
+  assert.equal(view.showWaiting, true);
+  assert.equal(view.waiting[0].asked, `Asked by Email on ${new Date(123000).toLocaleString()}`);
+  assert.equal(view.waiting[1].asked, null);
+  assert.equal(view.confirmedTitle, 'Confirmed: 1');
+  assert.equal(view.confirmed[0].confirmed, `Confirmed on ${new Date(456000).toLocaleString()}`);
+  assert.equal(view.waiting[0].sentence, data.waiting_for_them[0].sentence);
+});

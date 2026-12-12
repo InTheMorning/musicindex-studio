@@ -30,6 +30,20 @@ Select **Decline** to move a link into **Not shown**. This changes no feed.
 Select **Show Again** in **Not shown** to show a declined link in **To confirm** again.
 When your feed already has a page for the same role, the row has no **Accept**.
 
+The section **Waiting for the other side** lists links that your written feeds have.
+Each link waits for the other feed to confirm it.
+A request shows its way and date below the link.
+The closed fold **Confirmed** keeps confirmed links and their dates for 30 days.
+
+Select **Ask to Confirm…** to open **Ask {name} to Confirm**.
+The menu **Way** shows the contact ways of the other feed.
+With **Email**, select **Open an Email** to open your mail app with the request text.
+With **Website**, select **Copy**. Select **Open the Website** to open the website.
+Studio records the request date when you select one of these buttons.
+
+With **Music Index**, their Inbox shows the link. Music Index does not name you.
+Select **Close**.
+
 ## The Overview page
 
 The page shows each album and each playlist in your collection as a tile.

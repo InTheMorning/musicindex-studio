@@ -132,3 +132,27 @@ pub(crate) async fn accept(
     })
     .await
 }
+
+pub(crate) async fn contact(State(shared): State<Shared>, Json(key): Json<LinkKey>) -> ApiResult {
+    blocking(shared, move |w| {
+        to_json(inbox::contact(&w.collection, &w.web, &key)?)
+    })
+    .await
+}
+
+#[derive(Deserialize)]
+pub(crate) struct RequestedBody {
+    key: LinkKey,
+    way: String,
+}
+
+pub(crate) async fn requested(
+    State(shared): State<Shared>,
+    Json(body): Json<RequestedBody>,
+) -> ApiResult {
+    blocking(shared, move |w| {
+        inbox::requested(&w.collection, &body.key, &body.way)?;
+        response(w)
+    })
+    .await
+}

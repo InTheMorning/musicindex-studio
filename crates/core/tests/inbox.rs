@@ -24,7 +24,7 @@ struct Setup {
 impl Setup {
     fn new() -> Self {
         let dir = tempfile::tempdir().unwrap();
-        let collection = Collection::open_in_memory().unwrap();
+        let collection = Collection::open(&dir.path().join("collection.sqlite")).unwrap();
         let connector = LocalFolder::new(dir.path(), Some("https://music.example".into()));
         let connector_id = collection
             .add_connector("local", "Local", &connector.config(), None)
@@ -677,4 +677,363 @@ fn inbox_accept_keeps_track_references_separate_from_feed_links() {
                 .is_empty()
         );
     }
+}
+
+impl Setup {
+    fn outgoing(&mut self, medium: &str) -> FeedId {
+        let id = self.feed("written.xml", medium);
+        self.add_side(id, "outside", "Other");
+        pipeline::edit_draft(&self.collection, id, |feed| {
+            let items = if medium == "publisher" {
+                &mut feed.remote_items
+            } else {
+                &mut feed.publisher.as_mut().unwrap().remote_items
+            };
+            items[0].value.feed_url = Some(self.server.url("/outside"));
+            items[0].value.medium = Some(
+                if medium == "publisher" {
+                    "music"
+                } else {
+                    "publisher"
+                }
+                .into(),
+            );
+        })
+        .unwrap();
+        let xml = self.collection.draft(id).unwrap().unwrap().draft_xml;
+        self.collection.record_feed_write(id, 1, None).unwrap();
+        self.collection.record_written_xml(id, &xml).unwrap();
+        let direction = if medium == "publisher" {
+            "publisher_to_music"
+        } else {
+            "music_to_publisher"
+        };
+        let mut row = self.problem(id, &self.guid(id), "/own", direction);
+        row["feed_guid"] = json!("outside");
+        self.problem_page("/v1/feed-problems?guid=outside", &[row], None);
+        self.hosted(id, "outside", "/outside", "artist", false);
+        id
+    }
+}
+
+#[test]
+fn outgoing_reads_written_sides_and_excludes_collection_feeds() {
+    for medium in ["publisher", "music", "musicL"] {
+        let mut s = Setup::new();
+        let id = s.outgoing(medium);
+        pipeline::edit_draft(&s.collection, id, |feed| {
+            feed.remote_items.clear();
+            feed.publisher = None;
+        })
+        .unwrap();
+        let view = inbox::view(&s.collection, None, &s.snapshot()).unwrap();
+        assert_eq!(view.waiting_for_them.len(), 1);
+        let link = &view.waiting_for_them[0];
+        assert_eq!(
+            link.key.kind,
+            if medium == "publisher" {
+                LinkKind::ReleaseNamesPage
+            } else {
+                LinkKind::PageListsRelease
+            }
+        );
+        assert_eq!(link.roles, [PublisherRole::Artist]);
+        assert!(link.sentence.contains(if medium == "publisher" {
+            " lists "
+        } else {
+            " names "
+        }));
+        assert_eq!(s.server.requests("/v1/feed-problems"), 2);
+        let other = s.feed(
+            "other.xml",
+            if medium == "publisher" {
+                "music"
+            } else {
+                "publisher"
+            },
+        );
+        pipeline::edit_draft(&s.collection, other, |feed| {
+            feed.podcast_guid = Some("outside".into());
+        })
+        .unwrap();
+        let model = s.model(other);
+        s.collection
+            .record_state(other, &model, &Version::new("written"))
+            .unwrap();
+        let xml = s.collection.draft(other).unwrap().unwrap().draft_xml;
+        s.collection.record_written_xml(other, &xml).unwrap();
+        let snapshot = s.snapshot();
+        let view = inbox::view(&s.collection, None, &snapshot).unwrap();
+        assert!(view.waiting_for_them.is_empty());
+    }
+}
+
+#[test]
+fn outgoing_confirmation_retention_and_failed_reads() {
+    for medium in ["publisher", "music"] {
+        let mut s = Setup::new();
+        let id = s.outgoing(medium);
+        s.snapshot();
+        s.problem_page("/v1/feed-problems?guid=outside", &[], None);
+        s.server.set("/outside", 503, b"Unavailable".to_vec());
+        assert_eq!(
+            inbox::view(&s.collection, None, &s.snapshot())
+                .unwrap()
+                .waiting_for_them
+                .len(),
+            1
+        );
+        s.hosted(id, "outside", "/outside", "artist", true);
+        let view = inbox::view(&s.collection, None, &s.snapshot()).unwrap();
+        assert!(view.waiting_for_them.is_empty());
+        assert!(view.confirmed[0].confirmed_at.is_some());
+        rusqlite::Connection::open(s.dir.path().join("collection.sqlite"))
+            .unwrap()
+            .execute("UPDATE outgoing_links SET confirmed_at=1", [])
+            .unwrap();
+        assert!(
+            inbox::view(&s.collection, None, &s.snapshot())
+                .unwrap()
+                .confirmed
+                .is_empty()
+        );
+    }
+}
+
+#[test]
+fn outgoing_contacts_and_address_only_request() {
+    let mut s = Setup::new();
+    s.outgoing("music");
+    let key = inbox::view(&s.collection, None, &s.snapshot())
+        .unwrap()
+        .waiting_for_them[0]
+        .key
+        .clone();
+    for (fields, expected) in [
+        (
+            "<itunes:owner><itunes:email>first@example.com (Name)</itunes:email></itunes:owner><managingEditor>second@example.com</managingEditor><link>https://example.com/</link>",
+            Some("first@example.com"),
+        ),
+        (
+            "<itunes:owner/><managingEditor>second@example.com (Name)</managingEditor><link>https://example.com/</link>",
+            Some("second@example.com"),
+        ),
+        (
+            "<webMaster>third@example.com</webMaster><link>https://example.com/</link>",
+            Some("third@example.com"),
+        ),
+        ("<link>javascript:alert(1)</link>", None),
+    ] {
+        s.server.set("/outside", 200, format!("<rss xmlns:itunes=\"http://www.itunes.com/dtds/podcast-1.0.dtd\" xmlns:podcast=\"https://podcastindex.org/namespace/1.0\"><channel><title>Other</title><podcast:guid>outside</podcast:guid>{fields}</channel></rss>").into_bytes());
+        let contact = inbox::contact(&s.collection, &s.web, &key).unwrap();
+        if let Some(email) = expected {
+            assert_eq!(
+                contact.ways.iter().map(|way| way.label).collect::<Vec<_>>(),
+                ["Email", "Website", "Music Index"]
+            );
+            assert_eq!(contact.ways[0].address.as_deref(), Some(email));
+            assert_eq!(contact.ways[0].url.as_deref(), Some(format!("mailto:{email}?subject=Confirm%20a%20link%20to%20Other&body=written.xml%20links%20to%20Other%20as%20artist.%20Studio%2C%20or%20each%20tool%20with%20an%20Inbox%2C%20can%20confirm%20it.").as_str()));
+        } else {
+            assert_eq!(contact.ways.len(), 1);
+        }
+        assert_eq!(
+            contact.text,
+            "written.xml links to Other as artist. Studio, or each tool with an Inbox, can confirm it."
+        );
+        let request = serde_json::to_value(contact.request).unwrap();
+        assert_eq!(request.as_object().unwrap().len(), 4);
+        assert_eq!(request["version"], 1);
+        assert_eq!(request["feedGuid"], key.release_guid);
+        assert_eq!(request["otherFeedGuid"], "outside");
+        assert!(request["feedUrl"].as_str().is_some());
+    }
+    s.server.set("/outside", 503, b"Unavailable".to_vec());
+    let contact = inbox::contact(&s.collection, &s.web, &key).unwrap();
+    assert_eq!(contact.ways[0].label, "Music Index");
+    assert!(contact.error.is_some());
+}
+
+#[test]
+fn outgoing_keeps_request_when_written_copy_is_missing() {
+    let mut s = Setup::new();
+    let id = s.outgoing("music");
+    let view = inbox::view(&s.collection, None, &s.snapshot()).unwrap();
+    let key = &view.waiting_for_them[0].key;
+    inbox::requested(&s.collection, key, "email").unwrap();
+    let before = inbox::view(&s.collection, None, &s.snapshot())
+        .unwrap()
+        .waiting_for_them[0]
+        .requested_at;
+    s.collection.record_written_xml(id, b"invalid xml").unwrap();
+    s.problem_page("/v1/feed-problems?guid=outside", &[], None);
+    let view = inbox::view(&s.collection, None, &s.snapshot()).unwrap();
+    assert!(before.is_some());
+    assert_eq!(view.waiting_for_them[0].requested_at, before);
+}
+
+#[test]
+fn outgoing_guid_only_resolves_contact_address() {
+    let mut s = Setup::new();
+    let id = s.outgoing("music");
+    pipeline::edit_draft(&s.collection, id, |feed| {
+        feed.publisher.as_mut().unwrap().remote_items[0]
+            .value
+            .feed_url = None;
+    })
+    .unwrap();
+    let xml = s.collection.draft(id).unwrap().unwrap().draft_xml;
+    s.collection.record_written_xml(id, &xml).unwrap();
+    s.server.set(
+        "/v1/feeds/de",
+        200,
+        serde_json::to_vec(&json!({"data":{"feed_url":s.server.url("/outside"),"title":"Other"}}))
+            .unwrap(),
+    );
+    s.server.set("/outside", 200, b"<rss xmlns:itunes=\"http://www.itunes.com/dtds/podcast-1.0.dtd\" xmlns:podcast=\"https://podcastindex.org/namespace/1.0\"><channel><title>Other</title><podcast:guid>outside</podcast:guid><itunes:owner><itunes:email>test@example.com</itunes:email></itunes:owner></channel></rss>".to_vec());
+    let view = inbox::view(&s.collection, None, &s.snapshot()).unwrap();
+    assert_eq!(
+        view.waiting_for_them[0].page.url.as_deref(),
+        Some(s.server.url("/outside").as_str())
+    );
+    assert_eq!(
+        inbox::contact(&s.collection, &s.web, &view.waiting_for_them[0].key)
+            .unwrap()
+            .ways[0]
+            .label,
+        "Email"
+    );
+    s.server.set("/v1/feeds/de", 503, b"Unavailable".to_vec());
+    let view = inbox::view(&s.collection, None, &s.snapshot()).unwrap();
+    assert_eq!(
+        view.waiting_for_them[0].page.url.as_deref(),
+        Some(s.server.url("/outside").as_str())
+    );
+}
+
+#[test]
+fn outgoing_confirmation_survives_an_old_index_answer() {
+    let mut s = Setup::new();
+    let id = s.outgoing("music");
+    s.snapshot();
+    s.problem_page("/v1/feed-problems?guid=outside", &[], None);
+    s.hosted(id, "outside", "/outside", "artist", true);
+    let confirmed = inbox::view(&s.collection, None, &s.snapshot())
+        .unwrap()
+        .confirmed[0]
+        .confirmed_at;
+    let mut row = s.problem(id, &s.guid(id), "/own", "music_to_publisher");
+    row["feed_guid"] = json!("outside");
+    s.problem_page("/v1/feed-problems?guid=outside", &[row], None);
+    let view = inbox::view(&s.collection, None, &s.snapshot()).unwrap();
+    assert!(view.waiting_for_them.is_empty());
+    assert_eq!(view.confirmed[0].confirmed_at, confirmed);
+}
+
+#[test]
+fn outgoing_email_encodes_address_and_body_line_breaks() {
+    let mut s = Setup::new();
+    s.outgoing("music");
+    let view = inbox::view(&s.collection, None, &s.snapshot()).unwrap();
+    let key = &view.waiting_for_them[0].key;
+    rusqlite::Connection::open(s.dir.path().join("collection.sqlite"))
+        .unwrap()
+        .execute(
+            "UPDATE outgoing_links SET payload = json_set(payload, '$.page.title', ?1)",
+            ["Other\nPage\rName\r\nEnd"],
+        )
+        .unwrap();
+    s.server.set("/outside", 200, b"<rss xmlns:itunes=\"http://www.itunes.com/dtds/podcast-1.0.dtd\" xmlns:podcast=\"https://podcastindex.org/namespace/1.0\"><channel><title>Other</title><podcast:guid>outside</podcast:guid><itunes:owner><itunes:email>unlikely?address@example.com</itunes:email></itunes:owner></channel></rss>".to_vec());
+    let contact = inbox::contact(&s.collection, &s.web, key).unwrap();
+    let url = contact.ways[0].url.as_deref().unwrap();
+    assert!(url.starts_with("mailto:unlikely%3Faddress@example.com?"));
+    let body = url.split("&body=").nth(1).unwrap();
+    assert_eq!(body.matches("%0D%0A").count(), 3);
+    assert!(!body.replace("%0D%0A", "").contains("%0A"));
+}
+
+#[test]
+fn outgoing_playlist_direction_and_unrelated_rows() {
+    for (direction, other_guid, expected) in [
+        ("publisher_to_playlist", false, 1),
+        ("music_to_publisher", false, 0),
+        ("publisher_to_playlist", true, 0),
+    ] {
+        let mut s = Setup::new();
+        let id = s.outgoing("publisher");
+        pipeline::edit_draft(&s.collection, id, |feed| {
+            feed.remote_items[0].value.medium = Some("musicL".into());
+        })
+        .unwrap();
+        let xml = s.collection.draft(id).unwrap().unwrap().draft_xml;
+        s.collection.record_written_xml(id, &xml).unwrap();
+        let guid = s.guid(id);
+        let mut row = s.problem(
+            id,
+            if other_guid { "different" } else { &guid },
+            "/own",
+            direction,
+        );
+        row["feed_guid"] = json!("outside");
+        s.problem_page("/v1/feed-problems?guid=outside", &[row], None);
+        let view = inbox::view(&s.collection, None, &s.snapshot()).unwrap();
+        assert_eq!(view.waiting_for_them.len(), expected);
+    }
+}
+
+#[test]
+fn outgoing_index_errors_keep_rows_and_removed_written_sides_delete_rows() {
+    let mut s = Setup::new();
+    let id = s.outgoing("publisher");
+    let snapshot = s.snapshot();
+    let original = inbox::view(&s.collection, None, &snapshot).unwrap();
+    let key = &original.waiting_for_them[0].key;
+    inbox::requested(&s.collection, key, "website").unwrap();
+    s.server.set(
+        "/v1/feed-problems?guid=outside",
+        503,
+        b"Unavailable".to_vec(),
+    );
+    assert!(inbox::refresh(&s.collection, None, &s.index, &s.web).is_err());
+    let view = inbox::view(&s.collection, None, &snapshot).unwrap();
+    assert_eq!(view.waiting_for_them.len(), 1);
+    assert_eq!(
+        view.waiting_for_them[0].requested_way.as_deref(),
+        Some("Website")
+    );
+    pipeline::edit_draft(&s.collection, id, |feed| feed.remote_items.clear()).unwrap();
+    let xml = s.collection.draft(id).unwrap().unwrap().draft_xml;
+    s.collection.record_written_xml(id, &xml).unwrap();
+    s.problem_page("/v1/feed-problems?guid=outside", &[], None);
+    let view = inbox::view(&s.collection, None, &s.snapshot()).unwrap();
+    assert!(view.waiting_for_them.is_empty());
+    assert!(view.confirmed.is_empty());
+}
+
+#[test]
+fn outgoing_drafts_do_not_create_rows_and_contact_text_omits_empty_roles() {
+    let mut s = Setup::new();
+    let id = s.outgoing("music");
+    pipeline::edit_draft(&s.collection, id, |feed| {
+        feed.publisher.as_mut().unwrap().remote_items[0].value.rel = None;
+    })
+    .unwrap();
+    let xml = s.collection.draft(id).unwrap().unwrap().draft_xml;
+    s.collection.record_written_xml(id, &xml).unwrap();
+    let view = inbox::view(&s.collection, None, &s.snapshot()).unwrap();
+    let contact = inbox::contact(&s.collection, &s.web, &view.waiting_for_them[0].key).unwrap();
+    assert_eq!(
+        contact.text,
+        "written.xml links to Other. Studio, or each tool with an Inbox, can confirm it."
+    );
+    assert!(
+        serde_json::to_value(contact.request)
+            .unwrap()
+            .get("itemGuid")
+            .is_none()
+    );
+    let mut draft_only = Setup::new();
+    let id = draft_only.feed("draft.xml", "music");
+    draft_only.add_side(id, "outside", "Other");
+    let view = inbox::view(&draft_only.collection, None, &draft_only.snapshot()).unwrap();
+    assert!(view.waiting_for_them.is_empty());
 }

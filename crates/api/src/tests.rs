@@ -24998,6 +24998,8 @@ async fn inbox_routes_require_the_collection_access_token() {
         ("POST", "/api/v1/inbox/decline", Some(json!({}))),
         ("POST", "/api/v1/inbox/show-again", Some(json!({}))),
         ("POST", "/api/v1/inbox/accept", Some(json!({"links":[]}))),
+        ("POST", "/api/v1/inbox/contact", Some(json!({}))),
+        ("POST", "/api/v1/inbox/requested", Some(json!({}))),
     ] {
         let mut req = request(method, path, body);
         req.headers_mut().remove(header::AUTHORIZATION);
@@ -25051,4 +25053,60 @@ async fn inbox_accept_starts_a_draft_when_the_feed_has_none() {
         std::fs::read(app.feeds.path().join("album.xml")).unwrap(),
         bytes
     );
+}
+
+#[tokio::test]
+async fn inbox_requested_records_the_time_and_way() {
+    let (index, hosted) = inbox_servers();
+    let app = app_with_index(&index.url(""));
+    let id = inbox_setup(&app).await;
+    let db = rusqlite::Connection::open(app.data.path().join("collection.sqlite")).unwrap();
+    let xml = format!(
+        "<rss xmlns:podcast=\"https://podcastindex.org/namespace/1.0\"><channel><title>Album</title><podcast:guid>g-1</podcast:guid><podcast:medium>music</podcast:medium><podcast:publisher><podcast:remoteItem feedGuid=\"outside-label\" feedUrl=\"{}\" title=\"Outside Label\" medium=\"publisher\" rel=\"label\"/></podcast:publisher></channel></rss>",
+        hosted.url("/inbox-page")
+    );
+    db.execute(
+        "INSERT INTO feed_writes (feed_id, written_at, written_xml) VALUES (?1,1,?2) ON CONFLICT(feed_id) DO UPDATE SET written_xml=excluded.written_xml",
+        rusqlite::params![id, xml.as_bytes()],
+    )
+    .unwrap();
+    std::fs::write(app.data.path().join("library/album/album.xml"), &xml).unwrap();
+    index.set("/v1/feed-problems?guid=outside-label", 200, serde_json::to_vec(&json!({
+        "data":[{"kind":"waiting_link","waiting_link":{"direction":"music_to_publisher","feed_guid":"g-1","track_guid":null}}],
+        "pagination":{"cursor":null,"has_more":false}
+    })).unwrap());
+    let (status, view) = call(&app, "POST", "/api/v1/inbox/refresh", None).await;
+    assert_eq!(status, StatusCode::OK, "{view}");
+    let key = view["waiting_for_them"][0]["key"].clone();
+    assert!(key.is_object(), "{view}");
+    let (status, contact) = call(&app, "POST", "/api/v1/inbox/contact", Some(key.clone())).await;
+    assert_eq!(status, StatusCode::OK, "{contact}");
+    assert_eq!(contact["ways"][0]["label"], "Music Index");
+    for (way, label) in [("email", "Email"), ("website", "Website")] {
+        let (status, view) = call(
+            &app,
+            "POST",
+            "/api/v1/inbox/requested",
+            Some(json!({"key":key,"way":way})),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{view}");
+        assert_eq!(view["waiting_for_them"][0]["requested_way"], label);
+        assert!(
+            view["waiting_for_them"][0]["requested_at"]
+                .as_i64()
+                .unwrap()
+                > 0
+        );
+        let (_, cached) = call(&app, "GET", "/api/v1/inbox", None).await;
+        assert_eq!(view["waiting_for_them"], cached["waiting_for_them"]);
+    }
+    let (status, _) = call(
+        &app,
+        "POST",
+        "/api/v1/inbox/requested",
+        Some(json!({"key":key,"way":"music_index"})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
 }

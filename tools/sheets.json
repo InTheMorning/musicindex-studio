@@ -1474,6 +1474,25 @@
           "wait": 500
         }
       ]
+    },
+    {
+      "name": "Ask the Other Feed to Confirm",
+      "source": "inboxpage.js AskConfirmSheet",
+      "data": "inbox-outgoing",
+      "open": [
+        {
+          "js": "$go('Inbox')"
+        },
+        {
+          "wait": 800
+        },
+        {
+          "js": "$go('Ask to Confirm…', 'main')"
+        },
+        {
+          "wait": 800
+        }
+      ]
     }
   ]
 }

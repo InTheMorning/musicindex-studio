@@ -419,6 +419,8 @@ fn workspace_router_with_shared(workspace: Workspace) -> (Router, WorkspaceHandl
         .route("/inbox/decline", post(inbox::decline))
         .route("/inbox/show-again", post(inbox::show_again))
         .route("/inbox/accept", post(inbox::accept))
+        .route("/inbox/contact", post(inbox::contact))
+        .route("/inbox/requested", post(inbox::requested))
         .route("/feeds/import", post(routes::import_feeds))
         .route("/import/msp", post(routes::import_msp))
         .route("/feeds", get(routes::list_feeds).post(routes::add_feed))

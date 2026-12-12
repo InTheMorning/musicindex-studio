@@ -1,6 +1,6 @@
 // Inbox controls use the core routes. No feed rule is in the UI (ADR 0065).
 import { html, useState, useEffect, useRef } from './vendor/htm-preact-standalone.module.js';
-import { api, Bar, ErrorNotice, useAction } from './app.js';
+import { api, Bar, CopyButton, ErrorNotice, useAction } from './app.js';
 import { useSheet, DraftToolbar, OPEN_REVIEW } from './editor.js';
 import { useDraft } from './draft.js';
 import { PickFold, RowList } from './pickers.js';
@@ -8,12 +8,25 @@ import { inboxView, acceptSheet, acceptanceBody, reviewFeedCount, reviewLabel } 
 
 export function InboxPage({ data, error, onData, onRefresh, feeds, connectors, onChanged, go }) {
   const action = useAction();
+  const [asking, setAsking] = useState(null);
   const [accepting, setAccepting] = useState(null);
   const [reviewing, setReviewing] = useState([]);
   const view = inboxView(data);
   const update = (path, link) => action.run(async () => {
     onData(await api(`/inbox/${path}`, { method: 'POST', body: link.key }));
   });
+  const ask = (link) => action.run(async () => {
+    const contact = await api('/inbox/contact', { method: 'POST', body: link.key });
+    setAsking({ ...contact, key: link.key });
+  });
+  const record = (way) => action.run(async () => {
+    onData(await api('/inbox/requested', { method: 'POST', body: { key: asking.key, way } }));
+  });
+  const outgoingRow = (link, confirmed = false) => html`<div class="link-row static inbox-row" key=${JSON.stringify(link.key)}>
+    <span class="text"><span class="label">${link.sentence}</span><span class="summary">${link.summary}</span>
+      ${(confirmed || link.asked) && html`<span class="summary">${confirmed ? link.confirmed : link.asked}</span>`}</span>
+    ${!confirmed && html`<div class="actions"><button class="button" type="button" disabled=${action.busy} onClick=${() => ask(link)}>Ask to Confirm…</button></div>`}
+  </div>`;
   const accept = async (links) => {
     const answer = await api('/inbox/accept', { method: 'POST', body: acceptanceBody(links) });
     setAccepting(null);
@@ -43,9 +56,15 @@ export function InboxPage({ data, error, onData, onRefresh, feeds, connectors, o
         ${data !== null && view.empty && html`<p class="empty">${view.empty}</p>`}
         <${RowList} selector=":scope > .inbox-row button">${view.rows.map((link) => row(link))}<//>
       </section>
+      ${view.showWaiting && html`<section class="page-section"><h2>Waiting for the other side</h2>
+        <${RowList} selector=":scope > .inbox-row button">${view.waiting.map((link) => outgoingRow(link))}<//>
+      </section>`}
+      ${view.confirmed.length > 0 && html`<${PickFold} id="inbox-confirmed" title=${view.confirmedTitle} showCount=${false} startOpen=${false}
+        rows=${view.confirmed.map((link) => outgoingRow(link, true))} />`}
       <${PickFold} id="inbox-not-shown" title=${`Not shown: ${view.hidden.length}`} showCount=${false} startOpen=${false}
         selector=":scope > .inbox-row button" rows=${view.hidden.map((link) => row(link, true))} />
     </section>
+    ${asking && html`<${AskConfirmSheet} contact=${asking} onRequested=${record} onClose=${() => setAsking(null)} />`}
     ${accepting && html`<${AcceptLinksSheet} key=${accepting.title} sheet=${accepting} onAccept=${accept} onClose=${() => setAccepting(null)} />`}
     ${reviewing.length > 0 && html`<${InboxReview} key=${reviewing[0]} id=${reviewing[0]} feeds=${feeds} connectors=${connectors}
       onChanged=${onChanged} go=${go} onClose=${() => setReviewing((ids) => ids.slice(1))} />`}
@@ -99,4 +118,29 @@ function InboxReview({ id, feeds, connectors, onChanged, go, onClose }) {
     <${DraftToolbar} feed=${feed} feedId=${id} feedConnectorId=${feed?.connector_id} draft=${draft} feeds=${feeds} connectors=${connectors}
       onWritten=${onChanged} onListChanged=${onChanged} onOpsChanged=${draft.load} onOpsCleared=${draft.load} onOpenHosts=${() => go({ name: 'hosts' })} go=${go} onReviewClose=${onClose} />
   </section>`;
+}
+
+function AskConfirmSheet({ contact, onRequested, onClose }) {
+  const ref = useSheet(true);
+  const [selected, setSelected] = useState(contact.ways[0].way);
+  const way = contact.ways.find((entry) => entry.way === selected);
+  return html`<dialog ref=${ref} class="sheet" aria-labelledby="ask-confirm-title" onClose=${onClose}>
+    <header><h2 id="ask-confirm-title">Ask ${contact.title} to Confirm</h2>
+      <button class="button quiet icon-button" type="button" aria-label="Close" onClick=${() => ref.current.close()}>✕</button></header>
+    <div class="body">
+      <p>${contact.sentence}</p>
+      <${ErrorNotice} error=${contact.error ? new Error(contact.error) : null} />
+      <label class="field"><span>Way</span><select value=${selected} onChange=${(event) => setSelected(event.target.value)}>
+        ${contact.ways.map((entry) => html`<option key=${entry.way} value=${entry.way}>${entry.label}</option>`)}
+      </select></label>
+      ${way.address && html`<p data-fit-allow-break>${way.address}</p>`}
+      ${selected === 'music_index'
+        ? html`<p>Their Inbox shows this link through Music Index. Music Index does not name you.</p>`
+        : html`<p>${contact.text}</p>
+          ${selected === 'website' && html`<${CopyButton} text=${contact.text} label="the request text" onCopy=${() => onRequested(selected)} />`}`}
+    </div>
+    <footer><button class="button" type="button" onClick=${() => ref.current.close()}>Close</button>
+      ${way.url && html`<a class="button primary" href=${way.url} target="_blank" rel="noopener noreferrer" onClick=${() => onRequested(selected)}>${selected === 'email' ? 'Open an Email' : 'Open the Website'}</a>`}
+    </footer>
+  </dialog>`;
 }

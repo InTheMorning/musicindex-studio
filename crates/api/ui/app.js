@@ -2453,7 +2453,7 @@ function StateMark({ mark }) {
 // tooltip. The button copies the address.
 // An icon button that copies `text` to the clipboard. It shows "Copied" for
 // 2 seconds (task 067d item 1).
-export function CopyButton({ text, label }) {
+export function CopyButton({ text, label, onCopy }) {
   const [copied, setCopied] = useState(false);
   useEffect(() => {
     if (!copied) return undefined;
@@ -2461,6 +2461,7 @@ export function CopyButton({ text, label }) {
     return () => clearTimeout(timer);
   }, [copied]);
   const copy = () => {
+    onCopy?.();
     if (!navigator.clipboard) return;
     navigator.clipboard.writeText(text).then(() => setCopied(true), () => {});
   };

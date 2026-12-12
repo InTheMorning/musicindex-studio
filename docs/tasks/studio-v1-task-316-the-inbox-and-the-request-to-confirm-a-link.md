@@ -2,7 +2,7 @@
 
 Decision: [ADR 0330](../adr/0330-an-inbox-lists-the-links-that-wait-for-your-side.md), [ADR 0331](../adr/0331-a-request-to-confirm-a-link-uses-the-contact-ways-of-the-other-feed.md) and [ADR 0333](../adr/0333-studio-shows-the-four-link-states-of-musicindex-adr-0143.md). Read them first. They own each rule of this task. Also read [ADR 0251](../adr/0251-review-writes-the-two-sides-of-a-changed-link.md), [ADR 0257](../adr/0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md), [ADR 0288](../adr/0288-studio-takes-each-change-from-outside-at-the-start.md) and [ADR 0057](../adr/0057-the-private-network-guard-of-the-server.md).
 
-Status: part a is open. Parts b to e wait for the part before them. Part e also waits for a pushed musicindex-lib revision with `publisher/src/link_state.rs` (ADR 0333 item 2).
+Status: parts a (`8426601`) and b (`6a11346`) are built. Part c is built with its corrections c2. The main session made the part c screenshots, and the check of the visual criteria by the orchestrator is open. Part d is next. Part e waits for a pushed musicindex-lib revision with `publisher/src/link_state.rs` (ADR 0333 item 2).
 
 The task has five parts. Each part is one commit that passes `tools/gate.sh`.
 
@@ -85,6 +85,64 @@ Checks for part a2: `cargo fmt --check`, `cargo clippy -p studio-core -p studio-
 8. The summary line of a row comes from the core, not from the UI (ADR 0332 item 70, ADR 0333 item 2). Add a field `summary` to `WaitingLink` in `crates/core/src/inbox.rs`. In part b it gives the kind of the other feed and the role words, for example "Release · label". Part e adds the state word of ADR 0333 item 7.
 9. The mockups are in `.studio-dev/mockup-people-rss/people-in-rss-mockups.html` (mockups 7 and 8) and in `.studio-dev/mockup-people-rss/shots/i-above.png` and `i-accept.png`. Follow their layout. Use the existing row, fold, sheet and count badge parts of `crates/api/ui/` (for example `people.js` and `menu.js`). Do not make a changed copy of a part.
 
+## Part c: Waiting For The Other Side
+
+Read ADR 0331 items 1 to 5, 10 and 11. The Nostr way (items 6 to 9) is part d. Do not write Nostr code in part c.
+
+Base components of part c, in addition to the table above:
+
+| Component | Status | Location | Reason |
+| --- | --- | --- | --- |
+| Waiting link read | reuse | crates/core/src/musicindex.rs | `MusicIndex::waiting_links` reads `GET /v1/feed-problems` with each page. |
+| Inbox core | extend | crates/core/src/inbox.rs | `refresh`, `view`, `LinkKey`, `LinkKind`, `LinkFeed`, `role_words` and the hosted file check of `verify`. |
+| Written copy | reuse | crates/core/src/pipeline.rs | `written_copy` gives the hosted form of a collection feed. |
+| Feed contact fields | reuse | crates/core/src/feed.rs | `Feed::owner` (`itunes:owner` with `email`), `managing_editor`, `web_master` and `link`. |
+| Inbox routes | extend | crates/api/src/inbox.rs | Add the two routes of item 6. |
+| Inbox page | extend | crates/api/ui/inboxpage.js | Add the section, the fold and the sheet. |
+| Inbox view model | extend | crates/api/ui/inbox.js | Add the view of the new section. |
+| Copy button | reuse | crates/api/ui/app.js | `CopyButton` copies a text. |
+| Outside links | reuse | crates/desktop-app/src/links.rs | `link_action` opens `http`, `https` and `mailto` addresses in the apps of the host. No change. |
+
+1. Outgoing waiting links (ADR 0331 item 1). `LinkKind` keeps its meaning: the side that is missing. For an outgoing link, the other feed has the missing side. In `refresh`, for each page and each release of the collection, read the written copy (`written_copy`). Find each other feed that it links to and that is outside the collection:
+    - A release with a `podcast:publisher` reference to a page outside the collection. The missing side is `PageListsRelease`.
+    - A page with a remote item for a release outside the collection. The missing side is `ReleaseNamesPage`.
+   For each such other feed, call `waiting_links(other_guid)` and keep only the rows with `feed_guid` equal to the GUID of the collection feed and the direction of the missing side: `music_to_publisher` for `PageListsRelease`, and `publisher_to_music` or `publisher_to_playlist` for `ReleaseNamesPage`. Read each other feed one time in a refresh. A link between two collection feeds is not an outgoing link.
+2. A migration adds the table `outgoing_links` with the columns `page_guid`, `release_guid`, `kind`, `page_title`, `release_title`, `roles`, `requested_at`, `requested_way` and `confirmed_at`, keyed by the first three. The schema version goes up by one. Each refresh inserts or updates the row of each outgoing link that it finds.
+3. Confirmation (item 3). In a refresh, a stored row with no `confirmed_at` that the index no longer gives: read the hosted file of the other feed with the check of `verify`. When the file has the side, set `confirmed_at` to now. When the file does not have the side and the written copy of the collection feed no longer has the first side, delete the row. When a read fails, keep the row as it is. A refresh deletes each row with `confirmed_at` older than 30 days. An index error keeps the stored rows as they are.
+4. The response of `GET /api/inbox` gets `waiting_for_them` and `confirmed`. Each entry gives the `key`, the `page` and the `release` (`LinkFeed`), the `roles`, the `sentence` of the written side, for example "Salt Flats names Harbor Records as label." (item 2), the `summary` in the form of part b, `requested_at` (Unix seconds or null), `requested_way` (the label of the way or null) and, in `confirmed`, `confirmed_at`. The core gives each text. The UI formats only the dates, as part b does for `checked_at`.
+5. Contact items and ways (items 4 and 5). A core function reads the hosted file of the other feed with `discover::read_feed` and gives the contact ways in this order:
+    - **Email**, when the feed has an address: `itunes:owner` `itunes:email`, then `managingEditor`, then `webMaster`. Use only the address part of a value such as `name@example.com (Name)`.
+    - **Website**, when the channel `link` is an `http` or `https` address.
+    - **Music Index**, always.
+   The core gives the fixed text of item 9: "{written side title} links to {other title} as {roles}. Studio, or each tool with an Inbox, can confirm it." With no role, leave out " as {roles}". For Email, the core gives the full `mailto:` address with the subject "Confirm a link to {other title}" and the fixed text as the body, encoded with the percent encoding of RFC 6068. The core also gives the request object of item 10: `{"version":1,"feedGuid":…,"feedUrl":…,"otherFeedGuid":…}`, with `itemGuid` only when the link has one. Part d sends it. Part c only tests it.
+6. Routes:
+    - `POST /api/inbox/contact` with a `LinkKey`: the title of the other feed, the ways of item 5 and the fixed text. A read error gives the Music Index way only and the error text.
+    - `POST /api/inbox/requested` with a `LinkKey` and a way (`email` or `website`): sets `requested_at` to now and `requested_way`, then gives the Inbox response.
+7. UI. The Inbox page gets the section "Waiting for the other side" after "To confirm", and the closed fold "Confirmed: N" after it. Use the same row and fold parts as part b. A row gives the sentence, the summary line and, when a request exists, "Asked by {way} on {date}". The row has **Ask to Confirm…**. A row of the fold gives "Confirmed on {date}". With no outgoing link, the section is not shown.
+8. **Ask to Confirm…** opens the sheet "Ask {other title} to Confirm". The sheet shows the sentence, then a select menu "Way" with the ways of the core, in the order of the core. The first way is selected. Below it:
+    - Email: the address, the fixed text and the primary button **Open an Email**. The button is a link to the `mailto:` address with `target="_blank"`. A click also calls `POST /api/inbox/requested`.
+    - Website: the address, and the fixed text with **Copy** (`CopyButton`). The primary button **Open the Website** is a link with `target="_blank"`. A click on **Open the Website** or **Copy** also calls `POST /api/inbox/requested`.
+    - Music Index: the text "Their Inbox shows this link through Music Index. Music Index does not name you." It has no primary button.
+   The footer has **Close**. The sheet says nothing of Nostr in part c.
+9. Add the section to the page entry of `tools/pages.json`, and the sheet to `tools/sheets.json`. Add the section, the fold and the sheet to the Inbox section of `docs/user-guide/find-your-way.md`.
+
+Main session reading of ADR 0331, 2026-12-12, recorded here as a small point inside the accepted decision: the Email and Website ways send nothing from Studio. Studio records a request when the user selects **Open an Email**, **Open the Website** or **Copy**. The Music Index way records nothing, because it sends nothing. The "Send Again after 7 days" rule of item 11 applies to the Nostr way in part d.
+
+Checks for part c: `cargo fmt --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test -p studio-core --test inbox`, the Inbox tests of `crates/api/src/tests.rs`, `tools/node --test crates/api/ui-tests/*.test.mjs`, and the `.mjs` syntax check of each changed UI file.
+
+## Part c2: Corrections Of Part c
+
+An independent review of the part c diff found these defects. Correct each one in `crates/core/src/inbox.rs` and add the test that the item names to `crates/core/tests/inbox.rs`.
+
+1. A local read failure deletes request history. When `written_copy` gives `None` for a collection feed, `refresh_outgoing` must not delete a stored row of that feed. Delete a row with the branch "the file does not have the side and the written copy no longer has the first side" only when Studio read the written copy of that feed in this refresh. Test: a stored row of a feed with no written copy stays after a refresh, with its `requested_at`.
+2. A link with a `feedGuid` and no `feedUrl` has no address. In `refresh_outgoing`, when the other feed of a candidate has no `url`, call `MusicIndex::feed_url(guid)` (reuse it, do not copy it) and store the address that it gives. A lookup error leaves `url` as `None` and changes no stored row. Test: a GUID-only reference gets the address from the index, and the contact ways then include Email.
+3. An old index answer erases a confirmation. When a refresh saves a waiting candidate and the stored row has `confirmed_at`, keep `confirmed_at`. A confirmed row still leaves after 30 days. Test: a confirmed row stays confirmed when the index gives the waiting row again.
+4. The `mailto:` body must use CRLF line breaks (RFC 6068 §5). Change each LF or CR alone in the body to CRLF before the encoding. Test: a title with a line break gives `%0D%0A` and no `%0A` that is not after `%0D`.
+5. The email filter rejects a valid address such as `unlikely?address@example.com`. Reject only an empty part, whitespace, a control character, `<` and `>`. Encode the address with the percent encoding, and keep `@` as it is. Test: that address gives the Email way and `mailto:unlikely%3Faddress@example.com`.
+6. Test gaps. Add a core test for a page that lists a `musicL` release outside the collection with the direction `publisher_to_playlist`. Add a core test that gives no outgoing link for a row with the reverse direction, and for a row with a `feed_guid` of a different feed.
+
+Checks for part c2: `cargo fmt --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test -p studio-core --test inbox`.
+
 ## Constraints
 
 - Write comments, UI texts and guide text in ASD-STE100 Simplified Technical English: `/home/citizen/.agents/skills/asd-ste100/SKILL.md`.
@@ -113,8 +171,20 @@ Mechanical, part b, in `crates/api/ui-tests/`:
 - A Node test of the Inbox view model gives the empty text of item 9, **Accept All N…** only with two rows or more, and no Accept for a row of item 13.
 - `page-list.test.mjs` and `sheet-list.test.mjs` pass with the new entries.
 
+Mechanical, part c, in `crates/core/tests/inbox.rs`, `crates/api/src/tests.rs` and `crates/api/ui-tests/`:
+
+- A core test gives the outgoing links of both kinds from index rows of a test server, and none for a link inside the collection (ADR 0331 item 1).
+- A core test sets `confirmed_at` when the hosted file of the other feed gets its side, deletes a confirmed row after 30 days, and keeps a row when the read fails (item 3).
+- A core test gives the ways Email, Website and Music Index for a feed with an email address and a website, the address from `managingEditor` when `itunes:owner` has none, and only Music Index for a feed with no contact item (items 4 and 5).
+- A core test gives the fixed text, the `mailto:` address with its encoded subject and body, and the request object with no free text (items 9 and 10).
+- An API test: `POST /api/inbox/requested` records the time and the way, and `GET /api/inbox` gives them on the row (item 11).
+- A migration test gives the new schema version.
+- A Node test of the Inbox view model gives no section with no outgoing link, the "Asked by" line, and the fold count.
+
 Visual, by the main session with screenshots in the dark and the light theme:
 
 - The row Inbox and its count in the left panel, at 390 px, 761 px and the desktop width.
 - The Inbox page with rows, with no row, and with the fold open.
 - The sheet "Accept the Link" and the sheet "Accept N Links".
+- Part c: the section "Waiting for the other side" with rows and the fold "Confirmed" open, at 390 px, 761 px and the desktop width.
+- Part c: the sheet "Ask {name} to Confirm" with each way selected, and with Music Index only.

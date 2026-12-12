@@ -18,7 +18,7 @@ use crate::pipeline::PipelineError;
 use crate::publisher::{self, PublisherError};
 use crate::web::{Web, WebError};
 
-/// The side that the collection feed needs.
+/// The missing side of a link.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum LinkKind {
@@ -29,7 +29,7 @@ pub enum LinkKind {
 }
 
 impl LinkKind {
-    fn as_str(self) -> &'static str {
+    pub(crate) fn as_str(self) -> &'static str {
         match self {
             Self::PageListsRelease => "page_lists_release",
             Self::ReleaseNamesPage => "release_names_page",
@@ -49,7 +49,7 @@ pub struct LinkKey {
 }
 
 /// A feed in a waiting link.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct LinkFeed {
     /// The collection ID, when this feed belongs to the user.
     pub id: Option<i64>,
@@ -136,13 +136,17 @@ pub struct Snapshot {
     pub checked_at: Option<u64>,
 }
 
-/// The two sections of the Inbox.
+/// The sections and read status of the Inbox.
 #[derive(Debug, Clone, Default, Serialize)]
 pub struct Inbox {
     /// The verified links that wait for the user.
     pub to_confirm: Vec<WaitingLink>,
     /// The hidden links and their causes.
     pub not_shown: Vec<WaitingLink>,
+    /// The links that wait for the other feed.
+    pub waiting_for_them: Vec<OutgoingLink>,
+    /// The links confirmed in the last 30 days.
+    pub confirmed: Vec<OutgoingLink>,
     /// The read time in Unix seconds.
     pub checked_at: Option<u64>,
     /// The error from the last index read.
@@ -287,6 +291,7 @@ pub fn refresh(
             links.push(link);
         }
     }
+    refresh_outgoing(collection, library, index, web)?;
     Ok(Snapshot {
         links,
         checked_at: Some(
@@ -357,18 +362,7 @@ fn verify_candidate(web: &Web, link: &mut WaitingLink) {
     } else {
         format!(" as {roles}")
     };
-    let kind = match link.other().medium.as_deref() {
-        Some("music") => "Release",
-        Some("musicL") => "Playlist",
-        Some("publisher") => "Page",
-        Some("podcast") => "Podcast",
-        _ => "Feed",
-    };
-    link.summary = if roles.is_empty() {
-        kind.to_owned()
-    } else {
-        format!("{kind} · {roles}")
-    };
+    link.summary = link_summary(link.other(), &link.roles);
     link.your_side = match link.key.kind {
         LinkKind::PageListsRelease => format!(
             "{} lists {}{role_phrase}.",
@@ -414,14 +408,40 @@ fn matches_feed(item: &RemoteItem, feed: &LinkFeed) -> bool {
 }
 
 fn verify(web: &Web, link: &WaitingLink) -> Result<Option<(Feed, Vec<PublisherRole>)>, String> {
-    let other = link.other();
+    verify_side(
+        web,
+        &link.key,
+        link.other(),
+        match link.key.kind {
+            LinkKind::PageListsRelease => &link.page,
+            LinkKind::ReleaseNamesPage => &link.release,
+        },
+        false,
+    )
+}
+
+fn verify_side(
+    web: &Web,
+    key: &LinkKey,
+    other: &LinkFeed,
+    own: &LinkFeed,
+    outgoing: bool,
+) -> Result<Option<(Feed, Vec<PublisherRole>)>, String> {
+    let kind = if outgoing {
+        match key.kind {
+            LinkKind::PageListsRelease => LinkKind::ReleaseNamesPage,
+            LinkKind::ReleaseNamesPage => LinkKind::PageListsRelease,
+        }
+    } else {
+        key.kind
+    };
     let url = other
         .url
         .as_deref()
         .ok_or_else(|| format!("The feed of {} has no address.", other.title))?;
     let read = discover::read_feed(web, url).map_err(|error| error.message)?;
     if read.feed.podcast_guid.as_deref() != Some(&other.guid)
-        || match link.key.kind {
+        || match kind {
             LinkKind::PageListsRelease => {
                 !matches!(read.feed.medium.as_deref(), Some("music" | "musicL"))
             }
@@ -430,17 +450,13 @@ fn verify(web: &Web, link: &WaitingLink) -> Result<Option<(Feed, Vec<PublisherRo
     {
         return Ok(None);
     }
-    let items = match link.key.kind {
+    let items = match kind {
         LinkKind::PageListsRelease => read
             .feed
             .publisher
             .as_ref()
             .map_or(&[][..], |publisher| publisher.remote_items.as_slice()),
         LinkKind::ReleaseNamesPage => &read.feed.remote_items,
-    };
-    let own = match link.key.kind {
-        LinkKind::PageListsRelease => &link.page,
-        LinkKind::ReleaseNamesPage => &link.release,
     };
     let matching = items
         .iter()
@@ -527,6 +543,13 @@ pub fn view(
             result.to_confirm.push(link);
         }
     }
+    for link in collection.outgoing_links()? {
+        if link.confirmed_at.is_some() {
+            result.confirmed.push(link);
+        } else {
+            result.waiting_for_them.push(link);
+        }
+    }
     Ok(result)
 }
 
@@ -611,4 +634,459 @@ pub fn accept(
         }
         Ok(changed)
     })
+}
+
+/// A written link and its request and confirmation times
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct OutgoingLink {
+    /// The durable link identity.
+    pub key: LinkKey,
+    /// The page of the link.
+    pub page: LinkFeed,
+    /// The release of the link.
+    pub release: LinkFeed,
+    #[serde(deserialize_with = "read_roles")]
+    /// The roles of the written side.
+    pub roles: Vec<PublisherRole>,
+    /// The sentence of the written side.
+    pub sentence: String,
+    /// The type of the other feed and its roles.
+    pub summary: String,
+    /// The request time in Unix seconds.
+    pub requested_at: Option<i64>,
+    /// The label of the request way.
+    pub requested_way: Option<String>,
+    /// The confirmation time in Unix seconds.
+    pub confirmed_at: Option<i64>,
+}
+
+impl OutgoingLink {
+    fn sides(&self) -> (&LinkFeed, &LinkFeed) {
+        match self.key.kind {
+            LinkKind::PageListsRelease => (&self.release, &self.page),
+            LinkKind::ReleaseNamesPage => (&self.page, &self.release),
+        }
+    }
+}
+
+fn now() -> i64 {
+    i64::try_from(
+        SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_secs(),
+    )
+    .unwrap_or(i64::MAX)
+}
+
+fn refresh_outgoing(
+    collection: &Collection,
+    library: Option<&Library>,
+    index: &MusicIndex,
+    web: &Web,
+) -> Result<(), InboxError> {
+    let feeds = collection.feeds()?;
+    let mut owned = collection_feeds(collection, library)?
+        .iter()
+        .filter_map(|(row, model)| link_feed(row, model.as_ref()).map(|feed| feed.guid))
+        .collect::<std::collections::HashSet<_>>();
+    owned.extend(feeds.iter().filter_map(|row| row.podcast_guid.clone()));
+    let (mut candidates, read_feeds) = outgoing_candidates(collection, library, &feeds, &owned);
+    let mut lookup_failed = Vec::new();
+    for link in &mut candidates {
+        let other = match link.key.kind {
+            LinkKind::PageListsRelease => &mut link.page,
+            LinkKind::ReleaseNamesPage => &mut link.release,
+        };
+        if other.url.is_none() {
+            match index.feed_url(&other.guid) {
+                Ok(url) => other.url = url,
+                Err(_) => {
+                    lookup_failed.push(link.key.clone());
+                }
+            }
+        }
+    }
+    let mut reads = std::collections::HashMap::new();
+    let stored = collection.outgoing_links()?;
+    // Complete each index read before a stored row changes.
+    for link in candidates
+        .iter()
+        .chain(stored.iter().filter(|link| link.confirmed_at.is_none()))
+    {
+        let (_, other) = link.sides();
+        if !reads.contains_key(&other.guid) {
+            reads.insert(other.guid.clone(), index.waiting_links(&other.guid)?);
+        }
+    }
+    let waiting = |link: &OutgoingLink| {
+        let (own, other) = link.sides();
+        reads.get(&other.guid).is_some_and(|rows| {
+            rows.iter().any(|row| {
+                row.feed_guid == own.guid
+                    && matches!(
+                        (link.key.kind, row.direction),
+                        (LinkKind::PageListsRelease, LinkDirection::MusicToPublisher)
+                            | (
+                                LinkKind::ReleaseNamesPage,
+                                LinkDirection::PublisherToMusic
+                                    | LinkDirection::PublisherToPlaylist
+                            )
+                    )
+            })
+        })
+    };
+    collection.catalog_transaction(|| {
+        for mut link in candidates.iter().filter(|link| waiting(link)).cloned() {
+            if lookup_failed.contains(&link.key) && stored.iter().any(|old| old.key == link.key) {
+                continue;
+            }
+            if let Some(old) = stored.iter().find(|old| old.key == link.key) {
+                link.requested_at = old.requested_at;
+                link.requested_way.clone_from(&old.requested_way);
+                link.confirmed_at = old.confirmed_at;
+            }
+            collection.save_outgoing_link(&link)?;
+        }
+        for link in stored {
+            if lookup_failed.contains(&link.key) {
+                continue;
+            }
+            if owned.contains(&link.page.guid) && owned.contains(&link.release.guid) {
+                collection.delete_outgoing_link(&link.key)?;
+                continue;
+            }
+            if let Some(time) = link.confirmed_at {
+                if time < now().saturating_sub(30 * 86400) {
+                    collection.delete_outgoing_link(&link.key)?;
+                }
+                continue;
+            }
+            if waiting(&link) {
+                continue;
+            }
+            let (own, other) = link.sides();
+            match verify_side(web, &link.key, other, own, true) {
+                Ok(Some(_)) => {
+                    let mut link = link;
+                    link.confirmed_at = Some(now());
+                    collection.save_outgoing_link(&link)?;
+                }
+                Ok(None)
+                    if read_feeds.contains(&own.guid)
+                        && !candidates.iter().any(|candidate| candidate.key == link.key) =>
+                {
+                    collection.delete_outgoing_link(&link.key)?;
+                }
+                _ => {}
+            }
+        }
+        Ok(())
+    })
+}
+
+fn outgoing_candidates(
+    collection: &Collection,
+    library: Option<&Library>,
+    feeds: &[FeedRow],
+    owned: &std::collections::HashSet<String>,
+) -> (Vec<OutgoingLink>, std::collections::HashSet<String>) {
+    let mut candidates: Vec<OutgoingLink> = Vec::new();
+    let mut read_feeds = std::collections::HashSet::new();
+    for row in feeds {
+        let Some(model) = crate::pipeline::written_copy(collection, library, row) else {
+            continue;
+        };
+        let Some(own) = link_feed(row, Some(&model)) else {
+            continue;
+        };
+        read_feeds.insert(own.guid.clone());
+        let page = model.medium.as_deref() == Some("publisher");
+        if !page && !matches!(model.medium.as_deref(), Some("music" | "musicL")) {
+            continue;
+        }
+        let items = if page {
+            &model.remote_items[..]
+        } else {
+            model
+                .publisher
+                .as_ref()
+                .map_or(&[][..], |value| &value.remote_items)
+        };
+        for item in items {
+            let Some(guid) = item.feed_guid.as_ref().filter(|_| item.item_guid.is_none()) else {
+                continue;
+            };
+            if owned.contains(guid) {
+                continue;
+            }
+            let kind = if page {
+                LinkKind::ReleaseNamesPage
+            } else {
+                LinkKind::PageListsRelease
+            };
+            let other = LinkFeed {
+                id: None,
+                guid: guid.clone(),
+                url: item.feed_url.clone(),
+                title: item.title.clone().unwrap_or_else(|| "Untitled feed".into()),
+                medium: item.medium.clone(),
+            };
+            let (page_feed, release) = if page {
+                (own.clone(), other)
+            } else {
+                (other, own.clone())
+            };
+            let key = LinkKey {
+                page_guid: page_feed.guid.clone(),
+                release_guid: release.guid.clone(),
+                kind,
+            };
+            if candidates.iter().any(|link| link.key == key) {
+                continue;
+            }
+            let roles = roles_from_rel(item.rel.as_deref().unwrap_or_default());
+            let words = role_words(&roles);
+            let phrase = if words.is_empty() {
+                String::new()
+            } else {
+                format!(" as {words}")
+            };
+            let sentence = if page {
+                format!("{} lists {}{phrase}.", own.title, release.title)
+            } else {
+                format!("{} names {}{phrase}.", own.title, page_feed.title)
+            };
+            let summary = link_summary(if page { &release } else { &page_feed }, &roles);
+            candidates.push(OutgoingLink {
+                key,
+                page: page_feed,
+                release,
+                roles,
+                sentence,
+                summary,
+                requested_at: None,
+                requested_way: None,
+                confirmed_at: None,
+            });
+        }
+    }
+    (candidates, read_feeds)
+}
+
+fn link_summary(other: &LinkFeed, roles: &[PublisherRole]) -> String {
+    let kind = match other.medium.as_deref() {
+        Some("music") => "Release",
+        Some("musicL") => "Playlist",
+        Some("publisher") => "Page",
+        Some("podcast") => "Podcast",
+        _ => "Feed",
+    };
+    let words = role_words(roles);
+    if words.is_empty() {
+        kind.into()
+    } else {
+        format!("{kind} · {words}")
+    }
+}
+
+/// The ways that the other feed supports
+#[derive(Debug, Serialize)]
+pub struct Contact {
+    /// The title of the other feed.
+    pub title: String,
+    /// The sentence of the written side.
+    pub sentence: String,
+    /// The fixed request text.
+    pub text: String,
+    /// The contact ways in display sequence.
+    pub ways: Vec<ContactWay>,
+    /// The addresses of the written link.
+    pub request: LinkRequest,
+    /// The contact read error, when one exists.
+    pub error: Option<String>,
+}
+
+/// One contact way and its address
+#[derive(Debug, Serialize)]
+pub struct ContactWay {
+    /// The contact way identifier.
+    pub way: &'static str,
+    /// The contact way label.
+    pub label: &'static str,
+    /// The contact address, when one exists.
+    pub address: Option<String>,
+    /// The address that opens the contact app.
+    pub url: Option<String>,
+}
+
+/// The addresses of the written link, with no free text
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LinkRequest {
+    /// The request format version.
+    pub version: u8,
+    /// The GUID of the feed with the written side.
+    pub feed_guid: String,
+    /// The address of the feed with the written side.
+    pub feed_url: Option<String>,
+    /// The GUID of the other feed.
+    pub other_feed_guid: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    /// The item GUID, when the link names an item.
+    pub item_guid: Option<String>,
+}
+
+fn outgoing_link(collection: &Collection, key: &LinkKey) -> Result<OutgoingLink, InboxError> {
+    collection
+        .outgoing_links()?
+        .into_iter()
+        .find(|link| &link.key == key && link.confirmed_at.is_none())
+        .ok_or_else(|| {
+            InboxError::Invalid(
+                "This link is not waiting for the other side. Refresh the Inbox.".into(),
+            )
+        })
+}
+
+/// Read the contact ways of the other feed
+///
+/// # Errors
+/// Gives an error when the collection or the link cannot be read.
+pub fn contact(collection: &Collection, web: &Web, key: &LinkKey) -> Result<Contact, InboxError> {
+    let link = outgoing_link(collection, key)?;
+    let (own, other) = link.sides();
+    let words = role_words(&link.roles);
+    let phrase = if words.is_empty() {
+        String::new()
+    } else {
+        format!(" as {words}")
+    };
+    let text = format!(
+        "{} links to {}{phrase}. Studio, or each tool with an Inbox, can confirm it.",
+        own.title, other.title
+    );
+    let mut result = Contact {
+        title: other.title.clone(),
+        sentence: link.sentence.clone(),
+        text,
+        ways: Vec::new(),
+        request: LinkRequest {
+            version: 1,
+            feed_guid: own.guid.clone(),
+            feed_url: own.url.clone(),
+            other_feed_guid: other.guid.clone(),
+            item_guid: None,
+        },
+        error: None,
+    };
+    let read = other
+        .url
+        .as_deref()
+        .ok_or_else(|| "The other feed has no address.".to_owned())
+        .and_then(|url| discover::read_feed(web, url).map_err(|error| error.message));
+    match read {
+        Ok(read) if read.feed.podcast_guid.as_deref() == Some(&other.guid) => {
+            let feed = read.feed;
+            let email = [
+                feed.owner.as_ref().and_then(|owner| owner.email.as_deref()),
+                feed.managing_editor.as_deref(),
+                feed.web_master.as_deref(),
+            ]
+            .into_iter()
+            .flatten()
+            .find_map(email_address);
+            if let Some(address) = email {
+                let url = format!(
+                    "mailto:{}?subject={}&body={}",
+                    encode(&address).replace("%40", "@"),
+                    encode(&format!("Confirm a link to {}", other.title)),
+                    encode(
+                        &result
+                            .text
+                            .replace("\r\n", "\n")
+                            .replace('\r', "\n")
+                            .replace('\n', "\r\n")
+                    )
+                );
+                result.ways.push(ContactWay {
+                    way: "email",
+                    label: "Email",
+                    address: Some(address),
+                    url: Some(url),
+                });
+            }
+            if let Some(address) = feed.link.filter(|address| {
+                url::Url::parse(address).is_ok_and(|url| matches!(url.scheme(), "http" | "https"))
+            }) {
+                result.ways.push(ContactWay {
+                    way: "website",
+                    label: "Website",
+                    url: Some(address.clone()),
+                    address: Some(address),
+                });
+            }
+        }
+        Ok(_) => result.error = Some("The other feed has a different GUID.".into()),
+        Err(error) => result.error = Some(error),
+    }
+    result.ways.push(ContactWay {
+        way: "music_index",
+        label: "Music Index",
+        address: None,
+        url: None,
+    });
+    Ok(result)
+}
+
+fn email_address(value: &str) -> Option<String> {
+    let address = value.split('(').next()?.trim();
+    let (local, domain) = address.split_once('@')?;
+    (!local.is_empty()
+        && !domain.is_empty()
+        && !address
+            .chars()
+            .any(|c| c.is_whitespace() || c.is_control() || "<>".contains(c)))
+    .then(|| address.to_owned())
+}
+
+fn encode(value: &str) -> String {
+    use std::fmt::Write;
+    let mut encoded = String::new();
+    for byte in value.bytes() {
+        if byte.is_ascii_alphanumeric() || b"-._~".contains(&byte) {
+            encoded.push(char::from(byte));
+        } else {
+            write!(encoded, "%{byte:02X}").expect("A string accepts each byte.");
+        }
+    }
+    encoded
+}
+
+/// Record the time and way of a request
+///
+/// # Errors
+/// Gives an error for an unknown link, an unknown way, or a collection error.
+pub fn requested(collection: &Collection, key: &LinkKey, way: &str) -> Result<(), InboxError> {
+    let label = match way {
+        "email" => "Email",
+        "website" => "Website",
+        _ => return Err(InboxError::Invalid("Select Email or Website.".into())),
+    };
+    let mut link = outgoing_link(collection, key)?;
+    link.requested_at = Some(now());
+    link.requested_way = Some(label.into());
+    Ok(collection.save_outgoing_link(&link)?)
+}
+
+fn read_roles<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> Result<Vec<PublisherRole>, D::Error> {
+    Vec::<String>::deserialize(deserializer)?
+        .iter()
+        .map(|role| {
+            PublisherRole::parse(role)
+                .ok_or_else(|| serde::de::Error::custom("The link has an unknown role."))
+        })
+        .collect()
 }

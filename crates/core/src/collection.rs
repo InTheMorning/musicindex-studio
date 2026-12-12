@@ -869,6 +869,21 @@ CREATE TABLE declined_links (
     PRIMARY KEY (page_guid, release_guid, kind)
 );
 ",
+    r"
+CREATE TABLE outgoing_links (
+    page_guid TEXT NOT NULL,
+    release_guid TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    page_title TEXT NOT NULL,
+    release_title TEXT NOT NULL,
+    roles TEXT NOT NULL,
+    requested_at INTEGER,
+    requested_way TEXT,
+    confirmed_at INTEGER,
+    payload TEXT NOT NULL,
+    PRIMARY KEY (page_guid, release_guid, kind)
+);
+",
 ];
 
 /// `root` as a relative path under `data_dir`, when it is a folder inside
@@ -1997,6 +2012,54 @@ impl Collection {
         kind: &str,
     ) -> Result<bool, CollectionError> {
         Ok(self.db.query_row("SELECT EXISTS(SELECT 1 FROM declined_links WHERE page_guid=?1 AND release_guid=?2 AND kind=?3)", params![page, release, kind], |row| row.get(0))?)
+    }
+
+    pub(crate) fn outgoing_links(
+        &self,
+    ) -> Result<Vec<crate::inbox::OutgoingLink>, CollectionError> {
+        let mut statement = self.db.prepare("SELECT payload, requested_at, requested_way, confirmed_at FROM outgoing_links ORDER BY page_guid, release_guid, kind")?;
+        let rows = statement.query_map([], |row| {
+            Ok((
+                row.get::<_, String>(0)?,
+                row.get(1)?,
+                row.get(2)?,
+                row.get(3)?,
+            ))
+        })?;
+        rows.map(|row| {
+            let (payload, requested_at, requested_way, confirmed_at) = row?;
+            let mut link: crate::inbox::OutgoingLink = serde_json::from_str(&payload)
+                .map_err(|error| CollectionError::new(error.to_string()))?;
+            link.requested_at = requested_at;
+            link.requested_way = requested_way;
+            link.confirmed_at = confirmed_at;
+            Ok(link)
+        })
+        .collect()
+    }
+
+    pub(crate) fn save_outgoing_link(
+        &self,
+        link: &crate::inbox::OutgoingLink,
+    ) -> Result<(), CollectionError> {
+        let payload =
+            serde_json::to_string(link).map_err(|error| CollectionError::new(error.to_string()))?;
+        let roles = serde_json::to_string(&link.roles)
+            .map_err(|error| CollectionError::new(error.to_string()))?;
+        self.db.execute("INSERT INTO outgoing_links (page_guid, release_guid, kind, page_title, release_title, roles, requested_at, requested_way, confirmed_at, payload) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10) ON CONFLICT(page_guid,release_guid,kind) DO UPDATE SET page_title=excluded.page_title, release_title=excluded.release_title, roles=excluded.roles, requested_at=excluded.requested_at, requested_way=excluded.requested_way, confirmed_at=excluded.confirmed_at, payload=excluded.payload",
+            params![link.key.page_guid, link.key.release_guid, link.key.kind.as_str(), link.page.title, link.release.title, roles, link.requested_at, link.requested_way, link.confirmed_at, payload])?;
+        Ok(())
+    }
+
+    pub(crate) fn delete_outgoing_link(
+        &self,
+        key: &crate::inbox::LinkKey,
+    ) -> Result<(), CollectionError> {
+        self.db.execute(
+            "DELETE FROM outgoing_links WHERE page_guid=?1 AND release_guid=?2 AND kind=?3",
+            params![key.page_guid, key.release_guid, key.kind.as_str()],
+        )?;
+        Ok(())
     }
 
     /// A setting value, or `None` when it is not set (ADR 0036 item 1).
@@ -6035,6 +6098,7 @@ mod tests {
              DROP TABLE manual_upload_sessions;
              DROP TABLE manual_feed_addresses;
              DROP TABLE declined_links;
+             DROP TABLE outgoing_links;
              PRAGMA user_version = 56;",
             )
             .unwrap();
@@ -6096,7 +6160,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("collection.sqlite");
         let collection = Collection::open(&path).unwrap();
-        assert_eq!(SCHEMA_VERSION, 66);
+        assert_eq!(SCHEMA_VERSION, 67);
         assert_eq!(collection.schema_version().unwrap(), SCHEMA_VERSION);
         collection
             .add_connector("local", "Home", "{}", None)
@@ -6163,6 +6227,7 @@ mod tests {
              DROP TABLE manual_upload_sessions;
              DROP TABLE manual_feed_addresses;
              DROP TABLE declined_links;
+             DROP TABLE outgoing_links;
              PRAGMA user_version = 52;",
             )
             .unwrap();
@@ -8449,6 +8514,24 @@ mod tests {
             DROP TABLE new_grant_writes;
             DROP TABLE feed_grants;").unwrap();
     }
+    #[test]
+    fn outgoing_migration_adds_request_and_confirmation_times() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("collection.sqlite");
+        let db = Connection::open(&path).unwrap();
+        let previous = migration_index("CREATE TABLE outgoing_links");
+        for migration in &MIGRATIONS[..previous] {
+            db.execute_batch(migration).unwrap();
+        }
+        db.pragma_update(None, "user_version", i64::try_from(previous).unwrap())
+            .unwrap();
+        drop(db);
+        let collection = Collection::open(&path).unwrap();
+        assert_eq!(collection.schema_version().unwrap(), SCHEMA_VERSION);
+        let count: i64 = collection.db.query_row("SELECT COUNT(*) FROM outgoing_links WHERE requested_at IS NULL AND requested_way IS NULL AND confirmed_at IS NULL", [], |row| row.get(0)).unwrap();
+        assert_eq!(count, 0);
+    }
+
     #[test]
     fn inbox_migration_adds_declined_links_and_keeps_them_after_reopen() {
         let dir = tempfile::tempdir().unwrap();

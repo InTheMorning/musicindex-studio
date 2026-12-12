@@ -427,12 +427,14 @@ fn inbox_reads_all_problem_pages_and_ignores_other_rows() {
         ],
         Some("next page&2"),
     );
-    s.problem_page(&format!("{target}&cursor=next%20page%262"), &[valid], None);
+    // Stophammer ADR 0129: a page can be empty while `has_more` is true.
+    s.problem_page(&format!("{target}&cursor=next%20page%262"), &[], Some("p3"));
+    s.problem_page(&format!("{target}&cursor=p3"), &[valid], None);
     s.hosted(page, "outside", "/outside", "label", true);
     let result = inbox::view(&s.collection, None, &s.snapshot()).unwrap();
     assert_eq!(result.to_confirm.len(), 1);
     assert_eq!(result.to_confirm[0].roles, [PublisherRole::Label]);
-    assert_eq!(s.server.requests("/v1/feed-problems"), 2);
+    assert_eq!(s.server.requests("/v1/feed-problems"), 3);
     assert_eq!(s.server.requests("/unknown"), 0);
     assert_eq!(s.server.requests("/wrong"), 0);
 }

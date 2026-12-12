@@ -13,11 +13,12 @@
 - Uses: Stophammer ADR 0129 for the `waiting_link` rows of `GET /v1/feed-problems`.
 - Corrected: 2026-12-12 by the main agent session, before the build. The accepted text read the waiting links from `GET /v1/feeds/{guid}?include=publisher`. That read gives only the links that the feed itself declares (Stophammer `src/query.rs`, `publisher_row_target`), so it cannot give a waiting link. Item 1, the context and the first consequence now name `GET /v1/feed-problems` of Stophammer ADR 0129. The two kinds of item 1 and each other item stay the same.
 - Bar: crosses modules (the shell, the core links and the Music Index client), and it depends on a suite decision. Without this record, an agent can put the row in a different place, or let Accept write with no review.
+- Revised: 2026-12-12 by the operator, through the orchestrator session, after the live Inbox walk with the collection "tj". That collection has 14 links between two of its feeds with one side only. They were written outside Studio before Studio managed the feeds. Item 2 and the term "Waiting link" changed. Before the revision, a link between two feeds of the collection was never a waiting link.
 - Changed by: [ADR 0333](0333-studio-shows-the-four-link-states-of-musicindex-adr-0143.md), on 2026-12-12. Item 8: the summary line of a row gives the role word and "· claim", for example "Label · claim".
 
 ## Context
 
-A link between a release and an artist, label or publisher page has two sides. The release names the page in `podcast:publisher`, and the page lists the release in a channel `podcast:remoteItem`, with the same `rel` (ADR 0327 items 6, 7 and 55). When the two feeds are in one collection, Review writes the two sides (ADR 0251). When the other feed is in a different collection or in a different tool, one side waits. The user does not know that it waits.
+A link between a release and an artist, label or publisher page has two sides. The release names the page in `podcast:publisher`, and the page lists the release in a channel `podcast:remoteItem`, with the same `rel` (ADR 0327 items 6, 7 and 55). When the two feeds are in one collection, Review writes the two sides (ADR 0251). A link that a different tool wrote before Studio managed the feeds can have one side only. When the other feed is in a different collection or in a different tool, one side waits. The user does not know that it waits.
 
 On 2026-12-12 the operator asked for an inbox of requests to confirm a link. Each request has an Accept for the second side. The mockups 7 and 8 show the row, the page, the sheet "Accept the Link" and a sheet that sends a request.
 
@@ -27,7 +28,7 @@ A request that a person sends needs a request form and a transport that each too
 
 Terms:
 
-- Waiting link: a feed outside the collection has a link to a feed of the collection, and the feed of the collection does not have the other side. Project term, new.
+- Waiting link: a feed has a link to a feed of the collection, and the feed of the collection does not have the other side. The first feed can be outside the collection or in it. Project term, new.
 - Inbox: the destination that lists the waiting links. Project term, new.
 
 ## Decision
@@ -38,7 +39,7 @@ Terms:
     - A release outside the collection names a page of the collection. The read of the page gives a `waiting_link` row with the direction `music_to_publisher`.
     - A page outside the collection lists a release of the collection. The read of the release gives a `waiting_link` row with the direction `publisher_to_music` or `publisher_to_playlist`.
     - The core ignores a row with a `track_guid`, a `kind` or a `direction` that it does not know.
-2. A link between two feeds of the collection is not a waiting link. Review writes its two sides (ADR 0251).
+2. A link between two feeds of the collection is a waiting link when the hosted file of one feed does not have its side, and Studio has no pending change that writes that side. Accept writes the missing side through Review (ADR 0251), as for a link from outside. Decline is as for a link from outside. A link that Review writes has its two sides, so it does not show.
 3. Before the core gives a waiting link, it reads the hosted file of the other feed and finds the side of that link in it. A link that the file does not have is not shown, because the index can be old. The proof of a link is the public feed, not the index.
 4. The core reads the index and the files at the start step (ADR 0288) and when the user selects **Refresh** on the Inbox page. Each read on a server follows ADR 0057. Studio makes no request to a Nostr relay for the Inbox.
 5. The core gives each waiting link with its two feeds and its state. It also gives the roles from the `rel` of the other side and the time of the read. The UI calculates nothing (ADR 0332 item 70).
@@ -72,7 +73,7 @@ Terms:
 
 Mechanical:
 
-- A core test gives the two kinds of item 1 from index rows of a test server, and no waiting link for a link inside the collection (item 2).
+- A core test gives the two kinds of item 1 from index rows of a test server. A core test gives a waiting link for a link inside the collection with one hosted side, and none when the draft of the own feed has the side (item 2).
 - A core test gives no waiting link when the hosted file of the other feed does not have its side (item 3).
 - A core test gives no **Accept** for a link of the second kind when the release has a page for its role (item 13).
 - A core test puts the side of an accepted link into the draft, with the `rel` that the user kept, and changes no value block (items 12 and 14).

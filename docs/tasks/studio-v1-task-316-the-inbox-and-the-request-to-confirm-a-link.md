@@ -2,15 +2,16 @@
 
 Decision: [ADR 0330](../adr/0330-an-inbox-lists-the-links-that-wait-for-your-side.md), [ADR 0331](../adr/0331-a-request-to-confirm-a-link-uses-the-contact-ways-of-the-other-feed.md) and [ADR 0333](../adr/0333-studio-shows-the-four-link-states-of-musicindex-adr-0143.md). Read them first. They own each rule of this task. Also read [ADR 0251](../adr/0251-review-writes-the-two-sides-of-a-changed-link.md), [ADR 0257](../adr/0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md), [ADR 0288](../adr/0288-studio-takes-each-change-from-outside-at-the-start.md) and [ADR 0057](../adr/0057-the-private-network-guard-of-the-server.md).
 
-Status: parts a (`8426601`) and b (`6a11346`) are built. Parts c (`4394cea`, with its corrections c2) and d (`30362d6`) are built, and the orchestrator passed their visual checks. Part e is built. It pins musicindex-lib `f44a634` (ADR 0333 item 2).
+Status: parts a (`8426601`) and b (`6a11346`) are built. Parts c (`4394cea`, with its corrections c2) and d (`30362d6`) are built, and the orchestrator passed their visual checks. Part e (`cce5553`) is built. It pins musicindex-lib `f44a634` (ADR 0333 item 2). Part f is open. It comes from the revision of ADR 0330 item 2 on 2026-12-12.
 
-The task has five parts. Each part is one commit that passes `tools/gate.sh`.
+The task has six parts. Each part is one commit that passes `tools/gate.sh`.
 
 - Part a: the core and the server routes of the Inbox (ADR 0330 items 1 to 5, 10, 12 to 14).
 - Part b: the UI of the Inbox (ADR 0330 items 6 to 12) and its guide text.
 - Part c: the section "Waiting for the other side" and the sheet with the ways Music Index, Email and Website (ADR 0331 items 1 to 5, 10 and 11). The main session writes its details after part b.
 - Part d: the Nostr way (ADR 0331 items 4 and 7 to 12).
 - Part e: the link state words of ADR 0333 in the search sheet and the Inbox. The main session writes its details when the lib revision exists.
+- Part f: a link between two feeds of the collection is a waiting link when one hosted side is missing (ADR 0330 item 2, revised 2026-12-12).
 
 ## Base components
 
@@ -219,11 +220,32 @@ Read ADR 0333 items 1 to 9. Part e takes the words of each link state from `musi
 5. An Inbox row shows a hollow dot in the color of its first role, the kind of the other feed, the role words, then the state words in the muted color. An example is "Release · Label · claim". The help text is the tooltip.
 6. The People guide gets the new headings and notes.
 
-Operator choice, 2026-12-12 (main session): Studio adds only the crate `musicindex-publisher` at `f44a634`. The crates `musicindex-search` (`e84bab5`) and `musicindex-value` (`5e35cf5`) keep their pins, because the search crate has a diff of about 11,000 lines up to `f44a634`. The build then has two copies of the search crate. A later task moves the three pins to one revision.
+Studio session choice, 2026-12-12, accepted by the orchestrator: Studio adds only the crate `musicindex-publisher` at `f44a634`. The crates `musicindex-search` (`e84bab5`) and `musicindex-value` (`5e35cf5`) keep their pins, because the search crate has a diff of about 11,000 lines up to `f44a634`. The build then has two copies of the search crate. A later task moves the three pins to one revision.
 
 Main session reading of ADR 0333 item 7, recorded as a small point inside the accepted decision: ADR 0330 item 8 asks for the kind of the other feed in the summary line. The Inbox row keeps that kind word before the role words. The view model has the row text of the core, "Label · claim", with the label "Claim".
 
 Checks for part e: `cargo fmt --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test -p studio-core --lib lookup:: link_state::`, `cargo test -p studio-core --test inbox`, the Inbox and search tests of `crates/api/src/tests.rs`, `tools/node --test crates/api/ui-tests/*.test.mjs`, and the `.mjs` syntax check of each changed UI file.
+
+## Part f: Links Inside The Collection
+
+Read ADR 0330 item 2, as revised on 2026-12-12. Before this revision, the Inbox left out each link between two feeds of the collection. A link that a different tool wrote can have one side only. An example is the page The Doerfels of the collection "tj". Its hosted file lists Don't Forget Me, and the hosted Don't Forget Me has no `podcast:publisher`. Part f shows such a link in "To confirm".
+
+| Component | Status | Location | Reason |
+| --- | --- | --- | --- |
+| Inbox read | extend | crates/core/src/inbox.rs | `snapshot` keeps a candidate from a feed of the collection, and gives the other `LinkFeed` its `id`. |
+| Inbox view | extend | crates/core/src/inbox.rs | `view` keeps a link to a feed of the collection, with the tests of items 2 and 3 below. |
+| Hosted check of the other feed | reuse | crates/core/src/inbox.rs | `verify_candidate` reads the hosted file of the other feed, as for a feed from outside (ADR 0330 item 3). |
+| Accept and Review | reuse | crates/core/src/inbox.rs, crates/core/src/pipeline.rs | Accept puts the side into the draft. Review writes it (ADR 0251). |
+| Inbox test setup | extend | crates/core/tests/inbox.rs | `Setup` gets a hosted file for a feed of the collection. |
+
+1. `snapshot` does not skip a candidate when its feed is in the collection. The other `LinkFeed` gets `id`, the GUID, the URL, the title and the medium from `link_feed` of that feed. The hosted check of the other feed stays (ADR 0330 item 3).
+2. `view` does not skip a link when the other feed is in the collection. It leaves out the link when the model of the own feed (the draft, or else the written copy) has the side already. This is the existing test. It is the "pending change" of ADR 0330 item 2.
+3. Main session reading inside the revised item 2: `view` also leaves out an inside link when the model of the other feed does not have its side. Then Studio has a pending change that removes that side, and Accept must not add the side back.
+4. The words, the sentence, the summary, the decline and the item 13 check are as for a link from outside. A row of an inside link gets no Ask to Confirm, because the other side is already written.
+5. `refresh_outgoing` and the section "Waiting for the other side" do not change. An outgoing link to a feed of the collection stays out (ADR 0331 item 1).
+6. The test `inbox_finds_both_kinds_and_excludes_collection_links` asserts the old rule in its last four lines. Change those lines to the rules of items 1 and 2. Do not keep a test of the old rule.
+
+Checks for part f: `cargo fmt --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test -p studio-core --test inbox`, the Inbox tests of `crates/api/src/tests.rs`, and `tools/node --test crates/api/ui-tests/*.test.mjs`.
 
 ## Constraints
 
@@ -240,7 +262,7 @@ Checks for part e: `cargo fmt --check`, `cargo clippy --workspace --all-targets 
 
 Mechanical, part a, in `crates/core/tests/` and `crates/api/src/tests.rs`:
 
-- A core test gives the two kinds of ADR 0330 item 1 from index rows of a test server, and no waiting link for a link inside the collection (item 2).
+- A core test gives the two kinds of ADR 0330 item 1 from index rows of a test server (item 1). Part f replaces its test of item 2.
 - A core test gives no waiting link when the hosted file of the other feed does not have its side. The link is in "Not shown" with its cause (item 3).
 - A core test gives no Accept for a link of the second kind when the release has a page for its role, and names that page (item 13).
 - A core test puts the side of an accepted link into the draft, with the `rel` that the user kept, and changes no value block (items 12 and 14).
@@ -282,6 +304,13 @@ Mechanical, part e, in `crates/core/src/link_state.rs`, `crates/core/src/lookup.
 - A Node test gives the headings and the notes of ADR 0333 item 4, and the type lines of item 5.
 - A Node test of the Inbox view model gives the label "Claim" and the row text "Label · claim" for a claim of the role label.
 
+Mechanical, part f, in `crates/core/tests/inbox.rs`:
+
+- A core test: a link inside the collection from index rows, with its side in the hosted file of the other feed and not in the hosted file of the own feed, gives one "To confirm" row. The other feed of the row has its `id` (ADR 0330 item 2).
+- A core test: the same link gives no row when the draft of the own feed has the side (ADR 0330 item 2).
+- A core test: the same link gives no row when the draft of the other feed does not have its side (part f item 3).
+- A core test: Accept of an inside link puts the side into the draft of the own feed, and changes no value block.
+
 Visual, by the main session with screenshots in the dark and the light theme:
 
 - The row Inbox and its count in the left panel, at 390 px, 761 px and the desktop width.
@@ -292,3 +321,4 @@ Visual, by the main session with screenshots in the dark and the light theme:
 - Part d: the sheet with the Nostr way before a send and after a send (the "Sent on" text). The sheet with each reason text of part d item 5. Each at 390 px and the desktop width.
 - Part e: the search sheet with a row of each level. The tooltip of a type line shows the help text.
 - Part e: a claim row of the Inbox. The hollow dot, the role word and the muted word "claim" are readable.
+- Part f: a "To confirm" row of an inside link, with the collection "tj" copy or a harness link, at 390 px and the desktop width.

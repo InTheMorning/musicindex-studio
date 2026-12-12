@@ -6,9 +6,9 @@
 - Proposed: 2026-12-12 by the main agent session, from mockups 7 and 8 of the People in RSS mockups (`.studio-dev/mockup-people-rss/`, not in Git). The operator asked for an inbox of link requests on 2026-12-12.
 - Operator choice: 2026-12-12, from drawings in the questionnaire. The row Inbox is above People. Accept opens a short sheet before the write.
 - Operator choice: 2026-12-12, through the orchestrator session, for question 1 of the [suite note](../notes/2026-12-12-link-requests-advice-for-the-suite.md). It replaces the questionnaire choice that a request starts on "Anonymous (a new key)". A Nostr request uses the key of the master publisher feed of the user, and the Music Index path stays anonymous. [ADR 0331](0331-a-request-to-confirm-a-link-uses-the-contact-ways-of-the-other-feed.md) (Proposed) gives the request sheet.
-- Changes, after the acceptance: [ADR 0278](0278-people.md) item 36 (the sequence of the bottom group). ADR 0278 has three "Changed by" lines. Thus the People area needs one consolidated ADR before this ADR is accepted (global CLAUDE.md §Consolidate A Changed Decision).
+- Changes, after the acceptance: [ADR 0332](0332-people.md) item 36 (the sequence of the bottom group).
 - Uses: [ADR 0327](0327-publisher-feeds-announcements-and-show-grants.md) items 6, 7 and 55 for the two sides of a link and the same `rel` on each side. [ADR 0321](0321-catalog-and-overview.md) items 7, 22 and 23 for the roles of a link. [ADR 0257](0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md) for one page of each role. [ADR 0251](0251-review-writes-the-two-sides-of-a-changed-link.md) for a link inside the collection.
-- Uses: [ADR 0288](0288-studio-takes-each-change-from-outside-at-the-start.md) for the start step. [ADR 0057](0057-the-private-network-guard-of-the-server.md) for each read on a server. [ADR 0329](0329-each-page-fits-the-window-and-a-candidate-needs-a-page-walk.md) item 1 for the page list. [ADR 0278](0278-people.md) items 19 and 70 for no link without the user and no calculation in the UI.
+- Uses: [ADR 0288](0288-studio-takes-each-change-from-outside-at-the-start.md) for the start step. [ADR 0057](0057-the-private-network-guard-of-the-server.md) for each read on a server. [ADR 0329](0329-each-page-fits-the-window-and-a-candidate-needs-a-page-walk.md) item 1 for the page list. [ADR 0332](0332-people.md) items 19 and 70 for no link without the user and no calculation in the UI.
 - Uses: Stophammer ADR 0049 §4 for the fields `music_names_publisher`, `publisher_lists_music` and `two_way_validated` of `GET /v1/feeds/{guid}?include=publisher`.
 - Bar: crosses modules (the shell, the core links and the Music Index client), and it depends on a suite decision. Without this record, an agent can put the row in a different place, or let Accept write with no review.
 
@@ -37,11 +37,11 @@ Terms:
 2. A link between two feeds of the collection is not a waiting link. Review writes its two sides (ADR 0251).
 3. Before the core gives a waiting link, it reads the hosted file of the other feed and finds the side of that link in it. A link that the file does not have is not shown, because the index can be old. The proof of a link is the public feed, not the index.
 4. The core reads the index and the files at the start step (ADR 0288) and when the user selects **Refresh** on the Inbox page. Each read on a server follows ADR 0057. Studio makes no request to a Nostr relay for the Inbox.
-5. The core gives each waiting link with its two feeds and its state. It also gives the roles from the `rel` of the other side and the time of the read. The UI calculates nothing (ADR 0278 item 70).
+5. The core gives each waiting link with its two feeds and its state. It also gives the roles from the `rel` of the other side and the time of the read. The UI calculates nothing (ADR 0332 item 70).
 
 ### The Row In The Left Panel
 
-6. The bottom group of the left panel starts with **Inbox**, with the Lucide icon `inbox`. The sequence is Inbox, People, File hosts, Settings, then Lock Studio. The other rows of ADR 0278 item 36 keep their places after these rows.
+6. The bottom group of the left panel starts with **Inbox**, with the Lucide icon `inbox`. The sequence is Inbox, People, File hosts, Settings, then Lock Studio. The other rows of ADR 0332 item 36 keep their places after these rows.
 7. The row shows the count of the waiting links in "To confirm" with the class `count badge`. When the count is 0, the row shows no count.
 
 ### The Inbox Page

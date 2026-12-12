@@ -11,7 +11,7 @@
 - Changes: [ADR 0163](0163-one-sheet-finds-and-links-a-page-on-music-index.md) items 1 to 3. The link row has a new label, and the sheet puts the pages with the name of the person first. A page with a different name asks first (items 3 to 9).
 - Changes: [ADR 0112](0112-a-credit-role-comes-from-a-list.md) item 7. The menu "Usual role" starts with the roles of the person (items 10 to 12).
 - Changes: [ADR 0137](0137-the-people-list-fills-nostr-keys-and-open-entries.md) item 1. From the page of a person, the sheet "Find a Nostr profile" starts with the name and searches (items 13 and 14).
-- Changes: [ADR 0278](0278-people.md) items 71 and 72. The sheet "Correct the Feeds" shows only the changes that a selected feed needs, in action lines (items 15 to 21).
+- Changes: [ADR 0278](../archive/adr/0278-people.md) items 71 and 72. The sheet "Correct the Feeds" shows only the changes that a selected feed needs, in action lines (items 15 to 21).
 - Uses: [ADR 0028](0028-summary-lines-and-one-open-entry.md) for the fold, [ADR 0065](0065-the-core-applies-each-feed-rule.md), [ADR 0145](0145-each-sheet-that-adds-a-value-has-one-layout.md) for the sheet layout, musicindex ADR 0085 R-CONFIRM-1 and R-CASE-1.
 
 ## Context

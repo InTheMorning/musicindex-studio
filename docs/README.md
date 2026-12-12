@@ -192,7 +192,6 @@ This is the index of the project documents. The user guide is in [docs/user-guid
 - [ADR 0274: A text names a music feed a release](adr/0274-a-text-names-a-music-feed-a-release.md)
 - [ADR 0276: A person has one list of Nostr keys](adr/0276-a-person-has-one-list-of-nostr-keys.md)
 - [ADR 0305: Shell and navigation](adr/0305-shell-and-navigation.md)
-- [ADR 0278: People](adr/0278-people.md)
 - [ADR 0279: A credit name is a name, and Studio fills the key and the website of a credit](adr/0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md)
 - [ADR 0280: A People value is a proposal, and a changed field shows its change](adr/0280-a-people-value-is-a-proposal-and-a-changed-field-shows-its-change.md)
 - [ADR 0301: A changed field has an Undo button](adr/0301-a-changed-field-has-an-undo-button.md)
@@ -208,6 +207,7 @@ This is the index of the project documents. The user guide is in [docs/user-guid
 - [ADR 0329: Each page fits the window, and a candidate needs a page walk](adr/0329-each-page-fits-the-window-and-a-candidate-needs-a-page-walk.md)
 - [ADR 0330: An inbox lists the links that wait for your side](adr/0330-an-inbox-lists-the-links-that-wait-for-your-side.md) (Proposed)
 - [ADR 0331: A request to confirm a link uses the contact ways of the other feed](adr/0331-a-request-to-confirm-a-link-uses-the-contact-ways-of-the-other-feed.md) (Proposed)
+- [ADR 0332: People](adr/0332-people.md)
 - [ADR 0299: Feed moves and retirement](adr/0299-feed-moves-and-retirement.md)
 - [ADR 0300: The retire rows, the section "Retire and remove" and the file list of a delete](adr/0300-the-retire-rows-the-section-retire-and-remove-and-the-file-list-of-a-delete.md)
 - [ADR 0285: A release that was never written is discarded](adr/0285-a-release-that-was-never-written-is-discarded.md)
@@ -890,6 +890,7 @@ Superseded decisions. Read them for research only. They bind no change.
 - [ADR 0247: Studio restores a changed feed GUID and corrects a link with an old GUID](archive/adr/0247-studio-restores-a-changed-feed-guid-and-corrects-a-link-with-an-old-guid.md), superseded by ADR 0273
 - [ADR 0250: Studio corrects the type of a feed with a bad or missing medium tag](archive/adr/0250-studio-corrects-the-type-of-a-feed-with-a-bad-or-missing-medium-tag.md), superseded by ADR 0273
 - [ADR 0252: A publisher link with no role gets a repair](archive/adr/0252-a-publisher-link-with-no-role-gets-a-repair.md), superseded by ADR 0273 and ADR 0271
+- [ADR 0278: People](archive/adr/0278-people.md), superseded by ADR 0332
 - [ADR 0270: People](archive/adr/0270-people.md), superseded by ADR 0278
 - [ADR 0182: The page of a person starts with its links and has a nickname](archive/adr/0182-the-page-of-a-person-starts-with-its-links-and-has-a-nickname.md), superseded by ADR 0270
 - [ADR 0203: People](archive/adr/0203-people.md), superseded by ADR 0270

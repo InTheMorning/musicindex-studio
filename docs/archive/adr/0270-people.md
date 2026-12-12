@@ -1,4 +1,4 @@
-> Archived: superseded by [ADR 0278](../../adr/0278-people.md) on 2026-11-29. ADR 0278 restates each live rule of this ADR. Its item map gives the new item of each item.
+> Archived: superseded by [ADR 0278](0278-people.md) on 2026-11-29. ADR 0278 restates each live rule of this ADR. Its item map gives the new item of each item.
 
 # ADR 0270: People
 

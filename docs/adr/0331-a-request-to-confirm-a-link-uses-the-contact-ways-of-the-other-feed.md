@@ -6,6 +6,8 @@
 - Proposed: 2026-12-12 by the main agent session, on the request of the orchestrator session after question 1 of the [suite note](../notes/2026-12-12-link-requests-advice-for-the-suite.md).
 - Operator choice: 2026-12-12, through the orchestrator session, quoted: "we extract any information we can from the target, then provide ways to contact based on that. nostr uses the declared key in the user's master publisher feed to send. musicindex remains anonymous".
 - Orchestrator reading, 2026-12-12: Studio reads each contact item that the other feed gives, and shows only the contact ways that the other feed supports. A Nostr message is signed with the key that the master publisher feed of the user declares, not with a new random key. The anonymous path is the Music Index path.
+- Operator choice: 2026-12-12, through the orchestrator session, for questions 1 and 4. The master publisher feed is the publisher page (`podcast:publisher`, the role `hosting`) of the feed with the first side. A user with two publisher pages sends with two keys (item 7). Studio sends only, and reads no relay to receive a request (item 12).
+- Orchestrator choice: 2026-12-12, for questions 2 and 3. The operator did not get these questions. The request object is one JSON object with a version field, with addresses only and no free text (item 10). A request goes to the relays of the kind 10050 list of the receiver, as NIP-17 gives (item 9).
 - Changes, after the acceptance: none. [ADR 0330](0330-an-inbox-lists-the-links-that-wait-for-your-side.md) (Proposed) gives the Inbox, and this ADR adds a section and a sheet to it.
 - Uses: [ADR 0074](0074-nostr-keys-for-artists-labels-and-contributors.md) item 2 for the feed key in `<podcast:txt purpose="npub">`, and item 1 for the `npub` of `podcast:person`. [ADR 0276](0276-a-person-has-one-list-of-nostr-keys.md) for the keys of a person. [ADR 0051](0051-the-core-signs-nostr-events-with-secp256k1.md) for the signature of an event. [ADR 0057](0057-the-private-network-guard-of-the-server.md) for each read and each send on a server.
 - Uses: Stophammer ADR 0103 for the scheme `nostr_npub` in `source_entity_ids` of `include=source_ids`. Stophammer ADR 0049 §4 for the two sides of a publisher link.
@@ -23,7 +25,7 @@ Terms:
 
 - Outgoing waiting link: a feed of the collection has the first side of a link. The other feed is outside the collection and does not have the other side. Project term, new.
 - Contact way: one method that tells the owner of the other feed about a link. Project term, new.
-- Master publisher feed: the publisher feed whose key signs a Nostr request of the user. Project term, new, from the operator answer. Its selection is open (question 1).
+- Master publisher feed: the publisher feed whose key signs a Nostr request of the user. Project term, new, from the operator answer. Item 7 gives the selection.
 
 ## Decision
 
@@ -48,11 +50,12 @@ Terms:
 
 ### The Nostr Way
 
-7. The sender key is the key that the master publisher feed of the user declares in `<podcast:txt purpose="npub">`. Studio makes no new key for a request. When the master publisher feed declares no key, the Nostr way is not available, and the sheet says "Add a Nostr key to {page} to send by Nostr."
+7. The master publisher feed of a request is the page in the field Publisher (the role `hosting`, in `podcast:publisher`) of the feed with the first side. When that feed is a page, the master publisher feed is that page. Thus a user with two publisher pages sends with two keys. The sender key is the key that the master publisher feed declares in `<podcast:txt purpose="npub">`. Studio makes no new key for a request. When the master publisher feed declares no key, the Nostr way is not available, and the sheet says "Add a Nostr key to {page} to send by Nostr."
 8. Studio signs only when the vault or the signer of the user holds the secret of that key (ADR 0051). When it does not, the Nostr way is not available, and the sheet names the key that it needs.
-9. The message is a NIP-17 direct message to the feed key. Its text is fixed, and the user does not edit it: "{sender page} links to {other feed} as {roles}. Studio, or each tool with an Inbox, can confirm it." A tag holds the request object of item 10. A Nostr app with no Inbox shows only the text.
+9. The message is a NIP-17 direct message to the feed key. Studio sends it to the relays of the kind 10050 list of the receiver. When the receiver has no such list, the Nostr way is not available. Its text is fixed, and the user does not edit it: "{sender page} links to {other feed} as {roles}. Studio, or each tool with an Inbox, can confirm it." A tag holds the request object of item 10. A Nostr app with no Inbox shows only the text.
 10. The request object holds only addresses: a version field, the `feedGuid` and the `feedUrl` of the feed with the first side, an optional `itemGuid`, and the `feedGuid` of the other feed. It holds no free text. A tool that receives it reads the public feed before it shows a request.
 11. **Send the Request** is the primary button. The core records the time and the way of each sent request, and the row of item 2 shows them. **Send Again** is available after 7 days.
+12. Studio reads no relay to receive a request. The Inbox stays index-only (ADR 0330 items 4 and 15). The receiver reads the alert in a Nostr app.
 
 ## Acceptance Criteria
 
@@ -60,7 +63,8 @@ Mechanical:
 
 - A core test gives the outgoing waiting links of item 1 from index rows of a test server, and none for a link inside the collection.
 - A core test gives the contact ways of item 5 for a feed with each set of the items of item 4, and only **Music Index** for a feed with none.
-- A core test gives no Nostr way when the master publisher feed has no key (item 7), and when the signer does not hold its secret (item 8).
+- A core test selects the master publisher feed of item 7 for a release and for a page, and gives two keys for two publisher pages.
+- A core test gives no Nostr way when the master publisher feed has no key (item 7), when the signer does not hold its secret (item 8), and when the receiver has no kind 10050 list (item 9).
 - A core test makes a NIP-17 message whose seal is signed by the sender key and whose tag holds the request object of item 10 with no free text.
 - `tools/pages.json` and `tools/sheets.json` have entries for the section and the sheet, and their list tests pass.
 
@@ -83,7 +87,4 @@ Visual:
 
 ## Questions To The Operator
 
-1. Which feed is the master publisher feed? Studio has no such term today. Recommendation: the page in the field Publisher (the role `hosting`) of the feed with the first side. When that feed is a page, the page itself. Open.
-2. The form of the request object (item 10). The orchestrator recorded it as open on 2026-12-12. Recommendation: one JSON object with a version field, as item 10 gives. Open.
-3. The relays of a request. Recommendation: the relays of the kind 10050 list of the receiver, as NIP-17 recommends. When the receiver has no such list, the Nostr way is not available. Open.
-4. A Nostr request to a Studio user. ADR 0330 item 15 reads no Nostr message. When the receiver uses Studio, the request shows through Music Index. A relay read in Studio is a subsequent decision. Open.
+No question is open. The operator and the orchestrator answered questions 1 to 4 on 2026-12-12, as the header gives.

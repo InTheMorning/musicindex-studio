@@ -4,7 +4,7 @@
 - Date: 2026-11-29
 - Owner: operator
 - Accepted: 2026-11-29. The operator accepted the consolidation rule of each changed decision (global decision of 2026-11-14, musicindex-research `df7b823`). This ADR makes no new decision. It restates each live rule of the ADR items that it supersedes, with each change from a subsequent ADR.
-- Supersedes: [ADR 0218](../archive/adr/0218-a-page-link-in-review-and-a-suggestion-starts-with-no-person.md) items 1 to 9, A Page Link In Review. [ADR 0278](0278-people.md) restates items 10 to 14.
+- Supersedes: [ADR 0218](../archive/adr/0218-a-page-link-in-review-and-a-suggestion-starts-with-no-person.md) items 1 to 9, A Page Link In Review. [ADR 0332](0332-people.md) restates items 10 to 14.
 - Changed by: [ADR 0326](0326-feed-check.md) items 48 and 73, on 2026-12-07. It restates the change of the archived [ADR 0302](../archive/adr/0302-feed-check.md) items 48 and 73 of 2026-12-04, which restates the change of the archived [ADR 0275](../archive/adr/0275-a-page-has-one-feed-check-row-and-the-findings-open-in-a-sheet.md) items 8 and 16 of 2026-11-29. Item 8: on a release, the row "Artist page" gives the finding with one button. On each other feed, the sheet "Feed Check" gives it.
 - Uses: [ADR 0327](0327-publisher-feeds-announcements-and-show-grants.md) items 5 to 8 for the links of a publisher feed. [ADR 0326](0326-feed-check.md) for the findings. [ADR 0007](0007-draft-diff-write-and-announce.md) for Review.
 - Uses: [ADR 0256](0256-a-release-starts-on-the-page-of-its-artist.md) items 17 to 21 for the page rule, its finding and the stop in Review. [ADR 0217](0217-a-new-artist-sees-the-result-of-a-write-the-payment-types-and-an-undo-of-a-merge.md) item 2 for the result panel.
@@ -87,4 +87,4 @@ The map gives the item of this ADR for each item of ADR 0218. "Changed" names th
 | ADR 0218 item 7 | 7 |
 | ADR 0218 item 8 | 8 (changed: ADR 0252 items 2 to 4 and 6, the tab name of ADR 0228 item 13 and the finding text of ADR 0256 item 18) |
 | ADR 0218 item 9 | 9 (changed: ADR 0257 item 20) |
-| ADR 0218 items 10 to 14 | [ADR 0278](0278-people.md) items 39, 38, 96, 97 and 37 |
+| ADR 0218 items 10 to 14 | [ADR 0332](0332-people.md) items 39, 38, 96, 97 and 37 |

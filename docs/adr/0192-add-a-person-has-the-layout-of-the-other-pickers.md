@@ -7,7 +7,7 @@
 - Technical choices: items 3, 5 and 7 are choices of the planning model.
 - Changes: [ADR 0182](../archive/adr/0182-the-page-of-a-person-starts-with-its-links-and-has-a-nickname.md) items 4 to 8, the sheet "Add a Person".
 - Changes: [ADR 0163](0163-one-sheet-finds-and-links-a-page-on-music-index.md) item 2, the sequence of the parts of the sheet "Find on Music Index".
-- Uses: [ADR 0145](0145-each-sheet-that-adds-a-value-has-one-layout.md) items 1 to 3, 5 and 7 for the layout and the search. [ADR 0159](0159-a-person-can-link-to-a-page-on-music-index.md) items 1, 4 and 8 to 15 for the link and the suggestions. ADR 0278 item 91 for the name match of "Already in People".
+- Uses: [ADR 0145](0145-each-sheet-that-adds-a-value-has-one-layout.md) items 1 to 3, 5 and 7 for the layout and the search. [ADR 0159](0159-a-person-can-link-to-a-page-on-music-index.md) items 1, 4 and 8 to 15 for the link and the suggestions. ADR 0332 item 91 for the name match of "Already in People".
 - Source: the human check of task 118 on 2026-11-12.
 
 ## Context
@@ -29,7 +29,7 @@ The sheets "Add a Credit", "Add a Wallet", "Add a Recipient" and "Add a Support 
 3. The row "Fill From a Feed" opens the search of ADR 0145 item 3. A selection of an artist or label feed puts its title in "Name", and its picture and its website in their fields (ADR 0145 item 5). It also makes the pending link of item 2. A selection makes no person.
 
     Operator choice (2026-12-03, finding 96): the button names its job. Task 289 has each name.
-4. The lists are folds of ADR 0145 item 2: "Your artist and label pages" (ADR 0159 item 4), then "Already in People" (ADR 0278 item 91). A row of "Your artist and label pages" makes the pending link of item 2. A row of "Already in People" has **Open**, which closes the sheet and opens the page of that person.
+4. The lists are folds of ADR 0145 item 2: "Your artist and label pages" (ADR 0159 item 4), then "Already in People" (ADR 0332 item 91). A row of "Your artist and label pages" makes the pending link of item 2. A row of "Already in People" has **Open**, which closes the sheet and opens the page of that person.
 5. The button at the bottom is **Add the Person**. It is not available with an empty name. It makes the person with the fields, then the link, and opens the page of the person. Studio makes no person before this button.
 6. **Cancel** closes the sheet and makes nothing.
 7. The Nostr key and the wallets of the page come after the add, as the suggestions of the linked page (ADR 0159 items 8 to 15). The wallets of other recipients stay in their fold.

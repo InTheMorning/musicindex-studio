@@ -15,7 +15,7 @@
 - Changes: [ADR 0140](0140-a-credit-name-shows-where-it-is-used.md) item 5, for the label and the style of the button.
 - Changes: [ADR 0226](../archive/adr/0226-the-typed-start-folder-the-program-name-the-root-order-and-person-tabs.md) item 9, for the tab Profile.
 - Changes: [ADR 0132](0132-a-person-can-be-part-of-many-artists-and-labels.md) items 2 and 3, for a person with no linked page.
-- Uses: [ADR 0278](0278-people.md) items 64 to 73 for "Correct the Feeds". [ADR 0028](0028-summary-lines-and-one-open-entry.md) for the entries.
+- Uses: [ADR 0332](0332-people.md) items 64 to 73 for "Correct the Feeds". [ADR 0028](0028-summary-lines-and-one-open-entry.md) for the entries.
 - Source: [UI findings](../reviews/2026-11-23-ui-findings.md), findings 14 and 19. [UI load pilot](../research/2026-11-29-ui-load-pilot/README.md), problems 2 and 3.
 
 ## Context
@@ -33,18 +33,18 @@
 
 1. The credit row and the payee row of "More from your feeds" have **Add to {name}** in place of **Add**. This changes ADR 0270 item 55. **Correct the Feeds** and **Add Anyway** of a row with the key warning do not change.
 2. Each row of the fold "Credited as" has **Remove from {name}** in place of **Remove**, with the normal button style. The removal does not change. It changes no feed. This changes ADR 0140 item 5.
-3. `{name}` is the nickname of the person, else its name (ADR 0278 item 92). On a narrow screen, the label can go to a second line.
+3. `{name}` is the nickname of the person, else its name (ADR 0332 item 92). On a narrow screen, the label can go to a second line.
 
 ### The Key In The Credits Of A Feed
 
 4. "Where this person is" can show a place with a credit of the person that has no key. The line of that place ends with "no Nostr key". This changes ADR 0270 item 61.
 5. When the person has one or more keys, an entry with such a credit has **Write the Key in N Credits…** (primary). It comes before **Open the {release word}**. N is the number of credits of the person in that feed that have no key. This changes ADR 0270 item 59.
-6. The button opens the sheet "Correct the Feeds: {name}" of ADR 0278 item 71 for that one feed. Only the change "Nostr key" starts selected. The review of the write stays.
+6. The button opens the sheet "Correct the Feeds: {name}" of ADR 0332 item 71 for that one feed. Only the change "Nostr key" starts selected. The review of the write stays.
 
 ### A Suggestion When No Person Exists
 
-7. When the collection has no person, the sheet "Check: {name}" has no menu "Person". It opens in the state of "A new person" (ADR 0278 item 42), with the field "Name", the menu "Link to an artist or label page", the items, **Make the Person** and **Hide This Suggestion**. This changes ADR 0270 items 38, 39 and 96.
-8. With one person or more, the sheet keeps the menu "Person", and the menu starts as ADR 0278 items 39 and 96 give.
+7. When the collection has no person, the sheet "Check: {name}" has no menu "Person". It opens in the state of "A new person" (ADR 0332 item 42), with the field "Name", the menu "Link to an artist or label page", the items, **Make the Person** and **Hide This Suggestion**. This changes ADR 0270 items 38, 39 and 96.
+8. With one person or more, the sheet keeps the menu "Person", and the menu starts as ADR 0332 items 39 and 96 give.
 9. The sheet "Add to a Person: {name}" of a payee follows items 7 and 8. This changes ADR 0270 item 97.
 
 ### The Tab Profile
@@ -52,7 +52,7 @@
 10. The tab Profile of the page of a person starts with one group of three navigation rows. The rows always show:
     - "Credits", with a summary of the credits of the person in the feeds, for example "Host on 21 tracks of 1 feed". With no credit, the summary is "No credits yet". The row opens the tab Credits (ADR 0277 item 93).
     - "Payment addresses", with the number of addresses of each type, for example "2 node addresses". With no address, the summary is "No payment address yet". The row opens the tab Payment.
-    - "Check your feeds", as ADR 0278 item 63 gives.
+    - "Check your feeds", as ADR 0332 item 63 gives.
 11. Then the tab has "Linked artist and label pages". This sequence changes ADR 0270 item 44 and ADR 0226 item 9 for the tab Profile.
 12. With no link, the section "Linked artist and label pages" is only its add row: it has no heading, no hint and no empty line. With one link or more, the section has its heading, its hint and its rows. This changes ADR 0132 items 2 and 3.
 

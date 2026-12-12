@@ -64,7 +64,7 @@ The orchestrator brief of 2026-11-29 (musicindex-research `d6836ee`, `research_n
 
 A ChatGPT run (`gpt-6.1-sol`) read the head lines and the Decision of each ADR and gave one area to each ADR. The main session examined the count and the ADRs at the limit. Each area ADR restates the live rules of its area and makes no new decision. A link from one area to a different area stays a link.
 
-The sequence starts with the areas that have the most ADRs at the limit. Feed check and Issues is first, because problem 1 of the [UI load pilot](../research/2026-11-29-ui-load-pilot/README.md) changes it. People is last, because [ADR 0270](../archive/adr/0270-people.md) consolidated it on 2026-11-29. [ADR 0278](../adr/0278-people.md) replaces ADR 0270.
+The sequence starts with the areas that have the most ADRs at the limit. Feed check and Issues is first, because problem 1 of the [UI load pilot](../research/2026-11-29-ui-load-pilot/README.md) changes it. People is last, because [ADR 0270](../archive/adr/0270-people.md) consolidated it on 2026-11-29. [ADR 0278](../archive/adr/0278-people.md) replaced ADR 0270, and [ADR 0332](../adr/0332-people.md) replaced ADR 0278 on 2026-12-12.
 
 | Sequence | Area | ADRs | Words | At three "Changed by" lines |
 | --- | --- | --- | --- | --- |
@@ -147,4 +147,4 @@ These ADRs have rules in two areas. The area ADR of the first area restates thei
 | Live shows and connected apps | [0327](../adr/0327-publisher-feeds-announcements-and-show-grants.md) | Open. ADR 0303 replaced ADR 0255 on 2026-12-04, and ADR 0327 replaced ADR 0303 on 2026-12-07, a part of the area | the commit that adds ADR 0303, then the commit that adds ADR 0327 |
 | Outside changes and merge | — | Open | — |
 | Process and distribution | — | Open | — |
-| People | [0278](../adr/0278-people.md) | Open. ADR 0278 replaces only ADR 0270 | This commit |
+| People | [0332](../adr/0332-people.md) | Done. ADR 0278 replaced ADR 0270 on 2026-11-29, and ADR 0332 replaced ADR 0278 on 2026-12-12 | the commit that adds ADR 0278, then the commit that adds ADR 0332 |

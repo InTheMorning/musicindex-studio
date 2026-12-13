@@ -4,7 +4,7 @@ use serde_json::json;
 use studio_core::collection::{Collection, ConnectorId, FeedId, PublisherRole};
 use studio_core::connector::{LocalFolder, Version};
 use studio_core::feed::{Entry, Feed, Publisher, RemoteItem};
-use studio_core::inbox::{self, Acceptance, LinkKind};
+use studio_core::inbox::{self, Acceptance, LinkKind, Relation};
 use studio_core::library::Library;
 use studio_core::musicindex::MusicIndex;
 use studio_core::pipeline;
@@ -218,6 +218,8 @@ fn inbox_shows_an_inside_half_link_with_no_pending_change() {
     assert_eq!(result.to_confirm.len(), 1);
     let link = &result.to_confirm[0];
     assert_eq!(link.key.kind, LinkKind::PageListsRelease);
+    assert_eq!(link.relation, Relation::Own);
+    assert_eq!(link.facts, Vec::<String>::new());
     assert_eq!(link.release.id, Some(release.0));
     assert_eq!(link.release.guid, s.guid(release));
     assert!(link.can_accept);
@@ -1616,4 +1618,206 @@ fn nostr_sends_to_only_three_relays_and_accepts_one_success() {
             .as_deref(),
         Some("Nostr")
     );
+}
+
+fn claim_with_facts(s: &Setup, id: FeedId, extra: &str) {
+    s.candidate(id, "outside", "/claim-facts", "artist");
+    s.server.set("/claim-facts", 200, format!(
+        "<rss xmlns:podcast=\"https://podcastindex.org/namespace/1.0\"><channel><title>Middle Season</title><podcast:guid>outside</podcast:guid><podcast:medium>publisher</podcast:medium><podcast:remoteItem feedGuid=\"{}\" rel=\"artist\"/>{extra}</channel></rss>",
+        s.guid(id)
+    ).into_bytes());
+}
+
+fn inbox_person(s: &Setup) -> studio_core::people::PersonId {
+    studio_core::people::add_person(
+        &s.collection,
+        &studio_core::people::PersonFields {
+            name: "Alice".into(),
+            ..Default::default()
+        },
+    )
+    .unwrap()
+}
+
+#[test]
+fn inbox_stranger_facts_proof_and_artist_fold_survive_the_snapshot() {
+    let mut s = Setup::new();
+    let release = s.feed("release.xml", "music");
+    claim_with_facts(
+        &s,
+        release,
+        "<podcast:value type=\"lightning\" method=\"keysend\"><podcast:valueRecipient address=\"outside-wallet\" split=\"100\"/></podcast:value>",
+    );
+    let snapshot = s.snapshot();
+    assert_eq!(s.server.requests("/claim-facts"), 1);
+    let view = inbox::view(&s.collection, None, &snapshot).unwrap();
+    let link = &view.to_confirm[0];
+    assert_eq!(link.relation, Relation::Stranger);
+    assert_eq!(
+        link.facts,
+        [
+            "Feed on 127.0.0.1. You have no feed on that host.",
+            "No website, no Nostr key, no person in common with you",
+            "Its value block pays 1 addresses that are not yours",
+        ]
+    );
+    assert_eq!(link.proof, "Its hosted file names your page.");
+    assert_eq!(
+        link.accept_text,
+        "Middle Season lists this release, and apps show Middle Season as its artist. Accept only if Middle Season made it. No payment changes."
+    );
+    assert_eq!(
+        link.decline_text,
+        "Studio writes nothing. The release still names Middle Season, but apps show it only as a claim."
+    );
+    let json = serde_json::to_value(link).unwrap();
+    assert_eq!(json["relation"], "stranger");
+    assert_eq!(json["facts"].as_array().unwrap().len(), 3);
+    inbox::decline(&s.collection, &link.key, true).unwrap();
+    let hidden = inbox::view(&s.collection, None, &snapshot).unwrap();
+    assert_eq!(
+        serde_json::to_value(&hidden.not_shown[0]).unwrap()["accept_text"],
+        json["accept_text"]
+    );
+    assert_eq!(hidden.not_shown[0].facts, link.facts);
+    assert_eq!(s.server.requests("/claim-facts"), 1);
+}
+
+#[test]
+fn inbox_known_by_host_has_host_facts_and_no_payee_line_without_a_block() {
+    let mut s = Setup::new();
+    let release = s.feed("release.xml", "music");
+    s.collection
+        .set_address(
+            release,
+            studio_core::address::AddressSource::Read,
+            Some(&s.server.url("/own")),
+        )
+        .unwrap();
+    claim_with_facts(&s, release, "");
+    let snapshot = s.snapshot();
+    let link = &snapshot.links[0];
+    assert_eq!(link.relation, Relation::Known);
+    assert_eq!(
+        link.facts,
+        [
+            "Feed on 127.0.0.1, the host of 1 of your feeds",
+            "No website, no Nostr key, no person in common with you",
+        ]
+    );
+}
+
+#[test]
+fn inbox_known_by_channel_or_item_credit_name_or_nostr_key() {
+    for place in ["channel", "item"] {
+        for by_key in [false, true] {
+            let mut s = Setup::new();
+            let release = s.feed("release.xml", "music");
+            let person = inbox_person(&s);
+            studio_core::people::add_credit_name(&s.collection, person, "Alias", "").unwrap();
+            let key = npub(&nostr_keys(4));
+            studio_core::people::add_key(&s.collection, person, &key).unwrap();
+            let credit = if by_key {
+                format!("<podcast:person npub=\"{key}\">Other name</podcast:person>")
+            } else {
+                "<podcast:person>  ALIAS  </podcast:person>".into()
+            };
+            let extra = if place == "item" {
+                format!("<item><title>Track</title>{credit}</item>")
+            } else {
+                credit
+            };
+            claim_with_facts(&s, release, &extra);
+            let snapshot = s.snapshot();
+            assert_eq!(snapshot.links[0].relation, Relation::Known);
+            assert_eq!(
+                snapshot.links[0].facts,
+                [
+                    "Feed on 127.0.0.1. You have no feed on that host.",
+                    "Credits Alice from your People list",
+                ]
+            );
+        }
+    }
+}
+
+#[test]
+fn inbox_known_by_wallet_has_payee_facts() {
+    let mut s = Setup::new();
+    let release = s.feed("release.xml", "music");
+    let person = inbox_person(&s);
+    studio_core::people::add_wallet(
+        &s.collection,
+        person,
+        &studio_core::change_set::RecipientKey {
+            address: "alice@example.com".into(),
+            custom_key: None,
+            custom_value: None,
+        },
+        "lnaddress",
+        studio_core::people::LinkEvidence::User,
+    )
+    .unwrap();
+    claim_with_facts(
+        &s,
+        release,
+        "<podcast:value type=\"lightning\" method=\"lnaddress\"><podcast:valueRecipient address=\"alice@example.com\" split=\"100\"/></podcast:value>",
+    );
+    let snapshot = s.snapshot();
+    assert_eq!(snapshot.links[0].relation, Relation::Known);
+    assert_eq!(
+        snapshot.links[0].facts,
+        [
+            "Feed on 127.0.0.1. You have no feed on that host.",
+            "No website, no Nostr key, no person in common with you",
+            "Its value block pays Alice",
+        ]
+    );
+}
+
+#[test]
+fn inbox_failed_read_is_a_stranger_even_on_a_known_host() {
+    let mut s = Setup::new();
+    let release = s.feed("release.xml", "music");
+    s.collection
+        .set_address(
+            release,
+            studio_core::address::AddressSource::Read,
+            Some(&s.server.url("/own")),
+        )
+        .unwrap();
+    claim_with_facts(&s, release, "");
+    s.server.set("/claim-facts", 503, vec![]);
+    let snapshot = s.snapshot();
+    assert_eq!(snapshot.links[0].relation, Relation::Stranger);
+    assert_eq!(snapshot.links[0].facts, Vec::<String>::new());
+}
+
+#[test]
+fn inbox_fold_texts_cover_both_kinds_and_the_four_catalog_roles() {
+    for medium in ["publisher", "music"] {
+        for (role, condition) in [
+            ("artist", "made"),
+            ("label", "released"),
+            ("hosting", "publishes"),
+            ("curator", "selected"),
+        ] {
+            let mut s = Setup::new();
+            let id = s.feed("own.xml", medium);
+            s.candidate(id, "outside", "/fold", role);
+            let snapshot = s.snapshot();
+            let link = &snapshot.links[0];
+            assert!(link.accept_text.contains(condition));
+            assert!(link.accept_text.ends_with("No payment changes."));
+            assert!(link.decline_text.starts_with("Studio writes nothing."));
+            assert_eq!(
+                link.proof,
+                if medium == "publisher" {
+                    "Its hosted file lists your release."
+                } else {
+                    "Its hosted file names your page."
+                }
+            );
+        }
+    }
 }

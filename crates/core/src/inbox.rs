@@ -80,6 +80,18 @@ impl LinkFeed {
     }
 }
 
+/// The relation of the other feed to the collection
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Relation {
+    /// The other feed is in the collection.
+    Own,
+    /// The other feed shares a host, a person or a payee.
+    Known,
+    /// The other feed has no known relation.
+    Stranger,
+}
+
 /// A verified candidate and its sentence parts.
 #[derive(Debug, Clone, Serialize)]
 pub struct WaitingLink {
@@ -100,6 +112,16 @@ pub struct WaitingLink {
     pub sentence: String,
     /// The kind of the other feed, for example "Release".
     pub summary: String,
+    /// The relation of the other feed to the collection.
+    pub relation: Relation,
+    /// The host, credit and payee facts in display sequence.
+    pub facts: Vec<String>,
+    /// The proof from the hosted file, without the read time.
+    pub proof: String,
+    /// The effect of Accept for the roles of this link.
+    pub accept_text: String,
+    /// The effect of Decline for the roles of this link.
+    pub decline_text: String,
     /// The side that the draft gets after the user selects Accept.
     pub your_side: String,
     /// `true` when the user can accept the link.
@@ -230,6 +252,7 @@ pub fn refresh(
     web: &Web,
 ) -> Result<Snapshot, InboxError> {
     let feeds = collection_feeds(collection, library)?;
+    let people = crate::people::people(collection)?;
     let mut links = Vec::new();
     for (row, model) in &feeds {
         let Some(own) = link_feed(row, model.as_ref()) else {
@@ -288,6 +311,15 @@ pub fn refresh(
                 roles: Vec::new(),
                 sentence: String::new(),
                 summary: String::new(),
+                relation: Relation::Stranger,
+                facts: Vec::new(),
+                proof: match kind {
+                    LinkKind::ReleaseNamesPage => "Its hosted file names your page.",
+                    LinkKind::PageListsRelease => "Its hosted file lists your release.",
+                }
+                .into(),
+                accept_text: String::new(),
+                decline_text: String::new(),
                 your_side: String::new(),
                 can_accept: false,
                 blocked_by: None,
@@ -299,7 +331,7 @@ pub fn refresh(
             {
                 continue;
             }
-            verify_candidate(web, &mut link);
+            verify_candidate(web, &mut link, &feeds, &people);
             links.push(link);
         }
     }
@@ -349,9 +381,15 @@ fn link_feed(row: &FeedRow, model: Option<&Feed>) -> Option<LinkFeed> {
     })
 }
 
-fn verify_candidate(web: &Web, link: &mut WaitingLink) {
+fn verify_candidate(
+    web: &Web,
+    link: &mut WaitingLink,
+    feeds: &[(FeedRow, Option<Feed>)],
+    people: &[crate::people::Person],
+) {
     match verify(web, link) {
         Ok(Some((feed, roles))) => {
+            relation_facts(link, &feed, feeds, people);
             link.roles = roles;
             let other = match link.key.kind {
                 LinkKind::PageListsRelease => &mut link.release,
@@ -386,6 +424,7 @@ fn verify_candidate(web: &Web, link: &mut WaitingLink) {
             link.release.title, link.page.title
         ),
     };
+    (link.accept_text, link.decline_text) = fold_texts(link);
     link.sentence = match link.key.kind {
         LinkKind::PageListsRelease => format!(
             "{} names {}{role_phrase}.",
@@ -396,6 +435,142 @@ fn verify_candidate(web: &Web, link: &mut WaitingLink) {
             link.page.title, link.release.title
         ),
     };
+}
+
+fn feed_host(address: Option<&str>) -> Option<String> {
+    url::Url::parse(address?)
+        .ok()?
+        .host_str()
+        .map(str::to_owned)
+}
+
+fn relation_facts(
+    link: &mut WaitingLink,
+    feed: &Feed,
+    feeds: &[(FeedRow, Option<Feed>)],
+    people: &[crate::people::Person],
+) {
+    if link.other().id.is_some() {
+        link.relation = Relation::Own;
+        return;
+    }
+    let host = feed_host(link.other().url.as_deref());
+    let count = feeds
+        .iter()
+        .filter(|(row, _)| host.is_some() && feed_host(row.public_url.as_deref()) == host)
+        .count();
+    if let Some(host) = host {
+        link.facts.push(if count == 0 {
+            format!("Feed on {host}. You have no feed on that host.")
+        } else {
+            format!("Feed on {host}, the host of {count} of your feeds")
+        });
+    }
+    let credits = feed.credit_places();
+    let credited = people
+        .iter()
+        .filter(|person| {
+            credits.iter().any(|(_, credit)| {
+                let name = crate::people::normal_name(&credit.name);
+                (!name.is_empty()
+                    && (name == crate::people::normal_name(&person.name)
+                        || person.credit_names.iter().any(|alias| alias.normal == name)))
+                    || credit.npub.as_deref().is_some_and(|key| {
+                        person
+                            .keys
+                            .iter()
+                            .any(|known| known.npub.eq_ignore_ascii_case(key.trim()))
+                    })
+            })
+        })
+        .collect::<Vec<_>>();
+    if credited.is_empty() {
+        link.facts
+            .push("No website, no Nostr key, no person in common with you".into());
+    } else {
+        link.facts.extend(
+            credited
+                .iter()
+                .map(|person| format!("Credits {} from your People list", person.name)),
+        );
+    }
+    let recipients = feed.recipients();
+    let paid = people
+        .iter()
+        .filter(|person| {
+            person.wallets.iter().any(|wallet| {
+                recipients.iter().any(|recipient| {
+                    recipient
+                        .address
+                        .as_deref()
+                        .is_some_and(|address| !address.is_empty() && address == wallet.key.address)
+                })
+            })
+        })
+        .map(|person| person.name.as_str())
+        .collect::<Vec<_>>();
+    let has_values = !feed.values.is_empty()
+        || feed.items.iter().any(|item| !item.values.is_empty())
+        || feed
+            .live_items
+            .iter()
+            .any(|live| !live.item.values.is_empty());
+    if has_values {
+        link.facts.push(if paid.is_empty() {
+            let addresses = recipients
+                .iter()
+                .filter_map(|recipient| recipient.address.as_deref())
+                .filter(|address| !address.is_empty())
+                .collect::<std::collections::HashSet<_>>();
+            format!(
+                "Its value block pays {} addresses that are not yours",
+                addresses.len()
+            )
+        } else {
+            format!("Its value block pays {}", paid.join(", "))
+        });
+    }
+    link.relation = if count > 0 || !credited.is_empty() || !paid.is_empty() {
+        Relation::Known
+    } else {
+        Relation::Stranger
+    };
+}
+
+fn fold_texts(link: &WaitingLink) -> (String, String) {
+    let page = &link.page.title;
+    let mut accept = Vec::new();
+    for role in &link.roles {
+        let (word, condition) = match role {
+            PublisherRole::Artist => ("artist", format!("{page} made it")),
+            PublisherRole::Label => ("label", format!("{page} released it")),
+            PublisherRole::Hosting => ("publisher", format!("{page} publishes it")),
+            PublisherRole::Curator => ("curator", format!("{page} selected it")),
+            PublisherRole::Producer => ("producer", format!("{page} produced it")),
+            PublisherRole::Host => ("host", format!("{page} hosts it")),
+            PublisherRole::Author => ("author", format!("{page} wrote it")),
+            PublisherRole::Network => ("network", format!("it belongs to {page}")),
+            PublisherRole::Sponsor => ("sponsor", format!("{page} sponsors it")),
+        };
+        accept.push(match link.key.kind {
+            LinkKind::ReleaseNamesPage => format!(
+                "{page} lists this release, and apps show {page} as its {word}. Accept only if {condition}."
+            ),
+            LinkKind::PageListsRelease => format!(
+                "This release names {page}, and apps show {page} as its {word}. Accept only if {condition}."
+            ),
+        });
+    }
+    accept.push("No payment changes.".into());
+    let decline = match link.key.kind {
+        LinkKind::ReleaseNamesPage => format!(
+            "Studio writes nothing. The release still names {page}, but apps show it only as a claim."
+        ),
+        LinkKind::PageListsRelease => format!(
+            "Studio writes nothing. {page} still lists the release, but apps show it only as a claim."
+        ),
+    };
+    (accept.join(" "), decline)
 }
 
 fn role_words(roles: &[PublisherRole]) -> String {

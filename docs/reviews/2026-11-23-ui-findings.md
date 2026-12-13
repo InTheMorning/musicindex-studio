@@ -1791,3 +1791,16 @@ Assessment of a change of the full tree on a host:
 - The cost is outside Studio. Apps and indexes find a new feed address only through the pointer in the old file. A folder host or a bucket cannot send an HTTP redirect. A direct link to an old media file breaks when its copy goes. The old copies thus stay for the waiting time.
 
 Operator choice, 2026-12-13: first, a select menu "Folder layout" for each file host, with "By artist" (the current layout) as the start value. It applies only to new releases. A change of the full tree of published releases is for later, and only for a real need, such as a change to a new file host. It then adds the plan, the one Review and the continue step to the existing move. Mockups come before the decision record.
+
+### Finding 169: the form of a folder file host has no folder picker
+
+Raised on 2026-12-13 by the operator, in the desktop app, on the form "Connect your first file host". This is an improvement, not a defect.
+
+- **169**. The field Folder accepts only typed text. The user must type the full path of the folder.
+
+From the code:
+
+- The desktop app has the route `POST /api/v1/choose-folder`, which opens the folder dialog of the system ([ADR 0287](../adr/0287-library-and-file-operations.md) item 55). The first-run library sheet (`LibrarySheet` in `app.js`) and the release folder sheet of the Files page (`editor.js`) put **Choose Folder…** next to their path field.
+- ADR 0287 item 55 says that only those two sheets open the dialog. The folder form of a file host thus needs a decision that changes item 55.
+
+Operator choice, 2026-12-13: add **Choose Folder…** to the Folder field of the form of a new folder file host, in the desktop app only. The server keeps the text field. The work is queued: first a decision record that changes ADR 0287 item 55, then a task. The task also examines the other forms that ask for a path on this computer. **Edit** of a folder file host stays as it is, because a new folder there is a move (finding 167). No mockup, because the control exists on two sheets.

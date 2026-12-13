@@ -2134,3 +2134,21 @@ Recommendations that the operator did not select:
 The work is queued with findings 178 to 182. It needs a decision record, because each type of file host gets the folder layout.
 
 Decided on 2026-12-13 in [ADR 0339](../adr/0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) items 22 to 30. The temporary area has no address of the server, so a feed with no final public address keeps its placeholders. [task 325](../tasks/studio-v1-task-325-the-file-hosts-page-and-the-folder-layout.md) builds it.
+
+### Finding 184: a replaced file goes into a new folder, not into the folder of the file that it replaces
+
+Observed on 2026-12-13 by the operator, on the live release "The HeyCitizen Experience" on `files.heycitizen.xyz`. The operator replaced the MP3 of the track "Christmas Time Again". Studio uploaded the new file to `Songs/Albums/The-Heycitizen-Experience/the_heycitizen_experience/ChristmasTimeAgain.6f0b1b62.mp3`.
+
+- **184**. Each other file of the release is in `Songs/Albums/The-Heycitizen-Experience/`, next to the feed file `the_heycitizen_experience.xml`. A different tool put them there before Studio read the feed. The new file is the only file in a new subfolder. The old file `ChristmasTimeAgain.mp3` is not in the release folder now. Its `.jpg` and `.srt` files stay there.
+
+Cause, from the code and the public folder listing of 2026-12-13:
+
+- `release_path` in `crates/core/src/pipeline.rs` gives the path of each library file on a host: the folder of the feed file, then a folder with the name of the feed file with no extension, then the path of the file (ADR 0032 item 4).
+- `planned_path_on` in `crates/core/src/inventory.rs` uses only that path. It does not examine where the other files of the release are on the host, or where the file that it replaces was.
+- Thus each feed that Studio did not lay out gets a new subfolder at its first changed file.
+
+Not examined: why the new file has the hash name of ADR 0287 item 32 in a folder that had no file before. The collection of the operator is not visible from the agent sandbox.
+
+Effect on ADR 0339: item 22 gives each existing file host "One folder for each release", and item 26 locks the layout of a host with a public file. Neither item tells where a new or changed file goes when the files of a release are not in the layout of the host.
+
+Proposal, with no decision: a changed file goes into the folder of the file that it replaces. A new file of a release that has files on the host goes into the folder where most of those files are. The folder layout of the host applies only to a release with no file on the host. This needs a change of ADR 0339 items 22 to 26 and ADR 0287 items 20 and 22.

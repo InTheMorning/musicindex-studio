@@ -4,9 +4,11 @@
 - Date: 2026-12-12
 - Owner: operator
 - Proposed: 2026-12-12 by the main agent session, from UI finding 164 in [the UI findings](../reviews/2026-11-23-ui-findings.md). The mockups of the Review step are in `.studio-dev/mockup-f164/` (not in Git).
-- Operator decision: 2026-12-12, through the orchestrator session, option B of finding 164. A read-only release and a read-only page keep link changes in their drafts, as they keep the other edits. Review asks for the file host before the upload ([ADR 0299](0299-feed-moves-and-retirement.md) item 19). A missing connector does not disable these controls: the Artist, Label and Publisher selects, **New Artist Page…**, **Find an Artist Page** and the Role field of a read-only page.
+- Operator decision: 2026-12-12, through the orchestrator session, option B of finding 164. The operator then selected layout A of the Review panel, and a folder on this computer with the public address of the feeds (items 13 to 20). The operator said: "the user wants to manually decide their folder structure."
+- Operator decision, first part: A read-only release and a read-only page keep link changes in their drafts, as they keep the other edits. Review asks for the file host before the upload ([ADR 0299](0299-feed-moves-and-retirement.md) item 19). A missing connector does not disable these controls: the Artist, Label and Publisher selects, **New Artist Page…**, **Find an Artist Page** and the Role field of a read-only page.
 - Changes: [ADR 0327](0327-publisher-feeds-announcements-and-show-grants.md) item 5 (a feed of a link can be read-only).
 - Uses: [ADR 0299](0299-feed-moves-and-retirement.md) items 15 to 21 for the draft, the Review choices and the connection of a read-only feed. [ADR 0251](0251-review-writes-the-two-sides-of-a-changed-link.md) items 1 to 8 for the rows "Also write" and the write order. [ADR 0257](0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md) items 2 to 6 for the fields of a release. [ADR 0321](0321-catalog-and-overview.md) items 8 and 13 for the roles of a page. [ADR 0293](0293-a-file-host-for-an-upload-by-hand.md) item 30 for a link to a feed on a `manual` file host.
+- Uses: [ADR 0211](0211-studio-follows-a-move-that-a-different-studio-made.md) items 15 and 16 for **Use This File Host**.
 - Bar: crosses modules (the core link checks, the API routes, the release editor, the page editor, Catalog and Review). An agent can put back a connector check by mistake without this record, because ADR 0327 item 5 had one.
 
 ## Context
@@ -15,6 +17,8 @@
 - On the release "Government Approved (EP) [432Hz]", the Artist select did nothing. ADR 0327 item 5 said that each feed of a link is on a connected host, and that Studio does not offer a read-only release. The core refused a link with a feed that has no connector (`PublisherErrorKind::ReadOnly`, code `read_only`). The UI disabled each link control of a read-only feed, and did not tell why.
 - But ADR 0299 item 16 gives a read-only feed the same fields as a connected feed. The title and the description of the release accepted edits, and only the link fields did not.
 - From the release, the user thus could not give "Matt Finlay" the artist role. The user also could not find an artist page on Music Index or make a new artist page.
+- The feeds of `phafe.com` are in subfolders of one folder address, for example `https://phafe.com/wp-content/uploads/rssfeed/music/matt_finlay/matt_finlay.xml`. The site has no API that Studio knows. A `manual` file host has no public address (ADR 0293 item 2), so it cannot keep the address of a feed.
+- `outside::host_for_address` finds the connected file host that has a public address at the start of the address of a feed. It gives the remaining part of the address as the path on that file host, with each subfolder. A folder on this computer writes a path with subfolders and makes the folders (`LocalFolder::write`). It refuses a path with `..`.
 - Many places in the code examine the connector: `link`, `list_on_page`, `name_on_release`, `linked_releases`, the release credits, **Add Releases**, the Catalog page changes and the API `check_mediums`. The UI filters read-only pages out of the page lists (`writablePages`, the search of **Find an Artist Page**, the Catalog destinations).
 
 ## Decision
@@ -39,11 +43,24 @@
 
 ### The Write
 
-8. Review of a feed names each read-only feed of the write: the feed of the Review and each row "Also write" (ADR 0251 item 4). For each one, Review gives the host name of its public address. While one of them has no file host, the write is off. The layout of the mockup that the operator selects gives the panel.
+8. Review of a feed names each read-only feed of the write: the feed of the Review and each row "Also write" (ADR 0251 item 4). For each one, Review gives the host name of its public address. While one of them has no file host, the write is off. Layout A of the mockups gives the panel: The panel replaces the write button in Review.
 9. Studio writes the two sides of a link change together, or neither of them. While one side is read-only, Review of the other side also has the write off. In the Catalog review (ADR 0267), the link partner of a feed with `read_only_no_host` is also blocked. Its reason names the read-only feed. Thus no write makes a link that only one feed has.
 10. **Connect the File Host of This File** opens File hosts, as ADR 0299 item 20 says. A connector links each read-only feed whose file it finds, by `podcast:guid`. One connector can thus give a host to the two feeds of a link. The user then opens Review again.
 11. "Move to a file host" moves one read-only feed, as ADR 0299 item 21 says. Review offers it for each read-only feed of the write.
 12. On a `manual` file host, each feed of the write is its own file and its own upload (ADR 0293 item 30). The upload sheets open one after the other in the write order: each release first, then each page (ADR 0251 item 7). Before the write, Review tells the count of uploads.
+
+### A Folder With The Public Address Of The Feeds
+
+13. When a read-only feed of the write has no file host, the panel of item 8 offers **Connect {host name}**, for example **Connect phafe.com**. It opens the sheet "Connect {host name}". The sheet has three rows: "Folder on this computer, then upload by hand", selected at the start, "SFTP server" and "Other file host types". The last two open the forms of File hosts, with no change.
+14. The row "Folder on this computer, then upload by hand" has two fields: Folder and "Public address of the folder". Folder starts as `~/musicindex/{host name}`.
+
+    Studio proposes the public address: the longest folder that starts the public address of each read-only feed of the write on this host. For the two feeds of `phafe.com`, it is `https://phafe.com/wp-content/uploads/rssfeed/music/`. The user can change the two fields.
+15. The path of a feed in the folder is the remaining part of its public address, after the public address of the folder. It keeps each subfolder (`outside::host_for_address`). For example, the path of "Matt Finlay" is `matt_finlay/matt_finlay.xml`. Studio does not give its own folder layout. The feed keeps its address and its GUID. The user uploads the folder tree as it is.
+16. The sheet lists "Feeds that keep their address · {count}". Each row shows the feed title and its path in the folder, and the user can change the path. A row shows "✓ Same address" when the path and the public address of the folder give the current address of the feed. With a different address, it shows "New address" and the new address, with the text "A new address moves the feed. Apps that use the old address do not get the change." The move follows ADR 0299 items 21 and 22.
+17. **Connect** makes the folder file host with the public address. It gives each feed of the list this file host and its path, as **Use This File Host** does (ADR 0211 items 15 and 16). The draft of each feed stays.
+18. A new file of a feed, for example a new track or a new image, gets its path from the existing rules (ADR 0299 item 21, ADR 0032). Review shows the path of each new file in the folder, and the user can change it before the write.
+19. After the connection, the panel of item 8 shows "Studio writes {count} feeds to a folder". Each feed is one row, "Upload 1" to "Upload {count}", in the write sequence (ADR 0251 item 7), with its path in the folder. The button is **Write to the Folder**.
+20. After the write, the sheet "Upload {count} files to {host name}" opens. Each file shows its path in the folder, its public address and one of these texts: "✓ Uploaded" when the file at the public address is the written file, or "Old file at this address". The buttons are **Show the Folder** and **Check the Addresses**. **Check the Addresses** reads each public address again.
 
 ## Acceptance Criteria
 
@@ -55,10 +72,14 @@ Mechanical:
 - An API test: in the Catalog review, the link partner of a read-only feed has a block that names the read-only feed (item 9).
 - A Node test: `writablePages` (or its replacement) gives the read-only pages of a role, and the controls of item 5 have no `disabled` for a missing connector.
 - A Node test: the model of the Review panel of item 8 lists each read-only feed of the write with its host name. The write is off while one has no host.
+- A core test: the proposed public address of item 14 for two feeds in two subfolders of one folder is that folder. The path of each feed (item 15) keeps its subfolder.
+- An API test: **Connect** of item 17 gives each listed feed the new folder file host and its path. The public address of each feed does not change. A changed path gives the new address of item 16.
+- A Node test: the model of the sheet of item 20 gives "✓ Uploaded" or "Old file at this address" for each file from the result of the read.
 
 Visual:
 
 - Use a copy of the collection "test". Give "Matt Finlay" the artist role. The Artist select of "Government Approved (EP) [432Hz]" then lists "Matt Finlay". Review shows the panel of item 8 with the two feeds and `phafe.com`. Both themes, 1280 px and 390 px.
+- In the same copy, **Connect phafe.com** with a folder in the build folder. The sheet proposes the public address of item 14, and each feed shows "✓ Same address" with its subfolder path. **Write to the Folder** writes the two files in their subfolders. The sheet of item 20 shows "Old file at this address" for each file, because nothing is uploaded.
 
 ## Consequences
 
@@ -70,7 +91,10 @@ Visual:
 
 - Option A of finding 164: keep ADR 0327 item 5, and tell why the link controls are disabled, with **Connect the File Host of This File** below them. It needs no ADR change. But the user can not prepare a link before the connection, and the link fields act differently from the other fields of a read-only feed.
 
+- A `manual` file host with a public address. ADR 0293 item 2 gives it no folder address and no file list. A folder on this computer already has a public address and writes the files that the user uploads.
+
 ## Open Questions
 
 1. The row "Artist page" of "This release needs 1 thing" has no button on a read-only release (ADR 0256 item 23). With this ADR, the Artist select is the way to link. ADR 0256 has three "Changed by" lines. A change of item 23 thus needs a consolidation first. Recommendation: keep item 23 now.
 2. The select options do not show which pages are read-only. Recommendation: no marker. Review tells it at the write (item 8).
+3. Studio announces a feed after its write (ADR 0007). With a folder that the user uploads by hand, the file at the public address is old at that time. Recommendation: for a folder with a public address, Studio announces a feed when **Check the Addresses** finds the written file (item 20).

@@ -1926,3 +1926,36 @@ From the code:
 Operator choice in the questionnaire with drawings, 2026-12-13: "Email, then 'or' list". The email form stays at the top, with a full-width **Sign In**. After a line with "or", each other method is one full-width row with an icon: "Signer extension (Alby, nos2x)", "Amber or a bunker" and "Passkey". The eye button is in the passphrase field. The links are "No account? Make an Account" and "Lost your sign-in? Use the Recovery Key". The work is queued.
 
 Open: the token values of `.card`, `.actions`, `.field` and `.button` apply to the full app. Their correction needs a comparison with the two other apps first (musicindex ADR 0131). The sign-up screen gets the same layout, as an inference from the choice.
+
+### Finding 177: a signer sign-in opens a session, and then no method opens the vault
+
+Observed on 2026-12-13 by the operator, on the hosted server. The operator signed in with a signer extension. A step in Studio then opened the sheet "Unlock Studio". The sheet has only **Unlock with a Signer Extension**. That button gives "The vault has no key for this signer." The sheet gives no other method, so the user cannot open the vault.
+
+- **177**. A Nostr sign-in works, but the vault of the account has no Nostr wrapper. The Nostr wrapper is the copy of the vault key that the signer encrypts to its own key ([ADR 0056](../adr/0056-server-sign-in-methods-and-vault-wrappers.md) item 11). Without it, a signer cannot open the vault. The account has no email, so it has no passphrase.
+
+From the code:
+
+- `GET /vault/nostr-wrapper` (`get_nostr_wrapper`, `crates/api/src/routes.rs`) gives 404 `no_nostr_wrapper` when the vault file has no Nostr wrapper.
+- The NIP-07 sign-up (`signerAuth`, `crates/api/ui/app.js`) has two steps. The server first makes the account and the vault. The browser then asks the extension to encrypt the vault key, and sends the wrapper. If the second step fails, the account and the vault stay, with no wrapper. Examples are an extension with no NIP-44, a closed signer window and a page reload.
+- A Nostr sign-in with a known key (`nostr_known`, `crates/server/src/auth.rs`) makes a new vault when the vault file is missing. Only a NIP-46 signer adds a wrapper there. A NIP-07 extension adds none.
+- In the two cases, the new vault stays open for that session. While it is open, the account page can add the wrapper. After the vault locks, no method opens it.
+- `unlockMethods` (`crates/api/ui/account.js`) gives the sheet only the methods of the session. The sheet does not offer the recovery key. The recovery sign-in of ADR 0056 item 29 is only on the sign-in screen, and it needs a recovery key from the sign-up.
+- ADR 0056 item 9 states that a Nostr sign-in gives a session and that the vault stays locked. A passphrase sign-in (item 7) and a passkey sign-in (item 24) open the vault.
+
+Not known: which of the two paths made the vault of this account. The vault file shows the wrappers that it has. The operator can show them, read-only, on the server:
+
+```sh
+sudo sh -c 'for f in $(find /var/lib/docker/volumes/studio_studio-data/_data -name vault.json); do echo "$f"; python3 -c "import json,sys; print([w.get(\"kind\") for w in json.load(open(sys.argv[1]))[\"wrappers\"]])" "$f"; done'
+```
+
+Operator choice, 2026-12-13:
+
+1. A sign-in with a signer also opens the vault, for convenience. This changes ADR 0056 item 9, so it needs a decision record.
+2. A user can always open the vault. No path can make an account with a vault that no method of the account opens.
+
+Investigation before the decision record:
+
+- How the sign-up can keep the account only after the wrapper exists, or how a subsequent sign-in can repair a vault with no wrapper. A vault that no method opens holds no secret that a person can open. An example of a repair is a new vault at the next sign-in, as `nostr_known` does for a missing file. The investigation must examine if a person then cannot open a secret of that vault.
+- If the sheet "Unlock Studio" offers the recovery key.
+- If a Nostr sign-in that opens the vault needs a second signer step (`nip44.decrypt`). An alternative is that the sign-in sends the vault key in the same step.
+- A test that each sign-up and each sign-in leaves a vault that a method of the account opens.

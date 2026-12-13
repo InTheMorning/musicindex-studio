@@ -1758,9 +1758,22 @@ Cause, from the code:
 
 - `LocalConnector::list` in `crates/core/src/connector/local.rs` reads each subfolder of the root. An error from `read_dir` on one subfolder ends the full list with `?`.
 - After the add, `feed_candidates` in `crates/core/src/discover.rs` calls `list` to find the feed files that are on the host already. It gives the list error to the route.
-- It is an inference that the add route shows the error as the general "could not finish" message. I did not read the route.
+- The add itself does not fail. The add route records the file host and answers 201. Then the sheet calls `connector_feeds` (`GET` of the feeds of a connector, `routes.rs`), and only that call fails. The [second screenshot](assets/2026-12-13-finding-166-host-was-added.png) shows the page File hosts after the error: the file host "fghdhgfd" with the folder `/tmp` and "Feeds: None yet". The sheet thus tells the user that the add failed, but Studio keeps the file host. A second try makes a second file host with the same folder.
 
 Proposals, with no decision:
 
 - The list skips a subfolder that it cannot read and continues. The result tells the number of skipped folders, as it tells the deep folders (ADR 0322 item 1).
 - When the root folder itself cannot be read, the message names the folder and tells the user to select a folder that they own.
+
+### Finding 167: the edit form of a folder file host shows only two fields
+
+Observed on 2026-12-13 by the operator, in the desktop app. The [screenshot](assets/2026-12-13-finding-167-edit-form.png) shows **Edit** of the file host "fghdhgfd".
+
+- **167**. The form has only Name and "Public address of the folder", with **Save** and **Cancel**. The folder does not show, and the form does not tell why the user cannot change it.
+
+Cause, from the code:
+
+- `update_connector` in `routes.rs` changes only the name, the public address and the settings of a Nostr site or an SFTP host key. Its comment cites ADR 0021 for this limit.
+- It is an inference that the folder cannot change because each feed of the file host has its path below that folder. A change of the folder is thus a move of each feed, and **Move This Release…** does a move.
+
+Proposal, with no decision: the form shows the folder as text that the user cannot change, with one line that tells how to use a different folder.

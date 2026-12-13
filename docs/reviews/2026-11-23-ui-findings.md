@@ -1777,3 +1777,17 @@ Cause, from the code:
 - It is an inference that the folder cannot change because each feed of the file host has its path below that folder. A change of the folder is thus a move of each feed, and **Move This Release…** does a move.
 
 Proposal, with no decision: the form shows the folder as text that the user cannot change, with one line that tells how to use a different folder.
+
+### Finding 168: the folder layout on a file host
+
+Raised on 2026-12-13 by the operator, in the main session. This is an improvement, not a defect.
+
+- **168**. Studio gives one layout. A new release folder in the library is `<artist>/<release title>/`, `<label>/<artist>/<release title>/` or `Other/<release title>/` ([ADR 0287](../adr/0287-library-and-file-operations.md) items 6 to 8). On a file host, the path of a file is the release folder, then the path of the file in that folder (item 20). The user cannot select a different layout, for example a flat folder, `feeds/` and `media/` apart, or one folder for each release with its feed XML.
+
+Assessment of a change of the full tree on a host:
+
+- The parts for one release exist. A move puts the feed XML in the release folder on the target host ([ADR 0299](../adr/0299-feed-moves-and-retirement.md) item 21). The old file gets the pointer of ADR 0287 items 60 and 61, and the write announces the old address (ADR 0299 item 24). The old files wait 7, 30 or 90 days before Review offers their deletion (ADR 0299 items 80 to 85).
+- A change of the full tree needs three more parts: a plan with each path before and after, one Review for all feeds, and a step that continues after a write fails part way.
+- The cost is outside Studio. Apps and indexes find a new feed address only through the pointer in the old file. A folder host or a bucket cannot send an HTTP redirect. A direct link to an old media file breaks when its copy goes. The old copies thus stay for the waiting time.
+
+Operator choice, 2026-12-13: first, a select menu "Folder layout" for each file host, with "By artist" (the current layout) as the start value. It applies only to new releases. A change of the full tree of published releases is for later, and only for a real need, such as a change to a new file host. It then adds the plan, the one Review and the continue step to the existing move. Mockups come before the decision record.

@@ -2152,3 +2152,5 @@ Not examined: why the new file has the hash name of ADR 0287 item 32 in a folder
 Effect on ADR 0339: item 22 gives each existing file host "One folder for each release", and item 26 locks the layout of a host with a public file. Neither item tells where a new or changed file goes when the files of a release are not in the layout of the host.
 
 Proposal, with no decision: a changed file goes into the folder of the file that it replaces. A new file of a release that has files on the host goes into the folder where most of those files are. The folder layout of the host applies only to a release with no file on the host. This needs a change of ADR 0339 items 22 to 26 and ADR 0287 items 20 and 22.
+
+Decided on 2026-12-13 in [ADR 0339](../adr/0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) items 22 to 25. Studio finds the layout of each file host from its files. A changed file goes into the folder of the file that it replaces. Part a of [task 325](../tasks/studio-v1-task-325-the-file-hosts-page-and-the-folder-layout.md) builds item 24 first. The new file of this finding stays in its subfolder until then.

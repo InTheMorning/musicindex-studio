@@ -4,8 +4,9 @@
 - Date: 2026-12-13
 - Owner: operator
 - Accepted: 2026-12-13 by the operator, through the questionnaires with drawings of UI findings 179 to 183 in [the UI findings](../reviews/2026-11-23-ui-findings.md). The mockup canvas "Welcome and file host mockups" (a private claude.ai artifact, version 19) shows each row.
+- Operator choice: 2026-12-13, after UI finding 184. Studio finds the layout of each file host from its files (items 22 to 24). The select shows "Found on this host" for a pattern that the four fixed values do not give.
 - Operator choice: 2026-12-13, after the first text of this ADR. A new file host starts with "Label, artist and release folders" (item 22). The current layout of a host is not the best layout for most persons.
-- Technical choices: the main session made each choice that the drawings do not give. Items 8, 13, 15, 18, 25, 26 and 29 name them.
+- Technical choices: the main session made each choice that the drawings do not give. Items 8, 13, 15, 18, 25, 26 and 29 name them. Items 23 and 24 come from finding 184 and the operator choice "Found on this host".
 - Bar: crosses modules (the core connectors and the write pipeline, the API routes, the UI pickers and sheets, and the desktop app). It is also difficult to change, because the folder layout of item 22 sets the address of each file on a host.
 - Changes: [ADR 0122](0122-a-new-user-starts-with-a-default-file-host.md) items 2, 3, 4 and 9. Items 5 and 27 of this ADR replace the type rows, and item 28 gives the final public address of the temporary area.
 - Changes: [ADR 0293](0293-a-file-host-for-an-upload-by-hand.md) items 1, 4, 5 and 14 to 18. Items 5 to 9 and 14 to 21 of this ADR replace them.
@@ -27,6 +28,7 @@
 - The desktop app tells the person about a save in a message box with only OK (finding 181).
 - A folder file host gives no check of the upload. The sheet for an upload by hand takes one file at a time (finding 182).
 - The File hosts page has no folder layout, no list of the files of a host and no final address for the temporary area (finding 183).
+- Studio puts a changed file into the folder of its own layout, also when the other files of the release are in a different folder. A replaced MP3 thus went into a new subfolder (finding 184).
 
 ## Decision
 
@@ -88,17 +90,22 @@
 ### The Folder Layout
 
 22. Each file host has the select menu "Folder layout". The values, in this sequence, are:
-    - "Label, artist and release folders", `label/artist/release/`. This is the value at the start of a new file host. A release with no label has no label folder, and a release with no artist page has no artist folder.
+    - "Found on this host", when item 23 finds one pattern. The value shows the pattern that Studio found, with its base folder and the place of the feed file. For example: `Songs/Albums/{release}/`, "feed file inside the release folder".
+    - "Label, artist and release folders", `label/artist/release/`. This is the value at the start of a file host with no feed. A release with no label has no label folder, and a release with no artist page has no artist folder.
     - "A folder for each artist", `artist/release/`.
-    - "One folder for each release", `release/`. This is the current rule of ADR 0032 item 4.
+    - "One folder for each release", `release/`. This is the rule of ADR 0032 item 4.
     - "All files in one folder".
 
     Each value shows its path pattern. The start sheet does not show the select (ADR 0338 item 9).
+23. Studio finds the layout of a file host from its files. It does this when the person adds the file host, and after each read of a feed on it. For each feed whose feed file and media files are on the file host, Studio records the base folder, the folders between the base folder and the release folder, and the place of the feed file: inside the release folder or next to it.
+    - When each feed gives the same pattern, the select shows "Found on this host" with that pattern, and a new release follows it.
+    - When the feeds give different patterns, the select shows "Mixed: each release stays where it is". A new release then uses "Label, artist and release folders".
+    - When the file host has no feed, the select shows "Label, artist and release folders".
+    - A value that the person selected stays. A different result of a later read then shows only the note "Studio found a different layout on this host" with the pattern.
 
-    Each file host that exists before this decision gets "One folder for each release", because its files are at those paths. Studio does not move them. The person can change the layout as item 26 says.
-23. Each part of a path is the stem of the feed file of that level: the release feed, the artist page and the label page. A publisher page has no folder level. Its feed file is at the root of the host.
-24. The feed file of a release is next to its release folder, as ADR 0032 item 4 says. In "All files in one folder", each file is at the root. A file with the name of a different file gets the hash name of ADR 0287 item 32.
-25. Below the select, an example shows the paths of one release of the collection in the selected layout. Technical choice: the example uses the first release of the host, or an invented release when the host has none.
+    A file host that exists before this decision gets its value from this item, not from a fixed value. A `manual` file host that renames the files has no folder that Studio can read, so Studio finds no layout for it.
+24. A release that has files on the file host keeps them where they are. A changed file goes into the folder of the file that it replaces. A new file of the release goes into the folder that holds most of the files of the release. The layout of the file host applies only to a release with no file on the file host. A file with the name of a different file gets the hash name of ADR 0287 item 32 (finding 184).
+25. Each part of a path is the stem of the feed file of that level: the release feed, the artist page and the label page. A publisher page has no folder level. In the four fixed values, the feed file of a release is next to its release folder, as ADR 0032 item 4 says. In "Found on this host", the feed file goes where item 23 found it. In "All files in one folder", each file is at the base folder. Below the select, an example shows the paths of one release in the selected layout. Technical choice: the example uses the first release of the host, or an invented release when the host has none.
 26. One file host has one layout. A file is public when its file host has a public address, or the person pasted its address, and a write or a check of Studio put or found the file at that address. A file host with a public file locks the select. The note below the select is "Files on this host are public. To use a different layout, add a new file host and use Move All Releases…". With no public file, a change of the layout moves each file of the host into the new layout. The move copies each file and then deletes the old file. It stops at the first failure, and a new run continues from that file. Technical choice: a `manual` file host that renames the files can change its layout at all times, because its layout changes only the local folder or the .zip file.
 
 ### The File Hosts Page
@@ -114,7 +121,7 @@
 - A person who uploads by hand selects one type and answers one question.
 - A folder file host gets a check of the upload.
 - The operator choice of finding 168, "for new releases only", goes away. Item 26 gives the change of a layout.
-- A new file host starts with the label, artist and release folders. The operator selected this value on 2026-12-13 as the better layout for most persons.
+- A file host with files keeps the layout that Studio found on it. A file host with no feed starts with the label, artist and release folders. The operator selected this value on 2026-12-13 as the better layout for most persons.
 - The core gets a .zip writer. No crate of the workspace writes a .zip file at this time.
 
 ## Non-goals
@@ -129,7 +136,7 @@ Mechanical:
 
 - `crates/api/ui-tests/` examines the rows of the picker for each place (items 2 and 3), the sequence and the icons of the types for each shell (item 5), and the fields of the form of "Upload it yourself" for each value and each shell (items 6 to 9).
 - A UI test examines the model of the upload sheet for the two kinds and the two shells (items 15 to 18), and the model of the host card: the primary button and the menu items of each condition (items 27 and 29).
-- Core tests examine the paths of each layout (items 22 to 24), the lock of item 26, the move with a failure and a new run, the match of the addresses by SHA-256 (item 17), and the .zip stream (item 21).
+- Core tests examine the found layout of a host with one pattern, with two patterns and with no feed (item 23). They examine the path of a changed file and of a new file of a release that has files on the host (item 24), the paths of each layout (items 22 and 25), the lock of item 26, the move with a failure and a new run, the match of the addresses by SHA-256 (item 17), and the .zip stream (item 21).
 - An API test examines `GET /connectors/{id}/files` (item 30).
 - `bash tools/gate.sh` passes.
 
@@ -143,3 +150,5 @@ Human (operator): on the desktop app, a save shows **Show in Folder** (item 10).
 - The name of the write button of Review (item 14). **Upload It Yourself…** is the recommendation of finding 180.
 - The need of the same picker in the other two apps. The picker uses the icon tile of the Welcome rows, so it adds no new marker.
 - A column of site addresses in **Show All Files…**.
+- The name of a new release folder in "Found on this host". Item 25 uses the stem of the feed file. The folders that Studio found can use a different form of the name, for example `The-Heycitizen-Experience` for `the_heycitizen_experience.xml`.
+- A way to put the files of one release into the layout of its host. Item 24 moves no file.

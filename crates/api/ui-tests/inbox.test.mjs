@@ -9,6 +9,8 @@ const link = (id, can_accept = true) => ({
   roles: ['artist', 'hosting'], sentence: 'Album names Artist.', summary: 'Release',
   link: { label: 'Claim', help_text: 'Only one feed names the other. The link waits for the other feed.', marker: 'hollow_with_claim',
     role_text: 'Artist · Publisher', state_text: 'claim', row_text: 'Artist · Publisher · claim' },
+  relation: 'own', facts: [], proof: 'Its hosted file names your page.',
+  accept_text: 'No payment changes.', decline_text: 'Studio writes nothing.',
   can_accept, blocked_by: can_accept ? null : 'This release already names Other Artist.',
 });
 
@@ -24,11 +26,47 @@ test('the Inbox starts the bottom group and shows only a nonzero count', () => {
 
 test('the Inbox shows the empty text and offers Accept All only for two or more rows', () => {
   assert.equal(inboxView({ to_confirm: [] }).empty, 'No link waits for your side.');
-  assert.equal(inboxView({ to_confirm: [link(1)] }).acceptAll, null);
+  assert.equal(inboxView({ to_confirm: [link(1)] }).groups[0].acceptAll, null);
   const view = inboxView({ to_confirm: [link(1), link(2)] });
   assert.equal(view.empty, null);
-  assert.equal(view.acceptAll, 'Accept All 2…');
+  assert.equal(view.groups[0].acceptAll, 'Accept All 2…');
   assert.equal(view.rows[0].summary, link(1).summary);
+});
+
+test('the Inbox groups use the core relation and hide empty groups', () => {
+  const own = link(1);
+  const known = { ...link(2), relation: 'known', facts: ['Credits Ann from your People list'] };
+  const stranger = { ...link(3), relation: 'stranger', facts: ['Feed on outside.example. You have no feed on that host.'] };
+  const view = inboxView({ to_confirm: [own, known, stranger] });
+  assert.deepEqual(view.groups.map((group) => group.relation), ['stranger', 'known', 'own']);
+  assert.deepEqual(view.groups.map((group) => group.heading), [
+    'From feeds you do not know · 1', 'From feeds you know · 1', 'Between your own feeds · 1',
+  ]);
+  assert.deepEqual(view.groups.map((group) => group.foldOpen), [true, false, false]);
+  assert.equal(view.groups[0].warning, 'Check each fact before you accept.');
+  for (const group of view.groups) {
+    const source = [own, known, stranger].find((row) => row.relation === group.relation);
+    assert.deepEqual(group.rows[0].facts, source.facts);
+    assert.equal(group.rows[0].proof, source.proof);
+    assert.equal(group.rows[0].accept_text, source.accept_text);
+    assert.equal(group.rows[0].decline_text, source.decline_text);
+  }
+  assert.deepEqual(inboxView({ to_confirm: [known] }).groups.map((group) => group.relation), ['known']);
+  assert.deepEqual(inboxView({}).groups, []);
+});
+
+test('Accept All includes only eligible own rows, even with other groups', () => {
+  const rows = [link(1), link(2), link(3, false),
+    ...[4, 5].map((id) => ({ ...link(id), relation: 'known' })),
+    ...[6, 7].map((id) => ({ ...link(id), relation: 'stranger' }))];
+  const groups = inboxView({ to_confirm: rows }).groups;
+  assert.deepEqual(groups.map((group) => group.acceptAll), [null, null, 'Accept All 2…']);
+  const sheet = acceptSheet(groups[2].accepted, true);
+  assert.equal(sheet.title, 'Accept 2 Links');
+  assert.deepEqual(sheet.links.map((row) => row.key), [link(1).key, link(2).key]);
+  const blocked = inboxView({ to_confirm: [link(1, false), link(2, false)] }).groups[0];
+  assert.equal(blocked.acceptAll, 'Accept All 0…');
+  assert.equal(blocked.accepted.length, 0);
 });
 
 test('a claim row of the label role gives the label Claim and the row text of the core (ADR 0333 item 7)', () => {
@@ -51,8 +89,8 @@ test('a blocked row keeps the core cause and has no Accept', () => {
   const view = inboxView({ to_confirm: [link(1), link(2, false)] });
   assert.equal(view.rows[1].accept, false);
   assert.equal(view.rows[1].blocked_by, link(2, false).blocked_by);
-  assert.equal(view.accepted.length, 1);
-  assert.equal(view.acceptAll, 'Accept All 1…');
+  assert.equal(view.groups[0].accepted.length, 1);
+  assert.equal(view.groups[0].acceptAll, 'Accept All 1…');
 });
 
 test('the sheet keeps selected roles and counts each changed feed once', () => {

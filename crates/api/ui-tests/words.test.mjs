@@ -139,6 +139,8 @@ const HOST_ALLOWED = [
   'Type the name of the person who hosts',
   // The person of the hosting role on the Welcome page (ADR 0240 item 2).
   'The artists and labels that you host go on it.',
+  // The network host of the feed address in an Inbox group (ADR 0334 item 5).
+  'These feeds share a host, a person or a payee with you.',
   // The network name of the host of a page (ADR 0199 items 2 and 3).
   'New picture from',
   'New website from',

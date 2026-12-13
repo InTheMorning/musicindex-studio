@@ -21,9 +21,25 @@ export function claimLine(link) {
 
 export function inboxView(data) {
   const rows = (data?.to_confirm || []).map((link) => ({ ...link, accept: link.can_accept === true, line: claimLine(link) }));
-  const accepted = rows.filter((row) => row.accept);
+  const groups = [
+    { relation: 'stranger', title: 'From feeds you do not know',
+      lead: 'Someone you do not know says that a feed of yours is part of their feed.',
+      warning: 'Check each fact before you accept.' },
+    { relation: 'known', title: 'From feeds you know',
+      lead: 'These feeds share a host, a person or a payee with you.' },
+    { relation: 'own', title: 'Between your own feeds',
+      lead: 'One of your feeds lists another of your feeds, but the second feed does not link back.',
+      own: true },
+  ].map((group) => {
+    const entries = rows.filter((row) => row.relation === group.relation);
+    const accepted = entries.filter((row) => row.accept);
+    return { ...group, heading: `${group.title} · ${entries.length}`, rows: entries,
+      foldOpen: group.relation === 'stranger', accepted,
+      acceptAll: group.own && entries.length >= 2 ? `Accept All ${accepted.length}…` : null };
+  }).filter((group) => group.rows.length > 0);
   return {
     rows,
+    groups,
     hidden: data?.not_shown || [],
     waiting: (data?.waiting_for_them || []).map((link) => ({ ...link, line: claimLine(link),
       asked: link.requested_at ? `Asked by ${link.requested_way} on ${new Date(link.requested_at * 1000).toLocaleString()}` : null,
@@ -34,8 +50,6 @@ export function inboxView(data) {
     })),
     confirmedTitle: `Confirmed: ${(data?.confirmed || []).length}`,
     empty: rows.length === 0 ? INBOX_EMPTY : null,
-    acceptAll: rows.length >= 2 ? `Accept All ${accepted.length}…` : null,
-    accepted,
     checkedAt: data?.checked_at ? new Date(data.checked_at * 1000).toLocaleString() : null,
   };
 }

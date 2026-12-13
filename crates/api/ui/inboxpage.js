@@ -1,6 +1,6 @@
 // Inbox controls use the core routes. No feed rule is in the UI (ADR 0065).
 import { html, useState, useEffect, useRef } from './vendor/htm-preact-standalone.module.js';
-import { api, Bar, CopyButton, ErrorNotice, useAction } from './app.js';
+import { api, Bar, CopyButton, ErrorNotice, Icon, useAction } from './app.js';
 import { useSheet, DraftToolbar, OPEN_REVIEW } from './editor.js';
 import { useDraft } from './draft.js';
 import { PickFold, RowList } from './pickers.js';
@@ -43,16 +43,30 @@ export function InboxPage({ data, error, onData, onRefresh, feeds, connectors, o
     await onChanged();
     onData(await api('/inbox'));
   };
-  const row = (link, hidden = false) => html`<div class="link-row static inbox-row" key=${JSON.stringify(link.key)}>
-    <span class="text"><span class="label">${link.sentence}</span>${typeLine(link)}
-      ${link.blocked_by && html`<span class="summary">${link.blocked_by}</span>`}
-      ${hidden && html`<span class="summary">${link.cause}</span>`}</span>
-    <div class="actions">
-      ${hidden
-        ? link.cause === 'Declined' && html`<button class="button" type="button" disabled=${action.busy} onClick=${() => update('show-again', link)}>Show Again</button>`
-        : html`<button class="button" type="button" disabled=${action.busy} onClick=${() => update('decline', link)}>Decline</button>
-          ${link.accept && html`<button class="button primary" type="button" disabled=${action.busy} onClick=${() => setAccepting(acceptSheet([link]))}>Accept</button>`}`}
-    </div></div>`;
+  const row = (link, hidden = false, foldOpen = false) => html`<div class="link-row static inbox-row inbox-claim" key=${JSON.stringify(link.key)}>
+    <div class="inbox-claim-head">
+      <span class="text"><span class="label">${link.sentence}</span>${typeLine(link)}</span>
+      <div class="actions">
+        ${hidden
+          ? link.cause === 'Declined' && html`<button class="button" type="button" disabled=${action.busy} onClick=${() => update('show-again', link)}>Show Again</button>`
+          : html`<button class="button" type="button" disabled=${action.busy} onClick=${() => update('decline', link)}>Decline</button>
+            ${link.accept && html`<button class="button primary" type="button" disabled=${action.busy} onClick=${() => setAccepting(acceptSheet([link]))}>Accept</button>`}`}
+      </div>
+    </div>
+    ${!hidden && html`<div class=${`inbox-proof ${link.relation === 'stranger' ? 'warning' : ''}`}>
+      <${Icon} name=${link.relation === 'stranger' ? 'alert' : 'check'} />
+      <span>${link.proof} ${view.checkedAt && `Studio read it at ${view.checkedAt}.`} ${' '}
+      ${(link.key.kind === 'page_lists_release' ? link.release.url : link.page.url) && html`<a
+        href=${link.key.kind === 'page_lists_release' ? link.release.url : link.page.url}
+        target="_blank" rel="noopener noreferrer">Open Their Feed</a>`}</span>
+    </div>
+    ${link.facts?.length > 0 && html`<ul class="inbox-facts">${link.facts.map((fact) => html`<li>${fact}</li>`)}</ul>`}`}
+    ${link.blocked_by && html`<p class="hint">${link.blocked_by}</p>`}
+    ${hidden ? html`<p class="hint">${link.cause}</p>` : html`<${PickFold}
+      id=${`inbox-effects-${JSON.stringify(link.key)}`} title="What Accept and Decline do" showCount=${false} startOpen=${foldOpen}
+      rows=${[html`<div class="inbox-effects"><div><h3>Accept</h3><p>${link.accept_text}</p></div>
+        <div><h3>Decline</h3><p>${link.decline_text}</p></div></div>`]} />`}
+  </div>`;
   return html`<div>
     <${Bar}><span class="bar-title">Inbox</span><button class="button" type="button" disabled=${action.busy} onClick=${() => action.run(onRefresh)}>Refresh</button><//>
     <section class="section">
@@ -60,10 +74,16 @@ export function InboxPage({ data, error, onData, onRefresh, feeds, connectors, o
       ${view.checkedAt && html`<p class="hint">Last read: ${view.checkedAt}</p>`}
       ${data === null && !error && html`<p class="empty" role="status">Studio reads the Inbox…</p>`}
       <section class="page-section"><h2>To confirm</h2>
-        ${view.acceptAll && html`<div class="actions"><button class="button action" type="button" disabled=${action.busy || !view.accepted.length}
-          onClick=${() => setAccepting(acceptSheet(view.accepted, true))}>${view.acceptAll}</button></div>`}
         ${data !== null && view.empty && html`<p class="empty">${view.empty}</p>`}
-        <${RowList} selector=":scope > .inbox-row button">${view.rows.map((link) => row(link))}<//>
+        ${view.groups.map((group) => html`<section class="page-section inbox-group" key=${group.relation}>
+          <div class="inbox-group-head"><h3>${group.heading}</h3>
+            ${group.acceptAll && html`<button class="button action" type="button" disabled=${action.busy || !group.accepted.length}
+              onClick=${() => setAccepting(acceptSheet(group.accepted, true))}>${group.acceptAll}</button>`}
+          </div>
+          <p class="hint">${group.lead} ${group.warning && html`<strong>${group.warning}</strong>`}
+            ${group.own && html`<span><strong>Accept</strong> writes the link back after Review. <strong>Decline</strong> writes nothing. No payment changes.</span>`}</p>
+          <${RowList} selector=":scope > .inbox-row button">${group.rows.map((link) => row(link, false, group.foldOpen))}<//>
+        </section>`)}
       </section>
       ${view.showWaiting && html`<section class="page-section"><h2>Waiting for the other side</h2>
         <${RowList} selector=":scope > .inbox-row button">${view.waiting.map((link) => outgoingRow(link))}<//>

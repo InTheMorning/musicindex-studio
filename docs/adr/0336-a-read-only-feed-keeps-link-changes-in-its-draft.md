@@ -6,8 +6,10 @@
 - Proposed: 2026-12-12 by the main agent session, from UI finding 164 in [the UI findings](../reviews/2026-11-23-ui-findings.md). The mockups of the Review step are in `.studio-dev/mockup-f164/` (not in Git).
 - Operator decision: 2026-12-12, through the orchestrator session, option B of finding 164. The operator then selected layout A of the Review panel, and a folder on this computer with the public address of the feeds (items 13 to 20). The operator said: "the user wants to manually decide their folder structure."
 - Operator decision, first part: A read-only release and a read-only page keep link changes in their drafts, as they keep the other edits. Review asks for the file host before the upload ([ADR 0299](0299-feed-moves-and-retirement.md) item 19). A missing connector does not disable these controls: the Artist, Label and Publisher selects, **New Artist Page…**, **Find an Artist Page** and the Role field of a read-only page.
+- Orchestrator choice: 2026-12-12, open question 3, from the recommendation of the main agent session. Studio announces a feed in a folder with a public address when **Check the Addresses** finds the written file, not at the write (item 21).
 - Changes: [ADR 0327](0327-publisher-feeds-announcements-and-show-grants.md) item 5 (a feed of a link can be read-only).
 - Uses: [ADR 0299](0299-feed-moves-and-retirement.md) items 15 to 21 for the draft, the Review choices and the connection of a read-only feed. [ADR 0251](0251-review-writes-the-two-sides-of-a-changed-link.md) items 1 to 8 for the rows "Also write" and the write order. [ADR 0257](0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md) items 2 to 6 for the fields of a release. [ADR 0321](0321-catalog-and-overview.md) items 8 and 13 for the roles of a page. [ADR 0293](0293-a-file-host-for-an-upload-by-hand.md) item 30 for a link to a feed on a `manual` file host.
+- Uses: [ADR 0007](0007-draft-diff-write-and-announce.md) item 5 and [ADR 0136](0136-one-announcement-choice-at-the-write.md) for the announcement after a write.
 - Uses: [ADR 0211](0211-studio-follows-a-move-that-a-different-studio-made.md) items 15 and 16 for **Use This File Host**.
 - Bar: crosses modules (the core link checks, the API routes, the release editor, the page editor, Catalog and Review). An agent can put back a connector check by mistake without this record, because ADR 0327 item 5 had one.
 
@@ -61,6 +63,7 @@
 18. A new file of a feed, for example a new track or a new image, gets its path from the existing rules (ADR 0299 item 21, ADR 0032). Review shows the path of each new file in the folder, and the user can change it before the write.
 19. After the connection, the panel of item 8 shows "Studio writes {count} feeds to a folder". Each feed is one row, "Upload 1" to "Upload {count}", in the write sequence (ADR 0251 item 7), with its path in the folder. The button is **Write to the Folder**.
 20. After the write, the sheet "Upload {count} files to {host name}" opens. Each file shows its path in the folder, its public address and one of these texts: "✓ Uploaded" when the file at the public address is the written file, or "Old file at this address". The buttons are **Show the Folder** and **Check the Addresses**. **Check the Addresses** reads each public address again.
+21. A write to a folder with a public address sends no announcement at the write. When **Check the Addresses** finds the written file of a feed at its public address, it announces that feed. It uses the announcement choice of the write (ADR 0136). A feed with "Old file at this address" gets no announcement. ADR 0007 item 5 stays, because the announcement comes after the write.
 
 ## Acceptance Criteria
 
@@ -75,6 +78,7 @@ Mechanical:
 - A core test: the proposed public address of item 14 for two feeds in two subfolders of one folder is that folder. The path of each feed (item 15) keeps its subfolder.
 - An API test: **Connect** of item 17 gives each listed feed the new folder file host and its path. The public address of each feed does not change. A changed path gives the new address of item 16.
 - A Node test: the model of the sheet of item 20 gives "✓ Uploaded" or "Old file at this address" for each file from the result of the read.
+- An API test: a write to a folder with a public address sends no podping and no pubnotify. **Check the Addresses** sends them only for a file that it finds written. The announcement choice of the write must be on (item 21).
 
 Visual:
 
@@ -97,4 +101,4 @@ Visual:
 
 1. The row "Artist page" of "This release needs 1 thing" has no button on a read-only release (ADR 0256 item 23). With this ADR, the Artist select is the way to link. ADR 0256 has three "Changed by" lines. A change of item 23 thus needs a consolidation first. Recommendation: keep item 23 now.
 2. The select options do not show which pages are read-only. Recommendation: no marker. Review tells it at the write (item 8).
-3. Studio announces a feed after its write (ADR 0007). With a folder that the user uploads by hand, the file at the public address is old at that time. Recommendation: for a folder with a public address, Studio announces a feed when **Check the Addresses** finds the written file (item 20).
+3. The user can close the sheet of item 20 before **Check the Addresses** finds each file. Then the announcement waits. Recommendation: while an announcement waits, Review of the feed offers the sheet again.

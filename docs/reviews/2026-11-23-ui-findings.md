@@ -1780,6 +1780,22 @@ Cause, from the code:
 
 Proposal, with no decision: the form shows the folder as text that the user cannot change, with one line that tells how to use a different folder.
 
+Discussion, 2026-12-13: the folder is the local copy that the user uploads. The public address of the folder sets the address of each feed (ADR 0336 items 14 and 15). Thus a new folder changes no public address, and a new public address moves each feed. The statement above that a new folder is a move of each feed is incorrect. The `update_connector` route saves a new public address now, with no warning.
+
+Operator choices in the questionnaire with drawings, 2026-12-13:
+
+- Folder: "Count + Show list". **Edit** of a folder file host has the Folder field with **Choose Folder…**. When the folder has files, the field tells "Studio moves {n} files to this folder. The public addresses stay the same." and a closed row "Show the {n} files" opens the list of the paths. With no files, the line is "The folder has no files. Nothing moves."
+- Public address: "Build the move now". An empty address can get a value, as now (ADR 0122 item 8). A change of an existing address with published feeds shows "{n} feeds get a new address." and opens Review of the move of each feed. The user then writes to the folder and uploads the files. **Check the Addresses** reads each new address. Studio announces only each feed that it finds (ADR 0336 items 19 to 21).
+
+Open questions:
+
+- The move of the public address needs ADR 0336 items 13 to 21, which are not built. No code has **Write to the Folder** or **Check the Addresses**.
+- The file at an old address gets no pointer from Studio, because the folder now gives the new address. Review must tell this, as ADR 0299 item 23 does. A pointer file for the user to upload at the old address is an open choice.
+- The same rule for the public address of an SFTP or S3 file host is not decided.
+- Step 2 of the welcome sheet: one row "I upload the files myself" with the question "Does your site keep your folder names?", or the two rows "Folder on this computer" and "Upload by hand" (ADR 0293 item 5). The operator gave no answer.
+
+The work is queued: first a decision record that changes ADR 0021 and uses ADR 0336 and ADR 0299, then a task. It is part of the full-tree move of finding 168.
+
 ### Finding 168: the folder layout on a file host
 
 Raised on 2026-12-13 by the operator, in the main session. This is an improvement, not a defect.

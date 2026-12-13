@@ -1994,3 +1994,28 @@ Operator choices in the questionnaire with drawings, 2026-12-13:
 3. "Keep two steps". The music sheet keeps two steps. "Add your first album" stays the first row of the new artist page, because the add of an album needs the full page "Add tracks".
 
 The work is queued. The task changes ADR 0260 items 4 and 8. Open: the first-step rows of a label page and a publisher page that the third step made.
+
+### Finding 179: step 2 of the start sheet is very long, and the other file host pickers show only a name
+
+Observed on 2026-12-13 by the operator, in the desktop app. Three screenshots show step 2 of the sheet "Your artist page".
+
+- **179**. With no connected file host, step 2 shows five large type rows and the form of the selected row below them. The sheet is thus very long. With a connected file host, the dropdown has a second level: **Connect a New File Host** opens the same five rows below the dropdown. The operator wants one short step that looks the same in the two cases.
+
+From the code:
+
+- `StartSheet` in `crates/api/ui/app.js` shows the type rows when `hostStepModel` gives no menu, or when the user selects **Connect a New File Host**. [ADR 0337](../adr/0337-one-file-host-dropdown-in-the-start-sheet-and-arrow-keys-in-each-menu.md) items 1 to 6 give this.
+- Five other pickers are native select menus that show only the name of the file host:
+  - `AddHostForm` in `crates/api/ui/app.js`, the select menu "Type of file host".
+  - `MakeFeedForm` in `crates/api/ui/app.js`, the select menu "File host". It shows only with two or more file hosts.
+  - `AddFeedForm` in `crates/api/ui/app.js`, the select menu "File host". It shows only with two or more file hosts.
+  - The move sheet of a release in `crates/api/ui/editor.js`, the select menu "To this file host".
+  - `MoveAllSheet` in `crates/api/ui/editor.js`, the select menu of the file host that the releases move to.
+
+Operator choices in the questionnaire with drawings, 2026-12-13:
+
+1. "Two headed groups". Step 2 always has one dropdown "File host". There is no type row below it. The menu has the group "Your file hosts", with each connected file host, and the group "Add a new one", with each type of file host. With no connected file host, only the second group shows. The row **Connect a New File Host** goes away.
+2. "Its form, one button". When the user selects a type, its form shows below the closed dropdown. Its one button connects the file host and makes the page. When the user selects a connected file host, only the buttons show below the dropdown.
+3. "One shared tall picker". The six pickers use one shared component. Each row has the icon of the type, the name, and a second line with the type and the address. A picker for a move or a new feed lists only the connected file hosts. The picker in **Add a file host** lists only the types.
+   The rows have the minimum height for two lines of text and the icon. They are lower than the current rows of the start sheet.
+
+The work is queued. It changes ADR 0337 items 1 to 6, ADR 0122 item 2 and ADR 0260 item 6. A change of ADR 0337 items 1 to 6 needs a decision record. Open: the row height in pixels, and if the two other apps of musicindex ADR 0131 need the same picker.

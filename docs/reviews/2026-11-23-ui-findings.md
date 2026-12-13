@@ -1804,3 +1804,17 @@ From the code:
 - ADR 0287 item 55 says that only those two sheets open the dialog. The folder form of a file host thus needs a decision that changes item 55.
 
 Operator choice, 2026-12-13: add **Choose Folder…** to the Folder field of the form of a new folder file host, in the desktop app only. The server keeps the text field. The work is queued: first a decision record that changes ADR 0287 item 55, then a task. The task also examines the other forms that ask for a path on this computer. **Edit** of a folder file host stays as it is, because a new folder there is a move (finding 167). No mockup, because the control exists on two sheets.
+
+### Finding 170: "Changed outside Studio" names a cause that Studio does not know
+
+Observed on 2026-12-13 by the operator, in the desktop app on the collection "test". The [screenshot](assets/2026-12-13-finding-170-changed-outside.png) shows the group "No artist yet" with the release "HeyCitizen's Test Album" and the mark "Changed outside Studio". The operator added an old local copy of the live data as a folder file host, and also the address of the live feed.
+
+- **170**. The mark tells the user that a person or an app changed the feed outside Studio. Here, the copy that Studio read is older than the public feed, and nobody changed the feed after a write of Studio. The mark thus gives a wrong cause. The line "No changes" below the mark also reads as "nothing changed", but it means that Studio has no edits that are not saved.
+
+Cause, from the code:
+
+- `crates/core/src/outside.rs` reads the public address of the feed and compares the bytes with the last file that Studio read or wrote ([ADR 0259](../adr/0259-studio-checks-each-feed-and-the-left-panel-marks-its-state.md)). The result tells only that the two files are different.
+- `outsideMark` and `stateMark` in `crates/api/ui/outsidecheck.js` give the words "Changed outside Studio" and "Moved outside Studio". [ADR 0269](../adr/0269-a-change-from-outside-gives-choices-by-case-and-names-its-writer.md) and ADR 0259 own them.
+- The core already reads the `generator` and the `lastBuildDate` of the public file (`Writer` in `outside.rs`, ADR 0269 items 1 to 4).
+
+Proposal, with no decision: the words state only what Studio knows. When the two files have a `lastBuildDate`, the mark tells which file is newer: "Public feed is newer" or "Public feed is older". With no date on one side, the mark is "Public feed differs". The notice on the release page gives the two dates and the writer of the public file. The line "No changes" becomes "No edits in Studio". A change needs a decision record that changes ADR 0259 and ADR 0269.

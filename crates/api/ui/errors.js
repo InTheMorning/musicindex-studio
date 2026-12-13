@@ -17,6 +17,8 @@ export const ERROR_STEPS = Object.freeze({
   vault_locked: { step: 'Unlock the vault, then try again.', needsUser: true },
   signature_required: { step: 'Connect your Nostr signer, then try again.', needsUser: true },
   stale_revision: { step: 'The page changed in a different place. Open the page again, then do the change again.', needsUser: true },
+  folder_copy_not_uploaded: { step: 'Select Keep My Copy or Use the Hosted File.', needsUser: true },
+  folder_not_read: { step: 'Read the feed again with Read Again on the page, then do the change again.', needsUser: true },
   conflict: { step: 'The page changed in a different place. Open the page again, then do the change again.', needsUser: true },
   read_only: { step: 'Studio cannot change this feed. It is read-only.', needsUser: true },
   in_change_set: { step: 'Write or discard the changes first.', needsUser: true },

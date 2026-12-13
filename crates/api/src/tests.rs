@@ -25247,3 +25247,73 @@ async fn inbox_send_publishes_one_wrap_and_refuses_an_early_second_send() {
     .await;
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
 }
+
+#[tokio::test]
+async fn a_public_folder_copy_has_its_own_error_and_both_draft_choices() {
+    for (choice, expected) in [
+        ("keep_my_copy", "Album"),
+        ("use_hosted_file", "Hosted Album"),
+    ] {
+        let server = web_feeds();
+        let app = app_with_index(&server.url(""));
+        set_library_root(&app);
+        let id = read_only_with_folder(&app, &server.url("/a.xml"));
+        let collection =
+            studio_core::collection::Collection::open(&app.data.path().join("collection.sqlite"))
+                .unwrap();
+        let feed_id = studio_core::collection::FeedId(id);
+        collection.record_feed_write(feed_id, 1, None).unwrap();
+        collection
+            .record_written_xml(feed_id, FEED.as_bytes())
+            .unwrap();
+        server.set(
+            "/a.xml",
+            200,
+            FEED.replace("Album", "Hosted Album").into_bytes(),
+        );
+        let (status, _) = call(&app, "POST", &format!("/api/v1/feeds/{id}/refresh"), None).await;
+        assert_eq!(status, StatusCode::OK);
+        let path = format!("/api/v1/feeds/{id}/draft");
+        let (status, error) = call(&app, "GET", &path, None).await;
+        assert_eq!(status, StatusCode::CONFLICT);
+        assert_eq!(error["error"]["code"], "folder_copy_not_uploaded");
+        assert!(collection.draft(feed_id).unwrap().is_none());
+        let (status, draft) = call(
+            &app,
+            "POST",
+            &format!("{path}/folder-copy"),
+            Some(json!(choice)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{draft}");
+        assert_eq!(draft["model"]["title"], expected);
+        assert_eq!(draft["changed"], choice == "keep_my_copy");
+        let (status, _) = call(
+            &app,
+            "POST",
+            &format!("{path}/folder-copy"),
+            Some(json!(choice)),
+        )
+        .await;
+        assert_eq!(status, StatusCode::CONFLICT);
+    }
+}
+
+#[tokio::test]
+async fn an_unknown_public_folder_version_needs_a_read() {
+    let server = web_feeds();
+    let app = app_with_index(&server.url(""));
+    set_library_root(&app);
+    let id = read_only_with_folder(&app, &server.url("/a.xml"));
+    let file = app.data.path().join("library/album/a.xml");
+    std::fs::write(&file, FEED.replace("Album", "Old Album")).unwrap();
+    let path = format!("/api/v1/feeds/{id}/draft");
+    let (status, error) = call(&app, "GET", &path, None).await;
+    assert_eq!(status, StatusCode::CONFLICT);
+    assert_eq!(error["error"]["code"], "folder_not_read");
+    let (status, _) = call(&app, "POST", &format!("/api/v1/feeds/{id}/refresh"), None).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(std::fs::read_to_string(file).unwrap(), FEED);
+    let (status, draft) = call(&app, "GET", &path, None).await;
+    assert_eq!(status, StatusCode::OK, "{draft}");
+}

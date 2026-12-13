@@ -5173,6 +5173,21 @@ pub(crate) async fn get_draft(State(shared): State<Shared>, Path(id): Path<i64>)
     .await
 }
 
+/// Start a draft with the release folder selection of the user.
+pub(crate) async fn resolve_folder_copy(
+    State(shared): State<Shared>,
+    Path(id): Path<i64>,
+    Json(choice): Json<pipeline::FolderCopyChoice>,
+) -> ApiResult {
+    blocking(shared, move |w| {
+        let id = FeedId(id);
+        let library = w.library()?;
+        pipeline::resolve_folder_copy(&mut w.collection, &library, &w.web, id, choice)?;
+        draft_json(w, id)
+    })
+    .await
+}
+
 #[derive(Deserialize)]
 pub(crate) struct SentDraft {
     revision: String,

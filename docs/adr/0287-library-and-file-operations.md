@@ -65,6 +65,8 @@ This ADR keeps each "Changes" line of the nine ADRs that names a current ADR. A 
 4. At the first start with the library, a sheet proposes `~/musicindex/studio`. The user can type a different path. In the desktop app, the sheet also has **Choose Folder…** (ADR 0223 item 10). Studio makes the folder, writes a test file, and removes it. Studio keeps the path in the `settings` table.
 5. After each write, and after each read of the hosted file, Studio puts the hosted feed XML into the release folder. The draft stays in the collection (ADR 0014).
 
+    Operator choice (2026-12-12, finding 158): a read updates the folder file only when it is safe. Sometimes the folder file is a copy that Studio wrote and the user did not upload. Then the page asks the user to select **Use the Hosted File** or **Keep My Copy**. Task 320 has the cases.
+
 ### The Release Folder
 
 6. A new release folder gets a path from the levels of its release in the Catalog (ADR 0321):

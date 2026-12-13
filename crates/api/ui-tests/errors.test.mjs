@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { ERROR_STEPS, errorStep, retryHelps } from '../ui/errors.js';
 
 test('each known code has its task step', () => {
-  assert.equal(Object.keys(ERROR_STEPS).length, 22);
+  assert.equal(Object.keys(ERROR_STEPS).length, 24);
   for (const [code, row] of Object.entries(ERROR_STEPS)) {
     assert.equal(errorStep({ code }), row.step);
   }
@@ -93,4 +93,13 @@ test('each separated error gives its cause and its next step', () => {
 test('the SFTP add form uses the permission step', async () => {
   const source = await readFile(new URL('../ui/app.js', import.meta.url), 'utf8');
   assert.match(source, /case 'host_permission_denied':[\s\S]*?errorStep\(error\)/);
+});
+
+test('release folder errors give a choice or a read step', () => {
+  assert.equal(errorStep({ code: 'folder_copy_not_uploaded' }), 'Select Keep My Copy or Use the Hosted File.');
+  assert.equal(errorStep({ code: 'folder_not_read' }), 'Read the feed again with Read Again on the page, then do the change again.');
+  for (const code of ['folder_copy_not_uploaded', 'folder_not_read']) {
+    assert.doesNotMatch(errorStep({ code }), /Open the page again/);
+    assert.equal(retryHelps({ code, status: 503 }), false);
+  }
 });

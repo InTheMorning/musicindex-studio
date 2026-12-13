@@ -1668,6 +1668,8 @@ Decision for 158: on 2026-12-12 the operator decided, through the orchestrator s
 - The notice gets a correct step in place of "Open the page again", because that step cannot correct the fault.
 - Check: on a copy of the operator data, Middle Season opens with no notice after the next read.
 
+Corrected on 2026-12-12: finding 158, in [task 320](../tasks/studio-v1-task-320-a-read-keeps-the-release-folder-in-step.md). On a copy of the operator data, Middle Season opened with no notice after the read, and the folder file was equal to the last hosted version. Core and API tests examine each case of the read and the two selections.
+
 ### Finding 159: an Inbox row does not tell what the claim is and what Accept does
 
 Observed on 2026-12-12 by the operator, in the desktop app at `7db8fbf` on a copy of the operator data. The [screenshot of the live walk](assets/2026-12-12-finding-159-inbox-rows.png) shows the rows of "tj".

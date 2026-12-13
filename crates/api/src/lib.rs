@@ -535,6 +535,10 @@ fn workspace_router_with_shared(workspace: Workspace) -> (Router, WorkspaceHandl
                 .delete(routes::delete_draft),
         )
         .route(
+            "/feeds/{id}/draft/folder-copy",
+            post(routes::resolve_folder_copy),
+        )
+        .route(
             "/feeds/{id}/draft/put-back",
             post(routes::put_back_draft_place),
         )

@@ -445,6 +445,8 @@ pub fn follow_move_read(
         .record_state(row.id, &read.feed, &read.version)
         .map_err(FollowMoveError::Collection)?;
     record_read(collection, row.id, &read.bytes).map_err(FollowMoveError::Collection)?;
+    crate::pipeline::sync_public_folder(collection, row.id, &read.bytes)
+        .map_err(FollowMoveError::Pipeline)?;
     crate::pipeline::move_unedited_draft(collection, row.id, &read.bytes, &read.version)
         .map_err(FollowMoveError::Pipeline)?;
     Ok(new_host.is_none())

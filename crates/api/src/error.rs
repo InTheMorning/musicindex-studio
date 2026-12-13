@@ -285,6 +285,10 @@ fn pipeline_status(kind: PipelineErrorKind) -> (StatusCode, &'static str) {
             (StatusCode::UNPROCESSABLE_ENTITY, "invalid_live_value")
         }
         PipelineErrorKind::InvalidModel => (StatusCode::UNPROCESSABLE_ENTITY, "invalid_model"),
+        PipelineErrorKind::FolderCopyNotUploaded => {
+            (StatusCode::CONFLICT, "folder_copy_not_uploaded")
+        }
+        PipelineErrorKind::FolderNotRead => (StatusCode::CONFLICT, "folder_not_read"),
         PipelineErrorKind::Conflict => (StatusCode::CONFLICT, "conflict"),
         PipelineErrorKind::IndexHoldsFeed => (StatusCode::CONFLICT, "index_holds_feed"),
         PipelineErrorKind::InvalidFeed => (StatusCode::UNPROCESSABLE_ENTITY, "invalid_feed"),

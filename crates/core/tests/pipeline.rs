@@ -5264,6 +5264,9 @@ fn public_setup() -> PublicSetup {
     let mut hosts = Hosts::new();
     hosts.insert(target, Box::new(folder));
     let library = Library::open(dir.path().join("library")).unwrap();
+    collection
+        .set_setting("library_root", &serde_json::json!(library.root()))
+        .unwrap();
     let feed = collection.add_feed(Some(&url), None).unwrap();
     pipeline::refresh_public(&mut collection, &web, feed).unwrap();
     collection.set_feed_folder(feed, "album").unwrap();
@@ -5342,8 +5345,13 @@ fn a_public_draft_refuses_a_feed_with_a_host_and_a_different_release_folder_xml(
         .write_feed_xml("album", "album.xml", b"<rss/>")
         .unwrap();
     let error = pipeline::start_public_draft(&p.collection, &p.library, p.feed).unwrap_err();
-    assert_eq!(error.kind(), PipelineErrorKind::Conflict);
+    assert_eq!(error.kind(), PipelineErrorKind::FolderNotRead);
     assert!(error.to_string().contains("different feed XML"));
+    assert!(p.collection.draft(p.feed).unwrap().is_none());
+    assert_eq!(
+        p.library.read_feed_xml("album", "album.xml").unwrap(),
+        b"<rss/>"
+    );
 }
 
 #[test]
@@ -7037,4 +7045,119 @@ fn an_interrupted_approval_has_no_active_grant() {
         grant::grant_for(&collection, s.feed, app).unwrap(),
         Some(active)
     );
+}
+
+#[test]
+fn public_read_updates_the_folder_and_only_an_unedited_draft() {
+    for edited in [None, Some(false), Some(true)] {
+        let mut s = public_setup();
+        if let Some(edited) = edited {
+            pipeline::start_public_draft(&s.collection, &s.library, s.feed).unwrap();
+            if edited {
+                public_edit(&s);
+            }
+        }
+        let before = s.collection.draft(s.feed).unwrap();
+        let hosted = s.xml.replace("Album", "Hosted Album");
+        *s.server.body.lock().unwrap() = hosted.as_bytes().to_vec();
+        pipeline::refresh_public(&mut s.collection, &s.web, s.feed).unwrap();
+        let folder = s.library.read_feed_xml("album", "album.xml").unwrap();
+        if edited == Some(true) {
+            assert_eq!(folder, s.xml.as_bytes());
+            let after = s.collection.draft(s.feed).unwrap().unwrap();
+            let before = before.unwrap();
+            assert_eq!(after.base_xml, before.base_xml);
+            assert_eq!(after.draft_xml, before.draft_xml);
+            assert_eq!(after.base_version, before.base_version);
+        } else {
+            assert_eq!(folder, hosted.as_bytes());
+            let draft = if edited.is_none() {
+                pipeline::start_public_draft(&s.collection, &s.library, s.feed).unwrap()
+            } else {
+                s.collection.draft(s.feed).unwrap().unwrap()
+            };
+            assert_eq!(draft.base_xml, hosted.as_bytes());
+            assert_eq!(draft.draft_xml, hosted.as_bytes());
+            assert_eq!(
+                draft.base_version,
+                s.collection.feed(s.feed).unwrap().last_version
+            );
+        }
+        assert_eq!(s.server.requests.lock().unwrap().len(), 1);
+    }
+}
+
+#[test]
+fn public_read_preserves_a_written_copy_and_the_user_selects_its_draft() {
+    use pipeline::FolderCopyChoice;
+    for choice in [
+        FolderCopyChoice::KeepMyCopy,
+        FolderCopyChoice::UseHostedFile,
+    ] {
+        let mut s = public_setup();
+        let copy_version = s.collection.feed(s.feed).unwrap().last_version.unwrap();
+        s.collection.record_feed_write(s.feed, 1, None).unwrap();
+        s.collection
+            .record_written_xml(s.feed, s.xml.as_bytes())
+            .unwrap();
+        let hosted = s.xml.replace("Album", "Hosted Album");
+        *s.server.body.lock().unwrap() = hosted.as_bytes().to_vec();
+        pipeline::refresh_public(&mut s.collection, &s.web, s.feed).unwrap();
+        assert_eq!(
+            s.library.read_feed_xml("album", "album.xml").unwrap(),
+            s.xml.as_bytes()
+        );
+        let error = pipeline::start_public_draft(&s.collection, &s.library, s.feed).unwrap_err();
+        assert_eq!(error.kind(), PipelineErrorKind::FolderCopyNotUploaded);
+        assert!(s.collection.draft(s.feed).unwrap().is_none());
+        let latest = hosted.replace("Hosted Album", "Latest Album");
+        *s.server.body.lock().unwrap() = latest.as_bytes().to_vec();
+        let draft =
+            pipeline::resolve_folder_copy(&mut s.collection, &s.library, &s.web, s.feed, choice)
+                .unwrap();
+        assert_eq!(draft.base_xml, latest.as_bytes());
+        assert_eq!(
+            draft.base_version,
+            s.collection.feed(s.feed).unwrap().last_version
+        );
+        let expected = match choice {
+            FolderCopyChoice::KeepMyCopy => s.xml.as_bytes(),
+            FolderCopyChoice::UseHostedFile => latest.as_bytes(),
+        };
+        assert_eq!(draft.draft_xml, expected);
+        assert_eq!(
+            s.library.read_feed_xml("album", "album.xml").unwrap(),
+            expected
+        );
+        let snapshots = s.collection.snapshots(s.feed).unwrap();
+        match choice {
+            FolderCopyChoice::KeepMyCopy => assert_eq!(snapshots, Vec::new()),
+            FolderCopyChoice::UseHostedFile => {
+                assert_eq!(snapshots.len(), 1);
+                assert_eq!(snapshots[0].version, copy_version);
+                assert_eq!(
+                    s.collection.snapshot_xml(s.feed, snapshots[0].id).unwrap(),
+                    s.xml.as_bytes()
+                );
+            }
+        }
+        assert_eq!(s.server.requests.lock().unwrap().len(), 2);
+    }
+}
+
+#[test]
+fn an_outside_read_updates_a_public_folder() {
+    let mut s = public_setup();
+    let row = s.collection.feed(s.feed).unwrap();
+    let hosted = s.xml.replace("Album", "Hosted Album");
+    *s.server.body.lock().unwrap() = hosted.as_bytes().to_vec();
+    let read =
+        studio_core::discover::read_public(&s.web, row.public_url.as_deref().unwrap()).unwrap();
+    assert!(studio_core::outside::follow_move_read(&mut s.collection, &row, &read).unwrap());
+    assert_eq!(
+        s.library.read_feed_xml("album", "album.xml").unwrap(),
+        hosted.as_bytes()
+    );
+    pipeline::start_public_draft(&s.collection, &s.library, s.feed).unwrap();
+    assert_eq!(s.server.requests.lock().unwrap().len(), 1);
 }

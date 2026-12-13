@@ -6,7 +6,9 @@ Operator choice: 2026-12-12, through the orchestrator session. A read updates th
 
 Main agent choice: 2026-12-12. **Keep My Copy** starts the draft with the hosted file as its base and the folder copy as the draft. Review thus shows what the copy changes against the hosted file. The orchestrator can change this choice.
 
-Status: not built.
+Status: built. On 2026-12-12 the primary session did the check on a copy of the user data. Before the read, the draft gave `folder_not_read`. After the read, the draft opened, and the folder file was equal to the last hosted version. The visual checks passed in the two themes and at 390 px.
+
+Open: the toolbar shows "Not saved" while the copy notice shows. Studio did not try a save.
 
 ## The Defect
 
@@ -87,3 +89,4 @@ Visual, for the main session:
 
 - The page of Middle Season opens with no notice after the read, in the two themes.
 - The notice of change 3, in the two themes and at 390 px.
+

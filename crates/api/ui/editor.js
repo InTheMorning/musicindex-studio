@@ -2530,7 +2530,7 @@ function ReviewSheet({ feed, feedId, feedConnectorId, draft, open, mergeRequest 
             go({ name: 'hosts', edit: resultHostId });
           }}>Put It Online…</button></div></div>`}
       </div>` : html`
-      <p class="hint" role="status">${STATUS[draft.status]}</p>
+      ${draftStatusText(draft) && html`<p class="hint" role="status">${draftStatusText(draft)}</p>`}
       ${diff && html`<${ReturnWarning} move=${diff.feed_move} wait=${returnWait} />`}
       ${diff && html`<${ReviewPanels} findings=${shownFindings} feeds=${feeds} busy=${busy} proposals=${proposalAnswer} onUseAll=${useAllPeople} onRepair=${repairShortAddresses}
         onUse=${(group) => setCorrecting({ personId: group.personId, feedIds: group.feedIds })} />`}
@@ -2538,7 +2538,7 @@ function ReviewSheet({ feed, feedId, feedConnectorId, draft, open, mergeRequest 
         ? html`<div class="notice error" role="alert"><strong>The draft changed in a different window.</strong>
             Load the draft again to continue. The changes in this window since the last save go out. (ADR 0301 item 4).
             <div class="actions"><button class="button" type="button" onClick=${draft.load}>Load the Draft Again</button></div></div>`
-        : html`<${ErrorNotice} error=${draft.error} action=${draft.error?.code === 'put_back_failed' ? draft.error.message : 'Studio could not save the change.'} onRetry=${draft.error?.code === 'put_back_failed' ? draft.load : () => draft.flush()} />`}
+        : html`<${DraftErrorNotice} feedId=${feedId} draft=${draft} />`}
       ${merge && html`<${MergePanel} merge=${merge} busy=${busy} onApply=${applyMerge}
             onChoose=${(id, side) => setMerge((m) => {
               const choices = { ...m.choices };
@@ -6404,6 +6404,37 @@ function FeedCheckSheet({ feed, model, update, check, release, open, onPress, on
   </dialog>`;
 }
 
+// The errors that stop the draft from opening (ADR 0287 item 5). Studio did
+// not try to save, so the page shows no save status above their notice.
+const OPEN_ERRORS = new Set(['folder_copy_not_uploaded', 'folder_not_read']);
+const draftStatusText = (draft) => (OPEN_ERRORS.has(draft.error?.code) ? null : STATUS[draft.status]);
+
+function DraftErrorNotice({ feedId, draft }) {
+  if (draft.error?.code === 'folder_copy_not_uploaded') return html`<${FolderCopyNotice} feedId=${feedId} draft=${draft} />`;
+  if (draft.error?.code === 'folder_not_read') {
+    return html`<${ErrorNotice} error=${draft.error} action="Studio could not open the draft." onRetry=${draft.load} />`;
+  }
+  return html`<${ErrorNotice} error=${draft.error} action=${draft.error?.code === 'put_back_failed' ? draft.error.message : 'Studio could not save the change.'}
+    onRetry=${draft.error?.code === 'put_back_failed' ? draft.load : () => draft.flush()} />`;
+}
+
+function FolderCopyNotice({ feedId, draft }) {
+  const choice = useAction();
+  const choose = (value) => choice.run(async () => {
+    draft.show(await api(`/feeds/${feedId}/draft/folder-copy`, { method: 'POST', body: value }));
+  });
+  return html`<div class="notice warning" role="alert">
+    <div class="change-row">
+      <span class="title">Your release folder has a copy of this feed that Studio wrote and you did not upload. The hosted file is different.</span>
+      <div class="actions">
+        <button class="button action" type="button" disabled=${choice.busy} onClick=${() => choose('keep_my_copy')}>Keep My Copy</button>
+        <button class="button primary" type="button" disabled=${choice.busy} onClick=${() => choose('use_hosted_file')}>Use the Hosted File</button>
+      </div>
+    </div>
+    <${ErrorNotice} error=${choice.error} />
+  </div>`;
+}
+
 // The album editor shows one page of the typed model of the draft: the
 // album, the credits, the recipients or one track (task 014c step 3). The
 // shell loads the draft and shows its toolbar. This component does not call
@@ -6459,8 +6490,8 @@ export function AlbumEditor({ feed, feeds, draft, view, go, adding, onAdding, im
   const staleArtwork = Boolean(model && artwork && artwork.kind === 'track' && artworkTrack === -1);
   useEffect(() => { if (staleArtwork) onArtwork(null); }, [staleArtwork]);
   if (!model) {
-    return html`<div class="page"><p class="hint" role="status">${STATUS[draft.status]}</p>
-      <${ErrorNotice} error=${draft.error} action=${draft.error?.code === 'put_back_failed' ? draft.error.message : 'Studio could not save the change.'} onRetry=${draft.error?.code === 'put_back_failed' ? draft.load : () => draft.flush()} /></div>`;
+    return html`<div class="page">${draftStatusText(draft) && html`<p class="hint" role="status">${draftStatusText(draft)}</p>`}
+      <${DraftErrorNotice} feedId=${feed.id} draft=${draft} /></div>`;
   }
   // A publisher feed has the publisher page and the Files page only (ADR
   // 0041 item 3).

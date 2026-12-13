@@ -91,6 +91,10 @@ pub enum PipelineErrorKind {
     InvalidLiveValue,
     /// The live file changed after the draft started.
     Conflict,
+    /// The release folder holds a written copy that is not hosted.
+    FolderCopyNotUploaded,
+    /// The release folder does not hold the last read version.
+    FolderNotRead,
     /// Music Index still holds the feed that Studio would delete.
     IndexHoldsFeed,
     /// The feed file is not a feed that Studio can read.
@@ -827,8 +831,57 @@ pub fn refresh_public(
     collection.record_state(id, &read.feed, &read.version)?;
     crate::outside::record_read(collection, id, &read.bytes)?;
     collection.set_address(id, AddressSource::Read, Some(&read.url))?;
+    sync_public_folder(collection, id, &read.bytes)?;
     move_unedited_draft(collection, id, &read.bytes, &read.version)?;
     Ok(read.feed)
+}
+
+/// Update a public release folder when no written copy or edited draft needs it.
+///
+/// # Errors
+///
+/// Gives a [`PipelineError`] when the collection or the library fails.
+pub(crate) fn sync_public_folder(
+    collection: &Collection,
+    id: FeedId,
+    bytes: &[u8],
+) -> Result<(), PipelineError> {
+    let row = collection.feed(id)?;
+    if row.connector_id.is_some() || collection.feed_host_delete(id)?.is_some() {
+        return Ok(());
+    }
+    let (Some(folder), Some(file_name), Some(root)) = (
+        row.folder.as_deref(),
+        public_file_name(&row),
+        collection.library_root()?,
+    ) else {
+        return Ok(());
+    };
+    let library = Library::open(root).map_err(|error| folder_io_error(&error))?;
+    let copy = match library.read_feed_xml(folder, file_name) {
+        Ok(copy) => Some(copy),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
+        Err(error) => return Err(folder_io_error(&error)),
+    };
+    let written = collection.written_xml(id)?;
+    if copy.as_deref() == Some(bytes)
+        || (copy.is_some() && copy == written)
+        || draft_edited(collection, id)?
+    {
+        return Ok(());
+    }
+    library
+        .write_feed_xml(folder, file_name, bytes)
+        .map_err(|error| folder_io_error(&error))
+}
+
+fn folder_io_error(error: &std::io::Error) -> PipelineError {
+    let kind = if error.kind() == std::io::ErrorKind::NotFound {
+        PipelineErrorKind::NotFound
+    } else {
+        PipelineErrorKind::Connector
+    };
+    PipelineError::new(kind, error.to_string())
 }
 
 /// The result of taking a change from outside Studio (ADR 0288).
@@ -1131,8 +1184,9 @@ pub(crate) fn deleted_feed_snapshot_xml(
 ///
 /// # Errors
 ///
-/// Gives [`PipelineErrorKind::Conflict`] when the feed has a host, or the
-/// release folder has a different feed XML than the last read. Gives
+/// Gives [`PipelineErrorKind::Conflict`] when the feed has a host.
+/// Gives [`PipelineErrorKind::FolderCopyNotUploaded`] for a written copy that is not hosted.
+/// Gives [`PipelineErrorKind::FolderNotRead`] for a different folder version. Gives
 /// [`PipelineErrorKind::NotFound`] when the feed has no release folder, no
 /// public address, or no file in the folder.
 pub fn start_public_draft(
@@ -1166,17 +1220,17 @@ pub fn start_public_draft(
             format!("feed {} has no release folder or no public address", id.0),
         ));
     };
-    let bytes = library.read_feed_xml(folder, file_name).map_err(|error| {
-        let kind = if error.kind() == std::io::ErrorKind::NotFound {
-            PipelineErrorKind::NotFound
-        } else {
-            PipelineErrorKind::Connector
-        };
-        PipelineError::new(kind, error.to_string())
-    })?;
+    let bytes = library
+        .read_feed_xml(folder, file_name)
+        .map_err(|error| folder_io_error(&error))?;
     if Some(&crate::digest::content_version(&bytes)) != row.last_version.as_ref() {
+        let kind = if collection.written_xml(id)?.as_deref() == Some(bytes.as_slice()) {
+            PipelineErrorKind::FolderCopyNotUploaded
+        } else {
+            PipelineErrorKind::FolderNotRead
+        };
         return Err(PipelineError::new(
-            PipelineErrorKind::Conflict,
+            kind,
             "the release folder has a different feed XML; read the feed again",
         ));
     }
@@ -1184,6 +1238,83 @@ pub fn start_public_draft(
         base_version: row.last_version,
         base_xml: bytes.clone(),
         draft_xml: bytes,
+    };
+    collection.save_draft(id, &draft)?;
+    Ok(draft)
+}
+
+/// The selection for a written release folder copy that is not hosted.
+#[derive(Debug, Clone, Copy, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum FolderCopyChoice {
+    /// Keep the folder copy as the draft.
+    KeepMyCopy,
+    /// Keep a snapshot of the folder copy and use the hosted file.
+    UseHostedFile,
+}
+
+/// Start a public draft after the user selects a release folder copy.
+///
+/// # Errors
+///
+/// Gives a [`PipelineError`] when the copy changed, a draft exists, or a read or write fails.
+pub fn resolve_folder_copy(
+    collection: &mut Collection,
+    library: &Library,
+    web: &crate::web::Web,
+    id: FeedId,
+    choice: FolderCopyChoice,
+) -> Result<DraftRow, PipelineError> {
+    let row = collection.feed(id)?;
+    if row.connector_id.is_some()
+        || collection.draft(id)?.is_some()
+        || collection.feed_host_delete(id)?.is_some()
+    {
+        return Err(PipelineError::new(
+            PipelineErrorKind::Conflict,
+            "The feed changed. Read the draft again.",
+        ));
+    }
+    let (Some(folder), Some(file_name)) = (row.folder.as_deref(), public_file_name(&row)) else {
+        return Err(PipelineError::new(
+            PipelineErrorKind::NotFound,
+            "The feed has no release folder or public address.",
+        ));
+    };
+    let copy = library
+        .read_feed_xml(folder, file_name)
+        .map_err(|error| folder_io_error(&error))?;
+    if collection.written_xml(id)?.as_deref() != Some(copy.as_slice()) {
+        return Err(PipelineError::new(
+            PipelineErrorKind::FolderNotRead,
+            "The release folder copy changed. Read the feed again.",
+        ));
+    }
+    let url = row.public_url.as_deref().ok_or_else(|| {
+        PipelineError::new(
+            PipelineErrorKind::NotFound,
+            "The feed has no public address.",
+        )
+    })?;
+    let read = crate::discover::read_public(web, url)
+        .map_err(|message| PipelineError::new(PipelineErrorKind::Network, message))?;
+    let draft_xml = match choice {
+        FolderCopyChoice::KeepMyCopy => copy,
+        FolderCopyChoice::UseHostedFile => {
+            collection.add_snapshot(id, &crate::digest::content_version(&copy), &copy)?;
+            library
+                .write_feed_xml(folder, file_name, &read.bytes)
+                .map_err(|error| folder_io_error(&error))?;
+            read.bytes.clone()
+        }
+    };
+    collection.record_state(id, &read.feed, &read.version)?;
+    crate::outside::record_read(collection, id, &read.bytes)?;
+    collection.set_address(id, AddressSource::Read, Some(&read.url))?;
+    let draft = DraftRow {
+        base_version: Some(read.version),
+        base_xml: read.bytes,
+        draft_xml,
     };
     collection.save_draft(id, &draft)?;
     Ok(draft)

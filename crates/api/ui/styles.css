@@ -2179,6 +2179,21 @@ button.outline-feed {
 .sort-menu .sort-mark { width: 1.2em; color: var(--accent); }
 .sort-menu .menu-separator { height: 1px; margin: 4px 6px; background: var(--sep); }
 .sort-menu button.menu-destructive { color: var(--error); }
+/* The file host dropdown of the start sheet opens in the page flow (ADR 0337). */
+.menu-in-flow { position: static; margin-top: 6px; max-width: none; }
+.host-pick-wrap { width: 100%; min-width: 0; }
+.button.host-pick { width: 100%; min-height: 64px; padding: 10px 12px; gap: 12px; border: 1px solid var(--sep); border-radius: 12px; background: var(--level-2); text-align: left; font-weight: 400; }
+.host-pick .text, .host-pick-wrap .sort-menu .text { display: grid; gap: 2px; min-width: 0; flex: 1 1 0; }
+.host-pick .label, .host-pick-wrap .sort-menu .label { font-weight: 600; }
+.host-pick .address, .host-pick-wrap .sort-menu .address { color: var(--muted); font-size: var(--text-callout); overflow-wrap: anywhere; }
+.host-pick .chev { flex: none; width: 20px; height: 20px; color: var(--muted); }
+.welcome-icon.quiet { background: var(--fill); color: var(--text); }
+.host-pick-wrap .sort-menu { min-width: 0; box-shadow: 0 8px 24px var(--art-shadow); border: 1px solid var(--sep); }
+.host-pick-wrap .sort-menu button { min-height: 60px; padding: 8px 10px; gap: 12px; }
+.host-pick-wrap .sort-menu button[aria-checked="true"] { background: var(--fill-soft); }
+.host-pick-wrap .tick { width: 20px; height: 20px; flex: none; color: var(--accent); }
+.host-pick-wrap .tick.off { visibility: hidden; }
+.sub-head { margin: 4px 0 0; color: var(--muted); font-size: var(--text-callout); }
 .row-menu { display: inline-flex; align-items: center; gap: 6px; }
 .button-icon { display: none; }
 .row-menu-icon { display: none; }

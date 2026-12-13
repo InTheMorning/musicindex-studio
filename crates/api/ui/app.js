@@ -2397,6 +2397,7 @@ const ICONS = {
   'lock-open': () => html`<rect width="18" height="11" x="3" y="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 9.9-1" />`,
   copy: () => html`<rect width="14" height="14" x="8" y="8" rx="2" ry="2" /><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />`,
   check: () => html`<path d="M20 6 9 17l-5-5" />`,
+  plus: () => html`<path d="M5 12h14" /><path d="M12 5v14" />`,
   'undo-2': () => html`<path d="M9 14 4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11" />`,
   zap: () => html`<path d="M15.914 4a1.5 1.5 0 00-2.474-1.561l-9 9A1.5 1.5 0 005.5 14h4.002a.5.5 0 01.471.666L8.086 20a1.5 1.5 0 002.475 1.56l9-9A1.5 1.5 0 0018.5 10h-3.997a.5.5 0 01-.472-.667z" />`,
   globe: () => html`<circle cx="12" cy="12" r="10" /><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" /><path d="M2 12h20" />`,
@@ -4733,8 +4734,7 @@ function WelcomeRow({ row, primary = false, selected = null, onClick }) {
 }
 
 // The sheet of a musician, a label, or a publisher (ADR 0240 item 3, ADR 0260 items 4 to 7, ADR 0122 item 2).
-// Step 1 asks the name. Step 2 always shows. It has the select menu of the
-// connected file hosts, when one exists, and the rows of the file host types.
+// Step 1 asks the name. Step 2 uses the file host dropdown of ADR 0337.
 // Then the draft of the publisher feed is made. Studio writes nothing (ADR 0007).
 // The sheet mounts for each open, so each open starts at step 1.
 function StartSheet({ path, connectors, feeds, onAdded, onClose }) {
@@ -4751,7 +4751,7 @@ function StartSheet({ path, connectors, feeds, onAdded, onClose }) {
   // The file host that this sheet connected. A new try after a failure uses
   // it, and does not connect a second file host.
   const [madeHost, setMadeHost] = useState(null);
-  // The connected file host of the select menu. The first one is selected at the start.
+  // The first connected file host is selected at the start.
   const [connectorId, setConnectorId] = useState(step2.menu ? step2.menu.value : '');
   // The first folder of the desktop (ADR 0122 item 3).
   const [defaultRoot, setDefaultRoot] = useState('');
@@ -4768,10 +4768,14 @@ function StartSheet({ path, connectors, feeds, onAdded, onClose }) {
     event.preventDefault();
     setStep('where');
   };
-  const make = (event) => {
-    event.preventDefault();
-    createFeed(Number(connectorId));
-  };
+  const hostContent = (entry, checked) => html`
+    <span class="welcome-icon quiet" aria-hidden="true"><${Icon} name=${entry.icon} /></span>
+    <span class="text"><span class="label">${entry.label}</span><span class="address">${entry.line}</span></span>
+    ${checked === undefined
+      ? html`<span class="chev" aria-hidden="true"><${Chevron} direction="down" /></span>`
+      : html`<span class=${`tick${checked ? '' : ' off'}`} aria-hidden="true"><${Icon} name="check" /></span>`}`;
+  const chosenHost = step2.menu?.items.find((entry) => entry.id === connectorId);
+  const showTypes = !step2.menu || connectorId === '';
   // The form of the selected row. Its submit button adds the file host and makes the page.
   const selectedForm = hostType === null ? null
     : html`<${AddHostForm} key=${hostType} feeds=${feeds} connectors=${connectors} start=${hostType} showType=${false}
@@ -4802,15 +4806,24 @@ function StartSheet({ path, connectors, feeds, onAdded, onClose }) {
             </div>`
           : html`<div class="form">
               <p>${text.where}</p>
-              ${step2.menu && html`<form class="form" onSubmit=${make}>
-                <${ChoiceSelect} id="start-host" label="File host" value=${connectorId}
-                  options=${step2.menu.options} onChange=${(value) => { setConnectorId(value); setHostType(null); }} />
-                ${hostType === null && html`<div class="actions"><${SubmitButton} busy=${busy} off=${connectorId === ''}>${busy ? 'Making the Page…' : 'Make the Page'}<//></div>`}
-              </form>`}
-              <div class="group">${step2.rows.map((row) => html`<${WelcomeRow} key=${row.type} row=${row}
-                primary=${row.primary === true} selected=${row.type === hostType} onClick=${() => setHostType(row.type)} />`)}</div>
-              ${selectedForm}
-              <div class="actions"><button class="button" type="button" onClick=${() => setStep('name')}>Back</button></div>
+              ${step2.menu && html`<div class="field">
+                <span class="label">File host</span>
+                <${MenuControl} accessibleName=${`File host: ${connectorId === '' ? 'New file host. Select a type below' : `${chosenHost.label}. ${chosenHost.line}`}`}
+                  menuLabel="File host" Icon=${Icon} className="host-pick-wrap" buttonClassName="host-pick" inFlow
+                  buttonContent=${hostContent(connectorId === '' ? { icon: 'plus', label: 'New file host', line: 'Select a type below' } : chosenHost)}
+                  items=${step2.menu.items.map((entry) => ({ ...entry, role: 'menuitemradio', checked: entry.id === connectorId,
+                    content: hostContent(entry, entry.id === connectorId) }))}
+                  onSelect=${(entry) => { setConnectorId(entry.id); setHostType(null); }} />
+              </div>`}
+              ${showTypes && html`
+                ${step2.menu && html`<p class="sub-head">Type of the new file host</p>`}
+                <div class="group">${step2.rows.map((row) => html`<${WelcomeRow} key=${row.type} row=${row}
+                  primary=${row.primary === true} selected=${row.type === hostType} onClick=${() => setHostType(row.type)} />`)}</div>
+                ${selectedForm}`}
+              <div class="actions"><button class="button" type="button" onClick=${() => setStep('name')}>Back</button>
+                ${step2.menu && hostType === null && html`<button class="button primary" type="button" disabled=${busy || connectorId === ''}
+                  onClick=${() => createFeed(Number(connectorId))}>${busy ? 'Making the Page…' : 'Make the Page'}</button>`}
+              </div>
             </div>`}
       <${ErrorNotice} error=${error} />
     </div>

@@ -76,18 +76,33 @@ test('hostStepModel selects the first row, or the menu with a connected file hos
   assert.equal(desk.selected, 'local');
   assert.deepEqual(desk.rows.map((r) => r.type), ['local', 'nsite', 's3', 'sftp', 'manual']);
   assert.equal(hostStepModel([], true).selected, 'temporary');
-  const server = hostStepModel([{ id: 4, name: 'Bucket' }, { id: 9, name: 'Other' }], true);
+  const server = hostStepModel([{ id: 4, name: 'Bucket', kind: 's3', config: JSON.stringify({ base_url: 'https://music.example/feeds' }) }, { id: 9, name: 'Other', kind: 'local', config: JSON.stringify({ root: '~/musicindex/pages' }) }], true);
   assert.equal(server.selected, null, 'the menu is selected, so no row form shows a second primary button');
   assert.deepEqual(server.rows.map((r) => r.type), ['temporary', 'nsite', 's3', 'sftp', 'manual']);
-  assert.deepEqual(server.menu, { value: '4', options: [['4', 'Bucket'], ['9', 'Other']] });
+  assert.deepEqual(server.menu, { value: '4', items: [
+    { id: '4', label: 'Bucket', icon: 'cloud', line: 'S3 or Cloudflare R2 · https://music.example/feeds' },
+    { id: '9', label: 'Other', icon: 'hard-drive', line: 'Folder on this computer · ~/musicindex/pages' },
+    { id: '', label: 'Connect a New File Host', icon: 'plus', line: 'Folder, Nostr site, S3, SFTP or upload by hand', separatorBefore: true },
+  ] });
   assert.equal(hostStepModel(undefined, false).menu, null);
+});
+
+test('hostStepModel shows the public address before the folder (ADR 0337 item 2)', () => {
+  const model = hostStepModel([
+    { id: 1, name: 'Folder', kind: 'local', config: JSON.stringify({ root: '/music', base_url: 'https://music.example' }) },
+    { id: 2, name: 'Site', kind: 'nsite', config: JSON.stringify({ public_key: '0'.repeat(64), d: 'music' }) },
+  ], false);
+  assert.equal(model.menu.items[0].line, 'Folder on this computer · https://music.example');
+  assert.equal(model.menu.items[1].icon, 'upload');
+  assert.equal(model.menu.items[1].line, `Nostr site (nsite) · https://${'0'.repeat(50)}music.nsite.lol`);
 });
 
 test('hostStepModel removes the temporary row when the account has the temporary area (ADR 0122 item 9)', () => {
   const server = hostStepModel([{ id: 3, name: 'Temporary area', kind: 'temporary' }], true);
   assert.deepEqual(server.rows.map((r) => r.type), ['nsite', 's3', 'sftp', 'manual'],
     'ADR 0122 item 9: an account has one temporary area only. Select the area in the menu, not in a second row.');
-  assert.deepEqual(server.menu, { value: '3', options: [['3', 'Temporary area']] });
+  assert.equal(server.menu.value, '3');
+  assert.equal(server.menu.items[0].label, 'Temporary area');
   assert.equal(server.selected, null);
 });
 

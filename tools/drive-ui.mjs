@@ -32,7 +32,8 @@
 // for example a fetch patch. A step with {"js": "location.reload()"} then
 // loads the page again.
 // Add "shift": true for Shift+Tab. The focus that it moves is keyboard focus,
-// so `:focus-visible` applies. The keys are Tab, Enter and Escape.
+// so `:focus-visible` applies. The keys are Tab, Enter, Escape, ArrowDown
+// and ArrowUp.
 // A step {"manifest": true} sends `Page.getAppManifest`. It prints the
 // manifest `url`, the `errors` and the parsed `name` and `display`. An empty
 // `errors` list means that Chromium found no manifest error.
@@ -471,9 +472,11 @@ async function runStep(step) {
     console.log('press =>', step.press);
   }
   if (step.key) {
-    const codes = { Tab: 9, Enter: 13, Escape: 27 };
+    const codes = { Tab: 9, Enter: 13, Escape: 27, ArrowUp: 38, ArrowDown: 40 };
     if (!codes[step.key]) throw new Error('no key ' + step.key);
     const k = { key: step.key, code: step.key, windowsVirtualKeyCode: codes[step.key], modifiers: step.shift ? 8 : 0 };
+    // A real Enter key has the text "\r". Without it, Chromium does not click a focused button.
+    if (step.key === 'Enter') k.text = '\r';
     await send('Input.dispatchKeyEvent', { type: 'keyDown', ...k });
     await send('Input.dispatchKeyEvent', { type: 'keyUp', ...k });
     console.log('key =>', step.key);

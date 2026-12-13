@@ -4,6 +4,7 @@
 import { isPublisher, releaseStart } from './shell.js';
 import { feedFileStart } from './addfeeds.js';
 import { writablePages } from './movepages.js';
+import { siteAddress } from './signing.js';
 
 // The texts of the Welcome page (ADR 0260 items 2 and 3).
 export const WELCOME = {
@@ -93,7 +94,23 @@ export function hostStepModel(connectors, serverMode) {
   const list = connectors || [];
   const hasTemporary = list.some((c) => c.kind === 'temporary');
   const rows = HOST_ROWS(serverMode).filter((row) => !(hasTemporary && row.type === 'temporary'));
-  const menu = list.length > 0 ? { value: String(list[0].id), options: list.map((c) => [String(c.id), c.name]) } : null;
+  const types = [...HOST_ROWS(false), ...HOST_ROWS(true)];
+  const menu = list.length > 0 ? {
+    value: String(list[0].id),
+    items: [...list.map((connector) => {
+      const type = types.find((row) => row.type === connector.kind);
+      const config = typeof connector.config === 'string' ? JSON.parse(connector.config) : connector.config || {};
+      const address = connector.kind === 'nsite' ? siteAddress(config) : config.base_url || config.root;
+      return {
+        id: String(connector.id), label: connector.name,
+        icon: type?.icon || 'hard-drive',
+        line: [type?.title || connector.kind, address].filter(Boolean).join(' · '),
+      };
+    }), {
+      id: '', label: 'Connect a New File Host', icon: 'plus',
+      line: 'Folder, Nostr site, S3, SFTP or upload by hand', separatorBefore: true,
+    }],
+  } : null;
   return { menu, rows, selected: menu ? null : rows[0].type };
 }
 

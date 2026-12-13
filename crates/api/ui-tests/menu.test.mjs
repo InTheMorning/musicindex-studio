@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { menuShift } from '../ui/menu.js';
+import { menuShift, nextMenuIndex, startMenuIndex } from '../ui/menu.js';
 
 test('An open menu moves back into the window (UI finding 121)', () => {
   const owner = 'UI finding 121: a menu must not go past the window edge. Fix menuShift in menu.js.';
@@ -13,4 +13,23 @@ test('An open menu moves back into the window (UI finding 121)', () => {
   const source = readFileSync(new URL('../ui/menu.js', import.meta.url), 'utf8');
   assert.match(source, /menuShift\(rect\.left, rect\.right, document\.documentElement\.clientWidth\)/,
     'UI finding 121: MenuControl must apply menuShift to its open menu in menu.js.');
+});
+
+test('Arrow keys wrap and skip disabled items (ADR 0337 item 8)', () => {
+  const focusable = [0, 2, 4];
+  assert.equal(nextMenuIndex(5, focusable, 4, 'ArrowDown'), 0);
+  assert.equal(nextMenuIndex(5, focusable, 0, 'ArrowUp'), 4);
+  assert.equal(nextMenuIndex(5, focusable, 0, 'ArrowDown'), 2);
+  assert.equal(nextMenuIndex(5, focusable, 4, 'ArrowUp'), 2);
+  assert.equal(nextMenuIndex(0, [], -1, 'ArrowDown'), -1);
+  assert.equal(nextMenuIndex(5, [2], 2, 'ArrowUp'), 2);
+});
+
+test('Arrow keys on the button give the start item (ADR 0337 item 8)', () => {
+  const focusable = [1, 3, 4];
+  assert.equal(startMenuIndex(5, focusable, 3, 'ArrowDown'), 3);
+  assert.equal(startMenuIndex(5, focusable, -1, 'ArrowDown'), 1);
+  assert.equal(startMenuIndex(5, focusable, 0, 'ArrowDown'), 1);
+  assert.equal(startMenuIndex(5, focusable, 3, 'ArrowUp'), 4);
+  assert.equal(startMenuIndex(0, [], -1, 'ArrowUp'), -1);
 });

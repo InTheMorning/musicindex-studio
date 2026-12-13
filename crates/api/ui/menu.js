@@ -16,21 +16,44 @@ export function menuShift(left, right, windowWidth, margin = 16) {
   return 0;
 }
 
-export function MenuControl({ buttonLabel, accessibleName, menuLabel, items, onSelect, row = false, Icon, className = '', buttonClassName = '', chevron = true, heading = null }) {
+// Arrow keys skip items that cannot receive the focus (ADR 0337 item 8).
+export function nextMenuIndex(count, focusable, current, key) {
+  const indexes = focusable.filter((index) => index >= 0 && index < count);
+  if (indexes.length === 0) return -1;
+  const position = indexes.indexOf(current);
+  if (position === -1) return key === 'ArrowUp' ? indexes.at(-1) : indexes[0];
+  return indexes[(position + (key === 'ArrowUp' ? -1 : 1) + indexes.length) % indexes.length];
+}
+
+export function startMenuIndex(count, focusable, checked, key) {
+  if (key === 'ArrowDown' && focusable.includes(checked) && checked >= 0 && checked < count) return checked;
+  return nextMenuIndex(count, focusable, -1, key);
+}
+
+export function MenuControl({ buttonLabel, accessibleName, menuLabel, items, onSelect, row = false, Icon, className = '', buttonClassName = '', chevron = true, heading = null, buttonContent = null, inFlow = false }) {
   const [open, setOpen] = useState(false);
   const button = useRef(null);
   const wrapper = useRef(null);
   const menu = useRef(null);
+  const pendingFocus = useRef(null);
+  const focusable = items.flatMap((entry, index) => entry.disabled === true ? [] : [index]);
+  const focusItem = (index) => menu.current?.querySelector(`[data-menu-index="${index}"]`)?.focus();
+  useLayoutEffect(() => {
+    if (open && pendingFocus.current !== null) {
+      focusItem(pendingFocus.current);
+      pendingFocus.current = null;
+    }
+  }, [open]);
   // The CSS opens the menu to one side of its button. Near the window edge,
   // the menu moves back into the window (UI finding 121).
   useLayoutEffect(() => {
     const list = menu.current;
-    if (!open || !list) return;
+    if (!open || !list || inFlow) return;
     list.style.transform = '';
     const rect = list.getBoundingClientRect();
     const shift = menuShift(rect.left, rect.right, document.documentElement.clientWidth);
     if (shift !== 0) list.style.transform = `translateX(${shift}px)`;
-  }, [open]);
+  }, [open, inFlow]);
   useEffect(() => {
     if (!open) return;
     const closeOutside = (event) => {
@@ -46,7 +69,23 @@ export function MenuControl({ buttonLabel, accessibleName, menuLabel, items, onS
   };
   // Escape closes the menu and keeps the focus on its button.
   const onKey = (event) => {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      event.stopPropagation();
+      const current = event.target.closest('[data-menu-index]');
+      const index = current && open
+        ? nextMenuIndex(items.length, focusable, Number(current.dataset.menuIndex), event.key)
+        : startMenuIndex(items.length, focusable, items.findIndex((entry) => entry.checked), event.key);
+      if (open) focusItem(index);
+      else {
+        pendingFocus.current = index;
+        setOpen(true);
+      }
+    }
     if (event.key === 'Escape' && open) {
+      // In a sheet, Escape closes only the menu. Without preventDefault, the
+      // dialog also gets its cancel event and closes.
+      event.preventDefault();
       event.stopPropagation();
       setOpen(false);
       if (button.current) button.current.focus();
@@ -55,13 +94,13 @@ export function MenuControl({ buttonLabel, accessibleName, menuLabel, items, onS
   return html`<div ref=${wrapper} class=${`${row ? 'sort row-menu-wrap' : 'sort'}${className ? ` ${className}` : ''}`} onKeyDown=${onKey}>
     <button class=${`${row ? 'button row-menu' : 'button'}${buttonClassName ? ` ${buttonClassName}` : ''}`} type="button" ref=${button} aria-haspopup="menu"
       aria-label=${accessibleName} aria-expanded=${open ? 'true' : 'false'} onClick=${() => setOpen(!open)}>
-      ${row ? html`<span class="row-menu-icon"><${Icon} name="ellipsis" /></span><span class="row-menu-text">${buttonLabel} ⌄</span>` : chevron ? html`${buttonLabel} ⌄` : buttonLabel}</button>
-    ${open && html`<ul ref=${menu} class="sort-menu" role="menu" aria-label=${menuLabel}>
+      ${buttonContent ?? (row ? html`<span class="row-menu-icon"><${Icon} name="ellipsis" /></span><span class="row-menu-text">${buttonLabel} ⌄</span>` : chevron ? html`${buttonLabel} ⌄` : buttonLabel)}</button>
+    ${open && html`<ul ref=${menu} class=${`sort-menu${inFlow ? ' menu-in-flow' : ''}`} role="menu" aria-label=${menuLabel}>
       ${heading && html`<li class="menu-heading" role="presentation">${heading}</li>`}
-      ${items.map((entry) => html`${entry.separatorBefore && html`<li class="menu-separator" role="separator"></li>`}
-        <li><button class=${entry.destructive ? 'menu-destructive' : ''} type="button" role=${entry.role || 'menuitem'} disabled=${entry.disabled === true}
+      ${items.map((entry, index) => html`${entry.separatorBefore && html`<li class="menu-separator" role="separator"></li>`}
+        <li><button data-menu-index=${index} class=${entry.destructive ? 'menu-destructive' : ''} type="button" role=${entry.role || 'menuitem'} disabled=${entry.disabled === true}
           aria-checked=${entry.checked === undefined ? undefined : (entry.checked ? 'true' : 'false')}
-          onClick=${() => pick(entry)}>${entry.mark !== undefined && html`<span class="sort-mark" aria-hidden="true">${entry.mark}</span>`}${entry.label}</button></li>`)}
+          onClick=${() => pick(entry)}>${entry.mark !== undefined && html`<span class="sort-mark" aria-hidden="true">${entry.mark}</span>`}${entry.content ?? entry.label}</button></li>`)}
     </ul>`}
   </div>`;
 }

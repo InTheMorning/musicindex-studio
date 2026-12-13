@@ -1661,6 +1661,13 @@ Each read (`refresh_public` in `pipeline.rs`, and the read in `outside.rs`) reco
 
 Recommendation: a defect. The fault is older than task 316: `refresh_public` is from 2026-10-22. A read of a feed with no file host must keep the release folder in step. This applies when the folder file is the last read version and the draft has no edit. The folder file can also hold a written copy that the user did not upload. Studio must not replace that copy, so this condition needs a decision before the correction.
 
+Decision for 158: on 2026-12-12 the operator decided, through the orchestrator session, that a read of a feed with no file host updates the release folder file when it is safe, and asks when it is not safe. [ADR 0287](../adr/0287-library-and-file-operations.md) item 5 owns the rule, and the task of finding 158 builds it:
+
+- The folder file is a version that Studio read before, and the draft has no edit. Studio writes the new hosted bytes to the release folder and shows no message.
+- The folder file is a version that Studio wrote and did not upload. The page asks the user to select **Use the Hosted File** or **Keep My Copy**.
+- The notice gets a correct step in place of "Open the page again", because that step cannot correct the fault.
+- Check: on a copy of the operator data, Middle Season opens with no notice after the next read.
+
 ### Finding 159: an Inbox row does not tell what the claim is and what Accept does
 
 Observed on 2026-12-12 by the operator, in the desktop app at `7db8fbf` on a copy of the operator data. The [screenshot of the live walk](assets/2026-12-12-finding-159-inbox-rows.png) shows the rows of "tj".
@@ -1698,3 +1705,5 @@ Decision for 162: on 2026-12-12 the operator selected the markers of the mockups
 
 Decision for 161: on 2026-12-12 the operator decided, through the orchestrator session, that the suite uses person feeds now in the format of musicindex ADR 0144. A person feed can be for the user or for a person who asked the user, with a confirmation box. "No person feed" shows only for a person with no page. [ADR 0335](../adr/0335-studio-makes-a-person-feed-from-the-page-of-a-person.md) gives the person feed, and it changes ADR 0334 items 11, 13 and 14.
 - **163**: a defect. **Export People** opens the system save sheet. The sheet starts with the name and the Downloads folder. After the save, the page shows a short notice with **Show in Folder**, and no message box stops the work. ADR 0305 item 108 then needs a change for an export that the user starts.
+
+Decision for 163: on 2026-12-12 the operator selected the recommendation, through the orchestrator session. **Export People** opens the system save sheet, with the name and the Downloads folder in it. After the save, a short notice shows **Show in Folder**. No message box shows. The change of [ADR 0305](../adr/0305-shell-and-navigation.md) item 108 for an export that the user starts goes into the same commit as the code.

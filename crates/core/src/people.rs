@@ -769,6 +769,78 @@ pub fn people(collection: &Collection) -> Result<Vec<Person>, CollectionError> {
     Ok(list)
 }
 
+/// A page marker of a person (ADR 0334). It holds no secret.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum PageMarker {
+    /// A publisher feed that the user linked to the person.
+    Page {
+        /// The marker text.
+        text: String,
+        /// The linked feed.
+        feed_id: FeedId,
+        /// The first Catalog role, for the dot.
+        role: Option<crate::collection::PublisherRole>,
+    },
+    /// A page with the same normal name that the user can link.
+    LinkIt {
+        /// The button text.
+        text: String,
+        /// The proposed feed.
+        feed_id: FeedId,
+    },
+    /// The person has no page and no proposed link.
+    NoPage {
+        /// The marker text.
+        text: String,
+    },
+}
+
+/// The page markers of a person, from the collection (ADR 0334)
+///
+/// # Errors
+///
+/// Gives a [`CollectionError`] when SQLite fails.
+pub fn page_markers(
+    collection: &Collection,
+    person: &Person,
+) -> Result<Vec<PageMarker>, CollectionError> {
+    use crate::collection::PublisherRole;
+
+    let name = normal_name(&person.name);
+    let nickname = normal_name(&person.nickname);
+    let mut markers = Vec::new();
+    for feed in collection.feeds()? {
+        if feed.medium.as_deref() != Some("publisher") {
+            continue;
+        }
+        let role = feed.publisher_roles.iter().min().copied();
+        let title = feed.title.as_deref().unwrap_or("Untitled feed");
+        let normal_title = normal_name(feed.title.as_deref().unwrap_or_default());
+        let label = role == Some(PublisherRole::Label);
+        let page = if label { "Label page" } else { "Artist page" };
+        if person.members.contains(&feed.id) {
+            markers.push(PageMarker::Page {
+                text: format!("{page}: {title}"),
+                feed_id: feed.id,
+                role,
+            });
+        } else if !normal_title.is_empty() && (normal_title == name || normal_title == nickname) {
+            let article = if label { "a label" } else { "an artist" };
+            markers.push(PageMarker::LinkIt {
+                text: format!("{title} has {article} page. Link It"),
+                feed_id: feed.id,
+            });
+        }
+    }
+    if markers.is_empty() {
+        markers.push(PageMarker::NoPage {
+            text: "No page".into(),
+        });
+    }
+    Ok(markers)
+}
+
 /// One person by ID.
 ///
 /// # Errors
@@ -5371,6 +5443,88 @@ mod tests {
             name: name.into(),
             ..PersonFields::default()
         }
+    }
+
+    #[test]
+    fn page_markers_match_normal_names_and_become_linked_pages() {
+        use crate::collection::PublisherRole;
+
+        let collection = Collection::open_in_memory().unwrap();
+        let id = add_person(&collection, &fields("Middle Season")).unwrap();
+        publisher(&collection, 1);
+        collection
+            .db()
+            .execute(
+                "UPDATE feeds SET title = '  MIDDLE   season ' WHERE id = 1",
+                [],
+            )
+            .unwrap();
+        collection
+            .set_publisher_roles(
+                FeedId(1),
+                &[PublisherRole::Artist, PublisherRole::Label],
+                true,
+            )
+            .unwrap();
+        let before = person(&collection, id).unwrap();
+        let markers = page_markers(&collection, &before).unwrap();
+        assert!(
+            matches!(&markers[..], [PageMarker::LinkIt { feed_id: FeedId(1), text }] if text == "  MIDDLE   season  has an artist page. Link It")
+        );
+        assert_eq!(before.members, Vec::<FeedId>::new());
+        add_member(&collection, id, FeedId(1)).unwrap();
+        let markers = page_markers(&collection, &person(&collection, id).unwrap()).unwrap();
+        assert!(
+            matches!(&markers[..], [PageMarker::Page { feed_id: FeedId(1), role: Some(PublisherRole::Artist), text }] if text == "Artist page:   MIDDLE   season ")
+        );
+    }
+
+    #[test]
+    fn page_markers_match_the_nickname_and_hide_no_page_for_each_marker() {
+        use crate::collection::PublisherRole;
+
+        let collection = Collection::open_in_memory().unwrap();
+        let id = add_person(
+            &collection,
+            &PersonFields {
+                name: "Ann".into(),
+                nickname: "Our Label".into(),
+                ..PersonFields::default()
+            },
+        )
+        .unwrap();
+        assert_eq!(
+            page_markers(&collection, &person(&collection, id).unwrap()).unwrap(),
+            vec![PageMarker::NoPage {
+                text: "No page".into()
+            }]
+        );
+        publisher(&collection, 1);
+        collection
+            .db()
+            .execute("UPDATE feeds SET title = 'OUR  LABEL' WHERE id = 1", [])
+            .unwrap();
+        collection
+            .set_publisher_roles(FeedId(1), &[PublisherRole::Label], true)
+            .unwrap();
+        let markers = page_markers(&collection, &person(&collection, id).unwrap()).unwrap();
+        assert!(
+            matches!(&markers[..], [PageMarker::LinkIt { text, .. }] if text == "OUR  LABEL has a label page. Link It")
+        );
+        add_member(&collection, id, FeedId(1)).unwrap();
+        let markers = page_markers(&collection, &person(&collection, id).unwrap()).unwrap();
+        assert!(matches!(
+            &markers[..],
+            [PageMarker::Page {
+                role: Some(PublisherRole::Label),
+                ..
+            }]
+        ));
+        let other = add_person(&collection, &fields("Other")).unwrap();
+        assert!(matches!(
+            &page_markers(&collection, &person(&collection, other).unwrap()).unwrap()[..],
+            [PageMarker::NoPage { .. }]
+        ));
     }
 
     #[test]

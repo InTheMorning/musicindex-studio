@@ -28,7 +28,7 @@ import {
   walletSheetReady, recipientTitle,
 } from './recipients.js';
 import {
-  peopleSections, PEOPLE_EMPTY, PEOPLE_SERVER_NOTE, suggestionRow, personRow, displayName, makePersonBody, initials,
+  peopleSections, PEOPLE_EMPTY, PEOPLE_SERVER_NOTE, suggestionRow, personRow, linkItView, memberLinkPatch, displayName, makePersonBody, initials,
   filterPeople, filterPayees, payeesWithNoPerson, peopleOrder, openChanges, whereEntries, changeRow, memberChoices,
   toggledItem, dismissBody, addPersonBody, moreAddLabel, creditRemoveButton,
   closedNodeWarning, checkedIds, toggledRow, reviewLabel, addResultLine, keyValue, keyFromValue, walletGroups, addressOptions, isDefaultAddress, DEFAULT_HINT,
@@ -45,7 +45,7 @@ import {
   detailList, LINK_HINT, linkChoices, linkRows, pickLink, pageSuggestions, addAllPageSuggestions, hasPageSuggestions, hasLinkedPages, linkedPageChanges, linkedPageSelection, linkedPageChangeLines, linkedPageBody, creditPosition, afterCredits, savedValues, pendingKeys, pendingTabCount, pendingStatus, isPending, saveBody, nicknameBody, afterNicknameSave, leaveText, checkGroups, checkFeedLines, checkKeys, checkIntro, CHANGE_ROWS, CHANGE_NOTE,
   addPersonValue, removePersonValue, editPersonValue, personValueLine, addressMenu,
   CHECK_TITLE, checkSummary, differenceBlocks, openLabel, useValuesLabel,
-  recipientChoices, creditChoices, fundingChoices, ALREADY_VALUE, FIND_HINT, FIND_EMPTY, FIND_WAIT, FILL_NOTE, lookupGroups, lookupKind, hasLine, fillRows, splitFillRows, linkName, linkRow, linkFillButton, VALUES_WAIT, ALREADY_LINKED, fillPatch, fillSource, musicindexFeedUrl, restorePersonControl,
+  recipientChoices, creditChoices, fundingChoices, ALREADY_VALUE, FIND_HINT, FIND_EMPTY, FIND_WAIT, FILL_NOTE, lookupGroups, lookupKind, hasLine, fillRows, splitFillRows, linkRow, linkFillButton, VALUES_WAIT, ALREADY_LINKED, fillPatch, fillSource, musicindexFeedUrl, restorePersonControl,
   creditOffers, creditAddTitle, creditRemoveTitle, creditAddNote, creditPublicNote, creditRemoveNote, creditOperation, REMOVE_CREDIT_OPERATION,
   addressErrorView, lookupAddress, showFindEmpty, addPersonView, addPersonSelection, addPersonPlan, personPageLinkModel, personPageNeedsConfirmation, nostrStartQuery,
 } from './people.js';
@@ -254,13 +254,22 @@ export function PeoplePage({ feeds, go, sort, reversed, onOrder }) {
     people: () => (people.length > 0
       ? html`<${PickFold} id="people-people" title="People" startOpen=${true} forceOpen=${query.trim() !== ''}
         lead=${order.letters && html`<${LetterBar} letters=${order.letters} idOf=${(id) => `person-${id}`} />`} rows=${people.map((person) => {
-        const row = personRow(person, titles);
-        return html`<${ListRow} key=${person.id} id=${`person-${person.id}`} title=${row.title} lines=${row.lines} count=${row.count} roving=${true}
-          lead=${html`<${PersonArt} person=${person} />`} onClick=${() => go({ name: 'person', id: person.id })} />`;
-      })} />`
+        const row = personRow(person);
+        return html`<div class="link-row static people-marker-row" key=${person.id} id=${`person-${person.id}`}>
+          <${ListRow} title=${row.title} lines=${row.lines.slice(0, -1)} count=${row.count} roving=${true}
+            lead=${html`<${PersonArt} person=${person} />`} onClick=${() => go({ name: 'person', id: person.id })} />
+          <div class="people-row-details">
+            <div class="people-page-markers">${row.markers.map((marker, i) => marker.kind === 'link_it'
+              ? html`<button class="button action" type="button" key=${i} onClick=${() => go(linkItView(person.id, marker.feed_id))}>${marker.text}</button>`
+              : html`<span class=${`people-page-marker${marker.kind === 'no_page' ? ' outline' : ''}`} key=${i}>
+                ${marker.kind === 'page' && html`<span class=${`dot ${marker.role || 'feed'}`} aria-hidden="true"></span>`}${marker.text}</span>`)}</div>
+            <span class="summary">${row.lines[row.lines.length - 1]}</span>
+          </div></div>`;
+      })} /><p class="hint">An artist or label page is a feed of releases.</p>`
       : html`<section class="page-section"><h2>People</h2>
         ${data.people.length === 0 && html`<p class="empty">${PEOPLE_EMPTY}</p>`}
-        ${data.people.length > 0 && html`<p class="empty">No person matches the search.</p>`}</section>`),
+        ${data.people.length > 0 && html`<p class="empty">No person matches the search.</p>`}
+        <p class="hint">An artist or label page is a feed of releases.</p></section>`),
     // "Show Again" removes the dismissal, and the suggestion comes back (ADR 0203 item 21).
     hidden: () => html`<${PickFold} id="people-hidden" title="Hidden suggestions" startOpen=${false}
       selector=":scope > .link-row.static > button.button" rows=${data.hidden.map((suggestion) => {
@@ -816,7 +825,7 @@ function FindForm({ personId, name, feeds, person, values, mode, query, onQuery,
   const selectPage = async (page) => {
     if (personPageNeedsConfirmation(page, pages.matching)
       && !await askConfirm(CONFIRMS.linkOtherPage(name, page.title, page.type))) return;
-    await onLink({ members: [...values.members, page.id], ...linkName(values, page.title) });
+    await onLink(memberLinkPatch(values, page));
   };
   const pageRow = (page) => html`<button class="link-row" type="button" key=${page.id}
     onClick=${() => selectPage(page)}><span class="text"><span class="label">${page.label}</span></span>
@@ -1020,6 +1029,7 @@ export function PersonPage({ id, feeds, go, view, tab: requestedTab }) {
   // after a link change or a merge, clears the history (ADR 0227 items 8 and
   // 10). The first read after the page opens keeps it (item 7).
   const readPerson = useRef(null);
+  const appliedLink = useRef(null);
   const latest = useRef(null);
   const [savedOverride, setSavedOverride] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -1039,7 +1049,7 @@ export function PersonPage({ id, feeds, go, view, tab: requestedTab }) {
     readPerson.current = String(id);
     latest.current = null;
     setValues(savedValues(data.person)); setSavedOverride(null); setSaveFailure(null); setSaveError(null); setSources({});
-  }, [data, id]);
+  }, [data?.person, id]);
   const saved = data ? (savedOverride || savedValues(data.person)) : null;
   const shown = values || saved;
   const keys = saved ? pendingKeys(saved, shown) : [];
@@ -1053,6 +1063,16 @@ export function PersonPage({ id, feeds, go, view, tab: requestedTab }) {
     latest.current = { ...before, ...patch };
     setValues(latest.current);
   };
+  useEffect(() => {
+    if (!data || !values || !view?.linkFeedId) return;
+    const request = `${id}:${view.linkFeedId}`;
+    if (appliedLink.current === request) return;
+    const page = (feeds || []).find((feed) => feed.id === view.linkFeedId);
+    if (!page) return;
+    appliedLink.current = request;
+    const patch = memberLinkPatch(values, page);
+    if (patch) update(patch, 'member');
+  }, [data, values, id, view?.linkFeedId, feeds]);
   // Undo and Redo set the pending values of the step (ADR 0227 item 5). A
   // nickname saves at once, so a step of values keeps the saved nickname. A
   // step of the nickname runs its own route (ADR 0228 item 2).

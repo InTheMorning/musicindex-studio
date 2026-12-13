@@ -229,13 +229,9 @@ function feedsOf(person) {
 }
 
 // The row of a person: the title, the lines and the count (ADR 0203 item 37).
-// `feedTitles` maps the ID of a publisher feed to its title.
-export function personRow(person, feedTitles) {
+export function personRow(person) {
   const lines = [];
-  const links = (person.members || []).map((id) => titleOf(feedTitles, id));
-  const membership = links.length > 0 ? [`Linked to ${links.join(', ')}`] : [];
-  const first = [person.usual_role, ...membership].filter((t) => t && t.trim() !== '');
-  if (first.length > 0) lines.push(first.join(' · '));
+  if (person.usual_role && person.usual_role.trim()) lines.push(person.usual_role);
   const wallets = (person.wallets || []).length;
   if (person.default_address) {
     const more = wallets >= 2 ? ` · ${wallets} wallets` : '';
@@ -243,7 +239,20 @@ export function personRow(person, feedTitles) {
   } else {
     lines.push('No payment address');
   }
-  return { title: displayName(person), lines, count: feedCount(feedsOf(person)) };
+  return { title: displayName(person), lines, markers: person.markers || [], count: feedCount(feedsOf(person)) };
+}
+
+// Open the existing person editor with a pending page link (ADR 0334).
+export function linkItView(personId, feedId) {
+  return { name: 'person', id: personId, tab: 'profile', linkFeedId: feedId };
+}
+
+// Use the same pending change as FindForm. This function sends no request.
+export function memberLinkPatch(values, page) {
+  if (!page) return null;
+  const id = String(page.id);
+  if (values.members.includes(id)) return null;
+  return { members: [...values.members, id], ...linkName(values, page.title) };
 }
 
 // The name that Studio shows for a person (ADR 0182 items 13 and 14).

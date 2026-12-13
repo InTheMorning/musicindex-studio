@@ -2,7 +2,7 @@
 
 Decision: [ADR 0334](../adr/0334-an-inbox-row-tells-who-sent-the-claim-and-people-rows-show-their-pages.md). Read it first. It owns each rule of this task. Also read [ADR 0330](../adr/0330-an-inbox-lists-the-links-that-wait-for-your-side.md), [ADR 0333](../adr/0333-studio-shows-the-four-link-states-of-musicindex-adr-0143.md) item 7 and [ADR 0332](../adr/0332-people.md) items 19, 37, 44 and 70. [ADR 0335](../adr/0335-studio-makes-a-person-feed-from-the-page-of-a-person.md) changes ADR 0334 items 11, 13 and 14, but this task builds no person feed marker (ADR 0334 item 13).
 
-Status: no part is built.
+Status: parts a and c are built. Part b is next.
 
 The task has three parts. Each part is one commit that passes `tools/gate.sh`. Parts a and c use different files and can run at the same time. Part b starts after part a.
 
@@ -74,7 +74,9 @@ The mockups are in `.studio-dev/mockup-inbox-claims/site/index.html` (views `b` 
     - `no_page`: "No page", when the person has no `page` marker and no `link_it` marker.
 2. This part gives no marker "Person feed" and no marker "No person feed" (ADR 0334 item 13).
 3. `personRow` renders the markers on one line below the role line. The line "Linked to {feed}, {feed}" goes. A `page` marker has the dot of its role. `no_page` is an outline marker. `link_it` is a button.
-4. **Link It** uses the existing add of ADR 0332 item 44 (the link call in `people.js` near line 290). It makes the same pending changes and the same Review path (ADR 0334 item 12). Read that path first. If the add needs the Save of the person page, and the list has no Save, stop and report. Do not make a second save path.
+4. **Link It** opens the person page on the tab **Profile**, with the page added to "Linked artist and label pages" as a pending change. The change is the same change that `FindForm` gives to `onLink` in `peoplepages.js` (`members` plus `linkName`). The user saves on the person page. **Save** then gives the credit offers of `offerCredits`, as for each other link. Do not make a second save path, and do not call `/people/{id}/save` from the list.
+    - Main session reading, 2026-12-13, of ADR 0334 item 12 ("It makes the same pending changes"): the People list has no **Save**, and the add of ADR 0332 item 44 is a pending change of the person page (`peoplepages.js` lines 819, 1099 and 1347). Thus **Link It** opens that page with the pending change.
+    - Give the feed ID to the person page in the view state, as the other `go({ name: ... })` calls give their values. The page applies the change once, when it opens.
 5. Below the list, the hint of item 14 shows its first sentence only: "An artist or label page is a feed of releases."
 
 ## Constraints
@@ -110,6 +112,7 @@ Mechanical, part c, in `crates/core/src/people.rs` and `crates/api/ui-tests/peop
 - A core test gives the marker `link_it` for a person with no link to a publisher feed of the same normal name. After `add_member`, it gives a `page` marker and no `link_it` (item 11).
 - A core test gives `no_page` only for a person with no linked page and no `link_it`.
 - A Node test of `personRow` gives no person feed marker (item 13) and no line "Linked to".
+- A Node test gives the pending `members` change of a person page that opens from **Link It**, and no save call.
 
 Visual, main session, with screenshots:
 

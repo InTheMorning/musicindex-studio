@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import {
-  changeSetView, peopleSections, PEOPLE_EMPTY, PEOPLE_SERVER_NOTE, suggestionRow, personRow, displayName, makePersonStart, makePersonBody, sheetFeeds,
+  changeSetView, peopleSections, PEOPLE_EMPTY, PEOPLE_SERVER_NOTE, suggestionRow, personRow, linkItView, memberLinkPatch, displayName, makePersonStart, makePersonBody, sheetFeeds,
   checkedIds, toggledRow, reviewLabel, operationBody, addResultLine, pendingTabCount,
   lookupAddress, showFindEmpty, feedWords,
   addressMenu, recipientAddressMenu,
@@ -174,7 +174,8 @@ test('the row of a person gives the role, the membership, the address and the co
   };
   assert.deepEqual(personRow(person, { 7: 'The Ultras' }), {
     title: 'Sam Fiddle',
-    lines: ['Fiddle · Linked to The Ultras', 'Pays LNURL address sam@getalby.com'],
+    lines: ['Fiddle', 'Pays LNURL address sam@getalby.com'],
+    markers: [],
     count: '3 feeds',
   });
 });
@@ -2521,4 +2522,40 @@ test('walletGroups copies the closed node state from recipients', () => {
     assert.equal(groups[0].members[0].member.node_closed, node_closed,
       'ADR 0322 item 24: fix walletGroups to copy node_closed.');
   }
+});
+
+
+test('People rows use core page markers without person feed markers or Linked to', () => {
+  const markers = [
+    { kind: 'page', text: 'Artist page: Ann', feed_id: 1, role: 'artist' },
+    { kind: 'link_it', text: 'Our Label has a label page. Link It', feed_id: 2 },
+  ];
+  const row = personRow({ name: 'Ann', usual_role: 'Singer', members: [1], markers });
+  assert.deepEqual(row.markers, markers);
+  assert.deepEqual(row.lines, ['Singer', 'No payment address']);
+  assert.doesNotMatch(JSON.stringify(row), /Linked to|[Pp]erson feed/);
+  assert.deepEqual(personRow({ name: 'Other', markers: [{ kind: 'no_page', text: 'No page' }] }).markers,
+    [{ kind: 'no_page', text: 'No page' }]);
+});
+
+test('Link It opens Profile with the same pending link as FindForm and sends no save request', () => {
+  assert.deepEqual(linkItView(7, 3), { name: 'person', id: 7, tab: 'profile', linkFeedId: 3 });
+  const saved = { name: 'Ann Bell', members: ['2'] };
+  const patch = memberLinkPatch(saved, { id: 3, title: 'Ann Music' });
+  assert.deepEqual(patch, { members: ['2', '3'], name: 'Ann Music' });
+  assert.deepEqual(saved, { name: 'Ann Bell', members: ['2'] });
+  assert.equal(memberLinkPatch({ ...saved, ...patch }, { id: 3, title: 'Ann Music' }), null);
+  assert.equal(memberLinkPatch(saved, undefined), null);
+  assert.deepEqual(memberLinkPatch(saved, { id: 3, title: 'Ann Bell' }), { members: ['2', '3'] });
+  const base = savedValues({ name: 'Ann Music', members: [2] });
+  const pending = { ...base, ...memberLinkPatch(base, { id: 3, title: 'Ann Music' }) };
+  assert.deepEqual(saveBody(base, pending), { members: [2, 3] });
+  assert.deepEqual(creditOffers(base.members, pending.members,
+    [{ id: 3, connector_id: 1 }], new Map([['3', []]]), 7), [{ kind: 'add', feedId: '3' }]);
+  const source = readFileSync(new URL('../ui/peoplepages.js', import.meta.url), 'utf8');
+  const list = source.slice(source.indexOf('export function PeoplePage'), source.indexOf('export function PeoplePage') + source.slice(source.indexOf('export function PeoplePage')).indexOf('function Add'));
+  assert.doesNotMatch(list, /\/save/);
+  assert.match(source, /onLink\(memberLinkPatch\(values, page\)\)/);
+  assert.match(source, /if \(appliedLink.current === request\) return/);
+  assert.match(source, /if \(patch\) update\(patch, 'member'\)/);
 });

@@ -16997,6 +16997,11 @@ async fn a_person_is_added_read_changed_and_removed() {
     assert_eq!(list[0]["id"], id);
     assert_eq!(list[0]["pays"], 0);
     assert_eq!(list[0]["credited"], 0);
+    assert_eq!(
+        list[0]["markers"],
+        json!([{ "kind": "no_page", "text": "No page" }])
+    );
+    assert_eq!(body["markers"], list[0]["markers"]);
 
     let (status, _) = call(
         &app,

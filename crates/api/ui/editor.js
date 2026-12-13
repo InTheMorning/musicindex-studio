@@ -7,6 +7,7 @@ import { useDeleteUndo, undoNoticeText } from './undonotice.js';
 import { CONFIRMS, fileHasSource } from './confirms.js';
 import { VIEWS, VIEW_LABELS, VIEW_HINTS, normalizeView, shownLines, codePieces, codeRuns, localTimeNote, runs, commonIndent, stripIndent, moreLabel, fieldRows, guardRow, changeKeys, MERGE_TITLE, MERGE_INTRO, MERGE_HEADINGS, mergeRows, mergeReady, showsExamine, streamProblemRows, replacedGeneratorNotice } from './review.js';
 import { addReleasesToArtist, LoadErrorNotice, FeedCheckRow, ArtWithDot, onSegmentKey, dropAreaClass, useFileDrop, api, repairOnBlur, saveTicket, useMedia, assetMode, askConfirm, CopyButton, RoleMenu, useRoleList, sendInParts, DateTimeField, DurationField, Field, ChoiceSelect, SearchField, SearchInput, ErrorNotice, useAction, addressSource, ImageThumb, useImage, useHeldFiles, heldFilesNow, SessionContext, Icon, AddFeedRowSheet, inDesktopApp, NavContext, PageTabs, SubmitButton } from './app.js';
+import { cannotOpen } from './errors.js';
 import { AlbumPayments, TrackPayments } from './values.js';
 import { PickerLayout, PickFillRow, FindOneSheet, PickFold, TakenTag, SearchResults, useFieldList } from './pickers.js';
 import { PersonArt, useProfiles, useReviewFindings, ReviewPanels, ReviewCorrectSheet } from './peoplepages.js';
@@ -6404,10 +6405,8 @@ function FeedCheckSheet({ feed, model, update, check, release, open, onPress, on
   </dialog>`;
 }
 
-// The errors that stop the draft from opening (ADR 0287 item 5). Studio did
-// not try to save, so the page shows no save status above their notice.
-const OPEN_ERRORS = new Set(['folder_copy_not_uploaded', 'folder_not_read']);
-const draftStatusText = (draft) => (OPEN_ERRORS.has(draft.error?.code) ? null : STATUS[draft.status]);
+// A draft that cannot open shows no save status above its notice.
+const draftStatusText = (draft) => (cannotOpen(draft) ? null : STATUS[draft.status]);
 
 function DraftErrorNotice({ feedId, draft }) {
   if (draft.error?.code === 'folder_copy_not_uploaded') return html`<${FolderCopyNotice} feedId=${feedId} draft=${draft} />`;

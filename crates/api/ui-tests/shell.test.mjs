@@ -1530,6 +1530,11 @@ test('ADR 0267 item 7: the top bar keeps the draft state without a change set', 
   for (const status of ['idle', 'loading']) assert.deepEqual(toolbarStatus({ status }), { text: 'Loading…' }, message);
   for (const status of ['waiting', 'saving']) assert.deepEqual(toolbarStatus({ status }), { text: 'Saving…' }, message);
   assert.deepEqual(toolbarStatus({ status: 'failed' }), { text: 'Not saved', error: true }, message);
+  const openMessage = 'ADR 0287 item 5: a draft that cannot open did not fail a save. Keep the code in OPEN_ERRORS of errors.js.';
+  for (const code of ['folder_copy_not_uploaded', 'folder_not_read']) {
+    assert.deepEqual(toolbarStatus({ status: 'failed', error: { code } }), { text: 'No changes' }, openMessage);
+  }
+  assert.deepEqual(toolbarStatus({ status: 'failed', error: { code: 'stale_revision' } }), { text: 'Not saved', error: true }, openMessage);
   assert.deepEqual(toolbarStatus({ stepError: 'Save failed' }), { text: 'Save failed', error: true }, message);
   assert.deepEqual(toolbarStatus({ status: 'saved', changed: true }), { text: 'Saved, not written' }, message);
   assert.deepEqual(toolbarStatus({ status: 'saved', changed: false }), { text: 'No changes' }, message);

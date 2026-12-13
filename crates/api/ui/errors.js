@@ -49,3 +49,8 @@ export function errorStep(error) {
 export function retryHelps(error) {
   return canTryAgain(error) && !ERROR_STEPS[error?.code]?.needsUser;
 }
+
+// The errors that stop the draft from opening (ADR 0287 item 5). Studio did
+// not try to save, so no status says that a save failed.
+export const OPEN_ERRORS = new Set(['folder_copy_not_uploaded', 'folder_not_read']);
+export const cannotOpen = (draft) => OPEN_ERRORS.has(draft?.error?.code);

@@ -8,7 +8,7 @@ Main agent choice: 2026-12-12. **Keep My Copy** starts the draft with the hosted
 
 Status: built. On 2026-12-12 the primary session did the check on a copy of the user data. Before the read, the draft gave `folder_not_read`. After the read, the draft opened, and the folder file was equal to the last hosted version. The visual checks passed in the two themes and at 390 px.
 
-Open: the toolbar shows "Not saved" while the copy notice shows. Studio did not try a save.
+Orchestrator choice: 2026-12-12, a defect correction. While the draft cannot open, the toolbar shows "No changes" and not "Not saved", because Studio did not try a save. `OPEN_ERRORS` in `errors.js` holds the two codes, and a test of `toolbarStatus` examines them.
 
 ## The Defect
 

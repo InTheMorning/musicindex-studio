@@ -9,6 +9,7 @@ import { coverOf } from './cover.js';
 import { moveAmong } from './order.js';
 import { catalogChangeCount } from './movepages.js';
 import { writableIds } from './recipients.js';
+import { cannotOpen } from './errors.js';
 
 // The nine roles of a publisher feed, in the sequence of musicindex ADR
 // 0081 R-CURATOR-1 item 1 (ADR 0083 item 1).
@@ -571,6 +572,8 @@ export function toolbarStatus(draft, changeSet = null, unwrittenCount = 0) {
   if (draft.stepError) return { text: draft.stepError, error: true };
   if (draft.status === 'idle' || draft.status === 'loading') return { text: 'Loading…' };
   if (draft.status === 'waiting' || draft.status === 'saving') return { text: 'Saving…' };
+  // A draft that cannot open did not fail a save (ADR 0287 item 5).
+  if (draft.status === 'failed' && cannotOpen(draft)) return { text: 'No changes' };
   if (draft.status === 'failed') return { text: 'Not saved', error: true };
   return draft.changed ? { text: 'Saved, not written' } : { text: 'No changes' };
 }

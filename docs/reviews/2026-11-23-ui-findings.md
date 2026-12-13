@@ -2047,6 +2047,10 @@ Open: the icons of the other types. The recommendation is a different icon of th
 
 The work is queued with finding 179. It changes ADR 0293 items 1 and 5, ADR 0122 items 2 and 3, and ADR 0260 item 6. It needs a decision record.
 
+Operator choice in a second questionnaire with drawings, 2026-12-13, after the mockup canvas: "All one colour". Each icon of the file host picker is a light line drawing in a gray tile. The Nostr site uses the bolt shape of `icons/custom/nostr.svg` with no purple. Studio uses color for the kinds of item, such as a feed, an artist and a label. A color for each type of file host would be a second color code. This replaces item 3 of the first choices for the picker. The purple Nostr icon stays on the Nostr sign-in.
+
+Open: the name of the type for an upload by the person. The recommendation is "Upload it yourself", with the icon `upload` and the line "For Bandzoogle, Squarespace, a hosting file manager or any site with no API". The other two drawings were "Your own website" with `globe`, and "Upload by hand".
+
 ### Finding 181: after a save, the desktop shows a message with only OK
 
 Observed on 2026-12-13 by the operator, in the desktop app. The operator pushed **Save File** in the sheet "Upload by hand · bandzoogle". A system message box said "Studio saved asdf.xml in your Downloads folder." It had only the button OK.
@@ -2082,3 +2086,7 @@ Operator choice in the questionnaire with drawings, 2026-12-13: "One flow, batch
 4. Each save on the desktop uses **Show in Folder** (finding 181).
 
 The work is queued with findings 179 and 180. It changes ADR 0293 items 14 to 18 and the write result of a folder file host. It needs a decision record.
+
+Operator choice in a second questionnaire with drawings, 2026-12-13: "One .zip download". On a server, the sheet gives the new files of the upload as one .zip file, in the folder layout of the file host. **Download as .zip** replaces **Show in Folder**. The step text is "Unzip it and upload the folder to your site." The server thus has the path for a site that keeps the names, with a public address and **Check**. On a site that renames the files, upload step 1 also gives its files as one .zip file on a server. This changes item 1 of finding 180 for a server.
+
+From the code: no crate of Studio writes a .zip file at this time. ADR 0204 item 43 gives a storage limit for each user, and the decision record must say if a .zip file counts against it. A .zip file of many songs can be large.

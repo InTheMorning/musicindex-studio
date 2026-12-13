@@ -2046,3 +2046,39 @@ Operator choices in the questionnaire with drawings, 2026-12-13:
 Open: the icons of the other types. The recommendation is a different icon of the current set for each type. The icons are `folder` for the folder, `cloud` for S3 and `hard-drive` for SFTP. **Upload by hand** gets `upload`, and the temporary area gets `circle-dashed`.
 
 The work is queued with finding 179. It changes ADR 0293 items 1 and 5, ADR 0122 items 2 and 3, and ADR 0260 item 6. It needs a decision record.
+
+### Finding 181: after a save, the desktop shows a message with only OK
+
+Observed on 2026-12-13 by the operator, in the desktop app. The operator pushed **Save File** in the sheet "Upload by hand · bandzoogle". A system message box said "Studio saved asdf.xml in your Downloads folder." It had only the button OK.
+
+- The message has no button that opens the folder. The person must find the file without help, and then upload it.
+- In a web browser, the browser shows its own list of downloads with a link to the folder. Studio adds nothing there.
+
+From the code:
+
+- `finished_message` in `crates/desktop-app/src/downloads.rs` gives the text. `main.rs` shows it in a message box with `MessageDialogButtons::Ok`.
+- `options.folder_reveal` in `crates/desktop-app/src/main.rs` opens the file manager at a file. `peopleExportNotice` in `crates/api/ui/people.js` uses it for the button **Show in Folder** after an export of People.
+
+Recommendation: after a download, the desktop shows the notice of the People export, with **Show in Folder**. This notice replaces the message box. The browser keeps its own download list.
+
+Make no change until the operator asks.
+
+### Finding 182: the folder flow has no check of the upload, and the flow for an upload by hand takes one file at a time
+
+Observed on 2026-12-13 by the operator, after finding 181. The two types of finding 180 mean "Studio writes, and the person uploads". The two flows are different in two ways:
+
+- **182a**. A folder file host gives no check of the upload. The write result says "Written" and gives the public address (`writeResult` in `crates/api/ui/writeresult.js`). Studio does not read the files at their public addresses after the person uploads the folder.
+- **182b**. The sheet of ADR 0293 items 14 to 18 has one row for each file. The person saves, uploads and pastes the address of each file, one at a time.
+
+On a site that renames the files, two upload steps are the minimum, because the feed contains the addresses of the songs and the pictures. Upload step 1 sends the songs and the pictures. Upload step 2 sends the feed. The one-file-at-a-time sheet is not necessary.
+
+Not examined: if the outside check of ADR 0259 finds a folder that the person did not upload.
+
+Operator choice in the questionnaire with drawings, 2026-12-13: "One flow, batched".
+
+1. One upload sheet for the two kinds of finding 180.
+2. A site that keeps the names: Studio writes the folder. The sheet has **Show in Folder**, the step "Upload the folder to your site." and **Check**. **Check** reads each changed file at its public address and compares the SHA-256 with the written file. The result line is, for example, "7 of 7 match".
+3. A site that renames the files: upload step 1 has **Save {n} Files**, which saves each new file of the draft at the same time, and **Show in Folder**. It has one text box for all the addresses. Studio reads each address and finds its file by the SHA-256, so the sequence of the addresses is not important. Upload step 2 is the feed, with **Review the Feed**, as in ADR 0293 items 18 to 22.
+4. Each save on the desktop uses **Show in Folder** (finding 181).
+
+The work is queued with findings 179 and 180. It changes ADR 0293 items 14 to 18 and the write result of a folder file host. It needs a decision record.

@@ -4,7 +4,7 @@ Decision: [ADR 0339](../adr/0339-one-file-host-picker-upload-it-yourself-and-the
 
 The mockup canvas "Welcome and file host mockups" (a private claude.ai artifact, version 19) shows the upload sheets. The main session gives the screenshots of the canvas to the delegate when it asks.
 
-Status: not started. Start after task 323, because this task uses the `manual` mode that keeps the names.
+Status: not started. Start after task 323 and task 325 part a. This task uses the `manual` mode that keeps the names, and the file paths of task 325 part a.
 
 ## Base components
 
@@ -40,7 +40,7 @@ Status: not started. Start after task 323, because this task uses the `manual` m
 5. The upload sheet for a site that renames the files (ADR 0339 items 17 to 19). Step 1 has **Save {n} Files** and **Show in Folder** on the desktop, or **Download as .zip** on a server. It has one address box. The core reads each address, and finds its file by the SHA-256.
 6. An address that matches no file gets the line "This address matches no file of this release" with **Paste Again**. **Use It Anyway** gets a select menu of the files that have no address yet.
 7. Step 2 is the feed row of ADR 0293 items 18 to 22, with no change.
-8. The .zip route gives a stream with each new file of the upload, in the folder layout of the host. Studio does not keep the .zip file. Until task 325 adds the layouts, the layout is "One folder for each release".
+8. The .zip route gives a stream with each new file of the upload. The path of each entry is the path that `planned_path_on` gives (ADR 0339 item 24, task 325 part a). Studio does not keep the .zip file.
 9. A folder file host opens the upload sheet after the write, in the place of the write result with only the address.
 10. Each text "Upload by hand" of the sheet and of Review becomes "Upload it yourself" (ADR 0339 item 14).
 
@@ -59,7 +59,7 @@ Mechanical:
 - `manualupload.test.mjs`: the sheet model for the two kinds and the two shells gives the buttons and the texts of ADR 0339 items 15 to 18.
 - Core: three addresses in a different sequence match their three files by SHA-256. An address with unknown bytes gives "no file". A changed file can take **Use It Anyway** with the selected library file.
 - Core: **Check** with 7 files, of which 6 match, gives 6 of 7 and names the file that does not match.
-- Core: the .zip stream unzips to the files and paths of the upload. Each entry uses STORE.
+- Core: the .zip stream unzips to the files of the upload, at the paths that `planned_path_on` gives. Each entry uses STORE.
 - API: `POST /api/v1/show-in-folder` accepts a path that the download handler recorded, and refuses a different path.
 - `bash tools/gate.sh` passes.
 

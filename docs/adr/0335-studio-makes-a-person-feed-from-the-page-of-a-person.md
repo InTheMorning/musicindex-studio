@@ -1,13 +1,15 @@
 # ADR 0335: Studio Makes A Person Feed From The Page Of A Person
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-12
 - Owner: operator
+- Accepted: 2026-12-12 by the operator, through the orchestrator session, with ADR 0334.
 - Proposed: 2026-12-12 by the main agent session, from UI finding 161 in [the UI findings](../reviews/2026-11-23-ui-findings.md). The mockups are in `.studio-dev/mockup-inbox-claims/` (not in Git), views `p`, `q`, `s`, `r` and `t`. The review page of the mockups is the private artifact "Inbox claim mockups", version 3.
 - Operator decision: 2026-12-12, through the orchestrator session. The suite uses person feeds now, before namespace discussion #800 has a pull request. Musicindex ADR 0144 owns the format.
 - Operator choice: 2026-12-12, through the orchestrator session, from the mockups. The People marker "No person feed" shows only for a person with no artist page and no label page (item 15).
 - Operator choice: 2026-12-12, through the orchestrator session. A person gets its own entity color token (item 17). The token is in musicindex-assets `429f7b2`, and musicindex ADR 0132 item 39 owns it.
 - Operator choice: 2026-12-12, through the orchestrator session. Studio can make the person feed of a person who asked the user, with a confirmation box (item 4). Musicindex ADR 0144 R-PEOPLE-10 items 2 and 3 give the same rule (commit `0c509d5` in `../musicindex`).
+- Operator choice: 2026-12-12, through the orchestrator session, for open question 1 of the draft. The index can know a person feed with the same Nostr key or website. Then the sheet warns and offers to link that feed in place of a new one (item 20).
 - Changes: [ADR 0330](0330-an-inbox-lists-the-links-that-wait-for-your-side.md) item 16 (a link to a person no longer waits for #800). [ADR 0331](0331-a-request-to-confirm-a-link-uses-the-contact-ways-of-the-other-feed.md) item 6 (the key of a person feed is a contact item). [ADR 0334](0334-an-inbox-row-tells-who-sent-the-claim-and-people-rows-show-their-pages.md) items 11, 13 and 14 (the person feed markers and the hint). [ADR 0305](0305-shell-and-navigation.md) item 93 (the tab **Credits** starts with the section "Person feed").
 - Uses: musicindex ADR 0144 (`../musicindex/docs/adr/0144-person-feeds-and-the-link-grammar-of-people-in-rss.md`) R-PEOPLE-1 to R-PEOPLE-12 for the format, the scope, the roles, the money and the sequence of the work. Musicindex ADR 0143 and [ADR 0333](0333-studio-shows-the-four-link-states-of-musicindex-adr-0143.md) item 1 for the state words.
 - Uses: [ADR 0032](0032-new-releases-formats-paths-and-new-feeds.md) items 8 and 9 and [ADR 0007](0007-draft-diff-write-and-announce.md) for a new feed file. [ADR 0327](0327-publisher-feeds-announcements-and-show-grants.md) items 6, 7 and 55 for the two sides of a link with the same `rel`. [ADR 0332](0332-people.md) items 6, 19, 70 and 93 for the credit index, no link without the user, no calculation in the UI, and the official name. [ADR 0330](0330-an-inbox-lists-the-links-that-wait-for-your-side.md) items 10 to 12 for **Decline**, **Accept** and Review.
@@ -83,6 +85,10 @@ Terms:
 
 19. Studio writes no person feed and reads no person feed claim before Stophammer indexes person feeds (R-PEOPLE-12 item 1). The orchestrator session tells when the index step is deployed. The task file of this ADR starts after that signal.
 
+### A Person Feed That Music Index Already Has
+
+20. When the sheet opens, the core asks the index for a person feed with a Nostr key or a website of the person. When the index has one, the sheet starts with the warning "Music Index already has a person feed for this key or website: {title} on {host}." and **Link This Feed** (primary). **Link This Feed** writes half A of item 6 with the GUID and the URL of that feed, through Review. It makes no new feed. **Make a New Feed Anyway** keeps the sheet of items 4 to 9. Until the index read exists, the sheet has no warning.
+
 ## Acceptance Criteria
 
 Mechanical:
@@ -94,6 +100,7 @@ Mechanical:
 - A core test gives `rel="member"` in the person feed and a channel `podcast:person` with `feedGuid` in the artist page for each selected member page (item 5).
 - A core test gives the rows of "New credits to add" for a release that the person feed does not list (item 10). It gives no row after **Not This Person** (item 11).
 - A core test gives the People marker "No person feed" for a person with no page and no person feed (item 15). It gives no such marker for a person with a linked artist page.
+- A core test gives the warning of item 20 when the index knows a person feed with a key of the person, and **Link This Feed** writes half A with no new feed.
 - A Node test of the sheet view model keeps the primary button off until the confirmation is set (item 4).
 - A core test of the Inbox gives a claim row for a person feed that lists a release (item 13). The release has a credit with that name and no `feedGuid`.
 
@@ -117,9 +124,6 @@ Visual:
 - A person color made in Studio. Not chosen by the operator: the color is a shared token.
 - Person feed markers for each person. Not chosen by the operator: a person with an artist page needs no person feed.
 
-## Questions To The Operator
+## Open Questions
 
-These questions do not block the draft. The recommended answer applies until the operator answers.
-
-1. Before **Make a Person Feed…**, can Studio ask the index for a person feed with the same Nostr key or website, and show it as a warning? Recommended: yes, when the index read exists. It needs a Stophammer read.
-2. Does Studio repeat each channel person on each item where that person takes part (R-PEOPLE-7 item 1)? The task must find what the writer does now. Recommended: the task reads the writer and reports. A change is a separate decision.
+1. Does Studio repeat each channel person on each item where that person takes part (R-PEOPLE-7 item 1)? The task must find what the writer does now. Default: the task reads the writer and reports. A change is a separate decision. This question stays open after the acceptance.

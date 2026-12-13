@@ -15,8 +15,8 @@
 - Bar: crosses modules (the shell, the core links and the Music Index client), and it depends on a suite decision. Without this record, an agent can put the row in a different place, or let Accept write with no review.
 - Revised: 2026-12-12 by the operator, through the orchestrator session, after the live Inbox walk with the collection "tj". That collection has 14 links between two of its feeds with one side only. They were written outside Studio before Studio managed the feeds. Item 2 and the term "Waiting link" changed. Before the revision, a link between two feeds of the collection was never a waiting link.
 - Changed by: [ADR 0333](0333-studio-shows-the-four-link-states-of-musicindex-adr-0143.md), on 2026-12-12. Item 8: the summary line of a row gives the role word and "· claim", for example "Label · claim".
-- Changed by: [ADR 0334](0334-an-inbox-row-tells-who-sent-the-claim-and-people-rows-show-their-pages.md) (Proposed), on 2026-12-12. Item 8: "To confirm" has three groups by the relation of the other feed, and **Accept All N…** is only in the group "Between your own feeds".
-- Changed by: [ADR 0335](0335-studio-makes-a-person-feed-from-the-page-of-a-person.md) (Proposed), on 2026-12-12. Item 16: a link to a person no longer waits for #800. ADR 0335 gives the person feed, and musicindex ADR 0144 gives the format.
+- Changed by: [ADR 0334](0334-an-inbox-row-tells-who-sent-the-claim-and-people-rows-show-their-pages.md), on 2026-12-12. Item 8: "To confirm" has three groups by the relation of the other feed, and **Accept All N…** is only in the group "Between your own feeds".
+- Changed by: [ADR 0335](0335-studio-makes-a-person-feed-from-the-page-of-a-person.md), on 2026-12-12. Item 16: a link to a person no longer waits for #800. ADR 0335 gives the person feed, and musicindex ADR 0144 gives the format.
 
 ## Context
 

@@ -16,7 +16,7 @@
 - Uses: Stophammer ADR 0103 for the scheme `nostr_npub` in `source_entity_ids` of `include=source_ids`. Stophammer ADR 0049 §4 for the two sides of a publisher link.
 - Bar: crosses repositories (the request reaches the tool of another user), and a sent message is difficult to change later. Without this record, an agent can send from a new random key, or send free text in a request.
 - Changed by: [ADR 0333](0333-studio-shows-the-four-link-states-of-musicindex-adr-0143.md), on 2026-12-12. Item 2: the row gives the role word and "· claim", as ADR 0330 item 8 does.
-- Changed by: [ADR 0335](0335-studio-makes-a-person-feed-from-the-page-of-a-person.md) (Proposed), on 2026-12-12. Item 6: the Nostr key of a person feed is a contact item of that feed. Musicindex ADR 0144 replaces #800 as the source of person links.
+- Changed by: [ADR 0335](0335-studio-makes-a-person-feed-from-the-page-of-a-person.md), on 2026-12-12. Item 6: the Nostr key of a person feed is a contact item of that feed. Musicindex ADR 0144 replaces #800 as the source of person links.
 
 ## Context
 

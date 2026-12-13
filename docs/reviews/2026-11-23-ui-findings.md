@@ -1896,3 +1896,17 @@ From the code:
 - The sign-in screen does not tell which method a person used at sign-up.
 
 Proposal, with no decision: the sign-in failure names each sign-in method that the person can try. An example is "If you made your account with a Nostr signer, use Sign in with Nostr." The sign-up form tells the same before a new account. The answer must not tell if an email or a key has an account (ADR 0056 item 8).
+
+### Finding 175: the box "Lock against import" adds a tag that music feeds do not need
+
+Observed on 2026-12-13 by the operator, in the case of finding 173. A draft of a publisher feed had the new line `<podcast:locked>no</podcast:locked>`. The public feed had no `podcast:locked`.
+
+- **175**. The box **Lock against import** on the Feed settings page writes `yes` when the user sets it. When the user clears it, it writes `no` and does not remove the tag. A set and a clear thus give a change that the user did not want. The operator also states that music feeds do not need this tag.
+
+From the code:
+
+- `setLocked` in `SettingsPage` (`crates/api/ui/editor.js`) sets the value `yes` or `no`. It never removes the element.
+- [ADR 0318](../adr/0318-the-shell-and-the-editor-pages.md) item 21 gives the box. The feed check does not need the tag: an absent `podcast:locked` is an absent optional element ([ADR 0326](../adr/0326-feed-check.md)).
+- Some feeds have the tag already. Mutton, Mead & Music has `yes` ([ADR 0324](../adr/0324-a-music-podcast-feed-and-the-grant-of-its-live-shows.md)).
+
+Operator choice in the questionnaire with drawings, 2026-12-13: "No box; keep, can remove". The Feed settings page has no box **Lock against import**, so Studio adds the tag to no feed. A feed that has the tag keeps it. Its Feed settings page shows "This feed asks other platforms not to import it." with **Remove the Lock**, which removes the element in the draft. Studio does not remove the tag by itself. The work is queued. The task changes ADR 0318 item 21.

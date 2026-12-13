@@ -1818,3 +1818,13 @@ Cause, from the code:
 - The core already reads the `generator` and the `lastBuildDate` of the public file (`Writer` in `outside.rs`, ADR 0269 items 1 to 4).
 
 Proposal, with no decision: the words state only what Studio knows. When the two files have a `lastBuildDate`, the mark tells which file is newer: "Public feed is newer" or "Public feed is older". With no date on one side, the mark is "Public feed differs". The notice on the release page gives the two dates and the writer of the public file. The line "No changes" becomes "No edits in Studio". A change needs a decision record that changes ADR 0259 and ADR 0269.
+
+### Finding 171: two controls in a group of "No artist yet" offer the same artist page
+
+Observed on 2026-12-13 by the operator, in the [screenshot of finding 170](assets/2026-12-13-finding-170-changed-outside.png).
+
+- **171**. The heading of the group "HeyCitizen · 1 release" has the button **Use HeyCitizen** and the select menu "Use an artist page". The select menu has only one page, HeyCitizen. The two controls thus give one choice. Also, when a page has the name of the group, the button replaces **Make an Artist Page**, and the heading then has no way to make a new page.
+
+Cause, from the code: [ADR 0322](../adr/0322-deep-folders-same-guid-feeds-releases-for-an-artist-page-and-a-closed-node.md) item 16 gives the two actions. The select menu lists each writable artist page, and this includes the page of the button (`artistGroup.pages` in `app.js`).
+
+Operator choice, 2026-12-13: one dropdown, as the file host dropdown of [ADR 0337](../adr/0337-one-file-host-dropdown-in-the-start-sheet-and-arrow-keys-in-each-menu.md). The button **Add to an Artist Page** opens one menu. The page with the name of the group is the first item, with the line "Same name as these releases". The other writable artist pages follow. After a separator, the last item is **Make an Artist Page**. The group "No artist name" has the same menu with no first item. A decision record changes ADR 0322 item 16. The menu uses `MenuControl`.

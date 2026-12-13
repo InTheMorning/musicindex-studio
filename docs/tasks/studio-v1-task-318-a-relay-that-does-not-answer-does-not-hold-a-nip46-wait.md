@@ -2,7 +2,7 @@
 
 Decision: no ADR. This task is a defect correction. Operator choice, 2026-12-12, through the orchestrator: write this defect as a task. It is the next task after task 317 part a. [ADR 0056](../adr/0056-server-sign-in-methods-and-vault-wrappers.md) items 12 to 16 own the NIP-46 sign-in. This task changes none of their rules.
 
-Status: not built.
+Status: built. The operator check after the deploy is open.
 
 ## The Defect
 

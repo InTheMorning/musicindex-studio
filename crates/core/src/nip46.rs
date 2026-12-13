@@ -567,11 +567,56 @@ impl RemoteSigner {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::testing::relay::TestRelay;
+    use crate::testing::relay::{TestRelay, UnresponsiveRelay};
     use crate::testing::signer::{Behavior, TestSigner};
     use std::sync::atomic::Ordering;
 
     const SHORT: Duration = Duration::from_secs(10);
+
+    #[test]
+    fn a_pending_wait_limits_an_unresponsive_relay_connect() {
+        let blocked = UnresponsiveRelay::start();
+        let (pending, _) =
+            RemoteSigner::nostrconnect(&[blocked.url()], &NetPolicy::Open).expect("an address");
+        let started = Instant::now();
+        let error = pending.wait(started + Duration::from_secs(60)).unwrap_err();
+        assert_eq!(error, Nip46Error::Unavailable);
+        assert!(started.elapsed() >= Duration::from_secs(9));
+        assert!(started.elapsed() < Duration::from_secs(15));
+    }
+
+    #[test]
+    fn a_cancel_ends_a_wait_while_the_relay_still_connects() {
+        let blocked = UnresponsiveRelay::start();
+        let (pending, _) =
+            RemoteSigner::nostrconnect(&[blocked.url()], &NetPolicy::Open).expect("an address");
+        let cancel = pending.canceller();
+        let started = Instant::now();
+        let waiter = std::thread::spawn(move || pending.wait(started + Duration::from_secs(60)));
+        std::thread::sleep(Duration::from_millis(300));
+        cancel.store(true, Ordering::SeqCst);
+        assert_eq!(
+            waiter.join().expect("a thread").unwrap_err(),
+            Nip46Error::Timeout
+        );
+        assert!(started.elapsed() < Duration::from_secs(3));
+    }
+
+    #[test]
+    fn a_sign_request_does_not_wait_for_a_relay_that_still_connects() {
+        let blocked = UnresponsiveRelay::start();
+        let relay = TestRelay::start();
+        let signer = TestSigner::start(&relay.url());
+        let mut remote = connected(&relay, &signer);
+        remote.relays.insert(0, blocked.url());
+        let started = Instant::now();
+        let event = remote
+            .sign_event(unsigned(signer.public_key()))
+            .expect("a signed event");
+        assert!(event.verify().is_ok());
+        assert_eq!(event.pubkey, signer.public_key());
+        assert!(started.elapsed() < Duration::from_secs(3));
+    }
 
     fn connected(relay: &TestRelay, signer: &TestSigner) -> RemoteSigner {
         let (pending, uri) =

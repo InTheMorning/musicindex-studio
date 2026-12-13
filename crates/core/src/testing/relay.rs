@@ -20,6 +20,46 @@ use tungstenite::{Error as WsError, Message, WebSocket};
 /// flag.
 const POLL: Duration = Duration::from_millis(50);
 
+/// A local listener with a full backlog. It accepts no connection.
+#[cfg(test)]
+pub(crate) struct UnresponsiveRelay {
+    listener: TcpListener,
+    _connections: Vec<TcpStream>,
+}
+
+#[cfg(test)]
+impl UnresponsiveRelay {
+    pub(crate) fn start() -> Self {
+        let socket = socket2::Socket::new(socket2::Domain::IPV4, socket2::Type::STREAM, None)
+            .expect("a socket");
+        socket
+            .bind(&std::net::SocketAddr::from(([127, 0, 0, 1], 0)).into())
+            .expect("a port");
+        socket.listen(1).expect("a listener");
+        let listener: TcpListener = socket.into();
+        let address = listener.local_addr().expect("an address");
+        let mut connections = Vec::new();
+        // A full backlog makes the next TCP connect wait. No external host is needed.
+        for _ in 0..128 {
+            match TcpStream::connect_timeout(&address, Duration::from_millis(50)) {
+                Ok(stream) => connections.push(stream),
+                Err(error) if error.kind() == io::ErrorKind::TimedOut => {
+                    return Self {
+                        listener,
+                        _connections: connections,
+                    };
+                }
+                Err(error) => panic!("the test connection failed: {error}"),
+            }
+        }
+        panic!("the test listener backlog is not full");
+    }
+
+    pub(crate) fn url(&self) -> String {
+        format!("ws://{}", self.listener.local_addr().expect("an address"))
+    }
+}
+
 #[derive(Debug, Default)]
 struct State {
     events: Vec<Event>,

@@ -7,6 +7,7 @@ use std::io;
 use std::net::TcpStream;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::{self, RecvTimeoutError};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -23,6 +24,9 @@ use crate::net::{self, NetError, NetPolicy};
 
 /// The timeout for a real relay.
 pub(crate) const RELAY_TIMEOUT: Duration = Duration::from_secs(10);
+
+/// The time limit for the TCP connect and the WebSocket handshake together.
+const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
 
 /// How often a waiting connection looks at the stop flag.
 const STOP_POLL: Duration = Duration::from_millis(200);
@@ -145,7 +149,9 @@ fn parse_relay(url: &str) -> Result<(bool, String, u16), ConnectorError> {
 fn connect(url: &str, timeout: Duration, policy: &NetPolicy) -> Result<Connection, ConnectorError> {
     let (_, host, port) = parse_relay(url)?;
     let deadline = Instant::now() + timeout;
-    let stream = net::connect(&host, port, policy, timeout).map_err(|e| match e {
+    let connect_deadline = deadline.min(Instant::now() + CONNECT_TIMEOUT);
+    let connect_timeout = connect_deadline.saturating_duration_since(Instant::now());
+    let stream = net::connect(&host, port, policy, connect_timeout).map_err(|e| match e {
         NetError::NotPublic { host } => ConnectorError::new(
             ConnectorErrorKind::NotPublic,
             net::not_public_message(&host),
@@ -155,7 +161,7 @@ fn connect(url: &str, timeout: Duration, policy: &NetPolicy) -> Result<Connectio
     let control = stream
         .try_clone()
         .map_err(|_| unavailable("Studio cannot use the connection to the relay"))?;
-    set_timeouts(&control, deadline)?;
+    set_timeouts(&control, connect_deadline)?;
     let failed = || unavailable("the WebSocket handshake with the relay failed");
     let mut request = url.into_client_request().map_err(|_| failed())?;
     request
@@ -167,6 +173,40 @@ fn connect(url: &str, timeout: Duration, policy: &NetPolicy) -> Result<Connectio
         control,
         deadline,
     })
+}
+
+/// Wait for a connection without holding the exchange after a stop.
+fn connect_or_stop(
+    relay: &str,
+    policy: &NetPolicy,
+    deadline: Instant,
+    stop: &AtomicBool,
+) -> Result<Option<Connection>, ConnectorError> {
+    let connect_deadline = deadline.min(Instant::now() + CONNECT_TIMEOUT);
+    let relay = relay.to_owned();
+    let policy = policy.clone();
+    let (sender, receiver) = mpsc::sync_channel(1);
+    // The connection thread owns these values. It needs no data from the scope.
+    thread::spawn(move || {
+        let timeout = deadline.saturating_duration_since(Instant::now());
+        let _ = sender.send(connect(&relay, timeout, &policy));
+    });
+    loop {
+        if stop.load(Ordering::SeqCst) {
+            return Ok(None);
+        }
+        let left = connect_deadline.saturating_duration_since(Instant::now());
+        if left.is_zero() {
+            return Err(unavailable("Studio cannot connect to the relay"));
+        }
+        match receiver.recv_timeout(left.min(STOP_POLL)) {
+            Ok(result) => return result.map(Some),
+            Err(RecvTimeoutError::Timeout) => {}
+            Err(RecvTimeoutError::Disconnected) => {
+                return Err(unavailable("the relay read stopped"));
+            }
+        }
+    }
 }
 
 /// Set the read and write timeout of the socket to the time that is left.
@@ -456,6 +496,7 @@ pub(crate) fn exchange(
     stop: &AtomicBool,
 ) -> Result<Exchange, ConnectorError> {
     let found: Mutex<Option<Event>> = Mutex::new(None);
+    // These scoped threads observe connections. They do not wait for a TCP connect after a stop.
     let outcomes: Vec<Result<(), ConnectorError>> = thread::scope(|scope| {
         let handles: Vec<_> = relays
             .iter()
@@ -500,8 +541,9 @@ fn wait_on_relay(
     stop: &AtomicBool,
     found: &Mutex<Option<Event>>,
 ) -> Result<(), ConnectorError> {
-    let timeout = deadline.saturating_duration_since(Instant::now());
-    let mut connection = connect(relay, timeout, policy)?;
+    let Some(mut connection) = connect_or_stop(relay, policy, deadline, stop)? else {
+        return Ok(());
+    };
     let id = uuid::Uuid::new_v4().simple().to_string();
     let result = (|| {
         connection.send(&json!(["REQ", id, filter]))?;
@@ -684,11 +726,129 @@ pub fn key_lists_with_policy(
 mod tests {
     use super::*;
     use crate::nostr_events::sign_with_keys;
-    use crate::testing::relay::TestRelay;
+    use crate::testing::relay::{TestRelay, UnresponsiveRelay};
     use nostr::prelude::{Keys, Kind, SecretKey, Tag, Timestamp, UnsignedEvent};
     use std::net::TcpListener;
 
     const SHORT: Duration = Duration::from_secs(5);
+
+    #[test]
+    fn exchange_does_not_wait_for_a_relay_that_still_connects() {
+        let blocked = UnresponsiveRelay::start();
+        let relay = TestRelay::start();
+        let key = keys(7);
+        let answer = event(&key, 100, "x", "answer");
+        relay.insert(answer.clone());
+        let stop = AtomicBool::new(false);
+        let started = Instant::now();
+        let found = exchange(
+            &[blocked.url(), relay.url()],
+            &filter(&key),
+            None,
+            &NetPolicy::Open,
+            started + Duration::from_secs(60),
+            &|_| true,
+            &stop,
+        )
+        .expect("an exchange");
+        assert_eq!(found.event, Some(answer));
+        assert!(started.elapsed() < Duration::from_secs(3));
+    }
+
+    #[test]
+    fn exchange_limits_a_tcp_connect_before_the_exchange_deadline() {
+        let blocked = UnresponsiveRelay::start();
+        assert_unavailable_before_exchange_deadline(blocked.url());
+    }
+
+    #[test]
+    fn exchange_limits_a_websocket_handshake_before_the_exchange_deadline() {
+        let listener = TcpListener::bind("127.0.0.1:0").expect("a port");
+        let url = format!("ws://{}", listener.local_addr().expect("an address"));
+        assert_unavailable_before_exchange_deadline(url);
+    }
+
+    #[test]
+    fn connect_limits_a_tcp_connect_before_the_exchange_deadline() {
+        let blocked = UnresponsiveRelay::start();
+        assert_connect_is_limited(&blocked.url());
+    }
+
+    #[test]
+    fn connect_limits_a_websocket_handshake_before_the_exchange_deadline() {
+        let listener = TcpListener::bind("127.0.0.1:0").expect("a port");
+        let url = format!("ws://{}", listener.local_addr().expect("an address"));
+        assert_connect_is_limited(&url);
+    }
+
+    fn assert_connect_is_limited(url: &str) {
+        let started = Instant::now();
+        let error = connect(url, Duration::from_secs(60), &NetPolicy::Open)
+            .map(|_| ())
+            .unwrap_err();
+        assert_eq!(error.kind(), ConnectorErrorKind::Unavailable);
+        assert!(started.elapsed() >= Duration::from_secs(9));
+        assert!(started.elapsed() < Duration::from_secs(15));
+    }
+
+    fn assert_unavailable_before_exchange_deadline(url: String) {
+        let stop = AtomicBool::new(false);
+        let started = Instant::now();
+        let error = exchange(
+            &[url],
+            &Filter::new(),
+            None,
+            &NetPolicy::Open,
+            started + Duration::from_secs(60),
+            &|_| true,
+            &stop,
+        )
+        .unwrap_err();
+        assert_eq!(error.kind(), ConnectorErrorKind::Unavailable);
+        assert!(started.elapsed() >= Duration::from_secs(9));
+        assert!(started.elapsed() < Duration::from_secs(15));
+    }
+
+    #[test]
+    fn exchange_keeps_the_deadline_after_a_successful_handshake() {
+        let relay = TestRelay::start();
+        let stop = AtomicBool::new(false);
+        let started = Instant::now();
+        let wait = CONNECT_TIMEOUT + Duration::from_secs(1);
+        let found = exchange(
+            &[relay.url()],
+            &Filter::new(),
+            None,
+            &NetPolicy::Open,
+            started + wait,
+            &|_| true,
+            &stop,
+        )
+        .expect("an exchange");
+        assert!(found.event.is_none());
+        assert!(started.elapsed() >= wait);
+        assert!(started.elapsed() < Duration::from_secs(15));
+    }
+
+    #[test]
+    fn exchange_limits_the_handshake_to_a_shorter_exchange_deadline() {
+        let listener = TcpListener::bind("127.0.0.1:0").expect("a port");
+        let url = format!("ws://{}", listener.local_addr().expect("an address"));
+        let stop = AtomicBool::new(false);
+        let started = Instant::now();
+        let error = exchange(
+            &[url],
+            &Filter::new(),
+            None,
+            &NetPolicy::Open,
+            started + Duration::from_millis(400),
+            &|_| true,
+            &stop,
+        )
+        .unwrap_err();
+        assert_eq!(error.kind(), ConnectorErrorKind::Unavailable);
+        assert!(started.elapsed() < Duration::from_secs(3));
+    }
 
     #[test]
     fn exchange_gets_an_event_that_comes_after_the_subscription() {

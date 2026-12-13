@@ -11,6 +11,7 @@
 - Uses: [ADR 0325](0325-feed-types-and-feed-identity.md) for feed identity. [ADR 0038](../archive/adr/0038-published-feeds-downloads-folder-scan-and-feed-moves.md) for a feed move. [ADR 0041](../archive/adr/0041-publisher-feeds-and-two-way-links.md) items 6, 7 and 12 for the links. [ADR 0055](../archive/adr/0055-the-server-shell-user-folders-sessions-and-the-vault-window.md) for the user folder.
 - Changed by: [ADR 0293](0293-a-file-host-for-an-upload-by-hand.md) items 5 to 8, on 2026-12-03. Item 8: a feed on a `manual` file host gets a random GUID, and a placeholder GUID that moves there gets one.
 - Changed by: [ADR 0337](0337-one-file-host-dropdown-in-the-start-sheet-and-arrow-keys-in-each-menu.md) items 1 to 6, on 2026-12-12. Item 4: with a connected file host, step 2 shows one dropdown of the connected file hosts with the row **Connect a New File Host**. The type rows show only after that row.
+- Corrected: 2026-12-13 by the main agent session, at the request of the operator. Item 4 read that only the desktop offers "SFTP server". The server offers it too, from the first code of this decision (commit 70773e8). [ADR 0057](0057-the-private-network-guard-of-the-server.md) gives the guard of an SFTP host on a server. Item 4 names the two shells. Each other item stays the same.
 
 ## Context
 
@@ -27,7 +28,7 @@
 1. Step 2 of the Welcome sheet, "Where it lives", always shows, also with a connected file host. The user cannot make the first page without a file host.
 2. On the desktop, the first row is "Folder on this computer", selected at the start. Its folder starts as `~/musicindex/pages`, in the same folder as the default library folder. Studio makes the folder when the user continues. The public address of the folder is optional.
 3. On a server, the first row is "Try it here (temporary)", selected at the start. Its text is "Kept for 7 days. Pick a real file host to keep your pages." Items 9 and 10 give the temporary area.
-4. The other rows are "Nostr site (nsite)", "S3 or Cloudflare R2" and, on the desktop, "SFTP server". With a connected file host, the step also shows a select menu of the connected file hosts.
+4. The other rows are "Nostr site (nsite)", "S3 or Cloudflare R2" and "SFTP server", on the desktop and on a server. With a connected file host, the step also shows a select menu of the connected file hosts.
 
 ### The Placeholder GUID
 

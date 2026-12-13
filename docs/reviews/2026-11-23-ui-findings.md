@@ -2097,3 +2097,24 @@ The work is queued with findings 179 and 180. It changes ADR 0293 items 14 to 18
 Operator choice in a second questionnaire with drawings, 2026-12-13: "One .zip download". On a server, the sheet gives the new files of the upload as one .zip file, in the folder layout of the file host. **Download as .zip** replaces **Show in Folder**. The step text is "Unzip it and upload the folder to your site." The server thus has the path for a site that keeps the names, with a public address and **Check**. On a site that renames the files, upload step 1 also gives its files as one .zip file on a server. This changes item 1 of finding 180 for a server.
 
 From the code: no crate of Studio writes a .zip file at this time. ADR 0204 item 43 gives a storage limit for each user, and the decision record must say if a .zip file counts against it. A .zip file of many songs can be large.
+
+### Finding 183: the File hosts page has no mockup for the changes of findings 179 to 182
+
+Observed on 2026-12-13 by the operator, after the mockups of findings 179 to 182. The mockups showed only the start sheet, the upload sheets and the move picker. The File hosts page (`Hosts` and `HostCard` in `crates/api/ui/app.js`) also changes. The mockup canvas has a row for the page after this finding.
+
+Operator choices, 2026-12-13:
+
+1. Each host card has **Show All Files…**. It opens a sheet with each file of the host, in groups by folder. The columns are File, Size, "Used by" and "On the site". A select menu shows all files, the files that are not in a feed, or the files that are different on the site. No API route gives this list at this time. `GET /connectors/{id}/feeds` gives only the feed files.
+2. The temporary area ("Try it here") gets **Edit**, with the field "Final public address". The text below the field says that a feed is correct only at the address that it contains. Studio writes the address of each file into the feed, so the person must give the address where the files will be at the end. With no address, the feeds use the address of the server, and they stop when the 7 days end. This changes ADR 0122 item 9.
+3. Each file host has a folder layout select. The values are "One folder for each release" (`release/`), "A folder for each artist" (`artist/release/`), "Label, artist and release folders" (`label/artist/release/`) and "All files in one folder". Each value shows its path pattern. An example of the paths for one release shows below the select. The first value is the default, and it is the current rule of ADR 0032 item 4. The start sheet does not show the select.
+4. One host has one layout. Studio can change the layout only when no file of the host is public. A public file is a file that a public address serves at this time. When the layout changes, Studio moves each file of the host to the new layout. When the host has a public file, the select is locked. A note then tells the person to add a new file host and use **Move All Releases…**.
+5. Each card shows one button for its condition. Examples are **Check the Upload**, **Check the Connection**, **Upload It Yourself…**, and **Move All Releases…** for the temporary area. A ⋯ menu holds the other actions. **Remove** is the last item of the menu. **Show in Folder** on the desktop and **Download as .zip** on a server are also in the menu.
+
+Recommendations that the operator did not select:
+
+- The files of the temporary area are not public for item 4, because they stay only 7 days.
+- A site that renames the files can change its layout at all times, because the layout changes only the local folder or the .zip file.
+- **Check the Upload** is a new button that does the check of finding 182 item 2 again.
+- **Find Other Feeds** is not on a host for a site that renames the files. Such a host has no folder that Studio can read, and a public address does not show the files.
+
+The work is queued with findings 178 to 182. It needs a decision record, because each type of file host gets the folder layout.

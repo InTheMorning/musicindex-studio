@@ -1747,3 +1747,20 @@ Options, as mockups in `.studio-dev/mockup-f165/` (not in Git):
 
 - Option 1: one list. The connected file hosts come first as rows, each with its name, the icon of its type and its address. The last row is **Connect a New File Host**. A click on a connected row selects it, and the sheet shows nothing more. A click on the last row opens the five types, and then the fields of the selected type.
 - Option 2: the select stays. Its last option is **New File Host…**. The type rows and the fields show only when that option is selected.
+
+### Finding 166: one folder that Studio cannot read stops the add of a folder file host
+
+Observed on 2026-12-13 by the operator, in the desktop app. The [screenshot](assets/2026-12-13-finding-166-unreadable-subfolder.png) shows the form "Connect your first file host" with the type "Folder on this computer" and the folder `/tmp`.
+
+- **166**. After **Add the Folder**, Studio shows "Studio could not finish this. Try again. If the error stays, restart Studio." The details show `/tmp/systemd-private-…-aibroker.service-cTgGj0: Permission denied (os error 13)`. That path is a subfolder of `/tmp` that belongs to the system. Studio cannot read it, and it stops the add of the full folder. Also, the message tells the user to try again and to restart Studio, but neither step can correct this error.
+
+Cause, from the code:
+
+- `LocalConnector::list` in `crates/core/src/connector/local.rs` reads each subfolder of the root. An error from `read_dir` on one subfolder ends the full list with `?`.
+- After the add, `feed_candidates` in `crates/core/src/discover.rs` calls `list` to find the feed files that are on the host already. It gives the list error to the route.
+- It is an inference that the add route shows the error as the general "could not finish" message. I did not read the route.
+
+Proposals, with no decision:
+
+- The list skips a subfolder that it cannot read and continues. The result tells the number of skipped folders, as it tells the deep folders (ADR 0322 item 1).
+- When the root folder itself cannot be read, the message names the folder and tells the user to select a folder that they own.

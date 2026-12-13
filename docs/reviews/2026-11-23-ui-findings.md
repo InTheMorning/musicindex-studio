@@ -1765,6 +1765,8 @@ Proposals, with no decision:
 - The list skips a subfolder that it cannot read and continues. The result tells the number of skipped folders, as it tells the deep folders (ADR 0322 item 1).
 - When the root folder itself cannot be read, the message names the folder and tells the user to select a folder that they own.
 
+Operator choice in the questionnaire, 2026-12-13: "Skip and tell". The list skips each subfolder that it cannot read and continues. After the add, the sheet tells that the file host was added, names each folder that Studio could not read, and tells that Studio does not look in it. When the root folder itself cannot be read, the add stops with "Studio cannot read this folder. Select a folder that you own.", and Studio saves no file host. This is a defect correction in ADR 0287 item 16 and ADR 0019, with no decision record. The work is queued.
+
 ### Finding 167: the edit form of a folder file host shows only two fields
 
 Observed on 2026-12-13 by the operator, in the desktop app. The [screenshot](assets/2026-12-13-finding-167-edit-form.png) shows **Edit** of the file host "fghdhgfd".
@@ -1818,6 +1820,8 @@ Cause, from the code:
 - The core already reads the `generator` and the `lastBuildDate` of the public file (`Writer` in `outside.rs`, ADR 0269 items 1 to 4).
 
 Proposal, with no decision: the words state only what Studio knows. When the two files have a `lastBuildDate`, the mark tells which file is newer: "Public feed is newer" or "Public feed is older". With no date on one side, the mark is "Public feed differs". The notice on the release page gives the two dates and the writer of the public file. The line "No changes" becomes "No edits in Studio". A change needs a decision record that changes ADR 0259 and ADR 0269.
+
+Operator choice in the questionnaire, 2026-12-13: "Compare by date", the proposal above. The mark is "Public feed is newer" or "Public feed is older" from the `lastBuildDate` of the two files. With no date on one side, or with the same date and different bytes, the mark is "Public feed differs". The notice on the release page gives the two dates and the writer of the public file. "No changes" becomes "No edits in Studio". "Moved outside Studio" becomes "Moved to a new address". The work is queued: first a decision record that changes ADR 0259 and ADR 0269, then a task.
 
 ### Finding 171: two controls in a group of "No artist yet" offer the same artist page
 

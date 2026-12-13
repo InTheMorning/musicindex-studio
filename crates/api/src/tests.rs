@@ -25322,8 +25322,7 @@ async fn an_unknown_public_folder_version_needs_a_read() {
 }
 
 fn app_with_export_dialog(path: Option<std::path::PathBuf>) -> (App, Starts) {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../.studio-dev");
-    let data = tempfile::tempdir_in(&root).unwrap();
+    let data = tempfile::tempdir().unwrap();
     let workspace = Workspace::open(data.path()).unwrap();
     let revealed: Starts = std::sync::Arc::default();
     let recorded = revealed.clone();
@@ -25349,7 +25348,7 @@ fn app_with_export_dialog(path: Option<std::path::PathBuf>) -> (App, Starts) {
         App {
             router,
             data,
-            feeds: tempfile::tempdir_in(root).unwrap(),
+            feeds: tempfile::tempdir().unwrap(),
         },
         revealed,
     )
@@ -25365,10 +25364,7 @@ async fn people_export_dialog_routes_need_desktop_options() {
                 .0,
             StatusCode::NOT_FOUND
         );
-        let data = tempfile::tempdir_in(
-            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../.studio-dev"),
-        )
-        .unwrap();
+        let data = tempfile::tempdir().unwrap();
         let (server, _) = workspace_router(Workspace::open(data.path()).unwrap());
         let response = server.oneshot(request("POST", path, None)).await.unwrap();
         assert_eq!(response.status(), StatusCode::NOT_FOUND);
@@ -25379,8 +25375,7 @@ async fn people_export_dialog_routes_need_desktop_options() {
 
 #[tokio::test]
 async fn people_export_save_writes_export_bytes_and_reveals_only_saved_paths() {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../.studio-dev");
-    let output = tempfile::tempdir_in(root).unwrap();
+    let output = tempfile::tempdir().unwrap();
     let path = output.path().join("My people.json");
     let (desktop, revealed) = app_with_export_dialog(Some(path.clone()));
     let (_, session) = call(&desktop, "GET", "/auth/v1/session", None).await;

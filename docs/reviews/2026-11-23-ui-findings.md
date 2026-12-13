@@ -1828,3 +1828,21 @@ Observed on 2026-12-13 by the operator, in the [screenshot of finding 170](asset
 Cause, from the code: [ADR 0322](../adr/0322-deep-folders-same-guid-feeds-releases-for-an-artist-page-and-a-closed-node.md) item 16 gives the two actions. The select menu lists each writable artist page, and this includes the page of the button (`artistGroup.pages` in `app.js`).
 
 Operator choice, 2026-12-13: one dropdown, as the file host dropdown of [ADR 0337](../adr/0337-one-file-host-dropdown-in-the-start-sheet-and-arrow-keys-in-each-menu.md). The button **Add to an Artist Page** opens one menu. The page with the name of the group is the first item, with the line "Same name as these releases". The other writable artist pages follow. After a separator, the last item is **Make an Artist Page**. The group "No artist name" has the same menu with no first item. A decision record changes ADR 0322 item 16. The menu uses `MenuControl`.
+
+### Finding 172: the section "Retire and remove" is at the end of a long page
+
+Observed on 2026-12-13 by the operator, in the desktop app. The [first screenshot](assets/2026-12-13-finding-172-retire-section.png) shows the end of the artist page "HeyCitizen", and the [second screenshot](assets/2026-12-13-finding-172-row-menu.png) shows the menu **⋯** of its Catalog row.
+
+- **172**. To remove a release or a page, the user scrolls past each field of the page to the section "Retire and remove". The menu **⋯** of a Catalog row has only **Sign to a label…**, **Choose a publisher…** and **Open**.
+
+From the code:
+
+- [ADR 0300](../adr/0300-the-retire-rows-the-section-retire-and-remove-and-the-file-list-of-a-delete.md) item 6 makes "Retire and remove" the last section of a release page, a publisher page and a playlist page (`pages.js`).
+- Each feed page already has a Settings page, with the sections of `pageSequence('settings')`. The person page already puts its Delete section on its tab Settings (`pages.js`, `tab: 'settings'`).
+- `movepages.js` gives the items of the row menu.
+
+Operator choice, 2026-12-13:
+
+- The section "Retire and remove" moves from the feed page to the end of the Settings page of that feed, as the Delete section of a person.
+- The menu **⋯** of a Catalog row has **Open** first. After a separator, the last item is **Retire or Remove…** in the destructive style. It opens the Settings page of the feed at the section "Retire and remove". It does not remove or retire by itself, because the section gives the choices and the domain warning.
+- A decision record changes ADR 0300 item 6 and the row menu.

@@ -1709,3 +1709,23 @@ Decision for 161: on 2026-12-12 the operator decided, through the orchestrator s
 - **163**: a defect. **Export People** opens the system save sheet. The sheet starts with the name and the Downloads folder. After the save, the page shows a short notice with **Show in Folder**, and no message box stops the work. ADR 0305 item 108 then needs a change for an export that the user starts.
 
 Decision for 163: on 2026-12-12 the operator selected the recommendation, through the orchestrator session. **Export People** opens the system save sheet, with the name and the Downloads folder in it. After the save, a short notice shows **Show in Folder**. No message box shows. The change of [ADR 0305](../adr/0305-shell-and-navigation.md) item 108 for an export that the user starts goes into the same commit as the code.
+
+### Finding 164: the Artist select of a read-only release does nothing and does not tell why
+
+Observed on 2026-12-12 by the operator, in the desktop app on the collection "test". The [screenshot](assets/2026-12-12-finding-164-artist-select.png) shows the fields of the release.
+
+- **164**. The top-level feed "Matt Finlay" (`phafe.com`) has the eyebrow "FEED · READ-ONLY" and shows below "No role". Its release "Government Approved (EP) [432Hz]" is also read-only, and its list "This release needs 1 thing" has "Artist page" with no button. The Artist select shows "Select an artist page", and a click on it does nothing. From this page, the user cannot give the feed "Matt Finlay" the artist role. The user also cannot find an artist page on Music Index or make a new artist page.
+
+Cause, from the code and a walk on a copy of the collection "test":
+
+- The two feeds have no connector. The select has `disabled` when the release has no connector (`editor.js`, the menus of the release credits). The Label select, the Publisher select and the Release alias have the same rule. Near the select, the page does not tell why. The walk gave `disabled: true` with the options "Select an artist page" and "New Artist Page…".
+- [ADR 0327](../adr/0327-publisher-feeds-announcements-and-show-grants.md) item 5 decides this: each feed of a link is on a connected host, and Studio does not offer a release that is read-only. The core `link` function in `publisher.rs` refuses a feed with no connector.
+- The Role field of the page "Matt Finlay" is also disabled. It has the hint "To change the roles, connect the folder that holds this feed in File hosts." The release page has no such hint.
+- [ADR 0299](../adr/0299-feed-moves-and-retirement.md) item 16 gives a read-only feed the same fields as a connected feed. Item 19 gives Review the choice **Connect the File Host of This File**. The other fields of the release thus accept edits, but the link fields do not. The user cannot see why.
+- [ADR 0256](../adr/0256-a-release-starts-on-the-page-of-its-artist.md) item 23 and ADR 0174 give a finding of a read-only feed no button. The row "Artist page" thus gives no step.
+
+A connected release has three ways to an artist page. They are the Role field on the page (ADR 0321 item 13), **Find an Artist Page** after **New Artist Page…**, and **＋ Add → Artist** on Overview. A read-only release reaches none of them.
+
+Recommendation: option A kept ADR 0327 item 5 and added a hint with **Connect the File Host of This File** below the selects. Option B lets a read-only draft keep link changes.
+
+Decision for 164: on 2026-12-12 the operator selected option B, through the orchestrator session. A read-only release and a read-only page keep link changes in their drafts, as they keep the other edits. Review asks for the file host before the upload (ADR 0299 item 19). A missing connector does not disable the Artist, Label and Publisher selects, **New Artist Page…**, **Find an Artist Page**, or the Role field of a read-only page. A new ADR changes ADR 0327 item 5 and the core link check. Mockups of the Review step come before the code.

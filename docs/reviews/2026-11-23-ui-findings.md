@@ -1866,3 +1866,33 @@ Operator choice, 2026-12-13:
 - The section "Retire and remove" moves from the feed page to the end of the Settings page of that feed, as the Delete section of a person.
 - The menu **⋯** of a Catalog row has **Open** first. After a separator, the last item is **Retire or Remove…** in the destructive style. It opens the Settings page of the feed at the section "Retire and remove". It does not remove or retire by itself, because the section gives the choices and the domain warning.
 - A decision record changes ADR 0300 item 6 and the row menu.
+
+### Finding 173: the server writes no log line for a failed sign-in
+
+Observed on 2026-12-13 by the operator, on the hosted server. A user could not sign in on 2026-12-12. The operator could not find the cause in the server log.
+
+- **173**. A failed sign-in, sign-up or signer connection writes no log line. The operator thus cannot find the cause. Possible causes are a wrong passphrase, the limit of attempts, a signer that did not answer, and a method that the account does not have.
+
+From the code:
+
+- `crates/server/src/auth.rs` has one `eprintln!`, for a user folder that a deletion did not remove. `sign_in`, `nostr_sign_in`, `nip46_sign_in`, `recovery_sign_in` and the passkey routes give the error to the browser only.
+- `limits.rs` counts the failed attempts in memory. A block of the attempts also writes no line.
+- The answer to the browser must stay the same for an unknown email and a wrong passphrase (ADR 0056 item 8). A log line for the operator does not change that answer.
+
+The cause in this case came from read-only queries of `server.sqlite` and of the user folder. The user made an account with a Nostr signer on 2026-11-16. On 2026-12-12, the user tried to sign in with a different method.
+
+Proposal, with no decision: each failed sign-in writes one line with the method, the error code and the account ID when the account is known. The line has no email, no key, no passphrase and no code.
+
+### Finding 174: a person with an account makes a second account and is not told
+
+Observed on 2026-12-13 by the operator, on the hosted server, in the same case as finding 173.
+
+- **174**. The user made account 6 on 2026-11-16 with a Nostr signer. That account has no email. On 2026-12-12, the sign-in failed, and the user made account 11 with an email. Studio did not tell the user that an account with a Nostr signer existed. The user now has two accounts, and the work of account 6 is not in account 11.
+
+From the code:
+
+- An email sign-in with an email that has no account gives the general failure, by design (ADR 0056 item 8). Studio thus cannot tell from the email that the person has an account with a different method.
+- A Nostr sign-in with a known key opens that account. A sign-up with a known key gives `pubkey_in_use`. A sign-up with a new email gives a new account.
+- The sign-in screen does not tell which method a person used at sign-up.
+
+Proposal, with no decision: the sign-in failure names each sign-in method that the person can try. An example is "If you made your account with a Nostr signer, use Sign in with Nostr." The sign-up form tells the same before a new account. The answer must not tell if an email or a key has an account (ADR 0056 item 8).

@@ -1951,6 +1951,7 @@ sudo sh -c 'for f in $(find /var/lib/docker/volumes/studio_studio-data/_data -na
 Data from the server, 2026-12-13, from read-only commands of the operator:
 
 - Of the 11 vaults on the server, only the vault of account 10 has no wrapper for the sign-in method of its account. Its wrappers are `['recovery_hkdf']`. Its folder is `945d9d1b2a251a4e449e45cf467ee67f`.
+- Account 10 is the account of the operator. The operator made it to do the steps of finding 174 again.
 - Account 10 has the key `npub109pc6vlklws9k5f8vahq2yrdgap7uyqyt7zqknetd5tjzche8t2qvr5aaj` and no email. The server made it on 2026-12-13 at 00:14:53 UTC.
 - The recovery wrapper shows that the sign-up made this vault. Only the sign-up makes a vault with a recovery wrapper (`create_vault(None, recovery_key)`). The sign-in path for a missing vault file makes a vault with no recovery wrapper (`create_vault(None, false)`). Thus the step that encrypts the vault key did not complete after the server made the account. The data does not show why.
 - The vault of account 6 (finding 174) has a `nostr` wrapper. The sign-in failure of finding 174 thus has a different cause.
@@ -1960,6 +1961,12 @@ Operator choice, 2026-12-13:
 
 1. A sign-in with a signer also opens the vault, for convenience. This changes ADR 0056 item 9, so it needs a decision record.
 2. A user can always open the vault. No path can make an account with a vault that no method of the account opens.
+
+Operator choices in the questionnaire with drawings, 2026-12-13:
+
+3. "Sign-in fails". A sign-in with each method gives a session only when it also opens the vault. When the vault does not open, the server makes no session. The Sign in screen gives the cause and **Use the Recovery Key**.
+4. "Finish at next sign-in". A sign-up can stop after the server makes the account and before the vault gets the wrapper of the sign-in method. The vault then holds no secret, and no method of the account opens it. The next sign-in with the same key does the sign-up step again. It makes a new vault, the wrapper of the signer and a new recovery key. Studio shows the new recovery key one time and tells that the first recovery key does not open the vault.
+   Account 10 thus becomes correct at the next sign-in of the operator.
 
 Investigation before the decision record:
 

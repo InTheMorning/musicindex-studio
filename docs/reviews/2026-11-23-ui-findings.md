@@ -1810,7 +1810,7 @@ Assessment of a change of the full tree on a host:
 
 Operator choice, 2026-12-13: first, a select menu "Folder layout" for each file host, with "By artist" (the current layout) as the start value. It applies only to new releases. A change of the full tree of published releases is for later, and only for a real need, such as a change to a new file host. It then adds the plan, the one Review and the continue step to the existing move. Mockups come before the decision record.
 
-Decided on 2026-12-13 in [ADR 0339](../adr/0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) items 22 to 26, after finding 183. Finding 183 replaces the choice "for new releases only": a change of the layout moves each file of a host with no public file. "One folder for each release" is the value at the start, because it is the current layout on a host. The words "By artist (the current layout)" above were not correct. [task 325](../tasks/studio-v1-task-325-the-file-hosts-page-and-the-folder-layout.md) builds it.
+Decided on 2026-12-13 in [ADR 0339](../adr/0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) items 22 to 26, after finding 183. Finding 183 replaces the choice "for new releases only": a change of the layout moves each file of a host with no public file. The operator selected "Label, artist and release folders" as the value at the start of a new file host. Each existing file host keeps "One folder for each release", the current layout on a host. The words "By artist (the current layout)" above were not correct. [task 325](../tasks/studio-v1-task-325-the-file-hosts-page-and-the-folder-layout.md) builds it.
 
 ### Finding 169: the form of a folder file host has no folder picker
 

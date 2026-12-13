@@ -34,7 +34,7 @@ Status: not started. Start after task 324, because the card button **Check the U
 
 ## Changes
 
-1. The collection keeps one folder layout for each file host. The value at the start, and the value of each existing file host, is "One folder for each release". A migration adds the column.
+1. The collection keeps one folder layout for each file host. A new file host starts with "Label, artist and release folders". The migration that adds the column gives each existing file host "One folder for each release", and moves no file.
 2. `release_path` gives the path of ADR 0339 items 22 to 24 for each layout. In "All files in one folder", a name that a different file has gets the hash name of ADR 0287 item 32.
 3. The core finds if a file host has a public file (ADR 0339 item 26). A host with a public file refuses a change of the layout with a typed error.
 4. A change of the layout with no public file moves each file of the host. The move copies each file and then deletes the old file. It stops at the first failure. A new run continues from the first file that is not at its new path. A `manual` file host that renames the files changes only its layout value.
@@ -55,6 +55,7 @@ Status: not started. Start after task 324, because the card button **Check the U
 
 Mechanical:
 
+- Core: a new file host gets "Label, artist and release folders". After the migration, an existing file host has "One folder for each release", and its paths do not change.
 - Core: `release_path` gives the paths of one release with a label and one with no label, in each of the four layouts.
 - Core: two files with one name in "All files in one folder" get two different paths.
 - Core: a host with a public file refuses a change of the layout. A host with no public file moves its files. A move that fails at file 3 of 5 continues at file 3 in a new run.

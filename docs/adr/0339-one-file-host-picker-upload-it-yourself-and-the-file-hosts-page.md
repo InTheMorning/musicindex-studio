@@ -4,6 +4,7 @@
 - Date: 2026-12-13
 - Owner: operator
 - Accepted: 2026-12-13 by the operator, through the questionnaires with drawings of UI findings 179 to 183 in [the UI findings](../reviews/2026-11-23-ui-findings.md). The mockup canvas "Welcome and file host mockups" (a private claude.ai artifact, version 19) shows each row.
+- Operator choice: 2026-12-13, after the first text of this ADR. A new file host starts with "Label, artist and release folders" (item 22). The current layout of a host is not the best layout for most persons.
 - Technical choices: the main session made each choice that the drawings do not give. Items 8, 13, 15, 18, 25, 26 and 29 name them.
 - Bar: crosses modules (the core connectors and the write pipeline, the API routes, the UI pickers and sheets, and the desktop app). It is also difficult to change, because the folder layout of item 22 sets the address of each file on a host.
 - Changes: [ADR 0122](0122-a-new-user-starts-with-a-default-file-host.md) items 2, 3, 4 and 9. Items 5 and 27 of this ADR replace the type rows, and item 28 gives the final public address of the temporary area.
@@ -87,12 +88,14 @@
 ### The Folder Layout
 
 22. Each file host has the select menu "Folder layout". The values, in this sequence, are:
-    - "One folder for each release", `release/`. This is the value at the start. It is the current rule of ADR 0032 item 4.
+    - "Label, artist and release folders", `label/artist/release/`. This is the value at the start of a new file host. A release with no label has no label folder, and a release with no artist page has no artist folder.
     - "A folder for each artist", `artist/release/`.
-    - "Label, artist and release folders", `label/artist/release/`. A release with no label has no label folder.
+    - "One folder for each release", `release/`. This is the current rule of ADR 0032 item 4.
     - "All files in one folder".
 
     Each value shows its path pattern. The start sheet does not show the select (ADR 0338 item 9).
+
+    Each file host that exists before this decision gets "One folder for each release", because its files are at those paths. Studio does not move them. The person can change the layout as item 26 says.
 23. Each part of a path is the stem of the feed file of that level: the release feed, the artist page and the label page. A publisher page has no folder level. Its feed file is at the root of the host.
 24. The feed file of a release is next to its release folder, as ADR 0032 item 4 says. In "All files in one folder", each file is at the root. A file with the name of a different file gets the hash name of ADR 0287 item 32.
 25. Below the select, an example shows the paths of one release of the collection in the selected layout. Technical choice: the example uses the first release of the host, or an invented release when the host has none.
@@ -111,6 +114,7 @@
 - A person who uploads by hand selects one type and answers one question.
 - A folder file host gets a check of the upload.
 - The operator choice of finding 168, "for new releases only", goes away. Item 26 gives the change of a layout.
+- A new file host starts with the label, artist and release folders. The operator selected this value on 2026-12-13 as the better layout for most persons.
 - The core gets a .zip writer. No crate of the workspace writes a .zip file at this time.
 
 ## Non-goals

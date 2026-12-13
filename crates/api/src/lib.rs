@@ -73,6 +73,33 @@ pub(crate) fn build_info() -> BuildInfo {
 pub type FolderPicker =
     Arc<dyn Fn(PathBuf) -> Pin<Box<dyn Future<Output = Option<PathBuf>> + Send>> + Send + Sync>;
 
+/// A system save sheet supplied by the desktop app.
+pub type FileSaver = FolderPicker;
+
+/// A file manager function supplied by the desktop app.
+pub type FolderReveal = Arc<dyn Fn(PathBuf) -> Result<(), String> + Send + Sync>;
+
+/// The system dialogs and file manager of the desktop app.
+#[derive(Clone, Default)]
+pub struct DesktopFiles {
+    /// The system folder picker.
+    pub folder_picker: Option<FolderPicker>,
+    /// The save sheet. Its argument is the suggested file name.
+    pub file_saver: Option<FileSaver>,
+    /// The function that selects a saved file in the file manager.
+    pub folder_reveal: Option<FolderReveal>,
+}
+
+impl std::fmt::Debug for DesktopFiles {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("DesktopFiles")
+            .field("folder_picker", &self.folder_picker.is_some())
+            .field("file_saver", &self.file_saver.is_some())
+            .field("folder_reveal", &self.folder_reveal.is_some())
+            .finish()
+    }
+}
+
 /// Serve a router until `shutdown` completes. After the signal, the server
 /// accepts no connection and waits for each request that started.
 ///
@@ -124,8 +151,10 @@ pub fn ui_router() -> Router {
 
 /// The routes of local mode that need no token: the session route
 /// (ADR 0204 item 42).
-fn local_session(collections: bool) -> axum::Json<serde_json::Value> {
-    axum::Json(serde_json::json!({ "mode": "local", "collections": collections }))
+fn local_session(collections: bool, file_saver: bool) -> axum::Json<serde_json::Value> {
+    axum::Json(
+        serde_json::json!({ "mode": "local", "collections": collections, "file_saver": file_saver }),
+    )
 }
 
 /// The router of the local API and the UI. It has the UI routes, the
@@ -162,6 +191,28 @@ pub fn local_router_with_drops_and_picker(
     collections: Option<CollectionsPlace>,
     folder_picker: Option<FolderPicker>,
 ) -> Router {
+    local_router_with_desktop_files(
+        workspace,
+        access,
+        dropped,
+        window_close,
+        collections,
+        DesktopFiles {
+            folder_picker,
+            ..DesktopFiles::default()
+        },
+    )
+}
+
+/// The local router with optional system dialogs and a file manager function.
+pub fn local_router_with_desktop_files(
+    workspace: Workspace,
+    access: Access,
+    dropped: DroppedFiles,
+    window_close: WindowClose,
+    collections: Option<CollectionsPlace>,
+    files: DesktopFiles,
+) -> Router {
     // The desktop public origin is its loopback address (ADR 0110 item 12).
     let workspace = if workspace.public_origin.is_none() {
         workspace.with_public_origin(&format!("http://127.0.0.1:{}", access.port))
@@ -169,8 +220,10 @@ pub fn local_router_with_drops_and_picker(
         workspace
     };
     let has_collections = collections.is_some();
+    let has_file_saver = files.file_saver.is_some();
     let work = workspace.work();
-    let (workspace_routes, handle, shared) = workspace_router_with_shared(workspace);
+    let (workspace_routes, handle, shared) =
+        workspace_router_with_shared(workspace, has_file_saver);
     handle.spawn_lock_watch();
     let collection_routes = collections.map(|place| {
         collections::routes(collections::CollectionsState {
@@ -182,7 +235,7 @@ pub fn local_router_with_drops_and_picker(
     let local = ui_router()
         .route(
             "/auth/v1/session",
-            get(move || std::future::ready(local_session(has_collections))),
+            get(move || std::future::ready(local_session(has_collections, has_file_saver))),
         )
         .route(
             "/api/v1/dropped-files/{id}",
@@ -199,12 +252,34 @@ pub fn local_router_with_drops_and_picker(
         Some(routes) => local.merge(routes),
         None => local,
     };
-    let routes = if let Some(picker) = folder_picker {
+    let routes = if let Some(picker) = files.folder_picker {
         routes.route(
             "/api/v1/choose-folder",
             post(routes::choose_folder)
                 .layer::<_, std::convert::Infallible>(axum::Extension(picker))
+                .layer::<_, std::convert::Infallible>(axum::Extension(shared.clone())),
+        )
+    } else {
+        routes
+    };
+    let saved = people::SavedExports::default();
+    let routes = if let Some(saver) = files.file_saver {
+        routes.route(
+            "/api/v1/people/export/save",
+            post(people::save_export)
+                .layer::<_, std::convert::Infallible>(axum::Extension(saver))
+                .layer::<_, std::convert::Infallible>(axum::Extension(saved.clone()))
                 .layer::<_, std::convert::Infallible>(axum::Extension(shared)),
+        )
+    } else {
+        routes
+    };
+    let routes = if let Some(reveal) = files.folder_reveal {
+        routes.route(
+            "/api/v1/show-in-folder",
+            post(people::show_in_folder)
+                .layer::<_, std::convert::Infallible>(axum::Extension(reveal))
+                .layer::<_, std::convert::Infallible>(axum::Extension(saved)),
         )
     } else {
         routes
@@ -216,12 +291,15 @@ pub fn local_router_with_drops_and_picker(
 /// attached. The router has no access layer and no UI routes. The caller
 /// adds its own access rules (ADR 0204 item 26).
 pub fn workspace_router(workspace: Workspace) -> (Router, WorkspaceHandle) {
-    let (router, handle, _) = workspace_router_with_shared(workspace);
+    let (router, handle, _) = workspace_router_with_shared(workspace, false);
     (router, handle)
 }
 
 #[expect(clippy::too_many_lines, reason = "the function is one list of routes")]
-fn workspace_router_with_shared(workspace: Workspace) -> (Router, WorkspaceHandle, routes::Shared) {
+fn workspace_router_with_shared(
+    workspace: Workspace,
+    has_file_saver: bool,
+) -> (Router, WorkspaceHandle, routes::Shared) {
     let queue = Arc::clone(&workspace.downloads);
     let announcer = Arc::clone(&workspace.announcer);
     let shared: routes::Shared = Arc::new(Mutex::new(workspace));
@@ -670,6 +748,16 @@ fn workspace_router_with_shared(workspace: Workspace) -> (Router, WorkspaceHandl
             get(routes::get_app).delete(routes::remove_app),
         )
         .with_state(Arc::clone(&shared));
+    // With no save sheet, the export save path gives 404. Without this route,
+    // the path matches the save route of a person with the ID `export`.
+    let api = if has_file_saver {
+        api
+    } else {
+        api.route(
+            "/people/export/save",
+            post(|| async { axum::http::StatusCode::NOT_FOUND }),
+        )
+    };
     // The routes for connected apps (ADR 0303 items 43 and 50). The outer layer
     // checks the loopback `Host` only. The app layer checks the app token.
     let app_api = Router::new()

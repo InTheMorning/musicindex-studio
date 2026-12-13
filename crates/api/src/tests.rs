@@ -13701,7 +13701,10 @@ async fn the_session_route_gives_the_local_mode_with_a_loopback_host_and_no_toke
     };
     let (status, value, _) = send(&app, get_session(HOST)).await;
     assert_eq!(status, StatusCode::OK);
-    assert_eq!(value, json!({ "mode": "local", "collections": false }));
+    assert_eq!(
+        value,
+        json!({ "mode": "local", "collections": false, "file_saver": false })
+    );
     let (status, value, _) = send(&app, get_session("example.com:4100")).await;
     assert_eq!(status, StatusCode::FORBIDDEN);
     assert_eq!(value["error"]["code"], "host_not_allowed");
@@ -25316,4 +25319,135 @@ async fn an_unknown_public_folder_version_needs_a_read() {
     assert_eq!(std::fs::read_to_string(file).unwrap(), FEED);
     let (status, draft) = call(&app, "GET", &path, None).await;
     assert_eq!(status, StatusCode::OK, "{draft}");
+}
+
+fn app_with_export_dialog(path: Option<std::path::PathBuf>) -> (App, Starts) {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../.studio-dev");
+    let data = tempfile::tempdir_in(&root).unwrap();
+    let workspace = Workspace::open(data.path()).unwrap();
+    let revealed: Starts = std::sync::Arc::default();
+    let recorded = revealed.clone();
+    let router = crate::local_router_with_desktop_files(
+        workspace,
+        Access::with_token(TOKEN, 4100),
+        crate::DroppedFiles::default(),
+        crate::WindowClose::default(),
+        None,
+        crate::DesktopFiles {
+            file_saver: Some(std::sync::Arc::new(move |name| {
+                assert_eq!(name, std::path::Path::new("studio-people.json"));
+                Box::pin(std::future::ready(path.clone()))
+            })),
+            folder_reveal: Some(std::sync::Arc::new(move |path| {
+                recorded.lock().unwrap().push(path);
+                Ok(())
+            })),
+            ..crate::DesktopFiles::default()
+        },
+    );
+    (
+        App {
+            router,
+            data,
+            feeds: tempfile::tempdir_in(root).unwrap(),
+        },
+        revealed,
+    )
+}
+
+#[tokio::test]
+async fn people_export_dialog_routes_need_desktop_options() {
+    let desktop = app();
+    for path in ["/api/v1/people/export/save", "/api/v1/show-in-folder"] {
+        assert_eq!(
+            call(&desktop, "POST", path, Some(json!({"path": "/unwritten"})))
+                .await
+                .0,
+            StatusCode::NOT_FOUND
+        );
+        let data = tempfile::tempdir_in(
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../.studio-dev"),
+        )
+        .unwrap();
+        let (server, _) = workspace_router(Workspace::open(data.path()).unwrap());
+        let response = server.oneshot(request("POST", path, None)).await.unwrap();
+        assert_eq!(response.status(), StatusCode::NOT_FOUND);
+    }
+    let (_, session) = call(&desktop, "GET", "/auth/v1/session", None).await;
+    assert_eq!(session["file_saver"], false);
+}
+
+#[tokio::test]
+async fn people_export_save_writes_export_bytes_and_reveals_only_saved_paths() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../.studio-dev");
+    let output = tempfile::tempdir_in(root).unwrap();
+    let path = output.path().join("My people.json");
+    let (desktop, revealed) = app_with_export_dialog(Some(path.clone()));
+    let (_, session) = call(&desktop, "GET", "/auth/v1/session", None).await;
+    assert_eq!(session["file_saver"], true);
+    assert_eq!(
+        call(
+            &desktop,
+            "POST",
+            "/api/v1/people",
+            Some(json!({"name": "Ann"}))
+        )
+        .await
+        .0,
+        StatusCode::CREATED
+    );
+    let body = Some(json!({"path": path}));
+    assert_eq!(
+        call(&desktop, "POST", "/api/v1/show-in-folder", body.clone())
+            .await
+            .0,
+        StatusCode::NOT_FOUND
+    );
+    let (_, _, bytes) = send_raw(&desktop, request("GET", "/api/v1/people/export", None)).await;
+    let expected: Value = serde_json::from_slice(&bytes).unwrap();
+    let (status, answer) = call(&desktop, "POST", "/api/v1/people/export/save", None).await;
+    assert_eq!(status, StatusCode::OK, "{answer}");
+    assert_eq!(answer, json!({"path": path, "name": "My people.json"}));
+    let written = std::fs::read(&path).unwrap();
+    let export: Value = serde_json::from_slice(&written).unwrap();
+    // Each export records its own time.
+    let expected_bytes = String::from_utf8(bytes).unwrap().replacen(
+        &format!("\"exported_at\":{}", expected["exported_at"]),
+        &format!("\"exported_at\":{}", export["exported_at"]),
+        1,
+    );
+    assert_eq!(written, expected_bytes.as_bytes());
+    assert_eq!(
+        call(&desktop, "POST", "/api/v1/show-in-folder", body)
+            .await
+            .0,
+        StatusCode::OK
+    );
+    assert_eq!(*revealed.lock().unwrap(), vec![path]);
+    let (other, _) = app_with_export_dialog(None);
+    assert_eq!(
+        call(&other, "POST", "/api/v1/show-in-folder", Some(answer))
+            .await
+            .0,
+        StatusCode::NOT_FOUND
+    );
+}
+
+#[tokio::test]
+async fn people_export_save_cancel_writes_nothing() {
+    let (desktop, revealed) = app_with_export_dialog(None);
+    let files = || {
+        let mut names: Vec<_> = std::fs::read_dir(desktop.data.path())
+            .unwrap()
+            .map(|entry| entry.unwrap().file_name())
+            .collect();
+        names.sort();
+        names
+    };
+    let before = files();
+    let (status, answer) = call(&desktop, "POST", "/api/v1/people/export/save", None).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(answer, json!({"path": null}));
+    assert_eq!(files(), before);
+    assert!(revealed.lock().unwrap().is_empty());
 }

@@ -2865,3 +2865,9 @@ export function feedWords(noun = 'Feed') {
     row: (artist) => (artist ? `${noun} · ${artist}` : noun),
   };
 }
+
+// The notice after a desktop export of People.
+export function peopleExportNotice(saved) {
+  if (!saved?.path) return null;
+  return { text: `Studio saved ${saved.name}.`, action: 'Show in Folder', path: saved.path };
+}

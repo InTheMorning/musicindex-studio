@@ -5,10 +5,10 @@
 
 use std::collections::{HashMap, HashSet};
 
-use axum::Json;
 use axum::extract::{Path, Query, State};
 use axum::http::{StatusCode, header};
 use axum::response::{IntoResponse, Response};
+use axum::{Extension, Json};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use studio_core::change_set::{
@@ -1165,11 +1165,7 @@ pub(crate) async fn dismiss_profile_address(
 
 /// The people as a JSON file (ADR 0203 items 34 and 35).
 pub(crate) async fn export_people(State(shared): State<Shared>) -> Result<Response, ApiError> {
-    let export = blocking(shared, |w| {
-        let lookups = lookups(&w.collection)?;
-        Ok(people::export(&w.collection, &lookups)?)
-    })
-    .await?;
+    let export = export_value(shared).await?;
     Ok((
         [(
             header::CONTENT_DISPOSITION,
@@ -1178,6 +1174,78 @@ pub(crate) async fn export_people(State(shared): State<Shared>) -> Result<Respon
         Json(export),
     )
         .into_response())
+}
+
+/// The People export of the open collection (ADR 0203 items 34 and 35).
+async fn export_value(shared: Shared) -> Result<people::PeopleExport, ApiError> {
+    blocking(shared, |w| {
+        let lookups = lookups(&w.collection)?;
+        Ok(people::export(&w.collection, &lookups)?)
+    })
+    .await
+}
+
+/// The paths that the save route wrote in this run of the app. **Show in
+/// Folder** accepts only these paths (ADR 0305 item 105).
+#[derive(Clone, Default)]
+pub(crate) struct SavedExports(std::sync::Arc<std::sync::Mutex<HashSet<std::path::PathBuf>>>);
+
+/// `POST /people/export/save`: open the save sheet of the desktop app, then
+/// write the People export to the selected path (ADR 0305 item 105). With no
+/// path, the route writes nothing and gives `{ "path": null }`.
+pub(crate) async fn save_export(
+    Extension(shared): Extension<Shared>,
+    Extension(choose_file): Extension<crate::FileSaver>,
+    Extension(saved): Extension<SavedExports>,
+) -> ApiResult {
+    let bytes = serde_json::to_vec(&export_value(shared).await?)
+        .map_err(|e| ApiError::internal(e.to_string()))?;
+    let Some(path) = choose_file("studio-people.json".into()).await else {
+        return Ok(Json(json!({ "path": null })));
+    };
+    tokio::fs::write(&path, bytes)
+        .await
+        .map_err(|e| ApiError::internal(e.to_string()))?;
+    saved
+        .0
+        .lock()
+        .map_err(|e| ApiError::internal(e.to_string()))?
+        .insert(path.clone());
+    Ok(Json(
+        json!({ "path": path, "name": path.file_name().map(|n| n.to_string_lossy()) }),
+    ))
+}
+
+/// The body of `POST /show-in-folder`.
+#[derive(Deserialize)]
+pub(crate) struct ShowInFolder {
+    path: std::path::PathBuf,
+}
+
+/// `POST /show-in-folder`: select a saved export in the file manager. A path
+/// that the save route did not write gives 404 (ADR 0305 item 105).
+pub(crate) async fn show_in_folder(
+    Extension(reveal): Extension<crate::FolderReveal>,
+    Extension(saved): Extension<SavedExports>,
+    Json(body): Json<ShowInFolder>,
+) -> ApiResult {
+    if !saved
+        .0
+        .lock()
+        .map_err(|e| ApiError::internal(e.to_string()))?
+        .contains(&body.path)
+    {
+        return Err(ApiError::new(
+            StatusCode::NOT_FOUND,
+            "not_found",
+            "The saved file was not found.",
+        ));
+    }
+    tokio::task::spawn_blocking(move || reveal(body.path))
+        .await
+        .map_err(|e| ApiError::internal(e.to_string()))?
+        .map_err(ApiError::internal)?;
+    Ok(Json(json!({})))
 }
 
 /// The body of the two routes of a person change set.

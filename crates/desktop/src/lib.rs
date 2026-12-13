@@ -9,10 +9,10 @@ use std::net::{Ipv4Addr, SocketAddr};
 use std::path::{Path, PathBuf};
 use std::pin::Pin;
 
-use studio_api::{Access, Workspace, local_router_with_drops_and_picker};
+use studio_api::{Access, Workspace, local_router_with_desktop_files};
 pub use studio_api::{
-    CollectionsPlace, DroppedFiles, FolderPicker, OnClose, OnOpen, WindowClose, Work,
-    set_build_info,
+    CollectionsPlace, DesktopFiles, DroppedFiles, FileSaver, FolderPicker, FolderReveal, OnClose,
+    OnOpen, WindowClose, Work, set_build_info,
 };
 use tokio::net::TcpListener;
 
@@ -105,6 +105,10 @@ pub struct StartOptions {
     pub collections: Option<CollectionsPlace>,
     /// The system folder picker of the desktop app, when a window owns it.
     pub folder_picker: Option<FolderPicker>,
+    /// The system save sheet of the desktop app.
+    pub file_saver: Option<FileSaver>,
+    /// The file manager function of the desktop app.
+    pub folder_reveal: Option<FolderReveal>,
 }
 
 impl std::fmt::Debug for StartOptions {
@@ -117,6 +121,8 @@ impl std::fmt::Debug for StartOptions {
             .field("app_folder", &self.app_folder)
             .field("collections", &self.collections.is_some())
             .field("folder_picker", &self.folder_picker.is_some())
+            .field("file_saver", &self.file_saver.is_some())
+            .field("folder_reveal", &self.folder_reveal.is_some())
             .finish()
     }
 }
@@ -133,6 +139,8 @@ impl StartOptions {
             app_folder: None,
             collections: None,
             folder_picker: None,
+            file_saver: None,
+            folder_reveal: None,
         }
     }
 }
@@ -328,13 +336,17 @@ where
     } else {
         studio_api::WindowClose::default()
     };
-    let router = local_router_with_drops_and_picker(
+    let router = local_router_with_desktop_files(
         workspace,
         access,
         dropped.clone(),
         window_close.clone(),
         options.collections.clone(),
-        options.folder_picker.clone(),
+        DesktopFiles {
+            folder_picker: options.folder_picker.clone(),
+            file_saver: options.file_saver.clone(),
+            folder_reveal: options.folder_reveal.clone(),
+        },
     );
     let serve = async move {
         // The lock stays until the serve ends.

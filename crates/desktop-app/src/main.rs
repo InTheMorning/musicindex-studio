@@ -538,6 +538,40 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
     Ok(())
 }
 
+/// Connect the save sheet and the file manager to the local API.
+fn set_file_actions(app: &AppHandle, options: &mut studio_desktop::StartOptions) {
+    let save_app = app.clone();
+    options.file_saver = Some(std::sync::Arc::new(move |name| {
+        let save_app = save_app.clone();
+        Box::pin(async move {
+            let (sender, receiver) = oneshot::channel();
+            let mut dialog = save_app.dialog().file();
+            if let Some(dir) = downloads::downloads_dir() {
+                let path =
+                    downloads::free_path(&dir, &name.to_string_lossy(), std::path::Path::exists);
+                if let Some(name) = path.file_name() {
+                    dialog = dialog.set_file_name(name.to_string_lossy());
+                }
+                dialog = dialog.set_directory(dir);
+            } else {
+                dialog = dialog.set_file_name(name.to_string_lossy());
+            }
+            dialog.save_file(move |chosen| {
+                let path = chosen.and_then(|file| file.into_path().ok());
+                let _ = sender.send(path);
+            });
+            receiver.await.ok().flatten()
+        })
+    }));
+    let reveal_app = app.clone();
+    options.folder_reveal = Some(std::sync::Arc::new(move |path| {
+        reveal_app
+            .opener()
+            .reveal_item_in_dir(path)
+            .map_err(|e| e.to_string())
+    }));
+}
+
 /// Start the API, then open the window and the tray.
 fn setup(app: &AppHandle) -> Result<(), String> {
     let root =
@@ -588,6 +622,7 @@ fn setup(app: &AppHandle) -> Result<(), String> {
                 receiver.await.ok().flatten()
             })
         }));
+        set_file_actions(app, &mut options);
         let shutdown = async {
             let _ = receiver.await;
         };

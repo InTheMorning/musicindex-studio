@@ -6,7 +6,7 @@ Operator choice: 2026-12-12, through the orchestrator session. **Export People**
 
 Main agent choice: 2026-12-12. The save sheet and **Show in Folder** use two local routes of the desktop app, as `POST /api/v1/choose-folder` does (ADR 0305 item 105). The page thus has no code for Tauri (item 104). The other downloads of the page keep item 108: the Downloads folder and the message box. The orchestrator can change this choice.
 
-Status: not built.
+Status: built. No commit was made.
 
 ## The Defect
 
@@ -72,3 +72,27 @@ Visual, for the main session, with the release binary on a private Xvfb:
 - **Export People** opens the save sheet with `studio-people.json` and the Downloads folder.
 - After the save, the notice shows, and no message box shows. **Show in Folder** opens the file manager at the file.
 - The notice in the two themes and at 390 px.
+
+## Implementation Checks
+
+The checks passed on 2026-12-12:
+
+- `cargo fmt` and `git diff --check`.
+- `cargo clippy --workspace --all-targets -- -D warnings`.
+- `cargo test -p studio-api -p studio-desktop -p studio-desktop-app`.
+- The three export tests passed again after the test compared the saved bytes.
+- All 1,297 Node tests passed.
+- Each changed UI file passed `tools/node --check` as a `.mjs` copy.
+- The release app built with `cargo build --release -p studio-desktop-app`.
+
+The release app ran on private Xvfb. The save sheet started in Downloads with `studio-people.json`.
+The next save sheet offered `studio-people 2.json`.
+After each save, the notice showed with no message box.
+**Show in Folder** opened the file manager with the saved file selected.
+Cancel removed the saved notice and wrote no second file.
+
+The notice fit in the two themes at 390 px and 1280 px.
+
+The browser check used test save answers. Navigation removed the notice, and **Show in Folder** sent the saved path.
+`$edges()` found no defect. The fit checks at 390 px and 761 px found no defect.
+The new UI functions contain no feed rule (ADR 0065).

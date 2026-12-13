@@ -15,7 +15,7 @@ function personHistory(id) {
   return personHistories.get(key);
 }
 import { PickerLayout, FindOneSheet, PickFold, RowList, TakenTag, useFieldList } from './pickers.js';
-import { LoadErrorNotice, api, repairOnBlur, assetMode, askConfirm, Bar, SortMenu, LetterBar, useLeaveGuard, ChoiceSelect, CopyButton, Icon, RoleMenu, ErrorNotice, FeedCheckRow, Field, SearchField, useAction, useImage, PageTabs, SubmitButton } from './app.js';
+import { LoadErrorNotice, canSavePeople, api, repairOnBlur, assetMode, askConfirm, Bar, SortMenu, LetterBar, useLeaveGuard, ChoiceSelect, CopyButton, Icon, RoleMenu, ErrorNotice, FeedCheckRow, Field, SearchField, useAction, useImage, PageTabs, SubmitButton } from './app.js';
 import { AddressRow } from './addressrow.js';
 import { CONFIRMS } from './confirms.js';
 import { pageSequence, personTabs } from './pages.js';
@@ -28,7 +28,7 @@ import {
   walletSheetReady, recipientTitle,
 } from './recipients.js';
 import {
-  peopleSections, PEOPLE_EMPTY, PEOPLE_SERVER_NOTE, suggestionRow, personRow, linkItView, memberLinkPatch, displayName, makePersonBody, initials,
+  peopleExportNotice, peopleSections, PEOPLE_EMPTY, PEOPLE_SERVER_NOTE, suggestionRow, personRow, linkItView, memberLinkPatch, displayName, makePersonBody, initials,
   filterPeople, filterPayees, payeesWithNoPerson, peopleOrder, openChanges, whereEntries, changeRow, memberChoices,
   toggledItem, dismissBody, addPersonBody, moreAddLabel, creditRemoveButton,
   closedNodeWarning, checkedIds, toggledRow, reviewLabel, addResultLine, keyValue, keyFromValue, walletGroups, addressOptions, isDefaultAddress, DEFAULT_HINT,
@@ -183,6 +183,15 @@ async function downloadPeople() {
 // the People list (ADR 0153).
 export function PeoplePage({ feeds, go, sort, reversed, onOrder }) {
   const [data, setData] = useState(null);
+  const [exportNotice, setExportNotice] = useState(null);
+  const exportPeople = async () => {
+    setExportNotice(null);
+    if (canSavePeople()) {
+      setExportNotice(peopleExportNotice(await api('/people/export/save', { method: 'POST' })));
+    } else {
+      await downloadPeople();
+    }
+  };
   const loadId = useRef(0);
   const [query, setQuery] = useState('');
   const [making, setMaking] = useState(null);
@@ -234,7 +243,7 @@ export function PeoplePage({ feeds, go, sort, reversed, onOrder }) {
         const result = await api('/people/linked-page-changes');
         setLinkedReview(linkedPageChanges(result.people || []));
       })}>Update from Linked Pages</button>`}
-      <button class="button" type="button" disabled=${busy} onClick=${() => run(downloadPeople)}>Export People</button>
+      <button class="button" type="button" disabled=${busy} onClick=${() => run(exportPeople)}>Export People</button>
       ${people.length > 0 && html`<div class="releases-tools people-order">
         <${SortMenu} sorts=${order.sorts} sort=${order.sort} reversed=${order.reversed} onSort=${(id, reversed) => onOrder({ sort: id, reversed })} />
       </div>`}</div>`,
@@ -289,6 +298,9 @@ export function PeoplePage({ feeds, go, sort, reversed, onOrder }) {
   };
   return html`<div><${Bar}><span class="bar-title">People</span><${DeleteUndoBar} /><//><section class="section">
     <${DeleteUndoLine} />
+    ${exportNotice && html`<div class="notice" role="status"><strong>${exportNotice.text}</strong>
+      <div class="actions"><button class="button" type="button" disabled=${busy}
+        onClick=${() => run(() => api('/show-in-folder', { method: 'POST', body: { path: exportNotice.path } }))}>${exportNotice.action}</button></div></div>`}
     <${ErrorNotice} error=${error} />
     ${data === null && !error && html`<p class="empty" role="status">Loading the people…</p>`}
     ${sections.map((id) => html`<${Fragment} key=${id}>${sectionViews[id]()}<//>`)}

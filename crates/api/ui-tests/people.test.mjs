@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import {
-  changeSetView, peopleSections, PEOPLE_EMPTY, PEOPLE_SERVER_NOTE, suggestionRow, personRow, linkItView, memberLinkPatch, displayName, makePersonStart, makePersonBody, sheetFeeds,
+  peopleExportNotice, changeSetView, peopleSections, PEOPLE_EMPTY, PEOPLE_SERVER_NOTE, suggestionRow, personRow, linkItView, memberLinkPatch, displayName, makePersonStart, makePersonBody, sheetFeeds,
   checkedIds, toggledRow, reviewLabel, operationBody, addResultLine, pendingTabCount,
   lookupAddress, showFindEmpty, feedWords,
   addressMenu, recipientAddressMenu,
@@ -2554,8 +2554,15 @@ test('Link It opens Profile with the same pending link as FindForm and sends no 
     [{ id: 3, connector_id: 1 }], new Map([['3', []]]), 7), [{ kind: 'add', feedId: '3' }]);
   const source = readFileSync(new URL('../ui/peoplepages.js', import.meta.url), 'utf8');
   const list = source.slice(source.indexOf('export function PeoplePage'), source.indexOf('export function PeoplePage') + source.slice(source.indexOf('export function PeoplePage')).indexOf('function Add'));
-  assert.doesNotMatch(list, /\/save/);
+  assert.doesNotMatch(list, /\/people\/(?:\$\{[^}]+\}|[0-9]+)\/save/);
   assert.match(source, /onLink\(memberLinkPatch\(values, page\)\)/);
   assert.match(source, /if \(appliedLink.current === request\) return/);
   assert.match(source, /if \(patch\) update\(patch, 'member'\)/);
+});
+
+test('A saved People export gives a notice and a folder action', () => {
+  assert.deepEqual(peopleExportNotice({ path: '/Downloads/studio-people.json', name: 'studio-people.json' }), {
+    text: 'Studio saved studio-people.json.', action: 'Show in Folder', path: '/Downloads/studio-people.json',
+  });
+  assert.equal(peopleExportNotice({ path: null }), null);
 });

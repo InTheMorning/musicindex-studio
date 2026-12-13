@@ -113,6 +113,14 @@ let csrfToken = null;
 let holdAssets = true;
 // True in the desktop app, which has many collections (ADR 0149 item 5).
 let hasCollections = false;
+// True when the desktop app gives the save sheet (ADR 0305 item 105).
+let hasFileSaver = false;
+
+// True when Export People opens the save sheet. A browser and the server
+// mode download the file (ADR 0305 item 108).
+export function canSavePeople() {
+  return !serverMode && hasFileSaver;
+}
 // `App` sets these two functions. `onUnlockNeeded(reason)` gives a promise
 // that is true after an unlock and false when the user closes the unlock
 // sheet. `reason` is a text for the sheet, or null.
@@ -130,6 +138,7 @@ export function inDesktopApp() {
 function applySession(session) {
   serverMode = session.mode === 'server';
   hasCollections = session.collections === true;
+  hasFileSaver = session.file_saver === true;
   csrfToken = serverMode && session.signed_in !== false ? session.csrf || null : null;
 }
 

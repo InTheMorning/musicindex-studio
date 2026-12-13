@@ -1974,3 +1974,23 @@ Investigation before the decision record:
 - If the sheet "Unlock Studio" offers the recovery key.
 - If a Nostr sign-in that opens the vault needs a second signer step (`nip44.decrypt`). An alternative is that the sign-in sends the vault key in the same step.
 - A test that each sign-up and each sign-in leaves a vault that a method of the account opens.
+
+### Finding 178: the publisher sheet names a third step that it does not have, and the label sheet has no first artist step
+
+Observed on 2026-12-13 by the operator, on the hosted server. The screenshot shows step 2 of the sheet "Your label page".
+
+- **178**. The step line of the publisher sheet shows "Your name", "Where it lives" and "Your first artist". The label sheet shows only "Label name" and "Where it lives". A label also needs a first artist, so a step is missing in the label path.
+
+From the code:
+
+- `PATHS` in `crates/api/ui/welcome.js` gives the publisher path three step names and the label path two.
+- `StartSheet` in `crates/api/ui/app.js` has two steps only: `now` is 0 or 1. **Make the Page** closes the sheet and opens the new page. The third step name of the publisher path thus does not become the current step.
+- [ADR 0260](../adr/0260-the-welcome-page-and-the-first-steps.md) item 4 gives the three names, and item 8 gives the first-step rows of the new page. For the label path, "Add an artist" is a row of the page and not a step of the sheet.
+
+Operator choices in the questionnaire with drawings, 2026-12-13:
+
+1. "Step 3 in the sheet". The label sheet gets the third step "Your first artist". It has the text "Which artist releases music on {label name}?", the field "Artist name" and the hint "Their page goes on the same file host. Add more artists later." The buttons are **Back**, **Skip for Now** and **Make the Pages**. **Make the Pages** makes the label page and the artist page below it, as drafts. The two pages go on the file host of step 2. **Skip for Now** makes only the label page.
+2. "Select menu + name". The publisher sheet gets a third step that works, "Your first artist or label". That step has the text "Who do you publish first?", a select menu with "An artist" and "A label", and a name field. Its buttons are the same as in choice 1.
+3. "Keep two steps". The music sheet keeps two steps. "Add your first album" stays the first row of the new artist page, because the add of an album needs the full page "Add tracks".
+
+The work is queued. The task changes ADR 0260 items 4 and 8. Open: the first-step rows of a label page and a publisher page that the third step made.

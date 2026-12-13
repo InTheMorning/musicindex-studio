@@ -2019,3 +2019,30 @@ Operator choices in the questionnaire with drawings, 2026-12-13:
    The rows have the minimum height for two lines of text and the icon. They are lower than the current rows of the start sheet.
 
 The work is queued. It changes ADR 0337 items 1 to 6, ADR 0122 item 2 and ADR 0260 item 6. A change of ADR 0337 items 1 to 6 needs a decision record. Open: the row height in pixels, and if the two other apps of musicindex ADR 0131 need the same picker.
+
+### Finding 180: two types of file host for an upload by hand, repeated icons, and an optional public address
+
+Observed on 2026-12-13 by the operator, in the desktop app. The screenshot shows the type rows of step 2 of the start sheet.
+
+- **180a**. "Folder on this computer" and "Upload by hand" are two types. For the user, the two mean "I upload the files myself". The only difference is one property of the site: it keeps the folder and file names, or it renames the files.
+- **180b**. "Folder on this computer" and "SFTP server" have the same icon `hard-drive`. "Nostr site (nsite)" and "Upload by hand" have the same icon `upload`.
+- **180c**. The row of the folder says "The public address is optional." Without a public address, a feed has a placeholder GUID and placeholder file addresses (ADR 0122 items 5 to 12). Music apps thus cannot play it, and Studio cannot examine the upload. Thus the text is not correct for a real user.
+
+From the code:
+
+- `HOST_ROWS` in `crates/api/ui/welcome.js` gives the rows, their icons and the text of the folder row. A server has no folder file host, and its first row is the temporary area.
+- [ADR 0293](../adr/0293-a-file-host-for-an-upload-by-hand.md) items 1 to 6 give the `manual` file host: no folder, an address that the person pastes for each file, and a random GUID. [ADR 0336](../adr/0336-a-read-only-feed-keeps-link-changes-in-its-draft.md) item 13 names a row "Folder on this computer, then upload by hand".
+- The suite has the Nostr icon `icons/custom/nostr.svg` in musicindex-assets.
+
+Operator choices in the questionnaire with drawings, 2026-12-13:
+
+1. "One row + one question". The menu has one type "Upload by hand", with the line "For a site with no API". Its form has the text "Studio writes your pages. You upload them to your site." It has the select menu "Does your site keep your folder and file names?":
+   - "Yes, my site keeps them" gives the folder file host. The form has the fields Folder and "Public address of the folder (recommended)".
+   - "No, it renames them" gives the `manual` file host of ADR 0293, for a site such as Bandzoogle.
+   - On a server, the form has no "Yes", because a server has no folder file host.
+2. The public address of the folder is recommended, not optional. The hint is "Without it, music apps cannot find your songs, and Studio cannot check your upload."
+3. The Nostr site uses the Nostr icon of the suite, `icons/custom/nostr.svg`.
+
+Open: the icons of the other types. The recommendation is a different icon of the current set for each type. The icons are `folder` for the folder, `cloud` for S3 and `hard-drive` for SFTP. **Upload by hand** gets `upload`, and the temporary area gets `circle-dashed`.
+
+The work is queued with finding 179. It changes ADR 0293 items 1 and 5, ADR 0122 items 2 and 3, and ADR 0260 item 6. It needs a decision record.

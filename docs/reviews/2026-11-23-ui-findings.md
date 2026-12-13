@@ -1910,3 +1910,19 @@ From the code:
 - Some feeds have the tag already. Mutton, Mead & Music has `yes` ([ADR 0324](../adr/0324-a-music-podcast-feed-and-the-grant-of-its-live-shows.md)).
 
 Operator choice in the questionnaire with drawings, 2026-12-13: "No box; keep, can remove". The Feed settings page has no box **Lock against import**, so Studio adds the tag to no feed. A feed that has the tag keeps it. Its Feed settings page shows "This feed asks other platforms not to import it." with **Remove the Lock**, which removes the element in the draft. Studio does not remove the tag by itself. The work is queued. The task changes ADR 0318 item 21.
+
+### Finding 176: the Sign in screen puts the email form first and wraps four buttons of different widths
+
+Observed on 2026-12-13 by the operator, on the hosted server. The screenshot shows the Sign in card in the dark theme.
+
+- **176**. The email form fills the top half of the card, so the other methods look secondary. In the case of finding 174, the user had only a Nostr account and typed an email first. The four buttons wrap in two rows of different widths, and **Sign In**, the main button, is the smallest. The eye button is outside the passphrase field, so the passphrase field is narrower than the email field. The two links at the end do not tell when to use them.
+
+From the code:
+
+- `SignInPage` in `crates/api/ui/app.js` puts the four buttons in one `.actions` row. The links are `button link` elements in the grid of `.card`.
+- Some values of these rules are not values of `musicindex-assets/tokens/tokens.json`. The card radius is 22, and the tokens give `card` 20. The card gap is 22, the `.actions` gap is 10, the `.field` gap is 6 and the side padding of `.button` is 18. None of these is on the `space` scale. The card shadow is 0 20 60, and the token `floating` is 16 and 48, for a popover, a menu or a sheet only.
+- `.actions`, `.field` and `.button` apply on each page of Studio. A change of their values is thus a change of the full app.
+
+Operator choice in the questionnaire with drawings, 2026-12-13: "Email, then 'or' list". The email form stays at the top, with a full-width **Sign In**. After a line with "or", each other method is one full-width row with an icon: "Signer extension (Alby, nos2x)", "Amber or a bunker" and "Passkey". The eye button is in the passphrase field. The links are "No account? Make an Account" and "Lost your sign-in? Use the Recovery Key". The work is queued.
+
+Open: the token values of `.card`, `.actions`, `.field` and `.button` apply to the full app. Their correction needs a comparison with the two other apps first (musicindex ADR 0131). The sign-up screen gets the same layout, as an inference from the choice.

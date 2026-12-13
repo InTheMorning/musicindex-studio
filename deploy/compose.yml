@@ -19,6 +19,12 @@ services:
       - ${STUDIO_ARGON2_CONCURRENCY:-2}
       - --client-address-header
       - X-Real-IP
+      # The relays of the nostrconnect:// address. relay.nsec.app does not
+      # accept connections since 2026-12-12.
+      - --nip46-relay
+      - wss://nos.lol
+      - --nip46-relay
+      - wss://relay.primal.net
     restart: unless-stopped
     # The service writes only to its volume at /data and to /tmp.
     read_only: true

@@ -18,7 +18,7 @@
 - Changes: [ADR 0254](0254-the-catalog-is-a-tree-and-each-change-uses-music-words.md) items 2, 3, 5, 6, 13, 13a, 16 and 44, the non-goal "A drag of a release row" and the open point on **＋ Add**. The panel gets Overview, the list pages of item 9a and the playlist rows below a curator row (items 9 to 11). The group Releases has one sequence, a drag handle and three moves (items 12 to 17). The menu **＋ Add** is on Overview.
 - Changes: [ADR 0255](0255-publisher-feeds-announcements-and-show-grants.md) item 10. A new link goes first, not last (item 15). The user still changes the sequence on the page.
 - Changes: [ADR 0259](../../adr/0259-studio-checks-each-feed-and-the-left-panel-marks-its-state.md) items 1, 2, 5, 11, 18, 19 and 23. The checks of Releases run when Overview opens, and the row of Overview takes the place of the tile (items 2 and 7).
-- Changes: [ADR 0260](../../adr/0260-the-welcome-page-and-the-first-steps.md) item 1. The Welcome page shows in the place of an empty Overview (item 1).
+- Changes: [ADR 0260](0260-the-welcome-page-and-the-first-steps.md) item 1. The Welcome page shows in the place of an empty Overview (item 1).
 - Changes: [ADR 0261](../../adr/0261-one-add-menu-the-parent-of-a-new-release-and-the-check-after-rc29.md) item 1. The button **＋ Add** is in the head of Overview (item 3).
 - Changes: [ADR 0262](../../adr/0262-a-user-can-export-and-import-an-account.md) item 9. An import into an empty collection is on the Welcome page or on Overview (item 2).
 - Changes: [ADR 0155](../../adr/0155-the-sort-menu-names-both-directions.md) items 1, 3, 4 and 5. Overview and the group Releases of a page have no sort menu, no reversed sequence and no view icons (items 5 and 17). The sort "Feed Order" is not in a menu.

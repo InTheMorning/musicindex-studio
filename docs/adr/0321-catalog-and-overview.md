@@ -8,7 +8,7 @@
 - Changes: [ADR 0019](0019-select-a-feed-from-the-host.md) item 3. A list has a depth of 6 folders and 5000 files (item 116).
 - Changes: [ADR 0207](0207-recipients-change-sets-and-wallets.md) items 10 and 27. The sheet of Use the LNURL Address lists only the feeds that change (item 113). Discard of a change of the Catalog also puts back the kept links (item 92).
 - Changes: [ADR 0259](0259-studio-checks-each-feed-and-the-left-panel-marks-its-state.md) items 1, 2, 5, 11, 18, 19 and 23. The checks of Releases run when Overview opens (item 28).
-- Changes: [ADR 0260](0260-the-welcome-page-and-the-first-steps.md) item 1. When Overview is empty, the Welcome page shows (item 27).
+- Changes: [ADR 0260](../archive/adr/0260-the-welcome-page-and-the-first-steps.md) item 1. When Overview is empty, the Welcome page shows (item 27).
 - Changes: [ADR 0261](0261-one-add-menu-the-parent-of-a-new-release-and-the-check-after-rc29.md) item 1. The button **＋ Add** is in the head of Overview (items 29 and 108).
 - Changes: [ADR 0262](0262-a-user-can-export-and-import-an-account.md) item 9. An import into an empty collection is on the Welcome page or on Overview (item 28).
 - Changes: [ADR 0155](0155-the-sort-menu-names-both-directions.md) items 1, 3, 4 and 5, and [ADR 0153](0153-the-people-list-has-a-sort-and-names-sort-with-numbers.md) items 3 and 7. Overview and the group Releases of a page have no sort menu, no reversed sequence and no view icons (items 35, 72 and 78).

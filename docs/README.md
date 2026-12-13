@@ -181,7 +181,6 @@ This is the index of the project documents. The user guide is in [docs/user-guid
 - [ADR 0251: Review writes the two sides of a changed link](adr/0251-review-writes-the-two-sides-of-a-changed-link.md)
 - [ADR 0318: The shell and the editor pages](adr/0318-the-shell-and-the-editor-pages.md)
 - [ADR 0259: Studio checks each feed and the left panel marks its state](adr/0259-studio-checks-each-feed-and-the-left-panel-marks-its-state.md)
-- [ADR 0260: The Welcome page and the first steps](adr/0260-the-welcome-page-and-the-first-steps.md)
 - [ADR 0261: One Add menu, the parent of a new release, and the check after rc.29](adr/0261-one-add-menu-the-parent-of-a-new-release-and-the-check-after-rc29.md)
 - [ADR 0262: A user can export and import an account](adr/0262-a-user-can-export-and-import-an-account.md)
 - [ADR 0265: A changed feed names Studio as its generator](adr/0265-a-changed-feed-names-studio-as-its-generator.md)
@@ -212,6 +211,8 @@ This is the index of the project documents. The user guide is in [docs/user-guid
 - [ADR 0334: An Inbox row tells who sent the claim, and People rows show their pages](adr/0334-an-inbox-row-tells-who-sent-the-claim-and-people-rows-show-their-pages.md)
 - [ADR 0335: Studio makes a person feed from the page of a person](adr/0335-studio-makes-a-person-feed-from-the-page-of-a-person.md)
 - [ADR 0337: One file host dropdown in the start sheet and arrow keys in each menu](adr/0337-one-file-host-dropdown-in-the-start-sheet-and-arrow-keys-in-each-menu.md)
+- [ADR 0338: The Welcome page and the first steps](adr/0338-the-welcome-page-and-the-first-steps.md)
+- [ADR 0339: One file host picker, Upload it yourself, and the File hosts page](adr/0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md)
 - [ADR 0299: Feed moves and retirement](adr/0299-feed-moves-and-retirement.md)
 - [ADR 0300: The retire rows, the section "Retire and remove" and the file list of a delete](adr/0300-the-retire-rows-the-section-retire-and-remove-and-the-file-list-of-a-delete.md)
 - [ADR 0285: A release that was never written is discarded](adr/0285-a-release-that-was-never-written-is-discarded.md)
@@ -684,6 +685,16 @@ This is the index of the project documents. The user guide is in [docs/user-guid
 - [Studio v1 task 313: A feed grant for the live items of a feed](tasks/studio-v1-task-313-a-feed-grant-for-the-live-items-of-a-feed.md)
 - [Studio v1 task 314: The Studio app icon](tasks/studio-v1-task-314-the-studio-app-icon.md)
 - [Studio v1 task 315: The user guide follows rc.40](tasks/studio-v1-task-315-the-user-guide-follows-rc40.md)
+- [Studio v1 task 316: The inbox and the request to confirm a link](tasks/studio-v1-task-316-the-inbox-and-the-request-to-confirm-a-link.md)
+- [Studio v1 task 317: Inbox groups and people row markers](tasks/studio-v1-task-317-inbox-groups-and-people-row-markers.md)
+- [Studio v1 task 318: A relay that does not answer does not hold a NIP-46 wait](tasks/studio-v1-task-318-a-relay-that-does-not-answer-does-not-hold-a-nip46-wait.md)
+- [Studio v1 task 319: A person feed from the page of a person](tasks/studio-v1-task-319-a-person-feed-from-the-page-of-a-person.md)
+- [Studio v1 task 320: A read keeps the release folder in step](tasks/studio-v1-task-320-a-read-keeps-the-release-folder-in-step.md)
+- [Studio v1 task 321: Export People opens the save sheet](tasks/studio-v1-task-321-export-people-opens-the-save-sheet.md)
+- [Studio v1 task 322: One file host dropdown and arrow keys in each menu](tasks/studio-v1-task-322-one-file-host-dropdown-and-arrow-keys-in-each-menu.md)
+- [Studio v1 task 323: The start sheet and one file host picker](tasks/studio-v1-task-323-the-start-sheet-and-one-file-host-picker.md)
+- [Studio v1 task 324: One upload sheet and Show in Folder](tasks/studio-v1-task-324-one-upload-sheet-and-show-in-folder.md)
+- [Studio v1 task 325: The File hosts page and the folder layout](tasks/studio-v1-task-325-the-file-hosts-page-and-the-folder-layout.md)
 
 ## Reviews
 
@@ -941,6 +952,7 @@ Superseded decisions. Read them for research only. They bind no change.
 - [ADR 0150: Studio shows a change from outside when a page opens](archive/adr/0150-studio-shows-a-change-from-outside-when-a-page-opens.md), superseded by ADR 0259
 - [ADR 0165: The left panel marks the state of each feed](archive/adr/0165-the-left-panel-marks-the-state-of-each-feed.md), superseded by ADR 0259
 - [ADR 0221: The welcome page and the first steps](archive/adr/0221-the-welcome-page-and-the-first-steps.md), superseded by ADR 0260
+- [ADR 0260: The Welcome page and the first steps](archive/adr/0260-the-welcome-page-and-the-first-steps.md), superseded by ADR 0338
 - [ADR 0230: One add menu the parent of a new release and the check after rc29](archive/adr/0230-one-add-menu-the-parent-of-a-new-release-and-the-check-after-rc29.md), superseded by ADR 0261
 - [ADR 0107: A user can export and import an account](archive/adr/0107-a-user-can-export-and-import-an-account.md), superseded by ADR 0262
 - [ADR 0205: Publisher feeds, announcements and show grants](archive/adr/0205-publisher-feeds-announcements-and-show-grants.md), superseded by ADR 0255

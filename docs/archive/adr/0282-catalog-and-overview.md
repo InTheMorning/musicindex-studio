@@ -21,7 +21,7 @@
 - Changes: [ADR 0258](0258-the-shell-and-the-editor-pages.md) items 1 to 4, 13 and 14. Overview replaces Releases in the panel and as the start page (items 27 and 28). The narrow stack starts on Overview, and the button that opens the outline page has the name "‹ Sections" (item 112).
 - Changes: [ADR 0255](0255-publisher-feeds-announcements-and-show-grants.md) item 10. A new link goes first in the channel of the page, not at the end (item 75).
 - Changes: [ADR 0259](../../adr/0259-studio-checks-each-feed-and-the-left-panel-marks-its-state.md) items 1, 2, 5, 11, 18, 19 and 23. The checks of Releases run when Overview opens (item 28).
-- Changes: [ADR 0260](../../adr/0260-the-welcome-page-and-the-first-steps.md) item 1. When Overview is empty, the Welcome page shows (item 27).
+- Changes: [ADR 0260](0260-the-welcome-page-and-the-first-steps.md) item 1. When Overview is empty, the Welcome page shows (item 27).
 - Changes: [ADR 0261](../../adr/0261-one-add-menu-the-parent-of-a-new-release-and-the-check-after-rc29.md) item 1. The button **＋ Add** is in the head of Overview (items 29 and 108).
 - Changes: [ADR 0262](../../adr/0262-a-user-can-export-and-import-an-account.md) item 9. An import into an empty collection is on the Welcome page or on Overview (item 28).
 - Changes: [ADR 0155](../../adr/0155-the-sort-menu-names-both-directions.md) items 1, 3, 4 and 5, and [ADR 0153](../../adr/0153-the-people-list-has-a-sort-and-names-sort-with-numbers.md) items 3 and 7. Overview and the group Releases of a page have no sort menu, no reversed sequence and no view icons (items 35, 72 and 78).

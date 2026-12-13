@@ -1,0 +1,141 @@
+# ADR 0339: One File Host Picker, Upload It Yourself, And The File Hosts Page
+
+- Status: Accepted
+- Date: 2026-12-13
+- Owner: operator
+- Accepted: 2026-12-13 by the operator, through the questionnaires with drawings of UI findings 179 to 183 in [the UI findings](../reviews/2026-11-23-ui-findings.md). The mockup canvas "Welcome and file host mockups" (a private claude.ai artifact, version 19) shows each row.
+- Technical choices: the main session made each choice that the drawings do not give. Items 8, 13, 15, 18, 25, 26 and 29 name them.
+- Bar: crosses modules (the core connectors and the write pipeline, the API routes, the UI pickers and sheets, and the desktop app). It is also difficult to change, because the folder layout of item 22 sets the address of each file on a host.
+- Changes: [ADR 0122](0122-a-new-user-starts-with-a-default-file-host.md) items 2, 3, 4 and 9. Items 5 and 27 of this ADR replace the type rows, and item 28 gives the final public address of the temporary area.
+- Changes: [ADR 0293](0293-a-file-host-for-an-upload-by-hand.md) items 1, 4, 5 and 14 to 18. Items 5 to 9 and 14 to 21 of this ADR replace them.
+- Changes: [ADR 0287](0287-library-and-file-operations.md) items 20, 22 and 55. Items 22 to 26 give the path of a file on a host. Item 7 adds **Choose Folder…** to the form of a new folder file host.
+- Changes: [ADR 0305](0305-shell-and-navigation.md) items 105 and 108. Items 10 to 13 of this ADR give the notice after each save of the desktop app.
+- Uses: [ADR 0337](0337-one-file-host-dropdown-in-the-start-sheet-and-arrow-keys-in-each-menu.md) items 7 and 8 for the menu control and the arrow keys. [ADR 0338](0338-the-welcome-page-and-the-first-steps.md) items 6 to 10 for step 2 of the start sheet. [ADR 0045](0045-phase-9-crates-test-servers-and-host-forms.md) for the forms of S3, SFTP and the Nostr site.
+- Uses: [ADR 0325](0325-feed-types-and-feed-identity.md) for the feed GUID. [ADR 0299](0299-feed-moves-and-retirement.md) for **Move All Releases…** and each move. [ADR 0259](0259-studio-checks-each-feed-and-the-left-panel-marks-its-state.md) for the outside check. [ADR 0204](0204-feed-files-moves-and-the-server.md) item 43 for the storage limit.
+
+## Context
+
+- Studio has six places that select a file host:
+    - Step 2 of the start sheet.
+    - **Add a File Host**.
+    - The form that makes a feed, and the form that adds a feed.
+    - The move sheet of a release, and **Move All Releases…**.
+
+    Each place has its own control, and each control looks different (finding 179).
+- "Folder on this computer" and "Upload by hand" are two types with one meaning for the person: "I upload the files myself". Two pairs of types have the same icon. The folder row calls the public address optional, but a feed with no public address has placeholder addresses that no app can play (finding 180).
+- The desktop app tells the person about a save in a message box with only OK (finding 181).
+- A folder file host gives no check of the upload. The sheet for an upload by hand takes one file at a time (finding 182).
+- The File hosts page has no folder layout, no list of the files of a host and no final address for the temporary area (finding 183).
+
+## Decision
+
+### One Picker
+
+1. Each place that selects a file host uses one shared picker. The picker is a button that opens a menu, built on the menu control of ADR 0337 items 7 and 8. It does not use a native select menu.
+2. Each row of the picker has a gray tile with a line icon, the name, and a second line. For a connected file host, the second line is the type and the address. For a type, the second line is the line of item 5. The rows have the minimum height for two lines of text and the tile.
+3. The rows of each place are:
+    - Step 2 of the start sheet: the groups "Your file hosts" and "Add a new one" (ADR 0338 item 7).
+    - **Add a File Host**: only the types.
+    - The form that makes a feed, the form that adds a feed, the move sheet of a release and **Move All Releases…**: only the connected file hosts.
+4. The icons are one color. No type has a color of its own. Studio uses color for the kinds of item, such as a feed, an artist and a label. The purple Nostr icon stays on the Nostr sign-in.
+
+### The Types
+
+5. The types of file host, in this sequence, are:
+    - "Try it here (temporary)", icon `circle-dashed`, on a server only, and first there. Its line is "Kept for 7 days. Pick a real file host to keep your pages."
+    - "Upload it yourself", icon `upload`. On the desktop, its line is "A local folder on this computer. For Bandzoogle, Squarespace, a hosting file manager or any site with no API". On a server, its line is "For Bandzoogle, Squarespace, a hosting file manager or any site with no API".
+    - "Nostr site (nsite)", with the bolt shape of `icons/custom/nostr.svg` in the line style of item 4.
+    - "S3 or Cloudflare R2", icon `cloud`.
+    - "SFTP server", icon `hard-drive`.
+
+    The type "Folder on this computer" and the type "Upload by hand" are not in the picker. "Upload it yourself" gives the two kinds of item 6.
+
+### The Form Of "Upload It Yourself"
+
+6. The form has the text "Studio writes your pages. You upload them to your site." It has the field Name and the select menu "Does your site keep your folder and file names?" with the values "Yes, my site keeps them" and "No, it renames them".
+7. On the desktop, "Yes" makes a folder file host. The form has the field Folder with **Choose Folder…**, and the field "Public address of the folder (recommended)" with the hint "Without it, music apps cannot find your songs, and Studio cannot check your upload."
+8. On a server, "Yes" makes a `manual` file host that keeps the names, with the field "Public address of the folder (recommended)" and the same hint. Studio writes the files into the folder layout of the host (item 22). The public address of a file is the public address of the folder, then the path of the file.
+
+    A new feed gets the UUIDv5 of its public address. With no public address, the feed gets a placeholder GUID (ADR 0122 items 5 to 8). The feed has its self link, and each link to it has its `feedUrl`.
+
+    Technical choice: the kind stays `manual`, with a mode for the kept names, because a server has no folder file host.
+9. "No" makes a `manual` file host of ADR 0293, for a site such as Bandzoogle. The form has the check box "This site keeps the address when I replace a file" (ADR 0293 item 1). On the desktop, the form also has the field Folder with **Choose Folder…**. Studio saves the files of each upload into that folder, not into the Downloads folder. The field "Public address" is not in the form, because the site gives a new address to each file.
+
+### The Notice After A Save
+
+10. On the desktop, each save of a file shows the notice of the People export (`peopleExportNotice`): "Studio saved {name}." with **Show in Folder**. The system message box with only OK goes away.
+11. The page shows the notice. A save that the page starts, such as **Save {n} Files**, gets the path in the answer of the save route. A download that the page does not start gets the path from the app: the download handler of the app sends a DOM event with the path to the page.
+12. **Show in Folder** uses the route `POST /api/v1/show-in-folder` of ADR 0305 item 105. The route accepts each path that the save route or the download handler wrote.
+13. A browser and the server mode download each file. The browser shows its own list of downloads. Technical choice: the notice code moves from `people.js` to one shared module, and People uses that module.
+
+### One Upload Sheet
+
+14. One sheet, "Upload it yourself · {host}", does each upload of the type. The write button of Review is **Upload It Yourself…** in the place of **Upload by Hand…**. A folder file host uses the same sheet after the write.
+15. For a site that keeps the names, the sheet has:
+    - On the desktop: **Show in Folder** and the step "Upload the folder to your site."
+    - On a server: **Download as .zip** and the step "Unzip it and upload the folder to your site." The .zip file has each new file of the upload in the folder layout of the host.
+    - **Check**. It reads each changed file at its public address and compares the SHA-256 with the written file. The result line is, for example, "7 of 7 match". A file that does not match has the line "Not at its address yet".
+
+    Technical choice: on a server, a full match records the write, as ADR 0293 item 20 does for the feed. Before the match, the write is not recorded.
+16. With no public address, the sheet has no **Check**. It has the text "Add the public address of the folder to check your upload." with **Edit**.
+17. For a site that renames the files, step 1 has **Save {n} Files**, which saves each new file of the draft at the same time, and **Show in Folder**. On a server, step 1 has **Download as .zip**. The step has one text box for all the addresses. Studio reads each address and finds its file by the SHA-256, so the sequence of the addresses is not important.
+18. An address that matches no file of the release gets the line "This address matches no file of this release" with **Paste Again**. A file at an address that has different bytes from the library file gets **Use It Anyway**, as in ADR 0293 item 17. Technical choice: the person selects the library file for **Use It Anyway** in a select menu of the files that have no address yet.
+19. Step 2 is the feed, with **Review the Feed**, as in ADR 0293 items 18 to 22. ADR 0293 items 19 to 36 do not change.
+20. The core keeps the session as ADR 0293 item 24 says.
+21. The .zip file is a stream. Studio writes it to the response and does not keep it, so it does not count against the storage limit of ADR 0204 item 43. Each file in it uses the method STORE, because audio files and pictures do not compress.
+
+### The Folder Layout
+
+22. Each file host has the select menu "Folder layout". The values, in this sequence, are:
+    - "One folder for each release", `release/`. This is the value at the start. It is the current rule of ADR 0032 item 4.
+    - "A folder for each artist", `artist/release/`.
+    - "Label, artist and release folders", `label/artist/release/`. A release with no label has no label folder.
+    - "All files in one folder".
+
+    Each value shows its path pattern. The start sheet does not show the select (ADR 0338 item 9).
+23. Each part of a path is the stem of the feed file of that level: the release feed, the artist page and the label page. A publisher page has no folder level. Its feed file is at the root of the host.
+24. The feed file of a release is next to its release folder, as ADR 0032 item 4 says. In "All files in one folder", each file is at the root. A file with the name of a different file gets the hash name of ADR 0287 item 32.
+25. Below the select, an example shows the paths of one release of the collection in the selected layout. Technical choice: the example uses the first release of the host, or an invented release when the host has none.
+26. One file host has one layout. A file is public when its file host has a public address, or the person pasted its address, and a write or a check of Studio put or found the file at that address. A file host with a public file locks the select. The note below the select is "Files on this host are public. To use a different layout, add a new file host and use Move All Releases…". With no public file, a change of the layout moves each file of the host into the new layout. The move copies each file and then deletes the old file. It stops at the first failure, and a new run continues from that file. Technical choice: a `manual` file host that renames the files can change its layout at all times, because its layout changes only the local folder or the .zip file.
+
+### The File Hosts Page
+
+27. Each host card has one primary button for its condition: **Check the Upload** for a file host of "Upload it yourself" that keeps the names, **Check the Connection** for a file host with an API, **Upload It Yourself…** for a file host with an open upload session, and **Move All Releases…** for the temporary area.
+28. The temporary area gets **Edit**, with the field "Final public address". The text below the field is "A feed works only at the address in it. Give the address where your files will be at the end." With the address, the feeds of the temporary area get their real GUID and the addresses of their files, through ADR 0122 item 8. With no address, the feeds keep their placeholders. The temporary area does not use the address of the server.
+29. The ⋯ menu of each card has, in this sequence: **Edit**, **Show All Files…**, **Show in Folder** on the desktop or **Download as .zip** on a server, **Find Other Feeds**, **Move All Releases…**, a separator, and **Remove**. A menu item that does not apply to the file host is not in the menu. Technical choice: **Find Other Feeds** is not in the menu of a file host that renames the files, because Studio cannot read its folder.
+30. **Show All Files…** opens a sheet with each file of the host, in groups by folder. The columns are File, Size, "Used by" and "On the site". "On the site" gives the result of the last check, or "Not checked". A select menu shows all files, "Not in a feed" or "Different on the site". The new route `GET /connectors/{id}/files` gives the list.
+
+## Consequences
+
+- Each place shows a file host in the same way.
+- A person who uploads by hand selects one type and answers one question.
+- A folder file host gets a check of the upload.
+- The operator choice of finding 168, "for new releases only", goes away. Item 26 gives the change of a layout.
+- The core gets a .zip writer. No crate of the workspace writes a .zip file at this time.
+
+## Non-goals
+
+- A change of the layout of a file host with a public file. **Move All Releases…** to a new file host does that.
+- An HTTP redirect from an old address.
+- A color for each type of file host.
+
+## How This Decision Is Checked
+
+Mechanical:
+
+- `crates/api/ui-tests/` examines the rows of the picker for each place (items 2 and 3), the sequence and the icons of the types for each shell (item 5), and the fields of the form of "Upload it yourself" for each value and each shell (items 6 to 9).
+- A UI test examines the model of the upload sheet for the two kinds and the two shells (items 15 to 18), and the model of the host card: the primary button and the menu items of each condition (items 27 and 29).
+- Core tests examine the paths of each layout (items 22 to 24), the lock of item 26, the move with a failure and a new run, the match of the addresses by SHA-256 (item 17), and the .zip stream (item 21).
+- An API test examines `GET /connectors/{id}/files` (item 30).
+- `bash tools/gate.sh` passes.
+
+Visual (main session, with `tools/drive-ui.mjs`): each picker closed and open. The form of "Upload it yourself" for each value. The upload sheet of each kind. The File hosts page with the ⋯ menu open, the layout select locked and not locked, and **Show All Files…**. Both themes, 1280 px and 390 px.
+
+Human (operator): on the desktop app, a save shows **Show in Folder** (item 10). On the server, **Download as .zip** gives a file that unzips into the folder layout, and **Check** finds the uploaded files on a real site (item 15).
+
+## Open Points
+
+- The row height of the picker in pixels (item 2).
+- The name of the write button of Review (item 14). **Upload It Yourself…** is the recommendation of finding 180.
+- The need of the same picker in the other two apps. The picker uses the icon tile of the Welcome rows, so it adds no new marker.
+- A column of site addresses in **Show All Files…**.

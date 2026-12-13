@@ -1810,6 +1810,8 @@ Assessment of a change of the full tree on a host:
 
 Operator choice, 2026-12-13: first, a select menu "Folder layout" for each file host, with "By artist" (the current layout) as the start value. It applies only to new releases. A change of the full tree of published releases is for later, and only for a real need, such as a change to a new file host. It then adds the plan, the one Review and the continue step to the existing move. Mockups come before the decision record.
 
+Decided on 2026-12-13 in [ADR 0339](../adr/0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) items 22 to 26, after finding 183. Finding 183 replaces the choice "for new releases only": a change of the layout moves each file of a host with no public file. "One folder for each release" is the value at the start, because it is the current layout on a host. The words "By artist (the current layout)" above were not correct. [task 325](../tasks/studio-v1-task-325-the-file-hosts-page-and-the-folder-layout.md) builds it.
+
 ### Finding 169: the form of a folder file host has no folder picker
 
 Raised on 2026-12-13 by the operator, in the desktop app, on the form "Connect your first file host". This is an improvement, not a defect.
@@ -1822,6 +1824,8 @@ From the code:
 - ADR 0287 item 55 says that only those two sheets open the dialog. The folder form of a file host thus needs a decision that changes item 55.
 
 Operator choice, 2026-12-13: add **Choose Folder…** to the Folder field of the form of a new folder file host, in the desktop app only. The server keeps the text field. The work is queued: first a decision record that changes ADR 0287 item 55, then a task. The task also examines the other forms that ask for a path on this computer. **Edit** of a folder file host stays as it is, because a new folder there is a move (finding 167). No mockup, because the control exists on two sheets.
+
+Decided on 2026-12-13 in [ADR 0339](../adr/0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) item 7: the form of a new folder file host, in "Upload it yourself", has **Choose Folder…**. [task 323](../tasks/studio-v1-task-323-the-start-sheet-and-one-file-host-picker.md) builds it. The other forms that ask for a path on this computer are not examined yet.
 
 ### Finding 170: "Changed outside Studio" names a cause that Studio does not know
 
@@ -1985,7 +1989,7 @@ From the code:
 
 - `PATHS` in `crates/api/ui/welcome.js` gives the publisher path three step names and the label path two.
 - `StartSheet` in `crates/api/ui/app.js` has two steps only: `now` is 0 or 1. **Make the Page** closes the sheet and opens the new page. The third step name of the publisher path thus does not become the current step.
-- [ADR 0260](../adr/0260-the-welcome-page-and-the-first-steps.md) item 4 gives the three names, and item 8 gives the first-step rows of the new page. For the label path, "Add an artist" is a row of the page and not a step of the sheet.
+- [ADR 0260](../archive/adr/0260-the-welcome-page-and-the-first-steps.md) item 4 gives the three names, and item 8 gives the first-step rows of the new page. For the label path, "Add an artist" is a row of the page and not a step of the sheet.
 
 Operator choices in the questionnaire with drawings, 2026-12-13:
 
@@ -1994,6 +1998,8 @@ Operator choices in the questionnaire with drawings, 2026-12-13:
 3. "Keep two steps". The music sheet keeps two steps. "Add your first album" stays the first row of the new artist page, because the add of an album needs the full page "Add tracks".
 
 The work is queued. The task changes ADR 0260 items 4 and 8. Open: the first-step rows of a label page and a publisher page that the third step made.
+
+Decided on 2026-12-13 in [ADR 0338](../adr/0338-the-welcome-page-and-the-first-steps.md), which supersedes ADR 0260. [task 323](../tasks/studio-v1-task-323-the-start-sheet-and-one-file-host-picker.md) builds it.
 
 ### Finding 179: step 2 of the start sheet is very long, and the other file host pickers show only a name
 
@@ -2019,6 +2025,8 @@ Operator choices in the questionnaire with drawings, 2026-12-13:
    The rows have the minimum height for two lines of text and the icon. They are lower than the current rows of the start sheet.
 
 The work is queued. It changes ADR 0337 items 1 to 6, ADR 0122 item 2 and ADR 0260 item 6. A change of ADR 0337 items 1 to 6 needs a decision record. Open: the row height in pixels, and if the two other apps of musicindex ADR 0131 need the same picker.
+
+Decided on 2026-12-13 in [ADR 0338](../adr/0338-the-welcome-page-and-the-first-steps.md) items 6 to 10 and [ADR 0339](../adr/0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) items 1 to 4. [task 323](../tasks/studio-v1-task-323-the-start-sheet-and-one-file-host-picker.md) builds it.
 
 ### Finding 180: two types of file host for an upload by hand, repeated icons, and an optional public address
 
@@ -2058,6 +2066,8 @@ The name replaces "Upload by hand" in each text of the type: the row, the sheet 
 
 Open: on the desktop, the path for a site that renames the files puts its files in the Downloads folder. The desktop line names a local folder, so that path can put its files in a folder that the person selects. The decision record gives this.
 
+Decided on 2026-12-13 in [ADR 0339](../adr/0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) items 5 to 9. On the desktop, "No, it renames them" has a Folder field, and the files of each upload go into that folder. [task 323](../tasks/studio-v1-task-323-the-start-sheet-and-one-file-host-picker.md) builds it.
+
 ### Finding 181: after a save, the desktop shows a message with only OK
 
 Observed on 2026-12-13 by the operator, in the desktop app. The operator pushed **Save File** in the sheet "Upload by hand · bandzoogle". A system message box said "Studio saved asdf.xml in your Downloads folder." It had only the button OK.
@@ -2073,6 +2083,8 @@ From the code:
 Recommendation: after a download, the desktop shows the notice of the People export, with **Show in Folder**. This notice replaces the message box. The browser keeps its own download list.
 
 Make no change until the operator asks.
+
+Decided on 2026-12-13 in [ADR 0339](../adr/0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) items 10 to 13. [task 324](../tasks/studio-v1-task-324-one-upload-sheet-and-show-in-folder.md) builds it.
 
 ### Finding 182: the folder flow has no check of the upload, and the flow for an upload by hand takes one file at a time
 
@@ -2098,6 +2110,8 @@ Operator choice in a second questionnaire with drawings, 2026-12-13: "One .zip d
 
 From the code: no crate of Studio writes a .zip file at this time. ADR 0204 item 43 gives a storage limit for each user, and the decision record must say if a .zip file counts against it. A .zip file of many songs can be large.
 
+Decided on 2026-12-13 in [ADR 0339](../adr/0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) items 14 to 21. The .zip file is a stream, and Studio does not keep it, so it does not count against the storage limit of ADR 0204 item 43. [task 324](../tasks/studio-v1-task-324-one-upload-sheet-and-show-in-folder.md) builds it.
+
 ### Finding 183: the File hosts page has no mockup for the changes of findings 179 to 182
 
 Observed on 2026-12-13 by the operator, after the mockups of findings 179 to 182. The mockups showed only the start sheet, the upload sheets and the move picker. The File hosts page (`Hosts` and `HostCard` in `crates/api/ui/app.js`) also changes. The mockup canvas has a row for the page after this finding.
@@ -2118,3 +2132,5 @@ Recommendations that the operator did not select:
 - **Find Other Feeds** is not on a host for a site that renames the files. Such a host has no folder that Studio can read, and a public address does not show the files.
 
 The work is queued with findings 178 to 182. It needs a decision record, because each type of file host gets the folder layout.
+
+Decided on 2026-12-13 in [ADR 0339](../adr/0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) items 22 to 30. The temporary area has no address of the server, so a feed with no final public address keeps its placeholders. [task 325](../tasks/studio-v1-task-325-the-file-hosts-page-and-the-folder-layout.md) builds it.

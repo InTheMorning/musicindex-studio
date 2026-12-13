@@ -14,7 +14,7 @@
 - Uses: [ADR 0277](0277-shell-and-navigation.md) items 40 to 44 (the outline head), [ADR 0070](../../adr/0070-a-cover-opens-the-artwork-sheet.md) (the Artwork sheet), [ADR 0277](0277-shell-and-navigation.md) items 16 and 61 to 70 (Settings and the tiers), [ADR 0072](../../adr/0072-add-a-feed-opens-from-releases.md) (Add a feed).
 - Uses: [ADR 0212](../../adr/0212-the-add-pages.md) (Add tracks), [ADR 0074](../../adr/0074-nostr-keys-for-artists-labels-and-contributors.md) (the Nostr keys), [ADR 0076](../../adr/0076-an-op3-switch-on-feed-settings.md) (OP3), [ADR 0080](../../adr/0080-the-season-of-a-track-is-an-experimental-disc-setting.md) (the disc).
 - Uses: [ADR 0085](0085-each-artist-and-label-is-a-destination.md) (the earlier publisher destinations), [ADR 0295](0295-catalog-and-overview.md) (the Catalog and Other feeds), [ADR 0277](0277-shell-and-navigation.md) items 22 to 32 (File hosts and the icons).
-- Uses: [ADR 0112](../../adr/0112-a-credit-role-comes-from-a-list.md) (the credit roles), [ADR 0260](../../adr/0260-the-welcome-page-and-the-first-steps.md) (the Welcome page), [ADR 0130](../../adr/0130-the-facts-of-an-audio-file-stay-locked.md) (the audio facts), [ADR 0277](0277-shell-and-navigation.md) items 46 to 52 (the tabs).
+- Uses: [ADR 0112](../../adr/0112-a-credit-role-comes-from-a-list.md) (the credit roles), [ADR 0260](0260-the-welcome-page-and-the-first-steps.md) (the Welcome page), [ADR 0130](../../adr/0130-the-facts-of-an-audio-file-stay-locked.md) (the audio facts), [ADR 0277](0277-shell-and-navigation.md) items 46 to 52 (the tabs).
 - Uses: [ADR 0155](../../adr/0155-the-sort-menu-names-both-directions.md) (the sort directions), [ADR 0278](0278-people.md) (People).
 
 ## Context
@@ -40,7 +40,7 @@
    - The sorts are "Newest", the default, and "A to Z" with a letter bar. "Newest" gives the feed that joined the collection last first. The menu also names the reversed direction of each sort: "Oldest" and "Z to A" ([ADR 0155](../../adr/0155-the-sort-menu-names-both-directions.md) item 1).
    - The views are rows, the default, and tiles.
    - A sort, a direction or a view that is not the default is in the query of the address, as `sort=az`, `reversed=1` and `view=tiles` (ADR 0155 item 4).
-4. Releases is the start page. A user with no feed in the collection sees the page "Welcome to Studio" in the place of the empty Releases page ([ADR 0260](../../adr/0260-the-welcome-page-and-the-first-steps.md) item 1).
+4. Releases is the start page. A user with no feed in the collection sees the page "Welcome to Studio" in the place of the empty Releases page ([ADR 0260](0260-the-welcome-page-and-the-first-steps.md) item 1).
 5. No page is a placeholder. The text "Select a feed" does not show.
 
 ### The Outline Of An Open Feed

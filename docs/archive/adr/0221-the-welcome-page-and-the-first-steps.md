@@ -1,4 +1,4 @@
-> Archived: superseded by [ADR 0260](../../adr/0260-the-welcome-page-and-the-first-steps.md) on 2026-11-25. The new ADR restates each live rule and gives its Item Map.
+> Archived: superseded by [ADR 0260](0260-the-welcome-page-and-the-first-steps.md) on 2026-11-25. The new ADR restates each live rule and gives its Item Map.
 
 # ADR 0221: The Welcome Page And The First Steps
 

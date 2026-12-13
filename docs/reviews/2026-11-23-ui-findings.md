@@ -1729,3 +1729,21 @@ A connected release has three ways to an artist page. They are the Role field on
 Recommendation: option A kept ADR 0327 item 5 and added a hint with **Connect the File Host of This File** below the selects. Option B lets a read-only draft keep link changes.
 
 Decision for 164: on 2026-12-12 the operator selected option B, through the orchestrator session. A read-only release and a read-only page keep link changes in their drafts, as they keep the other edits. Review asks for the file host before the upload (ADR 0299 item 19). A missing connector does not disable these controls: the Artist, Label and Publisher selects, **New Artist Page…**, **Find an Artist Page** and the Role field of a read-only page. A new ADR changes ADR 0327 item 5 and the core link check. Mockups of the Review step come before the code.
+
+### Finding 165: step 2 of the sheet "Your artist page" has two file host choosers
+
+Observed on 2026-12-12 by the operator, in the desktop app. The [screenshot](assets/2026-12-12-finding-165-two-host-choosers.png) shows step 2, "Where it lives".
+
+- **165**. The select "File host" shows the connected file host "1234". Below it, the five rows of the file host types show: "Folder on this computer", "Nostr site (nsite)", "S3 or Cloudflare R2", "SFTP server" and "Upload by hand". The fields Name and Folder of a new file host also show. The sheet has two choosers for one choice. When the user selects a connected file host, the sheet must not show the types of a new file host.
+
+Cause, from the code:
+
+- The sheet is `StartSheet` in `app.js`. It is the sheet of the three Welcome paths (ADR 0260 items 4 to 7, ADR 0240 item 3). Its model is `hostStepModel` in `welcome.js`.
+- [ADR 0122](../adr/0122-a-new-user-starts-with-a-default-file-host.md) item 4 asks for this layout: "With a connected file host, the step also shows a select menu of the connected file hosts." The rows of the types always show. Thus the layout is not a defect of an existing ADR. A change needs a new decision that changes ADR 0122 item 4.
+- With a connected file host, the select is selected at the start, and no form shows. A click on a type row selects that row and opens its form, but the select continues to show "1234". The screenshot thus has two selected choices. It is an inference that the operator clicked the row "Folder on this computer", because the code opens that form only after a click.
+- No other sheet has the pair. The add forms of a feed (`app.js`, `make-host` and `feed-host`) have a select of the connected file hosts only. The page File hosts has the form of a new file host only. The file picker (`editor.js`) has a select of the connected file hosts only. Review has **Connect the File Host of This File** and the select "Move to a file host", but no type rows.
+
+Options, as mockups in `.studio-dev/mockup-f165/` (not in Git):
+
+- Option 1: one list. The connected file hosts come first as rows, each with its name, the icon of its type and its address. The last row is **Connect a New File Host**. A click on a connected row selects it, and the sheet shows nothing more. A click on the last row opens the five types, and then the fields of the selected type.
+- Option 2: the select stays. Its last option is **New File Host…**. The type rows and the fields show only when that option is selected.

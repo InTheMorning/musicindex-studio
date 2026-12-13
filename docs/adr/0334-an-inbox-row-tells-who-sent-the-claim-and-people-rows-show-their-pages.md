@@ -9,6 +9,7 @@
 - Changes: [ADR 0330](0330-an-inbox-lists-the-links-that-wait-for-your-side.md) item 8 (the sections of the page and the place of **Accept All N…**). [ADR 0332](0332-people.md) item 37 (the row of the section "People").
 - Uses: [ADR 0333](0333-studio-shows-the-four-link-states-of-musicindex-adr-0143.md) item 7 for the summary line "{Role} · claim". [ADR 0330](0330-an-inbox-lists-the-links-that-wait-for-your-side.md) items 3, 10 and 13 for the proof read, **Decline** and the blocked row. [ADR 0332](0332-people.md) items 19, 20 and 70 for no link without the user and no calculation in the UI. [ADR 0132](0132-a-person-can-be-part-of-many-artists-and-labels.md) and ADR 0332 item 44 ("Linked artist and label pages") for the link of a person to a page. [ADR 0028](0028-summary-lines-and-one-open-entry.md) for a fold.
 - Bar: crosses modules (the core Inbox, the core People list and two pages of the UI). Without this record, an agent can put **Accept All** above a claim from a stranger. An agent can also calculate the relation of a feed in the UI.
+- Changed by: [ADR 0335](0335-studio-makes-a-person-feed-from-the-page-of-a-person.md) (Proposed), on 2026-12-12. Item 11: "No person feed" shows only for a person with no person feed and no linked page (operator choice of 2026-12-12). Item 13: the person feed markers show when ADR 0335 is built. Item 14: the hint gets a third sentence.
 
 ## Context
 

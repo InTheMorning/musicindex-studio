@@ -1695,4 +1695,6 @@ Recommendation:
 - **162**: an improvement that needs mockups. Each row shows a marker for an artist or label page and for a person feed. A row with no page shows how to make one.
 
 Decision for 162: on 2026-12-12 the operator selected the markers of the mockups, with an outline marker for each missing page or person feed. [ADR 0334](../adr/0334-an-inbox-row-tells-who-sent-the-claim-and-people-rows-show-their-pages.md) (Proposed) items 11 to 15 give them. The person feed markers wait for finding 161.
+
+Decision for 161: on 2026-12-12 the operator decided, through the orchestrator session, that the suite uses person feeds now in the format of musicindex ADR 0144. A person feed can be for the user or for a person who asked the user, with a confirmation box. "No person feed" shows only for a person with no page. [ADR 0335](../adr/0335-studio-makes-a-person-feed-from-the-page-of-a-person.md) (Proposed) gives the person feed, and it changes ADR 0334 items 11, 13 and 14.
 - **163**: a defect. **Export People** opens the system save sheet. The sheet starts with the name and the Downloads folder. After the save, the page shows a short notice with **Show in Folder**, and no message box stops the work. ADR 0305 item 108 then needs a change for an export that the user starts.

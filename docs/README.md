@@ -210,6 +210,7 @@ This is the index of the project documents. The user guide is in [docs/user-guid
 - [ADR 0332: People](adr/0332-people.md)
 - [ADR 0333: Studio shows the four link states of musicindex ADR 0143](adr/0333-studio-shows-the-four-link-states-of-musicindex-adr-0143.md)
 - [ADR 0334: An Inbox row tells who sent the claim, and People rows show their pages](adr/0334-an-inbox-row-tells-who-sent-the-claim-and-people-rows-show-their-pages.md) (Proposed)
+- [ADR 0335: Studio makes a person feed from the page of a person](adr/0335-studio-makes-a-person-feed-from-the-page-of-a-person.md) (Proposed)
 - [ADR 0299: Feed moves and retirement](adr/0299-feed-moves-and-retirement.md)
 - [ADR 0300: The retire rows, the section "Retire and remove" and the file list of a delete](adr/0300-the-retire-rows-the-section-retire-and-remove-and-the-file-list-of-a-delete.md)
 - [ADR 0285: A release that was never written is discarded](adr/0285-a-release-that-was-never-written-is-discarded.md)

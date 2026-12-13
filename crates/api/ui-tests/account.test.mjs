@@ -8,6 +8,7 @@ import {
   toBase64Url, fromBase64Url, creationOptions, requestOptions, registrationPayload,
   assertionPayload, prfOutputOf, passkeyBrowserCode, defaultPasskeyName,
   nip46State, nip46ErrorText, isBunkerAddress, qrSource, UNLOCK_AGAIN_TEXT, needsRecentUnlock,
+  signerFailText,
 } from '../ui/account.js';
 import { readFileSync } from 'node:fs';
 
@@ -379,4 +380,13 @@ test('the desktop unlock sheet offers the passphrase', () => {
   const text = readFileSync(new URL('../ui/app.js', import.meta.url), 'utf8');
   assert.match(text, /view === 'local'\) && html`<\$\{UnlockSheet\}/,
     'ADR 0106 item 7: App must show the unlock sheet in the desktop shell.');
+});
+
+test('signerFailText adds the error of the signer extension', () => {
+  const text = 'The signer did not sign the sign-in request.';
+  assert.equal(signerFailText(text, new Error('User rejected')), `${text} The signer said: User rejected`);
+  assert.equal(signerFailText(text, 'Prompt was closed'), `${text} The signer said: Prompt was closed`);
+  assert.equal(signerFailText(text, undefined), text);
+  assert.equal(signerFailText(text, new Error('  ')), text);
+  assert.equal(signerFailText(text, new Error('x'.repeat(300))).length, text.length + ' The signer said: '.length + 200);
 });

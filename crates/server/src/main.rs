@@ -9,7 +9,7 @@
 //!   options `--listen ADDR` (default `127.0.0.1:8080`), `--signup
 //!   open|invite` (default `invite`), `--client-address-header NAME`,
 //!   `--musicindex URL`, `--podcastindex-hub URL` and `--nip46-relay URL`
-//!   (more than one time, default `wss://relay.nsec.app`) are optional.
+//!   (more than one time, default `wss://nos.lol` and `wss://relay.primal.net`) are optional.
 //!   Limit options: `--session-idle-days` (default 7), `--session-max-days`
 //!   (default 30), `--vault-idle-minutes` (default 10), `--vault-idle-max-minutes`
 //!   (default 60), `--storage-limit-gib`

@@ -22,6 +22,7 @@ import {
   toBase64Url, creationOptions, requestOptions, registrationPayload, assertionPayload,
   prfOutputOf, passkeyBrowserCode, defaultPasskeyName,
   nip46State, nip46ErrorText, isBunkerAddress, qrSource, UNLOCK_AGAIN_TEXT, needsRecentUnlock,
+  signerFailText,
 } from './account.js';
 import { addMenuEntries, addSearchRows, addPageSearchGroups, foundReleaseStep, addRowIsArtist, addSheetRows, addResultMark, addFoundValues, foundPageValues, foundPages, foundIndexPage, findLabel, MAKE_TYPES, RELEASE_KINDS, makeFields, makeTitle, feedFileStart, freeFeedFile, parentCard, shouldAddTracksAfterNewRelease, makeTypeVisible, folderMatchReport, deepFolderReport, startSelection as startFeedSelection, toggleSelection, copyValueLabel, sourceHostValueIds, sourceHostLine, sourceHostTitle, copyLine, bringFilesLabel, missingRecipientLine } from './addfeeds.js';
 import { WELCOME, HOST_STEP, showWelcome, welcomeSteps, pathTexts, hostStepModel, hostTypeOptions, welcomeBody, releaseAdd, releaseArtistChoices, libraryResult } from './welcome.js';
@@ -5435,8 +5436,8 @@ async function signerAuth({ invite, recoveryKey }) {
   let event;
   try {
     event = await signer.signEvent(signInEvent(location.origin, challenge, Math.floor(Date.now() / 1000)));
-  } catch (_) {
-    throw new ApiError(0, 'signer', 'The signer did not sign the sign-in request.');
+  } catch (error) {
+    throw new ApiError(0, 'signer', signerFailText('The signer did not sign the sign-in request.', error));
   }
   const result = await authCall('/nostr', { body: { event, invite: invite || null, recovery_key: recoveryKey } });
   if (result.new_account) {
@@ -5448,7 +5449,7 @@ async function signerAuth({ invite, recoveryKey }) {
       await api('/vault/nostr-wrapper', { method: 'POST', body: { pubkey, ciphertext } });
     } catch (error) {
       if (error instanceof ApiError) throw error;
-      throw new ApiError(0, 'signer', 'The signer did not encrypt the vault key.');
+      throw new ApiError(0, 'signer', signerFailText('The signer did not encrypt the vault key.', error));
     }
   }
   csrfToken = result.csrf;
@@ -5747,7 +5748,7 @@ function AddMethodPage() {
       await api('/vault/nostr-wrapper', { method: 'POST', body: { pubkey, ciphertext } });
     } catch (e) {
       if (e instanceof ApiError) throw e;
-      throw new ApiError(0, 'signer', 'The signer did not encrypt the vault key.');
+      throw new ApiError(0, 'signer', signerFailText('The signer did not encrypt the vault key.', e));
     }
     await reload();
   });
@@ -5884,8 +5885,8 @@ function UnlockSheet({ session, reason, onDone }) {
     let key;
     try {
       key = await window.nostr.nip44.decrypt(wrapper.pubkey, wrapper.ciphertext);
-    } catch (_) {
-      throw new ApiError(0, 'signer', 'The signer did not decrypt the vault key.');
+    } catch (error) {
+      throw new ApiError(0, 'signer', signerFailText('The signer did not decrypt the vault key.', error));
     }
     await api('/vault/unlock-key', { method: 'POST', body: { key } });
     finish(true);
@@ -6868,7 +6869,7 @@ function ImportFlow({ signup, onDone, onBack }) {
       key = await signer.nip44.decrypt(pubkey, wrapper.ciphertext);
     } catch (e) {
       if (e instanceof ApiError) throw e;
-      throw new ApiError(0, 'signer', 'The signer did not decrypt the vault key.');
+      throw new ApiError(0, 'signer', signerFailText('The signer did not decrypt the vault key.', e));
     }
     await finish(server ? { key, pubkey } : { key });
   });

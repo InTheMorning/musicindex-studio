@@ -60,7 +60,7 @@ fn app_with_rules(
         // Port 9 answers nothing, so no test reaches a real host.
         musicindex: Some("http://127.0.0.1:9".to_owned()),
         hub: Some("http://127.0.0.1:9/pubnotify".to_owned()),
-        nip46_relays: vec!["wss://relay.nsec.app".to_owned()],
+        nip46_relays: vec!["wss://nos.lol".to_owned()],
         nip46_timeout: std::time::Duration::from_secs(60),
     };
     tweak(&mut options);

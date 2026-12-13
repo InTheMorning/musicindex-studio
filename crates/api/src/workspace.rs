@@ -919,8 +919,9 @@ fn clock_now() -> i64 {
     i64::try_from(crate::announcer::now()).unwrap_or(i64::MAX)
 }
 
-/// The default relay for a `nostrconnect://` address.
-pub(crate) const DEFAULT_NIP46_RELAY: &str = "wss://relay.nsec.app";
+/// The default relays for a `nostrconnect://` address. relay.nsec.app is
+/// not in the list: it accepts no connections since 2026-12-12.
+pub const DEFAULT_NIP46_RELAYS: [&str; 2] = ["wss://nos.lol", "wss://relay.primal.net"];
 
 /// What the workspace has for a NIP-46 signer.
 #[derive(Debug, Default)]
@@ -1047,7 +1048,7 @@ impl Workspace {
             clock: Clock::new(Instant::now),
             unlocked_at: None,
             signer: SignerSlot::None,
-            nip46_relays: vec![DEFAULT_NIP46_RELAY.to_owned()],
+            nip46_relays: DEFAULT_NIP46_RELAYS.map(str::to_owned).to_vec(),
             signer_generation: 0,
             work: crate::work::Work::new(),
             remote_records_wait: AtomicBool::new(false),

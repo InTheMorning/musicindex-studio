@@ -138,7 +138,7 @@ Add these lines to the server block of `studio.musicindex.org`. A player plays a
 | `--argon2-concurrency N` | `2` | The number of Argon2id derivations at the same time. |
 | `--musicindex URL` | the musicindex.org API | A different musicindex API. |
 | `--podcastindex-hub URL` | the Podcast Index hub | A different hub for the announcements. |
-| `--nip46-relay URL` | `wss://relay.nsec.app` | A relay of the `nostrconnect://` address. Give the option more than one time for more relays. |
+| `--nip46-relay URL` | `wss://nos.lol` and `wss://relay.primal.net` | A relay of the `nostrconnect://` address. Give the option more than one time for more relays. |
 
 `studio-server invite --data-dir PATH` prints one new invite code. This command works also when the server is stopped.
 

@@ -36,6 +36,15 @@ export function signInEvent(origin, challenge, createdAt) {
   };
 }
 
+// The text of a failed signer call. `text` says what the signer did not
+// do. The error of the signer extension follows it, because only that error
+// tells a refusal from a closed prompt or a locked signer. The function
+// keeps the first 200 characters of the error.
+export function signerFailText(text, error) {
+  const said = String(error?.message ?? (typeof error === 'string' ? error : '')).trim().slice(0, 200);
+  return said ? `${text} The signer said: ${said}` : text;
+}
+
 // An email address in lowercase with no space at the start or the end.
 export function normalEmail(text) {
   return String(text ?? '').trim().toLowerCase();

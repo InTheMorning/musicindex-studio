@@ -122,9 +122,6 @@ pub struct ServeOptions {
     pub nip46_timeout: Duration,
 }
 
-/// The relay of the default `nostrconnect://` address.
-pub const DEFAULT_NIP46_RELAY: &str = "wss://relay.nsec.app";
-
 /// A command of the server.
 #[derive(Debug)]
 pub enum Command {
@@ -262,7 +259,7 @@ pub fn parse(args: impl IntoIterator<Item = String>) -> Result<Command, String> 
             musicindex,
             hub,
             nip46_relays: if nip46_relays.is_empty() {
-                vec![DEFAULT_NIP46_RELAY.to_owned()]
+                studio_api::DEFAULT_NIP46_RELAYS.map(str::to_owned).to_vec()
             } else {
                 nip46_relays
             },
@@ -313,7 +310,10 @@ mod tests {
         assert!(!options.hold_assets, "ADR 0105 item 1: the default is off");
         assert_eq!(options.argon2_concurrency, 2);
         assert_eq!(options.argon2_wait, Duration::from_secs(10));
-        assert_eq!(options.nip46_relays, ["wss://relay.nsec.app"]);
+        assert_eq!(
+            options.nip46_relays,
+            ["wss://nos.lol", "wss://relay.primal.net"]
+        );
     }
 
     #[test]

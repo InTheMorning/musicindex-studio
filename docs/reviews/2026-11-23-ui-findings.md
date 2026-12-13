@@ -2049,7 +2049,14 @@ The work is queued with finding 179. It changes ADR 0293 items 1 and 5, ADR 0122
 
 Operator choice in a second questionnaire with drawings, 2026-12-13, after the mockup canvas: "All one colour". Each icon of the file host picker is a light line drawing in a gray tile. The Nostr site uses the bolt shape of `icons/custom/nostr.svg` with no purple. Studio uses color for the kinds of item, such as a feed, an artist and a label. A color for each type of file host would be a second color code. This replaces item 3 of the first choices for the picker. The purple Nostr icon stays on the Nostr sign-in.
 
-Open: the name of the type for an upload by the person. The recommendation is "Upload it yourself", with the icon `upload` and the line "For Bandzoogle, Squarespace, a hosting file manager or any site with no API". The other two drawings were "Your own website" with `globe`, and "Upload by hand".
+Operator choice, 2026-12-13: the type has the name "Upload it yourself" and the icon `upload`. The line of the row is different for each shell:
+
+- On the desktop: "A local folder on this computer. For Bandzoogle, Squarespace, a hosting file manager or any site with no API".
+- On a server: "For Bandzoogle, Squarespace, a hosting file manager or any site with no API".
+
+The name replaces "Upload by hand" in each text of the type: the row, the sheet title "Upload it yourself · {host}" and the second line of a connected file host. The write button of Review was **Upload by Hand…** (ADR 0293 item 4). The recommendation is **Upload It Yourself…**.
+
+Open: on the desktop, the path for a site that renames the files puts its files in the Downloads folder. The desktop line names a local folder, so that path can put its files in a folder that the person selects. The decision record gives this.
 
 ### Finding 181: after a save, the desktop shows a message with only OK
 

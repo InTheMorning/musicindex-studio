@@ -1948,6 +1948,14 @@ Not known: which of the two paths made the vault of this account. The vault file
 sudo sh -c 'for f in $(find /var/lib/docker/volumes/studio_studio-data/_data -name vault.json); do echo "$f"; python3 -c "import json,sys; print([w.get(\"kind\") for w in json.load(open(sys.argv[1]))[\"wrappers\"]])" "$f"; done'
 ```
 
+Data from the server, 2026-12-13, from read-only commands of the operator:
+
+- Of the 11 vaults on the server, only the vault of account 10 has no wrapper for the sign-in method of its account. Its wrappers are `['recovery_hkdf']`. Its folder is `945d9d1b2a251a4e449e45cf467ee67f`.
+- Account 10 has the key `npub109pc6vlklws9k5f8vahq2yrdgap7uyqyt7zqknetd5tjzche8t2qvr5aaj` and no email. The server made it on 2026-12-13 at 00:14:53 UTC.
+- The recovery wrapper shows that the sign-up made this vault. Only the sign-up makes a vault with a recovery wrapper (`create_vault(None, recovery_key)`). The sign-in path for a missing vault file makes a vault with no recovery wrapper (`create_vault(None, false)`). Thus the step that encrypts the vault key did not complete after the server made the account. The data does not show why.
+- The vault of account 6 (finding 174) has a `nostr` wrapper. The sign-in failure of finding 174 thus has a different cause.
+- The user of account 10 can open the vault with the recovery key, if the user kept it (ADR 0056 item 29). The recovery sign-in then makes the user add a method. A signer extension added there writes the wrapper.
+
 Operator choice, 2026-12-13:
 
 1. A sign-in with a signer also opens the vault, for convenience. This changes ADR 0056 item 9, so it needs a decision record.

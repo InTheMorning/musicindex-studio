@@ -1,0 +1,125 @@
+# Studio v1 Task 319: A Person Feed From The Page Of A Person
+
+Decision: [ADR 0335](../adr/0335-studio-makes-a-person-feed-from-the-page-of-a-person.md). Read it first. It owns each rule of this task. Also read musicindex ADR 0144 (`../musicindex/docs/adr/0144-person-feeds-and-the-link-grammar-of-people-in-rss.md`) R-PEOPLE-1 to R-PEOPLE-10. Then read [ADR 0334](../adr/0334-an-inbox-row-tells-who-sent-the-claim-and-people-rows-show-their-pages.md) items 1 to 15 and [ADR 0332](../adr/0332-people.md) items 6, 19, 44, 70 and 93. Then read [ADR 0333](../adr/0333-studio-shows-the-four-link-states-of-musicindex-adr-0143.md) item 1, [ADR 0032](../adr/0032-new-releases-formats-paths-and-new-feeds.md) items 8 and 9, and [ADR 0007](../adr/0007-draft-diff-write-and-announce.md).
+
+Status: not built. No code starts before the orchestrator session gives the signal of ADR 0335 item 19: Stophammer indexes person feeds, and that index step is deployed.
+
+The task has three parts. Each part is one commit that passes `tools/gate.sh`. Part b starts after part a. Part c starts after part a, and only when the orchestrator session gives the Stophammer routes of item 1 of part c.
+
+- Part a: the core makes a person feed. It writes the two halves of each credit link and the member links. It gives the rows of "New credits to add", the People markers and the link state of each credit row (ADR 0335 items 1 to 12 and 15).
+- Part b: the API and the UI give the section "Person feed", the sheet, the section "New credits to add", the People markers, the hint and the person color (ADR 0335 items 1, 3 to 5, 8, 10 to 12 and 15 to 17).
+- Part c: the index reads give the Inbox row of a person feed of another person and the key of a person feed as a contact item. They also give the warning of a person feed that Music Index already has (ADR 0335 items 13, 14, 18 and 20).
+
+The mockups are in `.studio-dev/mockup-inbox-claims/site/index.html` (views `p`, `q`, `s`, `r` and `t`) and its shots in `.studio-dev/mockup-inbox-claims/shots/`. They show the layout. The ADR text wins where they differ.
+
+## Base components
+
+| Component | Status | Location | Reason |
+| --- | --- | --- | --- |
+| Credit element | extend | crates/core/src/feed/elements.rs | `Person` (`podcast:person`) has no `feedGuid` and no `feedUrl`. Add the two attributes (R-PEOPLE-3 item 1). The parser and the writer then keep them. |
+| Remote item element | reuse | crates/core/src/feed/elements.rs | `RemoteItem` has `feedGuid`, `feedUrl`, `itemGuid`, `medium` and `rel`. Add `role` and `group` only if half B needs them and they are not there (R-PEOPLE-5). |
+| Feed writer | extend | crates/core/src/feed.rs | Writes the channel medium, `atom:link`, people, `podcast:txt`, remote items and value blocks (line 283), and the item people (line 823). |
+| Collection schema | extend | crates/core/src/collection.rs | `MIGRATIONS` and `SCHEMA_VERSION`. Add a migration for the person feed record of item 2 and the declined credits of item 11. The table `declined_links` has the key of a page and a release link. Do not put a person credit in it. |
+| People core | extend | crates/core/src/people.rs | `Person`, `person`, `default_address`, `linked_credits`, `person_credits` (the credit index of ADR 0332 item 6), `page_markers` and `add_member`. |
+| New feed | extend | crates/core/src/pipeline.rs | `new_feed_with` checks the path, makes the GUID and keeps a draft with no hosted file (ADR 0032 items 8 and 9). Use it for the person feed with medium `person`. |
+| Person change set | extend | crates/core/src/change_set.rs | `make_person_change_set` and `PersonOperation` write one change of a person to many feeds through one Review. Add the operation for half A of item 6. `RecipientOperation::CreditFeed` is an example of an operation that changes no value block. |
+| Link state words | reuse | crates/core/src/link_state.rs | `LinkStateWords` gives the label of each `musicindex_publisher::LinkState` (ADR 0333 item 1). |
+| Inbox core | extend | crates/core/src/inbox.rs | Part c only. `LinkKind`, `WaitingLink`, `refresh`, `accept` and `contact_read`. |
+| Index client | extend | crates/core/src/musicindex.rs | Part c only. It reads `/v1/feed-problems`, `/v1/feeds/{guid}`, `/v1/feeds/by-url` and `/v1/search`. No read of person feeds exists. |
+| Profile keys | extend | crates/core/src/profiles.rs | Part c only. `channel_keys` gives the receiver key of another feed. Add `podcast:txt purpose="npub"` of a person feed (item 18). |
+| People API | extend | crates/api/src/people.rs | `person_json` gives each person. Add the person feed section, the rows of "New credits to add" and the markers from the core. |
+| API routes | extend | crates/api/src/routes.rs | The route of `new_feed_with` (near line 2287) and the person change set routes. |
+| Person page | extend | crates/api/ui/peoplepages.js | `PersonPage` (line 949) and its section `credits` (line 1291). |
+| Page sections | extend | crates/api/ui/pages.js | The section sequence (line 79) and `personTabs` (line 198). |
+| Review | reuse | crates/api/ui/editor.js | `ReviewSheet` shows the diff of each changed feed and of the linked pages. |
+| File host select | extend | crates/api/ui/app.js | `MakeFeedForm` has the select menu of the file hosts (line 1917). `AddFeedForm` has a second one (line 2038). Move the select menu to one shared component and use it in the sheet. Do not copy it. |
+| People list | extend | crates/api/ui/people.js | `personRow` shows the markers of task 317 part c. Add the person feed markers of item 15. |
+| Tokens | extend | crates/api/ui/assets/tokens.json | Copy `tokens/tokens.json` from `../musicindex-assets` at `429f7b2` or later. It has `entity.dark.person` and `entity.light.person`. |
+| Type dot | extend | crates/api/ui/styles.css | The dot classes (near line 584) and the `--c-*` variables (lines 104 and 175). Add `--c-person` and the class `person`. |
+| Type dot test | reuse | crates/api/ui-tests/type-dot.test.mjs | It checks each token color and each dot class. |
+| Core tests | extend | crates/core/tests/pipeline.rs | New feed tests near line 1187. Also `crates/core/tests/edits.rs` (credit writes) and `crates/core/tests/inbox.rs` (part c). |
+| People tests | extend | crates/api/ui-tests/people.test.mjs | The view model tests of People and the person page. |
+
+## Rules For Each Part
+
+1. Read `AGENTS.md`, then the ADRs above, then the code of the base components.
+2. Use each base component of the table. Do not make a changed copy of a component. Extend it.
+3. The UI calculates no state, no marker, no match and no count (ADR 0332 item 70). The core gives them as values and text.
+4. A write goes through Review (ADR 0007). The core writes no feed before the user approves the diff.
+5. No change to a `podcast:value` block of a release, and no read of a wallet from a person feed for a split (ADR 0335 item 7, R-PEOPLE-8).
+6. The core does not make a person feed when the confirmation of item 4 is not set.
+
+## Part a: Core
+
+1. The element `podcast:person` gets `feedGuid` and `feedUrl`. The parser keeps them, and the writer writes them. A feed with no such attribute stays byte-identical after a read and a write.
+2. The collection keeps at most one person feed for each person (item 2): the feed ID of the person feed in the table `feeds`, the confirmation text and its time. The person feed is a feed with medium `person`. The Catalog lists no feed with medium `person` (item 1).
+3. A core function makes the person feed from these inputs of the sheet (item 5): the confirmation, the file host, the selected profile values, the selected member pages, the selected releases and the payment address or none. It refuses with no confirmation. It uses `new_feed_with` with medium `person`. The feed has a `podcast:guid`, no regular items (R-PEOPLE-1 item 1), the official name, the picture, each selected website as `atom:link rel="me"`, each selected Nostr key and, when selected, a `podcast:value` block with the one address at 100 %.
+4. Half B (item 6): one `podcast:remoteItem` for each selected release. With a channel credit of the person, the item has no `itemGuid`. With track credits only, one `podcast:remoteItem` with `itemGuid` for each track. Half B gets `role` and `group` only when each credit of the person in that scope has the same role.
+5. Half A (item 6): a new `PersonOperation` of `make_person_change_set` gives each credit of the person in each selected release the `feedGuid` and the `feedUrl` of the person feed. The credits of the person come from the credit index (ADR 0332 item 6).
+6. Member links (item 5): for each selected member page that the collection can write, the person feed gets `podcast:remoteItem medium="publisher"` with `rel="member"`. The page gets a channel `podcast:person` with the role of the member, the `feedGuid` and the `feedUrl` of the person feed (R-PEOPLE-6).
+7. The core gives the write list of item 8 as text lines, and the count N of **Review in N Feeds**: the new person feed plus each feed that changes.
+8. "New credits to add" (items 10 and 11): the core gives a row for each release of the collection with a credit of the person that the person feed does not list. A row has the sentence "{release} credits {name} as {role}". **Add to the Person Feed** writes half A and half B for that release through Review. **Not This Person** keeps a decline in the new table of rule 2, and the row does not come back.
+9. Each credit row of the person page gets the label of its link state from `LinkStateWords`, and the source of the other half, for example "Confirmed · person feed" or "Name" (item 12).
+10. People markers (item 15): extend `page_markers` with `person_feed` for a person with a person feed, and `no_person_feed` for a person with no person feed, no linked artist page and no linked label page.
+11. ADR 0335 open question 1 (R-PEOPLE-7 item 1): read the writer and report in the hand-back if it repeats each channel person on each item where that person takes part. Change nothing for this question.
+
+## Part b: API And UI
+
+1. The tab **Credits** of the person page starts with the section "Person feed" in the two states of item 3. The texts are the texts of item 3.
+2. **Make a Person Feed…** opens the sheet of items 4 and 5. The confirmation box is clear when the sheet opens. The primary button stays off until the user sets the box. The groups are in the sequence of item 5, and each value is a check box that is set when the sheet opens. "File host" uses the shared select menu of the base component table.
+3. The sheet shows the write list of item 8 and the primary button **Review in N Feeds** from the core values. The button opens Review with the full file of the new feed and the diff of each changed feed.
+4. The section "New credits to add · N" follows "Person feed" when the core gives rows (item 10). It has the hint of item 10, **Not This Person** and **Add to the Person Feed** (primary).
+5. Each credit row in the section "Credits" shows the label and the source of rule 9 of part a.
+6. The People list shows the markers of item 15, with the person dot. The hint below the People list is the text of item 16.
+7. Copy `tokens.json` (item 17). Add `--c-person` for the two themes and the dot class `person`. `type-dot.test.mjs` must pass with no change to the test.
+
+## Part c: Index Reads
+
+1. Do not start part c before the orchestrator session gives the Stophammer routes for these two reads: the person feeds that list a release, and a person feed for a Nostr key or a website. Use only the routes that it gives. If a route is not in the code of Stophammer, stop and report.
+2. The Inbox gets a row for a person feed outside the collection that lists a release of the collection, when the release has a credit with that name and no `feedGuid` (item 13). The row uses the relation, the groups and the facts of ADR 0334 items 1 to 10. The sentence is "The person feed of {name} lists {release}", and the summary line is "Person feed → your release · credit".
+3. **Accept** writes half A with the `feedGuid` and the `feedUrl` of that person feed through Review. **Decline** follows ADR 0330 item 10 (item 14).
+4. A Nostr key in `podcast:txt purpose="npub"` or in `podcast:person` of a person feed is a contact item for the request sheet of ADR 0331 items 4 and 5 (item 18).
+5. When the sheet opens, the core asks the index for a person feed with a Nostr key or a website of the person. When the index has one, the sheet starts with the warning and **Link This Feed** of item 20. **Link This Feed** writes half A with that feed and makes no new feed. **Make a New Feed Anyway** keeps the sheet of items 4 to 9.
+
+## Constraints
+
+- Write comments, UI texts and guide text in ASD-STE100 Simplified Technical English: `/home/citizen/.agents/skills/asd-ste100/SKILL.md`. Use no gender words in UI text.
+- Follow `~/.agents/skills/rust-dev` for Rust.
+- Check each changed UI file as a `.mjs` copy with `tools/node --check`.
+- Do not change a file outside this repository. Read `../musicindex-assets` and `../musicindex-lib` only.
+- Do not change an ADR. If a rule cannot be built as written, stop and report. Do not make an architecture decision.
+- The agent does not commit and does not stage.
+- Put large temporary files in the ignored `target/` or `.studio-dev/` folders, not in `/tmp`. Delete your temporary files at the end.
+- Run `cargo fmt`, `cargo clippy --workspace --all-targets -- -D warnings` and the tests of the changed crates. Use `timeout` on each long command.
+- Part a makes no network read. Part c adds only the two index reads of its item 1.
+
+## Acceptance Criteria
+
+Mechanical, part a, in `crates/core/tests/` and in the test modules of the changed core files:
+
+- A core test refuses to make a person feed when the confirmation is not set. For a made feed, it keeps the confirmation and its time (item 4).
+- A core test of the writer gives a person feed with `podcast:medium` `person`, a `podcast:guid` and no regular items. The feed has one `podcast:remoteItem` for each selected release (item 6).
+- A core test gives a `remoteItem` with no `itemGuid` for a channel credit. For a person with track credits only, it gives one `remoteItem` with `itemGuid` for each track (item 6).
+- A core test gives the `feedGuid` and the `feedUrl` of the person feed on each credit of the person in each selected release. The test finds no change in a `podcast:value` block of a release (items 6 and 7).
+- A core test gives `rel="member"` in the person feed and a channel `podcast:person` with `feedGuid` in the artist page for each selected member page (item 5).
+- A core test gives the rows of "New credits to add" for a release that the person feed does not list (item 10). It gives no row after **Not This Person** (item 11).
+- A core test gives the People marker `no_person_feed` for a person with no page and no person feed. It gives no such marker for a person with a linked artist page (item 15).
+- A core test reads and writes a feed with `feedGuid` and `feedUrl` on `podcast:person` with no change, and a feed with no such attribute with no change.
+- A core test gives no person feed in the Catalog list (item 1).
+
+Mechanical, part b, in `crates/api/ui-tests/`:
+
+- A Node test of the sheet view model keeps the primary button off until the confirmation is set (item 4).
+- A Node test gives the two states of the section "Person feed" from the API values (item 3).
+- `type-dot.test.mjs` passes with the person token (item 17).
+
+Mechanical, part c, in `crates/core/tests/inbox.rs`:
+
+- A core test of the Inbox gives a claim row for a person feed that lists a release. The release has a credit with that name and no `feedGuid` (item 13).
+- A core test gives the warning of item 20 when the index knows a person feed with a key of the person. **Link This Feed** writes half A with no new feed.
+
+Visual, main session, with screenshots:
+
+- The tab **Credits** in the two states of item 3, the sheet, and the section "New credits to add". Each at 390 px, 761 px and the desktop width, in the dark and the light theme.
+- The People list with the markers of item 15, in the two themes and at 390 px.
+- An Inbox row of item 13 in the two themes and at 390 px (part c).

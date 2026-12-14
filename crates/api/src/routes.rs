@@ -411,6 +411,10 @@ pub(crate) enum NewConnector {
     Manual {
         name: String,
         keeps_address_on_replace: bool,
+        #[serde(default)]
+        keeps_names: bool,
+        base_url: Option<String>,
+        root: Option<String>,
     },
 }
 
@@ -1193,9 +1197,34 @@ pub(crate) async fn add_connector(
             NewConnector::Manual {
                 name,
                 keeps_address_on_replace,
+                keeps_names,
+                base_url,
+                root,
             } => {
+                if root.is_some() && w.rules.is_some() {
+                    return Err(not_on_server("a server cannot use a desktop upload folder"));
+                }
+                let root = root
+                    .filter(|root| !root.trim().is_empty())
+                    .map(|root| expand_home(root.trim()));
+                if let Some(root) = &root {
+                    if !std::path::Path::new(root).is_absolute() {
+                        return Err(invalid_config("the folder must be an absolute path"));
+                    }
+                    make_default_host_folder(root, library::default_host_root().as_deref())?;
+                    if !std::path::Path::new(root).is_dir() {
+                        return Err(invalid_config("the upload folder was not found"));
+                    }
+                }
+                let base_url = base_url.filter(|url| !url.trim().is_empty());
+                if let Some(url) = &base_url {
+                    check_http_address(url, "the public address")?;
+                }
                 let config = connector::ManualHostConfig {
-                    keeps_address_on_replace,
+                    keeps_address_on_replace: keeps_names || keeps_address_on_replace,
+                    keeps_names,
+                    base_url: if keeps_names { base_url } else { None },
+                    root: root.map(std::path::PathBuf::from),
                 };
                 let id = w.collection.add_connector(
                     connector::MANUAL_KIND,
@@ -1439,7 +1468,12 @@ fn set_connector_base_url(
     row: &ConnectorRow,
     base_url: &str,
 ) -> Result<(), ApiError> {
-    if ![LocalFolder::KIND, S3Bucket::KIND, SftpHost::KIND].contains(&row.kind.as_str()) {
+    let manual_names = row.kind == connector::MANUAL_KIND
+        && serde_json::from_str::<connector::ManualHostConfig>(&row.config)
+            .is_ok_and(|config| config.keeps_names);
+    if ![LocalFolder::KIND, S3Bucket::KIND, SftpHost::KIND].contains(&row.kind.as_str())
+        && !manual_names
+    {
         return Ok(());
     }
     let trimmed = base_url.trim();
@@ -6107,6 +6141,10 @@ pub(crate) fn upload_error(error: manual_upload::UploadError) -> ApiError {
             "file_not_different",
             "check the pasted address before you accept it",
         ),
+        E::WrongAddress => conflict(
+            "wrong_file_address",
+            "Upload the file to the planned address.",
+        ),
         E::AddressMissing => conflict("address_missing", "paste the file address again"),
         E::ReadFailed => ApiError::new(
             StatusCode::UNPROCESSABLE_ENTITY,
@@ -6180,6 +6218,7 @@ pub(crate) async fn get_manual_upload_session(
                     "size": row.size,
                     "media_type": row.media_type,
                     "address": row.address,
+                    "planned_address": row.planned_address,
                     "status": row.status,
                     "needed": row.needed,
                     "ticket": w.tickets.issue_file(row.file_id, now)?,
@@ -6195,8 +6234,19 @@ pub(crate) async fn get_manual_upload_session(
             None
         };
         let feed = w.collection.feed(id)?;
+        let save_folder = if w.rules.is_none() {
+            feed.connector_id
+                .and_then(|id| w.collection.connector(id).ok())
+                .and_then(|row| {
+                    serde_json::from_str::<connector::ManualHostConfig>(&row.config).ok()
+                })
+                .and_then(|config| config.root)
+        } else {
+            None
+        };
         Ok(Json(json!({
             "feed_id": id.0,
+            "save_folder": save_folder,
             "rows": rows,
             "feed": {
                 "path": feed.path,
@@ -6206,6 +6256,42 @@ pub(crate) async fn get_manual_upload_session(
                 "diff_id": view.diff_id,
             }
         })))
+    })
+    .await
+}
+
+/// The file to save in the desktop upload folder.
+#[derive(Deserialize)]
+pub(crate) struct SaveManualFile {
+    file_id: Option<i64>,
+    diff_id: Option<String>,
+}
+
+/// Save one upload file in the configured desktop folder (ADR 0339 item 9).
+pub(crate) async fn save_manual_upload_file(
+    State(shared): State<Shared>,
+    Path(id): Path<i64>,
+    Json(body): Json<SaveManualFile>,
+) -> ApiResult {
+    blocking(shared, move |w| {
+        if w.rules.is_some() {
+            return Err(not_on_server(
+                "a server cannot save to a desktop upload folder",
+            ));
+        }
+        let hosts = w.hosts()?;
+        let library = w.library()?;
+        let path = manual_upload::save_file(
+            &w.collection,
+            &hosts,
+            &library,
+            &w.web,
+            FeedId(id),
+            body.file_id.map(studio_core::collection::LibraryFileId),
+            body.diff_id.as_deref(),
+        )
+        .map_err(upload_error)?;
+        Ok(Json(json!({ "path": path })))
     })
     .await
 }

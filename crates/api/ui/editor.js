@@ -16,6 +16,7 @@ import { creditPickRows, supportPickRows, creditChoices, creditFillRows, creditF
 import { withCids, STATUS, clearHistories } from './draft.js';
 import { roleSummary } from './roles.js';
 import { feedKind, mediumKind, toolbarStatus, statusInHead, showsChangeSet, ROLES, FIRST_CLASS_ROLES, roleWord, roleHint, keptRoleFolds, relLabel, linkRoleChoices, roleChoice, toggleRole, trackKey, isTrack, isPublisher, isPlaylist, isPodcast, podcastSections, podcastEpisodes, isReadOnly, reviewHost, moveNote, byName, newFeedView, pageLevel, pagePath, publisherGroups, entryFeed, isReleaseEntry, moveRelease, moveTarget, pageStateView, unlinkedReleases, addReleasesSheet } from './shell.js';
+import { HostPicker, hostPickerGroups } from './hostpicker.js';
 import { MenuControl } from './menu.js';
 import { isLiveItem, liveKey, liveDot, nextAction, showSummary, statusLabel, grantHistory, grantBoxState, hostUsesSigner, OTHER_TYPE, typeIsSelected, typeMenuState, filledType, checkLine, checkTypeWarning, hasBadAddress, problemGroup, setLiveStreamType, viewAfterLiveGone, withoutLive, liveValueView } from './live.js';
 import { feedGrantRows, feedGrantChoices, FEED_GRANT_PERMISSIONS, draftBlockedNotice } from './apps.js';
@@ -1171,12 +1172,8 @@ function FilePicker({ pick }) {
       </div>
       ${source === 'release' && html`<${PickerList} path=${path} kind=${pick.kind} byName onSelect=${(file) => pick.choose(file, 'release')} />`}
       ${source === 'hosts' && hosts.length === 0 && html`<p class="hint">No file host is connected.</p>`}
-      ${source === 'hosts' && host && html`<div class="field">
-          <label for=${`${inputId}-host`}>File host</label>
-          <div class="field-body"><select id=${`${inputId}-host`} value=${host.connectorId} onChange=${(e) => setHostId(Number(e.target.value))}>
-            ${hosts.map((h) => html`<option value=${h.connectorId}>${h.name}</option>`)}
-          </select></div>
-        </div>
+      ${source === 'hosts' && host && html`<${HostPicker} groups=${hostPickerGroups('hosts', connectors)}
+          value=${host.connectorId} Icon=${Icon} label="File host" onChange=${(entry) => setHostId(entry.connectorId)} />
         <${PickerList} key=${host.connectorId} path=${path} kind=${pick.kind} onSelect=${(file) => pick.choose(file, 'hosts')} />`}
       ${source === 'computer' && html`<div class="group">
           <div class=${dropAreaClass(pick.areaDrop.over, pick.busy)} ...${pick.areaDrop.handlers}>
@@ -2613,13 +2610,11 @@ function ReviewSheet({ feed, feedId, feedConnectorId, draft, open, mergeRequest 
         <div class="actions">
           <button class="button action" type="button" disabled=${busy} onClick=${() => { ref.current.close(); onOpenHosts(); }}>Connect the File Host of This File</button>
         </div>
-        <div class="field"><label for="move-host">Move to a file host</label>
-          ${targets.length === 0
-            ? html`<p class="hint">No file host is connected yet. Connect a file host in File hosts first.</p>`
-            : html`<select id="move-host" value=${targetId} onChange=${(e) => setTarget(Number(e.target.value))}>
-                ${targets.map((c) => html`<option value=${c.id}>${c.name}</option>`)}
-              </select>`}
-        </div>
+        ${targets.length === 0
+          ? html`<div class="field"><span class="label">Move to a file host</span>
+              <p class="hint">No file host is connected yet. Connect a file host in File hosts first.</p></div>`
+          : html`<${HostPicker} groups=${hostPickerGroups('hosts', targets)} value=${targetId} Icon=${Icon}
+              label="Move to a file host" disabled=${busy} onChange=${(entry) => setTarget(entry.connectorId)} />`}
         <div class="actions">
           <button class="button action" type="button" disabled=${busy || targetId === null} onClick=${() => setHost(targetId)}>Move to This File Host</button>
         </div>
@@ -2690,6 +2685,7 @@ export function ManualUploadSheet({ feedId, hostName, diff, open, onClose, onRev
   const [addresses, setAddresses] = useState({});
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [savedPath, setSavedPath] = useState(null);
   const startedDiff = useRef(null);
   const load = async () => setView(await api(`/feeds/${feedId}/upload-session`));
   const start = async (diffId) => {
@@ -2756,18 +2752,30 @@ export function ManualUploadSheet({ feedId, hostName, diff, open, onClose, onRev
     catch (problem) { setError(problem); await load().catch(() => {}); }
     finally { setBusy(false); }
   };
+  const save = async (row) => {
+    if (!view?.save_folder) { saveTicket(row.ticket, row.path); return; }
+    setBusy(true); setError(null);
+    try {
+      const answer = await api(`/feeds/${feedId}/upload-session/save`, { method: 'POST', body: {
+        file_id: row.kind === 'file' ? row.file_id : null, diff_id: view.feed.diff_id,
+      } });
+      setSavedPath(answer.path);
+    } catch (problem) { setError(problem); }
+    finally { setBusy(false); }
+  };
   const model = manualUploadRows(view?.rows, view?.feed, hostName);
   const addressWarning = manualNewAddressWarning(error?.code === 'new_address' ? error.details : null, hostName);
   return html`<dialog ref=${ref} class="sheet" aria-labelledby="manual-upload-title" onClose=${onClose}>
     <header><h2 id="manual-upload-title">${MANUAL_UPLOAD_TEXT.title(hostName)}</h2>
       <button class="button quiet icon-button" type="button" aria-label="Close" onClick=${() => ref.current.close()}>✕</button></header>
     <div class="body"><p class="hint" role="status">${model.progress}</p><${ErrorNotice} error=${error?.code === 'new_address' ? null : error} />
+      ${savedPath && html`<p class="hint" role="status">Studio saved ${savedPath}.</p>`}
       ${model.rows.map((row) => html`<section class="group upload-row" key=${row.kind === 'feed' ? 'feed' : row.file_id}>
         <div class="upload-row-head"><strong>${breakableText(row.label)}</strong>
           ${row.kind === 'file' && html`<span class="hint">${fileSize(row.size)}</span>`}
           ${['checked', 'accepted'].includes(row.status) && html`<span class="upload-row-done" role="status">✓ ${row.status}</span>`}</div>
-        ${row.kind === 'file' ? html`<div class="actions"><button class="button" type="button" disabled=${busy} onClick=${() => saveTicket(row.ticket, row.path)}>Save File</button></div>
-          <p class=${row.status === 'different' || row.status === 'read_failed' ? 'notice' : 'hint'}>${row.text || MANUAL_UPLOAD_TEXT.upload(hostName)}</p>
+        ${row.kind === 'file' ? html`<div class="actions"><button class="button" type="button" disabled=${busy} onClick=${() => save(row)}>Save File</button></div>
+          <p class=${['different', 'read_failed', 'wrong_address'].includes(row.status) ? 'notice' : 'hint'}>${row.text || MANUAL_UPLOAD_TEXT.upload(hostName)}</p>
           <${Field} id=${`manual-address-${feedId}-${row.file_id}`} label="Address" type="url" value=${addresses[row.file_id] ?? row.address ?? ''} onInput=${(event) => setAddresses({ ...addresses, [row.file_id]: event.target.value })} />
           <div class="actions">${row.status === 'different' && html`<button class="button" type="button" disabled=${busy} onClick=${() => accept(row)}>Use It Anyway</button>`}
           <button class="button action" type="button" disabled=${busy} onClick=${() => check(row)}>${row.status === 'open' ? 'Check Address' : 'Paste Again'}</button></div>`
@@ -2777,7 +2785,7 @@ export function ManualUploadSheet({ feedId, hostName, diff, open, onClose, onRev
               <div class="actions"><button class="button" type="button" disabled=${busy} onClick=${() => { setAddresses({ ...addresses, feed: '' }); setError(null); }}>${addressWarning.pasteAgain}</button>
                 <button class="button primary" type="button" disabled=${busy} onClick=${useNewAddress}>${addressWarning.useNewAddress}</button></div>
             </div>`}
-            ${row.status === 'ready' && row.ticket && html`<div class="actions"><button class="button" type="button" disabled=${busy} onClick=${() => saveTicket(row.ticket, row.path)}>Save File</button></div>`}
+            ${row.status === 'ready' && row.ticket && html`<div class="actions"><button class="button" type="button" disabled=${busy} onClick=${() => save(row)}>Save File</button></div>`}
             <p class="hint">${row.text}</p>
             ${row.status === 'review_required' && html`<div class="actions"><button class="button primary" type="button" disabled=${busy} onClick=${review}>${MANUAL_UPLOAD_TEXT.review}</button></div>`}
             ${row.status === 'ready' && html`<${Field} id=${`manual-feed-address-${feedId}`} label="Address" type="url" value=${addresses.feed || ''} onInput=${(event) => setAddresses({ ...addresses, feed: event.target.value })} />
@@ -5743,11 +5751,8 @@ function MoveReleaseSheet({ open, feed, connectors, start, onDone, onClose }) {
             onChange=${(e) => setWhat(e.target.value)}>
             ${MOVE_SCOPES.map((scope) => html`<option value=${scope.value}>${scope.label}</option>`)}
           </select></div>
-        <div class="field"><label for="move-release-host">To this file host</label>
-          <select id="move-release-host" class="button" value=${chosen} disabled=${busy}
-            onChange=${(e) => setTarget(Number(e.target.value))}>
-            ${connectors.map((c) => html`<option value=${c.id}>${c.name}</option>`)}
-          </select></div>
+        <${HostPicker} groups=${hostPickerGroups('hosts', connectors)} value=${chosen} Icon=${Icon} label="To this file host"
+          disabled=${busy} onChange=${(entry) => setTarget(Number(entry.id))} />
       </div>
       ${refusal
         ? html`<div class="notice error" role="alert"><strong>${refusal.title}</strong>
@@ -5810,11 +5815,8 @@ export function MoveAllSheet({ open, connector, connectors, onMoved, onClose }) 
     </header>
     <div class="body form">
       <div class="group move-group">
-        <div class="field"><label for=${`move-all-host-${connector.id}`}>To this file host</label>
-          <select id=${`move-all-host-${connector.id}`} class="button" value=${chosen} disabled=${busy}
-            onChange=${(e) => setTarget(Number(e.target.value))}>
-            ${others.map((c) => html`<option value=${c.id}>${c.name}</option>`)}
-          </select></div>
+        <${HostPicker} groups=${hostPickerGroups('hosts', others)} value=${chosen} Icon=${Icon} label="To this file host"
+          disabled=${busy} onChange=${(entry) => setTarget(Number(entry.id))} />
       </div>
       <div class="group move-group">
         <div class="move-check"><label class="check"><input type="checkbox" checked=${deleteLater}

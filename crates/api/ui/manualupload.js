@@ -5,6 +5,7 @@ export const MANUAL_UPLOAD_TEXT = {
   progress: (done, count) => `${done} of ${count}`,
   upload: (host) => `Upload it to ${host}, then paste its address:`,
   different: (host) => `The file at this address is not the same file. ${host} can change a file.`,
+  plannedAddress: (address) => `Upload the file to this planned address: ${address}`,
   readFailed: 'Studio could not read this address.',
   feedDifferent: 'The file at this address is not the file that Studio saved. Upload the saved file again.',
   review: 'Review the Feed',
@@ -32,7 +33,9 @@ export function manualNewAddressWarning(details, host = '') {
 // Give each upload row its text and status (ADR 0293 items 14 to 22).
 export function manualUploadRows(rows = [], feed = {}, host = '') {
   const all = rows.map((row) => ({ ...row, kind: 'file', label: row.path,
-    text: row.status === 'different' ? MANUAL_UPLOAD_TEXT.different(host)
+    text: row.status === 'wrong_address' ? MANUAL_UPLOAD_TEXT.plannedAddress(row.planned_address)
+      : row.status === 'open' && row.planned_address ? MANUAL_UPLOAD_TEXT.plannedAddress(row.planned_address)
+      : row.status === 'different' ? MANUAL_UPLOAD_TEXT.different(host)
       : row.status === 'read_failed' ? MANUAL_UPLOAD_TEXT.readFailed
         : row.status === 'open' ? MANUAL_UPLOAD_TEXT.upload(host) : null }));
   // The feed row waits for the file rows. When they are done, the draft has

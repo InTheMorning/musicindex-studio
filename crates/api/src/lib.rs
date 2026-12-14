@@ -692,6 +692,10 @@ fn workspace_router_with_shared(
             get(routes::get_manual_upload_session).post(routes::start_manual_upload_session),
         )
         .route(
+            "/feeds/{id}/upload-session/save",
+            post(routes::save_manual_upload_file),
+        )
+        .route(
             "/feeds/{id}/upload-session/rows/{row}/address",
             post(routes::check_manual_upload_address),
         )

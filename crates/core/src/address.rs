@@ -239,6 +239,12 @@ pub fn folder_url(row: &ConnectorRow) -> Option<String> {
         SftpHost::KIND => serde_json::from_str::<SftpConfig>(&row.config)
             .ok()
             .and_then(|c| c.base_url),
+        crate::connector::MANUAL_KIND => {
+            serde_json::from_str::<crate::connector::ManualHostConfig>(&row.config)
+                .ok()
+                .filter(|config| config.keeps_names)
+                .and_then(|config| config.base_url)
+        }
         NsiteHost::KIND => nsite_url(&row.config),
         _ => None,
     }

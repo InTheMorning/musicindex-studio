@@ -25,7 +25,8 @@ import {
   signerFailText,
 } from './account.js';
 import { addMenuEntries, addSearchRows, addPageSearchGroups, foundReleaseStep, addRowIsArtist, addSheetRows, addResultMark, addFoundValues, foundPageValues, foundPages, foundIndexPage, findLabel, MAKE_TYPES, RELEASE_KINDS, makeFields, makeTitle, feedFileStart, freeFeedFile, parentCard, shouldAddTracksAfterNewRelease, makeTypeVisible, folderMatchReport, deepFolderReport, startSelection as startFeedSelection, toggleSelection, copyValueLabel, sourceHostValueIds, sourceHostLine, sourceHostTitle, copyLine, bringFilesLabel, missingRecipientLine } from './addfeeds.js';
-import { WELCOME, HOST_STEP, showWelcome, welcomeSteps, pathTexts, hostStepModel, hostTypeOptions, welcomeBody, releaseAdd, releaseArtistChoices, libraryResult } from './welcome.js';
+import { HostPicker, hostPickerGroups } from './hostpicker.js';
+import { WELCOME, HOST_STEP, showWelcome, welcomeSteps, pathTexts, hostStepModel, hostTypeOptions, HOST_ROWS, uploadHostModel, firstPageModel, makeWelcomePages, releaseAdd, releaseArtistChoices, libraryResult } from './welcome.js';
 import { isLiveItem } from './live.js';
 import { appRowLines, pairingPhase, pairingNotice, doneRemovesApp, PAIRING_NEXT } from './apps.js';
 import { CONFIRMS, confirmButtons } from './confirms.js';
@@ -919,70 +920,51 @@ function ShowRecoveryKey({ recoveryKey, onDone }) {
   </div>`;
 }
 
-// `startRoot` is the folder that the form starts with (ADR 0122 item 3). The
-// submit button has the text `submitLabel`.
-function LocalHostForm({ onAdded, startRoot = '', submitLabel = 'Add the Folder', busyLabel = 'Adding…' }) {
+// The upload form serves the two shells (ADR 0339 items 6 to 9).
+function ManualHostForm({ onAdded, startRoot = '', submitLabel = 'Add the File Host', busyLabel = 'Adding…', beforeSubmit, onBusy }) {
   const [name, setName] = useState('');
+  const [keepsNames, setKeepsNames] = useState(true);
+  const [keepsAddress, setKeepsAddress] = useState(false);
   const [root, setRoot] = useState(startRoot);
   const [baseUrl, setBaseUrl] = useState('');
-  // The start folder can arrive after the form opens. A folder that the user
-  // typed stays.
-  useEffect(() => {
-    if (startRoot) setRoot((current) => current || startRoot);
-  }, [startRoot]);
-  const { busy, error, run, retry } = useAction();
-  const submit = (event) => {
-    event.preventDefault();
-    run(async () => {
-      const connector = await api('/connectors', {
-        method: 'POST',
-        // An empty name takes the last part of the folder path.
-        body: { kind: 'local', name: name.trim() || root.replace(/\/+$/, '').split('/').pop() || root, root, base_url: baseUrl || null },
-      });
-      await onAdded(connector);
-    });
-  };
-  const hostError = splitError(error, ['invalid_config', 'folder_not_found']);
-  return html`<form class="form" onSubmit=${submit}>
-    <${Field} id="host-name" label="Name (optional)" hint="Studio uses the folder name when you leave this empty."
-      value=${name} onInput=${(e) => setName(e.target.value)} />
-    <${Field} id="host-root" label="Folder" required placeholder="/home/me/feeds"
-      hint="The full path of the folder that holds your feed files."
-      error=${hostError.field} value=${root} onInput=${(e) => setRoot(e.target.value)} />
-    <${Field} id="host-url" label="Public address of the folder (optional)" type="url"
-      placeholder="https://music.example.com/feeds"
-      hint="When a web server publishes this folder, Studio uses this address for each feed."
-      value=${baseUrl} onInput=${(e) => setBaseUrl(e.target.value)} />
-    <${ErrorNotice} error=${hostError.other} action="Studio could not connect the file host." onRetry=${retry} />
-    <div class="actions"><${SubmitButton} busy=${busy} off=${!root}>${busy ? busyLabel : submitLabel}<//></div>
-  </form>`;
-}
-
-// Add a file host that the person manages by hand (ADR 0293 item 1).
-function ManualHostForm({ onAdded, submitLabel = 'Add the File Host', busyLabel = 'Adding…' }) {
-  const [name, setName] = useState('');
-  const [keepsAddress, setKeepsAddress] = useState(false);
   const action = useAction();
+  useEffect(() => { onBusy?.(action.busy); return () => onBusy?.(false); }, [action.busy, onBusy]);
+  const model = uploadHostModel(serverMode, keepsNames);
+  useEffect(() => { if (startRoot) setRoot((current) => current || startRoot); }, [startRoot]);
+  const chooseFolder = () => action.run(async () => {
+    const result = await api('/choose-folder', { method: 'POST', body: { start: root } });
+    if (result.path) setRoot(result.path);
+  });
   const submit = (event) => {
     event.preventDefault();
     action.run(async () => onAdded(await api('/connectors', { method: 'POST', body: {
-      kind: 'manual', name: name.trim(), keeps_address_on_replace: keepsAddress,
+      kind: model.kind, name: name.trim(),
+      ...(model.kind === 'local' ? { root, base_url: baseUrl.trim() || null }
+        : { keeps_names: keepsNames, keeps_address_on_replace: keepsNames || keepsAddress,
+            base_url: keepsNames ? baseUrl.trim() || null : null, root: model.folder ? root : null }),
     } })));
   };
+  const hostError = splitError(action.error, ['invalid_config', 'folder_not_found']);
   return html`<form class="form" onSubmit=${submit}>
-    <p class="hint">${HOST_STEP.manual}</p>
+    <p class="hint">${model.intro}</p>
     <${Field} id="manual-host-name" label="Name" required value=${name} onInput=${(event) => setName(event.target.value)} />
-    <label class="check"><input type="checkbox" checked=${keepsAddress} onChange=${(event) => setKeepsAddress(event.target.checked)} />
-      This site keeps the address when I replace a file</label>
-    <${ErrorNotice} error=${action.error} action="Studio could not add the file host." onRetry=${action.retry} />
-    <div class="actions"><${SubmitButton} busy=${action.busy} off=${!name.trim()}>
+    <${ChoiceSelect} id="manual-host-names" label="Does your site keep your folder and file names?" value=${keepsNames ? 'yes' : 'no'}
+      options=${[['yes', 'Yes, my site keeps them'], ['no', 'No, it renames them']]} onChange=${(value) => setKeepsNames(value === 'yes')} />
+    ${model.folder && html`<${Field} id="manual-host-folder" label="Folder" required error=${hostError.field} value=${root} onInput=${(event) => setRoot(event.target.value)}>
+      ${inDesktopApp() && html`<button class="button" type="button" disabled=${action.busy} onClick=${chooseFolder}>Choose Folder…</button>`}<//>`}
+    ${model.publicAddress && html`<${Field} id="manual-host-url" label="Public address of the folder (recommended)" type="url" hint=${model.hint}
+      value=${baseUrl} onInput=${(event) => setBaseUrl(event.target.value)} />`}
+    ${model.keepsAddress && html`<label class="check"><input type="checkbox" checked=${keepsAddress} onChange=${(event) => setKeepsAddress(event.target.checked)} />
+      This site keeps the address when I replace a file</label>`}
+    <${ErrorNotice} error=${hostError.other} action="Studio could not add the file host." onRetry=${action.retry} />
+    <div class="actions">${beforeSubmit}<${SubmitButton} busy=${action.busy} off=${!name.trim() || (model.folder && !root.trim())}>
       ${action.busy ? busyLabel : submitLabel}<//></div>
   </form>`;
 }
 
 // The fields of an S3 or R2 bucket (ADR 0046). The secret access key goes
 // to the vault. The form never shows it again.
-function S3HostForm({ onAdded, submitLabel = 'Add the Bucket', busyLabel = 'Testing the Bucket…' }) {
+function S3HostForm({ onAdded, submitLabel = 'Add the Bucket', busyLabel = 'Testing the Bucket…', beforeSubmit, onBusy }) {
   const [values, setValues] = useState({
     name: '', endpoint: '', region: 'auto', bucket: '', prefix: '',
     url_style: 'path', base_url: '', access_key_id: '', secret_access_key: '',
@@ -990,6 +972,7 @@ function S3HostForm({ onAdded, submitLabel = 'Add the Bucket', busyLabel = 'Test
   const [needVault, setNeedVault] = useState(false);
   const [recoveryKey, setRecoveryKey] = useState(null);
   const { busy, error, run, retry } = useAction();
+  useEffect(() => { onBusy?.(busy); return () => onBusy?.(false); }, [busy, onBusy]);
   // A functional update, so that two input events before the next render
   // keep both values, as when a password manager fills the form.
   const set = (key) => (e) => {
@@ -1086,7 +1069,7 @@ function S3HostForm({ onAdded, submitLabel = 'Add the Bucket', busyLabel = 'Test
       hint="Studio keeps this key in your vault."
       value=${values.secret_access_key} onInput=${set('secret_access_key')} />
     ${notice}
-    <div class="actions"><${SubmitButton} busy=${busy} off=${!ready}>${busy ? busyLabel : submitLabel}<//></div>
+    <div class="actions">${beforeSubmit}<${SubmitButton} busy=${busy} off=${!ready}>${busy ? busyLabel : submitLabel}<//></div>
   </form>`;
 }
 
@@ -1094,7 +1077,7 @@ function S3HostForm({ onAdded, submitLabel = 'Add the Bucket', busyLabel = 'Test
 // gets its host key fingerprint. Step 2 shows the fingerprint. Studio adds
 // the host only after the user accepts it. After the add, Studio does not
 // show a secret again.
-function SftpHostForm({ onAdded, submitLabel = 'Accept and Add the Server', busyLabel = 'Adding…' }) {
+function SftpHostForm({ onAdded, submitLabel = 'Accept and Add the Server', busyLabel = 'Adding…', beforeSubmit, onBusy }) {
   const [values, setValues] = useState({
     name: '', host: '', port: '22', user: '', root: '', base_url: '',
     login: 'key', private_key: '', passphrase: '', password: '',
@@ -1104,6 +1087,7 @@ function SftpHostForm({ onAdded, submitLabel = 'Accept and Add the Server', busy
   const [needVault, setNeedVault] = useState(false);
   const [recoveryKey, setRecoveryKey] = useState(null);
   const { busy, error, run, retry } = useAction();
+  useEffect(() => { onBusy?.(busy); return () => onBusy?.(false); }, [busy, onBusy]);
   // A functional update, so that two input events before the next render
   // keep both values, as when a password manager fills the form.
   const set = (key) => (e) => {
@@ -1191,8 +1175,9 @@ function SftpHostForm({ onAdded, submitLabel = 'Accept and Add the Server', busy
       <p class="mono" data-fit-allow-break aria-label="Host key fingerprint">${fingerprint}</p>
       ${notice}
       <div class="actions">
+        ${beforeSubmit && html`<button class="button" type="button" disabled=${busy} onClick=${() => setStep(1)}>Back</button>`}
         <${SubmitButton} busy=${busy}>${busy ? busyLabel : submitLabel}<//>
-        <button class="button" type="button" disabled=${busy} onClick=${() => setStep(1)}>Back</button>
+        ${!beforeSubmit && html`<button class="button" type="button" disabled=${busy} onClick=${() => setStep(1)}>Back</button>`}
       </div>
     </form>`;
   }
@@ -1224,7 +1209,7 @@ function SftpHostForm({ onAdded, submitLabel = 'Accept and Add the Server', busy
       value=${values.password} onInput=${set('password')} />`}
     ${values.login === 'agent' && html`<p class="hint">Studio uses the keys of the ssh-agent on this computer, and keeps no secret.</p>`}
     ${notice}
-    <div class="actions"><${SubmitButton} busy=${busy} off=${!ready}>${busy ? 'Connecting…' : 'Connect'}<//></div>
+    <div class="actions">${beforeSubmit}<${SubmitButton} busy=${busy} off=${!ready}>${busy ? 'Connecting…' : beforeSubmit ? submitLabel : 'Connect'}<//></div>
   </form>`;
 }
 
@@ -1397,7 +1382,7 @@ function useNostrHostAdd(nk, makeBody, onAdded) {
 }
 
 // The fields of an nsite site (ADR 0048, ADR 0050).
-function NsiteHostForm({ feeds, onAdded, submitLabel = 'Add the Site', busyLabel = 'Adding…' }) {
+function NsiteHostForm({ feeds, onAdded, submitLabel = 'Add the Site', busyLabel = 'Adding…', beforeSubmit, onBusy }) {
   const [values, setValues] = useState({
     name: '', feed_id: '', d: '', relays: '', servers: '', gateway: 'nsite.lol', title: '',
   });
@@ -1434,6 +1419,7 @@ function NsiteHostForm({ feeds, onAdded, submitLabel = 'Add the Site', busyLabel
     event.preventDefault();
     add.send();
   };
+  useEffect(() => { onBusy?.(add.busy); return () => onBusy?.(false); }, [add.busy, onBusy]);
   const ready = nk.ready && relays.length > 0 && servers.length > 0;
   const errors = nostrFormErrors(add.error, ['relays', 'servers', 'gateway', 'd', 'secret_key']);
   return add.gate(html`<form class="form" onSubmit=${submit}>
@@ -1458,7 +1444,7 @@ function NsiteHostForm({ feeds, onAdded, submitLabel = 'Add the Site', busyLabel
       value=${values.gateway} onInput=${set('gateway')} />
     <${Field} id="nsite-title" label="Title of the site (optional)" value=${values.title} onInput=${set('title')} />
     ${errors.notice}
-    <div class="actions"><${SubmitButton} busy=${add.busy} off=${!ready}>${add.busy ? busyLabel : submitLabel}<//></div>
+    <div class="actions">${beforeSubmit}<${SubmitButton} busy=${add.busy} off=${!ready}>${add.busy ? busyLabel : submitLabel}<//></div>
   </form>`);
 }
 
@@ -1579,37 +1565,46 @@ export function RoleMenu({ id, label = 'Role', role, group, hint, status, pendin
 // `start` is the type that the form opens with (ADR 0260 item 6). `showType`
 // hides the choice when the sheet shows the rows of step 2 (ADR 0122 item 2).
 // `startRoot` and `submitLabel` go to the folder form (ADR 0122 item 3).
-function AddHostForm({ feeds, connectors = [], onAdded, start, showType = true, startRoot = '', submitLabel = null, busyLabel = null }) {
+function AddHostForm(props) {
+  const groups = hostPickerGroups('types', props.connectors || [], HOST_ROWS(serverMode));
+  const [value, setValue] = useState(`type:${props.start || groups[0].rows[0].type}`);
+  const type = value.slice(5);
+  return html`<div class="form">
+    ${props.showType !== false && html`<${HostPicker} groups=${groups} value=${value} Icon=${Icon}
+      label="Type of file host" onChange=${(entry) => setValue(entry.id)} />`}
+    <${HostTypeForm} key=${type} ...${props} start=${type} showType=${false} />
+  </div>`;
+}
+
+function HostTypeForm({ feeds, connectors = [], onAdded, start, showType = true, startRoot = '', submitLabel = null, busyLabel = null, beforeSubmit, onBusy }) {
   const options = hostTypeOptions(serverMode, connectors);
-  const [type, setType] = useState(start || options[0][0]);
+  const type = start || options[0][0];
   const temporary = useAction();
+  useEffect(() => { onBusy?.(temporary.busy); return () => onBusy?.(false); }, [temporary.busy, onBusy]);
   const addTemporary = (event) => {
     event.preventDefault();
     temporary.run(async () => onAdded(await api('/connectors', { method: 'POST', body: { kind: 'temporary' } })));
   };
   return html`<div class="form">
-    ${showType && html`<${ChoiceSelect} id="host-type" label="Type of file host" value=${type} onChange=${setType} options=${options} />`}
+
     ${type === 'temporary'
       ? html`<form class="form" onSubmit=${addTemporary}>
           ${showType && html`<p class="hint">${HOST_STEP.temporary}</p>`}
           <${ErrorNotice} error=${temporary.error} action="Studio could not add the temporary area." />
-          <div class="actions"><${SubmitButton} busy=${temporary.busy}>${temporary.busy ? (busyLabel || 'Adding…') : (submitLabel || 'Add the Temporary Area')}<//></div>
+          <div class="actions">${beforeSubmit}<${SubmitButton} busy=${temporary.busy}>${temporary.busy ? (busyLabel || 'Adding…') : (submitLabel || 'Add the Temporary Area')}<//></div>
         </form>`
       : type === 's3'
-      ? html`<${S3HostForm} onAdded=${onAdded} submitLabel=${submitLabel || 'Add the Bucket'}
+      ? html`<${S3HostForm} onAdded=${onAdded} beforeSubmit=${beforeSubmit} onBusy=${onBusy} submitLabel=${submitLabel || 'Add the Bucket'}
           busyLabel=${busyLabel || 'Testing the Bucket…'} />`
       : type === 'sftp'
-        ? html`<${SftpHostForm} onAdded=${onAdded} submitLabel=${submitLabel || 'Accept and Add the Server'}
+        ? html`<${SftpHostForm} onAdded=${onAdded} beforeSubmit=${beforeSubmit} onBusy=${onBusy} submitLabel=${submitLabel || 'Accept and Add the Server'}
             busyLabel=${busyLabel || 'Adding…'} />`
         : type === 'nsite'
-          ? html`<${NsiteHostForm} feeds=${feeds} onAdded=${onAdded} submitLabel=${submitLabel || 'Add the Site'}
+          ? html`<${NsiteHostForm} feeds=${feeds} onAdded=${onAdded} beforeSubmit=${beforeSubmit} onBusy=${onBusy} submitLabel=${submitLabel || 'Add the Site'}
               busyLabel=${busyLabel || 'Adding…'} />`
           : type === 'blossom'
             ? html`<${BlossomHostForm} onAdded=${onAdded} />`
-            : type === 'manual'
-              ? html`<${ManualHostForm} onAdded=${onAdded} submitLabel=${submitLabel || 'Add the File Host'} busyLabel=${busyLabel || 'Adding…'} />`
-              : html`<${LocalHostForm} onAdded=${onAdded} startRoot=${startRoot} submitLabel=${submitLabel || 'Add the Folder'}
-                busyLabel=${busyLabel || 'Adding…'} />`}
+            : html`<${ManualHostForm} startRoot=${startRoot} onAdded=${onAdded} beforeSubmit=${beforeSubmit} onBusy=${onBusy} submitLabel=${submitLabel || 'Add the File Host'} busyLabel=${busyLabel || 'Adding…'} />`}
   </div>`;
 }
 
@@ -1922,11 +1917,8 @@ function MakeFeedForm({ connectors, feeds, startType, start = {}, onAdded, onKin
   const ready = connectorId !== null && path.trim() && title.trim()
     && (fields.authorLabel === null || author.trim()) && (!fields.role || role !== null)
     && (!isRelease || parentId !== null);
-  const hostField = connectors.length > 1 && html`<div class="field"><label for="make-host">File host</label>
-      <select id="make-host" class="button" value=${connectorId}
-        onChange=${(e) => setConnectorId(Number(e.target.value))}>
-        ${connectors.map((c) => html`<option value=${c.id}>${c.name}</option>`)}
-      </select></div>`;
+  const hostField = html`<${HostPicker} groups=${hostPickerGroups('hosts', connectors)} value=${connectorId} Icon=${Icon}
+    onChange=${(entry) => setConnectorId(Number(entry.id))} />`;
   const feedFile = html`<div class="group"><details class="disclosure" open=${pathOpen} onToggle=${(e) => setPathOpen(e.currentTarget.open)}>
       <summary class="link-row"><span class="label">Feed file</span>
         <span class="summary">${path || 'From the title'}</span></summary>
@@ -2043,11 +2035,8 @@ function AddFeedForm({ connectors, onAdded }) {
   const feedError = splitError(error, ['not_found', 'invalid_path', 'invalid_feed']);
   const available = found ? found.feeds.filter((f) => !f.in_collection) : [];
   return html`<form class="form" onSubmit=${submit}>
-    ${connectors.length > 1 && html`<div class="field"><label for="feed-host">File host</label>
-      <select id="feed-host" class="button" value=${connectorId}
-        onChange=${(e) => setConnectorId(Number(e.target.value))}>
-        ${connectors.map((c) => html`<option value=${c.id}>${c.name}</option>`)}
-      </select></div>`}
+    ${html`<${HostPicker} groups=${hostPickerGroups('hosts', connectors)} value=${connectorId} Icon=${Icon}
+      onChange=${(entry) => setConnectorId(Number(entry.id))} />`}
     ${!typing && html`<div class="field">
       <label for="feed-choice">Feed files in this folder</label>
       <div class="field-body">
@@ -2379,6 +2368,7 @@ const ICONS = {
   history: () => html`<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /><path d="M12 7v5l4 2" />`,
   grip: () => html`<circle cx="9" cy="5" r="1" /><circle cx="9" cy="12" r="1" /><circle cx="9" cy="19" r="1" /><circle cx="15" cy="5" r="1" /><circle cx="15" cy="12" r="1" /><circle cx="15" cy="19" r="1" />`,
   'at-sign': () => html`<circle cx="12" cy="12" r="4" /><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8" />`,
+  nostr: () => html`<path transform="scale(1.333333)" d="M10.8 2.5l-5 7.5h3.4l-1 5.5 5-7.5h-3.4z" />`,
   cloud: () => html`<path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z" />`,
   upload: () => html`<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="17 8 12 3 7 8" /><line x1="12" x2="12" y1="3" y2="15" />`,
   library: () => html`<path d="m16 6 4 14" /><path d="M12 6v14" /><path d="M8 8v12" /><path d="M4 4v16" />`,
@@ -3378,6 +3368,7 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
   const isBlossom = connector.kind === 'blossom';
   // A file host for an upload by hand has no folder and no file list (ADR 0293 item 2).
   const isManual = connector.kind === 'manual';
+  const manualNames = isManual && config.keeps_names;
   const isNostr = isNsite || isBlossom;
   // The temporary area of a server has no settings, so it has no form (ADR 0122 item 9).
   const isTemporary = connector.kind === 'temporary';
@@ -3400,7 +3391,7 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
     run(async () => {
       const body = isNostr
         ? { name: name.trim(), servers: addressLines(servers), ...(isNsite ? { relays: addressLines(relays), gateway: gateway.trim() } : {}) }
-        : isManual ? { name: name.trim() } : { name: name.trim(), base_url: baseUrl };
+        : isManual && !manualNames ? { name: name.trim() } : { name: name.trim(), base_url: baseUrl };
       await api(`/connectors/${connector.id}`, { method: 'PUT', body });
       setEditing(false);
       onChanged();
@@ -3470,10 +3461,12 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
             ${isNsite && html`<${Field} id=${`host-${connector.id}-gateway`} label="Gateway" autocomplete="off"
               error=${nostrErrors.fields.gateway} value=${gateway} onInput=${(e) => setGateway(e.target.value)} />`}
             ${nostrErrors.notice}`}
-          ${!isNostr && !isManual && html`<${Field} id=${`host-${connector.id}-url`} label=${`Public address of the ${noun}`} type="url"
+          ${!isNostr && (!isManual || manualNames) && html`<${Field} id=${`host-${connector.id}-url`}
+            label=${manualNames ? 'Public address of the folder (recommended)' : `Public address of the ${noun}`} type="url"
+            hint=${manualNames ? uploadHostModel(true, true).hint : null}
             placeholder="https://music.example.com/feeds" error=${addressError.field}
             value=${baseUrl} onInput=${(e) => setBaseUrl(e.target.value)} />`}
-          ${!isNostr && !isManual && html`<${ErrorNotice} error=${addressError.other} />`}
+          ${!isNostr && (!isManual || manualNames) && html`<${ErrorNotice} error=${addressError.other} />`}
           <div class="actions">
             <${SubmitButton} busy=${busy} off=${!name.trim()}>${busy ? 'Saving…' : 'Save'}<//>
             <button class="button" type="button" disabled=${busy} onClick=${() => setEditing(false)}>Cancel</button>
@@ -4741,91 +4734,69 @@ function StartSheet({ path, connectors, feeds, onAdded, onClose }) {
   const ref = useSheet(true);
   const text = pathTexts(path);
   const names = welcomeSteps(path);
-  const step2 = hostStepModel(connectors, serverMode);
-  const [step, setStep] = useState('name');
+  const [newHosts, setNewHosts] = useState([]);
+  const step2 = hostStepModel([...connectors, ...newHosts], serverMode, path);
+  const [step, setStep] = useState(0);
+  const [connecting, setConnecting] = useState(false);
   const [name, setName] = useState('');
-  // The row of step 2 that is selected, or null when the menu of the
-  // connected file hosts is selected. Only the selected choice shows its
-  // primary button.
-  const [hostType, setHostType] = useState(step2.selected);
-  // The file host that this sheet connected. A new try after a failure uses
-  // it, and does not connect a second file host.
-  const [madeHost, setMadeHost] = useState(null);
-  // The first connected file host is selected at the start.
-  const [connectorId, setConnectorId] = useState(step2.menu ? step2.menu.value : '');
-  // The first folder of the desktop (ADR 0122 item 3).
+  const [choice, setChoice] = useState(step2.value);
+  const [parent, setParent] = useState(null);
+  const [childName, setChildName] = useState('');
+  const [role, setRole] = useState('artist');
   const [defaultRoot, setDefaultRoot] = useState('');
   const { busy, error, run } = useAction();
   useEffect(() => {
-    if (serverMode) return;
-    api('/library').then((library) => setDefaultRoot(library.default_host_root || ''), () => {});
+    if (!serverMode) api('/library').then((library) => setDefaultRoot(library.default_host_root || ''), () => {});
   }, []);
-  const now = step === 'name' ? 0 : 1;
-  const makePage = async (id) => onAdded(await api('/feeds/new', { method: 'POST', body: welcomeBody(path, name.trim(), id) }));
-  const createFeed = (id) => run(() => makePage(id));
-  // Continue of step 1 opens step 2, which always shows (ADR 0122 item 2).
-  const next = (event) => {
-    event.preventDefault();
-    setStep('where');
-  };
-  const hostContent = (entry, checked) => html`
-    <span class="welcome-icon quiet" aria-hidden="true"><${Icon} name=${entry.icon} /></span>
-    <span class="text"><span class="label">${entry.label}</span><span class="address">${entry.line}</span></span>
-    ${checked === undefined
-      ? html`<span class="chev" aria-hidden="true"><${Chevron} direction="down" /></span>`
-      : html`<span class=${`tick${checked ? '' : ' off'}`} aria-hidden="true"><${Icon} name="check" /></span>`}`;
-  const chosenHost = step2.menu?.items.find((entry) => entry.id === connectorId);
-  const showTypes = !step2.menu || connectorId === '';
-  // The form of the selected row. Its submit button adds the file host and makes the page.
-  const selectedForm = hostType === null ? null
-    : html`<${AddHostForm} key=${hostType} feeds=${feeds} connectors=${connectors} start=${hostType} showType=${false}
-        startRoot=${defaultRoot} submitLabel="Make the Page" busyLabel="Making the Page…"
-        onAdded=${(connector) => { setMadeHost(connector); return createFeed(connector.id); }} />`;
+  const chosen = step2.groups.flatMap((group) => group.rows).find((entry) => entry.id === choice);
+  const hostId = chosen?.connectorId;
+  const makePages = (id, skip = false) => run(async () => {
+    const first = await makeWelcomePages({
+      request: (body) => api('/feeds/new', { method: 'POST', body }),
+      path, name: name.trim(), connectorId: id, childName: skip || path === 'music' ? null : childName.trim(),
+      role, parent, onParent: setParent, feeds,
+    });
+    await onAdded(first);
+  });
+  const continueHost = (id) => path === 'music' ? makePages(id) : setStep(2);
+  const back = html`<button class="button" type="button" disabled=${busy || connecting} onClick=${() => setStep(0)}>Back</button>`;
+  const child = firstPageModel(path, name, role, childName);
   return html`<dialog ref=${ref} class="sheet small" aria-labelledby="start-title" onClose=${onClose}>
-    <header>
-      <h2 id="start-title">${text.sheet}</h2>
-      <button class="button quiet icon-button" type="button" aria-label="Close" onClick=${() => ref.current.close()}>✕</button>
-    </header>
+    <header><h2 id="start-title">${text.sheet}</h2>
+      <button class="button quiet icon-button" type="button" aria-label="Close" onClick=${() => ref.current.close()}>✕</button></header>
     <div class="body">
-      <ol class="steps-line">${names.map((label, i) => {
-        const state = i < now ? 'done' : i === now ? 'now' : 'later';
-        return html`<li key=${label} class=${state}><span class="step-mark" aria-hidden="true">${state === 'done' ? '✓' : i + 1}</span>${label}</li>`;
-      })}</ol>
-      ${step === 'name'
-        ? html`<form class="form" onSubmit=${next}>
-            <${Field} id="start-name" label=${text.nameLabel} required mark=${false} value=${name} onInput=${(e) => setName(e.target.value)} />
-            ${text.hint && html`<p class="hint">${text.hint}</p>`}
-            <div class="actions"><button class="button" type="button" onClick=${() => ref.current.close()}>Cancel</button>
-              <${SubmitButton} busy=${busy} off=${name.trim() === ''}>Continue<//></div>
-          </form>`
-        : madeHost !== null
-          ? html`<div class="form">
-              <p>${`Studio connected the file host ${madeHost.name}.`}</p>
-              <div class="actions"><button class="button primary" type="button" disabled=${busy}
-                onClick=${() => createFeed(madeHost.id)}>${busy ? 'Making the Page…' : 'Make the Page'}</button></div>
-            </div>`
-          : html`<div class="form">
-              <p>${text.where}</p>
-              ${step2.menu && html`<div class="field">
-                <span class="label">File host</span>
-                <${MenuControl} accessibleName=${`File host: ${connectorId === '' ? 'New file host. Select a type below' : `${chosenHost.label}. ${chosenHost.line}`}`}
-                  menuLabel="File host" Icon=${Icon} className="host-pick-wrap" buttonClassName="host-pick" inFlow
-                  buttonContent=${hostContent(connectorId === '' ? { icon: 'plus', label: 'New file host', line: 'Select a type below' } : chosenHost)}
-                  items=${step2.menu.items.map((entry) => ({ ...entry, role: 'menuitemradio', checked: entry.id === connectorId,
-                    content: hostContent(entry, entry.id === connectorId) }))}
-                  onSelect=${(entry) => { setConnectorId(entry.id); setHostType(null); }} />
-              </div>`}
-              ${showTypes && html`
-                ${step2.menu && html`<p class="sub-head">Type of the new file host</p>`}
-                <div class="group">${step2.rows.map((row) => html`<${WelcomeRow} key=${row.type} row=${row}
-                  primary=${row.primary === true} selected=${row.type === hostType} onClick=${() => setHostType(row.type)} />`)}</div>
-                ${selectedForm}`}
-              <div class="actions"><button class="button" type="button" onClick=${() => setStep('name')}>Back</button>
-                ${step2.menu && hostType === null && html`<button class="button primary" type="button" disabled=${busy || connectorId === ''}
-                  onClick=${() => createFeed(Number(connectorId))}>${busy ? 'Making the Page…' : 'Make the Page'}</button>`}
-              </div>
-            </div>`}
-      <${ErrorNotice} error=${error} />
+      <ol class="steps-line">${names.map((label, i) => html`<li key=${label} class=${i < step ? 'done' : i === step ? 'now' : 'later'}>
+        <span class="step-mark" aria-hidden="true">${i < step ? '✓' : i + 1}</span>${label}</li>`)}</ol>
+      ${step === 0 ? html`<form class="form" onSubmit=${(event) => { event.preventDefault(); setStep(1); }}>
+        <${Field} id="start-name" label=${text.nameLabel} required mark=${false} value=${name} onInput=${(event) => setName(event.target.value)} />
+        ${text.hint && html`<p class="hint">${text.hint}</p>`}
+        <div class="actions"><button class="button" type="button" onClick=${() => ref.current.close()}>Cancel</button>
+          <${SubmitButton} busy=${busy} off=${!name.trim()}>Continue<//></div></form>`
+      : step === 1 ? html`<div class="form"><p>${text.where}</p>
+        <${HostPicker} groups=${step2.groups} value=${choice} Icon=${Icon} disabled=${busy || connecting || parent !== null}
+          onChange=${(entry) => { setChoice(entry.id); }} />
+        ${chosen?.type ? html`<${AddHostForm} key=${choice} feeds=${feeds} connectors=${connectors} start=${chosen.type} showType=${false}
+          startRoot=${defaultRoot} submitLabel=${step2.primary} busyLabel="Connecting…" beforeSubmit=${back} onBusy=${setConnecting}
+          onAdded=${(connector) => {
+            setNewHosts((hosts) => [...hosts, connector]);
+            setChoice(String(connector.id));
+            return continueHost(connector.id);
+          }} />`
+        : html`<div class="actions">${back}<button class="button primary" type="button" disabled=${busy || hostId == null}
+          onClick=${() => continueHost(hostId)}>${busy ? 'Making the Page…' : step2.primary}</button></div>`}
+      </div>`
+      : html`<form class="form" onSubmit=${(event) => { event.preventDefault(); makePages(hostId); }}>
+        <p>${child.question}</p>
+        <fieldset disabled=${busy || connecting} class="start-child-fields">
+          ${child.chooseRole && html`<${ChoiceSelect} id="start-child-role" label="This is" value=${role}
+            options=${[['artist', 'An artist'], ['label', 'A label']]} onChange=${setRole} />`}
+          <${Field} id="start-child-name" label=${child.nameLabel} required value=${childName} onInput=${(event) => setChildName(event.target.value)} />
+        </fieldset>
+        <p class="hint">${child.hint}</p>
+        <div class="actions"><button class="button" type="button" disabled=${busy || connecting || parent !== null} onClick=${() => setStep(1)}>Back</button>
+          <button class="button" type="button" disabled=${busy || connecting} onClick=${() => makePages(hostId, true)}>Skip for Now</button>
+          <${SubmitButton} busy=${busy} off=${child.disabled}>${parent ? 'Try Again' : 'Make the Pages'}<//></div></form>`}
+      <${ErrorNotice} error=${error} action="Studio could not make the page." />
     </div>
   </dialog>`;
 }

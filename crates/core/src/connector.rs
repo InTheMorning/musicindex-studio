@@ -257,10 +257,19 @@ pub const TEMPORARY_KIND: &str = "temporary";
 pub const MANUAL_KIND: &str = "manual";
 
 /// A file host where the person uploads each file (ADR 0293 item 1).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct ManualHostConfig {
     /// True when replacing a file keeps its public address.
     pub keeps_address_on_replace: bool,
+    /// True when the site keeps the folder and file names (ADR 0339 item 8).
+    #[serde(default)]
+    pub keeps_names: bool,
+    /// The public address of the folder, when known.
+    #[serde(default)]
+    pub base_url: Option<String>,
+    /// The desktop folder for files that the person uploads.
+    #[serde(default)]
+    pub root: Option<std::path::PathBuf>,
 }
 
 /// A connector for a file host that the person updates by hand.
@@ -389,8 +398,20 @@ impl Connector for ManualHost {
         Ok(crate::digest::content_version(bytes))
     }
 
-    fn public_url(&self, _path: &str) -> Option<String> {
-        None
+    fn public_url(&self, path: &str) -> Option<String> {
+        if !self.config.keeps_names || relative_path(path).is_err() {
+            return None;
+        }
+        let base = self
+            .config
+            .base_url
+            .as_deref()
+            .filter(|base| !base.trim().is_empty())?;
+        Some(format!(
+            "{}/{}",
+            base.trim_end_matches('/'),
+            crate::web::url_path(path)
+        ))
     }
 
     fn list(&self) -> Result<FileList, ConnectorError> {
@@ -407,6 +428,10 @@ impl Connector for ManualHost {
 
     fn is_manual(&self) -> bool {
         true
+    }
+
+    fn keeps_file_names(&self) -> bool {
+        self.config.keeps_names
     }
 }
 
@@ -462,6 +487,11 @@ pub struct ManualReads {
 /// The functions block. The server calls them from a blocking task
 /// (ADR 0015).
 pub trait Connector {
+    /// True when the host keeps the folder and file names.
+    fn keeps_file_names(&self) -> bool {
+        true
+    }
+
     /// True when this connector uses the manual upload flow (ADR 0293).
     fn is_manual(&self) -> bool {
         false
@@ -972,6 +1002,7 @@ mod tests {
             name: "Manual".to_owned(),
             config: ManualHost::new(ManualHostConfig {
                 keeps_address_on_replace: false,
+                ..ManualHostConfig::default()
             })
             .config(),
             secret_ref: None,
@@ -1023,6 +1054,7 @@ mod tests {
         };
         let host = ManualHost::new(ManualHostConfig {
             keeps_address_on_replace: false,
+            ..ManualHostConfig::default()
         })
         .verified("feed.xml", Some(live.clone()), sha256);
         assert_eq!(

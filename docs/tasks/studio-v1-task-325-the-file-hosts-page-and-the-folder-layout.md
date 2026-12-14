@@ -89,6 +89,7 @@ Part b:
 7. A change of the layout with no public file moves each file of the host. The move copies each file and then deletes the old file. It stops at the first failure. A new run continues from the first file that is not at its new path. A `manual` file host that renames the files changes only its layout value.
 8. `HostCard`: the select "Folder layout" with the path pattern of each value, the example paths below it, and the lock note of item 26.
 9. `HostCard`: one primary button for its condition, and the ⋯ menu of ADR 0339 item 29. An item that does not apply is not in the menu.
+9a. `HostCard`: the type name above the host name comes from the same table as the picker rows (`hostPickerGroups`). A `local` file host and a `manual` file host show "Upload it yourself", not "Folder on this computer" or "Upload by hand". Operator choice, 2026-12-13: the screenshots of task 323 showed the two names for one type.
 10. The route `GET /connectors/{id}/files` and the sheet **Show All Files…** (ADR 0339 item 30). The groups are the folders. The columns are File, Size, "Used by" and "On the site". The filter has the three values of item 30.
 11. The temporary area: **Edit** with the field "Final public address" and the text of ADR 0339 item 28. A saved address calls `assign_real_guids` for the feeds of the area. An empty address keeps the placeholders.
 

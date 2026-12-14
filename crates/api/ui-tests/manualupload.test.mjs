@@ -45,3 +45,15 @@ test('the new-address warning gives both addresses and the two actions', () => {
   assert.equal(manualNewAddressWarning({ before: 'https://site/old.xml' }, 'Bandzoogle'), null,
     'ADR 0293 item 28: show the warning only when both addresses exist. Fix manualNewAddressWarning.');
 });
+
+test('a file row names the planned address before and after a wrong address', () => {
+  const planned = 'https://music.example/album/song.mp3';
+  const model = manualUploadRows([
+    { file_id: 1, status: 'open', address: planned, planned_address: planned },
+    { file_id: 2, status: 'wrong_address', address: 'https://music.example/other.mp3', planned_address: planned },
+  ], null, 'Site');
+  assert.equal(model.rows[0].address, planned);
+  assert.equal(model.rows[0].text, `Upload the file to this planned address: ${planned}`);
+  assert.equal(model.rows[1].text, model.rows[0].text);
+  assert.equal(model.done, 0);
+});

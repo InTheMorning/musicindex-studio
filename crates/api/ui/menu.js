@@ -30,13 +30,17 @@ export function startMenuIndex(count, focusable, checked, key) {
   return nextMenuIndex(count, focusable, -1, key);
 }
 
-export function MenuControl({ buttonLabel, accessibleName, menuLabel, items, onSelect, row = false, Icon, className = '', buttonClassName = '', chevron = true, heading = null, buttonContent = null, inFlow = false }) {
+export function menuFocusable(items) {
+  return items.flatMap((entry, index) => entry.disabled || entry.heading || entry.separator ? [] : [index]);
+}
+
+export function MenuControl({ buttonLabel, accessibleName, menuLabel, items, onSelect, row = false, Icon, className = '', buttonClassName = '', chevron = true, heading = null, buttonContent = null, inFlow = false, disabled = false }) {
   const [open, setOpen] = useState(false);
   const button = useRef(null);
   const wrapper = useRef(null);
   const menu = useRef(null);
   const pendingFocus = useRef(null);
-  const focusable = items.flatMap((entry, index) => entry.disabled === true ? [] : [index]);
+  const focusable = menuFocusable(items);
   const focusItem = (index) => menu.current?.querySelector(`[data-menu-index="${index}"]`)?.focus();
   useLayoutEffect(() => {
     if (open && pendingFocus.current !== null) {
@@ -93,11 +97,12 @@ export function MenuControl({ buttonLabel, accessibleName, menuLabel, items, onS
   };
   return html`<div ref=${wrapper} class=${`${row ? 'sort row-menu-wrap' : 'sort'}${className ? ` ${className}` : ''}`} onKeyDown=${onKey}>
     <button class=${`${row ? 'button row-menu' : 'button'}${buttonClassName ? ` ${buttonClassName}` : ''}`} type="button" ref=${button} aria-haspopup="menu"
-      aria-label=${accessibleName} aria-expanded=${open ? 'true' : 'false'} onClick=${() => setOpen(!open)}>
+      disabled=${disabled} aria-label=${accessibleName} aria-expanded=${open ? 'true' : 'false'} onClick=${() => setOpen(!open)}>
       ${buttonContent ?? (row ? html`<span class="row-menu-icon"><${Icon} name="ellipsis" /></span><span class="row-menu-text">${buttonLabel} ⌄</span>` : chevron ? html`${buttonLabel} ⌄` : buttonLabel)}</button>
     ${open && html`<ul ref=${menu} class=${`sort-menu${inFlow ? ' menu-in-flow' : ''}`} role="menu" aria-label=${menuLabel}>
       ${heading && html`<li class="menu-heading" role="presentation">${heading}</li>`}
-      ${items.map((entry, index) => html`${entry.separatorBefore && html`<li class="menu-separator" role="separator"></li>`}
+      ${items.map((entry, index) => entry.heading ? html`<li class="menu-heading" role="presentation">${entry.label}</li>`
+        : entry.separator ? html`<li class="menu-separator" role="separator"></li>` : html`${entry.separatorBefore && html`<li class="menu-separator" role="separator"></li>`}
         <li><button data-menu-index=${index} class=${entry.destructive ? 'menu-destructive' : ''} type="button" role=${entry.role || 'menuitem'} disabled=${entry.disabled === true}
           aria-checked=${entry.checked === undefined ? undefined : (entry.checked ? 'true' : 'false')}
           onClick=${() => pick(entry)}>${entry.mark !== undefined && html`<span class="sort-mark" aria-hidden="true">${entry.mark}</span>`}${entry.content ?? entry.label}</button></li>`)}

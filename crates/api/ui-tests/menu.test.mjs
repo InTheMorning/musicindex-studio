@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { menuShift, nextMenuIndex, startMenuIndex } from '../ui/menu.js';
+import { menuFocusable, menuShift, nextMenuIndex, startMenuIndex } from '../ui/menu.js';
 
 test('An open menu moves back into the window (UI finding 121)', () => {
   const owner = 'UI finding 121: a menu must not go past the window edge. Fix menuShift in menu.js.';
@@ -32,4 +32,15 @@ test('Arrow keys on the button give the start item (ADR 0337 item 8)', () => {
   assert.equal(startMenuIndex(5, focusable, 0, 'ArrowDown'), 1);
   assert.equal(startMenuIndex(5, focusable, 3, 'ArrowUp'), 4);
   assert.equal(startMenuIndex(0, [], -1, 'ArrowUp'), -1);
+});
+
+test('Arrow keys skip group headings and separators (ADR 0337 item 8)', () => {
+  const items = [{ heading: true, label: 'Your file hosts' }, { id: '1' }, { heading: true, label: 'Add a new one' },
+    { id: 'type:upload' }, { separator: true }, { id: 'disabled', disabled: true }];
+  const indexes = menuFocusable(items);
+  assert.deepEqual(indexes, [1, 3]);
+  assert.equal(startMenuIndex(items.length, indexes, 0, 'ArrowDown'), 1);
+  assert.equal(nextMenuIndex(items.length, indexes, 1, 'ArrowDown'), 3);
+  assert.equal(nextMenuIndex(items.length, indexes, 3, 'ArrowDown'), 1);
+  assert.equal(nextMenuIndex(items.length, indexes, 1, 'ArrowUp'), 3);
 });

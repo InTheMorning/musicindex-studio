@@ -8110,6 +8110,10 @@ async fn a_manual_session_checks_shared_files_and_accepts_different_bytes() {
         [id],
     )
     .unwrap();
+    let upload_folder = app.data.path().join("manual-upload");
+    std::fs::create_dir_all(&upload_folder).unwrap();
+    db.execute("UPDATE connectors SET config = ?2 WHERE id = (SELECT connector_id FROM feeds WHERE id = ?1)",
+        rusqlite::params![id, json!({ "keeps_address_on_replace": false, "root": upload_folder }).to_string()]).unwrap();
     let enclosure = format!(
         "<enclosure url=\"pending:album/tagged.mp3\" length=\"{}\" type=\"audio/mpeg\"/>",
         audio.len()
@@ -8153,6 +8157,17 @@ async fn a_manual_session_checks_shared_files_and_accepts_different_bytes() {
         session["feed"]["ticket"].is_null(),
         "ADR 0293 items 18 and 19: the feed row gives no Save File while a file row is open, because the feed still has placeholder addresses. Give the feed ticket only when manual_upload::view says feed_ready."
     );
+    let (status, saved) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/feeds/{id}/upload-session/save"),
+        Some(json!({ "file_id": row })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{saved}");
+    let saved_path = std::path::PathBuf::from(saved["path"].as_str().unwrap());
+    assert!(saved_path.starts_with(&upload_folder));
+    assert_eq!(std::fs::read(saved_path).unwrap(), audio);
     let (status, failed) = call(
         &app,
         "POST",
@@ -25707,4 +25722,89 @@ async fn a_media_move_keeps_the_pending_replacement_destination_after_the_host_c
         .find(|file| file["id"] == imported["library_file_id"])
         .unwrap();
     assert_eq!(file["url"], "https://target.example/album/New.mp3");
+}
+
+#[tokio::test]
+async fn a_manual_upload_saves_the_feed_in_its_desktop_folder() {
+    let app = app();
+    let id = set_up(&app).await;
+    let (status, _) = call(&app, "GET", &format!("/api/v1/feeds/{id}/draft"), None).await;
+    assert_eq!(status, StatusCode::OK);
+    let db = rusqlite::Connection::open(app.data.path().join("collection.sqlite")).unwrap();
+    db.execute(
+        "INSERT INTO connectors (kind, name, config, created_at)
+         VALUES ('manual', 'By Hand', '{\"keeps_address_on_replace\":false}', 1)",
+        [],
+    )
+    .unwrap();
+    let connector = db.last_insert_rowid();
+    let upload_folder = app.data.path().join("upload");
+    std::fs::create_dir_all(&upload_folder).unwrap();
+    db.execute(
+        "UPDATE connectors SET config = ?2 WHERE id = ?1",
+        rusqlite::params![
+            connector,
+            json!({ "keeps_address_on_replace": false, "root": upload_folder }).to_string()
+        ],
+    )
+    .unwrap();
+    db.execute(
+        "UPDATE feeds SET connector_id = ?2, files_connector_id = ?2,
+         public_url = NULL, address_source = NULL WHERE id = ?1",
+        rusqlite::params![id, connector],
+    )
+    .unwrap();
+    db.execute("DELETE FROM feed_addresses WHERE feed_id = ?1", [id])
+        .unwrap();
+    let (status, diff) = call(&app, "GET", &format!("/api/v1/feeds/{id}/diff"), None).await;
+    assert_eq!(status, StatusCode::OK, "{diff}");
+    let (status, started) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/feeds/{id}/upload-session"),
+        Some(json!({ "diff_id": diff["id"] })),
+    )
+    .await;
+    assert_eq!(
+        status,
+        StatusCode::OK,
+        "ADR 0293 item 13: start the session for an approved diff. Check the live feed and save its snapshot. {started}"
+    );
+    let (status, session) = call(
+        &app,
+        "GET",
+        &format!("/api/v1/feeds/{id}/upload-session"),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{session}");
+    assert_eq!(session["save_folder"], json!(upload_folder));
+    let (status, saved) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/feeds/{id}/upload-session/save"),
+        Some(json!({ "diff_id": session["feed"]["diff_id"] })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{saved}");
+    let path = std::path::PathBuf::from(saved["path"].as_str().unwrap());
+    assert_eq!(path, upload_folder.join("album.xml"));
+    assert_eq!(std::fs::read(path).unwrap(), FEED.as_bytes());
+}
+
+#[tokio::test]
+async fn a_wrong_manual_file_address_has_its_own_error_code() {
+    use axum::response::IntoResponse;
+
+    let response =
+        crate::routes::upload_error(studio_core::manual_upload::UploadError::WrongAddress)
+            .into_response();
+    assert_eq!(response.status(), StatusCode::CONFLICT);
+    let bytes = response.into_body().collect().await.unwrap().to_bytes();
+    let body: Value = serde_json::from_slice(&bytes).unwrap();
+    assert_eq!(body["error"]["code"], "wrong_file_address");
+    assert_eq!(
+        body["error"]["message"],
+        "Upload the file to the planned address."
+    );
 }

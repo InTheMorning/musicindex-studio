@@ -1688,7 +1688,7 @@ pub fn new_feed_with(
         ));
     }
     let mut doc = Document::parse(NEW_FEED_TEMPLATE)?;
-    let guid = if connector.is_manual() {
+    let guid = if connector.is_manual() && !connector.keeps_file_names() {
         uuid::Uuid::new_v4().to_string()
     } else {
         address
@@ -1778,13 +1778,13 @@ struct FeedChange {
     addresses: Vec<(String, String)>,
 }
 
-/// Give each feed of `ids` a real GUID in place of its placeholder, and
-/// each placeholder address its public address, when its file host now
-/// gives a public address (ADR 0122 items 8 and 15). The file host of a
-/// feed is the target of its draft feed move, else its connector. The real
-/// GUID is the `UUIDv5` of that address on a public host, and a random
-/// `UUIDv4` on a manual host (ADR 0293 item 8). The feed gets its `self`
-/// link only when it has a public address. The feed also gets its OP3
+/// Replace the placeholder GUIDs and addresses of the feeds in `ids`
+/// when their file hosts give public addresses (ADR 0122 items 8 and 15).
+/// The feed uses the target of its draft feed move, or its current connector.
+/// A host that keeps names gives the `UUIDv5` of the public address.
+/// A manual host that renames files gives a random `UUIDv4` (ADR 0293 item 8).
+/// The feed gets its `self` link only when it has a public address.
+/// The feed also gets its OP3
 /// prefixes (ADR 0076).
 ///
 /// Each `feedGuid` that names an old placeholder changes in each draft of
@@ -1923,7 +1923,7 @@ fn feed_change(
         return Ok(None);
     };
     let address = host.public_url(&path);
-    if host.is_manual() {
+    if host.is_manual() && !host.keeps_file_names() {
         if old_guid.is_none() {
             return Ok(None);
         }
@@ -3583,7 +3583,7 @@ fn ensure_manual_self_link(collection: &Collection, id: FeedId) -> Result<(), Pi
                 "the manual file host configuration is not valid",
             )
         })?;
-    if !config.keeps_address_on_replace {
+    if !config.keeps_names && !config.keeps_address_on_replace {
         return Ok(());
     }
     let Some(address) = row.public_url else {

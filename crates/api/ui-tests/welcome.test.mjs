@@ -3,9 +3,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import {
-  firstStart, releaseAdd, releaseArtistChoices, libraryResult,
+  firstPageModel, makeWelcomePages, uploadHostModel, firstStart, releaseAdd, releaseArtistChoices, libraryResult,
   WELCOME, HOST_STEP, showWelcome, welcomeSteps, pathTexts, hostStepModel, HOST_ROWS, hostTypeOptions, welcomeBody, nextStep, FIRST_STEPS,
 } from '../ui/welcome.js';
+import { hostPickerGroups } from '../ui/hostpicker.js';
 import { isTitleCase } from '../ui/casing.js';
 
 const FEED_WORD = /\bfeeds?\b/i;
@@ -16,9 +17,9 @@ test('showWelcome is true for an empty feed list and false with one feed', () =>
   assert.equal(showWelcome([{ id: 1, medium: 'music' }]), false);
 });
 
-test('welcomeSteps gives the two stages of each path', () => {
+test('welcomeSteps gives the steps of each path', () => {
   assert.deepEqual(welcomeSteps('music'), ['Your name', 'Where it lives']);
-  assert.deepEqual(welcomeSteps('label'), ['Label name', 'Where it lives']);
+  assert.deepEqual(welcomeSteps('label'), ['Label name', 'Where it lives', 'Your first artist']);
 });
 
 test('the Welcome page has the hosting row and the hosting path has three steps (ADR 0240 items 2 and 3)', () => {
@@ -28,7 +29,7 @@ test('the Welcome page has the hosting row and the hosting path has three steps 
   assert.equal(WELCOME.rows.hosting.line, 'Start with your publisher page. The artists and labels that you publish go on it.', owner);
   assert.equal(pathTexts('hosting').sheet, 'Your publisher page', owner);
   assert.match(pathTexts('hosting').where, /your publisher page/, owner);
-  assert.deepEqual(welcomeSteps('hosting'), ['Your name', 'Where it lives', 'Your first artist'], owner);
+  assert.deepEqual(welcomeSteps('hosting'), ['Your name', 'Where it lives', 'Your first artist or label'], owner);
   assert.equal(welcomeBody('hosting', 'Wrathful Test', 4).role, 'hosting', owner);
   assert.deepEqual(FIRST_STEPS.hosting.map((s) => s.title), ['Add an artist', 'Add a label'], owner);
   assert.deepEqual(FIRST_STEPS.hosting.map((s) => s.line), [
@@ -42,68 +43,104 @@ test('the Welcome page has the hosting row and the hosting path has three steps 
   assert.deepEqual(firstStart('hosting', 'find', { title: 'Host' }, 3), {}, owner);
 });
 
-test('HOST_ROWS gives the desktop rows, with the folder as the first row', () => {
-  const desktop = HOST_ROWS(false);
-  assert.deepEqual(desktop.map((r) => r.title), ['Folder on this computer', 'Nostr site (nsite)', 'S3 or Cloudflare R2', 'SFTP server', 'Upload by hand']);
-  assert.deepEqual(desktop.map((r) => r.type), ['local', 'nsite', 's3', 'sftp', 'manual']);
-  assert.equal(desktop[0].primary, true);
-  assert.equal(desktop[1].primary, undefined);
-  assert.equal(desktop[1].line, 'A site on Nostr. Its pages and songs go to Blossom servers, the file servers of Nostr, signed with your Nostr key.');
-  assert.equal(desktop[2].line, 'A storage bucket, an online folder at Amazon S3, Cloudflare R2 or a similar provider.');
-  assert.equal(desktop[3].line, 'Your own server or web hosting account, which you reach with SFTP.');
-  assert.equal(desktop[0].line, 'A folder on this computer. The public address is optional.');
-});
-
-test('HOST_ROWS gives the server rows, with the temporary area as the first row', () => {
-  const server = HOST_ROWS(true);
-  assert.deepEqual(server.map((r) => r.title), ['Try it here (temporary)', 'Nostr site (nsite)', 'S3 or Cloudflare R2', 'SFTP server', 'Upload by hand']);
-  assert.deepEqual(server.map((r) => r.type), ['temporary', 'nsite', 's3', 'sftp', 'manual']);
-  assert.equal(server[0].primary, true);
-});
-
-test('hostTypeOptions gives the shell default and offers only one temporary area (ADR 0122 items 3 and 9)', () => {
-  assert.deepEqual(hostTypeOptions(false, []), [
-    ['local', 'Folder on this computer'], ['s3', 'S3 or R2 bucket'], ['sftp', 'SFTP server'],
-    ['nsite', 'nsite site'], ['blossom', 'Blossom server'], ['manual', 'Upload by hand'],
+test('The picker types have the sequence and icons of ADR 0339 item 5', () => {
+  assert.deepEqual(HOST_ROWS(false).map(({ type, icon }) => [type, icon]), [
+    ['upload', 'upload'], ['nsite', 'nostr'], ['s3', 'cloud'], ['sftp', 'hard-drive'],
   ]);
-  assert.deepEqual(hostTypeOptions(true, [])[0], ['temporary', 'Temporary area (7 days)']);
+  assert.deepEqual(HOST_ROWS(true).map(({ type, icon }) => [type, icon]), [
+    ['temporary', 'circle-dashed'], ['upload', 'upload'], ['nsite', 'nostr'], ['s3', 'cloud'], ['sftp', 'hard-drive'],
+  ]);
+  assert.equal(HOST_ROWS(false)[0].title, 'Upload it yourself');
+  assert.equal(HOST_ROWS(false)[0].line, 'A local folder on this computer. For Bandzoogle, Squarespace, a hosting file manager or any site with no API');
+  assert.equal(HOST_ROWS(true)[1].line, 'For Bandzoogle, Squarespace, a hosting file manager or any site with no API');
+  assert.deepEqual(hostTypeOptions(false, []).map(([type]) => type), ['upload', 'nsite', 's3', 'sftp']);
   assert.equal(hostTypeOptions(true, [{ kind: 'temporary' }]).some(([kind]) => kind === 'temporary'), false);
 });
 
-test('hostStepModel selects the first row, or the menu with a connected file host', () => {
-  const desk = hostStepModel([], false);
-  assert.equal(desk.menu, null);
-  assert.equal(desk.selected, 'local');
-  assert.deepEqual(desk.rows.map((r) => r.type), ['local', 'nsite', 's3', 'sftp', 'manual']);
-  assert.equal(hostStepModel([], true).selected, 'temporary');
-  const server = hostStepModel([{ id: 4, name: 'Bucket', kind: 's3', config: JSON.stringify({ base_url: 'https://music.example/feeds' }) }, { id: 9, name: 'Other', kind: 'local', config: JSON.stringify({ root: '~/musicindex/pages' }) }], true);
-  assert.equal(server.selected, null, 'the menu is selected, so no row form shows a second primary button');
-  assert.deepEqual(server.rows.map((r) => r.type), ['temporary', 'nsite', 's3', 'sftp', 'manual']);
-  assert.deepEqual(server.menu, { value: '4', items: [
-    { id: '4', label: 'Bucket', icon: 'cloud', line: 'S3 or Cloudflare R2 · https://music.example/feeds' },
-    { id: '9', label: 'Other', icon: 'hard-drive', line: 'Folder on this computer · ~/musicindex/pages' },
-    { id: '', label: 'Connect a New File Host', icon: 'plus', line: 'Folder, Nostr site, S3, SFTP or upload by hand', separatorBefore: true },
-  ] });
-  assert.equal(hostStepModel(undefined, false).menu, null);
+const HOSTS = [
+  { id: 4, name: 'Bucket', kind: 's3', config: JSON.stringify({ base_url: 'https://music.example/feeds' }) },
+  { id: 9, name: 'Folder', kind: 'local', config: { root: '/music', base_url: 'https://music.example' } },
+];
+
+test('The picker groups and start values follow ADR 0338 items 7 and 8', () => {
+  for (const server of [false, true]) {
+    const empty = hostStepModel([], server);
+    assert.deepEqual(empty.groups.map((group) => group.label), ['Add a new one']);
+    assert.equal(empty.value, server ? 'type:temporary' : 'type:upload');
+    const connected = hostStepModel(HOSTS, server);
+    assert.equal(connected.value, '4');
+    assert.deepEqual(connected.groups.map((group) => group.label), ['Your file hosts', 'Add a new one']);
+    assert.equal(connected.groups[0].rows.length, 2);
+    assert.equal(connected.groups[0].rows[0].line, 'S3 or Cloudflare R2 · https://music.example/feeds');
+    assert.equal(connected.groups[0].rows[1].line, 'Upload it yourself · https://music.example');
+    assert.equal(hostPickerGroups('types', HOSTS, HOST_ROWS(server)).flatMap((g) => g.rows).every((r) => r.type), true);
+    assert.deepEqual(hostPickerGroups('hosts', HOSTS, HOST_ROWS(server)).flatMap((g) => g.rows).map((r) => r.id), ['4', '9']);
+    assert.deepEqual(hostPickerGroups('hosts', [], HOST_ROWS(server)), []);
+  }
+  assert.equal(hostStepModel(HOSTS, false, 'music').primary, 'Make the Page');
+  for (const path of ['label', 'hosting']) assert.equal(hostStepModel(HOSTS, true, path).primary, 'Next');
+  assert.equal(hostStepModel([{ id: 3, kind: 'temporary' }], true).groups[1].rows.some((row) => row.type === 'temporary'), false);
 });
 
-test('hostStepModel shows the public address before the folder (ADR 0337 item 2)', () => {
-  const model = hostStepModel([
-    { id: 1, name: 'Folder', kind: 'local', config: JSON.stringify({ root: '/music', base_url: 'https://music.example' }) },
-    { id: 2, name: 'Site', kind: 'nsite', config: JSON.stringify({ public_key: '0'.repeat(64), d: 'music' }) },
-  ], false);
-  assert.equal(model.menu.items[0].line, 'Folder on this computer · https://music.example');
-  assert.equal(model.menu.items[1].icon, 'upload');
-  assert.equal(model.menu.items[1].line, `Nostr site (nsite) · https://${'0'.repeat(50)}music.nsite.lol`);
+test('The upload form models cover both shells and both answers (ADR 0339 items 6 to 9)', () => {
+  for (const server of [false, true]) for (const keeps of [false, true]) {
+    assert.deepEqual(uploadHostModel(server, keeps), {
+      kind: keeps && !server ? 'local' : 'manual', folder: !server, publicAddress: keeps, keepsAddress: !keeps,
+      intro: 'Studio writes your pages. You upload them to your site.',
+      hint: keeps ? 'Without it, music apps cannot find your songs, and Studio cannot check your upload.' : null,
+    });
+  }
 });
 
-test('hostStepModel removes the temporary row when the account has the temporary area (ADR 0122 item 9)', () => {
-  const server = hostStepModel([{ id: 3, name: 'Temporary area', kind: 'temporary' }], true);
-  assert.deepEqual(server.rows.map((r) => r.type), ['nsite', 's3', 'sftp', 'manual'],
-    'ADR 0122 item 9: an account has one temporary area only. Select the area in the menu, not in a second row.');
-  assert.equal(server.menu.value, '3');
-  assert.equal(server.menu.items[0].label, 'Temporary area');
-  assert.equal(server.selected, null);
+test('Step 3 has the fields and texts of ADR 0338 items 11 and 12', () => {
+  assert.deepEqual(firstPageModel('label', 'Night Signals'), {
+    question: 'Which artist releases music on Night Signals?', role: 'artist', chooseRole: false, nameLabel: 'Artist name',
+    hint: 'Their page goes on the same file host. Add more artists later.', disabled: true,
+  });
+  for (const role of ['artist', 'label']) {
+    const model = firstPageModel('hosting', 'Publisher', role, 'Child');
+    assert.equal(model.question, 'Who do you publish first?');
+    assert.equal(model.nameLabel, role === 'artist' ? 'Artist name' : 'Label name');
+    assert.equal(model.chooseRole, true);
+    assert.equal(model.disabled, false);
+    assert.equal(model.hint, 'Their page goes on the same file host. Add more later.');
+    assert.equal(firstPageModel('hosting', 'Publisher', role, '  ').disabled, true);
+    assert.doesNotMatch(JSON.stringify(model), FEED_WORD);
+  }
+});
+
+test('Make the Pages makes two drafts, and Skip for Now makes one (ADR 0338 items 13 and 14)', async () => {
+  for (const path of ['label', 'hosting']) for (const role of ['artist', 'label']) {
+    const calls = [];
+    const request = async (body) => { calls.push(body); return { id: calls.length }; };
+    const args = { request, path, name: 'Parent', connectorId: 4, childName: 'Child', role, onParent() {} };
+    assert.deepEqual(await makeWelcomePages(args), { id: 1 });
+    assert.deepEqual(calls, [welcomeBody(path, 'Parent', 4), {
+      connector_id: 4, path: 'child.xml', title: 'Child', author: 'Child', medium: 'publisher',
+      role: path === 'label' ? 'artist' : role, below_id: 1,
+    }]);
+    assert.equal(calls[1].role, path === 'label' ? 'artist' : role);
+    assert.equal(calls[1].below_id, 1);
+    calls.length = 0;
+    await makeWelcomePages({ ...args, childName: null });
+    assert.deepEqual(calls, [welcomeBody(path, 'Parent', 4)]);
+  }
+});
+
+test('A retry repeats only the second request (ADR 0338 item 14)', async () => {
+  const calls = [];
+  let parent = null;
+  let fail = true;
+  const args = { path: 'label', name: 'Parent', connectorId: 4, childName: 'Child', role: 'artist',
+    onParent(value) { parent = value; },
+    request: async (body) => { calls.push(body); if (calls.length === 2 && fail) throw new Error('failed'); return { id: 7 }; },
+  };
+  await assert.rejects(makeWelcomePages(args), /failed/);
+  assert.deepEqual(parent, { id: 7 });
+  fail = false;
+  await makeWelcomePages({ ...args, parent });
+  assert.equal(calls.length, 3);
+  assert.deepEqual(calls[2], calls[1]);
 });
 
 test('the text of ADR 0122 item 3 is as decided, for the temporary row', () => {
@@ -130,15 +167,6 @@ test('libraryResult lists positive counts and gives the empty folder line', () =
   const app = readFileSync(new URL('../ui/app.js', import.meta.url), 'utf8');
   assert.match(app, /The folder has no releases yet\./);
   assert.match(app, /libraryResult\(report\)/);
-});
-
-test('the first-run page action uses Make the Page labels in step 2', () => {
-  const app = readFileSync(new URL('../ui/app.js', import.meta.url), 'utf8');
-  assert.match(app, /busy \? 'Making the Page…' : 'Make the Page'/);
-  assert.match(app, /submitLabel="Make the Page" busyLabel="Making the Page…"/);
-  assert.match(app, /type === 's3'[\s\S]*submitLabel=\$\{submitLabel \|\| 'Add the Bucket'\}[\s\S]*busyLabel=\$\{busyLabel \|\| 'Testing the Bucket…'\}/);
-  assert.match(app, /type === 'sftp'[\s\S]*submitLabel=\$\{submitLabel \|\| 'Accept and Add the Server'\}/);
-  assert.match(app, /type === 'nsite'[\s\S]*submitLabel=\$\{submitLabel \|\| 'Add the Site'\}/);
 });
 
 test('welcomeBody gives the role of the path, the name as title and author, and the file start', () => {
@@ -257,4 +285,82 @@ test('ADR 0231 item 6: the parent choices of a new release have artist pages onl
     'ADR 0231 item 6: the parent list has no label page. Fix releaseArtistChoices in crates/api/ui/welcome.js.');
   assert.ok(!ids.includes('6'),
     'ADR 0231 item 6: the parent list has no release. Fix releaseArtistChoices in crates/api/ui/welcome.js.');
+});
+
+test('The two pages use free file names and a retry keeps them (ADR 0212 item 10)', async () => {
+  const calls = [];
+  let parent = null;
+  const args = {
+    path: 'label', name: 'Same name', connectorId: 4, childName: 'Same name', role: 'artist',
+    feeds: [{ connector_id: 4, path: 'same-name.xml' }],
+    onParent(value) { parent = value; },
+    request: async (body) => {
+      calls.push(body);
+      if (calls.length === 2) throw new Error('failed');
+      return { id: 7, path: body.path };
+    },
+  };
+  await assert.rejects(makeWelcomePages(args), /failed/);
+  assert.deepEqual(calls.map((body) => body.path), ['same-name-2.xml', 'same-name-3.xml']);
+  await makeWelcomePages({ ...args, parent });
+  assert.deepEqual(calls[2], calls[1]);
+});
+
+test('a retry uses the changed child name and role with the existing parent', async () => {
+  const calls = [];
+  const parent = { id: 7, path: 'publisher.xml' };
+  const args = { path: 'hosting', name: 'Publisher', connectorId: 4, parent,
+    childName: 'Changed label', role: 'label',
+    request: async (body) => { calls.push(body); return { id: 8 }; },
+    onParent: () => assert.fail('The parent exists already.'),
+  };
+  assert.equal(await makeWelcomePages(args), parent);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].title, 'Changed label');
+  assert.equal(calls[0].role, 'label');
+  assert.equal(calls[0].below_id, parent.id);
+  assert.equal(calls[0].path, 'changed-label.xml');
+  calls.length = 0;
+  assert.equal(await makeWelcomePages({ ...args, childName: null }), parent);
+  assert.equal(calls.length, 0);
+});
+
+test('step 3 permits changes and Skip for Now after the parent exists', () => {
+  const app = readFileSync(new URL('../ui/app.js', import.meta.url), 'utf8');
+  assert.match(app, /<fieldset disabled=\$\{busy \|\| connecting\} class="start-child-fields">/);
+  assert.match(app, /disabled=\$\{busy \|\| connecting \|\| parent !== null\} onClick=\$\{\(\) => setStep\(1\)\}>Back/);
+  assert.match(app, /<button[^\n]+onClick=\$\{\(\) => makePages\(hostId, true\)\}>Skip for Now<\/button>/);
+  assert.doesNotMatch(app, /\$\{!parent && html`<button[^\n]+Skip for Now/);
+});
+
+test('the manual host form puts folder errors on the Folder field', () => {
+  const app = readFileSync(new URL('../ui/app.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(app, /LocalHostForm/);
+  const form = app.slice(app.indexOf('function ManualHostForm'), app.indexOf('function S3HostForm'));
+  assert.match(form, /splitError\(action.error, \['invalid_config', 'folder_not_found'\]\)/);
+  assert.match(form, /id="manual-host-folder"[^\n]+error=\$\{hostError.field\}/);
+  assert.match(form, /ErrorNotice\} error=\$\{hostError.other\}/);
+});
+
+test('Edit permits the folder address only for manual hosts that keep names', () => {
+  const app = readFileSync(new URL('../ui/app.js', import.meta.url), 'utf8');
+  const card = app.slice(app.indexOf('function HostCard'), app.indexOf('function HostCard') + 11000);
+  assert.match(card, /const manualNames = isManual && config.keeps_names/);
+  assert.match(card, /isManual && !manualNames \? \{ name: name.trim\(\) \} : \{ name: name.trim\(\), base_url: baseUrl \}/);
+  assert.match(card, /!isNostr && \(!isManual \|\| manualNames\) && html`<\$\{Field\}/);
+  assert.match(card, /manualNames \? 'Public address of the folder \(recommended\)'/);
+  assert.match(card, /hint=\$\{manualNames \? uploadHostModel\(true, true\).hint : null\}/);
+  assert.equal(uploadHostModel(true, true).hint, 'Without it, music apps cannot find your songs, and Studio cannot check your upload.');
+});
+
+test('the file picker and Review use the shared file host picker', () => {
+  const editor = readFileSync(new URL('../ui/editor.js', import.meta.url), 'utf8');
+  const picker = editor.slice(editor.indexOf('function FilePicker'), editor.indexOf('function FilePicker') + 5000);
+  assert.match(picker, /HostPicker\} groups=\$\{hostPickerGroups\('hosts', connectors\)\}/);
+  assert.match(picker, /value=\$\{host.connectorId\} Icon=\$\{Icon\} label="File host"/);
+  assert.match(picker, /setHostId\(entry.connectorId\)/);
+  assert.doesNotMatch(picker, /<select/);
+  assert.match(editor, /HostPicker\} groups=\$\{hostPickerGroups\('hosts', targets\)\}/);
+  assert.match(editor, /label="Move to a file host" disabled=\$\{busy\} onChange=\$\{\(entry\) => setTarget\(entry.connectorId\)\}/);
+  assert.doesNotMatch(editor, /<select id="move-host"/);
 });

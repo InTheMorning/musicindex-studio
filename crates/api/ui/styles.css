@@ -3005,6 +3005,11 @@ span.row-preview .mark {
 .people-page-marker.outline { border: 1px solid var(--sep); border-radius: 6px; padding: 2px 8px; color: var(--muted); }
 .people-page-markers > .button { max-width: 100%; white-space: normal; text-align: left; overflow-wrap: anywhere; }
 
+/* The first page fields share the form spacing (ADR 0338). */
+.start-child-fields { display: grid; gap: 16px; border: 0; padding: 0; margin: 0; min-width: 0; }
+.host-pick-wrap .sort-menu .menu-heading { color: var(--muted); font-size: var(--text-callout); padding: 10px 12px; }
+.host-pick-wrap .sort-menu button { width: 100%; white-space: normal; }
+
 /* musicindex ADR 0206 R-TYPE-1: with Touch, a field has the Body size of 17 px.
    iOS Safari zooms the page when a field with text under 16 px gets the focus.
    This rule is the last rule of the file, and its selector is as specific as

@@ -2,9 +2,9 @@
 // label page (ADR 0260, task 083). The functions have no Preact and no browser
 // state. `app.js` and `editor.js` show the rows and the sheets.
 import { isPublisher, releaseStart } from './shell.js';
-import { feedFileStart } from './addfeeds.js';
+import { feedFileStart, freeFeedFile } from './addfeeds.js';
 import { writablePages } from './movepages.js';
-import { siteAddress } from './signing.js';
+import { hostPickerGroups } from './hostpicker.js';
 
 // The texts of the Welcome page (ADR 0260 items 2 and 3).
 export const WELCOME = {
@@ -44,7 +44,7 @@ const PATHS = {
   },
   label: {
     role: 'label',
-    steps: ['Label name', 'Where it lives'],
+    steps: ['Label name', 'Where it lives', 'Your first artist'],
     sheet: 'Your label page',
     nameLabel: 'Label name',
     hint: null,
@@ -53,7 +53,7 @@ const PATHS = {
   // ADR 0240 item 3: the third path makes a hosting page.
   hosting: {
     role: 'hosting',
-    steps: ['Your name', 'Where it lives', 'Your first artist'],
+    steps: ['Your name', 'Where it lives', 'Your first artist or label'],
     sheet: 'Your publisher page',
     nameLabel: 'Your name',
     hint: null,
@@ -83,64 +83,65 @@ export function showWelcome(feeds) {
   return (feeds || []).length === 0;
 }
 
-// The model of step 2 (ADR 0122 items 2 and 4). `menu` holds the connected file
-// hosts, with the first one selected, or null with no file host. `rows` are
-// the rows of the file host types. `selected` is the type of the first row
-// with no file host. With a file host, the menu is selected at the start, so
-// `selected` is null and the step has one primary button. An account has
-// one temporary area only (ADR 0122 item 9). When the area exists, the menu
-// holds it and the row "Try it here (temporary)" does not show.
-export function hostStepModel(connectors, serverMode) {
-  const list = connectors || [];
-  const hasTemporary = list.some((c) => c.kind === 'temporary');
-  const rows = HOST_ROWS(serverMode).filter((row) => !(hasTemporary && row.type === 'temporary'));
-  const types = [...HOST_ROWS(false), ...HOST_ROWS(true)];
-  const menu = list.length > 0 ? {
-    value: String(list[0].id),
-    items: [...list.map((connector) => {
-      const type = types.find((row) => row.type === connector.kind);
-      const config = typeof connector.config === 'string' ? JSON.parse(connector.config) : connector.config || {};
-      const address = connector.kind === 'nsite' ? siteAddress(config) : config.base_url || config.root;
-      return {
-        id: String(connector.id), label: connector.name,
-        icon: type?.icon || 'hard-drive',
-        line: [type?.title || connector.kind, address].filter(Boolean).join(' · '),
-      };
-    }), {
-      id: '', label: 'Connect a New File Host', icon: 'plus',
-      line: 'Folder, Nostr site, S3, SFTP or upload by hand', separatorBefore: true,
-    }],
-  } : null;
-  return { menu, rows, selected: menu ? null : rows[0].type };
+// The file host choices of step 2 (ADR 0338 items 7 to 10).
+export function hostStepModel(connectors, serverMode, path = 'music') {
+  const groups = hostPickerGroups('start', connectors || [], HOST_ROWS(serverMode));
+  return { groups, value: groups[0].rows[0].id, primary: path === 'music' ? 'Make the Page' : 'Next' };
 }
 
-// The rows of the file host step (ADR 0122 items 2 and 3). The first row is
-// the default row. It is selected at the start. Each row gives the type of
-// its form. A server has the temporary area as its default row.
 export function HOST_ROWS(serverMode) {
   return [
-    serverMode
-      ? { type: 'temporary', icon: 'hard-drive', primary: true, title: 'Try it here (temporary)', line: HOST_STEP.temporary }
-      : { type: 'local', icon: 'hard-drive', primary: true, title: 'Folder on this computer', line: 'A folder on this computer. The public address is optional.' },
-    { type: 'nsite', icon: 'upload', title: 'Nostr site (nsite)', line: 'A site on Nostr. Its pages and songs go to Blossom servers, the file servers of Nostr, signed with your Nostr key.' },
-    { type: 's3', icon: 'cloud', title: 'S3 or Cloudflare R2', line: 'A storage bucket, an online folder at Amazon S3, Cloudflare R2 or a similar provider.' },
+    ...(serverMode ? [{ type: 'temporary', icon: 'circle-dashed', title: 'Try it here (temporary)', line: HOST_STEP.temporary }] : []),
+    { type: 'upload', icon: 'upload', title: 'Upload it yourself', line: `${serverMode ? '' : 'A local folder on this computer. '}For Bandzoogle, Squarespace, a hosting file manager or any site with no API` },
+    { type: 'nsite', icon: 'nostr', title: 'Nostr site (nsite)', line: 'A site on Nostr. Its pages and songs go to Blossom servers, signed with your Nostr key.' },
+    { type: 's3', icon: 'cloud', title: 'S3 or Cloudflare R2', line: 'A storage bucket at Amazon S3, Cloudflare R2 or a similar provider.' },
     { type: 'sftp', icon: 'hard-drive', title: 'SFTP server', line: 'Your own server or web hosting account, which you reach with SFTP.' },
-    { type: 'manual', icon: 'upload', title: 'Upload by hand', line: HOST_STEP.manual },
   ];
 }
 
-// The choices of the File Hosts form (ADR 0122 items 3 and 9).
 export function hostTypeOptions(serverMode, connectors) {
   const hasTemporary = (connectors || []).some((connector) => connector.kind === 'temporary');
-  return [
-    ...(!serverMode ? [['local', 'Folder on this computer']] : []),
-    ...(serverMode && !hasTemporary ? [['temporary', 'Temporary area (7 days)']] : []),
-    ['s3', 'S3 or R2 bucket'],
-    ['sftp', 'SFTP server'],
-    ['nsite', 'nsite site'],
-    ['blossom', 'Blossom server'],
-    ['manual', 'Upload by hand'],
-  ];
+  return HOST_ROWS(serverMode).filter((row) => !(hasTemporary && row.type === 'temporary')).map((row) => [row.type, row.title]);
+}
+
+// The form fields are display aids. The core sets the GUID and each address.
+export function uploadHostModel(serverMode, keepsNames) {
+  return {
+    kind: keepsNames && !serverMode ? 'local' : 'manual',
+    folder: !serverMode,
+    publicAddress: keepsNames,
+    keepsAddress: !keepsNames,
+    intro: 'Studio writes your pages. You upload them to your site.',
+    hint: keepsNames ? 'Without it, music apps cannot find your songs, and Studio cannot check your upload.' : null,
+  };
+}
+
+export function firstPageModel(path, name, role = 'artist', childName = '') {
+  return {
+    question: path === 'label' ? `Which artist releases music on ${name}?` : 'Who do you publish first?',
+    role: path === 'label' ? 'artist' : role,
+    chooseRole: path === 'hosting',
+    nameLabel: path === 'label' || role === 'artist' ? 'Artist name' : 'Label name',
+    hint: path === 'label' ? 'Their page goes on the same file host. Add more artists later.' : 'Their page goes on the same file host. Add more later.',
+    disabled: !childName.trim(),
+  };
+}
+
+export function welcomeChildBody(path, name, connectorId, parentId, role = 'artist') {
+  return { ...welcomeBody(path === 'label' || role === 'artist' ? 'music' : 'label', name, connectorId), below_id: parentId };
+}
+
+// A retry uses the first page that the sheet made.
+export async function makeWelcomePages({ request, path, name, connectorId, childName, role, parent, onParent, feeds = [] }) {
+  const body = { ...welcomeBody(path, name, connectorId), path: freeFeedFile(name, feeds, connectorId) };
+  const first = parent || await request(body);
+  if (!parent) onParent(first);
+  if (childName !== null) {
+    const reserved = [...feeds, { connector_id: connectorId, path: first.path || body.path }];
+    await request({ ...welcomeChildBody(path, childName, connectorId, first.id, role),
+      path: freeFeedFile(childName, reserved, connectorId) });
+  }
+  return first;
 }
 
 // The rows of a library setup result. An empty library has one explanatory line.

@@ -4,7 +4,7 @@ Decision: [ADR 0338](../adr/0338-the-welcome-page-and-the-first-steps.md) items 
 
 The mockup canvas "Welcome and file host mockups" (a private claude.ai artifact, version 19) shows rows 1 and 2. The main session gives the screenshots of the canvas to the delegate when it asks.
 
-Status: not started.
+Status: built, with corrections 12 to 19. The visual check passed on 2026-12-13. The operator check of ADR 0338 is open.
 
 ## Base components
 
@@ -46,6 +46,26 @@ Status: not started.
 9. On the desktop, a `manual` file host with a Folder saves the files of each upload into that folder. The upload sheet itself is task 324.
 10. `MakeFeedForm`, `AddFeedForm`, `MoveReleaseSheet` and `MoveAllSheet` use the picker with the connected file hosts.
 11. `styles.css`: the classes of the picker. Use the tokens of `styles.css` only. The icons have one color (ADR 0339 item 4).
+
+## Corrections after the review of 2026-12-13
+
+The first diff passed the gate and the visual check. The independent review found these defects. Do each item, and add a test for each mechanical item. The second review found items 18 and 19.
+
+12. The first upload of a new feed on a `manual` file host that keeps the names. The new feed gets its public address when Studio makes it. `manual_upload::start` then reads that address, and `check_live` stops with a read failure (404) or with "changed". When the feed is not on the host yet, the session must not need a live feed. Find the signal in the draft or the collection, for example an empty draft base. Do not change the behavior of a feed that is on the host already. Test: a new feed on such a host starts a session with no web read.
+13. The upload rows of a `manual` file host that keeps the names. `manual_upload::files` (near line 185) takes only files with a placeholder address. On a host that keeps the names, each planned address is a real address, so a new track gets no upload row. On such a host, a file gets a row when its planned address is in the feed and Studio has no record that the file is on that host at that address. Use the existing record (the kept path of task 325 part a, or the checked rows of the session). If no record fits, stop and report. Do not add a table. Test: a track that is imported into a feed on such a host gets a row, and the row goes away after the check passes.
+14. Step 3 after the first page exists (welcome.js `makeWelcomePages`, app.js step 3). When the second request fails, the name field and the role select stay editable, **Back** stays disabled, and **Skip for Now** shows. **Skip for Now** closes the sheet with the first page. **Try Again** sends the name that is in the field now, and makes only the second page. Test the model of `makeWelcomePages` with a parent and a changed name.
+15. **Edit** of a `manual` file host that keeps the names shows the field "Public address of the folder (recommended)". The field has the hint of ADR 0339 item 7. The save body sends `base_url`. The route `set_connector_base_url` accepts it already. Other `manual` file hosts keep the form that they have now.
+16. `LocalHostForm` has no caller that a user can reach now, because no type row is `local`. Delete it. `ManualHostForm` shows the errors `invalid_config` and `folder_not_found` on the Folder field with `splitError`, as `LocalHostForm` did.
+17. Two native file host selects remain (ADR 0339 items 1 and 2): the File hosts tab of the file picker (editor.js near line 1177) and "Move to a file host" in Review for a feed that Studio cannot write (editor.js near line 2620). Use `HostPicker` with `hostPickerGroups('hosts', ...)` in both places. Keep the label texts.
+
+18. On a `manual` file host that keeps the names, the address of each file is known: it is the planned address. A pasted address that is not the planned address does not pass the check. The check gives an error with its own code, and the row tells the user to upload the file to the planned address. The address field of the row starts with the planned address. Hosts that rename files keep their behavior. Test: a pasted different address with the same bytes does not pass, and the feed keeps the planned address.
+19. An accepted file (**Use It Anyway**) on a `manual` file host that keeps the names does not come back as an open row in the next session. `manual_host_file_matches` compares the hosted hash with the library hash, and these differ for an accepted file. The `sha256` of a library file row can change in place (`set_library_file_local`, after a download). So the record keeps the library hash too. Operator choice, 2026-12-13: a migration adds the nullable column `library_sha256` to `manual_host_files`. `put_manual_host_file` writes the library hash of the file at the time of the check or the acceptance. `manual_host_file_matches` compares the library hash of the file now with `COALESCE(library_sha256, sha256)`. A row from before the migration keeps the comparison that it has now. Test: after **Use It Anyway** and a feed write, a session for a title change has no row for that file. A second test: when the library hash changes, the file gets a row again.
+
+Operator choices for the other findings, 2026-12-13:
+
+- **Save File** replaces a file at the same path in the upload folder of the host. That folder belongs to the file host. No change.
+- The text "Studio saved PATH." in the upload sheet stays until task 324 replaces it with the shared notice and **Show in Folder**.
+- ADR 0338 item 5 (an optional picture in step 1) is not built, before or after this task. It is not in this task, and it needs a task of its own.
 
 ## Constraints
 

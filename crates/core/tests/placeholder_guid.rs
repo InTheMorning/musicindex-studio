@@ -88,6 +88,7 @@ fn new_album(s: &mut Setup, path: &str) -> FeedId {
 fn add_manual_host(s: &mut Setup) -> ConnectorId {
     let host = ManualHost::new(ManualHostConfig {
         keeps_address_on_replace: false,
+        ..ManualHostConfig::default()
     });
     let id = s
         .collection
@@ -948,6 +949,7 @@ fn a_link_to_a_manual_feed_has_an_address_only_when_the_host_keeps_it() {
 
     let keeps = ManualHost::new(ManualHostConfig {
         keeps_address_on_replace: true,
+        ..ManualHostConfig::default()
     });
     let kept = s
         .collection
@@ -1029,4 +1031,495 @@ fn the_manual_delete_list_has_each_earlier_address_of_the_feed() {
         ],
         "ADR 0293 item 35: list the feed file at each address of an earlier upload. Fix manual_upload::delete_addresses."
     );
+}
+
+#[test]
+fn a_manual_host_with_kept_names_uses_the_public_address_for_the_guid() {
+    let mut s = setup();
+    for base_url in [Some("https://music.example/pages/"), None] {
+        let host = ManualHost::new(ManualHostConfig {
+            keeps_names: true,
+            base_url: base_url.map(str::to_owned),
+            ..ManualHostConfig::default()
+        });
+        assert_eq!(
+            host.public_url("artist/song one.mp3"),
+            base_url.map(|_| "https://music.example/pages/artist/song%20one.mp3".to_owned())
+        );
+        assert!(host.public_url("../outside.xml").is_none());
+        let connector = s
+            .collection
+            .add_connector(ManualHost::KIND, "Upload", &host.config(), None)
+            .unwrap();
+        let id = pipeline::new_feed(
+            &mut s.collection,
+            &host,
+            connector,
+            "artist.xml",
+            "Artist",
+            "Artist",
+            "publisher",
+        )
+        .unwrap();
+        let (feed, _) = pipeline::draft_model(&s.collection, id).unwrap();
+        if base_url.is_some() {
+            let address = "https://music.example/pages/artist.xml";
+            assert_eq!(
+                feed.podcast_guid.as_deref(),
+                Some(podcast_guid_for_url(address).as_str())
+            );
+            assert_eq!(feed.self_url(), Some(address));
+            assert_eq!(
+                uuid::Uuid::parse_str(feed.podcast_guid.as_deref().unwrap())
+                    .unwrap()
+                    .get_version(),
+                Some(uuid::Version::Sha1)
+            );
+            let row = s.collection.feed(id).unwrap();
+            assert_eq!(
+                studio_core::manual_upload::link_url(&s.collection, &row)
+                    .unwrap()
+                    .as_deref(),
+                Some(address)
+            );
+        } else {
+            assert!(pipeline::has_placeholder_guid(
+                feed.podcast_guid.as_deref().unwrap()
+            ));
+            assert!(feed.self_url().is_none());
+            let mut hosts = Hosts::new();
+            hosts.insert(connector, Box::new(host));
+            assert_eq!(
+                pipeline::assign_real_guids(&s.collection, &hosts, None, &[id]).unwrap(),
+                []
+            );
+            let public = ManualHost::new(ManualHostConfig {
+                keeps_names: true,
+                base_url: Some("https://music.example/pages".into()),
+                ..ManualHostConfig::default()
+            });
+            hosts.insert(connector, Box::new(public));
+            assert_eq!(
+                pipeline::assign_real_guids(&s.collection, &hosts, None, &[id]).unwrap(),
+                [id]
+            );
+            let (feed, _) = pipeline::draft_model(&s.collection, id).unwrap();
+            assert_eq!(
+                feed.podcast_guid,
+                Some(podcast_guid_for_url(
+                    "https://music.example/pages/artist.xml"
+                ))
+            );
+        }
+    }
+}
+
+fn new_named_manual_album(s: &mut Setup, base_url: &str) -> FeedId {
+    let host = ManualHost::new(ManualHostConfig {
+        keeps_names: true,
+        base_url: Some(base_url.to_owned()),
+        ..ManualHostConfig::default()
+    });
+    let connector = s
+        .collection
+        .add_connector(ManualHost::KIND, "Upload", &host.config(), None)
+        .unwrap();
+    let feed = pipeline::new_feed(
+        &mut s.collection,
+        &host,
+        connector,
+        "album.xml",
+        "Album",
+        "Artist",
+        "music",
+    )
+    .unwrap();
+    s.hosts.insert(connector, Box::new(host));
+    feed
+}
+
+#[test]
+fn a_new_named_manual_feed_starts_and_downloads_without_a_web_read() {
+    let server = studio_core::testing::TestServer::start(vec![]);
+    let mut s = setup();
+    let feed = new_named_manual_album(&mut s, &server.url(""));
+    let web = studio_core::web::Web::new();
+    let diff = pipeline::diff(&s.collection, &s.hosts, &s.library, feed).unwrap();
+    assert_eq!(
+        s.collection.draft(feed).unwrap().unwrap().base_xml,
+        [] as [u8; 0]
+    );
+    let rows = studio_core::manual_upload::start(
+        &s.collection,
+        &s.hosts,
+        &s.library,
+        &web,
+        feed,
+        diff.id.as_str(),
+    )
+    .unwrap();
+    assert_eq!(rows, [] as [studio_core::manual_upload::UploadRow; 0]);
+    let (bytes, name) = studio_core::manual_upload::feed_download(
+        &s.collection,
+        &s.hosts,
+        &s.library,
+        &web,
+        feed,
+        diff.id.as_str(),
+    )
+    .unwrap();
+    assert_ne!(bytes, [] as [u8; 0]);
+    assert_eq!(name, "album.xml");
+    assert_eq!(server.requests("/album.xml"), 0);
+
+    let mut draft = s.collection.draft(feed).unwrap().unwrap();
+    draft.base_xml = bytes;
+    s.collection.save_draft(feed, &draft).unwrap();
+    let diff = pipeline::diff(&s.collection, &s.hosts, &s.library, feed).unwrap();
+    assert!(matches!(
+        studio_core::manual_upload::start(
+            &s.collection,
+            &s.hosts,
+            &s.library,
+            &web,
+            feed,
+            diff.id.as_str()
+        ),
+        Err(studio_core::manual_upload::UploadError::LiveReadFailed)
+    ));
+    assert!(server.requests("/album.xml") > 0);
+    server.set("/album.xml", 200, draft.base_xml.clone());
+    studio_core::manual_upload::start(
+        &s.collection,
+        &s.hosts,
+        &s.library,
+        &web,
+        feed,
+        diff.id.as_str(),
+    )
+    .unwrap();
+    server.set("/album.xml", 200, b"changed".to_vec());
+    assert!(matches!(
+        studio_core::manual_upload::feed_download(
+            &s.collection,
+            &s.hosts,
+            &s.library,
+            &web,
+            feed,
+            diff.id.as_str()
+        ),
+        Err(studio_core::manual_upload::UploadError::LiveChanged)
+    ));
+    assert!(matches!(
+        studio_core::manual_upload::start(
+            &s.collection,
+            &s.hosts,
+            &s.library,
+            &web,
+            feed,
+            diff.id.as_str()
+        ),
+        Err(studio_core::manual_upload::UploadError::LiveChanged)
+    ));
+}
+
+#[test]
+fn an_import_on_a_named_manual_host_needs_an_upload_until_its_check_passes() {
+    let server = studio_core::testing::TestServer::start(vec![]);
+    let mut s = setup();
+    let feed = new_named_manual_album(&mut s, &server.url(""));
+    let address = add_track(&mut s, feed, "album");
+    let web = studio_core::web::Web::new();
+    let files = studio_core::manual_upload::files(&s.collection, &s.hosts, feed).unwrap();
+    assert_eq!(files.len(), 1);
+    let file = files[0].clone();
+    let diff = pipeline::diff(&s.collection, &s.hosts, &s.library, feed).unwrap();
+    let rows = studio_core::manual_upload::start(
+        &s.collection,
+        &s.hosts,
+        &s.library,
+        &web,
+        feed,
+        diff.id.as_str(),
+    )
+    .unwrap();
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0].file_id, file.id.0);
+    let path = address.strip_prefix(&server.url("")).unwrap();
+    server.set(path, 200, b"wrong".to_vec());
+    let result = studio_core::manual_upload::paste(
+        &s.collection,
+        &s.hosts,
+        &s.library,
+        &web,
+        feed,
+        file.id.0,
+        &address,
+    )
+    .unwrap();
+    assert_eq!(
+        result.status,
+        studio_core::manual_upload::RowStatus::Different
+    );
+    assert_eq!(
+        studio_core::manual_upload::files(&s.collection, &s.hosts, feed)
+            .unwrap()
+            .len(),
+        1
+    );
+    server.set(path, 200, b"music!!".to_vec());
+    let result = studio_core::manual_upload::paste(
+        &s.collection,
+        &s.hosts,
+        &s.library,
+        &web,
+        feed,
+        file.id.0,
+        &address,
+    )
+    .unwrap();
+    assert_eq!(
+        result.status,
+        studio_core::manual_upload::RowStatus::Checked
+    );
+    assert_eq!(
+        studio_core::manual_upload::files(&s.collection, &s.hosts, feed).unwrap(),
+        [] as [studio_core::collection::LibraryFile; 0]
+    );
+    let host = s.collection.feed(feed).unwrap().connector_id.unwrap();
+    s.collection
+        .put_manual_host_file(
+            host,
+            file.id,
+            &format!("{address}?old"),
+            file.size,
+            &file.media_type,
+            file.sha256.as_deref().unwrap(),
+        )
+        .unwrap();
+    assert_eq!(
+        studio_core::manual_upload::files(&s.collection, &s.hosts, feed)
+            .unwrap()
+            .len(),
+        1
+    );
+    s.collection
+        .put_manual_host_file(
+            host,
+            file.id,
+            &address,
+            file.size,
+            &file.media_type,
+            "old hash",
+        )
+        .unwrap();
+    s.collection
+        .set_library_file_local(file.id, file.size, "new library hash", None)
+        .unwrap();
+    assert_eq!(
+        studio_core::manual_upload::files(&s.collection, &s.hosts, feed)
+            .unwrap()
+            .len(),
+        1
+    );
+}
+
+#[test]
+fn a_named_manual_host_rejects_another_address_with_the_same_bytes() {
+    use studio_core::manual_upload::{self, RowStatus, UploadError};
+
+    let server = studio_core::testing::TestServer::start(vec![]);
+    let mut s = setup();
+    let feed = new_named_manual_album(&mut s, &server.url(""));
+    let address = add_track(&mut s, feed, "album");
+    let web = studio_core::web::Web::new();
+    let diff = pipeline::diff(&s.collection, &s.hosts, &s.library, feed).unwrap();
+    let rows = manual_upload::start(
+        &s.collection,
+        &s.hosts,
+        &s.library,
+        &web,
+        feed,
+        diff.id.as_str(),
+    )
+    .unwrap();
+    assert_eq!(rows[0].address.as_deref(), Some(address.as_str()));
+    assert_eq!(rows[0].planned_address.as_deref(), Some(address.as_str()));
+    server.set("/other.mp3", 200, b"music!!".to_vec());
+    let result = manual_upload::paste(
+        &s.collection,
+        &s.hosts,
+        &s.library,
+        &web,
+        feed,
+        rows[0].file_id,
+        &server.url("/other.mp3"),
+    );
+    assert!(matches!(result, Err(UploadError::WrongAddress)));
+    assert_eq!(server.requests("/other.mp3"), 0);
+    let view = manual_upload::view(&s.collection, &s.hosts, &s.library, feed).unwrap();
+    assert_eq!(view.rows[0].status, RowStatus::WrongAddress);
+    assert!(!view.files_done);
+    assert!(matches!(
+        manual_upload::accept(
+            &s.collection,
+            &s.hosts,
+            &s.library,
+            &web,
+            feed,
+            rows[0].file_id,
+        ),
+        Err(UploadError::FileNotDifferent)
+    ));
+    let (model, _) = pipeline::draft_model(&s.collection, feed).unwrap();
+    assert_eq!(
+        model.items[0].enclosure.as_ref().unwrap().url.as_deref(),
+        Some(address.as_str())
+    );
+    let host = s.collection.feed(feed).unwrap().connector_id.unwrap();
+    assert_eq!(
+        s.collection.manual_host_files(host).unwrap(),
+        [] as [studio_core::collection::ManualHostFile; 0]
+    );
+    let path = address.strip_prefix(&server.url("")).unwrap();
+    server.set(path, 200, b"music!!".to_vec());
+    let result = manual_upload::paste(
+        &s.collection,
+        &s.hosts,
+        &s.library,
+        &web,
+        feed,
+        rows[0].file_id,
+        &address,
+    )
+    .unwrap();
+    assert_eq!(result.status, RowStatus::Checked);
+    let (model, _) = pipeline::draft_model(&s.collection, feed).unwrap();
+    assert_eq!(
+        model.items[0].enclosure.as_ref().unwrap().url.as_deref(),
+        Some(address.as_str())
+    );
+}
+
+fn accepted_named_manual_write(
+    s: &mut Setup,
+    server: &studio_core::testing::TestServer,
+) -> (FeedId, studio_core::collection::LibraryFileId) {
+    use studio_core::manual_upload::{self, RowStatus};
+    let feed = new_named_manual_album(s, &server.url(""));
+    let address = add_track(s, feed, "album");
+    let web = studio_core::web::Web::new();
+    let diff = pipeline::diff(&s.collection, &s.hosts, &s.library, feed).unwrap();
+    let rows = manual_upload::start(
+        &s.collection,
+        &s.hosts,
+        &s.library,
+        &web,
+        feed,
+        diff.id.as_str(),
+    )
+    .unwrap();
+    let file = studio_core::collection::LibraryFileId(rows[0].file_id);
+    server.set(
+        address.strip_prefix(&server.url("")).unwrap(),
+        200,
+        b"changed music".to_vec(),
+    );
+    let result = manual_upload::paste(
+        &s.collection,
+        &s.hosts,
+        &s.library,
+        &web,
+        feed,
+        file.0,
+        &address,
+    )
+    .unwrap();
+    assert_eq!(result.status, RowStatus::Different);
+    let result =
+        manual_upload::accept(&s.collection, &s.hosts, &s.library, &web, feed, file.0).unwrap();
+    assert_eq!(result.status, RowStatus::Accepted);
+    let diff = result.diff_id.unwrap();
+    let (bytes, _) = manual_upload::feed_download(
+        &s.collection,
+        &s.hosts,
+        &s.library,
+        &web,
+        feed,
+        diff.as_str(),
+    )
+    .unwrap();
+    let row = s.collection.feed(feed).unwrap();
+    let url = row.public_url.unwrap();
+    server.set(url.strip_prefix(&server.url("")).unwrap(), 200, bytes);
+    let host = ManualHost::from_config(
+        &s.collection
+            .connector(row.connector_id.unwrap())
+            .unwrap()
+            .config,
+    )
+    .unwrap();
+    manual_upload::write_feed(
+        &mut s.collection,
+        std::mem::take(&mut s.hosts),
+        &s.library,
+        &web,
+        &ScriptedReader::empty(),
+        feed,
+        &url,
+        diff.as_str(),
+    )
+    .unwrap();
+    s.hosts.insert(row.connector_id.unwrap(), Box::new(host));
+    (feed, file)
+}
+
+#[test]
+fn an_accepted_named_manual_file_has_no_row_after_a_write_and_title_change() {
+    let server = studio_core::testing::TestServer::start(vec![]);
+    let mut s = setup();
+    let (feed, _) = accepted_named_manual_write(&mut s, &server);
+    let connector = s.collection.feed(feed).unwrap().connector_id.unwrap();
+    pipeline::start_draft(&s.collection, s.hosts.get(connector).unwrap(), feed).unwrap();
+    let mut draft = s.collection.draft(feed).unwrap().unwrap();
+    draft.draft_xml = String::from_utf8(draft.draft_xml)
+        .unwrap()
+        .replace("<title>Album</title>", "<title>New title</title>")
+        .into_bytes();
+    s.collection.save_draft(feed, &draft).unwrap();
+    let diff = pipeline::diff(&s.collection, &s.hosts, &s.library, feed).unwrap();
+    let rows = studio_core::manual_upload::start(
+        &s.collection,
+        &s.hosts,
+        &s.library,
+        &studio_core::web::Web::new(),
+        feed,
+        diff.id.as_str(),
+    )
+    .unwrap();
+    assert_eq!(rows, [] as [studio_core::manual_upload::UploadRow; 0]);
+}
+
+#[test]
+fn an_accepted_named_manual_file_needs_an_upload_after_its_library_hash_changes() {
+    let server = studio_core::testing::TestServer::start(vec![]);
+    let mut s = setup();
+    let (feed, file) = accepted_named_manual_write(&mut s, &server);
+    s.collection
+        .set_library_file_local(file, 9, "new library hash", None)
+        .unwrap();
+    let connector = s.collection.feed(feed).unwrap().connector_id.unwrap();
+    pipeline::start_draft(&s.collection, s.hosts.get(connector).unwrap(), feed).unwrap();
+    let diff = pipeline::diff(&s.collection, &s.hosts, &s.library, feed).unwrap();
+    let rows = studio_core::manual_upload::start(
+        &s.collection,
+        &s.hosts,
+        &s.library,
+        &studio_core::web::Web::new(),
+        feed,
+        diff.id.as_str(),
+    )
+    .unwrap();
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0].file_id, file.0);
 }

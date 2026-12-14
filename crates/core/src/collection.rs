@@ -893,6 +893,7 @@ CREATE TABLE outgoing_links (
          CHECK (path IS NOT NULL OR deleted_source_url IS NOT NULL)
      );
      ALTER TABLE uploads ADD COLUMN replaces TEXT;",
+    "ALTER TABLE manual_host_files ADD COLUMN library_sha256 TEXT;",
 ];
 
 /// `root` as a relative path under `data_dir`, when it is a folder inside
@@ -4237,7 +4238,7 @@ impl Collection {
         Ok(())
     }
 
-    /// Record a verified file on a manual host.
+    /// Record a verified file and the current library hash on a manual host.
     ///
     /// # Errors
     ///
@@ -4253,10 +4254,12 @@ impl Collection {
     ) -> Result<(), CollectionError> {
         self.db.execute(
             "INSERT INTO manual_host_files
-             (connector_id, library_file_id, address, length, media_type, sha256)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6)
+             (connector_id, library_file_id, address, length, media_type, sha256, library_sha256)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6,
+                     (SELECT sha256 FROM library_files WHERE id = ?2))
              ON CONFLICT(connector_id, library_file_id) DO UPDATE SET address = excluded.address,
-             length = excluded.length, media_type = excluded.media_type, sha256 = excluded.sha256",
+             length = excluded.length, media_type = excluded.media_type, sha256 = excluded.sha256,
+             library_sha256 = excluded.library_sha256",
             params![
                 connector.0,
                 file.0,
@@ -4300,6 +4303,29 @@ impl Collection {
         )?;
         let rows = statement.query_map([feed.0], |row| row.get(0))?;
         rows.collect::<Result<Vec<_>, _>>().map_err(Into::into)
+    }
+
+    /// Compare the library hash and the planned address with the manual host record.
+    ///
+    /// # Errors
+    ///
+    /// Gives a [`CollectionError`] when SQLite fails.
+    pub fn manual_host_file_matches(
+        &self,
+        connector: ConnectorId,
+        file: LibraryFileId,
+        address: &str,
+        sha256: &str,
+    ) -> Result<bool, CollectionError> {
+        self.db
+            .query_row(
+                "SELECT EXISTS (SELECT 1 FROM manual_host_files
+             WHERE connector_id = ?1 AND library_file_id = ?2 AND address = ?3
+             AND COALESCE(library_sha256, sha256) = ?4)",
+                params![connector.0, file.0, address, sha256],
+                |row| row.get(0),
+            )
+            .map_err(Into::into)
     }
 
     /// Give the recorded files of a manual host.
@@ -6327,7 +6353,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("collection.sqlite");
         let collection = Collection::open(&path).unwrap();
-        assert_eq!(SCHEMA_VERSION, 68);
+        assert_eq!(SCHEMA_VERSION, 69);
         assert_eq!(collection.schema_version().unwrap(), SCHEMA_VERSION);
         collection
             .add_connector("local", "Home", "{}", None)
@@ -6352,7 +6378,8 @@ mod tests {
                 "address",
                 "length",
                 "media_type",
-                "sha256"
+                "sha256",
+                "library_sha256"
             ],
             "ADR 0293 item 3: manual host records need the library file, address, length, media type, and SHA-256. Fix the manual_host_files schema."
         );
@@ -8614,6 +8641,60 @@ mod tests {
             crate::grant::writes(&collection, grant.id).unwrap(),
             Vec::new()
         );
+    }
+
+    #[test]
+    fn the_manual_library_hash_migration_keeps_the_old_comparison() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("collection.sqlite");
+        let db = Connection::open(&path).unwrap();
+        let previous = migration_index("ADD COLUMN library_sha256");
+        for migration in &MIGRATIONS[..previous] {
+            db.execute_batch(migration).unwrap();
+        }
+        db.pragma_update(None, "user_version", i64::try_from(previous).unwrap())
+            .unwrap();
+        db.execute_batch(
+            "INSERT INTO feeds (id, created_at) VALUES (1, 1);
+             INSERT INTO connectors (id, kind, name, config, created_at)
+             VALUES (1, 'manual', 'Upload', '{}', 1);
+             INSERT INTO library_files (id, feed_id, path, size, media_type, local, added_at, sha256)
+             VALUES (1, 1, 'Song.mp3', 4, 'audio/mpeg', 1, 1, 'library hash');
+             INSERT INTO manual_host_files
+             (connector_id, library_file_id, address, length, media_type, sha256)
+             VALUES (1, 1, 'https://music.example/Song.mp3', 4, 'audio/mpeg', 'hosted hash');"
+        ).unwrap();
+        drop(db);
+        let collection = Collection::open(&path).unwrap();
+        assert_eq!(collection.schema_version().unwrap(), SCHEMA_VERSION);
+        let matches = |hash| {
+            collection
+                .manual_host_file_matches(
+                    ConnectorId(1),
+                    LibraryFileId(1),
+                    "https://music.example/Song.mp3",
+                    hash,
+                )
+                .unwrap()
+        };
+        assert!(matches("hosted hash"));
+        assert!(!matches("library hash"));
+        collection
+            .put_manual_host_file(
+                ConnectorId(1),
+                LibraryFileId(1),
+                "https://music.example/Song.mp3",
+                4,
+                "audio/mpeg",
+                "hosted hash",
+            )
+            .unwrap();
+        assert!(matches("library hash"));
+        assert!(!matches("hosted hash"));
+        collection
+            .set_library_file_local(LibraryFileId(1), 4, "changed library hash", None)
+            .unwrap();
+        assert!(!matches("changed library hash"));
     }
 
     #[test]

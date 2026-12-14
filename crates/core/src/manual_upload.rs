@@ -69,6 +69,8 @@ pub enum RowStatus {
     Accepted,
     /// Studio could not read the address.
     ReadFailed,
+    /// The address is not the planned address.
+    WrongAddress,
 }
 
 /// The largest file that a check reads at a pasted address. It is the
@@ -122,6 +124,9 @@ pub struct UploadRow {
     pub sha256: String,
     /// The address entered by the user.
     pub address: Option<String>,
+    /// The required address on a host that keeps file names.
+    #[serde(default)]
+    pub planned_address: Option<String>,
     /// The result of the address check.
     pub status: RowStatus,
     /// The number of bytes read from the address.
@@ -168,7 +173,8 @@ pub fn files(
             "the feed has no file host",
         )
     })?;
-    if !hosts.get(connector_id)?.is_manual() {
+    let connector = hosts.get(connector_id)?;
+    if !connector.is_manual() {
         return Err(PipelineError::new(
             pipeline::PipelineErrorKind::InvalidOperation,
             "the feed does not use a manual file host",
@@ -183,14 +189,22 @@ pub fn files(
             continue;
         }
         let planned = placement.plan(&file)?;
-        if !planned
-            .url
-            .as_deref()
-            .is_some_and(inventory::is_placeholder_address)
-            || !addresses
-                .iter()
-                .any(|address| Some(address.as_ref()) == planned.url.as_deref())
-        {
+        let Some(address) = planned.url.as_deref() else {
+            continue;
+        };
+        if !addresses.iter().any(|value| value.as_ref() == address) {
+            continue;
+        }
+        if connector.keeps_file_names() {
+            if collection.manual_host_file_matches(
+                connector_id,
+                file.id,
+                address,
+                file.sha256.as_deref().unwrap_or_default(),
+            )? {
+                continue;
+            }
+        } else if !inventory::is_placeholder_address(address) {
             continue;
         }
         result.push(file);
@@ -309,6 +323,7 @@ pub fn refresh_rows(
                 actual_sha256: None,
                 needed: true,
                 applied_address: None,
+                planned_address: None,
             };
         } else {
             rows.push(UploadRow {
@@ -324,7 +339,22 @@ pub fn refresh_rows(
                 actual_sha256: None,
                 needed: true,
                 applied_address: None,
+                planned_address: None,
             });
+        }
+    }
+    let feed_row = collection.feed(feed)?;
+    let connector = feed_row.connector_id.ok_or_else(|| {
+        PipelineError::new(PipelineErrorKind::ReadOnly, "the feed has no file host")
+    })?;
+    if hosts.get(connector)?.keeps_file_names() {
+        let mut planner = inventory::ReleasePlanner::new(collection, hosts, &feed_row)?;
+        for row in &mut rows {
+            let file = collection.library_file(LibraryFileId(row.file_id))?;
+            row.planned_address = planner.plan(&file)?.url;
+            if row.address.is_none() {
+                row.address = row.planned_address.clone();
+            }
         }
     }
     Ok(rows)
@@ -393,6 +423,8 @@ pub enum UploadError {
     FileNotDifferent,
     /// The row has no pasted address.
     AddressMissing,
+    /// The file must use its planned address.
+    WrongAddress,
     /// Studio could not read the pasted address.
     ReadFailed,
     /// A file row is not checked yet (item 18).
@@ -560,11 +592,11 @@ pub fn start(
     }
     let draft = pipeline::current_draft(collection, feed)?;
     let row = collection.feed(feed)?;
-    let live = check_live(
-        web,
-        row.public_url.as_deref(),
-        row.public_url.as_deref().map(|_| draft.base_xml.as_slice()),
-    )?;
+    let address = row
+        .public_url
+        .as_deref()
+        .filter(|_| !draft.base_xml.is_empty());
+    let live = check_live(web, address, address.map(|_| draft.base_xml.as_slice()))?;
     if let Some(live) = &live {
         collection.add_snapshot(feed, &version(live), live)?;
     }
@@ -637,8 +669,23 @@ pub fn paste(
     address: &str,
 ) -> Result<RowResult, UploadError> {
     let (connector_id, _) = manual_host(collection, feed)?;
-    let (mut session, mut rows) = load_session(collection, feed)?;
+    let (mut session, rows) = load_session(collection, feed)?;
+    let mut rows = refresh_rows(collection, hosts, feed, rows)?;
     let index = row_index(&rows, row_id)?;
+    if rows[index]
+        .planned_address
+        .as_deref()
+        .is_some_and(|planned| planned != address)
+    {
+        let row = &mut rows[index];
+        row.address = Some(address.to_owned());
+        row.status = RowStatus::WrongAddress;
+        row.actual_size = None;
+        row.actual_media_type = None;
+        row.actual_sha256 = None;
+        save_session(collection, &mut session, &rows)?;
+        return Err(UploadError::WrongAddress);
+    }
     let check = check_address(web, address, &rows[index].sha256);
     let row = &mut rows[index];
     row.address = Some(address.to_owned());
@@ -691,13 +738,21 @@ pub fn accept(
     row_id: i64,
 ) -> Result<RowResult, UploadError> {
     let (connector_id, _) = manual_host(collection, feed)?;
-    let (mut session, mut rows) = load_session(collection, feed)?;
+    let (mut session, rows) = load_session(collection, feed)?;
+    let mut rows = refresh_rows(collection, hosts, feed, rows)?;
     let index = row_index(&rows, row_id)?;
     let row = &mut rows[index];
     if row.status != RowStatus::Different {
         return Err(UploadError::FileNotDifferent);
     }
     let address = row.address.clone().ok_or(UploadError::AddressMissing)?;
+    if row
+        .planned_address
+        .as_deref()
+        .is_some_and(|planned| planned != address)
+    {
+        return Err(UploadError::WrongAddress);
+    }
     let hosted = web
         .hash_file(&address, MAX_FILE_BYTES)
         .map_err(|_| UploadError::ReadFailed)?;
@@ -768,7 +823,11 @@ pub fn feed_download(
     let session = approved_session(collection, hosts, library, feed, diff_id)?;
     // Item 19: before Save File, the core repeats the live check of item 13.
     let row = collection.feed(feed)?;
-    check_live(web, row.public_url.as_deref(), session.live_xml.as_deref())?;
+    let address = row
+        .public_url
+        .as_deref()
+        .filter(|_| session.live_xml.is_some());
+    check_live(web, address, session.live_xml.as_deref())?;
     let name = collection
         .feed(feed)?
         .path
@@ -859,7 +918,7 @@ pub fn link_url(collection: &Collection, row: &FeedRow) -> Result<Option<String>
         return Ok(Some(url));
     }
     let keeps = serde_json::from_str::<crate::connector::ManualHostConfig>(&connector.config)
-        .is_ok_and(|config| config.keeps_address_on_replace);
+        .is_ok_and(|config| config.keeps_names || config.keeps_address_on_replace);
     Ok(keeps.then_some(url))
 }
 
@@ -1131,4 +1190,80 @@ fn write_feed_verified(
     }
     collection.remove_manual_upload_session(feed)?;
     Ok(())
+}
+
+/// Save one upload file in the desktop folder of its manual file host.
+///
+/// # Errors
+///
+/// Gives an upload error when the session, file, folder or approved diff is not available.
+pub fn save_file(
+    collection: &Collection,
+    hosts: &Hosts,
+    library: &Library,
+    web: &Web,
+    feed: FeedId,
+    file: Option<LibraryFileId>,
+    diff: Option<&str>,
+) -> Result<std::path::PathBuf, UploadError> {
+    use crate::connector::{Connector, Expected, LocalFolder};
+    let invalid = |message: &str| {
+        UploadError::Pipeline(PipelineError::new(
+            PipelineErrorKind::InvalidOperation,
+            message,
+        ))
+    };
+    let row = collection.feed(feed)?;
+    let (_, host) = manual_host(collection, feed)?;
+    let config: crate::connector::ManualHostConfig = serde_json::from_str(&host.config)
+        .map_err(|_| invalid("the manual file host configuration is not valid"))?;
+    let root = config
+        .root
+        .ok_or_else(|| invalid("the file host has no upload folder"))?;
+    let folder = LocalFolder::new(&root, None);
+    let (path, source, bytes) = if let Some(id) = file {
+        let view = view(collection, hosts, library, feed)?;
+        if !view.rows.iter().any(|row| row.file_id == id.0) {
+            return Err(invalid("the file is not in this upload session"));
+        }
+        let file = collection.library_file(id)?;
+        let release = row
+            .folder
+            .as_deref()
+            .ok_or_else(|| invalid("the feed has no release folder"))?;
+        let mut planner =
+            inventory::ReleasePlanner::new(collection, hosts, &row).map_err(PipelineError::from)?;
+        let plan = planner.plan(&file).map_err(PipelineError::from)?;
+        (plan.path, Some(library.path(release, &file.path)), None)
+    } else {
+        let diff = diff.ok_or_else(|| invalid("the feed needs an approved diff"))?;
+        let (bytes, _) = feed_download(collection, hosts, library, web, feed, diff)?;
+        (
+            row.path
+                .ok_or_else(|| invalid("the feed has no file path"))?,
+            None,
+            Some(bytes),
+        )
+    };
+    let target = root.join(crate::connector::relative_path(&path).map_err(PipelineError::from)?);
+    let expected = match crate::digest::sha256_file(&target) {
+        Ok(hash) => Expected::Version(Version::new(format!("sha256:{hash}"))),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Expected::Absent,
+        Err(error) => return Err(invalid(&error.to_string())),
+    };
+    if let Some(source) = source {
+        let mut input = std::fs::File::open(source).map_err(|error| invalid(&error.to_string()))?;
+        let length = input
+            .metadata()
+            .map_err(|error| invalid(&error.to_string()))?
+            .len();
+        folder
+            .write_from(&path, &mut input, length, &expected)
+            .map_err(PipelineError::from)?;
+    } else if let Some(bytes) = bytes {
+        folder
+            .write(&path, &bytes, &expected)
+            .map_err(PipelineError::from)?;
+    }
+    Ok(target)
 }

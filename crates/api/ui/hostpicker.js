@@ -12,7 +12,7 @@ export function hostPickerGroups(place, connectors = [], types = []) {
       s3: ['cloud', 'S3 or Cloudflare R2'], sftp: ['hard-drive', 'SFTP server'], blossom: ['cloud', 'Blossom server'],
     }[connector.kind] || ['hard-drive', connector.kind];
     const address = connector.kind === 'nsite' ? siteAddress(config) : config.base_url || config.root;
-    return { id: String(connector.id), connectorId: connector.id, label: connector.name, icon: kind[0], line: [kind[1], address].filter(Boolean).join(' · ') };
+    return { id: String(connector.id), connectorId: connector.id, label: connector.name, icon: kind[0], typeName: kind[1], line: [kind[1], address].filter(Boolean).join(' · ') };
   });
   const additions = types.filter((row) => !(row.type === 'temporary' && connectors.some((host) => host.kind === 'temporary')))
     .map((row) => ({ ...row, id: `type:${row.type}`, label: row.title }));

@@ -27,6 +27,7 @@ import {
 } from './account.js';
 import { addMenuEntries, addSearchRows, addPageSearchGroups, foundReleaseStep, addRowIsArtist, addSheetRows, addResultMark, addFoundValues, foundPageValues, foundPages, foundIndexPage, findLabel, MAKE_TYPES, RELEASE_KINDS, makeFields, makeTitle, feedFileStart, freeFeedFile, parentCard, shouldAddTracksAfterNewRelease, makeTypeVisible, folderMatchReport, deepFolderReport, startSelection as startFeedSelection, toggleSelection, copyValueLabel, sourceHostValueIds, sourceHostLine, sourceHostTitle, copyLine, bringFilesLabel, missingRecipientLine } from './addfeeds.js';
 import { HostPicker, hostPickerGroups } from './hostpicker.js';
+import { hostCardModel, layoutOptions, hostFileGroups } from './hostcard.js';
 import { WELCOME, HOST_STEP, showWelcome, welcomeSteps, pathTexts, hostStepModel, hostTypeOptions, HOST_ROWS, uploadHostModel, firstPageModel, makeWelcomePages, releaseAdd, releaseArtistChoices, libraryResult } from './welcome.js';
 import { isLiveItem } from './live.js';
 import { appRowLines, pairingPhase, pairingNotice, doneRemovesApp, PAIRING_NEXT } from './apps.js';
@@ -3363,7 +3364,39 @@ function newestManifest(state) {
 // One host, a local folder or an S3 or R2 bucket. "Edit" opens the name field and the public
 // address field, with "Save" and "Cancel" (task 022b, ADR 0037). "Save"
 // calls `PUT /connectors/{id}`.
+function HostFilesSheet({ connector, open, onClose }) {
+  const ref = useSheet(open);
+  const [groups, setGroups] = useState(null);
+  const [filter, setFilter] = useState('all');
+  const { busy, error, run } = useAction();
+  useEffect(() => {
+    if (open) { setGroups(null); setFilter('all'); run(async () => setGroups((await api(`/connectors/${connector.id}/files`)).groups)); }
+  }, [open, connector.id]);
+  const visible = hostFileGroups(groups, filter);
+  return html`<dialog ref=${ref} class="sheet" aria-labelledby=${`host-files-${connector.id}`} onClose=${onClose}>
+    <header><h2 id=${`host-files-${connector.id}`}>Files · ${connector.name}</h2>
+      <button class="button quiet icon-button" type="button" aria-label="Close" onClick=${() => ref.current.close()}>✕</button></header>
+    <div class="body form">
+      <${ChoiceSelect} id=${`host-files-filter-${connector.id}`} label="Show" value=${filter}
+        options=${[['all', 'All files'], ['unused', 'Not in a feed'], ['different', 'Different on the site']]} onChange=${setFilter} />
+      <${ErrorNotice} error=${error} />
+      ${busy && html`<p role="status">Reading the file list…</p>`}
+      ${groups && visible.length === 0 && html`<p>No files in this list.</p>`}
+      ${visible.map(([folder, files]) => html`<section class="page-section"><h3 class="mono" data-fit-allow-break>${folder || '/'}</h3>
+        <table class="host-file-table"><thead><tr><th>File</th><th>Size</th><th>Used by</th><th>On the site</th></tr></thead>
+          <tbody>${files.map((file) => html`<tr>
+            <td class="mono" data-fit-allow-break>${file.path.split('/').at(-1)}</td>
+            <td>${file.size} bytes</td><td>${file.used_by.join(', ') || 'No feed'}</td><td>${file.on_site}</td>
+          </tr>`)}</tbody></table></section>`)}
+    </div>
+    <footer><button class="button" type="button" onClick=${() => ref.current.close()}>Close</button></footer>
+  </dialog>`;
+}
+
 function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, onChanged, onMoved, edit = false }) {
+  const [showFiles, setShowFiles] = useState(false);
+  const [uploadFeed, setUploadFeed] = useState(null);
+  const [uploadResult, setUploadResult] = useState(null);
   const [movingAll, setMovingAll] = useState(false);
   const config = JSON.parse(connector.config);
   const written = feeds.filter((f) => f.connector_id === connector.id);
@@ -3377,7 +3410,6 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
   const isManual = connector.kind === 'manual';
   const manualNames = isManual && config.keeps_names;
   const isNostr = isNsite || isBlossom;
-  // The temporary area of a server has no settings, so it has no form (ADR 0122 item 9).
   const isTemporary = connector.kind === 'temporary';
   // The fields of an nsite or Blossom host that "Edit" changes (ADR 0050).
   const [relays, setRelays] = useState(linesText(config.relays));
@@ -3416,6 +3448,42 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
   const signingText = config.signing === 'vault' ? 'Key in the vault' : 'My signer';
   const isS3 = connector.kind === 's3';
   const isSftp = connector.kind === 'sftp';
+  const card = hostCardModel(connector, { desktop: canShowFolder(), server: serverMode, canMove: connectors.length > 1 });
+  const layoutKind = connector.folder_layout?.kind || 'label_artist_release';
+  const layoutPattern = layoutOptions(connector).find(([kind]) => kind === layoutKind)?.[1].split(' · ').slice(1).join(' · ');
+  const typeName = hostPickerGroups('hosts', [connector])[0].rows[0].typeName;
+  const changeLayout = (kind) => run(async () => {
+    const folder_layout = kind === 'found' ? connector.found_layout : { kind };
+    const made = await api(`/connectors/${connector.id}`, { method: 'PUT', body: { folder_layout } });
+    await onChanged();
+    if (made.id) await onMoved(made.id);
+  });
+  const cardAction = (id) => {
+    if (id === 'edit') startEdit();
+    if (id === 'files') setShowFiles(true);
+    if (id === 'remove') onRemove();
+    if (id === 'move') setMovingAll(true);
+    if (id === 'find') setFind(find + 1);
+    if (id === 'connection') isNsite ? checkRelays() : checkHost();
+    if (id === 'upload') setUploadFeed(connector.upload_feed_id);
+    if (id === 'zip') run(async () => {
+      const answer = await api(`/connectors/${connector.id}/zip`, { method: 'POST' });
+      saveTicket(answer.ticket, 'files.zip');
+    });
+    if (id === 'folder') run(async () => { await api(`/connectors/${connector.id}/show-folder`, { method: 'POST' }); });
+    if (id === 'check-upload') run(async () => {
+      if (!config.base_url) { startEdit(); return; }
+      let matched = 0; let count = 0;
+      const rows = [];
+      for (const feed of written) {
+        const result = await api(`/feeds/${feed.id}/upload-session/check`, { method: 'POST' });
+        matched += result.matched; count += result.count;
+        rows.push(...result.rows);
+      }
+      setUploadResult({ matched, count, rows });
+      await onChanged();
+    });
+  };
   const noun = isS3 ? 'bucket' : 'folder';
   // A check of an SFTP host lists its folder. A changed host key gives
   // host_unauthorized with the new fingerprint in the message. The card
@@ -3447,15 +3515,15 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
   const mismatch = accept.error && accept.error.code === 'host_key_mismatch';
   return html`<article class="panel host">
     <${MoveAllSheet} open=${movingAll} connector=${connector} connectors=${connectors} onMoved=${onMoved} onClose=${() => setMovingAll(false)} />
+    <${HostFilesSheet} connector=${connector} open=${showFiles} onClose=${() => setShowFiles(false)} />
+    ${uploadFeed && html`<${ManualUploadSheet} feedId=${uploadFeed} hostName=${connector.name} open afterWrite
+      onReview=${() => onOpen(uploadFeed)} onWritten=${onChanged} onClose=${() => setUploadFeed(null)} />`}
     <header class="host-head">
-      <span class="eyebrow">${isTemporary ? 'Temporary area' : isS3 ? 'S3 or R2 bucket' : isSftp ? 'SFTP server' : isNsite ? 'nsite site' : isBlossom ? 'Blossom server' : isManual ? 'Upload by hand' : 'Folder on this computer'}</span>
-      ${!editing && html`<div class="actions">
-        <button class="button destructive" type="button" disabled=${removeBusy}
-          aria-label=${`Remove the file host ${connector.name}`} onClick=${onRemove}>Remove</button>
-        ${connectors.length > 1 && html`<button class="button action" type="button" disabled=${removeBusy}
-          onClick=${() => setMovingAll(true)}>Move All Releases…</button>`}
-        ${!isTemporary && html`<button class="button" type="button" disabled=${removeBusy} onClick=${startEdit}>Edit</button>`}
-      </div>`}
+      <span class="eyebrow">${typeName}</span>
+      ${!editing && html`<${MenuControl} Icon=${Icon} accessibleName=${`File host: ${connector.name}`} menuLabel="File host"
+        buttonContent="⋯" buttonClassName="button quiet icon-button" items=${card.items} disabled=${removeBusy || busy}
+        onSelect=${(entry) => cardAction(entry.id)} />`}
+
     </header>
     ${editing
       ? html`<form class="form" onSubmit=${save}>
@@ -3469,8 +3537,8 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
               error=${nostrErrors.fields.gateway} value=${gateway} onInput=${(e) => setGateway(e.target.value)} />`}
             ${nostrErrors.notice}`}
           ${!isNostr && (!isManual || manualNames) && html`<${Field} id=${`host-${connector.id}-url`}
-            label=${manualNames ? 'Public address of the folder (recommended)' : `Public address of the ${noun}`} type="url"
-            hint=${manualNames ? uploadHostModel(true, true).hint : null}
+            label=${isTemporary ? 'Final public address' : manualNames ? 'Public address of the folder (recommended)' : `Public address of the ${noun}`} type="url"
+            hint=${isTemporary ? 'A feed works only at the address in it. Give the address where your files will be at the end.' : manualNames ? uploadHostModel(true, true).hint : null}
             placeholder="https://music.example.com/feeds" error=${addressError.field}
             value=${baseUrl} onInput=${(e) => setBaseUrl(e.target.value)} />`}
           ${!isNostr && (!isManual || manualNames) && html`<${ErrorNotice} error=${addressError.other} />`}
@@ -3518,10 +3586,7 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
                   <span>${breakableText(f.text)}</span></li>`)}
               </ul></dd>`}
           </dl>
-          ${isNsite && html`<div class="actions">
-            <button class="button" type="button" disabled=${site.busy} onClick=${checkRelays}>
-              ${site.busy ? 'Checking…' : 'Check the Relays'}</button>
-          </div>`}
+
           ${isNsite && siteState && (siteState.consistent
             ? html`<p class="hint" role="status">Each relay has the newest manifest.</p>`
             : html`<div class="notice error" role="status">
@@ -3531,11 +3596,19 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
                   .map((r) => html`<li><span class="mono">${r.url}</span>: ${r.error || (r.id ? `older manifest ${r.id.slice(0, 8)}` : 'no manifest')}</li>`)}</ul>
               </div>`)}
           ${isNsite && html`<${ErrorNotice} error=${site.error} />`}
-          ${!isTemporary && !isManual && html`<div class="actions">
-            ${isSftp && html`<button class="button" type="button" disabled=${check.busy || accept.busy} onClick=${checkHost}>
-              ${check.busy ? 'Checking…' : 'Check the Connection'}</button>`}
-            ${!isTemporary && html`<button class="button" type="button" onClick=${() => setFind(find + 1)}>Find Other Feeds</button>`}
-          </div>`}
+          <${ChoiceSelect} id=${`host-layout-${connector.id}`} label="Folder layout" value=${layoutKind}
+            hintAfter hint=${layoutPattern && html`<span class="mono" data-fit-allow-break>${layoutPattern}</span>`}
+            disabled=${connector.layout_locked || busy} options=${layoutOptions(connector)} onChange=${changeLayout} />
+          ${connector.layout_locked && html`<p class="hint">Files on this host are public. To use a different layout, add a new file host and use Move All Releases…</p>`}
+          ${connector.layout_differs
+            && html`<p class="hint">Studio found a different layout on this host: <span class="mono" data-fit-allow-break>${connector.found_layout?.kind === 'mixed' ? 'Mixed: each release stays where it is' : connector.found_layout?.media}</span></p>`}
+          <p class="hint">Example paths:</p>
+          <ul class="address-list mono">${(connector.layout_example || ['label/artist/release.xml', 'label/artist/release/Song.mp3']).map((path) => html`<li data-fit-allow-break>${path}</li>`)}</ul>
+          ${card.primary && html`<div class="actions"><button class="button primary" type="button" disabled=${busy || check.busy || site.busy}
+            onClick=${() => cardAction(card.primary[0])}>${card.primary[1]}</button></div>`}
+          ${uploadResult && html`<p role="status">${uploadResult.matched} of ${uploadResult.count} match</p>
+            ${uploadResult.rows.filter((row) => !row.matches).map((row) => html`<p class="hint" data-fit-allow-break>${row.path} · Not at its address yet</p>`)}`}
+          <${ErrorNotice} error=${error} />
           ${find > 0 && html`<${FolderFeeds} key=${find} connector=${connector} onAdded=${onChanged} asked />`}
           ${isSftp && newKey && html`<div class="notice error" role="alert">
             <strong>The server gives a new host key.</strong>

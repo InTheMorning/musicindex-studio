@@ -4,6 +4,7 @@ mod apps;
 mod device_unlock;
 mod feed_check;
 mod feed_retire;
+mod host_layout;
 
 use axum::Router;
 use axum::body::Body;
@@ -1188,8 +1189,11 @@ async fn a_new_release_is_made_as_a_draft_with_no_hosted_file_and_then_written()
     assert_eq!(status, StatusCode::CREATED);
     assert_eq!(feed["title"], "New Album");
     assert_eq!(feed["medium"], "music");
-    assert_eq!(feed["public_url"], "https://music.example/my-album.xml");
-    assert!(!app.feeds.path().join("my-album.xml").exists());
+    assert_eq!(
+        feed["public_url"],
+        "https://music.example/artist/my-album.xml"
+    );
+    assert!(!app.feeds.path().join("artist/my-album.xml").exists());
 
     let draft_path = format!("/api/v1/feeds/{}/draft", feed["id"]);
     let (status, draft) = call(&app, "GET", &draft_path, None).await;
@@ -1200,7 +1204,7 @@ async fn a_new_release_is_made_as_a_draft_with_no_hosted_file_and_then_written()
     assert_eq!(draft["model"]["language"], "en");
     assert_eq!(
         draft["model"]["podcast_guid"],
-        studio_core::guid::podcast_guid_for_url("https://music.example/my-album.xml")
+        studio_core::guid::podcast_guid_for_url("https://music.example/artist/my-album.xml")
     );
 
     let (_, diff) = call(
@@ -1244,16 +1248,16 @@ async fn a_new_release_is_made_as_a_draft_with_no_hosted_file_and_then_written()
     .await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(written["title"], "New Album");
-    assert!(app.feeds.path().join("my-album.xml").exists());
+    assert!(app.feeds.path().join("artist/my-album.xml").exists());
 }
 
 #[tokio::test]
 async fn a_new_feed_at_a_musicindex_address_shows_and_enforces_the_other_guid() {
     use studio_core::testing::TestServer;
     let index = TestServer::start(vec![(
-        "/v1/feeds/by-url?url=https%3A%2F%2Fmusic.example%2Fmy-album.xml",
+        "/v1/feeds/by-url?url=https%3A%2F%2Fmusic.example%2Fartist%2Fmy-album.xml",
         200,
-        br#"{"data":{"feed_guid":"index-guid","href":"/v1/feeds/index-guid","match":"feed_url","matched_url":"https://music.example/my-album.xml"}}"#.to_vec(),
+        br#"{"data":{"feed_guid":"index-guid","href":"/v1/feeds/index-guid","match":"feed_url","matched_url":"https://music.example/artist/my-album.xml"}}"#.to_vec(),
     )]);
     let app = app_with_index(&index.url(""));
     let root = app.feeds.path().to_str().unwrap();
@@ -3628,7 +3632,8 @@ async fn written_page_links_survive_writes_in_review_order() {
     );
     assert_eq!(write_with_own_diff(&app, page_id).await.0, StatusCode::OK);
 
-    let release_xml = std::fs::read_to_string(app.feeds.path().join("release.xml")).unwrap();
+    let release_xml =
+        std::fs::read_to_string(app.feeds.path().join(release["path"].as_str().unwrap())).unwrap();
     let page_xml = std::fs::read_to_string(app.feeds.path().join("page.xml")).unwrap();
     assert!(
         release_xml.contains(&page_guid),
@@ -3701,7 +3706,8 @@ async fn writing_only_the_release_keeps_its_link_and_leaves_the_page_file() {
         write_with_own_diff(&app, release_id).await.0,
         StatusCode::OK
     );
-    let release_xml = std::fs::read_to_string(app.feeds.path().join("release.xml")).unwrap();
+    let release_xml =
+        std::fs::read_to_string(app.feeds.path().join(release["path"].as_str().unwrap())).unwrap();
     let page_xml = std::fs::read_to_string(app.feeds.path().join("page.xml")).unwrap();
     assert!(
         release_xml.contains(&page_guid),
@@ -12969,7 +12975,7 @@ async fn the_musicindex_search_marks_connected_and_collected_feeds() {
     let (_, read_only) = call(&app, "POST", "/api/v1/feeds", Some(json!({}))).await;
     let writable_id = writable["id"].as_i64().unwrap();
     let read_only_id = read_only["id"].as_i64().unwrap();
-    let mut workspace = Workspace::open(app.data.path()).unwrap();
+    let workspace = Workspace::open(app.data.path()).unwrap();
     let writable_feed_id = studio_core::collection::FeedId(writable_id);
     let mut writable_draft = workspace
         .collection
@@ -20073,7 +20079,7 @@ async fn a_new_album_on_the_temporary_area_has_a_placeholder_and_writes_its_file
     assert!(guid.as_str().unwrap().starts_with("pending-"), "{guid}");
     let (status, body) = write_with_own_diff(&app, id).await;
     assert_eq!(status, StatusCode::OK, "{body}");
-    assert!(app.data.path().join("temporary/album.xml").is_file());
+    assert!(app.data.path().join("temporary/artist/album.xml").is_file());
 }
 
 #[tokio::test]
@@ -20097,7 +20103,7 @@ async fn the_sweep_keeps_the_drafts_and_expires_the_area_after_7_days() {
     let id = feed["id"].as_i64().unwrap();
     let (status, body) = write_with_own_diff(&app, id).await;
     assert_eq!(status, StatusCode::OK, "{body}");
-    let file = app.data.path().join("temporary/album.xml");
+    let file = app.data.path().join("temporary/artist/album.xml");
     let now = now_secs();
     let set_age = |days: u64| {
         let time = std::time::UNIX_EPOCH + std::time::Duration::from_secs(now - days * DAY_SECS);
@@ -20153,7 +20159,7 @@ async fn the_sweep_keeps_the_drafts_and_expires_the_area_after_7_days() {
 async fn a_feed_of_an_expired_area_moves_to_a_public_host_and_gets_its_real_guid() {
     let (app, handle) = server_app_with_handle();
     // The bucket serves the draft at its new address (ADR 0126 item 15).
-    let new_url = "https://cdn.example.com/feeds/album.xml";
+    let new_url = "https://cdn.example.com/feeds/artist/album.xml";
     let reader = studio_core::move_link::ScriptedReader::empty().with_feed(
         new_url,
         new_url,
@@ -20185,7 +20191,7 @@ async fn a_feed_of_an_expired_area_moves_to_a_public_host_and_gets_its_real_guid
     let (status, body) = write_with_own_diff(&app, id).await;
     assert_eq!(status, StatusCode::OK, "{body}");
     let now = now_secs();
-    let file = app.data.path().join("temporary/album.xml");
+    let file = app.data.path().join("temporary/artist/album.xml");
     let time = std::time::UNIX_EPOCH + std::time::Duration::from_secs(now - 8 * DAY_SECS);
     std::fs::File::options()
         .write(true)
@@ -20223,7 +20229,7 @@ async fn a_feed_of_an_expired_area_moves_to_a_public_host_and_gets_its_real_guid
     let (_, draft) = call(&app, "GET", &format!("/api/v1/feeds/{id}/draft"), None).await;
     assert_eq!(
         draft["model"]["podcast_guid"],
-        studio_core::guid::podcast_guid_for_url("https://cdn.example.com/feeds/album.xml")
+        studio_core::guid::podcast_guid_for_url("https://cdn.example.com/feeds/artist/album.xml")
     );
 }
 

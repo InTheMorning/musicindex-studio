@@ -4139,6 +4139,7 @@ const PERSON_DELETE_TABLES: &[(&str, &str)] = &[
 
 const FEED_DELETE_TABLES: &[(&str, &str)] = &[
     ("feeds", "id"),
+    ("connector_layout_feeds", "feed_id"),
     ("feed_items", "feed_id"),
     ("drafts", "feed_id"),
     ("snapshots", "feed_id"),

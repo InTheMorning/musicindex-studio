@@ -4,7 +4,7 @@ Decision: [ADR 0339](../adr/0339-one-file-host-picker-upload-it-yourself-and-the
 
 The mockup canvas "Welcome and file host mockups" (a private claude.ai artifact, version 19) shows the File hosts page. The mockup text "use the address of this server" for the temporary area is not correct. ADR 0339 item 28 gives the text.
 
-Status: part a is built with items 2a to 2t. Part b is not started. Do part a (changes 1 and 2) first. It corrects the live fault of finding 184, and it can run before tasks 323 and 324. Do part b (changes 3 to 10) after task 324, because the card button **Check the Upload** uses the check of that task.
+Status: built. Part a (changes 1 and 2, items 2a to 2t) and part b (changes 3 to 11, item 9a, corrections 12 to 30). The orchestrator ran the gate and the walks d1 to d4 and the File hosts walk at 1280 px and 390 px in both themes. Human checks open: a layout change with a move on a real host, and Show in Folder in the Tauri app.
 
 ## Base components
 
@@ -86,7 +86,7 @@ Part b:
 4. The detection of ADR 0339 item 23: when the person adds a file host, and after each read of a feed on it. A value that the person selected stays.
 5. `release_path` gives the path of ADR 0339 items 22 and 25 for each layout, with "Found on this host". In "All files in one folder", a name that a different file has gets the hash name of ADR 0287 item 32.
 6. The core finds if a file host has a public file (ADR 0339 item 26). A host with a public file refuses a change of the layout with a typed error.
-7. A change of the layout with no public file moves each file of the host. The move copies each file and then deletes the old file. It stops at the first failure. A new run continues from the first file that is not at its new path. A `manual` file host that renames the files changes only its layout value.
+7. A change of the layout with no public file moves each file of the host. The move copies each file and then deletes the old file. It stops at the first failure. A new run continues from the first file that is not at its new path. A `manual` file host that renames the files changes only its layout value. Technical choice, 2026-12-14 (ADR 0339 item 26): the layout change makes a change set like `move_all_releases` in routes.rs, with this host as the source and the target. It goes through Review and the normal write order of ADR 0287 item 31: copies, feed XML, `stat` of each new file (ADR 0043 item 7), then deletions. Reuse the move change set; do not write a second move path. The move covers each file that a feed of the library uses. A file that no feed uses stays where it is.
 8. `HostCard`: the select "Folder layout" with the path pattern of each value, the example paths below it, and the lock note of item 26.
 9. `HostCard`: one primary button for its condition, and the ⋯ menu of ADR 0339 item 29. An item that does not apply is not in the menu.
 9a. `HostCard`: the type name above the host name comes from the same table as the picker rows (`hostPickerGroups`). A `local` file host and a `manual` file host show "Upload it yourself", not "Folder on this computer" or "Upload by hand". Operator choice, 2026-12-13: the screenshots of task 323 showed the two names for one type.
@@ -131,3 +131,123 @@ Visual, for the main session, with drive-ui:
 - The File hosts page with the ⋯ menu open, the layout select locked and not locked, and the example paths.
 - **Show All Files…** with each filter value. **Edit** of the temporary area.
 - Both themes, 1280 px and 390 px.
+
+## Part b Corrections After The Review Of 2026-12-14
+
+The review is in `/home/citizen/.local/share/aiwrap/codex/aiwrap-gpt/runs/20261214T060654Z-8.txt`. For items 13, 14 and 19, write a test that fails before the correction.
+
+12. A new feed goes to the path of the layout. ADR 0339 item 25 places the feed file of a release next to its release folder, for example `sara-jade/sink-or-swim.xml` next to `sara-jade/sink-or-swim/`. Feed creation and the layout move use the same path function as the media (`host_layout::paths`). The walk of 2026-12-14 found the fault: a new host wrote `sink-or-swim.xml` at the base folder and its media in `sara-jade/sink-or-swim/`, and the detection then gave "Mixed". Test each fixed layout, with a label and with no label, through a real write.
+13. A new run after a failure confirms each new copy before a deletion, also the copies of the earlier run (ADR 0287 item 31, ADR 0043 item 7). Test: copy 1 is absent before the new run, and Studio deletes no old file.
+14. A layout change of host A moves only the files on A. A feed file on a different host does not move.
+15. The selected layout changes with the change set. A discard of the change set restores the earlier layout. A feed that the change set could not move can move in a new run of the same layout.
+16. A `manual` file host that keeps the names can change its layout with no `stat` call. It uses the library, package and upload records.
+17. The plan reserves each new feed path and each new media path of the full change set before it makes a draft. Two releases with one new path get the hash name of ADR 0287 item 32, or the change stops before Review with no change of state.
+18. The file list of a `manual` file host gives the folders of the paths, the feed file, and the result of the last check (`host_checks`).
+19. A test for item 18: a check that passes and then a check that fails gives "Different on the site".
+
+Technical choice of the main session, 2026-12-14: point 7 of the review is rejected. A folder with a public address and a known file locks the layout, because a web server gives each file of that folder at its address. The lock moves fewer files.
+
+### Correction Report Of 2026-12-14
+
+Items 12 to 19 are built. The existing Part b changes stay.
+
+- New feeds and layout moves use `host_layout::paths` for the feed file and the media files.
+- A retry confirms each earlier copy before it deletes a source file.
+- A layout change moves only files on its file host. Feed XML on a different file host stays there.
+- Discard restores the earlier layout selection. The same layout can start a new plan for a skipped feed.
+- Manual file hosts use the library, package and upload records. Their layout changes use no connector `stat` call.
+- The complete plan reserves feed paths and media paths before it makes drafts.
+- Manual file lists keep the folders and feed files. The latest check result takes precedence over an earlier upload match.
+
+### Choices
+
+- Studio refuses the complete layout plan when two files need one destination. It makes no drafts and moves no files.
+- A layout change of a manual file host adds no deletion. The person controls each file on that site.
+- A public folder with a known file keeps the layout lock. This follows the technical selection above and moves fewer files.
+
+### Correction Checks
+
+- The tests for items 13, 14 and 19 gave errors before their corrections.
+- The tests write files for each fixed layout and a found layout, with and without a label.
+- Tests cover discard, a skipped feed, feed path collisions, media path collisions and the two manual modes.
+- The command `bash tools/gate.sh` completed with exit status 0.
+- The UI JavaScript syntax checks completed with exit status 0.
+
+## Part b Corrections After The Second Review Of 2026-12-14
+
+The review is in `/home/citizen/.local/share/aiwrap/codex/aiwrap-gpt/runs/20261214T065012Z-8.txt`. For each item, write a test that fails before the correction.
+
+20. A new run after a failed `stat` of the moved feed file confirms the feed file again before each deletion (ADR 0287 item 31). Test: the `stat` fails on both runs, and Studio deletes no old file.
+21. A new feed whose layout path is occupied is refused before Studio adds the feed, its draft or its links. Test: after the refusal, the collection is the same as before.
+22. A layout change of a feed that has no write yet changes its path only. The first write then goes to the new path, with no old file and no deletion.
+23. A layout move on a `manual` file host that keeps the names gives the new feed path to the package, the save, the check and the end of the upload.
+24. Each layout change, also a new run of the selected layout, checks the public file lock before it makes a plan. Test: a feed that the first run skipped, and a host that becomes public before the new run.
+25. A check of a feed file on a `manual` file host records its result, also a failure, so that the file list gives the last result. Test: an upload that matches and then a check that fails gives "Different on the site".
+26. ADR 0339 item 23, technical choice of 2026-12-14: the detection records a folder with the stem of the artist page or the label page of that release as `{artist}` or `{label}`. Test: two releases of two artists in `artist/release/` give one "Found on this host" pattern `{artist}/{release}/`, and a new release of a third artist goes into its own artist folder. The walk of 2026-12-14 found the fault: the pattern was `sara-jade/{release}/`.
+
+
+### Choices
+
+- An unwritten feed keeps its new path in the move change set until its first write. This preserves Discard and adds no deletion.
+- Studio confirms the current feed file before a host deletion. A confirmation error keeps each source file.
+- A manual layout move adds no deletion. The upload check confirms the feed bytes before the upload ends.
+- If one folder stem identifies the artist page and the label page, detection uses `{artist}` before `{label}`. Detection moves no file.
+
+### Correction Report After The Second Review
+
+Items 20 to 26 are built. The earlier Part b changes stay.
+
+- The first write and the second write confirm the feed file before deletion. The test makes each confirmation fail and checks the source files.
+- Feed creation and its page links share a rollback boundary. A path collision preserves the complete collection.
+- The first write of an unwritten feed uses its pending path. It needs no source feed file and adds no deletion.
+- The manual package, save, check and upload use the pending feed path.
+- Each layout change checks the public file lock. A retry with the selected layout also checks this lock.
+- Direct manual feed checks record each result by path and address. The file list shows the last result.
+- Detection records artist and label folder stems as pattern fields. A new release uses its own artist folder.
+- Each regression test gave an error before its correction. The focused API checks and the detection check passed after correction.
+
+### Correction Checks After The Second Review
+
+- The command `bash tools/gate.sh` completed with exit status 0.
+- All 1,321 Node tests passed. The Rust tests, Clippy and the document link checks passed.
+- The shared STE checker found no error in the new task prose.
+
+## Part b Correction After The Walk Of 2026-12-14
+
+27. The example paths below the select use the first release of the host (ADR 0339 item 25). An artist page, a label page or a publisher page is not a release. The walk of 2026-12-14 found the fault: a host with the artist page `sara-jade.xml` and the release `sink-or-swim` showed `sara-jade/sara-jade.xml` and `sara-jade/sara-jade/Song.mp3`. The correct example is `sara-jade/sink-or-swim.xml` and `sara-jade/sink-or-swim/Song.mp3`. With no release on the host, the example uses the invented release. Test: a host with an artist page and one release gives the paths of the release.
+
+## Part b Corrections After The Third Review Of 2026-12-14
+
+The review is in `/home/citizen/.local/share/aiwrap/codex/aiwrap-gpt/runs/20261214T074305Z-8.txt`. For each item, write a test that fails before the correction.
+
+28. A found pattern expands as path parts, and an empty part is left out. A new release with no label in `{label}/{artist}/{release}/` gives `artist/release.xml`, with no empty part and no `/` at the start. The path uses the links that the release has when Studio makes it. Test through the API creation route, with and without a label and an artist.
+29. A `manual` file host gets a public address after a layout change of an unwritten feed. The self link, the address check and the write use the new path of the layout change. Test the full `check_upload` flow, with the public address added through the API.
+
+### Choices
+
+- Found patterns omit empty path parts. Studio adds no folder and moves no existing file.
+- An unwritten feed uses its pending path after a public address change. A written feed uses its current path.
+- The pending move stays until the verified write ends. This preserves Discard and adds no deletion.
+
+### Correction Report After The Third Review
+
+Items 28 and 29 are built. The earlier Part b changes stay.
+
+- Found patterns expand each path part through `host_layout::paths`. Empty parts and the last slash do not add empty folders.
+- API creation tests cover releases with no page links, an artist page, and artist and label pages.
+- The creation tests cover feed files in and adjacent to the release folder. Releases with an artist also complete a write.
+- An unwritten feed uses its pending path for the folder address, the manual self link and the verified write.
+- The manual test adds the public address through the API. The full `check_upload` flow then records the new path.
+- Each regression test gave an error before the corrections. All 26 API layout tests passed after the corrections.
+
+### Correction Checks After The Third Review
+
+- The command `bash tools/gate.sh` completed with exit status 0.
+- The Rust tests, Clippy, all 1,321 Node tests and the document checks passed.
+- The shared STE checker found no error in the new task prose.
+
+## Part b Correction After The Fourth Review Of 2026-12-14
+
+The review is in `/home/citizen/.local/share/aiwrap/codex/aiwrap-gpt/runs/20261214T081658Z-8.txt`.
+
+30. When a discard removes a pending feed move, Studio calculates the feed address again from the restored path and the current public address of the host. Test, through `check_upload` and with the self link: an unwritten `manual` feed at `artist/release.xml`, a change to "All files in one folder", a public address added through the API, then a discard. The address, the self link and the package then all use `artist/release.xml`. Write the test before the correction.

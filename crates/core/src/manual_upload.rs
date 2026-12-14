@@ -249,13 +249,23 @@ pub fn apply_addresses(
                 "the upload row is not a local file of this feed",
             ));
         }
-        let from = change.applied.clone().unwrap_or_else(|| {
-            format!(
-                "{}{}",
-                inventory::PLACEHOLDER_ADDRESS_PREFIX,
-                pipeline::release_path(row.path.as_deref().unwrap_or(""), &file.path)
-            )
-        });
+        let from = if let Some(address) = &change.applied {
+            address.clone()
+        } else {
+            let host = row
+                .connector_id
+                .ok_or_else(|| package_error("The feed has no file host."))?;
+            let path = collection
+                .library_file_paths(feed)?
+                .into_iter()
+                .find(|path| path.library_file_id == file.id && path.connector_id == host)
+                .map(|path| path.path)
+                .map_or_else(
+                    || crate::host_layout::release_path(collection, host, &row, &file.path),
+                    Ok,
+                )?;
+            inventory::placeholder_address(&path)
+        };
         if from == change.address || !present.iter().any(|current| current.as_ref() == from) {
             continue;
         }
@@ -687,6 +697,11 @@ pub fn paste(
         return Err(UploadError::WrongAddress);
     }
     let check = check_address(web, address, &rows[index].sha256);
+    record_host_checks(
+        collection,
+        connector_id,
+        [(address, check.status == RowStatus::Checked)],
+    )?;
     let row = &mut rows[index];
     row.address = Some(address.to_owned());
     row.status = check.status;
@@ -828,11 +843,10 @@ pub fn feed_download(
         .as_deref()
         .filter(|_| session.live_xml.is_some());
     check_live(web, address, session.live_xml.as_deref())?;
-    let name = collection
-        .feed(feed)?
-        .path
-        .as_deref()
-        .and_then(|path| path.rsplit('/').next())
+    let path = upload_feed_path(collection, feed)?;
+    let name = path
+        .rsplit('/')
+        .next()
         .filter(|name| !name.is_empty())
         .unwrap_or("feed.xml")
         .to_owned();
@@ -1141,9 +1155,19 @@ fn write_feed_verified(
     // the new upload, so the write does not read it again. The verified
     // connector gives the snapshot of item 13 as the live file.
     let live = session.live_xml.clone();
-    let bytes = crate::outside::read_hosted(web, address).ok_or(UploadError::ReadFailed)?;
+    let path = upload_feed_path(collection, feed)?;
+    let bytes = crate::outside::read_hosted(web, address);
     let approved_sha = sha256(&session.feed_xml);
-    if sha256(&bytes) != approved_sha {
+    let matches = bytes
+        .as_ref()
+        .is_some_and(|bytes| sha256(bytes) == approved_sha);
+    record_host_checks(
+        collection,
+        connector_id,
+        [(path.as_str(), matches), (address, matches)],
+    )?;
+    bytes.ok_or(UploadError::ReadFailed)?;
+    if !matches {
         return Err(UploadError::DifferentFile);
     }
     let row = collection.feed(feed)?;
@@ -1157,7 +1181,6 @@ fn write_feed_verified(
             now: address.to_owned(),
         });
     }
-    let path = row.path.clone().unwrap_or_else(|| "feed.xml".to_owned());
     let live = live.map(|bytes| FileRead {
         version: version(&bytes),
         bytes,
@@ -1190,6 +1213,17 @@ fn write_feed_verified(
     }
     collection.remove_manual_upload_session(feed)?;
     Ok(())
+}
+
+/// Give the pending feed path, or the current feed path
+///
+/// # Errors
+/// Gives an upload error when the collection or the path is not available.
+pub fn upload_feed_path(collection: &Collection, feed: FeedId) -> Result<String, UploadError> {
+    if let Some(moved) = collection.draft_feed_move(feed)? {
+        return Ok(moved.path);
+    }
+    collection.feed(feed)?.path.ok_or(UploadError::RowNotFound)
 }
 
 /// Save one upload file in the desktop folder of its manual file host.
@@ -1238,12 +1272,7 @@ pub fn save_file(
     } else {
         let diff = diff.ok_or_else(|| invalid("the feed needs an approved diff"))?;
         let (bytes, _) = feed_download(collection, hosts, library, web, feed, diff)?;
-        (
-            row.path
-                .ok_or_else(|| invalid("the feed has no file path"))?,
-            None,
-            Some(bytes),
-        )
+        (upload_feed_path(collection, feed)?, None, Some(bytes))
     };
     let target = root.join(crate::connector::relative_path(&path).map_err(PipelineError::from)?);
     let expected = match crate::digest::sha256_file(&target) {
@@ -1389,7 +1418,7 @@ pub fn package(
         } else {
             feed_download(collection, hosts, library, web, feed, &view.diff_id)?.0
         };
-        let path = row.path.ok_or(UploadError::RowNotFound)?;
+        let path = upload_feed_path(collection, feed)?;
         let address = hosts
             .get(row.connector_id.ok_or(UploadError::NotManualHost)?)
             .map_err(PipelineError::from)?
@@ -1579,6 +1608,21 @@ pub struct CheckResult {
     pub written: bool,
 }
 
+fn record_host_checks<'a>(
+    collection: &Collection,
+    connector: ConnectorId,
+    checks: impl IntoIterator<Item = (&'a str, bool)>,
+) -> Result<(), CollectionError> {
+    let key = format!("host_checks_{}", connector.0);
+    let mut recorded = collection
+        .setting(&key)?
+        .unwrap_or_else(|| serde_json::json!({}));
+    for (path, matches) in checks {
+        recorded[path] = serde_json::json!(matches);
+    }
+    collection.set_setting(&key, &recorded)
+}
+
 /// Check an upload and record a complete manual write.
 ///
 /// # Errors
@@ -1610,6 +1654,23 @@ pub fn check_upload(
     };
     let checks = check_package(web, &files);
     let matched = checks.iter().filter(|check| check.matches).count();
+    record_host_checks(
+        collection,
+        connector,
+        checks.iter().zip(&files).flat_map(|(check, file)| {
+            std::iter::once((check.path.as_str(), check.matches)).chain(
+                file.address
+                    .as_deref()
+                    .map(|address| (address, check.matches)),
+            )
+        }),
+    )?;
+    if matched > 0 {
+        collection.set_setting(
+            &format!("host_public_{}", connector.0),
+            &serde_json::json!(true),
+        )?;
+    }
     let complete = !checks.is_empty() && matched == checks.len();
     if complete && !local {
         let session_view = view(collection, &hosts, library, feed)?;
@@ -1626,9 +1687,12 @@ pub fn check_upload(
             )?;
         }
         let view = view(collection, &hosts, library, feed)?;
-        let address = row
-            .public_url
-            .as_deref()
+        let path = upload_feed_path(collection, feed)?;
+        let address = hosts
+            .get(connector)
+            .map_err(PipelineError::from)?
+            .public_url(&path)
+            .or(row.public_url.clone())
             .ok_or(UploadError::AddressMissing)?;
         write_feed(
             collection,
@@ -1637,7 +1701,7 @@ pub fn check_upload(
             web,
             reader,
             feed,
-            address,
+            &address,
             &view.diff_id,
         )?;
     }

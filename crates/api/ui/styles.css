@@ -1207,7 +1207,7 @@ dialog.sheet > *, .sheet .body > * { min-width: 0; }
 .check.delete-files { align-items: flex-start; padding: 12px 16px; }
 .check.delete-files input { margin-top: 2px; }
 .delete-file-list { margin: 0 16px 12px; }
-.delete-file-row { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+.delete-file-row { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border-bottom: 1px solid var(--sep); }
 .delete-file-row .summary { display: block; color: var(--muted); }
 .passkey-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .passkey-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
@@ -1332,6 +1332,12 @@ textarea:focus { background: var(--fill); }
 
 /* A file host card on the File hosts screen. With no room, the buttons go
    below the label, and stay in one row. */
+/* The host file columns fit inside the file sheet. */
+.host-file-table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: var(--text-footnote); }
+.host-file-table th, .host-file-table td { text-align: start; vertical-align: top; padding: 8px 4px; overflow-wrap: anywhere; border-bottom: 1px solid var(--sep); }
+.host-file-table th { color: var(--muted); font-weight: 600; }
+
+
 .host { gap: 10px; }
 .host-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
 .host-head .actions .button { white-space: nowrap; }

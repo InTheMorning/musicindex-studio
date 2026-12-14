@@ -1326,14 +1326,14 @@ fn a_copy_replaces_op3_and_leaves_out_source_host_values() {
         "ADR 0291 item 7: keep an account with one customValue per track outside the source group; fix source_host_values."
     );
 
-    let (_dir, mut collection, connector, connector_id, _hosts, _library) = new_setup();
+    let (_dir, collection, connector, connector_id, _hosts, _library) = new_setup();
     let first = pipeline::FirstValues {
         copy: Some(source_feed),
         leave_out: vec!["website".to_owned(), values[1].id.clone()],
         ..pipeline::FirstValues::default()
     };
     let id = pipeline::new_feed_with(
-        &mut collection,
+        &collection,
         connector.as_ref(),
         connector_id,
         "copied.xml",
@@ -5607,7 +5607,7 @@ fn an_upload_of_a_public_draft_goes_to_the_target_after_the_host_choice() {
         )
         .unwrap();
     pipeline::edit_draft(&s.collection, s.feed, |f| {
-        f.image = Some("https://b.example/album/album/cover.jpg".into());
+        f.image = Some("https://b.example/album/cover.jpg".into());
     })
     .unwrap();
     let diff = pipeline::diff(&s.collection, &s.hosts, &s.library, s.feed).unwrap();
@@ -5622,7 +5622,7 @@ fn an_upload_of_a_public_draft_goes_to_the_target_after_the_host_choice() {
     assert_eq!(diff.operations.len(), 1);
     assert_eq!(diff.operations[0].kind, OperationKind::Upload);
     assert_eq!(diff.operations[0].connector_id, s.target);
-    assert_eq!(diff.operations[0].path, "album/album/cover.jpg");
+    assert_eq!(diff.operations[0].path, "album/cover.jpg");
 }
 
 #[test]

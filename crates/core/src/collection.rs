@@ -894,6 +894,14 @@ CREATE TABLE outgoing_links (
      );
      ALTER TABLE uploads ADD COLUMN replaces TEXT;",
     "ALTER TABLE manual_host_files ADD COLUMN library_sha256 TEXT;",
+    "ALTER TABLE connectors ADD COLUMN folder_layout TEXT;
+     ALTER TABLE connectors ADD COLUMN found_layout TEXT;
+     CREATE TABLE connector_layout_feeds (
+         connector_id INTEGER NOT NULL REFERENCES connectors(id) ON DELETE CASCADE,
+         feed_id INTEGER NOT NULL REFERENCES feeds(id) ON DELETE CASCADE,
+         pattern TEXT,
+         PRIMARY KEY (connector_id, feed_id)
+     );",
 ];
 
 /// `root` as a relative path under `data_dir`, when it is a folder inside
@@ -1461,6 +1469,10 @@ pub struct LibraryFile {
 /// A file address recorded for a manual host.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ManualHostFile {
+    /// The number of bytes in the verified file.
+    pub size: u64,
+    /// The result of the last check of the library file.
+    pub matches: Option<bool>,
     /// The library file ID.
     pub library_file_id: LibraryFileId,
     /// The address that Studio checked.
@@ -1810,6 +1822,11 @@ impl Collection {
         if current <= PLACE_NUMBERS_MIGRATION {
             self.refill_credits()?;
         }
+        if current < 70 {
+            for host in self.connectors()? {
+                crate::host_layout::detect(self, host.id)?;
+            }
+        }
         Ok(())
     }
 
@@ -2136,7 +2153,120 @@ impl Collection {
             "INSERT INTO connectors (kind, name, config, secret_ref, created_at) VALUES (?1, ?2, ?3, ?4, ?5)",
             params![kind, name, config, secret_ref, now()],
         )?;
-        Ok(ConnectorId(self.db.last_insert_rowid()))
+        let id = ConnectorId(self.db.last_insert_rowid());
+        crate::host_layout::detect(self, id)?;
+        Ok(id)
+    }
+
+    /// A different library file holds the host path
+    ///
+    /// # Errors
+    /// Gives a collection error when SQLite fails.
+    pub fn host_path_reserved(
+        &self,
+        host: ConnectorId,
+        path: &str,
+        file: LibraryFileId,
+        sha: &str,
+    ) -> Result<bool, CollectionError> {
+        Ok(self.db.query_row("SELECT EXISTS (
+            SELECT 1 FROM library_file_paths p JOIN library_files f ON f.id = p.library_file_id
+            WHERE p.connector_id = ?1 AND p.path = ?2 AND f.id != ?3 AND f.sha256 IS NOT ?4
+            UNION ALL SELECT 1 FROM draft_operations p JOIN library_files f ON f.id = p.library_file_id
+            WHERE p.connector_id = ?1 AND p.path = ?2 AND f.id != ?3 AND f.sha256 IS NOT ?4 AND p.kind IN ('copy', 'confirm'))",
+            params![host.0, path, file.0, sha], |r| r.get(0))?)
+    }
+
+    /// Record the folder pattern of one feed on its file host
+    ///
+    /// # Errors
+    /// Gives a collection error when SQLite fails.
+    pub(crate) fn put_host_feed_pattern(
+        &self,
+        host: ConnectorId,
+        feed: FeedId,
+        pattern: Option<&str>,
+    ) -> Result<(), CollectionError> {
+        self.db.execute("INSERT INTO connector_layout_feeds (connector_id, feed_id, pattern) VALUES (?1, ?2, ?3)
+            ON CONFLICT(connector_id, feed_id) DO UPDATE SET pattern = excluded.pattern", params![host.0, feed.0, pattern])?;
+        Ok(())
+    }
+
+    /// The folder patterns recorded for the feeds that are on this host
+    ///
+    /// # Errors
+    /// Gives a collection error when SQLite fails.
+    pub(crate) fn host_feed_patterns(
+        &self,
+        host: ConnectorId,
+    ) -> Result<Vec<(FeedId, Option<String>)>, CollectionError> {
+        let mut statement = self.db.prepare(
+            "SELECT p.feed_id, p.pattern FROM connector_layout_feeds p
+            JOIN feeds f ON f.id = p.feed_id WHERE p.connector_id = ?1 AND f.connector_id = ?1",
+        )?;
+        let rows = statement.query_map([host.0], |row| Ok((FeedId(row.get(0)?), row.get(1)?)))?;
+        Ok(rows.collect::<Result<_, _>>()?)
+    }
+
+    /// The different folder patterns of feeds on one host
+    ///
+    /// # Errors
+    /// Gives a collection error when SQLite fails.
+    pub(crate) fn host_patterns(&self, host: ConnectorId) -> Result<Vec<String>, CollectionError> {
+        let mut statement = self.db.prepare("SELECT DISTINCT p.pattern FROM connector_layout_feeds p
+            JOIN feeds f ON f.id = p.feed_id WHERE p.connector_id = ?1 AND f.connector_id = ?1 AND p.pattern IS NOT NULL")?;
+        let rows = statement.query_map([host.0], |row| row.get(0))?;
+        Ok(rows.collect::<Result<_, _>>()?)
+    }
+
+    /// The selected layout and the last detected layout of a file host
+    ///
+    /// # Errors
+    /// Gives a collection error when SQLite fails.
+    pub fn host_layout_values(
+        &self,
+        id: ConnectorId,
+    ) -> Result<(Option<String>, Option<String>), CollectionError> {
+        Ok(self.db.query_row(
+            "SELECT folder_layout, found_layout FROM connectors WHERE id = ?1",
+            [id.0],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )?)
+    }
+
+    /// Record the selected layout or the detected layout
+    ///
+    /// # Errors
+    /// Gives a collection error when SQLite fails.
+    pub fn set_host_layout_value(
+        &self,
+        id: ConnectorId,
+        value: &str,
+        selected: bool,
+    ) -> Result<(), CollectionError> {
+        let sql = if selected {
+            "UPDATE connectors SET folder_layout = ?2 WHERE id = ?1"
+        } else {
+            "UPDATE connectors SET found_layout = ?2 WHERE id = ?1"
+        };
+        self.db.execute(sql, params![id.0, value])?;
+        Ok(())
+    }
+
+    /// Restore the layout selection before a discarded change set
+    ///
+    /// # Errors
+    /// Gives a collection error when SQLite fails.
+    pub fn restore_host_layout_value(
+        &self,
+        id: ConnectorId,
+        value: Option<&str>,
+    ) -> Result<(), CollectionError> {
+        self.db.execute(
+            "UPDATE connectors SET folder_layout = ?2 WHERE id = ?1",
+            params![id.0, value],
+        )?;
+        Ok(())
     }
 
     /// One connector.
@@ -2183,6 +2313,14 @@ impl Collection {
     /// Gives a [`CollectionError`] when SQLite fails.
     pub fn add_feed(
         &mut self,
+        read_url: Option<&str>,
+        connector: Option<(ConnectorId, &str)>,
+    ) -> Result<FeedId, CollectionError> {
+        self.add_feed_in_creation(read_url, connector)
+    }
+
+    pub(crate) fn add_feed_in_creation(
+        &self,
         read_url: Option<&str>,
         connector: Option<(ConnectorId, &str)>,
     ) -> Result<FeedId, CollectionError> {
@@ -2273,12 +2411,16 @@ impl Collection {
     ///
     /// Gives a [`CollectionError`] when SQLite fails.
     pub fn set_address(
-        &mut self,
+        &self,
         id: FeedId,
         source: AddressSource,
         url: Option<&str>,
     ) -> Result<(), CollectionError> {
-        let tx = self.db.transaction()?;
+        if !self.db.is_autocommit() {
+            put_address(&self.db, id, source, url)?;
+            return choose_address(&self.db, id);
+        }
+        let tx = self.db.unchecked_transaction()?;
         put_address(&tx, id, source, url)?;
         choose_address(&tx, id)?;
         tx.commit()?;
@@ -2621,6 +2763,9 @@ impl Collection {
             )?;
         }
         tx.commit()?;
+        if let Some(host) = self.feed(id)?.connector_id {
+            crate::host_layout::detect_with_model(self, host, Some((id, feed)))?;
+        }
         Ok(())
     }
 
@@ -3452,11 +3597,11 @@ impl Collection {
         put_draft(&self.db, id, draft)
     }
 
-    /// Apply a Catalog change in one transaction. An error puts back each database change.
-    pub(crate) fn catalog_transaction<T, E>(
-        &self,
-        change: impl FnOnce() -> Result<T, E>,
-    ) -> Result<T, E>
+    /// Apply a Catalog change in one transaction. An error restores each database change.
+    ///
+    /// # Errors
+    /// Gives the change error or a collection error when SQLite fails.
+    pub fn catalog_transaction<T, E>(&self, change: impl FnOnce() -> Result<T, E>) -> Result<T, E>
     where
         E: From<CollectionError>,
     {
@@ -3467,6 +3612,36 @@ impl Collection {
         let result = change()?;
         tx.commit().map_err(CollectionError::from)?;
         Ok(result)
+    }
+
+    /// Apply a feed creation step with a nested rollback boundary
+    ///
+    /// # Errors
+    /// Gives the change error or a collection error when SQLite fails.
+    pub fn feed_creation_transaction<T, E>(
+        &self,
+        change: impl FnOnce() -> Result<T, E>,
+    ) -> Result<T, E>
+    where
+        E: From<CollectionError>,
+    {
+        self.db
+            .execute_batch("SAVEPOINT feed_creation")
+            .map_err(CollectionError::from)?;
+        match change() {
+            Ok(result) => {
+                self.db
+                    .execute_batch("RELEASE feed_creation")
+                    .map_err(CollectionError::from)?;
+                Ok(result)
+            }
+            Err(error) => {
+                self.db
+                    .execute_batch("ROLLBACK TO feed_creation; RELEASE feed_creation")
+                    .map_err(CollectionError::from)?;
+                Err(error)
+            }
+        }
     }
 
     /// Run a preview in one transaction, then put back each database change
@@ -3521,6 +3696,7 @@ impl Collection {
             "UPDATE feeds SET connector_id = ?2, path = ?3 WHERE id = ?1",
             params![id.0, connector.0, path],
         )?;
+        crate::host_layout::detect_feed(self, id)?;
         Ok(())
     }
 
@@ -3673,6 +3849,10 @@ impl Collection {
         self.db.execute(
             "UPDATE connectors SET config = ?2 WHERE id = ?1",
             params![id.0, config],
+        )?;
+        self.db.execute(
+            "DELETE FROM connector_layout_feeds WHERE connector_id = ?1",
+            [id.0],
         )?;
         Ok(())
     }
@@ -4338,10 +4518,12 @@ impl Collection {
         connector: ConnectorId,
     ) -> Result<Vec<ManualHostFile>, CollectionError> {
         let mut statement = self.db.prepare(
-            "SELECT library_file_id, address FROM manual_host_files WHERE connector_id = ?1 ORDER BY library_file_id",
+            "SELECT library_file_id, address, length, sha256 = library_sha256 FROM manual_host_files WHERE connector_id = ?1 ORDER BY library_file_id",
         )?;
         let rows = statement.query_map([connector.0], |row| {
             Ok(ManualHostFile {
+                size: u64::try_from(row.get::<_, i64>(2)?).unwrap_or_default(),
+                matches: row.get(3)?,
                 library_file_id: LibraryFileId(row.get(0)?),
                 address: row.get(1)?,
             })
@@ -6292,6 +6474,8 @@ mod tests {
              DROP TABLE manual_feed_addresses;
              DROP TABLE declined_links;
              DROP TABLE outgoing_links;
+             DROP TABLE connector_layout_feeds; ALTER TABLE connectors DROP COLUMN folder_layout;
+             ALTER TABLE connectors DROP COLUMN found_layout;
              PRAGMA user_version = 56;",
             )
             .unwrap();
@@ -6353,7 +6537,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("collection.sqlite");
         let collection = Collection::open(&path).unwrap();
-        assert_eq!(SCHEMA_VERSION, 69);
+        assert_eq!(SCHEMA_VERSION, 70);
         assert_eq!(collection.schema_version().unwrap(), SCHEMA_VERSION);
         collection
             .add_connector("local", "Home", "{}", None)
@@ -6422,6 +6606,8 @@ mod tests {
              DROP TABLE manual_feed_addresses;
              DROP TABLE declined_links;
              DROP TABLE outgoing_links;
+             DROP TABLE connector_layout_feeds; ALTER TABLE connectors DROP COLUMN folder_layout;
+             ALTER TABLE connectors DROP COLUMN found_layout;
              PRAGMA user_version = 52;",
             )
             .unwrap();
@@ -9010,5 +9196,49 @@ mod tests {
                 .link_declined("page", "release", "page_lists_release")
                 .unwrap()
         );
+    }
+}
+
+#[cfg(test)]
+mod host_layout_migration_tests {
+    use super::*;
+
+    #[test]
+    fn migration_70_detects_existing_layouts_without_a_file_move() {
+        let data = tempfile::tempdir().unwrap();
+        let path = data.path().join("collection.sqlite");
+        let mut collection = Collection::open(&path).unwrap();
+        let host = collection
+            .add_connector(
+                "local",
+                "Files",
+                &serde_json::json!({ "root": data.path(), "base_url": "https://files.example" })
+                    .to_string(),
+                None,
+            )
+            .unwrap();
+        let feed = collection
+            .add_feed(None, Some((host, "Songs/Album/feed.xml")))
+            .unwrap();
+        let xml = br#"<rss><channel><item><enclosure url="https://files.example/Songs/Album/Song.mp3" type="audio/mpeg" length="5"/></item></channel></rss>"#;
+        collection.record_feed_write(feed, 1, None).unwrap();
+        collection.record_written_xml(feed, xml).unwrap();
+        let file = data.path().join("keep.txt");
+        std::fs::write(&file, b"keep").unwrap();
+        collection.db.execute_batch("DROP TABLE connector_layout_feeds; ALTER TABLE connectors DROP COLUMN folder_layout; ALTER TABLE connectors DROP COLUMN found_layout; PRAGMA user_version = 69;").unwrap();
+        drop(collection);
+        let collection = Collection::open(&path).unwrap();
+        assert_eq!(
+            crate::host_layout::current(&collection, host).unwrap(),
+            crate::host_layout::Layout::Found(crate::host_layout::Pattern {
+                media: "Songs/{release}".to_owned(),
+                feed_inside: true
+            })
+        );
+        assert_eq!(
+            collection.feed(feed).unwrap().path.as_deref(),
+            Some("Songs/Album/feed.xml")
+        );
+        assert_eq!(std::fs::read(file).unwrap(), b"keep");
     }
 }

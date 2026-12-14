@@ -380,6 +380,12 @@ fn workspace_router_with_shared(
             put(routes::update_connector).delete(routes::delete_connector),
         )
         .route("/connectors/{id}/feeds", get(routes::connector_feeds))
+        .route("/connectors/{id}/files", get(routes::connector_files))
+        .route(
+            "/connectors/{id}/show-folder",
+            post(routes::show_host_folder),
+        )
+        .route("/connectors/{id}/zip", post(routes::host_zip))
         .route("/connectors/{id}/picker", get(routes::connector_picker))
         .route("/connectors/{id}/site", get(routes::connector_site))
         .route("/connectors/{id}/match", post(routes::match_connector))

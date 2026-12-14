@@ -2961,6 +2961,9 @@ fn discard_change_set_inner(collection: &Collection, id: i64) -> Result<(), Pipe
         if !outcome.is_changed() || row.written_at.is_some() {
             continue;
         }
+        let restore_address = is_file_move
+            && collection.draft_feed_move(row.feed_id)?.is_some()
+            && collection.feed_write(row.feed_id)?.is_none();
         match row.before {
             Some(before) if row.had_draft => {
                 collection.save_draft(row.feed_id, &before)?;
@@ -2979,9 +2982,41 @@ fn discard_change_set_inner(collection: &Collection, id: i64) -> Result<(), Pipe
                 row.before_files_connector_id,
                 row.before_files_connector_kept,
             )?;
+            if restore_address {
+                let feed = collection.feed(row.feed_id)?;
+                let url = match (feed.connector_id, feed.path.as_deref()) {
+                    (Some(host), Some(path)) => {
+                        crate::address::folder_url(&collection.connector(host)?).map(|base| {
+                            format!(
+                                "{}/{}",
+                                base.trim_end_matches('/'),
+                                crate::web::url_path(path)
+                            )
+                        })
+                    }
+                    _ => None,
+                };
+                collection.set_address(
+                    row.feed_id,
+                    crate::address::AddressSource::Folder,
+                    url.as_deref(),
+                )?;
+            }
         }
     }
     restore_kept_levels(collection, &collection.change_set_kept_levels(id)?)?;
+    if let Some(layout) = collection.setting(&format!("host_layout_change_{id}"))?
+        && let Some(host) = layout["host"].as_i64()
+    {
+        collection.restore_host_layout_value(
+            crate::collection::ConnectorId(host),
+            layout["previous"].as_str(),
+        )?;
+        collection.set_setting(
+            &format!("host_layout_change_{id}"),
+            &serde_json::Value::Null,
+        )?;
+    }
     collection.delete_change_set(id)?;
     Ok(())
 }

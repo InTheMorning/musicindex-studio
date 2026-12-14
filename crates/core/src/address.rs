@@ -212,7 +212,18 @@ pub fn apply_folder_address(
     };
     let made = connector::from_row_in(&collection.connector(id)?, env)?;
     for feed in &linked {
-        if let Some(path) = &feed.path {
+        let pending = collection
+            .draft_feed_move(feed.id)?
+            .filter(|movement| movement.connector_id == id && feed.last_version.is_none());
+        let path = if collection.feed_write(feed.id)?.is_none() {
+            pending
+                .as_ref()
+                .map(|movement| &movement.path)
+                .or(feed.path.as_ref())
+        } else {
+            feed.path.as_ref()
+        };
+        if let Some(path) = path {
             collection.set_address(
                 feed.id,
                 AddressSource::Folder,
@@ -245,6 +256,14 @@ pub fn folder_url(row: &ConnectorRow) -> Option<String> {
                 .filter(|config| config.keeps_names)
                 .and_then(|config| config.base_url)
         }
+        crate::connector::TEMPORARY_KIND => serde_json::from_str::<serde_json::Value>(&row.config)
+            .ok()
+            .and_then(|config| {
+                config["base_url"]
+                    .as_str()
+                    .filter(|url| !url.is_empty())
+                    .map(str::to_owned)
+            }),
         NsiteHost::KIND => nsite_url(&row.config),
         _ => None,
     }

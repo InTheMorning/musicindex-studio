@@ -2034,3 +2034,53 @@ fn a_folder_upload_check_includes_copied_files_after_a_move() {
         );
     }
 }
+
+#[test]
+fn a_manual_file_list_keeps_the_last_pasted_address_check() {
+    use studio_core::manual_upload::{self, RowStatus};
+    let server = studio_core::testing::TestServer::start(vec![]);
+    let mut s = setup();
+    let feed = new_named_manual_album(&mut s, &server.url(""));
+    let address = add_track(&mut s, feed, "album");
+    let web = studio_core::web::Web::new();
+    let diff = pipeline::diff(&s.collection, &s.hosts, &s.library, feed).unwrap();
+    let rows = manual_upload::start(
+        &s.collection,
+        &s.hosts,
+        &s.library,
+        &web,
+        feed,
+        diff.id.as_str(),
+    )
+    .unwrap();
+    let host = s.collection.feed(feed).unwrap().connector_id.unwrap();
+    let path = address.strip_prefix(&server.url("")).unwrap();
+    for (bytes, expected, text) in [
+        (b"music!!".as_slice(), RowStatus::Checked, "Match"),
+        (
+            b"different".as_slice(),
+            RowStatus::Different,
+            "Not at its address yet",
+        ),
+    ] {
+        server.set(path, 200, bytes.to_vec());
+        let result = manual_upload::paste(
+            &s.collection,
+            &s.hosts,
+            &s.library,
+            &web,
+            feed,
+            rows[0].file_id,
+            &address,
+        )
+        .unwrap();
+        assert_eq!(result.status, expected);
+        let files = studio_core::host_layout::files(&s.collection, &s.hosts, host).unwrap();
+        let file = files
+            .values()
+            .flatten()
+            .find(|file| file.path.ends_with(&rows[0].path))
+            .unwrap();
+        assert_eq!(file.on_site, text);
+    }
+}

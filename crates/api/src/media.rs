@@ -42,6 +42,7 @@ const BLOCK_BYTES: usize = 64 * 1024;
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum Target {
     Upload(i64),
+    HostFolder(i64),
     File(i64),
     /// The approved feed file of a manual upload session.
     ManualFeed {
@@ -82,6 +83,15 @@ impl Tickets {
             lifetime,
             tickets: HashMap::new(),
         }
+    }
+
+    /// Make a ticket for the ZIP of a desktop folder or temporary area.
+    pub(crate) fn issue_host_folder(
+        &mut self,
+        host: i64,
+        now: Instant,
+    ) -> Result<String, ApiError> {
+        self.insert(Target::HostFolder(host), now)
     }
 
     /// Make a ticket for an upload ZIP stream.
@@ -487,6 +497,29 @@ pub(crate) async fn download(
         let ticket = query.ticket.clone();
         tokio::task::spawn_blocking(move || {
             let w = lock_workspace(&shared)?;
+            if let Some((Target::HostFolder(host), expires)) = w.tickets.tickets.get(&ticket) {
+                if Instant::now() >= *expires {
+                    return Err(ticket_not_valid());
+                }
+                let host = studio_core::collection::ConnectorId(*host);
+                let row = w.collection.connector(host)?;
+                let root = if row.kind == "temporary" {
+                    w.temporary_root()
+                } else {
+                    let config: serde_json::Value = serde_json::from_str(&row.config)
+                        .map_err(|error| ApiError::internal(error.to_string()))?;
+                    config["root"].as_str().map(std::path::PathBuf::from)
+                }
+                .ok_or_else(ticket_not_valid)?;
+                return studio_core::host_layout::folder_package(
+                    &w.collection,
+                    &w.hosts()?,
+                    host,
+                    &root,
+                )
+                .map(Some)
+                .map_err(Into::into);
+            }
             let Some((Target::Upload(feed), expires)) = w.tickets.tickets.get(&ticket) else {
                 return Ok::<_, ApiError>(None);
             };

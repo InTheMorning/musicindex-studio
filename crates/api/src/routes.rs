@@ -356,6 +356,7 @@ pub(crate) async fn list_connectors(State(shared): State<Shared>) -> ApiResult {
         let feeds = w.collection.feeds()?;
         let mut list = Vec::new();
         for row in w.collection.connectors()? {
+            studio_core::host_layout::detect(&w.collection, row.id)?;
             let linked: Vec<_> = feeds
                 .iter()
                 .filter(|f| f.connector_id == Some(row.id))
@@ -388,6 +389,60 @@ pub(crate) async fn list_connectors(State(shared): State<Shared>) -> ApiResult {
                 }));
             }
             value["disagreeing_feeds"] = json!(disagreeing);
+            value["folder_layout"] =
+                serde_json::to_value(studio_core::host_layout::current(&w.collection, row.id)?)
+                    .map_err(|e| ApiError::internal(e.to_string()))?;
+            let (selected, found) = w.collection.host_layout_values(row.id)?;
+            value["found_layout"] = found
+                .as_deref()
+                .and_then(|value| serde_json::from_str::<Value>(value).ok())
+                .unwrap_or(Value::Null);
+            value["layout_selected"] = json!(selected.is_some());
+            let detected: studio_core::host_layout::Layout = found
+                .as_deref()
+                .and_then(|value| serde_json::from_str(value).ok())
+                .unwrap_or_default();
+            value["layout_differs"] = json!(
+                selected.is_some()
+                    && matches!(
+                        detected,
+                        studio_core::host_layout::Layout::Found(_)
+                            | studio_core::host_layout::Layout::Mixed
+                    )
+                    && detected != studio_core::host_layout::current(&w.collection, row.id)?
+            );
+            value["layout_locked"] = json!(studio_core::host_layout::has_public_file(
+                &w.collection,
+                row.id
+            )?);
+            let example = feeds
+                .iter()
+                .filter(|f| f.medium.as_deref() == Some("music"))
+                .filter(|f| f.connector_id == Some(row.id) || f.files_connector_id == Some(row.id))
+                .min_by_key(|f| f.connector_id != Some(row.id));
+            if let Some(example) = example {
+                value["layout_example"] = json!(studio_core::host_layout::paths(
+                    &w.collection,
+                    example,
+                    &studio_core::host_layout::current(&w.collection, row.id)?,
+                    "Song.mp3"
+                )?);
+            } else {
+                value["layout_example"] = json!(studio_core::host_layout::example(
+                    &studio_core::host_layout::current(&w.collection, row.id)?
+                ));
+            }
+            value["upload_feed_id"] = feeds
+                .iter()
+                .filter(|f| f.connector_id == Some(row.id))
+                .find(|f| {
+                    w.collection
+                        .manual_upload_session(f.id)
+                        .ok()
+                        .flatten()
+                        .is_some()
+                })
+                .map_or(Value::Null, |f| json!(f.id.0));
             list.push(value);
         }
         Ok(Json(Value::Array(list)))
@@ -1337,6 +1392,260 @@ fn expand_home(path: &str) -> String {
     }
 }
 
+/// Make a ZIP download ticket for a file host.
+pub(crate) async fn host_zip(State(shared): State<Shared>, Path(id): Path<i64>) -> ApiResult {
+    blocking(shared, move |w| {
+        let host = w.collection.connector(ConnectorId(id))?;
+        let now = std::time::Instant::now();
+        let ticket = if host.kind == "manual" {
+            let feed = w
+                .collection
+                .feeds()?
+                .into_iter()
+                .find(|feed| {
+                    feed.connector_id == Some(host.id)
+                        && w.collection
+                            .manual_upload_session(feed.id)
+                            .ok()
+                            .flatten()
+                            .is_some()
+                })
+                .ok_or_else(|| {
+                    ApiError::new(
+                        StatusCode::NOT_FOUND,
+                        "not_found",
+                        "This file host has no open upload session.",
+                    )
+                })?;
+            w.tickets.issue_upload(feed.id.0, now)?
+        } else if ["local", "temporary"].contains(&host.kind.as_str()) {
+            w.tickets.issue_host_folder(id, now)?
+        } else {
+            return Err(ApiError::new(
+                StatusCode::UNPROCESSABLE_ENTITY,
+                "invalid_config",
+                "This file host has no folder for a ZIP download.",
+            ));
+        };
+        Ok(Json(json!({ "ticket": ticket })))
+    })
+    .await
+}
+
+/// Show the desktop folder of a file host.
+pub(crate) async fn show_host_folder(
+    State(shared): State<Shared>,
+    reveal: Option<axum::Extension<crate::FolderReveal>>,
+    Path(id): Path<i64>,
+) -> ApiResult {
+    let reveal =
+        reveal.ok_or_else(|| not_on_server("The desktop folder command is not available."))?;
+    let path = blocking(shared, move |w| {
+        let host = w.collection.connector(ConnectorId(id))?;
+        if !["local", "manual"].contains(&host.kind.as_str()) {
+            return Err(ApiError::new(
+                StatusCode::NOT_FOUND,
+                "not_found",
+                "This file host has no desktop folder.",
+            ));
+        }
+        let config: Value =
+            serde_json::from_str(&host.config).map_err(|e| ApiError::internal(e.to_string()))?;
+        let root = config["root"].as_str().ok_or_else(|| {
+            ApiError::new(
+                StatusCode::NOT_FOUND,
+                "not_found",
+                "This file host has no desktop folder.",
+            )
+        })?;
+        std::path::Path::new(root)
+            .canonicalize()
+            .map_err(|e| ApiError::internal(e.to_string()))
+    })
+    .await?;
+    blocking_unlocked(move || {
+        reveal(path).map_err(ApiError::internal)?;
+        Ok(Json(json!({})))
+    })
+    .await
+}
+
+/// Show the files of a host in folder groups.
+pub(crate) async fn connector_files(
+    State(shared): State<Shared>,
+    Path(id): Path<i64>,
+) -> ApiResult {
+    blocking(shared, move |w| {
+        let hosts = w.hosts()?;
+        let groups = studio_core::host_layout::files(&w.collection, &hosts, ConnectorId(id))?;
+        Ok(Json(json!({ "groups": groups })))
+    })
+    .await
+}
+
+struct HostLayoutMove {
+    plans: std::collections::HashMap<FeedId, ReleaseMovePlan>,
+    feed_paths: std::collections::HashMap<FeedId, String>,
+}
+
+fn host_layout_move_plan(
+    w: &Workspace,
+    hosts: &Hosts,
+    id: ConnectorId,
+    layout: &studio_core::host_layout::Layout,
+) -> Result<HostLayoutMove, ApiError> {
+    use studio_core::host_layout;
+    let mut reserved = std::collections::HashSet::new();
+    let mut plans = std::collections::HashMap::new();
+    let mut feed_paths = std::collections::HashMap::new();
+    let manual = hosts.get(id)?.is_manual();
+    let mut reserve = |path: &str| -> Result<(), ApiError> {
+        if !reserved.insert(path.to_owned()) {
+            return Err(ApiError::new(
+                StatusCode::CONFLICT,
+                "file_exists",
+                "Two files need the same layout path.",
+            ));
+        }
+        Ok(())
+    };
+    for row in w.collection.feeds()? {
+        let mut plan = release_move_plan_with_layout(w, hosts, &row, id, Some(layout))?;
+        plan.feed_moves = false;
+        plan.default_changes = false;
+        for file in &plan.files {
+            reserve(&file.to_path)?;
+        }
+        if row.connector_id == Some(id) {
+            let path = host_layout::paths(&w.collection, &row, layout, "")?.0;
+            reserve(&path)?;
+            if Some(path.as_str()) != row.path.as_deref() {
+                if !manual && hosts.get(id)?.stat(&path)?.is_some() {
+                    return Err(ApiError::new(
+                        StatusCode::CONFLICT,
+                        "file_exists",
+                        "A file is at the new feed path.",
+                    ));
+                }
+                feed_paths.insert(row.id, path);
+            }
+        }
+        if plan.moves_files() || feed_paths.contains_key(&row.id) {
+            plans.insert(row.id, plan);
+        }
+    }
+    Ok(HostLayoutMove { plans, feed_paths })
+}
+
+fn layout_change_error(error: studio_core::host_layout::LayoutError) -> ApiError {
+    use studio_core::host_layout::LayoutError;
+    match error {
+        LayoutError::PublicFiles => {
+            ApiError::new(StatusCode::CONFLICT, "layout_public", error.to_string())
+        }
+        LayoutError::InvalidPattern => ApiError::new(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "invalid_layout",
+            error.to_string(),
+        ),
+        LayoutError::Collection(error) => error.into(),
+    }
+}
+
+fn change_host_layout(
+    w: &Workspace,
+    id: ConnectorId,
+    layout: &studio_core::host_layout::Layout,
+) -> ApiResult {
+    use studio_core::host_layout;
+    host_layout::check_change(&w.collection, id, layout).map_err(layout_change_error)?;
+    let host = w.collection.connector(id)?;
+    let config: Value =
+        serde_json::from_str(&host.config).map_err(|e| ApiError::internal(e.to_string()))?;
+    if host.kind == "manual" && config["keeps_names"] != true {
+        host_layout::select(&w.collection, id, layout).map_err(layout_change_error)?;
+        return Ok(Json(json!({ "changed": true })));
+    }
+    let hosts = w.hosts()?;
+    let manual = hosts.get(id)?.is_manual();
+    inventory::scan(&w.collection, &hosts, id)?;
+    let HostLayoutMove { plans, feed_paths } = host_layout_move_plan(w, &hosts, id, layout)?;
+    host_layout::check_change(&w.collection, id, layout).map_err(layout_change_error)?;
+    let mut ids: Vec<_> = plans.keys().copied().collect();
+    ids.sort_by_key(|id| id.0);
+    let operation = RecipientOperation::MoveReleases {
+        from: id.0,
+        to: id.0,
+        from_name: host.name.clone(),
+        to_name: host.name,
+        delete_later: true,
+        wait_days: 0,
+    };
+    let previous = w.collection.host_layout_values(id)?.0;
+    w.collection.catalog_transaction(|| -> ApiResult {
+        let set = change_set::make_move_change_set(
+            &w.collection,
+            &mut |feed| ensure_draft(w, feed).map_err(|e| e.coded()),
+            &mut |feed| {
+                let plan = &plans[&feed];
+                let applied = (|| -> Result<(), ApiError> {
+                    apply_release_move(w, &hosts, feed, plan, None, false)?;
+                    if hosts.get(id)?.is_manual() {
+                        for file in &plan.files {
+                            w.collection.add_draft_operation(
+                                feed,
+                                DraftOperationKind::Copy,
+                                Some(file.file.id),
+                                id,
+                                &file.to_path,
+                            )?;
+                        }
+                    }
+                    for file in plan.files.iter().filter(|_| !manual) {
+                        for old in &file.old_copies {
+                            w.collection.add_draft_operation(
+                                feed,
+                                DraftOperationKind::Delete,
+                                None,
+                                id,
+                                &old.path,
+                            )?;
+                        }
+                    }
+                    if let Some(path) = feed_paths.get(&feed) {
+                        let row = w.collection.feed(feed)?;
+                        let written =
+                            row.last_version.is_some() || w.collection.feed_write(feed)?.is_some();
+                        w.collection.set_draft_feed_move(feed, id, path, None)?;
+                        if let Some(old) = row.path.filter(|_| !manual && written) {
+                            w.collection.add_draft_operation(
+                                feed,
+                                DraftOperationKind::Delete,
+                                None,
+                                id,
+                                &old,
+                            )?;
+                        }
+                    }
+                    Ok(())
+                })();
+                Ok(match applied {
+                    Ok(()) => change_set::moved(feed_paths.contains_key(&feed), plan.files.len()),
+                    Err(error) => change_set::cannot_move(error.coded()),
+                })
+            },
+            &operation,
+            &ids,
+        )?;
+        w.collection.set_setting(
+            &format!("host_layout_change_{}", set.id),
+            &json!({"host":id.0,"previous":previous}),
+        )?;
+        host_layout::select(&w.collection, id, layout).map_err(layout_change_error)?;
+        Ok(Json(change_set_json(w, &set)))
+    })
+}
+
 #[derive(Deserialize)]
 pub(crate) struct UpdateConnector {
     name: Option<String>,
@@ -1345,6 +1654,7 @@ pub(crate) struct UpdateConnector {
     relays: Option<Vec<String>>,
     servers: Option<Vec<String>>,
     gateway: Option<String>,
+    folder_layout: Option<studio_core::host_layout::Layout>,
 }
 
 /// Change the name or the public address of a connector (ADR 0021,
@@ -1361,13 +1671,8 @@ pub(crate) async fn update_connector(
     blocking(shared, move |w| {
         let id = ConnectorId(id);
         let row = w.collection.connector(id)?;
-        // The temporary area has no settings (ADR 0122 item 9).
-        if row.kind == connector::TEMPORARY_KIND {
-            return Err(ApiError::new(
-                StatusCode::UNPROCESSABLE_ENTITY,
-                "invalid_config",
-                "the temporary area has no settings to change",
-            ));
+        if let Some(layout) = &body.folder_layout {
+            return change_host_layout(w, id, layout);
         }
         // The new host key is checked first, so that a refusal changes nothing.
         if let Some(host_key) = &body.host_key {
@@ -1471,7 +1776,13 @@ fn set_connector_base_url(
     let manual_names = row.kind == connector::MANUAL_KIND
         && serde_json::from_str::<connector::ManualHostConfig>(&row.config)
             .is_ok_and(|config| config.keeps_names);
-    if ![LocalFolder::KIND, S3Bucket::KIND, SftpHost::KIND].contains(&row.kind.as_str())
+    if ![
+        LocalFolder::KIND,
+        S3Bucket::KIND,
+        SftpHost::KIND,
+        connector::TEMPORARY_KIND,
+    ]
+    .contains(&row.kind.as_str())
         && !manual_names
     {
         return Ok(());
@@ -2238,6 +2549,10 @@ fn check_found_request(body: &NewAlbumFeed) -> Result<(), ApiError> {
 
 /// Make a new feed in a connected folder, as a draft with no hosted file
 /// (ADR 0032 items 6 to 9, ADR 0303 items 1 and 2).
+#[expect(
+    clippy::too_many_lines,
+    reason = "the request keeps creation and page links in one rollback boundary"
+)]
 pub(crate) async fn new_album_feed(
     State(shared): State<Shared>,
     Json(body): Json<NewAlbumFeed>,
@@ -2318,17 +2633,22 @@ pub(crate) async fn new_album_feed(
         if let (Some(release), Some(role)) = (linked_release, role) {
             publisher::check_role_available(&w.collection, release, None, &[role])?;
         }
-        let id = pipeline::new_feed_with(
-            &mut w.collection,
-            made.as_ref(),
-            row.id,
-            &body.path,
-            title,
-            author,
-            medium,
-            &first,
-        )?;
-        finish_new_feed(w, id, medium, kind, role, artist_id)?;
+        let id = w
+            .collection
+            .feed_creation_transaction(|| -> Result<_, ApiError> {
+                let id = pipeline::new_feed_with(
+                    &w.collection,
+                    made.as_ref(),
+                    row.id,
+                    &body.path,
+                    title,
+                    author,
+                    medium,
+                    &first,
+                )?;
+                finish_new_feed(w, id, medium, kind, role, artist_id)?;
+                Ok(id)
+            })?;
         queue_copied_files_if_selected(w, id, &body)?;
         if let (Some(release), Some(role), Some(address)) =
             (linked_release, role, body.from_found.as_deref())
@@ -2658,6 +2978,14 @@ fn finish_new_feed(
     }
     if let Some(artist_id) = artist_id {
         link_new_release_pages(w, artist_id, id)?;
+    }
+    let row = w.collection.feed(id)?;
+    if let Some(host) = row.connector_id {
+        pipeline::place_new_feed(
+            &w.collection,
+            w.connector_of(&w.collection.connector(host)?)?.as_ref(),
+            id,
+        )?;
     }
     Ok(())
 }
@@ -6185,11 +6513,10 @@ pub(crate) async fn start_manual_upload_session(
         let library = w.library()?;
         let rows = manual_upload::start(&w.collection, &hosts, &library, &w.web, id, &body.diff_id)
             .map_err(upload_error)?;
-        let feed = w.collection.feed(id)?;
         Ok(Json(json!({
             "feed_id": id.0,
             "rows": rows,
-            "feed": { "path": feed.path, "status": "ready" }
+            "feed": { "path": manual_upload::upload_feed_path(&w.collection, id).map_err(upload_error)?, "status": "ready" }
         })))
     })
     .await
@@ -6281,7 +6608,7 @@ pub(crate) async fn get_manual_upload_session(
             "show_folder": reveal.is_some(),
             "rows": rows,
             "feed": {
-                "path": feed.path,
+                "path": manual_upload::upload_feed_path(&w.collection, id).map_err(upload_error)?,
                 "ticket": feed_ticket,
                 "files_done": view.files_done,
                 "review_required": view.files_done && !view.feed_ready,
@@ -8302,15 +8629,25 @@ fn release_reference(
 }
 
 /// The plan to move a release to `target`. This changes nothing.
-#[expect(
-    clippy::too_many_lines,
-    reason = "the plan keeps all file cases in one release read"
-)]
 fn release_move_plan(
     w: &Workspace,
     hosts: &Hosts,
     feed_row: &FeedRow,
     target: ConnectorId,
+) -> Result<ReleaseMovePlan, ApiError> {
+    release_move_plan_with_layout(w, hosts, feed_row, target, None)
+}
+
+#[expect(
+    clippy::too_many_lines,
+    reason = "the plan keeps all file cases in one release read"
+)]
+fn release_move_plan_with_layout(
+    w: &Workspace,
+    hosts: &Hosts,
+    feed_row: &FeedRow,
+    target: ConnectorId,
+    layout: Option<&studio_core::host_layout::Layout>,
 ) -> Result<ReleaseMovePlan, ApiError> {
     let target_row = w.collection.connector(target)?;
     let addresses = feed_address_list(files_feed(w, feed_row.id)?.as_ref());
@@ -8322,12 +8659,109 @@ fn release_move_plan(
     let mut stays = Vec::new();
     let mut unwritten = Vec::new();
     let mut placement = inventory::ReleasePlanner::new(&w.collection, hosts, feed_row)?;
+    let manual_paths = if layout.is_some() && hosts.get(target)?.is_manual() {
+        studio_core::host_layout::files(&w.collection, hosts, target)?
+            .into_values()
+            .flatten()
+            .map(|file| file.path)
+            .collect::<std::collections::HashSet<_>>()
+    } else {
+        std::collections::HashSet::new()
+    };
+    let kept_paths = w.collection.library_file_paths(feed_row.id)?;
     for file in w.collection.library_files(feed_row.id)? {
-        let copies = inventory::copies(&w.collection, hosts, &file)?;
+        let mut copies = inventory::copies(&w.collection, hosts, &file)?;
+        if !manual_paths.is_empty() {
+            let path = kept_paths
+                .iter()
+                .find(|path| path.library_file_id == file.id && path.connector_id == target)
+                .map(|path| path.path.clone())
+                .or_else(|| placement.plan_on(&file, target).ok().map(|plan| plan.path));
+            if let Some(path) = path.filter(|path| manual_paths.contains(path)) {
+                copies.push(inventory::Copy {
+                    connector_id: target,
+                    url: hosts.get(target)?.public_url(&path),
+                    path,
+                });
+            }
+        }
         let planned = optional_plan(placement.plan(&file))?;
         known_addresses.extend(copies.iter().filter_map(|c| c.url.clone()));
         known_addresses.extend(file.source_url.clone());
         known_addresses.extend(planned.as_ref().and_then(|p| p.url.clone()));
+        if let Some(layout) = layout {
+            let old_copies: Vec<_> = copies
+                .into_iter()
+                .filter(|copy| {
+                    copy.connector_id == target
+                        && (is_in_use(copy.url.as_deref(), &addresses)
+                            || (placement.placeholder_on(
+                                file.id,
+                                target,
+                                &inventory::placeholder_address(&copy.path),
+                            ) && is_in_use(
+                                Some(&inventory::placeholder_address(&copy.path)),
+                                &addresses,
+                            )))
+                })
+                .collect();
+            let mut old_addresses: Vec<String> = old_copies
+                .iter()
+                .filter_map(|copy| copy.url.clone())
+                .filter(|url| is_in_use(Some(url), &addresses))
+                .collect();
+            for copy in &old_copies {
+                let placeholder = inventory::placeholder_address(&copy.path);
+                if placement.placeholder_on(file.id, target, &placeholder)
+                    && is_in_use(Some(&placeholder), &addresses)
+                {
+                    old_addresses.push(placeholder);
+                }
+            }
+            if old_copies.is_empty() {
+                continue;
+            }
+            let mut to_path =
+                studio_core::host_layout::paths(&w.collection, feed_row, layout, &file.path)?.1;
+            if old_copies.iter().any(|copy| copy.path == to_path) {
+                continue;
+            }
+            if w.collection.host_file(target, &to_path)?.is_some()
+                || manual_paths.contains(&to_path)
+            {
+                let Some(sha) = file.sha256.as_deref() else {
+                    return Err(ApiError::new(
+                        StatusCode::CONFLICT,
+                        "layout_file_unknown",
+                        "Studio cannot move a file with no SHA-256.",
+                    ));
+                };
+                to_path = inventory::hash_name(&to_path, sha);
+                if w.collection.host_file(target, &to_path)?.is_some()
+                    || manual_paths.contains(&to_path)
+                {
+                    return Err(ApiError::new(
+                        StatusCode::CONFLICT,
+                        "file_exists",
+                        "A file is at the new media path.",
+                    ));
+                }
+            }
+            let to_url = hosts
+                .get(target)?
+                .public_url(&to_path)
+                .unwrap_or_else(|| inventory::placeholder_address(&to_path));
+            let download = check_download(w, hosts, &file)?;
+            files.push(FileMove {
+                file,
+                old_copies,
+                old_addresses,
+                to_path,
+                to_url,
+                download,
+            });
+            continue;
+        }
         let pending_copy = operations.iter().any(|op| {
             op.kind == DraftOperationKind::Copy
                 && op.library_file_id == Some(file.id)

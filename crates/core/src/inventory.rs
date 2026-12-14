@@ -13,6 +13,7 @@ use crate::collection::{Collection, CollectionError, ConnectorId, FeedRow, Libra
 use crate::connector::{Connector, ConnectorError, Stamp};
 use crate::digest::sha256_hex;
 use crate::media::plain_address;
+#[cfg(test)]
 use crate::pipeline::release_path;
 
 /// The kind of an [`InventoryError`].
@@ -210,6 +211,7 @@ pub fn scan(
             result.gone += 1;
         }
     }
+    crate::host_layout::detect(collection, connector_id)?;
     Ok(result)
 }
 
@@ -390,7 +392,8 @@ fn file_matches(
 
 /// Give a path the hash name: the first 8 hexadecimal characters of a
 /// SHA-256, before the extension (ADR 0035 item 16).
-pub(crate) fn hash_name(path: &str, sha256: &str) -> String {
+#[must_use]
+pub fn hash_name(path: &str, sha256: &str) -> String {
     let short = &sha256[..sha256.len().min(8)];
     let (parent, file) = path.rsplit_once('/').map_or(("", path), |(p, f)| (p, f));
     let named = match file.rsplit_once('.') {
@@ -410,7 +413,7 @@ pub(crate) fn hash_name(path: &str, sha256: &str) -> String {
 /// Existing files keep their folders (ADR 0339 item 24). A replacement
 /// uses the folder of the replaced file. A new file uses the folder
 /// that holds most files of the release. A release with no host file
-/// uses [`release_path`]. A different file at the planned path gives a
+/// uses [`crate::host_layout::release_path`]. A different file at the planned path gives a
 /// hash name (ADR 0287 item 32).
 ///
 /// A host with no public address gives the placeholder address of the path
@@ -470,6 +473,9 @@ pub struct ReleasePlanner<'a> {
     pending_paths: HashMap<(ConnectorId, crate::collection::LibraryFileId), String>,
     kept_paths: HashMap<(ConnectorId, crate::collection::LibraryFileId), String>,
     deleted_sources: HashSet<(ConnectorId, crate::collection::LibraryFileId)>,
+    layout_folders: HashMap<ConnectorId, String>,
+    placeholder_host: Option<ConnectorId>,
+    associations: HashMap<crate::collection::LibraryFileId, Vec<(ConnectorId, String)>>,
 }
 
 #[derive(Debug)]
@@ -507,13 +513,16 @@ impl<'a> ReleasePlanner<'a> {
         } else {
             HashSet::new()
         };
-        Ok(Self {
+        let mut planner = Self {
+            placeholder_host: host_of(&collection.feed(feed.id)?),
+            associations: HashMap::new(),
             collection,
             hosts,
             feed,
             addresses,
             files,
             placements: HashMap::new(),
+            layout_folders: HashMap::new(),
             plans: HashMap::new(),
             deleted_sources: collection.library_file_source_deletions(feed.id)?,
             kept_paths: collection
@@ -537,7 +546,36 @@ impl<'a> ReleasePlanner<'a> {
                         .map(|id| ((operation.connector_id, id), operation.path))
                 })
                 .collect(),
-        })
+        };
+        for ((host, id), path) in planner.kept_paths.iter().chain(&planner.pending_paths) {
+            planner
+                .associations
+                .entry(*id)
+                .or_default()
+                .push((*host, path.clone()));
+        }
+        Ok(planner)
+    }
+
+    /// Determine if a placeholder identifies this file on this host
+    #[must_use]
+    pub fn placeholder_on(
+        &self,
+        file: crate::collection::LibraryFileId,
+        host: ConnectorId,
+        address: &str,
+    ) -> bool {
+        self.placeholder_host == Some(host)
+            && self.associations.get(&file).map_or_else(
+                || !self.deleted_sources.contains(&(host, file)),
+                |paths| {
+                    paths.iter().any(|(target, path)| {
+                        *target == host
+                            && address.strip_prefix(PLACEHOLDER_ADDRESS_PREFIX)
+                                == Some(path.as_str())
+                    })
+                },
+            )
     }
 
     /// Plan one file on the default file host of its release.
@@ -603,17 +641,29 @@ impl<'a> ReleasePlanner<'a> {
             return Ok(planned);
         }
         let kept_path = self.kept_paths.get(&(connector_id, file.id));
+        if !self.layout_folders.contains_key(&connector_id) {
+            let folder =
+                crate::host_layout::release_path(self.collection, connector_id, self.feed, "")?;
+            self.layout_folders.insert(connector_id, folder);
+        }
+        let folder = &self.layout_folders[&connector_id];
+        let layout_path = if folder.is_empty() {
+            file.path.clone()
+        } else {
+            format!("{folder}/{}", file.path)
+        };
         let clean_path = if file.sha256.is_none() {
-            kept_path.cloned().unwrap_or_else(|| {
-                release_path(self.feed.path.as_deref().unwrap_or(""), &file.path)
-            })
+            match kept_path {
+                Some(path) => path.clone(),
+                None => layout_path.clone(),
+            }
         } else {
             if !self.placements.contains_key(&connector_id) {
                 let placement = ReleasePlacement::new(self, connector_id)?;
                 self.placements.insert(connector_id, placement);
             }
             kept_path.cloned().unwrap_or_else(|| {
-                self.placements[&connector_id].file_path(self.feed, file, replaces)
+                self.placements[&connector_id].file_path(&layout_path, file, replaces)
             })
         };
         let planned = plan_file(
@@ -649,6 +699,11 @@ fn plan_file(
         });
     };
 
+    let clean_path = if collection.host_path_reserved(connector_id, &clean_path, file.id, sha256)? {
+        hash_name(&clean_path, sha256)
+    } else {
+        clean_path
+    };
     let clean_matches = file_matches(
         collection,
         hosts,
@@ -693,24 +748,10 @@ impl ReleasePlacement {
         let connector = planner.hosts.get(connector_id)?;
         let collection = planner.collection;
         let files = &planner.files;
-        let owns_placeholders = host_of(&collection.feed(planner.feed.id)?) == Some(connector_id);
-        let mut associations = HashMap::<_, Vec<_>>::new();
-        for ((host, id), path) in planner.kept_paths.iter().chain(&planner.pending_paths) {
-            associations.entry(*id).or_default().push((*host, path));
-        }
-        let permits_placeholder = |id, address: &str| {
-            owns_placeholders
-                && associations.get(&id).map_or_else(
-                    || !planner.deleted_sources.contains(&(connector_id, id)),
-                    |paths| {
-                        paths.iter().any(|(host, path)| {
-                            *host == connector_id
-                                && address.strip_prefix(PLACEHOLDER_ADDRESS_PREFIX)
-                                    == Some(path.as_str())
-                        })
-                    },
-                )
-        };
+        let owns_placeholders = planner.placeholder_host == Some(connector_id);
+        let associations = &planner.associations;
+        let permits_placeholder =
+            |id, address: &str| planner.placeholder_on(id, connector_id, address);
         // Each file identifies its own host paths. Equal path text does not identify equal files.
         let mut placeholders = HashMap::<String, bool>::new();
         for file in files {
@@ -789,7 +830,7 @@ impl ReleasePlacement {
         })
     }
 
-    fn file_path(&self, feed: &FeedRow, file: &LibraryFile, replaces: Option<&str>) -> String {
+    fn file_path(&self, layout_path: &str, file: &LibraryFile, replaces: Option<&str>) -> String {
         let path_at = |address: &str| self.addresses.get(plain_address(address).as_ref());
         if let Some(path) = self.source_paths.get(&file.id) {
             return path.clone();
@@ -806,7 +847,7 @@ impl ReleasePlacement {
                 format!("{folder}/{name}")
             };
         }
-        release_path(feed.path.as_deref().unwrap_or(""), &file.path)
+        layout_path.to_owned()
     }
 }
 
@@ -1170,6 +1211,19 @@ mod tests {
         let connector_id = collection
             .add_connector("local", "Home", "{}", None)
             .unwrap();
+        collection
+            .set_host_layout_value(
+                connector_id,
+                &serde_json::to_string(&crate::host_layout::Layout::Found(
+                    crate::host_layout::Pattern {
+                        media: "album/{release}".to_owned(),
+                        feed_inside: false,
+                    },
+                ))
+                .unwrap(),
+                true,
+            )
+            .unwrap();
         let feed_id = collection
             .add_feed(None, Some((connector_id, "album/my-album.xml")))
             .unwrap();
@@ -1404,7 +1458,7 @@ mod tests {
             planned_path_on(&collection, &hosts, &feed, &file, target)
                 .unwrap()
                 .path,
-            release_path(feed.path.as_deref().unwrap(), &file.path)
+            crate::host_layout::release_path(&collection, target, &feed, &file.path).unwrap()
         );
     }
 

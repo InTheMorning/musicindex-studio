@@ -1658,7 +1658,7 @@ fn copied_items(copy: &Feed, leave_out: &[String]) -> Vec<Entry<Item>> {
 /// Gives the errors of [`new_feed`].
 #[allow(clippy::too_many_arguments)]
 pub fn new_feed_with(
-    collection: &mut Collection,
+    collection: &Collection,
     connector: &dyn Connector,
     connector_id: ConnectorId,
     path: &str,
@@ -1747,21 +1747,91 @@ pub fn new_feed_with(
         set_self_link(&mut feed, address);
     }
     feed.write(&mut doc)?;
-    let id = collection.add_feed(None, Some((connector_id, path)))?;
-    collection.set_address(id, AddressSource::Folder, address.as_deref())?;
-    collection.set_new_feed(id, title, medium)?;
-    if !has_placeholder_guid(&guid) {
-        collection.set_known_guid(id, &guid)?;
+    collection.feed_creation_transaction(|| {
+        let id = collection.add_feed_in_creation(None, Some((connector_id, path)))?;
+        collection.set_address(id, AddressSource::Folder, address.as_deref())?;
+        collection.set_new_feed(id, title, medium)?;
+        if !has_placeholder_guid(&guid) {
+            collection.set_known_guid(id, &guid)?;
+        }
+        collection.save_draft(
+            id,
+            &DraftRow {
+                base_version: None,
+                base_xml: Vec::new(),
+                draft_xml: doc.write().into_bytes(),
+            },
+        )?;
+        place_new_feed(collection, connector, id)?;
+        Ok(id)
+    })
+}
+
+/// Set the layout path before the first feed write
+///
+/// # Errors
+/// Gives a pipeline error when the path is in use or the collection fails.
+pub fn place_new_feed(
+    collection: &Collection,
+    connector: &dyn Connector,
+    id: FeedId,
+) -> Result<(), PipelineError> {
+    let row = collection.feed(id)?;
+    let Some(host) = row.connector_id else {
+        return Ok(());
+    };
+    if collection.feed_write(id)?.is_some() || row.last_version.is_some() {
+        return Ok(());
     }
-    collection.save_draft(
+    let layout = crate::host_layout::current(collection, host)?;
+    let path = crate::host_layout::paths(collection, &row, &layout, "")?.0;
+    if row.path.as_deref() == Some(&path) {
+        return Ok(());
+    }
+    if collection.feeds()?.iter().any(|other| {
+        other.id != id && other.connector_id == Some(host) && other.path.as_deref() == Some(&path)
+    }) || collection.host_path_reserved(host, &path, LibraryFileId(-1), "")?
+        || (!connector.is_manual() && connector.read(&path)?.is_some())
+    {
+        return Err(PipelineError::new(
+            PipelineErrorKind::FileExists,
+            "A file is at the new feed path.",
+        ));
+    }
+    let (feed, _) = draft_model(collection, id)?;
+    let address = connector.public_url(&path);
+    let change = FeedChange {
         id,
-        &DraftRow {
-            base_version: None,
-            base_xml: Vec::new(),
-            draft_xml: doc.write().into_bytes(),
-        },
-    )?;
-    Ok(id)
+        guid: feed.podcast_guid.map(|old| {
+            let new = address
+                .as_deref()
+                .map_or_else(|| old.clone(), podcast_guid_for_url);
+            (old, new)
+        }),
+        address: address.clone(),
+        addresses: Vec::new(),
+    };
+    collection.feed_creation_transaction(|| -> Result<(), PipelineError> {
+        for candidate in collection.feeds()? {
+            if let Some(draft) = collection.draft(candidate.id)? {
+                let next = changed_draft(draft, |model| {
+                    if candidate.id == id {
+                        apply_feed_change(model, &change);
+                    }
+                    relink(model, &change);
+                })?;
+                collection.save_draft(candidate.id, &next)?;
+            }
+        }
+        collection.set_feed_connector(id, host, &path)?;
+        collection.set_address(id, AddressSource::Folder, address.as_deref())?;
+        if let Some((_, guid)) = &change.guid
+            && !has_placeholder_guid(guid)
+        {
+            collection.set_known_guid(id, guid)?;
+        }
+        Ok(())
+    })
 }
 
 /// The change of one feed under [`assign_real_guids`] (ADR 0122 items 8
@@ -3475,7 +3545,7 @@ fn diff_planned(
     granted: bool,
     streams: Option<&dyn crate::stream::StreamCheck>,
 ) -> Result<Diff, PipelineError> {
-    ensure_manual_self_link(collection, id)?;
+    ensure_manual_self_link(collection, hosts, id)?;
     let feed_row = collection.feed(id)?;
     let draft = current_draft(collection, id)?;
     let draft = if granted { draft } else { one_cover(draft)? };
@@ -3567,7 +3637,11 @@ fn diff_planned(
 }
 
 /// Set the self link before Review when a manual host keeps its verified address.
-fn ensure_manual_self_link(collection: &Collection, id: FeedId) -> Result<(), PipelineError> {
+fn ensure_manual_self_link(
+    collection: &Collection,
+    hosts: &Hosts,
+    id: FeedId,
+) -> Result<(), PipelineError> {
     let row = collection.feed(id)?;
     let Some(connector_id) = row.connector_id else {
         return Ok(());
@@ -3586,7 +3660,10 @@ fn ensure_manual_self_link(collection: &Collection, id: FeedId) -> Result<(), Pi
     if !config.keeps_names && !config.keeps_address_on_replace {
         return Ok(());
     }
-    let Some(address) = row.public_url else {
+    let address = feed_move(collection, hosts, &row)?
+        .and_then(|movement| movement.url)
+        .or(row.public_url);
+    let Some(address) = address else {
         return Ok(());
     };
     let mut draft = current_draft(collection, id)?;
@@ -3879,11 +3956,15 @@ fn feed_move(
         }));
     }
     let (from_id, from_path) = writable(row)?;
-    if connector_id == from_id {
+    if connector_id == from_id
+        && (path == from_path
+            || (hosts.get(from_id)?.public_url(from_path).is_some()
+                && (row.last_version.is_some() || collection.feed_write(row.id)?.is_some())))
+    {
         return Ok(None);
     }
     let from = hosts.get(from_id)?;
-    let method = if from.is_manual() {
+    let method = if from.is_manual() || connector_id == from_id {
         FeedMoveMethod::None
     } else if from.can_redirect() {
         FeedMoveMethod::Redirect
@@ -4685,9 +4766,16 @@ fn host_operations(
     // A delete of the feed from its host (ADR 0131): the references of the
     // feed itself do not keep its own files.
     let deleting_feed = collection.has_draft_feed_delete(feed_row.id)?;
+    let has_deletion = deleting_feed
+        || draft_operations
+            .iter()
+            .any(|operation| operation.kind == DraftOperationKind::Delete);
     for operation in draft_operations {
         match operation.kind {
             DraftOperationKind::Copy => {
+                if hosts.get(operation.connector_id)?.is_manual() {
+                    continue;
+                }
                 // A file at its planned address on the host of a feed move is
                 // an upload already (ADR 0148 item 4).
                 let uploaded = operations.iter().any(|op: &HostOperation| {
@@ -4695,8 +4783,12 @@ fn host_operations(
                         && op.connector_id == operation.connector_id
                         && op.path == operation.path
                 });
-                if !uploaded && let Some(copy) = copy_operation(collection, hosts, &operation)? {
-                    operations.push(copy);
+                if !uploaded {
+                    if let Some(copy) = copy_operation(collection, hosts, &operation)? {
+                        operations.push(copy);
+                    } else if has_deletion && operation.library_file_id.is_some() {
+                        operations.push(confirm_operation(collection, hosts, &operation)?);
+                    }
                 }
             }
             DraftOperationKind::Confirm => {
@@ -4722,7 +4814,11 @@ fn host_operations(
             }
             DraftOperationKind::Delete => {
                 let connector = hosts.get(operation.connector_id)?;
-                let url = connector.public_url(&operation.path);
+                let url = Some(
+                    connector
+                        .public_url(&operation.path)
+                        .unwrap_or_else(|| inventory::placeholder_address(&operation.path)),
+                );
                 let mut referring: Vec<String> = Vec::new();
                 // The feed XML of a feed of the library is the feed itself.
                 // A feed does not give its own address in `urls`, so this
@@ -4731,7 +4827,17 @@ fn host_operations(
                     if other.connector_id == Some(operation.connector_id)
                         && other.path.as_deref() == Some(operation.path.as_str())
                     {
-                        referring.push(feed_title(other));
+                        let local_move = other.id == feed_row.id
+                            && connector.public_url(&operation.path).is_none()
+                            && collection
+                                .draft_feed_move(other.id)?
+                                .is_some_and(|movement| {
+                                    movement.connector_id == operation.connector_id
+                                        && movement.path != operation.path
+                                });
+                        if !local_move {
+                            referring.push(feed_title(other));
+                        }
                     }
                 }
                 if let Some(url) = url.as_deref() {
@@ -6199,7 +6305,32 @@ fn write_draft_signed_inner(
             feed_move.as_ref(),
         )?
     };
-    if let Err(error) = confirm_new_addresses(hosts, addresses, &operations, feed_url.as_deref()) {
+    let confirmation = (|| {
+        if feed_move.is_some()
+            || operations
+                .iter()
+                .any(|operation| operation.kind == OperationKind::Delete)
+        {
+            let (host, path) = feed_move
+                .as_ref()
+                .map_or((connector_id, path.as_str()), |moved| {
+                    (moved.connector_id, moved.path.as_str())
+                });
+            let target = hosts.get(host)?;
+            if !target.is_manual()
+                && target
+                    .stat(path)?
+                    .is_none_or(|file| file.size != draft.draft_xml.len() as u64)
+            {
+                return Err(PipelineError::new(
+                    PipelineErrorKind::NotVerified,
+                    "The new feed file is absent or has an incorrect number of bytes.",
+                ));
+            }
+        }
+        confirm_new_addresses(hosts, addresses, &operations, feed_url.as_deref())
+    })();
+    if let Err(error) = confirmation {
         keep_draft_after_failed_confirmation(
             collection,
             hosts,
@@ -7149,20 +7280,43 @@ fn put_moved_feed_file(
     moved: &FeedMove,
     stage_two: &StageTwo<'_>,
 ) -> Result<Version, PipelineError> {
+    if old.connector.is_manual() && moved.method == FeedMoveMethod::None {
+        let version = hosts.get(moved.connector_id)?.write(
+            &moved.path,
+            &draft.draft_xml,
+            &Expected::Absent,
+        )?;
+        stage_two.run(hosts, moved)?;
+        return Ok(version);
+    }
+    if live.is_none()
+        && collection.feed(id)?.last_version.is_none()
+        && collection.feed_write(id)?.is_none()
+    {
+        let version = write_to_new_host(collection, hosts, id, moved, draft)?;
+        stage_two.run(hosts, moved)?;
+        return Ok(version);
+    }
     let live_file = live.ok_or_else(|| {
         PipelineError::new(
             PipelineErrorKind::NotFound,
             format!("{} does not exist on the file host", old.path),
         )
     })?;
-    let new_url = new_address(moved)?;
+    let new_url = if moved.method == FeedMoveMethod::None {
+        None
+    } else {
+        Some(new_address(moved)?)
+    };
     let version = write_to_new_host(collection, hosts, id, moved, draft)?;
     stage_two.run(hosts, moved)?;
     collection.add_snapshot(id, &live_file.version, &live_file.bytes)?;
     match moved.method {
-        FeedMoveMethod::Redirect => old.connector.set_redirect(old.path, new_url)?,
+        FeedMoveMethod::Redirect => old
+            .connector
+            .set_redirect(old.path, new_url.expect("a redirect has an address"))?,
         FeedMoveMethod::Pointer => {
-            let pointer = pointer_bytes(draft, new_url)?;
+            let pointer = pointer_bytes(draft, new_url.expect("a pointer has an address"))?;
             old.connector.write(
                 old.path,
                 &pointer,

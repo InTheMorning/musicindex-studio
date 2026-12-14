@@ -1,0 +1,1774 @@
+//! File host layout and file list checks (ADR 0339 items 22 to 30).
+
+use super::*;
+use std::fmt::Write as _;
+use studio_core::collection::{ConnectorId, FeedId};
+use studio_core::connector::{Connector, Expected, LocalFolder};
+use studio_core::{host_layout, manual_upload};
+
+fn layout_app() -> (App, i64, i64) {
+    let data = tempfile::tempdir().unwrap();
+    let feeds = tempfile::tempdir().unwrap();
+    let mut workspace = Workspace::open(data.path())
+        .unwrap()
+        .with_musicindex("http://127.0.0.1:9")
+        .with_lookup_relays(vec![UNUSED_RELAY.to_owned()])
+        .with_keysend(None)
+        .with_address_check(std::sync::Arc::new(PassAll));
+    workspace
+        .collection
+        .set_setting("library_root", &json!(data.path().join("library")))
+        .unwrap();
+    let config = json!({ "root": feeds.path(), "base_url": null }).to_string();
+    let host = workspace
+        .collection
+        .add_connector("local", "Files", &config, None)
+        .unwrap();
+    let connector = LocalFolder::new(feeds.path(), None);
+    let id = workspace
+        .collection
+        .add_feed(None, Some((host, "Songs/Album/album.xml")))
+        .unwrap();
+    workspace.collection.set_feed_folder(id, "album").unwrap();
+    let xml = FEED.replace("<item><guid>t-1</guid></item>",
+        "<item><guid>t-1</guid><title>Song</title><enclosure url=\"pending:Songs/Album/Song.mp3\" type=\"audio/mpeg\" length=\"5\"/></item>");
+    connector
+        .write("Songs/Album/album.xml", xml.as_bytes(), &Expected::Absent)
+        .unwrap();
+    connector
+        .write("Songs/Album/Song.mp3", b"music", &Expected::Absent)
+        .unwrap();
+    connector
+        .write("notes.txt", b"keep", &Expected::Absent)
+        .unwrap();
+    let library = workspace.library().unwrap();
+    library
+        .write_feed_xml("album", "album.xml", xml.as_bytes())
+        .unwrap();
+    std::fs::write(library.path("album", "Song.mp3"), b"music").unwrap();
+    let file = workspace
+        .collection
+        .add_library_file(
+            id,
+            "Song.mp3",
+            5,
+            Some(&manual_upload::sha256(b"music")),
+            "audio/mpeg",
+            true,
+            None,
+            None,
+        )
+        .unwrap();
+    workspace
+        .collection
+        .record_library_file_path(file, host, "Songs/Album/Song.mp3")
+        .unwrap();
+    let model =
+        studio_core::feed::Feed::read(&studio_core::xml::Document::parse(&xml).unwrap()).unwrap();
+    workspace
+        .collection
+        .record_state(id, &model, &manual_upload::version(xml.as_bytes()))
+        .unwrap();
+    studio_core::inventory::scan(&workspace.collection, &workspace.hosts().unwrap(), host).unwrap();
+    (
+        App {
+            router: local_router(workspace, Access::with_token(TOKEN, 4100)),
+            data,
+            feeds,
+        },
+        host.0,
+        id.0,
+    )
+}
+
+#[tokio::test]
+async fn layout_example_uses_a_release_not_an_artist_page() {
+    let (app, _, _) = layout_app();
+    let collection =
+        studio_core::collection::Collection::open(&app.data.path().join("collection.sqlite"))
+            .unwrap();
+    let host = collection
+        .add_connector(
+            "local",
+            "Example",
+            &json!({"root": app.feeds.path()}).to_string(),
+            None,
+        )
+        .unwrap();
+    collection
+        .set_host_layout_value(host, r#"{"kind":"artist_release"}"#, true)
+        .unwrap();
+    let artist = make_artist_page(&app, host.0, "sara-jade.xml", "Sara Jade").await;
+    let (status, list) = call(&app, "GET", "/api/v1/connectors", None).await;
+    assert_eq!(status, StatusCode::OK, "{list}");
+    let example = list
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|row| row["id"] == host.0)
+        .unwrap();
+    assert_eq!(
+        example["layout_example"],
+        json!(["artist/release.xml", "artist/release/Song.mp3"])
+    );
+    let mut body = new_feed_body(host.0, "sink-or-swim.xml", "Sink or Swim", None, None);
+    body["publisher_id"] = artist["id"].clone();
+    make_feed(&app, body).await;
+    let (status, list) = call(&app, "GET", "/api/v1/connectors", None).await;
+    assert_eq!(status, StatusCode::OK, "{list}");
+    let example = list
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|row| row["id"] == host.0)
+        .unwrap();
+    assert_eq!(
+        example["layout_example"],
+        json!([
+            "sara-jade/sink-or-swim.xml",
+            "sara-jade/sink-or-swim/Song.mp3"
+        ])
+    );
+}
+
+#[tokio::test]
+async fn layout_move_uses_review_and_keeps_unrelated_files() {
+    let (app, host, feed) = layout_app();
+    let (status, made) = call(
+        &app,
+        "PUT",
+        &format!("/api/v1/connectors/{host}"),
+        Some(json!({"folder_layout":{"kind":"flat"}})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{made}");
+    assert!(made["id"].is_i64(), "{made}");
+    assert!(app.feeds.path().join("Songs/Album/Song.mp3").is_file());
+    assert!(!app.feeds.path().join("Song.mp3").exists());
+    let (status, answer) = write_now(&app, feed).await;
+    assert_eq!(status, StatusCode::OK, "{answer}");
+    assert_eq!(
+        std::fs::read(app.feeds.path().join("Song.mp3")).unwrap(),
+        b"music"
+    );
+    assert!(!app.feeds.path().join("Songs/Album/Song.mp3").exists());
+    assert!(!app.feeds.path().join("Songs/Album/album.xml").exists());
+    let written = std::fs::read_to_string(app.feeds.path().join("album.xml")).unwrap();
+    assert!(written.contains("pending:Song.mp3"), "{written}");
+    assert_eq!(
+        std::fs::read(app.feeds.path().join("notes.txt")).unwrap(),
+        b"keep"
+    );
+    let collection =
+        studio_core::collection::Collection::open(&app.data.path().join("collection.sqlite"))
+            .unwrap();
+    assert_eq!(
+        collection.feed(FeedId(feed)).unwrap().path.as_deref(),
+        Some("album.xml")
+    );
+    let file = collection.library_files(FeedId(feed)).unwrap().remove(0);
+    let workspace = Workspace::open(app.data.path()).unwrap();
+    let planned = studio_core::inventory::planned_path(
+        &collection,
+        &workspace.hosts().unwrap(),
+        &collection.feed(FeedId(feed)).unwrap(),
+        &file,
+    )
+    .unwrap();
+    assert_eq!(planned.path, "Song.mp3");
+}
+
+#[tokio::test]
+async fn host_files_route_gives_groups_references_and_last_checks() {
+    let (app, host, _) = layout_app();
+    let (status, list) = call(
+        &app,
+        "GET",
+        &format!("/api/v1/connectors/{host}/files"),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{list}");
+    let group = list["groups"]["Songs/Album"].as_array().unwrap();
+    let song = group
+        .iter()
+        .find(|file| file["path"] == "Songs/Album/Song.mp3")
+        .unwrap();
+    assert_eq!(song["size"], 5);
+    assert_eq!(song["used_by"], json!(["Album"]));
+    assert_eq!(song["on_site"], "Not checked");
+    assert_eq!(list["groups"][""][0]["used_by"], json!([]));
+}
+
+#[tokio::test]
+async fn a_public_host_refuses_a_layout_change_before_a_draft_changes() {
+    let (app, host, feed) = layout_app();
+    let collection =
+        studio_core::collection::Collection::open(&app.data.path().join("collection.sqlite"))
+            .unwrap();
+    collection.record_feed_write(FeedId(feed), 1, None).unwrap();
+    collection
+        .set_connector_config(
+            ConnectorId(host),
+            &json!({"root": app.feeds.path(), "base_url":"https://files.example"}).to_string(),
+        )
+        .unwrap();
+    drop(collection);
+    let (status, error) = call(
+        &app,
+        "PUT",
+        &format!("/api/v1/connectors/{host}"),
+        Some(json!({"folder_layout":{"kind":"flat"}})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CONFLICT, "{error}");
+    assert_eq!(error["error"]["code"], "layout_public");
+    assert!(!app.feeds.path().join("Song.mp3").exists());
+}
+
+#[tokio::test]
+async fn the_host_zip_stream_has_the_folder_files() {
+    let (app, host, _) = layout_app();
+    let (status, answer) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/connectors/{host}/zip"),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{answer}");
+    let response = app
+        .router
+        .clone()
+        .oneshot(request(
+            "GET",
+            &format!(
+                "/media/download?ticket={}",
+                answer["ticket"].as_str().unwrap()
+            ),
+            None,
+        ))
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::OK);
+    assert_eq!(response.headers()[header::CONTENT_TYPE], "application/zip");
+    let bytes = response.into_body().collect().await.unwrap().to_bytes();
+    assert!(
+        bytes
+            .windows(b"notes.txt".len())
+            .any(|part| part == b"notes.txt")
+    );
+    assert!(
+        bytes
+            .windows(b"Songs/Album/Song.mp3".len())
+            .any(|part| part == b"Songs/Album/Song.mp3")
+    );
+}
+
+#[tokio::test]
+async fn a_temporary_area_uses_the_final_address_for_placeholder_guids() {
+    let app = app_with_rules(1_000_000);
+    let (_, host) = call(
+        &app,
+        "POST",
+        "/api/v1/connectors",
+        Some(json!({"kind":"temporary"})),
+    )
+    .await;
+    let host = host["id"].as_i64().unwrap();
+    let mut collection =
+        studio_core::collection::Collection::open(&app.data.path().join("collection.sqlite"))
+            .unwrap();
+    let feed = collection
+        .add_feed(None, Some((ConnectorId(host), "album.xml")))
+        .unwrap();
+    let bytes = br#"<rss xmlns:podcast="https://podcastindex.org/namespace/1.0"><channel><title>Album</title><podcast:guid>pending-album</podcast:guid></channel></rss>"#.to_vec();
+    collection
+        .save_draft(
+            feed,
+            &studio_core::collection::DraftRow {
+                base_version: None,
+                base_xml: Vec::new(),
+                draft_xml: bytes,
+            },
+        )
+        .unwrap();
+    drop(collection);
+    let path = format!("/api/v1/connectors/{host}");
+    let (status, result) = call(&app, "PUT", &path, Some(json!({"base_url":""}))).await;
+    assert_eq!(status, StatusCode::OK, "{result}");
+    let collection =
+        studio_core::collection::Collection::open(&app.data.path().join("collection.sqlite"))
+            .unwrap();
+    assert_eq!(
+        studio_core::pipeline::draft_model(&collection, feed)
+            .unwrap()
+            .0
+            .podcast_guid
+            .as_deref(),
+        Some("pending-album")
+    );
+    drop(collection);
+    let (status, result) = call(
+        &app,
+        "PUT",
+        &path,
+        Some(json!({"base_url":"https://final.example/music"})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{result}");
+    let collection =
+        studio_core::collection::Collection::open(&app.data.path().join("collection.sqlite"))
+            .unwrap();
+    assert_eq!(
+        studio_core::pipeline::draft_model(&collection, feed)
+            .unwrap()
+            .0
+            .podcast_guid,
+        Some(studio_core::guid::podcast_guid_for_url(
+            "https://final.example/music/album.xml"
+        ))
+    );
+    assert!(matches!(
+        host_layout::current(&collection, ConnectorId(host)).unwrap(),
+        host_layout::Layout::LabelArtistRelease
+    ));
+}
+
+use std::sync::{Arc, Mutex};
+use studio_core::connector::{ConnectorError, FileList, FileRead, ListedFile, Stamp, Version};
+use studio_core::inventory::Hosts;
+
+struct FailThird {
+    folder: LocalFolder,
+    attempts: Arc<Mutex<Vec<String>>>,
+    fail_at: Option<usize>,
+    feed_stat_missing: std::sync::atomic::AtomicBool,
+}
+impl Connector for FailThird {
+    fn read(&self, path: &str) -> Result<Option<FileRead>, ConnectorError> {
+        self.folder.read(path)
+    }
+    fn write(
+        &self,
+        path: &str,
+        bytes: &[u8],
+        expected: &Expected,
+    ) -> Result<Version, ConnectorError> {
+        let mut attempts = self.attempts.lock().unwrap();
+        attempts.push(path.to_owned());
+        if Some(attempts.len()) == self.fail_at {
+            return self.folder.write("../outside", bytes, expected);
+        }
+        self.folder.write(path, bytes, expected)
+    }
+    fn public_url(&self, _path: &str) -> Option<String> {
+        None
+    }
+    fn list(&self) -> Result<FileList, ConnectorError> {
+        self.folder.list()
+    }
+    fn stat(&self, path: &str) -> Result<Option<ListedFile>, ConnectorError> {
+        let found = self.folder.stat(path)?;
+        if path == "album.xml"
+            && found.is_some()
+            && self
+                .feed_stat_missing
+                .load(std::sync::atomic::Ordering::SeqCst)
+        {
+            return Ok(None);
+        }
+        Ok(found)
+    }
+    fn delete(&self, path: &str, stamp: &Stamp) -> Result<(), ConnectorError> {
+        self.folder.delete(path, stamp)
+    }
+}
+
+fn five_file_fixture(
+    app: &App,
+    host: i64,
+    feed: i64,
+) -> (studio_core::library::Library, LocalFolder) {
+    let workspace = Workspace::open(app.data.path()).unwrap();
+    let library = workspace.library().unwrap();
+    let folder = LocalFolder::new(app.feeds.path(), None);
+    let old = folder.read("Songs/Album/album.xml").unwrap().unwrap();
+    let mut xml = String::from_utf8(old.bytes).unwrap();
+    let mut additions = String::new();
+    for number in 2..=5 {
+        let name = format!("Song{number}.mp3");
+        let bytes = format!("music{number}");
+        folder
+            .write(
+                &format!("Songs/Album/{name}"),
+                bytes.as_bytes(),
+                &Expected::Absent,
+            )
+            .unwrap();
+        std::fs::write(library.path("album", &name), &bytes).unwrap();
+        let file = workspace
+            .collection
+            .add_library_file(
+                FeedId(feed),
+                &name,
+                bytes.len() as u64,
+                Some(&manual_upload::sha256(bytes.as_bytes())),
+                "audio/mpeg",
+                true,
+                None,
+                None,
+            )
+            .unwrap();
+        workspace
+            .collection
+            .record_library_file_path(file, ConnectorId(host), &format!("Songs/Album/{name}"))
+            .unwrap();
+        write!(additions,
+            "<item><guid>track-{number}</guid><enclosure url=\"pending:Songs/Album/{name}\" type=\"audio/mpeg\" length=\"{}\"/></item>",
+            bytes.len()
+        ).unwrap();
+    }
+    xml = xml.replace("</channel>", &format!("{additions}</channel>"));
+    folder
+        .write(
+            "Songs/Album/album.xml",
+            xml.as_bytes(),
+            &Expected::Version(old.version),
+        )
+        .unwrap();
+    library
+        .write_feed_xml("album", "album.xml", xml.as_bytes())
+        .unwrap();
+    (library, folder)
+}
+
+#[tokio::test]
+async fn a_layout_write_stops_at_file_three_and_retries_from_that_file() {
+    let (app, host, feed) = layout_app();
+    let (library, folder) = five_file_fixture(&app, host, feed);
+    let (status, made) = call(
+        &app,
+        "PUT",
+        &format!("/api/v1/connectors/{host}"),
+        Some(json!({"folder_layout":{"kind":"flat"}})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{made}");
+    let mut workspace = Workspace::open(app.data.path()).unwrap();
+    let attempts = Arc::new(Mutex::new(Vec::new()));
+    let mut hosts = Hosts::new();
+    hosts.insert(
+        ConnectorId(host),
+        Box::new(FailThird {
+            folder,
+            attempts: attempts.clone(),
+            fail_at: Some(3),
+            feed_stat_missing: std::sync::atomic::AtomicBool::new(false),
+        }),
+    );
+    let reader = studio_core::move_link::ScriptedReader::empty();
+    let diff =
+        studio_core::pipeline::diff(&workspace.collection, &hosts, &library, FeedId(feed)).unwrap();
+    assert!(
+        studio_core::pipeline::write_draft(
+            &mut workspace.collection,
+            &hosts,
+            &library,
+            &PassAll,
+            &reader,
+            FeedId(feed),
+            &diff.id
+        )
+        .is_err()
+    );
+    let first = attempts.lock().unwrap().clone();
+    assert_eq!(first.len(), 3);
+    assert!(!app.feeds.path().join("album.xml").exists());
+    assert!(app.feeds.path().join("Songs/Album/Song.mp3").exists());
+    let diff =
+        studio_core::pipeline::diff(&workspace.collection, &hosts, &library, FeedId(feed)).unwrap();
+    studio_core::pipeline::write_draft(
+        &mut workspace.collection,
+        &hosts,
+        &library,
+        &PassAll,
+        &reader,
+        FeedId(feed),
+        &diff.id,
+    )
+    .unwrap();
+    let attempts = attempts.lock().unwrap();
+    for path in &first[..2] {
+        assert_eq!(
+            attempts.iter().filter(|attempt| *attempt == path).count(),
+            1
+        );
+    }
+    assert_eq!(
+        attempts
+            .iter()
+            .filter(|attempt| **attempt == first[2])
+            .count(),
+        2
+    );
+    assert!(app.feeds.path().join("Song5.mp3").is_file());
+    assert!(!app.feeds.path().join("Songs/Album/album.xml").exists());
+    assert!(app.feeds.path().join("notes.txt").is_file());
+}
+
+#[tokio::test]
+async fn a_layout_move_keeps_a_placeholder_file_of_a_different_host() {
+    let (app, host, feed) = layout_app();
+    let collection =
+        studio_core::collection::Collection::open(&app.data.path().join("collection.sqlite"))
+            .unwrap();
+    let other_root = app.data.path().join("other-host");
+    std::fs::create_dir_all(&other_root).unwrap();
+    let other = collection
+        .add_connector(
+            "local",
+            "Other",
+            &json!({"root":other_root,"base_url":null}).to_string(),
+            None,
+        )
+        .unwrap();
+    let file = collection.library_files(FeedId(feed)).unwrap().remove(0);
+    rusqlite::Connection::open(app.data.path().join("collection.sqlite"))
+        .unwrap()
+        .execute(
+            "DELETE FROM library_file_paths WHERE library_file_id = ?1 AND connector_id = ?2",
+            rusqlite::params![file.id.0, host],
+        )
+        .unwrap();
+    collection
+        .record_library_file_path(file.id, other, "Songs/Album/Song.mp3")
+        .unwrap();
+    drop(collection);
+    let (status, made) = call(
+        &app,
+        "PUT",
+        &format!("/api/v1/connectors/{host}"),
+        Some(json!({"folder_layout":{"kind":"flat"}})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{made}");
+    let (status, answer) = write_now(&app, feed).await;
+    assert_eq!(status, StatusCode::OK, "{answer}");
+    assert!(app.feeds.path().join("Songs/Album/Song.mp3").is_file());
+    assert!(!app.feeds.path().join("Song.mp3").exists());
+}
+
+#[tokio::test]
+async fn a_layout_write_keeps_deletions_after_a_feed_stat_failure() {
+    let (app, host, feed) = layout_app();
+    let (status, made) = call(
+        &app,
+        "PUT",
+        &format!("/api/v1/connectors/{host}"),
+        Some(json!({"folder_layout":{"kind":"flat"}})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{made}");
+    let mut workspace = Workspace::open(app.data.path()).unwrap();
+    let library = workspace.library().unwrap();
+    let mut hosts = Hosts::new();
+    hosts.insert(
+        ConnectorId(host),
+        Box::new(FailThird {
+            folder: LocalFolder::new(app.feeds.path(), None),
+            attempts: Arc::default(),
+            fail_at: None,
+            feed_stat_missing: std::sync::atomic::AtomicBool::new(true),
+        }),
+    );
+    let reader = studio_core::move_link::ScriptedReader::empty();
+    let diff =
+        studio_core::pipeline::diff(&workspace.collection, &hosts, &library, FeedId(feed)).unwrap();
+    let error = studio_core::pipeline::write_draft(
+        &mut workspace.collection,
+        &hosts,
+        &library,
+        &PassAll,
+        &reader,
+        FeedId(feed),
+        &diff.id,
+    )
+    .unwrap_err();
+    assert_eq!(
+        error.kind(),
+        studio_core::pipeline::PipelineErrorKind::NotVerified
+    );
+    assert!(app.feeds.path().join("Songs/Album/Song.mp3").exists());
+    assert!(app.feeds.path().join("Songs/Album/album.xml").exists());
+    let diff =
+        studio_core::pipeline::diff(&workspace.collection, &hosts, &library, FeedId(feed)).unwrap();
+    studio_core::pipeline::write_draft(
+        &mut workspace.collection,
+        &hosts,
+        &library,
+        &PassAll,
+        &reader,
+        FeedId(feed),
+        &diff.id,
+    )
+    .unwrap_err();
+    assert!(app.feeds.path().join("Songs/Album/Song.mp3").exists());
+    assert!(app.feeds.path().join("Songs/Album/album.xml").exists());
+    assert!(app.feeds.path().join("Song.mp3").exists());
+    assert!(app.feeds.path().join("album.xml").exists());
+}
+
+#[tokio::test]
+async fn a_layout_retry_confirms_earlier_copies_before_deletion() {
+    let (app, host, feed) = layout_app();
+    let (library, folder) = five_file_fixture(&app, host, feed);
+    let (status, made) = call(
+        &app,
+        "PUT",
+        &format!("/api/v1/connectors/{host}"),
+        Some(json!({"folder_layout":{"kind":"flat"}})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{made}");
+    let mut workspace = Workspace::open(app.data.path()).unwrap();
+    let attempts = Arc::new(Mutex::new(Vec::new()));
+    let mut hosts = Hosts::new();
+    hosts.insert(
+        ConnectorId(host),
+        Box::new(FailThird {
+            folder,
+            attempts: attempts.clone(),
+            fail_at: Some(3),
+            feed_stat_missing: std::sync::atomic::AtomicBool::new(false),
+        }),
+    );
+    let reader = studio_core::move_link::ScriptedReader::empty();
+    let diff =
+        studio_core::pipeline::diff(&workspace.collection, &hosts, &library, FeedId(feed)).unwrap();
+    assert!(
+        studio_core::pipeline::write_draft(
+            &mut workspace.collection,
+            &hosts,
+            &library,
+            &PassAll,
+            &reader,
+            FeedId(feed),
+            &diff.id
+        )
+        .is_err()
+    );
+    let first = attempts.lock().unwrap().clone();
+    assert_eq!(first.len(), 3);
+    assert!(!app.feeds.path().join("album.xml").exists());
+    assert!(app.feeds.path().join("Songs/Album/Song.mp3").exists());
+    std::fs::remove_file(app.feeds.path().join(&first[0])).unwrap();
+    let diff =
+        studio_core::pipeline::diff(&workspace.collection, &hosts, &library, FeedId(feed)).unwrap();
+    let result = studio_core::pipeline::write_draft(
+        &mut workspace.collection,
+        &hosts,
+        &library,
+        &PassAll,
+        &reader,
+        FeedId(feed),
+        &diff.id,
+    );
+    assert!(result.is_err(), "{result:?}");
+    for name in [
+        "Song.mp3",
+        "Song2.mp3",
+        "Song3.mp3",
+        "Song4.mp3",
+        "Song5.mp3",
+        "album.xml",
+    ] {
+        assert!(app.feeds.path().join("Songs/Album").join(name).exists());
+    }
+}
+
+#[tokio::test]
+async fn a_layout_change_keeps_feed_xml_on_another_host() {
+    let (app, host, feed) = layout_app();
+    let collection =
+        studio_core::collection::Collection::open(&app.data.path().join("collection.sqlite"))
+            .unwrap();
+    let root = app.data.path().join("other");
+    let other = collection
+        .add_connector(
+            "local",
+            "Other",
+            &json!({"root":root,"base_url":null}).to_string(),
+            None,
+        )
+        .unwrap();
+    let xml = std::fs::read(app.feeds.path().join("Songs/Album/album.xml")).unwrap();
+    LocalFolder::new(&root, None)
+        .write("album.xml", &xml, &Expected::Absent)
+        .unwrap();
+    collection
+        .set_feed_connector(FeedId(feed), other, "album.xml")
+        .unwrap();
+    collection
+        .set_files_connector(FeedId(feed), Some(ConnectorId(host)))
+        .unwrap();
+    drop(collection);
+    let (status, made) = call(
+        &app,
+        "PUT",
+        &format!("/api/v1/connectors/{host}"),
+        Some(json!({"folder_layout":{"kind":"flat"}})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{made}");
+    let collection =
+        studio_core::collection::Collection::open(&app.data.path().join("collection.sqlite"))
+            .unwrap();
+    assert!(collection.draft_feed_move(FeedId(feed)).unwrap().is_none());
+    assert!(
+        collection
+            .draft_operations(FeedId(feed))
+            .unwrap()
+            .iter()
+            .any(|op| op.kind == studio_core::collection::DraftOperationKind::Copy)
+    );
+    assert_eq!(
+        collection.feed(FeedId(feed)).unwrap().connector_id,
+        Some(other)
+    );
+    let (status, answer) = write_now(&app, feed).await;
+    assert_eq!(status, StatusCode::OK, "{answer}");
+    assert!(root.join("album.xml").is_file());
+    assert!(!app.feeds.path().join("album.xml").exists());
+    assert!(app.feeds.path().join("Song.mp3").is_file());
+}
+
+#[tokio::test]
+async fn a_manual_file_list_uses_the_last_failed_check() {
+    let (app, _, feed) = layout_app();
+    let server = studio_core::testing::TestServer::start(vec![]);
+    let collection =
+        studio_core::collection::Collection::open(&app.data.path().join("collection.sqlite"))
+            .unwrap();
+    let host = collection
+        .add_connector(
+            "manual",
+            "Manual",
+            &json!({"keeps_address_on_replace":false,"keeps_names":true,"base_url":server.url("")})
+                .to_string(),
+            None,
+        )
+        .unwrap();
+    let file = collection.library_files(FeedId(feed)).unwrap().remove(0);
+    let address = server.url("/Album/Song.mp3");
+    collection
+        .put_manual_host_file(
+            host,
+            file.id,
+            &address,
+            file.size,
+            &file.media_type,
+            file.sha256.as_deref().unwrap(),
+        )
+        .unwrap();
+    collection
+        .record_library_file_path(file.id, host, "Album/Song.mp3")
+        .unwrap();
+    let package = [manual_upload::PackageFile {
+        path: "Album/Song.mp3".to_owned(),
+        source: None,
+        bytes: None,
+        address: Some(address),
+        sha256: file.sha256.unwrap(),
+    }];
+    let path = format!("/api/v1/connectors/{}/files", host.0);
+    for (bytes, expected, text) in [
+        (b"music".as_slice(), true, "Match"),
+        (b"different".as_slice(), false, "Not at its address yet"),
+    ] {
+        server.set("/Album/Song.mp3", 200, bytes.to_vec());
+        let check = manual_upload::check_package(
+            &studio_core::web::Web::with_policy(&studio_core::net::NetPolicy::Open),
+            &package,
+        )
+        .remove(0);
+        assert_eq!(check.matches, expected);
+        collection
+            .set_setting(
+                &format!("host_checks_{}", host.0),
+                &json!({check.path:check.matches}),
+            )
+            .unwrap();
+        let (status, list) = call(&app, "GET", &path, None).await;
+        assert_eq!(status, StatusCode::OK, "{list}");
+        assert_eq!(list["groups"]["Album"][0]["on_site"], text, "{list}");
+    }
+}
+
+fn add_new_release_song(app: &App, feed: FeedId, media_path: &str) {
+    let workspace = Workspace::open(app.data.path()).unwrap();
+    assert!(
+        workspace
+            .collection
+            .feed(feed)
+            .unwrap()
+            .known_guid
+            .is_none()
+    );
+    let library = workspace.library().unwrap();
+    std::fs::create_dir_all(library.path("new-release", "")).unwrap();
+    workspace
+        .collection
+        .set_feed_folder(feed, "new-release")
+        .unwrap();
+    std::fs::write(library.path("new-release", "Song.mp3"), b"new music").unwrap();
+    workspace
+        .collection
+        .add_library_file(
+            feed,
+            "Song.mp3",
+            9,
+            Some(&manual_upload::sha256(b"new music")),
+            "audio/mpeg",
+            true,
+            None,
+            None,
+        )
+        .unwrap();
+    studio_core::pipeline::edit_draft(&workspace.collection, feed, |model| {
+        model
+            .items
+            .push(studio_core::feed::Entry::new(studio_core::feed::Item {
+                title: Some("Song".to_owned()),
+                guid: Some("new-song".to_owned()),
+                enclosure: Some(studio_core::feed::Enclosure {
+                    url: Some(format!("pending:{media_path}")),
+                    length: Some("9".to_owned()),
+                    media_type: Some("audio/mpeg".to_owned()),
+                }),
+                ..Default::default()
+            }));
+    })
+    .unwrap();
+    drop(workspace);
+}
+
+async fn layout_artist(app: &App, host: i64, with_label: bool) -> Value {
+    let artist = make_artist_page(app, host, "artist.xml", "Artist").await;
+    if with_label {
+        let label = make_feed(
+            app,
+            new_feed_body(host, "label.xml", "Label", Some("publisher"), Some("label")),
+        )
+        .await;
+        let mut seed = new_feed_body(host, "seed.xml", "Seed", None, None);
+        seed["publisher_id"] = artist["id"].clone();
+        let seed = make_feed(app, seed).await;
+        let collection =
+            studio_core::collection::Collection::open(&app.data.path().join("collection.sqlite"))
+                .unwrap();
+        studio_core::publisher::link(
+            &collection,
+            FeedId(label["id"].as_i64().unwrap()),
+            FeedId(seed["id"].as_i64().unwrap()),
+            None,
+        )
+        .unwrap();
+    }
+    artist
+}
+
+#[tokio::test]
+async fn new_release_writes_use_each_layout_with_and_without_a_label() {
+    for label in [false, true] {
+        for (kind, feed_path, media_path) in [
+            (
+                "label_artist_release",
+                if label {
+                    "label/artist/release.xml"
+                } else {
+                    "artist/release.xml"
+                },
+                if label {
+                    "label/artist/release/Song.mp3"
+                } else {
+                    "artist/release/Song.mp3"
+                },
+            ),
+            (
+                "artist_release",
+                "artist/release.xml",
+                "artist/release/Song.mp3",
+            ),
+            ("release", "release.xml", "release/Song.mp3"),
+            ("flat", "release.xml", "Song.mp3"),
+            (
+                "found",
+                "Songs/release/release.xml",
+                "Songs/release/Song.mp3",
+            ),
+        ] {
+            let (app, host, _) = layout_app();
+            let artist = layout_artist(&app, host, label).await;
+            let collection = studio_core::collection::Collection::open(
+                &app.data.path().join("collection.sqlite"),
+            )
+            .unwrap();
+            let layout = if kind == "found" {
+                json!({"kind":kind,"media":"Songs/{release}","feed_inside":true})
+            } else {
+                json!({"kind":kind})
+            };
+            collection
+                .set_host_layout_value(ConnectorId(host), &layout.to_string(), true)
+                .unwrap();
+            drop(collection);
+            let mut body = new_feed_body(host, "release.xml", "Release", None, None);
+            body["publisher_id"] = artist["id"].clone();
+            let release = make_feed(&app, body).await;
+            assert_eq!(release["path"], feed_path, "{kind}, label={label}");
+            let feed = FeedId(release["id"].as_i64().unwrap());
+            add_new_release_song(&app, feed, media_path);
+            let (status, answer) = write_now(&app, feed.0).await;
+            assert_eq!(status, StatusCode::OK, "{kind}: {answer}");
+            assert!(app.feeds.path().join(feed_path).is_file());
+            assert_eq!(
+                std::fs::read(app.feeds.path().join(media_path)).unwrap(),
+                b"new music"
+            );
+        }
+    }
+}
+
+#[tokio::test]
+async fn found_layout_creation_uses_page_links_and_omits_empty_parts() {
+    for (artist, label, folder) in [
+        (false, false, ""),
+        (true, false, "artist/"),
+        (true, true, "label/artist/"),
+    ] {
+        for inside in [false, true] {
+            let (app, host, _) = layout_app();
+            let page = if artist {
+                Some(layout_artist(&app, host, label).await)
+            } else {
+                None
+            };
+            let collection = studio_core::collection::Collection::open(
+                &app.data.path().join("collection.sqlite"),
+            )
+            .unwrap();
+            collection
+                .set_host_layout_value(
+                    ConnectorId(host),
+                    &json!({"kind":"found","media":"{label}/{artist}/{release}/","feed_inside":inside}).to_string(),
+                    true,
+                )
+                .unwrap();
+            let mut body = new_feed_body(host, "release.xml", "Release", None, None);
+            if let Some(page) = page {
+                body["publisher_id"] = page["id"].clone();
+            }
+            let release = make_feed(&app, body).await;
+            let feed_path = format!(
+                "{folder}{}release.xml",
+                if inside { "release/" } else { "" }
+            );
+            let media_path = format!("{folder}release/Song.mp3");
+            assert_eq!(release["path"], feed_path);
+            let feed = FeedId(release["id"].as_i64().unwrap());
+            assert_eq!(
+                host_layout::paths(
+                    &collection,
+                    &collection.feed(feed).unwrap(),
+                    &host_layout::current(&collection, ConnectorId(host)).unwrap(),
+                    "Song.mp3",
+                )
+                .unwrap(),
+                (feed_path.clone(), media_path.clone()),
+            );
+            if !artist {
+                continue;
+            }
+            add_new_release_song(&app, feed, &media_path);
+            let (status, answer) = write_now(&app, feed.0).await;
+            assert_eq!(status, StatusCode::OK, "{answer}");
+            assert!(app.feeds.path().join(feed_path).is_file());
+            assert!(app.feeds.path().join(media_path).is_file());
+        }
+    }
+}
+
+#[tokio::test]
+async fn a_manual_layout_move_checks_the_new_path_after_adding_a_public_address() {
+    let (app, _, _) = layout_app();
+    let server = studio_core::testing::TestServer::start(vec![]);
+    let mut workspace = Workspace::open(app.data.path()).unwrap();
+    let host = workspace
+        .collection
+        .add_connector(
+            "manual",
+            "Manual",
+            &json!({"keeps_names":true,"keeps_address_on_replace":false}).to_string(),
+            None,
+        )
+        .unwrap();
+    let artist = layout_artist(&app, host.0, false).await;
+    let mut body = new_feed_body(host.0, "release.xml", "Release", None, None);
+    body["publisher_id"] = artist["id"].clone();
+    let release = make_feed(&app, body).await;
+    assert_eq!(release["path"], "artist/release.xml");
+    let feed = FeedId(release["id"].as_i64().unwrap());
+    for update in [
+        json!({"folder_layout":{"kind":"flat"}}),
+        json!({"base_url":server.url("")}),
+    ] {
+        let (status, answer) = call(
+            &app,
+            "PUT",
+            &format!("/api/v1/connectors/{}", host.0),
+            Some(update),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{answer}");
+    }
+    let hosts = workspace.hosts().unwrap();
+    let library = workspace.library().unwrap();
+    let web = studio_core::web::Web::with_policy(&studio_core::net::NetPolicy::Open);
+    let diff = studio_core::pipeline::diff(&workspace.collection, &hosts, &library, feed).unwrap();
+    manual_upload::start(
+        &workspace.collection,
+        &hosts,
+        &library,
+        &web,
+        feed,
+        diff.id.as_str(),
+    )
+    .unwrap();
+    let package =
+        manual_upload::package(&workspace.collection, &hosts, &library, &web, feed, false).unwrap();
+    assert_eq!(package.len(), 1);
+    assert_eq!(package[0].path, "release.xml");
+    let bytes = package[0].bytes.as_ref().unwrap();
+    server.set("/release.xml", 200, bytes.clone());
+    let result = manual_upload::check_upload(
+        &mut workspace.collection,
+        hosts,
+        &library,
+        &web,
+        &studio_core::move_link::WebFeedReader::with_web(studio_core::web::Web::with_policy(
+            &studio_core::net::NetPolicy::Open,
+        )),
+        feed,
+    )
+    .unwrap();
+    assert!(result.written);
+    assert_eq!((result.matched, result.count), (1, 1));
+    let model =
+        studio_core::feed::Feed::read(&studio_core::xml::Document::parse_bytes(bytes).unwrap())
+            .unwrap();
+    assert_eq!(model.self_url(), Some(server.url("/release.xml").as_str()));
+    let row = workspace.collection.feed(feed).unwrap();
+    assert_eq!(row.path.as_deref(), Some("release.xml"));
+    assert_eq!(
+        row.public_url.as_deref(),
+        Some(server.url("/release.xml").as_str())
+    );
+    assert!(
+        workspace
+            .collection
+            .draft_feed_move(feed)
+            .unwrap()
+            .is_none()
+    );
+    assert_eq!(
+        workspace.collection.draft_operations(feed).unwrap().len(),
+        0
+    );
+}
+
+#[tokio::test]
+async fn discard_restores_the_unwritten_manual_feed_address() {
+    let (app, _, _) = layout_app();
+    let server = studio_core::testing::TestServer::start(vec![]);
+    let mut workspace = Workspace::open(app.data.path()).unwrap();
+    let host = workspace
+        .collection
+        .add_connector(
+            "manual",
+            "Manual",
+            &json!({"keeps_names":true,"keeps_address_on_replace":false}).to_string(),
+            None,
+        )
+        .unwrap();
+    let artist = layout_artist(&app, host.0, false).await;
+    let mut body = new_feed_body(host.0, "release.xml", "Release", None, None);
+    body["publisher_id"] = artist["id"].clone();
+    let release = make_feed(&app, body).await;
+    assert_eq!(release["path"], "artist/release.xml");
+    let feed = FeedId(release["id"].as_i64().unwrap());
+    let path = format!("/api/v1/connectors/{}", host.0);
+    let (status, made) = call(
+        &app,
+        "PUT",
+        &path,
+        Some(json!({"folder_layout":{"kind":"flat"}})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{made}");
+    let (status, answer) = call(&app, "PUT", &path, Some(json!({"base_url":server.url("")}))).await;
+    assert_eq!(status, StatusCode::OK, "{answer}");
+    let (status, answer) = call(
+        &app,
+        "DELETE",
+        &format!("/api/v1/change-sets/{}", made["id"]),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::NO_CONTENT, "{answer}");
+    let expected = server.url("/artist/release.xml");
+    assert_eq!(
+        workspace
+            .collection
+            .feed(feed)
+            .unwrap()
+            .public_url
+            .as_deref(),
+        Some(expected.as_str())
+    );
+    let hosts = workspace.hosts().unwrap();
+    let library = workspace.library().unwrap();
+    let web = studio_core::web::Web::with_policy(&studio_core::net::NetPolicy::Open);
+    let diff = studio_core::pipeline::diff(&workspace.collection, &hosts, &library, feed).unwrap();
+    manual_upload::start(
+        &workspace.collection,
+        &hosts,
+        &library,
+        &web,
+        feed,
+        diff.id.as_str(),
+    )
+    .unwrap();
+    let package =
+        manual_upload::package(&workspace.collection, &hosts, &library, &web, feed, false).unwrap();
+    assert_eq!(package.len(), 1);
+    assert_eq!(package[0].path, "artist/release.xml");
+    let bytes = package[0].bytes.as_ref().unwrap();
+    let model =
+        studio_core::feed::Feed::read(&studio_core::xml::Document::parse_bytes(bytes).unwrap())
+            .unwrap();
+    assert_eq!(model.self_url(), Some(expected.as_str()));
+    server.set("/artist/release.xml", 200, bytes.clone());
+    let result = manual_upload::check_upload(
+        &mut workspace.collection,
+        hosts,
+        &library,
+        &web,
+        &studio_core::move_link::WebFeedReader::with_web(studio_core::web::Web::with_policy(
+            &studio_core::net::NetPolicy::Open,
+        )),
+        feed,
+    )
+    .unwrap();
+    assert!(result.written);
+    assert_eq!((result.matched, result.count), (1, 1));
+}
+
+#[tokio::test]
+async fn layout_discard_restores_the_selection_and_allows_a_new_plan() {
+    let (app, host, feed) = layout_app();
+    let collection =
+        studio_core::collection::Collection::open(&app.data.path().join("collection.sqlite"))
+            .unwrap();
+    let before = collection.host_layout_values(ConnectorId(host)).unwrap().0;
+    let path = format!("/api/v1/connectors/{host}");
+    let (status, made) = call(
+        &app,
+        "PUT",
+        &path,
+        Some(json!({"folder_layout":{"kind":"flat"}})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{made}");
+    let (status, answer) = call(
+        &app,
+        "DELETE",
+        &format!("/api/v1/change-sets/{}", made["id"]),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::NO_CONTENT, "{answer}");
+    assert_eq!(
+        collection.host_layout_values(ConnectorId(host)).unwrap().0,
+        before
+    );
+    assert!(collection.draft_feed_move(FeedId(feed)).unwrap().is_none());
+    let (status, made) = call(
+        &app,
+        "PUT",
+        &path,
+        Some(json!({"folder_layout":{"kind":"flat"}})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{made}");
+    assert!(collection.draft_feed_move(FeedId(feed)).unwrap().is_some());
+}
+
+#[tokio::test]
+async fn layout_collision_refuses_the_full_plan_before_state_changes() {
+    let (app, host, _) = layout_app();
+    let mut collection =
+        studio_core::collection::Collection::open(&app.data.path().join("collection.sqlite"))
+            .unwrap();
+    let other = collection
+        .add_feed(None, Some((ConnectorId(host), "Other/album.xml")))
+        .unwrap();
+    let folder = LocalFolder::new(app.feeds.path(), None);
+    folder
+        .write("Other/album.xml", FEED.as_bytes(), &Expected::Absent)
+        .unwrap();
+    let model =
+        studio_core::feed::Feed::read(&studio_core::xml::Document::parse(FEED).unwrap()).unwrap();
+    collection
+        .record_state(other, &model, &manual_upload::version(FEED.as_bytes()))
+        .unwrap();
+    let before = collection.host_layout_values(ConnectorId(host)).unwrap().0;
+    let (status, answer) = call(
+        &app,
+        "PUT",
+        &format!("/api/v1/connectors/{host}"),
+        Some(json!({"folder_layout":{"kind":"flat"}})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CONFLICT, "{answer}");
+    assert_eq!(
+        collection.host_layout_values(ConnectorId(host)).unwrap().0,
+        before
+    );
+    assert_eq!(
+        studio_core::change_set::change_sets(&collection).unwrap(),
+        []
+    );
+    for feed in collection.feeds().unwrap() {
+        assert!(collection.draft(feed.id).unwrap().is_none());
+    }
+}
+
+#[tokio::test]
+async fn a_manual_layout_change_uses_records_without_stat() {
+    let (app, _, feed) = layout_app();
+    let collection =
+        studio_core::collection::Collection::open(&app.data.path().join("collection.sqlite"))
+            .unwrap();
+    let host = collection
+        .add_connector(
+            "manual",
+            "Manual",
+            &json!({"keeps_names":true,"keeps_address_on_replace":false}).to_string(),
+            None,
+        )
+        .unwrap();
+    collection
+        .set_feed_connector(FeedId(feed), host, "Songs/Album/album.xml")
+        .unwrap();
+    collection
+        .set_files_connector(FeedId(feed), Some(host))
+        .unwrap();
+    let file = collection.library_files(FeedId(feed)).unwrap().remove(0);
+    collection
+        .record_library_file_path(file.id, host, "Songs/Album/Song.mp3")
+        .unwrap();
+    let xml = std::fs::read(app.feeds.path().join("Songs/Album/album.xml")).unwrap();
+    collection
+        .save_draft(
+            FeedId(feed),
+            &studio_core::collection::DraftRow {
+                base_version: None,
+                base_xml: Vec::new(),
+                draft_xml: xml,
+            },
+        )
+        .unwrap();
+    let (status, made) = call(
+        &app,
+        "PUT",
+        &format!("/api/v1/connectors/{}", host.0),
+        Some(json!({"folder_layout":{"kind":"flat"}})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{made}");
+    assert_eq!(
+        collection
+            .draft_feed_move(FeedId(feed))
+            .unwrap()
+            .unwrap()
+            .path,
+        "album.xml"
+    );
+    assert!(
+        collection
+            .draft_operations(FeedId(feed))
+            .unwrap()
+            .iter()
+            .any(|op| op.path == "Song.mp3")
+    );
+    let workspace = Workspace::open(app.data.path()).unwrap();
+    let diff = studio_core::pipeline::diff(
+        &collection,
+        &workspace.hosts().unwrap(),
+        &workspace.library().unwrap(),
+        FeedId(feed),
+    )
+    .unwrap();
+    assert!(
+        diff.operations
+            .iter()
+            .all(|operation| operation.connector_id != host)
+    );
+    let (status, list) = call(
+        &app,
+        "GET",
+        &format!("/api/v1/connectors/{}/files", host.0),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{list}");
+    let files = list["groups"]["Songs/Album"].as_array().unwrap();
+    assert!(
+        files
+            .iter()
+            .any(|file| file["path"] == "Songs/Album/album.xml")
+    );
+}
+
+#[tokio::test]
+async fn a_layout_change_retries_a_feed_that_could_not_start() {
+    let (app, host, feed) = layout_app();
+    let old = app.feeds.path().join("Songs/Album/album.xml");
+    let bytes = std::fs::read(&old).unwrap();
+    std::fs::remove_file(&old).unwrap();
+    let path = format!("/api/v1/connectors/{host}");
+    let (status, answer) = call(
+        &app,
+        "PUT",
+        &path,
+        Some(json!({"folder_layout":{"kind":"flat"}})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{answer}");
+    let collection =
+        studio_core::collection::Collection::open(&app.data.path().join("collection.sqlite"))
+            .unwrap();
+    assert!(collection.draft_feed_move(FeedId(feed)).unwrap().is_none());
+    std::fs::write(&old, bytes).unwrap();
+    let (status, answer) = call(
+        &app,
+        "PUT",
+        &path,
+        Some(json!({"folder_layout":{"kind":"flat"}})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{answer}");
+    assert!(collection.draft_feed_move(FeedId(feed)).unwrap().is_some());
+}
+
+#[tokio::test]
+async fn manual_file_lists_keep_folders_and_verified_feed_files_in_both_modes() {
+    for keeps_names in [false, true] {
+        let (app, _, feed) = layout_app();
+        let collection =
+            studio_core::collection::Collection::open(&app.data.path().join("collection.sqlite"))
+                .unwrap();
+        let host = collection
+            .add_connector(
+                "manual",
+                "Manual",
+                &json!({"keeps_names":keeps_names,"keeps_address_on_replace":false}).to_string(),
+                None,
+            )
+            .unwrap();
+        collection
+            .set_feed_connector(FeedId(feed), host, "Pages/album.xml")
+            .unwrap();
+        collection
+            .record_manual_feed_address(FeedId(feed), "https://files.example/random-feed")
+            .unwrap();
+        let file = collection.library_files(FeedId(feed)).unwrap().remove(0);
+        collection
+            .record_library_file_path(file.id, host, "Music/Album/Song.mp3")
+            .unwrap();
+        collection
+            .put_manual_host_file(
+                host,
+                file.id,
+                "https://files.example/random-song",
+                file.size,
+                &file.media_type,
+                file.sha256.as_deref().unwrap(),
+            )
+            .unwrap();
+        let (status, list) = call(
+            &app,
+            "GET",
+            &format!("/api/v1/connectors/{}/files", host.0),
+            None,
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{list}");
+        assert_eq!(
+            list["groups"]["Pages"][0]["path"], "Pages/album.xml",
+            "{list}"
+        );
+        assert_eq!(list["groups"]["Pages"][0]["on_site"], "Match");
+        assert_eq!(
+            list["groups"]["Music/Album"][0]["path"],
+            "Music/Album/Song.mp3"
+        );
+        assert_eq!(list["groups"]["Music/Album"][0]["on_site"], "Match");
+    }
+}
+
+#[tokio::test]
+async fn a_feed_path_and_a_media_path_cannot_share_a_layout_destination() {
+    let (app, host, feed) = layout_app();
+    let db = rusqlite::Connection::open(app.data.path().join("collection.sqlite")).unwrap();
+    db.execute(
+        "UPDATE library_files SET path = 'album.xml' WHERE feed_id = ?1",
+        [feed],
+    )
+    .unwrap();
+    let (status, answer) = call(
+        &app,
+        "PUT",
+        &format!("/api/v1/connectors/{host}"),
+        Some(json!({"folder_layout":{"kind":"flat"}})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CONFLICT, "{answer}");
+    let collection =
+        studio_core::collection::Collection::open(&app.data.path().join("collection.sqlite"))
+            .unwrap();
+    assert!(collection.draft(FeedId(feed)).unwrap().is_none());
+    assert_eq!(
+        studio_core::change_set::change_sets(&collection).unwrap(),
+        []
+    );
+    assert!(app.feeds.path().join("Songs/Album/Song.mp3").is_file());
+}
+
+#[tokio::test]
+async fn a_refused_new_layout_path_keeps_the_complete_collection() {
+    let (app, host, _) = layout_app();
+    let artist = layout_artist(&app, host, false).await;
+    let collection =
+        studio_core::collection::Collection::open(&app.data.path().join("collection.sqlite"))
+            .unwrap();
+    collection
+        .set_host_layout_value(ConnectorId(host), r#"{"kind":"artist_release"}"#, true)
+        .unwrap();
+    std::fs::create_dir_all(app.feeds.path().join("artist")).unwrap();
+    std::fs::write(app.feeds.path().join("artist/new.xml"), b"occupied").unwrap();
+    let snapshot = || {
+        let db = rusqlite::Connection::open(app.data.path().join("collection.sqlite")).unwrap();
+        let tables: Vec<String> = db
+            .prepare("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name")
+            .unwrap()
+            .query_map([], |row| row.get(0))
+            .unwrap()
+            .map(Result::unwrap)
+            .collect();
+        tables
+            .into_iter()
+            .map(|table| {
+                let mut query = db.prepare(&format!("SELECT * FROM {table}")).unwrap();
+                let count = query.column_count();
+                let rows: Vec<Vec<rusqlite::types::Value>> = query
+                    .query_map([], |row| (0..count).map(|column| row.get(column)).collect())
+                    .unwrap()
+                    .map(Result::unwrap)
+                    .collect();
+                (table, rows)
+            })
+            .collect::<Vec<_>>()
+    };
+    let before = snapshot();
+    let mut body = new_feed_body(host, "new.xml", "New", None, None);
+    body["publisher_id"] = artist["id"].clone();
+    let (status, answer) = call(&app, "POST", "/api/v1/feeds/new", Some(body)).await;
+    assert_eq!(status, StatusCode::CONFLICT, "{answer}");
+    assert_eq!(snapshot(), before);
+}
+
+#[tokio::test]
+async fn an_unwritten_feed_changes_path_and_completes_its_first_write() {
+    let (app, host, _) = layout_app();
+    let artist = layout_artist(&app, host, false).await;
+    let collection =
+        studio_core::collection::Collection::open(&app.data.path().join("collection.sqlite"))
+            .unwrap();
+    collection
+        .set_host_layout_value(ConnectorId(host), r#"{"kind":"artist_release"}"#, true)
+        .unwrap();
+    let mut body = new_feed_body(host, "new.xml", "New", None, None);
+    body["publisher_id"] = artist["id"].clone();
+    let release = make_feed(&app, body).await;
+    let feed = FeedId(release["id"].as_i64().unwrap());
+    assert_eq!(release["path"], "artist/new.xml");
+    let (status, answer) = call(
+        &app,
+        "PUT",
+        &format!("/api/v1/connectors/{host}"),
+        Some(json!({"folder_layout":{"kind":"flat"}})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{answer}");
+    let collection =
+        studio_core::collection::Collection::open(&app.data.path().join("collection.sqlite"))
+            .unwrap();
+    assert_eq!(
+        collection.draft_feed_move(feed).unwrap().unwrap().path,
+        "new.xml"
+    );
+    assert_eq!(collection.draft_operations(feed).unwrap().len(), 0);
+    let (status, answer) = write_now(&app, feed.0).await;
+    assert_eq!(status, StatusCode::OK, "{answer}");
+    assert!(app.feeds.path().join("new.xml").is_file());
+    assert!(!app.feeds.path().join("artist/new.xml").exists());
+}
+
+#[tokio::test]
+async fn a_selected_layout_retry_checks_the_public_file_lock() {
+    let (app, host, feed) = layout_app();
+    let old = app.feeds.path().join("Songs/Album/album.xml");
+    let bytes = std::fs::read(&old).unwrap();
+    std::fs::remove_file(&old).unwrap();
+    let path = format!("/api/v1/connectors/{host}");
+    let (status, answer) = call(
+        &app,
+        "PUT",
+        &path,
+        Some(json!({"folder_layout":{"kind":"flat"}})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{answer}");
+    std::fs::write(old, bytes).unwrap();
+    let collection =
+        studio_core::collection::Collection::open(&app.data.path().join("collection.sqlite"))
+            .unwrap();
+    collection
+        .set_setting(&format!("host_public_{host}"), &json!(true))
+        .unwrap();
+    let (status, answer) = call(
+        &app,
+        "PUT",
+        &path,
+        Some(json!({"folder_layout":{"kind":"flat"}})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CONFLICT, "{answer}");
+    assert_eq!(answer["error"]["code"], "layout_public");
+    assert!(collection.draft_feed_move(FeedId(feed)).unwrap().is_none());
+}
+
+#[tokio::test]
+async fn a_manual_layout_move_uses_the_new_feed_path_through_completion() {
+    let (app, _, _) = layout_app();
+    let server = studio_core::testing::TestServer::start(vec![]);
+    let mut workspace = Workspace::open(app.data.path()).unwrap();
+    let host = workspace.collection.add_connector("manual", "Manual", &json!({"keeps_names":true,"keeps_address_on_replace":false,"root":app.feeds.path().join("upload")}).to_string(), None).unwrap();
+    let feed = workspace
+        .collection
+        .add_feed(None, Some((host, "Songs/Album/album.xml")))
+        .unwrap();
+    let model =
+        studio_core::feed::Feed::read(&studio_core::xml::Document::parse(FEED).unwrap()).unwrap();
+    workspace
+        .collection
+        .record_state(feed, &model, &manual_upload::version(FEED.as_bytes()))
+        .unwrap();
+    workspace
+        .collection
+        .record_written_xml(feed, FEED.as_bytes())
+        .unwrap();
+    workspace
+        .collection
+        .save_draft(
+            feed,
+            &studio_core::collection::DraftRow {
+                base_version: None,
+                base_xml: Vec::new(),
+                draft_xml: FEED.as_bytes().to_vec(),
+            },
+        )
+        .unwrap();
+    let (status, answer) = call(
+        &app,
+        "PUT",
+        &format!("/api/v1/connectors/{}", host.0),
+        Some(json!({"folder_layout":{"kind":"flat"}})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{answer}");
+    let hosts = workspace.hosts().unwrap();
+    let library = workspace.library().unwrap();
+    let web = studio_core::web::Web::with_policy(&studio_core::net::NetPolicy::Open);
+    let diff = studio_core::pipeline::diff(&workspace.collection, &hosts, &library, feed).unwrap();
+    manual_upload::start(
+        &workspace.collection,
+        &hosts,
+        &library,
+        &web,
+        feed,
+        diff.id.as_str(),
+    )
+    .unwrap();
+    let package =
+        manual_upload::package(&workspace.collection, &hosts, &library, &web, feed, false).unwrap();
+    assert_eq!(package.len(), 1);
+    assert_eq!(package[0].path, "album.xml");
+    let saved = manual_upload::save_file(
+        &workspace.collection,
+        &hosts,
+        &library,
+        &web,
+        feed,
+        None,
+        Some(diff.id.as_str()),
+    )
+    .unwrap();
+    assert_eq!(saved, app.feeds.path().join("upload/album.xml"));
+    let bytes = std::fs::read(saved).unwrap();
+    server.set("/album.xml", 200, bytes);
+    let mut package = package;
+    package[0].address = Some(server.url("/album.xml"));
+    assert!(manual_upload::check_package(&web, &package)[0].matches);
+    manual_upload::write_feed(
+        &mut workspace.collection,
+        hosts,
+        &library,
+        &web,
+        &studio_core::move_link::ScriptedReader::empty(),
+        feed,
+        &server.url("/album.xml"),
+        diff.id.as_str(),
+    )
+    .unwrap();
+    assert_eq!(
+        workspace.collection.feed(feed).unwrap().path.as_deref(),
+        Some("album.xml")
+    );
+    assert!(
+        workspace
+            .collection
+            .draft_feed_move(feed)
+            .unwrap()
+            .is_none()
+    );
+    assert!(
+        !app.feeds
+            .path()
+            .join("upload/Songs/Album/album.xml")
+            .exists()
+    );
+}
+
+#[tokio::test]
+async fn a_manual_feed_check_records_failure_after_a_matching_upload() {
+    let (app, _, _) = layout_app();
+    let server = studio_core::testing::TestServer::start(vec![]);
+    let mut workspace = Workspace::open(app.data.path()).unwrap();
+    let host = workspace
+        .collection
+        .add_connector(
+            "manual",
+            "Manual",
+            r#"{"keeps_names":false,"keeps_address_on_replace":false}"#,
+            None,
+        )
+        .unwrap();
+    let hosts = workspace.hosts().unwrap();
+    let feed = studio_core::pipeline::new_feed_with(
+        &workspace.collection,
+        hosts.get(host).unwrap(),
+        host,
+        "manual.xml",
+        "Manual",
+        "Artist",
+        "music",
+        &studio_core::pipeline::FirstValues::default(),
+    )
+    .unwrap();
+    let library = workspace.library().unwrap();
+    let web = studio_core::web::Web::with_policy(&studio_core::net::NetPolicy::Open);
+    for fail in [false, true] {
+        let hosts = workspace.hosts().unwrap();
+        if fail {
+            let xml = workspace.collection.written_xml(feed).unwrap().unwrap();
+            workspace
+                .collection
+                .save_draft(
+                    feed,
+                    &studio_core::collection::DraftRow {
+                        base_version: workspace.collection.feed(feed).unwrap().last_version,
+                        base_xml: xml.clone(),
+                        draft_xml: xml,
+                    },
+                )
+                .unwrap();
+        }
+        let diff =
+            studio_core::pipeline::diff(&workspace.collection, &hosts, &library, feed).unwrap();
+        manual_upload::start(
+            &workspace.collection,
+            &hosts,
+            &library,
+            &web,
+            feed,
+            diff.id.as_str(),
+        )
+        .unwrap();
+        let bytes = manual_upload::feed_download(
+            &workspace.collection,
+            &hosts,
+            &library,
+            &web,
+            feed,
+            diff.id.as_str(),
+        )
+        .unwrap()
+        .0;
+        server.set(
+            "/manual.xml",
+            200,
+            if fail { b"different".to_vec() } else { bytes },
+        );
+        let result = manual_upload::write_feed(
+            &mut workspace.collection,
+            hosts,
+            &library,
+            &web,
+            &studio_core::move_link::ScriptedReader::empty(),
+            feed,
+            &server.url("/manual.xml"),
+            diff.id.as_str(),
+        );
+        if fail {
+            assert!(matches!(
+                result,
+                Err(manual_upload::UploadError::DifferentFile)
+            ));
+        } else {
+            result.unwrap();
+        }
+        let files =
+            host_layout::files(&workspace.collection, &workspace.hosts().unwrap(), host).unwrap();
+        assert_eq!(
+            files[""][0].on_site,
+            if fail {
+                "Different on the site"
+            } else {
+                "Match"
+            }
+        );
+    }
+}

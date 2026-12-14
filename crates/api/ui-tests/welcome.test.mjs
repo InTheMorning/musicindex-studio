@@ -234,9 +234,9 @@ test('no UI file names the practice pages or the button Publish for Real (ADR 01
 
 test('the File hosts row of a temporary area and the expired notice use the texts of ADR 0122 items 3 and 10', () => {
   const app = readFileSync(new URL('../ui/app.js', import.meta.url), 'utf8');
-  // The row of the temporary area shows its text and has no Edit button (item 9).
+  // ADR 0339 item 28 gives the temporary area its Edit fields.
   assert.match(app, /isTemporary && html`<p class="hint">\$\{HOST_STEP\.temporary\}<\/p>`/);
-  assert.match(app, /!isTemporary && html`<button class="button" type="button" disabled=\$\{removeBusy\} onClick=\$\{startEdit\}>Edit<\/button>`/);
+  assert.match(app, /isTemporary \? 'Final public address'/);
   // A feed of an expired area shows the notice of item 10 in the place of the no-file notice.
   assert.match(app, /feed\.temporary_expired\s*\? html`<div class="notice" role="status">\$\{HOST_STEP\.expired\}<\/div>`/);
   assert.equal(HOST_STEP.expired, 'The temporary area has expired. Move this feed to a real file host.');
@@ -349,7 +349,7 @@ test('Edit permits the folder address only for manual hosts that keep names', ()
   assert.match(card, /isManual && !manualNames \? \{ name: name.trim\(\) \} : \{ name: name.trim\(\), base_url: baseUrl \}/);
   assert.match(card, /!isNostr && \(!isManual \|\| manualNames\) && html`<\$\{Field\}/);
   assert.match(card, /manualNames \? 'Public address of the folder \(recommended\)'/);
-  assert.match(card, /hint=\$\{manualNames \? uploadHostModel\(true, true\).hint : null\}/);
+  assert.match(card, /manualNames \? uploadHostModel\(true, true\).hint : null/);
   assert.equal(uploadHostModel(true, true).hint, 'Without it, music apps cannot find your songs, and Studio cannot check your upload.');
 });
 

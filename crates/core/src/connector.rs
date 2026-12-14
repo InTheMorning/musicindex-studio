@@ -861,7 +861,12 @@ pub fn from_row_in(
                     "the temporary area is only on a server",
                 )
             })?;
-            Ok(Box::new(LocalFolder::new(root, None)))
+            let config: serde_json::Value = serde_json::from_str(&row.config).unwrap_or_default();
+            let base = config["base_url"]
+                .as_str()
+                .filter(|url| !url.is_empty())
+                .map(str::to_owned);
+            Ok(Box::new(LocalFolder::new(root, base)))
         }
         other => Err(ConnectorError::new(
             ConnectorErrorKind::InvalidConfig,

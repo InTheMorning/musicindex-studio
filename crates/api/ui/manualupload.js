@@ -1,7 +1,7 @@
 // Text and rows for the upload sheet (ADR 0293 items 14 to 22).
 
 export const MANUAL_UPLOAD_TEXT = {
-  title: (host) => `Upload by hand · ${host}`,
+  title: (host) => `Upload it yourself · ${host}`,
   progress: (done, count) => `${done} of ${count}`,
   upload: (host) => `Upload it to ${host}, then paste its address:`,
   different: (host) => `The file at this address is not the same file. ${host} can change a file.`,
@@ -49,4 +49,26 @@ export function manualUploadRows(rows = [], feed = {}, host = '') {
   }
   const done = rows.filter((row) => ['checked', 'accepted'].includes(row.status)).length;
   return { rows: all, done, count: all.length, progress: MANUAL_UPLOAD_TEXT.progress(done, all.length) };
+}
+
+// Give the actions and instructions for the two upload modes.
+export function uploadSheetModel(view = {}, desktop = false) {
+  const keepsNames = Boolean(view.keeps_names);
+  const count = (view.rows || []).filter((row) => row.needed || row.applied_address).length;
+  return {
+    keepsNames,
+    save: desktop ? (keepsNames && view.show_folder ? 'Show in Folder' : `Save ${count} ${count === 1 ? 'File' : 'Files'}`) : 'Download as .zip',
+    saveFolder: desktop,
+    showFolder: desktop && Boolean(view.show_folder),
+    // A folder file host already has each file in its folder, so its rows
+    // need no save.
+    saveFiles: desktop && count > 0 && (!keepsNames || !view.show_folder),
+    instruction: keepsNames ? (desktop ? 'Upload the folder to your site.' : 'Unzip it and upload the folder to your site.')
+      : 'Upload the files to your site, then paste their addresses.',
+    check: keepsNames && Boolean(view.public_address),
+    needsAddress: keepsNames && !view.public_address,
+    addressHint: 'Add the public address of the folder to check your upload.',
+    noMatch: 'This address matches no file of this release',
+    notAtAddress: 'Not at its address yet',
+  };
 }

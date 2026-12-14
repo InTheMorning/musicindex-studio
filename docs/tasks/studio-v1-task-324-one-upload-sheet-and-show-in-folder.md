@@ -4,7 +4,7 @@ Decision: [ADR 0339](../adr/0339-one-file-host-picker-upload-it-yourself-and-the
 
 The mockup canvas "Welcome and file host mockups" (a private claude.ai artifact, version 19) shows the upload sheets. The main session gives the screenshots of the canvas to the delegate when it asks.
 
-Status: not started. Start after task 323 and task 325 part a. This task uses the `manual` mode that keeps the names, and the file paths of task 325 part a.
+Status: built. The orchestrator ran the gate and the upload sheet walks d1 to d4 at 1280 px and 390 px in both themes. Human checks open: the native **Show in Folder** and the download notice in the Tauri app, and an upload to a real host.
 
 ## Base components
 
@@ -68,3 +68,17 @@ Visual, for the main session, with drive-ui:
 - The upload sheet of each kind, on the desktop and on a server, before and after **Check**, and with one address that matches no file.
 - The notice after a save on the desktop.
 - Both themes, 1280 px and 390 px.
+
+## Corrections after the review of 2026-12-13
+
+The main session examined each finding in the code. Correct items 11 to 17. Add a test for each item where the item names one.
+
+11. **Show in Folder** accepts only a path that Studio saved. `get_manual_upload_session` (crates/api/src/routes.rs, near line 6216) records `root.join(feed.path)`. A feed path that is absolute or has `..` gives a path outside the root. Record the path only when it is in the root of the file host, after `canonicalize` of the two paths. API test: a local feed with an absolute path gives a session, and `POST /show-in-folder` with that path gives 404.
+12. A feed with no release folder also gives its .zip and its **Check**. `package` (crates/core/src/manual_upload.rs, near line 1352) gives `RowNotFound` when `row.folder` is `None`. A page with no media file has no folder. Read the folder only for a file row. Core test: an artist page with no folder and no media file gives a package with only the feed file.
+13. Two files with the same bytes each get their address. `paste_addresses` (near line 1301) takes the first row with the same SHA-256, also a row that is `checked` or `accepted`. Use the first row with that SHA-256 that has no address. Core test: two files with the same bytes and two addresses give two matched rows.
+14. **Check** includes each file that the write copies to the folder. `folder_package` (near line 1494) uses `diff.files`, which has only `Upload` operations. Use each operation of the diff with the type `Upload` or `Copy` that puts a file on that file host. Core test: a release that moves to a local file host records its copied files, and **Check** reads them.
+15. The notice after a desktop download is in the window and can get input. `DownloadNotice` (crates/api/ui/app.js, near line 7072) is after the shell, which fills the window, so the notice is below the window. When a modal sheet is open, the page outside the sheet cannot get input. Show the notice in a fixed position at the bottom of the window. When a modal dialog is open, show the notice in the topmost open dialog. Use the existing notice classes and tokens. Do not add a new color.
+16. **Show in Folder** shows only when the shell can open the file manager. The browser UI of `studio-desktop` has `save_folder`, but no `/show-in-folder` route, so the button gives 404. The session gives `show_folder: true` only when the route exists (`files.folder_reveal` in crates/api/src/lib.rs). `uploadSheetModel` and `SaveNotice` use that value. With no `show_folder`, the sheet still has **Save {n} Files** to the upload folder. UI test: the model with `save_folder` and no `show_folder` has no **Show in Folder**.
+17. `SaveNotice` (crates/api/ui/savenoticeview.js) clears its error when `saved` changes. Use `useAction` of app.js, which People used before this task, in the place of the new error state. UI test or a direct check of the source is enough.
+
+Operator choice, 2026-12-13: item 15 puts the notice in the open dialog, because a modal dialog makes the rest of the page inert. Item 16 hides the button. It does not add a route to `studio-desktop`.

@@ -1,7 +1,7 @@
 // The upload sheet model (ADR 0293 items 14 to 22).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { manualUploadRows, manualNewAddressWarning, MANUAL_UPLOAD_TEXT } from '../ui/manualupload.js';
+import { manualUploadRows, manualNewAddressWarning, uploadSheetModel, MANUAL_UPLOAD_TEXT } from '../ui/manualupload.js';
 
 test('the row model gives progress and adds the feed as the last row', () => {
   const model = manualUploadRows([
@@ -56,4 +56,43 @@ test('a file row names the planned address before and after a wrong address', ()
   assert.equal(model.rows[0].text, `Upload the file to this planned address: ${planned}`);
   assert.equal(model.rows[1].text, model.rows[0].text);
   assert.equal(model.done, 0);
+});
+
+for (const desktop of [true, false]) {
+  for (const keeps_names of [true, false]) {
+    test(`the upload sheet gives the actions for desktop=${desktop}, keeps_names=${keeps_names}`, () => {
+      const model = uploadSheetModel({ keeps_names, public_address: 'https://music.example', show_folder: desktop, rows: [{ needed: true }, { needed: true }] }, desktop);
+      assert.equal(model.save, desktop ? (keeps_names ? 'Show in Folder' : 'Save 2 Files') : 'Download as .zip');
+      assert.equal(model.showFolder, desktop);
+      assert.equal(model.check, keeps_names);
+      assert.equal(model.needsAddress, false);
+      assert.equal(model.instruction, keeps_names ? (desktop ? 'Upload the folder to your site.' : 'Unzip it and upload the folder to your site.')
+        : 'Upload the files to your site, then paste their addresses.');
+    });
+  }
+}
+
+test('a host with no public address offers Edit in place of Check', () => {
+  const model = uploadSheetModel({ keeps_names: true }, true);
+  assert.equal(model.check, false);
+  assert.equal(model.needsAddress, true);
+  assert.equal(model.addressHint, 'Add the public address of the folder to check your upload.');
+  assert.equal(model.notAtAddress, 'Not at its address yet');
+  assert.equal(model.noMatch, 'This address matches no file of this release');
+  assert.equal(MANUAL_UPLOAD_TEXT.title('Site'), 'Upload it yourself · Site');
+});
+
+for (const keeps_names of [true, false]) {
+  test(`an upload folder without file manager access keeps Save Files for keeps_names=${keeps_names}`, () => {
+    const model = uploadSheetModel({ keeps_names, save_folder: '/uploads', rows: [{ needed: true }] }, true);
+    assert.equal(model.save, 'Save 1 File');
+    assert.equal(model.saveFiles, true);
+    assert.equal(model.saveFolder, true);
+    assert.equal(model.showFolder, false);
+  });
+}
+
+test('a folder file host has no Save Files, because its files are in the folder', () => {
+  const model = uploadSheetModel({ keeps_names: true, local: true, save_folder: '/site', rows: [{ path: 'album/a.mp3' }] }, true);
+  assert.equal(model.saveFiles, false);
 });

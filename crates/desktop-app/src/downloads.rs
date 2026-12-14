@@ -39,7 +39,7 @@ pub fn downloads_dir() -> Option<PathBuf> {
 #[must_use]
 pub fn finished_message(name: &str, success: bool) -> String {
     if success {
-        format!("Studio saved {name} in your Downloads folder.")
+        format!("Studio saved {name}.")
     } else {
         format!("The download of {name} did not complete.")
     }

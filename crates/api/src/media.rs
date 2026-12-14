@@ -41,6 +41,7 @@ const BLOCK_BYTES: usize = 64 * 1024;
 /// ID of the file and no address (ADR 0109 item 5, ADR 0105 item 15).
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum Target {
+    Upload(i64),
     File(i64),
     /// The approved feed file of a manual upload session.
     ManualFeed {
@@ -81,6 +82,11 @@ impl Tickets {
             lifetime,
             tickets: HashMap::new(),
         }
+    }
+
+    /// Make a ticket for an upload ZIP stream.
+    pub(crate) fn issue_upload(&mut self, feed: i64, now: Instant) -> Result<String, ApiError> {
+        self.insert(Target::Upload(feed), now)
     }
 
     /// Make a ticket for one library file (ADR 0109 item 5). The ticket
@@ -476,6 +482,34 @@ pub(crate) async fn download(
     State(shared): State<Shared>,
     Query(query): Query<AudioQuery>,
 ) -> Result<Response, ApiError> {
+    let upload = {
+        let shared = Arc::clone(&shared);
+        let ticket = query.ticket.clone();
+        tokio::task::spawn_blocking(move || {
+            let w = lock_workspace(&shared)?;
+            let Some((Target::Upload(feed), expires)) = w.tickets.tickets.get(&ticket) else {
+                return Ok::<_, ApiError>(None);
+            };
+            if Instant::now() >= *expires {
+                return Err(ticket_not_valid());
+            }
+            studio_core::manual_upload::package(
+                &w.collection,
+                &w.hosts()?,
+                &w.library()?,
+                &w.web,
+                studio_core::collection::FeedId(*feed),
+                true,
+            )
+            .map(Some)
+            .map_err(crate::routes::upload_error)
+        })
+        .await
+        .map_err(|error| ApiError::internal(error.to_string()))??
+    };
+    if let Some(files) = upload {
+        return Ok(upload_response(files));
+    }
     // The ticket of an archive is single use (ADR 0262 item 7).
     let job = {
         let (shared, ticket) = (Arc::clone(&shared), query.ticket.clone());
@@ -760,5 +794,38 @@ fn archive_response(job: ArchiveJob) -> Response {
     set_header(headers, header::CONTENT_TYPE, "application/x-tar");
     set_header(headers, header::CONTENT_DISPOSITION, &attachment(&name));
     set_header(headers, header::CACHE_CONTROL, "no-store");
+    response
+}
+
+/// Send an upload ZIP without a temporary archive file.
+fn upload_response(files: Vec<studio_core::manual_upload::PackageFile>) -> Response {
+    let (sender, receiver) = tokio::sync::mpsc::channel::<std::io::Result<Bytes>>(4);
+    tokio::task::spawn_blocking(move || {
+        let mut writer = ChannelWriter {
+            sender: sender.clone(),
+            block: Vec::with_capacity(BLOCK_BYTES),
+        };
+        let result = studio_core::manual_upload::write_zip(&files, &mut writer)
+            .map_err(|error| std::io::Error::other(error.to_string()))
+            .and_then(|()| writer.flush());
+        if let Err(error) = result {
+            let _ = sender.blocking_send(Err(error));
+        }
+    });
+    let body = Body::from_stream(unfold(receiver, |mut receiver| async move {
+        receiver.recv().await.map(|item| (item, receiver))
+    }));
+    let mut response = Response::new(body);
+    set_header(
+        response.headers_mut(),
+        header::CONTENT_TYPE,
+        "application/zip",
+    );
+    set_header(
+        response.headers_mut(),
+        header::CONTENT_DISPOSITION,
+        &attachment("upload.zip"),
+    );
+    set_header(response.headers_mut(), header::CACHE_CONTROL, "no-store");
     response
 }

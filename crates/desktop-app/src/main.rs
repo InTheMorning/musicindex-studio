@@ -415,7 +415,7 @@ fn build_window(
     let navigation_origin = origin.clone();
     let navigation_app = app.clone();
     let window_app = app.clone();
-    let download_app = app.clone();
+    let saved_paths = app.state::<studio_desktop::SavedExports>().inner().clone();
     let planned: Mutex<HashMap<String, PathBuf>> = Mutex::new(HashMap::new());
     let builder = WebviewWindowBuilder::new(app, WINDOW_LABEL, WebviewUrl::External(address))
         .title(TITLE)
@@ -443,7 +443,7 @@ fn build_window(
             }
             NewWindowResponse::Deny
         })
-        .on_download(move |_webview, event| {
+        .on_download(move |webview, event| {
             match event {
                 DownloadEvent::Requested { url, destination } => {
                     let Some(dir) = downloads::downloads_dir() else {
@@ -463,17 +463,19 @@ fn build_window(
                         .lock()
                         .ok()
                         .and_then(|mut planned| planned.remove(url.as_str()));
-                    // macOS gives no path at the end, so the planned name serves.
-                    let name = path
-                        .or(planned_path)
-                        .and_then(|p| p.file_name().map(|n| n.to_string_lossy().into_owned()))
-                        .unwrap_or_else(|| "the file".to_string());
-                    download_app
-                        .dialog()
-                        .message(downloads::finished_message(&name, success))
-                        .title(TITLE)
-                        .buttons(MessageDialogButtons::Ok)
-                        .show(|_| {});
+                    let saved = path.or(planned_path);
+                    if success && let Some(path) = saved && saved_paths.record(path.clone()).is_ok() {
+                            let name = path.file_name().map(|name| name.to_string_lossy());
+                            let detail = serde_json::json!({ "path": path, "name": name });
+                            let _ = webview.eval(format!(
+                                "window.dispatchEvent(new CustomEvent('studio-file-saved', {{detail: {detail}}}));"
+                            ));
+                    } else {
+                        let detail = serde_json::json!({ "error": downloads::finished_message("the file", false) });
+                        let _ = webview.eval(format!(
+                            "window.dispatchEvent(new CustomEvent('studio-file-saved', {{detail: {detail}}}));"
+                        ));
+                    }
                 }
                 _ => {}
             }
@@ -540,6 +542,7 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
 
 /// Connect the save sheet and the file manager to the local API.
 fn set_file_actions(app: &AppHandle, options: &mut studio_desktop::StartOptions) {
+    app.manage(options.saved_paths.clone());
     let save_app = app.clone();
     options.file_saver = Some(std::sync::Arc::new(move |name| {
         let save_app = save_app.clone();

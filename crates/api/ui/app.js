@@ -1,3 +1,4 @@
+import { DownloadNotice } from './savenoticeview.js';
 // Music Index Studio UI (ADR 0016). Preact and htm, with no build step.
 import { addressAfterBlur } from './address.js';
 import { missingRequired, requiredError } from './required.js';
@@ -116,6 +117,11 @@ let holdAssets = true;
 let hasCollections = false;
 // True when the desktop app gives the save sheet (ADR 0305 item 105).
 let hasFileSaver = false;
+let hasFolderReveal = false;
+
+export function canShowFolder() {
+  return !serverMode && hasFolderReveal;
+}
 
 // True when Export People opens the save sheet. A browser and the server
 // mode download the file (ADR 0305 item 108).
@@ -140,6 +146,7 @@ function applySession(session) {
   serverMode = session.mode === 'server';
   hasCollections = session.collections === true;
   hasFileSaver = session.file_saver === true;
+  hasFolderReveal = session.show_folder === true;
   csrfToken = serverMode && session.signed_in !== false ? session.csrf || null : null;
 }
 
@@ -1215,7 +1222,7 @@ function SftpHostForm({ onAdded, submitLabel = 'Accept and Add the Server', busy
 
 // A text area with a label, a hint and a line of red text, as `Field` does
 // for an input.
-function AreaField({ id, label, hint, error, rows = 3, ...input }) {
+export function AreaField({ id, label, hint, error, rows = 3, ...input }) {
   const described = [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(' ');
   return html`<div class="field">
     <label for=${id}>${label}</label>
@@ -7068,7 +7075,7 @@ function App() {
       window.dispatchEvent(new Event(UNLOCKED));
     }
   };
-  return html`<${DeleteUndoProvider} api=${api}>${body}<${ConfirmHost} />${unlockAsk && (view === 'shell' || view === 'local') && html`<${UnlockSheet} session=${session} reason=${unlockAsk.reason} onDone=${closeUnlock} />`}</${DeleteUndoProvider}>`;
+  return html`<${DeleteUndoProvider} api=${api}>${body}<${DownloadNotice} showFolder=${session?.show_folder} /><${ConfirmHost} />${unlockAsk && (view === 'shell' || view === 'local') && html`<${UnlockSheet} session=${session} reason=${unlockAsk.reason} onDone=${closeUnlock} />`}</${DeleteUndoProvider}>`;
 }
 
 watchFileDrags(window, document.documentElement);

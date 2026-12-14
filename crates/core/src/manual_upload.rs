@@ -1267,3 +1267,384 @@ pub fn save_file(
     }
     Ok(target)
 }
+
+/// The result of an address from the shared address box.
+#[derive(Debug, Clone, Serialize)]
+pub struct AddressMatch {
+    /// The address that Studio read.
+    pub address: String,
+    /// The matching library file, when one exists.
+    pub file_id: Option<i64>,
+    /// True when Studio could read the address.
+    pub readable: bool,
+}
+
+/// Match pasted addresses to session files by SHA-256.
+///
+/// # Errors
+///
+/// Gives an upload error when the session or a row cannot change.
+pub fn paste_addresses(
+    collection: &Collection,
+    hosts: &Hosts,
+    library: &Library,
+    web: &Web,
+    feed: FeedId,
+    text: &str,
+) -> Result<Vec<AddressMatch>, UploadError> {
+    let mut results = Vec::new();
+    for address in text.split_whitespace() {
+        let view = view(collection, hosts, library, feed)?;
+        let hosted = web.hash_file(address, MAX_FILE_BYTES).ok();
+        let matching = hosted.as_ref().and_then(|hosted| {
+            view.rows
+                .iter()
+                .find(|row| row.sha256 == hosted.sha256 && row.address.is_none())
+        });
+        let file_id = matching.map(|row| row.file_id);
+        if let Some(file_id) = file_id {
+            paste(collection, hosts, library, web, feed, file_id, address)?;
+        }
+        results.push(AddressMatch {
+            address: address.to_owned(),
+            file_id,
+            readable: hosted.is_some(),
+        });
+    }
+    Ok(results)
+}
+
+/// One file of an upload package.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PackageFile {
+    /// The path on the file host.
+    pub path: String,
+    /// The local source file, when the package uses a library file.
+    pub source: Option<std::path::PathBuf>,
+    /// The approved feed bytes, when this is the feed file.
+    pub bytes: Option<Vec<u8>>,
+    /// The expected SHA-256.
+    pub sha256: String,
+    /// The public address, when the file host has one.
+    pub address: Option<String>,
+}
+
+fn package_error(error: impl std::fmt::Display) -> PipelineError {
+    PipelineError::new(PipelineErrorKind::InvalidOperation, error.to_string())
+}
+
+/// Collect the new files of an upload package.
+///
+/// # Errors
+///
+/// Gives an upload error when the session or approved feed is not available.
+pub fn package(
+    collection: &Collection,
+    hosts: &Hosts,
+    library: &Library,
+    web: &Web,
+    feed: FeedId,
+    verify_live: bool,
+) -> Result<Vec<PackageFile>, UploadError> {
+    let row = collection.feed(feed)?;
+    let (_, connector) = manual_host(collection, feed)?;
+    let config: crate::connector::ManualHostConfig =
+        serde_json::from_str(&connector.config).map_err(package_error)?;
+    let view = view(collection, hosts, library, feed)?;
+    let mut planner =
+        inventory::ReleasePlanner::new(collection, hosts, &row).map_err(PipelineError::from)?;
+    let mut files = Vec::new();
+    for upload in view
+        .rows
+        .iter()
+        .filter(|row| row.needed || row.applied_address.is_some())
+    {
+        let folder = row.folder.as_deref().ok_or(UploadError::RowNotFound)?;
+        let file = collection.library_file(LibraryFileId(upload.file_id))?;
+        let plan = planner.plan(&file).map_err(PipelineError::from)?;
+        files.push(PackageFile {
+            path: plan.path,
+            source: Some(library.path(folder, &file.path)),
+            bytes: None,
+            sha256: upload.sha256.clone(),
+            address: plan.url,
+        });
+    }
+    if config.keeps_names || view.feed_ready {
+        let bytes = if config.keeps_names {
+            let (session, _) = load_session(collection, feed)?;
+            if current_diff_id(collection, hosts, library, feed)? != session.approved_diff_id {
+                return Err(UploadError::DiffNotApproved);
+            }
+            if verify_live {
+                check_live(
+                    web,
+                    row.public_url
+                        .as_deref()
+                        .filter(|_| session.live_xml.is_some()),
+                    session.live_xml.as_deref(),
+                )?;
+            }
+            session.feed_xml
+        } else {
+            feed_download(collection, hosts, library, web, feed, &view.diff_id)?.0
+        };
+        let path = row.path.ok_or(UploadError::RowNotFound)?;
+        let address = hosts
+            .get(row.connector_id.ok_or(UploadError::NotManualHost)?)
+            .map_err(PipelineError::from)?
+            .public_url(&path);
+        files.push(PackageFile {
+            path,
+            source: None,
+            sha256: sha256(&bytes),
+            bytes: Some(bytes),
+            address,
+        });
+    }
+    Ok(files)
+}
+
+/// Write an upload package as a ZIP stream with STORE entries.
+///
+/// # Errors
+///
+/// Gives a pipeline error when a source file changes or the stream fails.
+pub fn write_zip(files: &[PackageFile], output: impl std::io::Write) -> Result<(), PipelineError> {
+    use sha2::Digest as _;
+    use std::io::{Read as _, Write as _};
+    let mut zip = zip::ZipWriter::new_stream(output);
+    let options =
+        zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Stored);
+    for file in files {
+        crate::connector::relative_path(&file.path)?;
+        zip.start_file(&file.path, options).map_err(package_error)?;
+        if let Some(source) = &file.source {
+            let mut input = std::fs::File::open(source).map_err(package_error)?;
+            let mut digest = sha2::Sha256::new();
+            let mut buffer = vec![0_u8; 64 * 1024];
+            loop {
+                let count = input.read(&mut buffer).map_err(package_error)?;
+                if count == 0 {
+                    break;
+                }
+                digest.update(&buffer[..count]);
+                zip.write_all(&buffer[..count]).map_err(package_error)?;
+            }
+            if crate::digest::finish_hex(digest) != file.sha256 {
+                return Err(package_error("the upload file changed"));
+            }
+        } else if let Some(bytes) = &file.bytes {
+            zip.write_all(bytes).map_err(package_error)?;
+        }
+    }
+    zip.finish().map_err(package_error)?;
+    Ok(())
+}
+
+/// One public file check of an upload.
+#[derive(Debug, Clone, Serialize)]
+pub struct UploadCheck {
+    /// The path on the file host.
+    pub path: String,
+    /// True when the public file has the expected SHA-256.
+    pub matches: bool,
+}
+
+/// Compare each public file with its upload bytes.
+#[must_use]
+pub fn check_package(web: &Web, files: &[PackageFile]) -> Vec<UploadCheck> {
+    files
+        .iter()
+        .map(|file| UploadCheck {
+            path: file.path.clone(),
+            matches: file.address.as_deref().is_some_and(|address| {
+                check_address(web, address, &file.sha256).status == RowStatus::Checked
+            }),
+        })
+        .collect()
+}
+
+/// Keep the changed folder files for the check after a write.
+///
+/// # Errors
+///
+/// Gives a pipeline error when Studio cannot read the approved diff or its files.
+pub fn folder_package(
+    collection: &Collection,
+    hosts: &Hosts,
+    library: &Library,
+    feed: FeedId,
+) -> Result<Vec<PackageFile>, PipelineError> {
+    let row = collection.feed(feed)?;
+    let target = collection
+        .draft_feed_move(feed)?
+        .map(|movement| movement.connector_id)
+        .or(row.connector_id);
+    let Some(connector) = target else {
+        return Ok(Vec::new());
+    };
+    if collection.connector(connector)?.kind != "local" {
+        return Ok(Vec::new());
+    }
+    let diff = pipeline::diff(collection, hosts, library, feed)?;
+    let mut result = Vec::new();
+    for operation in diff.operations.iter().filter(|operation| {
+        operation.connector_id == connector
+            && matches!(
+                operation.kind,
+                pipeline::OperationKind::Upload | pipeline::OperationKind::Copy
+            )
+    }) {
+        let Some(id) = operation.library_file_id else {
+            continue;
+        };
+        let file = collection.library_file(LibraryFileId(id))?;
+        result.push(PackageFile {
+            path: operation.path.clone(),
+            source: Some(library.path(row.folder.as_deref().unwrap_or_default(), &file.path)),
+            bytes: None,
+            sha256: file.sha256.clone().unwrap_or_default(),
+            address: operation.url.clone(),
+        });
+    }
+    Ok(result)
+}
+
+/// Record the folder upload after a completed write.
+///
+/// # Errors
+///
+/// Gives a pipeline error when Studio cannot read or record the written feed.
+pub fn record_folder_package(
+    collection: &Collection,
+    hosts: &Hosts,
+    feed: FeedId,
+    mut files: Vec<PackageFile>,
+) -> Result<(), PipelineError> {
+    let row = collection.feed(feed)?;
+    let Some(connector) = row.connector_id else {
+        return Ok(());
+    };
+    if collection.connector(connector)?.kind != "local" {
+        return Ok(());
+    }
+    let path = row
+        .path
+        .ok_or_else(|| package_error("the feed has no file path"))?;
+    let bytes = collection
+        .written_xml(feed)?
+        .ok_or_else(|| package_error("the feed has no written file"))?;
+    files.push(PackageFile {
+        address: hosts.get(connector)?.public_url(&path),
+        path,
+        source: None,
+        sha256: sha256(&bytes),
+        bytes: Some(bytes),
+    });
+    collection.set_setting(
+        &format!("folder_upload_{}", feed.0),
+        &serde_json::to_value(files).map_err(package_error)?,
+    )?;
+    Ok(())
+}
+
+/// Give the files of the last folder upload.
+///
+/// # Errors
+///
+/// Gives a pipeline error when the saved upload record is not correct.
+pub fn saved_folder_package(
+    collection: &Collection,
+    feed: FeedId,
+) -> Result<Vec<PackageFile>, PipelineError> {
+    collection
+        .setting(&format!("folder_upload_{}", feed.0))?
+        .map(serde_json::from_value)
+        .transpose()
+        .map_err(package_error)
+        .map(Option::unwrap_or_default)
+}
+
+/// The result of a public upload check.
+#[derive(Debug, Clone, Serialize)]
+pub struct CheckResult {
+    /// The result for each changed file.
+    pub rows: Vec<UploadCheck>,
+    /// The number of matching files.
+    pub matched: usize,
+    /// The number of checked files.
+    pub count: usize,
+    /// True when the check recorded a manual write.
+    pub written: bool,
+}
+
+/// Check an upload and record a complete manual write.
+///
+/// # Errors
+///
+/// Gives an upload error when the session or verified write fails.
+pub fn check_upload(
+    collection: &mut Collection,
+    hosts: Hosts,
+    library: &Library,
+    web: &Web,
+    reader: &dyn FeedReader,
+    feed: FeedId,
+) -> Result<CheckResult, UploadError> {
+    let row = collection.feed(feed)?;
+    let connector = row.connector_id.ok_or(UploadError::NotManualHost)?;
+    let host = collection.connector(connector)?;
+    let local = host.kind == "local";
+    if !local {
+        let config: crate::connector::ManualHostConfig =
+            serde_json::from_str(&host.config).map_err(package_error)?;
+        if !config.keeps_names || config.base_url.as_deref().is_none_or(str::is_empty) {
+            return Err(UploadError::NotManualHost);
+        }
+    }
+    let files = if local {
+        saved_folder_package(collection, feed)?
+    } else {
+        package(collection, &hosts, library, web, feed, false)?
+    };
+    let checks = check_package(web, &files);
+    let matched = checks.iter().filter(|check| check.matches).count();
+    let complete = !checks.is_empty() && matched == checks.len();
+    if complete && !local {
+        let session_view = view(collection, &hosts, library, feed)?;
+        for upload in session_view.rows {
+            let address = upload.planned_address.ok_or(UploadError::AddressMissing)?;
+            paste(
+                collection,
+                &hosts,
+                library,
+                web,
+                feed,
+                upload.file_id,
+                &address,
+            )?;
+        }
+        let view = view(collection, &hosts, library, feed)?;
+        let address = row
+            .public_url
+            .as_deref()
+            .ok_or(UploadError::AddressMissing)?;
+        write_feed(
+            collection,
+            hosts,
+            library,
+            web,
+            reader,
+            feed,
+            address,
+            &view.diff_id,
+        )?;
+    }
+    Ok(CheckResult {
+        count: checks.len(),
+        rows: checks,
+        matched,
+        written: complete && !local,
+    })
+}

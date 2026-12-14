@@ -1523,3 +1523,514 @@ fn an_accepted_named_manual_file_needs_an_upload_after_its_library_hash_changes(
     assert_eq!(rows.len(), 1);
     assert_eq!(rows[0].file_id, file.0);
 }
+
+#[test]
+fn pasted_addresses_match_three_files_in_a_different_sequence() {
+    use studio_core::manual_upload;
+    let server = studio_core::testing::TestServer::start(vec![]);
+    let mut s = setup();
+    let host = add_manual_host(&mut s);
+    let feed = pipeline::new_feed(
+        &mut s.collection,
+        s.hosts.get(host).unwrap(),
+        host,
+        "album.xml",
+        "Album",
+        "Artist",
+        "music",
+    )
+    .unwrap();
+    s.collection.set_feed_folder(feed, "album").unwrap();
+    let mut ids = Vec::new();
+    for n in 0..3 {
+        let name = format!("song{n}.mp3");
+        let bytes = format!("music {n}").into_bytes();
+        let source = s.dir.path().join(&name);
+        fs::write(&source, &bytes).unwrap();
+        let imported = pipeline::import_into_library(
+            &s.collection,
+            &s.library,
+            &s.hosts,
+            feed,
+            &source,
+            &name,
+            "audio/mpeg",
+            None,
+        )
+        .unwrap();
+        ids.push(imported.library_file_id.0);
+        let item = Item {
+            title: Some(name.clone()),
+            enclosure: Some(Enclosure {
+                url: imported.planned.url,
+                length: Some(bytes.len().to_string()),
+                media_type: Some("audio/mpeg".into()),
+            }),
+            ..Item::default()
+        };
+        pipeline::edit_draft(&s.collection, feed, move |model| {
+            model.items.push(Entry::new(item));
+        })
+        .unwrap();
+        server.set(&format!("/{n}"), 200, bytes);
+    }
+    server.set("/unknown", 200, b"other bytes".to_vec());
+    let web = studio_core::web::Web::new();
+    let diff = pipeline::diff(&s.collection, &s.hosts, &s.library, feed).unwrap();
+    manual_upload::start(
+        &s.collection,
+        &s.hosts,
+        &s.library,
+        &web,
+        feed,
+        diff.id.as_str(),
+    )
+    .unwrap();
+    let results = manual_upload::paste_addresses(
+        &s.collection,
+        &s.hosts,
+        &s.library,
+        &web,
+        feed,
+        &format!(
+            "{}\n{} {}",
+            server.url("/2"),
+            server.url("/0"),
+            server.url("/unknown")
+        ),
+    )
+    .unwrap();
+    assert_eq!(
+        results.iter().map(|row| row.file_id).collect::<Vec<_>>(),
+        [Some(ids[2]), Some(ids[0]), None]
+    );
+    assert!(results[2].readable);
+    let result = manual_upload::paste(
+        &s.collection,
+        &s.hosts,
+        &s.library,
+        &web,
+        feed,
+        ids[1],
+        &server.url("/unknown"),
+    )
+    .unwrap();
+    assert_eq!(result.status, manual_upload::RowStatus::Different);
+    manual_upload::accept(&s.collection, &s.hosts, &s.library, &web, feed, ids[1]).unwrap();
+    assert!(
+        manual_upload::view(&s.collection, &s.hosts, &s.library, feed)
+            .unwrap()
+            .files_done
+    );
+}
+
+#[test]
+fn an_upload_package_uses_the_planned_paths_and_store() {
+    use studio_core::manual_upload;
+    let server = studio_core::testing::TestServer::start(vec![]);
+    let mut s = setup();
+    let feed = new_named_manual_album(&mut s, &server.url(""));
+    add_track(&mut s, feed, "album");
+    let web = studio_core::web::Web::new();
+    let diff = pipeline::diff(&s.collection, &s.hosts, &s.library, feed).unwrap();
+    manual_upload::start(
+        &s.collection,
+        &s.hosts,
+        &s.library,
+        &web,
+        feed,
+        diff.id.as_str(),
+    )
+    .unwrap();
+    let files =
+        manual_upload::package(&s.collection, &s.hosts, &s.library, &web, feed, true).unwrap();
+    let row = s.collection.feed(feed).unwrap();
+    let file = s.collection.library_files(feed).unwrap().remove(0);
+    let planned = studio_core::inventory::planned_path_on(
+        &s.collection,
+        &s.hosts,
+        &row,
+        &file,
+        row.connector_id.unwrap(),
+    )
+    .unwrap();
+    assert_eq!(files[0].path, planned.path);
+    let mut bytes = Vec::new();
+    manual_upload::write_zip(&files, &mut bytes).unwrap();
+    let mut zip = zip::ZipArchive::new(std::io::Cursor::new(bytes)).unwrap();
+    assert_eq!(zip.len(), files.len());
+    for file in files {
+        use std::io::Read as _;
+        let mut entry = zip.by_name(&file.path).unwrap();
+        assert_eq!(entry.compression(), zip::CompressionMethod::Stored);
+        let mut bytes = Vec::new();
+        entry.read_to_end(&mut bytes).unwrap();
+        assert_eq!(manual_upload::sha256(&bytes), file.sha256);
+    }
+}
+
+#[test]
+fn the_upload_check_names_the_only_file_that_does_not_match() {
+    use studio_core::manual_upload::{self, PackageFile};
+    let server = studio_core::testing::TestServer::start(vec![]);
+    let files: Vec<_> = (0..7)
+        .map(|n| {
+            let path = format!("/file{n}");
+            server.set(
+                &path,
+                200,
+                if n == 4 {
+                    b"different".to_vec()
+                } else {
+                    b"music".to_vec()
+                },
+            );
+            PackageFile {
+                path: path.clone(),
+                source: None,
+                bytes: None,
+                sha256: manual_upload::sha256(b"music"),
+                address: Some(server.url(&path)),
+            }
+        })
+        .collect();
+    let checks = manual_upload::check_package(&studio_core::web::Web::new(), &files);
+    assert_eq!(checks.iter().filter(|row| row.matches).count(), 6);
+    assert_eq!(
+        checks
+            .iter()
+            .filter(|row| !row.matches)
+            .map(|row| row.path.as_str())
+            .collect::<Vec<_>>(),
+        ["/file4"]
+    );
+}
+
+#[test]
+fn a_complete_named_upload_records_the_write_and_a_partial_upload_does_not() {
+    use studio_core::manual_upload;
+    let server = studio_core::testing::TestServer::start(vec![]);
+    let mut s = setup();
+    let feed = new_named_manual_album(&mut s, &server.url(""));
+    add_track(&mut s, feed, "album");
+    let web = studio_core::web::Web::new();
+    let diff = pipeline::diff(&s.collection, &s.hosts, &s.library, feed).unwrap();
+    manual_upload::start(
+        &s.collection,
+        &s.hosts,
+        &s.library,
+        &web,
+        feed,
+        diff.id.as_str(),
+    )
+    .unwrap();
+    let files =
+        manual_upload::package(&s.collection, &s.hosts, &s.library, &web, feed, true).unwrap();
+    for file in &files {
+        let bytes = file
+            .source
+            .as_ref()
+            .map(|source| fs::read(source).unwrap())
+            .or_else(|| file.bytes.clone())
+            .unwrap();
+        server.set(
+            file.address
+                .as_ref()
+                .unwrap()
+                .strip_prefix(&server.url(""))
+                .unwrap(),
+            200,
+            bytes,
+        );
+    }
+    let (collection, library) = (&mut s.collection, &s.library);
+    let mut hosts = Hosts::new();
+    let row = collection.feed(feed).unwrap();
+    let connector = collection.connector(row.connector_id.unwrap()).unwrap();
+    hosts.insert(
+        connector.id,
+        Box::new(ManualHost::from_config(&connector.config).unwrap()),
+    );
+    server.set(
+        files[0]
+            .address
+            .as_ref()
+            .unwrap()
+            .strip_prefix(&server.url(""))
+            .unwrap(),
+        200,
+        b"not uploaded".to_vec(),
+    );
+    let result = manual_upload::check_upload(
+        collection,
+        hosts,
+        library,
+        &web,
+        &ScriptedReader::empty(),
+        feed,
+    )
+    .unwrap();
+    assert!(!result.written);
+    assert!(collection.manual_upload_session(feed).unwrap().is_some());
+    let bytes = fs::read(files[0].source.as_ref().unwrap()).unwrap();
+    server.set(
+        files[0]
+            .address
+            .as_ref()
+            .unwrap()
+            .strip_prefix(&server.url(""))
+            .unwrap(),
+        200,
+        bytes,
+    );
+    let mut hosts = Hosts::new();
+    hosts.insert(
+        connector.id,
+        Box::new(ManualHost::from_config(&connector.config).unwrap()),
+    );
+    let result = manual_upload::check_upload(
+        collection,
+        hosts,
+        library,
+        &web,
+        &ScriptedReader::empty(),
+        feed,
+    )
+    .unwrap();
+    assert!(result.written);
+    assert_eq!(result.matched, result.count);
+    assert!(collection.manual_upload_session(feed).unwrap().is_none());
+    assert!(collection.written_xml(feed).unwrap().is_some());
+}
+
+#[test]
+fn a_folder_upload_check_keeps_only_the_files_of_its_last_write() {
+    use studio_core::manual_upload;
+    let mut s = setup();
+    let feed = new_album(&mut s, "album.xml");
+    add_track(&mut s, feed, "album");
+    let files = manual_upload::folder_package(&s.collection, &s.hosts, &s.library, feed).unwrap();
+    assert_eq!(files.len(), 1);
+    let track_path = files[0].path.clone();
+    write_new(&mut s, feed);
+    manual_upload::record_folder_package(&s.collection, &s.hosts, feed, files).unwrap();
+    let saved = manual_upload::saved_folder_package(&s.collection, feed).unwrap();
+    assert_eq!(saved.len(), 2);
+    assert_eq!(saved[0].path, track_path);
+    assert_eq!(saved[1].path, "album.xml");
+    start(&s, feed);
+    pipeline::edit_draft(&s.collection, feed, |model| {
+        model.title = Some("New title".into());
+    })
+    .unwrap();
+    let files = manual_upload::folder_package(&s.collection, &s.hosts, &s.library, feed).unwrap();
+    assert!(files.is_empty());
+    write_new(&mut s, feed);
+    manual_upload::record_folder_package(&s.collection, &s.hosts, feed, files).unwrap();
+    let saved = manual_upload::saved_folder_package(&s.collection, feed).unwrap();
+    assert_eq!(saved.len(), 1);
+    assert_eq!(
+        saved[0].sha256,
+        manual_upload::sha256(&s.collection.written_xml(feed).unwrap().unwrap())
+    );
+}
+
+#[test]
+fn an_artist_upload_package_needs_no_release_folder() {
+    use studio_core::manual_upload;
+    let mut s = setup();
+    let host = add_manual_host(&mut s);
+    let feed = pipeline::new_feed(
+        &mut s.collection,
+        s.hosts.get(host).unwrap(),
+        host,
+        "artist.xml",
+        "Artist",
+        "Artist",
+        "publisher",
+    )
+    .unwrap();
+    s.collection
+        .set_publisher_roles(feed, &[PublisherRole::Artist], true)
+        .unwrap();
+    assert!(s.collection.feed(feed).unwrap().folder.is_none());
+    let web = studio_core::web::Web::new();
+    let diff = pipeline::diff(&s.collection, &s.hosts, &s.library, feed).unwrap();
+    manual_upload::start(
+        &s.collection,
+        &s.hosts,
+        &s.library,
+        &web,
+        feed,
+        diff.id.as_str(),
+    )
+    .unwrap();
+    let files =
+        manual_upload::package(&s.collection, &s.hosts, &s.library, &web, feed, true).unwrap();
+    assert_eq!(files.len(), 1);
+    assert_eq!(files[0].path, "artist.xml");
+    assert!(files[0].source.is_none());
+    assert!(files[0].bytes.is_some());
+    let mut bytes = Vec::new();
+    manual_upload::write_zip(&files, &mut bytes).unwrap();
+    let zip = zip::ZipArchive::new(std::io::Cursor::new(bytes)).unwrap();
+    assert_eq!(zip.len(), 1);
+}
+
+#[test]
+fn identical_files_get_separate_pasted_addresses() {
+    use studio_core::manual_upload;
+    let server = studio_core::testing::TestServer::start(vec![]);
+    let mut s = setup();
+    let host = add_manual_host(&mut s);
+    let feed = pipeline::new_feed(
+        &mut s.collection,
+        s.hosts.get(host).unwrap(),
+        host,
+        "album.xml",
+        "Album",
+        "Artist",
+        "music",
+    )
+    .unwrap();
+    s.collection.set_feed_folder(feed, "album").unwrap();
+    let mut ids = Vec::new();
+    for name in ["first.mp3", "second.mp3"] {
+        let source = s.dir.path().join(name);
+        fs::write(&source, b"same music").unwrap();
+        let imported = pipeline::import_into_library(
+            &s.collection,
+            &s.library,
+            &s.hosts,
+            feed,
+            &source,
+            name,
+            "audio/mpeg",
+            None,
+        )
+        .unwrap();
+        ids.push(imported.library_file_id.0);
+        pipeline::edit_draft(&s.collection, feed, move |model| {
+            model.items.push(Entry::new(Item {
+                title: Some(name.into()),
+                enclosure: Some(Enclosure {
+                    url: imported.planned.url,
+                    length: Some("10".into()),
+                    media_type: Some("audio/mpeg".into()),
+                }),
+                ..Item::default()
+            }));
+        })
+        .unwrap();
+    }
+    assert_ne!(ids[0], ids[1]);
+    server.set("/first", 200, b"same music".to_vec());
+    server.set("/second", 200, b"same music".to_vec());
+    let web = studio_core::web::Web::new();
+    let diff = pipeline::diff(&s.collection, &s.hosts, &s.library, feed).unwrap();
+    manual_upload::start(
+        &s.collection,
+        &s.hosts,
+        &s.library,
+        &web,
+        feed,
+        diff.id.as_str(),
+    )
+    .unwrap();
+    let results = manual_upload::paste_addresses(
+        &s.collection,
+        &s.hosts,
+        &s.library,
+        &web,
+        feed,
+        &format!("{} {}", server.url("/first"), server.url("/second")),
+    )
+    .unwrap();
+    assert_eq!(
+        results.iter().map(|row| row.file_id).collect::<Vec<_>>(),
+        vec![Some(ids[0]), Some(ids[1])]
+    );
+    let view = manual_upload::view(&s.collection, &s.hosts, &s.library, feed).unwrap();
+    assert!(view.files_done);
+    assert_eq!(
+        view.rows[0].address.as_deref(),
+        Some(server.url("/first").as_str())
+    );
+    assert_eq!(
+        view.rows[1].address.as_deref(),
+        Some(server.url("/second").as_str())
+    );
+}
+
+#[test]
+fn a_folder_upload_check_includes_copied_files_after_a_move() {
+    use studio_core::manual_upload;
+    let server = studio_core::testing::TestServer::start(vec![]);
+    let mut s = setup();
+    let source = LocalFolder::new(
+        s.dir.path().join("private"),
+        Some("https://source.example".into()),
+    );
+    s.collection
+        .set_connector_config(s.private, &source.config())
+        .unwrap();
+    s.hosts.insert(s.private, Box::new(source));
+    let feed = new_album(&mut s, "album.xml");
+    add_track(&mut s, feed, "album");
+    write_new(&mut s, feed);
+    start(&s, feed);
+    let target = LocalFolder::new(s.dir.path().join("public"), Some(server.url("")));
+    s.collection
+        .set_connector_config(s.public, &target.config())
+        .unwrap();
+    s.hosts.insert(s.public, Box::new(target));
+    pipeline::set_feed_host(&s.collection, &s.hosts, Some(&s.library), feed, s.public).unwrap();
+    let file = s.collection.library_files(feed).unwrap().remove(0);
+    let copied_path = "copied/Song.mp3";
+    s.collection
+        .add_draft_operation(
+            feed,
+            studio_core::collection::DraftOperationKind::Copy,
+            Some(file.id),
+            s.public,
+            copied_path,
+        )
+        .unwrap();
+    let diff = pipeline::diff(&s.collection, &s.hosts, &s.library, feed).unwrap();
+    assert!(
+        diff.operations
+            .iter()
+            .any(|operation| operation.kind == pipeline::OperationKind::Copy)
+    );
+    let files = manual_upload::folder_package(&s.collection, &s.hosts, &s.library, feed).unwrap();
+    assert_eq!(files.len(), 1);
+    write_new(&mut s, feed);
+    manual_upload::record_folder_package(&s.collection, &s.hosts, feed, files).unwrap();
+    let saved = manual_upload::saved_folder_package(&s.collection, feed).unwrap();
+    assert_eq!(saved.len(), 2);
+    for file in &saved {
+        let bytes = fs::read(s.dir.path().join("public").join(&file.path)).unwrap();
+        server.set(
+            file.address
+                .as_ref()
+                .unwrap()
+                .strip_prefix(&server.url(""))
+                .unwrap(),
+            200,
+            bytes,
+        );
+    }
+    let checks = manual_upload::check_package(&studio_core::web::Web::new(), &saved);
+    assert!(checks.iter().all(|row| row.matches));
+    for file in &saved {
+        assert!(
+            server.requests(
+                file.address
+                    .as_ref()
+                    .unwrap()
+                    .strip_prefix(&server.url(""))
+                    .unwrap()
+            ) > 0
+        );
+    }
+}

@@ -1185,10 +1185,25 @@ async fn export_value(shared: Shared) -> Result<people::PeopleExport, ApiError> 
     .await
 }
 
-/// The paths that the save route wrote in this run of the app. **Show in
-/// Folder** accepts only these paths (ADR 0305 item 105).
-#[derive(Clone, Default)]
-pub(crate) struct SavedExports(std::sync::Arc<std::sync::Mutex<HashSet<std::path::PathBuf>>>);
+/// The paths that save routes and the download handler wrote in this run.
+/// **Show in Folder** accepts only these paths (ADR 0339 item 12).
+#[derive(Debug, Clone, Default)]
+pub struct SavedExports(std::sync::Arc<std::sync::Mutex<HashSet<std::path::PathBuf>>>);
+
+impl SavedExports {
+    /// Record a path after a completed desktop save.
+    ///
+    /// # Errors
+    ///
+    /// Gives an error when the path registry lock fails.
+    pub fn record(&self, path: std::path::PathBuf) -> Result<(), String> {
+        self.0
+            .lock()
+            .map_err(|error| error.to_string())?
+            .insert(path);
+        Ok(())
+    }
+}
 
 /// `POST /people/export/save`: open the save sheet of the desktop app, then
 /// write the People export to the selected path (ADR 0305 item 105). With no
@@ -1238,8 +1253,8 @@ pub(crate) struct ShowInFolder {
     path: std::path::PathBuf,
 }
 
-/// `POST /show-in-folder`: select a saved export in the file manager. A path
-/// that the save route did not write gives 404 (ADR 0305 item 105).
+/// `POST /show-in-folder`: select a saved file in the file manager.
+/// A path that Studio did not record gives 404 (ADR 0339 item 12).
 pub(crate) async fn show_in_folder(
     Extension(reveal): Extension<crate::FolderReveal>,
     Extension(saved): Extension<SavedExports>,

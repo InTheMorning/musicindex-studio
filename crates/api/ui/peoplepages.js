@@ -1,3 +1,4 @@
+import { SaveNotice } from './savenoticeview.js';
 // The screens of the People area (ADR 0203, task 065). The components show
 // the pages and call the API. The functions of `people.js` give each text
 // and each state, and the core applies each rule (ADR 0042, ADR 0065).
@@ -28,7 +29,7 @@ import {
   walletSheetReady, recipientTitle,
 } from './recipients.js';
 import {
-  peopleExportNotice, peopleSections, PEOPLE_EMPTY, PEOPLE_SERVER_NOTE, suggestionRow, personRow, linkItView, memberLinkPatch, displayName, makePersonBody, initials,
+  peopleSections, PEOPLE_EMPTY, PEOPLE_SERVER_NOTE, suggestionRow, personRow, linkItView, memberLinkPatch, displayName, makePersonBody, initials,
   filterPeople, filterPayees, payeesWithNoPerson, peopleOrder, openChanges, whereEntries, changeRow, memberChoices,
   toggledItem, dismissBody, addPersonBody, moreAddLabel, creditRemoveButton,
   closedNodeWarning, checkedIds, toggledRow, reviewLabel, addResultLine, keyValue, keyFromValue, walletGroups, addressOptions, isDefaultAddress, DEFAULT_HINT,
@@ -187,7 +188,7 @@ export function PeoplePage({ feeds, go, sort, reversed, onOrder }) {
   const exportPeople = async () => {
     setExportNotice(null);
     if (canSavePeople()) {
-      setExportNotice(peopleExportNotice(await api('/people/export/save', { method: 'POST' })));
+      setExportNotice(await api('/people/export/save', { method: 'POST' }));
     } else {
       await downloadPeople();
     }
@@ -298,9 +299,7 @@ export function PeoplePage({ feeds, go, sort, reversed, onOrder }) {
   };
   return html`<div><${Bar}><span class="bar-title">People</span><${DeleteUndoBar} /><//><section class="section">
     <${DeleteUndoLine} />
-    ${exportNotice && html`<div class="notice" role="status"><strong>${exportNotice.text}</strong>
-      <div class="actions"><button class="button" type="button" disabled=${busy}
-        onClick=${() => run(() => api('/show-in-folder', { method: 'POST', body: { path: exportNotice.path } }))}>${exportNotice.action}</button></div></div>`}
+    <${SaveNotice} saved=${exportNotice} />
     <${ErrorNotice} error=${error} />
     ${data === null && !error && html`<p class="empty" role="status">Loading the people…</p>`}
     ${sections.map((id) => html`<${Fragment} key=${id}>${sectionViews[id]()}<//>`)}

@@ -7,6 +7,16 @@ use axum::response::{IntoResponse, Response};
 /// Each UI file: its path under `/ui/`, its media type and its bytes.
 const FILES: &[(&str, &str, &[u8])] = &[
     (
+        "savenotice.js",
+        "text/javascript; charset=utf-8",
+        include_bytes!("../ui/savenotice.js"),
+    ),
+    (
+        "savenoticeview.js",
+        "text/javascript; charset=utf-8",
+        include_bytes!("../ui/savenoticeview.js"),
+    ),
+    (
         "hostpicker.js",
         "text/javascript; charset=utf-8",
         include_bytes!("../ui/hostpicker.js"),

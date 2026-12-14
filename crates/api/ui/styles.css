@@ -543,6 +543,23 @@ input[type="checkbox"]:disabled { opacity: .5; cursor: default; }
 .form { display: grid; gap: 18px; }
 .actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 
+.saved-download-notice {
+  position: fixed;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  left: 16px;
+  right: 16px;
+  width: fit-content;
+  max-width: calc(100% - 32px);
+  max-height: calc(var(--window-height) - 32px);
+  overflow: auto;
+  margin-inline: auto;
+  z-index: 100;
+  background: var(--level-2);
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+}
+.saved-download-notice:empty { display: none; }
+
 .notice {
   padding: 12px 14px;
   border-radius: 10px;

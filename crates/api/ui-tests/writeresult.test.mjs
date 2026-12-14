@@ -31,6 +31,7 @@ test('a local host without a public address gives the folder warning', () => {
   assert.deepEqual(writeResult({ title: 'Songs', public_url: null }, { kind: 'local', name: 'Music' }), {
     title: 'Written',
     line: 'Songs is written to Music.',
+    upload: true,
     warning: { title: 'Listeners cannot get it yet.', text: 'This folder has no public address.' },
   });
 });

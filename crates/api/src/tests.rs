@@ -13883,7 +13883,7 @@ async fn the_session_route_gives_the_local_mode_with_a_loopback_host_and_no_toke
     assert_eq!(status, StatusCode::OK);
     assert_eq!(
         value,
-        json!({ "mode": "local", "collections": false, "file_saver": false })
+        json!({ "mode": "local", "collections": false, "file_saver": false, "show_folder": false })
     );
     let (status, value, _) = send(&app, get_session("example.com:4100")).await;
     assert_eq!(status, StatusCode::FORBIDDEN);
@@ -25807,4 +25807,96 @@ async fn a_wrong_manual_file_address_has_its_own_error_code() {
         body["error"]["message"],
         "Upload the file to the planned address."
     );
+}
+
+#[tokio::test]
+async fn show_in_folder_accepts_only_paths_recorded_by_the_download_handler() {
+    let data = tempfile::tempdir().unwrap();
+    let downloads = tempfile::tempdir().unwrap();
+    let path = downloads.path().join("release.zip");
+    std::fs::write(&path, b"download").unwrap();
+    let saved_paths = crate::SavedExports::default();
+    let revealed: Starts = std::sync::Arc::default();
+    let recorded = revealed.clone();
+    let router = crate::local_router_with_desktop_files(
+        Workspace::open(data.path()).unwrap(),
+        Access::with_token(TOKEN, 4100),
+        crate::DroppedFiles::default(),
+        crate::WindowClose::default(),
+        None,
+        crate::DesktopFiles {
+            saved_paths: saved_paths.clone(),
+            folder_reveal: Some(std::sync::Arc::new(move |path| {
+                recorded.lock().unwrap().push(path);
+                Ok(())
+            })),
+            ..crate::DesktopFiles::default()
+        },
+    );
+    let app = App {
+        router,
+        data,
+        feeds: tempfile::tempdir().unwrap(),
+    };
+    let body = Some(json!({ "path": path }));
+    assert_eq!(
+        call(&app, "POST", "/api/v1/show-in-folder", body.clone())
+            .await
+            .0,
+        StatusCode::NOT_FOUND
+    );
+    saved_paths.record(path.clone()).unwrap();
+    assert_eq!(
+        call(&app, "POST", "/api/v1/show-in-folder", body).await.0,
+        StatusCode::OK
+    );
+    assert_eq!(*revealed.lock().unwrap(), [path]);
+    assert_eq!(
+        call(
+            &app,
+            "POST",
+            "/api/v1/show-in-folder",
+            Some(json!({ "path": downloads.path().join("other.zip") }))
+        )
+        .await
+        .0,
+        StatusCode::NOT_FOUND
+    );
+}
+
+#[tokio::test]
+async fn a_local_upload_session_does_not_authorize_a_feed_outside_its_root() {
+    let (app, revealed) = app_with_export_dialog(None);
+    set_library_root(&app);
+    let outside = app.data.path().join("outside.xml");
+    std::fs::write(&outside, FEED).unwrap();
+    let root = app.data.path().join("host");
+    std::fs::create_dir(&root).unwrap();
+    let mut collection =
+        studio_core::collection::Collection::open(&app.data.path().join("collection.sqlite"))
+            .unwrap();
+    let host = collection
+        .add_connector("local", "Folder", &json!({"root": root}).to_string(), None)
+        .unwrap();
+    for path in [outside.to_str().unwrap(), "../outside.xml"] {
+        let feed = collection.add_feed(None, Some((host, path))).unwrap();
+        let (status, session) = call(
+            &app,
+            "GET",
+            &format!("/api/v1/feeds/{}/upload-session", feed.0),
+            None,
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{session}");
+        assert_eq!(session["show_folder"], true);
+        let (status, _) = call(
+            &app,
+            "POST",
+            "/api/v1/show-in-folder",
+            Some(json!({"path": root.join(path)})),
+        )
+        .await;
+        assert_eq!(status, StatusCode::NOT_FOUND);
+    }
+    assert!(revealed.lock().unwrap().is_empty());
 }

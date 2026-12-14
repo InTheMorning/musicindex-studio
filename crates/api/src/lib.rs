@@ -76,12 +76,16 @@ pub type FolderPicker =
 /// A system save sheet supplied by the desktop app.
 pub type FileSaver = FolderPicker;
 
+pub use people::SavedExports;
+
 /// A file manager function supplied by the desktop app.
 pub type FolderReveal = Arc<dyn Fn(PathBuf) -> Result<(), String> + Send + Sync>;
 
 /// The system dialogs and file manager of the desktop app.
 #[derive(Clone, Default)]
 pub struct DesktopFiles {
+    /// The paths of completed desktop saves.
+    pub saved_paths: SavedExports,
     /// The system folder picker.
     pub folder_picker: Option<FolderPicker>,
     /// The save sheet. Its argument is the suggested file name.
@@ -96,7 +100,7 @@ impl std::fmt::Debug for DesktopFiles {
             .field("folder_picker", &self.folder_picker.is_some())
             .field("file_saver", &self.file_saver.is_some())
             .field("folder_reveal", &self.folder_reveal.is_some())
-            .finish()
+            .finish_non_exhaustive()
     }
 }
 
@@ -151,9 +155,13 @@ pub fn ui_router() -> Router {
 
 /// The routes of local mode that need no token: the session route
 /// (ADR 0204 item 42).
-fn local_session(collections: bool, file_saver: bool) -> axum::Json<serde_json::Value> {
+fn local_session(
+    collections: bool,
+    file_saver: bool,
+    show_folder: bool,
+) -> axum::Json<serde_json::Value> {
     axum::Json(
-        serde_json::json!({ "mode": "local", "collections": collections, "file_saver": file_saver }),
+        serde_json::json!({ "mode": "local", "collections": collections, "file_saver": file_saver, "show_folder": show_folder }),
     )
 }
 
@@ -221,6 +229,7 @@ pub fn local_router_with_desktop_files(
     };
     let has_collections = collections.is_some();
     let has_file_saver = files.file_saver.is_some();
+    let show_folder = files.folder_reveal.is_some();
     let work = workspace.work();
     let (workspace_routes, handle, shared) =
         workspace_router_with_shared(workspace, has_file_saver);
@@ -235,7 +244,9 @@ pub fn local_router_with_desktop_files(
     let local = ui_router()
         .route(
             "/auth/v1/session",
-            get(move || std::future::ready(local_session(has_collections, has_file_saver))),
+            get(move || {
+                std::future::ready(local_session(has_collections, has_file_saver, show_folder))
+            }),
         )
         .route(
             "/api/v1/dropped-files/{id}",
@@ -262,7 +273,7 @@ pub fn local_router_with_desktop_files(
     } else {
         routes
     };
-    let saved = people::SavedExports::default();
+    let saved = files.saved_paths;
     let routes = if let Some(saver) = files.file_saver {
         routes.route(
             "/api/v1/people/export/save",
@@ -275,16 +286,20 @@ pub fn local_router_with_desktop_files(
         routes
     };
     let routes = if let Some(reveal) = files.folder_reveal {
-        routes.route(
-            "/api/v1/show-in-folder",
-            post(people::show_in_folder)
-                .layer::<_, std::convert::Infallible>(axum::Extension(reveal))
-                .layer::<_, std::convert::Infallible>(axum::Extension(saved)),
-        )
+        routes
+            .route(
+                "/api/v1/show-in-folder",
+                post(people::show_in_folder)
+                    .layer::<_, std::convert::Infallible>(axum::Extension(reveal.clone()))
+                    .layer::<_, std::convert::Infallible>(axum::Extension(saved.clone())),
+            )
+            .layer(axum::Extension(reveal))
     } else {
         routes
     };
-    routes.layer(middleware::from_fn_with_state(access, access::check))
+    routes
+        .layer(axum::Extension(saved.clone()))
+        .layer(middleware::from_fn_with_state(access, access::check))
 }
 
 /// The routes of one workspace: `/api/v1` and `/app/v1`, with the workers
@@ -690,6 +705,18 @@ fn workspace_router_with_shared(
         .route(
             "/feeds/{id}/upload-session",
             get(routes::get_manual_upload_session).post(routes::start_manual_upload_session),
+        )
+        .route(
+            "/feeds/{id}/upload-session/addresses",
+            post(routes::match_manual_upload_addresses),
+        )
+        .route(
+            "/feeds/{id}/upload-session/check",
+            post(routes::check_upload),
+        )
+        .route(
+            "/feeds/{id}/upload-session/save-all",
+            post(routes::save_manual_upload_files),
         )
         .route(
             "/feeds/{id}/upload-session/save",

@@ -7,6 +7,7 @@ import { feedWord } from './people.js';
 export function writeResult(feed, connector, changedPage = null, writtenIds = []) {
   const result = {
     title: 'Written',
+    ...(connector.kind === 'local' ? { upload: true } : {}),
     line: `${feed.title} is written to ${connector.name}.`,
   };
   const showPage = changedPage && !writtenIds.includes(changedPage.id);

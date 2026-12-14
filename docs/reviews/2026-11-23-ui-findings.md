@@ -2154,3 +2154,13 @@ Effect on ADR 0339: item 22 gives each existing file host "One folder for each r
 Proposal, with no decision: a changed file goes into the folder of the file that it replaces. A new file of a release that has files on the host goes into the folder where most of those files are. The folder layout of the host applies only to a release with no file on the host. This needs a change of ADR 0339 items 22 to 26 and ADR 0287 items 20 and 22.
 
 Decided on 2026-12-13 in [ADR 0339](../adr/0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) items 22 to 25. Studio finds the layout of each file host from its files. A changed file goes into the folder of the file that it replaces. Part a of [task 325](../tasks/studio-v1-task-325-the-file-hosts-page-and-the-folder-layout.md) builds item 24 first. The new file of this finding stays in its subfolder until then.
+
+### Finding 185: after a window resize from narrow to wide, an open sheet stays open but is not modal
+
+Observed on 2026-12-13 by the agent, in the drive-ui walks of task 324. The walk opened Review and the sheet "Upload it yourself". It changed the window from 1280 px to 390 px and back to 1280 px.
+
+- **185**. At 390 px, `document.querySelectorAll('dialog:modal')` gave 2. After the change back to 1280 px, and also at 900 px, it gave 0, but `dialog[open]` gave 2. The two sheets then show in the page flow, at the top of the page. The page can move below them, and the other parts of the page can receive input. A change of the theme, a screenshot, `$edges()` and `$overflow()` did not change the modal condition.
+
+Not examined: which part of the shell moves or makes the dialog elements again at the change from the narrow layout to the wide layout. Who can see it: a desktop user who makes the window wider than 760 px while a sheet is open.
+
+Proposal, with no decision: find the cause in the shell. If the shell moves a dialog element, open the sheet again with `showModal()` after the move.

@@ -6199,12 +6199,35 @@ pub(crate) async fn start_manual_upload_session(
 /// (ADR 0293 items 14, 15 and 19).
 pub(crate) async fn get_manual_upload_session(
     State(shared): State<Shared>,
+    saved: Option<axum::Extension<crate::SavedExports>>,
+    reveal: Option<axum::Extension<crate::FolderReveal>>,
     Path(id): Path<i64>,
 ) -> ApiResult {
     blocking(shared, move |w| {
         let id = FeedId(id);
         let hosts = w.hosts()?;
         let library = w.library()?;
+        let feed = w.collection.feed(id)?;
+        if let Some(host_id) = feed.connector_id {
+            let host = w.collection.connector(host_id)?;
+            if host.kind == "local" {
+                let config: serde_json::Value = serde_json::from_str(&host.config).map_err(|error| ApiError::internal(error.to_string()))?;
+                let files = manual_upload::saved_folder_package(&w.collection, id)?;
+                let root = config.get("root").cloned();
+                let path = root.as_ref().and_then(|value| value.as_str()).map(|root| std::path::Path::new(root).join(feed.path.as_deref().unwrap_or_default()));
+                if let (Some(saved), Some(path), Some(root)) = (&saved, &path, root.as_ref().and_then(|value| value.as_str()))
+                    && path.is_file()
+                    && std::path::Path::new(root).canonicalize().ok().zip(path.canonicalize().ok())
+                        .is_some_and(|(root, path)| path.starts_with(root))
+                {
+                    saved.0.record(path.clone()).map_err(ApiError::internal)?;
+                }
+                return Ok(Json(json!({ "keeps_names": true, "local": true, "save_folder": root, "show_folder": reveal.is_some(), "folder_path": path,
+                    "public_address": config.get("base_url"), "connector_id": host_id,
+                    "rows": files.iter().map(|file| json!({ "path": file.path })).collect::<Vec<_>>(),
+                    "feed": { "path": feed.path } })));
+            }
+        }
         let view =
             manual_upload::view(&w.collection, &hosts, &library, id).map_err(upload_error)?;
         let now = std::time::Instant::now();
@@ -6219,6 +6242,7 @@ pub(crate) async fn get_manual_upload_session(
                     "media_type": row.media_type,
                     "address": row.address,
                     "planned_address": row.planned_address,
+                    "applied_address": row.applied_address,
                     "status": row.status,
                     "needed": row.needed,
                     "ticket": w.tickets.issue_file(row.file_id, now)?,
@@ -6244,9 +6268,17 @@ pub(crate) async fn get_manual_upload_session(
         } else {
             None
         };
+        let (_, host) = manual_upload::manual_host(&w.collection, id).map_err(upload_error)?;
+        let config: connector::ManualHostConfig = serde_json::from_str(&host.config).map_err(|error| ApiError::internal(error.to_string()))?;
+        let zip_ticket = w.tickets.issue_upload(id.0, now)?;
         Ok(Json(json!({
             "feed_id": id.0,
+            "keeps_names": config.keeps_names,
+            "public_address": config.base_url,
+            "connector_id": feed.connector_id,
+            "zip_ticket": zip_ticket,
             "save_folder": save_folder,
+            "show_folder": reveal.is_some(),
             "rows": rows,
             "feed": {
                 "path": feed.path,
@@ -6270,6 +6302,7 @@ pub(crate) struct SaveManualFile {
 /// Save one upload file in the configured desktop folder (ADR 0339 item 9).
 pub(crate) async fn save_manual_upload_file(
     State(shared): State<Shared>,
+    saved: Option<axum::Extension<crate::SavedExports>>,
     Path(id): Path<i64>,
     Json(body): Json<SaveManualFile>,
 ) -> ApiResult {
@@ -6291,7 +6324,12 @@ pub(crate) async fn save_manual_upload_file(
             body.diff_id.as_deref(),
         )
         .map_err(upload_error)?;
-        Ok(Json(json!({ "path": path })))
+        if let Some(saved) = &saved {
+            saved.0.record(path.clone()).map_err(ApiError::internal)?;
+        }
+        Ok(Json(
+            json!({ "path": path, "name": path.file_name().map(|name| name.to_string_lossy()) }),
+        ))
     })
     .await
 }
@@ -6305,6 +6343,82 @@ pub(crate) struct ManualAddressRequest {
 pub(crate) struct ManualFeedAddressRequest {
     address: String,
     diff_id: String,
+}
+
+/// Read each address from the shared address box.
+pub(crate) async fn match_manual_upload_addresses(
+    State(shared): State<Shared>,
+    Path(id): Path<i64>,
+    Json(body): Json<ManualAddressRequest>,
+) -> ApiResult {
+    blocking(shared, move |w| {
+        let result = manual_upload::paste_addresses(
+            &w.collection,
+            &w.hosts()?,
+            &w.library()?,
+            &w.web,
+            FeedId(id),
+            &body.address,
+        )
+        .map_err(upload_error)?;
+        Ok(Json(json!({ "addresses": result })))
+    })
+    .await
+}
+
+/// Save all new library files into the desktop upload folder.
+pub(crate) async fn save_manual_upload_files(
+    State(shared): State<Shared>,
+    saved: Option<axum::Extension<crate::SavedExports>>,
+    Path(id): Path<i64>,
+) -> ApiResult {
+    blocking(shared, move |w| {
+        if w.rules.is_some() {
+            return Err(not_on_server(
+                "a server cannot save to a desktop upload folder",
+            ));
+        }
+        let hosts = w.hosts()?;
+        let library = w.library()?;
+        let view = manual_upload::view(&w.collection, &hosts, &library, FeedId(id))
+            .map_err(upload_error)?;
+        let mut paths = Vec::new();
+        for row in view
+            .rows
+            .iter()
+            .filter(|row| row.needed || row.applied_address.is_some())
+        {
+            let path = manual_upload::save_file(
+                &w.collection,
+                &hosts,
+                &library,
+                &w.web,
+                FeedId(id),
+                Some(studio_core::collection::LibraryFileId(row.file_id)),
+                None,
+            )
+            .map_err(upload_error)?;
+            if let Some(saved) = &saved {
+                saved.0.record(path.clone()).map_err(ApiError::internal)?;
+            }
+            paths.push(path);
+        }
+        Ok(Json(json!({ "paths": paths })))
+    })
+    .await
+}
+
+/// Check the public files of a folder or a manual file host.
+pub(crate) async fn check_upload(State(shared): State<Shared>, Path(id): Path<i64>) -> ApiResult {
+    blocking(shared, move |w| {
+        let _work = w.work().write();
+        let hosts = w.hosts()?;
+        let library = w.library()?;
+        let result = manual_upload::check_upload(&mut w.collection, hosts, &library, &w.web, w.link_reader.0.as_ref(), FeedId(id)).map_err(upload_error)?;
+        if result.written { w.announcer.wake(); }
+        Ok(Json(json!({ "rows": result.rows, "matched": result.matched, "count": result.count, "written": result.written,
+            "feed": w.collection.feed(FeedId(id))? })))
+    }).await
 }
 
 /// Check one pasted file address (ADR 0293 items 16 to 18).
@@ -6431,6 +6545,10 @@ pub(crate) async fn keep_known_guid(
 /// This route needs the library. It gives 409 `no_library` when Studio has
 /// no library folder yet. An event in `signed_events` that is not a
 /// Nostr event gives 422 `invalid_event`.
+#[expect(
+    clippy::too_many_lines,
+    reason = "the write also records the folder upload for its check"
+)]
 pub(crate) async fn write_feed(
     State(shared): State<Shared>,
     Path(id): Path<i64>,
@@ -6503,6 +6621,8 @@ pub(crate) async fn write_feed(
         // write reads the public address through `w.web`, so that the
         // network policy applies (ADR 0057, ADR 0067 item 7).
         let public = w.collection.feed(id)?.connector_id.is_none();
+        let deleting = w.collection.has_draft_feed_delete(id)?;
+        let folder_upload = manual_upload::folder_package(&w.collection, &hosts, &library, id)?;
         let streams = w.stream_checker();
         pipeline::write_draft_signed_checked_confirmed_at(
             &mut w.collection,
@@ -6519,6 +6639,9 @@ pub(crate) async fn write_feed(
             body.confirm_guid_change.as_deref(),
             &index_at_address,
         )?;
+        if !deleting {
+            manual_upload::record_folder_package(&w.collection, &hosts, id, folder_upload)?;
+        }
         if let Some((feed, _)) = written {
             w.record_remote_files(id, &feed);
         }

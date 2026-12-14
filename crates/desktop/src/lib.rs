@@ -12,7 +12,7 @@ use std::pin::Pin;
 use studio_api::{Access, Workspace, local_router_with_desktop_files};
 pub use studio_api::{
     CollectionsPlace, DesktopFiles, DroppedFiles, FileSaver, FolderPicker, FolderReveal, OnClose,
-    OnOpen, WindowClose, Work, set_build_info,
+    OnOpen, SavedExports, WindowClose, Work, set_build_info,
 };
 use tokio::net::TcpListener;
 
@@ -89,6 +89,8 @@ pub fn harden_process() {
 /// The settings that the start of the shell needs.
 #[derive(Clone)]
 pub struct StartOptions {
+    /// The paths of completed desktop saves.
+    pub saved_paths: SavedExports,
     /// The folder of the vault and the collection.
     pub data_dir: PathBuf,
     /// A different musicindex API address.
@@ -123,7 +125,7 @@ impl std::fmt::Debug for StartOptions {
             .field("folder_picker", &self.folder_picker.is_some())
             .field("file_saver", &self.file_saver.is_some())
             .field("folder_reveal", &self.folder_reveal.is_some())
-            .finish()
+            .finish_non_exhaustive()
     }
 }
 
@@ -141,6 +143,7 @@ impl StartOptions {
             folder_picker: None,
             file_saver: None,
             folder_reveal: None,
+            saved_paths: SavedExports::default(),
         }
     }
 }
@@ -343,6 +346,7 @@ where
         window_close.clone(),
         options.collections.clone(),
         DesktopFiles {
+            saved_paths: options.saved_paths.clone(),
             folder_picker: options.folder_picker.clone(),
             file_saver: options.file_saver.clone(),
             folder_reveal: options.folder_reveal.clone(),

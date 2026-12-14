@@ -8803,6 +8803,121 @@ async fn a_second_upload_of_the_same_wav_file_after_a_write_gives_on_host_true()
     assert!(incoming_is_empty(&app));
 }
 
+#[tokio::test]
+async fn a_replacement_upload_keeps_the_old_address_and_uses_its_folder() {
+    let app = app();
+    let id = set_up(&app).await;
+    let bytes = std::fs::read(media_path("tagged.mp3")).unwrap();
+    let old_address = "https://music.example/Other/Original.mp3";
+    std::fs::create_dir_all(app.feeds.path().join("Other")).unwrap();
+    std::fs::write(app.feeds.path().join("Other/Original.mp3"), &bytes).unwrap();
+    let collection =
+        studio_core::collection::Collection::open(&app.data.path().join("collection.sqlite"))
+            .unwrap();
+    let host = collection
+        .feed(studio_core::collection::FeedId(id))
+        .unwrap()
+        .connector_id
+        .unwrap();
+    let (status, scanned) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/hosts/{}/scan", host.0),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{scanned}");
+    let (status, started) = call(&app, "POST", &format!("/api/v1/feeds/{id}/uploads"),
+        Some(json!({ "name": "Remastered.mp3", "size": bytes.len(), "replace": true, "replaces": old_address }))).await;
+    assert_eq!(status, StatusCode::CREATED, "{started}");
+    let upload = started["upload"].as_str().unwrap();
+    let (_, open) = call(&app, "GET", &format!("/api/v1/feeds/{id}/uploads"), None).await;
+    assert_eq!(open[0]["replaces"], old_address);
+    let collection =
+        studio_core::collection::Collection::open(&app.data.path().join("collection.sqlite"))
+            .unwrap();
+    assert_eq!(
+        collection.upload(upload).unwrap().replaces.as_deref(),
+        Some(old_address)
+    );
+    let (status, part) = put_part(&app, upload, 0, bytes).await;
+    assert_eq!(status, StatusCode::OK, "{part}");
+    let (status, imported) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/uploads/{upload}/finish"),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{imported}");
+    assert_eq!(imported["path"], "Other/Remastered.mp3");
+    let file = collection
+        .library_file(studio_core::collection::LibraryFileId(
+            imported["library_file_id"].as_i64().unwrap(),
+        ))
+        .unwrap();
+    let paths = collection.library_file_paths(file.feed_id).unwrap();
+    let kept = paths
+        .iter()
+        .find(|row| row.library_file_id == file.id)
+        .unwrap();
+    assert_eq!(kept.path, "Other/Remastered.mp3");
+    assert_eq!(kept.connector_id, host);
+    assert_eq!(file.source_url, None);
+}
+
+#[tokio::test]
+async fn a_cover_upload_keeps_the_replacement_folder_without_the_audio_flag() {
+    let app = app();
+    let id = set_up(&app).await;
+    let bytes = std::fs::read(media_path("image.png")).unwrap();
+    std::fs::create_dir_all(app.feeds.path().join("Pictures")).unwrap();
+    std::fs::write(app.feeds.path().join("Pictures/Old.png"), &bytes).unwrap();
+    let collection =
+        studio_core::collection::Collection::open(&app.data.path().join("collection.sqlite"))
+            .unwrap();
+    let host = collection
+        .feed(studio_core::collection::FeedId(id))
+        .unwrap()
+        .connector_id
+        .unwrap();
+    let (status, scanned) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/hosts/{}/scan", host.0),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{scanned}");
+    let (status, started) = call(&app, "POST", &format!("/api/v1/feeds/{id}/uploads"),
+        Some(json!({ "name": "New.png", "size": bytes.len(), "replace": false, "replaces": "https://music.example/Pictures/Old.png" }))).await;
+    assert_eq!(status, StatusCode::CREATED, "{started}");
+    let upload = started["upload"].as_str().unwrap();
+    let (status, part) = put_part(&app, upload, 0, bytes).await;
+    assert_eq!(status, StatusCode::OK, "{part}");
+    let (status, imported) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/uploads/{upload}/finish"),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{imported}");
+    assert_eq!(imported["path"], "Pictures/New.png");
+    let file = collection
+        .library_file(studio_core::collection::LibraryFileId(
+            imported["library_file_id"].as_i64().unwrap(),
+        ))
+        .unwrap();
+    let paths = collection.library_file_paths(file.feed_id).unwrap();
+    let kept = paths
+        .iter()
+        .find(|row| row.library_file_id == file.id)
+        .unwrap();
+    assert_eq!(kept.path, "Pictures/New.png");
+    assert_eq!(kept.connector_id, host);
+}
+
 /// A replacement of the audio of a written track: the new MP3 file has
 /// the name of the file from before with different bytes, so it gets the
 /// hash name in the library and no 409. After the draft refers to the new
@@ -10209,6 +10324,10 @@ async fn a_download_stops_and_its_record_goes_out() {
     assert_eq!(collection.downloads().unwrap(), Vec::new());
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "the test checks the download, the selected copy address and the write"
+)]
 #[tokio::test]
 async fn a_copy_of_a_remote_file_waits_for_its_download_and_the_write_refuses_it() {
     let server = studio_core::testing::TestServer::start(Vec::new());
@@ -10251,6 +10370,31 @@ async fn a_copy_of_a_remote_file_waits_for_its_download_and_the_write_refuses_it
 
     let backup_dir = tempfile::tempdir().unwrap();
     let backup_id = add_host(&app, "Backup", backup_dir.path(), "https://backup.example").await;
+    std::fs::create_dir_all(backup_dir.path().join("Existing")).unwrap();
+    std::fs::write(backup_dir.path().join("Existing/Art.jpg"), b"art").unwrap();
+    let collection =
+        studio_core::collection::Collection::open(&app.data.path().join("collection.sqlite"))
+            .unwrap();
+    collection
+        .add_library_file(
+            studio_core::collection::FeedId(id),
+            "Art.jpg",
+            3,
+            None,
+            "image/jpeg",
+            false,
+            Some("https://backup.example/Existing/Art.jpg"),
+            None,
+        )
+        .unwrap();
+    let (status, scanned) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/hosts/{backup_id}/scan"),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{scanned}");
     call(&app, "GET", &format!("/api/v1/feeds/{id}/draft"), None).await;
     let (status, diff) = call(
         &app,
@@ -10262,6 +10406,7 @@ async fn a_copy_of_a_remote_file_waits_for_its_download_and_the_write_refuses_it
     assert_eq!(status, StatusCode::OK, "{diff}");
     let copy = &diff["operations"][0];
     assert_eq!(copy["kind"], "copy");
+    assert_eq!(copy["path"], "album/a.mp3");
     // The route queued the download, and the first download fails. The
     // write refuses the draft, and no file changes on the host.
     let (_, diff) = call(&app, "GET", &format!("/api/v1/feeds/{id}/diff"), None).await;
@@ -10288,6 +10433,26 @@ async fn a_copy_of_a_remote_file_waits_for_its_download_and_the_write_refuses_it
     .await;
     assert_eq!(status, StatusCode::OK, "{started}");
     wait_for_downloads(&app, id).await;
+    let (status, referenced) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/feeds/{id}/operations"),
+        Some(json!({ "op": "reference", "file": file_id, "connector_id": backup_id, "from_url": server.url("/a.mp3") })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{referenced}");
+    let (_, draft) = call(&app, "GET", &format!("/api/v1/feeds/{id}/draft"), None).await;
+    assert_eq!(
+        draft["model"]["items"][0]["enclosure"]["url"],
+        "https://backup.example/album/a.mp3"
+    );
+    assert_eq!(
+        collection
+            .draft_operations(studio_core::collection::FeedId(id))
+            .unwrap()[0]
+            .path,
+        "album/a.mp3"
+    );
 
     let (_, diff) = call(&app, "GET", &format!("/api/v1/feeds/{id}/diff"), None).await;
     assert_eq!(diff["operations"][0]["waiting"], false, "{diff}");
@@ -25445,4 +25610,101 @@ async fn people_export_save_cancel_writes_nothing() {
     assert_eq!(answer, json!({"path": null}));
     assert_eq!(files(), before);
     assert!(revealed.lock().unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn a_media_move_keeps_the_pending_replacement_destination_after_the_host_changes() {
+    let app = app();
+    let id = set_up(&app).await;
+    let bytes = std::fs::read(media_path("tagged.mp3")).unwrap();
+    std::fs::create_dir_all(app.feeds.path().join("Old")).unwrap();
+    std::fs::write(app.feeds.path().join("Old/Old.mp3"), &bytes).unwrap();
+    let collection =
+        studio_core::collection::Collection::open(&app.data.path().join("collection.sqlite"))
+            .unwrap();
+    let home = collection
+        .feed(studio_core::collection::FeedId(id))
+        .unwrap()
+        .connector_id
+        .unwrap();
+    let (status, scanned) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/hosts/{}/scan", home.0),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{scanned}");
+    let (status, started) = call(&app, "POST", &format!("/api/v1/feeds/{id}/uploads"),
+        Some(json!({ "name": "New.mp3", "size": bytes.len(), "replace": true, "replaces": "pending:Old/Old.mp3" }))).await;
+    assert_eq!(status, StatusCode::CREATED, "{started}");
+    let upload = started["upload"].as_str().unwrap();
+    let (status, part) = put_part(&app, upload, 0, bytes).await;
+    assert_eq!(status, StatusCode::OK, "{part}");
+    let (status, imported) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/uploads/{upload}/finish"),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{imported}");
+    assert_eq!(imported["path"], "Old/New.mp3");
+    let draft_path = format!("/api/v1/feeds/{id}/draft");
+    let (_, draft) = call(&app, "GET", &draft_path, None).await;
+    let mut model = draft["model"].clone();
+    model["items"][0]["enclosure"] = json!({ "url": imported["url"], "length": imported["size"].to_string(), "media_type": "audio/mpeg" });
+    let (status, saved) = call(
+        &app,
+        "PUT",
+        &draft_path,
+        Some(json!({ "revision": draft["revision"], "model": model })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{saved}");
+    let target_dir = tempfile::tempdir_in("../../target").unwrap();
+    std::fs::create_dir_all(target_dir.path().join("Old")).unwrap();
+    std::fs::write(target_dir.path().join("Old/Old.mp3"), b"unrelated").unwrap();
+    let target = add_host(&app, "Target", target_dir.path(), "https://target.example").await;
+    let (status, scanned) = call(&app, "POST", &format!("/api/v1/hosts/{target}/scan"), None).await;
+    assert_eq!(status, StatusCode::OK, "{scanned}");
+    let (status, moved) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/feeds/{id}/move"),
+        Some(json!({ "connector_id": target, "delete_later": false, "what": "files" })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{moved}");
+    let row = collection
+        .feed(studio_core::collection::FeedId(id))
+        .unwrap();
+    assert_eq!(
+        row.files_connector_id,
+        Some(studio_core::collection::ConnectorId(target))
+    );
+    let (_, draft) = call(&app, "GET", &draft_path, None).await;
+    assert_eq!(
+        draft["model"]["items"][0]["enclosure"]["url"],
+        "https://target.example/album/New.mp3"
+    );
+    let (_, diff) = call(&app, "GET", &format!("/api/v1/feeds/{id}/diff"), None).await;
+    assert!(
+        diff["operations"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|operation| {
+                operation["path"] == "album/New.mp3" && operation["connector_id"] == target
+            }),
+        "{diff}"
+    );
+    let (_, files) = call(&app, "GET", &format!("/api/v1/feeds/{id}/files"), None).await;
+    let file = files["files"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|file| file["id"] == imported["library_file_id"])
+        .unwrap();
+    assert_eq!(file["url"], "https://target.example/album/New.mp3");
 }

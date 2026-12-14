@@ -407,11 +407,11 @@ pub(crate) fn hash_name(path: &str, sha256: &str) -> String {
 /// The path, the host and the address where Studio plans to put a
 /// library file (ADR 0036 item 9, ADR 0035 items 13 and 16).
 ///
-/// The clean path is the folder of the release, then the path of the
-/// file in the release folder (ADR 0035 item 13). The function gives the
-/// clean path when the host has no file there, or a file with the same
-/// SHA-256 as `file`. When the host has a different file at the clean
-/// path, the function gives the hash name next to it instead.
+/// Existing files keep their folders (ADR 0339 item 24). A replacement
+/// uses the folder of the replaced file. A new file uses the folder
+/// that holds most files of the release. A release with no host file
+/// uses [`release_path`]. A different file at the planned path gives a
+/// hash name (ADR 0287 item 32).
 ///
 /// A host with no public address gives the placeholder address of the path
 /// as the planned address (ADR 0122 item 12).
@@ -454,9 +454,187 @@ pub fn planned_path_on(
     file: &LibraryFile,
     connector_id: ConnectorId,
 ) -> Result<PlannedPath, InventoryError> {
-    let feed_path = feed.path.as_deref().unwrap_or("");
-    let clean_path = release_path(feed_path, &file.path);
+    let mut placement = ReleasePlanner::new(collection, hosts, feed)?;
+    placement.plan_on(file, connector_id)
+}
 
+/// The folder facts and planned paths of one release.
+pub struct ReleasePlanner<'a> {
+    collection: &'a Collection,
+    hosts: &'a Hosts,
+    feed: &'a FeedRow,
+    addresses: HashSet<String>,
+    files: Vec<LibraryFile>,
+    placements: HashMap<ConnectorId, ReleasePlacement>,
+    plans: HashMap<(ConnectorId, crate::collection::LibraryFileId), PlannedPath>,
+    pending_paths: HashMap<(ConnectorId, crate::collection::LibraryFileId), String>,
+    kept_paths: HashMap<(ConnectorId, crate::collection::LibraryFileId), String>,
+}
+
+#[derive(Debug)]
+struct ReleasePlacement {
+    paths: HashMap<String, crate::collection::HostFile>,
+    addresses: HashMap<String, String>,
+    majority_folder: Option<String>,
+    source_paths: HashMap<crate::collection::LibraryFileId, String>,
+}
+
+impl fmt::Debug for ReleasePlanner<'_> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("ReleasePlanner")
+            .field("feed", &self.feed.id)
+            .field("placements", &self.placements)
+            .field("plans", &self.plans)
+            .finish_non_exhaustive()
+    }
+}
+
+impl<'a> ReleasePlanner<'a> {
+    /// Read the library records and file addresses from the XML before the edits.
+    ///
+    /// # Errors
+    ///
+    /// Gives an [`InventoryError`] for a collection error or invalid XML.
+    pub fn new(
+        collection: &'a Collection,
+        hosts: &'a Hosts,
+        feed: &'a FeedRow,
+    ) -> Result<Self, InventoryError> {
+        let files = collection.library_files(feed.id)?;
+        let addresses = if files.iter().any(|file| file.sha256.is_some()) {
+            release_addresses(collection, feed)?
+        } else {
+            HashSet::new()
+        };
+        Ok(Self {
+            collection,
+            hosts,
+            feed,
+            addresses,
+            files,
+            placements: HashMap::new(),
+            plans: HashMap::new(),
+            kept_paths: collection
+                .library_file_paths(feed.id)?
+                .into_iter()
+                .map(|row| ((row.connector_id, row.library_file_id), row.path))
+                .collect(),
+            pending_paths: collection
+                .draft_operations(feed.id)?
+                .into_iter()
+                .filter(|operation| {
+                    matches!(
+                        operation.kind,
+                        crate::collection::DraftOperationKind::Copy
+                            | crate::collection::DraftOperationKind::Confirm
+                    )
+                })
+                .filter_map(|operation| {
+                    operation
+                        .library_file_id
+                        .map(|id| ((operation.connector_id, id), operation.path))
+                })
+                .collect(),
+        })
+    }
+
+    /// Plan one file on the default file host of its release.
+    ///
+    /// # Errors
+    ///
+    /// Gives an [`InventoryError`] when the host or collection fails.
+    pub fn plan(&mut self, file: &LibraryFile) -> Result<PlannedPath, InventoryError> {
+        let connector_id = host_of(self.feed).ok_or_else(|| {
+            InventoryError::new(InventoryErrorKind::NoHost, "the release has no file host")
+        })?;
+        self.plan_on(file, connector_id)
+    }
+
+    /// Plan one file with the folder facts of its target host.
+    ///
+    /// # Errors
+    ///
+    /// Gives an [`InventoryError`] when the host or collection fails.
+    pub fn plan_on(
+        &mut self,
+        file: &LibraryFile,
+        connector_id: ConnectorId,
+    ) -> Result<PlannedPath, InventoryError> {
+        self.plan_with_replacement(file, connector_id, None)
+    }
+
+    /// Plan an imported file with the address that it replaces.
+    ///
+    /// # Errors
+    ///
+    /// Gives an [`InventoryError`] when the host or collection fails.
+    pub(crate) fn plan_import(
+        &mut self,
+        file: &LibraryFile,
+        replaces: Option<&str>,
+    ) -> Result<PlannedPath, InventoryError> {
+        let connector_id = host_of(self.feed).ok_or_else(|| {
+            InventoryError::new(InventoryErrorKind::NoHost, "the release has no file host")
+        })?;
+        self.plan_with_replacement(file, connector_id, replaces)
+    }
+
+    fn plan_with_replacement(
+        &mut self,
+        file: &LibraryFile,
+        connector_id: ConnectorId,
+        replaces: Option<&str>,
+    ) -> Result<PlannedPath, InventoryError> {
+        if let Some(plan) = self.plans.get(&(connector_id, file.id)) {
+            return Ok(plan.clone());
+        }
+        if let Some(path) = self.pending_paths.get(&(connector_id, file.id)) {
+            let planned = plan_file(
+                self.collection,
+                self.hosts,
+                file,
+                connector_id,
+                path.clone(),
+                None,
+            )?;
+            self.plans.insert((connector_id, file.id), planned.clone());
+            return Ok(planned);
+        }
+        let kept_path = self.kept_paths.get(&(connector_id, file.id));
+        let clean_path = if file.sha256.is_none() {
+            kept_path.cloned().unwrap_or_else(|| {
+                release_path(self.feed.path.as_deref().unwrap_or(""), &file.path)
+            })
+        } else {
+            if !self.placements.contains_key(&connector_id) {
+                let placement = ReleasePlacement::new(self, connector_id)?;
+                self.placements.insert(connector_id, placement);
+            }
+            kept_path.cloned().unwrap_or_else(|| {
+                self.placements[&connector_id].file_path(self.feed, file, replaces)
+            })
+        };
+        let planned = plan_file(
+            self.collection,
+            self.hosts,
+            file,
+            connector_id,
+            clean_path,
+            self.placements.get(&connector_id),
+        )?;
+        self.plans.insert((connector_id, file.id), planned.clone());
+        Ok(planned)
+    }
+}
+
+fn plan_file(
+    collection: &Collection,
+    hosts: &Hosts,
+    file: &LibraryFile,
+    connector_id: ConnectorId,
+    clean_path: String,
+    placement: Option<&ReleasePlacement>,
+) -> Result<PlannedPath, InventoryError> {
     // A remote file has no SHA-256. Studio reads no host file for it, and
     // it plans the clean path (ADR 0204 item 1).
     let Some(sha256) = file.sha256.as_deref() else {
@@ -479,7 +657,7 @@ pub fn planned_path_on(
     )?;
     let (path, on_host) = if clean_matches {
         (clean_path, true)
-    } else if collection.host_file(connector_id, &clean_path)?.is_some() {
+    } else if placement.is_some_and(|facts| facts.paths.contains_key(&clean_path)) {
         // A different file is at the clean path. Studio names this file
         // from its own hash instead (ADR 0035 item 16).
         let hash_path = hash_name(&clean_path, sha256);
@@ -503,6 +681,153 @@ pub fn planned_path_on(
         url: Some(url),
         on_host,
     })
+}
+
+impl ReleasePlacement {
+    fn new(
+        planner: &ReleasePlanner<'_>,
+        connector_id: ConnectorId,
+    ) -> Result<Self, InventoryError> {
+        let connector = planner.hosts.get(connector_id)?;
+        let collection = planner.collection;
+        let files = &planner.files;
+        let owns_placeholders = host_of(&collection.feed(planner.feed.id)?) == Some(connector_id);
+        let mut associations = HashMap::<_, Vec<_>>::new();
+        for ((host, id), path) in planner.kept_paths.iter().chain(&planner.pending_paths) {
+            associations.entry(*id).or_default().push((*host, path));
+        }
+        let permits_placeholder = |id, address: &str| {
+            owns_placeholders
+                && associations.get(&id).is_none_or(|paths| {
+                    paths.iter().any(|(host, path)| {
+                        *host == connector_id
+                            && address.strip_prefix(PLACEHOLDER_ADDRESS_PREFIX)
+                                == Some(path.as_str())
+                    })
+                })
+        };
+        // Each file identifies its own host paths. Equal path text does not identify equal files.
+        let mut placeholders = HashMap::<String, bool>::new();
+        for file in files {
+            let candidates = file.source_url.iter().cloned().chain(
+                associations
+                    .get(&file.id)
+                    .into_iter()
+                    .flatten()
+                    .map(|(_, path)| placeholder_address(path)),
+            );
+            for address in candidates.filter(|address| is_placeholder_address(address)) {
+                *placeholders.entry(address.clone()).or_default() |=
+                    permits_placeholder(file.id, &address);
+            }
+        }
+        let mut addresses = HashMap::new();
+        let mut paths = HashMap::new();
+        for host_file in collection.host_files(connector_id)? {
+            if let Some(url) = connector.public_url(&host_file.path) {
+                addresses.insert(url, host_file.path.clone());
+            }
+            let placeholder = placeholder_address(&host_file.path);
+            if owns_placeholders && placeholders.get(&placeholder).copied().unwrap_or(true) {
+                addresses.insert(placeholder, host_file.path.clone());
+            }
+            paths.insert(host_file.path.clone(), host_file);
+        }
+        let source_paths = files
+            .iter()
+            .filter_map(|file| {
+                let address = plain_address(file.source_url.as_deref()?);
+                if is_placeholder_address(&address) && !permits_placeholder(file.id, &address) {
+                    return None;
+                }
+                addresses
+                    .get(address.as_ref())
+                    .map(|path| (file.id, path.clone()))
+            })
+            .collect::<HashMap<_, _>>();
+        let mut seen = HashSet::new();
+        let mut folders = std::collections::BTreeMap::<&str, usize>::new();
+        for address in planner.addresses.iter().map(String::as_str) {
+            let address = plain_address(address);
+            if let Some(path) = addresses.get(address.as_ref())
+                && seen.insert(path)
+            {
+                *folders.entry(parent_folder(path)).or_default() += 1;
+            }
+        }
+        for source_path in source_paths.values() {
+            if let Some((path, _)) = paths.get_key_value(source_path)
+                && seen.insert(path)
+            {
+                *folders.entry(parent_folder(path)).or_default() += 1;
+            }
+        }
+        for ((host, _), kept_path) in planner.kept_paths.iter().chain(&planner.pending_paths) {
+            if *host == connector_id
+                && let Some((path, _)) = paths.get_key_value(kept_path)
+                && seen.insert(path)
+            {
+                *folders.entry(parent_folder(path)).or_default() += 1;
+            }
+        }
+        // Equal counts use the first folder in the path sequence.
+        let majority_folder = folders
+            .into_iter()
+            .max_by(|(left, a), (right, b)| a.cmp(b).then_with(|| right.cmp(left)))
+            .map(|(folder, _)| folder.to_owned());
+        Ok(Self {
+            paths,
+            addresses,
+            majority_folder,
+            source_paths,
+        })
+    }
+
+    fn file_path(&self, feed: &FeedRow, file: &LibraryFile, replaces: Option<&str>) -> String {
+        let path_at = |address: &str| self.addresses.get(plain_address(address).as_ref());
+        if let Some(path) = self.source_paths.get(&file.id) {
+            return path.clone();
+        }
+        let folder = replaces
+            .and_then(path_at)
+            .map(|path| parent_folder(path))
+            .or(self.majority_folder.as_deref());
+        if let Some(folder) = folder {
+            let name = file.path.rsplit('/').next().unwrap_or(&file.path);
+            return if folder.is_empty() {
+                name.to_owned()
+            } else {
+                format!("{folder}/{name}")
+            };
+        }
+        release_path(feed.path.as_deref().unwrap_or(""), &file.path)
+    }
+}
+
+fn parent_folder(path: &str) -> &str {
+    path.rsplit_once('/').map_or("", |(folder, _)| folder)
+}
+
+/// Read the file addresses of the feed that started the draft.
+fn release_addresses(
+    collection: &Collection,
+    feed: &FeedRow,
+) -> Result<HashSet<String>, InventoryError> {
+    let xml = match collection.draft(feed.id)? {
+        Some(draft) => Some(draft.base_xml),
+        None => collection.written_xml(feed.id)?,
+    };
+    let Some(xml) = xml.filter(|xml| !xml.is_empty()) else {
+        return Ok(HashSet::new());
+    };
+    let document = crate::xml::Document::parse_bytes(&xml)
+        .map_err(|error| InventoryError::new(InventoryErrorKind::Collection, error.to_string()))?;
+    let model = crate::feed::Feed::read(&document)
+        .map_err(|error| InventoryError::new(InventoryErrorKind::Collection, error.to_string()))?;
+    Ok(crate::pipeline::feed_addresses(&model)
+        .into_iter()
+        .map(std::borrow::Cow::into_owned)
+        .collect())
 }
 
 /// The planned address of `path` on `connector`. A host with no public
@@ -529,6 +854,38 @@ mod tests {
     impl Connector for NoRead {
         fn read(&self, path: &str) -> Result<Option<crate::connector::FileRead>, ConnectorError> {
             panic!("the scan read {path}");
+        }
+        fn write(
+            &self,
+            path: &str,
+            bytes: &[u8],
+            expected: &Expected,
+        ) -> Result<crate::connector::Version, ConnectorError> {
+            self.0.write(path, bytes, expected)
+        }
+        fn public_url(&self, path: &str) -> Option<String> {
+            self.0.public_url(path)
+        }
+        fn list(&self) -> Result<crate::connector::FileList, ConnectorError> {
+            self.0.list()
+        }
+        fn stat(&self, path: &str) -> Result<Option<crate::connector::ListedFile>, ConnectorError> {
+            self.0.stat(path)
+        }
+        fn delete(&self, path: &str, expected: &Stamp) -> Result<(), ConnectorError> {
+            self.0.delete(path, expected)
+        }
+    }
+
+    struct CountReads(
+        LocalFolder,
+        std::sync::Arc<std::sync::Mutex<HashMap<String, usize>>>,
+    );
+
+    impl Connector for CountReads {
+        fn read(&self, path: &str) -> Result<Option<crate::connector::FileRead>, ConnectorError> {
+            *self.1.lock().unwrap().entry(path.to_owned()).or_default() += 1;
+            self.0.read(path)
         }
         fn write(
             &self,
@@ -582,6 +939,19 @@ mod tests {
         fn delete(&self, path: &str, expected: &Stamp) -> Result<(), ConnectorError> {
             self.0.delete(path, expected)
         }
+    }
+
+    fn record_import_path(
+        collection: &Collection,
+        hosts: &Hosts,
+        id: crate::collection::LibraryFileId,
+        replaces: Option<&str>,
+    ) -> Result<(), InventoryError> {
+        let file = collection.library_file(id)?;
+        let feed = collection.feed(file.feed_id)?;
+        let plan = ReleasePlanner::new(collection, hosts, &feed)?.plan_import(&file, replaces)?;
+        collection.keep_library_file_path(id, plan.connector_id, &plan.path)?;
+        Ok(())
     }
 
     #[test]
@@ -822,6 +1192,24 @@ mod tests {
         assert_eq!(planned.path, "album/my-album/01 Song.mp3");
         assert!(!planned.on_host);
 
+        hosts
+            .get(connector_id)
+            .unwrap()
+            .write("album/my-album.xml", b"feed", &Expected::Absent)
+            .unwrap();
+        hosts
+            .get(connector_id)
+            .unwrap()
+            .write("other/01 Song.mp3", b"music!!", &Expected::Absent)
+            .unwrap();
+        scan(&collection, &hosts, connector_id).unwrap();
+        assert_eq!(
+            planned_path(&collection, &hosts, &feed, &file)
+                .unwrap()
+                .path,
+            planned.path
+        );
+
         // The same file at the clean path.
         {
             let connector = hosts.get(connector_id).unwrap();
@@ -859,5 +1247,845 @@ mod tests {
         let short = &sha256[..8];
         assert_eq!(planned.path, format!("album/my-album/01 Song.{short}.mp3"));
         assert!(!planned.on_host);
+    }
+
+    #[test]
+    fn an_existing_release_keeps_its_files_in_the_host_folder() {
+        let dir = tempfile::tempdir_in("../../target").unwrap();
+        let folder = open_connector(dir.path(), "https://example.com");
+        let mut collection = Collection::open_in_memory().unwrap();
+        let connector_id = collection
+            .add_connector("local", "Home", "{}", None)
+            .unwrap();
+        let base = "Songs/Albums/Release";
+        let feed_path = format!("{base}/release.xml");
+        let feed_id = collection
+            .add_feed(None, Some((connector_id, &feed_path)))
+            .unwrap();
+        let mut hosts = Hosts::new();
+        hosts.insert(connector_id, Box::new(folder));
+        for (name, bytes) in [
+            ("release.xml", b"feed"),
+            ("Song.mp3", b"song"),
+            ("Art.jpg", b"art!"),
+        ] {
+            let path = format!("{base}/{name}");
+            hosts
+                .get(connector_id)
+                .unwrap()
+                .write(&path, bytes, &Expected::Absent)
+                .unwrap();
+            if name != "release.xml" {
+                let source = format!("https://example.com/{path}");
+                collection
+                    .add_library_file(
+                        feed_id,
+                        name,
+                        4,
+                        Some(&sha256_hex(&[bytes])),
+                        "audio/mpeg",
+                        false,
+                        Some(&source),
+                        None,
+                    )
+                    .unwrap();
+            }
+        }
+        scan(&collection, &hosts, connector_id).unwrap();
+        let feed = collection.feed(feed_id).unwrap();
+        let original = collection
+            .library_files(feed_id)
+            .unwrap()
+            .into_iter()
+            .find(|file| file.path == "Song.mp3")
+            .unwrap();
+        assert_eq!(
+            planned_path(&collection, &hosts, &feed, &original)
+                .unwrap()
+                .path,
+            format!("{base}/Song.mp3")
+        );
+
+        let sha256 = sha256_hex(&[b"new song"]);
+        let name = hash_name("Song.mp3", &sha256);
+        let id = collection
+            .add_library_file(
+                feed_id,
+                &name,
+                8,
+                Some(&sha256),
+                "audio/mpeg",
+                true,
+                None,
+                None,
+            )
+            .unwrap();
+        record_import_path(
+            &collection,
+            &hosts,
+            id,
+            Some(&format!("https://example.com/{base}/Song.mp3")),
+        )
+        .unwrap();
+        let changed = collection.library_file(id).unwrap();
+        let planned = planned_path(&collection, &hosts, &feed, &changed).unwrap();
+        assert_eq!(planned.path, format!("{base}/{name}"));
+        assert!(!planned.on_host);
+
+        let id = collection
+            .add_library_file(
+                feed_id,
+                "New.mp3",
+                8,
+                Some(&sha256),
+                "audio/mpeg",
+                true,
+                None,
+                None,
+            )
+            .unwrap();
+        let new = collection.library_file(id).unwrap();
+        assert_eq!(
+            planned_path(&collection, &hosts, &feed, &new).unwrap().path,
+            format!("{base}/New.mp3")
+        );
+    }
+
+    #[test]
+    fn an_empty_target_host_uses_release_path() {
+        let dir = tempfile::tempdir_in("../../target").unwrap();
+        let target_dir = tempfile::tempdir_in("../../target").unwrap();
+        let mut collection = Collection::open_in_memory().unwrap();
+        let source = collection
+            .add_connector("local", "Source", "{}", None)
+            .unwrap();
+        let target = collection
+            .add_connector("local", "Target", "{}", None)
+            .unwrap();
+        let feed_id = collection
+            .add_feed(None, Some((source, "Songs/Release/feed.xml")))
+            .unwrap();
+        let id = collection
+            .add_library_file(
+                feed_id,
+                "Song.mp3",
+                4,
+                None,
+                "audio/mpeg",
+                false,
+                Some("https://source.example/Songs/Release/Song.mp3"),
+                None,
+            )
+            .unwrap();
+        let mut hosts = Hosts::new();
+        hosts.insert(
+            source,
+            Box::new(open_connector(dir.path(), "https://source.example")),
+        );
+        hosts
+            .get(source)
+            .unwrap()
+            .write("Songs/Release/Song.mp3", b"song", &Expected::Absent)
+            .unwrap();
+        scan(&collection, &hosts, source).unwrap();
+        hosts.insert(
+            target,
+            Box::new(open_connector(target_dir.path(), "https://target.example")),
+        );
+        let feed = collection.feed(feed_id).unwrap();
+        let file = collection.library_file(id).unwrap();
+        assert_eq!(
+            planned_path_on(&collection, &hosts, &feed, &file, target)
+                .unwrap()
+                .path,
+            release_path(feed.path.as_deref().unwrap(), &file.path)
+        );
+    }
+
+    #[test]
+    fn a_replacement_uses_its_previous_folder_instead_of_the_majority_folder() {
+        let dir = tempfile::tempdir_in("../../target").unwrap();
+        let folder = open_connector(dir.path(), "https://example.com");
+        let mut collection = Collection::open_in_memory().unwrap();
+        let connector_id = collection
+            .add_connector("local", "Home", "{}", None)
+            .unwrap();
+        let feed_id = collection
+            .add_feed(None, Some((connector_id, "release.xml")))
+            .unwrap();
+        let mut hosts = Hosts::new();
+        hosts.insert(connector_id, Box::new(folder));
+        for (name, path, bytes) in [
+            ("Song.mp3", "Other/Song.mp3", b"song"),
+            ("Art.jpg", "Songs/Art.jpg", b"art!"),
+            ("More.mp3", "Songs/More.mp3", b"more"),
+            ("Duplicate.mp3", "Z/Duplicate.mp3", b"song"),
+        ] {
+            hosts
+                .get(connector_id)
+                .unwrap()
+                .write(path, bytes, &Expected::Absent)
+                .unwrap();
+            let sha256 = sha256_hex(&[bytes]);
+            let source = format!("https://example.com/{path}");
+            collection
+                .add_library_file(
+                    feed_id,
+                    name,
+                    4,
+                    Some(&sha256),
+                    "audio/mpeg",
+                    true,
+                    Some(&source),
+                    None,
+                )
+                .unwrap();
+        }
+        scan(&collection, &hosts, connector_id).unwrap();
+        let feed = collection.feed(feed_id).unwrap();
+        let sha256 = sha256_hex(&[b"new song"]);
+        let name = "Remastered.mp3".to_owned();
+        let id = collection
+            .add_library_file(
+                feed_id,
+                &name,
+                8,
+                Some(&sha256),
+                "audio/mpeg",
+                true,
+                None,
+                None,
+            )
+            .unwrap();
+        record_import_path(
+            &collection,
+            &hosts,
+            id,
+            Some("https://example.com/Other/Song.mp3"),
+        )
+        .unwrap();
+        let changed = collection.library_file(id).unwrap();
+        assert_eq!(
+            planned_path(&collection, &hosts, &feed, &changed)
+                .unwrap()
+                .path,
+            format!("Other/{name}")
+        );
+        let id = collection
+            .add_library_file(
+                feed_id,
+                "New.mp3",
+                8,
+                Some(&sha256),
+                "audio/mpeg",
+                true,
+                None,
+                None,
+            )
+            .unwrap();
+        let new = collection.library_file(id).unwrap();
+        assert_eq!(
+            planned_path(&collection, &hosts, &feed, &new).unwrap().path,
+            "Songs/New.mp3"
+        );
+    }
+
+    #[test]
+    fn media_files_at_the_host_root_keep_new_files_at_the_root() {
+        let dir = tempfile::tempdir_in("../../target").unwrap();
+        let folder = LocalFolder::new(dir.path(), None);
+        let mut collection = Collection::open_in_memory().unwrap();
+        let connector_id = collection
+            .add_connector("local", "Home", "{}", None)
+            .unwrap();
+        let feed_id = collection
+            .add_feed(None, Some((connector_id, "release.xml")))
+            .unwrap();
+        let mut hosts = Hosts::new();
+        hosts.insert(connector_id, Box::new(folder));
+        hosts
+            .get(connector_id)
+            .unwrap()
+            .write("release.xml", b"feed", &Expected::Absent)
+            .unwrap();
+        hosts
+            .get(connector_id)
+            .unwrap()
+            .write("Old.mp3", b"song", &Expected::Absent)
+            .unwrap();
+        collection
+            .add_library_file(
+                feed_id,
+                "Old.mp3",
+                4,
+                None,
+                "audio/mpeg",
+                false,
+                Some("pending:Old.mp3"),
+                None,
+            )
+            .unwrap();
+        scan(&collection, &hosts, connector_id).unwrap();
+        let id = collection
+            .add_library_file(
+                feed_id,
+                "New.mp3",
+                4,
+                Some(&sha256_hex(&[b"new!"])),
+                "audio/mpeg",
+                false,
+                None,
+                None,
+            )
+            .unwrap();
+        let file = collection.library_file(id).unwrap();
+        let feed = collection.feed(feed_id).unwrap();
+        let planned = planned_path(&collection, &hosts, &feed, &file).unwrap();
+        assert_eq!(planned.path, "New.mp3");
+        assert_eq!(planned.url.as_deref(), Some("pending:New.mp3"));
+    }
+
+    #[test]
+    fn a_replacement_keeps_the_host_folder_without_the_old_library_record() {
+        let dir = tempfile::tempdir_in("../../target").unwrap();
+        let mut collection = Collection::open_in_memory().unwrap();
+        let connector_id = collection
+            .add_connector("local", "Home", "{}", None)
+            .unwrap();
+        let feed_id = collection
+            .add_feed(None, Some((connector_id, "release.xml")))
+            .unwrap();
+        let mut hosts = Hosts::new();
+        hosts.insert(
+            connector_id,
+            Box::new(open_connector(dir.path(), "https://example.com")),
+        );
+        hosts
+            .get(connector_id)
+            .unwrap()
+            .write("Songs/Release/Song.mp3", b"song", &Expected::Absent)
+            .unwrap();
+        scan(&collection, &hosts, connector_id).unwrap();
+        let xml = br#"<rss version="2.0"><channel><title>Release</title><item><enclosure url="https://example.com/Songs/Release/Song.mp3" length="4" type="audio/mpeg"/></item></channel></rss>"#;
+        collection
+            .save_draft(
+                feed_id,
+                &crate::collection::DraftRow {
+                    base_version: None,
+                    base_xml: xml.to_vec(),
+                    draft_xml: xml.to_vec(),
+                },
+            )
+            .unwrap();
+        let sha256 = sha256_hex(&[b"new song"]);
+        let name = hash_name("Song.mp3", &sha256);
+        let id = collection
+            .add_library_file(
+                feed_id,
+                &name,
+                8,
+                Some(&sha256),
+                "audio/mpeg",
+                true,
+                None,
+                None,
+            )
+            .unwrap();
+        record_import_path(
+            &collection,
+            &hosts,
+            id,
+            Some("https://example.com/Songs/Release/Song.mp3"),
+        )
+        .unwrap();
+        let feed = collection.feed(feed_id).unwrap();
+        let file = collection.library_file(id).unwrap();
+        let planned = planned_path(&collection, &hosts, &feed, &file).unwrap();
+        assert_eq!(planned.path, format!("Songs/Release/{name}"));
+    }
+    #[test]
+    fn placeholders_do_not_identify_files_on_a_different_host() {
+        let dir = tempfile::tempdir_in("../../target").unwrap();
+        let mut collection = Collection::open_in_memory().unwrap();
+        let source = collection
+            .add_connector("local", "Source", "{}", None)
+            .unwrap();
+        let target = collection
+            .add_connector("local", "Target", "{}", None)
+            .unwrap();
+        let feed_id = collection
+            .add_feed(None, Some((source, "release.xml")))
+            .unwrap();
+        let folder = open_connector(dir.path(), "https://target.example");
+        folder
+            .write("Old/Song.mp3", b"old!", &Expected::Absent)
+            .unwrap();
+        let mut hosts = Hosts::new();
+        hosts.insert(target, Box::new(NoRead(folder)));
+        let source_dir = tempfile::tempdir_in("../../target").unwrap();
+        hosts.insert(source, Box::new(LocalFolder::new(source_dir.path(), None)));
+        scan(&collection, &hosts, target).unwrap();
+        let xml = br#"<rss version="2.0"><channel><item><enclosure url="pending:Old/Song.mp3" length="4" type="audio/mpeg"/></item></channel></rss>"#;
+        collection
+            .save_draft(
+                feed_id,
+                &crate::collection::DraftRow {
+                    base_version: None,
+                    base_xml: xml.to_vec(),
+                    draft_xml: xml.to_vec(),
+                },
+            )
+            .unwrap();
+        let id = collection
+            .add_library_file(
+                feed_id,
+                "New.mp3",
+                4,
+                Some(&sha256_hex(&[b"new!"])),
+                "audio/mpeg",
+                true,
+                Some("pending:Old/Song.mp3"),
+                None,
+            )
+            .unwrap();
+        record_import_path(&collection, &hosts, id, Some("pending:Old/Song.mp3")).unwrap();
+        let file = collection.library_file(id).unwrap();
+        let row = collection.feed(feed_id).unwrap();
+        let expected = release_path("release.xml", "New.mp3");
+        assert_eq!(
+            planned_path_on(&collection, &hosts, &row, &file, target)
+                .unwrap()
+                .path,
+            expected
+        );
+        let moved = FeedRow {
+            files_connector_id: Some(target),
+            ..row.clone()
+        };
+        assert_eq!(
+            planned_path_on(&collection, &hosts, &moved, &file, target)
+                .unwrap()
+                .path,
+            expected
+        );
+        record_import_path(
+            &collection,
+            &hosts,
+            id,
+            Some("https://target.example/Old/Song.mp3"),
+        )
+        .unwrap();
+        let file = collection.library_file(id).unwrap();
+        assert_eq!(
+            planned_path_on(&collection, &hosts, &row, &file, target)
+                .unwrap()
+                .path,
+            expected
+        );
+    }
+
+    fn moved_placeholder_release(
+        association: &str,
+    ) -> (
+        tempfile::TempDir,
+        Collection,
+        Hosts,
+        crate::collection::FeedId,
+    ) {
+        let dir = tempfile::tempdir_in("../../target").unwrap();
+        let mut collection = Collection::open_in_memory().unwrap();
+        let source = collection
+            .add_connector("local", "Source", "{}", None)
+            .unwrap();
+        let target = collection
+            .add_connector("local", "Target", "{}", None)
+            .unwrap();
+        let feed_id = collection
+            .add_feed(None, Some((source, "release.xml")))
+            .unwrap();
+        let folder = open_connector(dir.path(), "https://target.example");
+        folder
+            .write("Old/Song.mp3", b"unrelated", &Expected::Absent)
+            .unwrap();
+        if association == "kept_target" {
+            folder
+                .write("release/Song.mp3", b"song", &Expected::Absent)
+                .unwrap();
+        }
+        let mut hosts = Hosts::new();
+        hosts.insert(target, Box::new(NoRead(folder)));
+        scan(&collection, &hosts, target).unwrap();
+        let xml = br#"<rss version="2.0"><channel><item><enclosure url="pending:Old/Song.mp3" length="4" type="audio/mpeg"/></item></channel></rss>"#;
+        collection
+            .save_draft(
+                feed_id,
+                &crate::collection::DraftRow {
+                    base_version: None,
+                    base_xml: xml.to_vec(),
+                    draft_xml: xml.to_vec(),
+                },
+            )
+            .unwrap();
+        let old = collection
+            .add_library_file(
+                feed_id,
+                "Song.mp3",
+                4,
+                Some(&sha256_hex(&[b"song"])),
+                "audio/mpeg",
+                true,
+                Some("pending:Old/Song.mp3"),
+                None,
+            )
+            .unwrap();
+        match association {
+            "kept_source" => collection
+                .keep_library_file_path(old, source, "Old/Song.mp3")
+                .unwrap(),
+            "kept_target" => collection
+                .keep_library_file_path(old, target, "release/Song.mp3")
+                .unwrap(),
+            _ => {
+                let (host, path) = if association == "pending_source" {
+                    (source, "Old/Song.mp3")
+                } else {
+                    (target, "release/Song.mp3")
+                };
+                collection
+                    .add_draft_operation(
+                        feed_id,
+                        crate::collection::DraftOperationKind::Copy,
+                        Some(old),
+                        host,
+                        path,
+                    )
+                    .unwrap();
+            }
+        }
+        collection
+            .set_files_connector(feed_id, Some(target))
+            .unwrap();
+        (dir, collection, hosts, feed_id)
+    }
+
+    #[test]
+    fn a_stored_host_change_does_not_count_an_old_placeholder_on_the_target() {
+        for association in [
+            "kept_source",
+            "pending_source",
+            "pending_target",
+            "kept_target",
+        ] {
+            let (_dir, collection, hosts, feed_id) = moved_placeholder_release(association);
+            let new = collection
+                .add_library_file(
+                    feed_id,
+                    "New.mp3",
+                    3,
+                    Some(&sha256_hex(&[b"new"])),
+                    "audio/mpeg",
+                    true,
+                    None,
+                    None,
+                )
+                .unwrap();
+            record_import_path(&collection, &hosts, new, None).unwrap();
+            let row = collection.feed(feed_id).unwrap();
+            let file = collection.library_file(new).unwrap();
+            assert_eq!(
+                planned_path(&collection, &hosts, &row, &file).unwrap().path,
+                "release/New.mp3",
+                "{association}"
+            );
+            let replacement = collection
+                .add_library_file(
+                    feed_id,
+                    "Replacement.mp3",
+                    3,
+                    Some(&sha256_hex(&[b"new"])),
+                    "audio/mpeg",
+                    true,
+                    None,
+                    None,
+                )
+                .unwrap();
+            record_import_path(
+                &collection,
+                &hosts,
+                replacement,
+                Some("pending:Old/Song.mp3"),
+            )
+            .unwrap();
+            let file = collection.library_file(replacement).unwrap();
+            assert_eq!(
+                planned_path(&collection, &hosts, &row, &file).unwrap().path,
+                "release/Replacement.mp3",
+                "{association}"
+            );
+        }
+    }
+
+    #[test]
+    fn another_files_association_does_not_block_a_valid_placeholder() {
+        for pending in [false, true] {
+            let dir = tempfile::tempdir_in("../../target").unwrap();
+            let mut collection = Collection::open_in_memory().unwrap();
+            let source = collection
+                .add_connector("local", "Source", "{}", None)
+                .unwrap();
+            let target = collection
+                .add_connector("local", "Target", "{}", None)
+                .unwrap();
+            let feed_id = collection
+                .add_feed(None, Some((target, "release.xml")))
+                .unwrap();
+            let folder = open_connector(dir.path(), "https://target.example");
+            for path in ["Old/Song.mp3", "Main/Art.jpg", "Main/Other.jpg"] {
+                folder.write(path, b"file", &Expected::Absent).unwrap();
+            }
+            let mut hosts = Hosts::new();
+            hosts.insert(target, Box::new(NoRead(folder)));
+            scan(&collection, &hosts, target).unwrap();
+            let mut song = None;
+            for (name, address) in [
+                ("Song.mp3", "pending:Old/Song.mp3"),
+                ("Art.jpg", "https://target.example/Main/Art.jpg"),
+                ("Other.jpg", "https://target.example/Main/Other.jpg"),
+                ("Different.mp3", "pending:Elsewhere/Different.mp3"),
+            ] {
+                let id = collection
+                    .add_library_file(
+                        feed_id,
+                        name,
+                        4,
+                        None,
+                        "audio/mpeg",
+                        false,
+                        Some(address),
+                        None,
+                    )
+                    .unwrap();
+                if name == "Song.mp3" {
+                    song = Some(id);
+                }
+                if name == "Different.mp3" {
+                    if pending {
+                        collection
+                            .add_draft_operation(
+                                feed_id,
+                                crate::collection::DraftOperationKind::Copy,
+                                Some(id),
+                                source,
+                                "Old/Song.mp3",
+                            )
+                            .unwrap();
+                    } else {
+                        collection
+                            .keep_library_file_path(id, source, "Old/Song.mp3")
+                            .unwrap();
+                    }
+                }
+            }
+            let new = collection
+                .add_library_file(
+                    feed_id,
+                    "New.mp3",
+                    3,
+                    Some(&sha256_hex(&[b"new"])),
+                    "audio/mpeg",
+                    true,
+                    None,
+                    None,
+                )
+                .unwrap();
+            record_import_path(&collection, &hosts, new, Some("pending:Old/Song.mp3")).unwrap();
+            let row = collection.feed(feed_id).unwrap();
+            let file = collection.library_file(new).unwrap();
+            assert_eq!(
+                planned_path(&collection, &hosts, &row, &file).unwrap().path,
+                "Old/New.mp3"
+            );
+            let song = song.unwrap();
+            collection
+                .set_library_file_local(song, 3, &sha256_hex(&[b"new"]), None)
+                .unwrap();
+            let file = collection.library_file(song).unwrap();
+            let plan = planned_path(&collection, &hosts, &row, &file).unwrap();
+            assert!(plan.path.starts_with("Old/Song."));
+        }
+    }
+
+    #[test]
+    fn a_remote_plan_reads_no_host_file_and_keeps_release_path() {
+        let dir = tempfile::tempdir_in("../../target").unwrap();
+        let mut collection = Collection::open_in_memory().unwrap();
+        let host = collection
+            .add_connector("local", "Home", "{}", None)
+            .unwrap();
+        let feed_id = collection
+            .add_feed(None, Some((host, "release.xml")))
+            .unwrap();
+        let folder = open_connector(dir.path(), "https://example.com");
+        folder
+            .write("Other/Song.mp3", b"song", &Expected::Absent)
+            .unwrap();
+        let mut hosts = Hosts::new();
+        hosts.insert(host, Box::new(NoRead(folder)));
+        scan(&collection, &hosts, host).unwrap();
+        collection
+            .add_library_file(
+                feed_id,
+                "Song.mp3",
+                4,
+                Some(&sha256_hex(&[b"song"])),
+                "audio/mpeg",
+                true,
+                Some("https://example.com/Other/Song.mp3"),
+                None,
+            )
+            .unwrap();
+        let id = collection
+            .add_library_file(
+                feed_id,
+                "Remote.mp3",
+                4,
+                None,
+                "audio/mpeg",
+                false,
+                Some("https://example.com/Other/Song.mp3"),
+                None,
+            )
+            .unwrap();
+        let row = collection.feed(feed_id).unwrap();
+        let file = collection.library_file(id).unwrap();
+        let planned = planned_path(&collection, &hosts, &row, &file).unwrap();
+        assert_eq!(planned.path, release_path("release.xml", "Remote.mp3"));
+        assert!(!planned.on_host);
+        let mut placement = ReleasePlanner::new(&collection, &hosts, &row).unwrap();
+        assert_eq!(placement.plan(&file).unwrap(), planned);
+    }
+
+    #[test]
+    fn a_pending_copy_keeps_its_path_after_the_download_supplies_a_hash() {
+        let dir = tempfile::tempdir_in("../../target").unwrap();
+        let mut collection = Collection::open_in_memory().unwrap();
+        let source = collection
+            .add_connector("local", "Source", "{}", None)
+            .unwrap();
+        let target = collection
+            .add_connector("local", "Target", "{}", None)
+            .unwrap();
+        let feed_id = collection
+            .add_feed(None, Some((source, "release.xml")))
+            .unwrap();
+        let folder = open_connector(dir.path(), "https://target.example");
+        folder
+            .write("Existing/Art.jpg", b"art", &Expected::Absent)
+            .unwrap();
+        let mut hosts = Hosts::new();
+        hosts.insert(target, Box::new(NoRead(folder)));
+        scan(&collection, &hosts, target).unwrap();
+        collection
+            .add_library_file(
+                feed_id,
+                "Art.jpg",
+                3,
+                None,
+                "image/jpeg",
+                false,
+                Some("https://target.example/Existing/Art.jpg"),
+                None,
+            )
+            .unwrap();
+        let id = collection
+            .add_library_file(
+                feed_id,
+                "Song.mp3",
+                4,
+                None,
+                "audio/mpeg",
+                false,
+                Some("https://source.example/Song.mp3"),
+                None,
+            )
+            .unwrap();
+        let row = collection.feed(feed_id).unwrap();
+        let file = collection.library_file(id).unwrap();
+        let before = planned_path_on(&collection, &hosts, &row, &file, target).unwrap();
+        assert_eq!(before.path, "release/Song.mp3");
+        collection
+            .add_draft_operation(
+                feed_id,
+                crate::collection::DraftOperationKind::Copy,
+                Some(id),
+                target,
+                &before.path,
+            )
+            .unwrap();
+        collection
+            .set_library_file_local(id, 4, &sha256_hex(&[b"song"]), None)
+            .unwrap();
+        let file = collection.library_file(id).unwrap();
+        let after = planned_path_on(&collection, &hosts, &row, &file, target).unwrap();
+        assert_eq!(after.path, before.path);
+        assert_eq!(after.url, before.url);
+        assert!(!after.on_host);
+    }
+
+    #[test]
+    fn a_release_plan_reads_only_its_15_files_on_a_host_with_1000_files() {
+        let dir = tempfile::tempdir_in("../../target").unwrap();
+        let mut collection = Collection::open_in_memory().unwrap();
+        let host = collection
+            .add_connector("local", "Home", "{}", None)
+            .unwrap();
+        let feed_id = collection
+            .add_feed(None, Some((host, "release.xml")))
+            .unwrap();
+        let folder = open_connector(dir.path(), "https://example.com");
+        for n in 0..1000 {
+            let path = if n < 15 {
+                format!("Release/{n}.mp3")
+            } else {
+                format!("Other/{n}.mp3")
+            };
+            folder.write(&path, b"song", &Expected::Absent).unwrap();
+            if n < 15 {
+                collection
+                    .add_library_file(
+                        feed_id,
+                        &format!("{n}.mp3"),
+                        4,
+                        Some(&sha256_hex(&[b"song"])),
+                        "audio/mpeg",
+                        true,
+                        Some(&format!("https://example.com/{path}")),
+                        None,
+                    )
+                    .unwrap();
+            }
+        }
+        let reads = std::sync::Arc::new(std::sync::Mutex::new(HashMap::new()));
+        let mut hosts = Hosts::new();
+        hosts.insert(host, Box::new(CountReads(folder, reads.clone())));
+        scan(&collection, &hosts, host).unwrap();
+        assert_eq!(collection.host_files(host).unwrap().len(), 1000);
+        let row = collection.feed(feed_id).unwrap();
+        let files = collection.library_files(feed_id).unwrap();
+        let mut placement = ReleasePlanner::new(&collection, &hosts, &row).unwrap();
+        for _ in 0..2 {
+            for file in &files {
+                let plan = placement.plan(file).unwrap();
+                assert_eq!(plan.path, format!("Release/{}", file.path));
+                assert!(plan.on_host);
+            }
+        }
+        let reads = reads.lock().unwrap();
+        assert_eq!(reads.len(), 15);
+        assert!(
+            reads
+                .iter()
+                .all(|(path, count)| path.starts_with("Release/") && *count == 1)
+        );
     }
 }

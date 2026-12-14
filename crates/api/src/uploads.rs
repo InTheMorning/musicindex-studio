@@ -54,6 +54,7 @@ fn upload_json(row: &UploadRow) -> Value {
         "part_size": PART_SIZE,
         "received": row.received,
         "replace": row.replace.is_some(),
+        "replaces": row.replaces,
     })
 }
 
@@ -113,6 +114,7 @@ pub(crate) struct StartUpload {
     /// item 10).
     #[serde(default)]
     replace: Replace,
+    replaces: Option<String>,
 }
 
 /// The `replace` field of the start of an upload.
@@ -161,6 +163,7 @@ pub(crate) async fn start_upload(
         name,
         size: body.size,
         replace: body.replace.kept(),
+        replaces: body.replaces,
         received: Vec::new(),
         updated_at: crate::announcer::now(),
     };
@@ -355,6 +358,7 @@ pub(crate) async fn finish_upload(
         row.name,
         row.replace.is_some(),
         row.replace.filter(|text| text != "true"),
+        row.replaces,
     )
     .await
 }

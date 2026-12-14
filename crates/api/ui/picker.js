@@ -221,3 +221,9 @@ export function selectedFacts(file) {
     media_type: file.media_type || null,
   };
 }
+
+// Each upload names the current address. Only audio uses the replacement import.
+export function uploadOptions(field, subject) {
+  const kind = fieldKind(field);
+  return { replace: kind === 'audio', replaces: replacedAddresses(field, subject, '')[0] || null };
+}

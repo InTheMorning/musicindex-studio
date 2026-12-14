@@ -7013,12 +7013,16 @@ fn extra_folder_files(
 /// The planned path of a library file, or `None` when its feed and the
 /// file give no connected host (ADR 0036 item 9, ADR 0204 item 1).
 fn planned_or_none(
-    collection: &Collection,
-    hosts: &Hosts,
-    feed_row: &FeedRow,
+    placement: &mut inventory::ReleasePlanner<'_>,
     file: &LibraryFile,
 ) -> Result<Option<inventory::PlannedPath>, ApiError> {
-    match inventory::planned_path(collection, hosts, feed_row, file) {
+    optional_plan(placement.plan(file))
+}
+
+fn optional_plan(
+    result: Result<inventory::PlannedPath, inventory::InventoryError>,
+) -> Result<Option<inventory::PlannedPath>, ApiError> {
+    match result {
         Ok(planned) => Ok(Some(planned)),
         Err(error)
             if matches!(
@@ -7048,21 +7052,19 @@ fn remote_file_in_use(
 
 /// True when the draft uses a library file: its source address, an
 /// address of a copy, or its planned address when it is in the library
-/// (ADR 0036 items 10 and 12, ADR 0204 item 5). `has_host` is true when the
-/// file has a planned address.
+/// (ADR 0036 items 10 and 12, ADR 0204 item 5).
 fn file_in_use(
     collection: &Collection,
     hosts: &Hosts,
     file: &LibraryFile,
-    has_host: bool,
+    planned: Option<&inventory::PlannedPath>,
     addresses: &[String],
 ) -> Result<bool, ApiError> {
     Ok(remote_file_in_use(collection, hosts, file, addresses)?
         // A removed pending file has no local bytes, and the draft can still use
         // its address (ADR 0105 item 10).
-        || (has_host
-            && (file.local || file.removed_at.is_some())
-            && pipeline::library_file_in_use(collection, hosts, file)?))
+        || ((file.local || file.removed_at.is_some())
+            && planned.is_some_and(|plan| is_in_use(plan.url.as_deref(), addresses))))
 }
 
 /// The query of the picker routes: `kind` is `image` or `audio`.
@@ -7100,11 +7102,12 @@ pub(crate) async fn picker_release(
         let compared = files_feed(w, id)?;
         let addresses = feed_address_list(compared.as_ref());
         let mut files = Vec::new();
+        let mut placement = inventory::ReleasePlanner::new(&w.collection, &hosts, &feed_row)?;
         for file in w.collection.library_files(id)? {
             if media::kind_of_path(&file.path) != Some(kind) {
                 continue;
             }
-            let planned = planned_or_none(&w.collection, &hosts, &feed_row, &file)?;
+            let planned = planned_or_none(&mut placement, &file)?;
             let planned_url = planned.as_ref().and_then(|p| p.url.clone());
             // The write puts only a file with bytes in the library at its
             // planned address. A remote file stays at its source address
@@ -7114,7 +7117,7 @@ pub(crate) async fn picker_release(
             } else {
                 file.source_url.clone().or(planned_url)
             };
-            let in_use = file_in_use(&w.collection, &hosts, &file, planned.is_some(), &addresses)?;
+            let in_use = file_in_use(&w.collection, &hosts, &file, planned.as_ref(), &addresses)?;
             files.push(json!({
                 "name": file.path,
                 "address": address,
@@ -7233,14 +7236,15 @@ pub(crate) async fn list_release_files(
         let mut files = Vec::new();
         let mut remote_count = 0_u64;
         let mut remote_bytes = 0_u64;
+        let mut placement = inventory::ReleasePlanner::new(&w.collection, &hosts, &feed_row)?;
         for file in &library_files {
             // A file of a feed with no host, such as a read-only feed, has
             // no planned address. This is also true after its download
             // (ADR 0204 items 1 and 11).
-            let planned = planned_or_none(&w.collection, &hosts, &feed_row, file)?;
+            let planned = planned_or_none(&mut placement, file)?;
             // The draft can use the address that the file came from, also
             // after a download, or the address of a copy (ADR 0204 item 5).
-            let in_use = file_in_use(&w.collection, &hosts, file, planned.is_some(), &addresses)?;
+            let in_use = file_in_use(&w.collection, &hosts, file, planned.as_ref(), &addresses)?;
             if !file.local {
                 remote_count += 1;
                 remote_bytes += file.size;
@@ -7610,12 +7614,34 @@ fn reference_url(
     file: &LibraryFile,
     connector_id: ConnectorId,
 ) -> Result<String, ApiError> {
-    let existing = inventory::copies(collection, hosts, file)?
-        .into_iter()
-        .find(|copy| copy.connector_id == connector_id)
-        .and_then(|copy| copy.url);
-    if let Some(url) = existing {
-        return Ok(url);
+    reference_url_with_plan(collection, hosts, file, connector_id, || {
+        planned_path_on(collection, hosts, feed_row, file, connector_id)
+    })
+}
+
+fn reference_url_with_plan(
+    collection: &Collection,
+    hosts: &Hosts,
+    file: &LibraryFile,
+    connector_id: ConnectorId,
+    plan: impl FnOnce() -> Result<inventory::PlannedPath, inventory::InventoryError>,
+) -> Result<String, ApiError> {
+    let copy_waits = collection
+        .draft_operations(file.feed_id)?
+        .iter()
+        .any(|operation| {
+            operation.kind == DraftOperationKind::Copy
+                && operation.library_file_id == Some(file.id)
+                && operation.connector_id == connector_id
+        });
+    if !copy_waits {
+        let existing = inventory::copies(collection, hosts, file)?
+            .into_iter()
+            .find(|copy| copy.connector_id == connector_id)
+            .and_then(|copy| copy.url);
+        if let Some(url) = existing {
+            return Ok(url);
+        }
     }
     // The reference replaces each address of the file in the draft, so a
     // placeholder would replace a public address. The route refuses it,
@@ -7623,7 +7649,7 @@ fn reference_url(
     // the upload sheet, and the sheet puts the pasted address in its place
     // (ADR 0293 items 14 and 33).
     let manual = hosts.get(connector_id)?.is_manual();
-    planned_path_on(collection, hosts, feed_row, file, connector_id)?
+    plan()?
         .url
         .filter(|url| manual || !inventory::is_placeholder_address(url))
         .ok_or_else(|| {
@@ -8000,6 +8026,8 @@ struct ReleaseMovePlan {
 
 /// A new file that the feed uses, before its first write.
 struct Unwritten {
+    file: LibraryFileId,
+    to_path: String,
     path: String,
     from_url: String,
     to_url: String,
@@ -8052,26 +8080,42 @@ fn feed_host_of(w: &Workspace, feed_row: &FeedRow) -> Result<Option<ConnectorId>
         .or(feed_row.connector_id))
 }
 
+fn release_reference(
+    w: &Workspace,
+    hosts: &Hosts,
+    file: &LibraryFile,
+    target: ConnectorId,
+    placement: &mut inventory::ReleasePlanner<'_>,
+) -> Result<String, ApiError> {
+    reference_url_with_plan(&w.collection, hosts, file, target, || {
+        placement.plan_on(file, target)
+    })
+}
+
 /// The plan to move a release to `target`. This changes nothing.
+#[expect(
+    clippy::too_many_lines,
+    reason = "the plan keeps all file cases in one release read"
+)]
 fn release_move_plan(
     w: &Workspace,
     hosts: &Hosts,
     feed_row: &FeedRow,
     target: ConnectorId,
 ) -> Result<ReleaseMovePlan, ApiError> {
-    let id = feed_row.id;
     let target_row = w.collection.connector(target)?;
-    let addresses = feed_address_list(files_feed(w, id)?.as_ref());
-    let operations = w.collection.draft_operations(id)?;
+    let addresses = feed_address_list(files_feed(w, feed_row.id)?.as_ref());
+    let operations = w.collection.draft_operations(feed_row.id)?;
     let mut known_addresses: Vec<String> = Vec::new();
     let mut files = Vec::new();
     let mut target_copies = Vec::new();
     let mut on_target = 0;
     let mut stays = Vec::new();
     let mut unwritten = Vec::new();
-    for file in w.collection.library_files(id)? {
+    let mut placement = inventory::ReleasePlanner::new(&w.collection, hosts, feed_row)?;
+    for file in w.collection.library_files(feed_row.id)? {
         let copies = inventory::copies(&w.collection, hosts, &file)?;
-        let planned = planned_or_none(&w.collection, hosts, feed_row, &file)?;
+        let planned = optional_plan(placement.plan(&file))?;
         known_addresses.extend(copies.iter().filter_map(|c| c.url.clone()));
         known_addresses.extend(file.source_url.clone());
         known_addresses.extend(planned.as_ref().and_then(|p| p.url.clone()));
@@ -8102,9 +8146,11 @@ fn release_move_plan(
                     on_target += 1;
                 } else if let (Some(from_url), Ok(to_url)) = (
                     planned.url,
-                    reference_url(&w.collection, hosts, feed_row, &file, target),
+                    release_reference(w, hosts, &file, target, &mut placement),
                 ) {
                     unwritten.push(Unwritten {
+                        file: file.id,
+                        to_path: placement.plan_on(&file, target)?.path,
                         path: file.path.clone(),
                         from_url,
                         to_url,
@@ -8117,7 +8163,7 @@ fn release_move_plan(
         }
         if let Some(path) = target_copy_path {
             // The copy has the same SHA-256, so the move needs no upload.
-            let to_url = reference_url(&w.collection, hosts, feed_row, &file, target)?;
+            let to_url = release_reference(w, hosts, &file, target, &mut placement)?;
             on_target += 1;
             target_copies.push(TargetCopy {
                 file: file.id,
@@ -8133,8 +8179,8 @@ fn release_move_plan(
             continue;
         }
         let download = check_download(w, hosts, &file)?;
-        let to_path = planned_path_on(&w.collection, hosts, feed_row, &file, target)?.path;
-        let to_url = reference_url(&w.collection, hosts, feed_row, &file, target)?;
+        let to_path = placement.plan_on(&file, target)?.path;
+        let to_url = release_reference(w, hosts, &file, target, &mut placement)?;
         files.push(FileMove {
             file,
             old_copies: in_use,
@@ -8271,6 +8317,17 @@ fn apply_release_move(
         )?;
     }
     if !plan.unwritten.is_empty() {
+        if !manual {
+            for file in &plan.unwritten {
+                w.collection.add_draft_operation(
+                    id,
+                    DraftOperationKind::Copy,
+                    Some(file.file),
+                    plan.target,
+                    &file.to_path,
+                )?;
+            }
+        }
         pipeline::edit_draft(&w.collection, id, |feed| {
             for file in &plan.unwritten {
                 reference_feed(feed, &file.from_url, &file.to_url);
@@ -9223,6 +9280,7 @@ pub(crate) async fn import_file(
     file_name: String,
     replace: bool,
     restore: Option<String>,
+    replaces: Option<String>,
 ) -> Result<(StatusCode, Json<Value>), ApiError> {
     // The guard removes the temporary file at the end of this function,
     // also after an error of the import or the collection.
@@ -9260,7 +9318,14 @@ pub(crate) async fn import_file(
 
     blocking(shared, move |w| {
         let _guard = guard;
-        import_upload(w, FeedId(id), imported, replace, restore.as_deref())
+        import_upload(
+            w,
+            FeedId(id),
+            imported,
+            replace,
+            restore.as_deref(),
+            replaces.as_deref(),
+        )
     })
     .await
 }
@@ -9290,12 +9355,8 @@ fn import_upload(
     imported: media::Imported,
     replace: bool,
     restore: Option<&str>,
+    replaces: Option<&str>,
 ) -> Result<(StatusCode, Json<Value>), ApiError> {
-    let import = if replace {
-        pipeline::import_replacement_into_library
-    } else {
-        pipeline::import_into_library
-    };
     // A folder with no public address gets a placeholder address for each
     // file (ADR 0122 item 12), so the import needs no public address.
     writer(w, id)?;
@@ -9307,28 +9368,37 @@ fn import_upload(
     if let Some(path) = restore {
         check_restore(w, id, path, &imported)?;
     }
-    let main_before = library_file_at(w, id, &imported.file_name)?;
-    let main = import(
-        &w.collection,
-        &library,
-        &hosts,
-        id,
-        &imported.path,
-        &imported.file_name,
-        &imported.media_type,
-    )?;
-
-    let lossless = match imported.lossless.as_ref() {
-        Some(file) => {
-            match import(
+    let import = |source: &std::path::Path, name: &str, media_type: &str| {
+        if replace {
+            pipeline::import_replacement_into_library(
                 &w.collection,
                 &library,
                 &hosts,
                 id,
-                &file.path,
-                &file.file_name,
-                &file.media_type,
-            ) {
+                source,
+                name,
+                media_type,
+                replaces,
+            )
+        } else {
+            pipeline::import_into_library(
+                &w.collection,
+                &library,
+                &hosts,
+                id,
+                source,
+                name,
+                media_type,
+                replaces,
+            )
+        }
+    };
+    let main_before = library_file_at(w, id, &imported.file_name)?;
+    let main = import(&imported.path, &imported.file_name, &imported.media_type)?;
+
+    let lossless = match imported.lossless.as_ref() {
+        Some(file) => {
+            match import(&file.path, &file.file_name, &file.media_type) {
                 Ok(imported_lossless) => Some(json!({
                     "path": imported_lossless.planned.path,
                     "url": imported_lossless.planned.url,
@@ -9552,12 +9622,12 @@ pub(crate) async fn held_files(State(shared): State<Shared>) -> ApiResult {
                 if feed.folder.is_none() {
                     continue;
                 }
+                let mut placement = inventory::ReleasePlanner::new(&w.collection, &hosts, &feed)?;
                 for file in w.collection.library_files(feed.id)? {
                     if !file.local {
                         continue;
                     }
-                    let Ok(planned) = inventory::planned_path(&w.collection, &hosts, &feed, &file)
-                    else {
+                    let Ok(planned) = placement.plan(&file) else {
                         continue;
                     };
                     // The player has no other source for a file with a placeholder

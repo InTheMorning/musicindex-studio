@@ -673,6 +673,7 @@ fn add_track(s: &mut Setup, id: FeedId, folder: &str) -> String {
         &source,
         "01 Song.mp3",
         "audio/mpeg",
+        None,
     )
     .unwrap();
     let url = imported.planned.url.clone().unwrap();

@@ -884,6 +884,13 @@ CREATE TABLE outgoing_links (
     PRIMARY KEY (page_guid, release_guid, kind)
 );
 ",
+    "CREATE TABLE library_file_paths (
+         library_file_id INTEGER NOT NULL REFERENCES library_files(id) ON DELETE CASCADE,
+         connector_id INTEGER NOT NULL REFERENCES connectors(id) ON DELETE CASCADE,
+         path TEXT NOT NULL,
+         PRIMARY KEY (library_file_id, connector_id)
+     );
+     ALTER TABLE uploads ADD COLUMN replaces TEXT;",
 ];
 
 /// `root` as a relative path under `data_dir`, when it is a folder inside
@@ -966,6 +973,8 @@ pub struct UploadRow {
     pub size: u64,
     /// `Some` when the file replaces the bytes of a track (ADR 0040 item 3).
     pub replace: Option<String>,
+    /// The address of the file that this upload replaces.
+    pub replaces: Option<String>,
     /// The numbers of the parts that Studio has, from small to large.
     pub received: Vec<u32>,
     /// The Unix time of the start, or of the last new part.
@@ -1397,6 +1406,17 @@ pub struct DraftFile {
     pub media_type: String,
     /// The SHA-256 of the file, as the name of its copy in the data folder.
     pub sha256: String,
+}
+
+/// A kept path of a library file on one file host.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LibraryFilePath {
+    /// The library file.
+    pub library_file_id: LibraryFileId,
+    /// The file host.
+    pub connector_id: ConnectorId,
+    /// The path on the file host.
+    pub path: String,
 }
 
 /// A file of a release folder in the library (ADR 0036 item 4).
@@ -3946,6 +3966,86 @@ impl Collection {
         Ok(LibraryFileId(self.db.last_insert_rowid()))
     }
 
+    /// Keep the first path of a library file on one host.
+    ///
+    /// # Errors
+    ///
+    /// Gives a [`CollectionError`] when SQLite fails.
+    pub fn keep_library_file_path(
+        &self,
+        id: LibraryFileId,
+        connector_id: ConnectorId,
+        path: &str,
+    ) -> Result<(), CollectionError> {
+        self.db.execute(
+            "INSERT INTO library_file_paths (library_file_id, connector_id, path)
+             VALUES (?1, ?2, ?3) ON CONFLICT (library_file_id, connector_id) DO NOTHING",
+            params![id.0, connector_id.0, path],
+        )?;
+        Ok(())
+    }
+
+    /// Record the completed copy path of a library file on one host.
+    ///
+    /// # Errors
+    ///
+    /// Gives a [`CollectionError`] when SQLite fails.
+    pub fn record_library_file_path(
+        &self,
+        id: LibraryFileId,
+        connector_id: ConnectorId,
+        path: &str,
+    ) -> Result<(), CollectionError> {
+        self.db.execute(
+            "INSERT INTO library_file_paths (library_file_id, connector_id, path)
+             VALUES (?1, ?2, ?3) ON CONFLICT (library_file_id, connector_id)
+             DO UPDATE SET path = excluded.path",
+            params![id.0, connector_id.0, path],
+        )?;
+        Ok(())
+    }
+
+    /// Remove the kept paths at a deleted host location
+    ///
+    /// # Errors
+    ///
+    /// Gives a [`CollectionError`] when SQLite fails.
+    pub(crate) fn remove_library_file_paths_at(
+        &self,
+        connector_id: ConnectorId,
+        path: &str,
+    ) -> Result<(), CollectionError> {
+        self.db.execute(
+            "DELETE FROM library_file_paths WHERE connector_id = ?1 AND path = ?2",
+            params![connector_id.0, path],
+        )?;
+        Ok(())
+    }
+
+    /// Each kept file path of a release, by file and host.
+    ///
+    /// # Errors
+    ///
+    /// Gives a [`CollectionError`] when SQLite fails.
+    pub fn library_file_paths(
+        &self,
+        feed: FeedId,
+    ) -> Result<Vec<LibraryFilePath>, CollectionError> {
+        let mut statement = self.db.prepare(
+            "SELECT p.library_file_id, p.connector_id, p.path FROM library_file_paths p
+             JOIN library_files f ON f.id = p.library_file_id
+             WHERE f.feed_id = ?1 ORDER BY p.library_file_id, p.connector_id",
+        )?;
+        let rows = statement.query_map([feed.0], |row| {
+            Ok(LibraryFilePath {
+                library_file_id: LibraryFileId(row.get(0)?),
+                connector_id: ConnectorId(row.get(1)?),
+                path: row.get(2)?,
+            })
+        })?;
+        Ok(rows.collect::<Result<_, _>>()?)
+    }
+
     /// Each file of a release folder, by path (ADR 0036 item 4).
     ///
     /// # Errors
@@ -4496,15 +4596,16 @@ impl Collection {
     /// Gives a [`CollectionError`] when SQLite fails.
     pub fn add_upload(&self, upload: &UploadRow) -> Result<(), CollectionError> {
         self.db.execute(
-            "INSERT INTO uploads (id, feed_id, name, size, replace, received, updated_at)
-             VALUES (?1, ?2, ?3, ?4, ?5, '[]', ?6)",
+            "INSERT INTO uploads (id, feed_id, name, size, replace, received, updated_at, replaces)
+             VALUES (?1, ?2, ?3, ?4, ?5, '[]', ?6, ?7)",
             params![
                 upload.id,
                 upload.feed_id.0,
                 upload.name,
                 i64::try_from(upload.size).unwrap_or(i64::MAX),
                 upload.replace,
-                i64::try_from(upload.updated_at).unwrap_or(i64::MAX)
+                i64::try_from(upload.updated_at).unwrap_or(i64::MAX),
+                upload.replaces
             ],
         )?;
         Ok(())
@@ -4521,6 +4622,7 @@ impl Collection {
             name: row.get(2)?,
             size: u64::try_from(row.get::<_, i64>(3)?).unwrap_or(0),
             replace: row.get(4)?,
+            replaces: row.get(7)?,
             received,
             updated_at: u64::try_from(row.get::<_, i64>(6)?).unwrap_or(0),
         })
@@ -4535,7 +4637,7 @@ impl Collection {
     pub fn upload(&self, id: &str) -> Result<UploadRow, CollectionError> {
         self.db
             .query_row(
-                "SELECT id, feed_id, name, size, replace, received, updated_at
+                "SELECT id, feed_id, name, size, replace, received, updated_at, replaces
                  FROM uploads WHERE id = ?1",
                 [id],
                 Self::upload_from_row,
@@ -4553,7 +4655,7 @@ impl Collection {
     /// Gives a [`CollectionError`] when SQLite fails.
     pub fn uploads_of_feed(&self, feed: FeedId) -> Result<Vec<UploadRow>, CollectionError> {
         let mut statement = self.db.prepare(
-            "SELECT id, feed_id, name, size, replace, received, updated_at
+            "SELECT id, feed_id, name, size, replace, received, updated_at, replaces
              FROM uploads WHERE feed_id = ?1 ORDER BY updated_at, id",
         )?;
         let rows = statement.query_map([feed.0], Self::upload_from_row)?;
@@ -4567,7 +4669,7 @@ impl Collection {
     /// Gives a [`CollectionError`] when SQLite fails.
     pub fn uploads_older_than(&self, before: u64) -> Result<Vec<UploadRow>, CollectionError> {
         let mut statement = self.db.prepare(
-            "SELECT id, feed_id, name, size, replace, received, updated_at
+            "SELECT id, feed_id, name, size, replace, received, updated_at, replaces
              FROM uploads WHERE updated_at < ?1 ORDER BY updated_at, id",
         )?;
         let rows = statement.query_map(
@@ -6160,7 +6262,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("collection.sqlite");
         let collection = Collection::open(&path).unwrap();
-        assert_eq!(SCHEMA_VERSION, 67);
+        assert_eq!(SCHEMA_VERSION, 68);
         assert_eq!(collection.schema_version().unwrap(), SCHEMA_VERSION);
         collection
             .add_connector("local", "Home", "{}", None)
@@ -8450,6 +8552,98 @@ mod tests {
     }
 
     #[test]
+    fn the_replacement_migration_keeps_existing_library_and_upload_rows() {
+        let dir = tempfile::tempdir_in("../../target").unwrap();
+        let path = dir.path().join("collection.sqlite");
+        let db = Connection::open(&path).unwrap();
+        for migration in &MIGRATIONS[..67] {
+            db.execute_batch(migration).unwrap();
+        }
+        db.pragma_update(None, "user_version", 67).unwrap();
+        db.execute_batch("INSERT INTO feeds (id, created_at) VALUES (1, 1);
+            INSERT INTO library_files (feed_id, path, size, media_type, local, added_at) VALUES (1, 'Song.mp3', 4, 'audio/mpeg', 0, 1);
+            INSERT INTO uploads (id, feed_id, name, size, received, updated_at) VALUES ('upload', 1, 'New.mp3', 4, '[]', 1);").unwrap();
+        drop(db);
+        let collection = Collection::open(&path).unwrap();
+        let file = collection.library_files(FeedId(1)).unwrap().remove(0);
+        assert_eq!(file.path, "Song.mp3");
+        assert_eq!(
+            collection.library_file_paths(FeedId(1)).unwrap(),
+            Vec::new()
+        );
+        assert_eq!(collection.upload("upload").unwrap().replaces, None);
+        let host = collection
+            .add_connector("local", "Home", "{}", None)
+            .unwrap();
+        collection
+            .keep_library_file_path(file.id, host, "Other/New.mp3")
+            .unwrap();
+        collection
+            .keep_library_file_path(file.id, host, "Different/New.mp3")
+            .unwrap();
+        drop(collection);
+        let collection = Collection::open(&path).unwrap();
+        assert_eq!(
+            collection.library_file_paths(FeedId(1)).unwrap(),
+            vec![LibraryFilePath {
+                library_file_id: file.id,
+                connector_id: host,
+                path: "Other/New.mp3".to_owned(),
+            }]
+        );
+    }
+
+    #[test]
+    fn kept_paths_are_unique_for_each_file_and_host_and_follow_their_deletions() {
+        let mut collection = Collection::open_in_memory().unwrap();
+        let a = collection.add_connector("local", "A", "{}", None).unwrap();
+        let b = collection.add_connector("local", "B", "{}", None).unwrap();
+        let feed = collection.add_feed(None, None).unwrap();
+        let file = collection
+            .add_library_file(feed, "Song.mp3", 4, None, "audio/mpeg", false, None, None)
+            .unwrap();
+        collection
+            .keep_library_file_path(file, a, "A/Song.mp3")
+            .unwrap();
+        collection
+            .keep_library_file_path(file, b, "B/Song.mp3")
+            .unwrap();
+        collection
+            .keep_library_file_path(file, a, "Ignored/Song.mp3")
+            .unwrap();
+        collection
+            .record_library_file_path(file, b, "Copy/Song.mp3")
+            .unwrap();
+        assert_eq!(
+            collection.library_file_paths(feed).unwrap(),
+            vec![
+                LibraryFilePath {
+                    library_file_id: file,
+                    connector_id: a,
+                    path: "A/Song.mp3".to_owned()
+                },
+                LibraryFilePath {
+                    library_file_id: file,
+                    connector_id: b,
+                    path: "Copy/Song.mp3".to_owned()
+                },
+            ]
+        );
+        collection.delete_connector(b).unwrap();
+        let paths = collection.library_file_paths(feed).unwrap();
+        assert_eq!(paths.len(), 1);
+        assert_eq!(paths[0].connector_id, a);
+        collection.remove_library_file(file).unwrap();
+        let count: i64 = collection
+            .db()
+            .query_row("SELECT count(*) FROM library_file_paths", [], |row| {
+                row.get(0)
+            })
+            .unwrap();
+        assert_eq!(count, 0);
+    }
+
+    #[test]
     fn an_upload_row_keeps_its_parts_in_sequence_and_without_a_double() {
         let collection = Collection::open_in_memory().unwrap();
         let row = UploadRow {
@@ -8458,6 +8652,7 @@ mod tests {
             name: "a.mp3".to_owned(),
             size: 20,
             replace: None,
+            replaces: Some("https://example.com/old.mp3".to_owned()),
             received: Vec::new(),
             updated_at: 100,
         };
@@ -8466,6 +8661,7 @@ mod tests {
             collection.record_upload_part(&row.id, part, 200).unwrap();
         }
         let found = collection.upload(&row.id).unwrap();
+        assert_eq!(found.replaces, row.replaces);
         assert_eq!(found.received, vec![0, 1, 2, 10]);
         assert_eq!(found.updated_at, 200);
         assert_eq!(collection.uploads_of_feed(FeedId(1)).unwrap().len(), 1);
@@ -8508,6 +8704,11 @@ mod tests {
         assert_eq!(crate::grant::writes(&c, new.id).unwrap(), Vec::new());
     }
     fn remove_feed_grant_schema_for_migration_test(c: &Collection) {
+        c.db()
+            .execute_batch(
+                "DROP TABLE library_file_paths; ALTER TABLE uploads DROP COLUMN replaces;",
+            )
+            .unwrap();
         c.db().execute_batch("ALTER TABLE grant_writes RENAME TO new_grant_writes;
             CREATE TABLE grant_writes (id INTEGER PRIMARY KEY,grant_id INTEGER NOT NULL REFERENCES show_grants(id) ON DELETE CASCADE,app_name TEXT NOT NULL,change TEXT NOT NULL,written_at INTEGER NOT NULL,cause TEXT);
             INSERT INTO grant_writes SELECT id,grant_id,app_name,change,written_at,cause FROM new_grant_writes WHERE grant_id IS NOT NULL;

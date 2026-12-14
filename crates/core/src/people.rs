@@ -4145,6 +4145,7 @@ const FEED_DELETE_TABLES: &[(&str, &str)] = &[
     ("feed_addresses", "feed_id"),
     ("feed_recipients", "feed_id"),
     ("library_files", "feed_id"),
+    ("library_file_paths", "library_file_id"),
     ("downloads", "library_file_id"),
     ("draft_files", "feed_id"),
     ("draft_operations", "feed_id"),
@@ -4194,7 +4195,9 @@ fn delete_snapshot(
             continue;
         }
         let predicate = match *table {
-            "downloads" => "library_file_id IN (SELECT id FROM library_files WHERE feed_id = ?1)",
+            "downloads" | "library_file_paths" => {
+                "library_file_id IN (SELECT id FROM library_files WHERE feed_id = ?1)"
+            }
             "grant_writes" => {
                 "grant_id IN (SELECT id FROM show_grants WHERE feed_id = ?1) OR feed_grant_id IN (SELECT id FROM feed_grants WHERE feed_id = ?1)"
             }
@@ -6996,6 +6999,39 @@ mod tests {
             )
             .unwrap();
         assert_eq!(drafts, 1);
+    }
+
+    #[test]
+    fn a_feed_delete_undo_restores_its_kept_paths_on_each_host() {
+        let mut collection = Collection::open_in_memory().unwrap();
+        let feed = collection.add_feed(None, None).unwrap();
+        let other = collection.add_feed(None, None).unwrap();
+        let a = collection.add_connector("local", "A", "{}", None).unwrap();
+        let b = collection.add_connector("local", "B", "{}", None).unwrap();
+        let decoy = collection
+            .add_library_file(other, "Other.mp3", 4, None, "audio/mpeg", false, None, None)
+            .unwrap();
+        collection
+            .keep_library_file_path(decoy, a, "Other/Other.mp3")
+            .unwrap();
+        for name in ["One.mp3", "Two.mp3"] {
+            let id = collection
+                .add_library_file(feed, name, 4, None, "audio/mpeg", false, None, None)
+                .unwrap();
+            collection
+                .keep_library_file_path(id, a, &format!("A/{name}"))
+                .unwrap();
+            collection
+                .keep_library_file_path(id, b, &format!("B/{name}"))
+                .unwrap();
+        }
+        let expected = collection.library_file_paths(feed).unwrap();
+        let untouched = collection.library_file_paths(other).unwrap();
+        remove_feed(&collection, feed).unwrap();
+        assert_eq!(collection.library_file_paths(feed).unwrap(), Vec::new());
+        undo_delete(&collection).unwrap();
+        assert_eq!(collection.library_file_paths(feed).unwrap(), expected);
+        assert_eq!(collection.library_file_paths(other).unwrap(), untouched);
     }
 
     #[test]

@@ -177,11 +177,12 @@ pub fn files(
     let (model, _) = pipeline::draft_model(collection, feed)?;
     let addresses = pipeline::feed_addresses(&model);
     let mut result = Vec::new();
+    let mut placement = inventory::ReleasePlanner::new(collection, hosts, &row)?;
     for file in collection.library_files(feed)? {
         if !file.local || file.sha256.is_none() {
             continue;
         }
-        let planned = inventory::planned_path(collection, hosts, &row, &file)?;
+        let planned = placement.plan(&file)?;
         if !planned
             .url
             .as_deref()

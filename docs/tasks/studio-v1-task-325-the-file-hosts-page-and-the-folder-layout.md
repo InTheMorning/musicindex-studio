@@ -4,7 +4,7 @@ Decision: [ADR 0339](../adr/0339-one-file-host-picker-upload-it-yourself-and-the
 
 The mockup canvas "Welcome and file host mockups" (a private claude.ai artifact, version 19) shows the File hosts page. The mockup text "use the address of this server" for the temporary area is not correct. ADR 0339 item 28 gives the text.
 
-Status: not started. Do part a (changes 1 and 2) first. It corrects the live fault of finding 184, and it can run before tasks 323 and 324. Do part b (changes 3 to 10) after task 324, because the card button **Check the Upload** uses the check of that task.
+Status: part a is built with items 2a to 2r. Items 2s and 2t are open. Part b is not started. Do part a (changes 1 and 2) first. It corrects the live fault of finding 184, and it can run before tasks 323 and 324. Do part b (changes 3 to 10) after task 324, because the card button **Check the Upload** uses the check of that task.
 
 ## Base components
 
@@ -39,6 +39,47 @@ Part a:
 1. `planned_path_on` in `inventory.rs` keeps the files of a release where they are (ADR 0339 item 24). A changed file goes into the folder of the file that it replaces. A new file of a release with files on the host goes into the folder that holds most of them. Only a release with no file on the host uses `release_path`.
 2. Find the cause of the hash name of finding 184 in a folder that had no file. Report it before a change.
 
+Part a, corrections after the review of 2026-12-13:
+
+- Technical choice of the main session: a replacement keeps the address of the file that it replaces. The editor sends that address with the upload, and the library file row keeps it. A comparison of file names cannot find the folder when the new file has a different name.
+
+- 2a. The upload of a replacement sends the current address of the field as `replaces`. `import_replacement_into_library` writes it into a new nullable column of the library file row. Add the migration for the column.
+- 2b. A replacement goes into the folder of the host file at its `replaces` address on the target host. Remove the replacement match by file name and by hash name.
+- 2c. A placeholder address (`pending:`) has no host. Use a placeholder match only when the target host is the host of the feed. On a different host, only a match with `public_url` of that host counts.
+- 2d. Only an address of this library file identifies its host file. A different host file with the same bytes does not change the folder of this file.
+- 2e. A remote file with no SHA-256 keeps the behavior before part a. Its plan reads no host file.
+- 2f. Build the folder facts of a release one time for each target host: the host files, the addresses of the base XML and the count of files in each folder. Use a map from path and from address. Each file of the release then uses these facts. Do not loop over each host file for each library file. These callers plan many files, and each one uses the facts of the release one time: `remote.rs` near line 102, the move plans in `routes.rs` near lines 8136 and 8491, and Review in `pipeline.rs` near line 4631.
+- 2g. A host read (`host_sha`) occurs only for the planned path of the file itself, as before part a.
+
+Part a, second corrections after the review of 2026-12-13:
+
+- Technical choice of the main session (ADR 0339, line "Technical choices"): Studio decides the path of a new file one time, at the import. The library file row keeps the path and its file host. A plan that Studio calculates again from the host state can change after a move, a delete or a second import. Review then misses an upload.
+
+- 2h. Replace the column `library_files.replaces` with two nullable columns: the kept path and the ID of its file host. The column `uploads.replaces` stays. Schema version 68 is not released, so change migration 68. Do not add migration 69.
+- 2i. The import decides the path with the rules of items 2b to 2d. It writes the path and the file host into the row. A second import that uses the same row keeps the path that the row has.
+- 2j. `planned_path_on` for the kept file host gives the kept path. The check for a different file at that path stays (hash name, ADR 0287 item 32). A row with no kept path, or a different file host, uses the folder facts of 2f.
+- 2k. A pending copy to a different host keeps its recorded path. "Use This Copy" (`routes.rs` near line 7644) uses the recorded path of the pending copy.
+- 2l. `editor.js`: the `replace` flag stays `kind === 'audio'`, as before part a. The editor sends `replaces` for each field with a current address. The import route records the replaced address for both import functions.
+- 2m. These loops use one planner for each release: the release picker (`routes.rs` near line 7113), the Files page (near line 7246), the held files (near line 9601) and the placeholder conversion (`pipeline.rs` near line 1984).
+
+Part a, third corrections after the review of 2026-12-14:
+
+- Technical choice of the main session: a library file can have a kept path on each file host, not only on one. A move or a copy to a second host then keeps its path after Studio removes the copy operation.
+
+- 2n. Replace the columns `kept_path` and `kept_connector_id` with a table of kept paths: the library file, the file host and the path, with one row for each file and host. Change migration 68 again. The import writes the row for its file host. A copy or a move that ends writes the row for the target host before Studio removes the copy operation (`pipeline.rs` near line 6244). `planned_path_on` uses the row of the target host. A pending copy keeps its recorded path, as in item 2k.
+- 2o. The write records of a feed do not name a file host (`record_feed_write`, `collection.rs` near line 2344). Thus use this rule: a placeholder match of a library file counts on the target host only when the target host is the files host of the feed, and the file has no kept path and no pending copy on a different host. Do not add a file host to the write records.
+
+Part a, fourth corrections after the review of 2026-12-14:
+
+- 2p. A copy that changes into a confirmation (`pipeline.rs` near line 7656) keeps its target path. A confirmation that ends writes the kept path of the target host, as a copy does.
+- 2q. Apply the rule of item 2o to each library file and each target host. A kept path or a pending copy of a different library file does not block the placeholder of this file.
+- 2r. A delete of a host copy (`pipeline.rs` near line 7749) deletes the kept path of that file on that host. A deleted kept path does not count in the folder facts.
+
+Part a, fifth corrections after the review of 2026-12-14 (open):
+
+- 2s. A recovery that removes a pending copy with no upload (`pipeline.rs` near line 7661) writes the kept path of its target host first.
+- 2t. A delete of a host copy also stops the `source_url` of that file from giving folder evidence on that host. The file keeps its `source_url`.
+
 Part b:
 
 3. The collection keeps one folder layout for each file host, and the pattern that Studio found (ADR 0339 items 22 and 23). The migration that adds the columns runs the detection of item 23 for each existing file host, and moves no file.
@@ -64,6 +105,16 @@ Part b:
 Mechanical:
 
 - Core, part a: a release with its feed file and each file in `Songs/Albums/Release/` gets a changed file in that folder, not in a new subfolder. A new file of that release goes into the same folder. A release with no file on the host uses `release_path`.
+- Core, part a corrections: a replacement with a different file name goes into the folder of its `replaces` address. A placeholder address of host A does not move a file on host B into a folder of host B. Two host files with the same bytes do not change the folder of a replacement. A remote file with no SHA-256 plans with no host read. A test counts the reads of host files for the plan of a release with 15 files on a host with 1000 files: each file gets at most one read.
+- Core, second corrections, one test for each case of the review in `/home/citizen/.local/share/aiwrap/codex/aiwrap-gpt/runs/` (second review, 2026-12-13):
+  - Two imports of one file for two replacements keep the path of the first import.
+  - A change of the files host of a feed after a move does not change the kept path of a file.
+  - After "Copy to B" and the download, "Use This Copy" gives the recorded path of the copy.
+  - After a write deletes the replaced file, a new plan gives the same path.
+- Core, third corrections: a release with files moved to host B, and an unrelated `Old/Song.mp3` on B, plans a new file in the release folder, not in `Old/`. After a move to B ends and Studio removes the copy operation, a new plan on B gives the path of the copy.
+- Core, fourth corrections: a copy to B that changes into a confirmation and then ends gives a kept path on B. A placeholder of file F counts on the files host when a different file has a kept path with the same text on host A. After the delete of a host copy, an unrelated file at that path does not set the folder of a new import.
+- Core, fifth corrections: a recovery that removes a copy with no upload keeps the target path on B. After the delete of a host copy of a downloaded file, an unrelated file at its old source path does not set the folder of a new import.
+- UI model: a cover replacement sends `replaces` and does not send `replace`.
 - Core: the detection gives "Found on this host" with `Songs/Albums/{release}/` and "feed file inside the release folder" for a host with two such releases. It gives "Mixed" for two different patterns, and "Label, artist and release folders" for a host with no feed. A value that the person selected does not change after a read.
 - Core: after the migration, an existing file host has the found value, and no path changes.
 - Core: `release_path` gives the paths of two releases, one with a label and one with no label. It does this for each of the four fixed layouts and for a found layout.

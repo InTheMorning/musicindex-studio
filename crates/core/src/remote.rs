@@ -94,18 +94,23 @@ pub fn record_remote_files(
     // address or as the address of a copy (ADR 0231 item 12).
     let mut known: HashSet<String> = HashSet::new();
     let mut claims: HashMap<String, LibraryFileId> = HashMap::new();
+    let mut placement =
+        inventory::ReleasePlanner::new(collection, hosts, &row).map_err(|error| {
+            CollectionError::with_kind(CollectionErrorKind::Database, error.to_string())
+        })?;
     for file in &kept {
         known.extend(file.source_url.clone());
         if !file.local {
             continue;
         }
-        match inventory::planned_path(collection, hosts, &row, file) {
+        match placement.plan(file) {
             Ok(planned) => known.extend(planned.url),
             Err(error) if error.kind() == InventoryErrorKind::NoHost => {}
             Err(error) => return Err(read_failed(file, &error)),
         }
         for connector_id in hosts.ids() {
-            let planned = inventory::planned_path_on(collection, hosts, &row, file, connector_id)
+            let planned = placement
+                .plan_on(file, connector_id)
                 .map_err(|error| read_failed(file, &error))?;
             if let Some(url) = planned.url {
                 claims.entry(url).or_insert(file.id);

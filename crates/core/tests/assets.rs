@@ -112,6 +112,7 @@ fn import(s: &Setup, name: &str, bytes: &[u8]) -> LibraryFileId {
         &source,
         name,
         "audio/mpeg",
+        None,
     )
     .unwrap()
     .library_file_id

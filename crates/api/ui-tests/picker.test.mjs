@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   fieldKind, sources, hostTree, canSelect, reasonText, acceptsFile, dropResult, addsAsTrackFile, refusedText,
-  replacedAddresses, selectedFacts, kindOfFile, NO_ADDRESS_TEXT, TRACK_FILES_ACCEPT,
+  replacedAddresses, selectedFacts, uploadOptions, kindOfFile, NO_ADDRESS_TEXT, TRACK_FILES_ACCEPT,
 } from '../ui/picker.js';
 
 const A = 'https://m.example/a.jpg';
@@ -186,4 +186,15 @@ test('editor.js has no old file button', () => {
   const source = readFileSync(new URL('../ui/editor.js', import.meta.url), 'utf8');
   assert.equal(source.includes('Replace the Audio File'), false);
   assert.equal(source.includes('Import Image'), false);
+});
+
+
+test('a cover upload names the replaced address without an audio replacement', () => {
+  assert.deepEqual(uploadOptions('cover', { image: A, rss_image: { url: A } }),
+    { replace: false, replaces: A });
+  assert.deepEqual(uploadOptions('track-audio', { enclosure: { url: B }, alternate_enclosures: [] }),
+    { replace: true, replaces: B });
+  assert.deepEqual(uploadOptions('track-image', { image: null }), { replace: false, replaces: null });
+  const editor = readFileSync(new URL('../ui/editor.js', import.meta.url), 'utf8');
+  assert.match(editor, /sendInParts\(feedId, file, \{ \.\.\.uploadOptions\(field, subject\)/);
 });

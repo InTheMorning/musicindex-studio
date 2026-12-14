@@ -253,11 +253,11 @@ const wait = (milliseconds) => new Promise((resolve) => { setTimeout(resolve, mi
 // a closed page. A failed part is sent again 3 times, after 1, 2 and 4
 // seconds. `onProgress(bytes)` gets the bytes that Studio has, and
 // `onRetry(true)` and `onRetry(false)` tell that a part waits for a new try.
-export async function sendInParts(feedId, file, { replace = false, onProgress = () => {}, onRetry = () => {} } = {}) {
+export async function sendInParts(feedId, file, { replace = false, replaces = null, onProgress = () => {}, onRetry = () => {} } = {}) {
   const open = await api(`/feeds/${feedId}/uploads`);
-  let upload = findUpload(open.filter((u) => u.replace === replace), file.name, file.size);
+  let upload = findUpload(open.filter((u) => u.replace === replace && (u.replaces || null) === replaces), file.name, file.size);
   if (!upload) {
-    const started = await api(`/feeds/${feedId}/uploads`, { method: 'POST', body: { name: file.name, size: file.size, replace } });
+    const started = await api(`/feeds/${feedId}/uploads`, { method: 'POST', body: { name: file.name, size: file.size, replace, replaces } });
     upload = { upload: started.upload, part_size: started.part_size, received: [] };
   }
   let received = upload.received;

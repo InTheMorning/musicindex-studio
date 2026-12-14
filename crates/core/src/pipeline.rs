@@ -1979,9 +1979,10 @@ fn placeholder_addresses(
         return Ok(Vec::new());
     }
     let mut public: BTreeMap<String, String> = BTreeMap::new();
+    let mut placement = inventory::ReleasePlanner::new(collection, hosts, planning)?;
     for file in collection.library_files(planning.id)? {
         // A file that the hosts cannot plan keeps its placeholder.
-        let Ok(planned) = inventory::planned_path(collection, hosts, planning, &file) else {
+        let Ok(planned) = placement.plan(&file) else {
             continue;
         };
         if let Some(url) = planned
@@ -4589,6 +4590,12 @@ fn host_operations(
     feed_row: &FeedRow,
     feed: &Feed,
 ) -> Result<(Vec<HostOperation>, Vec<BlockedDelete>), PipelineError> {
+    let draft_operations = collection.draft_operations(feed_row.id)?;
+    let confirming: HashSet<_> = draft_operations
+        .iter()
+        .filter(|operation| operation.kind == DraftOperationKind::Confirm)
+        .map(|operation| (operation.connector_id, operation.path.as_str()))
+        .collect();
     let urls = feed_addresses(feed);
     let mut operations = Vec::new();
     let mut blocked = Vec::new();
@@ -4617,18 +4624,23 @@ fn host_operations(
         None => planning_rows.push(feed_row),
     }
 
+    let mut placements = planning_rows
+        .iter()
+        .map(|row| inventory::ReleasePlanner::new(collection, hosts, row))
+        .collect::<Result<Vec<_>, _>>()?;
+
     // Each library file whose planned address is in the draft, with no
     // copy of the same bytes at its planned path yet, is an upload
     // (ADR 0036 item 10). A draft that refers to a copy on a different
     // host uses that copy, so it needs no upload.
     for file in collection.library_files(feed_row.id)? {
-        for planning_row in &planning_rows {
+        for (planning_row, placement) in planning_rows.iter().zip(&mut placements) {
             if let Some(connector_id) = crate::inventory::host_of(planning_row)
                 && hosts.get(connector_id)?.is_manual()
             {
                 continue;
             }
-            let planned = match inventory::planned_path(collection, hosts, planning_row, &file) {
+            let planned = match placement.plan(&file) {
                 Ok(planned) => planned,
                 Err(error)
                     if error.kind() == InventoryErrorKind::NoHost
@@ -4642,11 +4654,13 @@ fn host_operations(
                 .url
                 .as_deref()
                 .is_some_and(|url| urls.iter().any(|address| address == url));
-            let already = operations.iter().any(|op: &HostOperation| {
-                op.kind == OperationKind::Upload
-                    && op.connector_id == planned.connector_id
-                    && op.path == planned.path
-            });
+            // A confirmation examines the existing file.
+            let already = confirming.contains(&(planned.connector_id, planned.path.as_str()))
+                || operations.iter().any(|op: &HostOperation| {
+                    op.kind == OperationKind::Upload
+                        && op.connector_id == planned.connector_id
+                        && op.path == planned.path
+                });
             // A remote file has no bytes in the library, so it is never an
             // upload (ADR 0204 item 1).
             if planned_in_use && !planned.on_host && file.sha256.is_some() && !already {
@@ -4671,7 +4685,7 @@ fn host_operations(
     // A delete of the feed from its host (ADR 0131): the references of the
     // feed itself do not keep its own files.
     let deleting_feed = collection.has_draft_feed_delete(feed_row.id)?;
-    for operation in collection.draft_operations(feed_row.id)? {
+    for operation in draft_operations {
         match operation.kind {
             DraftOperationKind::Copy => {
                 // A file at its planned address on the host of a feed move is
@@ -4850,6 +4864,8 @@ fn operation_bytes(
 /// different bytes gives [`PipelineErrorKind::FileExists`], and `source`
 /// stays where it was.
 ///
+/// `replaces` gives the current address of the field. The first import records the path and its file host.
+///
 /// # Errors
 ///
 /// Gives [`PipelineErrorKind::NoFolder`] when the feed has no release
@@ -4857,6 +4873,7 @@ fn operation_bytes(
 /// file is at `file_name` already. Gives a [`PipelineError`] when Studio
 /// cannot read `source`, or cannot write the release folder, or the
 /// collection fails.
+#[expect(clippy::too_many_arguments)]
 pub fn import_into_library(
     collection: &Collection,
     library: &Library,
@@ -4865,6 +4882,7 @@ pub fn import_into_library(
     source: &Path,
     file_name: &str,
     media_type: &str,
+    replaces: Option<&str>,
 ) -> Result<ImportedFile, PipelineError> {
     import_file(
         collection,
@@ -4875,6 +4893,7 @@ pub fn import_into_library(
         file_name,
         media_type,
         NameConflict::Refuse,
+        replaces,
     )
 }
 
@@ -4894,6 +4913,7 @@ pub fn import_into_library(
 /// file is at the hash name too. Gives a [`PipelineError`] when Studio
 /// cannot read `source`, or cannot write the release folder, or the
 /// collection fails.
+#[expect(clippy::too_many_arguments)]
 pub fn import_replacement_into_library(
     collection: &Collection,
     library: &Library,
@@ -4902,6 +4922,7 @@ pub fn import_replacement_into_library(
     source: &Path,
     file_name: &str,
     media_type: &str,
+    replaces: Option<&str>,
 ) -> Result<ImportedFile, PipelineError> {
     import_file(
         collection,
@@ -4912,6 +4933,7 @@ pub fn import_replacement_into_library(
         file_name,
         media_type,
         NameConflict::HashName,
+        replaces,
     )
 }
 
@@ -4986,6 +5008,7 @@ fn import_file(
     file_name: &str,
     media_type: &str,
     conflict: NameConflict,
+    replaces: Option<&str>,
 ) -> Result<ImportedFile, PipelineError> {
     let feed_row = collection.feed(id)?;
     let folder = feed_row.folder.clone().ok_or_else(|| {
@@ -5069,7 +5092,9 @@ fn import_file(
     };
 
     let file = collection.library_file(library_file_id)?;
-    let planned = inventory::planned_path(collection, hosts, &feed_row, &file)?;
+    let planned = inventory::ReleasePlanner::new(collection, hosts, &feed_row)?
+        .plan_import(&file, replaces)?;
+    collection.keep_library_file_path(file.id, planned.connector_id, &planned.path)?;
     Ok(ImportedFile {
         library_file_id,
         planned,
@@ -6220,6 +6245,20 @@ fn write_draft_signed_inner(
                 grant.id,
                 i64::try_from(now).unwrap_or(i64::MAX),
                 "feed_retired",
+            )?;
+        }
+    }
+    // Keep each completed copy path before its operation goes.
+    for operation in collection.draft_operations(id)? {
+        if matches!(
+            operation.kind,
+            DraftOperationKind::Copy | DraftOperationKind::Confirm
+        ) && let Some(file_id) = operation.library_file_id
+        {
+            collection.record_library_file_path(
+                file_id,
+                operation.connector_id,
+                &operation.path,
             )?;
         }
     }
@@ -7713,10 +7752,12 @@ fn delete_each_operation(
         }
         let target = hosts.get(operation.connector_id)?;
         let Some(host_file) = collection.host_file(operation.connector_id, &operation.path)? else {
+            collection.remove_library_file_paths_at(operation.connector_id, &operation.path)?;
             continue;
         };
         match target.delete(&operation.path, &host_file.stamp) {
             Ok(()) => {
+                collection.remove_library_file_paths_at(operation.connector_id, &operation.path)?;
                 collection.remove_host_file(operation.connector_id, &operation.path)?;
                 collection.remove_placed_feed_file(operation.connector_id, &operation.path)?;
                 touched.insert(operation.connector_id);

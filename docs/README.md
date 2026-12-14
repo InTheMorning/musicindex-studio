@@ -695,6 +695,13 @@ This is the index of the project documents. The user guide is in [docs/user-guid
 - [Studio v1 task 323: The start sheet and one file host picker](tasks/studio-v1-task-323-the-start-sheet-and-one-file-host-picker.md)
 - [Studio v1 task 324: One upload sheet and Show in Folder](tasks/studio-v1-task-324-one-upload-sheet-and-show-in-folder.md)
 - [Studio v1 task 325: The File hosts page and the folder layout](tasks/studio-v1-task-325-the-file-hosts-page-and-the-folder-layout.md)
+- [Studio v1 task 326: The picture of step 1](tasks/studio-v1-task-326-the-picture-of-step-1.md)
+- [Studio v1 task 327: A folder that Studio cannot read does not stop the list](tasks/studio-v1-task-327-a-folder-that-studio-cannot-read-does-not-stop-the-list.md)
+- [Studio v1 task 328: A publisher row of Music Index makes the page from that feed](tasks/studio-v1-task-328-a-publisher-row-of-music-index-makes-the-page-from-that-feed.md)
+- [Studio v1 task 329: The export of a collection with no vault, and only its own feeds](tasks/studio-v1-task-329-the-export-of-a-collection-with-no-vault-and-only-its-own-feeds.md)
+- [Studio v1 task 330: Two layout defects of a feed page and the copy form](tasks/studio-v1-task-330-two-layout-defects-of-a-feed-page-and-the-copy-form.md)
+- [Studio v1 task 331: A sheet stays modal after a window resize](tasks/studio-v1-task-331-a-sheet-stays-modal-after-a-window-resize.md)
+- [Studio v1 task 332: The Sign in screen lists each method after "or"](tasks/studio-v1-task-332-the-sign-in-screen-lists-each-method-after-or.md)
 
 ## Reviews
 

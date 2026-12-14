@@ -1484,6 +1484,8 @@ Evidence: the draft status text fills the free width of the row on a release pag
 
 Recommendation: defect. **Review** is the main action of the row, and it stays at the right edge on each feed page. A free space before **Versions** keeps that place when the row has no status. This is a style change in `crates/api/ui/styles.css`, with no change of a decision. The agent makes no change until the operator decides.
 
+Operator choice (2026-12-14): the recommendation. [Task 330](../tasks/studio-v1-task-330-two-layout-defects-of-a-feed-page-and-the-copy-form.md) builds it.
+
 ### Finding 128: the copy form does not offer to leave out the fee of the source host
 
 Observed on 2026-12-06 by the agent, in the walk of the Sara Jade tutorial at `96cf2b2` (shot `.studio-dev/sj-bz4/ot1/t07b-copy-form-end.png`). The public Wavlake feed of "Sink or Swim (EP)" pays on 2026-12-06 "Artist" `sarajademusic@strike.me` 90 % and a fee "Wavlake" `wavlake@wavlake.com` 10 %. The form says "Copies 5 tracks and 2 payment recipients". The group "1 value points to feeds.wavlake.com" shows only "Leave out the website". The copy keeps the Wavlake fee, and the artist must remove it on the tab **Payments**.
@@ -1497,6 +1499,8 @@ Recommendation: improvement. Item 7 can also find a recipient with an address on
 Observed on 2026-12-06 by the agent, in the same walk (shot `.studio-dev/sj-bz4/ot1/t07b-copy-form-end.png`). In the copy form, the row "Leave out the website" shows `https://feeds.wavlake.com/v1/album/naddr1…` on one line. The address is longer than the row, and its last part goes behind the check box at the right.
 
 Recommendation: defect. The address must break, or Studio must cut it with "…" before the check box. This is a style change, with no change of a decision. The agent makes no change until the operator decides.
+
+Operator choice (2026-12-14): the recommendation. The address breaks with `breakableText`, as for findings 26, 60 and 156. [Task 330](../tasks/studio-v1-task-330-two-layout-defects-of-a-feed-page-and-the-copy-form.md) builds it.
 
 ### Finding 130: Studio does not find a feed more than six folders deep
 
@@ -1760,6 +1764,10 @@ Cause, from the code:
 - After the add, `feed_candidates` in `crates/core/src/discover.rs` calls `list` to find the feed files that are on the host already. It gives the list error to the route.
 - The add itself does not fail. The add route records the file host and answers 201. Then the sheet calls `connector_feeds` (`GET` of the feeds of a connector, `routes.rs`), and only that call fails. The [second screenshot](assets/2026-12-13-finding-166-host-was-added.png) shows the page File hosts after the error: the file host "fghdhgfd" with the folder `/tmp` and "Feeds: None yet". The sheet thus tells the user that the add failed, but Studio keeps the file host. A second try makes a second file host with the same folder.
 
+Seen again on 2026-12-14 by the operator, in the [desktop check walk](2026-12-14-desktop-check-walk.md), check 2. The type was "Upload it yourself" (task 323), with the name "test306" and the folder `/tmp`. The same detail showed. Thus the new file host picker has the same fault.
+
+[Task 327](../tasks/studio-v1-task-327-a-folder-that-studio-cannot-read-does-not-stop-the-list.md) builds the operator choice "Skip and tell".
+
 Proposals, with no decision:
 
 - The list skips a subfolder that it cannot read and continues. The result tells the number of skipped folders, as it tells the deep folders (ADR 0322 item 1).
@@ -1930,6 +1938,8 @@ From the code:
 Operator choice in the questionnaire with drawings, 2026-12-13: "Email, then 'or' list". The email form stays at the top, with a full-width **Sign In**. After a line with "or", each other method is one full-width row with an icon: "Signer extension (Alby, nos2x)", "Amber or a bunker" and "Passkey". The eye button is in the passphrase field. The links are "No account? Make an Account" and "Lost your sign-in? Use the Recovery Key". The work is queued.
 
 Open: the token values of `.card`, `.actions`, `.field` and `.button` apply to the full app. Their correction needs a comparison with the two other apps first (musicindex ADR 0131). The sign-up screen gets the same layout, as an inference from the choice.
+
+[Task 332](../tasks/studio-v1-task-332-the-sign-in-screen-lists-each-method-after-or.md) builds the layout. The token values stay out of that task.
 
 ### Finding 177: a signer sign-in opens a session, and then no method opens the vault
 
@@ -2164,3 +2174,112 @@ Observed on 2026-12-13 by the agent, in the drive-ui walks of task 324. The walk
 Not examined: which part of the shell moves or makes the dialog elements again at the change from the narrow layout to the wide layout. Who can see it: a desktop user who makes the window wider than 760 px while a sheet is open.
 
 Proposal, with no decision: find the cause in the shell. If the shell moves a dialog element, open the sheet again with `showModal()` after the move.
+
+[Task 331](../tasks/studio-v1-task-331-a-sheet-stays-modal-after-a-window-resize.md) finds the cause and corrects it. This is a defect correction.
+
+### Finding 186: the export of a collection with no vault shows the passkey warning, and its button fails
+
+Observed on 2026-12-14 by the operator, in the desktop app built from local `main`, in the [desktop check walk](2026-12-14-desktop-check-walk.md), check 1. The open collection was "clean". Its folder has no `vault.json`. The operator opened **Settings**, **Data**, **Collections**, **Actions**, **Export…**.
+
+- **186a**. The sheet showed "Your vault cannot open in a different Studio." and "Only your passkeys open it, and a passkey works only on this server. Make a recovery key first." The collection has no vault, and a desktop vault has no passkey.
+- **186b**. **Make a Recovery Key** gave "Studio could not finish this." The details said "make the vault first: this step keeps a secret". The sheet has no other button that goes on, so a collection with no vault cannot be exported.
+- **186c**. `EXPORT_WARNING_DESKTOP` in `crates/api/ui/move.js` keeps the passkey text of the server. Only its first line is for the desktop.
+
+Cause, from the code: `vault_methods` in `crates/api/src/workspace.rs` gives no method for a vault that is absent. `movable` in `crates/api/src/account.rs` then gives `false`, and `exportView` in `crates/api/ui/move.js` shows the warning screen for each `movable: false`. `new_recovery_key` needs a vault, so it fails with `vault_required`.
+
+Not examined: if the import of an archive with no vault works.
+
+Proposal, with no decision: the export facts give the state "no vault". With no vault, the sheet shows the normal export with the row "Vault: None yet", and the export goes on. The desktop warning gets its own text with no passkey.
+
+Operator choice (2026-12-14): the proposal. [Task 329](../tasks/studio-v1-task-329-the-export-of-a-collection-with-no-vault-and-only-its-own-feeds.md) builds it.
+
+### Finding 187: the password manager does not stop the passphrase requests of the desktop app
+
+Observed on 2026-12-14 by the operator, in the desktop app, in the [desktop check walk](2026-12-14-desktop-check-walk.md), check 1. The operator opened the collection HeyCitizen, which has the wrapper `device` ("Unlock on this computer"). The collection export asked for the vault passphrase.
+
+- **187**. The operator keeps the key in a password manager (KeePassXC, through the keyring). The operator finds it annoying that Studio still asks for the passphrase to be typed in.
+
+This is the current decision, not a defect. [ADR 0235](../adr/0235-the-desktop-app-can-open-the-vault-from-the-keyring-of-the-computer.md) item 11: the keyring unlock at the start does not count as a recent unlock, so a sensitive change asks for the passphrase. Item 13: after a lock, Studio asks for the passphrase and does not read the keyring.
+
+Not examined: whether the prompt came at the collection switch, at the export, or at both.
+
+Proposal, with no decision: a change of ADR 0235 items 11 and 13. Options: the keyring can also open the vault after a lock, or it can give the recent unlock, with a new request to KeePassXC each time. Each option lowers the protection of ADR 0106 on a computer where another person can use the open session.
+
+### Finding 188: the library keeps the folders of removed feeds, and the export takes them
+
+Observed on 2026-12-14 by the operator, after the collection export of check 1 of the [desktop check walk](2026-12-14-desktop-check-walk.md). The collection was HeyCitizen.
+
+- **188**. Studio kept, and the export took, many feeds that the operator removed from the collection a long time ago.
+
+Facts, from a read-only look at the data folder on 2026-12-14:
+
+- The table `feeds` has 4 feeds, with the folders `lofi`, `HeyCitizen/HeyCitizen's Test Album`, `the_heycitizen_experience` and `the-complete-heycitizen-experience-volume-1`. The table `library_files` has 59 rows, and each row has a feed of the table `feeds`.
+- The library folder also has 9 folders that no feed uses: `feed`, `Hookah`, `into%20the%20light`, `live-at-the-fickle-pickle-into-the-valueverse`, `nathan-abbott-everything`, `one`, `Other`, `pixelpalace` and `prismind-desciples_by_design-rss`. Each one has a feed XML file. `Other` also has a picture. The folder `HeyCitizen` has 4 XML files and media files.
+- The export with no audio and no images still takes the feed XML files of the library (`ExportRequest` in `crates/api/src/account.rs`). Thus the archive has the XML files of the removed feeds.
+
+Not examined: which step removed these feeds, and when. If a remove of a feed leaves its release folder now, or only an older version did. Which XML files of `HeyCitizen` belong to a removed feed. If an import of the archive shows the removed feeds again. The operator saw the removed feeds when he opened the archive.
+
+Proposal, with no decision: the export takes only the library files of the feeds of the collection. A remove from the collection deletes the release folder file of the feed after the undo time. A one-time cleanup offers to delete the folders that no feed uses.
+
+Operator choice (2026-12-14): the first part of the proposal. The export takes only the library files of the feeds of the collection. [Task 329](../tasks/studio-v1-task-329-the-export-of-a-collection-with-no-vault-and-only-its-own-feeds.md) builds it. The delete after a remove and the cleanup of the old folders stay open, with no decision.
+
+### Finding 189: an artist page from a publisher feed of Music Index does not work, and the sheet does not tell that the collection has the feed
+
+Observed on 2026-12-14 by the operator, in the desktop app, in the [desktop check walk](2026-12-14-desktop-check-walk.md), check 2. The collection was tj. Its publisher feed "Elijah Lied" (`https://www.doerfelverse.com/artists/elijahlied/elijahliedpubfeed.xml`, GUID `83685084-baf9-5932-ba75-08453d6eedc1`) has no role and no file host. The operator selected **Make an Artist Page** on a group of "No artist yet", and searched "elija" in the sheet "Find an artist page".
+
+- **189a**. The group "Publisher feeds on Music Index" showed "Elijah Lied · Artist · Makes a new artist page from it". The sheet did not tell that the collection has this feed. The group "Your artist pages" did not show, because `addPageSearchGroups` in `crates/api/ui/addfeeds.js` takes only a page with a file host.
+- **189b**. The operator selected that row. The sheet showed "‹ Results · Elijah Lied", the line "Elijah Lied names no publisher feed and no artist. Go back and select a different result, or type the name." and only **Type the Name**. Elijah Lied is a publisher feed with the role artist, so the line is not true, and the row did not do what it said.
+
+Cause of 189b, from the code: `pick` in `crates/api/ui/app.js` (near line 1743) sends each row of the group "Publisher feeds on Music Index" to `found`, which is the step of a found release (ADR 0298 items 7 to 12). The row action `make-page` of `addPageSearchGroups` is not read. `found` gives `found.artist` from `row.artist`, which a publisher row does not have. `foundReleaseStep` in `crates/api/ui/addfeeds.js` then finds no page and no artist name, and gives the line of a release with no artist.
+
+Not examined for 189a: if the Music Index row has the GUID of the collection feed. `mark_lookup_rows` in `crates/api/src/people.rs` hides a row with that GUID (`in_studio_id`), so the row that showed has a different GUID, or the mark did not run.
+
+Proposal, with no decision: a publisher row of Music Index makes the page from that feed, as its line says. A publisher feed of the collection with no file host shows in the sheet with its state, for example "In your collection · No file host", and an action that gives it the role artist. When Studio cannot use a row, the line tells why.
+
+[Task 328](../tasks/studio-v1-task-328-a-publisher-row-of-music-index-makes-the-page-from-that-feed.md) corrects 189b, which is a defect of ADR 0297 item 18. The rest of the proposal has no decision.
+
+### Finding 190: the menu "Use an artist page" of a group of "No artist yet" is empty and does not tell why
+
+Observed on 2026-12-14 by the operator, in the same walk and collection as finding 189. The collection tj has three publisher feeds, The Doerfels, Elijah Lied and Middle Season. Each one has no role and no file host.
+
+- **190**. The menu "Use an artist page" on the heading of a group showed no artist page. The menu did not tell why, and it did not offer the publisher feeds of the collection.
+
+Cause, from the code: the menu lists only the artist pages that Studio can write, with a file host and the role artist (task 306 item 2, `pages` of `artistNameGroups` in `crates/api/ui/shell.js`). The operator choice of finding 171 keeps this list.
+
+Proposal, with no decision: with no writable artist page, the menu has a line that tells why, for example "No artist page that Studio can write." A publisher feed of the collection with no role or no file host shows with its state and the step that makes it usable. This needs a change of ADR 0322 item 16 together with finding 171.
+
+### Finding 191: KeePassXC gives the session, but the vault does not open from the keyring
+
+Reported on 2026-12-14 by the operator, in the [desktop check walk](2026-12-14-desktop-check-walk.md), check 4.
+
+- **191**. "KeePassXC opens my session but not my vault." The vault of HeyCitizen has the wrapper `device` ("Unlock on this computer"), so by [ADR 0235](../adr/0235-the-desktop-app-can-open-the-vault-from-the-keyring-of-the-computer.md) item 10 the start of the app opens the vault with no unlock screen.
+
+From the code: a collection **Open** restarts the process (`crates/desktop-app/src/main.rs`, `finish`), and `start` in `crates/desktop/src/lib.rs` calls `unlock_from_device_store` at each start. Thus a restart on HeyCitizen also reads the keyring. The user guide says "The vault of the new collection starts locked." That text does not agree with this code path.
+
+Not examined: which build the operator saw this in (the installed package is rc.29, `2d4fb25`, older than the keyring fixes of rc.30). If the unlock screen showed "Studio could not open the vault from the keyring of this computer. Enter the passphrase." (item 12). If the keyring entry `vault-{device ID}` exists. Finding 187 can be the same cause.
+
+### Finding 192: a hidden feed keeps the notice "Music Index has not read your write" for days
+
+Observed on 2026-12-14 by the operator, in the desktop app, on the release "HeyCitizen's Test Album" (tab **Files**, file host bastone).
+
+- **192**. The notice "Music Index has not read your write of 12/5/2026, 4:27:43 PM yet." shows, with "Sent · 12/5/26, 4:28 PM", **Dismiss** and **⋯**. The write is 9 days old. The hosted feed has `<podcast:block>yes</podcast:block>` and `<itunes:block>Yes</itunes:block>`, so Music Index does not read it. The notice cannot end in a different way than **Dismiss**, and it does not tell the cause.
+
+From the code: `writeNotice` in `crates/api/ui/outsidecheck.js` gives the state `no_reply` for each write with a podping that Music Index did not read. It does not read the block of the feed. The notice stays until the user selects **Dismiss** (ADR 0228 item 8). The core sends the podping also for a blocked feed: no code in `crates/core/src/pipeline.rs` or `crates/core/src/announce.rs` reads `podcast:block`.
+
+Not examined: the hosted feed has `lastBuildDate` 8 Dec 2026 and the generator "Music Index Studio 0.1.0-rc.38", so a later write exists. Why the notice names the write of 5 Dec. If Music Index gives a state for a blocked feed.
+
+Proposal, with no decision: for a feed with `podcast:block` yes, Studio sends no podping and shows no wait notice. Review says "This feed is hidden. Music Index and the apps do not list it." An older notice of such a feed goes away.
+
+### Finding 193: no folder layout with the label at the root
+
+Reported on 2026-12-14 by the operator, in the desktop app, on the select "Folder layout" of a file host. The select showed "Label, artist and release folders · label/artist/release/".
+
+- **193**. The operator changed his mind about this layout. An artist and a release do not often change, but a label can. A label folder at the root then gives a new path to each file below it.
+
+From the code and ADR 0339: item 22 gives "Label, artist and release folders" as the value at the start of a file host with no feed. `Layout::LabelArtistRelease` is `#[default]` in `crates/core/src/host_layout.rs`, it is the first value of `LAYOUT_OPTIONS` in `crates/api/ui/hostcard.js`, and `crates/api/ui/app.js` (near line 3606) uses its paths as the example when the host gives none. Item 24 keeps the files of a release where they are, so a label change does not move written files. But a new release of the same artist then goes into the folder of the new label, and the releases of one artist are in two folders.
+
+The data of the operator on 2026-12-14: each file host with no feed has `found_layout` `{"kind":"label_artist_release"}`, for example CloudFlare in HeyCitizen, t306 in tj, and asdf and bandzoogle in clean. No file host has a `folder_layout` value. Thus the detection gives this layout to an empty host.
+
+Operator choice, 2026-12-14: remove the value "Label, artist and release folders". The select keeps "Found on this host" (when Studio finds a label pattern on a host, that stays), "A folder for each artist", "One folder for each release" and "All files in one folder". A decision record changes ADR 0339 items 22 and 25.
+
+Open for that record: the value at the start of a host with no feed. The agent proposes "A folder for each artist", the next value in the list. A migration changes each stored `label_artist_release` value of an empty host to the new start value.

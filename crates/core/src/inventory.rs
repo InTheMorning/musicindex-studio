@@ -469,6 +469,7 @@ pub struct ReleasePlanner<'a> {
     plans: HashMap<(ConnectorId, crate::collection::LibraryFileId), PlannedPath>,
     pending_paths: HashMap<(ConnectorId, crate::collection::LibraryFileId), String>,
     kept_paths: HashMap<(ConnectorId, crate::collection::LibraryFileId), String>,
+    deleted_sources: HashSet<(ConnectorId, crate::collection::LibraryFileId)>,
 }
 
 #[derive(Debug)]
@@ -514,6 +515,7 @@ impl<'a> ReleasePlanner<'a> {
             files,
             placements: HashMap::new(),
             plans: HashMap::new(),
+            deleted_sources: collection.library_file_source_deletions(feed.id)?,
             kept_paths: collection
                 .library_file_paths(feed.id)?
                 .into_iter()
@@ -698,13 +700,16 @@ impl ReleasePlacement {
         }
         let permits_placeholder = |id, address: &str| {
             owns_placeholders
-                && associations.get(&id).is_none_or(|paths| {
-                    paths.iter().any(|(host, path)| {
-                        *host == connector_id
-                            && address.strip_prefix(PLACEHOLDER_ADDRESS_PREFIX)
-                                == Some(path.as_str())
-                    })
-                })
+                && associations.get(&id).map_or_else(
+                    || !planner.deleted_sources.contains(&(connector_id, id)),
+                    |paths| {
+                        paths.iter().any(|(host, path)| {
+                            *host == connector_id
+                                && address.strip_prefix(PLACEHOLDER_ADDRESS_PREFIX)
+                                    == Some(path.as_str())
+                        })
+                    },
+                )
         };
         // Each file identifies its own host paths. Equal path text does not identify equal files.
         let mut placeholders = HashMap::<String, bool>::new();
@@ -735,6 +740,7 @@ impl ReleasePlacement {
         }
         let source_paths = files
             .iter()
+            .filter(|file| !planner.deleted_sources.contains(&(connector_id, file.id)))
             .filter_map(|file| {
                 let address = plain_address(file.source_url.as_deref()?);
                 if is_placeholder_address(&address) && !permits_placeholder(file.id, &address) {

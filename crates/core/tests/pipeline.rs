@@ -7320,6 +7320,15 @@ fn a_written_replacement_keeps_its_path_after_the_predecessor_is_deleted() {
     assert!(file.local);
 }
 
+fn song_sha256() -> String {
+    sha2::Sha256::digest(b"song")
+        .iter()
+        .fold(String::with_capacity(64), |mut text, byte| {
+            write!(text, "{byte:02x}").unwrap();
+            text
+        })
+}
+
 fn pending_song_copy(
     keeps_source_path: bool,
 ) -> (
@@ -7396,15 +7405,20 @@ fn pending_song_copy(
 
 #[test]
 fn a_completed_copy_or_move_keeps_its_path_after_the_operation_is_removed() {
-    completed_copy_or_move_keeps_its_path(false);
+    completed_copy_or_move_keeps_its_path(false, false);
 }
 
 #[test]
 fn a_confirmed_copy_or_move_keeps_its_path_during_recovery_and_after_completion() {
-    completed_copy_or_move_keeps_its_path(true);
+    completed_copy_or_move_keeps_its_path(true, false);
 }
 
-fn completed_copy_or_move_keeps_its_path(recovers: bool) {
+#[test]
+fn recovery_keeps_the_target_path_of_a_copy_that_needs_no_upload() {
+    completed_copy_or_move_keeps_its_path(true, true);
+}
+
+fn completed_copy_or_move_keeps_its_path(recovers: bool, already_on_host: bool) {
     for moves_files in [false, true] {
         for keeps_source_path in [false, true] {
             let (mut s, _target_dir, target, id, copy) = pending_song_copy(keeps_source_path);
@@ -7430,19 +7444,25 @@ fn completed_copy_or_move_keeps_its_path(recovers: bool) {
             let path = s.library.path("album", "Song.mp3");
             fs::create_dir_all(path.parent().unwrap()).unwrap();
             fs::write(&path, b"song").unwrap();
-            let sha256 = sha2::Sha256::digest(b"song").iter().fold(
-                String::with_capacity(64),
-                |mut text, byte| {
-                    write!(text, "{byte:02x}").unwrap();
-                    text
-                },
-            );
+            let sha256 = song_sha256();
             s.collection
                 .set_library_file_local(id, 4, &sha256, None)
                 .unwrap();
+            if already_on_host {
+                s.hosts
+                    .get(target)
+                    .unwrap()
+                    .write(&copy.path, b"song", &Expected::Absent)
+                    .unwrap();
+                inventory::scan(&s.collection, &s.hosts, target).unwrap();
+            }
             let diff = pipeline::diff(&s.collection, &s.hosts, &s.library, s.feed).unwrap();
             let diff = if recovers {
-                fail_copy_confirmation(&mut s, id, &copy, &diff.id);
+                if already_on_host {
+                    fail_feed_confirmation_with_existing_copy(&mut s, id, &copy, &diff);
+                } else {
+                    fail_copy_confirmation(&mut s, id, &copy, &diff.id);
+                }
                 pipeline::diff(&s.collection, &s.hosts, &s.library, s.feed).unwrap()
             } else {
                 diff
@@ -7496,6 +7516,44 @@ fn completed_copy_or_move_keeps_its_path(recovers: bool) {
     }
 }
 
+fn fail_feed_confirmation_with_existing_copy(
+    s: &mut Setup,
+    id: LibraryFileId,
+    copy: &inventory::PlannedPath,
+    diff: &pipeline::Diff,
+) {
+    assert!(
+        !diff
+            .operations
+            .iter()
+            .any(|op| op.library_file_id == Some(id.0))
+    );
+    let error = pipeline::write_draft(
+        &mut s.collection,
+        &s.hosts,
+        &s.library,
+        &FailOn {
+            failing: vec!["https://music.example/album.xml".to_owned()],
+        },
+        &ScriptedReader::empty(),
+        s.feed,
+        &diff.id,
+    )
+    .unwrap_err();
+    assert_eq!(error.kind(), PipelineErrorKind::NotReachable);
+    assert_eq!(s.collection.draft_operations(s.feed).unwrap(), Vec::new());
+    let row = s.collection.feed(s.feed).unwrap();
+    let file = s.collection.library_file(id).unwrap();
+    assert_eq!(
+        inventory::planned_path_on(&s.collection, &s.hosts, &row, &file, copy.connector_id)
+            .unwrap(),
+        inventory::PlannedPath {
+            on_host: true,
+            ..copy.clone()
+        }
+    );
+}
+
 fn fail_copy_confirmation(
     s: &mut Setup,
     id: LibraryFileId,
@@ -7533,6 +7591,72 @@ fn fail_copy_confirmation(
 
 #[test]
 fn deleting_a_host_copy_removes_its_folder_evidence_only_on_that_host() {
+    deleted_copy_removes_folder_evidence(None, true);
+}
+
+#[test]
+fn deleting_a_downloaded_host_copy_removes_its_source_folder_evidence() {
+    for source in [
+        "https://music.example/Old/Song.mp3",
+        "https://op3.dev/e/music.example/Old/Song.mp3",
+        "pending:Old/Song.mp3",
+    ] {
+        for keeps_path in [false, true] {
+            deleted_copy_removes_folder_evidence(Some(source), keeps_path);
+        }
+    }
+}
+
+fn prepare_deleted_song(
+    s: &Setup,
+    host: ConnectorId,
+    source_url: Option<&str>,
+    keeps_path: bool,
+) -> LibraryFileId {
+    if let Some(source_url) = source_url {
+        let path = s.library.path("album", "Song.mp3");
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, b"song").unwrap();
+        let sha256 = song_sha256();
+        let file = s
+            .collection
+            .add_library_file(
+                s.feed,
+                "Song.mp3",
+                4,
+                Some(&sha256),
+                "audio/mpeg",
+                true,
+                Some(source_url),
+                None,
+            )
+            .unwrap();
+        if keeps_path {
+            s.collection
+                .keep_library_file_path(file, host, "Old/Song.mp3")
+                .unwrap();
+        }
+        file
+    } else {
+        let source = s.dir.path().join("song-upload.mp3");
+        fs::write(&source, b"song").unwrap();
+        let imported = pipeline::import_into_library(
+            &s.collection,
+            &s.library,
+            &s.hosts,
+            s.feed,
+            &source,
+            "Song.mp3",
+            "audio/mpeg",
+            None,
+        )
+        .unwrap();
+        assert_eq!(imported.planned.path, "Old/Song.mp3");
+        imported.library_file_id
+    }
+}
+
+fn deleted_copy_removes_folder_evidence(source_url: Option<&str>, keeps_path: bool) {
     let mut s = setup_with(&FEED.replace(
         "<guid>track-1</guid>",
         r#"<guid>track-1</guid><enclosure url="https://music.example/Old/Song.mp3" length="4" type="audio/mpeg"/>"#,
@@ -7548,21 +7672,7 @@ fn deleting_a_host_copy_removes_its_folder_evidence_only_on_that_host() {
         .unwrap();
     inventory::scan(&s.collection, &s.hosts, host).unwrap();
     pipeline::start_draft(&s.collection, s.connector.as_ref(), s.feed).unwrap();
-    let source = s.dir.path().join("song-upload.mp3");
-    fs::write(&source, b"song").unwrap();
-    let imported = pipeline::import_into_library(
-        &s.collection,
-        &s.library,
-        &s.hosts,
-        s.feed,
-        &source,
-        "Song.mp3",
-        "audio/mpeg",
-        None,
-    )
-    .unwrap();
-    assert_eq!(imported.planned.path, "Old/Song.mp3");
-    let file = imported.library_file_id;
+    let file = prepare_deleted_song(&s, host, source_url, keeps_path);
     s.collection
         .keep_library_file_path(file, other, "Old/Song.mp3")
         .unwrap();
@@ -7597,7 +7707,16 @@ fn deleting_a_host_copy_removes_its_folder_evidence_only_on_that_host() {
     )
     .unwrap();
     assert!(s.connector.stat("Old/Song.mp3").unwrap().is_none());
+    s.collection = Collection::open(&s.dir.path().join("collection.sqlite")).unwrap();
     assert!(s.collection.library_file(file).unwrap().local);
+    assert_eq!(
+        s.collection
+            .library_file(file)
+            .unwrap()
+            .source_url
+            .as_deref(),
+        source_url
+    );
     assert_eq!(
         fs::read(s.library.path("album", "Song.mp3")).unwrap(),
         b"song"
@@ -7609,6 +7728,14 @@ fn deleting_a_host_copy_removes_its_folder_evidence_only_on_that_host() {
         .write("Old/Song.mp3", b"unrelated", &Expected::Absent)
         .unwrap();
     inventory::scan(&s.collection, &s.hosts, host).unwrap();
+    let row = s.collection.feed(s.feed).unwrap();
+    let deleted_file = s.collection.library_file(file).unwrap();
+    assert_eq!(
+        inventory::planned_path(&s.collection, &s.hosts, &row, &deleted_file)
+            .unwrap()
+            .path,
+        "album/Song.mp3"
+    );
     let source = s.dir.path().join("new-upload.mp3");
     fs::write(&source, b"new").unwrap();
     let imported = pipeline::import_into_library(

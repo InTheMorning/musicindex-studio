@@ -887,8 +887,10 @@ CREATE TABLE outgoing_links (
     "CREATE TABLE library_file_paths (
          library_file_id INTEGER NOT NULL REFERENCES library_files(id) ON DELETE CASCADE,
          connector_id INTEGER NOT NULL REFERENCES connectors(id) ON DELETE CASCADE,
-         path TEXT NOT NULL,
-         PRIMARY KEY (library_file_id, connector_id)
+         path TEXT,
+         deleted_source_url TEXT,
+         PRIMARY KEY (library_file_id, connector_id),
+         CHECK (path IS NOT NULL OR deleted_source_url IS NOT NULL)
      );
      ALTER TABLE uploads ADD COLUMN replaces TEXT;",
 ];
@@ -3979,7 +3981,8 @@ impl Collection {
     ) -> Result<(), CollectionError> {
         self.db.execute(
             "INSERT INTO library_file_paths (library_file_id, connector_id, path)
-             VALUES (?1, ?2, ?3) ON CONFLICT (library_file_id, connector_id) DO NOTHING",
+             VALUES (?1, ?2, ?3) ON CONFLICT (library_file_id, connector_id)
+             DO UPDATE SET path = COALESCE(library_file_paths.path, excluded.path)",
             params![id.0, connector_id.0, path],
         )?;
         Ok(())
@@ -4005,21 +4008,83 @@ impl Collection {
         Ok(())
     }
 
-    /// Remove the kept paths at a deleted host location
+    /// Remove kept paths and record deleted source associations at a host location
     ///
     /// # Errors
     ///
     /// Gives a [`CollectionError`] when SQLite fails.
-    pub(crate) fn remove_library_file_paths_at(
+    pub(crate) fn record_library_file_host_delete(
         &self,
         connector_id: ConnectorId,
         path: &str,
+        public_url: Option<&str>,
     ) -> Result<(), CollectionError> {
-        self.db.execute(
-            "DELETE FROM library_file_paths WHERE connector_id = ?1 AND path = ?2",
+        let tx = self.db.unchecked_transaction()?;
+        let placeholder = crate::inventory::placeholder_address(path);
+        {
+            let mut statement = tx.prepare(
+                "SELECT l.id, l.source_url,
+                        COALESCE(f.files_connector_id, f.connector_id) = ?1
+                        OR EXISTS (SELECT 1 FROM library_file_paths p
+                                   WHERE p.library_file_id = l.id
+                                     AND p.connector_id = ?1 AND p.path = ?2)
+                 FROM library_files l JOIN feeds f ON f.id = l.feed_id
+                 WHERE l.source_url IS NOT NULL",
+            )?;
+            let rows = statement.query_map(params![connector_id.0, path], |row| {
+                Ok((
+                    LibraryFileId(row.get(0)?),
+                    row.get::<_, String>(1)?,
+                    row.get::<_, Option<bool>>(2)?.unwrap_or(false),
+                ))
+            })?;
+            for row in rows {
+                let (id, source_url, owns_placeholder) = row?;
+                let address = crate::media::plain_address(&source_url);
+                if public_url == Some(address.as_ref())
+                    || (owns_placeholder && address == placeholder)
+                {
+                    tx.execute(
+                        "INSERT INTO library_file_paths
+                         (library_file_id, connector_id, deleted_source_url) VALUES (?1, ?2, ?3)
+                         ON CONFLICT (library_file_id, connector_id)
+                         DO UPDATE SET deleted_source_url = excluded.deleted_source_url",
+                        params![id.0, connector_id.0, source_url],
+                    )?;
+                }
+            }
+        }
+        tx.execute(
+            "DELETE FROM library_file_paths
+             WHERE connector_id = ?1 AND path = ?2 AND deleted_source_url IS NULL",
             params![connector_id.0, path],
         )?;
+        tx.execute(
+            "UPDATE library_file_paths SET path = NULL WHERE connector_id = ?1 AND path = ?2",
+            params![connector_id.0, path],
+        )?;
+        tx.commit()?;
         Ok(())
+    }
+
+    /// Read the deleted source associations of the files of a release
+    ///
+    /// # Errors
+    ///
+    /// Gives a [`CollectionError`] when SQLite fails.
+    pub(crate) fn library_file_source_deletions(
+        &self,
+        feed: FeedId,
+    ) -> Result<HashSet<(ConnectorId, LibraryFileId)>, CollectionError> {
+        let mut statement = self.db.prepare(
+            "SELECT p.connector_id, p.library_file_id FROM library_file_paths p
+             JOIN library_files f ON f.id = p.library_file_id AND f.source_url = p.deleted_source_url
+             WHERE f.feed_id = ?1",
+        )?;
+        let rows = statement.query_map([feed.0], |row| {
+            Ok((ConnectorId(row.get(0)?), LibraryFileId(row.get(1)?)))
+        })?;
+        Ok(rows.collect::<Result<_, _>>()?)
     }
 
     /// Each kept file path of a release, by file and host.
@@ -4034,7 +4099,7 @@ impl Collection {
         let mut statement = self.db.prepare(
             "SELECT p.library_file_id, p.connector_id, p.path FROM library_file_paths p
              JOIN library_files f ON f.id = p.library_file_id
-             WHERE f.feed_id = ?1 ORDER BY p.library_file_id, p.connector_id",
+             WHERE f.feed_id = ?1 AND p.path IS NOT NULL ORDER BY p.library_file_id, p.connector_id",
         )?;
         let rows = statement.query_map([feed.0], |row| {
             Ok(LibraryFilePath {
@@ -8639,6 +8704,95 @@ mod tests {
             .query_row("SELECT count(*) FROM library_file_paths", [], |row| {
                 row.get(0)
             })
+            .unwrap();
+        assert_eq!(count, 0);
+    }
+
+    #[test]
+    fn a_deleted_source_association_stays_scoped_to_its_file_host_and_address() {
+        let dir = tempfile::tempdir_in("../../target").unwrap();
+        let path = dir.path().join("collection.sqlite");
+        let mut collection = Collection::open(&path).unwrap();
+        let a = collection.add_connector("local", "A", "{}", None).unwrap();
+        let b = collection.add_connector("local", "B", "{}", None).unwrap();
+        let feed = collection.add_feed(None, None).unwrap();
+        let source = "https://example.com/Old/Song.mp3";
+        let file = collection
+            .add_library_file(
+                feed,
+                "Song.mp3",
+                4,
+                None,
+                "audio/mpeg",
+                false,
+                Some(source),
+                None,
+            )
+            .unwrap();
+        for host in [a, b] {
+            collection
+                .keep_library_file_path(file, host, "Old/Song.mp3")
+                .unwrap();
+        }
+        for _ in 0..2 {
+            collection
+                .record_library_file_host_delete(a, "Old/Song.mp3", Some(source))
+                .unwrap();
+        }
+        drop(collection);
+        let collection = Collection::open(&path).unwrap();
+        crate::people::remove_feed(&collection, feed).unwrap();
+        crate::people::undo_delete(&collection).unwrap();
+        assert_eq!(
+            collection.library_file(file).unwrap().source_url.as_deref(),
+            Some(source)
+        );
+        assert_eq!(
+            collection.library_file_source_deletions(feed).unwrap(),
+            HashSet::from([(a, file)])
+        );
+        assert_eq!(
+            collection.library_file_paths(feed).unwrap(),
+            vec![LibraryFilePath {
+                library_file_id: file,
+                connector_id: b,
+                path: "Old/Song.mp3".to_owned(),
+            }]
+        );
+        collection
+            .set_library_file_source_url(file, "https://example.com/New/Song.mp3")
+            .unwrap();
+        assert!(
+            collection
+                .library_file_source_deletions(feed)
+                .unwrap()
+                .is_empty()
+        );
+        collection
+            .set_library_file_source_url(file, source)
+            .unwrap();
+        assert_eq!(
+            collection.library_file_source_deletions(feed).unwrap(),
+            HashSet::from([(a, file)])
+        );
+        collection.delete_connector(a).unwrap();
+        assert!(
+            collection
+                .library_file_source_deletions(feed)
+                .unwrap()
+                .is_empty()
+        );
+        collection
+            .record_library_file_host_delete(b, "Old/Song.mp3", Some(source))
+            .unwrap();
+        collection.remove_library_file(file).unwrap();
+        let count: i64 = collection
+            .db()
+            .query_row(
+                "SELECT count(*) FROM library_file_paths WHERE deleted_source_url IS NOT NULL",
+                [],
+                |row| row.get(0),
+            )
             .unwrap();
         assert_eq!(count, 0);
     }

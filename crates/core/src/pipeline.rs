@@ -7663,6 +7663,14 @@ fn confirm_files_on_next_write(
             operation.kind,
             DraftOperationKind::Copy | DraftOperationKind::Confirm
         ) {
+            // A copy can use an existing file, so it can have no host operation.
+            if let Some(file_id) = operation.library_file_id {
+                collection.record_library_file_path(
+                    file_id,
+                    operation.connector_id,
+                    &operation.path,
+                )?;
+            }
             collection.remove_draft_operation(id, operation.id)?;
         }
     }
@@ -7751,13 +7759,22 @@ fn delete_each_operation(
             continue;
         }
         let target = hosts.get(operation.connector_id)?;
+        let public_url = target.public_url(&operation.path);
         let Some(host_file) = collection.host_file(operation.connector_id, &operation.path)? else {
-            collection.remove_library_file_paths_at(operation.connector_id, &operation.path)?;
+            collection.record_library_file_host_delete(
+                operation.connector_id,
+                &operation.path,
+                public_url.as_deref(),
+            )?;
             continue;
         };
         match target.delete(&operation.path, &host_file.stamp) {
             Ok(()) => {
-                collection.remove_library_file_paths_at(operation.connector_id, &operation.path)?;
+                collection.record_library_file_host_delete(
+                    operation.connector_id,
+                    &operation.path,
+                    public_url.as_deref(),
+                )?;
                 collection.remove_host_file(operation.connector_id, &operation.path)?;
                 collection.remove_placed_feed_file(operation.connector_id, &operation.path)?;
                 touched.insert(operation.connector_id);

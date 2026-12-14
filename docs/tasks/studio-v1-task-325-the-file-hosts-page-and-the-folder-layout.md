@@ -4,7 +4,7 @@ Decision: [ADR 0339](../adr/0339-one-file-host-picker-upload-it-yourself-and-the
 
 The mockup canvas "Welcome and file host mockups" (a private claude.ai artifact, version 19) shows the File hosts page. The mockup text "use the address of this server" for the temporary area is not correct. ADR 0339 item 28 gives the text.
 
-Status: part a is built with items 2a to 2r. Items 2s and 2t are open. Part b is not started. Do part a (changes 1 and 2) first. It corrects the live fault of finding 184, and it can run before tasks 323 and 324. Do part b (changes 3 to 10) after task 324, because the card button **Check the Upload** uses the check of that task.
+Status: part a is built with items 2a to 2t. Part b is not started. Do part a (changes 1 and 2) first. It corrects the live fault of finding 184, and it can run before tasks 323 and 324. Do part b (changes 3 to 10) after task 324, because the card button **Check the Upload** uses the check of that task.
 
 ## Base components
 
@@ -75,7 +75,7 @@ Part a, fourth corrections after the review of 2026-12-14:
 - 2q. Apply the rule of item 2o to each library file and each target host. A kept path or a pending copy of a different library file does not block the placeholder of this file.
 - 2r. A delete of a host copy (`pipeline.rs` near line 7749) deletes the kept path of that file on that host. A deleted kept path does not count in the folder facts.
 
-Part a, fifth corrections after the review of 2026-12-14 (open):
+Part a, fifth corrections after the review of 2026-12-14:
 
 - 2s. A recovery that removes a pending copy with no upload (`pipeline.rs` near line 7661) writes the kept path of its target host first.
 - 2t. A delete of a host copy also stops the `source_url` of that file from giving folder evidence on that host. The file keeps its `source_url`.

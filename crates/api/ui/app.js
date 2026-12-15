@@ -880,7 +880,7 @@ function passphraseError(passphrase, strength) {
   return null;
 }
 
-function CreateVault({ onDone }) {
+function CreateVault({ onDone, heading = 'Protect your keys', text = 'This step keeps a secret, so Studio makes a vault for it first. Only your passphrase opens the vault.', buttonLabel = 'Make the Vault' }) {
   const [passphrase, setPassphrase] = useState('');
   const [confirm, setConfirm] = useState('');
   const [recovery, setRecovery] = useState(true);
@@ -899,8 +899,7 @@ function CreateVault({ onDone }) {
     });
   };
   return html`<form class="form" onSubmit=${submit} noValidate>
-    <div><h1>Protect your keys</h1>
-      <p>This step keeps a secret, so Studio makes a vault for it first. Only your passphrase opens the vault.</p></div>
+    <div><h1>${heading}</h1><p>${text}</p></div>
     <${SecretField} id="passphrase" label="Passphrase" autocomplete="new-password" required
       value=${passphrase} onInput=${(e) => setPassphrase(e.target.value)} error=${passError}>
       <${Meter} strength=${strength} />
@@ -911,7 +910,7 @@ function CreateVault({ onDone }) {
       Make a recovery key, in case I forget the passphrase</label>
     <${ErrorNotice} error=${vaultError.other} />
     <div class="actions">
-      <${SubmitButton} busy=${busy} off=${!ready}>${busy ? 'Making the Vault…' : 'Make the Vault'}<//>
+      <${SubmitButton} busy=${busy} off=${!ready}>${busy ? 'Making the Vault…' : buttonLabel}<//>
     </div>
   </form>`;
 }
@@ -6127,13 +6126,14 @@ function ExportSheet({ onClose, folder = null }) {
   const [facts, setFacts] = useState(null);
   const [include, setInclude] = useState(true);
   const [recoveryKey, setRecoveryKey] = useState(null);
+  const [createdVault, setCreatedVault] = useState(false);
   const [kept, setKept] = useState(false);
   const [done, setDone] = useState(false);
   const { busy, error, run } = useAction();
   const factsPath = folder ? `/collections/${folder}/export-facts` : '/account/export-facts';
   const load = () => run(async () => { setFacts(await api(factsPath)); });
   useEffect(() => { load(); }, []);
-  const view = facts && exportView(facts, { server: serverMode, includeAssets: include, collection: hasCollections });
+  const view = facts && exportView(facts, { server: serverMode, includeAssets: include, collection: hasCollections, closed: Boolean(folder) });
   const makeKey = () => run(async () => {
     const made = await api('/vault/recovery-key', { method: 'POST' });
     setKept(false);
@@ -6155,6 +6155,9 @@ function ExportSheet({ onClose, folder = null }) {
   if (done) {
     body = html`<div class="notice" role="status"><strong>${EXPORT_DONE.strong}</strong> ${EXPORT_DONE.text}</div>`;
     footer = html`<button class="button primary" type="button" onClick=${() => ref.current.close()}>Close</button>`;
+  } else if (recoveryKey && createdVault) {
+    body = html`<${ShowRecoveryKey} recoveryKey=${recoveryKey} onDone=${() => { setRecoveryKey(null); load(); }} />`;
+    footer = null;
   } else if (recoveryKey) {
     body = html`<div class="form">
       <p>${RECOVERY_KEY_TEXT}</p>
@@ -6162,6 +6165,11 @@ function ExportSheet({ onClose, folder = null }) {
       <label class="check"><input type="checkbox" checked=${kept} onChange=${(e) => setKept(e.target.checked)} />
         I wrote down the recovery key in a safe place</label></div>`;
     footer = html`<button class="button primary" type="button" disabled=${busy || !kept} onClick=${afterKey}>Continue</button>`;
+  } else if (view?.screen === 'no-vault') {
+    body = html`<${CreateVault} heading="Make a vault" text=${view.intro} buttonLabel=${view.primary} onDone=${(key) => { setCreatedVault(true); if (key) setRecoveryKey(key); else load(); }} />`;
+  } else if (view?.screen === 'closed-no-vault') {
+    body = html`<p>${view.intro}</p>`;
+    footer = html`<button class="button" type="button" onClick=${() => ref.current.close()}>Close</button>`;
   } else if (view) {
     body = html`${view.intro && html`<p>${view.intro}</p>`}
       <div class=${`notice${view.error ? ' error' : ''}`} role="status"><strong>${view.notice.strong}</strong> ${view.notice.text}</div>
@@ -6182,7 +6190,7 @@ function ExportSheet({ onClose, folder = null }) {
       <button class="button quiet icon-button" type="button" aria-label="Close" onClick=${() => ref.current.close()}>✕</button>
     </header>
     <div class="body">${body}<${ErrorNotice} error=${error} /></div>
-    <footer>${footer}</footer>
+    ${footer && html`<footer>${footer}</footer>`}
   </dialog>`;
 }
 

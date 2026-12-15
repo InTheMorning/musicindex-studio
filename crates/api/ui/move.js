@@ -59,15 +59,20 @@ export const EXPORT_WARNING = {
 
 export const EXPORT_WARNING_DESKTOP = {
   strong: 'Your vault cannot open in a different Studio.',
-  text: 'Only your passkeys open it, and a passkey works only on this server. Make a recovery key first. Keep it in a safe place.',
+  text: 'Make a recovery key first. Keep it in a safe place.',
 };
 
 // The view of the export sheet. `facts` is the answer of `GET
 // /account/export-facts`. `includeAssets` is the state of the check box. The
 // `screen` is `warn` (screen 3 of the mockups), `plain` (screen 1: the
 // archive has no choice) or `audio` (screen 2: the user chooses).
-export function exportView(facts, { server, includeAssets = true, collection = false }) {
+export function exportView(facts, { server, includeAssets = true, collection = false, closed = false }) {
   const title = exportTitle(server, collection);
+  if (facts.vault_state === 'none') {
+    return { screen: closed ? 'closed-no-vault' : 'no-vault', title,
+      intro: closed ? 'Open this collection to make its vault, then export it.' : 'This collection has no vault yet. An archive needs a vault, so that the import can open it.',
+      primary: closed ? 'Close' : 'Make the Vault and Export' };
+  }
   if (!facts.movable) {
     return {
       screen: 'warn',

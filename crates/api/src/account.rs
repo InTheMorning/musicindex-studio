@@ -77,6 +77,7 @@ pub(crate) fn facts_of(
         "versions": counts.versions,
         "people": counts.people,
         "movable": movable(methods),
+        "vault_state": if folder.join("vault.json").is_file() { "present" } else { "none" },
         "methods": method_names(methods),
         "passkeys": methods.iter().filter(|m| matches!(m, VaultMethod::Passkey { .. })).count(),
         "holds_assets": holds,

@@ -2191,7 +2191,7 @@ Not examined: if the import of an archive with no vault works.
 
 Proposal, with no decision: the export facts give the state "no vault". With no vault, the sheet shows the normal export with the row "Vault: None yet", and the export goes on. The desktop warning gets its own text with no passkey.
 
-Operator choice (2026-12-14), second: the first choice of the proposal conflicts with ADR 0262 items 6 and 12, which need `vault.json` in each archive. The operator then selected "Make a vault first": with no vault, the sheet asks for a passphrase, makes the vault and then exports. The desktop warning gets its own text with no passkey. [Task 329](../tasks/studio-v1-task-329-the-export-of-a-collection-with-no-vault-and-only-its-own-feeds.md) builds it.
+Operator choice (2026-12-14), second: the first choice of the proposal conflicts with ADR 0262 items 6 and 12, which need `vault.json` in each archive. The operator then selected "Make a vault first": with no vault, the sheet asks for a passphrase, makes the vault and then exports. The desktop warning gets its own text with no passkey. [Task 329](../tasks/studio-v1-task-329-the-export-of-a-collection-with-no-vault-and-only-its-own-feeds.md) builds it, and it is built.
 
 ### Finding 187: the password manager does not stop the passphrase requests of the desktop app
 
@@ -2221,7 +2221,7 @@ Not examined: which step removed these feeds, and when. If a remove of a feed le
 
 Proposal, with no decision: the export takes only the library files of the feeds of the collection. A remove from the collection deletes the release folder file of the feed after the undo time. A one-time cleanup offers to delete the folders that no feed uses.
 
-Operator choice (2026-12-14): the first part of the proposal. The export takes only the library files of the feeds of the collection. [Task 329](../tasks/studio-v1-task-329-the-export-of-a-collection-with-no-vault-and-only-its-own-feeds.md) builds it. The delete after a remove and the cleanup of the old folders stay open, with no decision.
+Operator choice (2026-12-14): the first part of the proposal. The export takes only the library files of the feeds of the collection. [Task 329](../tasks/studio-v1-task-329-the-export-of-a-collection-with-no-vault-and-only-its-own-feeds.md) builds it, and it is built. The delete after a remove and the cleanup of the old folders stay open, with no decision.
 
 ### Finding 189: an artist page from a publisher feed of Music Index does not work, and the sheet does not tell that the collection has the feed
 

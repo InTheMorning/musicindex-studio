@@ -19414,6 +19414,27 @@ async fn a_new_recovery_key_opens_the_vault_and_needs_a_recent_unlock() {
 }
 
 #[tokio::test]
+async fn an_absent_vault_can_be_created_for_export() {
+    let (app, _) = app_assets(true, None);
+    let (status, facts) = call(&app, "GET", "/api/v1/account/export-facts", None).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(facts["vault_state"], "none");
+    let (status, body) = call(&app, "POST", "/api/v1/account/export", Some(json!({}))).await;
+    assert_eq!(body["error"]["code"], "vault_required", "{status}");
+    let (status, body) = call(
+        &app,
+        "POST",
+        "/api/v1/vault",
+        Some(json!({ "passphrase": "correct horse battery staple", "recovery_key": false })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{body}");
+    let (_, status, _, bytes) = export_archive(&app, json!({})).await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(tar_names(&bytes).contains(&"vault.json".to_owned()));
+}
+
+#[tokio::test]
 async fn the_export_facts_give_the_counts_and_if_the_vault_can_move() {
     let (app, handle) = app_assets(true, None);
     set_up_server(&app).await;
@@ -19458,10 +19479,14 @@ async fn the_export_facts_give_the_counts_and_if_the_vault_can_move() {
 #[tokio::test]
 async fn the_export_ticket_streams_an_archive_and_writes_no_copy() {
     let (app, _) = app_assets(true, None);
-    set_up_server(&app).await;
+    let feed = set_up_server(&app).await;
+    let db = rusqlite::Connection::open(app.data.path().join("collection.sqlite")).unwrap();
+    db.execute("UPDATE feeds SET folder = 'album' WHERE id = ?1", [feed])
+        .unwrap();
+    drop(db);
     // A loose file in the library, and a file the export must never see.
-    std::fs::create_dir_all(app.data.path().join("library")).unwrap();
-    std::fs::write(app.data.path().join("library/loose.mp3"), b"audio").unwrap();
+    std::fs::create_dir_all(app.data.path().join("library/album")).unwrap();
+    std::fs::write(app.data.path().join("library/album/loose.mp3"), b"audio").unwrap();
     let before = files_under(app.data.path());
     let (ticket, status, headers, bytes) =
         export_archive(&app, json!({ "include_assets": true })).await;
@@ -19487,7 +19512,10 @@ async fn the_export_ticket_streams_an_archive_and_writes_no_copy() {
         .unwrap_or_else(|e| panic!("ADR 0262 item 11: the export must pass check_archive: {e}"));
     assert_eq!(manifest.email, None, "the desktop has no email");
     let names = tar_names(&bytes);
-    assert!(names.contains(&"library/loose.mp3".to_owned()), "{names:?}");
+    assert!(
+        names.contains(&"library/album/loose.mp3".to_owned()),
+        "{names:?}"
+    );
     assert!(names.contains(&"vault.json".to_owned()));
     assert_eq!(
         files_under(app.data.path()),
@@ -19504,19 +19532,23 @@ async fn the_export_ticket_streams_an_archive_and_writes_no_copy() {
     // Without the audio, the loose file stays out.
     let (_, status, _, bytes) = export_archive(&app, json!({ "include_assets": false })).await;
     assert_eq!(status, StatusCode::OK);
-    assert!(!tar_names(&bytes).contains(&"library/loose.mp3".to_owned()));
+    assert!(!tar_names(&bytes).contains(&"library/album/loose.mp3".to_owned()));
 }
 
 #[tokio::test]
 async fn a_server_that_holds_no_assets_exports_the_files_that_it_keeps() {
     let (app, _) = app_assets(false, None);
-    set_up_server(&app).await;
-    std::fs::create_dir_all(app.data.path().join("library")).unwrap();
-    std::fs::write(app.data.path().join("library/waiting.mp3"), b"audio").unwrap();
+    let feed = set_up_server(&app).await;
+    let db = rusqlite::Connection::open(app.data.path().join("collection.sqlite")).unwrap();
+    db.execute("UPDATE feeds SET folder = 'album' WHERE id = ?1", [feed])
+        .unwrap();
+    drop(db);
+    std::fs::create_dir_all(app.data.path().join("library/album")).unwrap();
+    std::fs::write(app.data.path().join("library/album/waiting.mp3"), b"audio").unwrap();
     let (ticket, _, _, bytes) = export_archive(&app, json!({ "include_assets": false })).await;
     assert_eq!(ticket["include_assets"], true);
     assert!(
-        tar_names(&bytes).contains(&"library/waiting.mp3".to_owned()),
+        tar_names(&bytes).contains(&"library/album/waiting.mp3".to_owned()),
         "ADR 0262 item 6: with --hold-assets off the archive must hold the files that the server keeps, because they have no other copy"
     );
 }
@@ -19524,9 +19556,14 @@ async fn a_server_that_holds_no_assets_exports_the_files_that_it_keeps() {
 #[tokio::test]
 async fn a_library_outside_the_data_folder_is_in_the_archive() {
     let (app, _) = app_assets(true, None);
-    set_up_server(&app).await;
+    let feed = set_up_server(&app).await;
+    let db = rusqlite::Connection::open(app.data.path().join("collection.sqlite")).unwrap();
+    db.execute("UPDATE feeds SET folder = 'album' WHERE id = ?1", [feed])
+        .unwrap();
+    drop(db);
     let outside = tempfile::tempdir().unwrap();
-    std::fs::write(outside.path().join("song.mp3"), b"audio").unwrap();
+    std::fs::create_dir_all(outside.path().join("album")).unwrap();
+    std::fs::write(outside.path().join("album/song.mp3"), b"audio").unwrap();
     let collection =
         studio_core::collection::Collection::open(&app.data.path().join("collection.sqlite"))
             .unwrap();
@@ -19538,7 +19575,7 @@ async fn a_library_outside_the_data_folder_is_in_the_archive() {
     // setting at each request.
     let (_, _, _, bytes) = export_archive(&app, json!({})).await;
     assert!(
-        tar_names(&bytes).contains(&"library/song.mp3".to_owned()),
+        tar_names(&bytes).contains(&"library/album/song.mp3".to_owned()),
         "ADR 0262 item 6: a library outside the data folder must go into library/ of the archive"
     );
 }
@@ -19611,9 +19648,13 @@ async fn assert_apps_reset(target: &App, feeds: &Value) {
 #[tokio::test]
 async fn an_export_imports_into_an_empty_desktop_and_opens_with_the_passphrase() {
     let (source, _) = app_assets(true, None);
-    set_up_server(&source).await;
-    std::fs::create_dir_all(source.data.path().join("library")).unwrap();
-    std::fs::write(source.data.path().join("library/loose.mp3"), b"audio").unwrap();
+    let feed = set_up_server(&source).await;
+    let db = rusqlite::Connection::open(source.data.path().join("collection.sqlite")).unwrap();
+    db.execute("UPDATE feeds SET folder = 'album' WHERE id = ?1", [feed])
+        .unwrap();
+    drop(db);
+    std::fs::create_dir_all(source.data.path().join("library/album")).unwrap();
+    std::fs::write(source.data.path().join("library/album/loose.mp3"), b"audio").unwrap();
     add_app_with_grant(&source);
     let (_, _, _, bytes) = export_archive(&source, json!({})).await;
     let vault_before = std::fs::read(source.data.path().join("vault.json")).unwrap();
@@ -19663,7 +19704,7 @@ async fn an_export_imports_into_an_empty_desktop_and_opens_with_the_passphrase()
         "ADR 0262 item 1: the library must be in the new data folder"
     );
     assert_eq!(
-        std::fs::read(target.data.path().join("library/loose.mp3")).unwrap(),
+        std::fs::read(target.data.path().join("library/album/loose.mp3")).unwrap(),
         b"audio"
     );
     let (status, _) = call(&target, "GET", &format!("/api/v1/import/{upload}"), None).await;

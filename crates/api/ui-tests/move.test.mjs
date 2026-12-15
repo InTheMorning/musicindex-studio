@@ -13,6 +13,18 @@ const facts = (extra) => ({
   ...extra,
 });
 
+test('an absent vault starts its creation only for the open collection', () => {
+  const data = facts({ vault_state: 'none', movable: false });
+  const open = exportView(data, { server: false });
+  assert.equal(open.screen, 'no-vault');
+  assert.equal(open.primary, 'Make the Vault and Export');
+  assert.doesNotMatch(JSON.stringify(open), /passkey/i);
+  const closed = exportView(data, { server: false, closed: true });
+  assert.equal(closed.screen, 'closed-no-vault');
+  assert.equal(closed.intro, 'Open this collection to make its vault, then export it.');
+  assert.doesNotMatch(JSON.stringify(exportView(facts({ movable: false }), { server: false })), /passkey/i);
+});
+
 test('screen 1: a server that keeps no audio shows the facts and no check box', () => {
   const view = exportView(facts(), { server: true });
   assert.equal(view.screen, 'plain');

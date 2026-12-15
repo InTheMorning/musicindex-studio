@@ -11,7 +11,7 @@ These are defect corrections in [ADR 0262](../adr/0262-a-user-can-export-and-imp
 
 Main session choice: a closed collection with no vault cannot get a vault from the sheet, because the vault opens only in the open collection. For a closed collection, the sheet says "Open this collection to make its vault, then export it." The operator can change this choice.
 
-Status: not started.
+Status: built. The orchestrator ran the gate and a walk of the export sheet with no vault at 1280 px, 761 px and 390 px in both themes: the vault step, the recovery key and then the export screen. The orchestrator also removed an empty footer band from the sheet. Human checks open: a real export and import on the desktop app, and the export of a closed collection with no vault.
 
 ## Base components
 

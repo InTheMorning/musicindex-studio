@@ -316,7 +316,16 @@ pub fn write_archive_from<W: Write>(
     }
     if let Some(library) = library.filter(|path| path.is_dir()) {
         append_dir(&mut builder, LIBRARY, mtime)?;
-        append_tree(&mut builder, LIBRARY, library, include_assets, mtime)?;
+        let folders = release_folders(folder)?;
+        append_tree(
+            &mut builder,
+            LIBRARY,
+            library,
+            Path::new(""),
+            &folders,
+            include_assets,
+            mtime,
+        )?;
     }
     builder.finish().map_err(|e| ArchiveError::io(&e))?;
     Ok(())
@@ -348,19 +357,55 @@ fn append_tree<W: Write>(
     builder: &mut tar::Builder<W>,
     prefix: &str,
     dir: &Path,
+    relative: &Path,
+    folders: &[PathBuf],
     include_assets: bool,
     mtime: u64,
 ) -> Result<(), ArchiveError> {
     for (name, path, is_dir) in sorted_children(dir)? {
+        let child = relative.join(&name);
+        if !folders
+            .iter()
+            .any(|folder| child.starts_with(folder) || (is_dir && folder.starts_with(&child)))
+        {
+            continue;
+        }
         let entry_name = format!("{prefix}/{name}");
         if is_dir {
             append_dir(builder, &entry_name, mtime)?;
-            append_tree(builder, &entry_name, &path, include_assets, mtime)?;
+            append_tree(
+                builder,
+                &entry_name,
+                &path,
+                &child,
+                folders,
+                include_assets,
+                mtime,
+            )?;
         } else if include_assets || is_feed_xml(&name) {
             append_file(builder, &entry_name, &path, mtime)?;
         }
     }
     Ok(())
+}
+
+fn release_folders(folder: &Path) -> Result<Vec<PathBuf>, ArchiveError> {
+    let db = rusqlite::Connection::open_with_flags(
+        folder.join(COLLECTION),
+        rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
+    )
+    .map_err(|e| ArchiveError::new(ArchiveCause::Io, e.to_string()))?;
+    let mut statement = db
+        .prepare("SELECT folder FROM feeds WHERE folder IS NOT NULL")
+        .map_err(|e| ArchiveError::new(ArchiveCause::Io, e.to_string()))?;
+    let rows = statement
+        .query_map([], |row| row.get::<_, String>(0))
+        .map_err(|e| ArchiveError::new(ArchiveCause::Io, e.to_string()))?;
+    rows.map(|row| {
+        row.map(PathBuf::from)
+            .map_err(|e| ArchiveError::new(ArchiveCause::Io, e.to_string()))
+    })
+    .collect()
 }
 
 fn is_feed_xml(name: &str) -> bool {
@@ -466,7 +511,8 @@ pub fn archive_sizes(folder: &Path, library: Option<&Path>) -> Result<Sizes, Arc
     let (mut feeds, mut other) = (0_u64, 0_u64);
     if let Some(library) = library.filter(|path| path.is_dir()) {
         base += 512;
-        library_bytes(library, &mut feeds, &mut other)?;
+        let folders = release_folders(folder)?;
+        library_bytes(library, Path::new(""), &folders, &mut feeds, &mut other)?;
     }
     Ok(Sizes {
         without_assets: base + feeds,
@@ -477,11 +523,24 @@ pub fn archive_sizes(folder: &Path, library: Option<&Path>) -> Result<Sizes, Arc
 /// Add the tar bytes of the entries below `dir`: the feed XML files to
 /// `feeds`, and the folders and other files to `other` (folders count in
 /// both, so that `feeds` alone is an archive with the folders).
-fn library_bytes(dir: &Path, feeds: &mut u64, other: &mut u64) -> Result<(), ArchiveError> {
+fn library_bytes(
+    dir: &Path,
+    relative: &Path,
+    folders: &[PathBuf],
+    feeds: &mut u64,
+    other: &mut u64,
+) -> Result<(), ArchiveError> {
     for (name, path, is_dir) in sorted_children(dir)? {
+        let child = relative.join(&name);
+        if !folders
+            .iter()
+            .any(|folder| child.starts_with(folder) || (is_dir && folder.starts_with(&child)))
+        {
+            continue;
+        }
         if is_dir {
             *feeds += 512;
-            library_bytes(&path, feeds, other)?;
+            library_bytes(&path, &child, folders, feeds, other)?;
         } else {
             let size = fs::metadata(&path).map_or(0, |m| m.len());
             if is_feed_xml(&name) {
@@ -994,8 +1053,9 @@ mod tests {
         fs::create_dir_all(dir.join("library/album")).unwrap();
         fs::write(dir.join("library/album/album.xml"), b"<rss/>").unwrap();
         fs::write(dir.join("library/album/track.mp3"), b"audio").unwrap();
-        fs::write(dir.join("library/loose.txt"), b"x").unwrap();
-        let collection = Collection::open(&dir.join("collection.sqlite")).unwrap();
+        let mut collection = Collection::open(&dir.join("collection.sqlite")).unwrap();
+        let feed = collection.add_feed(None, None).unwrap();
+        collection.set_feed_folder(feed, "album").unwrap();
         collection
             .set_setting("library_root", &json!("library"))
             .unwrap();
@@ -1006,6 +1066,28 @@ mod tests {
         let mut out = Vec::new();
         write_archive(dir, &manifest, assets, &mut out).unwrap();
         out
+    }
+
+    #[test]
+    fn archive_excludes_folders_without_a_feed() {
+        let dir = tempfile::tempdir().unwrap();
+        account(dir.path());
+        fs::create_dir_all(dir.path().join("library/removed")).unwrap();
+        fs::write(dir.path().join("library/removed/old.xml"), b"<rss/>").unwrap();
+        let sizes = archive_sizes(dir.path(), Some(&dir.path().join("library"))).unwrap();
+        let bytes = pack(dir.path(), true);
+        let names: Vec<_> = tar::Archive::new(&bytes[..])
+            .entries()
+            .unwrap()
+            .map(|entry| entry.unwrap().path().unwrap().into_owned())
+            .collect();
+        assert!(
+            names
+                .iter()
+                .any(|name| name == Path::new("library/album/album.xml"))
+        );
+        assert!(!names.iter().any(|name| name.starts_with("library/removed")));
+        assert!((bytes.len() as u64).abs_diff(sizes.with_assets) <= 8192);
     }
 
     /// Every file and folder below `dir`, relative, sorted.
@@ -1049,7 +1131,6 @@ mod tests {
             "grants/4.json",
             "library/album/album.xml",
             "library/album/track.mp3",
-            "library/loose.txt",
         ] {
             assert_eq!(
                 fs::read(source.join(name)).unwrap(),
@@ -1562,7 +1643,7 @@ mod tests {
             Some(json!("new")),
             "ADR 0262 item 9: the desktop import must replace the content of the open collection"
         );
-        assert_eq!(live.account_counts().unwrap().feeds, 0);
+        assert_eq!(live.account_counts().unwrap().feeds, 1);
     }
 
     #[test]

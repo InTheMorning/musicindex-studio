@@ -694,12 +694,13 @@ mod tests {
             .file()
             .save(&folder.join("vault.json"))
             .unwrap();
-        Collection::open(&folder.join("collection.sqlite"))
-            .unwrap()
-            .set_setting("mark", &json!(mark))
-            .unwrap();
-        std::fs::create_dir_all(folder.join("library")).unwrap();
-        std::fs::write(folder.join("library/a.xml"), mark).unwrap();
+        let mut collection = Collection::open(&folder.join("collection.sqlite")).unwrap();
+        collection.set_setting("mark", &json!(mark)).unwrap();
+        let feed = collection.add_feed(None, None).unwrap();
+        collection.set_feed_folder(feed, "album").unwrap();
+        drop(collection);
+        std::fs::create_dir_all(folder.join("library/album")).unwrap();
+        std::fs::write(folder.join("library/album/a.xml"), mark).unwrap();
         folder
     }
 
@@ -788,7 +789,7 @@ mod tests {
             .unwrap();
         assert_eq!(mark, Some(json!("new")));
         assert_eq!(
-            std::fs::read_to_string(replaced.join("library/a.xml")).unwrap(),
+            std::fs::read_to_string(replaced.join("library/album/a.xml")).unwrap(),
             "new"
         );
     }
@@ -827,6 +828,8 @@ mod tests {
     async fn an_export_of_a_closed_collection_keeps_the_open_collection_unchanged() {
         let fixture = fixture();
         let closed = account_collection(&fixture, "Closed", "mark").await;
+        std::fs::create_dir_all(closed.join("library/removed")).unwrap();
+        std::fs::write(closed.join("library/removed/old.xml"), b"<rss/>").unwrap();
         // The open vault needs a recent unlock. The closed vault stays shut.
         let (status, _) = call(
             &fixture.router,
@@ -861,6 +864,11 @@ mod tests {
         assert_eq!(status, StatusCode::OK, "{ticket}");
         let closed_files =
             tar_files(&download(&fixture.router, ticket["ticket"].as_str().unwrap()).await);
+        assert!(
+            !closed_files
+                .keys()
+                .any(|name| name.starts_with("library/removed"))
+        );
         // The same folder, as the open collection of a second app.
         let router = crate::local_router(
             Workspace::open(&closed).unwrap(),
@@ -892,7 +900,7 @@ mod tests {
             open_files.keys().collect::<Vec<_>>(),
             "ADR 0176 item 7"
         );
-        for name in ["vault.json", "library/a.xml"] {
+        for name in ["vault.json", "library/album/a.xml"] {
             assert_eq!(closed_files[name], open_files[name], "{name}");
         }
         let (status, _) = call(

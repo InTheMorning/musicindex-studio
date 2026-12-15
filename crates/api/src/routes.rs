@@ -68,7 +68,15 @@ where
 {
     tokio::task::spawn_blocking(move || {
         let mut workspace = lock(&shared)?;
-        work(&mut workspace)
+        work(&mut workspace).map_err(|error| {
+            if error.code() == "vault_locked"
+                && workspace.vault_state() == crate::workspace::VaultState::Absent
+            {
+                ApiError::vault_required()
+            } else {
+                error
+            }
+        })
     })
     .await
     .map_err(|e| ApiError::internal(e.to_string()))?
@@ -177,6 +185,52 @@ pub(crate) async fn create_vault(
         ))
     })
     .await
+}
+
+pub(crate) async fn replace_vault(
+    State(shared): State<Shared>,
+    Json(body): Json<CreateVault>,
+) -> Result<(StatusCode, Json<Value>), ApiError> {
+    blocking(shared, move |w| {
+        let recovery = w.replace_vault(&body.passphrase, body.recovery_key)?;
+        Ok((
+            StatusCode::CREATED,
+            Json(json!({ "recovery_key": recovery })),
+        ))
+    })
+    .await
+}
+
+#[derive(Deserialize)]
+pub(crate) struct RecoveryUnlock {
+    recovery_key: Zeroizing<String>,
+}
+
+pub(crate) async fn unlock_vault_with_recovery(
+    State(shared): State<Shared>,
+    Json(body): Json<RecoveryUnlock>,
+) -> ApiResult {
+    let deferred = Arc::clone(&shared);
+    let result = blocking(shared, move |w| {
+        w.unlock_with_recovery_key(&body.recovery_key)
+            .map_err(|error| {
+                if error.code() == "wrong_key" {
+                    ApiError::new(
+                        StatusCode::UNAUTHORIZED,
+                        "wrong_key",
+                        "the recovery key does not open the vault",
+                    )
+                } else {
+                    error
+                }
+            })?;
+        Ok(Json(json!({ "vault": w.vault_state() })))
+    })
+    .await?;
+    drop(crate::workspace::schedule_remote_records_if_waiting(
+        deferred,
+    ));
+    Ok(result)
 }
 
 #[derive(Deserialize)]
@@ -1147,7 +1201,7 @@ pub(crate) async fn connector_site(State(shared): State<Shared>, Path(id): Path<
             return Err(invalid_config("only an nsite file host has a site state"));
         }
         if row.secret_ref.is_some() && w.vault.is_none() {
-            return Err(ApiError::vault_locked());
+            w.require_open_vault()?;
         }
         let state = connector::nsite_site_state(&row, w.vault.as_ref(), &w.net_policy)?;
         let relays: Vec<Value> = state
@@ -1694,7 +1748,7 @@ pub(crate) async fn update_connector(
         // The new relays, servers and gateway are checked before a change.
         let new_config = changed_nostr_config(&row, &body)?;
         if body.gateway.is_some() && row.secret_ref.is_some() && w.vault.is_none() {
-            return Err(ApiError::vault_locked());
+            w.require_open_vault()?;
         }
         if let Some(name) = &body.name {
             w.collection.set_connector_name(id, name)?;
@@ -2633,7 +2687,7 @@ pub(crate) async fn new_album_feed(
         let below_id = validate_below_page(w, medium, role, body.below_id)?;
         let row = w.collection.connector(ConnectorId(body.connector_id))?;
         if row.secret_ref.is_some() && w.vault.is_none() {
-            return Err(ApiError::vault_locked());
+            w.require_open_vault()?;
         }
         let made = w.connector_of(&row)?;
         // A copy gives the description, the artwork and the website of the
@@ -3118,7 +3172,7 @@ pub(crate) async fn refresh_feed(State(shared): State<Shared>, Path(id): Path<i6
         };
         let connector_row = w.collection.connector(connector_id)?;
         if connector_row.secret_ref.is_some() && w.vault.is_none() {
-            return Err(ApiError::vault_locked());
+            w.require_open_vault()?;
         }
         let made = w.connector_of(&connector_row)?;
         let hosted = pipeline::refresh(&mut w.collection, made.as_ref(), id)?;
@@ -3150,7 +3204,7 @@ pub(crate) async fn take_outside_change(
         };
         let connector_row = w.collection.connector(connector_id)?;
         if connector_row.secret_ref.is_some() && w.vault.is_none() {
-            return Err(ApiError::vault_locked());
+            w.require_open_vault()?;
         }
         let made = w.connector_of(&connector_row)?;
         let (result, feed) = pipeline::take_outside_change(&mut w.collection, made.as_ref(), id)?;
@@ -3582,7 +3636,7 @@ pub(crate) async fn delete_connector(
     blocking(shared, move |w| {
         let row = w.collection.connector(ConnectorId(id))?;
         if row.secret_ref.is_some() && w.vault.is_none() {
-            return Err(ApiError::vault_locked());
+            w.require_open_vault()?;
         }
         w.collection.delete_connector(row.id)?;
         if let (Some(secret_ref), Some(vault)) = (&row.secret_ref, w.vault.as_mut()) {
@@ -3603,7 +3657,7 @@ pub(crate) async fn connector_feeds(
     blocking(shared, move |w| {
         let row = w.collection.connector(ConnectorId(id))?;
         if row.secret_ref.is_some() && w.vault.is_none() {
-            return Err(ApiError::vault_locked());
+            w.require_open_vault()?;
         }
         let made = w.connector_of(&row)?;
         let candidates = studio_core::discover::feed_candidates(made.as_ref())?;
@@ -4088,7 +4142,7 @@ pub(crate) async fn match_connector(
     blocking(shared, move |w| {
         let row = w.collection.connector(ConnectorId(id))?;
         if row.secret_ref.is_some() && w.vault.is_none() {
-            return Err(ApiError::vault_locked());
+            w.require_open_vault()?;
         }
         let made = w.connector_of(&row)?;
         let candidates = studio_core::discover::feed_candidates(made.as_ref())?;
@@ -4283,7 +4337,7 @@ fn writer(w: &Workspace, id: FeedId) -> Result<Box<dyn connector::Connector>, Ap
     };
     let connector_row = w.collection.connector(connector_id)?;
     if connector_row.secret_ref.is_some() && w.vault.is_none() {
-        return Err(ApiError::vault_locked());
+        w.require_open_vault()?;
     }
     Ok(w.connector_of(&connector_row)?)
 }
@@ -5597,7 +5651,7 @@ pub(crate) async fn feed_medium_problem(
             if let (Some(connector_id), Some(path)) = (row.connector_id, row.path.as_deref()) {
                 let connector_row = w.collection.connector(connector_id)?;
                 if connector_row.secret_ref.is_some() && w.vault.is_none() {
-                    return Err(ApiError::vault_locked());
+                    w.require_open_vault()?;
                 }
                 w.connector_of(&connector_row)?
                     .read(path)
@@ -7697,7 +7751,7 @@ pub(crate) async fn connector_picker(
     blocking(shared, move |w| {
         let row = w.collection.connector(ConnectorId(id))?;
         if row.secret_ref.is_some() && w.vault.is_none() {
-            return Err(ApiError::vault_locked());
+            w.require_open_vault()?;
         }
         let made = w.connector_of(&row)?;
         let listed = made
@@ -11589,7 +11643,7 @@ pub(crate) async fn approve_feed_grant(
             ));
         }
         if host.secret_ref.is_some() && w.vault.is_none() {
-            return Err(ApiError::vault_locked());
+            w.require_open_vault()?;
         }
         let pending = grant::begin_approval(
             &w.collection,

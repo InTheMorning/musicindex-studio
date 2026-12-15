@@ -10,3 +10,21 @@ export function lockChoiceText(minutes) {
   if (minutes === 60) return '1 hour';
   return minutes === 1 ? '1 minute' : `${minutes} minutes`;
 }
+
+export function unlockView(mode = 'passphrase', desktop = true) {
+  const recovery = mode === 'recovery';
+  return {
+    label: recovery ? 'Recovery key' : 'Passphrase',
+    button: recovery ? 'Unlock with the Recovery Key' : 'Unlock',
+    path: recovery ? '/vault/unlock-recovery' : '/vault/unlock',
+    field: recovery ? 'recovery_key' : 'passphrase',
+    links: desktop ? [
+      { mode: recovery ? 'passphrase' : 'recovery', label: recovery ? 'Use the Passphrase' : 'Lost the passphrase? Use the Recovery Key' },
+      { mode: 'replace', label: 'Lost both? Make a New Vault' },
+    ] : [],
+  };
+}
+
+export function vaultStepFor(error) {
+  return error?.status === 404 && error.code === 'vault_required' ? 'create' : null;
+}

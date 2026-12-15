@@ -5,6 +5,7 @@ mod device_unlock;
 mod feed_check;
 mod feed_retire;
 mod host_layout;
+mod vault_recovery;
 
 use axum::Router;
 use axum::body::Body;
@@ -622,7 +623,7 @@ async fn the_passphrase_route_replaces_the_passphrase_and_applies_the_vault_rule
         Some(json!({ "passphrase": "staple orange umbrella river" })),
     )
     .await;
-    assert_eq!(status, StatusCode::CONFLICT);
+    assert_eq!(status, StatusCode::NOT_FOUND);
     assert_eq!(body["error"]["code"], "vault_required");
     call(
         &app,
@@ -6279,7 +6280,7 @@ async fn an_msp_backup_needs_the_vault_and_keeps_its_token_there() {
         Some(json!({ "backups": [backup] })),
     )
     .await;
-    assert_eq!(status, StatusCode::CONFLICT);
+    assert_eq!(status, StatusCode::NOT_FOUND);
     assert_eq!(body["error"]["code"], "vault_required");
 
     call(
@@ -6423,7 +6424,7 @@ async fn an_s3_host_needs_the_vault() {
     let server = studio_core::testing::fake_s3::FakeS3::start("bk");
     let app = app();
     let (status, body) = call(&app, "POST", "/api/v1/connectors", Some(s3_body(&server))).await;
-    assert_eq!(status, StatusCode::CONFLICT);
+    assert_eq!(status, StatusCode::NOT_FOUND);
     assert_eq!(body["error"]["code"], "vault_required");
     make_vault(&app).await;
     call(&app, "POST", "/api/v1/vault/lock", None).await;
@@ -11102,7 +11103,7 @@ async fn an_sftp_host_needs_the_vault_for_a_key_but_not_for_the_agent_checks() {
     let app = app();
     let body = sftp_body(&mut server);
     let (status, answer) = call(&app, "POST", "/api/v1/connectors", Some(body.clone())).await;
-    assert_eq!(status, StatusCode::CONFLICT);
+    assert_eq!(status, StatusCode::NOT_FOUND);
     assert_eq!(answer["error"]["code"], "vault_required");
     make_vault(&app).await;
     call(&app, "POST", "/api/v1/vault/lock", None).await;
@@ -11733,7 +11734,7 @@ async fn an_nsite_host_with_a_vault_key_needs_the_vault() {
         Some(servers.body("vault")),
     )
     .await;
-    assert_eq!(status, StatusCode::CONFLICT);
+    assert_eq!(status, StatusCode::NOT_FOUND);
     assert_eq!(body["error"]["code"], "vault_required");
     make_vault(&app).await;
     call(&app, "POST", "/api/v1/vault/lock", None).await;
@@ -14262,7 +14263,7 @@ async fn the_nostr_wrapper_routes_add_read_and_open_a_vault() {
     assert_eq!(status, StatusCode::NOT_FOUND);
     assert_eq!(body["error"]["code"], "no_nostr_wrapper");
     let (status, body) = call(&app, "POST", "/api/v1/vault/signer-key", None).await;
-    assert_eq!(status, StatusCode::CONFLICT);
+    assert_eq!(status, StatusCode::NOT_FOUND);
     assert_eq!(body["error"]["code"], "vault_required");
 
     let (status, _) = call(

@@ -1578,6 +1578,9 @@ impl Workspace {
     }
 
     pub(crate) fn vault_file(&self) -> Result<VaultFile, ApiError> {
+        if !self.vault_path.exists() {
+            return Err(ApiError::vault_required());
+        }
         Ok(VaultFile::load(&self.vault_path)?)
     }
 
@@ -1621,6 +1624,57 @@ impl Workspace {
         self.mark_unlocked();
         self.save_vault()?;
         Ok(recovery)
+    }
+
+    /// Keep the old vault file and make a new vault on the desktop.
+    pub(crate) fn replace_vault(
+        &mut self,
+        passphrase: &str,
+        recovery_key: bool,
+    ) -> Result<Option<String>, ApiError> {
+        if self.rules.is_some() {
+            return Err(ApiError::new(
+                StatusCode::NOT_FOUND,
+                "not_found",
+                "route not found",
+            ));
+        }
+        let stamp = studio_core::datetime::format_rfc3339(studio_core::datetime::Moment {
+            seconds: clock_now(),
+            offset_minutes: 0,
+        })
+        .replace("+00:00", "Z")
+        .replace(['-', ':'], "");
+        let backup = self
+            .vault_path
+            .with_file_name(format!("vault-lost-{stamp}.json"));
+        let had_file = self.vault_path.exists();
+        if had_file {
+            if backup.exists() {
+                return Err(ApiError::new(
+                    StatusCode::CONFLICT,
+                    "vault_backup_exists",
+                    "wait one second and try again",
+                ));
+            }
+            std::fs::rename(&self.vault_path, &backup)
+                .map_err(|e| ApiError::internal(format!("the vault file could not move: {e}")))?;
+        }
+        let old = self.vault.take();
+        let old_unlock = self.unlocked_at.take();
+        match self.create_vault(Some(passphrase), recovery_key) {
+            Ok(key) => Ok(key),
+            Err(error) => {
+                self.vault = old;
+                self.unlocked_at = old_unlock;
+                if had_file {
+                    std::fs::rename(&backup, &self.vault_path).map_err(|e| {
+                        ApiError::internal(format!("the vault file could not move: {e}"))
+                    })?;
+                }
+                Err(error)
+            }
+        }
     }
 
     pub(crate) fn unlock_with_passphrase(&mut self, passphrase: &str) -> Result<(), ApiError> {
@@ -2039,8 +2093,8 @@ impl Workspace {
 
     /// Make the grant vault before an approval succeeds.
     pub(crate) fn prepare_feed_grant(&mut self, grant: &FeedGrant) -> Result<(), ApiError> {
-        if self.grant_needs_vault(grant)? && self.vault.is_none() {
-            return Err(ApiError::vault_locked());
+        if self.grant_needs_vault(grant)? {
+            self.require_open_vault()?;
         }
         let apps = apps::apps(&self.collection)?;
         self.sync_one_grant(grant, &apps)

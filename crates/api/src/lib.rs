@@ -336,6 +336,11 @@ fn workspace_router_with_shared(
         .route("/vault", post(routes::create_vault))
         .route("/vault/strength", post(routes::passphrase_strength))
         .route("/vault/unlock", post(routes::unlock_vault))
+        .route(
+            "/vault/unlock-recovery",
+            post(routes::unlock_vault_with_recovery),
+        )
+        .route("/vault/replace", post(routes::replace_vault))
         .route("/vault/lock", post(routes::lock_vault))
         .route("/vault/passphrase", post(routes::set_passphrase))
         .route("/vault/unlock-key", post(routes::unlock_vault_with_key))

@@ -7,7 +7,7 @@ import { releaseChecklist, feedCheckRow, repairAddresses, guidChangeView, OPEN_A
 import { pageSequence, settingsTabs, feedTabChangeCounts } from './pages.js';
 import { useFieldList, RowList, PickerLayout, SearchResults } from './pickers.js';
 import { UI_SCALES, SCALE_KEY, normalizeScale, measureWindowUnits } from './uiscale.js';
-import { LOCK_HINT, START_HINT, lockChoiceText } from './vaultlock.js';
+import { LOCK_HINT, START_HINT, lockChoiceText, unlockView, vaultStepFor } from './vaultlock.js';
 import { serverFilesRows, sizeText, SERVER_FILES_NOTE } from './assets.js';
 import { failedLine } from './failures.js';
 import { OPEN_REVIEW, OPEN_MERGE, OPEN_FEED_MOVE, PublisherPath, MoveAllSheet, MoveRefusal, PageChangeSheet, GatherPagesSheet, AlbumEditor, DraftToolbar, OpenChangeSetContext, useSheet, DiffView, IndexWarning, signPlanned, currentSignerChoice, ANNOUNCE_RELOAD, OUTSIDE_RECHECK, OUTSIDE_TAKE, restoreDeletedFile, AnnounceChoice, UndoButtons, useUndoKeys, DeleteUndoBar, DeleteUndoLine, removeFeedFromCollection, ManualUploadSheet, breakableText } from './editor.js';
@@ -159,9 +159,9 @@ export function assetMode() {
 }
 
 // Ask for an unlock. Parallel requests share one sheet.
-function askUnlock(reason = null) {
+function askUnlock(reason = null, vaultStep = null) {
   if (!onUnlockNeeded) return Promise.resolve(false);
-  if (!unlocking) unlocking = onUnlockNeeded(reason).finally(() => { unlocking = null; });
+  if (!unlocking) unlocking = onUnlockNeeded(reason, vaultStep).finally(() => { unlocking = null; });
   return unlocking;
 }
 
@@ -174,6 +174,7 @@ async function withUnlock(work) {
     try {
       return await work();
     } catch (error) {
+      if (!serverMode && vaultStepFor(error) && attempt === 0 && await askUnlock(null, 'create')) continue;
       if (error.status === 423 && error.code === 'vault_locked' && attempt === 0 && await askUnlock()) continue;
       if (needsRecentUnlock(error) && attempt === 0 && await askUnlock(UNLOCK_AGAIN_TEXT)) continue;
       if (serverMode && error.status === 401 && (error.code === 'session_required' || error.code === 'session_ended') && onSessionLost) {
@@ -231,10 +232,11 @@ export function api(path, options = {}) {
   // A change can add or remove a file that only Studio holds (ADR 0109
   // item 5), so the next read of that list asks again.
   if (options.method && options.method !== 'GET') { heldCache = null; heldImages.clear(); }
-  return withUnlock(() => {
+  const request = () => {
     const headers = serverMode ? { 'X-Studio-CSRF': csrfToken || '' } : { Authorization: `Bearer ${token}` };
     return exchange(`/api/v1${path}`, headers, options);
-  });
+  };
+  return !serverMode && path.startsWith('/vault/unlock') ? request() : withUnlock(request);
 }
 
 // ADR 0279 item 13: when the focus leaves an address field, the core gives
@@ -881,7 +883,7 @@ function passphraseError(passphrase, strength) {
   return null;
 }
 
-function CreateVault({ onDone, heading = 'Protect your keys', text = 'This step keeps a secret, so Studio makes a vault for it first. Only your passphrase opens the vault.', buttonLabel = 'Make the Vault' }) {
+function CreateVault({ onDone, heading = 'Protect your keys', text = 'This step keeps a secret, so Studio makes a vault for it first. Only your passphrase opens the vault.', buttonLabel = 'Make the Vault', route = '/vault', recoveryChoice = true, onSave = null }) {
   const [passphrase, setPassphrase] = useState('');
   const [confirm, setConfirm] = useState('');
   const [recovery, setRecovery] = useState(true);
@@ -895,23 +897,24 @@ function CreateVault({ onDone, heading = 'Protect your keys', text = 'This step 
     event.preventDefault();
     if (!ready) return;
     run(async () => {
-      const result = await api('/vault', { method: 'POST', body: { passphrase, recovery_key: recovery } });
+      if (onSave) { await onSave(passphrase); return; }
+      const result = await api(route, { method: 'POST', body: { passphrase, recovery_key: recovery } });
       onDone(result.recovery_key);
     });
   };
   return html`<form class="form" onSubmit=${submit} noValidate>
-    <div><h1>${heading}</h1><p>${text}</p></div>
+    ${heading && html`<h1>${heading}</h1>`}${text && html`<p>${text}</p>`}
     <${SecretField} id="passphrase" label="Passphrase" autocomplete="new-password" required
       value=${passphrase} onInput=${(e) => setPassphrase(e.target.value)} error=${passError}>
       <${Meter} strength=${strength} />
     <//>
     <${SecretField} id="confirm" label="Type the passphrase again" name="the second passphrase" autocomplete="new-password" required
       value=${confirm} onInput=${(e) => setConfirm(e.target.value)} error=${confirmError} />
-    <label class="check"><input type="checkbox" checked=${recovery} onChange=${(e) => setRecovery(e.target.checked)} />
-      Make a recovery key, in case I forget the passphrase</label>
+    ${recoveryChoice && html`<label class="check"><input type="checkbox" checked=${recovery} onChange=${(e) => setRecovery(e.target.checked)} />
+      Make a recovery key, in case I forget the passphrase</label>`}
     <${ErrorNotice} error=${vaultError.other} />
     <div class="actions">
-      <${SubmitButton} busy=${busy} off=${!ready}>${busy ? 'Making the Vault…' : buttonLabel}<//>
+      <${SubmitButton} busy=${busy} off=${!ready}>${busy ? (onSave ? 'Saving…' : 'Making the Vault…') : buttonLabel}<//>
     </div>
   </form>`;
 }
@@ -2302,26 +2305,68 @@ function LibrarySheet({ defaultRoot, onDone }) {
 
 // ---- Unlock and no-token screens ----
 
-function Unlock({ onUnlocked, startUnlockFailed }) {
-  const [passphrase, setPassphrase] = useState('');
+function SetPassphraseSheet({ onDone }) {
+  const ref = useSheet(true);
+  return html`<dialog ref=${ref} class="sheet small" aria-labelledby="new-passphrase-title" onClose=${onDone}>
+    <header><h2 id="new-passphrase-title">Set a new passphrase</h2></header>
+    <div class="body"><${CreateVault} heading=${null} text="The new passphrase opens this vault."
+      buttonLabel="Save the Passphrase" recoveryChoice=${false}
+      onSave=${async (passphrase) => { await api('/vault/passphrase', { method: 'POST', body: { passphrase } }); onDone(); }} /></div>
+    <footer><button class="button" type="button" onClick=${onDone}>Keep the Old Passphrase</button></footer>
+  </dialog>`;
+}
+
+// The title of each mode. The unlock screen shows it as its heading, and
+// the unlock sheet shows it in its header.
+const UNLOCK_TITLES = { replace: 'Make a new vault', create: 'Protect your keys' };
+
+function DesktopUnlockForm({ onUnlocked, startUnlockFailed, initialMode = 'passphrase', onTitle = null }) {
+  const [mode, setMode] = useState(initialMode);
+  const [secret, setSecret] = useState('');
+  const [recoveryKey, setRecoveryKey] = useState(null);
   const { busy, error, run } = useAction();
+  const view = unlockView(mode);
+  const title = UNLOCK_TITLES[mode] || 'Unlock Studio';
+  useEffect(() => { if (onTitle) onTitle(title); }, [title]);
+  const heading = onTitle ? null : html`<h1>${title}</h1>`;
   const submit = (event) => {
     event.preventDefault();
     run(async () => {
-      await api('/vault/unlock', { method: 'POST', body: { passphrase } });
-      onUnlocked();
+      await api(view.path, { method: 'POST', body: { [view.field]: secret } });
+      setSecret('');
+      if (mode === 'recovery') setMode('new-passphrase');
+      else onUnlocked();
     });
   };
+  const select = async (next) => {
+    if (next === 'replace' && !await askConfirm(CONFIRMS.replaceVault())) return;
+    setSecret('');
+    setMode(next);
+  };
   const unlockError = splitError(error, ['wrong_key']);
-  return html`<main class="center"><form class="card" onSubmit=${submit}>
-    <${Brand} />
-    <div><h1>Unlock Studio</h1><p>Your passphrase opens the vault with the keys of your file hosts.</p></div>
+  if (mode === 'new-passphrase') return html`<${SetPassphraseSheet} onDone=${onUnlocked} />`;
+  if (recoveryKey) return html`<${ShowRecoveryKey} recoveryKey=${recoveryKey} onDone=${onUnlocked} />`;
+  if (mode === 'replace' || mode === 'create') return html`${heading}<${CreateVault}
+    heading=${null} text=${mode === 'replace' ? 'The new passphrase opens the new vault. Only your passphrase opens it.' : undefined}
+    buttonLabel=${mode === 'replace' ? 'Make the New Vault' : 'Make the Vault'}
+    route=${mode === 'replace' ? '/vault/replace' : '/vault'}
+    onDone=${(key) => { if (key) setRecoveryKey(key); else onUnlocked(); }} />`;
+  return html`${heading}<form class="form" onSubmit=${submit}>
+    <p>Your passphrase or recovery key opens the vault with the keys of your file hosts.</p>
     ${startUnlockFailed && html`<p class="notice" role="status">Studio could not open the vault from the keyring of this computer. Enter the passphrase.</p>`}
-    <${SecretField} id="unlock" label="Passphrase" autocomplete="current-password" required mark=${false} autofocus
-      error=${unlockError.field} value=${passphrase} onInput=${(e) => setPassphrase(e.target.value)} />
+    <${SecretField} id="unlock" key=${mode} label=${view.label} autocomplete=${mode === 'recovery' ? 'off' : 'current-password'} required mark=${false} autofocus
+      error=${unlockError.field ? (mode === 'recovery' ? 'The recovery key is not correct.' : unlockError.field) : null}
+      value=${secret} onInput=${(event) => setSecret(event.target.value)} />
     <${ErrorNotice} error=${unlockError.other} />
-    <div class="actions"><${SubmitButton} busy=${busy} off=${!passphrase}>${busy ? 'Unlocking…' : 'Unlock'}<//></div>
-  </form></main>`;
+    <div class="actions"><${SubmitButton} busy=${busy} off=${!secret}>${busy ? 'Unlocking…' : view.button}<//></div>
+    <div class="auth-links">${view.links.map((link) => html`<button class="button link" type="button" disabled=${busy}
+      onClick=${() => select(link.mode)}>${link.label}</button>`)}</div>
+  </form>`;
+}
+
+function Unlock({ onUnlocked, startUnlockFailed }) {
+  return html`<main class="center"><div class="card"><${Brand} />
+    <${DesktopUnlockForm} onUnlocked=${onUnlocked} startUnlockFailed=${startUnlockFailed} /></div></main>`;
 }
 
 function NoToken() {
@@ -5969,8 +6014,9 @@ function SignedOut({ session, onSignedIn }) {
 
 // The unlock sheet (ADR 0056 items 7 and 10). `onDone(true)` follows an
 // unlock. `onDone(false)` follows a close of the sheet.
-function UnlockSheet({ session, reason, onDone }) {
+function UnlockSheet({ session, reason, vaultStep, onDone }) {
   const ref = useSheet(true);
+  const [sheetTitle, setSheetTitle] = useState('Unlock Studio');
   const [passphrase, setPassphrase] = useState('');
   const { busy, error, run } = useAction();
   const settled = useRef(false);
@@ -5979,6 +6025,13 @@ function UnlockSheet({ session, reason, onDone }) {
     settled.current = true;
     onDone(ok);
   };
+  if (!serverMode) return html`<dialog ref=${ref} class="sheet small" aria-labelledby="unlock-title" onClose=${() => finish(false)}>
+    <header><h2 id="unlock-title">${sheetTitle}</h2>
+      <button class="button quiet icon-button" type="button" aria-label="Close" onClick=${() => ref.current.close()}>✕</button></header>
+    <div class="body">${reason && html`<p class="hint" role="status">${reason}</p>`}
+      <${DesktopUnlockForm} initialMode=${vaultStep || 'passphrase'} onTitle=${setSheetTitle} onUnlocked=${() => finish(true)} /></div>
+    <footer><button class="button" type="button" onClick=${() => ref.current.close()}>Cancel</button></footer>
+  </dialog>`;
   const methods = unlockMethods(session, !!window.nostr, hasPasskeys);
   const byPassphrase = (event) => {
     event.preventDefault();
@@ -6913,6 +6966,7 @@ function ImportFlow({ signup, onDone, onBack }) {
   const [recoveryKey, setRecoveryKey] = useState('');
   const [email, setEmail] = useState('');
   const [remote, setRemote] = useState(false);
+  const [pendingCredential, setPendingCredential] = useState(null);
   const picker = useRef(null);
   const pick = useAction();
   const open = useAction();
@@ -6954,11 +7008,16 @@ function ImportFlow({ signup, onDone, onBack }) {
 
   const view = check && importOpenView(check, { server, hasNip07: !!window.nostr, mode });
   const requiredFieldCount = Number(!!view?.needsEmail) + Number(view?.secret === 'passphrase' || view?.secret === 'recovery');
-  const finish = async (credential) => {
+  const finish = async (credential, newPassphrase = null) => {
+    if (!server && !check.methods.includes('passphrase') && !newPassphrase) {
+      setPendingCredential(credential);
+      return;
+    }
     const body = { ...credential };
     if (view.needsEmail && (credential.passphrase !== undefined || credential.recovery_key !== undefined)) {
       body.email = normalEmail(email);
     }
+    if (newPassphrase) body.new_passphrase = newPassphrase;
     const result = await importCall(`/${check.upload}/open`, { body });
     if (server) {
       csrfToken = result.csrf;
@@ -6989,6 +7048,11 @@ function ImportFlow({ signup, onDone, onBack }) {
     }
     await finish(server ? { key, pubkey } : { key });
   });
+
+  if (pendingCredential) return html`<${ImportShell} title="Set a new passphrase" intro="The imported vault needs a passphrase on this computer." onClose=${() => setPendingCredential(null)}>
+    <${CreateVault} heading=${null} text="The new passphrase opens the imported vault." recoveryChoice=${false}
+      buttonLabel="Save the Passphrase" onSave=${(newPassphrase) => finish(pendingCredential, newPassphrase)} />
+  </${ImportShell}>`;
 
   if (remote) {
     return html`<${Nip46Page} title="Open the vault with Amber or a bunker" invite=${null} recoveryKey=${false}
@@ -7158,7 +7222,7 @@ function App() {
     if (unlockAsk && !inShell) { unlockAsk.resolve(false); setUnlockAsk(null); }
   }, [session, unlockAsk]);
   useEffect(() => {
-    onUnlockNeeded = (reason) => new Promise((resolve) => setUnlockAsk({ resolve, reason: reason || null }));
+    onUnlockNeeded = (reason, vaultStep) => new Promise((resolve) => setUnlockAsk({ resolve, reason: reason || null, vaultStep }));
     onSessionLost = () => {
       csrfToken = null;
       setSession((current) => (current && current.mode === 'server'
@@ -7175,7 +7239,7 @@ function App() {
   const view = bootView(session, null);
   let body;
   if (view === 'local') {
-    body = html`<${Studio} epoch=${0} />`;
+    body = html`<${Studio} epoch=${epoch} />`;
   } else if (view === 'sign_in') {
     body = html`<${SignedOut} session=${session} onSignedIn=${reload} />`;
   } else if (view === 'add_method') {
@@ -7191,7 +7255,7 @@ function App() {
       window.dispatchEvent(new Event(UNLOCKED));
     }
   };
-  return html`<${DeleteUndoProvider} api=${api}>${body}<${DownloadNotice} showFolder=${session?.show_folder} /><${ConfirmHost} />${unlockAsk && (view === 'shell' || view === 'local') && html`<${UnlockSheet} session=${session} reason=${unlockAsk.reason} onDone=${closeUnlock} />`}</${DeleteUndoProvider}>`;
+  return html`<${DeleteUndoProvider} api=${api}>${body}<${DownloadNotice} showFolder=${session?.show_folder} /><${ConfirmHost} />${unlockAsk && (view === 'shell' || view === 'local') && html`<${UnlockSheet} session=${session} reason=${unlockAsk.reason} vaultStep=${unlockAsk.vaultStep} onDone=${closeUnlock} />`}</${DeleteUndoProvider}>`;
 }
 
 watchFileDrags(window, document.documentElement);

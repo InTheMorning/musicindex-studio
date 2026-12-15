@@ -37,7 +37,10 @@ If you chose a recovery key, Studio shows it one time only.
 2. Select the check box "I wrote down the recovery key in a safe place".
 3. Select **Continue**.
 
-On the desktop, the Unlock page asks for your passphrase. If you set **Unlock on this computer**, Studio can use the computer keyring at startup. On a server, sign-in with a recovery key opens the vault. See [Sign in to a Studio server](sign-in.md).
+On the desktop, the Unlock page accepts your passphrase or recovery key.
+If you set **Unlock on this computer**, Studio can use the computer keyring at startup.
+On a server, sign-in with a recovery key opens the vault.
+See [Sign in to a Studio server](sign-in.md).
 
 ## Unlock Studio on the desktop
 
@@ -52,6 +55,39 @@ You can also set Studio to unlock the vault from the computer keyring at startup
 3. Select **Save**.
 
 If the passphrase is incorrect, Studio shows "The passphrase is not correct."
+
+## Use the recovery key on the desktop
+
+The Unlock page and the **Unlock Studio** sheet have the same recovery controls.
+
+1. Select **Lost the passphrase? Use the Recovery Key**.
+2. Type your key in **Recovery key**.
+3. Select **Unlock with the Recovery Key**.
+
+Spaces, hyphens and uppercase or lowercase letters do not change the key.
+Select **Use the Passphrase** to go to the passphrase field.
+
+After the recovery unlock, Studio shows **Set a new passphrase**.
+Type the new passphrase two times, then select **Save the Passphrase**.
+Select **Keep the Old Passphrase** to continue without a passphrase change.
+The recovery key continues to unlock the vault.
+
+## Make a new vault after the loss of both keys
+
+A new vault keeps your releases, feeds, drafts and library.
+The keys of your file hosts are unavailable.
+Each file host needs its key again.
+Studio keeps the vault file that it replaces as `vault-lost-YYYYMMDDTHHMMSSZ.json` in the same folder.
+
+1. Select **Lost both? Make a New Vault** on the Unlock page or sheet.
+2. Read the confirmation.
+3. Select **Make a New Vault**.
+4. Type the new passphrase two times.
+5. Select **Make the New Vault**.
+6. If you selected a recovery key, keep the new key in a safe location.
+
+If no vault file exists, a file host step opens the vault step.
+A desktop account import also asks for a new passphrase when the imported vault has no passphrase wrapper.
 
 ## Lock Studio
 

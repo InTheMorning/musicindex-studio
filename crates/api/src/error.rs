@@ -116,7 +116,7 @@ impl ApiError {
 
     pub(crate) fn vault_required() -> Self {
         Self::new(
-            StatusCode::CONFLICT,
+            StatusCode::NOT_FOUND,
             "vault_required",
             "make the vault first: this step keeps a secret",
         )

@@ -6,7 +6,7 @@ Decision: [ADR 0340](../adr/0340-the-desktop-keyring-is-enough-and-a-lost-passph
 
 Priority: first of tasks 333 to 337. A desktop user who lost the passphrase waits for it.
 
-Status: not started.
+Status: built. The operator check is open.
 
 ## Base components
 
@@ -70,3 +70,23 @@ Mechanical, in a Node test of a UI model: the unlock view gives the two links, t
 Visual, for the main session, with `tools/drive-ui.mjs` on the desktop build. Use both themes, at 1280 px and 390 px. Examine the unlock screen with the two links, the recovery mode, the sheet "Set a new passphrase" and the confirmation of the new vault.
 
 Human, for the operator, on the desktop: lock the vault, open it with the recovery key, and keep the old passphrase.
+
+## Implementation And Checks
+
+The desktop unlock screen and sheet share one form.
+The form has the recovery mode and the new vault step.
+The new passphrase sheet uses the fields of `CreateVault`.
+The import adds a passphrase wrapper before it replaces the account files.
+
+- The API tests passed, with the four tests in `crates/api/src/tests/vault_recovery.rs`.
+- All 1,328 Node tests passed.
+- `bash tools/gate.sh` passed.
+- Each changed UI file passed `tools/node --check` as a `.mjs` copy.
+- The headless desktop check passed in the dark and light themes at 1280 px and 390 px.
+- The sheet fit checks passed at 390 px and 761 px.
+- The operator check with a recovery key and **Keep the Old Passphrase** is open.
+- The main session review found two headings in the sheet "Set a new passphrase" and in the new vault step.
+  The form now has one heading for each mode. In the unlock sheet, the header shows that title.
+  The new vault step has its own text.
+
+No feed rule was added to the UI (ADR 0065).

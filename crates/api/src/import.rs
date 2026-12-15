@@ -483,6 +483,9 @@ pub struct ImportOpen {
     /// The passphrase.
     #[serde(default)]
     pub passphrase: Option<Zeroizing<String>>,
+    /// The new passphrase for a desktop vault with no passphrase wrapper.
+    #[serde(default)]
+    pub new_passphrase: Option<Zeroizing<String>>,
     /// The recovery key.
     #[serde(default)]
     pub recovery_key: Option<Zeroizing<String>>,
@@ -681,6 +684,19 @@ pub(crate) async fn open_import(
         let credential = body.credential()?;
         let staged = w.imports.staged(&upload)?;
         let key = verify_credential(&staged.folder, &credential)?;
+        let file = VaultFile::load(&staged.folder.join("vault.json"))?;
+        if !file.methods().contains(&VaultMethod::Passphrase) {
+            let passphrase = body.new_passphrase.as_deref().ok_or_else(|| {
+                ApiError::new(
+                    StatusCode::UNPROCESSABLE_ENTITY,
+                    "passphrase_required",
+                    "set a new passphrase for the imported vault",
+                )
+            })?;
+            let mut open = file.open_with_key(&key)?;
+            open.set_passphrase(passphrase)?;
+            open.file().save(&staged.folder.join("vault.json"))?;
+        }
         w.replace_account(&staged.folder, &key)?;
         w.imports.finish(&upload);
         Ok(Json(json!({

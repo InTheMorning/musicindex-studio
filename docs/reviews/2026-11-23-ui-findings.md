@@ -1484,7 +1484,7 @@ Evidence: the draft status text fills the free width of the row on a release pag
 
 Recommendation: defect. **Review** is the main action of the row, and it stays at the right edge on each feed page. A free space before **Versions** keeps that place when the row has no status. This is a style change in `crates/api/ui/styles.css`, with no change of a decision. The agent makes no change until the operator decides.
 
-Operator choice (2026-12-14): the recommendation. [Task 330](../tasks/studio-v1-task-330-two-layout-defects-of-a-feed-page-and-the-copy-form.md) builds it.
+Operator choice (2026-12-14): the recommendation. [Task 330](../tasks/studio-v1-task-330-two-layout-defects-of-a-feed-page-and-the-copy-form.md) builds it, and it is built.
 
 ### Finding 128: the copy form does not offer to leave out the fee of the source host
 
@@ -1500,7 +1500,7 @@ Observed on 2026-12-06 by the agent, in the same walk (shot `.studio-dev/sj-bz4/
 
 Recommendation: defect. The address must break, or Studio must cut it with "…" before the check box. This is a style change, with no change of a decision. The agent makes no change until the operator decides.
 
-Operator choice (2026-12-14): the recommendation. The address breaks with `breakableText`, as for findings 26, 60 and 156. [Task 330](../tasks/studio-v1-task-330-two-layout-defects-of-a-feed-page-and-the-copy-form.md) builds it.
+Operator choice (2026-12-14): the recommendation. The address breaks with `breakableText`, as for findings 26, 60 and 156. [Task 330](../tasks/studio-v1-task-330-two-layout-defects-of-a-feed-page-and-the-copy-form.md) builds it, and it is built.
 
 ### Finding 130: Studio does not find a feed more than six folders deep
 

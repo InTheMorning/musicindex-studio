@@ -1023,6 +1023,7 @@ button.tree-toggle:hover { background: var(--fill-soft); }
    0029 item 1). */
 .draft-toolbar { display: flex; align-items: center; flex: none; gap: 10px; }
 .draft-toolbar .button { white-space: nowrap; }
+.draft-toolbar .draft-versions { margin-left: auto; }
 /* A fixed minimum width keeps Undo and Redo at one position when the
    status text changes (ADR 0227 item 2). The narrow layout sets it to 0. */
 .draft-status { color: var(--muted); font-size: var(--text-callout); font-weight: 500; white-space: nowrap; min-width: 10.5em; }
@@ -1680,6 +1681,7 @@ select option { background: var(--level-3); color: var(--text); }
 /* A row with its title above its text. The text wraps, so that a narrow
    window shows all of it (ADR 0212 item 2). */
 .link-row .text { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.copy-value-row .label { min-width: 0; overflow-wrap: anywhere; }
 .link-row .text .summary { white-space: normal; overflow: visible; }
 /* A folder name can be one long word (ADR 0180 item 9). */
 .folder-browser .link-row .label, .link-row .text .summary.mono { overflow-wrap: anywhere; }

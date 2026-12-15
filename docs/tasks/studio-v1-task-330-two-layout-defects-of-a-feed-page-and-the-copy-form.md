@@ -9,7 +9,7 @@ Operator choices (2026-12-14):
 
 These are style defects. They change no decision.
 
-Status: not started.
+Status: built. The orchestrator ran the gate and a walk in both themes at 1280 px, 761 px and 390 px: the toolbar of a label page keeps Versions and Review at the right edge, and the row "Leave out the website" of the copy form wraps with no fit finding. Human check open: the toolbar on a feed page with a long status text in the desktop app.
 
 ## Base components
 

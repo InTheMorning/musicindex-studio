@@ -2949,7 +2949,7 @@ export function DraftToolbar({ feed, feedId, feedConnectorId, draft, onWritten, 
   return html`<div class="draft-toolbar">
     <${UndoButtons} canUndo=${draft.canUndo} canRedo=${draft.canRedo} undo=${draft.undo} redo=${draft.redo} />
     <span class=${`draft-status${status.error ? ' error' : ''}${statusInHead(status, headStatus) ? ' in-head' : ''}`} role="status">${status.text}</span>
-    <button class="button icon-text-button" type="button" aria-label="Versions" title="Versions" onClick=${() => setOpen('versions')}>
+    <button class="button icon-text-button draft-versions" type="button" aria-label="Versions" title="Versions" onClick=${() => setOpen('versions')}>
       <span class="button-icon"><${Icon} name="history" /></span>
       <span class="button-text">Versions</span></button>
     <button class="button primary" type="button" onClick=${() => { if (showSet) go(changeSetView(changeSet)); else { setOpen('review'); if (needsMerge) setMergeRequest((n) => n + 1); } }}>Review</button>

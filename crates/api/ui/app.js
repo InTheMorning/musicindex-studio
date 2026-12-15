@@ -1954,8 +1954,8 @@ function MakeFeedForm({ connectors, feeds, startType, start = {}, onAdded, onKin
     </label>`}
     ${copyPreview && !copyPreview.failed && copyPreview.source_values?.length > 0 && html`<section class="page-section">
       <h3>${sourceHostTitle(copyPreview.source_values.length, copyPreview.source_host)}</h3>
-      <div class="group rows">${copyPreview.source_values.map((value) => html`<label class="link-row" key=${value.id}>
-        <span class="text"><span class="label">${copyValueLabel(value)}</span></span>
+      <div class="group rows">${copyPreview.source_values.map((value) => html`<label class="link-row copy-value-row" key=${value.id}>
+        <span class="text"><span class="label">${breakableText(copyValueLabel(value))}</span></span>
         <input type="checkbox" checked=${leaveOut.includes(value.id)} onChange=${() => setLeaveOut(leaveOut.includes(value.id) ? leaveOut.filter((id) => id !== value.id) : [...leaveOut, value.id])} />
       </label>`)}</div></section>`}
     ${copyPreview && !copyPreview.failed && missingRecipientLine(copyPreview, leaveOut) && html`<p class="hint">${missingRecipientLine(copyPreview, leaveOut)}</p>`}

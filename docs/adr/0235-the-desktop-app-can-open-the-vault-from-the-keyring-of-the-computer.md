@@ -4,6 +4,7 @@
 - Date: 2026-11-20
 - Owner: operator
 - Accepted: 2026-11-20 by the operator, who selected "Keyring key" from a drawing in the questionnaire. The choices were a key in the keyring, the passphrase in the keyring, and no change.
+- Changed by: [ADR 0340](0340-the-desktop-keyring-is-enough-and-a-lost-passphrase-has-a-way-forward.md) items 1 to 8, on 2026-12-15. One keyring key for each computer, selected at the start for a new vault. With it, the keyring also opens the vault after a lock, and only a new passphrase and the removal of a method ask for a recent unlock. This changes items 1, 4, 6, 7, 9, 11 and 13.
 - Technical choices: the main session selected items 2 to 14. The operator did not receive them as a question.
 - Revised: 2026-11-20, item 15 added. The operator selected "Short open window" from a drawing in the questionnaire, after the human check with KeePassXC. The choices were item 15, no confirmation in KeePassXC, and a click at each start. The KeePassXC source then showed that "Remember" applies only while one client process runs. The operator kept item 15 and a click at each start.
 - Bar: crosses modules. It adds a wrapper kind to the vault file in `studio-core`, a route and a setting in `studio-api`, and the keyring in `studio-desktop`. Without this record, an agent can keep ADR 0003 item 2 and refuse a keyring, or keep the passphrase itself in the keyring.

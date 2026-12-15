@@ -2283,3 +2283,32 @@ The data of the operator on 2026-12-14: each file host with no feed has `found_l
 Operator choice, 2026-12-14: remove the value "Label, artist and release folders". The select keeps "Found on this host" (when Studio finds a label pattern on a host, that stays), "A folder for each artist", "One folder for each release" and "All files in one folder". A decision record changes ADR 0339 items 22 and 25.
 
 Open for that record: the value at the start of a host with no feed. The agent proposes "A folder for each artist", the next value in the list. A migration changes each stored `label_artist_release` value of an empty host to the new start value.
+
+### Finding 194: the desktop app asks for the passphrase too often
+
+Reported on 2026-12-15 by the operator. The operator wants the desktop app to ask much less for the passphrase and for an unlock.
+
+- **194**. The desktop app asks at each start with the start value "Ask for the passphrase", after each lock, before an export, an import, a connected app, a passkey or a recovery key, and for each collection. Finding 187 is one example.
+
+From the code and the ADRs: [ADR 0235](../adr/0235-the-desktop-app-can-open-the-vault-from-the-keyring-of-the-computer.md) items 1, 11 and 13, [ADR 0106](../adr/0106-a-sensitive-account-change-needs-a-recent-unlock.md) item 2 and [ADR 0262](../adr/0262-a-user-can-export-and-import-an-account.md) item 3 give these questions. Each collection has its own keyring entry, and a copy does not take it (ADR 0235 item 9).
+
+Operator choice, 2026-12-15: "Keyring is enough", "On" for a new vault and "One key per computer". [ADR 0340](../adr/0340-the-desktop-keyring-is-enough-and-a-lost-passphrase-has-a-way-forward.md) items 1 to 8 give them. Finding 187 follows from the same items.
+
+### Finding 195: a desktop user who lost the passphrase has no way forward
+
+Reported on 2026-12-15 by the operator: a user of an older desktop build on Linux lost the passphrase. The agent then examined the code at `2ace668` with a ChatGPT audit, and did a test in the harness with the desktop binary of task 329.
+
+- **195**. The desktop app gives no next step when the passphrase is lost:
+  - The core opens the vault with the recovery key (`open_with_recovery_key`), but no desktop screen or route uses it.
+  - The unlock screen has only the passphrase field. It has no link to a new vault and no link to Collections.
+  - The harness test: after a rename of `vault.json`, Studio starts with the vault state `absent` and keeps the collection and the host. A new vault opens. The S3 host then gives "the vault does not have the secret of the connector". `PUT /connectors/1` cannot take a new secret, and Studio does not remove a host that has feeds.
+  - With no vault file, a host action gives `vault_locked`, and the unlock then gives 500 `vault`.
+  - `hosts_for` stops at the first host with a missing secret, so one such host stops the file actions of the other hosts.
+  - No screen changes the passphrase. No screen makes a recovery key after the user declined it.
+  - A desktop import of a vault with no passphrase wrapper gives a vault that the desktop cannot open after a lock.
+
+Operator choice, 2026-12-15: "New vault, old kept", "Enter the key again" and "Settings > Lock". [ADR 0340](../adr/0340-the-desktop-keyring-is-enough-and-a-lost-passphrase-has-a-way-forward.md) items 9 to 22 give them.
+
+Also found by the audit, on the server, and not in ADR 0340: a recovery session cannot ask for a second unlock after its unlock is older than 5 minutes, and the page "Add a way to sign in" after a recovery has no row for a remote signer (NIP-46). [ADR 0106](../adr/0106-a-sensitive-account-change-needs-a-recent-unlock.md) items 1 and 2 and [ADR 0056](../adr/0056-server-sign-in-methods-and-vault-wrappers.md) item 29 already decide the correct behavior. These are defect corrections.
+
+Open, with no decision: a link from the unlock screen to Collections, and **Change the Passphrase** on the server Account panel.

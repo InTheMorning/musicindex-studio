@@ -9,6 +9,7 @@
 - Uses: [ADR 0065](0065-the-core-applies-each-feed-rule.md), [ADR 0287](0287-library-and-file-operations.md) items 6 to 9 and 32.
 - Source: [UI findings](../reviews/2026-11-23-ui-findings.md), finding 61, and the walk of task 276 on 2026-12-03.
 - Bar: opposite choice by mistake. Without this record, an agent keeps the file name of the source host or the place sentence of ADR 0254 item 25 in the sheet.
+- Changed by: [ADR 0342](0342-the-feed-file-is-in-the-release-folder-and-an-imported-file-gets-a-short-name.md) item 8, on 2026-12-15. Items 4 to 7 also apply to a file that the person imports.
 
 ## Context
 

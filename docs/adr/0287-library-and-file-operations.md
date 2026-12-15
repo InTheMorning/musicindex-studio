@@ -27,6 +27,7 @@
 - Source: the archived ADRs keep their context, their sources, their alternatives and the operator selection of each rule.
 - Changed by: [ADR 0293](0293-a-file-host-for-an-upload-by-hand.md) items 3, 9 to 11, 17 and 24, on 2026-12-03. Item 59: no self link on a `manual` file host with no address on a replace. A hosted file keeps its own record.
 - Changed by: [ADR 0339](0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) items 7 and 22 to 26, on 2026-12-13. Items 20 and 22: the path of a file on a host follows the folder layout of the host. Item 55: the form of a new folder file host also has **Choose Folder…**.
+- Changed by: [ADR 0342](0342-the-feed-file-is-in-the-release-folder-and-an-imported-file-gets-a-short-name.md) items 8 to 11, on 2026-12-15. Item 32: an imported file gets the name of ADR 0292 items 4 to 7 at the import. It does not keep the name of the first upload.
 
 ## Context
 

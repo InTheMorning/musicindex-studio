@@ -7,7 +7,7 @@ import { releaseChecklist, feedCheckRow, repairAddresses, guidChangeView, OPEN_A
 import { pageSequence, settingsTabs, feedTabChangeCounts } from './pages.js';
 import { useFieldList, RowList, PickerLayout, SearchResults } from './pickers.js';
 import { UI_SCALES, SCALE_KEY, normalizeScale, measureWindowUnits } from './uiscale.js';
-import { LOCK_HINT, START_HINT, lockChoiceText, unlockView, vaultStepFor } from './vaultlock.js';
+import { LOCK_HINT, START_HINT, lockChoiceText, unlockView, vaultStepFor, lockCredentialRows } from './vaultlock.js';
 import { serverFilesRows, sizeText, SERVER_FILES_NOTE } from './assets.js';
 import { failedLine } from './failures.js';
 import { OPEN_REVIEW, OPEN_MERGE, OPEN_FEED_MOVE, PublisherPath, MoveAllSheet, MoveRefusal, PageChangeSheet, GatherPagesSheet, AlbumEditor, DraftToolbar, OpenChangeSetContext, useSheet, DiffView, IndexWarning, signPlanned, currentSignerChoice, ANNOUNCE_RELOAD, OUTSIDE_RECHECK, OUTSIDE_TAKE, restoreDeletedFile, AnnounceChoice, UndoButtons, useUndoKeys, DeleteUndoBar, DeleteUndoLine, removeFeedFromCollection, ManualUploadSheet, breakableText } from './editor.js';
@@ -2368,11 +2368,49 @@ function SetPassphraseSheet({ onDone }) {
   </dialog>`;
 }
 
+function ChangePassphraseSheet({ onClose }) {
+  const ref = useSheet(true);
+  const [verified, setVerified] = useState(false);
+  if (verified) return html`<${SetPassphraseSheet} onDone=${onClose} />`;
+  return html`<dialog ref=${ref} class="sheet small" aria-labelledby="change-passphrase-title" onClose=${onClose}>
+    <header><h2 id="change-passphrase-title">Change the passphrase</h2></header>
+    <div class="body"><${DesktopUnlockForm} changePassphrase onTitle=${() => {}} onUnlocked=${() => setVerified(true)} /></div>
+    <footer><button class="button" type="button" onClick=${onClose}>Cancel</button></footer>
+  </dialog>`;
+}
+
+async function makeRecoveryKey() {
+  const made = await api('/vault/recovery-key', { method: 'POST' });
+  return made.recovery_key;
+}
+
+function RecoveryKeySheet({ row, onMade, onClose }) {
+  const ref = useSheet(true);
+  const [key, setKey] = useState(null);
+  const { busy, error, run } = useAction();
+  const make = () => run(async () => {
+    const key = await makeRecoveryKey();
+    setKey(key);
+    onMade();
+  });
+  return html`<dialog ref=${ref} class="sheet small" aria-labelledby="settings-recovery-title" onClose=${onClose}
+    onCancel=${(event) => { if (busy || key) event.preventDefault(); }}>
+    <header><h2 id="settings-recovery-title">Recovery key</h2></header>
+    <div class="body">${key
+      ? html`<${ShowRecoveryKey} recoveryKey=${key} onDone=${onClose} />`
+      : html`<p>${row.text}</p>${row.hint && html`<p class="hint">${row.hint}</p>`}
+        <${ErrorNotice} error=${error} />
+        <div class="actions"><button class="button" type="button" disabled=${busy} onClick=${onClose}>Cancel</button>
+          <button class="button primary" type="button" disabled=${busy} onClick=${make}>${busy ? 'Making the Key…' : row.button}</button></div>`}
+    </div>
+  </dialog>`;
+}
+
 // The title of each mode. The unlock screen shows it as its heading, and
 // the unlock sheet shows it in its header.
 const UNLOCK_TITLES = { replace: 'Make a new vault', create: 'Protect your keys' };
 
-function DesktopUnlockForm({ onUnlocked, startUnlockFailed, initialMode = 'passphrase', onTitle = null }) {
+function DesktopUnlockForm({ onUnlocked, startUnlockFailed, initialMode = 'passphrase', onTitle = null, changePassphrase = false }) {
   const [mode, setMode] = useState(initialMode);
   const [secret, setSecret] = useState('');
   const [recoveryKey, setRecoveryKey] = useState(null);
@@ -2386,7 +2424,7 @@ function DesktopUnlockForm({ onUnlocked, startUnlockFailed, initialMode = 'passp
     run(async () => {
       await api(view.path, { method: 'POST', body: { [view.field]: secret } });
       setSecret('');
-      if (mode === 'recovery') setMode('new-passphrase');
+      if (mode === 'recovery' && !changePassphrase) setMode('new-passphrase');
       else onUnlocked();
     });
   };
@@ -2404,14 +2442,14 @@ function DesktopUnlockForm({ onUnlocked, startUnlockFailed, initialMode = 'passp
     route=${mode === 'replace' ? '/vault/replace' : '/vault'}
     onDone=${(key) => { if (key) setRecoveryKey(key); else onUnlocked(); }} />`;
   return html`${heading}<form class="form" onSubmit=${submit}>
-    <p>Your passphrase or recovery key opens the vault with the keys of your file hosts.</p>
+    <p>${changePassphrase ? 'Type the current passphrase or the recovery key first.' : 'Your passphrase or recovery key opens the vault with the keys of your file hosts.'}</p>
     ${startUnlockFailed && html`<p class="notice" role="status">Studio could not open the vault from the keyring of this computer. Enter the passphrase.</p>`}
     <${SecretField} id="unlock" key=${mode} label=${view.label} autocomplete=${mode === 'recovery' ? 'off' : 'current-password'} required mark=${false} autofocus
       error=${unlockError.field ? (mode === 'recovery' ? 'The recovery key is not correct.' : unlockError.field) : null}
       value=${secret} onInput=${(event) => setSecret(event.target.value)} />
     <${ErrorNotice} error=${unlockError.other} />
-    <div class="actions"><${SubmitButton} busy=${busy} off=${!secret}>${busy ? 'Unlocking…' : view.button}<//></div>
-    <div class="auth-links">${view.links.map((link) => html`<button class="button link" type="button" disabled=${busy}
+    <div class="actions"><${SubmitButton} busy=${busy} off=${!secret}>${busy ? (changePassphrase ? 'Checking…' : 'Unlocking…') : changePassphrase ? 'Continue' : view.button}<//></div>
+    <div class="auth-links">${view.links.filter((link) => !changePassphrase || link.mode !== 'replace').map((link) => html`<button class="button link" type="button" disabled=${busy}
       onClick=${() => select(link.mode)}>${link.label}</button>`)}</div>
   </form>`;
 }
@@ -6273,9 +6311,9 @@ function ExportSheet({ onClose, folder = null }) {
   useEffect(() => { load(); }, []);
   const view = facts && exportView(facts, { server: serverMode, includeAssets: include, collection: hasCollections, closed: Boolean(folder) });
   const makeKey = () => run(async () => {
-    const made = await api('/vault/recovery-key', { method: 'POST' });
+    const key = await makeRecoveryKey();
     setKept(false);
-    setRecoveryKey(made.recovery_key);
+    setRecoveryKey(key);
   });
   // The vault can move now, so the sheet reads the facts again.
   const afterKey = () => run(async () => {
@@ -6360,6 +6398,7 @@ function ScalePanel({ draft, draftState, changed }) {
 
 // The time before the vault locks (ADR 0142). The core gives the times.
 function LockPanel({ draft, draftState, changed, causes }) {
+  const [sheet, setSheet] = useState(null);
   const [setting, setSetting] = useState(null);
   const { busy, error, run } = useAction();
   useEffect(() => { run(async () => {
@@ -6389,7 +6428,16 @@ function LockPanel({ draft, draftState, changed, causes }) {
         ${startMenu.map((choice) => html`<option value=${choice.value}>${choice.label}</option>`)}
       </select><${SettingsUndo} pending=${changed('start')} label="At start" target="lock-start" onUndo=${() => { const value = draftState.saved.start; setSetting({ ...setting, start: value }); draft('start', value, value); }} />${causes.start && html`<span class="field-error">${causes.start}</span>`}
     </div></div>`}
-  </div></section>`;
+    ${setting && lockCredentialRows(setting.has_recovery_key, !serverMode).map((row) => html`
+      <div class="field setting-row"><label for=${`lock-${row.id}`}>${row.label}</label><div class="field-body">
+        ${row.text && html`<span class="hint">${[row.text, row.hint].filter(Boolean).join(" ")}</span>`}
+        <button id=${`lock-${row.id}`} class="button" type="button" aria-label=${row.button} onClick=${() => setSheet(row)}>${row.button}</button>
+      </div></div>`)}
+  </div>
+  ${sheet?.id === 'passphrase' && html`<${ChangePassphraseSheet} onClose=${() => setSheet(null)} />`}
+  ${sheet?.id === 'recovery' && html`<${RecoveryKeySheet} row=${sheet}
+    onMade=${() => setSetting((current) => ({ ...current, has_recovery_key: true }))} onClose=${() => setSheet(null)} />`}
+  </section>`;
 }
 
 // What a close of the window does (ADR 0124 item 29). The route says if this

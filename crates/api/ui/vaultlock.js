@@ -28,3 +28,13 @@ export function unlockView(mode = 'passphrase', desktop = true) {
 export function vaultStepFor(error) {
   return error?.status === 404 && error.code === 'vault_required' ? 'create' : null;
 }
+
+export function lockCredentialRows(hasRecoveryKey, desktop = true) {
+  return [
+    ...(desktop ? [{ id: 'passphrase', label: 'Passphrase', button: 'Change the Passphrase' }] : []),
+    { id: 'recovery', label: 'Recovery key',
+      text: hasRecoveryKey ? 'The vault has a recovery key.' : 'The vault has no recovery key.',
+      button: hasRecoveryKey ? 'Make a New Recovery Key' : 'Make a Recovery Key',
+      hint: hasRecoveryKey ? 'The old key stops working.' : '' },
+  ];
+}

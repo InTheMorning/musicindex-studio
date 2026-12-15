@@ -189,3 +189,33 @@ async fn recovery_only_import_requires_and_adds_a_passphrase() {
     );
     assert!(file.open_with_passphrase(PASSPHRASE).is_ok());
 }
+
+#[tokio::test]
+async fn lock_facts_follow_the_recovery_wrapper_in_both_shells() {
+    for app in [app(), app_with_rules(0)] {
+        let (status, facts) = call(&app, "GET", "/api/v1/settings/lock", None).await;
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(facts["has_recovery_key"], false);
+        let (status, _) = call(
+            &app,
+            "POST",
+            "/api/v1/vault",
+            Some(json!({"passphrase": PASSPHRASE, "recovery_key": false})),
+        )
+        .await;
+        assert_eq!(status, StatusCode::CREATED);
+        let (_, facts) = call(&app, "GET", "/api/v1/settings/lock", None).await;
+        assert_eq!(facts["has_recovery_key"], false);
+        let (status, made) = call(&app, "POST", "/api/v1/vault/recovery-key", None).await;
+        assert_eq!(status, StatusCode::OK, "{made}");
+        assert!(made["recovery_key"].is_string());
+        for locked in [false, true] {
+            if locked {
+                call(&app, "POST", "/api/v1/vault/lock", None).await;
+            }
+            let (status, facts) = call(&app, "GET", "/api/v1/settings/lock", None).await;
+            assert_eq!(status, StatusCode::OK);
+            assert_eq!(facts["has_recovery_key"], true);
+        }
+    }
+}

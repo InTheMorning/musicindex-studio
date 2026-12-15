@@ -72,6 +72,37 @@ Type the new passphrase two times, then select **Save the Passphrase**.
 Select **Keep the Old Passphrase** to continue without a passphrase change.
 The recovery key continues to unlock the vault.
 
+## Change the passphrase
+
+The desktop has **Change the Passphrase** in **Settings**, **General**, **Lock**.
+
+1. Select **Change the Passphrase**.
+2. Type your current passphrase.
+3. Select **Continue**.
+4. Type the new passphrase two times.
+5. Select **Save the Passphrase**.
+
+If the passphrase is unavailable, use the recovery key for steps 2 and 3:
+
+1. Select **Lost the passphrase? Use the Recovery Key**.
+2. Type your key in **Recovery key**.
+3. Select **Continue**.
+
+The recovery key and the other unlock methods continue to open the vault.
+
+## Make a recovery key in Settings
+
+The desktop and the server show the recovery key condition in **Settings**, **General**, **Lock**.
+
+1. Select **Make a Recovery Key**, or **Make a New Recovery Key** when the vault has one.
+2. Read the sheet. Select its button to make the key.
+3. Write down the new key in a safe location.
+4. Select the check box "I wrote down the recovery key in a safe place".
+5. Select **Continue**.
+
+Studio shows the new key one time only.
+The recovery key that Studio replaces can no longer open the vault.
+
 ## Make a new vault after the loss of both keys
 
 A new vault keeps your releases, feeds, drafts and library.

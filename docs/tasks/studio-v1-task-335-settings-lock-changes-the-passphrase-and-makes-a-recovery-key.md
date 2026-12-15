@@ -6,7 +6,7 @@ Decision: [ADR 0340](../adr/0340-the-desktop-keyring-is-enough-and-a-lost-passph
 
 Priority: third. A user whose keyring still opens the vault can make a recovery key, and then set a new passphrase with it.
 
-Status: not started.
+Status: built. The mechanical and visual checks passed. The operator check is open.
 
 ## Base components
 
@@ -57,3 +57,27 @@ Mechanical:
 Visual, for the main session, with `tools/drive-ui.mjs` on the desktop build. Use both themes, at 1280 px and 390 px. Examine the section "Lock" and the two sheets.
 
 Human, for the operator, on the desktop: make a new recovery key, then change the passphrase with it.
+
+## Implementation Checks
+
+- The lock facts give `has_recovery_key` for an open or locked vault in each shell.
+- The Settings model gives the credential rows and their texts. The server has no Passphrase row.
+- `LockPanel` and `DesktopUnlockForm` have the new controls. `CreateVault` and `ShowRecoveryKey` supply the fields and the key display.
+- `ChangePassphraseSheet` and `RecoveryKeySheet` use these components. `ExportSheet` and Settings share `makeRecoveryKey`.
+- The UI functions change no feed model and contain no feed rule (ADR 0065).
+- `cargo test -p studio-api` passed: 659 unit tests and one documentation test.
+- `tools/node --test crates/api/ui-tests/*.test.mjs` passed: 1,330 tests.
+- Each changed UI file passed `tools/node --check` as a `.mjs` copy.
+- `bash tools/gate.sh` passed.
+- The desktop visual checks passed in the dark and light themes at 1280 px and 390 px.
+- The Lock section, current credential fields, new passphrase fields and recovery key sheets passed the visual checks.
+- The sheet checks passed at 390 px and 761 px. `$edges()` found no defect. The browser reported no console error.
+- The shared prose checker examined the guide and task changes. Required UI labels keep their recorded words.
+
+The operator check remains open: make a new recovery key, then change the passphrase with it on the desktop.
+
+## Review
+
+- The main session changed the button of the first step of "Change the passphrase" from **Unlock** to **Continue**, with the text "Type the current passphrase or the recovery key first."
+- `app.js` imports `lockCredentialRows` from `vaultlock.js`. The re-export in `settingsdraft.js` is removed.
+- The headless walk of Settings > Lock passed in the dark theme at 1280 px and in the light theme at 390 px.

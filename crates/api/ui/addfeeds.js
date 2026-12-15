@@ -316,6 +316,18 @@ export function deepFolderReport(result = {}) {
   };
 }
 
+// The unreadable folders of a search (task 327).
+export function skippedFolderReport(result = {}) {
+  const count = result.skipped_folder_count || 0;
+  if (!count) return null;
+  const paths = result.skipped_folders || [];
+  return {
+    heading: `Studio cannot read ${count} folder${count === 1 ? '' : 's'}. Studio did not look in ${count === 1 ? 'it' : 'them'}:`,
+    paths,
+    more: count > paths.length ? `and ${count - paths.length} more` : null,
+  };
+}
+
 // The report after a folder match (ADR 0243 items 14 and 15).
 export function folderMatchReport(result = {}) {
   const notFound = result.not_found || [];

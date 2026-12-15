@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { addMenuEntries, addSearchRows, addPageSearchGroups, pageSearchPickStep, foundReleaseStep, addRowIsArtist, addSheetRows, addResultMark, addFoundValues, foundPageValues, foundPages, foundIndexPage, makeFields, makeTitle, feedFileStart, freeFeedFile, parentCard, MAKE_TYPES, RELEASE_KINDS, makeTypeVisible, folderMatchReport, deepFolderReport, startSelection, toggleSelection } from '../ui/addfeeds.js';
+import { addMenuEntries, addSearchRows, addPageSearchGroups, pageSearchPickStep, foundReleaseStep, addRowIsArtist, addSheetRows, addResultMark, addFoundValues, foundPageValues, foundPages, foundIndexPage, makeFields, makeTitle, feedFileStart, freeFeedFile, parentCard, MAKE_TYPES, RELEASE_KINDS, makeTypeVisible, folderMatchReport, deepFolderReport, skippedFolderReport, startSelection, toggleSelection } from '../ui/addfeeds.js';
 
 import { releaseAdd } from '../ui/welcome.js';
 
@@ -402,4 +402,12 @@ test('toggleSelection replaces only the selected GUID group and clears one path'
   assert.deepEqual(toggleSelection(sameGuidFiles, next, 'c.xml'), ['b.xml', 'e.xml', 'z.xml'], fix);
   assert.deepEqual(toggleSelection(sameGuidFiles, [], 'b.xml'), ['b.xml'], fix);
   assert.deepEqual(chosen, ['a.xml', 'b.xml', 'c.xml', 'e.xml'], fix);
+});
+
+test('skippedFolderReport gives the paths and the remaining count', () => {
+  const report = skippedFolderReport({ skipped_folder_count: 3, skipped_folders: ['a', 'b'] });
+  assert.deepEqual(report.paths, ['a', 'b']);
+  assert.match(report.heading, /3 folders/);
+  assert.equal(report.more, 'and 1 more');
+  assert.equal(skippedFolderReport(), null);
 });

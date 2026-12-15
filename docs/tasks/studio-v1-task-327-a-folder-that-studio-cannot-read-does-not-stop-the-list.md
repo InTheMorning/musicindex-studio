@@ -4,7 +4,7 @@ Finding: [UI finding 166](../reviews/2026-11-23-ui-findings.md). The operator sa
 
 Operator choice (2026-12-13): "Skip and tell". This is a defect correction in [ADR 0287](../adr/0287-library-and-file-operations.md) item 16 and ADR 0019, with no decision record.
 
-Status: not started.
+Status: built. The orchestrator ran the gate and walks in both themes at 1280 px, 761 px and 390 px: the add of an "Upload it yourself" host with an unreadable subfolder shows the report, Continue makes the page with one file host, and an unreadable root shows the error on the Folder field and saves no host. The orchestrator did not walk "Find Other Feeds" of a host card. Human check open: the folder /tmp on the desktop.
 
 ## Base components
 

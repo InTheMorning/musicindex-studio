@@ -25,7 +25,7 @@ import {
   nip46State, nip46ErrorText, isBunkerAddress, qrSource, UNLOCK_AGAIN_TEXT, needsRecentUnlock,
   signerFailText,
 } from './account.js';
-import { addMenuEntries, addSearchRows, addPageSearchGroups, pageSearchPickStep, foundReleaseStep, addRowIsArtist, addSheetRows, addResultMark, addFoundValues, foundPageValues, foundPages, foundIndexPage, findLabel, MAKE_TYPES, RELEASE_KINDS, makeFields, makeTitle, feedFileStart, freeFeedFile, parentCard, shouldAddTracksAfterNewRelease, makeTypeVisible, folderMatchReport, deepFolderReport, startSelection as startFeedSelection, toggleSelection, copyValueLabel, sourceHostValueIds, sourceHostLine, sourceHostTitle, copyLine, bringFilesLabel, missingRecipientLine } from './addfeeds.js';
+import { addMenuEntries, addSearchRows, addPageSearchGroups, pageSearchPickStep, foundReleaseStep, addRowIsArtist, addSheetRows, addResultMark, addFoundValues, foundPageValues, foundPages, foundIndexPage, findLabel, MAKE_TYPES, RELEASE_KINDS, makeFields, makeTitle, feedFileStart, freeFeedFile, parentCard, shouldAddTracksAfterNewRelease, makeTypeVisible, folderMatchReport, deepFolderReport, skippedFolderReport, startSelection as startFeedSelection, toggleSelection, copyValueLabel, sourceHostValueIds, sourceHostLine, sourceHostTitle, copyLine, bringFilesLabel, missingRecipientLine } from './addfeeds.js';
 import { HostPicker, hostPickerGroups } from './hostpicker.js';
 import { hostCardModel, layoutOptions, hostFileGroups } from './hostcard.js';
 import { WELCOME, HOST_STEP, showWelcome, welcomeSteps, pathTexts, hostStepModel, hostTypeOptions, HOST_ROWS, uploadHostModel, firstPageModel, makeWelcomePages, releaseAdd, releaseArtistChoices, libraryResult } from './welcome.js';
@@ -525,6 +525,7 @@ const FIELD_MESSAGES = {
   invalid_feed: 'This file is not a feed that Studio can read.',
   invalid_config: 'Give the full path of the folder, for example /home/me/feeds.',
   folder_not_found: 'Studio did not find this folder on this computer.',
+  folder_unreadable: 'Studio cannot read this folder. Select a folder that you own.',
   no_public_address: 'Give this file host a public address first, in File hosts.',
   file_exists: 'A file exists at this path already.',
   invalid_address: 'Give a full address. Start it with https:// or http://.',
@@ -951,7 +952,7 @@ function ManualHostForm({ onAdded, startRoot = '', submitLabel = 'Add the File H
             base_url: keepsNames ? baseUrl.trim() || null : null, root: model.folder ? root : null }),
     } })));
   };
-  const hostError = splitError(action.error, ['invalid_config', 'folder_not_found']);
+  const hostError = splitError(action.error, ['invalid_config', 'folder_not_found', 'folder_unreadable']);
   return html`<form class="form" onSubmit=${submit}>
     <p class="hint">${model.intro}</p>
     <${Field} id="manual-host-name" label="Name" required value=${name} onInput=${(event) => setName(event.target.value)} />
@@ -3062,6 +3063,15 @@ function FeedDetail({ feed, feeds, draft, view, go, adding, onAdding, importing,
   return html`<${ReadOnlyFeed} feed=${feed} onChanged=${onChanged} onRemoved=${onRemoved} onListChanged=${onListChanged} />`;
 }
 
+// The report of the folders that Studio could not read (task 327).
+function SkippedFolderNotice({ report }) {
+  return report && html`<div class="notice deep-folder-report" role="status">
+    <p>${report.heading}</p>
+    ${report.paths.map((path) => html`<div class="mono" data-fit-allow-break>${path}</div>`)}
+    ${report.more && html`<p>${report.more}</p>`}
+  </div>`;
+}
+
 // The feed files in a folder that are not in the collection. Studio shows
 // them after a folder match, so that a feed that no index lists, such as a
 // blocked test feed, is not missed (ADR 0019). A host card also shows them
@@ -3071,6 +3081,7 @@ function FeedDetail({ feed, feeds, draft, view, go, adding, onAdding, importing,
 function FolderFeeds({ connector, onAdded, asked = false }) {
   const [found, setFound] = useState(null);
   const [deepReport, setDeepReport] = useState(null);
+  const [skippedReport, setSkippedReport] = useState(null);
   const [loadError, setLoadError] = useState(null);
   const [chosen, setChosen] = useState([]);
   const [result, setResult] = useState(null);
@@ -3081,6 +3092,7 @@ function FolderFeeds({ connector, onAdded, asked = false }) {
   }, [found]);
   const loadFeeds = () => api(`/connectors/${connector.id}/feeds`).then((list) => {
     setDeepReport(deepFolderReport(list));
+    setSkippedReport(skippedFolderReport(list));
     const others = list.feeds.filter((f) => !f.in_collection);
     setFound(others); setChosen(startFeedSelection(others)); setLoadError(null);
   }, (e) => { setFound([]); setLoadError(e); });
@@ -3091,7 +3103,7 @@ function FolderFeeds({ connector, onAdded, asked = false }) {
     ${deepReport.more && html`<p>${deepReport.more}</p>`}
     <p class="hint">${deepReport.hint.split(deepReport.action)[0]}<strong>${deepReport.action}</strong>${deepReport.hint.split(deepReport.action)[1]}</p>
   </div>`;
-  const withNotice = (content) => html`${notice}${content}`;
+  const withNotice = (content) => html`${notice}<${SkippedFolderNotice} report=${skippedReport} />${content}`;
   if (loadError) return withNotice(html`<${LoadErrorNotice} list="the feeds of this folder" onRetry=${loadFeeds} />`);
   if (!found) return asked ? html`<div class="notice" role="status">Studio reads the ${connector.kind === 's3' ? 'bucket' : 'folder'}…</div>` : null;
   if (found.length === 0) return withNotice(asked ? html`<div class="notice" role="status">Each feed in this ${connector.kind === 's3' ? 'bucket' : 'folder'} is in Studio.</div>` : null);
@@ -3678,7 +3690,7 @@ function Hosts({ connectors, feeds, onChanged, onOpen, onMoved, view }) {
       ${error && error.code === 'in_use'
         ? html`<div class="notice error" role="alert"><strong>Feeds use this file host.</strong>Move those feeds to a different file host, or remove them from your collection.</div>`
         : html`<${ErrorNotice} error=${error} />`}
-      ${linked && html`<div class="match-result" ref=${resultRef}></div>`}
+      ${linked && html`<div class="match-result" ref=${resultRef}></div><div class="notice" role="status">Studio added the file host “${linked.connector.name}”.</div>`}
       ${linked && linked.feeds.length > 0 && html`<div class="notice" role="status">
         Studio can now write ${linked.feeds.length} feed${linked.feeds.length > 1 ? 's' : ''} through “${linked.connector.name}”.
       </div>`}
@@ -4820,6 +4832,7 @@ function StartSheet({ path, connectors, feeds, onAdded, onClose }) {
   const text = pathTexts(path);
   const names = welcomeSteps(path);
   const [newHosts, setNewHosts] = useState([]);
+  const [hostReport, setHostReport] = useState(null);
   const step2 = hostStepModel([...connectors, ...newHosts], serverMode, path);
   const [step, setStep] = useState(0);
   const [connecting, setConnecting] = useState(false);
@@ -4857,14 +4870,24 @@ function StartSheet({ path, connectors, feeds, onAdded, onClose }) {
         ${text.hint && html`<p class="hint">${text.hint}</p>`}
         <div class="actions"><button class="button" type="button" onClick=${() => ref.current.close()}>Cancel</button>
           <${SubmitButton} busy=${busy} off=${!name.trim()}>Continue<//></div></form>`
+      : step === 1 && hostReport ? html`<div class="form">
+        <p role="status">Studio added the file host “${hostReport.connector.name}”.</p>
+        <${SkippedFolderNotice} report=${hostReport.report} />
+        <div class="actions"><button class="button primary" type="button" onClick=${() => { setHostReport(null); continueHost(hostReport.connector.id); }}>Continue</button></div>
+      </div>`
       : step === 1 ? html`<div class="form"><p>${text.where}</p>
         <${HostPicker} groups=${step2.groups} value=${choice} Icon=${Icon} disabled=${busy || connecting || parent !== null}
           onChange=${(entry) => { setChoice(entry.id); }} />
         ${chosen?.type ? html`<${AddHostForm} key=${choice} feeds=${feeds} connectors=${connectors} start=${chosen.type} showType=${false}
           startRoot=${defaultRoot} submitLabel=${step2.primary} busyLabel="Connecting…" beforeSubmit=${back} onBusy=${setConnecting}
-          onAdded=${(connector) => {
+          onAdded=${async (connector) => {
             setNewHosts((hosts) => [...hosts, connector]);
             setChoice(String(connector.id));
+            if (connector.kind === 'local') {
+              const list = await api(`/connectors/${connector.id}/feeds`).catch(() => null);
+              const report = list && skippedFolderReport(list);
+              if (report) { setHostReport({ connector, report }); return; }
+            }
             return continueHost(connector.id);
           }} />`
         : html`<div class="actions">${back}<button class="button primary" type="button" disabled=${busy || hostId == null}

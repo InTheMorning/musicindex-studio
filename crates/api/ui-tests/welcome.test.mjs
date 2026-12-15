@@ -337,7 +337,7 @@ test('the manual host form puts folder errors on the Folder field', () => {
   const app = readFileSync(new URL('../ui/app.js', import.meta.url), 'utf8');
   assert.doesNotMatch(app, /LocalHostForm/);
   const form = app.slice(app.indexOf('function ManualHostForm'), app.indexOf('function S3HostForm'));
-  assert.match(form, /splitError\(action.error, \['invalid_config', 'folder_not_found'\]\)/);
+  assert.match(form, /splitError\(action.error, \['invalid_config', 'folder_not_found', 'folder_unreadable'\]\)/);
   assert.match(form, /id="manual-host-folder"[^\n]+error=\$\{hostError.field\}/);
   assert.match(form, /ErrorNotice\} error=\$\{hostError.other\}/);
 });

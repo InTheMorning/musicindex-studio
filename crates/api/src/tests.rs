@@ -890,6 +890,53 @@ async fn the_feed_list_gives_same_guid_groups() {
     assert_eq!(group(ids[3]), Value::Null, "{fix}");
 }
 
+#[cfg(unix)]
+#[tokio::test]
+async fn unreadable_folder_host_root_is_not_saved() {
+    use std::os::unix::fs::PermissionsExt;
+    let app = app();
+    let root = app.feeds.path().join("blocked");
+    std::fs::create_dir(&root).unwrap();
+    std::fs::set_permissions(&root, std::fs::Permissions::from_mode(0o0)).unwrap();
+    if std::fs::read_dir(&root).is_err() {
+        let (_, before) = call(&app, "GET", "/api/v1/connectors", None).await;
+        let (status, body) = call(
+            &app,
+            "POST",
+            "/api/v1/connectors",
+            Some(json!({
+                "kind": "local", "name": "Blocked", "root": root
+            })),
+        )
+        .await;
+        assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+        assert!(body.to_string().contains("Studio cannot read this folder"));
+        let (_, after) = call(&app, "GET", "/api/v1/connectors", None).await;
+        assert_eq!(before, after);
+    }
+    std::fs::set_permissions(&root, std::fs::Permissions::from_mode(0o700)).unwrap();
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn host_feed_list_reports_unreadable_subfolders() {
+    use std::os::unix::fs::PermissionsExt;
+    let app = app();
+    let blocked = app.feeds.path().join("blocked");
+    std::fs::create_dir(&blocked).unwrap();
+    std::fs::set_permissions(&blocked, std::fs::Permissions::from_mode(0o0)).unwrap();
+    if std::fs::read_dir(&blocked).is_err() {
+        set_up(&app).await;
+        let (_, connectors) = call(&app, "GET", "/api/v1/connectors", None).await;
+        let path = format!("/api/v1/connectors/{}/feeds", connectors[0]["id"]);
+        let (status, body) = call(&app, "GET", &path, None).await;
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(body["skipped_folders"], json!(["blocked"]));
+        assert_eq!(body["skipped_folder_count"], 1);
+    }
+    std::fs::set_permissions(&blocked, std::fs::Permissions::from_mode(0o700)).unwrap();
+}
+
 #[tokio::test]
 async fn the_host_reports_deep_folders_and_the_file_limit() {
     let owner = "ADR 0322 items 1 to 3: give deep folder paths, their count and the file limit from connector_feeds.";

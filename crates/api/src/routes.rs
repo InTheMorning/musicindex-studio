@@ -1270,6 +1270,7 @@ pub(crate) async fn add_connector(
                     if !std::path::Path::new(root).is_dir() {
                         return Err(invalid_config("the upload folder was not found"));
                     }
+                    check_folder_readable(root)?;
                 }
                 let base_url = base_url.filter(|url| !url.trim().is_empty());
                 if let Some(url) = &base_url {
@@ -1307,6 +1308,7 @@ pub(crate) async fn add_connector(
                 format!("{root} is not a folder on this computer"),
             ));
         }
+        check_folder_readable(&root)?;
         let base_url = base_url.filter(|u| !u.trim().is_empty());
         let folder = LocalFolder::new(root, base_url);
         let id = w
@@ -1315,6 +1317,16 @@ pub(crate) async fn add_connector(
         Ok((StatusCode::CREATED, to_json(w.collection.connector(id)?)?))
     })
     .await
+}
+
+fn check_folder_readable(root: &str) -> Result<(), ApiError> {
+    std::fs::read_dir(root).map(|_| ()).map_err(|_| {
+        ApiError::new(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "folder_unreadable",
+            "Studio cannot read this folder. Select a folder that you own.",
+        )
+    })
 }
 
 /// Make the default folder of the pages when the user chooses it (ADR 0122
@@ -3651,6 +3663,8 @@ pub(crate) async fn connector_feeds(
             "file_limit_reached": candidates.file_limit_reached,
             "deep_folders": candidates.deep_folders,
             "deep_folder_count": candidates.deep_folder_count,
+            "skipped_folders": candidates.skipped_folders,
+            "skipped_folder_count": candidates.skipped_folder_count,
         })))
     })
     .await

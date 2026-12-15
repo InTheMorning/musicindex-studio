@@ -127,9 +127,19 @@ pub struct FileList {
     pub deep_folders: Vec<String>,
     /// The number of different deep folders (ADR 0322 item 1).
     pub deep_folder_count: usize,
+    /// The first unreadable folder paths, in sorted sequence.
+    pub skipped_folders: Vec<String>,
+    /// The number of unreadable folders.
+    pub skipped_folder_count: usize,
 }
 
 impl FileList {
+    fn with_skipped_folders(mut self, paths: std::collections::BTreeSet<String>) -> Self {
+        self.skipped_folder_count = paths.len();
+        self.skipped_folders = paths.into_iter().take(LIST_MAX_DEEP_FOLDERS).collect();
+        self
+    }
+
     fn with_deep_folders(mut self, paths: std::collections::BTreeSet<String>) -> Self {
         self.deep_folder_count = paths.len();
         self.deep_folders = paths.into_iter().take(LIST_MAX_DEEP_FOLDERS).collect();

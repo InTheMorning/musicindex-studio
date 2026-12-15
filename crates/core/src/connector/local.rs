@@ -324,11 +324,19 @@ impl Connector for LocalFolder {
     fn list(&self) -> Result<FileList, ConnectorError> {
         let mut list = FileList::default();
         let mut deep_folders = std::collections::BTreeSet::new();
+        let mut skipped_folders = std::collections::BTreeSet::new();
         let mut folders = vec![(self.root.clone(), String::new(), 0_usize)];
         while let Some((folder, prefix, depth)) = folders.pop() {
-            let entries = fs::read_dir(&folder).map_err(|e| io_error(&folder, &e))?;
+            let entries = match fs::read_dir(&folder) {
+                Ok(entries) => entries,
+                Err(e) if depth == 0 => return Err(io_error(&folder, &e)),
+                Err(_) => {
+                    skipped_folders.insert(prefix.trim_end_matches('/').to_owned());
+                    continue;
+                }
+            };
             for entry in entries {
-                let entry = entry.map_err(|e| io_error(&folder, &e))?;
+                let Ok(entry) = entry else { continue };
                 let Ok(name) = entry.file_name().into_string() else {
                     continue;
                 };
@@ -336,7 +344,9 @@ impl Connector for LocalFolder {
                     continue;
                 }
                 let path = format!("{prefix}{name}");
-                let kind = entry.file_type().map_err(|e| io_error(&entry.path(), &e))?;
+                let Ok(kind) = entry.file_type() else {
+                    continue;
+                };
                 if kind.is_dir() {
                     if depth + 1 < LIST_MAX_DEPTH {
                         folders.push((entry.path(), format!("{path}/"), depth + 1));
@@ -349,15 +359,19 @@ impl Connector for LocalFolder {
                         list.truncated = true;
                         list.file_limit_reached = true;
                         list.files.sort_by(|a, b| a.path.cmp(&b.path));
-                        return Ok(list.with_deep_folders(deep_folders));
+                        return Ok(list
+                            .with_deep_folders(deep_folders)
+                            .with_skipped_folders(skipped_folders));
                     }
-                    let meta = entry.metadata().map_err(|e| io_error(&entry.path(), &e))?;
+                    let Ok(meta) = entry.metadata() else { continue };
                     list.files.push(listed(path, &meta));
                 }
             }
         }
         list.files.sort_by(|a, b| a.path.cmp(&b.path));
-        Ok(list.with_deep_folders(deep_folders))
+        Ok(list
+            .with_deep_folders(deep_folders)
+            .with_skipped_folders(skipped_folders))
     }
 }
 
@@ -518,6 +532,26 @@ mod tests {
             .unwrap_err();
         assert_eq!(error.kind(), ConnectorErrorKind::InvalidPath);
         assert!(!dir.path().join("escape.xml").exists());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn unreadable_folders_do_not_stop_the_list() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let blocked = dir.path().join("blocked");
+        std::fs::create_dir(&blocked).unwrap();
+        std::fs::create_dir(dir.path().join("open")).unwrap();
+        std::fs::write(dir.path().join("open/feed.xml"), b"feed").unwrap();
+        std::fs::set_permissions(&blocked, std::fs::Permissions::from_mode(0o0)).unwrap();
+        if std::fs::read_dir(&blocked).is_err() {
+            let list = LocalFolder::new(dir.path(), None).list().unwrap();
+            assert_eq!(list.skipped_folders, ["blocked"]);
+            assert_eq!(list.skipped_folder_count, 1);
+            assert_eq!(list.files[0].path, "open/feed.xml");
+            assert!(LocalFolder::new(&blocked, None).list().is_err());
+        }
+        std::fs::set_permissions(&blocked, std::fs::Permissions::from_mode(0o700)).unwrap();
     }
 
     #[test]

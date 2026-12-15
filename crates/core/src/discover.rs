@@ -63,6 +63,10 @@ pub struct Candidates {
     pub deep_folders: Vec<String>,
     /// The number of different deep folders (ADR 0322 item 1).
     pub deep_folder_count: usize,
+    /// The first unreadable folder paths.
+    pub skipped_folders: Vec<String>,
+    /// The number of unreadable folders.
+    pub skipped_folder_count: usize,
 }
 
 /// List the RSS feed files on a host. A file that is not an RSS feed, or
@@ -105,6 +109,8 @@ pub fn feed_candidates(connector: &dyn Connector) -> Result<Candidates, Connecto
         file_limit_reached: list.file_limit_reached,
         deep_folders: list.deep_folders,
         deep_folder_count: list.deep_folder_count,
+        skipped_folders: list.skipped_folders,
+        skipped_folder_count: list.skipped_folder_count,
     })
 }
 

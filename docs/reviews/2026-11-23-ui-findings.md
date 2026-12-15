@@ -1766,7 +1766,7 @@ Cause, from the code:
 
 Seen again on 2026-12-14 by the operator, in the [desktop check walk](2026-12-14-desktop-check-walk.md), check 2. The type was "Upload it yourself" (task 323), with the name "test306" and the folder `/tmp`. The same detail showed. Thus the new file host picker has the same fault.
 
-[Task 327](../tasks/studio-v1-task-327-a-folder-that-studio-cannot-read-does-not-stop-the-list.md) builds the operator choice "Skip and tell".
+[Task 327](../tasks/studio-v1-task-327-a-folder-that-studio-cannot-read-does-not-stop-the-list.md) builds the operator choice "Skip and tell", and it is built.
 
 Proposals, with no decision:
 

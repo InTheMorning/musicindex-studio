@@ -49,7 +49,6 @@ const GRANT_SYNC_INTERVAL: Duration = Duration::from_hours(1);
 
 /// The setting of the time before the vault locks (ADR 0142).
 const LOCK_SETTING: &str = "vault_lock_minutes";
-const START_SETTING: &str = "vault_start_unlock";
 /// The times of the menu, in minutes.
 const LOCK_CHOICES: [u64; 4] = [5, 10, 30, 60];
 /// How often the desktop checks the time of the vault.
@@ -234,7 +233,7 @@ impl WorkspaceHandle {
     pub async fn remove_passkey_wrapper(&self, credential_id: &str) -> Result<bool, ApiError> {
         let credential_id = credential_id.to_owned();
         self.run(move |w| {
-            w.require_recent_unlock()?;
+            w.check_recent_unlock(true)?;
             let vault = w
                 .vault
                 .as_mut()
@@ -786,6 +785,7 @@ pub struct Workspace {
     pub(crate) imports: Arc<crate::import::ImportStore>,
     vault_path: PathBuf,
     device_store: Option<Arc<dyn DeviceKeyStore>>,
+    device_path: PathBuf,
     start_unlock_failed: bool,
     /// The folder of the grant vaults: `grants/` in the data folder
     /// (ADR 0058 item 1).
@@ -884,6 +884,13 @@ pub struct Workspace {
     work: crate::work::Work,
     /// True when the remote file records wait for the vault unlock (task 126).
     remote_records_wait: AtomicBool,
+}
+
+#[derive(Debug, Default, serde::Serialize, serde::Deserialize)]
+struct ComputerDevice {
+    device_id: Option<String>,
+    #[serde(default)]
+    unlock: bool,
 }
 
 /// Read and change a secret in the computer keyring.
@@ -1012,6 +1019,7 @@ impl Workspace {
             )),
             vault_path: data_dir.join("vault.json"),
             device_store: None,
+            device_path: data_dir.join("device.json"),
             start_unlock_failed: false,
             grants_dir,
             collection,
@@ -1062,29 +1070,173 @@ impl Workspace {
         self
     }
 
+    /// Set the folder of the computer setting and device ID.
+    #[must_use]
+    pub fn with_device_folder(mut self, folder: &Path) -> Self {
+        self.device_path = folder.join("device.json");
+        self
+    }
+
+    fn computer_device(&self) -> Result<ComputerDevice, ApiError> {
+        match std::fs::read(&self.device_path) {
+            Ok(bytes) => {
+                serde_json::from_slice(&bytes).map_err(|e| ApiError::internal(e.to_string()))
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(ComputerDevice::default()),
+            Err(e) => Err(ApiError::internal(e.to_string())),
+        }
+    }
+
+    fn save_computer_device(&self, device: &ComputerDevice) -> Result<(), ApiError> {
+        let bytes = serde_json::to_vec(device).map_err(|e| ApiError::internal(e.to_string()))?;
+        std::fs::write(&self.device_path, bytes).map_err(|e| ApiError::internal(e.to_string()))
+    }
+
     /// Open the vault from the desktop keyring at application start.
     pub fn unlock_from_device_store(&mut self) {
-        let Ok(file) = self.vault_file() else {
-            self.start_unlock_failed = self.vault_path.exists();
+        if !self.vault_path.exists() {
             return;
-        };
-        let Some(device_id) = file.device_id().map(str::to_owned) else {
-            self.start_unlock_failed = false;
-            return;
-        };
-        let opened = self.device_store.as_ref().and_then(|store| {
-            let secret = store.get(&device_id).ok()??;
-            let secret: [u8; 32] = secret.as_slice().try_into().ok()?;
-            file.open_with_device_secret(&secret).ok()
-        });
-        if let Some(vault) = opened {
-            self.vault = Some(vault);
-            self.touch_vault();
-            self.start_unlock_failed = false;
-            self.sync_grant_vaults();
-        } else if self.vault_path.exists() {
-            self.start_unlock_failed = true;
         }
+        let expected = self.start_mode() == "device"
+            || (!self.device_path.exists()
+                && self.vault_file().is_ok_and(|f| f.device_id().is_some()));
+        self.start_unlock_failed = self.unlock_device().is_err() && expected;
+    }
+
+    pub(crate) fn unlock_device(&mut self) -> Result<(), ApiError> {
+        let wrong = || {
+            ApiError::new(
+                StatusCode::UNAUTHORIZED,
+                "wrong_key",
+                "the computer key does not open the vault",
+            )
+        };
+        if self.rules.is_some() || self.device_store.is_none() {
+            return Err(ApiError::new(
+                StatusCode::NOT_FOUND,
+                "not_found",
+                "route not found",
+            ));
+        }
+        let file = self.vault_file()?;
+        let mut device = self.computer_device()?;
+        // An older installation has no computer setting yet.
+        if !self.device_path.exists()
+            && let Some(id) = file.device_id()
+        {
+            device.device_id = Some(id.to_owned());
+            device.unlock = true;
+        }
+        if !device.unlock {
+            // The computer asks for the passphrase, so the UI shows no
+            // keyring notice (ADR 0340 item 7).
+            return Err(ApiError::new(
+                StatusCode::CONFLICT,
+                "device_unlock_off",
+                "this computer asks for the passphrase",
+            ));
+        }
+        let id = device.device_id.as_deref().ok_or_else(wrong)?;
+        if file.device_id() != Some(id) {
+            return Err(wrong());
+        }
+        let secret = self
+            .device_store
+            .as_ref()
+            .ok_or_else(wrong)?
+            .get(id)
+            .map_err(|_| wrong())?
+            .ok_or_else(wrong)?;
+        let secret: Zeroizing<[u8; 32]> =
+            Zeroizing::new(secret.as_slice().try_into().map_err(|_| wrong())?);
+        self.vault = Some(file.open_with_device_secret(&secret).map_err(|_| wrong())?);
+        self.save_computer_device(&device)?;
+        self.start_unlock_failed = false;
+        self.touch_vault();
+        self.sync_grant_vaults();
+        Ok(())
+    }
+
+    fn sync_device_wrapper(&mut self) -> Result<(), ApiError> {
+        if self.rules.is_some() || self.device_store.is_none() {
+            return Ok(());
+        }
+        let device = self.computer_device()?;
+        if device.unlock {
+            // The vault is open already. A keyring failure only keeps the
+            // question at the next start (ADR 0340 item 1).
+            match self.enroll_device() {
+                Err(error) if error.code() == "keyring_failed" => {}
+                other => other?,
+            }
+        } else if self.device_path.exists()
+            && let Some(id) = self
+                .vault
+                .as_mut()
+                .and_then(OpenVault::remove_device_wrapper)
+        {
+            self.save_vault()?;
+            if let Some(store) = &self.device_store {
+                let _ = store.delete(&id);
+            }
+        }
+        Ok(())
+    }
+
+    fn enroll_device(&mut self) -> Result<(), ApiError> {
+        let mut device = self.computer_device()?;
+        let vault = self.vault.as_ref().ok_or_else(ApiError::vault_locked)?;
+        if device.unlock
+            && device.device_id.as_deref().is_some()
+            && vault.file().device_id() == device.device_id.as_deref()
+        {
+            return Ok(());
+        }
+        let store = self
+            .device_store
+            .as_ref()
+            .ok_or_else(|| ApiError::internal("the keyring is not available"))?;
+        let failed = |detail| {
+            ApiError::new(
+                StatusCode::BAD_GATEWAY,
+                "keyring_failed",
+                "Studio could not save a key in the keyring of this computer.",
+            )
+            .with_details(serde_json::json!({"detail": detail}))
+        };
+        let (id, secret) =
+            if let Some(id) = device.device_id.as_deref() {
+                let secret =
+                    if let Some(secret) = store.get(id).map_err(failed)? {
+                        Zeroizing::new(secret.as_slice().try_into().map_err(|_| {
+                            failed("the computer key has the wrong length".to_owned())
+                        })?)
+                    } else {
+                        let (_, secret) = OpenVault::device_credentials()?;
+                        store.set(id, secret.as_slice()).map_err(failed)?;
+                        secret
+                    };
+                (id.to_owned(), secret)
+            } else {
+                let (id, secret) = OpenVault::device_credentials()?;
+                store.set(&id, secret.as_slice()).map_err(failed)?;
+                (id, secret)
+            };
+        let replaced = self
+            .vault
+            .as_mut()
+            .ok_or_else(ApiError::vault_locked)?
+            .set_device_wrapper(&id, &secret)?;
+        self.save_vault()?;
+        device.device_id = Some(id.clone());
+        device.unlock = true;
+        self.save_computer_device(&device)?;
+        if let Some(old) = replaced
+            && old != id
+        {
+            let _ = store.delete(&old);
+        }
+        Ok(())
     }
 
     /// The count of the work that runs. The clone shares the count, and
@@ -1235,7 +1387,21 @@ impl Workspace {
     /// Give 401 `unlock_required` when the last unlock is older than 5
     /// minutes, or when the vault is not open (ADR 0106 item 2).
     pub(crate) fn require_recent_unlock(&self) -> Result<(), ApiError> {
+        self.check_recent_unlock(false)
+    }
+
+    fn check_recent_unlock(&self, explicit: bool) -> Result<(), ApiError> {
         self.require_open_vault()?;
+        if !explicit && self.rules.is_none() && self.device_store.is_some() {
+            let device = self.computer_device()?;
+            if device.unlock
+                && device.device_id.is_some()
+                && self.vault.as_ref().and_then(|v| v.file().device_id())
+                    == device.device_id.as_deref()
+            {
+                return Ok(());
+            }
+        }
         match self.unlocked_at {
             Some(at) if self.clock.now().saturating_duration_since(at) < RECENT_UNLOCK => Ok(()),
             _ => Err(ApiError::unlock_required()),
@@ -1291,25 +1457,9 @@ impl Workspace {
     }
 
     pub(crate) fn start_mode(&self) -> &'static str {
-        let device_wrapper = self
-            .vault
-            .as_ref()
-            .map(|vault| vault.file().device_id().is_some())
-            .or_else(|| {
-                self.vault_file()
-                    .ok()
-                    .map(|file| file.device_id().is_some())
-            })
-            .unwrap_or(false);
-        if device_wrapper
-            && self
-                .collection
-                .setting(START_SETTING)
-                .ok()
-                .flatten()
-                .and_then(|v| v.as_str().map(str::to_owned))
-                .as_deref()
-                == Some("device")
+        if self.rules.is_none()
+            && self.device_store.is_some()
+            && self.computer_device().is_ok_and(|d| d.unlock)
         {
             "device"
         } else {
@@ -1318,8 +1468,6 @@ impl Workspace {
     }
 
     pub(crate) fn set_start_mode(&mut self, mode: &str) -> Result<Option<String>, ApiError> {
-        // The lock time route sends the saved value again. The same value
-        // changes nothing, so it makes no new key and needs no recent unlock.
         if mode == self.start_mode() {
             return Ok(None);
         }
@@ -1330,45 +1478,26 @@ impl Workspace {
                 "this shell does not offer this start choice",
             ));
         }
+        self.check_recent_unlock(true)?;
         if mode == "device" {
-            self.require_recent_unlock()?;
-            let (device_id, secret) = OpenVault::device_credentials()?;
-            let store = self
-                .device_store
-                .as_ref()
-                .ok_or_else(|| ApiError::internal("the keyring is not available"))?;
-            store.set(&device_id, secret.as_slice()).map_err(|detail| {
-                ApiError::new(
-                    StatusCode::BAD_GATEWAY,
-                    "keyring_failed",
-                    "Studio could not save a key in the keyring of this computer.",
-                )
-                .with_details(serde_json::json!({"detail": detail}))
-            })?;
-            let vault = self
-                .vault
-                .as_mut()
-                .ok_or_else(|| ApiError::internal("the vault closed"))?;
-            let replaced = vault.set_device_wrapper(&device_id, &secret)?;
-            self.save_vault()?;
-            self.collection
-                .set_setting(START_SETTING, &serde_json::json!("device"))?;
-            if let Some(old) = replaced {
-                let _ = store.delete(&old);
-            }
+            self.enroll_device()?;
             Ok(None)
         } else {
-            let vault = self.vault.as_mut().ok_or_else(ApiError::vault_locked)?;
-            let removed = vault.remove_device_wrapper();
+            let mut device = self.computer_device()?;
+            let removed = self
+                .vault
+                .as_mut()
+                .ok_or_else(ApiError::vault_locked)?
+                .remove_device_wrapper();
             self.save_vault()?;
-            self.collection
-                .set_setting(START_SETTING, &serde_json::json!("ask"))?;
-            let warning = removed.and_then(|id| {
+            device.unlock = false;
+            let id = device.device_id.take().or(removed);
+            self.save_computer_device(&device)?;
+            Ok(id.and_then(|id| {
                 self.device_store
                     .as_ref()
                     .and_then(|store| store.delete(&id).err())
-            });
-            Ok(warning)
+            }))
         }
     }
 
@@ -1626,6 +1755,31 @@ impl Workspace {
         Ok(recovery)
     }
 
+    pub(crate) fn enable_created_device(
+        &mut self,
+        enabled: bool,
+    ) -> Result<Option<serde_json::Value>, ApiError> {
+        if self.rules.is_some() || self.device_store.is_none() {
+            return Ok(None);
+        }
+        if enabled {
+            match self.enroll_device() {
+                Ok(()) => Ok(None),
+                Err(error) if error.code() == "keyring_failed" => {
+                    // The vault exists, so the step is not "try again"
+                    // (ADR 0340 item 1).
+                    let mut warning = error.warning();
+                    warning["code"] = serde_json::json!("keyring_not_saved");
+                    Ok(Some(warning))
+                }
+                Err(error) => Err(error),
+            }
+        } else {
+            self.sync_device_wrapper()?;
+            Ok(None)
+        }
+    }
+
     /// Keep the old vault file and make a new vault on the desktop.
     pub(crate) fn replace_vault(
         &mut self,
@@ -1683,6 +1837,7 @@ impl Workspace {
         self.start_unlock_failed = false;
         self.touch_vault();
         self.mark_unlocked();
+        self.sync_device_wrapper()?;
         self.sync_grant_vaults();
         Ok(())
     }
@@ -1693,6 +1848,7 @@ impl Workspace {
         self.start_unlock_failed = false;
         self.touch_vault();
         self.mark_unlocked();
+        self.sync_device_wrapper()?;
         self.sync_grant_vaults();
         Ok(())
     }
@@ -1707,6 +1863,7 @@ impl Workspace {
         self.start_unlock_failed = false;
         self.touch_vault();
         self.mark_unlocked();
+        self.sync_device_wrapper()?;
         self.sync_grant_vaults();
         Ok(())
     }
@@ -1728,6 +1885,7 @@ impl Workspace {
         self.start_unlock_failed = false;
         self.touch_vault();
         self.mark_unlocked();
+        self.sync_device_wrapper()?;
         self.sync_grant_vaults();
         Ok(())
     }
@@ -1816,7 +1974,7 @@ impl Workspace {
     /// Replace the passphrase of the open vault, and save the vault. The
     /// last unlock must be recent (ADR 0106 item 2).
     pub(crate) fn set_passphrase(&mut self, passphrase: &str) -> Result<(), ApiError> {
-        self.require_recent_unlock()?;
+        self.check_recent_unlock(true)?;
         let vault = self
             .vault
             .as_mut()

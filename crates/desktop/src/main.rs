@@ -29,6 +29,7 @@ use studio_desktop::{
 
 struct Options {
     data_dir: PathBuf,
+    app_folder: Option<PathBuf>,
     port: Option<u16>,
     musicindex: Option<String>,
     hub: Option<String>,
@@ -66,11 +67,12 @@ fn options() -> Result<Options, String> {
     } else {
         default_data_dir()
     };
-    let data_dir = shell_folder(data_dir, root)
+    let data_dir = shell_folder(data_dir, root.clone())
         .map_err(|e| e.to_string())?
         .ok_or("give --data-dir, because the system has no application data folder")?;
     Ok(Options {
         data_dir,
+        app_folder: root,
         port,
         musicindex,
         hub,
@@ -110,6 +112,7 @@ async fn run() -> Result<(), String> {
     // ADR 0017: listen on a loopback address only.
     let listener = bind(options.port).await.map_err(|e| e.to_string())?;
     let mut start_options = StartOptions::new(&options.data_dir);
+    start_options.app_folder = options.app_folder;
     start_options.musicindex = options.musicindex;
     start_options.hub = options.hub;
     // The shell ends at Ctrl+C with no wait (ADR 0124 item 21), so the

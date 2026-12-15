@@ -43,3 +43,35 @@ test('Lock gives the credential rows for each shell and recovery state', () => {
     assert.deepEqual(lockCredentialRows(hasKey, false), [rows[1]]);
   }
 });
+
+test('desktop locked requests read the keyring before the unlock sheet', async () => {
+  const { lockedVaultUnlock, KEYRING_UNLOCK_NOTICE } = await import('../ui/vaultlock.js');
+  const calls = [];
+  let fails = false;
+  const unlock = lockedVaultUnlock({
+    desktop: () => true,
+    unlockDevice: async () => { calls.push('device'); if (fails) throw new Error('wrong_key'); },
+    ask: async (notice) => { calls.push(notice); return true; },
+  });
+  assert.deepEqual(await Promise.all([unlock(), unlock()]), [true, true]);
+  assert.deepEqual(calls, ['device']);
+  fails = true;
+  assert.equal(await unlock(), true);
+  assert.deepEqual(calls, ['device', 'device', KEYRING_UNLOCK_NOTICE]);
+  calls.length = 0;
+  const askUnlock = lockedVaultUnlock({
+    desktop: () => true,
+    unlockDevice: async () => { calls.push('device'); throw Object.assign(new Error('off'), { code: 'device_unlock_off' }); },
+    ask: async (notice) => { calls.push(notice ?? 'sheet'); return true; },
+  });
+  assert.equal(await askUnlock(), true);
+  assert.deepEqual(calls, ['device', 'sheet'], 'ADR 0340 item 7: a computer that asks for the passphrase shows no keyring notice');
+  calls.length = 0;
+  const serverUnlock = lockedVaultUnlock({
+    desktop: () => false,
+    unlockDevice: async () => { throw new Error('server keyring read'); },
+    ask: async () => { calls.push('sheet'); return false; },
+  });
+  assert.equal(await serverUnlock(), false);
+  assert.deepEqual(calls, ['sheet']);
+});

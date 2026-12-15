@@ -6,7 +6,7 @@ Decision: [ADR 0340](../adr/0340-the-desktop-keyring-is-enough-and-a-lost-passph
 
 Priority: fourth. Do it after tasks 333 to 335, because fewer questions make a forgotten passphrase more probable.
 
-Status: not started.
+Status: built. The operator check is open.
 
 ## Base components
 
@@ -69,3 +69,23 @@ Mechanical, in a Node test: on the desktop, the 423 path calls `/vault/unlock-de
 Visual, for the main session, with `tools/drive-ui.mjs` on the desktop build. Use both themes, at 1280 px and 390 px. Examine the vault step with the check box.
 
 Human, for the operator, on the operator's computer with its own keyring: start the app, export a collection, lock it and use it again. No passphrase question shows. Open a second collection with no question.
+
+## Implementation Checks, 2026-12-15
+
+- `bash tools/gate.sh` passed, with the workspace Rust tests and all 1,331 Node tests.
+- The 12 device tests passed with the keyring in memory. The recent-unlock tests used the test clock.
+- The two changed UI files passed `tools/node --check` as `.mjs` copies.
+- The shared vault step passed the visual check in the two themes, at 1280 px and 390 px.
+  The check box was selected. The fit checks passed at 390 px and 761 px.
+  The check used a locked-vault status fixture on the desktop shell in headless Chromium.
+- The operator check with the computer keyring is open.
+
+## Main Session Review, 2026-12-15
+
+- Correction: a passphrase unlock no longer fails when the keyring write fails after the vault opens (ADR 0340 item 1).
+- Correction: with "Ask for the passphrase", an unlock writes the vault file only when it removes a device wrapper.
+- Correction: with "Ask for the passphrase", `POST /vault/unlock-device` gives 409 `device_unlock_off`. The UI then shows the unlock sheet with no keyring notice.
+- Operator choice (recommended option, open for the operator): **Lock Studio** keeps the vault locked until the user unlocks with the passphrase or the recovery key. A timed lock reads the keyring again with no question (ADR 0340 item 8). Without this choice, **Lock Studio** opened the vault again at once.
+- Correction: the warning of a failed keyring write at the vault step has the code `keyring_not_saved`. Its step is "Studio made the vault. It asks for the passphrase at each start." The step "Try again" did not apply, because the vault exists.
+- Walk check: the main session walked the vault step in dark at 1280 px and light at 390 px. The check box was selected. The sandbox has no keyring, so the walk showed the warning, and **Continue** opened the recovery key. The unlock page of a computer with "Ask for the passphrase" showed no keyring notice. The fit checks gave no finding.
+- Human check, added: with the computer key, select **Lock Studio**. The Unlock page must stay until you type the passphrase.

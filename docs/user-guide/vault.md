@@ -1,7 +1,7 @@
 # Passphrase, unlock and lock
 
 The vault holds your secrets. Examples are the access key of a bucket and the private key of an SFTP login.
-On a computer, your passphrase opens the vault. You can also set Studio to unlock it from the keyring of this computer. On a server, your account methods can unlock the vault.
+On a computer, your passphrase opens the vault. A new vault selects **Unlock on this computer**. Studio then uses the computer keyring. On a server, your account methods can unlock the vault.
 
 ## When Studio makes the vault
 
@@ -23,7 +23,8 @@ Studio shows the page "Protect your keys".
 1. Type a passphrase in the field **Passphrase**.
 2. Type the same passphrase in **Type the passphrase again**.
 3. Decide if you want a recovery key. The check box is on by default.
-4. Select **Make the Vault**.
+4. Keep **Unlock on this computer** selected to use the computer keyring.
+5. Select **Make the Vault**.
 
 The passphrase needs a minimum of 12 characters.
 Studio also refuses a passphrase that is too easy to guess.
@@ -38,21 +39,34 @@ If you chose a recovery key, Studio shows it one time only.
 3. Select **Continue**.
 
 On the desktop, the Unlock page accepts your passphrase or recovery key.
-If you set **Unlock on this computer**, Studio can use the computer keyring at startup.
+With **Unlock on this computer**, Studio uses the computer keyring at startup and after a lock.
 On a server, sign-in with a recovery key opens the vault.
 See [Sign in to a Studio server](sign-in.md).
 
 ## Unlock Studio on the desktop
 
-When a step needs the locked vault, Studio opens the sheet **Unlock Studio**.
+When a step needs the locked vault, Studio first tries the computer keyring.
+If the keyring cannot open the vault, Studio opens the sheet **Unlock Studio**.
 Type your passphrase in **Passphrase**, then select **Unlock**.
 Studio then tries the step again.
 
-You can also set Studio to unlock the vault from the computer keyring at startup:
+You can change the computer setting:
 
 1. Open **Settings**, then **General**, then **Lock**.
 2. Set **At start** to **Unlock on this computer**.
 3. Select **Save**.
+
+The setting applies to each collection on this computer.
+A collection gets the computer key when its vault opens.
+A copy keeps the device wrapper. An export removes it.
+
+With the computer key, an export and a new recovery key need no passphrase question.
+A new passphrase and the removal of an unlock method need a recent passphrase or recovery unlock.
+**Ask for the passphrase** removes the device wrapper from the open vault and deletes the computer keyring entry.
+Each other vault loses its device wrapper when it opens again.
+
+If the keyring cannot keep the key, Studio keeps the new vault and shows a warning.
+Use the passphrase to open it.
 
 If the passphrase is incorrect, Studio shows "The passphrase is not correct."
 
@@ -128,8 +142,8 @@ Select **Lock Studio** at the bottom of the left panel.
 On a narrow window, it is at the bottom of the first page.
 The button shows only when the vault is open.
 
-On the desktop, the Unlock page then opens.
-To lock the vault by itself, open **Settings**, then **General**, then **Lock**. Change **Lock Studio after**, then select **Save**. The start value on the desktop is **Never**. When Studio then needs a key, it asks for your passphrase.
+On the desktop, the Unlock page then opens. It asks for your passphrase or recovery key, also with **Unlock on this computer**.
+To lock the vault by itself, open **Settings**, then **General**, then **Lock**. Change **Lock Studio after**, then select **Save**. The start value on the desktop is **Never**. When Studio then needs a key, it tries the computer keyring before it asks for your passphrase.
 
 ## The vault on a server
 

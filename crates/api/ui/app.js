@@ -7,7 +7,7 @@ import { releaseChecklist, feedCheckRow, repairAddresses, guidChangeView, OPEN_A
 import { pageSequence, settingsTabs, feedTabChangeCounts } from './pages.js';
 import { useFieldList, RowList, PickerLayout, SearchResults } from './pickers.js';
 import { UI_SCALES, SCALE_KEY, normalizeScale, measureWindowUnits } from './uiscale.js';
-import { LOCK_HINT, START_HINT, lockChoiceText, unlockView, vaultStepFor, lockCredentialRows } from './vaultlock.js';
+import { LOCK_HINT, START_HINT, lockedVaultUnlock, lockChoiceText, unlockView, vaultStepFor, lockCredentialRows } from './vaultlock.js';
 import { serverFilesRows, sizeText, SERVER_FILES_NOTE } from './assets.js';
 import { failedLine } from './failures.js';
 import { OPEN_REVIEW, OPEN_MERGE, OPEN_FEED_MOVE, PublisherPath, MoveAllSheet, MoveRefusal, PageChangeSheet, GatherPagesSheet, AlbumEditor, DraftToolbar, OpenChangeSetContext, useSheet, DiffView, IndexWarning, signPlanned, currentSignerChoice, ANNOUNCE_RELOAD, OUTSIDE_RECHECK, OUTSIDE_TAKE, restoreDeletedFile, AnnounceChoice, UndoButtons, useUndoKeys, DeleteUndoBar, DeleteUndoLine, removeFeedFromCollection, ManualUploadSheet, breakableText } from './editor.js';
@@ -135,6 +135,8 @@ export function canSavePeople() {
 let onUnlockNeeded = null;
 let onSessionLost = null;
 let unlocking = null;
+// A lock from Lock Studio stays until the user unlocks. A timed lock reads the keyring again (ADR 0340 item 8).
+let lockedByUser = false;
 
 // True in the desktop app, which has the route of the folder dialog of the
 // system (ADR 0180 item 8).
@@ -165,6 +167,12 @@ function askUnlock(reason = null, vaultStep = null) {
   return unlocking;
 }
 
+const unlockLockedVault = lockedVaultUnlock({
+  desktop: () => !serverMode,
+  unlockDevice: () => api('/vault/unlock-device', { method: 'POST' }),
+  ask: (reason) => askUnlock(reason),
+});
+
 // Run a request. The answer 423 `vault_locked` opens the unlock sheet (ADR 0142 item 6), and after an unlock the request runs one more time. The answer 401
 // `unlock_required` does the same, in both shells, and the sheet says why (ADR 0106 items 4 and 7). If the user
 // closes the sheet, the request gives its error. The answer 401
@@ -175,7 +183,7 @@ async function withUnlock(work) {
       return await work();
     } catch (error) {
       if (!serverMode && vaultStepFor(error) && attempt === 0 && await askUnlock(null, 'create')) continue;
-      if (error.status === 423 && error.code === 'vault_locked' && attempt === 0 && await askUnlock()) continue;
+      if (error.status === 423 && error.code === 'vault_locked' && attempt === 0 && await unlockLockedVault()) continue;
       if (needsRecentUnlock(error) && attempt === 0 && await askUnlock(UNLOCK_AGAIN_TEXT)) continue;
       if (serverMode && error.status === 401 && (error.code === 'session_required' || error.code === 'session_ended') && onSessionLost) {
         onSessionLost();
@@ -883,10 +891,12 @@ function passphraseError(passphrase, strength) {
   return null;
 }
 
-function CreateVault({ onDone, heading = 'Protect your keys', text = 'This step keeps a secret, so Studio makes a vault for it first. Only your passphrase opens the vault.', buttonLabel = 'Make the Vault', route = '/vault', recoveryChoice = true, onSave = null }) {
+function CreateVault({ onDone, heading = 'Protect your keys', text = 'This step keeps a secret, so Studio makes a vault for it first. Your passphrase or recovery key opens the vault.', buttonLabel = 'Make the Vault', route = '/vault', recoveryChoice = true, onSave = null }) {
   const [passphrase, setPassphrase] = useState('');
   const [confirm, setConfirm] = useState('');
   const [recovery, setRecovery] = useState(true);
+  const [device, setDevice] = useState(true);
+  const [created, setCreated] = useState(null);
   const { busy, error, run } = useAction();
   const strength = useStrength(passphrase);
   const vaultError = splitError(error, ['passphrase_too_short', 'passphrase_too_weak']);
@@ -898,10 +908,13 @@ function CreateVault({ onDone, heading = 'Protect your keys', text = 'This step 
     if (!ready) return;
     run(async () => {
       if (onSave) { await onSave(passphrase); return; }
-      const result = await api(route, { method: 'POST', body: { passphrase, recovery_key: recovery } });
-      onDone(result.recovery_key);
+      const result = await api(route, { method: 'POST', body: { passphrase, recovery_key: recovery, device: !serverMode && device } });
+      if (result.warning) setCreated(result);
+      else onDone(result.recovery_key);
     });
   };
+  if (created) return html`<div class="form"><${ErrorNotice} error=${created.warning} action=${created.warning.message} />
+    <div class="actions"><button class="button" type="button" onClick=${() => onDone(created.recovery_key)}>Continue</button></div></div>`;
   return html`<form class="form" onSubmit=${submit} noValidate>
     ${heading && html`<h1>${heading}</h1>`}${text && html`<p>${text}</p>`}
     <${SecretField} id="passphrase" label="Passphrase" autocomplete="new-password" required
@@ -910,6 +923,8 @@ function CreateVault({ onDone, heading = 'Protect your keys', text = 'This step 
     <//>
     <${SecretField} id="confirm" label="Type the passphrase again" name="the second passphrase" autocomplete="new-password" required
       value=${confirm} onInput=${(e) => setConfirm(e.target.value)} error=${confirmError} />
+    ${!serverMode && !onSave && html`<label class="check"><input type="checkbox" checked=${device}
+      onChange=${(e) => setDevice(e.target.checked)} />Unlock on this computer</label>`}
     ${recoveryChoice && html`<label class="check"><input type="checkbox" checked=${recovery} onChange=${(e) => setRecovery(e.target.checked)} />
       Make a recovery key, in case I forget the passphrase</label>`}
     <${ErrorNotice} error=${vaultError.other} />
@@ -2437,7 +2452,7 @@ function DesktopUnlockForm({ onUnlocked, startUnlockFailed, initialMode = 'passp
   if (mode === 'new-passphrase') return html`<${SetPassphraseSheet} onDone=${onUnlocked} />`;
   if (recoveryKey) return html`<${ShowRecoveryKey} recoveryKey=${recoveryKey} onDone=${onUnlocked} />`;
   if (mode === 'replace' || mode === 'create') return html`${heading}<${CreateVault}
-    heading=${null} text=${mode === 'replace' ? 'The new passphrase opens the new vault. Only your passphrase opens it.' : undefined}
+    heading=${null} text=${mode === 'replace' ? 'Your passphrase opens the new vault.' : undefined}
     buttonLabel=${mode === 'replace' ? 'Make the New Vault' : 'Make the Vault'}
     route=${mode === 'replace' ? '/vault/replace' : '/vault'}
     onDone=${(key) => { if (key) setRecoveryKey(key); else onUnlocked(); }} />`;
@@ -5382,7 +5397,7 @@ function Shell({ vault, onLock, version }) {
   }, [feeds, rescan]);
   const changedFeeds = new Set(differences.map((d) => d.feed_id));
 
-  const lock = async () => { await api('/vault/lock', { method: 'POST' }).catch(() => {}); onLock(); };
+  const lock = async () => { lockedByUser = true; await api('/vault/lock', { method: 'POST' }).catch(() => {}); onLock(); };
   const selected = isFeedView(view) && feeds ? feeds.find((f) => f.id === view.id) : null;
   const sheetFeed = pageSheet === null || !feeds ? null : feeds.find((feed) => feed.id === pageSheet.id);
   // The shell holds the one draft of the selected feed (ADR 0029 item 4).
@@ -7216,6 +7231,13 @@ function Studio({ epoch }) {
   const load = useCallback(async () => {
     try {
       const [nextStatus, nextLibrary] = await Promise.all([api('/status'), api('/library')]);
+      if (nextStatus.vault !== 'locked') lockedByUser = false;
+      if (!serverMode && nextStatus.vault === 'locked' && !nextStatus.start_unlock_failed && !lockedByUser) {
+        try {
+          await api('/vault/unlock-device', { method: 'POST' });
+          nextStatus.vault = 'open';
+        } catch (error) { nextStatus.start_unlock_failed = error?.code !== 'device_unlock_off'; }
+      }
       holdAssets = nextStatus.hold_assets !== false;
       setStatus(nextStatus);
       setLibrary(nextLibrary);

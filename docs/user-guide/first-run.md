@@ -29,5 +29,11 @@ See [Start your artist page or label page](first-steps.md) for the Welcome page.
 
 On the next start, Studio opens **Overview**.
 While your collection is empty, Studio shows the Welcome page again.
-Studio asks for your passphrase unless **Unlock on this computer** opens the vault from the computer keyring.
+A new desktop vault selects **Unlock on this computer**.
+The computer keyring opens the vault at startup and after a lock.
+The setting applies to each collection on this computer.
+If the keyring cannot open the vault, Studio asks for the passphrase.
+
+With the computer key, exports and new recovery keys need no passphrase question.
+A new passphrase and the removal of an unlock method need a recent passphrase or recovery unlock.
 On a server, you sign in first.

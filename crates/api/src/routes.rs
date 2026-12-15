@@ -169,6 +169,8 @@ pub(crate) struct CreateVault {
     passphrase: Zeroizing<String>,
     #[serde(default)]
     recovery_key: bool,
+    #[serde(default)]
+    device: bool,
 }
 
 pub(crate) async fn create_vault(
@@ -177,11 +179,12 @@ pub(crate) async fn create_vault(
 ) -> Result<(StatusCode, Json<Value>), ApiError> {
     blocking(shared, move |w| {
         let recovery = w.create_vault(Some(&body.passphrase), body.recovery_key)?;
+        let warning = w.enable_created_device(body.device)?;
         // The recovery key is in this one response only. Studio cannot show
         // it again (ADR 0013).
         Ok((
             StatusCode::CREATED,
-            Json(json!({ "recovery_key": recovery })),
+            Json(json!({ "recovery_key": recovery, "warning": warning })),
         ))
     })
     .await
@@ -193,12 +196,26 @@ pub(crate) async fn replace_vault(
 ) -> Result<(StatusCode, Json<Value>), ApiError> {
     blocking(shared, move |w| {
         let recovery = w.replace_vault(&body.passphrase, body.recovery_key)?;
+        let warning = w.enable_created_device(body.device)?;
         Ok((
             StatusCode::CREATED,
-            Json(json!({ "recovery_key": recovery })),
+            Json(json!({ "recovery_key": recovery, "warning": warning })),
         ))
     })
     .await
+}
+
+pub(crate) async fn unlock_vault_with_device(State(shared): State<Shared>) -> ApiResult {
+    let deferred = Arc::clone(&shared);
+    let result = blocking(shared, |w| {
+        w.unlock_device()?;
+        Ok(Json(json!({ "vault": w.vault_state() })))
+    })
+    .await?;
+    drop(crate::workspace::schedule_remote_records_if_waiting(
+        deferred,
+    ));
+    Ok(result)
 }
 
 #[derive(Deserialize)]

@@ -85,6 +85,11 @@ impl ApiError {
         format!("{}: {}", self.code, self.message)
     }
 
+    /// The code, message and details for an API warning.
+    pub(crate) fn warning(&self) -> serde_json::Value {
+        json!({ "code": self.code, "message": self.message, "details": self.details })
+    }
+
     pub(crate) fn grant_vault_incomplete() -> Self {
         Self::new(
             StatusCode::LOCKED,

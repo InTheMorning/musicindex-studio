@@ -3,6 +3,7 @@
 // import it.
 
 export const ERROR_STEPS = Object.freeze({
+  keyring_not_saved: { step: 'Studio made the vault. It asks for the passphrase at each start.', needsUser: true },
   feed_address_not_public: { step: 'Studio can read only a public address. Type the public address of the feed.', needsUser: true },
   index_answer_too_large: { step: 'Music Index gave an answer that is too large for Studio. Try again later.', needsUser: false },
   host_permission_denied: { step: 'The file host refused to let Studio change this folder. Give the login write permission on the folder, or select a different folder.', needsUser: true },

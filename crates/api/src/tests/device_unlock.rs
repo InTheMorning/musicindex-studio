@@ -268,3 +268,220 @@ async fn a_wrong_key_gives_the_notice_and_a_lock_does_not_read_the_keyring() {
         "ADR 0235 item 13: a lock and an unlock must not read the keyring"
     );
 }
+
+#[tokio::test]
+async fn computer_key_allows_sensitive_steps_but_keeps_the_two_exceptions() {
+    let (clock, offset) = test_clock();
+    let store = MemoryStore::default();
+    let data = tempfile::tempdir().unwrap();
+    let workspace = Workspace::open(data.path())
+        .unwrap()
+        .with_clock(clock)
+        .with_device_store(Arc::new(store.clone()));
+    let app = App {
+        router: local_router(workspace, Access::with_token(TOKEN, 4100)),
+        data,
+        feeds: tempfile::tempdir().unwrap(),
+    };
+    let (status, answer) = call(
+        &app,
+        "POST",
+        "/api/v1/vault",
+        Some(json!({"passphrase": PASSPHRASE, "device": true})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{answer}");
+    let file = studio_core::vault::VaultFile::load(&app.data.path().join("vault.json")).unwrap();
+    let id = file.device_id().unwrap().to_owned();
+    assert!(store.0.lock().unwrap().contains_key(&id));
+    let (_, settings) = call(&app, "GET", DEVICE_ON, None).await;
+    assert_eq!(settings["start"], "device");
+    offset.store(6 * 60, Ordering::SeqCst);
+    for (route, body) in [
+        (
+            "/api/v1/vault/passphrase",
+            json!({"passphrase": "another correct horse battery"}),
+        ),
+        (DEVICE_ON, json!({"minutes": 0, "start": "ask"})),
+    ] {
+        let method = if route == DEVICE_ON { "PUT" } else { "POST" };
+        let (status, answer) = call(&app, method, route, Some(body)).await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED, "{answer}");
+        assert_eq!(answer["error"]["code"], "unlock_required");
+    }
+    let (status, answer) = call(&app, "POST", "/api/v1/vault/recovery-key", None).await;
+    assert_eq!(status, StatusCode::OK, "{answer}");
+    let mut reopened = Workspace::open(app.data.path())
+        .unwrap()
+        .with_device_store(Arc::new(store.clone()));
+    reopened.unlock_from_device_store();
+    assert!(reopened.require_recent_unlock().is_ok());
+    let methods = reopened.vault_methods().unwrap();
+    assert!(
+        crate::account::issue_export(&mut reopened, app.data.path(), None, None, &methods, false)
+            .is_ok()
+    );
+    let (status, _) = call(&app, "POST", "/api/v1/vault/lock", None).await;
+    assert_eq!(status, StatusCode::OK);
+    let (status, answer) = call(&app, "POST", "/api/v1/vault/unlock-device", None).await;
+    assert_eq!(status, StatusCode::OK, "{answer}");
+    call(&app, "POST", "/api/v1/vault/lock", None).await;
+    store.0.lock().unwrap().clear();
+    let (status, answer) = call(&app, "POST", "/api/v1/vault/unlock-device", None).await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
+    assert_eq!(answer["error"]["code"], "wrong_key");
+}
+
+#[tokio::test]
+async fn a_computer_that_asks_gives_its_own_code() {
+    let app = desktop_app(MemoryStore::default());
+    let (status, answer) = call(
+        &app,
+        "POST",
+        "/api/v1/vault",
+        Some(json!({"passphrase": PASSPHRASE, "device": false})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{answer}");
+    call(&app, "POST", "/api/v1/vault/lock", None).await;
+    let (status, answer) = call(&app, "POST", "/api/v1/vault/unlock-device", None).await;
+    assert_eq!(status, StatusCode::CONFLICT, "{answer}");
+    assert_eq!(
+        answer["error"]["code"], "device_unlock_off",
+        "ADR 0340 item 7: with Ask for the passphrase, the UI must show no keyring notice"
+    );
+}
+
+#[test]
+fn each_collection_uses_the_computer_key_and_removes_an_old_entry() {
+    let root = tempfile::tempdir().unwrap();
+    let first = root.path().join("first");
+    let second = root.path().join("second");
+    let store = MemoryStore::default();
+    let mut one = Workspace::open(&first)
+        .unwrap()
+        .with_device_store(Arc::new(store.clone()))
+        .with_device_folder(root.path());
+    one.create_vault(Some(PASSPHRASE), false).unwrap();
+    one.enable_created_device(true).unwrap();
+    let id = one.vault_file().unwrap().device_id().unwrap().to_owned();
+    let mut two = Workspace::open(&second)
+        .unwrap()
+        .with_device_store(Arc::new(store.clone()))
+        .with_device_folder(root.path());
+    two.create_vault(Some(PASSPHRASE), false).unwrap();
+    let (old_id, old_secret) = studio_core::vault::OpenVault::device_credentials().unwrap();
+    store.set(&old_id, old_secret.as_slice()).unwrap();
+    two.vault
+        .as_mut()
+        .unwrap()
+        .set_device_wrapper(&old_id, &old_secret)
+        .unwrap();
+    two.save_vault().unwrap();
+    two.lock();
+    two.unlock_with_passphrase(PASSPHRASE).unwrap();
+    assert_eq!(two.vault_file().unwrap().device_id(), Some(id.as_str()));
+    assert!(!store.0.lock().unwrap().contains_key(&old_id));
+    two.set_start_mode("ask").unwrap();
+    assert!(store.0.lock().unwrap().is_empty());
+    one.lock();
+    one.unlock_with_passphrase(PASSPHRASE).unwrap();
+    assert_eq!(one.vault_file().unwrap().device_id(), None);
+    assert_eq!(one.start_mode(), "ask");
+}
+
+#[tokio::test]
+async fn a_new_vault_survives_a_failed_keyring_write() {
+    let store = MemoryStore::default();
+    store.1.store(true, Ordering::SeqCst);
+    let app = desktop_app(store);
+    let (status, answer) = call(
+        &app,
+        "POST",
+        "/api/v1/vault",
+        Some(json!({"passphrase": PASSPHRASE, "device": true})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{answer}");
+    assert!(
+        answer["warning"]["message"]
+            .as_str()
+            .unwrap()
+            .contains("Studio could not save a key")
+    );
+    assert!(
+        studio_core::vault::VaultFile::load(&app.data.path().join("vault.json"))
+            .unwrap()
+            .open_with_passphrase(PASSPHRASE)
+            .is_ok()
+    );
+    assert_eq!(answer["warning"]["details"]["detail"], "store unavailable");
+    assert_eq!(answer["warning"]["code"], "keyring_not_saved");
+    let (_, settings) = call(&app, "GET", DEVICE_ON, None).await;
+    assert_eq!(settings["start"], "ask");
+}
+
+#[tokio::test]
+async fn the_server_has_no_device_unlock_route() {
+    let app = app_with_rules(1024);
+    let (status, _) = call(&app, "POST", "/api/v1/vault/unlock-device", None).await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
+}
+
+#[test]
+fn an_existing_device_unlock_sets_the_computer_device_id() {
+    let root = tempfile::tempdir().unwrap();
+    let store = MemoryStore::default();
+    let mut w = Workspace::open(root.path())
+        .unwrap()
+        .with_device_store(Arc::new(store.clone()));
+    w.create_vault(Some(PASSPHRASE), false).unwrap();
+    let (id, secret) = studio_core::vault::OpenVault::device_credentials().unwrap();
+    w.vault
+        .as_mut()
+        .unwrap()
+        .set_device_wrapper(&id, &secret)
+        .unwrap();
+    w.save_vault().unwrap();
+    store.set(&id, secret.as_slice()).unwrap();
+    w.lock();
+    w.unlock_from_device_store();
+    assert_eq!(w.vault_state(), crate::VaultState::Open);
+    let device: Value =
+        serde_json::from_slice(&std::fs::read(root.path().join("device.json")).unwrap()).unwrap();
+    assert_eq!(device["device_id"], id);
+    assert_eq!(device["unlock"], true);
+    assert!(w.set_passphrase("another correct horse battery").is_err());
+}
+
+#[test]
+fn enabling_the_computer_key_again_replaces_wrappers_of_the_deleted_key() {
+    let root = tempfile::tempdir().unwrap();
+    let store = MemoryStore::default();
+    let mut one = Workspace::open(&root.path().join("one"))
+        .unwrap()
+        .with_device_store(Arc::new(store.clone()))
+        .with_device_folder(root.path());
+    one.create_vault(Some(PASSPHRASE), false).unwrap();
+    one.enable_created_device(true).unwrap();
+    let mut two = Workspace::open(&root.path().join("two"))
+        .unwrap()
+        .with_device_store(Arc::new(store.clone()))
+        .with_device_folder(root.path());
+    two.create_vault(Some(PASSPHRASE), false).unwrap();
+    two.enable_created_device(true).unwrap();
+    let old = two.vault_file().unwrap().device_id().unwrap().to_owned();
+    two.lock();
+    one.set_start_mode("ask").unwrap();
+    one.set_start_mode("device").unwrap();
+    let current = one.vault_file().unwrap().device_id().unwrap().to_owned();
+    assert_ne!(old, current);
+    two.unlock_with_passphrase(PASSPHRASE).unwrap();
+    assert_eq!(
+        two.vault_file().unwrap().device_id(),
+        Some(current.as_str())
+    );
+    two.lock();
+    two.unlock_device().unwrap();
+    assert_eq!(two.vault_state(), crate::VaultState::Open);
+}

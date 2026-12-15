@@ -315,6 +315,7 @@ fn workspace_router_with_shared(
     workspace: Workspace,
     has_file_saver: bool,
 ) -> (Router, WorkspaceHandle, routes::Shared) {
+    let desktop = workspace.rules.is_none();
     let queue = Arc::clone(&workspace.downloads);
     let announcer = Arc::clone(&workspace.announcer);
     let shared: routes::Shared = Arc::new(Mutex::new(workspace));
@@ -789,8 +790,15 @@ fn workspace_router_with_shared(
         .route(
             "/apps/{id}",
             get(routes::get_app).delete(routes::remove_app),
+        );
+    let api = if desktop {
+        api.route(
+            "/vault/unlock-device",
+            post(routes::unlock_vault_with_device),
         )
-        .with_state(Arc::clone(&shared));
+    } else {
+        api
+    };
     // With no save sheet, the export save path gives 404. Without this route,
     // the path matches the save route of a person with the ID `export`.
     let api = if has_file_saver {
@@ -801,6 +809,7 @@ fn workspace_router_with_shared(
             post(|| async { axum::http::StatusCode::NOT_FOUND }),
         )
     };
+    let api = api.with_state(Arc::clone(&shared));
     // The routes for connected apps (ADR 0303 items 43 and 50). The outer layer
     // checks the loopback `Host` only. The app layer checks the app token.
     let app_api = Router::new()

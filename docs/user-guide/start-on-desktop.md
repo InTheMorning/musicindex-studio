@@ -104,6 +104,19 @@ You can also use these options.
 | `--version` | Prints the version of Studio and stops. |
 | `--help` | Prints the options and stops. |
 
+## Use the computer keyring
+
+A new vault selects **Unlock on this computer**.
+The keyring opens the vault at startup and after a lock.
+The setting applies to each collection on this computer.
+An export and a new recovery key need no passphrase question with the computer key.
+A new passphrase and the removal of an unlock method need a recent passphrase or recovery unlock.
+If the keyring cannot open the vault, Studio asks for the passphrase.
+
+Studio keeps the device ID and the start setting in `device.json`, in the folder of `collections.json`.
+With `--data-dir`, Studio keeps `device.json` in that folder.
+See [Passphrase, unlock and lock](vault.md).
+
 ## Keep a full library on your computer
 
 Studio on your computer keeps a library folder. This folder holds the audio files and the images of your releases.
@@ -164,7 +177,7 @@ The desktop app can keep many collections. Open **Settings**, then **Data**, the
 - **New Collection…** makes an empty collection, with its own vault and its own passphrase.
 - **Copy…** makes a copy with the same file hosts and the same passphrase. Select **Actions** for the open collection, then **Copy…**. A write from the copy changes the real feed. Use a copy with care.
 - **Import an Account File…** makes a new collection and opens it. Select **Import an Account** on its first page.
-- **Open** restarts Studio on that collection. If a write runs, Studio asks first, as **Quit** does. The vault of the new collection starts locked.
+- **Open** restarts Studio on that collection. If a write runs, Studio asks first, as **Quit** does. The computer keyring opens its vault when the collection has the computer device wrapper.
 - **Delete…** removes the local files of a collection. Nothing changes on a file host. You cannot remove the open collection. You can remove the main collection when a different collection is open.
 
 Only the open collection runs. A connected app can write only to it, and its queued announcements wait until it opens. When more than one collection exists, the left panel shows the open collection name.

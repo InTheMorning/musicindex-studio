@@ -728,16 +728,6 @@ fn outer_library(source: &Path) -> Result<Option<PathBuf>, CollectionsError> {
 fn fill_copy(source: &Path, target: &Path) -> Result<(), CollectionsError> {
     let outer = outer_library(source)?;
     copy_folder(source, target, &NOT_IN_COPY)?;
-    let source_vault = source.join("vault.json");
-    if let Ok(json) = std::fs::read_to_string(&source_vault)
-        && let Ok(vault) = crate::vault::VaultFile::from_json(&json)
-    {
-        std::fs::write(
-            target.join("vault.json"),
-            vault.without_device_wrapper_bytes(),
-        )
-        .map_err(|e| CollectionsError::io(&target.join("vault.json"), &e))?;
-    }
     let database = source.join(DATABASE);
     if database.exists() {
         // The source can be open, so SQLite makes the copy.
@@ -1078,8 +1068,14 @@ mod tests {
         let copied_vault = crate::vault::VaultFile::load(&copy.join("vault.json")).unwrap();
         assert_eq!(
             copied_vault.device_id(),
-            None,
-            "a copy omits the local device wrapper"
+            Some("test-device"),
+            "a copy keeps the local device wrapper"
+        );
+        assert!(
+            copied_vault
+                .clone()
+                .open_with_device_secret(&[7; 32])
+                .is_ok()
         );
         assert!(
             copied_vault

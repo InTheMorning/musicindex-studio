@@ -38,3 +38,20 @@ export function lockCredentialRows(hasRecoveryKey, desktop = true) {
       hint: hasRecoveryKey ? 'The old key stops working.' : '' },
   ];
 }
+
+export const KEYRING_UNLOCK_NOTICE = 'Studio could not open the vault from the keyring of this computer. Enter the passphrase.';
+
+// Parallel requests share the keyring read and the unlock sheet.
+export function lockedVaultUnlock({ desktop, unlockDevice, ask }) {
+  let pending = null;
+  return () => {
+    if (!pending) pending = (async () => {
+      if (desktop()) {
+        try { await unlockDevice(); return true; }
+        catch (error) { return ask(error?.code === 'device_unlock_off' ? undefined : KEYRING_UNLOCK_NOTICE); }
+      }
+      return ask();
+    })().finally(() => { pending = null; });
+    return pending;
+  };
+}

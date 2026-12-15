@@ -6,7 +6,7 @@ Decision: [ADR 0340](../adr/0340-the-desktop-keyring-is-enough-and-a-lost-passph
 
 Priority: second. After a new vault (task 333), each file host with a stored secret needs this task.
 
-Status: not started.
+Status: complete. The mechanical checks and the visual checks passed on 2026-12-15.
 
 ## Base components
 
@@ -59,3 +59,10 @@ Mechanical, in a Node test: a host row with `key_missing` gives the warning and 
 `bash tools/gate.sh` passes.
 
 Visual, for the main session, with `tools/drive-ui.mjs`. Use both themes, at 1280 px and 390 px. Examine the File hosts page with one host that has a missing key, and the sheet.
+
+## Review
+
+- The main session changed the error step of `host_key_missing` to a full sentence.
+- The main session added the **Enter the Key** step to `docs/user-guide/vault.md`.
+- The headless walk with a fake S3 passed in the dark theme at 1280 px and in the light theme at 390 px.
+  The fake S3 does not check the key, so the API test covers a failed provider test.

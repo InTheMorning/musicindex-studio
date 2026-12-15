@@ -14,6 +14,7 @@ export const ERROR_STEPS = Object.freeze({
   not_reachable: { step: 'Check the internet connection, then try again.', needsUser: false },
   host_unavailable: { step: 'The file host did not answer. Check the connection, then try again.', needsUser: false },
   host_unauthorized: { step: 'The file host refused the login. Check the login of the file host in File hosts.', needsUser: true },
+  host_key_missing: { step: 'Open File hosts, then select Enter the Key on this file host.', needsUser: true },
   vault_locked: { step: 'Unlock the vault, then try again.', needsUser: true },
   signature_required: { step: 'Connect your Nostr signer, then try again.', needsUser: true },
   stale_revision: { step: 'The page changed in a different place. Open the page again, then do the change again.', needsUser: true },

@@ -181,6 +181,7 @@ impl From<ConnectorError> for ApiError {
                 (StatusCode::BAD_GATEWAY, "host_permission_denied")
             }
             ConnectorErrorKind::VaultLocked => (StatusCode::LOCKED, "vault_locked"),
+            ConnectorErrorKind::HostKeyMissing => (StatusCode::CONFLICT, "host_key_missing"),
             ConnectorErrorKind::Unavailable => {
                 (StatusCode::SERVICE_UNAVAILABLE, "host_unavailable")
             }
@@ -203,6 +204,7 @@ impl From<InventoryError> for ApiError {
         let (status, code) = match error.kind() {
             // ADR 0017: the host needs the vault, and the vault is locked.
             InventoryErrorKind::VaultLocked => (StatusCode::LOCKED, "vault_locked"),
+            InventoryErrorKind::HostKeyMissing => (StatusCode::CONFLICT, "host_key_missing"),
             InventoryErrorKind::UnknownHost | InventoryErrorKind::NoHost => {
                 (StatusCode::UNPROCESSABLE_ENTITY, "unknown_host")
             }
@@ -303,6 +305,7 @@ fn pipeline_status(kind: PipelineErrorKind) -> (StatusCode, &'static str) {
         PipelineErrorKind::NotReachable => (StatusCode::BAD_GATEWAY, "not_reachable"),
         PipelineErrorKind::NotVerified => (StatusCode::BAD_GATEWAY, "write_not_verified"),
         PipelineErrorKind::VaultLocked => (StatusCode::LOCKED, "vault_locked"),
+        PipelineErrorKind::HostKeyMissing => (StatusCode::CONFLICT, "host_key_missing"),
         // ADR 0204 item 12: a copy waits for the download of its file.
         PipelineErrorKind::WaitingForDownload => (StatusCode::CONFLICT, "waiting_for_download"),
         // ADR 0105 item 10: a pending file that Studio removed.

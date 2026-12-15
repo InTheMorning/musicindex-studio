@@ -25,6 +25,8 @@ pub enum InventoryErrorKind {
     /// The host needs a secret from the vault, and the vault is locked
     /// (ADR 0017).
     VaultLocked,
+    /// The open vault does not have the key of this file host.
+    HostKeyMissing,
     /// The file and the feed give no host at all.
     NoHost,
     /// The connector failed.
@@ -73,6 +75,9 @@ impl From<ConnectorError> for InventoryError {
     fn from(error: ConnectorError) -> Self {
         let kind = match error.kind() {
             crate::connector::ConnectorErrorKind::VaultLocked => InventoryErrorKind::VaultLocked,
+            crate::connector::ConnectorErrorKind::HostKeyMissing => {
+                InventoryErrorKind::HostKeyMissing
+            }
             _ => InventoryErrorKind::Connector,
         };
         Self::new(kind, error.to_string())
@@ -91,6 +96,7 @@ impl From<ConnectorError> for InventoryError {
 pub struct Hosts {
     by_id: HashMap<ConnectorId, Box<dyn Connector>>,
     locked: HashSet<ConnectorId>,
+    missing_keys: HashMap<ConnectorId, ConnectorError>,
 }
 
 impl fmt::Debug for Hosts {
@@ -106,6 +112,7 @@ impl Hosts {
         Self {
             by_id: HashMap::new(),
             locked: HashSet::new(),
+            missing_keys: HashMap::new(),
         }
     }
 
@@ -122,10 +129,16 @@ impl Hosts {
         self.locked.insert(id);
     }
 
+    /// Keep the missing-key error of a file host.
+    pub fn insert_missing_key(&mut self, id: ConnectorId, error: ConnectorError) {
+        self.missing_keys.insert(id, error);
+    }
+
     /// The connector of a host.
     ///
     /// # Errors
     ///
+    /// Gives [`InventoryErrorKind::HostKeyMissing`] when the open vault has no key for the host.
     /// Gives [`InventoryErrorKind::VaultLocked`] when the host needs the
     /// vault and the vault is locked, and
     /// [`InventoryErrorKind::UnknownHost`] when the set has no connector
@@ -133,6 +146,9 @@ impl Hosts {
     pub fn get(&self, id: ConnectorId) -> Result<&dyn Connector, InventoryError> {
         if let Some(connector) = self.by_id.get(&id) {
             return Ok(connector.as_ref());
+        }
+        if let Some(error) = self.missing_keys.get(&id) {
+            return Err(error.clone().into());
         }
         if self.locked.contains(&id) {
             return Err(InventoryError::new(

@@ -128,6 +128,8 @@ pub enum PipelineErrorKind {
     /// A host needs a secret from the vault, and the vault is locked
     /// (ADR 0017).
     VaultLocked,
+    /// The open vault does not have the key of this file host.
+    HostKeyMissing,
     /// A host with "My signer" has a planned event that the user did not
     /// sign (ADR 0050 item 12).
     SignatureMissing,
@@ -378,6 +380,7 @@ impl From<ConnectorError> for PipelineError {
             ConnectorErrorKind::Conflict => PipelineErrorKind::Conflict,
             ConnectorErrorKind::SignatureMissing => PipelineErrorKind::SignatureMissing,
             ConnectorErrorKind::VaultLocked => PipelineErrorKind::VaultLocked,
+            ConnectorErrorKind::HostKeyMissing => PipelineErrorKind::HostKeyMissing,
             _ => PipelineErrorKind::Connector,
         };
         Self::new(kind, error.to_string())
@@ -401,6 +404,7 @@ impl From<InventoryError> for PipelineError {
         let kind = match error.kind() {
             InventoryErrorKind::Collection => PipelineErrorKind::Collection,
             InventoryErrorKind::VaultLocked => PipelineErrorKind::VaultLocked,
+            InventoryErrorKind::HostKeyMissing => PipelineErrorKind::HostKeyMissing,
             InventoryErrorKind::UnknownHost
             | InventoryErrorKind::NoHost
             | InventoryErrorKind::Connector => PipelineErrorKind::Connector,

@@ -442,6 +442,10 @@ pub(crate) async fn list_connectors(State(shared): State<Shared>) -> ApiResult {
                         .unwrap_or_else(|| "different_address".to_owned()),
                 }));
             }
+            value["key_missing"] = json!(match (row.secret_ref.as_deref(), w.vault.as_ref()) {
+                (Some(reference), Some(vault)) => vault.get(reference)?.is_none(),
+                _ => false,
+            });
             value["disagreeing_feeds"] = json!(disagreeing);
             value["folder_layout"] =
                 serde_json::to_value(studio_core::host_layout::current(&w.collection, row.id)?)
@@ -681,18 +685,7 @@ fn add_sftp_connector(
         host_key,
     };
     let host = SftpHost::new(config, credentials)?.with_policy(&w.net_policy);
-    // A missing root is a field error. The other errors keep their codes.
-    host.check_root().map_err(|error| {
-        if error.kind() == ConnectorErrorKind::NotFound {
-            ApiError::new(
-                StatusCode::UNPROCESSABLE_ENTITY,
-                "folder_not_found",
-                error.to_string(),
-            )
-        } else {
-            ApiError::from(error)
-        }
-    })?;
+    test_sftp(&host)?;
     let secret_ref = secret
         .as_ref()
         .map(|_| format!("connector-{}", uuid::Uuid::new_v4()));
@@ -725,6 +718,22 @@ fn add_sftp_connector(
         }
     };
     Ok((StatusCode::CREATED, to_json(w.collection.connector(id)?)?))
+}
+
+fn test_sftp(host: &SftpHost) -> Result<(), ApiError> {
+    // A missing root is a field error. The other errors keep their codes.
+    host.check_root().map_err(|error| {
+        if error.kind() == ConnectorErrorKind::NotFound {
+            ApiError::new(
+                StatusCode::UNPROCESSABLE_ENTITY,
+                "folder_not_found",
+                error.to_string(),
+            )
+        } else {
+            ApiError::from(error)
+        }
+    })?;
+    Ok(())
 }
 
 /// The credentials of a new SFTP host and the secret JSON for the vault.
@@ -800,9 +809,7 @@ fn add_s3_connector(
     if bucket.is_empty() {
         return Err(invalid("the bucket must not be empty"));
     }
-    if body.access_key_id.trim().is_empty() || body.secret_access_key.is_empty() {
-        return Err(invalid("the access key must not be empty"));
-    }
+    let secret = s3_secret(&body.access_key_id, &body.secret_access_key)?;
     let mut prefix = body.prefix.trim().to_owned();
     if !prefix.is_empty() && !prefix.ends_with('/') {
         prefix.push('/');
@@ -815,11 +822,6 @@ fn add_s3_connector(
         prefix,
         base_url,
     };
-    let secret = json!({
-        "access_key_id": body.access_key_id.trim(),
-        "secret_access_key": body.secret_access_key,
-    })
-    .to_string();
     let host = S3Bucket::new(
         config,
         S3Credentials::new(body.access_key_id.trim(), body.secret_access_key.as_str()),
@@ -854,6 +856,129 @@ fn add_s3_connector(
         }
     };
     Ok((StatusCode::CREATED, to_json(w.collection.connector(id)?)?))
+}
+
+fn s3_secret(access_key_id: &str, secret_access_key: &str) -> Result<String, ApiError> {
+    if access_key_id.trim().is_empty() || secret_access_key.is_empty() {
+        return Err(invalid_config("the access key must not be empty"));
+    }
+    Ok(json!({
+        "access_key_id": access_key_id.trim(),
+        "secret_access_key": secret_access_key,
+    })
+    .to_string())
+}
+
+/// The secret fields of a file host. The stored config supplies the other fields.
+#[derive(Deserialize)]
+pub(crate) struct ConnectorSecret {
+    access_key_id: Option<String>,
+    secret_access_key: Option<Zeroizing<String>>,
+    private_key: Option<Zeroizing<String>>,
+    passphrase: Option<Zeroizing<String>>,
+    password: Option<Zeroizing<String>>,
+    secret_key: Option<Zeroizing<String>>,
+}
+
+/// Test and save the key of an existing file host (ADR 0340 items 20 and 21).
+pub(crate) async fn set_connector_secret(
+    State(shared): State<Shared>,
+    Path(id): Path<i64>,
+    Json(body): Json<ConnectorSecret>,
+) -> ApiResult {
+    blocking(shared, move |w| {
+        w.require_open_vault()?;
+        let row = w.collection.connector(ConnectorId(id))?;
+        let reference = row
+            .secret_ref
+            .as_deref()
+            .ok_or_else(|| invalid_config("this file host does not use a stored key"))?;
+        let secret = match row.kind.as_str() {
+            S3Bucket::KIND => {
+                let secret = s3_secret(
+                    body.access_key_id.as_deref().unwrap_or_default(),
+                    body.secret_access_key.as_deref().map_or("", String::as_str),
+                )?;
+                S3Bucket::new(
+                    serde_json::from_str(&row.config)
+                        .map_err(|_| invalid_config("the file host config is not valid"))?,
+                    S3Credentials::new(
+                        body.access_key_id.as_deref().unwrap_or_default().trim(),
+                        body.secret_access_key.as_deref().map_or("", String::as_str),
+                    ),
+                )?
+                .with_policy(&w.net_policy)
+                .test_provider()?;
+                Zeroizing::new(secret)
+            }
+            SftpHost::KIND => {
+                let mut config: Value = serde_json::from_str(&row.config)
+                    .map_err(|_| invalid_config("the file host config is not valid"))?;
+                config["name"] = json!(row.name);
+                config["private_key"] = json!(body.private_key.as_deref());
+                config["passphrase"] = json!(body.passphrase.as_deref());
+                config["password"] = json!(body.password.as_deref());
+                let fields: NewSftp = serde_json::from_value(config)
+                    .map_err(|_| invalid_config("the file host config is not valid"))?;
+                let (credentials, secret) = sftp_credentials(&fields)?;
+                let secret = secret
+                    .ok_or_else(|| invalid_config("this file host does not use a stored key"))?;
+                let host = SftpHost::new(
+                    serde_json::from_str(&row.config)
+                        .map_err(|_| invalid_config("the file host config is not valid"))?,
+                    credentials,
+                )?
+                .with_policy(&w.net_policy);
+                test_sftp(&host)?;
+                Zeroizing::new(secret)
+            }
+            "blossom" | "nsite" => {
+                let config: Value = serde_json::from_str(&row.config)
+                    .map_err(|_| invalid_config("the file host config is not valid"))?;
+                if config["signing"] != "vault" {
+                    return Err(invalid_config("this file host does not use a stored key"));
+                }
+                let servers: Vec<String> = serde_json::from_value(config["servers"].clone())
+                    .map_err(|_| invalid_config("the server list is not valid"))?;
+                let key = check_host_key(&NostrHost {
+                    name: &row.name,
+                    public_key: config["public_key"].as_str(),
+                    signing: NewSigning::Vault,
+                    secret_key: body.secret_key.as_deref().map(String::as_str),
+                    servers: servers.clone(),
+                })?;
+                let secret = key
+                    .parts
+                    .ok_or_else(|| invalid_config("the secret key must not be empty"))?
+                    .vault_json();
+                if row.kind == "nsite" {
+                    let made = studio_core::connector::NsiteHost::from_config(
+                        &row.config,
+                        Some(secret.as_bytes()),
+                        Signing::default(),
+                    )?
+                    .with_policy(&w.net_policy);
+                    test_nsite(&made)?;
+                } else {
+                    studio_core::connector::BlossomHost::from_config(
+                        &row.config,
+                        Some(secret.as_bytes()),
+                        Vec::new(),
+                        Signing::default(),
+                    )?;
+                }
+                connector::check_blossom_servers(&servers, &w.net_policy)?;
+                secret
+            }
+            _ => return Err(invalid_config("this file host does not use a stored key")),
+        };
+        let vault = w.vault.as_mut().ok_or_else(ApiError::vault_locked)?;
+        vault.put(reference, secret.as_bytes())?;
+        w.save_vault()?;
+        w.touch_vault();
+        to_json(w.collection.connector(row.id)?)
+    })
+    .await
 }
 
 fn invalid_config(message: &str) -> ApiError {
@@ -1068,6 +1193,18 @@ fn add_nsite_connector(
         Signing::default(),
     )?
     .with_policy(&w.net_policy);
+    test_nsite(&made)?;
+    connector::check_blossom_servers(&host.servers, &w.net_policy)?;
+    add_nostr_row(
+        w,
+        studio_core::connector::NsiteHost::KIND,
+        host.name,
+        &config,
+        secret.as_deref().map(String::as_bytes),
+    )
+}
+
+fn test_nsite(made: &studio_core::connector::NsiteHost) -> Result<(), ApiError> {
     let state = made.site_state()?;
     if state.relays.iter().all(|r| r.newest.is_err()) {
         // The policy refused each relay (ADR 0057).
@@ -1085,14 +1222,7 @@ fn add_nsite_connector(
             "no relay answered",
         ));
     }
-    connector::check_blossom_servers(&host.servers, &w.net_policy)?;
-    add_nostr_row(
-        w,
-        studio_core::connector::NsiteHost::KIND,
-        host.name,
-        &config,
-        secret.as_deref().map(String::as_bytes),
-    )
+    Ok(())
 }
 
 /// Add a Blossom host (ADR 0048, ADR 0044). The steps are the steps of

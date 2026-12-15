@@ -4,6 +4,7 @@ mod apps;
 mod device_unlock;
 mod feed_check;
 mod feed_retire;
+mod host_key;
 mod host_layout;
 mod vault_recovery;
 

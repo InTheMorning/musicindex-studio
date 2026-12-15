@@ -77,6 +77,8 @@ The recovery key continues to unlock the vault.
 A new vault keeps your releases, feeds, drafts and library.
 The keys of your file hosts are unavailable.
 Each file host needs its key again.
+In **File hosts**, such a host shows "Studio does not have the key of this host."
+Select **Enter the Key**, type the key, then select **Test and Save**.
 Studio keeps the vault file that it replaces as `vault-lost-YYYYMMDDTHHMMSSZ.json` in the same folder.
 
 1. Select **Lost both? Make a New Vault** on the Unlock page or sheet.

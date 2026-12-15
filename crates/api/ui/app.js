@@ -973,6 +973,70 @@ function ManualHostForm({ onAdded, startRoot = '', submitLabel = 'Add the File H
   </form>`;
 }
 
+// The secret fields are shared by the add form and the replacement sheet.
+function HostSecretFields({ kind, values, set, idPrefix = kind, keyError, onKeyChange }) {
+  if (kind === 's3') return html`
+    <${SecretField} id=${`${idPrefix}-key`} label="Access key ID" required autocomplete="off"
+      value=${values.access_key_id} onInput=${set('access_key_id')} />
+    <${SecretField} id=${`${idPrefix}-secret`} label="Secret access key" required autocomplete="off"
+      hint="Studio keeps this key in your vault."
+      value=${values.secret_access_key} onInput=${set('secret_access_key')} />
+  `;
+  if (kind === 'sftp') return html`
+    ${values.login === 'key' && html`<${SecretField} id=${`${idPrefix}-key`} label="Private key" rows="6" required autocomplete="off"
+      hint="Paste the text of the key file, such as id_ed25519. Studio keeps it in your vault."
+      value=${values.private_key} onInput=${set('private_key')} />`}
+    ${values.login === 'key' && html`<${SecretField} id=${`${idPrefix}-passphrase`} label="Passphrase of the key (optional)"
+      autocomplete="off" value=${values.passphrase} onInput=${set('passphrase')} />`}
+    ${values.login === 'password' && html`<${SecretField} id=${`${idPrefix}-password`} label="Password" required
+      autocomplete="off" hint="Studio keeps it in your vault."
+      value=${values.password} onInput=${set('password')} />`}
+  `;
+  return html`    <${SecretField} id=${`${idPrefix}-secret`} label="Private key of the site"
+      autocomplete="off" hint="Paste the nsec of the key. Studio keeps it in your vault."
+      error=${keyError} value=${values.secret_key} onInput=${set('secret_key')}
+      onChange=${onKeyChange} />`;
+}
+
+function HostKeySheet({ connector, onSaved, onClose }) {
+  const config = typeof connector.config === 'string' ? JSON.parse(connector.config) : connector.config;
+  const [values, setValues] = useState({
+    access_key_id: '', secret_access_key: '', private_key: '', passphrase: '', password: '', secret_key: '',
+    login: config.login,
+  });
+  const action = useAction();
+  const ref = useSheet(true);
+  const close = () => { if (!action.busy) onClose(); };
+  const set = (key) => (event) => {
+    const value = event.target.value;
+    setValues((current) => ({ ...current, [key]: value }));
+  };
+  const ready = connector.kind === 's3' ? values.access_key_id.trim() && values.secret_access_key
+    : connector.kind === 'sftp' ? (config.login === 'key' ? values.private_key.trim() : values.password)
+      : values.secret_key.trim();
+  const send = (event) => {
+    event.preventDefault();
+    action.run(async () => {
+      await api(`/connectors/${connector.id}/secret`, { method: 'PUT', body: values });
+      await onSaved();
+      onClose();
+    });
+  };
+  return html`<dialog ref=${ref} class="sheet small" aria-labelledby="host-key-title"
+    onClose=${close} onCancel=${(event) => { if (action.busy) event.preventDefault(); }}>
+    <header><h2 id="host-key-title">Enter the key</h2></header>
+    <div class="body"><p>${connector.name}</p>
+    <form class="form" onSubmit=${send}>
+      <${HostSecretFields} kind=${connector.kind} values=${values} set=${set} idPrefix=${`host-key-${connector.id}`} />
+      <${ErrorNotice} error=${action.error} action="Studio could not save the key." onRetry=${action.retry} />
+      <div class="actions">
+        <button class="button" type="button" disabled=${action.busy} onClick=${onClose}>Cancel</button>
+        <${SubmitButton} busy=${action.busy} off=${!ready}>${action.busy ? 'Testing…' : 'Test and Save'}<//>
+      </div>
+    </form></div>
+  </dialog>`;
+}
+
 // The fields of an S3 or R2 bucket (ADR 0046). The secret access key goes
 // to the vault. The form never shows it again.
 function S3HostForm({ onAdded, submitLabel = 'Add the Bucket', busyLabel = 'Testing the Bucket…', beforeSubmit, onBusy }) {
@@ -1074,11 +1138,7 @@ function S3HostForm({ onAdded, submitLabel = 'Add the Bucket', busyLabel = 'Test
     <${Field} id="s3-url" label="Public address of the bucket (optional)" type="url"
       hint="The custom domain that publishes the bucket. R2 needs a custom domain for a public feed."
       error=${publicAddressError} value=${values.base_url} onInput=${set('base_url')} />
-    <${SecretField} id="s3-key" label="Access key ID" required autocomplete="off"
-      value=${values.access_key_id} onInput=${set('access_key_id')} />
-    <${SecretField} id="s3-secret" label="Secret access key" required autocomplete="off"
-      hint="Studio keeps this key in your vault."
-      value=${values.secret_access_key} onInput=${set('secret_access_key')} />
+    <${HostSecretFields} kind="s3" values=${values} set=${set} />
     ${notice}
     <div class="actions">${beforeSubmit}<${SubmitButton} busy=${busy} off=${!ready}>${busy ? busyLabel : submitLabel}<//></div>
   </form>`;
@@ -1210,14 +1270,7 @@ function SftpHostForm({ onAdded, submitLabel = 'Accept and Add the Server', busy
     <${ChoiceSelect} id="sftp-login" label="Login" value=${values.login}
       options=${[['key', 'Private key'], ['password', 'Password'], ['agent', 'ssh-agent']]}
       onChange=${(login) => setValues((current) => ({ ...current, login }))} />
-    ${values.login === 'key' && html`<${SecretField} id="sftp-key" label="Private key" rows="6" required autocomplete="off"
-      hint="Paste the text of the key file, such as id_ed25519. Studio keeps it in your vault."
-      value=${values.private_key} onInput=${set('private_key')} />`}
-    ${values.login === 'key' && html`<${SecretField} id="sftp-passphrase" label="Passphrase of the key (optional)"
-      autocomplete="off" value=${values.passphrase} onInput=${set('passphrase')} />`}
-    ${values.login === 'password' && html`<${SecretField} id="sftp-password" label="Password" required
-      autocomplete="off" hint="Studio keeps it in your vault."
-      value=${values.password} onInput=${set('password')} />`}
+    <${HostSecretFields} kind="sftp" values=${values} set=${set} />
     ${values.login === 'agent' && html`<p class="hint">Studio uses the keys of the ssh-agent on this computer, and keeps no secret.</p>`}
     ${notice}
     <div class="actions">${beforeSubmit}<${SubmitButton} busy=${busy} off=${!ready}>${busy ? 'Connecting…' : beforeSubmit ? submitLabel : 'Connect'}<//></div>
@@ -1316,10 +1369,9 @@ function SigningStep({ nk, idPrefix, keyError }) {
     ${nk.mode === 'signer' && nk.signer.error && (nk.signer.error.code === 'no_signer'
       ? noticeText(nk.signer.error.message)
       : html`<${ErrorNotice} error=${nk.signer.error} />`)}
-    ${nk.mode === 'vault' && html`<${SecretField} id=${`${idPrefix}-secret`} label="Private key of the site"
-      autocomplete="off" hint="Paste the nsec of the key. Studio keeps it in your vault."
-      error=${keyError} value=${nk.secret} onInput=${(e) => nk.typeSecret(e.target.value)}
-      onChange=${(e) => { if (isNsec(e.target.value)) nk.lookup(e.target.value.trim()); }} />`}
+    ${nk.mode === 'vault' && html`<${HostSecretFields} kind="nostr" idPrefix=${idPrefix}
+      values=${{ secret_key: nk.secret }} set=${() => (e) => nk.typeSecret(e.target.value)} keyError=${keyError}
+      onKeyChange=${(e) => { if (isNsec(e.target.value)) nk.lookup(e.target.value.trim()); }} />`}
     ${nk.key && html`<p class="mono" aria-label="Public key">${nk.key.npub}</p>`}
     ${nk.noLists && html`<p class="hint" role="status">The key has no list. Type the addresses.</p>`}
     <${ErrorNotice} error=${nk.lists.error} />`;
@@ -3458,6 +3510,7 @@ function HostFilesSheet({ connector, open, onClose }) {
 }
 
 function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, onChanged, onMoved, edit = false }) {
+  const [enterKey, setEnterKey] = useState(false);
   const [showFiles, setShowFiles] = useState(false);
   const [uploadFeed, setUploadFeed] = useState(null);
   const [uploadResult, setUploadResult] = useState(null);
@@ -3523,6 +3576,7 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
     if (made.id) await onMoved(made.id);
   });
   const cardAction = (id) => {
+    if (id === 'enter-key') setEnterKey(true);
     if (id === 'edit') startEdit();
     if (id === 'files') setShowFiles(true);
     if (id === 'remove') onRemove();
@@ -3578,6 +3632,7 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
   });
   const mismatch = accept.error && accept.error.code === 'host_key_mismatch';
   return html`<article class="panel host">
+    ${enterKey && html`<${HostKeySheet} connector=${connector} onSaved=${onChanged} onClose=${() => setEnterKey(false)} />`}
     <${MoveAllSheet} open=${movingAll} connector=${connector} connectors=${connectors} onMoved=${onMoved} onClose=${() => setMovingAll(false)} />
     <${HostFilesSheet} connector=${connector} open=${showFiles} onClose=${() => setShowFiles(false)} />
     ${uploadFeed && html`<${ManualUploadSheet} feedId=${uploadFeed} hostName=${connector.name} open afterWrite
@@ -3612,6 +3667,7 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
           </div>
         </form>`
       : html`<h2>${connector.name}</h2>
+          ${card.warning && html`<p class="notice error" role="status">${card.warning}</p>`}
           ${isTemporary && html`<p class="hint">${HOST_STEP.temporary}</p>`}
           ${isManual && html`<p class="hint">${HOST_STEP.manual}</p>`}
           <dl class="facts">

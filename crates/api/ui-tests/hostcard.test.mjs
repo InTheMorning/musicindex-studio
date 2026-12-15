@@ -50,3 +50,15 @@ test('the layout menu shows the found pattern before the fixed layouts', () => {
   assert.match(options[0][1], /Songs\/\{release\}.*inside/);
   assert.deepEqual(options.map(([id]) => id), ['found', 'label_artist_release', 'artist_release', 'release', 'flat']);
 });
+
+test('a missing host key gives its warning and the key action', async () => {
+  const { errorStep, retryHelps } = await import('../ui/errors.js');
+  for (const kind of ['s3', 'sftp', 'blossom', 'nsite']) {
+    const model = hostCardModel(connector(kind, {}, { key_missing: true }));
+    assert.equal(model.warning, 'Studio does not have the key of this host.');
+    assert.deepEqual(model.primary, ['enter-key', 'Enter the Key']);
+    assert.equal(hostCardModel(connector(kind)).warning, null);
+  }
+  assert.equal(errorStep({ code: 'host_key_missing' }), 'Open File hosts, then select Enter the Key on this file host.');
+  assert.equal(retryHelps({ status: 409, code: 'host_key_missing' }), false);
+});

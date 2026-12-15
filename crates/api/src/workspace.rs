@@ -1957,8 +1957,13 @@ impl Workspace {
                 temporary_root: self.temporary_root(),
                 manual: self.manual_reads(&row)?,
             };
-            let made = connector::from_row_in(&row, &env)?;
-            hosts.insert(row.id, made);
+            match connector::from_row_in(&row, &env) {
+                Ok(made) => hosts.insert(row.id, made),
+                Err(error) if error.kind() == connector::ConnectorErrorKind::HostKeyMissing => {
+                    hosts.insert_missing_key(row.id, error);
+                }
+                Err(error) => return Err(error.into()),
+            }
         }
         Ok(hosts)
     }

@@ -22,7 +22,8 @@ export function hostCardModel(connector, { desktop = false, server = false, canM
   const renames = manual && !config.keeps_names;
   const upload = connector.kind === 'local' || manual;
   const session = connector.upload_feed_id;
-  const primary = temporary ? ['move', 'Move All Releases…']
+  const primary = connector.key_missing ? ['enter-key', 'Enter the Key']
+    : temporary ? ['move', 'Move All Releases…']
     : session ? ['upload', 'Upload It Yourself…']
       : upload && !renames ? ['check-upload', 'Check the Upload']
         : !upload ? ['connection', 'Check the Connection'] : null;
@@ -36,7 +37,7 @@ export function hostCardModel(connector, { desktop = false, server = false, canM
     { separator: true },
     { id: 'remove', label: 'Remove', destructive: true },
   ];
-  return { primary, items };
+  return { primary, items, warning: connector.key_missing ? 'Studio does not have the key of this host.' : null };
 }
 
 export function hostFileGroups(groups, filter) {

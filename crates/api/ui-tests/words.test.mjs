@@ -153,6 +153,8 @@ const HOST_ALLOWED = [
   // after the removal of the repair button text in task 267b.
   'The host of a page comes from its suggestion',
   'const hosts = new Map',
+  // ADR 0340 item 19 gives this warning text.
+  'Studio does not have the key of this host.',
   // The network names of a server (ADR 0092 item 4).
   'Studio uses the host name when you leave this empty.',
   'Studio uses the host name of the first server when you leave this empty.',

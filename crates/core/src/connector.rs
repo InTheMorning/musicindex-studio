@@ -169,6 +169,8 @@ pub enum ConnectorErrorKind {
     PermissionDenied,
     /// The connector needs a secret from the vault, and the vault is locked.
     VaultLocked,
+    /// The open vault does not have the key of this file host.
+    HostKeyMissing,
     /// Studio cannot connect to the host.
     Unavailable,
     /// The host does not refuse a conditional write that is not correct.
@@ -679,7 +681,7 @@ pub(crate) fn length_error(path: &str, length: u64) -> ConnectorError {
 /// # Errors
 ///
 /// Gives [`ConnectorErrorKind::VaultLocked`] when the row has a secret and
-/// the vault is locked. Gives [`ConnectorErrorKind::InvalidConfig`] when the
+/// the vault is locked. Gives [`ConnectorErrorKind::HostKeyMissing`] when the
 /// vault does not have the secret. The messages hold no secret.
 fn secret_of(
     row: &ConnectorRow,
@@ -697,8 +699,11 @@ fn secret_of(
     match vault.get(secret_ref) {
         Ok(Some(secret)) => Ok(Some(secret)),
         Ok(None) => Err(ConnectorError::new(
-            ConnectorErrorKind::InvalidConfig,
-            "the vault does not have the secret of the connector",
+            ConnectorErrorKind::HostKeyMissing,
+            format!(
+                "Studio does not have the key of the file host {:?}.",
+                row.name
+            ),
         )),
         Err(_) => Err(ConnectorError::new(
             ConnectorErrorKind::InvalidConfig,
@@ -788,6 +793,7 @@ pub fn check_blossom_servers(servers: &[String], policy: &NetPolicy) -> Result<(
 /// Gives [`ConnectorErrorKind::InvalidConfig`] when the kind is not known or
 /// the configuration is not valid. Gives [`ConnectorErrorKind::VaultLocked`]
 /// when the row has a secret and the vault is locked.
+/// Gives [`ConnectorErrorKind::HostKeyMissing`] when the open vault has no key for the host.
 pub fn from_row(
     row: &ConnectorRow,
     vault: Option<&OpenVault>,
@@ -936,7 +942,8 @@ mod tests {
         assert_eq!(error.to_string(), "the vault is locked");
 
         let error = secret_of(&row(Some("other")), Some(&vault)).unwrap_err();
-        assert_eq!(error.kind(), ConnectorErrorKind::InvalidConfig);
+        assert_eq!(error.kind(), ConnectorErrorKind::HostKeyMissing);
+        assert!(error.to_string().contains("Home"));
 
         let secret = secret_of(&row(Some("host-1")), Some(&vault))
             .unwrap()

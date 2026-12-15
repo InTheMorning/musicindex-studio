@@ -5748,8 +5748,7 @@ function Nip46Page({ title, invite, recoveryKey, onDone, onBack, onConnected = n
   const signIn = async (connection) => {
     setPhase('signing');
     try {
-      // The import of an account opens the vault of the file with the
-      // connection, in place of a sign-in.
+      // The caller can use the connection for an account import or a new method.
       if (onConnected) {
         await onConnected(connection);
         current.current = null;
@@ -5830,7 +5829,7 @@ function Nip46Page({ title, invite, recoveryKey, onDone, onBack, onConnected = n
     </form>
     ${phase === 'waiting' && html`<p role="status">Waiting for the signer…</p>`}
     ${phase === 'connecting' && html`<p role="status">Connecting to the signer…</p>`}
-    ${phase === 'signing' && html`<p role="status">${onConnected ? 'Opening the vault. Allow the request in your signer app.' : 'Signing in. Allow the request in your signer app.'}</p>`}
+    ${phase === 'signing' && html`<p role="status">${onConnected ? 'Allow the request in your signer app.' : 'Signing in. Allow the request in your signer app.'}</p>`}
     <${AuthNotice} error=${paste.error || qr.error} importing=${!!onConnected} />
     <div class="actions">
       ${(waiting || phase === 'failed') && html`<button class="button" type="button" onClick=${onBack}>${waiting ? 'Stop' : 'Back'}</button>`}
@@ -5978,6 +5977,7 @@ function RecoveryPage({ onDone, onBack }) {
 function AddMethodPage() {
   const { session, reload } = useContext(SessionContext);
   const [passphrase, setPassphrase] = useState('');
+  const [remote, setRemote] = useState(false);
   const { busy, error, run } = useAction();
   const strength = useStrength(passphrase, true);
   const choices = addMethodChoices(session, !!window.nostr, hasPasskeys);
@@ -6017,7 +6017,12 @@ function AddMethodPage() {
   });
   const signOut = () => run(() => signOutSession(reload));
   const signerError = error && (error.code === 'signer' || error.code === 'no_signer') ? error : null;
-  return html`<main class="center"><div class="card">
+  if (remote) return html`<${Nip46Page} title="Add Amber or a bunker" invite=${null} recoveryKey=${false}
+    onConnected=${async (connection) => {
+      await withUnlock(() => authCall('/nip46/method', { body: { connection } }));
+      await reload();
+    }} onDone=${reload} onBack=${() => setRemote(false)} />`;
+  return html`<main class="center"><div class="card auth-screen">
     <${Brand} />
     <div><h1>Add a sign-in method</h1>
       <p>The recovery key opened the vault. Add a new way to sign in before you continue.</p></div>
@@ -6030,10 +6035,14 @@ function AddMethodPage() {
         <${SubmitButton} busy=${busy} off=${!ready}>${busy ? 'Saving…' : 'Save the Passphrase'}<//>
       </div>
     </form>`}
-    ${choices.includes('nip07') && html`<div class="actions">
-      <button class="button action" type="button" disabled=${busy} onClick=${bySigner}>Use the Signer Extension</button></div>`}
-    ${choices.includes('passkey') && html`<div class="actions">
-      <button class="button action" type="button" disabled=${busy} onClick=${byPasskey}>Use a Passkey</button></div>`}
+    <div class="auth-methods">
+    ${choices.includes('nip07') && html`
+      <button class="button action" type="button" disabled=${busy} onClick=${bySigner}>Use the Signer Extension</button>`}
+    ${choices.includes('nip46') && html`
+      <button class="button action" type="button" disabled=${busy} onClick=${() => setRemote(true)}><${Icon} name="nostr" />Amber or a bunker</button>`}
+    ${choices.includes('passkey') && html`
+      <button class="button action" type="button" disabled=${busy} onClick=${byPasskey}>Use a Passkey</button>`}
+    </div>
     ${choices.length === 0 && html`<p class="hint">This account signs in with a Nostr signer. Studio found no signer extension in this browser.</p>`}
     <${AuthNotice} error=${signerError || vaultError.other} />
     <div class="actions"><button class="button" type="button" disabled=${busy} onClick=${signOut}>Sign Out</button></div>
@@ -6127,6 +6136,7 @@ function UnlockSheet({ session, reason, vaultStep, onDone }) {
   const ref = useSheet(true);
   const [sheetTitle, setSheetTitle] = useState('Unlock Studio');
   const [passphrase, setPassphrase] = useState('');
+  const [recoveryKey, setRecoveryKey] = useState('');
   const { busy, error, run } = useAction();
   const settled = useRef(false);
   const finish = (ok) => {
@@ -6146,6 +6156,13 @@ function UnlockSheet({ session, reason, vaultStep, onDone }) {
     event.preventDefault();
     run(async () => {
       await api('/vault/unlock', { method: 'POST', body: { passphrase } });
+      finish(true);
+    });
+  };
+  const byRecovery = (event) => {
+    event.preventDefault();
+    run(async () => {
+      await api('/vault/unlock-recovery', { method: 'POST', body: { recovery_key: recoveryKey.trim() } });
       finish(true);
     });
   };
@@ -6178,8 +6195,13 @@ function UnlockSheet({ session, reason, vaultStep, onDone }) {
       <button class="button quiet icon-button" type="button" aria-label="Close" onClick=${() => ref.current.close()}>✕</button>
     </header>
     <div class="body">
-      <p>This step needs the vault. ${serverMode ? 'Your passphrase, your signer or your passkey opens it.' : 'Your passphrase opens it.'}</p>
+      <p>${session?.recovery ? 'Your recovery key opens the vault.' : 'Your passphrase, your signer or your passkey opens the vault.'}</p>
       ${reason && html`<p class="hint" role="status">${reason}</p>`}
+      ${methods.includes('recovery') && html`<form class="form" onSubmit=${byRecovery}>
+        <${SecretField} id="unlock-sheet-recovery" label="Recovery key" autocomplete="off" required mark=${false} autofocus
+          error=${passError.field} value=${recoveryKey} onInput=${(e) => setRecoveryKey(e.target.value)} />
+        <div class="actions"><${SubmitButton} busy=${busy} off=${!recoveryKey.trim()}>${busy ? 'Unlocking…' : 'Unlock'}<//></div>
+      </form>`}
       ${methods.includes('passphrase') && html`<form class="form" onSubmit=${byPassphrase}>
         ${session && session.email && html`<input class="visually-hidden" type="email" autocomplete="username" value=${session.email}
           readonly tabindex="-1" aria-hidden="true" />`}
@@ -7342,10 +7364,10 @@ function App() {
   }, []);
   useEffect(() => { reload(); }, [reload]);
   // A pending unlock ends when the user is no longer signed in.
-  // The sheet shows in the shell only. A request in another view gets its error.
+  // A recovery session can also ask for an unlock.
   useEffect(() => {
-    const inShell = session && (session.mode === 'local' || (session.signed_in && bootView(session, null) === 'shell'));
-    if (unlockAsk && !inShell) { unlockAsk.resolve(false); setUnlockAsk(null); }
+    const canUnlock = session && (session.mode === 'local' || session.signed_in);
+    if (unlockAsk && !canUnlock) { unlockAsk.resolve(false); setUnlockAsk(null); }
   }, [session, unlockAsk]);
   useEffect(() => {
     onUnlockNeeded = (reason, vaultStep) => new Promise((resolve) => setUnlockAsk({ resolve, reason: reason || null, vaultStep }));
@@ -7381,7 +7403,7 @@ function App() {
       window.dispatchEvent(new Event(UNLOCKED));
     }
   };
-  return html`<${DeleteUndoProvider} api=${api}>${body}<${DownloadNotice} showFolder=${session?.show_folder} /><${ConfirmHost} />${unlockAsk && (view === 'shell' || view === 'local') && html`<${UnlockSheet} session=${session} reason=${unlockAsk.reason} vaultStep=${unlockAsk.vaultStep} onDone=${closeUnlock} />`}</${DeleteUndoProvider}>`;
+  return html`<${DeleteUndoProvider} api=${api}>${body}<${DownloadNotice} showFolder=${session?.show_folder} /><${ConfirmHost} />${unlockAsk && (view === 'shell' || view === 'add_method' || view === 'local') && html`<${UnlockSheet} session=${session} reason=${unlockAsk.reason} vaultStep=${unlockAsk.vaultStep} onDone=${closeUnlock} />`}</${DeleteUndoProvider}>`;
 }
 
 watchFileDrags(window, document.documentElement);

@@ -3730,3 +3730,166 @@ async fn an_address_can_start_only_a_few_imports_in_an_hour() {
         other.json
     );
 }
+
+#[tokio::test]
+async fn an_old_recovery_unlock_can_unlock_again_and_save_a_passphrase() {
+    let app = app(Signup::Open);
+    let offset = clock_of(&app);
+    let key = user_with_recovery(&app, "a@example.org", PASS_ONE).await;
+    let who = who_of(&send(&app, recovery_call("a@example.org", &key)).await);
+    offset.store(6 * 60, std::sync::atomic::Ordering::SeqCst);
+    let save = || Some(json!({ "passphrase": NEW_PASS }));
+    let old = api(&app, &who, "POST", "/api/v1/vault/passphrase", save()).await;
+    assert_eq!(old.code(), "unlock_required");
+    let wrong = api(
+        &app,
+        &who,
+        "POST",
+        "/api/v1/vault/unlock-recovery",
+        Some(json!({ "recovery_key": "incorrect" })),
+    )
+    .await;
+    assert!(!wrong.status.is_success());
+    let still_old = api(&app, &who, "POST", "/api/v1/vault/passphrase", save()).await;
+    assert_eq!(still_old.code(), "unlock_required");
+    let unlock = api(
+        &app,
+        &who,
+        "POST",
+        "/api/v1/vault/unlock-recovery",
+        Some(json!({ "recovery_key": key })),
+    )
+    .await;
+    assert_eq!(unlock.status, StatusCode::OK, "{:?}", unlock.json);
+    let blocked = api(&app, &who, "GET", "/api/v1/feeds", None).await;
+    assert_eq!(blocked.code(), "method_required");
+    let saved = api(&app, &who, "POST", "/api/v1/vault/passphrase", save()).await;
+    assert_eq!(saved.status, StatusCode::OK, "{:?}", saved.json);
+    let feeds = api(&app, &who, "GET", "/api/v1/feeds", None).await;
+    assert_eq!(feeds.status, StatusCode::OK);
+}
+
+#[tokio::test]
+async fn a_recovery_session_adds_its_remote_signer_and_continues() {
+    let remote = remote_app(Signup::Open, 10_000);
+    let app = &remote.app;
+    let offset = clock_of(app);
+    let connection = bunker_connect(&remote).await;
+    let pubkey = remote.signer.public_key();
+    let connection_up = bunker_connect(&remote).await;
+    let up = send(
+        app,
+        call(
+            "POST",
+            &format!("/auth/v1/nip46/{connection_up}/signin"),
+            Some(json!({ "recovery_key": true })),
+        ),
+    )
+    .await;
+    assert_eq!(up.status, StatusCode::CREATED, "{:?}", up.json);
+    let key = up.json["recovery_key"].as_str().unwrap();
+    let who = who_of(&send(app, recovery_call(&pubkey.to_bech32().unwrap(), key)).await);
+    offset.store(6 * 60, std::sync::atomic::Ordering::SeqCst);
+    let old = api(
+        app,
+        &who,
+        "POST",
+        "/auth/v1/nip46/method",
+        Some(json!({ "connection": connection })),
+    )
+    .await;
+    assert_eq!(old.code(), "unlock_required");
+    let unlock = api(
+        app,
+        &who,
+        "POST",
+        "/api/v1/vault/unlock-recovery",
+        Some(json!({ "recovery_key": key })),
+    )
+    .await;
+    assert_eq!(unlock.status, StatusCode::OK);
+    remote.signer.set_behavior(Behavior::WrongDecrypt);
+    let bad = api(
+        app,
+        &who,
+        "POST",
+        "/auth/v1/nip46/method",
+        Some(json!({ "connection": connection })),
+    )
+    .await;
+    assert_eq!(bad.code(), "signer_invalid");
+    assert_eq!(
+        api(app, &who, "GET", "/api/v1/feeds", None).await.code(),
+        "method_required"
+    );
+    remote.signer.set_behavior(Behavior::Normal);
+    let added = api(
+        app,
+        &who,
+        "POST",
+        "/auth/v1/nip46/method",
+        Some(json!({ "connection": connection })),
+    )
+    .await;
+    assert_eq!(added.status, StatusCode::OK, "{:?}", added.json);
+    assert_eq!(
+        api(app, &who, "GET", "/api/v1/feeds", None).await.status,
+        StatusCode::OK
+    );
+    let session = api(app, &who, "GET", "/auth/v1/session", None).await;
+    assert_eq!(session.json["signer"], true);
+    assert_eq!(session.json["recovery"], false);
+    assert_eq!(
+        send(
+            app,
+            call("GET", &format!("/auth/v1/nip46/{connection}"), None)
+        )
+        .await
+        .status,
+        StatusCode::NOT_FOUND
+    );
+}
+
+#[tokio::test]
+async fn a_recovery_session_refuses_a_remote_signer_of_another_account() {
+    let remote = remote_app(Signup::Open, 10_000);
+    let app = &remote.app;
+    let keys = new_keys();
+    let challenge = new_challenge(app).await;
+    let up = send(
+        app,
+        call(
+            "POST",
+            "/auth/v1/nostr",
+            Some(json!({
+                "event": good_event(&keys, &challenge), "recovery_key": true
+            })),
+        ),
+    )
+    .await;
+    let wrong_key = up.json["recovery_key"].as_str().unwrap();
+    let wrong_who = who_of(
+        &send(
+            app,
+            recovery_call(&keys.public_key().to_bech32().unwrap(), wrong_key),
+        )
+        .await,
+    );
+    let connection = bunker_connect(&remote).await;
+    let wrong = api(
+        app,
+        &wrong_who,
+        "POST",
+        "/auth/v1/nip46/method",
+        Some(json!({ "connection": connection })),
+    )
+    .await;
+    assert_eq!(wrong.code(), "method_not_usable");
+
+    assert_eq!(
+        api(app, &wrong_who, "GET", "/api/v1/feeds", None)
+            .await
+            .code(),
+        "method_required"
+    );
+}

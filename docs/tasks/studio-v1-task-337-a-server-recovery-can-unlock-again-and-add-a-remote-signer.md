@@ -6,7 +6,7 @@ Decisions: [ADR 0106](../adr/0106-a-sensitive-account-change-needs-a-recent-unlo
 
 Priority: fifth.
 
-Status: not started.
+Status: implemented.
 
 ## Base components
 
@@ -50,3 +50,18 @@ Mechanical:
 `bash tools/gate.sh` passes.
 
 Visual, for the main session, with `tools/drive-ui.mjs` on the server build. Use both themes, at 1280 px and 390 px. Examine the page "Add a way to sign in" with the remote signer row.
+
+## Implementation Checks, 2026-12-15
+
+- A recovery session can open the unlock sheet and use its recovery key after the recent unlock expires.
+- The remote signer row uses the sign-in controls and the shared connection page.
+- The server checks the account key, the recent unlock and the encrypted wrapper before the session continues.
+- The server tests cover an expired unlock, an incorrect recovery key, a different account key and an invalid signer response.
+- `cargo test -p studio-server -p studio-api` passed.
+- The changed UI files passed `tools/node --check` as `.mjs` copies.
+- The visual check uses recovery session fixtures on the server executable in headless Chromium.
+- The page passed the visual check in the two themes, at 1280 px and 390 px.
+- The page and the recovery unlock sheet passed the fit checks at 390 px and 761 px.
+- The UI sent the method request again after a recovery unlock. The browser reported no console errors.
+- `bash tools/gate.sh` passed, with all 1,332 Node tests.
+- The main session examined the page and the recovery unlock sheet with `tools/drive-ui.mjs` on the server build, in the two themes, at 1280 px and 390 px. The recovery key unlocked the vault, Studio saved the passphrase and the shell opened.

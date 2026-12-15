@@ -148,6 +148,7 @@ export function authErrorText(code) {
 export function unlockMethods(session, hasNip07, hasPasskeys = false) {
   // The desktop has one vault with a passphrase and no account (ADR 0106 item 7).
   if (session && session.mode === 'local') return ['passphrase'];
+  if (session && session.recovery) return ['recovery'];
   const methods = [];
   if (session && session.email) methods.push('passphrase');
   if (session && session.pubkey && hasNip07) methods.push('nip07');
@@ -198,6 +199,7 @@ export function addMethodChoices(session, hasNip07, hasPasskeys = false) {
   const choices = [];
   if (session && session.email) choices.push('passphrase');
   if (session && session.pubkey && hasNip07) choices.push('nip07');
+  if (session && session.pubkey) choices.push('nip46');
   if (session && hasPasskeys) choices.push('passkey');
   return choices;
 }

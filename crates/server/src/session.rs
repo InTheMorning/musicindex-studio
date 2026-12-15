@@ -241,6 +241,8 @@ impl std::fmt::Debug for Session {
 const RESTRICTED_ROUTES: &[(&str, &str)] = &[
     ("GET", "/api/v1/status"),
     ("POST", "/api/v1/vault/passphrase"),
+    ("POST", "/api/v1/vault/unlock-recovery"),
+    ("POST", "/auth/v1/nip46/method"),
     ("POST", "/api/v1/vault/signer-key"),
     ("POST", "/api/v1/vault/nostr-wrapper"),
     ("GET", "/auth/v1/session"),

@@ -41,6 +41,7 @@ pub fn server_router(state: &Shared) -> Router {
         .route("/auth/v1/nostr", post(nostr_sign_in))
         .route("/auth/v1/nip46/connect", post(nip46_connect))
         .route("/auth/v1/nip46/unlock", post(nip46_unlock))
+        .route("/auth/v1/nip46/method", post(nip46_add_method))
         .route(
             "/auth/v1/nip46/{connection}",
             get(nip46_state).delete(nip46_stop),
@@ -1160,6 +1161,83 @@ async fn nip46_sign_in_with(
         Some(link),
     )
     .await
+}
+
+#[derive(Deserialize)]
+struct Nip46Method {
+    connection: String,
+}
+
+/// Add the connected signer as a method of the current account.
+async fn nip46_add_method(State(state): State<Shared>, request: Request) -> Response {
+    let session = match passkey_session(
+        &state,
+        request.headers(),
+        request.method(),
+        request.uri().path(),
+    )
+    .await
+    {
+        Ok(session) => session,
+        Err(response) => return response,
+    };
+    let user = match open_vault_user(&state, &session).await {
+        Ok(user) => user,
+        Err(response) => return response,
+    };
+    if let Err(error) = user.handle.require_recent_unlock().await {
+        return error.into_response();
+    }
+    let body: Nip46Method = match read_json(request).await {
+        Ok(body) => body,
+        Err(response) => return response,
+    };
+    let (signer, pubkey) = match state.nip46.checkout(&body.connection) {
+        Ok(taken) => taken,
+        Err(crate::nip46_sessions::Checkout::Unknown) => return connection_unknown(),
+        Err(_) => {
+            return failure(
+                StatusCode::CONFLICT,
+                "connection_not_ready",
+                "the signer is not available",
+            );
+        }
+    };
+    let result = async {
+        let expected = state
+            .accounts
+            .pubkey_of(session.account_id)
+            .map_err(|_| internal("the account database failed"))?;
+        if expected.as_deref() != Some(&pubkey) {
+            return Err(failure(
+                StatusCode::FORBIDDEN,
+                "method_not_usable",
+                "this method cannot sign in to the account",
+            ));
+        }
+        add_signer_wrapper(&user.handle, &signer, &pubkey).await?;
+        user.handle
+            .set_remote_signer(Arc::clone(&signer))
+            .await
+            .map_err(IntoResponse::into_response)?;
+        state
+            .accounts
+            .lift_restriction(&accounts::sha256_hex(&session.token))
+            .map_err(|_| internal("the account database failed"))?;
+        Ok::<_, Response>(())
+    }
+    .await;
+    if let Err(response) = result {
+        state.nip46.release(&body.connection);
+        return response;
+    }
+    state.nip46.bind(
+        &body.connection,
+        &accounts::sha256_hex(&session.token),
+        session.account_id,
+        signer,
+    );
+    axum::Json(json!({ "added": true })).into_response()
 }
 
 /// Open the vault through the signer of the session (ADR 0056 item 15).

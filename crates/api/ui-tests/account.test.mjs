@@ -107,10 +107,10 @@ test('recoveryAccount reads an email address or an npub and no other text', () =
   assert.equal(recoveryAccount(undefined), null);
 });
 
-test('addMethodChoices lists the passphrase for an email and NIP-07 for a key with a signer', () => {
+test('addMethodChoices lists the remote signer for a Nostr account without a browser signer', () => {
   assert.deepEqual(addMethodChoices({ email: 'a@x.org', pubkey: null }, true), ['passphrase']);
-  assert.deepEqual(addMethodChoices({ email: null, pubkey: PUBKEY }, true), ['nip07']);
-  assert.deepEqual(addMethodChoices({ email: null, pubkey: PUBKEY }, false), []);
+  assert.deepEqual(addMethodChoices({ email: null, pubkey: PUBKEY }, true), ['nip07', 'nip46']);
+  assert.deepEqual(addMethodChoices({ email: null, pubkey: PUBKEY }, false), ['nip46']);
   assert.deepEqual(addMethodChoices(null, true), []);
 });
 
@@ -389,4 +389,9 @@ test('signerFailText adds the error of the signer extension', () => {
   assert.equal(signerFailText(text, undefined), text);
   assert.equal(signerFailText(text, new Error('  ')), text);
   assert.equal(signerFailText(text, new Error('x'.repeat(300))).length, text.length + ' The signer said: '.length + 200);
+});
+
+test('a recovery session opens the vault with its recovery key', () => {
+  assert.deepEqual(unlockMethods({ recovery: true, email: 'a@example.org' }, false), ['recovery']);
+  assert.deepEqual(unlockMethods({ recovery: true, pubkey: PUBKEY }, false), ['recovery']);
 });

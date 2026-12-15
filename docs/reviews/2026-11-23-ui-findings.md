@@ -2175,7 +2175,7 @@ Not examined: which part of the shell moves or makes the dialog elements again a
 
 Proposal, with no decision: find the cause in the shell. If the shell moves a dialog element, open the sheet again with `showModal()` after the move.
 
-[Task 331](../tasks/studio-v1-task-331-a-sheet-stays-modal-after-a-window-resize.md) finds the cause and corrects it. This is a defect correction.
+[Task 331](../tasks/studio-v1-task-331-a-sheet-stays-modal-after-a-window-resize.md) finds the cause and corrects it. This is a defect correction, and it is built.
 
 ### Finding 186: the export of a collection with no vault shows the passkey warning, and its button fails
 

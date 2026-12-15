@@ -4,7 +4,7 @@ Finding: [UI finding 185](../reviews/2026-11-23-ui-findings.md). After a change 
 
 This is a defect correction. It needs no decision record.
 
-Status: not started.
+Status: built. Cause: when the width changes, `Bar` adds or removes the home button and the title button in front of the draft toolbar. Preact then moves the toolbar node, and the move takes its open sheet out of the modal layer. The correction puts the two buttons in one wrapper with `display: contents`. The orchestrator ran the gate and the drive-ui check: from 390 px to 1280 px and 900 px, and from 1280 px to 390 px, `dialog:modal` equals `dialog[open]` and the focus stays in the sheet. Before the correction, the change from 390 px to 1280 px failed. The screenshots show a dimmed page in both themes, and the bar at 390 px is the same as before.
 
 ## Base components
 

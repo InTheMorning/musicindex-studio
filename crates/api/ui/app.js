@@ -2504,7 +2504,9 @@ function FeedAddress({ url }) {
 // is the title area after the home button. The first child is the title. The other children, such as
 // the draft toolbar, stay after the title button. They keep one place at each
 // width, so a change of width does not mount the draft toolbar again and close
-// its open sheet (ADR 0214).
+// its open sheet (ADR 0214). The home button and the title button change with
+// the width, so they are in one wrapper. Then Preact does not move the other
+// children, and an open sheet stays modal (task 331).
 export function Bar({ back = true, children }) {
   const nav = useContext(NavContext);
   const items = Array.isArray(children) ? children : [children];
@@ -2518,11 +2520,11 @@ export function Bar({ back = true, children }) {
           disabled=${!nav.canBack} onClick=${nav.back}><${Chevron} direction="back" /></button>
         <button class="button icon-button" type="button" aria-label="Forward" title="Forward"
           disabled=${!nav.canForward} onClick=${nav.forward}><${Chevron} direction="forward" /></button>`)}
-    ${rootButtons && html`<button class="bar-home" type="button" aria-label="Destinations"
+    <div class="bar-lead">${rootButtons && html`<button class="bar-home" type="button" aria-label="Destinations"
       onClick=${nav.toRoot}><span class="bar-mark" aria-hidden="true"></span></button>`}
     ${rootButtons
       ? html`<button class="bar-title-button" type="button" onClick=${nav.toRoot}>${title}<span class="visually-hidden">, Destinations</span></button>`
-      : title}
+      : title}</div>
     ${rest}
   </div>`;
 }

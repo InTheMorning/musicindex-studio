@@ -957,6 +957,8 @@ button.tree-toggle:hover { background: var(--fill-soft); }
   flex-wrap: wrap;
   row-gap: 6px;
 }
+/* The wrapper of the home button and the title has no box (task 331). */
+.bar-lead { display: contents; }
 .bar > .draft-toolbar { margin-left: auto; }
 /* The delete controls stay in the top row (ADR 0320 item 5). */
 .bar > .bar-undo { display: flex; align-items: center; flex: none; gap: 10px; }

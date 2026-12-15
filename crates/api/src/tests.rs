@@ -6,6 +6,7 @@ mod feed_check;
 mod feed_retire;
 mod host_key;
 mod host_layout;
+mod import_names;
 mod vault_recovery;
 
 use axum::Router;
@@ -38,32 +39,40 @@ fn copy_asset_names_follow_track_titles_and_media_extensions() {
     use std::collections::HashSet;
 
     let mut names = HashSet::new();
-    let first = crate::routes::unique_copy_asset_name(
-        crate::routes::copy_asset_name("https://host/audio", "audio/mpeg", "01-all-apology"),
+    let first = studio_core::media::unique_copy_asset_name(
+        studio_core::media::copy_asset_name("https://host/audio", "audio/mpeg", "01-all-apology"),
         &mut names,
     );
     assert_eq!(
         first, "01-all-apology.mp3",
         "ADR 0292 item 4: name audio from its track title and media type. Build the track file name."
     );
-    let duplicate = crate::routes::unique_copy_asset_name(
-        crate::routes::copy_asset_name("https://host/other.mp3", "audio/mpeg", "02-all-apology"),
+    let duplicate = studio_core::media::unique_copy_asset_name(
+        studio_core::media::copy_asset_name(
+            "https://host/other.mp3",
+            "audio/mpeg",
+            "02-all-apology",
+        ),
         &mut names,
     );
     assert_eq!(
         duplicate, "02-all-apology.mp3",
         "ADR 0292 item 4: give each track its two-digit position. Use its track position."
     );
-    let same_title = crate::routes::unique_copy_asset_name(
-        crate::routes::copy_asset_name("https://host/third.mp3", "audio/mpeg", "02-all-apology"),
+    let same_title = studio_core::media::unique_copy_asset_name(
+        studio_core::media::copy_asset_name(
+            "https://host/third.mp3",
+            "audio/mpeg",
+            "02-all-apology",
+        ),
         &mut names,
     );
     assert_eq!(
         same_title, "02-all-apology-2.mp3",
         "ADR 0292 item 7: disambiguate same names with -2. Add a numeric suffix."
     );
-    let cover = crate::routes::unique_copy_asset_name(
-        crate::routes::copy_asset_name("https://host/image", "image/jpeg", "cover"),
+    let cover = studio_core::media::unique_copy_asset_name(
+        studio_core::media::copy_asset_name("https://host/image", "image/jpeg", "cover"),
         &mut names,
     );
     assert_eq!(
@@ -71,7 +80,7 @@ fn copy_asset_names_follow_track_titles_and_media_extensions() {
         "ADR 0292 items 5 and 6: name the channel image cover and infer its extension. Use its media type."
     );
     assert_eq!(
-        crate::routes::slug_track_title("All! Apology (Live)"),
+        studio_core::media::slug_track_title("All! Apology (Live)"),
         "all-apology-live",
         "ADR 0292 item 4: replace other character runs with one hyphen. Normalize the track title."
     );
@@ -1240,9 +1249,14 @@ async fn a_new_release_is_made_as_a_draft_with_no_hosted_file_and_then_written()
     assert_eq!(feed["medium"], "music");
     assert_eq!(
         feed["public_url"],
-        "https://music.example/artist/my-album.xml"
+        "https://music.example/artist/my-album/my-album.xml"
     );
-    assert!(!app.feeds.path().join("artist/my-album.xml").exists());
+    assert!(
+        !app.feeds
+            .path()
+            .join("artist/my-album/my-album.xml")
+            .exists()
+    );
 
     let draft_path = format!("/api/v1/feeds/{}/draft", feed["id"]);
     let (status, draft) = call(&app, "GET", &draft_path, None).await;
@@ -1253,7 +1267,9 @@ async fn a_new_release_is_made_as_a_draft_with_no_hosted_file_and_then_written()
     assert_eq!(draft["model"]["language"], "en");
     assert_eq!(
         draft["model"]["podcast_guid"],
-        studio_core::guid::podcast_guid_for_url("https://music.example/artist/my-album.xml")
+        studio_core::guid::podcast_guid_for_url(
+            "https://music.example/artist/my-album/my-album.xml"
+        )
     );
 
     let (_, diff) = call(
@@ -1297,16 +1313,21 @@ async fn a_new_release_is_made_as_a_draft_with_no_hosted_file_and_then_written()
     .await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(written["title"], "New Album");
-    assert!(app.feeds.path().join("artist/my-album.xml").exists());
+    assert!(
+        app.feeds
+            .path()
+            .join("artist/my-album/my-album.xml")
+            .exists()
+    );
 }
 
 #[tokio::test]
 async fn a_new_feed_at_a_musicindex_address_shows_and_enforces_the_other_guid() {
     use studio_core::testing::TestServer;
     let index = TestServer::start(vec![(
-        "/v1/feeds/by-url?url=https%3A%2F%2Fmusic.example%2Fartist%2Fmy-album.xml",
+        "/v1/feeds/by-url?url=https%3A%2F%2Fmusic.example%2Fartist%2Fmy-album%2Fmy-album.xml",
         200,
-        br#"{"data":{"feed_guid":"index-guid","href":"/v1/feeds/index-guid","match":"feed_url","matched_url":"https://music.example/artist/my-album.xml"}}"#.to_vec(),
+        br#"{"data":{"feed_guid":"index-guid","href":"/v1/feeds/index-guid","match":"feed_url","matched_url":"https://music.example/artist/my-album/my-album.xml"}}"#.to_vec(),
     )]);
     let app = app_with_index(&index.url(""));
     let root = app.feeds.path().to_str().unwrap();
@@ -1614,11 +1635,11 @@ async fn a_placeholder_guid_feed_gets_its_real_guid_when_its_folder_gets_a_publi
     assert_eq!(status, StatusCode::OK);
     let (_, rows) = call(&app, "GET", "/api/v1/feeds", None).await;
     assert_eq!(listed(&rows)["placeholder_guid"], false);
-    assert_eq!(listed(&rows)["public_url"], "https://music.example/a.xml");
+    assert_eq!(listed(&rows)["public_url"], "https://music.example/a/a.xml");
     let (_, draft) = call(&app, "GET", &format!("/api/v1/feeds/{id}/draft"), None).await;
     assert_eq!(
         draft["model"]["podcast_guid"],
-        studio_core::guid::podcast_guid_for_url("https://music.example/a.xml")
+        studio_core::guid::podcast_guid_for_url("https://music.example/a/a.xml")
     );
 }
 
@@ -2711,6 +2732,10 @@ async fn release_kind_updates_at_once_without_changing_the_draft() {
 }
 
 #[tokio::test]
+#[expect(
+    clippy::too_many_lines,
+    reason = "the test follows a link through a role change and removal"
+)]
 async fn a_link_changes_both_drafts_and_a_role_change_and_a_removal_follow_it() {
     let (app, connector) = publisher_app().await;
     let label = make_feed(
@@ -2753,7 +2778,10 @@ async fn a_link_changes_both_drafts_and_a_role_change_and_a_removal_follow_it() 
     assert_eq!(label_item["medium"], "music");
     assert_eq!(label_item["rel"], "label");
     assert_eq!(label_item["feed_guid"], release_guid);
-    assert_eq!(label_item["feed_url"], "https://music.example/release.xml");
+    assert_eq!(
+        label_item["feed_url"],
+        "https://music.example/release/release.xml"
+    );
 
     let release_model = draft_model(&app, release_id).await;
     let release_item = &release_model["publisher"]["remote_items"][0];
@@ -6048,7 +6076,9 @@ async fn a_copy_brings_files_to_its_file_host_before_the_first_write() {
         "ADR 0291 item 2: accept the bring_files choice. Queue copied files after the make."
     );
     let id = created["id"].as_i64().unwrap();
+    let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(10);
     loop {
+        assert!(tokio::time::Instant::now() < deadline);
         let (_, downloads) =
             call(&app, "GET", &format!("/api/v1/feeds/{id}/downloads"), None).await;
         if !downloads["downloads"]
@@ -6057,7 +6087,13 @@ async fn a_copy_brings_files_to_its_file_host_before_the_first_write() {
             .iter()
             .any(|entry| matches!(entry["state"].as_str(), Some("queued" | "running")))
         {
-            break;
+            let (_, draft) = call(&app, "GET", &format!("/api/v1/feeds/{id}/draft"), None).await;
+            if draft["model"]["items"][0]["enclosure"]["url"]
+                .as_str()
+                .is_some_and(|url| url.starts_with("https://music.example/"))
+            {
+                break;
+            }
         }
         tokio::time::sleep(std::time::Duration::from_millis(20)).await;
     }
@@ -13414,7 +13450,8 @@ async fn a_playlist_with_two_remote_items_is_written_with_no_item() {
     )
     .await;
     assert_eq!(status, StatusCode::OK, "{body}");
-    let xml = std::fs::read_to_string(app.feeds.path().join("list.xml")).unwrap();
+    let xml =
+        std::fs::read_to_string(app.feeds.path().join(feed["path"].as_str().unwrap())).unwrap();
     assert!(!xml.contains("<item>"), "{xml}");
     assert_eq!(xml.matches("<podcast:remoteItem").count(), 3, "{xml}");
     let first = xml.find("itemGuid=\"i-1\"").unwrap();
@@ -20214,7 +20251,12 @@ async fn a_new_album_on_the_temporary_area_has_a_placeholder_and_writes_its_file
     assert!(guid.as_str().unwrap().starts_with("pending-"), "{guid}");
     let (status, body) = write_with_own_diff(&app, id).await;
     assert_eq!(status, StatusCode::OK, "{body}");
-    assert!(app.data.path().join("temporary/artist/album.xml").is_file());
+    assert!(
+        app.data
+            .path()
+            .join("temporary/artist/album/album.xml")
+            .is_file()
+    );
 }
 
 #[tokio::test]
@@ -20238,7 +20280,7 @@ async fn the_sweep_keeps_the_drafts_and_expires_the_area_after_7_days() {
     let id = feed["id"].as_i64().unwrap();
     let (status, body) = write_with_own_diff(&app, id).await;
     assert_eq!(status, StatusCode::OK, "{body}");
-    let file = app.data.path().join("temporary/artist/album.xml");
+    let file = app.data.path().join("temporary/artist/album/album.xml");
     let now = now_secs();
     let set_age = |days: u64| {
         let time = std::time::UNIX_EPOCH + std::time::Duration::from_secs(now - days * DAY_SECS);
@@ -20294,7 +20336,7 @@ async fn the_sweep_keeps_the_drafts_and_expires_the_area_after_7_days() {
 async fn a_feed_of_an_expired_area_moves_to_a_public_host_and_gets_its_real_guid() {
     let (app, handle) = server_app_with_handle();
     // The bucket serves the draft at its new address (ADR 0126 item 15).
-    let new_url = "https://cdn.example.com/feeds/artist/album.xml";
+    let new_url = "https://cdn.example.com/feeds/artist/album/album.xml";
     let reader = studio_core::move_link::ScriptedReader::empty().with_feed(
         new_url,
         new_url,
@@ -20326,7 +20368,7 @@ async fn a_feed_of_an_expired_area_moves_to_a_public_host_and_gets_its_real_guid
     let (status, body) = write_with_own_diff(&app, id).await;
     assert_eq!(status, StatusCode::OK, "{body}");
     let now = now_secs();
-    let file = app.data.path().join("temporary/artist/album.xml");
+    let file = app.data.path().join("temporary/artist/album/album.xml");
     let time = std::time::UNIX_EPOCH + std::time::Duration::from_secs(now - 8 * DAY_SECS);
     std::fs::File::options()
         .write(true)
@@ -20364,7 +20406,9 @@ async fn a_feed_of_an_expired_area_moves_to_a_public_host_and_gets_its_real_guid
     let (_, draft) = call(&app, "GET", &format!("/api/v1/feeds/{id}/draft"), None).await;
     assert_eq!(
         draft["model"]["podcast_guid"],
-        studio_core::guid::podcast_guid_for_url("https://cdn.example.com/feeds/artist/album.xml")
+        studio_core::guid::podcast_guid_for_url(
+            "https://cdn.example.com/feeds/artist/album/album.xml"
+        )
     );
 }
 
@@ -24306,7 +24350,9 @@ async fn release_credit_routes_start_missing_drafts_and_roll_back_a_refusal() {
         let id = FeedId(id);
         let draft = workspace.collection.draft(id).unwrap().unwrap();
         let row = workspace.collection.feed(id).unwrap();
-        std::fs::write(app.feeds.path().join(row.path.unwrap()), &draft.draft_xml).unwrap();
+        let path = app.feeds.path().join(row.path.unwrap());
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, &draft.draft_xml).unwrap();
         workspace.collection.record_feed_write(id, 1, None).unwrap();
         workspace
             .collection
@@ -24880,7 +24926,9 @@ async fn artist_releases_route_starts_drafts_and_cleans_them_after_a_failed_step
         let id = FeedId(id);
         let draft = workspace.collection.draft(id).unwrap().unwrap();
         let row = workspace.collection.feed(id).unwrap();
-        std::fs::write(app.feeds.path().join(row.path.unwrap()), &draft.draft_xml).unwrap();
+        let path = app.feeds.path().join(row.path.unwrap());
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, &draft.draft_xml).unwrap();
         workspace.collection.record_feed_write(id, 1, None).unwrap();
         workspace
             .collection

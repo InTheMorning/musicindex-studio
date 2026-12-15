@@ -11,7 +11,7 @@ use std::time::Duration;
 
 use axum::Json;
 use axum::body::Bytes;
-use axum::extract::{Path, State};
+use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -279,13 +279,37 @@ pub(crate) async fn put_part(
     .await
 }
 
-/// `GET /uploads/{upload}`: the size and the parts that Studio has.
+#[derive(Deserialize)]
+pub(crate) struct UploadQuery {
+    #[serde(default)]
+    facts: bool,
+}
+
+/// `GET /uploads/{upload}`: the size and the parts that Studio has. With
+/// `facts=true`, also the facts of a complete upload, before the import
+/// (ADR 0342 item 10).
 pub(crate) async fn get_upload(
     State(shared): State<Shared>,
     Path(upload): Path<String>,
+    Query(query): Query<UploadQuery>,
 ) -> ApiResult {
     blocking(shared, move |w| {
-        to_json(upload_json(&w.collection.upload(&upload)?))
+        let row = w.collection.upload(&upload)?;
+        let mut result = upload_json(&row);
+        if query.facts {
+            if row.received.len() as u64 != part_count(row.size) {
+                return Err(bad_part("The upload is not complete."));
+            }
+            let facts = studio_core::media::inspect(&part_path(&w.incoming_dir, &row.id), &row.name)?;
+            let (kind, title, track_number, duration) = match facts.kind {
+                studio_core::media::ImportedKind::Audio { title, track_number, duration } => ("audio", title, track_number, duration),
+                studio_core::media::ImportedKind::Image => ("image", None, None, None),
+                studio_core::media::ImportedKind::Lyrics => ("lyrics", None, None, None),
+            };
+            result["facts"] = json!({ "kind": kind, "title": title, "track_number": track_number,
+                "duration": duration, "size": facts.size, "media_type": facts.media_type, "file_name": row.name });
+        }
+        to_json(result)
     })
     .await
 }
@@ -299,6 +323,11 @@ pub(crate) async fn list_uploads(State(shared): State<Shared>, Path(id): Path<i6
     .await
 }
 
+#[derive(Deserialize)]
+pub(crate) struct FinishQuery {
+    place: Option<String>,
+}
+
 /// `POST /uploads/{upload}/finish`: import the full file (ADR 0059 item
 /// 3). The response is the response of the import (ADR 0026). The upload
 /// row goes out when the import starts, so a second `finish` finds no
@@ -306,7 +335,13 @@ pub(crate) async fn list_uploads(State(shared): State<Shared>, Path(id): Path<i6
 pub(crate) async fn finish_upload(
     State(shared): State<Shared>,
     Path(upload): Path<String>,
+    Query(query): Query<FinishQuery>,
 ) -> Result<(StatusCode, Json<Value>), ApiError> {
+    let place = query
+        .place
+        .map(|value| serde_json::from_str::<studio_core::media::ImportPlace>(&value))
+        .transpose()
+        .map_err(|error| bad_part(error.to_string()))?;
     let (row, incoming) = blocking(Arc::clone(&shared), move |w| {
         let row = w.collection.upload(&upload)?;
         let parts = u32::try_from(part_count(row.size)).unwrap_or(u32::MAX);
@@ -359,6 +394,7 @@ pub(crate) async fn finish_upload(
         row.replace.is_some(),
         row.replace.filter(|text| text != "true"),
         row.replaces,
+        place,
     )
     .await
 }

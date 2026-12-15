@@ -5047,6 +5047,114 @@ pub fn import_replacement_into_library(
     )
 }
 
+/// Set import names for a track, a cover or an image
+///
+/// A lossless file uses the stem of its MP3 file. Existing files keep their bytes.
+///
+/// # Errors
+/// Gives a pipeline error when a file or the collection cannot be read.
+pub fn name_import(
+    collection: &Collection,
+    library: &Library,
+    id: FeedId,
+    imported: &mut crate::media::Imported,
+    place: &crate::media::ImportPlace,
+) -> Result<(), PipelineError> {
+    use crate::media::{ImportPlace, copy_asset_name, slug_track_title, unique_copy_asset_name};
+    let row = collection.feed(id)?;
+    let folder = row.folder.as_deref().ok_or_else(|| {
+        PipelineError::new(PipelineErrorKind::NoFolder, "The release has no folder.")
+    })?;
+    let files = collection.library_files(id)?;
+    let mut names: HashSet<String> = files.iter().map(|file| file.path.clone()).collect();
+    let root = library.path(folder, "");
+    if root.exists() {
+        for entry in std::fs::read_dir(root)
+            .map_err(|error| PipelineError::new(PipelineErrorKind::Connector, error.to_string()))?
+        {
+            let entry = entry.map_err(|error| {
+                PipelineError::new(PipelineErrorKind::Connector, error.to_string())
+            })?;
+            names.insert(entry.file_name().to_string_lossy().into_owned());
+        }
+    }
+    let stem = match place {
+        ImportPlace::Track { position, title } => {
+            let title = if title.trim().is_empty() {
+                Path::new(&imported.file_name)
+                    .file_stem()
+                    .and_then(|name| name.to_str())
+                    .unwrap_or("track")
+            } else {
+                title
+            };
+            format!("{position:02}-{}", slug_track_title(title))
+        }
+        ImportPlace::Cover => "cover".to_owned(),
+        ImportPlace::Image => {
+            let mut number = 1;
+            while names.iter().any(|name| {
+                Path::new(name).file_stem().and_then(|stem| stem.to_str())
+                    == Some(format!("image-{number}").as_str())
+            }) {
+                number += 1;
+            }
+            format!("image-{number}")
+        }
+    };
+    let main_name = copy_asset_name(&imported.file_name, &imported.media_type, &stem);
+    let source_hash = crate::digest::sha256_file(&imported.path)
+        .map_err(|error| PipelineError::new(PipelineErrorKind::Connector, error.to_string()))?;
+    let lossless_hash = imported
+        .lossless
+        .as_ref()
+        .map(|file| crate::digest::sha256_file(&file.path))
+        .transpose()
+        .map_err(|error| PipelineError::new(PipelineErrorKind::Connector, error.to_string()))?;
+    let available = |name: &str, hash: &str| -> Result<bool, PipelineError> {
+        if !names.contains(name) {
+            return Ok(true);
+        }
+        if let Some(file) = files.iter().find(|file| file.path == name)
+            && file.sha256.as_deref() != Some(hash)
+        {
+            return Ok(false);
+        }
+        let path = library.path(folder, name);
+        if !path.exists() {
+            return Ok(true);
+        }
+        Ok(crate::digest::sha256_file(&path)
+            .map_err(|error| PipelineError::new(PipelineErrorKind::Connector, error.to_string()))?
+            == hash)
+    };
+    let mut rejected = HashSet::new();
+    loop {
+        let candidate = unique_copy_asset_name(main_name.clone(), &mut rejected);
+        let stem = Path::new(&candidate)
+            .file_stem()
+            .and_then(|stem| stem.to_str())
+            .unwrap_or("track");
+        let lossless = imported
+            .lossless
+            .as_ref()
+            .map(|file| copy_asset_name(&file.file_name, &file.media_type, stem));
+        if !available(&candidate, &source_hash)? {
+            continue;
+        }
+        if let (Some(name), Some(hash)) = (&lossless, &lossless_hash)
+            && !available(name, hash)?
+        {
+            continue;
+        }
+        imported.file_name = candidate;
+        if let (Some(file), Some(name)) = (&mut imported.lossless, lossless) {
+            file.file_name = name;
+        }
+        return Ok(());
+    }
+}
+
 /// Check that one of the new files is the removed pending file at `path`:
 /// it has the same name and the same SHA-256 (ADR 0105 item 10). The user
 /// adds the file again with an upload. `files` gives the name and the

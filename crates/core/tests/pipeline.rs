@@ -1173,6 +1173,13 @@ fn new_setup() -> (
     let connector_id = collection
         .add_connector(LocalFolder::KIND, "Home folder", &folder.config(), None)
         .unwrap();
+    collection
+        .set_host_layout_value(
+            connector_id,
+            r#"{"kind":"found","media":"{artist}/{release}","feed_inside":false}"#,
+            true,
+        )
+        .unwrap();
     let connector = connector::from_row(
         &collection.connector(connector_id).unwrap(),
         None,

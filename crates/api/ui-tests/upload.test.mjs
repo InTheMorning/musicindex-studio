@@ -68,3 +68,15 @@ test('Add tracks names each title that two ready tracks share', () => {
   assert.equal(sharedTitleText({ title: 'new-song', count: 2 }),
     '2 tracks have the title "new-song". Change the title of a track after the add.', owner);
 });
+
+test('import places use the final track order and the selected image use', async () => {
+  const { orderedAudioRows, importPlace } = await import('../ui/upload.js');
+  const last = { state: 'ready', facts: { kind: 'audio', track_number: null, title: 'Last' } };
+  const second = { state: 'ready', facts: { kind: 'audio', track_number: 9, title: 'Second' } };
+  const first = { state: 'ready', facts: { kind: 'audio', track_number: 2, title: 'First' } };
+  const ordered = orderedAudioRows([last, second, first]);
+  assert.deepEqual(ordered, [first, second, last]);
+  assert.deepEqual(importPlace(second, ordered, 3), { kind: 'track', position: 5, title: 'Second' });
+  assert.deepEqual(importPlace({ facts: { kind: 'image' }, imageUse: 'album' }, ordered, 3), { kind: 'cover' });
+  assert.deepEqual(importPlace({ facts: { kind: 'image' }, imageUse: 'audio-1' }, ordered, 3), { kind: 'image' });
+});

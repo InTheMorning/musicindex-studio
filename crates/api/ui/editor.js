@@ -8,7 +8,7 @@ import { html, useState, useEffect, useRef, createContext, useContext } from './
 import { useDeleteUndo, undoNoticeText } from './undonotice.js';
 import { CONFIRMS, fileHasSource } from './confirms.js';
 import { VIEWS, VIEW_LABELS, VIEW_HINTS, normalizeView, shownLines, codePieces, codeRuns, localTimeNote, runs, commonIndent, stripIndent, moreLabel, fieldRows, guardRow, changeKeys, MERGE_TITLE, MERGE_INTRO, MERGE_HEADINGS, mergeRows, mergeReady, showsExamine, streamProblemRows, replacedGeneratorNotice } from './review.js';
-import { addReleasesToArtist, LoadErrorNotice, FeedCheckRow, ArtWithDot, onSegmentKey, dropAreaClass, useFileDrop, api, repairOnBlur, saveTicket, useMedia, assetMode, askConfirm, CopyButton, RoleMenu, useRoleList, sendInParts, DateTimeField, DurationField, Field, AreaField, ChoiceSelect, SearchField, SearchInput, ErrorNotice, useAction, addressSource, ImageThumb, useImage, useHeldFiles, heldFilesNow, SessionContext, Icon, AddFeedRowSheet, inDesktopApp, NavContext, PageTabs, SubmitButton } from './app.js';
+import { addReleasesToArtist, LoadErrorNotice, FeedCheckRow, ArtWithDot, onSegmentKey, dropAreaClass, useFileDrop, api, repairOnBlur, saveTicket, useMedia, assetMode, askConfirm, CopyButton, RoleMenu, useRoleList, sendInParts, finishPartUpload, DateTimeField, DurationField, Field, AreaField, ChoiceSelect, SearchField, SearchInput, ErrorNotice, useAction, addressSource, ImageThumb, useImage, useHeldFiles, heldFilesNow, SessionContext, Icon, AddFeedRowSheet, inDesktopApp, NavContext, PageTabs, SubmitButton } from './app.js';
 import { cannotOpen } from './errors.js';
 import { AlbumPayments, TrackPayments } from './values.js';
 import { PickerLayout, PickFillRow, FindOneSheet, PickFold, TakenTag, SearchResults, useFieldList } from './pickers.js';
@@ -33,7 +33,7 @@ import { moveTo, trackMoves, trackArt } from './order.js';
 import { announceSkipLine, announceStatus, announceHint, isWaiting, ANNOUNCE_FOOTER_LABEL } from './announce.js';
 import { npubOf, eventsToSign, signAll, signErrorText, signSummary, signProgressLabel, SignError, remoteSigner, signerChoice, signerNeed } from './signing.js';
 import { SignerConnect } from './signer.js';
-import { progressPercent, sharedTitles, sharedTitleText } from './upload.js';
+import { progressPercent, sharedTitles, sharedTitleText, orderedAudioRows, importPlace } from './upload.js';
 import { conflictNotice } from './conflict.js';
 import { coverOf, coverConflict } from './cover.js';
 import { platformBlocks } from './listing.js';
@@ -968,7 +968,7 @@ const FIELD_NOUN = {
 // player reads the duration, and `onDuration(duration)` puts it in the model
 // (ADR 0062 item 16).
 function useFilePick(field, subject, apply, onDuration) {
-  const { feedId, draft, onOpsChanged } = useContext(PickerContext);
+  const { feedId, draft, onOpsChanged, model } = useContext(PickerContext);
   const kind = fieldKind(field);
   const { busy, error, run } = useAction();
   const [open, setOpen] = useState(false);
@@ -1008,7 +1008,10 @@ function useFilePick(field, subject, apply, onDuration) {
     setSize(file.size);
     const done = await run(async () => {
       if (!(await draft.flush())) return false;
-      const facts = await sendInParts(feedId, file, { ...uploadOptions(field, subject), onProgress: setSent });
+      const position = model.items.findIndex((entry) => entry.value === subject || entry === subject) + 1;
+      const place = kind === 'audio' ? { kind: 'track', position: position || 1, title: subject.title || '' }
+        : kind === 'image' ? { kind: field === 'cover' ? 'cover' : 'image' } : null;
+      const facts = await sendInParts(feedId, file, { ...uploadOptions(field, subject), place, onProgress: setSent });
       if (!acceptsFile(field, facts)) {
         if (!facts.on_host) {
           api(`/feeds/${feedId}/files?file=${facts.library_file_id}`, { method: 'DELETE' }).catch(() => {});
@@ -1324,7 +1327,7 @@ function FileRows({ facts, role }) {
   </ul>`;
 }
 
-function ImportRow({ row, audioOptions, onRemove, onRetry, onImageUseChange }) {
+function ImportRow({ row, audioOptions, busy, onRemove, onRetry, onImageUseChange }) {
   const kind = row.facts ? row.facts.kind : guessKind(row.file);
   const failed = row.state === 'failed';
   return html`<div class="import-row">
@@ -1334,9 +1337,9 @@ function ImportRow({ row, audioOptions, onRemove, onRetry, onImageUseChange }) {
         data-fit-allow-break=${failed ? '' : undefined}>
         ${importStateText(row, kind)}
       </span>
-      <button class="button destructive" type="button" disabled=${row.state === 'sending'}
+      <button class="button destructive" type="button" disabled=${busy || row.state === 'sending'}
         aria-label=${`Remove ${row.file.name}`} onClick=${() => onRemove(row)}>Remove</button>
-      ${failed && html`<button class="button action" type="button" aria-label=${`Try again: ${row.file.name}`} onClick=${() => onRetry(row)}>Try Again</button>`}
+      ${failed && html`<button class="button action" type="button" disabled=${busy} aria-label=${`Try again: ${row.file.name}`} onClick=${() => onRetry(row)}>Try Again</button>`}
     </div>
     ${row.state === 'sending' && html`<progress class="import-progress" max=${row.file.size} value=${row.sent || 0}
       aria-label=${`Progress of ${row.file.name}`}></progress>`}
@@ -1352,7 +1355,7 @@ function ImportRow({ row, audioOptions, onRemove, onRetry, onImageUseChange }) {
     ${row.state === 'ready' && kind === 'image' && html`<${FileRows} facts=${row.facts} role="Image" />
     <div class="import-dest">
       <label for=${`import-dest-${row.id}`}>Use for</label>
-      <select id=${`import-dest-${row.id}`} value=${row.imageUse}
+      <select id=${`import-dest-${row.id}`} disabled=${busy} value=${row.imageUse}
         onChange=${(e) => onImageUseChange(row, e.target.value)}>
         <option value="album">Cover image</option>
         ${audioOptions.map((a) => html`<option key=${a.id} value=${`audio-${a.id}`}>${a.file.name}</option>`)}
@@ -1373,9 +1376,10 @@ let nextImportId = 1;
 // already, for the default use of the first image. The browser file field
 // is hidden. Its label is a button of the app, and the field keeps the
 // focus, so the button works from the keyboard.
-function ImportSheet({ feedId, open, hasAlbumImage, onClose, onAdd, onAddress }) {
+function ImportSheet({ feedId, open, trackCount, hasAlbumImage, onClose, onAdd, onAddress }) {
   const ref = useSheet(open);
   const [rows, setRows] = useState([]);
+  const adding = useAction();
   // A copy of `rows`, for the parts of this component that read the current
   // rows between two turns of the event loop, where the state of a hook is
   // not yet the state of its last `set` call.
@@ -1390,6 +1394,7 @@ function ImportSheet({ feedId, open, hasAlbumImage, onClose, onAdd, onAddress })
   // so that the close of the sheet does not remove the files that are now in
   // the album.
   const addedRef = useRef(false);
+  const activeRef = useRef(false);
   const sendingRef = useRef(false);
 
   useEffect(() => {
@@ -1397,6 +1402,7 @@ function ImportSheet({ feedId, open, hasAlbumImage, onClose, onAdd, onAddress })
     rowsRef.current = [];
     setRows([]);
     addedRef.current = false;
+    activeRef.current = true;
   }, [open]);
 
   const updateRow = (id, patch) => setAllRows((rs) => rs.map((r) => (r.id === id ? { ...r, ...patch } : r)));
@@ -1415,9 +1421,14 @@ function ImportSheet({ feedId, open, hasAlbumImage, onClose, onAdd, onAddress })
         updateRow(row.id, { state: 'sending' });
         try {
           const facts = await sendInParts(feedId, row.file, {
+            stage: true,
             onProgress: (sent) => updateRow(row.id, { sent }),
             onRetry: (retrying) => updateRow(row.id, { retrying }),
           });
+          if (!activeRef.current) {
+            removeFiles(facts);
+            continue;
+          }
           // The import sheet takes audio files and image files only. The
           // upload route also accepts a lyrics file, so remove it and show
           // the error of an unsupported file (ADR 0318 item 24).
@@ -1447,7 +1458,7 @@ function ImportSheet({ feedId, open, hasAlbumImage, onClose, onAdd, onAddress })
     setRefused(files.filter((file) => !addsAsTrackFile(file)).map((file) => file.name));
     if (useful.length > 0) addFiles(useful);
   };
-  const tracksDrop = useFileDrop({ busy: false, onFiles: dropFiles, stop: true });
+  const tracksDrop = useFileDrop({ busy: adding.busy, onFiles: dropFiles, stop: true });
   const addFiles = (fileList) => {
     const added = Array.from(fileList).map((file) => ({
       id: nextImportId++,
@@ -1469,6 +1480,10 @@ function ImportSheet({ feedId, open, hasAlbumImage, onClose, onAdd, onAddress })
   // file that the import used from the host already is not a pending
   // file, so this skips its removal (ADR 0034 item 5).
   const removeFiles = (facts) => {
+    if (facts.upload) {
+      api(`/uploads/${facts.upload}`, { method: 'DELETE' }).catch(() => {});
+      return;
+    }
     if (!facts.on_host) {
       api(`/feeds/${feedId}/files?file=${facts.library_file_id}`, { method: 'DELETE' }).catch(() => {});
     }
@@ -1493,6 +1508,7 @@ function ImportSheet({ feedId, open, hasAlbumImage, onClose, onAdd, onAddress })
   // Remove each file that the sheet sent, unless the user added the files
   // to the album (task architecture).
   const close = () => {
+    activeRef.current = false;
     if (!addedRef.current) {
       for (const row of rows) {
         if (row.state === 'ready' && row.facts) removeFiles(row.facts);
@@ -1517,10 +1533,15 @@ function ImportSheet({ feedId, open, hasAlbumImage, onClose, onAdd, onAddress })
   // The add: the audio files in the sequence of their track numbers, then
   // the files with no number in the sequence of selection (ADR 0026 item 3).
   // Studio sets the final track numbers when it saves the draft (ADR 0024).
-  const add = () => {
-    const numbered = readyAudio.filter((r) => r.facts.track_number !== null)
-      .sort((a, b) => a.facts.track_number - b.facts.track_number);
-    const unnumbered = readyAudio.filter((r) => r.facts.track_number === null);
+  const add = () => adding.run(async () => {
+    const ordered = orderedAudioRows(rows);
+    for (const row of [...ordered, ...rows.filter((r) => r.state === 'ready' && r.facts.kind === 'image')]) {
+      if (!row.facts.upload) continue;
+      const place = importPlace(row, ordered, trackCount);
+      const facts = await finishPartUpload(row.facts.upload, place);
+      row.facts = facts;
+      updateRow(row.id, { facts });
+    }
     const imageFor = (rowId) => {
       const found = rows.find(
         (r) => r.state === 'ready' && r.facts.kind === 'image' && r.imageUse === `audio-${rowId}`,
@@ -1528,7 +1549,7 @@ function ImportSheet({ feedId, open, hasAlbumImage, onClose, onAdd, onAddress })
       return found ? found.facts.url : null;
     };
     const albumImage = albumArt;
-    const tracks = [...numbered, ...unnumbered].map((row) => ({
+    const tracks = ordered.map((row) => ({
       title: row.facts.title || null,
       description: null,
       guid: null,
@@ -1554,12 +1575,13 @@ function ImportSheet({ feedId, open, hasAlbumImage, onClose, onAdd, onAddress })
     // files because `addedRef` is now true.
     addedRef.current = true;
     onAdd(tracks, albumImage ? albumImage.facts.url : null);
-  };
+  });
 
-  return html`<dialog ref=${ref} class="sheet" aria-labelledby="import-title" onClose=${close}>
+  return html`<dialog ref=${ref} class="sheet" aria-labelledby="import-title" onClose=${close}
+    onCancel=${(event) => { if (adding.busy) event.preventDefault(); }}>
     <header>
       <h2 id="import-title">Add tracks</h2>
-      <button class="button quiet icon-button" type="button" aria-label="Close" onClick=${() => ref.current.close()}>✕</button>
+      <button class="button quiet icon-button" type="button" aria-label="Close" disabled=${adding.busy} onClick=${() => ref.current.close()}>✕</button>
     </header>
     <div class="body">
       <div class=${dropAreaClass(tracksDrop.over, false)} data-drop-many="" ...${tracksDrop.handlers}>
@@ -1567,7 +1589,7 @@ function ImportSheet({ feedId, open, hasAlbumImage, onClose, onAdd, onAddress })
         <p class="hint" id="import-input-hint">
           Studio reads the facts of each file, and makes one track for each audio file.
         </p>
-        <input id="import-input" class="visually-hidden" type="file" multiple
+        <input id="import-input" class="visually-hidden" type="file" multiple disabled=${adding.busy}
           aria-describedby="import-input-hint"
           accept=${TRACK_FILES_ACCEPT}
           onChange=${(e) => { addFiles(e.target.files); e.target.value = ''; }} />
@@ -1578,15 +1600,16 @@ function ImportSheet({ feedId, open, hasAlbumImage, onClose, onAdd, onAddress })
       ${rows.length === 0 && html`<button class="button link" type="button" onClick=${onAddress}>The Audio Is Already Online</button>`}
       ${rows.length === 0 && html`<p class="hint">Select the files to import.</p>`}
       ${rows.length > 0 && html`<div class="group">
-        ${rows.map((row) => html`<${ImportRow} key=${row.id} row=${row} audioOptions=${audioOptions}
+        ${rows.map((row) => html`<${ImportRow} key=${row.id} row=${row} audioOptions=${audioOptions} busy=${adding.busy}
           onRemove=${removeRow} onRetry=${(failed) => { updateRow(failed.id, { state: 'waiting', error: null }); sendQueue(); }} onImageUseChange=${changeImageUse} />`)}
       </div>`}
       ${shared.map((entry) => html`<div class="notice" role="status" key=${entry.title}>${sharedTitleText(entry)}</div>`)}
     </div>
     <footer>
-      <button class="button" type="button" onClick=${() => ref.current.close()}>Cancel</button>
-      <button class="button primary" type="button" disabled=${!canAdd} onClick=${add}>
-        ${addLabel}
+      <${ErrorNotice} error=${adding.error} />
+      <button class="button" type="button" disabled=${adding.busy} onClick=${() => ref.current.close()}>Cancel</button>
+      <button class="button primary" type="button" disabled=${!canAdd || adding.busy} aria-busy=${adding.busy} onClick=${add}>
+        ${adding.busy ? 'Adding…' : addLabel}
       </button>
     </footer>
   </dialog>`;
@@ -6605,7 +6628,7 @@ export function AlbumEditor({ feed, feeds, draft, view, go, adding, onAdding, im
     go({ name: 'feed', id: feed.id });
   };
   const proposalView = proposalsPanelView({ people });
-  return html`<${PickerContext.Provider} value=${{ feedId: feed.id, connectors, draft, onOpsChanged }}><${ChangeContext.Provider} value=${{ draft, changedPlaces: draft.changedPlaces || { fields: [], new_entries: [], removed_from: [] } }}><${ProposalContext.Provider} value=${{ proposals: flatProposals(people), useProposal }}><div class="page">
+  return html`<${PickerContext.Provider} value=${{ feedId: feed.id, connectors, draft, onOpsChanged, model }}><${ChangeContext.Provider} value=${{ draft, changedPlaces: draft.changedPlaces || { fields: [], new_entries: [], removed_from: [] } }}><${ProposalContext.Provider} value=${{ proposals: flatProposals(people), useProposal }}><div class="page">
     ${draft.grantBlocked && (() => {
       const n = draftBlockedNotice(draft.grantBlocked);
       return html`<div class="notice" role="status"><strong>${n.title}</strong> ${n.text}</div>`;
@@ -6623,7 +6646,7 @@ export function AlbumEditor({ feed, feeds, draft, view, go, adding, onAdding, im
       onFiles=${() => { onAdding(false); onImporting(true); }} />`}
     ${!publisher && !playlist && html`<${AddLiveSheet} open=${adding === 'live'} onClose=${() => onAdding(false)}
       onAdd=${onAddLive} busy=${addLive.busy} error=${addLive.error} />`}
-    ${!publisher && !playlist && !podcast && html`<${ImportSheet} feedId=${feed.id} open=${importing} hasAlbumImage=${Boolean(coverOf(model))}
+    ${!publisher && !playlist && !podcast && html`<${ImportSheet} feedId=${feed.id} open=${importing} trackCount=${model.items.length} hasAlbumImage=${Boolean(coverOf(model))}
       onClose=${() => onImporting(false)} onAdd=${onImport}
       onAddress=${() => { onImporting(false); onAdding(true); }} />`}
     <${MoveReleaseSheet} open=${feedMove !== null} feed=${feed} connectors=${connectors} start=${feedMove && feedMove.start}

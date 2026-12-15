@@ -233,8 +233,24 @@ fn pattern_of(
     label: &str,
 ) -> Option<Layout> {
     let path = row.path.as_deref()?;
-    let folders: BTreeSet<String> = crate::pipeline::feed_addresses(model)
-        .into_iter()
+    let folders: BTreeSet<String> = model
+        .items
+        .iter()
+        .map(|entry| &entry.value)
+        .chain(model.live_items.iter().map(|entry| &entry.value.item))
+        .flat_map(|item| {
+            item.enclosure
+                .as_ref()
+                .and_then(|enclosure| enclosure.url.as_deref())
+                .into_iter()
+                .chain(item.alternate_enclosures.iter().flat_map(|enclosure| {
+                    enclosure
+                        .sources
+                        .iter()
+                        .filter_map(|source| source.uri.as_deref())
+                }))
+        })
+        .map(crate::media::plain_address)
         .filter(|address| {
             !inventory::is_placeholder_address(address) || inventory::host_of(row) == Some(host)
         })
@@ -456,7 +472,15 @@ pub fn paths(
         .map(|feed| page_stem(collection, feed, "label"))
         .transpose()?
         .unwrap_or_default();
-    Ok(format_paths(path, &artist, &label, layout, file))
+    let is_release = model.as_ref().is_none_or(|feed| {
+        !matches!(
+            feed.medium.as_deref(),
+            Some("publisher" | "person" | "podcast")
+        )
+    });
+    Ok(format_paths(
+        path, &artist, &label, layout, file, is_release,
+    ))
 }
 
 fn format_paths(
@@ -465,6 +489,7 @@ fn format_paths(
     label: &str,
     layout: &Layout,
     file: &str,
+    is_release: bool,
 ) -> (String, String) {
     let release = stem(path);
     let media = match layout {
@@ -484,6 +509,7 @@ fn format_paths(
             .join("/"),
     };
     let feed_folder = match layout {
+        Layout::ArtistRelease | Layout::Release | Layout::Mixed if is_release => media.as_str(),
         Layout::Found(pattern) if pattern.feed_inside => media.as_str(),
         _ => parent(&media),
     };
@@ -493,7 +519,7 @@ fn format_paths(
 /// Example paths for a host with no release
 #[must_use]
 pub fn example(layout: &Layout) -> (String, String) {
-    format_paths("release.xml", "artist", "label", layout, "Song.mp3")
+    format_paths("release.xml", "artist", "label", layout, "Song.mp3", true)
 }
 
 /// The media path of a new release on a host
@@ -875,7 +901,7 @@ pub fn folder_package(
 mod tests {
     use super::*;
     use crate::collection::FeedId;
-    use crate::connector::{Expected, LocalFolder};
+    use crate::connector::{Connector, Expected, LocalFolder};
 
     fn host(collection: &Collection) -> ConnectorId {
         collection
@@ -896,6 +922,51 @@ mod tests {
         collection.record_feed_write(id, 1, None).unwrap();
         collection.record_written_xml(id, xml.as_bytes()).unwrap();
         id
+    }
+
+    #[test]
+    fn detection_uses_audio_and_a_read_keeps_the_feed_path() {
+        let mut collection = Collection::open_in_memory().unwrap();
+        let host = host(&collection);
+        let id = feed(&mut collection, host, "artist/album.xml", "artist/album");
+        let xml = r#"<rss xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd" xmlns:podcast="https://podcastindex.org/namespace/1.0"><channel><title>Album</title><itunes:image href="https://files.example/pictures/cover.jpg"/><item><enclosure url="https://files.example/artist/album/song.mp3"/><podcast:alternateEnclosure type="audio/flac"><podcast:source uri="https://files.example/artist/album/song.flac"/></podcast:alternateEnclosure></item></channel></rss>"#;
+        let root = tempfile::tempdir().unwrap();
+        let connector = LocalFolder::new(root.path(), Some("https://files.example/".to_owned()));
+        connector
+            .write("artist/album.xml", xml.as_bytes(), &Expected::Absent)
+            .unwrap();
+        crate::pipeline::refresh(&mut collection, &connector, id).unwrap();
+        detect(&collection, host).unwrap();
+        assert_eq!(
+            current(&collection, host).unwrap(),
+            Layout::Found(Pattern {
+                media: "artist/{release}".to_owned(),
+                feed_inside: false,
+            })
+        );
+        assert_eq!(
+            collection.feed(id).unwrap().path.as_deref(),
+            Some("artist/album.xml")
+        );
+        crate::pipeline::place_new_feed(&collection, &connector, id).unwrap();
+        assert_eq!(
+            collection.feed(id).unwrap().path.as_deref(),
+            Some("artist/album.xml")
+        );
+        let image_only = Feed::read(&crate::xml::Document::parse(
+            r"<rss><channel><image><url>https://files.example/artist/album/cover.jpg</url></image></channel></rss>"
+        ).unwrap()).unwrap();
+        assert_eq!(
+            pattern_of(
+                &collection.feed(id).unwrap(),
+                &image_only,
+                Some("https://files.example/"),
+                host,
+                "",
+                ""
+            ),
+            None
+        );
     }
 
     #[test]
@@ -1091,9 +1162,13 @@ mod tests {
             ),
             (
                 Layout::ArtistRelease,
-                ("the-artist/album.xml", "the-artist/album/Song.mp3"),
+                ("the-artist/album/album.xml", "the-artist/album/Song.mp3"),
             ),
-            (Layout::Release, ("album.xml", "album/Song.mp3")),
+            (Layout::Release, ("album/album.xml", "album/Song.mp3")),
+            (
+                Layout::Mixed,
+                ("the-artist/album/album.xml", "the-artist/album/Song.mp3"),
+            ),
             (Layout::Flat, ("album.xml", "Song.mp3")),
             (
                 Layout::Found(Pattern {

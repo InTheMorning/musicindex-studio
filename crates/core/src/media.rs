@@ -135,6 +135,18 @@ pub struct ImportedFile {
 /// 24-bit integer samples, or when it has more than two channels. Gives [`MediaErrorKind::Io`] when a file operation or a
 /// tag operation fails.
 pub fn import(source: &Path, name: &str) -> Result<Imported, MediaError> {
+    read_import(source, name, true)
+}
+
+/// Read upload facts without conversion
+///
+/// # Errors
+/// Gives a media error when the file cannot be read or its type is unsupported.
+pub fn inspect(source: &Path, name: &str) -> Result<Imported, MediaError> {
+    read_import(source, name, false)
+}
+
+fn read_import(source: &Path, name: &str, convert: bool) -> Result<Imported, MediaError> {
     if let Some(media_type) = sniff_image(source, name)? {
         let size = file_size(source, name)?;
         return Ok(Imported {
@@ -162,14 +174,18 @@ pub fn import(source: &Path, name: &str) -> Result<Imported, MediaError> {
         return Err(unsupported(name));
     };
 
-    if file_type == FileType::Wav {
+    if convert && file_type == FileType::Wav {
         return convert_wav(source, name);
     }
-    if file_type == FileType::Flac {
+    if convert && file_type == FileType::Flac {
         return convert_flac(source, name);
     }
 
-    let Some(media_type) = audio_media_type(file_type) else {
+    let Some(media_type) = (if file_type == FileType::Wav {
+        Some("audio/wav")
+    } else {
+        audio_media_type(file_type)
+    }) else {
         return Err(unsupported(name));
     };
 
@@ -802,6 +818,100 @@ pub fn with_plain_address(url: &str, new_plain: &str) -> String {
         }
         None => new_plain.to_owned(),
     }
+}
+
+/// The title of a track in lower case, with each run of other characters than
+/// letters and digits replaced by one `-` (ADR 0292 item 4).
+pub fn slug_track_title(title: &str) -> String {
+    let mut slug = String::new();
+    let mut separator = false;
+    for character in title.chars().flat_map(char::to_lowercase) {
+        if character.is_alphanumeric() {
+            if separator && !slug.is_empty() {
+                slug.push('-');
+            }
+            slug.push(character);
+            separator = false;
+        } else {
+            separator = true;
+        }
+    }
+    if slug.is_empty() {
+        "track".to_owned()
+    } else {
+        slug
+    }
+}
+
+/// The name of a brought file: the stem and the extension of the source
+/// address, or an extension from the media type (ADR 0292 items 4 to 6).
+pub fn copy_asset_name(url: &str, media_type: &str, stem: &str) -> String {
+    let address_path = url.split(['?', '#']).next().unwrap_or_default();
+    let extension = address_path
+        .rsplit('/')
+        .next()
+        .and_then(|file| file.rsplit_once('.').map(|(_, extension)| extension))
+        .filter(|extension| {
+            !extension.is_empty() && extension.chars().all(|c| c.is_ascii_alphanumeric())
+        })
+        .map_or_else(
+            || {
+                match media_type.split(';').next().unwrap_or_default().trim() {
+                    "audio/mpeg" => "mp3",
+                    "audio/mp4" => "m4a",
+                    "audio/flac" => "flac",
+                    "audio/ogg" => "ogg",
+                    "image/jpeg" => "jpg",
+                    "image/png" => "png",
+                    "image/webp" => "webp",
+                    "image/gif" => "gif",
+                    _ => "bin",
+                }
+                .to_owned()
+            },
+            str::to_ascii_lowercase,
+        );
+    format!("{stem}.{extension}")
+}
+
+/// Add `-2`, `-3` and so on to a name that is already in use (ADR 0292 item 7).
+pub fn unique_copy_asset_name<S: std::hash::BuildHasher>(
+    name: String,
+    seen: &mut std::collections::HashSet<String, S>,
+) -> String {
+    if seen.insert(name.clone()) {
+        return name;
+    }
+    let (stem, extension) = name.rsplit_once('.').unwrap_or((&name, ""));
+    let mut number = 2;
+    loop {
+        let candidate = if extension.is_empty() {
+            format!("{stem}-{number}")
+        } else {
+            format!("{stem}-{number}.{extension}")
+        };
+        if seen.insert(candidate.clone()) {
+            return candidate;
+        }
+        number += 1;
+    }
+}
+
+/// The part of a release that uses an imported file
+#[derive(Debug, Clone, serde::Deserialize, serde::Serialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum ImportPlace {
+    /// The position and title at import time.
+    Track {
+        /// The track position, with the first track at 1.
+        position: usize,
+        /// The track title at import time.
+        title: String,
+    },
+    /// The channel image.
+    Cover,
+    /// An image of a different part of the release.
+    Image,
 }
 
 #[cfg(test)]

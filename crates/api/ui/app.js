@@ -272,7 +272,7 @@ const wait = (milliseconds) => new Promise((resolve) => { setTimeout(resolve, mi
 // a closed page. A failed part is sent again 3 times, after 1, 2 and 4
 // seconds. `onProgress(bytes)` gets the bytes that Studio has, and
 // `onRetry(true)` and `onRetry(false)` tell that a part waits for a new try.
-export async function sendInParts(feedId, file, { replace = false, replaces = null, onProgress = () => {}, onRetry = () => {} } = {}) {
+export async function sendInParts(feedId, file, { replace = false, replaces = null, place = null, stage = false, onProgress = () => {}, onRetry = () => {} } = {}) {
   const open = await api(`/feeds/${feedId}/uploads`);
   let upload = findUpload(open.filter((u) => u.replace === replace && (u.replaces || null) === replaces), file.name, file.size);
   if (!upload) {
@@ -298,7 +298,16 @@ export async function sendInParts(feedId, file, { replace = false, replaces = nu
     }
     onProgress(receivedBytes(file.size, upload.part_size, received));
   }
-  return api(`/uploads/${upload.upload}/finish`, { method: 'POST' });
+  if (stage) {
+    const result = await api(`/uploads/${upload.upload}?facts=true`);
+    return { ...result.facts, upload: upload.upload };
+  }
+  return finishPartUpload(upload.upload, place);
+}
+
+export function finishPartUpload(upload, place) {
+  const query = place ? `?${new URLSearchParams({ place: JSON.stringify(place) })}` : '';
+  return api(`/uploads/${upload}/finish${query}`, { method: 'POST' });
 }
 
 // A request to the auth routes of a server. It sends no access token.
@@ -3776,7 +3785,7 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
           ${connector.layout_differs
             && html`<p class="hint">Studio found a different layout on this host: <span class="mono" data-fit-allow-break>${connector.found_layout?.kind === 'mixed' ? 'Mixed: each release stays where it is' : connector.found_layout?.media}</span></p>`}
           <p class="hint">Example paths:</p>
-          <ul class="address-list mono">${(connector.layout_example || ['artist/release.xml', 'artist/release/Song.mp3']).map((path) => html`<li data-fit-allow-break>${path}</li>`)}</ul>
+          <ul class="address-list mono">${(connector.layout_example || ['artist/release/release.xml', 'artist/release/Song.mp3']).map((path) => html`<li data-fit-allow-break>${path}</li>`)}</ul>
           ${card.primary && html`<div class="actions"><button class="button primary" type="button" disabled=${busy || check.busy || site.busy}
             onClick=${() => cardAction(card.primary[0])}>${card.primary[1]}</button></div>`}
           ${uploadResult && html`<p role="status">${uploadResult.matched} of ${uploadResult.count} match</p>

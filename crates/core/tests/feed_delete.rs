@@ -43,6 +43,13 @@ fn env() -> Env {
     let connector_id = collection
         .add_connector(LocalFolder::KIND, "Home folder", &folder.config(), None)
         .unwrap();
+    collection
+        .set_host_layout_value(
+            connector_id,
+            r#"{"kind":"found","media":"{artist}/{release}","feed_inside":false}"#,
+            true,
+        )
+        .unwrap();
     let connector = connector::from_row(
         &collection.connector(connector_id).unwrap(),
         None,
@@ -118,6 +125,13 @@ fn etag_env() -> Env {
     let collection = Collection::open(&dir.path().join("collection.sqlite")).unwrap();
     let connector_id = collection
         .add_connector(LocalFolder::KIND, "Home folder", &folder.config(), None)
+        .unwrap();
+    collection
+        .set_host_layout_value(
+            connector_id,
+            r#"{"kind":"found","media":"{artist}/{release}","feed_inside":false}"#,
+            true,
+        )
         .unwrap();
     let etag_host = EtagFolder(folder);
     let connector: Box<dyn Connector> = Box::new(EtagFolder(LocalFolder::new(

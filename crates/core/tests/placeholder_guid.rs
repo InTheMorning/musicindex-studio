@@ -55,6 +55,15 @@ fn setup() -> Setup {
     let public = collection
         .add_connector(LocalFolder::KIND, "Public", &public_folder.config(), None)
         .unwrap();
+    for id in [private, public] {
+        collection
+            .set_host_layout_value(
+                id,
+                r#"{"kind":"found","media":"{artist}/{release}","feed_inside":false}"#,
+                true,
+            )
+            .unwrap();
+    }
     let mut hosts = Hosts::new();
     hosts.insert(private, Box::new(private_folder));
     hosts.insert(public, Box::new(public_folder));
@@ -93,6 +102,13 @@ fn add_manual_host(s: &mut Setup) -> ConnectorId {
     let id = s
         .collection
         .add_connector(ManualHost::KIND, "Manual", &host.config(), None)
+        .unwrap();
+    s.collection
+        .set_host_layout_value(
+            id,
+            r#"{"kind":"found","media":"{artist}/{release}","feed_inside":false}"#,
+            true,
+        )
         .unwrap();
     s.hosts.insert(id, Box::new(host));
     id
@@ -1123,6 +1139,13 @@ fn new_named_manual_album(s: &mut Setup, base_url: &str) -> FeedId {
     let connector = s
         .collection
         .add_connector(ManualHost::KIND, "Upload", &host.config(), None)
+        .unwrap();
+    s.collection
+        .set_host_layout_value(
+            connector,
+            r#"{"kind":"found","media":"{artist}/{release}","feed_inside":false}"#,
+            true,
+        )
         .unwrap();
     let feed = pipeline::new_feed(
         &mut s.collection,

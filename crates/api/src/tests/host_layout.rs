@@ -109,7 +109,7 @@ async fn layout_example_uses_a_release_not_an_artist_page() {
         .unwrap();
     assert_eq!(
         example["layout_example"],
-        json!(["artist/release.xml", "artist/release/Song.mp3"])
+        json!(["artist/release/release.xml", "artist/release/Song.mp3"])
     );
     let mut body = new_feed_body(host.0, "sink-or-swim.xml", "Sink or Swim", None, None);
     body["publisher_id"] = artist["id"].clone();
@@ -125,7 +125,7 @@ async fn layout_example_uses_a_release_not_an_artist_page() {
     assert_eq!(
         example["layout_example"],
         json!([
-            "sara-jade/sink-or-swim.xml",
+            "sara-jade/sink-or-swim/sink-or-swim.xml",
             "sara-jade/sink-or-swim/Song.mp3"
         ])
     );
@@ -884,15 +884,15 @@ async fn new_release_writes_use_each_layout_with_and_without_a_label() {
         for (kind, feed_path, media_path) in [
             (
                 "label_artist_release",
-                "artist/release.xml",
+                "artist/release/release.xml",
                 "artist/release/Song.mp3",
             ),
             (
                 "artist_release",
-                "artist/release.xml",
+                "artist/release/release.xml",
                 "artist/release/Song.mp3",
             ),
-            ("release", "release.xml", "release/Song.mp3"),
+            ("release", "release/release.xml", "release/Song.mp3"),
             ("flat", "release.xml", "Song.mp3"),
             (
                 "found",
@@ -1009,7 +1009,7 @@ async fn a_manual_layout_move_checks_the_new_path_after_adding_a_public_address(
     let mut body = new_feed_body(host.0, "release.xml", "Release", None, None);
     body["publisher_id"] = artist["id"].clone();
     let release = make_feed(&app, body).await;
-    assert_eq!(release["path"], "artist/release.xml");
+    assert_eq!(release["path"], "artist/release/release.xml");
     let feed = FeedId(release["id"].as_i64().unwrap());
     for update in [
         json!({"folder_layout":{"kind":"flat"}}),
@@ -1097,7 +1097,7 @@ async fn discard_restores_the_unwritten_manual_feed_address() {
     let mut body = new_feed_body(host.0, "release.xml", "Release", None, None);
     body["publisher_id"] = artist["id"].clone();
     let release = make_feed(&app, body).await;
-    assert_eq!(release["path"], "artist/release.xml");
+    assert_eq!(release["path"], "artist/release/release.xml");
     let feed = FeedId(release["id"].as_i64().unwrap());
     let path = format!("/api/v1/connectors/{}", host.0);
     let (status, made) = call(
@@ -1118,7 +1118,7 @@ async fn discard_restores_the_unwritten_manual_feed_address() {
     )
     .await;
     assert_eq!(status, StatusCode::NO_CONTENT, "{answer}");
-    let expected = server.url("/artist/release.xml");
+    let expected = server.url("/artist/release/release.xml");
     assert_eq!(
         workspace
             .collection
@@ -1144,13 +1144,13 @@ async fn discard_restores_the_unwritten_manual_feed_address() {
     let package =
         manual_upload::package(&workspace.collection, &hosts, &library, &web, feed, false).unwrap();
     assert_eq!(package.len(), 1);
-    assert_eq!(package[0].path, "artist/release.xml");
+    assert_eq!(package[0].path, "artist/release/release.xml");
     let bytes = package[0].bytes.as_ref().unwrap();
     let model =
         studio_core::feed::Feed::read(&studio_core::xml::Document::parse_bytes(bytes).unwrap())
             .unwrap();
     assert_eq!(model.self_url(), Some(expected.as_str()));
-    server.set("/artist/release.xml", 200, bytes.clone());
+    server.set("/artist/release/release.xml", 200, bytes.clone());
     let result = manual_upload::check_upload(
         &mut workspace.collection,
         hosts,
@@ -1458,8 +1458,8 @@ async fn a_refused_new_layout_path_keeps_the_complete_collection() {
     collection
         .set_host_layout_value(ConnectorId(host), r#"{"kind":"artist_release"}"#, true)
         .unwrap();
-    std::fs::create_dir_all(app.feeds.path().join("artist")).unwrap();
-    std::fs::write(app.feeds.path().join("artist/new.xml"), b"occupied").unwrap();
+    std::fs::create_dir_all(app.feeds.path().join("artist/new")).unwrap();
+    std::fs::write(app.feeds.path().join("artist/new/new.xml"), b"occupied").unwrap();
     let snapshot = || {
         let db = rusqlite::Connection::open(app.data.path().join("collection.sqlite")).unwrap();
         let tables: Vec<String> = db
@@ -1505,7 +1505,7 @@ async fn an_unwritten_feed_changes_path_and_completes_its_first_write() {
     body["publisher_id"] = artist["id"].clone();
     let release = make_feed(&app, body).await;
     let feed = FeedId(release["id"].as_i64().unwrap());
-    assert_eq!(release["path"], "artist/new.xml");
+    assert_eq!(release["path"], "artist/new/new.xml");
     let (status, answer) = call(
         &app,
         "PUT",
@@ -1525,7 +1525,7 @@ async fn an_unwritten_feed_changes_path_and_completes_its_first_write() {
     let (status, answer) = write_now(&app, feed.0).await;
     assert_eq!(status, StatusCode::OK, "{answer}");
     assert!(app.feeds.path().join("new.xml").is_file());
-    assert!(!app.feeds.path().join("artist/new.xml").exists());
+    assert!(!app.feeds.path().join("artist/new/new.xml").exists());
 }
 
 #[tokio::test]
@@ -1755,7 +1755,7 @@ async fn a_manual_feed_check_records_failure_after_a_matching_upload() {
         let files =
             host_layout::files(&workspace.collection, &workspace.hosts().unwrap(), host).unwrap();
         assert_eq!(
-            files[""][0].on_site,
+            files["manual"][0].on_site,
             if fail {
                 "Different on the site"
             } else {

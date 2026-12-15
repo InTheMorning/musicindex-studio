@@ -34,6 +34,7 @@ use studio_core::library::{self, Library};
 use studio_core::live::{self, LiveStatus};
 use studio_core::manual_upload;
 use studio_core::media;
+use studio_core::media::{copy_asset_name, slug_track_title, unique_copy_asset_name};
 use studio_core::migrate;
 use studio_core::move_link;
 use studio_core::moves::{self, IndexAnswer, MoveScope};
@@ -3005,83 +3006,6 @@ fn copy_assets(feed: &Feed) -> Vec<CopyAsset> {
         }
     }
     assets
-}
-
-/// The title of a track in lower case, with each run of other characters than
-/// letters and digits replaced by one `-` (ADR 0292 item 4).
-pub(crate) fn slug_track_title(title: &str) -> String {
-    let mut slug = String::new();
-    let mut separator = false;
-    for character in title.chars().flat_map(char::to_lowercase) {
-        if character.is_alphanumeric() {
-            if separator && !slug.is_empty() {
-                slug.push('-');
-            }
-            slug.push(character);
-            separator = false;
-        } else {
-            separator = true;
-        }
-    }
-    if slug.is_empty() {
-        "track".to_owned()
-    } else {
-        slug
-    }
-}
-
-/// The name of a brought file: the stem and the extension of the source
-/// address, or an extension from the media type (ADR 0292 items 4 to 6).
-pub(crate) fn copy_asset_name(url: &str, media_type: &str, stem: &str) -> String {
-    let address_path = url.split(['?', '#']).next().unwrap_or_default();
-    let extension = address_path
-        .rsplit('/')
-        .next()
-        .and_then(|file| file.rsplit_once('.').map(|(_, extension)| extension))
-        .filter(|extension| {
-            !extension.is_empty() && extension.chars().all(|c| c.is_ascii_alphanumeric())
-        })
-        .map_or_else(
-            || {
-                match media_type.split(';').next().unwrap_or_default().trim() {
-                    "audio/mpeg" => "mp3",
-                    "audio/mp4" => "m4a",
-                    "audio/flac" => "flac",
-                    "audio/ogg" => "ogg",
-                    "image/jpeg" => "jpg",
-                    "image/png" => "png",
-                    "image/webp" => "webp",
-                    "image/gif" => "gif",
-                    _ => "bin",
-                }
-                .to_owned()
-            },
-            str::to_ascii_lowercase,
-        );
-    format!("{stem}.{extension}")
-}
-
-/// Add `-2`, `-3` and so on to a name that is already in use (ADR 0292 item 7).
-pub(crate) fn unique_copy_asset_name(
-    name: String,
-    seen: &mut std::collections::HashSet<String>,
-) -> String {
-    if seen.insert(name.clone()) {
-        return name;
-    }
-    let (stem, extension) = name.rsplit_once('.').unwrap_or((&name, ""));
-    let mut number = 2;
-    loop {
-        let candidate = if extension.is_empty() {
-            format!("{stem}-{number}")
-        } else {
-            format!("{stem}-{number}.{extension}")
-        };
-        if seen.insert(candidate.clone()) {
-            return candidate;
-        }
-        number += 1;
-    }
 }
 
 fn queue_copied_files(w: &mut Workspace, id: FeedId, target: ConnectorId) -> Result<(), ApiError> {
@@ -10131,6 +10055,7 @@ pub(crate) fn upload_file_name(name: &str) -> Result<String, ApiError> {
 /// because an MP3 encode takes some seconds and another request must not
 /// wait for it (ADR 0033 item 1). The import into the library then runs in
 /// `blocking`, with the workspace locked.
+#[expect(clippy::too_many_arguments)]
 pub(crate) async fn import_file(
     shared: Shared,
     id: i64,
@@ -10139,6 +10064,7 @@ pub(crate) async fn import_file(
     replace: bool,
     restore: Option<String>,
     replaces: Option<String>,
+    place: Option<media::ImportPlace>,
 ) -> Result<(StatusCode, Json<Value>), ApiError> {
     // The guard removes the temporary file at the end of this function,
     // also after an error of the import or the collection.
@@ -10183,6 +10109,7 @@ pub(crate) async fn import_file(
             replace,
             restore.as_deref(),
             replaces.as_deref(),
+            place.as_ref(),
         )
     })
     .await
@@ -10193,8 +10120,30 @@ fn check_restore(
     w: &Workspace,
     id: FeedId,
     path: &str,
-    imported: &media::Imported,
+    imported: &mut media::Imported,
 ) -> Result<(), ApiError> {
+    let stem = std::path::Path::new(path)
+        .file_stem()
+        .and_then(|stem| stem.to_str())
+        .ok_or_else(|| ApiError::internal("The removed file has no name."))?;
+    imported.file_name = copy_asset_name(&imported.file_name, &imported.media_type, stem);
+    if let Some(file) = imported.lossless.as_mut() {
+        file.file_name = copy_asset_name(&file.file_name, &file.media_type, stem);
+        if std::path::Path::new(path)
+            .extension()
+            .is_some_and(|extension| {
+                extension
+                    .to_str()
+                    .is_some_and(|extension| extension.eq_ignore_ascii_case("flac"))
+            })
+        {
+            path.clone_into(&mut file.file_name);
+        } else {
+            path.clone_into(&mut imported.file_name);
+        }
+    } else {
+        path.clone_into(&mut imported.file_name);
+    }
     let mut files = vec![(imported.file_name.as_str(), imported.path.as_path())];
     if let Some(lossless) = imported.lossless.as_ref() {
         files.push((lossless.file_name.as_str(), lossless.path.as_path()));
@@ -10210,10 +10159,11 @@ fn check_restore(
 fn import_upload(
     w: &mut Workspace,
     id: FeedId,
-    imported: media::Imported,
+    mut imported: media::Imported,
     replace: bool,
     restore: Option<&str>,
     replaces: Option<&str>,
+    place: Option<&media::ImportPlace>,
 ) -> Result<(StatusCode, Json<Value>), ApiError> {
     // A folder with no public address gets a placeholder address for each
     // file (ADR 0122 item 12), so the import needs no public address.
@@ -10224,7 +10174,11 @@ fn import_upload(
     give_release_folder(w, id, &row)?;
 
     if let Some(path) = restore {
-        check_restore(w, id, path, &imported)?;
+        check_restore(w, id, path, &mut imported)?;
+    } else if let Some(place) = place
+        && (!replace || replaces.is_none())
+    {
+        pipeline::name_import(&w.collection, &library, id, &mut imported, place)?;
     }
     let import = |source: &std::path::Path, name: &str, media_type: &str| {
         if replace {

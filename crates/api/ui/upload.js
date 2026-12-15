@@ -74,3 +74,19 @@ export function sharedTitles(titles) {
 
 // The text of a shared title in "Add tracks".
 export const sharedTitleText = ({ title, count }) => `${count} tracks have the title "${title}". Change the title of a track after the add.`;
+
+// The import sequence puts numbered tracks before tracks without a number.
+export function orderedAudioRows(rows) {
+  const audio = rows.filter((row) => row.state === 'ready' && row.facts.kind === 'audio');
+  return [
+    ...audio.filter((row) => row.facts.track_number !== null).sort((a, b) => a.facts.track_number - b.facts.track_number),
+    ...audio.filter((row) => row.facts.track_number === null),
+  ];
+}
+
+// The server gives each staged file its name when the person adds the tracks.
+export function importPlace(row, ordered, trackCount) {
+  return row.facts.kind === 'audio'
+    ? { kind: 'track', position: trackCount + ordered.indexOf(row) + 1, title: row.facts.title || '' }
+    : { kind: row.imageUse === 'album' ? 'cover' : 'image' };
+}

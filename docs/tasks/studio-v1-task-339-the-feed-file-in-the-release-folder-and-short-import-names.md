@@ -6,7 +6,7 @@ Decisions: [ADR 0342](../adr/0342-the-feed-file-is-in-the-release-folder-and-an-
 
 Priority: before 0.1.0-rc.41. Start after task 338, because both tasks change `crates/core/src/host_layout.rs`.
 
-Status: open.
+Status: built. The main session ran the mechanical checks and the gate, and did the visual checks with the release binary.
 
 ## Base components
 
@@ -72,3 +72,25 @@ Visual, for the main session, with `tools/drive-ui.mjs`. Use both themes, at 128
 
 - The File hosts page example for each value of the select.
 - A track import and a cover import, and the names on the Files tab.
+
+## Implementation Record
+
+- The fixed layouts put each new release feed file in its media folder. A hosted feed keeps its path.
+- Layout detection reads each enclosure and each `podcast:alternateEnclosure`. Images do not change the pattern.
+- The core holds the shared copy name functions and the import name rules.
+- `POST /uploads/{upload}/finish` accepts the optional query value `place` as JSON. Its `kind` is `track`, `cover` or `image`.
+- A `track` value also gives `position` and `title`. With no `place`, an upload keeps its name.
+- Add tracks reads the upload facts before the import. The import uses the track sequence, titles and image selections at that time.
+- The legacy test fixtures explicitly select the layout with the feed file adjacent to its release folder. The layout tests check the new paths.
+
+The main session did the visual checks on 2026-12-15 with the release binary and `tools/drive-ui.mjs`, in the dark and light themes, at 1280 px and 390 px:
+
+- A new release on a host with "A folder for each artist" gets the path `sara-jade/my-album/my-album.xml`. The File hosts example shows `sara-jade/my-album/my-album.xml`.
+- Add tracks with `My New Song.mp3` (tag title "Test Title") and `Album Art.png` gives `01-test-title.mp3` and `cover.png` in the release folder and on the Files tab.
+- On a read-only feed, Add shows "Studio cannot change this feed. It is read-only." in the sheet.
+
+Mechanical checks passed on 2026-12-15:
+
+- `bash tools/gate.sh`, with the workspace Rust checks and the Node tests.
+- `tools/node --check` for a `.mjs` copy of each changed UI file.
+- The shared STE checker found no error in the new prose.

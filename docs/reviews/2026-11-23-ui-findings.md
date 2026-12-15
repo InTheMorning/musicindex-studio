@@ -1939,7 +1939,7 @@ Operator choice in the questionnaire with drawings, 2026-12-13: "Email, then 'or
 
 Open: the token values of `.card`, `.actions`, `.field` and `.button` apply to the full app. Their correction needs a comparison with the two other apps first (musicindex ADR 0131). The sign-up screen gets the same layout, as an inference from the choice.
 
-[Task 332](../tasks/studio-v1-task-332-the-sign-in-screen-lists-each-method-after-or.md) builds the layout. The token values stay out of that task.
+[Task 332](../tasks/studio-v1-task-332-the-sign-in-screen-lists-each-method-after-or.md) builds the layout, and it is built. The token values stay out of that task. The same layout on the sign-up screen is an inference and stays open for the operator.
 
 ### Finding 177: a signer sign-in opens a session, and then no method opens the vault
 

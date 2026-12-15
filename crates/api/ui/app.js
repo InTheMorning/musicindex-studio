@@ -23,7 +23,7 @@ import {
   toBase64Url, creationOptions, requestOptions, registrationPayload, assertionPayload,
   prfOutputOf, passkeyBrowserCode, defaultPasskeyName,
   nip46State, nip46ErrorText, isBunkerAddress, qrSource, UNLOCK_AGAIN_TEXT, needsRecentUnlock,
-  signerFailText,
+  signerFailText, signInRows,
 } from './account.js';
 import { addMenuEntries, addSearchRows, addPageSearchGroups, pageSearchPickStep, foundReleaseStep, addRowIsArtist, addSheetRows, addResultMark, addFoundValues, foundPageValues, foundPages, foundIndexPage, findLabel, MAKE_TYPES, RELEASE_KINDS, makeFields, makeTitle, feedFileStart, freeFeedFile, parentCard, shouldAddTracksAfterNewRelease, makeTypeVisible, folderMatchReport, deepFolderReport, skippedFolderReport, startSelection as startFeedSelection, toggleSelection, copyValueLabel, sourceHostValueIds, sourceHostLine, sourceHostTitle, copyLine, bringFilesLabel, missingRecipientLine } from './addfeeds.js';
 import { HostPicker, hostPickerGroups } from './hostpicker.js';
@@ -5765,7 +5765,8 @@ function SignInPage({ onDone, onSignUp, onRecovery }) {
     return html`<${Nip46Page} title="Sign in with Amber or a bunker" invite=${null} recoveryKey=${false}
       onDone=${onDone} onBack=${() => setRemote(false)} />`;
   }
-  return html`<main class="center"><form class="card" onSubmit=${submit}>
+  const rows = signInRows({ signer: !!window.nostr, remote: true, passkey: hasPasskeys });
+  return html`<main class="center"><form class="card auth-screen" onSubmit=${submit}>
     <${Brand} />
     <div><h1>Sign in</h1></div>
     <${Field} id="sign-in-email" label="Email address" type="email" autocomplete="username" required autofocus
@@ -5773,14 +5774,15 @@ function SignInPage({ onDone, onSignUp, onRecovery }) {
     <${SecretField} id="sign-in-passphrase" label="Passphrase" autocomplete="current-password" required
       value=${passphrase} onInput=${(e) => setPassphrase(e.target.value)} />
     <${AuthNotice} error=${error} />
-    <div class="actions">
+    <div class="auth-methods">
       <${SubmitButton} busy=${busy} off=${!email.trim() || !passphrase}>${busy ? 'Signing In…' : 'Sign In'}<//>
-      ${window.nostr && html`<button class="button action" type="button" disabled=${busy} onClick=${signer}>Sign In with a Signer Extension</button>`}
-      ${hasPasskeys && html`<button class="button action" type="button" disabled=${busy} onClick=${byPasskey}>Sign In with a Passkey</button>`}
-      <button class="button action" type="button" disabled=${busy} onClick=${() => setRemote(true)}>Sign In with Amber or a Bunker</button>
+      ${rows.includes('or') && html`<div class="auth-divider">or</div>`}
+      ${rows.includes('signer') && html`<button class="button action" type="button" disabled=${busy} onClick=${signer}><${Icon} name="nostr" />Signer extension (Alby, nos2x)</button>`}
+      ${rows.includes('remote') && html`<button class="button action" type="button" disabled=${busy} onClick=${() => setRemote(true)}><${Icon} name="nostr" />Amber or a bunker</button>`}
+      ${rows.includes('passkey') && html`<button class="button action" type="button" disabled=${busy} onClick=${byPasskey}><${Icon} name="lock" />Passkey</button>`}
     </div>
-    <button class="button link" type="button" onClick=${onSignUp}>Make an Account</button>
-    <button class="button link" type="button" onClick=${onRecovery}>Sign In with the Recovery Key</button>
+    <div class="auth-links"><span>No account? <button class="button link" type="button" onClick=${onSignUp}>Make an Account</button></span>
+    <span>Lost your sign-in? <button class="button link" type="button" onClick=${onRecovery}>Use the Recovery Key</button></span></div>
   </form></main>`;
 }
 
@@ -5916,7 +5918,8 @@ function SignUpPage({ signup, onDone, onSignIn, onImport }) {
     return html`<${Nip46Page} title="Sign up with Amber or a bunker" invite=${needInvite ? invite.trim() : null} recoveryKey=${recovery}
       onDone=${onDone} onBack=${() => setRemote(false)} />`;
   }
-  return html`<main class="center"><form class="card" onSubmit=${submit} noValidate>
+  const rows = signInRows({ signer: !!window.nostr, remote: true });
+  return html`<main class="center"><form class="card auth-screen" onSubmit=${submit} noValidate>
     <${Brand} />
     <div><h1>Make an account</h1>
       <p>Your passphrase opens the vault with the keys of your file hosts.</p></div>
@@ -5931,12 +5934,13 @@ function SignUpPage({ signup, onDone, onSignIn, onImport }) {
     <label class="check"><input type="checkbox" checked=${recovery} onChange=${(e) => setRecovery(e.target.checked)} />
       Make a recovery key, in case I forget the passphrase</label>
     <${AuthNotice} error=${serverError.other && error.code !== 'invalid_email' ? error : null} />
-    <div class="actions">
+    <div class="auth-methods">
       <${SubmitButton} busy=${busy} off=${!ready}>${busy ? 'Making the Account…' : 'Make the Account'}<//>
-      ${window.nostr && html`<button class="button action" type="button" disabled=${busy || (needInvite && invite.trim() === '')}
-        onClick=${signer}>Sign Up with a Signer Extension</button>`}
-      <button class="button action" type="button" disabled=${busy || (needInvite && invite.trim() === '')}
-        onClick=${() => setRemote(true)}>Sign Up with Amber or a Bunker</button>
+      ${rows.includes('or') && html`<div class="auth-divider">or</div>`}
+      ${rows.includes('signer') && html`<button class="button action" type="button" disabled=${busy || (needInvite && invite.trim() === '')}
+        onClick=${signer}><${Icon} name="nostr" />Signer extension (Alby, nos2x)</button>`}
+      ${rows.includes('remote') && html`<button class="button action" type="button" disabled=${busy || (needInvite && invite.trim() === '')}
+        onClick=${() => setRemote(true)}><${Icon} name="nostr" />Amber or a bunker</button>`}
     </div>
     <div class="actions"><button class="button action" type="button" disabled=${busy} onClick=${onImport}>Import an Account</button></div>
     <button class="button link" type="button" onClick=${onSignIn}>I Have an Account</button>

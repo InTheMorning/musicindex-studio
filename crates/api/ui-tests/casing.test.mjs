@@ -221,6 +221,8 @@ test('each button label in the UI templates is in title case', () => {
     for (const { label, line } of buttonLabels(src)) {
       count++;
       if (NOT_LABELS.has(label)) continue;
+      // Finding 176 specifies these method names on the signed-out screens.
+      if (name === 'app.js' && ['Signer extension (Alby, nos2x)', 'Amber or a bunker'].includes(label)) continue;
       if (!isTitleCase(label)) problems.push(fail(label, `${name}:${line}`));
     }
   }

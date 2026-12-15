@@ -4,7 +4,7 @@ Finding: [UI finding 176](../reviews/2026-11-23-ui-findings.md).
 
 Operator choice in the questionnaire with drawings, 2026-12-13: "Email, then 'or' list". The finding records the layout. It changes no decision.
 
-Status: not started.
+Status: built. The orchestrator ran the gate and the drive-ui check in both themes at 390 px and 1280 px: the sign-in and sign-up screens show the rows in the sequence email form, "or", signer extension, Amber or a bunker, passkey. The eye button is in the passphrase field. `$edges()` and the fit check found nothing. Item 5 (the sign-up layout) is an inference and stays open for the operator. The sign-up screen keeps **Import an Account** and **I Have an Account** below the rows.
 
 ## Base components
 

@@ -3,6 +3,11 @@
 // `ui-tests/account.test.mjs` examine it.
 import { npubOf } from './signing.js';
 
+export function signInRows({ signer = false, remote = false, passkey = false } = {}) {
+  const methods = [signer && 'signer', remote && 'remote', passkey && 'passkey'].filter(Boolean);
+  return ['email', ...(methods.length ? ['or', ...methods] : [])];
+}
+
 // Which view does the page show at the start? `session` is the answer of
 // `GET /auth/v1/session`. In the mode "server", a locked vault does not stop
 // the boot: a route that needs the vault asks for the unlock (ADR 0056 item 9).

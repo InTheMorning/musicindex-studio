@@ -4,7 +4,7 @@ Finding: [UI finding 189](../reviews/2026-11-23-ui-findings.md) part 189b, from 
 
 Decision: [ADR 0297](../adr/0297-find-on-music-index-in-an-add-form.md) item 18 and [ADR 0298](../adr/0298-a-page-search-has-three-groups-and-a-found-release-says-what-it-gives.md) item 3. A publisher feed of the group "Publisher feeds on Music Index" with the line "Makes a new {role} page from it" keeps ADR 0297 items 6 to 12. The new page gets the role of the form. The code sends the row to the step of a found release (ADR 0298 items 7 to 12) in its place. This task is a defect correction. It needs no decision record.
 
-Status: not started.
+Status: built. The orchestrator ran the gate and a walk at 1280 px, 761 px and 390 px in both themes: the row "Rey Dante (Wavlake)" of "Publisher feeds on Music Index" opened the form of a new artist page with that name and the copy lines of that feed. Human check open: the same pick on the desktop app.
 
 ## Base components
 

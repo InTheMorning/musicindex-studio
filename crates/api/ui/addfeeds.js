@@ -85,6 +85,11 @@ export function addPageSearchGroups(indexRows, indexFeeds, collectionFeeds, role
   ].filter((group) => group.rows.length > 0);
 }
 
+export function pageSearchPickStep(group, row) {
+  if (group === 'publishers') return row.action === 'add' ? 'add' : 'copy';
+  return 'found';
+}
+
 // The step after a release selection (ADR 0298 items 7 to 12).
 export function foundReleaseStep(role, found = {}, pages = [], feeds = []) {
   const title = found.title || '';

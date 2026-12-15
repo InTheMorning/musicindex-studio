@@ -25,7 +25,7 @@ import {
   nip46State, nip46ErrorText, isBunkerAddress, qrSource, UNLOCK_AGAIN_TEXT, needsRecentUnlock,
   signerFailText,
 } from './account.js';
-import { addMenuEntries, addSearchRows, addPageSearchGroups, foundReleaseStep, addRowIsArtist, addSheetRows, addResultMark, addFoundValues, foundPageValues, foundPages, foundIndexPage, findLabel, MAKE_TYPES, RELEASE_KINDS, makeFields, makeTitle, feedFileStart, freeFeedFile, parentCard, shouldAddTracksAfterNewRelease, makeTypeVisible, folderMatchReport, deepFolderReport, startSelection as startFeedSelection, toggleSelection, copyValueLabel, sourceHostValueIds, sourceHostLine, sourceHostTitle, copyLine, bringFilesLabel, missingRecipientLine } from './addfeeds.js';
+import { addMenuEntries, addSearchRows, addPageSearchGroups, pageSearchPickStep, foundReleaseStep, addRowIsArtist, addSheetRows, addResultMark, addFoundValues, foundPageValues, foundPages, foundIndexPage, findLabel, MAKE_TYPES, RELEASE_KINDS, makeFields, makeTitle, feedFileStart, freeFeedFile, parentCard, shouldAddTracksAfterNewRelease, makeTypeVisible, folderMatchReport, deepFolderReport, startSelection as startFeedSelection, toggleSelection, copyValueLabel, sourceHostValueIds, sourceHostLine, sourceHostTitle, copyLine, bringFilesLabel, missingRecipientLine } from './addfeeds.js';
 import { HostPicker, hostPickerGroups } from './hostpicker.js';
 import { hostCardModel, layoutOptions, hostFileGroups } from './hostcard.js';
 import { WELCOME, HOST_STEP, showWelcome, welcomeSteps, pathTexts, hostStepModel, hostTypeOptions, HOST_ROWS, uploadHostModel, firstPageModel, makeWelcomePages, releaseAdd, releaseArtistChoices, libraryResult } from './welcome.js';
@@ -1736,11 +1736,17 @@ function AddFindSheet({ open, type, role, title, parent, feeds = [], connectors,
     const list = foundPages([...(indexPage && !named ? [indexPage] : []), ...(preview.pages || [])], role);
     setPages({ list, picked });
   });
-  const pick = (row, isFeed) => {
+  const pick = (row, isFeed, group = 'releases') => {
     if (embedded && row.in_studio_id != null) { working(() => onOpen(Number(row.in_studio_id))); return; }
     if (embedded && row.yours && row.feed_url) { addAddress(row.feed_url); return; }
     if (type === 'publisher' && role && isFeed && row.yours && row.feed_url) { addAddress(row.feed_url); return; }
-    if (type === 'publisher' && role && isFeed) { found(row); return; }
+    if (type === 'publisher' && role && isFeed) {
+      const next = pageSearchPickStep(group, row);
+      if (next === 'add' && row.feed_url) addAddress(row.feed_url);
+      else if (next === 'found') found(row);
+      else copy(row);
+      return;
+    }
     if (row.in_studio_id != null) { onOpen(Number(row.in_studio_id)); close(); return; }
     if (row.yours && row.feed_url) { addAddress(row.feed_url); return; }
     // ADR 0297 item 13: an artist row of the form of a release gives the releases of that artist.
@@ -1787,7 +1793,7 @@ function AddFindSheet({ open, type, role, title, parent, feeds = [], connectors,
           listOpen=${fields.open} disabled=${busy} markOf=${addResultMark}
           renderFeed=${group.id === 'collection' ? (row) => html`<button class="link-row" type="button" key=${row.id} disabled=${busy} onClick=${() => onOpen(Number(row.id))}>
             <span class="text"><span class="label">${row.title}</span><span class="summary">${row.typeLabel}</span></span><span class="go" aria-hidden="true">›</span></button>`
-            : group.id === 'publishers' ? (row) => html`<button class="link-row" type="button" key=${row.feed_guid} disabled=${busy} onClick=${() => pick(row, true)}>
+            : group.id === 'publishers' ? (row) => html`<button class="link-row" type="button" key=${row.feed_guid} disabled=${busy} onClick=${() => pick(row, true, group.id)}>
               <${PersonArt} person=${{ img: row.image_url, name: row.title || '' }} /><span class="text"><span class="label">${row.title || row.feed_guid}</span>
                 <span class="summary">${[row.roleLabel, addResultMark(row)].filter(Boolean).join(' · ')}</span>
                 ${row.line && html`<span class="summary">${row.line}</span>`}</span><span class="go" aria-hidden="true">›</span></button>`

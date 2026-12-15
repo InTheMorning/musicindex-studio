@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { addMenuEntries, addSearchRows, addPageSearchGroups, foundReleaseStep, addRowIsArtist, addSheetRows, addResultMark, addFoundValues, foundPageValues, foundPages, foundIndexPage, makeFields, makeTitle, feedFileStart, freeFeedFile, parentCard, MAKE_TYPES, RELEASE_KINDS, makeTypeVisible, folderMatchReport, deepFolderReport, startSelection, toggleSelection } from '../ui/addfeeds.js';
+import { addMenuEntries, addSearchRows, addPageSearchGroups, pageSearchPickStep, foundReleaseStep, addRowIsArtist, addSheetRows, addResultMark, addFoundValues, foundPageValues, foundPages, foundIndexPage, makeFields, makeTitle, feedFileStart, freeFeedFile, parentCard, MAKE_TYPES, RELEASE_KINDS, makeTypeVisible, folderMatchReport, deepFolderReport, startSelection, toggleSelection } from '../ui/addfeeds.js';
 
 import { releaseAdd } from '../ui/welcome.js';
 
@@ -210,6 +210,18 @@ test('page search groups collection pages, publisher feeds, and releases (ADR 02
   assert.equal(groups[2].rows[1].kindLabel, 'Single', owner(5, 'Use kind_shown even when track_count is absent.'));
   assert.equal(groups[2].rows[2].kindLabel, 'Release', owner(5, 'Use Release when kind_shown is absent.'));
   assert.ok(groups.every((group) => !group.rows.some((row) => row.kindLabel === 'Feed')), owner(5, 'Never call a release Feed.'));
+});
+
+test('page search selects the step for each result group', () => {
+  const groups = addPageSearchGroups([
+    { feed_guid: 'outside', title: 'Outside' },
+    { feed_guid: 'yours', title: 'Yours', yours: true },
+  ], [{ feed_guid: 'release', title: 'Release' }], [], 'artist');
+  const publishers = groups.find((group) => group.id === 'publishers');
+  const releases = groups.find((group) => group.id === 'releases');
+  assert.equal(pageSearchPickStep(publishers.id, publishers.rows[0]), 'copy');
+  assert.equal(pageSearchPickStep(publishers.id, publishers.rows[1]), 'add');
+  assert.equal(pageSearchPickStep(releases.id, releases.rows[0]), 'found');
 });
 
 test('the found release step gives a line, card, or name action (ADR 0298 items 7 to 12)', () => {

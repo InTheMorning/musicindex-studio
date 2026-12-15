@@ -2191,7 +2191,7 @@ Not examined: if the import of an archive with no vault works.
 
 Proposal, with no decision: the export facts give the state "no vault". With no vault, the sheet shows the normal export with the row "Vault: None yet", and the export goes on. The desktop warning gets its own text with no passkey.
 
-Operator choice (2026-12-14): the proposal. [Task 329](../tasks/studio-v1-task-329-the-export-of-a-collection-with-no-vault-and-only-its-own-feeds.md) builds it.
+Operator choice (2026-12-14), second: the first choice of the proposal conflicts with ADR 0262 items 6 and 12, which need `vault.json` in each archive. The operator then selected "Make a vault first": with no vault, the sheet asks for a passphrase, makes the vault and then exports. The desktop warning gets its own text with no passkey. [Task 329](../tasks/studio-v1-task-329-the-export-of-a-collection-with-no-vault-and-only-its-own-feeds.md) builds it.
 
 ### Finding 187: the password manager does not stop the passphrase requests of the desktop app
 
@@ -2236,7 +2236,7 @@ Not examined for 189a: if the Music Index row has the GUID of the collection fee
 
 Proposal, with no decision: a publisher row of Music Index makes the page from that feed, as its line says. A publisher feed of the collection with no file host shows in the sheet with its state, for example "In your collection · No file host", and an action that gives it the role artist. When Studio cannot use a row, the line tells why.
 
-[Task 328](../tasks/studio-v1-task-328-a-publisher-row-of-music-index-makes-the-page-from-that-feed.md) corrects 189b, which is a defect of ADR 0297 item 18. The rest of the proposal has no decision.
+[Task 328](../tasks/studio-v1-task-328-a-publisher-row-of-music-index-makes-the-page-from-that-feed.md) corrects 189b, which is a defect of ADR 0297 item 18. The rest of the proposal has no decision. Task 328 is built.
 
 ### Finding 190: the menu "Use an artist page" of a group of "No artist yet" is empty and does not tell why
 

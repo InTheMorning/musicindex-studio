@@ -47,12 +47,14 @@
       "name": "Set a New Passphrase",
       "source": "app.js SetPassphraseSheet",
       "open": [
-        { "js": "import('/ui/app.js').then(async ({ api }) => { const made = await api('/vault/recovery-key', { method: 'POST' }); sessionStorage.setItem('walk-recovery-key', made.recovery_key); await api('/vault/lock', { method: 'POST' }); location.reload(); })" },
-        { "wait": 1000 },
+        { "js": "import('/ui/app.js').then(async ({ api }) => { let made; try { made = await api('/vault', { method: 'POST', body: { passphrase: 'walk passphrase for the sheet check', recovery_key: true } }); } catch (_) { await api('/vault/unlock', { method: 'POST', body: { passphrase: 'walk passphrase for the sheet check' } }); made = await api('/vault/recovery-key', { method: 'POST' }); } sessionStorage.setItem('walk-recovery-key', made.recovery_key); await api('/vault/lock', { method: 'POST' }); return 1; })" },
+        { "js": "setTimeout(() => location.reload(), 0); 1" },
+        { "wait": 3000 },
         { "js": "$click('Lost the passphrase? Use the Recovery Key')" },
         { "js": "$fill('unlock', sessionStorage.getItem('walk-recovery-key'))" },
-        { "js": "$click('Unlock with the Recovery Key')" },
-        { "wait": 1000 }
+        { "wait": 500, "js": "$click('Unlock with the Recovery Key')" },
+        { "js": "new Promise((done) => { const t = setInterval(() => { if (document.querySelector('dialog[open]')) { clearInterval(t); done(1); } }, 200); setTimeout(() => { clearInterval(t); done(0); }, 20000); })" },
+        { "wait": 500 }
       ]
     },
     {
@@ -1098,7 +1100,11 @@
         },
         {
           "wait": 1200,
-          "js": "$go('Move All Releases…')"
+          "js": "document.querySelector('.host > .host-head .icon-button').click()"
+        },
+        {
+          "wait": 200,
+          "js": "$go('Move All Releases…', '.sort-menu')"
         },
         {
           "wait": 800
@@ -1168,7 +1174,7 @@
           "js": "$go('Update from Linked Pages')"
         },
         {
-          "wait": 1500
+          "wait": 5000
         }
       ]
     },
@@ -1182,7 +1188,7 @@
         },
         {
           "wait": 1200,
-          "js": "document.querySelector('main button[id^=\"person-\"]').click(); 1"
+          "js": "document.querySelector('main [id^=\"person-\"] button').click(); 1"
         },
         {
           "wait": 1500,

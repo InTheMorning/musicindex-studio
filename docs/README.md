@@ -732,6 +732,7 @@ This is the index of the project documents. The user guide is in [docs/user-guid
 - [Agent checks of the older steps on 2026-12-11](reviews/2026-12-11-agent-checks-of-older-steps.md)
 - [Agent checks of tasks 308 and 310 on 2026-12-11](reviews/2026-12-11-agent-checks-of-tasks-308-and-310.md)
 - [Checks of 0.1.0-rc.40 for the operator](reviews/2026-12-11-rc40-checks.md)
+- [Checks of 0.1.0-rc.41 for the operator](reviews/2026-12-15-rc41-checks.md)
 - [Task 009 visual check, 2026-10-22](reviews/2026-10-22-task-009-visual-check.md)
 - [Task 011 visual check, 2026-10-22](reviews/2026-10-22-task-011-visual-check.md)
 - [Task 012 visual check, 2026-10-22](reviews/2026-10-22-task-012-visual-check.md)

@@ -7092,6 +7092,51 @@ async fn put_back_draft_place_restores_the_source_value() {
 }
 
 #[tokio::test]
+async fn put_back_a_removed_lock_restores_the_element_and_owner() {
+    let app = app();
+    let xml = FEED.replace(
+        "</channel>",
+        "<podcast:locked owner=\"owner@example.org\">yes</podcast:locked></channel>",
+    );
+    std::fs::write(app.feeds.path().join("album.xml"), xml).unwrap();
+    let id = set_up(&app).await;
+    let path = format!("/api/v1/feeds/{id}/draft");
+    let (_, initial) = call(&app, "GET", &path, None).await;
+    let mut model = initial["model"].clone();
+    assert_eq!(model["locked"]["owner"], "owner@example.org");
+    model["locked"] = Value::Null;
+    let (status, removed) = call(
+        &app,
+        "PUT",
+        &path,
+        Some(json!({ "revision": initial["revision"], "model": model })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(
+        removed["changed_places"]["fields"]
+            .as_array()
+            .unwrap()
+            .contains(&json!("locked"))
+    );
+    let (status, restored) = call(
+        &app,
+        "POST",
+        &format!("{path}/put-back"),
+        Some(json!({ "revision": removed["revision"], "place": "locked" })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{restored}");
+    assert_eq!(restored["model"]["locked"], initial["model"]["locked"]);
+    assert!(
+        !restored["changed_places"]["fields"]
+            .as_array()
+            .unwrap()
+            .contains(&json!("locked"))
+    );
+}
+
+#[tokio::test]
 async fn put_back_draft_place_refuses_an_unchanged_place() {
     let owner = "ADR 0301 item 3: refuse a place that changed_places does not give. Select a changed place.";
     let app = app();

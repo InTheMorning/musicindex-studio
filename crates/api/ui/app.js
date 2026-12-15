@@ -3619,7 +3619,7 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
   const isS3 = connector.kind === 's3';
   const isSftp = connector.kind === 'sftp';
   const card = hostCardModel(connector, { desktop: canShowFolder(), server: serverMode, canMove: connectors.length > 1 });
-  const layoutKind = connector.folder_layout?.kind || 'label_artist_release';
+  const layoutKind = connector.folder_layout?.kind || 'artist_release';
   const layoutPattern = layoutOptions(connector).find(([kind]) => kind === layoutKind)?.[1].split(' · ').slice(1).join(' · ');
   const typeName = hostPickerGroups('hosts', [connector])[0].rows[0].typeName;
   const changeLayout = (kind) => run(async () => {
@@ -3776,7 +3776,7 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
           ${connector.layout_differs
             && html`<p class="hint">Studio found a different layout on this host: <span class="mono" data-fit-allow-break>${connector.found_layout?.kind === 'mixed' ? 'Mixed: each release stays where it is' : connector.found_layout?.media}</span></p>`}
           <p class="hint">Example paths:</p>
-          <ul class="address-list mono">${(connector.layout_example || ['label/artist/release.xml', 'label/artist/release/Song.mp3']).map((path) => html`<li data-fit-allow-break>${path}</li>`)}</ul>
+          <ul class="address-list mono">${(connector.layout_example || ['artist/release.xml', 'artist/release/Song.mp3']).map((path) => html`<li data-fit-allow-break>${path}</li>`)}</ul>
           ${card.primary && html`<div class="actions"><button class="button primary" type="button" disabled=${busy || check.busy || site.busy}
             onClick=${() => cardAction(card.primary[0])}>${card.primary[1]}</button></div>`}
           ${uploadResult && html`<p role="status">${uploadResult.matched} of ${uploadResult.count} match</p>

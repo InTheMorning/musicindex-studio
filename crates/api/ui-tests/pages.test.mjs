@@ -43,7 +43,7 @@ test('ADR 0300 item 6 puts Retire and remove after Feed on each feed page', () =
 
 test('the page settings gives op3 after locked for an album only', () => {
   const ids = (options) => pageSequence('settings', options).map((s) => s.id);
-  const album = ids({ album: true });
+  const album = ids({ album: true, locked: { value: 'yes' } });
   assert.equal(
     album.indexOf('op3'),
     album.indexOf('locked') + 1,
@@ -357,4 +357,14 @@ test('ADR 0314 item 2 removes the headings above release and track groups', () =
   const section = album.slice(album.indexOf('album: (s)'), album.indexOf('publishers:'));
   assert.ok(!section.includes('feedKind(feed).label'), fix);
   assert.match(section, /return release \? fields : html`<section class="page-section"><h2>Album<\/h2>/, fix);
+});
+
+test('the lock section needs a lock or a changed lock', () => {
+  const hasLock = (options) => pageSequence('settings', options).some(({ id }) => id === 'locked');
+  assert.equal(hasLock(), false);
+  assert.equal(hasLock({ locked: { value: 'no' } }), true);
+  for (const key of ['fields', 'new_entries', 'removed_from']) {
+    assert.equal(hasLock({ changedPlaces: { [key]: ['locked'] } }), true);
+  }
+  assert.equal(hasLock({ changedPlaces: { fields: ['owner'] } }), false);
 });

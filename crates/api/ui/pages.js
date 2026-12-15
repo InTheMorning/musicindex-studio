@@ -2,7 +2,7 @@
 // (ADR 0071, ADR 0318, ADR 0042). This list is the sequence of the pages. The
 // functions have no Preact and no browser state. `editor.js` maps each ID to a
 // render function.
-import { countedPlaces } from './changemark.js';
+import { countedPlaces, changeCount } from './changemark.js';
 
 // The file name for the messages. The text has no "ui" folder with slashes on
 // both sides, because a Rust test reads such text as a served address.
@@ -47,11 +47,11 @@ const PAGES = {
     { id: 'feed', tier: 'setup', fields: ['listing'], rows: ['facts'] },
     { id: 'retire', tier: 'setup' },
   ],
-  settings: ({ album = false } = {}) => [
+  settings: ({ album = false, locked = null, changedPlaces } = {}) => [
     { id: 'language', tier: 'setup' },
     { id: 'keywords', tier: 'setup' },
     { id: 'owner', tier: 'setup' },
-    { id: 'locked', tier: 'setup' },
+    ...(locked || changeCount('locked', changedPlaces) ? [{ id: 'locked', tier: 'setup' }] : []),
     ...(album ? [{ id: 'op3', tier: 'setup' }] : []),
     { id: 'editors', tier: 'setup' },
     { id: 'podroll', tier: 'limits' },

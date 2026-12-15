@@ -1,6 +1,5 @@
 // Display values for the file host card (ADR 0339 items 22 to 30).
 export const LAYOUT_OPTIONS = [
-  ['label_artist_release', 'Label, artist and release folders · label/artist/release/'],
   ['artist_release', 'A folder for each artist · artist/release/'],
   ['release', 'One folder for each release · release/'],
   ['flat', 'All files in one folder · /'],

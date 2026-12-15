@@ -110,6 +110,28 @@ pub(crate) fn normalize_email(email: &str) -> Option<String> {
     valid.then_some(email)
 }
 
+fn sign_in_log_line(method: &str, code: &str, account: Option<i64>) -> String {
+    let account = account.map_or_else(|| "none".to_owned(), |id| id.to_string());
+    format!("studio-server: sign-in failed: method={method} code={code} account={account}")
+}
+
+async fn log_sign_in_failure(method: &str, account: Option<i64>, response: Response) -> Response {
+    if response.status().is_success() || response.status() == StatusCode::TOO_MANY_REQUESTS {
+        return response;
+    }
+    let (parts, body) = response.into_parts();
+    let Ok(bytes) = axum::body::to_bytes(body, usize::MAX).await else {
+        return internal("the server cannot read the sign-in response");
+    };
+    if let Ok(body) = serde_json::from_slice::<serde_json::Value>(&bytes)
+        && let Some(code) = body["error"]["code"].as_str()
+        && code != "busy"
+    {
+        eprintln!("{}", sign_in_log_line(method, code, account));
+    }
+    Response::from_parts(parts, axum::body::Body::from(bytes))
+}
+
 fn sign_in_failed() -> Response {
     failure(
         StatusCode::UNAUTHORIZED,
@@ -256,6 +278,16 @@ struct SignUp {
 }
 
 async fn sign_up(State(state): State<Shared>, request: Request) -> Response {
+    let mut log_account = None;
+    let response = sign_up_with_log(State(state), request, &mut log_account).await;
+    log_sign_in_failure("email", log_account, response).await
+}
+
+async fn sign_up_with_log(
+    State(state): State<Shared>,
+    request: Request,
+    log_account: &mut Option<i64>,
+) -> Response {
     let body: SignUp = match read_json(request).await {
         Ok(body) => body,
         Err(response) => return response,
@@ -311,6 +343,12 @@ async fn sign_up(State(state): State<Shared>, request: Request) -> Response {
         Ok(id) => id,
         Err(SignUpError::InviteRequired) => return invite_required(),
         Err(SignUpError::EmailInUse) => {
+            *log_account = state
+                .accounts
+                .account_by_email(&email)
+                .ok()
+                .flatten()
+                .map(|(id, _)| id);
             return failure(
                 StatusCode::CONFLICT,
                 "email_in_use",
@@ -319,6 +357,7 @@ async fn sign_up(State(state): State<Shared>, request: Request) -> Response {
         }
         Err(SignUpError::Database(_)) => return internal("the account database failed"),
     };
+    *log_account = Some(account_id);
     match make_user(&state, account_id, &folder, &body).await {
         Ok(recovery_key) => start_session(
             &state,
@@ -374,6 +413,16 @@ struct SignIn {
 }
 
 async fn sign_in(State(state): State<Shared>, request: Request) -> Response {
+    let mut log_account = None;
+    let response = sign_in_with_log(State(state), request, &mut log_account).await;
+    log_sign_in_failure("email", log_account, response).await
+}
+
+async fn sign_in_with_log(
+    State(state): State<Shared>,
+    request: Request,
+    log_account: &mut Option<i64>,
+) -> Response {
     let address = limits::client_address(state.client_header.as_deref(), &request);
     let body: SignIn = match read_json(request).await {
         Ok(body) => body,
@@ -413,6 +462,7 @@ async fn sign_in(State(state): State<Shared>, request: Request) -> Response {
         let _ = tokio::task::spawn_blocking(move || dummy.open_with_passphrase(&passphrase)).await;
         return failed();
     };
+    *log_account = Some(account_id);
     let user = match state.users.get(account_id, &folder).await {
         Ok(user) => user,
         Err(error) => return error.into_response(),
@@ -620,6 +670,16 @@ fn check_event<'a>(state: &Shared, event: &'a nostr::prelude::Event) -> Option<&
 
 /// Sign up or sign in with a NIP-07 signer (ADR 0056 items 5, 6, 9 and 11).
 async fn nostr_sign_in(State(state): State<Shared>, request: Request) -> Response {
+    let mut log_account = None;
+    let response = nostr_sign_in_with_log(State(state), request, &mut log_account).await;
+    log_sign_in_failure("nostr", log_account, response).await
+}
+
+async fn nostr_sign_in_with_log(
+    State(state): State<Shared>,
+    request: Request,
+    log_account: &mut Option<i64>,
+) -> Response {
     let address = limits::client_address(state.client_header.as_deref(), &request);
     let body: NostrSignIn = match read_json(request).await {
         Ok(body) => body,
@@ -633,6 +693,7 @@ async fn nostr_sign_in(State(state): State<Shared>, request: Request) -> Respons
         body.invite.as_deref(),
         body.recovery_key,
         None,
+        log_account,
     )
     .await
 }
@@ -649,6 +710,7 @@ async fn complete_nostr(
     invite: Option<&str>,
     recovery_key: bool,
     link: Option<SignerLink>,
+    log_account: &mut Option<i64>,
 ) -> Response {
     // The counter uses the public key only when the signature is correct.
     // Thus a person cannot block the account of a different key. An event
@@ -685,9 +747,10 @@ async fn complete_nostr(
         return internal("the account database failed");
     };
     if let Some((account_id, folder)) = known {
+        *log_account = Some(account_id);
         return nostr_known(state, account_id, &folder, &pubkey, link).await;
     }
-    nostr_new(state, &pubkey, invite, recovery_key, link).await
+    nostr_new(state, &pubkey, invite, recovery_key, link, log_account).await
 }
 
 /// A sign-in of a known key. The vault stays closed when its file exists.
@@ -754,6 +817,7 @@ async fn nostr_new(
     invite: Option<&str>,
     recovery_key: bool,
     link: Option<SignerLink>,
+    log_account: &mut Option<i64>,
 ) -> Response {
     let invite = match state.signup {
         crate::config::Signup::Open => None,
@@ -781,6 +845,12 @@ async fn nostr_new(
         Ok(id) => id,
         Err(SignUpError::InviteRequired) => return invite_required(),
         Err(SignUpError::EmailInUse) => {
+            *log_account = state
+                .accounts
+                .account_by_pubkey(pubkey)
+                .ok()
+                .flatten()
+                .map(|(id, _)| id);
             return failure(
                 StatusCode::CONFLICT,
                 "pubkey_in_use",
@@ -789,6 +859,7 @@ async fn nostr_new(
         }
         Err(SignUpError::Database(_)) => return internal("the account database failed"),
     };
+    *log_account = Some(account_id);
     let made = async {
         let user = state
             .users
@@ -1072,6 +1143,18 @@ async fn nip46_sign_in(
     Path(connection): Path<String>,
     request: Request,
 ) -> Response {
+    let mut log_account = None;
+    let response =
+        nip46_sign_in_with_log(State(state), Path(connection), request, &mut log_account).await;
+    log_sign_in_failure("nip46", log_account, response).await
+}
+
+async fn nip46_sign_in_with_log(
+    State(state): State<Shared>,
+    Path(connection): Path<String>,
+    request: Request,
+    log_account: &mut Option<i64>,
+) -> Response {
     let address = limits::client_address(state.client_header.as_deref(), &request);
     let body: Nip46SignIn = match read_json(request).await {
         Ok(body) => body,
@@ -1102,7 +1185,19 @@ async fn nip46_sign_in(
             );
         }
     };
-    let response = nip46_sign_in_with(&state, &address, &body, &connection, &signer, &pubkey).await;
+    if let Ok(Some((id, _))) = state.accounts.account_by_pubkey(&pubkey) {
+        *log_account = Some(id);
+    }
+    let response = nip46_sign_in_with(
+        &state,
+        &address,
+        &body,
+        &connection,
+        &signer,
+        &pubkey,
+        log_account,
+    )
+    .await;
     if !response.status().is_success() {
         state.nip46.release(&connection);
     }
@@ -1116,6 +1211,7 @@ async fn nip46_sign_in_with(
     connection: &str,
     signer: &Arc<RemoteSigner>,
     pubkey: &str,
+    log_account: &mut Option<i64>,
 ) -> Response {
     let challenge = match state.accounts.create_challenge() {
         Ok(Some((challenge, _))) => challenge,
@@ -1159,6 +1255,7 @@ async fn nip46_sign_in_with(
         body.invite.as_deref(),
         body.recovery_key,
         Some(link),
+        log_account,
     )
     .await
 }
@@ -1349,6 +1446,16 @@ impl RecoveryAccount {
 /// Sign in with the recovery key (ADR 0056 items 3 and 8). The session has
 /// a limit until the user adds a new sign-in method.
 async fn recovery_sign_in(State(state): State<Shared>, request: Request) -> Response {
+    let mut log_account = None;
+    let response = recovery_sign_in_with_log(State(state), request, &mut log_account).await;
+    log_sign_in_failure("recovery", log_account, response).await
+}
+
+async fn recovery_sign_in_with_log(
+    State(state): State<Shared>,
+    request: Request,
+    log_account: &mut Option<i64>,
+) -> Response {
     let address = limits::client_address(state.client_header.as_deref(), &request);
     let body: RecoverySignIn = match read_json(request).await {
         Ok(body) => body,
@@ -1391,6 +1498,7 @@ async fn recovery_sign_in(State(state): State<Shared>, request: Request) -> Resp
         dummy_work().await;
         return failed();
     };
+    *log_account = Some(account_id);
     let user = match state.users.get(account_id, &folder).await {
         Ok(user) => user,
         Err(error) => return error.into_response(),
@@ -1955,6 +2063,7 @@ fn check_assertion(
     address: &str,
     unverified: &str,
     body: &PasskeySignIn,
+    log_account: &mut Option<i64>,
 ) -> Result<(PasskeyRow, u32, String), Response> {
     let failed_unverified = || {
         state.attempts.record_failure(unverified, address);
@@ -1987,6 +2096,7 @@ fn check_assertion(
         Ok(None) => return Err(failed_unverified()),
         Err(_) => return Err(internal("the account database failed")),
     };
+    *log_account = Some(row.account_id);
     let rp = rp_id(state);
     let expected = Expected {
         origin: &state.origin.text,
@@ -2016,6 +2126,16 @@ fn check_assertion(
 /// Sign in with a passkey, or unlock the vault with it (ADR 0056 items 22
 /// and 24). The assertion proves the sign-in. The PRF output opens the vault.
 async fn passkey_sign_in(State(state): State<Shared>, request: Request) -> Response {
+    let mut log_account = None;
+    let response = passkey_sign_in_with_log(State(state), request, &mut log_account).await;
+    log_sign_in_failure("passkey", log_account, response).await
+}
+
+async fn passkey_sign_in_with_log(
+    State(state): State<Shared>,
+    request: Request,
+    log_account: &mut Option<i64>,
+) -> Response {
     let address = limits::client_address(state.client_header.as_deref(), &request);
     let current = match session::resolve(&state, request.headers()).await {
         Ok(Resolved::Active(session)) => Some(session),
@@ -2033,11 +2153,12 @@ async fn passkey_sign_in(State(state): State<Shared>, request: Request) -> Respo
     if state.attempts.blocked(&unverified, &address) {
         return limits::too_many_attempts();
     }
-    let (row, counter, credential_id) = match check_assertion(&state, &address, &unverified, &body)
-    {
-        Ok(checked) => checked,
-        Err(response) => return response,
-    };
+    let (row, counter, credential_id) =
+        match check_assertion(&state, &address, &unverified, &body, log_account) {
+            Ok(checked) => checked,
+            Err(response) => return response,
+        };
+    *log_account = Some(row.account_id);
     // From here the signature is correct, so the failures count for the account.
     let account_key = format!("passkey:{}", row.account_id);
     if state.attempts.blocked(&account_key, &address) {
@@ -2097,4 +2218,48 @@ async fn passkey_sign_in(State(state): State<Shared>, request: Request) -> Respo
         StatusCode::OK,
         json!({ "vault": vault }),
     )
+}
+
+#[cfg(test)]
+mod sign_in_log_tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn logging_keeps_the_response_status_headers_and_body() {
+        for (status, code) in [
+            (StatusCode::UNAUTHORIZED, "sign_in_failed"),
+            (StatusCode::TOO_MANY_REQUESTS, "too_many_attempts"),
+            (StatusCode::SERVICE_UNAVAILABLE, "busy"),
+        ] {
+            let response = failure(status, code, "The sign-in did not succeed.");
+            let headers = response.headers().clone();
+            let response = log_sign_in_failure("email", Some(42), response).await;
+            assert_eq!(response.status(), status);
+            assert_eq!(response.headers(), &headers);
+            let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+                .await
+                .unwrap();
+            assert_eq!(
+                serde_json::from_slice::<serde_json::Value>(&bytes).unwrap(),
+                json!({ "error": { "code": code, "message": "The sign-in did not succeed." } })
+            );
+        }
+    }
+
+    #[test]
+    fn each_method_logs_only_the_code_and_account_id() {
+        for method in ["email", "nostr", "nip46", "passkey", "recovery"] {
+            for (account, expected) in [(None, "none"), (Some(42), "42")] {
+                let line = sign_in_log_line(method, "sign_in_failed", account);
+                assert_eq!(
+                    line,
+                    format!(
+                        "studio-server: sign-in failed: method={method} code=sign_in_failed account={expected}"
+                    )
+                );
+                assert!(!line.contains('@'));
+                assert!(!line.contains("npub"));
+            }
+        }
+    }
 }

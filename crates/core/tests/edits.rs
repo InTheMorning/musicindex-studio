@@ -970,3 +970,15 @@ fn removing_the_build_date_removes_the_element() {
     let after = edit(WITH_BUILD_DATE, |f| f.last_build_date = None);
     assert!(!after.contains("lastBuildDate"), "{after}");
 }
+
+#[test]
+fn removing_the_lock_removes_its_owner_and_keeps_other_elements() {
+    let source = r#"<rss xmlns:podcast="https://podcastindex.org/namespace/1.0"><channel><title>Album</title><podcast:locked owner="owner@example.org">yes</podcast:locked></channel></rss>"#;
+    let after = edit(source, |feed| {
+        assert!(feed.locked.is_some());
+        feed.locked = None;
+    });
+    assert!(!after.contains("podcast:locked"));
+    assert!(!after.contains("owner@example.org"));
+    assert!(after.contains("<title>Album</title>"));
+}

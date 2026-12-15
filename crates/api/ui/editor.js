@@ -26,7 +26,7 @@ import { checkRows, unreadableRows, hasFeedGrant, checkTexts, pageRefusalView, i
 import { plainAddress } from './media.js';
 import { addressParts } from './breaks.js';
 import { buildDateNotices } from './builddate.js';
-import { versionLabel, LOCK_HELP, hasSpace, spaceNotice, newFeedAddress, newFeedAddressLine, libraryFolderRow } from './feedfacts.js';
+import { versionLabel, lockLine, hasSpace, spaceNotice, newFeedAddress, newFeedAddressLine, libraryFolderRow } from './feedfacts.js';
 import { refusalView, refusalOfError, noticeViews, blocksWrite, repairRoute, returnWarning, REPLACES_POINTER_NOTE } from './movelink.js';
 import { pickFromIndex, remoteItemFromPick, addTrack, hasTrack, removeTrack, trackRow, tracksSummary, remoteFeedFromPick, pickFromCollectionFeed, hasRecommended, addRecommended, removeRecommended, recommendedRow } from './playlist.js';
 import { moveTo, trackMoves, trackArt } from './order.js';
@@ -3777,9 +3777,6 @@ function ReleaseKindField({ feed, draft, onListChanged }) {
     <${ErrorNotice} error=${action.error} />`;
 }
 
-// Does the channel lock say "yes"? This is a display value only.
-const isLocked = (locked) => !!locked && (locked.value || '').trim().toLowerCase() === 'yes';
-
 // The page "Feed settings": the language, the owner, the keywords, the lock
 // and the two editor fields (ADR 0318 items 18 to 22, ADR 0318 item 37). An empty field gives `null`, so that
 // Studio writes no empty element. No field refuses a value that is not an
@@ -3794,14 +3791,10 @@ function SettingsPage({ model, update, album, op3Tracks, feedId, bad }) {
     return set(m, 'owner', next.name === null && next.email === null ? null : next);
   });
   const locked = model.locked;
-  const setLocked = (on) => update((m) => set(m, 'locked', on
-    ? { ...(m.locked || { owner: null }), value: 'yes' }
-    : { ...m.locked, value: 'no' }));
   // The UI sends only the value of the switch. The core changes the
   // addresses (ADR 0076 item 12).
   const setOp3 = (on) => update((m) => set(m, 'op3', on));
   const hint = op3Hint(op3Tracks);
-  const setLockOwner = (value) => update((m) => set(m, 'locked', { ...m.locked, owner: value }));
   const shown = {
     language: () => html`<section class="page-section"><h2>Language</h2>
       <div class="group">
@@ -3822,16 +3815,12 @@ function SettingsPage({ model, update, album, op3Tracks, feedId, bad }) {
     </section>`,
     locked: () => html`<section class="page-section"><h2>Lock against import</h2>
       <div class="group">
-        <div class=${`field${isChangedField('locked/value', changedPlaces) ? ' changed-field' : ''}`}>
-          <label for="set-locked">Lock against import</label>
-          <div class="field-body">
-            <label class="check"><input id="set-locked" type="checkbox" checked=${isLocked(locked)}
-              onChange=${(e) => setLocked(e.target.checked)} /></label>
-            <span class="hint">${LOCK_HELP}</span>
-            ${isChangedField('locked/value', changedPlaces) && html`<${ChangedMark} path="locked/value" label="Lock against import" target="set-locked" />`}
-          </div>
-        </div>
-        ${locked && html`<${TextField} id="set-lock-owner" label="Lock owner email" path="locked/owner" hint="Optional. A platform can use this address to confirm that you own the feed. The address is public in the feed." value=${locked.owner} onChange=${setLockOwner} />`}
+        ${locked ? html`<p class="hint">${lockLine(locked)}</p>
+          ${locked.owner && html`<p class="hint">Lock owner email: ${locked.owner}</p>`}
+          <div class="actions"><button class="button action" type="button"
+            onClick=${() => field('locked')(null)}>Remove the Lock</button></div>`
+          : html`<p class="hint">The lock is removed from this draft.
+            <${ChangedMark} path="locked" label="Lock against import" /></p>`}
       </div>
     </section>`,
     op3: () => html`<section class="page-section"><h2>OP3 statistics</h2>
@@ -3860,7 +3849,7 @@ function SettingsPage({ model, update, album, op3Tracks, feedId, bad }) {
         onChange=${(license, undoField) => update((m) => set(m, 'license', license), undoField)} /></div>
     </section>`,
   };
-  return showSections(pageSequence('settings', { album }), shown);
+  return showSections(pageSequence('settings', { album, locked, changedPlaces }), shown);
 }
 
 // The listing control of a channel (ADR 0063, ADR 0065). One switch hides the

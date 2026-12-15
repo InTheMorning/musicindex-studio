@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { versionLabel, hasSpace, spaceNotice, newFeedAddress, newFeedAddressLine } from '../ui/feedfacts.js';
+import { versionLabel, lockLine, hasSpace, spaceNotice, newFeedAddress, newFeedAddressLine } from '../ui/feedfacts.js';
 
 test('a version label has no quote mark and no weak prefix', () => {
   assert.equal(versionLabel('"6ae0bb73-3c71da"'), '6ae0bb73-3c71da');
@@ -37,4 +37,11 @@ test('the Files page line shows only for a new feed address (ADR 0184 items 1 an
   const url = 'https://next.example/feed.xml';
   assert.equal(newFeedAddressLine({ new_feed_url: url, new_feed_address_is_new: true }), url);
   assert.equal(newFeedAddressLine({ new_feed_url: url, new_feed_address_is_new: false }), null);
+});
+
+test('the lock line shows the value of the tag', () => {
+  assert.equal(lockLine({ value: ' YES ' }), 'This feed asks other platforms not to import it.');
+  for (const value of ['no', '', null, 'other']) {
+    assert.equal(lockLine({ value }), 'This feed has a lock tag that does not stop an import.');
+  }
 });

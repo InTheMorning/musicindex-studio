@@ -331,7 +331,7 @@ async fn a_temporary_area_uses_the_final_address_for_placeholder_guids() {
     );
     assert!(matches!(
         host_layout::current(&collection, ConnectorId(host)).unwrap(),
-        host_layout::Layout::LabelArtistRelease
+        host_layout::Layout::ArtistRelease
     ));
 }
 
@@ -884,16 +884,8 @@ async fn new_release_writes_use_each_layout_with_and_without_a_label() {
         for (kind, feed_path, media_path) in [
             (
                 "label_artist_release",
-                if label {
-                    "label/artist/release.xml"
-                } else {
-                    "artist/release.xml"
-                },
-                if label {
-                    "label/artist/release/Song.mp3"
-                } else {
-                    "artist/release/Song.mp3"
-                },
+                "artist/release.xml",
+                "artist/release/Song.mp3",
             ),
             (
                 "artist_release",

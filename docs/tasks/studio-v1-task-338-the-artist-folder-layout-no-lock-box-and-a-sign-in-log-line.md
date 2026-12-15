@@ -6,7 +6,7 @@ Decisions: [ADR 0341](../adr/0341-the-artist-folder-layout-at-the-start-no-lock-
 
 Priority: before 0.1.0-rc.41.
 
-Status: open.
+Status: built. The main session ran the mechanical checks and the gate. The main session did the visual checks with the release binary in the dark and light themes, at 1280 px and 390 px: the lock section before and after **Remove the Lock**, the Undo mark, the Review line "Locked · Removed" and the File hosts select. The gap before the Undo mark is a correction from the visual check.
 
 ## Base components
 

@@ -21,10 +21,9 @@ pub struct Pattern {
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum Layout {
-    /// Label, artist and release folders.
-    #[default]
-    LabelArtistRelease,
     /// Artist and release folders.
+    #[default]
+    #[serde(alias = "label_artist_release")]
     ArtistRelease,
     /// One folder for each release.
     Release,
@@ -471,8 +470,7 @@ fn format_paths(
     let media = match layout {
         Layout::Flat => String::new(),
         Layout::Release => release.to_owned(),
-        Layout::ArtistRelease => join(&[artist, release]),
-        Layout::LabelArtistRelease | Layout::Mixed => join(&[label, artist, release]),
+        Layout::ArtistRelease | Layout::Mixed => join(&[artist, release]),
         Layout::Found(pattern) => pattern
             .media
             .split('/')
@@ -901,13 +899,19 @@ mod tests {
     }
 
     #[test]
+    fn kept_label_layout_uses_artist_folders() {
+        assert_eq!(
+            decode(Some(r#"{"kind":"label_artist_release"}"#)),
+            Layout::ArtistRelease
+        );
+        assert_eq!(example(&Layout::Mixed), example(&Layout::ArtistRelease));
+    }
+
+    #[test]
     fn detection_finds_common_inside_folders_and_keeps_a_selection() {
         let mut collection = Collection::open_in_memory().unwrap();
         let host = host(&collection);
-        assert_eq!(
-            current(&collection, host).unwrap(),
-            Layout::LabelArtistRelease
-        );
+        assert_eq!(current(&collection, host).unwrap(), Layout::ArtistRelease);
         select(&collection, host, &Layout::Flat).unwrap();
         feed(
             &mut collection,
@@ -1076,7 +1080,10 @@ mod tests {
         let row = collection.feed(row).unwrap();
         for (layout, expected) in [
             (
-                Layout::LabelArtistRelease,
+                Layout::Found(Pattern {
+                    media: "{label}/{artist}/{release}".to_owned(),
+                    feed_inside: false,
+                }),
                 (
                     "the-label/the-artist/album.xml",
                     "the-label/the-artist/album/Song.mp3",
@@ -1105,7 +1112,7 @@ mod tests {
             .record_written_xml(row.id, no_label.as_bytes())
             .unwrap();
         assert_eq!(
-            paths(&collection, &row, &Layout::LabelArtistRelease, "Song.mp3")
+            paths(&collection, &row, &Layout::ArtistRelease, "Song.mp3")
                 .unwrap()
                 .1,
             "the-artist/album/Song.mp3"

@@ -655,7 +655,8 @@ fn diff_models(old: &Model, new: &Model) -> (Vec<FieldGroup>, Vec<FieldGroup>) {
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize)]
 pub struct ChangedPlaces {
     /// Each changed value, as a leaf path. An optional object that only one
-    /// side has gives a path for each of its fields.
+    /// side has gives a path for each of its fields. A removed lock gives
+    /// one path for the element and its owner (ADR 0341 item 9).
     pub fields: Vec<String>,
     /// Each entry that the source has not, such as `persons/2` (ADR 0280
     /// item 13).
@@ -710,6 +711,9 @@ pub fn changed_places(base: &Feed, draft: &Feed) -> ChangedPlaces {
             (ChangeOp::Changed, _) => places.fields.push(change.draft_at),
             (ChangeOp::Added, true) => places.new_entries.push(change.draft_at),
             (ChangeOp::Removed, true) => places.removed_from.push(change.draft_at),
+            (ChangeOp::Removed, false) if change.draft_at == "locked" => {
+                places.fields.push(change.draft_at);
+            }
             (ChangeOp::Added | ChangeOp::Removed, false) => {
                 let object = change.new.or(change.old);
                 let keys = object.as_ref().and_then(Value::as_object);
@@ -751,7 +755,10 @@ pub fn put_back_place(source: &Feed, draft: &Feed, place: &str) -> Option<Feed> 
 fn put_back_value(source: &Feed, draft: &Feed, place: &str) -> Option<(String, Option<Value>)> {
     let changes = place_changes(source, draft)?;
     changes.into_iter().find_map(|change| {
-        if change.op == ChangeOp::Changed && change.draft_at == place {
+        if change.draft_at == place
+            && (change.op == ChangeOp::Changed
+                || change.op == ChangeOp::Removed && place == "locked")
+        {
             return Some((place.to_owned(), change.old));
         }
         if matches!(change.op, ChangeOp::Added | ChangeOp::Removed) && !change.list_entry {
@@ -1779,6 +1786,20 @@ mod tests {
             ChangedPlaces::default(),
             "{owner}"
         );
+    }
+
+    #[test]
+    fn removing_a_lock_has_one_place_and_undo_restores_its_owner() {
+        let doc = Document::parse(r#"<rss xmlns:podcast="https://podcastindex.org/namespace/1.0"><channel><podcast:locked owner="owner@example.org">yes</podcast:locked></channel></rss>"#).unwrap();
+        let source = Feed::read(&doc).unwrap();
+        let mut draft = source.clone();
+        draft.locked = None;
+        draft.title = Some("Keep this edit".into());
+        assert_eq!(changed_places(&source, &draft).fields, ["locked", "title"]);
+        let restored = put_back_place(&source, &draft, "locked").unwrap();
+        assert_eq!(restored.locked, source.locked);
+        assert_eq!(restored.title, draft.title);
+        assert_eq!(changed_places(&source, &restored).fields, ["title"]);
     }
 
     #[test]

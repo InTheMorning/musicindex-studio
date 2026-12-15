@@ -447,6 +447,7 @@ code, .mono {
 .changed-label.button { flex: none; width: var(--target); height: var(--target); border: 1px solid var(--changed-edge); border-radius: 50%; padding: 0; background: var(--changed-tint); color: var(--changed); vertical-align: middle; }
 .changed-label.button:hover { border-color: var(--changed-edge); background: var(--changed-tint); color: var(--changed); }
 .field-body > .changed-label.button { justify-self: start; }
+.hint > .changed-label.button { margin-left: 8px; }
 .change-count { white-space: nowrap; }
 .link-row .changed-label { flex: none; }
 .field.changed-field input:not(:where([type="checkbox"])), .field.changed-field textarea, .field.changed-field select { background: var(--changed-tint); box-shadow: inset 0 0 0 1px var(--changed-edge); }

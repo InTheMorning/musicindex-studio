@@ -48,7 +48,7 @@ test('the file sheet keeps folder groups after each filter', () => {
 test('the layout menu shows the found pattern before the fixed layouts', () => {
   const options = layoutOptions({ found_layout: { kind: 'found', media: 'Songs/{release}', feed_inside: true } });
   assert.match(options[0][1], /Songs\/\{release\}.*inside/);
-  assert.deepEqual(options.map(([id]) => id), ['found', 'label_artist_release', 'artist_release', 'release', 'flat']);
+  assert.deepEqual(options.map(([id]) => id), ['found', 'artist_release', 'release', 'flat']);
 });
 
 test('a missing host key gives its warning and the key action', async () => {

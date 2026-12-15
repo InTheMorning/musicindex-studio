@@ -213,6 +213,8 @@ This is the index of the project documents. The user guide is in [docs/user-guid
 - [ADR 0337: One file host dropdown in the start sheet and arrow keys in each menu](adr/0337-one-file-host-dropdown-in-the-start-sheet-and-arrow-keys-in-each-menu.md)
 - [ADR 0338: The Welcome page and the first steps](adr/0338-the-welcome-page-and-the-first-steps.md)
 - [ADR 0339: One file host picker, Upload it yourself, and the File hosts page](adr/0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md)
+- [ADR 0340: The desktop keyring is enough, and a lost passphrase has a way forward](adr/0340-the-desktop-keyring-is-enough-and-a-lost-passphrase-has-a-way-forward.md)
+- [ADR 0341: The artist folder layout at the start, no lock box, and a log line for a failed sign-in](adr/0341-the-artist-folder-layout-at-the-start-no-lock-box-and-a-log-line-for-a-failed-sign-in.md)
 - [ADR 0299: Feed moves and retirement](adr/0299-feed-moves-and-retirement.md)
 - [ADR 0300: The retire rows, the section "Retire and remove" and the file list of a delete](adr/0300-the-retire-rows-the-section-retire-and-remove-and-the-file-list-of-a-delete.md)
 - [ADR 0285: A release that was never written is discarded](adr/0285-a-release-that-was-never-written-is-discarded.md)

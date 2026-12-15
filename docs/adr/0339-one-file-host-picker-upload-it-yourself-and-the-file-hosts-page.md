@@ -13,6 +13,7 @@
 - Changes: [ADR 0293](0293-a-file-host-for-an-upload-by-hand.md) items 1, 4, 5 and 14 to 18. Items 5 to 9 and 14 to 21 of this ADR replace them.
 - Changes: [ADR 0287](0287-library-and-file-operations.md) items 20, 22 and 55. Items 22 to 26 give the path of a file on a host. Item 7 adds **Choose Folder…** to the form of a new folder file host.
 - Changes: [ADR 0305](0305-shell-and-navigation.md) items 105 and 108. Items 10 to 13 of this ADR give the notice after each save of the desktop app.
+- Changed by: [ADR 0341](0341-the-artist-folder-layout-at-the-start-no-lock-box-and-a-log-line-for-a-failed-sign-in.md) items 1 to 5, on 2026-12-15. Items 22 and 25: the select "Folder layout" has no value "Label, artist and release folders". A new file host with no feed starts with "A folder for each artist".
 - Uses: [ADR 0337](0337-one-file-host-dropdown-in-the-start-sheet-and-arrow-keys-in-each-menu.md) items 7 and 8 for the menu control and the arrow keys. [ADR 0338](0338-the-welcome-page-and-the-first-steps.md) items 6 to 10 for step 2 of the start sheet. [ADR 0045](0045-phase-9-crates-test-servers-and-host-forms.md) for the forms of S3, SFTP and the Nostr site.
 - Uses: [ADR 0325](0325-feed-types-and-feed-identity.md) for the feed GUID. [ADR 0299](0299-feed-moves-and-retirement.md) for **Move All Releases…** and each move. [ADR 0259](0259-studio-checks-each-feed-and-the-left-panel-marks-its-state.md) for the outside check. [ADR 0204](0204-feed-files-moves-and-the-server.md) item 43 for the storage limit.
 

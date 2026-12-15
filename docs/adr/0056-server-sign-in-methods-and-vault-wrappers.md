@@ -7,6 +7,7 @@
 - Changes: [ADR 0004](0004-server-sign-in-with-nostr-or-email.md), Server Sign-In With A Nostr Signer Or Email And Passphrase. ADR 0004 names the changed items.
 - Changes: [ADR 0013](0013-vault-format-and-cryptography.md), Vault Format And Cryptography. ADR 0013 names the changed items.
 - Changes: [ADR 0050](0050-nsite-and-blossom-signer-environment-and-plan.md), The nsite And Blossom Signer, Host Environment And Signing Plan. ADR 0050 names the changed items.
+- Changed by: [ADR 0341](0341-the-artist-folder-layout-at-the-start-no-lock-box-and-a-log-line-for-a-failed-sign-in.md) items 10 to 12, on 2026-12-15. Each sign-in that fails writes one log line with the method, the error code and the account ID.
 
 ## Context
 

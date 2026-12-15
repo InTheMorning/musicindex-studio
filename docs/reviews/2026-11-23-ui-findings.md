@@ -1895,6 +1895,8 @@ The cause in this case came from read-only queries of `server.sqlite` and of the
 
 Proposal, with no decision: each failed sign-in writes one line with the method, the error code and the account ID when the account is known. The line has no email, no key, no passphrase and no code.
 
+Operator choice, 2026-12-15: the proposal, before 0.1.0-rc.41. [ADR 0341](../adr/0341-the-artist-folder-layout-at-the-start-no-lock-box-and-a-log-line-for-a-failed-sign-in.md) items 10 to 12 give it.
+
 ### Finding 174: a person with an account makes a second account and is not told
 
 Observed on 2026-12-13 by the operator, on the hosted server, in the same case as finding 173.
@@ -1922,6 +1924,8 @@ From the code:
 - Some feeds have the tag already. Mutton, Mead & Music has `yes` ([ADR 0324](../adr/0324-a-music-podcast-feed-and-the-grant-of-its-live-shows.md)).
 
 Operator choice in the questionnaire with drawings, 2026-12-13: "No box; keep, can remove". The Feed settings page has no box **Lock against import**, so Studio adds the tag to no feed. A feed that has the tag keeps it. Its Feed settings page shows "This feed asks other platforms not to import it." with **Remove the Lock**, which removes the element in the draft. Studio does not remove the tag by itself. The work is queued. The task changes ADR 0318 item 21.
+
+[ADR 0341](../adr/0341-the-artist-folder-layout-at-the-start-no-lock-box-and-a-log-line-for-a-failed-sign-in.md) items 6 to 9 give it, on 2026-12-15, before 0.1.0-rc.41.
 
 ### Finding 176: the Sign in screen puts the email form first and wraps four buttons of different widths
 
@@ -2283,6 +2287,8 @@ The data of the operator on 2026-12-14: each file host with no feed has `found_l
 Operator choice, 2026-12-14: remove the value "Label, artist and release folders". The select keeps "Found on this host" (when Studio finds a label pattern on a host, that stays), "A folder for each artist", "One folder for each release" and "All files in one folder". A decision record changes ADR 0339 items 22 and 25.
 
 Open for that record: the value at the start of a host with no feed. The agent proposes "A folder for each artist", the next value in the list. A migration changes each stored `label_artist_release` value of an empty host to the new start value.
+
+Operator choice, 2026-12-15: "A folder for each artist". [ADR 0341](../adr/0341-the-artist-folder-layout-at-the-start-no-lock-box-and-a-log-line-for-a-failed-sign-in.md) items 1 to 5 give it. Studio reads a stored `label_artist_release` as "A folder for each artist", so no migration is necessary.
 
 ### Finding 194: the desktop app asks for the passphrase too often
 

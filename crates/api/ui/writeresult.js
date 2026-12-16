@@ -163,7 +163,7 @@ export async function writeInOrder({ before = [], release, pages, onReleaseWritt
 
 // Give the folder rows in the sequence of the writes.
 export function folderWriteReview(primary, linked = []) {
-  const ordered = [...linked.filter((row) => row.side === 'release' && row.checked), primary,
+  const ordered = Array.isArray(primary) ? primary : [...linked.filter((row) => row.side === 'release' && row.checked), primary,
     ...linked.filter((row) => row.side === 'page' && row.checked)];
   const rows = ordered.filter((row) => row.diff?.folder_upload).map((row, index) => ({
     id: row.id, ...row.diff.folder_upload, label: `Upload ${index + 1}`,

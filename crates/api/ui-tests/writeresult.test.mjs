@@ -236,3 +236,15 @@ test('Review lists the folder paths in the sequence of the writes', async () => 
   assert.equal(folderWriteReview({ diff: {} }).rows.length, 0);
   assert.equal(folderWriteReview(page).text, 'Studio writes 1 feed to a folder');
 });
+
+
+test('a move review uses the folder rows in the change set sequence', async () => {
+  const { folderWriteReview } = await import('../ui/writeresult.js');
+  const model = folderWriteReview([
+    { id: 3, diff: { folder_upload: { path: 'artist/a.xml', address: 'https://new.example/a.xml' } } },
+    { id: 4, diff: { folder_upload: { path: 'artist/b.xml' } } },
+  ]);
+  assert.deepEqual(model.rows.map((row) => row.id), [3, 4]);
+  assert.deepEqual(model.rows.map((row) => row.label), ['Upload 1', 'Upload 2']);
+  assert.equal(model.button, 'Write to the Folder');
+});

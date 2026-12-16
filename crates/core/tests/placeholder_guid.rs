@@ -1709,6 +1709,7 @@ fn the_upload_check_names_the_only_file_that_does_not_match() {
                 },
             );
             PackageFile {
+                pointer_url: None,
                 path: path.clone(),
                 source: None,
                 bytes: None,

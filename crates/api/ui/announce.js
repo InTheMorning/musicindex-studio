@@ -7,8 +7,11 @@ import { localTime } from './outsidecheck.js';
 // The hint below the announcement choice of Review. `wait` is the answer of
 // `GET /feeds/{id}/return-wait`, or `null`. With a wait of Music Index, the
 // write sends the podping 30 seconds after the wait (ADR 0190 items 6 and 7).
-export function announceHint(enabled, wait) {
+// A write to a folder announces each feed only after Check the Addresses
+// finds it (ADR 0348 item 7).
+export function announceHint(enabled, wait, folder = false) {
   if (!enabled) return 'No index learns about this write until it reads the feed by itself.';
+  if (folder) return 'Studio sends it when Check the Addresses finds the feed at its public address.';
   if (wait && wait.state === 'waits' && Number.isFinite(wait.until) && !wait.too_far) {
     return `Studio sends it at ${localTime(wait.until + 30)}, after the wait of Music Index.`;
   }

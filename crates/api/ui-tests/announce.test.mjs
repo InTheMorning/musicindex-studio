@@ -76,3 +76,9 @@ test('isWaiting is true for the states waiting and sending only', () => {
   assert.equal(isWaiting([entry({ state: 'failed' })]), false);
   assert.equal(isWaiting([entry({ state: 'sent' }), entry({ state: 'waiting' })]), false);
 });
+
+test('a write to a folder announces after Check the Addresses', () => {
+  const owner = 'ADR 0348 item 7. Correct announceHint in crates/api/ui/announce.js.';
+  assert.equal(announceHint(true, null, true), 'Studio sends it when Check the Addresses finds the feed at its public address.', owner);
+  assert.equal(announceHint(true, null), 'Studio sends it 30 seconds after the write.', owner);
+});

@@ -227,7 +227,7 @@ pub(crate) async fn make_ticket(
     }
 }
 
-/// Make a ticket for the pointer file of a manual-host move.
+/// Make a ticket for the pointer file of a feed move.
 pub(crate) async fn pointer_ticket(
     State(shared): State<Shared>,
     axum::extract::Path(id): axum::extract::Path<i64>,
@@ -240,11 +240,13 @@ pub(crate) async fn pointer_ticket(
             .and_then(|connector| w.collection.connector(connector).ok())
             .is_some_and(|connector| connector.kind == "manual");
         let movement = w.collection.draft_feed_move(feed)?;
-        if !manual || movement.is_none() {
+        let address_move = studio_core::address::host_address_move(&w.collection, feed)?;
+        if !(address_move.is_some_and(|movement| movement.pointer) || manual && movement.is_some())
+        {
             return Err(ApiError::new(
                 StatusCode::CONFLICT,
                 "pointer_file_unavailable",
-                "the feed has no manual-host move",
+                "The feed has no pointer file.",
             ));
         }
         let ticket = w.tickets.issue_pointer_file(id, Instant::now())?;
@@ -604,6 +606,18 @@ pub(crate) async fn download(
             return Ok::<_, ApiError>(None);
         };
         let id = studio_core::collection::FeedId(feed);
+        if let Some(movement) = studio_core::address::host_address_move(&w.collection, id)?
+            && movement.pointer
+        {
+            let row = w.collection.feed(id)?;
+            let name = row
+                .path
+                .as_deref()
+                .and_then(|path| path.rsplit('/').next())
+                .unwrap_or("feed.xml")
+                .to_owned();
+            return Ok(Some((movement.pointer_bytes, name)));
+        }
         let movement = w
             .collection
             .draft_feed_move(id)?

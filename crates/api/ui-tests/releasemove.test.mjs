@@ -184,3 +184,11 @@ test('planRows sends a file that is on no file host from the library (ADR 0231 i
   assert.ok(!rows.some((r) => r.value === 'Studio downloads them first'));
   assert.ok(!planRows(plan, hosts).some((r) => r.value.includes('from the library')));
 });
+
+test('a new public address of one file host is not a move to another host', () => {
+  const owner = 'ADR 0348 item 6. Correct changeTitle in people.js or operationLine in recipients.js.';
+  const operation = { kind: 'move_releases', from: 1, to: 1, from_name: 'https://old.example', to_name: 'https://new.example' };
+  assert.equal(changeTitle(operation), 'Change the Public Address', owner);
+  assert.equal(operationLine(operation), 'Give the feeds the public address https://new.example in place of https://old.example. The files stay at their paths.', owner);
+  assert.equal(changeTitle({ ...operation, to: 2 }), 'Move All Releases', owner);
+});

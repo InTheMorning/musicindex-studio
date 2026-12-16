@@ -775,6 +775,7 @@ async fn a_manual_file_list_uses_the_last_failed_check() {
         .record_library_file_path(file.id, host, "Album/Song.mp3")
         .unwrap();
     let package = [manual_upload::PackageFile {
+        pointer_url: None,
         path: "Album/Song.mp3".to_owned(),
         source: None,
         bytes: None,

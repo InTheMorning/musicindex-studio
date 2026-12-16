@@ -10,8 +10,8 @@ import { UI_SCALES, SCALE_KEY, normalizeScale, measureWindowUnits } from './uisc
 import { LOCK_HINT, START_HINT, lockedVaultUnlock, lockChoiceText, unlockView, vaultStepFor, lockCredentialRows } from './vaultlock.js';
 import { serverFilesRows, sizeText, SERVER_FILES_NOTE } from './assets.js';
 import { failedLine } from './failures.js';
-import { OPEN_REVIEW, OPEN_MERGE, OPEN_FEED_MOVE, PublisherPath, MoveAllSheet, MoveRefusal, PageChangeSheet, GatherPagesSheet, AlbumEditor, DraftToolbar, OpenChangeSetContext, useSheet, DiffView, IndexWarning, signPlanned, currentSignerChoice, ANNOUNCE_RELOAD, OUTSIDE_RECHECK, OUTSIDE_TAKE, restoreDeletedFile, AnnounceChoice, UndoButtons, useUndoKeys, DeleteUndoBar, DeleteUndoLine, removeFeedFromCollection, ManualUploadSheet, breakableText } from './editor.js';
-import { removeLabel } from './writeresult.js';
+import { OPEN_REVIEW, OPEN_MERGE, OPEN_FEED_MOVE, PublisherPath, MoveAllSheet, MoveRefusal, PageChangeSheet, GatherPagesSheet, AlbumEditor, DraftToolbar, OpenChangeSetContext, useSheet, DiffView, IndexWarning, signPlanned, currentSignerChoice, ANNOUNCE_RELOAD, OUTSIDE_RECHECK, OUTSIDE_TAKE, restoreDeletedFile, AnnounceChoice, UndoButtons, useUndoKeys, DeleteUndoBar, DeleteUndoLine, removeFeedFromCollection, ManualUploadSheet, HostAddressReview, breakableText } from './editor.js';
+import { removeLabel, folderWriteReview } from './writeresult.js';
 import {
   recipientKey,
   outcomeText, blockedText, operationLine, nameOf, writableIds, firstOpenId, initialStatuses, refreshedStatuses, startWrite,
@@ -3708,9 +3708,10 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
         ? { name: name.trim(), servers: addressLines(servers), ...(isNsite ? { relays: addressLines(relays), gateway: gateway.trim() } : {}) }
         : isManual && !manualNames ? { name: name.trim() } : { name: name.trim(), base_url: baseUrl };
       if (folderChanged) body.root = root;
-      await api(`/connectors/${connector.id}`, { method: 'PUT', body });
+      const made = await api(`/connectors/${connector.id}`, { method: 'PUT', body });
       setEditing(false);
-      onChanged();
+      await onChanged();
+      if (made.operation) await onMoved(made.id);
     });
   };
   const chooseFolder = () => run(async () => {
@@ -3837,6 +3838,8 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
             hint=${isTemporary ? 'A feed works only at the address in it. Give the address where your files will be at the end.' : manualNames ? uploadHostModel(true, true).hint : null}
             placeholder="https://music.example.com/feeds" error=${addressError.field}
             value=${baseUrl} onInput=${(e) => setBaseUrl(e.target.value)} />`}
+          ${config.base_url && baseUrl.trim() && baseUrl.trim().replace(/\/+$/, '') !== config.base_url.replace(/\/+$/, '') && connector.written_feed_count > 0
+            && html`<p role="status">${connector.written_feed_count === 1 ? '1 feed gets' : `${connector.written_feed_count} feeds get`} a new address.</p>`}
           ${!isNostr && (!isManual || manualNames) && html`<${ErrorNotice} error=${addressError.other} />`}
           <div class="actions">
             <${SubmitButton} busy=${busy} off=${!name.trim() || (isLocal && !root.trim()) || (folderChanged && folderPlan?.root !== root)}>${busy ? 'Saving…' : 'Save'}<//>
@@ -4216,6 +4219,7 @@ function ChangeSetPage({ id, go, onChanged, feeds, connectors, catalogUndo, retu
   const [writing, setWriting] = useState(false);
   const [manualUpload, setManualUpload] = useState(null);
   const manualFinish = useRef(null);
+  const [folderUploads, setFolderUploads] = useState([]);
   // The feeds that a write refused with `bad_address` (ADR 0245 item 8).
   const [badFeeds, setBadFeeds] = useState(() => new Set());
   const { busy, error, run } = useAction();
@@ -4321,6 +4325,7 @@ function ChangeSetPage({ id, go, onChanged, feeds, connectors, catalogUndo, retu
     let current = retryStatuses(statuses);
     setStatuses(current);
     const writeOrder = changeSetWriteOrder(set);
+    const writtenFolders = [];
     for (let feedId = nextToWrite(current, writeOrder); feedId !== null; feedId = nextToWrite(current, writeOrder)) {
       current = startWrite(current, feedId);
       setStatuses(current);
@@ -4336,6 +4341,7 @@ function ChangeSetPage({ id, go, onChanged, feeds, connectors, catalogUndo, retu
           if (!uploaded) failure = 'Upload by hand was not completed.';
         } else {
           await writeChangeSetFeed(feedId, guidTexts[feedId] || '');
+          if (known[order.indexOf(feedId)]?.folder_upload) writtenFolders.push(feedId);
         }
         if (failure) throw new Error(failure);
         window.dispatchEvent(new CustomEvent(OUTSIDE_RECHECK, { detail: { id: feedId } }));
@@ -4348,6 +4354,7 @@ function ChangeSetPage({ id, go, onChanged, feeds, connectors, catalogUndo, retu
       setStatuses(current);
     }
     setWriting(false);
+    if (writtenFolders.length) setFolderUploads(writtenFolders);
     await onChanged();
     setSet(await setAfterWrite(set, () => api(`/change-sets/${id}`)));
   };
@@ -4367,9 +4374,10 @@ function ChangeSetPage({ id, go, onChanged, feeds, connectors, catalogUndo, retu
     // The core also refuses an unconfirmed GUID change (ADR 0249 item 4). Thus a diff that is not loaded does not block the button.
     return Boolean(shown && shown.diff && shown.diff.guid_change && !guidChangeView(shown.diff.guid_change, guidTexts[feedId] || '').confirmed);
   });
+  const folderReview = folderWriteReview((set ? changeSetWriteOrder(set) : []).map((feedId) => ({ id: feedId, diff: diffs[feedId]?.diff })));
   const controls = set && set.open !== false && html`<div class="draft-toolbar"><button class="button destructive" type="button" disabled=${writing || busy} onClick=${discard}>Discard</button>
       ${(pendingWrite || catalog) && html`<button class="button primary" type="button" disabled=${writing || busy || addressBlocked || guidBlocked || needsSigner || !pendingWrite} onClick=${writeAll}>
-        ${writing ? 'Writing…' : catalog ? 'Write' : writeLabel(pending)}</button>`}</div>`;
+        ${writing ? 'Writing…' : catalog ? 'Write' : folderReview.rows.length ? folderReview.button : writeLabel(pending)}</button>`}</div>`;
   return html`<div><${Bar}><span class="bar-title">Review the changes</span>
     ${catalog && catalogUndo?.canUndo && html`<${UndoButtons} hideRedo=${true} canUndo=${catalogUndo.canUndo} canRedo=${false} undo=${catalogUndo.undo} redo=${() => {}} />`}
     ${!catalog && controls}<//><section class="section">
@@ -4390,7 +4398,10 @@ function ChangeSetPage({ id, go, onChanged, feeds, connectors, catalogUndo, retu
       </div></section>`}
       <${ReviewPanels} findings=${findings} feeds=${feeds} busy=${busy || writing} proposals=${proposalAnswer} onUseAll=${useAllPeople} onRepair=${repairShortAddresses}
         onUse=${(group) => setCorrecting({ personId: group.personId, feedIds: group.feedIds })} />
-      <${AnnounceChoice} />
+      <${AnnounceChoice} folder=${folderReview.rows.length > 0} />
+      ${folderReview.rows.length > 0 && html`<section class="group"><p class="hint">${folderReview.text}</p>
+        ${folderReview.rows.map((row) => html`<div class="change-row" key=${row.id}><span class="title">${row.label}</span>
+          <span class="sub" data-fit-allow-break>${breakableText(row.path)}</span></div>`)}</section>`}
       <section class="page-section"><h2>${catalog ? catalog.feedsTitle : 'Feeds'}</h2><div class="group">${set.feeds.map((feed) => {
         const outcome = outcomeText(feed.outcome, set.operation);
         const blocked = blockedText(feed.blocked);
@@ -4423,6 +4434,8 @@ function ChangeSetPage({ id, go, onChanged, feeds, connectors, catalogUndo, retu
                   <input id=${`guid-confirm-${feed.feed_id}`} value=${guidTexts[feed.feed_id] || ''} onInput=${(e) => setGuidTexts((before) => ({ ...before, [feed.feed_id]: e.target.value }))} /></div>
               </div>`;
             })()}
+            <${HostAddressReview} diff=${shown?.diff} feedId=${feed.feed_id} busy=${writing || busy}
+              onError=${(problem) => run(async () => { throw problem; })} />
             ${shown && shown.diff && (shown.diff.changed
               ? html`<${DiffView} diff=${shown.diff} />`
               : html`<p class="hint">The draft is the same as the hosted file.</p>`)}
@@ -4460,7 +4473,11 @@ function ChangeSetPage({ id, go, onChanged, feeds, connectors, catalogUndo, retu
           manualFinish.current?.(true);
           manualFinish.current = null;
         }} />`}`}
-  </section></div>`;
+  </section>
+    ${folderUploads.length > 0 && html`<${ManualUploadSheet} feedId=${folderUploads[0]} feedIds=${folderUploads}
+      hostName=${connectors.find((host) => host.id === feeds.find((feed) => feed.id === folderUploads[0])?.connector_id)?.name || 'file host'}
+      open afterWrite onClose=${() => setFolderUploads([])} onWritten=${() => setFolderUploads([])} />`}
+  </div>`;
 }
 
 // The left panel (ADR 0318 items 1, 6 and 7). It shows the destinations, or

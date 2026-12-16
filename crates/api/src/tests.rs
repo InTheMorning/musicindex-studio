@@ -5,6 +5,7 @@ mod device_unlock;
 mod feed_check;
 mod feed_retire;
 mod folder_upload;
+mod host_address_move;
 mod host_folder_move;
 mod host_key;
 mod host_layout;

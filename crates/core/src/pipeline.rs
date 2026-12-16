@@ -505,6 +505,8 @@ const PLAN_WRITE_MARGIN: u64 = 60;
 /// A line diff between the live file and the draft.
 #[derive(Debug, Clone)]
 pub struct Diff {
+    /// The public address move of this file host.
+    pub host_address_move: Option<crate::address::HostAddressMove>,
     /// The ID that the user approves.
     pub id: DiffId,
     /// The diff in unified format.
@@ -3711,6 +3713,11 @@ fn diff_planned(
     });
     let folder_upload = crate::manual_upload::folder_destination(collection, hosts, id)?;
     Ok(Diff {
+        host_address_move: if collection.draft_feed_move(id)?.is_some() {
+            crate::address::pending_host_address_move(collection, id)?
+        } else {
+            None
+        },
         id: diff_id,
         unified,
         changed: draft.base_xml != draft.draft_xml,
@@ -4036,6 +4043,18 @@ fn feed_move(
     else {
         return Ok(None);
     };
+    if let Some(movement) = crate::address::pending_host_address_move(collection, row.id)? {
+        return Ok(Some(FeedMove {
+            connector_id,
+            path,
+            url: Some(movement.url),
+            from_url: Some(movement.from_url),
+            method: FeedMoveMethod::None,
+            replaces_pointer: false,
+            replaces_copy: false,
+            replaces_file: replace,
+        }));
+    }
     let replaces_copy = collection.is_placed_feed_file(connector_id, &path, row.id)?;
     if row.connector_id.is_none() {
         // A feed with no host: Studio writes nothing at the old address.
@@ -4133,6 +4152,9 @@ fn announce_addresses(
     feed_move: Option<&FeedMove>,
 ) -> Result<Vec<String>, PipelineError> {
     if let Some(moved) = feed_move {
+        if crate::address::pending_host_address_move(collection, row.id)?.is_some() {
+            return Ok(moved.url.clone().into_iter().collect());
+        }
         return Ok(moved
             .from_url
             .clone()
@@ -4433,6 +4455,7 @@ fn remove_draft_move(
     draft: &DraftRow,
 ) -> Result<(), PipelineError> {
     let had_move = collection.draft_feed_move(id)?.is_some();
+    crate::address::discard_host_address_move(collection, id)?;
     collection.remove_draft_feed_move(id)?;
     // ADR 0261 item 21: the media host goes back only when no move of the
     // media files stays in the draft.
@@ -6455,6 +6478,7 @@ fn write_draft_signed_inner(
             // before keeps its file.
             if error.kind() == PipelineErrorKind::BadMoveLink
                 && let Some(moved) = &feed_move
+                && (from_host.is_none() || moved.connector_id != connector_id || moved.path != path)
             {
                 keep_refused_destination(collection, hosts, id, moved, &operations, &mut touched)?;
             }
@@ -6609,6 +6633,7 @@ fn write_draft_signed_inner(
             )?;
         }
     }
+    crate::address::complete_host_address_move(collection, id)?;
     // Remove the completed draft and its plans.
     collection.remove_draft_operations(id)?;
     collection.remove_draft_feed_move(id)?;
@@ -7505,6 +7530,35 @@ fn put_moved_feed_file(
     moved: &FeedMove,
     stage_two: &StageTwo<'_>,
 ) -> Result<Version, PipelineError> {
+    if old.connector_id == moved.connector_id && old.path == moved.path {
+        let expected = live.map_or(Expected::Absent, |file| {
+            Expected::Version(file.version.clone())
+        });
+        if let Some(file) = live {
+            collection.add_snapshot(id, &file.version, &file.bytes)?;
+        }
+        let version = old.connector.write(old.path, &draft.draft_xml, &expected)?;
+        let folder_move = crate::address::pending_host_address_move(collection, id)?.is_some()
+            && collection.connector(old.connector_id)?.kind == "local";
+        if !folder_move && let Err(error) = stage_two.run(hosts, moved) {
+            if let Some(file) = live {
+                let restored =
+                    old.connector
+                        .write(old.path, &file.bytes, &Expected::Version(version))?;
+                old.connector.finish()?;
+                collection.save_draft(
+                    id,
+                    &DraftRow {
+                        base_version: Some(restored),
+                        base_xml: draft.base_xml.clone(),
+                        draft_xml: draft.draft_xml.clone(),
+                    },
+                )?;
+            }
+            return Err(error);
+        }
+        return Ok(version);
+    }
     if old.connector.is_manual() && moved.method == FeedMoveMethod::None {
         let version = hosts.get(moved.connector_id)?.write(
             &moved.path,
@@ -7710,7 +7764,7 @@ fn put_public_feed_file(
 /// # Errors
 ///
 /// Gives a [`PipelineError`] when the draft is not a feed.
-fn pointer_bytes(draft: &DraftRow, new_url: &str) -> Result<Vec<u8>, PipelineError> {
+pub(crate) fn pointer_bytes(draft: &DraftRow, new_url: &str) -> Result<Vec<u8>, PipelineError> {
     let mut doc = Document::parse_bytes(&draft.draft_xml)?;
     let mut feed = Feed::read(&doc)?;
     feed.new_feed_url = Some(new_url.to_owned());
@@ -8186,6 +8240,7 @@ fn delete_each_operation(
 ///
 /// Gives a [`PipelineError`] when the collection fails.
 pub fn discard_draft(collection: &Collection, id: FeedId) -> Result<(), PipelineError> {
+    crate::address::discard_host_address_move(collection, id)?;
     collection.remove_draft_operations(id)?;
     collection.remove_draft_feed_move(id)?;
     collection.remove_draft_feed_delete(id)?;

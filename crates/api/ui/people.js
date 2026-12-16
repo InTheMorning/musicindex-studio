@@ -542,7 +542,8 @@ export function changeTitle(operation) {
     }
     // The change set of the Catalog (ADR 0254 item 34).
     case 'catalog': return 'Changes in the Catalog';
-    case 'move_releases': return 'Move All Releases';
+    // A new public address of one file host (ADR 0348 item 6).
+    case 'move_releases': return operation.from != null && operation.from === operation.to ? 'Change the Public Address' : 'Move All Releases';
     case 'change_address': return 'Change address';
     case 'rename': return 'Rename';
     case 'remove': return 'Remove';

@@ -126,3 +126,15 @@ test('linked folder sessions keep each written file once and keep the feed seque
   assert.deepEqual(view.rows.map((row) => row.path), ['cover.jpg', 'a/a.xml', 'artist.xml']);
   assert.equal(view.feed, null);
 });
+
+test('pointer checks keep the old address and show the new address result', () => {
+  const model = manualUploadRows([
+    { kind: 'pointer_file', path: 'a.xml', address: 'https://old.example/a.xml', matches: true },
+    { kind: 'written_file', path: 'a.xml', address: 'https://new.example/a.xml', matches: false },
+  ], null);
+  assert.equal(model.rows[0].text, '✓ Points to the new address');
+  assert.equal(model.rows[0].address, 'https://old.example/a.xml');
+  assert.equal(model.rows[1].text, 'Old file at this address');
+  const view = folderUploadView([{ folder_upload: true, connector_id: 1, rows: model.rows }]);
+  assert.equal(view.rows.length, 2);
+});

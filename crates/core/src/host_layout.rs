@@ -735,7 +735,11 @@ fn manual_recorded_files(
                     );
                 }
             }
-            for file in package {
+            // A pointer file has the path of the feed and does not stay in the folder.
+            for file in package
+                .into_iter()
+                .filter(|file| file.pointer_url.is_none())
+            {
                 let size = file.bytes.as_ref().map_or_else(
                     || {
                         file.source
@@ -887,6 +891,7 @@ pub fn folder_package(
         }
         let sha256 = crate::digest::sha256_file(&source).map_err(io_error)?;
         files.push(crate::manual_upload::PackageFile {
+            pointer_url: None,
             path: file.path,
             source: Some(source),
             bytes: None,

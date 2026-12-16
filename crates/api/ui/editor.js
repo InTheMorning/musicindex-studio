@@ -1816,7 +1816,7 @@ function HostOperationRow({ op, connectors, onRemove, busy }) {
 // The move of the feed XML to a different host (ADR 0204 item 16). It
 // is the first row of the operations. "Undo" puts the feed XML back on the
 // host of the feed.
-function FeedMoveRow({ move, connectors, onUndo, busy, fromConnectorId = null }) {
+function FeedMoveRow({ move, connectors, onUndo, busy, fromConnectorId = null, addressMove = false }) {
   // A label and its values (ADR 0036 item 14). The file host of the
   // address before the move is the file host of the feed row.
   const pair = (label, address, connectorId) => html`<span class="review-pair">
@@ -1829,7 +1829,7 @@ function FeedMoveRow({ move, connectors, onUndo, busy, fromConnectorId = null })
     <span class="text">
       ${move.from_url && pair('From', move.from_url, fromConnectorId)}
       ${pair('To', move.url, move.connector_id)}
-      <span class="review-note">${moveNote(move.method)}</span>
+      ${!addressMove && html`<span class="review-note">${moveNote(move.method)}</span>`}
       ${move.replaces_pointer && html`<span class="review-note">${REPLACES_POINTER_NOTE}</span>`}
       ${replacesCopyNote(move) && html`<span class="review-note">${replacesCopyNote(move)}</span>`}
     </span>
@@ -1935,7 +1935,7 @@ function HostOperations({ diff, connectors, onRemove, onUndoMove, busy, fromConn
   return html`<details class="disclosure host-ops-fold">
     <summary class="link-row"><span class="label">File operations (${count})</span></summary>
     <div class="group host-ops">
-    ${diff.feed_move && html`<${FeedMoveRow} move=${diff.feed_move} connectors=${connectors} onUndo=${onUndoMove} busy=${busy} fromConnectorId=${fromConnectorId} />`}
+    ${diff.feed_move && html`<${FeedMoveRow} move=${diff.feed_move} addressMove=${Boolean(diff.host_address_move)} connectors=${connectors} onUndo=${onUndoMove} busy=${busy} fromConnectorId=${fromConnectorId} />`}
     ${diff.operations.map((op) => html`<${HostOperationRow}
       key=${`${op.kind}-${op.connector_id}-${op.path}`} op=${op} connectors=${connectors} onRemove=${onRemove} busy=${busy} />`)}
     ${diff.blocked.map((b) => html`<${BlockedDeleteRow}
@@ -1960,13 +1960,13 @@ function useAnnounceChoice(onChange) {
 }
 
 // The check box of the review page of a change set (ADR 0303 item 19).
-export function AnnounceChoice({ onChange, wait = null }) {
+export function AnnounceChoice({ onChange, wait = null, folder = false }) {
   const { enabled, busy, error, change } = useAnnounceChoice(onChange);
   if (enabled === null) return null;
   return html`<div class="announce-choice">
     <label class="check"><input type="checkbox" checked=${enabled} disabled=${busy} onChange=${(e) => change(e.target.checked)} />
       <span>Tell Podcast Index and send a podping</span></label>
-    <p class="hint">${announceHint(enabled, wait)}</p>
+    <p class="hint">${announceHint(enabled, wait, folder)}</p>
     <${ErrorNotice} error=${error} />
   </div>`;
 }
@@ -2065,6 +2065,23 @@ export async function currentSignerChoice(toSign) {
     ? null
     : await api('/signer').catch(() => ({ state: 'none', pubkey: null }));
   return signerChoice({ hasNip07, remote, events: toSign });
+}
+
+// Show the addresses and the pointer file of a file host move.
+export function HostAddressReview({ diff, feedId, busy = false, onError }) {
+  const movement = diff?.host_address_move;
+  if (!movement) return null;
+  return html`<div class="notice" role="status">
+    <p>${movement.pointer ? 'Upload the pointer file at the earlier address.'
+      : 'Apps that use the old address find the new address only while the old address gives these files.'}</p>
+    <p data-fit-allow-break>${breakableText(movement.from_url)}</p>
+    ${movement.pointer && html`<button class="button action" type="button" disabled=${busy} onClick=${async () => {
+      try {
+        const answer = await api(`/feeds/${feedId}/pointer-file-ticket`, { method: 'POST' });
+        saveTicket(answer.ticket);
+      } catch (problem) { onError(problem); }
+    }}>Save the Pointer File</button>`}
+  </div>`;
 }
 
 // The review sheet: the draft status, the diff and the write (ADR 0029 item
@@ -2659,6 +2676,7 @@ function ReviewSheet({ feed, feedId, feedConnectorId, draft, open, mergeRequest 
       </div>`}
       ${diff && host.kind === 'move' && html`<div class="notice" role="status">
         The file at the address before the move stays and does not change. Apps that read that address continue to get the version from before the move.</div>`}
+      <${HostAddressReview} diff=${diff} feedId=${feedId} busy=${busy} onError=${setError} />
       ${diff?.feed_move && manualSourceHost && html`<div class="notice" role="status">
         <p><strong>The old files stay on ${manualSourceHost.name}.</strong> Studio cannot change or delete them. If ${manualSourceHost.name} can replace a file, save the pointer file and upload it in place of the old feed file. The pointer file tells apps the new address.</p>
         <button class="button action" type="button" disabled=${busy} onClick=${async () => {
@@ -2839,7 +2857,7 @@ export function ManualUploadSheet({ feedId, hostName, diff, open, onClose, onRev
   const sheet = uploadSheetModel(view || {}, Boolean(view?.save_folder));
   const available = (view?.rows || []).filter((row) => !['checked', 'accepted'].includes(row.status));
   const model = manualUploadRows(view?.folder_upload ? view.rows.map((row) => ({ ...row,
-    matches: checked?.rows.find((check) => check.feed_id === row.feed_id && check.path === row.path)?.matches,
+    matches: checked?.rows.find((check) => check.feed_id === row.feed_id && check.path === row.path && check.address === row.address)?.matches,
   })) : view?.rows, view?.feed, hostName);
   const addressWarning = manualNewAddressWarning(error?.code === 'new_address' ? error.details : null, hostName);
   return html`<dialog ref=${ref} class="sheet" aria-labelledby="manual-upload-title" onClose=${() => checked?.written ? onWritten(checked.feed) : onClose()}>
@@ -2872,6 +2890,10 @@ export function ManualUploadSheet({ feedId, hostName, diff, open, onClose, onRev
       ${sheet.folderUpload && model.rows.map((row) => html`<section class="group upload-row" key=${`${row.feed_id}:${row.kind}:${row.path}`}>
         <strong>${breakableText(row.label)}</strong><p class="upload-address" data-fit-allow-break>${breakableText(row.address)}</p>
         <p role="status">${row.text}</p>
+        ${row.kind === 'pointer_file' && html`<button class="button action" type="button" disabled=${busy} onClick=${() => runUpload(async () => {
+          const answer = await api(`/feeds/${row.feed_id || feedId}/pointer-file-ticket`, { method: 'POST' });
+          saveTicket(answer.ticket);
+        })}>Save the Pointer File</button>`}
       </section>`)}
       ${!sheet.keepsNames && (view?.rows || []).map((row) => html`<p key=${row.file_id}>${breakableText(row.path)}${row.size != null ? ` · ${fileSize(row.size)}` : ''} · ${['checked', 'accepted'].includes(row.status) ? row.status : 'No address yet'}</p>`)}
       ${model.rows.filter((row) => !sheet.keepsNames && row.kind === 'feed').map((row) => html`<section class="group upload-row" key=${row.kind === 'feed' ? 'feed' : row.file_id}>

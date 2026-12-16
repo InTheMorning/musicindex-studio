@@ -8,7 +8,7 @@ Priority: after task 343. Do part a first, then part b. The main session reviews
 
 Part b uses **Write to the Folder** and the sheet of **Check the Addresses** of ADR 0336 items 19 to 21. The operator accepted these items on 2026-12-16. [Task 347](studio-v1-task-347-write-to-the-folder-and-check-the-addresses.md) builds them. Part b starts after task 347. Part a does not wait.
 
-Status: part a is built. Part b waits for task 347.
+Status: part a and part b are built.
 
 ## Base components
 
@@ -111,3 +111,72 @@ Built on 2026-12-16. Part b waits for task 347.
 Main session correction: the move has three steps now. `copy_to_folder` copies and compares each file, and examines each source file again. The API then saves the new folder. `CopiedFolder::remove_sources` then deletes the earlier files. Before this correction, a failed save after the deletes left the host with an empty folder. A delete that fails after the save leaves a copy in the earlier folder. The API writes a log line and the save stays complete. The new folder must be an absolute path, as for a new folder file host.
 
 Open: the visual checks of the Folder field come only from the report of the delegate.
+
+
+### Part b
+
+Built on 2026-12-16.
+
+- A changed public address gives the written feeds one move change set. The connector keeps its address until a reviewed write succeeds.
+- Each move draft has the new self link and `itunes:new-feed-url`. A feed with no Studio write gets its new address without **Review**.
+- **Review** uses `folderWriteReview` for the feed sequence and **Write to the Folder**.
+- The upload sheet extends `manualUploadRows`, `uploadSheetModel`, `folderUploadView` and `ManualUploadSheet` from task 347.
+- Each pointer row has the type `pointer_file`, its earlier address and **Save the Pointer File**.
+- The pointer file uses `pointer_bytes` with the last written feed. Its check compares `itunes:new-feed-url` with the new address.
+- A matching pointer shows “✓ Points to the new address”. It cannot release an announcement for a feed that is not uploaded.
+- `folder_destination`, `defer_folder_announcement` and `announce_checked_folder` keep the announcement selection until the new feed file matches.
+- The pending announcement uses the existing key `folder_announcement_{id}`. Each matching feed check releases its announcement. A second check adds no announcement.
+- An SFTP or S3 address change keeps each stored path. **Review** gives the address warning. Studio writes only the feed file at its stored path.
+- Discard restores the drafts and removes each pending address move. A completed write keeps the pointer file available for download.
+- New API, core and Node tests examine the move, discard, pointer checks and announcements. Existing announcement tests keep their host kinds.
+
+Checks:
+
+- `cargo test -p studio-core` passed.
+- `cargo test -p studio-api` passed: 689 API tests and one test from `build_info.rs`.
+- All 1,369 Node tests passed.
+- The four changed UI files passed syntax checks as `.mjs` copies.
+- The shared STE checker examined the new prose. Its remaining findings name the required UI control **Review**.
+- `bash tools/gate.sh` passed with `CARGO_BUILD_JOBS=2` and `RUST_TEST_THREADS=16`.
+
+Fix round:
+
+- A retry that passes completes the pending address move after a confirmation that fails.
+- The connector changes after the last pending feed completes or is discarded. A discarded feed keeps its earlier read address.
+- A refused check restores the earlier bytes with a conditional write. Retry uses the version of the restored file.
+- An address collision gives 409 `conflict` and names the two feeds. It makes no draft or change set.
+- `cargo test -p studio-core` passed. All 691 API tests and the test in `build_info.rs` passed.
+- All 1,369 UI model tests passed with `tools/node --test crates/api/ui-tests/*.test.mjs`.
+- The Node directory argument gave `MODULE_NOT_FOUND`. The wildcard command examined all UI model test files.
+- `bash tools/gate.sh` passed with `CARGO_BUILD_JOBS=2` and `RUST_TEST_THREADS=16`.
+- The shared STE checker found no defect in the new prose.
+
+Main session check:
+
+- A pointer row has the path of its feed. The host file list and the recorded path checks now skip the pointer row. Only its earlier address gets its check result.
+- Only the address records with the same new address complete the connector change. A completed record of an earlier address change does not count.
+- A change set with the same file host on the two sides has the title "Change the Public Address" and says that the files stay at their paths.
+- The announcement hint of a folder write says that Studio sends it after Check the Addresses finds the feed. Node tests examine the two texts.
+- The Review rows of the folder write use the row style of task 347. The count line is singular for one feed.
+- Own walk with real data on a folder file host: the Edit form, the count line and the Review with **Save the Pointer File** at 1280 px dark and 390 px light. `$edges()` gave `[]`, and the fit check found nothing.
+- The walk could not write: stage 1 of ADR 0126 refuses the address `127.0.0.1`, because it is not public. Thus the sheet with the pointer rows has no own screenshot. The Node test of item 9 examines its model.
+
+Open: a screenshot of the sheet with the pointer rows, and the operator upload check at the earlier public address.
+
+### Part b Fix Round
+
+The main session found these defects in the review of part b. Correct each one in the working tree. Do not change the other parts of part b.
+
+Operator choice: the main session decides the corrections below. They apply ADR 0348 items 6, 10 and 11 to failed writes and to discards.
+
+1. A failed address confirmation must not stop the completion of the address move. `keep_draft_after_failed_confirmation` removes the draft feed move. Then the retry skips `complete_host_address_move` in `pipeline.rs`. Correct the condition so that a successful retry completes a pending address move without the draft feed move.
+2. The connector gets the new public address only when no pending address move that is not complete stays for that connector. Thus the last completed feed of the move changes the connector. A discard of one feed also applies this rule to the other feeds. A discarded written feed keeps its earlier public address. Use the existing address sources for this. If no existing address source can keep the earlier address, stop and report. Do not add a new address rule.
+3. On an SFTP or S3 file host, a refusal of stage 2 after the same-path write must put the earlier file back. Write the earlier bytes with a conditional write on the version that Studio wrote. Do not mark the feed file as a placed file at its own path. The retry must not give a conflict, and **Discard** must leave the earlier file on the host.
+4. Refuse an address change when the earlier address of a written feed is equal to the new address of a feed of the same file host. Give 409 with a code and a message that names the two feeds. Make no draft and no change set.
+5. Tests:
+   - A core test of item 1: a failed confirmation, then a successful retry, changes the connector address.
+   - An API or core test of item 2 with two written feeds. One write succeeds and the second feed is discarded. The connector changes, and the discarded feed keeps its earlier address.
+   - A core test of item 3 with a local test connector for the SFTP or S3 kind: the refused check puts the earlier bytes back, and a retry succeeds.
+   - An API test of item 4.
+
+Checks: `cargo test -p studio-core`, `cargo test -p studio-api`, `tools/node --test crates/api/ui-tests/*.test.mjs`, then `bash tools/gate.sh`.

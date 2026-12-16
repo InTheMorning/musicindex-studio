@@ -94,6 +94,310 @@ pub fn differences(addresses: &[Address]) -> Vec<Address> {
         .collect()
 }
 
+/// The addresses of a reviewed file host move.
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct HostAddressMove {
+    /// The file host.
+    pub connector_id: i64,
+    /// The new public folder address.
+    pub base_url: String,
+    /// The earlier public feed address.
+    pub from_url: String,
+    /// The new public feed address.
+    pub url: String,
+    /// `true` when the user must upload a pointer file.
+    pub pointer: bool,
+    /// `true` after the reviewed write is complete.
+    #[serde(default)]
+    pub completed: bool,
+    /// The pointer bytes from the last written feed.
+    pub pointer_bytes: Vec<u8>,
+}
+
+/// Read the addresses of a file host move.
+///
+/// # Errors
+/// Gives a pipeline error when the saved move cannot be read.
+pub fn host_address_move(
+    collection: &Collection,
+    feed: FeedId,
+) -> Result<Option<HostAddressMove>, crate::pipeline::PipelineError> {
+    collection
+        .setting(&format!("host_address_move_{}", feed.0))?
+        .filter(|value| !value.is_null())
+        .map(serde_json::from_value)
+        .transpose()
+        .map_err(|error| {
+            crate::pipeline::PipelineError::new(
+                crate::pipeline::PipelineErrorKind::InvalidOperation,
+                error.to_string(),
+            )
+        })
+}
+
+/// Read a public address move that waits for its write.
+///
+/// # Errors
+/// Gives a pipeline error when the saved move cannot be read.
+pub(crate) fn pending_host_address_move(
+    collection: &Collection,
+    feed: FeedId,
+) -> Result<Option<HostAddressMove>, crate::pipeline::PipelineError> {
+    Ok(host_address_move(collection, feed)?.filter(|movement| !movement.completed))
+}
+
+/// The feeds that Studio wrote to this file host.
+///
+/// # Errors
+/// Gives a collection error when the feed records cannot be read.
+pub fn written_host_feeds(
+    collection: &Collection,
+    host: ConnectorId,
+) -> Result<Vec<FeedId>, CollectionError> {
+    collection
+        .feeds()?
+        .into_iter()
+        .filter(|row| row.connector_id == Some(host))
+        .filter_map(|row| match collection.feed_write(row.id) {
+            Ok(Some(_)) => Some(Ok(row.id)),
+            Ok(None) => None,
+            Err(error) => Some(Err(error)),
+        })
+        .collect()
+}
+
+/// Refuse a new address that replaces an earlier written feed address.
+///
+/// # Errors
+/// Gives an error that names the two feeds when their addresses are equal.
+pub fn check_host_address_move(
+    collection: &Collection,
+    host: ConnectorId,
+    base_url: &str,
+) -> Result<(), crate::pipeline::PipelineError> {
+    let connector = collection.connector(host)?;
+    let feeds: Vec<_> = collection
+        .feeds()?
+        .into_iter()
+        .filter(|row| row.connector_id == Some(host))
+        .collect();
+    for earlier in &feeds {
+        if collection.feed_write(earlier.id)?.is_none() {
+            continue;
+        }
+        let from = earlier.public_url.clone().or_else(|| {
+            Some(format!(
+                "{}/{}",
+                folder_url(&connector)?.trim_end_matches('/'),
+                crate::web::url_path(earlier.path.as_deref()?)
+            ))
+        });
+        for destination in &feeds {
+            if let Some(path) = destination.path.as_deref() {
+                let url = format!(
+                    "{}/{}",
+                    base_url.trim_end_matches('/'),
+                    crate::web::url_path(path)
+                );
+                if from.as_deref() == Some(url.as_str()) {
+                    return Err(crate::pipeline::PipelineError::new(
+                        crate::pipeline::PipelineErrorKind::Conflict,
+                        format!(
+                            "The earlier address of feed {} ({}) is the new address of feed {} ({}).",
+                            earlier.id.0,
+                            earlier.title.as_deref().unwrap_or("Untitled"),
+                            destination.id.0,
+                            destination.title.as_deref().unwrap_or("Untitled")
+                        ),
+                    ));
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Prepare one public address move without a change to the file host.
+///
+/// # Errors
+/// Gives a pipeline error when the feed, draft or saved write is not available.
+pub fn prepare_host_address_move(
+    collection: &Collection,
+    feed: FeedId,
+    base_url: &str,
+) -> Result<(), crate::pipeline::PipelineError> {
+    use crate::pipeline;
+    let row = collection.feed(feed)?;
+    let invalid = || {
+        pipeline::PipelineError::new(
+            pipeline::PipelineErrorKind::InvalidOperation,
+            "The feed has no file host or path.",
+        )
+    };
+    let connector_id = row.connector_id.ok_or_else(invalid)?;
+    let path = row.path.as_deref().ok_or_else(invalid)?;
+    let host = collection.connector(connector_id)?;
+    let from_url = row.public_url.clone().unwrap_or_else(|| {
+        format!(
+            "{}/{}",
+            folder_url(&host).unwrap_or_default().trim_end_matches('/'),
+            crate::web::url_path(path)
+        )
+    });
+    let url = format!(
+        "{}/{}",
+        base_url.trim_end_matches('/'),
+        crate::web::url_path(path)
+    );
+    let (pointer_bytes, _) = crate::manual_upload::pointer_file(collection, feed, &url)?;
+    let movement = HostAddressMove {
+        connector_id: connector_id.0,
+        base_url: base_url.to_owned(),
+        from_url,
+        url: url.clone(),
+        pointer: host.kind == LocalFolder::KIND,
+        pointer_bytes,
+        completed: false,
+    };
+    collection.set_draft_feed_move(feed, connector_id, path, None)?;
+    pipeline::edit_draft(collection, feed, |model| {
+        if !model.set_self_url(&url) {
+            model
+                .atom_links
+                .push(crate::feed::Entry::new(crate::feed::AtomLink {
+                    href: Some(url.clone()),
+                    rel: Some("self".to_owned()),
+                    ..Default::default()
+                }));
+        }
+        model.new_feed_url = Some(url.clone());
+    })?;
+    collection.set_setting(
+        &format!("host_address_move_{}", feed.0),
+        &serde_json::to_value(movement).map_err(|error| {
+            pipeline::PipelineError::new(
+                pipeline::PipelineErrorKind::InvalidOperation,
+                error.to_string(),
+            )
+        })?,
+    )?;
+    Ok(())
+}
+
+/// Record the public folder address after the reviewed write.
+///
+/// # Errors
+/// Gives a pipeline error when the file host configuration cannot be saved.
+pub(crate) fn complete_host_address_move(
+    collection: &Collection,
+    feed: FeedId,
+) -> Result<(), crate::pipeline::PipelineError> {
+    let Some(mut movement) = pending_host_address_move(collection, feed)? else {
+        return Ok(());
+    };
+    movement.completed = true;
+    collection.set_setting(
+        &format!("host_address_move_{}", feed.0),
+        &serde_json::to_value(&movement).map_err(|error| {
+            crate::pipeline::PipelineError::new(
+                crate::pipeline::PipelineErrorKind::InvalidOperation,
+                error.to_string(),
+            )
+        })?,
+    )?;
+    finish_host_address_move(
+        collection,
+        ConnectorId(movement.connector_id),
+        &movement.base_url,
+    )
+}
+
+// Record the connector address only after all remaining moves are complete.
+pub(crate) fn finish_host_address_move(
+    collection: &Collection,
+    connector: ConnectorId,
+    base_url: &str,
+) -> Result<(), crate::pipeline::PipelineError> {
+    // A completed record of an earlier address change can stay. Only the
+    // records of this new address count.
+    let mut completed = false;
+    for feed in collection.feeds()? {
+        if let Some(movement) = host_address_move(collection, feed.id)?
+            && movement.connector_id == connector.0
+            && movement.base_url == base_url
+        {
+            if !movement.completed {
+                return Ok(());
+            }
+            completed = true;
+        }
+    }
+    if !completed {
+        return Ok(());
+    }
+    let host = collection.connector(connector)?;
+    let mut config: serde_json::Value = serde_json::from_str(&host.config).map_err(|error| {
+        crate::pipeline::PipelineError::new(
+            crate::pipeline::PipelineErrorKind::InvalidOperation,
+            error.to_string(),
+        )
+    })?;
+    config["base_url"] = serde_json::json!(base_url);
+    if host.kind == LocalFolder::KIND {
+        config["base_url_inferred"] = serde_json::json!(false);
+    }
+    collection.set_connector_config(host.id, &config.to_string())?;
+    update_unwritten_host_addresses(collection, host.id, base_url)?;
+    Ok(())
+}
+
+// Keep the earlier address in the existing read source after a discard.
+pub(crate) fn discard_host_address_move(
+    collection: &Collection,
+    feed: FeedId,
+) -> Result<(), crate::pipeline::PipelineError> {
+    let Some(movement) = pending_host_address_move(collection, feed)? else {
+        return Ok(());
+    };
+    collection.set_address(feed, AddressSource::Read, Some(&movement.from_url))?;
+    collection.set_setting(
+        &format!("host_address_move_{}", feed.0),
+        &serde_json::Value::Null,
+    )?;
+    finish_host_address_move(
+        collection,
+        ConnectorId(movement.connector_id),
+        &movement.base_url,
+    )
+}
+
+/// Give each unwritten feed the new public address without **Review**.
+///
+/// # Errors
+/// Gives a collection error when Studio cannot record an address.
+pub fn update_unwritten_host_addresses(
+    collection: &Collection,
+    host: ConnectorId,
+    base: &str,
+) -> Result<(), CollectionError> {
+    for row in collection.feeds()? {
+        if row.connector_id == Some(host)
+            && collection.feed_write(row.id)?.is_none()
+            && let Some(path) = row.path.as_deref()
+        {
+            let url = format!(
+                "{}/{}",
+                base.trim_end_matches('/'),
+                crate::web::url_path(path)
+            );
+            collection.set_address(row.id, AddressSource::Read, None)?;
+            collection.set_address(row.id, AddressSource::SelfLink, None)?;
+            collection.set_address(row.id, AddressSource::Folder, Some(&url))?;
+        }
+    }
+    Ok(())
+}
+
 /// The possible folder address that a feed address gives: the start of the
 /// address, when the address ends with the file path (ADR 0021 item 6).
 #[must_use]

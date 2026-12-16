@@ -7920,3 +7920,190 @@ fn deleted_copy_removes_folder_evidence(source_url: Option<&str>, keeps_path: bo
         "album/New.mp3"
     );
 }
+
+#[test]
+fn a_host_address_move_checks_the_new_file_before_its_announcement() {
+    use studio_core::{address, manual_upload};
+    let mut s = setup();
+    edit_title(&s);
+    let first = pipeline::diff(&s.collection, &s.hosts, &s.library, s.feed).unwrap();
+    write_s(&mut s, &first.id).unwrap();
+    let before = s.collection.written_xml(s.feed).unwrap().unwrap();
+    let server = studio_core::testing::TestServer::start(Vec::new());
+    pipeline::start_draft(&s.collection, s.connector.as_ref(), s.feed).unwrap();
+    address::prepare_host_address_move(&s.collection, s.feed, &server.url("/new")).unwrap();
+    let movement = address::host_address_move(&s.collection, s.feed)
+        .unwrap()
+        .unwrap();
+    let pointer = Feed::read(&Document::parse_bytes(&movement.pointer_bytes).unwrap()).unwrap();
+    assert_eq!(pointer.new_feed_url.as_deref(), Some(movement.url.as_str()));
+    assert_eq!(
+        pointer.title,
+        Feed::read(&Document::parse_bytes(&before).unwrap())
+            .unwrap()
+            .title
+    );
+    let diff = pipeline::diff(&s.collection, &s.hosts, &s.library, s.feed).unwrap();
+    assert_eq!(announced(&diff), [(movement.url.clone(), true)]);
+    let mut package =
+        manual_upload::folder_package(&s.collection, &s.hosts, &s.library, s.feed).unwrap();
+    assert_eq!(package.len(), 1);
+    assert_eq!(
+        package[0].address.as_deref(),
+        Some("https://music.example/album.xml")
+    );
+    // Use a local server for the earlier address check.
+    package[0].address = Some(server.url("/old/album.xml"));
+    write_s(&mut s, &diff.id).unwrap();
+    manual_upload::record_folder_package(&s.collection, &s.hosts, s.feed, package).unwrap();
+    let web = studio_core::web::Web::new();
+    let check_upload = |s: &mut Setup| {
+        let mut hosts = Hosts::new();
+        let row = s.collection.feed(s.feed).unwrap();
+        hosts.insert(
+            row.connector_id.unwrap(),
+            Box::new(LocalFolder::new(s.dir.path(), Some(server.url("/new")))),
+        );
+        manual_upload::check_upload(
+            &mut s.collection,
+            hosts,
+            &s.library,
+            &web,
+            &ScriptedReader::empty(),
+            s.feed,
+        )
+        .unwrap();
+    };
+    let pointer = String::from_utf8(movement.pointer_bytes.clone())
+        .unwrap()
+        .replace("Changed", "Earlier title");
+    server.set(
+        "/old/album.xml",
+        200,
+        pointer
+            .replace(&movement.url, &server.url("/wrong"))
+            .into_bytes(),
+    );
+    let files = manual_upload::saved_folder_package(&s.collection, s.feed).unwrap();
+    assert!(!manual_upload::check_package(&web, &files)[0].matches);
+    server.set("/old/album.xml", 200, pointer.into_bytes());
+    let files = manual_upload::saved_folder_package(&s.collection, s.feed).unwrap();
+    let checks = manual_upload::check_package(&web, &files);
+    assert!(checks[0].matches);
+    assert!(!checks[1].matches);
+    check_upload(&mut s);
+    assert_eq!(queued(&s.collection, s.feed), 0);
+    server.set(
+        "/new/album.xml",
+        200,
+        s.collection.written_xml(s.feed).unwrap().unwrap(),
+    );
+    check_upload(&mut s);
+    let rows = announce::recent(&s.collection, s.feed).unwrap();
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0].url, movement.url);
+    check_upload(&mut s);
+    assert_eq!(queued(&s.collection, s.feed), 1);
+}
+
+#[test]
+fn a_host_address_move_completes_after_a_failed_confirmation_and_retry() {
+    use studio_core::address;
+    let mut s = setup_with_kind(FEED, "sftp");
+    edit_title(&s);
+    let first = pipeline::diff(&s.collection, &s.hosts, &s.library, s.feed).unwrap();
+    write_s(&mut s, &first.id).unwrap();
+    pipeline::start_draft(&s.collection, s.connector.as_ref(), s.feed).unwrap();
+    let url = "https://new.example/album.xml";
+    address::prepare_host_address_move(&s.collection, s.feed, "https://new.example").unwrap();
+    let diff = pipeline::diff(&s.collection, &s.hosts, &s.library, s.feed).unwrap();
+    let reader = destination_reader(&s.collection, s.feed, url);
+    let error = pipeline::write_draft(
+        &mut s.collection,
+        &s.hosts,
+        &s.library,
+        &FailOn {
+            failing: vec![url.to_owned()],
+        },
+        &reader,
+        s.feed,
+        &diff.id,
+    )
+    .unwrap_err();
+    assert_eq!(error.kind(), PipelineErrorKind::NotReachable);
+    assert!(s.collection.draft_feed_move(s.feed).unwrap().is_none());
+    let host = s.collection.feed(s.feed).unwrap().connector_id.unwrap();
+    assert!(
+        s.collection
+            .connector(host)
+            .unwrap()
+            .config
+            .contains("music.example")
+    );
+    let retry = pipeline::diff(&s.collection, &s.hosts, &s.library, s.feed).unwrap();
+    write_s(&mut s, &retry.id).unwrap();
+    assert!(
+        s.collection
+            .connector(host)
+            .unwrap()
+            .config
+            .contains("new.example")
+    );
+    assert!(
+        address::host_address_move(&s.collection, s.feed)
+            .unwrap()
+            .unwrap()
+            .completed
+    );
+}
+
+#[test]
+fn a_refused_same_path_address_move_restores_the_file_before_retry_or_discard() {
+    use studio_core::address;
+    for discard in [false, true] {
+        let mut s = setup_with_kind(FEED, "sftp");
+        edit_title(&s);
+        let first = pipeline::diff(&s.collection, &s.hosts, &s.library, s.feed).unwrap();
+        write_s(&mut s, &first.id).unwrap();
+        let before = s.connector.read("album.xml").unwrap().unwrap().bytes;
+        pipeline::start_draft(&s.collection, s.connector.as_ref(), s.feed).unwrap();
+        address::prepare_host_address_move(&s.collection, s.feed, "https://new.example").unwrap();
+        let diff = pipeline::diff(&s.collection, &s.hosts, &s.library, s.feed).unwrap();
+        let error = write_s(&mut s, &diff.id).unwrap_err();
+        assert_eq!(error.kind(), PipelineErrorKind::BadMoveLink);
+        assert_eq!(
+            s.connector.read("album.xml").unwrap().unwrap().bytes,
+            before
+        );
+        let host = s.collection.feed(s.feed).unwrap().connector_id.unwrap();
+        assert!(
+            !s.collection
+                .is_placed_feed_file(host, "album.xml", s.feed)
+                .unwrap()
+        );
+        if discard {
+            pipeline::discard_draft(&s.collection, s.feed).unwrap();
+            assert_eq!(
+                s.connector.read("album.xml").unwrap().unwrap().bytes,
+                before
+            );
+        } else {
+            let retry = pipeline::diff(&s.collection, &s.hosts, &s.library, s.feed).unwrap();
+            let reader = destination_reader(&s.collection, s.feed, "https://new.example/album.xml");
+            pipeline::write_draft(
+                &mut s.collection,
+                &s.hosts,
+                &s.library,
+                &PassAll,
+                &reader,
+                s.feed,
+                &retry.id,
+            )
+            .unwrap();
+            assert_ne!(
+                s.connector.read("album.xml").unwrap().unwrap().bytes,
+                before
+            );
+        }
+    }
+}

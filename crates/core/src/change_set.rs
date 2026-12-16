@@ -2977,6 +2977,7 @@ fn discard_change_set_inner(collection: &Collection, id: i64) -> Result<(), Pipe
             _ => remove_new_draft(collection, row.feed_id)?,
         }
         if is_file_move {
+            crate::address::discard_host_address_move(collection, row.feed_id)?;
             collection.restore_files_connector_snapshot(
                 row.feed_id,
                 row.before_files_connector_id,

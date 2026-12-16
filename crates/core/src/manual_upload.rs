@@ -953,10 +953,12 @@ pub fn pointer_file(
             "the collection has no saved copy of the last write",
         )
     })?;
-    let mut document = Document::parse_bytes(&bytes)?;
-    let mut model = Feed::read(&document)?;
-    model.new_feed_url = Some(new_address.to_owned());
-    model.write_hosted(&mut document, None)?;
+    let draft = crate::collection::DraftRow {
+        base_version: None,
+        base_xml: bytes.clone(),
+        draft_xml: bytes,
+    };
+    let bytes = pipeline::pointer_bytes(&draft, new_address)?;
     let name = row
         .path
         .as_deref()
@@ -964,7 +966,7 @@ pub fn pointer_file(
         .filter(|name| !name.is_empty())
         .unwrap_or("feed.xml")
         .to_owned();
-    Ok((document.write().into_bytes(), name))
+    Ok((bytes, name))
 }
 
 /// Give the manual-host addresses that the user must delete by hand.
@@ -1346,6 +1348,9 @@ pub fn paste_addresses(
 /// One file of an upload package.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct PackageFile {
+    /// The new address that a pointer file must name.
+    #[serde(default)]
+    pub pointer_url: Option<String>,
     /// The path on the file host.
     pub path: String,
     /// The local source file, when the package uses a library file.
@@ -1392,6 +1397,7 @@ pub fn package(
         let file = collection.library_file(LibraryFileId(upload.file_id))?;
         let plan = planner.plan(&file).map_err(PipelineError::from)?;
         files.push(PackageFile {
+            pointer_url: None,
             path: plan.path,
             source: Some(library.path(folder, &file.path)),
             bytes: None,
@@ -1424,6 +1430,7 @@ pub fn package(
             .map_err(PipelineError::from)?
             .public_url(&path);
         files.push(PackageFile {
+            pointer_url: None,
             path,
             source: None,
             sha256: sha256(&bytes),
@@ -1474,6 +1481,8 @@ pub fn write_zip(files: &[PackageFile], output: impl std::io::Write) -> Result<(
 /// One public file check of an upload.
 #[derive(Debug, Clone, Serialize)]
 pub struct UploadCheck {
+    /// The public address of this check.
+    pub address: Option<String>,
     /// The path on the file host.
     pub path: String,
     /// True when the public file has the expected SHA-256.
@@ -1487,8 +1496,14 @@ pub fn check_package(web: &Web, files: &[PackageFile]) -> Vec<UploadCheck> {
         .iter()
         .map(|file| UploadCheck {
             path: file.path.clone(),
+            address: file.address.clone(),
             matches: file.address.as_deref().is_some_and(|address| {
-                check_address(web, address, &file.sha256).status == RowStatus::Checked
+                if let Some(url) = file.pointer_url.as_deref() {
+                    crate::discover::read_feed(web, address)
+                        .is_ok_and(|public| public.feed.new_feed_url.as_deref() == Some(url))
+                } else {
+                    check_address(web, address, &file.sha256).status == RowStatus::Checked
+                }
             }),
         })
         .collect()
@@ -1532,18 +1547,28 @@ pub fn folder_destination(
         .map(|value| value.path.as_str())
         .or(row.path.as_deref());
     let connector = hosts.get(target)?;
-    let Some(address) = path.and_then(|path| connector.public_url(path)) else {
+    let Some(address) = crate::address::host_address_move(collection, feed)?
+        .filter(|address_move| {
+            address_move.connector_id == target.0
+                && crate::address::folder_url(&host)
+                    .as_deref()
+                    .is_some_and(|base| {
+                        base.trim_end_matches('/') == address_move.base_url.trim_end_matches('/')
+                            || !address_move.completed
+                    })
+                && (!address_move.completed
+                    || row.public_url.as_deref() == Some(address_move.url.as_str()))
+        })
+        .map(|movement| movement.url)
+        .or_else(|| path.and_then(|path| connector.public_url(path)))
+    else {
         return Ok(None);
     };
-    Ok(
-        crate::outside::host_for_address(&[host], &address).map(|(connector_id, path)| {
-            FolderUpload {
-                connector_id,
-                path,
-                address,
-            }
-        }),
-    )
+    Ok(path.map(|path| FolderUpload {
+        connector_id: target,
+        path: path.to_owned(),
+        address,
+    }))
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -1610,7 +1635,9 @@ fn announce_checked_folder(
         let pending: FolderAnnouncement = serde_json::from_value(value).map_err(package_error)?;
         let row = collection.feed(feed)?;
         if files.iter().zip(checks).any(|(file, check)| {
-            row.path.as_deref() == Some(file.path.as_str())
+            file.pointer_url.is_none()
+                && row.public_url == file.address
+                && row.path.as_deref() == Some(file.path.as_str())
                 && file.sha256 == pending.sha256
                 && check.matches
         }) {
@@ -1666,6 +1693,19 @@ pub fn folder_package(
     }
     let diff = pipeline::diff(collection, hosts, library, feed)?;
     let mut result = Vec::new();
+    if let Some(movement) = crate::address::pending_host_address_move(collection, feed)?
+        && movement.pointer
+        && collection.draft_feed_move(feed)?.is_some()
+    {
+        result.push(PackageFile {
+            path: row.path.clone().unwrap_or_default(),
+            source: None,
+            sha256: sha256(&movement.pointer_bytes),
+            bytes: Some(movement.pointer_bytes),
+            address: Some(movement.from_url),
+            pointer_url: Some(movement.url),
+        });
+    }
     for operation in diff.operations.iter().filter(|operation| {
         operation.connector_id == connector
             && matches!(
@@ -1678,6 +1718,7 @@ pub fn folder_package(
         };
         let file = collection.library_file(LibraryFileId(id))?;
         result.push(PackageFile {
+            pointer_url: None,
             path: operation.path.clone(),
             source: Some(library.path(row.folder.as_deref().unwrap_or_default(), &file.path)),
             bytes: None,
@@ -1713,7 +1754,14 @@ pub fn record_folder_package(
         .written_xml(feed)?
         .ok_or_else(|| package_error("the feed has no written file"))?;
     files.push(PackageFile {
-        address: hosts.get(connector)?.public_url(&path),
+        pointer_url: None,
+        address: crate::address::host_address_move(collection, feed)?
+            .filter(|movement| {
+                movement.connector_id == connector.0
+                    && row.public_url.as_deref() == Some(movement.url.as_str())
+            })
+            .map(|movement| movement.url)
+            .or(hosts.get(connector)?.public_url(&path)),
         path,
         source: None,
         sha256: sha256(&bytes),
@@ -1806,11 +1854,16 @@ pub fn check_upload(
         collection,
         connector,
         checks.iter().zip(&files).flat_map(|(check, file)| {
-            std::iter::once((check.path.as_str(), check.matches)).chain(
-                file.address
-                    .as_deref()
-                    .map(|address| (address, check.matches)),
-            )
+            // A pointer file has the path of the feed. Only its old address gets its result.
+            file.pointer_url
+                .is_none()
+                .then_some((check.path.as_str(), check.matches))
+                .into_iter()
+                .chain(
+                    file.address
+                        .as_deref()
+                        .map(|address| (address, check.matches)),
+                )
         }),
     )?;
     if matched > 0 {

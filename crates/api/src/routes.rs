@@ -435,7 +435,7 @@ pub(crate) async fn list_connectors(State(shared): State<Shared>) -> ApiResult {
                 .cloned()
                 .collect();
             let has_address = studio_core::address::folder_url(&row).is_some();
-            let mut value = serde_json::to_value(&row).unwrap_or(Value::Null);
+            let mut value = connector_row_json(w, &row)?;
             let ids = studio_core::address::folder_disagreements(has_address, &linked);
             let mut disagreeing = Vec::new();
             for feed_id in ids {
@@ -524,6 +524,14 @@ pub(crate) async fn list_connectors(State(shared): State<Shared>) -> ApiResult {
         Ok(Json(Value::Array(list)))
     })
     .await
+}
+
+fn connector_row_json(w: &Workspace, row: &ConnectorRow) -> Result<Value, ApiError> {
+    let mut value =
+        serde_json::to_value(row).map_err(|error| ApiError::internal(error.to_string()))?;
+    value["written_feed_count"] =
+        json!(studio_core::address::written_host_feeds(&w.collection, row.id)?.len());
+    Ok(value)
 }
 
 #[derive(Deserialize)]
@@ -1996,6 +2004,9 @@ pub(crate) async fn update_connector(
             w.collection.set_connector_name(id, name)?;
         }
         if let Some(base_url) = &body.base_url {
+            if let Some(review) = connector_address_move(w, &row, base_url)? {
+                return Ok(Json(review));
+            }
             set_connector_base_url(w, &row, base_url)?;
             // A new public address gives each feed with a placeholder GUID
             // its real GUID (ADR 0122 item 8).
@@ -2019,6 +2030,51 @@ pub(crate) async fn update_connector(
         to_json(w.collection.connector(id)?)
     })
     .await
+}
+
+fn connector_address_move(
+    w: &Workspace,
+    row: &ConnectorRow,
+    base_url: &str,
+) -> Result<Option<Value>, ApiError> {
+    let Some(new_url) = connector_base_url(base_url)? else {
+        return Ok(None);
+    };
+    if ![LocalFolder::KIND, S3Bucket::KIND, SftpHost::KIND].contains(&row.kind.as_str()) {
+        return Ok(None);
+    }
+    let Some(previous) = studio_core::address::folder_url(row) else {
+        return Ok(None);
+    };
+    if previous.trim_end_matches('/') == new_url.trim_end_matches('/') {
+        return Ok(None);
+    }
+    let ids = studio_core::address::written_host_feeds(&w.collection, row.id)?;
+    if ids.is_empty() {
+        return Ok(None);
+    }
+    studio_core::address::check_host_address_move(&w.collection, row.id, &new_url)?;
+    let operation = RecipientOperation::MoveReleases {
+        from: row.id.0,
+        to: row.id.0,
+        from_name: previous,
+        to_name: new_url.clone(),
+        delete_later: false,
+        wait_days: 0,
+    };
+    w.collection.catalog_transaction(|| {
+        let set = change_set::make_move_change_set(
+            &w.collection,
+            &mut |feed| ensure_draft(w, feed).map_err(|error| error.coded()),
+            &mut |feed| {
+                studio_core::address::prepare_host_address_move(&w.collection, feed, &new_url)?;
+                Ok(change_set::moved(true, 0))
+            },
+            &operation,
+            &ids,
+        )?;
+        Ok(Some(change_set_json(w, &set)))
+    })
 }
 
 /// Give each feed with a placeholder GUID its real GUID, when its file host
@@ -2107,6 +2163,12 @@ fn set_connector_base_url(
         .set_connector_config(row.id, &config.to_string())?;
     let env = folder_address_env(w.vault.as_ref(), &w.net_policy, w.temporary_root());
     studio_core::address::apply_folder_address(&mut w.collection, row.id, &env)?;
+    if let Some(base) = config["base_url"].as_str()
+        && studio_core::address::folder_url(row)
+            .is_some_and(|old| old.trim_end_matches('/') != base.trim_end_matches('/'))
+    {
+        studio_core::address::update_unwritten_host_addresses(&w.collection, row.id, base)?;
+    }
     Ok(())
 }
 
@@ -6534,6 +6596,9 @@ fn diff_json_with_streams(
         "announcements": diff.announcements,
         "announce_skip": diff.announce_skip,
         "folder_upload": diff.folder_upload,
+        "host_address_move": diff.host_address_move.as_ref().map(|movement| json!({
+            "from_url": movement.from_url, "url": movement.url, "pointer": movement.pointer,
+        })),
         "grants": diff.grants,
         "grant_apps": grant_apps,
         "build_date": build_date,
@@ -6801,7 +6866,7 @@ pub(crate) async fn get_manual_upload_session(
                     "public_address": config.get("base_url"), "connector_id": host_id,
                     "folder_upload": manual_upload::folder_destination(&w.collection, &hosts, id)?.is_some(),
                     "host_name": host.name,
-                    "rows": files.iter().map(|file| json!({ "path": file.path, "address": file.address, "kind": "written_file" })).collect::<Vec<_>>(),
+                    "rows": files.iter().map(|file| json!({ "path": file.path, "address": file.address, "kind": if file.pointer_url.is_some() { "pointer_file" } else { "written_file" } })).collect::<Vec<_>>(),
                     "feed": { "path": feed.path } })));
             }
         }

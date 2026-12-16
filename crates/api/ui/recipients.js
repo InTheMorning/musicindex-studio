@@ -368,7 +368,8 @@ export function blockedText(blocked) {
 export function operationLine(operation, recipientName) {
   const who = recipientName || 'the recipient';
   switch (operation && operation.kind) {
-    case 'move_releases': return `Move the releases from ${operation.from_name} to ${operation.to_name}. The old files stay until you review their deletion.`;
+    case 'move_releases': if (operation.from != null && operation.from === operation.to) return `Give the feeds the public address ${operation.to_name} in place of ${operation.from_name}. The files stay at their paths.`;
+      return `Move the releases from ${operation.from_name} to ${operation.to_name}. The old files stay until you review their deletion.`;
     case 'change_address': return `Change the address of ${who} to ${operation.address}.`;
     case 'rename': return `Rename ${who} to ${operation.name}.`;
     case 'remove': return `Remove ${who}.`;

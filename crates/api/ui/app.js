@@ -6669,7 +6669,7 @@ function OutsideNotices({ feed, draft, busy, onChanged, onCheck, onListChanged }
     setReads(readsRef.current);
     const id = feed.id;
     const start = local === true ? api(`/feeds/${id}/outside?local=true`).then((answer) => {
-      if (shownFeed.current === id && loadNumber.current === number) setLocalWrite(answer.last_write);
+      if (shownFeed.current === id && loadNumber.current === number) setLocalWrite(answer.hidden ? null : answer.last_write);
     }, () => {}) : Promise.resolve();
     return start.then(() => api(`/feeds/${id}/outside?index=true`)).then((answer) => {
       remember(id, answer);

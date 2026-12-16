@@ -22734,6 +22734,32 @@ fn index_record(build_date: i64) -> Vec<u8> {
 }
 
 #[tokio::test]
+async fn a_hidden_feed_outside_check_skips_the_index() {
+    let (app, server, id) = outside_app().await;
+    set_library_root(&app);
+    let hidden = FEED.replace("</channel>", "<podcast:block>yes</podcast:block></channel>");
+    server.set("/album.xml", 200, hidden.as_bytes().to_vec());
+    std::fs::write(app.feeds.path().join("album.xml"), &hidden).unwrap();
+    let (status, body) = call(&app, "POST", &format!("/api/v1/feeds/{id}/refresh"), None).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    record_write_with_podping(&app, id, 100, 90);
+    let index_reads = server.requests("/index/v1/feeds/-1");
+    for query in ["local=true", "index=true"] {
+        let (status, body) = call(
+            &app,
+            "GET",
+            &format!("/api/v1/feeds/{id}/outside?{query}"),
+            None,
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["hidden"], true, "{body}");
+        assert_eq!(body["last_write"]["index_read"], Value::Null);
+    }
+    assert_eq!(server.requests("/index/v1/feeds/-1"), index_reads);
+}
+
+#[tokio::test]
 async fn the_local_outside_check_gives_the_write_without_network_requests() {
     let (app, server, id) = outside_app().await;
     record_write_with_podping(&app, id, 100, 90);
@@ -22748,7 +22774,8 @@ async fn the_local_outside_check_gives_the_write_without_network_requests() {
         )
         .await;
         assert_eq!(status, StatusCode::OK, "{body}");
-        assert_eq!(body.as_object().unwrap().len(), 1);
+        assert_eq!(body.as_object().unwrap().len(), 2);
+        assert_eq!(body["hidden"], false);
         assert_eq!(body["last_write"]["written_at"], 100);
         assert_eq!(body["last_write"]["announcements"][0]["state"], "waiting");
         assert_eq!(body["last_write"]["index_known_read"], false);

@@ -3319,7 +3319,8 @@ pub(crate) async fn outside_check(
             let row = w.collection.feed(id)?;
             let last_write = outside::last_write(&w.collection, &row)?;
             Ok(Json(
-                json!({ "last_write": last_write_json(last_write.as_ref(), None) }),
+                json!({ "hidden": files_feed(w, id)?.is_some_and(|feed| feed.hidden()),
+                    "last_write": last_write_json(last_write.as_ref(), None) }),
             ))
         })
         .await;
@@ -3328,7 +3329,7 @@ pub(crate) async fn outside_check(
 }
 
 async fn outside_full_check(shared: Shared, id: FeedId, ask_index: bool) -> ApiResult {
-    let (enabled, row, web, index, last_move, last_write) =
+    let (enabled, row, web, index, last_move, mut last_write, hidden) =
         blocking(Arc::clone(&shared), move |w| {
             let enabled = outside::is_on(&w.collection)?;
             let row = w.collection.feed(id)?;
@@ -3341,12 +3342,14 @@ async fn outside_full_check(shared: Shared, id: FeedId, ask_index: bool) -> ApiR
                 w.index.clone(),
                 last_move,
                 last_write,
+                files_feed(w, id)?.is_some_and(|feed| feed.hidden()),
             ))
         })
         .await?;
     let Some(address) = outside::address_of(&row).filter(|_| enabled) else {
         return Ok(Json(json!({
             "enabled": enabled,
+            "hidden": hidden,
             "state": null,
             "direction": null,
             "public_date": null,
@@ -3371,14 +3374,13 @@ async fn outside_full_check(shared: Shared, id: FeedId, ask_index: bool) -> ApiR
             &read_row,
             &found,
             read_folder_url.as_deref(),
-            ask_index,
+            ask_index && !hidden,
             written_build_date,
         ))
     })
     .await?;
     let writer = reads.hosted.as_deref().and_then(outside::writer);
     blocking(shared, move |w| {
-        let mut last_write = last_write;
         if reads.index_read == Some(true)
             && let Some(write) = last_write.as_mut()
         {
@@ -3386,10 +3388,6 @@ async fn outside_full_check(shared: Shared, id: FeedId, ask_index: bool) -> ApiR
                 .mark_feed_write_index_read(id, write.written_at, now_seconds())?;
             write.index_known_read = true;
         }
-        // True only when this request read the hosted file (ADR 0343 item 30).
-        let read = reads.hosted.is_some();
-        // The notice selects its buttons from this value (ADR 0343 item 19).
-        let draft_edited = pipeline::draft_edited(&w.collection, id)?;
         let result = outside_apply_and_record(
             &w.collection,
             id,
@@ -3409,11 +3407,13 @@ async fn outside_full_check(shared: Shared, id: FeedId, ask_index: bool) -> ApiR
         let new_host = result_new_host(w, &result);
         Ok(Json(json!({
             "enabled": true,
+            "hidden": files_feed(w, id)?.is_some_and(|feed| feed.hidden()),
             "state": state,
             "direction": result.direction(),
             "public_date": public_date,
             "studio_date": studio_date,
-            "read": read,
+            // True only when this request read the hosted file (ADR 0343 item 30).
+            "read": reads.hosted.is_some(),
             "new_url": new_url,
             "new_host": new_host,
             "index_url": reads.index_url,
@@ -3424,7 +3424,8 @@ async fn outside_full_check(shared: Shared, id: FeedId, ask_index: bool) -> ApiR
             "last_write": last_write_json(last_write.as_ref(), reads.index_read),
             "held": reads.held,
             "writer": writer,
-            "draft_edited": draft_edited,
+            // The notice selects its buttons from this value (ADR 0343 item 19).
+            "draft_edited": pipeline::draft_edited(&w.collection, id)?,
         })))
     })
     .await

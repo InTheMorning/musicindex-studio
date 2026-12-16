@@ -2657,8 +2657,8 @@ function ReviewSheet({ feed, feedId, feedConnectorId, draft, open, mergeRequest 
           } catch (problem) { setError(problem); }
         }}>Save the Pointer File</button>
       </div>`}
-      ${hasWork && draft.model && draft.hidden && html`<div class="notice" role="status">
-        <strong>This feed will be hidden from apps.</strong> Apps and directories do not list it after the write.</div>`}
+      ${draft.model && draft.hidden && html`<div class="notice" role="status">
+        This feed is hidden. Music Index and the apps do not list it.</div>`}
       <${ErrorNotice} error=${announce.error} />
       ${waiting && html`<p class="hint" role="status">Wait for each download, then write.</p>`}
       ${diff && toSign.length > 0 && html`<p class="hint" role="status">${signSummary(toSign.length)}</p>`}

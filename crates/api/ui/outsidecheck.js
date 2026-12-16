@@ -256,7 +256,7 @@ export function writeNoticeMenu(layout) {
 // item 8). The confirmation has no podping line (ADR 0228 item 9).
 export function writeNotice(check, { reads, nowSeconds, confirmedHere, since = 0 }) {
   const write = check && check.last_write;
-  if (!write || moveNotice(check)) return null;
+  if (!write || check.hidden || moveNotice(check)) return null;
   if (write.index_read !== true && !writeNotRead(write)) return null;
   const time = localTime(write.written_at);
   if (write.index_read === true) {
@@ -295,7 +295,7 @@ export function moveAgainDelay(check, nowSeconds) {
 // age limit of the write (ADR 0175 item 1).
 export const LATE_NOTICE_LOAD = 30000;
 export function nextNoticeLoad(check, nowSeconds, reads = 0, since = 0) {
-  if (!check) return null;
+  if (!check || check.hidden) return null;
   const waiting = [...(check.last_move?.announcements || []), ...(check.last_write?.announcements || [])]
     .filter((announcement) => announcement.state === 'waiting')
     .map((announcement) => announcement.send_at);

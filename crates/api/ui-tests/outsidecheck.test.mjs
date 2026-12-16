@@ -552,3 +552,18 @@ test('UI files have no former outside state labels', async () => {
     assert.doesNotMatch(await readFile(new URL(name, root), 'utf8'), /Changed outside Studio|Moved outside Studio/, name);
   }
 });
+
+
+test('A hidden feed has no write notice or notice polling', () => {
+  for (const state of ['waiting', 'sent', 'failed']) {
+    for (const index_read of [null, false, true]) {
+      const check = { hidden: true, last_write: {
+        written_at: 100, index_read, announcements: [{ state, send_at: 110, finished_at: 110 }],
+      } };
+      for (const reads of [0, 15]) {
+        assert.equal(writeNotice(check, { reads, nowSeconds: 1000, confirmedHere: true }), null);
+        assert.equal(nextNoticeLoad(check, 1000, reads), null);
+      }
+    }
+  }
+});

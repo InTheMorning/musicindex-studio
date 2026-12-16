@@ -6099,6 +6099,8 @@ fn write_draft_signed_inner(
         one_cover(draft)?
     };
     let feed = Feed::read(&Document::parse_bytes(&draft.draft_xml)?)?;
+    let hidden_before =
+        draft_base_model_from_xml(&draft.base_xml)?.is_some_and(|base| base.hidden());
     let guid_change = guid_change_of(
         row.known_guid.as_deref(),
         &feed,
@@ -6636,7 +6638,9 @@ fn write_draft_signed_inner(
     };
     collection.set_hide_written_at(id, hide_written_at)?;
     collection.record_written_xml(id, &draft.draft_xml)?;
-    announce::queue(collection, id, &announcements, &Timing::DEFAULT, now)?;
+    if !hidden_before || !feed.hidden() {
+        announce::queue(collection, id, &announcements, &Timing::DEFAULT, now)?;
+    }
 
     // The feed is written, so each open change set row of the feed is done.
     // A change set with no more work goes (ADR 0207 item 26).

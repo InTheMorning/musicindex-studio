@@ -6,7 +6,7 @@ Decisions: [ADR 0346](../adr/0346-a-copy-finds-the-fee-of-the-source-host-a-hidd
 
 Priority: first of tasks 342 to 346. Do the parts in the sequence a, b, c. The main session reviews and commits each part before the next part starts.
 
-Status: part a is built. Parts b and c are not started.
+Status: parts a and b are built. Part c is not started.
 
 ## Base components
 
@@ -96,4 +96,24 @@ Visual, for the main session, with `tools/drive-ui.mjs`. Use both themes, at 128
 - The headless copy form check used a Wavlake preview fixture. It passed in the dark and light themes, at 1280 px and 390 px.
 - The fee checkbox was selected. The fit checks found no defect at 390 px and 761 px.
 - Main session review: the label gives the percent of the share in the total of its block (musicindex ADR 0075 R-VALUE-4), not the raw `split`. The tests use shares that do not add up to 100.
-- Parts b and c are not started.
+- Part a is committed in `98620b2`.
+
+
+### Part b
+
+- The write reads the hidden state before and after the write.
+- A feed that stays hidden queues no announcement.
+- A write that hides or shows the feed keeps the announcement with its podping.
+- The outside check gives the hidden state in its local and full responses.
+- The outside check sends no Music Index request for a hidden feed.
+- A hidden feed shows no write notice or wait space. Studio starts no notice polling for it.
+- Review shows "This feed is hidden. Music Index and the apps do not list it."
+- The core test covers the two state changes and a write that keeps the feed hidden.
+- The API test checks the hidden state and confirms no Music Index requests.
+- The Node test covers stored writes with no reply, pending announcements, sent announcements and failed announcements.
+- The changed UI files passed the syntax checks as `.mjs` copies.
+- The headless check used a hidden feed and a stored write fixture with no reply.
+- Review and the feed page passed in the dark and light themes, at 1280 px and 390 px.
+- The fit checks found no defect at 390 px and 761 px.
+- `bash tools/gate.sh` passed, with the workspace Rust tests and all 1,350 Node tests.
+- Part c is not started.

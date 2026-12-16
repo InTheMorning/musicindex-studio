@@ -4065,6 +4065,39 @@ fn a_write_of_a_feed_with_a_public_address_queues_one_announcement() {
 }
 
 #[test]
+fn hidden_writes_announce_only_when_the_hidden_state_changes() {
+    let mut s = setup();
+    for (hidden, title, expected) in [
+        (true, "Hidden", 1),
+        (true, "Still hidden", 0),
+        (false, "Visible", 1),
+    ] {
+        for row in announce::recent(&s.collection, s.feed).unwrap() {
+            s.collection
+                .set_announcement_state(row.id, AnnouncementState::Sent)
+                .unwrap();
+        }
+        let before = queued(&s.collection, s.feed);
+        pipeline::start_draft(&s.collection, s.connector.as_ref(), s.feed).unwrap();
+        pipeline::edit_draft(&s.collection, s.feed, |feed| {
+            feed.set_hidden(hidden);
+            feed.title = Some(title.into());
+        })
+        .unwrap();
+        let diff = pipeline::diff(&s.collection, &s.hosts, &s.library, s.feed).unwrap();
+        write_s(&mut s, &diff.id).unwrap();
+        let rows = announce::recent(&s.collection, s.feed).unwrap();
+        assert_eq!(rows.len() - before, expected);
+        assert_eq!(
+            rows.iter()
+                .filter(|row| row.state == AnnouncementState::Waiting && row.podping)
+                .count(),
+            expected
+        );
+    }
+}
+
+#[test]
 fn with_the_choice_off_the_diff_gives_off_and_the_write_queues_nothing() {
     let mut s = setup();
     announce::AnnounceSettings { enabled: false }

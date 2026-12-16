@@ -7229,7 +7229,7 @@ const DEFAULT_DOWNLOAD_LIMIT_BYTES: u64 = download::DEFAULT_LIMIT_BYTES;
 pub(crate) async fn get_lock_settings(State(shared): State<Shared>) -> ApiResult {
     blocking(shared, |w| {
         Ok(Json(
-            json!({ "minutes": w.lock_minutes(), "choices": w.lock_choices(), "start": w.start_mode(), "start_choices": w.start_choices(), "has_recovery_key": w.vault_methods()?.contains(&studio_core::vault::VaultMethod::Recovery) }),
+            json!({ "minutes": w.lock_minutes(), "choices": w.lock_choices(), "start": w.start_mode(), "start_choices": w.start_choices(), "has_passphrase": w.vault_methods()?.contains(&studio_core::vault::VaultMethod::Passphrase), "has_recovery_key": w.vault_methods()?.contains(&studio_core::vault::VaultMethod::Recovery) }),
         ))
     })
     .await

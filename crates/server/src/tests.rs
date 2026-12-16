@@ -515,7 +515,7 @@ async fn sign_up_works_with_no_invite_in_the_mode_open() {
     let session = send(&app, call("GET", "/auth/v1/session", None)).await;
     assert_eq!(
         session.json,
-        json!({ "mode": "server", "signup": "open", "signed_in": false })
+        json!({ "mode": "server", "signup": "open", "signed_in": false, "methods": ["email", "signer", "remote", "passkey"] })
     );
     let reply = sign_up(&app, "a@example.org", PASS_ONE, None).await;
     assert_eq!(reply.status, StatusCode::CREATED);
@@ -731,7 +731,7 @@ async fn a_user_selects_a_lock_time_up_to_the_maximum_and_has_no_never() {
     let reply = api(&app, &who, "GET", path, None).await;
     assert_eq!(
         reply.json,
-        json!({ "minutes": 10, "choices": [5, 10, 30], "start": "ask", "start_choices": [], "has_recovery_key": false })
+        json!({ "minutes": 10, "choices": [5, 10, 30], "start": "ask", "start_choices": [], "has_passphrase": true, "has_recovery_key": false })
     );
     for refused in [0, 60] {
         let reply = api(&app, &who, "PUT", path, Some(json!({ "minutes": refused }))).await;

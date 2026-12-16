@@ -6,7 +6,7 @@ Decisions: [ADR 0347](../adr/0347-each-sign-in-opens-the-vault-and-a-failed-sign
 
 Priority: after task 342. Do part a first, then part b. The main session reviews and commits each part before the next part starts. Part b changes the sign-in of the server, so an independent review (`gpt-6-astra -e high`) examines its diff before the commit.
 
-Status: not started.
+Status: part a is built. Part b is not started.
 
 ## Base components
 
@@ -87,4 +87,27 @@ Human, on the hosted server after the deploy:
 
 ## Implementation Record
 
-Empty until the task is built.
+### Part a
+
+The screens use one model and one component for the other sign-in methods.
+The signed-out session gives the public method list.
+The question stays the same for each sign-in error.
+The sign-up screen gives buttons that open sign-in with the selected method.
+
+The desktop unlock screen and sheet use the existing Collections panel.
+The server Account panel reads the passphrase wrapper flag from the lock settings.
+Its button opens the existing passphrase sheet.
+The existing API handler asks for a recent unlock when the server requires it.
+
+Checks:
+
+- The Node tests cover the method list, the same question, the collection link and the passphrase button.
+- The Rust tests cover the public method list and the wrapper flag, also with a locked vault.
+- Each changed UI module passed the JavaScript syntax check as a `.mjs` copy.
+- The sign-in and sign-up screens passed the visual checks in each theme. The widths were 1280 px and 390 px.
+- The Account panel passed the same visual checks. The passphrase sheet passed its fit checks at 390 px and 761 px.
+- A controlled refusal for an expired unlock opened the unlock sheet. After the unlock, Studio saved the new passphrase.
+- A controlled desktop session opened Collections from the unlock screen and sheet.
+
+The required UI question keeps the words of ADR 0347 item 1.
+Part b is not started.

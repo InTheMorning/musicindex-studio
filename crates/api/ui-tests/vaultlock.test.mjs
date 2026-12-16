@@ -12,7 +12,7 @@ test('each time of the lock has its words', () => {
 test('desktop unlock gives recovery, passphrase and replacement controls', () => {
   const passphrase = unlockView();
   assert.deepEqual(passphrase.links.map((link) => link.label), [
-    'Lost the passphrase? Use the Recovery Key', 'Lost both? Make a New Vault',
+    'Lost the passphrase? Use the Recovery Key', 'Lost both? Make a New Vault', 'Open a Different Collection',
   ]);
   const recovery = unlockView(passphrase.links[0].mode);
   assert.equal(recovery.label, 'Recovery key');

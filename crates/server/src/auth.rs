@@ -212,6 +212,7 @@ async fn get_session(State(state): State<Shared>, request: Request) -> Response 
             "mode": "server",
             "signup": state.signup.name(),
             "signed_in": false,
+            "methods": ["email", "signer", "remote", "passkey"],
         }))
         .into_response()
     };

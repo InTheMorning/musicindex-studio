@@ -8,6 +8,27 @@ export function signInRows({ signer = false, remote = false, passkey = false } =
   return ['email', ...(methods.length ? ['or', ...methods] : [])];
 }
 
+const OTHER_SIGN_IN_TEXT = 'Did you make your account in a different way?';
+const SIGN_IN_LABELS = {
+  email: 'Sign in with Email',
+  signer: 'Sign in with a Signer Extension',
+  remote: 'Sign in with Amber or a Bunker',
+  passkey: 'Sign in with a Passkey',
+};
+
+export function otherSignInMethods(methods = [], attempted = 'email') {
+  return {
+    text: OTHER_SIGN_IN_TEXT,
+    buttons: [...new Set(methods)].filter((id) => id !== attempted && Object.hasOwn(SIGN_IN_LABELS, id))
+      .map((id) => ({ id, label: SIGN_IN_LABELS[id] })),
+  };
+}
+
+export function accountPassphraseRow(settings) {
+  return settings?.has_passphrase
+    ? { label: 'Passphrase', button: 'Change the Passphrase' } : null;
+}
+
 // Which view does the page show at the start? `session` is the answer of
 // `GET /auth/v1/session`. In the mode "server", a locked vault does not stop
 // the boot: a route that needs the vault asks for the unlock (ADR 0056 item 9).

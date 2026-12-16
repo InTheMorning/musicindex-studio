@@ -23,7 +23,7 @@ import {
   toBase64Url, creationOptions, requestOptions, registrationPayload, assertionPayload,
   prfOutputOf, passkeyBrowserCode, defaultPasskeyName,
   nip46State, nip46ErrorText, isBunkerAddress, qrSource, UNLOCK_AGAIN_TEXT, needsRecentUnlock,
-  signerFailText, signInRows,
+  signerFailText, signInRows, otherSignInMethods, accountPassphraseRow,
 } from './account.js';
 import { addMenuEntries, addSearchRows, addPageSearchGroups, pageSearchPickStep, foundReleaseStep, addRowIsArtist, addSheetRows, addResultMark, addFoundValues, foundPageValues, foundPages, foundIndexPage, findLabel, MAKE_TYPES, RELEASE_KINDS, makeFields, makeTitle, feedFileStart, freeFeedFile, parentCard, shouldAddTracksAfterNewRelease, makeTypeVisible, folderMatchReport, deepFolderReport, skippedFolderReport, startSelection as startFeedSelection, toggleSelection, copyValueLabel, sourceHostValueIds, sourceHostLine, sourceHostTitle, copyLine, bringFilesLabel, missingRecipientLine } from './addfeeds.js';
 import { HostPicker, hostPickerGroups } from './hostpicker.js';
@@ -2395,7 +2395,7 @@ function SetPassphraseSheet({ onDone }) {
 
 function ChangePassphraseSheet({ onClose }) {
   const ref = useSheet(true);
-  const [verified, setVerified] = useState(false);
+  const [verified, setVerified] = useState(serverMode);
   if (verified) return html`<${SetPassphraseSheet} onDone=${onClose} />`;
   return html`<dialog ref=${ref} class="sheet small" aria-labelledby="change-passphrase-title" onClose=${onClose}>
     <header><h2 id="change-passphrase-title">Change the passphrase</h2></header>
@@ -2441,7 +2441,7 @@ function DesktopUnlockForm({ onUnlocked, startUnlockFailed, initialMode = 'passp
   const [recoveryKey, setRecoveryKey] = useState(null);
   const { busy, error, run } = useAction();
   const view = unlockView(mode);
-  const title = UNLOCK_TITLES[mode] || 'Unlock Studio';
+  const title = mode === 'collections' ? 'Collections' : UNLOCK_TITLES[mode] || 'Unlock Studio';
   useEffect(() => { if (onTitle) onTitle(title); }, [title]);
   const heading = onTitle ? null : html`<h1>${title}</h1>`;
   const submit = (event) => {
@@ -2459,6 +2459,8 @@ function DesktopUnlockForm({ onUnlocked, startUnlockFailed, initialMode = 'passp
     setMode(next);
   };
   const unlockError = splitError(error, ['wrong_key']);
+  if (mode === 'collections') return html`${heading}<${CollectionsPanel} />
+    <button class="button link" type="button" onClick=${() => setMode('passphrase')}>Back to Unlock</button>`;
   if (mode === 'new-passphrase') return html`<${SetPassphraseSheet} onDone=${onUnlocked} />`;
   if (recoveryKey) return html`<${ShowRecoveryKey} recoveryKey=${recoveryKey} onDone=${onUnlocked} />`;
   if (mode === 'replace' || mode === 'create') return html`${heading}<${CreateVault}
@@ -2474,7 +2476,7 @@ function DesktopUnlockForm({ onUnlocked, startUnlockFailed, initialMode = 'passp
       value=${secret} onInput=${(event) => setSecret(event.target.value)} />
     <${ErrorNotice} error=${unlockError.other} />
     <div class="actions"><${SubmitButton} busy=${busy} off=${!secret}>${busy ? (changePassphrase ? 'Checking…' : 'Unlocking…') : changePassphrase ? 'Continue' : view.button}<//></div>
-    <div class="auth-links">${view.links.filter((link) => !changePassphrase || link.mode !== 'replace').map((link) => html`<button class="button link" type="button" disabled=${busy}
+    <div class="auth-links">${view.links.filter((link) => changePassphrase ? link.mode === 'recovery' || link.mode === 'passphrase' : link.mode !== 'collections' || hasCollections).map((link) => html`<button class="button link" type="button" disabled=${busy}
       onClick=${() => select(link.mode)}>${link.label}</button>`)}</div>
   </form>`;
 }
@@ -5823,7 +5825,7 @@ function nip46Stop(connection) {
 // starts a `nostrconnect://` connection at once, and the user can paste a
 // bunker address instead. `onDone` follows a sign-in, and `onBack` follows
 // the Stop button.
-function Nip46Page({ title, invite, recoveryKey, onDone, onBack, onConnected = null }) {
+function Nip46Page({ title, invite, recoveryKey, onDone, onBack, onConnected = null, alternatives = null }) {
   const [link, setLink] = useState(null);
   const [bunker, setBunker] = useState('');
   const [phase, setPhase] = useState('starting');
@@ -5919,6 +5921,7 @@ function Nip46Page({ title, invite, recoveryKey, onDone, onBack, onConnected = n
     ${phase === 'connecting' && html`<p role="status">Connecting to the signer…</p>`}
     ${phase === 'signing' && html`<p role="status">${onConnected ? 'Allow the request in your signer app.' : 'Signing in. Allow the request in your signer app.'}</p>`}
     <${AuthNotice} error=${paste.error || qr.error} importing=${!!onConnected} />
+    ${(paste.error || qr.error) && alternatives}
     <div class="actions">
       ${(waiting || phase === 'failed') && html`<button class="button" type="button" onClick=${onBack}>${waiting ? 'Stop' : 'Back'}</button>`}
       ${phase === 'failed' && html`<button class="button action" type="button" onClick=${start}>Try Again</button>`}
@@ -5980,33 +5983,62 @@ async function passkeyAuth() {
   return authCall('/passkey', { body: { assertion: assertionPayload(credential), prf_output: prf } });
 }
 
-function SignInPage({ onDone, onSignUp, onRecovery }) {
+function OtherSignInMethods({ methods, attempted, busy, onSelect }) {
+  const view = otherSignInMethods(methods, attempted);
+  return html`<div class="form"><p>${view.text}</p><div class="auth-methods">
+    ${view.buttons.map((button) => html`<button key=${button.id} class="button action" type="button"
+      disabled=${busy} onClick=${() => onSelect(button.id)}>${button.label}</button>`)}
+  </div></div>`;
+}
+
+function SignInPage({ methods, initialMethod = 'email', onDone, onSignUp, onRecovery }) {
   const [email, setEmail] = useState('');
   const [passphrase, setPassphrase] = useState('');
-  const [remote, setRemote] = useState(false);
+  const [remote, setRemote] = useState(initialMethod === 'remote');
+  const [attempted, setAttempted] = useState(initialMethod);
   const { busy, error, run } = useAction();
   const submit = (event) => {
     event.preventDefault();
+    setAttempted('email');
     run(async () => {
       const result = await authCall('/signin/email', { body: { email: normalEmail(email), passphrase } });
       csrfToken = result.csrf;
       onDone(null);
     });
   };
-  const signer = () => run(async () => {
-    const result = await signerAuth({ invite: null, recoveryKey: false });
-    onDone(result.recovery_key || null);
-  });
-  const byPasskey = () => run(async () => {
-    const result = await passkeyAuth();
-    csrfToken = result.csrf;
-    onDone(null);
-  });
+  const signer = () => {
+    setAttempted('signer');
+    return run(async () => {
+      const result = await signerAuth({ invite: null, recoveryKey: false });
+      onDone(result.recovery_key || null);
+    });
+  };
+  const byPasskey = () => {
+    setAttempted('passkey');
+    return run(async () => {
+      const result = await passkeyAuth();
+      csrfToken = result.csrf;
+      onDone(null);
+    });
+  };
+  useEffect(() => {
+    if (initialMethod === 'signer') signer();
+    if (initialMethod === 'passkey') byPasskey();
+  }, []);
+  const available = methods.filter((id) => id !== 'signer' || !!window.nostr).filter((id) => id !== 'passkey' || hasPasskeys);
+  const select = (id) => {
+    setRemote(id === 'remote');
+    if (id === 'signer') signer();
+    else if (id === 'passkey') byPasskey();
+    else if (id === 'remote') { setAttempted(id); setRemote(true); }
+    else { setAttempted('email'); requestAnimationFrame(() => document.getElementById('sign-in-email')?.focus()); }
+  };
+  const alternatives = html`<${OtherSignInMethods} methods=${available} attempted=${attempted} busy=${busy} onSelect=${select} />`;
   if (remote) {
     return html`<${Nip46Page} title="Sign in with Amber or a bunker" invite=${null} recoveryKey=${false}
-      onDone=${onDone} onBack=${() => setRemote(false)} />`;
+      onDone=${onDone} onBack=${() => setRemote(false)} alternatives=${alternatives} />`;
   }
-  const rows = signInRows({ signer: !!window.nostr, remote: true, passkey: hasPasskeys });
+  const rows = signInRows({ signer: available.includes('signer'), remote: available.includes('remote'), passkey: available.includes('passkey') });
   return html`<main class="center"><form class="card auth-screen" onSubmit=${submit}>
     <${Brand} />
     <div><h1>Sign in</h1></div>
@@ -6015,12 +6047,13 @@ function SignInPage({ onDone, onSignUp, onRecovery }) {
     <${SecretField} id="sign-in-passphrase" label="Passphrase" autocomplete="current-password" required
       value=${passphrase} onInput=${(e) => setPassphrase(e.target.value)} />
     <${AuthNotice} error=${error} />
+    ${error && alternatives}
     <div class="auth-methods">
       <${SubmitButton} busy=${busy} off=${!email.trim() || !passphrase}>${busy ? 'Signing In…' : 'Sign In'}<//>
-      ${rows.includes('or') && html`<div class="auth-divider">or</div>`}
-      ${rows.includes('signer') && html`<button class="button action" type="button" disabled=${busy} onClick=${signer}><${Icon} name="nostr" />Signer extension (Alby, nos2x)</button>`}
-      ${rows.includes('remote') && html`<button class="button action" type="button" disabled=${busy} onClick=${() => setRemote(true)}><${Icon} name="nostr" />Amber or a bunker</button>`}
-      ${rows.includes('passkey') && html`<button class="button action" type="button" disabled=${busy} onClick=${byPasskey}><${Icon} name="lock" />Passkey</button>`}
+      ${rows.includes('or') && (!error || attempted !== 'email') && html`<div class="auth-divider">or</div>`}
+      ${rows.includes('signer') && (!error || attempted === 'signer') && html`<button class="button action" type="button" disabled=${busy} onClick=${signer}><${Icon} name="nostr" />Signer extension (Alby, nos2x)</button>`}
+      ${rows.includes('remote') && (!error || attempted === 'remote') && html`<button class="button action" type="button" disabled=${busy} onClick=${() => select('remote')}><${Icon} name="nostr" />Amber or a bunker</button>`}
+      ${rows.includes('passkey') && (!error || attempted === 'passkey') && html`<button class="button action" type="button" disabled=${busy} onClick=${byPasskey}><${Icon} name="lock" />Passkey</button>`}
     </div>
     <div class="auth-links"><span>No account? <button class="button link" type="button" onClick=${onSignUp}>Make an Account</button></span>
     <span>Lost your sign-in? <button class="button link" type="button" onClick=${onRecovery}>Use the Recovery Key</button></span></div>
@@ -6137,7 +6170,7 @@ function AddMethodPage() {
   </div></main>`;
 }
 
-function SignUpPage({ signup, onDone, onSignIn, onImport }) {
+function SignUpPage({ signup, methods, onDone, onSignIn, onImport }) {
   const [email, setEmail] = useState('');
   const [passphrase, setPassphrase] = useState('');
   const [invite, setInvite] = useState('');
@@ -6174,6 +6207,8 @@ function SignUpPage({ signup, onDone, onSignIn, onImport }) {
     <${Brand} />
     <div><h1>Make an account</h1>
       <p>Your passphrase opens the vault with the keys of your file hosts.</p></div>
+    <${OtherSignInMethods} methods=${methods.filter((id) => id !== 'signer' || !!window.nostr).filter((id) => id !== 'passkey' || hasPasskeys)}
+      attempted="email" busy=${busy} onSelect=${onSignIn} />
     <${Field} id="sign-up-email" label="Email address" type="email" autocomplete="username" required autofocus
       error=${emailError} value=${email} onInput=${(e) => setEmail(e.target.value)} />
     ${needInvite && html`<${Field} id="sign-up-invite" label="Invite code" autocomplete="off" required
@@ -6202,6 +6237,8 @@ function SignUpPage({ signup, onDone, onSignIn, onImport }) {
 // shows before the shell opens.
 function SignedOut({ session, onSignedIn }) {
   const [page, setPage] = useState('sign_in');
+  const [method, setMethod] = useState('email');
+  const signIn = (method = 'email') => { setMethod(typeof method === 'string' ? method : 'email'); setPage('sign_in'); };
   const [recoveryKey, setRecoveryKey] = useState(null);
   const done = (key) => { if (key) setRecoveryKey(key); else onSignedIn(); };
   if (recoveryKey) {
@@ -6209,12 +6246,12 @@ function SignedOut({ session, onSignedIn }) {
       <${ShowRecoveryKey} recoveryKey=${recoveryKey} onDone=${onSignedIn} /></div></main>`;
   }
   return page === 'sign_in'
-    ? html`<${SignInPage} onDone=${done} onSignUp=${() => setPage('sign_up')} onRecovery=${() => setPage('recovery')} />`
+    ? html`<${SignInPage} methods=${session.methods || []} initialMethod=${method} onDone=${done} onSignUp=${() => { setMethod('email'); setPage('sign_up'); }} onRecovery=${() => setPage('recovery')} />`
     : page === 'recovery'
-      ? html`<${RecoveryPage} onDone=${onSignedIn} onBack=${() => setPage('sign_in')} />`
+      ? html`<${RecoveryPage} onDone=${onSignedIn} onBack=${() => signIn()} />`
       : page === 'import'
         ? html`<${ImportFlow} signup=${session.signup} onDone=${onSignedIn} onBack=${() => setPage('sign_up')} />`
-        : html`<${SignUpPage} signup=${session.signup} onDone=${done} onSignIn=${() => setPage('sign_in')}
+        : html`<${SignUpPage} signup=${session.signup} methods=${session.methods || []} onDone=${done} onSignIn=${signIn}
           onImport=${() => setPage('import')} />`;
 }
 
@@ -6366,6 +6403,10 @@ function PasskeyList() {
 function AccountPanel() {
   const { session, reload } = useContext(SessionContext);
   const [deleting, setDeleting] = useState(false);
+  const [changingPassphrase, setChangingPassphrase] = useState(false);
+  const [lockSettings, setLockSettings] = useState(null);
+  useEffect(() => { api('/settings/lock').then(setLockSettings).catch(() => {}); }, []);
+  const passphraseRow = accountPassphraseRow(lockSettings);
   const [exporting, setExporting] = useState(false);
   const [typed, setTyped] = useState('');
   const { busy, error, run } = useAction();
@@ -6387,6 +6428,9 @@ function AccountPanel() {
   return html`<section class="page-section settings-section">
     <h2>Account</h2><div class="group settings-group">
     <dl class="facts"><dt>${byEmail ? 'Email address' : 'Nostr key'}</dt><dd class="mono">${accountName(session)}</dd></dl>
+    ${passphraseRow && html`<div class="link-row static"><span class="text"><span class="label">${passphraseRow.label}</span></span>
+      <button class="button" type="button" onClick=${() => setChangingPassphrase(true)}>${passphraseRow.button}</button></div>`}
+    ${changingPassphrase && html`<${ChangePassphraseSheet} onClose=${() => setChangingPassphrase(false)} />`}
     ${showsImportNotice(session) && html`<div class="notice" role="status">
       <strong>${importedNotice({ origin: location.origin, passkeys: hasPasskeys }).strong}</strong>
       ${importedNotice({ origin: location.origin, passkeys: hasPasskeys }).text}

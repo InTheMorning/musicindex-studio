@@ -8,7 +8,7 @@ import {
   toBase64Url, fromBase64Url, creationOptions, requestOptions, registrationPayload,
   assertionPayload, prfOutputOf, passkeyBrowserCode, defaultPasskeyName,
   nip46State, nip46ErrorText, isBunkerAddress, qrSource, UNLOCK_AGAIN_TEXT, needsRecentUnlock,
-  signerFailText,
+  signerFailText, otherSignInMethods, accountPassphraseRow,
 } from '../ui/account.js';
 import { readFileSync } from 'node:fs';
 
@@ -394,4 +394,33 @@ test('signerFailText adds the error of the signer extension', () => {
 test('a recovery session opens the vault with its recovery key', () => {
   assert.deepEqual(unlockMethods({ recovery: true, email: 'a@example.org' }, false), ['recovery']);
   assert.deepEqual(unlockMethods({ recovery: true, pubkey: PUBKEY }, false), ['recovery']);
+});
+
+test('failed sign-in offers the other server methods with one text', () => {
+  const methods = ['email', 'signer', 'remote', 'passkey'];
+  const unknownEmail = otherSignInMethods(methods, 'email');
+  const wrongPassphrase = otherSignInMethods(methods, 'email');
+  assert.deepEqual(unknownEmail, wrongPassphrase);
+  assert.equal(unknownEmail.text, 'Did you make your account in a different way?');
+  assert.deepEqual(unknownEmail.buttons.map((button) => button.id), ['signer', 'remote', 'passkey']);
+  assert.equal(authErrorText('sign_in_failed'), 'The email address or the passphrase is not correct.');
+  for (const attempted of methods) {
+    const view = otherSignInMethods(methods, attempted);
+    assert.equal(view.text, unknownEmail.text);
+    assert.deepEqual(view.buttons.map((button) => button.id), methods.filter((id) => id !== attempted));
+    assert.ok(view.buttons.every((button) => button.label.startsWith('Sign in with')));
+  }
+  assert.deepEqual(otherSignInMethods(['email', 'remote'], 'email').buttons,
+    [{ id: 'remote', label: 'Sign in with Amber or a Bunker' }]);
+  assert.deepEqual(otherSignInMethods().buttons, []);
+  assert.deepEqual(otherSignInMethods(['unknown', 'remote', 'remote'], 'email').buttons,
+    [{ id: 'remote', label: 'Sign in with Amber or a Bunker' }]);
+});
+
+test('Account gives Change the Passphrase only with a passphrase wrapper', () => {
+  assert.deepEqual(accountPassphraseRow({ has_passphrase: true }),
+    { label: 'Passphrase', button: 'Change the Passphrase' });
+  for (const settings of [null, {}, { has_passphrase: false, has_recovery_key: true }]) {
+    assert.equal(accountPassphraseRow(settings), null);
+  }
 });

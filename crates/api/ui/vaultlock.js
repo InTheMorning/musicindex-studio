@@ -21,6 +21,7 @@ export function unlockView(mode = 'passphrase', desktop = true) {
     links: desktop ? [
       { mode: recovery ? 'passphrase' : 'recovery', label: recovery ? 'Use the Passphrase' : 'Lost the passphrase? Use the Recovery Key' },
       { mode: 'replace', label: 'Lost both? Make a New Vault' },
+      { mode: 'collections', label: 'Open a Different Collection' },
     ] : [],
   };
 }

@@ -111,6 +111,7 @@ const PAGES = {
     // the section "Files on this server" takes the place of the library
     // limits (ADR 0105 items 14 and 17).
     server && !holdAssets ? { id: 'files', tier: 'limits', tab: 'data' } : { id: 'library', tier: 'limits', tab: 'data' },
+    ...(server && !holdAssets ? [] : [{ id: 'unused-folders', tier: 'limits', tab: 'data' }]),
   ],
 };
 

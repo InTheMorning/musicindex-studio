@@ -3321,6 +3321,51 @@ function FilesOnServerPanel() {
   </div></section>`;
 }
 
+function UnusedFoldersPanel() {
+  const [folders, setFolders] = useState([]);
+  const [open, setOpen] = useState(false);
+  const ref = useSheet(open);
+  const { busy, error, run } = useAction();
+  const load = () => api('/library/unused-folders').then((result) => setFolders(result.folders));
+  useEffect(() => { run(load); }, []);
+  const dismiss = () => run(async () => {
+    await api('/library/unused-folders/dismiss', { method: 'POST' });
+    setFolders([]);
+  });
+  const remove = () => run(async () => {
+    await api('/library/unused-folders', { method: 'DELETE', body: { folders: folders.map((folder) => folder.path) } });
+    setOpen(false);
+    setFolders([]);
+  });
+  if (!folders.length && !error) return null;
+  return html`<section class="page-section settings-section">
+    <h2>Unused library folders</h2><div class="group settings-group">
+      ${folders.length > 0 && html`<p>${folders.length} folders in the library belong to no feed.</p>
+        <div class="actions">
+          <button class="button" type="button" disabled=${busy} onClick=${() => setOpen(true)}>Delete Them…</button>
+          <button class="button" type="button" disabled=${busy} onClick=${dismiss}>Dismiss</button>
+        </div>`}
+      ${!open && html`<${ErrorNotice} error=${error} onRetry=${() => run(load)} />`}
+    </div>
+    <dialog ref=${ref} class="sheet" aria-labelledby="unused-folders-title" onClose=${() => setOpen(false)}>
+      <header><h2 id="unused-folders-title">Delete the Folders</h2>
+        <button class="button quiet icon-button" type="button" aria-label="Close" disabled=${busy} onClick=${() => ref.current.close()}>✕</button></header>
+      <div class="body form">
+        <p>Studio deletes these folders from the library. This cannot be undone.</p>
+        <div class="group rows">${folders.map((folder) => html`<div class="link-row static" key=${folder.path}>
+          <span class="text"><span class="label mono" data-fit-allow-break>${folder.path}</span>
+            <span class="summary">${sizeText(folder.size)}</span></span>
+        </div>`)}</div>
+        <${ErrorNotice} error=${error} />
+      </div>
+      <footer>
+        <button class="button destructive" type="button" disabled=${busy} onClick=${remove}>Delete the Folders</button>
+        <button class="button" type="button" disabled=${busy} autofocus onClick=${() => ref.current.close()}>Not Now</button>
+      </footer>
+    </dialog>
+  </section>`;
+}
+
 function LibraryPanel({ draft, draftState, changed, causes }) {
   const [library, setLibrary] = useState(null);
   const [maxMb, setMaxMb] = useState('');
@@ -3971,6 +4016,7 @@ function SettingsPage({ view, go, version }) {
     move: MovePanel,
     collections: CollectionsPanel,
     library: LibraryPanel,
+    'unused-folders': UnusedFoldersPanel,
     files: FilesOnServerPanel,
   };
   const tabs = settingsTabs(assetMode());

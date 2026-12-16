@@ -548,6 +548,7 @@ fn person_values_of(
 ///
 /// Gives [`CollectionErrorKind::NotFound`] for an ID that does not exist.
 pub fn remove_person(collection: &Collection, id: PersonId) -> Result<(), CollectionError> {
+    let previous = removal_for_cleanup(collection);
     let tx = collection.db().unchecked_transaction()?;
     let snapshot = delete_snapshot(&tx, PERSON_DELETE_TABLES, id.0)?;
     if snapshot["people"]["rows"]
@@ -563,6 +564,7 @@ pub fn remove_person(collection: &Collection, id: PersonId) -> Result<(), Collec
     }
     save_delete_undo(&tx, "person", &snapshot)?;
     tx.commit()?;
+    finish_delete_folder(collection, previous.as_ref());
     Ok(())
 }
 
@@ -4355,6 +4357,11 @@ fn save_delete_undo(
 pub fn remove_feed(collection: &Collection, id: FeedId) -> Result<(), CollectionError> {
     let pending = feed_has_pending_removal(collection, id)?;
     let cleanup = release_link_cleanup(collection, id)?;
+    let previous = removal_for_cleanup(collection);
+    let removed = crate::library::RemovedFolder::capture(collection, id).unwrap_or_else(|error| {
+        eprintln!("studio: Studio could not record the folder of the removed feed {}. It keeps the files: {error}", id.0);
+        crate::library::RemovedFolder::default()
+    });
     let tx = collection.db().unchecked_transaction()?;
     tx.execute(
         "UPDATE feed_grants SET ended_at = unixepoch(), end_cause = 'feed_removed' WHERE feed_id = ?1 AND ended_at IS NULL",
@@ -4370,6 +4377,8 @@ pub fn remove_feed(collection: &Collection, id: FeedId) -> Result<(), Collection
             format!("feed {} does not exist", id.0),
         ));
     }
+    snapshot["removed_folder"] = serde_json::to_value(&removed)
+        .map_err(|error| CollectionError::invalid(error.to_string()))?;
     if pending {
         tx.execute("DELETE FROM delete_undo WHERE id = 1", [])?;
     } else {
@@ -4381,6 +4390,10 @@ pub fn remove_feed(collection: &Collection, id: FeedId) -> Result<(), Collection
     tx.execute("DELETE FROM feeds WHERE id = ?1", [id.0])?;
     tx.commit()?;
     cleanup_release_links(collection, &cleanup)?;
+    finish_delete_folder(collection, previous.as_ref());
+    if pending {
+        finish_delete_folder(collection, Some(&removed));
+    }
     Ok(())
 }
 
@@ -4577,6 +4590,48 @@ fn restore_linked_drafts(
     Ok(())
 }
 
+fn delete_undo_removal(
+    collection: &Collection,
+) -> Result<Option<crate::library::RemovedFolder>, CollectionError> {
+    delete_undo_snapshot(collection)?
+        .as_ref()
+        .map(crate::library::RemovedFolder::from_snapshot)
+        .transpose()
+}
+
+pub(crate) fn delete_undo_snapshot(
+    collection: &Collection,
+) -> Result<Option<serde_json::Value>, CollectionError> {
+    let text: Option<String> = collection
+        .db()
+        .query_row("SELECT snapshot FROM delete_undo WHERE id = 1", [], |row| {
+            row.get(0)
+        })
+        .optional()?;
+    text.map(|text| {
+        serde_json::from_str(&text).map_err(|error| CollectionError::invalid(error.to_string()))
+    })
+    .transpose()
+}
+
+fn removal_for_cleanup(collection: &Collection) -> Option<crate::library::RemovedFolder> {
+    delete_undo_removal(collection).unwrap_or_else(|error| {
+        eprintln!("studio: Studio could not read the removed folder. It keeps the files: {error}");
+        None
+    })
+}
+
+fn finish_delete_folder(collection: &Collection, removed: Option<&crate::library::RemovedFolder>) {
+    if let Some(removed) = removed
+        && let Err(error) = crate::library::finish_removal(collection, removed)
+    {
+        eprintln!(
+            "studio: Studio could not clean the removed folder {}. It keeps the remaining files: {error}",
+            removed.folder
+        );
+    }
+}
+
 /// Remove the last delete undo record when its notice ends or another
 /// immediate operation replaces it.
 ///
@@ -4584,6 +4639,7 @@ fn restore_linked_drafts(
 ///
 /// Gives the SQLite error when the record cannot be removed.
 pub fn clear_delete_undo(collection: &Collection) -> Result<bool, CollectionError> {
+    let removed = removal_for_cleanup(collection);
     let exists = collection.db().query_row(
         "SELECT EXISTS(SELECT 1 FROM delete_undo WHERE id = 1)",
         [],
@@ -4592,6 +4648,7 @@ pub fn clear_delete_undo(collection: &Collection) -> Result<bool, CollectionErro
     collection
         .db()
         .execute("DELETE FROM delete_undo WHERE id = 1", [])?;
+    finish_delete_folder(collection, removed.as_ref());
     Ok(exists)
 }
 

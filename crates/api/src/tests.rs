@@ -26150,3 +26150,154 @@ async fn outside_check_gives_the_public_and_studio_dates() {
         3600
     );
 }
+
+#[tokio::test]
+async fn a_removal_with_pending_host_operations_deletes_its_library_folder_only() {
+    let app = app();
+    let root = app.data.path().join("library");
+    let (status, _) = call(
+        &app,
+        "PUT",
+        "/api/v1/library",
+        Some(json!({ "root": root })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    let mut collection =
+        studio_core::collection::Collection::open(&app.data.path().join("collection.sqlite"))
+            .unwrap();
+    let host = collection
+        .add_connector(
+            "local",
+            "File host",
+            &json!({ "root": app.feeds.path(), "base_url": "https://music.example" }).to_string(),
+            None,
+        )
+        .unwrap();
+    let feed = collection
+        .add_feed(Some("https://music.example/album.xml"), None)
+        .unwrap();
+    collection.set_feed_folder(feed, "Artist/Album").unwrap();
+    let library = studio_core::library::Library::open(&root).unwrap();
+    library
+        .write_feed_xml("Artist/Album", "album.xml", FEED.as_bytes())
+        .unwrap();
+    library
+        .write_feed_xml("Artist/Album", "song.mp3", b"song")
+        .unwrap();
+    collection
+        .add_library_file(feed, "song.mp3", 4, None, "audio/mpeg", true, None, None)
+        .unwrap();
+    collection
+        .add_draft_operation(
+            feed,
+            studio_core::collection::DraftOperationKind::Delete,
+            None,
+            host,
+            "album.xml",
+        )
+        .unwrap();
+    let (status, response) = call(&app, "DELETE", &format!("/api/v1/feeds/{}", feed.0), None).await;
+    assert_eq!(status, StatusCode::OK, "{response}");
+    assert_eq!(response["undoable"], false);
+    assert!(!root.join("Artist/Album").exists());
+    assert!(collection.feed(feed).is_err());
+    assert!(studio_core::people::undo_delete(&collection).is_err());
+    assert_eq!(
+        std::fs::read(app.feeds.path().join("album.xml")).unwrap(),
+        FEED.as_bytes()
+    );
+}
+
+#[tokio::test]
+async fn unused_library_folders_refuse_used_folders_and_do_not_dismiss_after_delete() {
+    let app = app();
+    let root = app.data.path().join("library");
+    let (status, _) = call(
+        &app,
+        "PUT",
+        "/api/v1/library",
+        Some(json!({ "root": root })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    std::fs::create_dir_all(root.join("Unused/Deep")).unwrap();
+    std::fs::write(root.join("Unused/Deep/song.mp3"), b"1234").unwrap();
+    let mut collection =
+        studio_core::collection::Collection::open(&app.data.path().join("collection.sqlite"))
+            .unwrap();
+    let feed = collection.add_feed(None, None).unwrap();
+    collection.set_feed_folder(feed, "Used").unwrap();
+    std::fs::create_dir(root.join("Used")).unwrap();
+    let used = "Used";
+    let (status, response) = call(&app, "GET", "/api/v1/library/unused-folders", None).await;
+    assert_eq!(status, StatusCode::OK, "{response}");
+    assert_eq!(
+        response["folders"],
+        json!([{ "path": "Unused", "size": 4 }])
+    );
+    for folder in [used, "../outside", "/outside", "Unused/Deep"] {
+        let (status, response) = call(
+            &app,
+            "DELETE",
+            "/api/v1/library/unused-folders",
+            Some(json!({ "folders": ["Unused", folder] })),
+        )
+        .await;
+        assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{response}");
+        assert!(root.join("Unused/Deep/song.mp3").exists());
+    }
+    let (status, response) = call(
+        &app,
+        "DELETE",
+        "/api/v1/library/unused-folders",
+        Some(json!({ "folders": ["Unused"] })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{response}");
+    assert!(!root.join("Unused").exists());
+    assert!(root.join(used).exists());
+    assert_eq!(
+        collection
+            .setting("unused_library_folders_dismissed")
+            .unwrap(),
+        None
+    );
+    std::fs::create_dir(root.join("Later")).unwrap();
+    let (status, response) = call(&app, "GET", "/api/v1/library/unused-folders", None).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(
+        response,
+        json!({ "folders": [{ "path": "Later", "size": 0 }], "dismissed": false })
+    );
+}
+
+#[tokio::test]
+async fn unused_library_folder_dismiss_keeps_files_and_survives_a_new_connection() {
+    let app = app();
+    let root = app.data.path().join("library");
+    let (status, _) = call(
+        &app,
+        "PUT",
+        "/api/v1/library",
+        Some(json!({ "root": root })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    std::fs::create_dir(root.join("Unused")).unwrap();
+    let (status, response) =
+        call(&app, "POST", "/api/v1/library/unused-folders/dismiss", None).await;
+    assert_eq!(status, StatusCode::OK, "{response}");
+    let collection =
+        studio_core::collection::Collection::open(&app.data.path().join("collection.sqlite"))
+            .unwrap();
+    assert_eq!(
+        collection
+            .setting("unused_library_folders_dismissed")
+            .unwrap(),
+        Some(json!(true))
+    );
+    assert!(root.join("Unused").exists());
+    let (_, response) = call(&app, "GET", "/api/v1/library/unused-folders", None).await;
+    assert_eq!(response["folders"], json!([]));
+}

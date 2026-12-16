@@ -764,6 +764,14 @@ fn workspace_router_with_shared(
             "/library/folders",
             get(routes::library_folders).post(routes::make_library_folder),
         )
+        .route(
+            "/library/unused-folders",
+            get(routes::unused_library_folders).delete(routes::delete_unused_library_folders),
+        )
+        .route(
+            "/library/unused-folders/dismiss",
+            post(routes::dismiss_unused_library_folders),
+        )
         .route("/library/limits", put(routes::put_library_limits))
         .route("/library/scan", post(routes::scan_library))
         .route("/feeds/{id}/library-changes", post(routes::library_changes))

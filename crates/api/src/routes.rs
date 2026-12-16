@@ -3682,14 +3682,7 @@ pub(crate) async fn delete_feed(State(shared): State<Shared>, Path(id): Path<i64
     blocking(shared, move |w| {
         let id = FeedId(id);
         let undoable = !people::feed_has_pending_removal(&w.collection, id)?;
-        if undoable {
-            people::remove_feed(&w.collection, id)?;
-        } else {
-            // Pending files and host operations cannot be restored (ADR 0227 item 17).
-            people::clear_delete_undo(&w.collection)?;
-            pipeline::discard_draft(&w.collection, id)?;
-            w.collection.delete_feed(id)?;
-        }
+        people::remove_feed(&w.collection, id)?;
         Ok(Json(json!({ "undoable": undoable })))
     })
     .await
@@ -8040,6 +8033,61 @@ pub(crate) async fn list_release_files(
                 "path": m.path,
             })),
         })))
+    })
+    .await
+}
+
+const UNUSED_FOLDERS_DISMISSED: &str = "unused_library_folders_dismissed";
+
+fn unused_folder_error(error: library::FolderError) -> ApiError {
+    match error {
+        library::FolderError::Collection(error) => error.into(),
+        library::FolderError::Io(error) if error.kind() == std::io::ErrorKind::InvalidInput => {
+            ApiError::new(
+                StatusCode::UNPROCESSABLE_ENTITY,
+                "invalid_library_folder",
+                error.to_string(),
+            )
+        }
+        error => ApiError::internal(error.to_string()),
+    }
+}
+
+pub(crate) async fn unused_library_folders(State(shared): State<Shared>) -> ApiResult {
+    blocking(shared, |w| {
+        let dismissed = w.collection.setting(UNUSED_FOLDERS_DISMISSED)? == Some(json!(true));
+        let folders = if dismissed || !w.holds_assets() || w.collection.library_root()?.is_none() {
+            Vec::new()
+        } else {
+            library::unused_folders(&w.collection, &w.library()?).map_err(unused_folder_error)?
+        };
+        Ok(Json(json!({ "folders": folders, "dismissed": dismissed })))
+    })
+    .await
+}
+
+#[derive(Deserialize)]
+pub(crate) struct UnusedLibraryFolders {
+    folders: Vec<String>,
+}
+
+pub(crate) async fn delete_unused_library_folders(
+    State(shared): State<Shared>,
+    Json(body): Json<UnusedLibraryFolders>,
+) -> ApiResult {
+    blocking(shared, move |w| {
+        library::delete_unused_folders(&w.collection, &w.library()?, &body.folders)
+            .map_err(unused_folder_error)?;
+        Ok(Json(json!({ "deleted": body.folders })))
+    })
+    .await
+}
+
+pub(crate) async fn dismiss_unused_library_folders(State(shared): State<Shared>) -> ApiResult {
+    blocking(shared, |w| {
+        w.collection
+            .set_setting(UNUSED_FOLDERS_DISMISSED, &json!(true))?;
+        Ok(Json(json!({ "dismissed": true })))
     })
     .await
 }

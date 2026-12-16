@@ -6,7 +6,7 @@ Decisions: [ADR 0336](../adr/0336-a-read-only-feed-keeps-link-changes-in-its-dra
 
 Priority: after task 342, before part b of task 344. The main session reviews and commits the task.
 
-Status: not started.
+Status: done.
 
 ## Base components
 
@@ -74,4 +74,45 @@ Visual, for the main session, with `tools/drive-ui.mjs`. Use both themes, at 128
 
 ## Implementation Record
 
-Empty until the task is built.
+Review lists the folder paths in the write sequence and shows **Write to the Folder**.
+The upload sheet joins the saved sessions of the linked feeds. It shows each written file one time.
+The row model keeps the type of each row for task 344.
+
+The core keeps the announcement plan and the feed hash until the public file matches.
+The core clears the plan after a matching feed check in one database transaction.
+The plan keeps the announcement selection and the return wait.
+A second check does not queue the announcement again.
+A different file or a read error queues no announcement.
+
+The folder write checks the local files. The upload sheet checks the public addresses.
+
+Mechanical checks:
+
+- The core test checks the path `a/a.xml` below `https://example.com/music/`.
+- The API tests check the saved selection, different files, read errors and second checks.
+- The API tests also check a folder with no public address and a deferred return announcement.
+- The API tests check that a folder write can complete before the public file is available.
+- The Node tests check the Review rows, the file states and shared files in linked sessions.
+- Each changed UI file passed `tools/node --check` as a `.mjs` copy.
+
+Visual checks used API fixtures with the shared Review and upload sheets in headless Chromium.
+The dark theme and the light theme passed at 1280 px and 390 px.
+The sheet fit checks passed at 390 px and 761 px, with no console errors.
+The upload sheet showed **✓ Uploaded** and **Old file at this address**.
+
+These checks passed on 2026-12-16:
+
+- `cargo test -p studio-core`.
+- `cargo test -p studio-api`.
+- `tools/node --test crates/api/ui-tests/*.test.mjs`: 1,367 tests passed.
+- `bash tools/gate.sh`: `gate: each check passed`.
+
+Main session corrections and checks:
+
+- The delegate moved 13 announcement tests of `crates/core/tests/pipeline.rs` to the folder path. The main session put them back on a host with no folder (`setup_with_public_checks`) with their original asserts. Two folder tests stay: one write keeps its announcement for the check, and a folder move keeps the address from before.
+- With one row, the texts are "Studio writes 1 feed to a folder" and "Upload 1 file to {host name}". A Node test covers the Review text.
+- The Review rows use `.change-row` and the heading uses `.hint`, so the rows have the inner space of a row.
+- The main session examined the screenshots of a walk with real data: the `studio-desktop` server, a folder host, and a local HTTP server on a different folder. Review, "Old file at this address" and "✓ Uploaded" show in the dark theme at 1280 px and in the light theme at 390 px. `$edges()` gave no finding.
+- `bash tools/gate.sh` passed after the corrections.
+
+Open: **Show the Folder** does not show in a browser on the `studio-desktop` server. The walk did not examine the Tauri app, where the show-folder route opens the folder.

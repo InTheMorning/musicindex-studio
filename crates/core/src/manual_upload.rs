@@ -1494,6 +1494,154 @@ pub fn check_package(web: &Web, files: &[PackageFile]) -> Vec<UploadCheck> {
         .collect()
 }
 
+/// The feed file of a folder host with a public address.
+#[derive(Debug, Clone, Serialize)]
+pub struct FolderUpload {
+    /// The folder file host.
+    pub connector_id: ConnectorId,
+    /// The path below the public folder address.
+    pub path: String,
+    /// The public address of the feed file.
+    pub address: String,
+}
+
+/// Find the public folder and keep each subfolder of the feed path.
+///
+/// # Errors
+/// Gives a pipeline error when the collection or file host is not available.
+pub fn folder_destination(
+    collection: &Collection,
+    hosts: &Hosts,
+    feed: FeedId,
+) -> Result<Option<FolderUpload>, PipelineError> {
+    let row = collection.feed(feed)?;
+    let movement = collection.draft_feed_move(feed)?;
+    let target = movement
+        .as_ref()
+        .map(|value| value.connector_id)
+        .or(row.connector_id);
+    let Some(target) = target else {
+        return Ok(None);
+    };
+    let host = collection.connector(target)?;
+    if host.kind != "local" {
+        return Ok(None);
+    }
+    let path = movement
+        .as_ref()
+        .map(|value| value.path.as_str())
+        .or(row.path.as_deref());
+    let connector = hosts.get(target)?;
+    let Some(address) = path.and_then(|path| connector.public_url(path)) else {
+        return Ok(None);
+    };
+    Ok(
+        crate::outside::host_for_address(&[host], &address).map(|(connector_id, path)| {
+            FolderUpload {
+                connector_id,
+                path,
+                address,
+            }
+        }),
+    )
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+struct FolderAnnouncement {
+    sha256: String,
+    planned: Vec<crate::announce::PlannedAnnouncement>,
+    #[serde(default)]
+    send_at: Option<u64>,
+}
+
+/// Keep the announcement plan until the public feed file matches.
+///
+/// # Errors
+/// Gives a collection error when Studio cannot record the plan.
+pub(crate) fn defer_folder_announcement(
+    collection: &Collection,
+    feed: FeedId,
+    bytes: &[u8],
+    planned: &[crate::announce::PlannedAnnouncement],
+) -> Result<(), CollectionError> {
+    let value = FolderAnnouncement {
+        sha256: sha256(bytes),
+        planned: planned.to_vec(),
+        send_at: None,
+    };
+    collection.set_setting(
+        &format!("folder_announcement_{}", feed.0),
+        &serde_json::to_value(value)
+            .map_err(|error| CollectionError::invalid(error.to_string()))?,
+    )
+}
+
+pub(crate) fn defer_folder_send_time(
+    collection: &Collection,
+    feed: FeedId,
+    address: &str,
+    send_at: u64,
+) -> Result<(), CollectionError> {
+    let key = format!("folder_announcement_{}", feed.0);
+    let Some(mut value) = collection.setting(&key)?.filter(|value| !value.is_null()) else {
+        return Ok(());
+    };
+    if value["planned"]
+        .as_array()
+        .is_some_and(|planned| planned.iter().any(|item| item["url"] == address))
+    {
+        value["send_at"] = serde_json::json!(send_at);
+        collection.set_setting(&key, &value)?;
+    }
+    Ok(())
+}
+
+fn announce_checked_folder(
+    collection: &Collection,
+    feed: FeedId,
+    files: &[PackageFile],
+    checks: &[UploadCheck],
+) -> Result<(), UploadError> {
+    let key = format!("folder_announcement_{}", feed.0);
+    collection.catalog_transaction(|| -> Result<(), UploadError> {
+        let Some(value) = collection.setting(&key)?.filter(|value| !value.is_null()) else {
+            return Ok(());
+        };
+        let pending: FolderAnnouncement = serde_json::from_value(value).map_err(package_error)?;
+        let row = collection.feed(feed)?;
+        if files.iter().zip(checks).any(|(file, check)| {
+            row.path.as_deref() == Some(file.path.as_str())
+                && file.sha256 == pending.sha256
+                && check.matches
+        }) {
+            crate::announce::queue(
+                collection,
+                feed,
+                &pending.planned,
+                &crate::announce::Timing::DEFAULT,
+                u64::try_from(unix_seconds()).unwrap_or_default(),
+            )?;
+            if let Some(send_at) = pending.send_at {
+                for item in &pending.planned {
+                    if let Some(id) = collection.waiting_announcement(feed, &item.url)? {
+                        let next = send_at.max(
+                            u64::try_from(unix_seconds())
+                                .unwrap_or_default()
+                                .saturating_add(crate::announce::Timing::DEFAULT.first_wait),
+                        );
+                        collection.set_announcement_next_at(
+                            id,
+                            i64::try_from(next).unwrap_or(i64::MAX),
+                        )?;
+                    }
+                }
+            }
+            collection.set_setting(&key, &serde_json::Value::Null)?;
+        }
+        Ok(())
+    })
+}
+
 /// Keep the changed folder files for the check after a write.
 ///
 /// # Errors
@@ -1670,6 +1818,9 @@ pub fn check_upload(
             &format!("host_public_{}", connector.0),
             &serde_json::json!(true),
         )?;
+    }
+    if local {
+        announce_checked_folder(collection, feed, &files, &checks)?;
     }
     let complete = !checks.is_empty() && matched == checks.len();
     if complete && !local {

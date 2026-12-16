@@ -4,6 +4,7 @@ mod apps;
 mod device_unlock;
 mod feed_check;
 mod feed_retire;
+mod folder_upload;
 mod host_folder_move;
 mod host_key;
 mod host_layout;
@@ -12222,6 +12223,26 @@ fn announce_app(
     (app, announcer)
 }
 
+// These queue checks use a folder with no public address. The feed keeps its known address.
+async fn set_up_announcement(app: &App) -> i64 {
+    let id = set_up(app).await;
+    let collection =
+        studio_core::collection::Collection::open(&app.data.path().join("collection.sqlite"))
+            .unwrap();
+    let host = collection
+        .feed(studio_core::collection::FeedId(id))
+        .unwrap()
+        .connector_id
+        .unwrap();
+    let mut config: Value =
+        serde_json::from_str(&collection.connector(host).unwrap().config).unwrap();
+    config["base_url"] = Value::Null;
+    collection
+        .set_connector_config(host, &config.to_string())
+        .unwrap();
+    id
+}
+
 /// Write the feed once, with the diff of its draft.
 async fn write_once(app: &App, id: i64) {
     call(app, "GET", &format!("/api/v1/feeds/{id}/draft"), None).await;
@@ -12281,9 +12302,17 @@ async fn return_draft_app(
     index: &ReturnWaitIndex,
     hub: &studio_core::testing::TestHub,
     timing: studio_core::announce::Timing,
-) -> (App, i64, tempfile::TempDir) {
-    let data = tempfile::tempdir().unwrap();
-    let feeds = tempfile::tempdir().unwrap();
+) -> (
+    App,
+    i64,
+    tempfile::TempDir,
+    studio_core::testing::TestServer,
+) {
+    let public = studio_core::testing::TestServer::start(Vec::new());
+    let return_address = public.url("/album.xml");
+    let target = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target");
+    let data = tempfile::tempdir_in(&target).unwrap();
+    let feeds = tempfile::tempdir_in(&target).unwrap();
     std::fs::write(feeds.path().join("album.xml"), FEED).unwrap();
     let workspace = Workspace::open(data.path())
         .unwrap()
@@ -12292,15 +12321,12 @@ async fn return_draft_app(
         .with_address_check(std::sync::Arc::new(PassAll))
         .with_stream_check(std::sync::Arc::new(StubStream))
         .with_feed_reader(std::sync::Arc::new(
-            [
-                "https://music.example/album.xml",
-                "https://return.example/album.xml",
-            ]
-            .into_iter()
-            .fold(
-                studio_core::move_link::ScriptedReader::empty(),
-                |reader, url| reader.with_feed(url, url, Some("g-1"), Some(url), None),
-            ),
+            ["https://music.example/album.xml", return_address.as_str()]
+                .into_iter()
+                .fold(
+                    studio_core::move_link::ScriptedReader::empty(),
+                    |reader, url| reader.with_feed(url, url, Some("g-1"), Some(url), None),
+                ),
         ))
         .with_hub(&hub.url())
         .with_announce_timing(timing);
@@ -12310,8 +12336,8 @@ async fn return_draft_app(
         feeds,
     };
     let id = set_up(&app).await;
-    let return_host = tempfile::tempdir().unwrap();
-    let return_id = add_host(&app, "Return", return_host.path(), "https://return.example").await;
+    let return_host = tempfile::tempdir_in(&target).unwrap();
+    let return_id = add_host(&app, "Return", return_host.path(), &public.url("")).await;
     std::fs::write(return_host.path().join("album.xml"), FEED).unwrap();
     let collection =
         studio_core::collection::Collection::open(&app.data.path().join("collection.sqlite"))
@@ -12344,7 +12370,30 @@ async fn return_draft_app(
         diff["feed_move"]["replaces_pointer"], true,
         "ADR 0190 item 6: identify the move as a return. Fix: retain the pointer record."
     );
-    (app, id, return_host)
+    (app, id, return_host, public)
+}
+
+// Check the written return file at its public address.
+async fn check_return_upload(
+    app: &App,
+    id: i64,
+    public: &studio_core::testing::TestServer,
+    root: &std::path::Path,
+) {
+    public.set(
+        "/album.xml",
+        200,
+        std::fs::read(root.join("album.xml")).unwrap(),
+    );
+    let (status, checked) = call(
+        app,
+        "POST",
+        &format!("/api/v1/feeds/{id}/upload-session/check"),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{checked}");
+    assert_eq!(checked["matched"], 1);
 }
 
 #[tokio::test]
@@ -12356,7 +12405,7 @@ async fn a_return_write_uses_the_index_wait_and_keeps_the_usual_time_past_the_ho
         first_wait,
         ..studio_core::announce::Timing::DEFAULT
     };
-    let (app, id, _return_host) = return_draft_app(&index, &hub, timing).await;
+    let (app, id, return_host, public) = return_draft_app(&index, &hub, timing).await;
     let now = crate::announcer::now();
     let until = now + 600;
     index.set_until(until);
@@ -12373,6 +12422,7 @@ async fn a_return_write_uses_the_index_wait_and_keeps_the_usual_time_past_the_ho
         StatusCode::OK,
         "ADR 0190 item 6: write the return. Fix: accept the selected return diff. {written}"
     );
+    check_return_upload(&app, id, &public, return_host.path()).await;
     let collection =
         studio_core::collection::Collection::open(&app.data.path().join("collection.sqlite"))
             .unwrap();
@@ -12396,7 +12446,7 @@ async fn a_return_write_uses_the_index_wait_and_keeps_the_usual_time_past_the_ho
 
     let index = ReturnWaitIndex::start();
     let hub = studio_core::testing::TestHub::start();
-    let (app, id, _return_host) = return_draft_app(&index, &hub, timing).await;
+    let (app, id, return_host, public) = return_draft_app(&index, &hub, timing).await;
     let write_started = crate::announcer::now();
     let until = write_started + 24 * 60 * 60;
     index.set_until(until);
@@ -12413,6 +12463,7 @@ async fn a_return_write_uses_the_index_wait_and_keeps_the_usual_time_past_the_ho
         StatusCode::OK,
         "ADR 0190 item 7: write the return beyond the horizon. Fix: accept the return diff. {written}"
     );
+    check_return_upload(&app, id, &public, return_host.path()).await;
     let write_finished = crate::announcer::now();
     let collection =
         studio_core::collection::Collection::open(&app.data.path().join("collection.sqlite"))
@@ -12433,7 +12484,7 @@ async fn a_return_write_uses_the_index_wait_and_keeps_the_usual_time_past_the_ho
     assert!(
         rows[0].created_at >= i64::try_from(write_started).unwrap()
             && rows[0].created_at <= i64::try_from(write_finished).unwrap(),
-        "ADR 0190 item 7: keep the announcement time at the write. Fix: preserve created_at. Rows: {rows:?}"
+        "The check records the announcement time. Rows: {rows:?}"
     );
 }
 
@@ -12445,7 +12496,7 @@ async fn a_change_to_the_return_wait_keeps_the_diff_id() {
         first_wait: 3_600,
         ..studio_core::announce::Timing::DEFAULT
     };
-    let (app, id, _return_host) = return_draft_app(&index, &hub, timing).await;
+    let (app, id, _return_host, _public) = return_draft_app(&index, &hub, timing).await;
     let first_until = crate::announcer::now() + 600;
     index.set_until(first_until);
     let (status, first_wait) = call(
@@ -12534,7 +12585,7 @@ async fn announcements_when(app: &App, id: i64, ready: impl Fn(&[Value]) -> bool
 async fn a_write_sends_one_announcement_to_the_hub() {
     let hub = studio_core::testing::TestHub::start();
     let (app, announcer) = announce_app(&hub, studio_core::announce::Timing::DEFAULT);
-    let id = set_up(&app).await;
+    let id = set_up_announcement(&app).await;
     write_once(&app, id).await;
     announce_now(&app, &announcer);
     let list = announcements_when(&app, id, |l| l.iter().any(|a| a["state"] == "sent")).await;
@@ -12557,7 +12608,7 @@ async fn a_send_without_a_write_queues_the_public_address() {
         ..studio_core::announce::Timing::DEFAULT
     };
     let (app, _) = announce_app(&hub, timing);
-    let id = set_up(&app).await;
+    let id = set_up_announcement(&app).await;
     let (status, body) = call(
         &app,
         "POST",
@@ -12594,7 +12645,7 @@ async fn a_send_after_a_move_queues_the_address_before_the_move() {
             ..studio_core::announce::Timing::DEFAULT
         },
     );
-    let id = set_up(&app).await;
+    let id = set_up_announcement(&app).await;
     let collection =
         studio_core::collection::Collection::open(&app.data.path().join("collection.sqlite"))
             .unwrap();
@@ -12639,7 +12690,7 @@ async fn a_send_after_a_move_queues_the_address_before_the_move() {
 async fn a_send_without_a_public_address_is_refused() {
     let hub = studio_core::testing::TestHub::start();
     let (app, _) = announce_app(&hub, studio_core::announce::Timing::DEFAULT);
-    let id = set_up(&app).await;
+    let id = set_up_announcement(&app).await;
     let db = rusqlite::Connection::open(app.data.path().join("collection.sqlite")).unwrap();
     db.execute("DELETE FROM feed_addresses WHERE feed_id = ?1", [id])
         .unwrap();
@@ -12665,7 +12716,7 @@ async fn a_send_without_a_public_address_is_refused() {
 async fn the_choice_off_sends_no_announcement() {
     let hub = studio_core::testing::TestHub::start();
     let (app, announcer) = announce_app(&hub, studio_core::announce::Timing::DEFAULT);
-    let id = set_up(&app).await;
+    let id = set_up_announcement(&app).await;
     let (status, body) = call(
         &app,
         "PUT",
@@ -12697,7 +12748,7 @@ async fn a_failed_request_waits_and_then_succeeds() {
         ..studio_core::announce::Timing::DEFAULT
     };
     let (app, announcer) = announce_app(&hub, timing);
-    let id = set_up(&app).await;
+    let id = set_up_announcement(&app).await;
     write_once(&app, id).await;
     announce_now(&app, &announcer);
     // A new announcement is also "waiting", with no attempt.

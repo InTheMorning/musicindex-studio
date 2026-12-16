@@ -160,3 +160,13 @@ export async function writeInOrder({ before = [], release, pages, onReleaseWritt
     throw error;
   }
 }
+
+// Give the folder rows in the sequence of the writes.
+export function folderWriteReview(primary, linked = []) {
+  const ordered = [...linked.filter((row) => row.side === 'release' && row.checked), primary,
+    ...linked.filter((row) => row.side === 'page' && row.checked)];
+  const rows = ordered.filter((row) => row.diff?.folder_upload).map((row, index) => ({
+    id: row.id, ...row.diff.folder_upload, label: `Upload ${index + 1}`,
+  }));
+  return { rows, text: `Studio writes ${rows.length} ${rows.length === 1 ? 'feed' : 'feeds'} to a folder`, button: 'Write to the Folder' };
+}

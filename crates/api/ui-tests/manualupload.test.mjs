@@ -1,7 +1,7 @@
 // The upload sheet model (ADR 0293 items 14 to 22).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { manualUploadRows, manualNewAddressWarning, uploadSheetModel, MANUAL_UPLOAD_TEXT } from '../ui/manualupload.js';
+import { folderUploadView, manualUploadRows, manualNewAddressWarning, uploadSheetModel, MANUAL_UPLOAD_TEXT } from '../ui/manualupload.js';
 
 test('the row model gives progress and adds the feed as the last row', () => {
   const model = manualUploadRows([
@@ -95,4 +95,34 @@ for (const keeps_names of [true, false]) {
 test('a folder file host has no Save Files, because its files are in the folder', () => {
   const model = uploadSheetModel({ keeps_names: true, local: true, save_folder: '/site', rows: [{ path: 'album/a.mp3' }] }, true);
   assert.equal(model.saveFiles, false);
+});
+
+
+test('written files show the result of each address check and keep their kinds', () => {
+  const model = manualUploadRows([
+    { kind: 'written_file', path: 'a/a.xml', matches: true },
+    { kind: 'written_file', path: 'b.xml', matches: false },
+    { kind: 'written_file', path: 'c.xml', status: 'read_failed' },
+    { kind: 'pointer_file', path: 'old.xml' },
+  ], null);
+  assert.deepEqual(model.rows.slice(0, 3).map((row) => row.text), ['✓ Uploaded', 'Old file at this address', 'Old file at this address']);
+  assert.equal(model.rows[3].kind, 'pointer_file');
+  const sheet = uploadSheetModel({ folder_upload: true, host_name: 'Site', rows: model.rows, keeps_names: true });
+  assert.equal(sheet.title, 'Upload 4 files to Site');
+  assert.equal(sheet.checkLabel, 'Check the Addresses');
+  assert.equal(sheet.folderLabel, 'Show the Folder');
+});
+
+
+test('linked folder sessions keep each written file once and keep the feed sequence', () => {
+  const view = folderUploadView([
+    { folder_upload: true, connector_id: 1, feed_id: 1, rows: [
+      { kind: 'written_file', path: 'cover.jpg' }, { kind: 'written_file', path: 'a/a.xml' },
+    ] },
+    { folder_upload: true, connector_id: 1, feed_id: 2, rows: [
+      { kind: 'written_file', path: 'cover.jpg' }, { kind: 'written_file', path: 'artist.xml' },
+    ] },
+  ]);
+  assert.deepEqual(view.rows.map((row) => row.path), ['cover.jpg', 'a/a.xml', 'artist.xml']);
+  assert.equal(view.feed, null);
 });

@@ -6533,6 +6533,7 @@ fn diff_json_with_streams(
         "feed_move": diff.feed_move,
         "announcements": diff.announcements,
         "announce_skip": diff.announce_skip,
+        "folder_upload": diff.folder_upload,
         "grants": diff.grants,
         "grant_apps": grant_apps,
         "build_date": build_date,
@@ -6798,7 +6799,9 @@ pub(crate) async fn get_manual_upload_session(
                 }
                 return Ok(Json(json!({ "keeps_names": true, "local": true, "save_folder": root, "show_folder": reveal.is_some(), "folder_path": path,
                     "public_address": config.get("base_url"), "connector_id": host_id,
-                    "rows": files.iter().map(|file| json!({ "path": file.path })).collect::<Vec<_>>(),
+                    "folder_upload": manual_upload::folder_destination(&w.collection, &hosts, id)?.is_some(),
+                    "host_name": host.name,
+                    "rows": files.iter().map(|file| json!({ "path": file.path, "address": file.address, "kind": "written_file" })).collect::<Vec<_>>(),
                     "feed": { "path": feed.path } })));
             }
         }
@@ -6989,7 +6992,7 @@ pub(crate) async fn check_upload(State(shared): State<Shared>, Path(id): Path<i6
         let hosts = w.hosts()?;
         let library = w.library()?;
         let result = manual_upload::check_upload(&mut w.collection, hosts, &library, &w.web, w.link_reader.0.as_ref(), FeedId(id)).map_err(upload_error)?;
-        if result.written { w.announcer.wake(); }
+        w.announcer.wake();
         Ok(Json(json!({ "rows": result.rows, "matched": result.matched, "count": result.count, "written": result.written,
             "feed": w.collection.feed(FeedId(id))? })))
     }).await

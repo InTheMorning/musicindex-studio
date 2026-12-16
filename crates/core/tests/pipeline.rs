@@ -110,21 +110,35 @@ fn setup() -> Setup {
 }
 
 fn setup_with(feed_xml: &str) -> Setup {
-    let dir = tempfile::tempdir().unwrap();
+    setup_with_kind(feed_xml, LocalFolder::KIND)
+}
+
+// The test host uses a local folder for its files. It checks public addresses at the write.
+fn setup_with_public_checks() -> Setup {
+    setup_with_kind(FEED, "test")
+}
+
+fn setup_with_kind(feed_xml: &str, kind: &str) -> Setup {
+    let target = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target");
+    let dir = tempfile::tempdir_in(target).unwrap();
     let folder = LocalFolder::new(dir.path(), Some("https://music.example".into()));
     folder
         .write("album.xml", feed_xml.as_bytes(), &Expected::Absent)
         .unwrap();
     let mut collection = Collection::open(&dir.path().join("collection.sqlite")).unwrap();
     let connector_id = collection
-        .add_connector(LocalFolder::KIND, "Home folder", &folder.config(), None)
+        .add_connector(kind, "Home folder", &folder.config(), None)
         .unwrap();
-    let connector = connector::from_row(
-        &collection.connector(connector_id).unwrap(),
-        None,
-        &studio_core::net::NetPolicy::Open,
-    )
-    .unwrap();
+    let connector: Box<dyn Connector> = if kind == LocalFolder::KIND {
+        connector::from_row(
+            &collection.connector(connector_id).unwrap(),
+            None,
+            &studio_core::net::NetPolicy::Open,
+        )
+        .unwrap()
+    } else {
+        Box::new(folder.clone())
+    };
     let mut hosts = Hosts::new();
     hosts.insert(connector_id, Box::new(folder));
     let library = Library::open(dir.path().join("library")).unwrap();
@@ -2684,7 +2698,7 @@ fn a_missing_written_file_stops_the_write_before_the_deletions() {
 
 #[test]
 fn a_public_address_that_fails_the_check_stops_the_write_before_the_deletions() {
-    let mut s = setup();
+    let mut s = setup_with_public_checks();
     let draft = upload_and_delete(&mut s);
     let addresses = FailOn {
         failing: vec![draft.upload_url.clone()],
@@ -2694,7 +2708,7 @@ fn a_public_address_that_fails_the_check_stops_the_write_before_the_deletions() 
 
 #[test]
 fn a_feed_address_that_fails_the_check_stops_the_write_before_the_deletions() {
-    let mut s = setup();
+    let mut s = setup_with_public_checks();
     let draft = upload_and_delete(&mut s);
     let addresses = FailOn {
         failing: vec!["https://music.example/album.xml".to_owned()],
@@ -2704,7 +2718,7 @@ fn a_feed_address_that_fails_the_check_stops_the_write_before_the_deletions() {
 
 #[test]
 fn after_a_write_that_does_not_pass_the_draft_starts_from_the_written_feed() {
-    let mut s = setup();
+    let mut s = setup_with_public_checks();
     let draft = upload_and_delete(&mut s);
     let draft_xml = s.collection.draft(s.feed).unwrap().unwrap().draft_xml;
     let addresses = FailOn {
@@ -2747,7 +2761,7 @@ fn after_a_write_that_does_not_pass_the_draft_starts_from_the_written_feed() {
 
 #[test]
 fn a_second_write_after_a_write_that_does_not_pass_confirms_again_and_deletes() {
-    let mut s = setup();
+    let mut s = setup_with_public_checks();
     let draft = upload_and_delete(&mut s);
     let addresses = FailOn {
         failing: vec![draft.upload_url.clone()],
@@ -2790,7 +2804,7 @@ fn a_second_write_after_a_write_that_does_not_pass_confirms_again_and_deletes() 
 
 #[test]
 fn a_confirmation_compares_the_host_file_with_the_library_file() {
-    let mut s = setup();
+    let mut s = setup_with_public_checks();
     let draft = upload_and_delete(&mut s);
     let addresses = FailOn {
         failing: vec![draft.upload_url.clone()],
@@ -4024,6 +4038,34 @@ fn announced(diff: &pipeline::Diff) -> Vec<(String, bool)> {
         .collect()
 }
 
+fn deferred(collection: &Collection, feed: FeedId) -> Vec<serde_json::Value> {
+    collection
+        .setting(&format!("folder_announcement_{}", feed.0))
+        .unwrap()
+        .unwrap()["planned"]
+        .as_array()
+        .unwrap()
+        .clone()
+}
+
+#[test]
+fn a_write_to_a_public_folder_keeps_one_announcement_for_the_address_check() {
+    let mut s = setup();
+    edit_title(&s);
+    let diff = pipeline::diff(&s.collection, &s.hosts, &s.library, s.feed).unwrap();
+    assert_eq!(diff.announce_skip, None);
+    assert_eq!(
+        announced(&diff),
+        [("https://music.example/album.xml".to_owned(), true)]
+    );
+    write_s(&mut s, &diff.id).unwrap();
+    assert_eq!(queued(&s.collection, s.feed), 0);
+    let planned = deferred(&s.collection, s.feed);
+    assert_eq!(planned.len(), 1);
+    assert_eq!(planned[0]["url"], "https://music.example/album.xml");
+    assert_eq!(planned[0]["podping"], true);
+}
+
 fn queued(collection: &Collection, feed: FeedId) -> usize {
     announce::recent(collection, feed).unwrap().len()
 }
@@ -4048,7 +4090,7 @@ fn write_s(s: &mut Setup, id: &DiffId) -> Result<(), pipeline::PipelineError> {
 
 #[test]
 fn a_write_of_a_feed_with_a_public_address_queues_one_announcement() {
-    let mut s = setup();
+    let mut s = setup_with_public_checks();
     edit_title(&s);
     let diff = pipeline::diff(&s.collection, &s.hosts, &s.library, s.feed).unwrap();
     assert_eq!(diff.announce_skip, None);
@@ -4066,7 +4108,7 @@ fn a_write_of_a_feed_with_a_public_address_queues_one_announcement() {
 
 #[test]
 fn hidden_writes_announce_only_when_the_hidden_state_changes() {
-    let mut s = setup();
+    let mut s = setup_with_public_checks();
     for (hidden, title, expected) in [
         (true, "Hidden", 1),
         (true, "Still hidden", 0),
@@ -4197,7 +4239,7 @@ fn refused_deletions_do_not_give_feed_unchanged() {
 
 #[test]
 fn a_write_records_its_time_and_the_outside_check_links_the_podping_to_it() {
-    let mut s = setup();
+    let mut s = setup_with_public_checks();
     edit_title(&s);
     let diff = pipeline::diff(&s.collection, &s.hosts, &s.library, s.feed).unwrap();
     write_s(&mut s, &diff.id).unwrap();
@@ -4251,7 +4293,7 @@ fn a_feed_and_a_host_with_no_public_address_give_no_address_and_the_write_succee
 }
 
 #[test]
-fn a_feed_move_queues_only_the_address_from_before() {
+fn a_folder_feed_move_keeps_the_address_from_before_for_its_check() {
     let mut s = move_setup(false);
     pipeline::set_feed_host(&s.collection, &s.hosts, None, s.feed, s.b).unwrap();
     let diff = pipeline::diff(&s.collection, &s.hosts, &s.library, s.feed).unwrap();
@@ -4271,16 +4313,10 @@ fn a_feed_move_queues_only_the_address_from_before() {
         &diff.id,
     )
     .unwrap();
-    let mut urls: Vec<String> = announce::recent(&s.collection, s.feed)
-        .unwrap()
-        .into_iter()
-        .map(|row| row.url)
-        .collect();
-    urls.sort();
+    assert_eq!(queued(&s.collection, s.feed), 0);
     assert_eq!(
-        urls,
-        ["https://a.example/album.xml"],
-        "ADR 0189 item 1: queue one announcement for the address before the move. Fix: select from_url.",
+        deferred(&s.collection, s.feed)[0]["url"],
+        "https://a.example/album.xml"
     );
 }
 
@@ -4298,7 +4334,7 @@ fn a_feed_move_without_an_old_address_plans_the_new_address() {
 
 #[test]
 fn a_granted_write_announces_with_the_choice_off() {
-    let mut s = setup();
+    let mut s = setup_with_public_checks();
     announce::AnnounceSettings { enabled: false }
         .save(&s.collection)
         .unwrap();
@@ -5616,9 +5652,9 @@ fn the_write_of_a_moved_public_draft_puts_the_feed_on_the_target_and_nothing_at_
     let in_library = fs::read(s.library.path("album", "album.xml")).unwrap();
     assert_eq!(in_library, on_target.as_bytes());
     assert_eq!(
-        queued(&s.collection, s.feed),
+        deferred(&s.collection, s.feed).len(),
         1,
-        "ADR 0189 item 1: queue one announcement of the address before the move. Fix: select from_url."
+        "The folder write keeps the announcement of the address before the move."
     );
 }
 
@@ -7049,7 +7085,7 @@ fn a_granted_write_refuses_a_change_of_the_channel_value_block() {
 
 #[test]
 fn each_granted_write_queues_an_announcement_with_announcements_disabled() {
-    let mut s = setup();
+    let mut s = setup_with_public_checks();
     write_granted_show(&mut s);
     announce::AnnounceSettings { enabled: false }
         .save(&s.collection)
@@ -7464,7 +7500,7 @@ fn pending_song_copy(
     LibraryFileId,
     inventory::PlannedPath,
 ) {
-    let mut s = setup();
+    let mut s = setup_with_public_checks();
     s.collection.set_feed_folder(s.feed, "album").unwrap();
     let source_host = s.collection.feed(s.feed).unwrap().connector_id.unwrap();
     let target_dir = tempfile::tempdir_in("../../target").unwrap();

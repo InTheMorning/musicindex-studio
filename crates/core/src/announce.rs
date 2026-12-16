@@ -87,7 +87,7 @@ impl Timing {
 }
 
 /// An announcement that a write plans.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, serde::Deserialize)]
 pub struct PlannedAnnouncement {
     /// The public address of the feed.
     pub url: String,
@@ -270,6 +270,7 @@ pub fn move_waiting_send_time(
     if let Some(id) = collection.waiting_announcement(feed_id, address)? {
         collection.set_announcement_next_at(id, time(send_at))?;
     }
+    crate::manual_upload::defer_folder_send_time(collection, feed_id, address, send_at)?;
     Ok(())
 }
 

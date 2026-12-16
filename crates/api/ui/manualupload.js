@@ -32,8 +32,9 @@ export function manualNewAddressWarning(details, host = '') {
 
 // Give each upload row its text and status (ADR 0293 items 14 to 22).
 export function manualUploadRows(rows = [], feed = {}, host = '') {
-  const all = rows.map((row) => ({ ...row, kind: 'file', label: row.path,
-    text: row.status === 'wrong_address' ? MANUAL_UPLOAD_TEXT.plannedAddress(row.planned_address)
+  const all = rows.map((row) => ({ ...row, kind: row.kind || 'file', label: row.path,
+    text: row.kind === 'written_file' ? (row.matches === true ? '✓ Uploaded' : 'Old file at this address')
+      : row.status === 'wrong_address' ? MANUAL_UPLOAD_TEXT.plannedAddress(row.planned_address)
       : row.status === 'open' && row.planned_address ? MANUAL_UPLOAD_TEXT.plannedAddress(row.planned_address)
       : row.status === 'different' ? MANUAL_UPLOAD_TEXT.different(host)
       : row.status === 'read_failed' ? MANUAL_UPLOAD_TEXT.readFailed
@@ -54,9 +55,14 @@ export function manualUploadRows(rows = [], feed = {}, host = '') {
 // Give the actions and instructions for the two upload modes.
 export function uploadSheetModel(view = {}, desktop = false) {
   const keepsNames = Boolean(view.keeps_names);
+  const folderUpload = Boolean(view.folder_upload);
   const count = (view.rows || []).filter((row) => row.needed || row.applied_address).length;
   return {
     keepsNames,
+    folderUpload,
+    title: folderUpload ? `Upload ${(view.rows || []).length} ${(view.rows || []).length === 1 ? 'file' : 'files'} to ${view.host_name}` : null,
+    checkLabel: folderUpload ? 'Check the Addresses' : 'Check',
+    folderLabel: folderUpload ? 'Show the Folder' : 'Show in Folder',
     save: desktop ? (keepsNames && view.show_folder ? 'Show in Folder' : `Save ${count} ${count === 1 ? 'File' : 'Files'}`) : 'Download as .zip',
     saveFolder: desktop,
     showFolder: desktop && Boolean(view.show_folder),
@@ -71,4 +77,18 @@ export function uploadSheetModel(view = {}, desktop = false) {
     noMatch: 'This address matches no file of this release',
     notAtAddress: 'Not at its address yet',
   };
+}
+
+// Put the sessions in one list. Give each written file one row.
+export function folderUploadView(views = []) {
+  const first = views[0];
+  if (!first?.folder_upload) return first;
+  const rows = new Map();
+  for (const view of views) {
+    for (const row of view.rows || []) {
+      const key = `${view.connector_id}:${row.kind}:${row.path}`;
+      if (!rows.has(key)) rows.set(key, { ...row, feed_id: view.feed_id });
+    }
+  }
+  return { ...first, feed: null, rows: [...rows.values()] };
 }

@@ -527,6 +527,8 @@ pub struct Diff {
     /// Each announcement that the write puts into the queue
     /// (ADR 0303 items 21 to 23).
     pub announcements: Vec<PlannedAnnouncement>,
+    /// The public folder file that waits for an upload check.
+    pub folder_upload: Option<crate::manual_upload::FolderUpload>,
     /// The reason why `announcements` is empty, or `None` when it is not
     /// empty.
     pub announce_skip: Option<AnnounceSkip>,
@@ -3707,6 +3709,7 @@ fn diff_planned(
     let stream_problems = streams.map_or_else(Vec::new, |streams| {
         changed_stream_problems(&draft.base_xml, &draft.draft_xml, streams)
     });
+    let folder_upload = crate::manual_upload::folder_destination(collection, hosts, id)?;
     Ok(Diff {
         id: diff_id,
         unified,
@@ -3716,6 +3719,7 @@ fn diff_planned(
         blocked,
         feed_move,
         announcements,
+        folder_upload,
         announce_skip,
         events,
         grants,
@@ -6529,7 +6533,18 @@ fn write_draft_signed_inner(
                 ));
             }
         }
-        confirm_new_addresses(hosts, addresses, &operations, feed_url.as_deref())
+        let folder = crate::manual_upload::folder_destination(collection, hosts, id)?;
+        confirm_new_addresses(
+            hosts,
+            addresses,
+            &operations,
+            if folder.is_some() {
+                None
+            } else {
+                feed_url.as_deref()
+            },
+            folder.map(|folder| folder.connector_id),
+        )
     })();
     if let Err(error) = confirmation {
         keep_draft_after_failed_confirmation(
@@ -6638,7 +6653,14 @@ fn write_draft_signed_inner(
     };
     collection.set_hide_written_at(id, hide_written_at)?;
     collection.record_written_xml(id, &draft.draft_xml)?;
-    if !hidden_before || !feed.hidden() {
+    if crate::manual_upload::folder_destination(collection, hosts, id)?.is_some() {
+        let planned = if !hidden_before || !feed.hidden() {
+            announcements.as_slice()
+        } else {
+            &[]
+        };
+        crate::manual_upload::defer_folder_announcement(collection, id, &draft.draft_xml, planned)?;
+    } else if !hidden_before || !feed.hidden() {
         announce::queue(collection, id, &announcements, &Timing::DEFAULT, now)?;
     }
 
@@ -7907,6 +7929,7 @@ fn confirm_new_addresses(
     addresses: &dyn AddressCheck,
     operations: &[HostOperation],
     feed_url: Option<&str>,
+    deferred_folder: Option<ConnectorId>,
 ) -> Result<(), PipelineError> {
     let mut not_verified = false;
     let mut failed: Vec<String> = Vec::new();
@@ -7937,7 +7960,8 @@ fn confirm_new_addresses(
         }
         // A placeholder address has no public address to check (ADR 0122
         // item 12).
-        if let Some(url) = operation.url.as_deref()
+        if Some(operation.connector_id) != deferred_folder
+            && let Some(url) = operation.url.as_deref()
             && !inventory::is_placeholder_address(url)
             && let Err(reason) = addresses.check(url)
         {

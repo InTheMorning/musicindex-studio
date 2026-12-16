@@ -222,3 +222,17 @@ test('a signer refusal names each feed already written', async () => {
     });
   }
 });
+
+
+test('Review lists the folder paths in the sequence of the writes', async () => {
+  const { folderWriteReview } = await import('../ui/writeresult.js');
+  const release = { id: 1, side: 'release', checked: true, diff: { folder_upload: { path: 'a/a.xml' } } };
+  const page = { id: 2, diff: { folder_upload: { path: 'artist.xml' } } };
+  const model = folderWriteReview(page, [release]);
+  assert.equal(model.text, 'Studio writes 2 feeds to a folder');
+  assert.equal(model.button, 'Write to the Folder');
+  assert.deepEqual(model.rows.map((row) => [row.id, row.label, row.path]), [[1, 'Upload 1', 'a/a.xml'], [2, 'Upload 2', 'artist.xml']]);
+  assert.deepEqual(folderWriteReview(release, [{ ...page, side: 'page', checked: true }]).rows.map((row) => row.id), [1, 2]);
+  assert.equal(folderWriteReview({ diff: {} }).rows.length, 0);
+  assert.equal(folderWriteReview(page).text, 'Studio writes 1 feed to a folder');
+});

@@ -193,7 +193,7 @@ This is the index of the project documents. The user guide is in [docs/user-guid
 - [ADR 0280: A People value is a proposal, and a changed field shows its change](adr/0280-a-people-value-is-a-proposal-and-a-changed-field-shows-its-change.md)
 - [ADR 0301: A changed field has an Undo button](adr/0301-a-changed-field-has-an-undo-button.md)
 - [ADR 0281: A track page has tabs, and the profile of a person holds its values](adr/0281-a-track-page-has-tabs-and-the-profile-of-a-person-holds-its-values.md)
-- [ADR 0321: Catalog and Overview](adr/0321-catalog-and-overview.md)
+- [ADR 0345: Catalog and Overview](adr/0345-catalog-and-overview.md)
 - [ADR 0322: Deep folders, feeds with the same GUID, releases for an artist page and a closed node](adr/0322-deep-folders-same-guid-feeds-releases-for-an-artist-page-and-a-closed-node.md)
 - [ADR 0323: A live item has a Socket.IO and a Music Index live value](adr/0323-a-live-item-has-a-socket-io-and-a-music-index-live-value.md)
 - [ADR 0324: A music podcast feed and the grant of its live shows](adr/0324-a-music-podcast-feed-and-the-grant-of-its-live-shows.md)
@@ -216,6 +216,11 @@ This is the index of the project documents. The user guide is in [docs/user-guid
 - [ADR 0342: The feed file is in the release folder, and an imported file gets a short name](adr/0342-the-feed-file-is-in-the-release-folder-and-an-imported-file-gets-a-short-name.md)
 - [ADR 0343: Studio checks each feed, compares the public feed by date, and names its writer](adr/0343-studio-checks-each-feed-compares-the-public-feed-by-date-and-names-its-writer.md)
 - [ADR 0344: One menu adds a group of releases to an artist page](adr/0344-one-menu-adds-a-group-of-releases-to-an-artist-page.md)
+- [ADR 0346: A copy finds the fee of the source host, a hidden feed waits for no read, and a removed feed leaves no folder](adr/0346-a-copy-finds-the-fee-of-the-source-host-a-hidden-feed-waits-for-no-read-and-a-removed-feed-leaves-no-folder.md)
+- [ADR 0347: Each sign-in opens the vault, and a failed sign-in names the other methods](adr/0347-each-sign-in-opens-the-vault-and-a-failed-sign-in-names-the-other-methods.md)
+- [ADR 0348: A file host edit moves the folder or the public address of its feeds](adr/0348-a-file-host-edit-moves-the-folder-or-the-public-address-of-its-feeds.md)
+- [ADR 0349: "Retire and remove" is the last section of Settings, and the row menu opens it](adr/0349-retire-and-remove-is-the-last-section-of-settings-and-the-row-menu-opens-it.md)
+- [ADR 0350: One found list in the card, and a feed that needs a step in the page search and the menu](adr/0350-one-found-list-in-the-card-and-a-feed-that-needs-a-step-in-the-page-search-and-the-menu.md)
 - [ADR 0299: Feed moves and retirement](adr/0299-feed-moves-and-retirement.md)
 - [ADR 0300: The retire rows, the section "Retire and remove" and the file list of a delete](adr/0300-the-retire-rows-the-section-retire-and-remove-and-the-file-list-of-a-delete.md)
 - [ADR 0285: A release that was never written is discarded](adr/0285-a-release-that-was-never-written-is-discarded.md)
@@ -883,6 +888,7 @@ Superseded decisions. Read them for research only. They bind no change.
 - [ADR 0229: The media host after a follow, a podping again, and empty folders](archive/adr/0229-the-media-host-after-a-follow-a-podping-again-and-empty-folders.md), superseded by ADR 0283
 - [ADR 0259: Studio checks each feed and the left panel marks its state](archive/adr/0259-studio-checks-each-feed-and-the-left-panel-marks-its-state.md), superseded by ADR 0343
 - [ADR 0269: A change from outside gives choices by case and names its writer](archive/adr/0269-a-change-from-outside-gives-choices-by-case-and-names-its-writer.md), superseded by ADR 0343
+- [ADR 0321: Catalog and Overview](archive/adr/0321-catalog-and-overview.md), superseded by ADR 0345
 - [ADR 0295: Catalog and Overview](archive/adr/0295-catalog-and-overview.md), superseded by ADR 0321
 - [ADR 0282: Catalog and Overview](archive/adr/0282-catalog-and-overview.md), superseded by ADR 0295
 - [ADR 0286: A role change that moves a page asks first](archive/adr/0286-a-role-change-that-moves-a-page-asks-first.md), superseded by ADR 0295

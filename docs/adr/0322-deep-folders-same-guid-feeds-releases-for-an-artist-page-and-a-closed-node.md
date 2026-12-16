@@ -5,9 +5,9 @@
 - Owner: operator
 - Accepted: 2026-12-06 by the operator. The walk of the Thunder Road Media tutorial gave findings 130 to 134 of the [UI findings](../reviews/2026-11-23-ui-findings.md). In the questionnaire with drawings, the operator selected "Depth 6 and a notice" (finding 130), "Both" (findings 131 and 132) and "When adding, and Overview" (finding 133). For finding 134, the operator asked for direct words: the getalby.com node is no longer available, and the artist needs a wallet to get the payments.
 - Technical choices: items 1, 2, 5, 6, 9, 10, 13, 14, 15, 17, 18, 19, 20 and 21 give details that the drawings did not show. They are choices of the main agent session. The operator did not receive them as a question. The operator can change each of them.
-- Changes: [ADR 0321](0321-catalog-and-overview.md) items 29, 43 and 71. Overview has a notice row for feed files with the same GUID (item 11). The list page "No artist yet" groups its rows by artist name (item 14). **＋ Add release** on an artist page opens a sheet with the releases of the collection (item 16). [ADR 0290](0290-durations-from-the-files-undo-in-the-bar-paid-addresses-first-and-a-shorter-catalog-review.md) item 15: a change of the artist of a release is a change of its place (item 22).
+- Changes: [ADR 0321](../archive/adr/0321-catalog-and-overview.md) items 29, 43 and 71. Overview has a notice row for feed files with the same GUID (items 9 and 10). The list page "No artist yet" groups its rows by artist name (item 14). **＋ Add release** on an artist page opens a sheet with the releases of the collection (item 17). [ADR 0290](0290-durations-from-the-files-undo-in-the-bar-paid-addresses-first-and-a-shorter-catalog-review.md) item 15: a change of the artist of a release is a change of its place (item 22).
 - Changed by: [ADR 0344](0344-one-menu-adds-a-group-of-releases-to-an-artist-page.md) items 1 to 6, on 2026-12-15. Item 16: one button **Add to an Artist Page** opens one menu in place of the two actions of a group heading.
-- Uses: [ADR 0321](0321-catalog-and-overview.md) item 116 for the depth limit, items 114 and 115 for the report of a folder search, and item 91 for the open change set of the Catalog. [ADR 0019](0019-select-a-feed-from-the-host.md) items 4 and 5 for the candidates of a folder. [ADR 0257](0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md) items 2 and 8 for the field Artist of a release. [ADR 0261](0261-one-add-menu-the-parent-of-a-new-release-and-the-check-after-rc29.md) item 3 for the release form, and item 6 for the words of a sheet title. [ADR 0227](0227-undo-and-redo.md) items 14 and 17 for the confirmation of Remove from Collection. [ADR 0320](0320-the-undo-of-a-delete-is-in-the-top-row-of-the-bar.md) items 1 and 4 for **Undo**. [ADR 0332](0332-people.md) item 83 for the line of a node address. musicindex ADR 0026 R-NOTICE-1 for a notice that stays.
+- Uses: [ADR 0345](0345-catalog-and-overview.md) item 116 for the depth limit, items 114 and 115 for the report of a folder search, and item 91 for the open change set of the Catalog. [ADR 0019](0019-select-a-feed-from-the-host.md) items 4 and 5 for the candidates of a folder. [ADR 0257](0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md) items 2 and 8 for the field Artist of a release. [ADR 0261](0261-one-add-menu-the-parent-of-a-new-release-and-the-check-after-rc29.md) item 3 for the release form, and item 6 for the words of a sheet title. [ADR 0227](0227-undo-and-redo.md) items 14 and 17 for the confirmation of Remove from Collection. [ADR 0320](0320-the-undo-of-a-delete-is-in-the-top-row-of-the-bar.md) items 1 and 4 for **Undo**. [ADR 0332](0332-people.md) item 83 for the line of a node address. musicindex ADR 0026 R-NOTICE-1 for a notice that stays.
 - Bar: opposite choice by mistake and a change across the core, the API and the UI. Without this record, an agent can make the depth larger. An agent can also add two files of one feed with no mark, or set the artist of each release one at a time.
 
 ## Context
@@ -28,10 +28,10 @@ The API marks a candidate as "in the collection" when its path or its GUID is in
 
 ### Folders Deeper Than The Limit
 
-1. The depth limit stays (ADR 0321 item 116). A deep folder is a folder whose path below the root has 6 parts. Each connector list keeps the path of each deep folder that it met. The local and SFTP lists meet a deep folder when they do not open it. The S3, nsite and Blossom lists meet it when they skip a file below it. The path is relative to the root of the connector.
+1. The depth limit stays (ADR 0345 item 116). A deep folder is a folder whose path below the root has 6 parts. Each connector list keeps the path of each deep folder that it met. The local and SFTP lists meet a deep folder when they do not open it. The S3, nsite and Blossom lists meet it when they skip a file below it. The path is relative to the root of the connector.
 
     A hidden folder, and a folder below a hidden folder, is not counted, because it stays out of the list. `FileList` has the deep folder paths in the sorted sequence, with a maximum of 20 paths, and the number of all deep folders.
-2. When a folder search has one or more deep folders, the report of the search (ADR 0321 items 114 and 115) says:
+2. When a folder search has one or more deep folders, the report of the search (ADR 0345 items 114 and 115) says:
 
     "Studio did not look in {N} folders, because they are too deep below the start folder:"
 
@@ -48,7 +48,7 @@ The API marks a candidate as "in the collection" when its path or its GUID is in
 
 ### The Notice Row On Overview
 
-9. The notice row of the feed files with the same GUID follows the notice rows of ADR 0321 item 29. It has the same style. It shows only when its count is more than zero.
+9. The notice row of the feed files with the same GUID follows the notice rows of ADR 0345 item 29. It has the same style. It shows only when its count is more than zero.
 10. The text is "{n} feed files have the same GUID as another feed file."
 
     The count is the number of collection feeds in a group of item 8. The row opens the sheet "Files with the same GUID".
@@ -61,7 +61,7 @@ The API marks a candidate as "in the collection" when its path or its GUID is in
 14. The list page "No artist yet" groups its rows by artist name. The artist name of a release is its author. Two names are the same when the core function `normal_name` (`crates/core/src/people.rs`) gives the same value.
 
     Each group has a heading with an author name and the count. The name is the author of the first release of the group, with the titles in the sequence A to Z. An example is "Mike Epting · 7 releases". The groups go in the sequence A to Z. The group "No artist name" holds the releases with an empty author, and it is the last group. This changes ADR 0321 item 43 for this list page only.
-15. The search of ADR 0321 item 30 stays. With a search, a group shows only its rows that agree with the search, and a group with no such row does not show. The count of a heading and the action of a heading use only the rows that show.
+15. The search of ADR 0345 item 30 stays. With a search, a group shows only its rows that agree with the search, and a group with no such row does not show. The count of a heading and the action of a heading use only the rows that show.
 16. The heading of a group has two actions:
     - **Make an Artist Page** opens the sheet "Make a new artist page" with the name of the heading. **Make the Page** makes the page, then sets it as the artist of each release of the group.
     - The select menu "Use an artist page" lists the artist pages of the collection that Studio can write (ADR 0257 item 2). A page in the menu sets that page as the artist of each release of the group.
@@ -87,7 +87,7 @@ The API marks a candidate as "in the collection" when its path or its GUID is in
     - A release has an artist that is not `{artist}`.
 
     A release that has `{artist}` already is not changed, and it is not an error. The answer gives the IDs of the changed releases and the IDs of the releases that had this artist already.
-21. For each changed release, the core makes the same change as the field Artist of that release (ADR 0257 item 8). This change can also set the author, the following publisher and the links of the two sides. The step goes into the open change set of the Catalog (ADR 0321 item 91) as one step, with one undo snapshot. **Undo** in the bar puts back each release of the step as it was before the step (ADR 0320 item 4).
+21. For each changed release, the core makes the same change as the field Artist of that release (ADR 0257 item 8). This change can also set the author, the following publisher and the links of the two sides. The step goes into the open change set of the Catalog (ADR 0345 item 91) as one step, with one undo snapshot. **Undo** in the bar puts back each release of the step as it was before the step (ADR 0320 item 4).
 22. In the Review of the Catalog, a release whose artist changes has a changed place. The place comparison of the core includes the artist page, as well as the labels and the publishers. This changes ADR 0290 item 15.
 
 ### A Node That Is No Longer Available

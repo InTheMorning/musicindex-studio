@@ -10,7 +10,7 @@
 - Changes: [ADR 0337](0337-one-file-host-dropdown-in-the-start-sheet-and-arrow-keys-in-each-menu.md) items 1 to 6. Items 6 to 9 of this ADR replace them. ADR 0337 items 7 and 8 (the menu control and the arrow keys) do not change.
 - Uses: [ADR 0339](0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) items 1 to 9 for the file host picker, the types and the form of each type, and item 22 for the folder layout of a new file host. [ADR 0122](0122-a-new-user-starts-with-a-default-file-host.md) items 5 to 15 for a file host with no public address.
 - Uses: [ADR 0164](0164-the-releases-of-a-publisher-feed-have-an-add-row.md) item 3 for the link of a new release. [ADR 0212](0212-the-add-pages.md) for "Add tracks" and the feed file name. [ADR 0020](0020-first-run-asks-one-question.md) items 3 to 15 and [ADR 0297](0297-find-on-music-index-in-an-add-form.md) items 2 to 4 for the search of "My music is online already".
-- Uses: [ADR 0321](0321-catalog-and-overview.md) items 27, 109 and 110 for Overview and the roles. [ADR 0262](0262-a-user-can-export-and-import-an-account.md) for the import. [ADR 0007](0007-draft-diff-write-and-announce.md) for the first write. [ADR 0337](0337-one-file-host-dropdown-in-the-start-sheet-and-arrow-keys-in-each-menu.md) items 7 and 8 for the menu control.
+- Uses: [ADR 0345](0345-catalog-and-overview.md) items 27, 109 and 110 for Overview and the roles. [ADR 0262](0262-a-user-can-export-and-import-an-account.md) for the import. [ADR 0007](0007-draft-diff-write-and-announce.md) for the first write. [ADR 0337](0337-one-file-host-dropdown-in-the-start-sheet-and-arrow-keys-in-each-menu.md) items 7 and 8 for the menu control.
 
 ## Context
 
@@ -51,7 +51,7 @@
 
 11. The label sheet has step 3, "Your first artist". It has the text "Which artist releases music on {label name}?", the field "Artist name" and the hint "Their page goes on the same file host. Add more artists later." The buttons are **Back**, **Skip for Now** and **Make the Pages**.
 12. The publisher sheet has step 3, "Your first artist or label". It has the text "Who do you publish first?", the select menu "This is" with "An artist" and "A label", and a name field. The label of the name field is "Artist name" or "Label name", from the select. The hint is "Their page goes on the same file host. Add more later." The buttons are the same as in item 11.
-13. **Make the Pages** makes two publisher feeds as drafts on the file host of step 2: the page of the sheet, and the page of step 3 below it. The second page is made in the same way as the row "Add an artist" or "Add a label" of a new page makes it (ADR 0321 items 109 and 110). **Skip for Now** makes only the page of the sheet. **Make the Pages** stays off while the name field is empty.
+13. **Make the Pages** makes two publisher feeds as drafts on the file host of step 2: the page of the sheet, and the page of step 3 below it. The second page is made in the same way as the row "Add an artist" or "Add a label" of a new page makes it (ADR 0345 items 109 and 110). **Skip for Now** makes only the page of the sheet. **Make the Pages** stays off while the name field is empty.
 14. The core makes each feed with the role `artist`, `label` or `hosting`. The sheet uses the route of the form that makes a feed. Studio writes nothing. Each feed file gets its start value from its name (ADR 0212 item 10).
 
     Technical choice: the two pages of item 13 are two calls of that route, the page of the sheet first. When the second call fails, the first page stays, and the sheet shows the error with **Try Again**.
@@ -60,8 +60,8 @@
 
 15. After the sheet, the page of the sheet opens. The toolbar shows the draft status and **Review**, as on each editor page. The page has one large first-step row at its top. The rows of each path are:
     - Musician: "Add your first release", with "Drop the songs in. Studio reads their names and order, and makes the release page." and the button **Add a Release**.
-    - Label: "Add an artist" and "Add a release" (ADR 0321 item 110).
-    - Publisher: "Add an artist" and "Add a label" (ADR 0321 item 109).
+    - Label: "Add an artist" and "Add a release" (ADR 0345 item 110).
+    - Publisher: "Add an artist" and "Add a label" (ADR 0345 item 109).
 16. **Add a Release** opens "Add tracks" of ADR 0212 for a new release of this artist. Studio links the new release to the publisher feed, and the page of the new release opens (ADR 0164 item 3). The first write of the pages and the release goes through Review (ADR 0007).
 
 ### Words
@@ -100,14 +100,14 @@ Human (operator, on the server): sign up as a new user, and select "I run a labe
 
 ## Open Points
 
-- The rows at the top of a label page or a publisher page that step 3 made. Item 15 keeps the rows of ADR 0321. The page of step 3 is already below it, so the row "Add an artist" can offer a second artist.
+- The rows at the top of a label page or a publisher page that step 3 made. Item 15 keeps the rows of ADR 0345. The page of step 3 is already below it, so the row "Add an artist" can offer a second artist.
 - The button names of step 2 (item 10). The mockups show **Next** and **Connect and Continue**. This ADR keeps one name for each path, because the button does the same step with and without a new file host.
 
 ## Item Map
 
 | ADR 0260 item | New item | Source of the change |
 | --- | --- | --- |
-| 1 | 1 | ADR 0321 item 27: Overview in the place of Releases. |
+| 1 | 1 | ADR 0345 item 27: Overview in the place of Releases. |
 | 2 | 2 | ADR 0274 item 7: "release" in place of "album". |
 | 3 and the last sentence of 11 | 3 | The text of the import line is the text of the code. ADR 0260 had "Moving from a different server?". The code also names a computer, because the desktop can import an account. |
 | 4 | 4 | Finding 178: the label path and the publisher path have three steps. |
@@ -115,7 +115,7 @@ Human (operator, on the server): sign up as a new user, and select "I run a labe
 | 6 | 6 to 10 | Finding 179: one picker with two groups. Restates ADR 0337 items 1 to 6 with that change. |
 | 7 | 13 and 14 | Finding 178: the second page of step 3. |
 | None | 11 and 12 | Finding 178, choices 1 and 2. |
-| 8 | 15 | ADR 0274 item 7, and ADR 0321 items 109 and 110. |
+| 8 | 15 | ADR 0274 item 7, and ADR 0345 items 109 and 110. |
 | 9 | 16 | ADR 0274 item 7. |
 | 10 | 17 | ADR 0274 item 7. |
 | 11 | 18 | The import line moves to item 3. |

@@ -8,7 +8,7 @@
 - Changed by: [ADR 0328](0328-a-feed-grant-lets-an-app-manage-the-live-items-of-a-feed.md) items 1 to 5, on 2026-12-08. Item 9: a feed grant covers the live items of a podcast.
 - Changes: [ADR 0325](0325-feed-types-and-feed-identity.md) item 1. A podcast is a feed type of Studio (item 1).
 - Changes: [ADR 0327](0327-publisher-feeds-announcements-and-show-grants.md) item 36. A live item can be in a podcast that Studio can write (item 8).
-- Changes: [ADR 0321](0321-catalog-and-overview.md) items 32, 42, 43 and 64. The panel row "Podcasts", the part "Podcasts" of Overview and the text of a podcast that Studio cannot write (items 2 and 10).
+- Changes: [ADR 0321](../archive/adr/0321-catalog-and-overview.md) items 32, 42, 43 and 64. The panel row "Podcasts", the part "Podcasts" of Overview and the text of a podcast that Studio cannot write (items 2 and 10).
 - Changes: [ADR 0326](0326-feed-check.md) items 58 and 62. The medium menu offers "Podcast (podcast)" (item 12).
 - Uses: [ADR 0299](0299-feed-moves-and-retirement.md) for the move of a feed to a file host that Studio writes. [ADR 0323](0323-a-live-item-has-a-socket-io-and-a-music-index-live-value.md) for the two live values. [ADR 0161](0161-a-live-item-needs-a-stream-and-a-content-link-is-recommended.md) for the checks of a live item.
 - Bar: crosses repositories (Studio, Stophammer, Rainbrook, musicindex and musicindex-live-publisher). Without this record, an agent can make a podcast a release, and give its episodes the checks of a track.
@@ -40,7 +40,7 @@ Facts on 2026-12-07:
 ### The Feed Type
 
 1. A feed with `podcast:medium` `podcast`, in uppercase or lowercase letters, is a **podcast**. Studio edits a podcast. Its screen word is "Podcast".
-2. Studio edits a podcast only on a file host that Studio can write, as a release (ADR 0299). A podcast on another host shows the page of ADR 0321 item 64. Its text becomes: "This podcast is not on a file host that Studio can write. Move it to a file host in Studio to edit it."
+2. Studio edits a podcast only on a file host that Studio can write, as a release (ADR 0299). A podcast on another host shows the page of ADR 0345 item 64. Its text becomes: "This podcast is not on a file host that Studio can write. Move it to a file host in Studio to edit it."
 3. Each item of a podcast is an **episode**. In phase 1, Studio does not change an episode. A read and a write with no edit keep each episode with the same meaning (ADR 0325, invariants). The collection keeps each episode GUID (ADR 0325 item 3).
 4. A podcast is not a release. In phase 1 it has no link to an artist, label or publisher page. Studio keeps a `podcast:publisher` that a podcast already has, with no change. A playlist does not offer an episode as a track.
 5. The release findings of the feed check do not apply to a podcast. The checks of a live item (ADR 0161) apply. Phase 1 adds no finding for an episode.

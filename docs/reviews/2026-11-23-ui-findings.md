@@ -1564,6 +1564,8 @@ Observed on 2026-12-06 by the agent, in the screenshot walk of task 302. The use
 
 Recommendation: defect. One search result shows one time. Show drawings before a decision.
 
+Operator choice (2026-12-15): drawing "In the card only". After **Connect**, the found list opens in the card of the new host, not at the top of File hosts. **Find Other Feeds** opens or refreshes that list. [ADR 0350](../adr/0350-one-found-list-in-the-card-and-a-feed-that-needs-a-step-in-the-page-search-and-the-menu.md) items 1 to 4.
+
 ### Finding 136: a locked vault gives a login error in place of the unlock sheet
 
 Observed on 2026-12-07 by the operator, on the server at 390 px on an iPhone. The vault is locked. The user edits an S3 or R2 file host and selects **Save**. Studio shows "Studio could not finish this. The file host refused the login. Check the login of the file host in File hosts." Only **Details** shows "the vault is locked". The form has no unlock control, so the user cannot do the step that the error asks for.
@@ -1808,7 +1810,7 @@ Open questions:
 
 The work is queued: first a decision record that changes ADR 0021 and uses ADR 0336 and ADR 0299, then a task. It is part of the full-tree move of finding 168.
 
-Operator choice (2026-12-15): "Pointer file + all hosts". For each old feed address, Studio makes a pointer file with `podcast:newFeedUrl`, and the user uploads it at the old address. The same move rule applies to the public address of an SFTP or S3 file host.
+Operator choice (2026-12-15): "Pointer file + all hosts". For each old feed address, Studio makes a pointer file with `itunes:new-feed-url`, as for a move (ADR 0299 items 64 and 68). The user uploads it at the old address. The same move rule applies to the public address of an SFTP or S3 file host.
 
 ### Finding 168: the folder layout on a file host
 
@@ -2267,6 +2269,8 @@ Cause, from the code: the menu lists only the artist pages that Studio can write
 Proposal, with no decision: with no writable artist page, the menu has a line that tells why, for example "No artist page that Studio can write." A publisher feed of the collection with no role or no file host shows with its state and the step that makes it usable. This needs a change of ADR 0322 item 16 together with finding 171.
 
 Operator choice (2026-12-15), for 189a and 190: the proposals. A publisher feed of the collection with no role or no file host shows in the sheet and in the menu. It shows its state and the step that makes it usable. An empty menu tells why it is empty. Mockups come before the decision record.
+
+Operator choice (2026-12-15), mockups: drawing "Own group first" for 189a. The group "In your collection" comes first, and its row shows the state and **Make It an Artist Page…**. The Music Index row of the same feed does not show. Drawing "Section with a step" for 190. The menu gets the section "Needs a step first", and a selection opens the step. [ADR 0350](../adr/0350-one-found-list-in-the-card-and-a-feed-that-needs-a-step-in-the-page-search-and-the-menu.md) items 5 to 15.
 
 ### Finding 191: KeePassXC gives the session, but the vault does not open from the keyring
 

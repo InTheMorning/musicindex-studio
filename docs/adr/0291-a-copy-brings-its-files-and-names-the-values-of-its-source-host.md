@@ -13,6 +13,7 @@
 - Source: [UI findings](../reviews/2026-11-23-ui-findings.md), findings 45, 46, 55, 57 and 58.
 - Bar: crosses modules (the copy in the core, the downloads, the file operations, the Catalog Review, the diff of a feed and the outside check). An agent can also follow ADR 0233 item 11 or ADR 0282 item 97 by mistake without this record.
 - Changed by: [ADR 0292](0292-a-copy-names-a-missing-recipient-brought-files-get-track-names-and-the-sheet-line-names-the-change.md) items 4 to 10, on 2026-12-03. Item 2: brought files get names from their tracks. Item 15 and the open question: the line "After:" of a Catalog sheet names only the parts that change.
+- Changed by: [ADR 0346](0346-a-copy-finds-the-fee-of-the-source-host-a-hidden-feed-waits-for-no-read-and-a-removed-feed-leaves-no-folder.md) items 1 to 3, on 2026-12-15. Item 7 also finds a recipient with an address on the domain of the source host.
 
 ## Context
 
@@ -50,7 +51,7 @@ The tutorial walks of 2026-12-02 found five problems:
 
 12. Each row of "What changes" shows only the parts of the place that change, one line for each part: "Label: {now} → {after}" and "Publisher: {now} → {after}".
 13. No label gives "none". No publisher gives "self-published". Two or more names use the word "and", as now. The core gives the parts that change, with the names before and after. The UI makes the words only.
-14. A page that is only a publisher keeps only its name (ADR 0321 item 97).
+14. A page that is only a publisher keeps only its name (ADR 0345 item 97).
 15. The place line of other screens does not change, for example the line "After:" of a sheet of the Catalog.
 
 ### The Old Generator (Finding 58)

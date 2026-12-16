@@ -6,9 +6,9 @@
 - Accepted: 2026-12-13 by the operator, through the questionnaire of finding 170 of the [UI findings](../reviews/2026-11-23-ui-findings.md). The operator selected "Compare by date". This record makes that change, and it restates each live rule of the two records that it supersedes.
 - Supersedes: [ADR 0259](../archive/adr/0259-studio-checks-each-feed-and-the-left-panel-marks-its-state.md), Studio Checks Each Feed And The Left Panel Marks Its State. ADR 0259 had three "Changed by" lines.
 - Supersedes: [ADR 0269](../archive/adr/0269-a-change-from-outside-gives-choices-by-case-and-names-its-writer.md), A Change From Outside Gives Choices By Case And Names Its Writer.
-- Changes: [ADR 0321](0321-catalog-and-overview.md) item 67. The text "No changes" becomes "No edits in Studio" (item 24).
+- Changes: [ADR 0321](../archive/adr/0321-catalog-and-overview.md) item 67. The text "No changes" becomes "No edits in Studio" (item 24).
 - Technical choices: items 3, 25 and 26 are choices of the main session. The operator did not receive them as a question.
-- Uses: [ADR 0288](0288-studio-takes-each-change-from-outside-at-the-start.md) and [ADR 0315](0315-only-a-conflict-from-outside-gives-a-notice.md) for the start step and its notice. They stay current. [ADR 0211](0211-studio-follows-a-move-that-a-different-studio-made.md) for the moved result and the Warning color. [ADR 0184](0184-after-a-move-studio-shows-the-podping-of-the-move.md) for the notice after a move by Studio. [ADR 0129](0129-a-draft-takes-a-change-of-the-hosted-file.md) for the merge. [ADR 0007](0007-draft-diff-write-and-announce.md) item 3 for the conflict check and item 6 for a draft with no edits. [ADR 0065](0065-the-core-applies-each-feed-rule.md), no feed rule in the UI. [ADR 0321](0321-catalog-and-overview.md) items 28 and 49 for the Overview rows and the Catalog rows.
+- Uses: [ADR 0288](0288-studio-takes-each-change-from-outside-at-the-start.md) and [ADR 0315](0315-only-a-conflict-from-outside-gives-a-notice.md) for the start step and its notice. They stay current. [ADR 0211](0211-studio-follows-a-move-that-a-different-studio-made.md) for the moved result and the Warning color. [ADR 0184](0184-after-a-move-studio-shows-the-podping-of-the-move.md) for the notice after a move by Studio. [ADR 0129](0129-a-draft-takes-a-change-of-the-hosted-file.md) for the merge. [ADR 0007](0007-draft-diff-write-and-announce.md) item 3 for the conflict check and item 6 for a draft with no edits. [ADR 0065](0065-the-core-applies-each-feed-rule.md), no feed rule in the UI. [ADR 0345](0345-catalog-and-overview.md) items 28 and 49 for the Overview rows and the Catalog rows.
 - Bar: crosses modules (core, API and UI). An agent can also make the opposite choice by mistake: without this record, the mark names a cause that Studio does not know.
 
 ## Context
@@ -22,7 +22,7 @@
 
 ### The Check
 
-1. After the feed list loads, Studio checks each feed with a public address: releases, artist pages, label pages, publisher pages and other feeds. Each open of Overview checks again (ADR 0321 item 28). A feed page checks its feed when it opens. No worker runs in the background.
+1. After the feed list loads, Studio checks each feed with a public address: releases, artist pages, label pages, publisher pages and other feeds. Each open of Overview checks again (ADR 0345 item 28). A feed page checks its feed when it opens. No worker runs in the background.
 
 2. The check compares the file at the public address with the last file that Studio read or wrote. The result "changed" shows a mark on the row of the feed and a notice on the feed page (items 14 to 17). The mark and the notice have the Warning color and the triangle icon (ADR 0211 items 20 and 22).
 
@@ -107,7 +107,7 @@
 
 26. The words of item 14 use "Public feed" for each kind of feed, because the check reads the public address. Each notice uses the words of the Catalog for the kind (ADR 0274) only in its title.
 
-27. A tree row covers its feed and each release that it shows, also when the row is open. It does not cover the rows below it, because these rows have their own marks. "No artist yet" and "Other feeds" cover the feeds that they hold (ADR 0321 item 49).
+27. A tree row covers its feed and each release that it shows, also when the row is open. It does not cover the rows below it, because these rows have their own marks. "No artist yet" and "Other feeds" cover the feeds that they hold (ADR 0345 item 49).
 
 28. Each mark has a tooltip and an accessible name. The accessible name of the row adds the state. The shape of each mark is different, so the color is not the only sign.
 
@@ -186,7 +186,7 @@ Human, by the operator:
 
 | Superseded item | New item | Source of the change |
 | --- | --- | --- |
-| ADR 0259 items 1 and 18 | 1 | ADR 0321 item 28: Overview in place of Releases. |
+| ADR 0259 items 1 and 18 | 1 | ADR 0345 item 28: Overview in place of Releases. |
 | ADR 0259 item 2 | 2 and 3 | This record: the direction by date. ADR 0269 item 5 and 6 for the notice. |
 | ADR 0259 item 3 | 4 | None. |
 | ADR 0259 item 4 | 5 | None. |
@@ -194,7 +194,7 @@ Human, by the operator:
 | ADR 0259 items 6 to 7 | 7 and 8 | None. |
 | ADR 0259 item 8 | 9 | ADR 0288 item 1 and ADR 0269 items 5 and 6. |
 | ADR 0259 item 9 | 10 | None. |
-| ADR 0259 items 10 and 11 | 11 and 12 | ADR 0321 item 28: no Releases page. |
+| ADR 0259 items 10 and 11 | 11 and 12 | ADR 0345 item 28: no Releases page. |
 | ADR 0259 items 12 and 13 | 13 | None. |
 | ADR 0259 items 14 and 15 | 24 | This record: the tooltip words and "No edits in Studio". ADR 0280 item 15: the pencil color. |
 | ADR 0259 item 16 | 27 | None. |

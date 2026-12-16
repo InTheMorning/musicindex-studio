@@ -2030,7 +2030,7 @@ fn set_connector_base_url(
 }
 
 /// The feeds of the collection. Each row has its draft state and its cover
-/// image (ADR 0321 item 38, task 026a).
+/// image (ADR 0345 item 38, task 026a).
 #[expect(
     clippy::too_many_lines,
     reason = "Feed rows combine stored fields and derived feed values."
@@ -2287,7 +2287,7 @@ pub(crate) fn unlisted_pages(
 }
 
 /// The draft state of a feed: `none`, `new`, `changed` or `unchanged`.
-/// A failed change check gives `changed` (ADR 0321 item 38, task 026a).
+/// A failed change check gives `changed` (ADR 0345 item 38, task 026a).
 fn draft_state(w: &Workspace, row: &FeedRow) -> Result<&'static str, ApiError> {
     if w.collection.draft(row.id)?.is_none() {
         return Ok("none");
@@ -5538,7 +5538,7 @@ pub(crate) async fn set_publisher_role(
     .await
 }
 
-/// Preview the Catalog effects of a publisher role change (ADR 0321 item 126).
+/// Preview the Catalog effects of a publisher role change (ADR 0345 item 126).
 pub(crate) async fn preview_publisher_role_moves(
     State(shared): State<Shared>,
     Path(id): Path<i64>,

@@ -7,13 +7,13 @@
 - Main agent choice: 2026-12-12. The search sheet keeps its three levels, with the headings of item 4. The line of a release below a page that does not list it stays (item 8). Questions To The Operator gives the open point.
 - Orchestrator choice: 2026-12-12, for the question on item 8. The line "⚠ {page} does not list it yet" stays as it is. It does not become "{Role} · claim · {page} does not list it yet".
 - Changes: [ADR 0117](0117-the-page-of-a-person-finds-values-on-musicindex.md) items 4 and 6 (the headings, the notes and the type lines of the search levels). [ADR 0330](0330-an-inbox-lists-the-links-that-wait-for-your-side.md) item 8 (the summary line of a row in "To confirm"). [ADR 0331](0331-a-request-to-confirm-a-link-uses-the-contact-ways-of-the-other-feed.md) item 2 (the row of "Waiting for the other side").
-- Uses: musicindex ADR 0143 R-LINKSTATE-1 to R-LINKSTATE-3 for the states, the labels, the help texts, the row text and the marker. musicindex-lib `musicindex-publisher` module `link_state` for the one copy of these words. [ADR 0321](0321-catalog-and-overview.md) items 11 and 19 to 21 for the dot of a feed. [ADR 0234](0234-a-new-release-is-written-with-its-pages-and-a-one-sided-link-is-reported.md) item 8 for the line of a one-sided link.
+- Uses: musicindex ADR 0143 R-LINKSTATE-1 to R-LINKSTATE-3 for the states, the labels, the help texts, the row text and the marker. musicindex-lib `musicindex-publisher` module `link_state` for the one copy of these words. [ADR 0345](0345-catalog-and-overview.md) items 11 and 19 to 21 for the dot of a feed. [ADR 0234](0234-a-new-release-is-written-with-its-pages-and-a-one-sided-link-is-reported.md) item 8 for the line of a one-sided link.
 - Bar: crosses repositories, because the words come from musicindex-lib and bind five apps. It also crosses modules: the core, the search sheet and the Inbox. Without this record, an agent can write the words a second time in the UI, or change the dot of a feed into a link state.
 
 ## Terms
 
 - A **link state** is one of the four states of musicindex ADR 0143: Confirmed, Role from the release, Claim and Name. It is a project term.
-- A **feed dot** is the dot of the role of a feed in the Catalog and in a page head (ADR 0321 item 11). It is a project term.
+- A **feed dot** is the dot of the role of a feed in the Catalog and in a page head (ADR 0345 item 11). It is a project term.
 
 ## Context
 
@@ -60,7 +60,7 @@
 ### Not Changed
 
 8. The line "⚠ {page} does not list it yet" of ADR 0234 item 8 stays. It names the side that must act, as the Inbox heading "To confirm" does.
-9. The feed dot of ADR 0321 items 11 and 19 to 21 stays. It is the role of a feed, not the state of one link. The words of a person in Studio, such as "Only in Studio" and "Already linked", stay.
+9. The feed dot of ADR 0345 items 11 and 19 to 21 stays. It is the role of a feed, not the state of one link. The words of a person in Studio, such as "Only in Studio" and "Already linked", stay.
 
 ## Acceptance Criteria
 

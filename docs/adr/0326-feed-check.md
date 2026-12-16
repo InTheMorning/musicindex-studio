@@ -6,6 +6,7 @@
 - Accepted: 2026-12-07. The operator accepted the consolidation rule of each changed decision (global decision of 2026-11-14, musicindex-research `df7b823`). ADR 0302 had three "Changed by" lines, the limit of that decision, and [ADR 0324](0324-a-music-podcast-feed-and-the-grant-of-its-live-shows.md) changes its items 58 and 62. The rule thus applies again to area 1, "Feed check and Issues", of the [ADR consolidation plan](../plans/adr-consolidation-plan.md). This ADR makes no new decision, and it restates each live rule of ADR 0302 with the changes of ADR 0304, ADR 0309 and ADR 0316.
 - Supersedes: [ADR 0302](../archive/adr/0302-feed-check.md), Feed Check. ADR 0302 names the ADRs that it superseded, and these ADRs are in `docs/archive/adr/`.
 - Changed by: [ADR 0324](0324-a-music-podcast-feed-and-the-grant-of-its-live-shows.md) item 12, on 2026-12-07. Items 58 and 62: the medium menu offers "Podcast (podcast)".
+- Changed by: [ADR 0346](0346-a-copy-finds-the-fee-of-the-source-host-a-hidden-feed-waits-for-no-read-and-a-removed-feed-leaves-no-folder.md) items 4 to 8, on 2026-12-15. Item 25: a write of a hidden feed sends no podping and shows no notice, except the write that hides the feed.
 - Uses: [ADR 0304](0304-each-track-has-a-date-the-feed-check-examines-dates-and-the-end-of-a-show-sets-its-end-time.md) items 5 to 12 for the two date findings, [ADR 0309](0309-a-support-link-needs-an-address.md) item 2 for `no_support_address` and [ADR 0316](0316-the-feed-check-reads-at-page-open-and-show-needs-a-row.md) items 1 to 6 for the reads at page open. Items 5, 7, 11, 18, 24, 70 and 72 restate their changes. These three ADRs stay current for their other items.
 - Changes: [ADR 0217](0217-a-new-artist-sees-the-result-of-a-write-the-payment-types-and-an-undo-of-a-merge.md) items 7 and 11. The menu "Type" selects the fields that show, and each type has its own address field (items 53 to 55).
 - Changes: [ADR 0164](0164-the-releases-of-a-publisher-feed-have-an-add-row.md) item 3. A new release with no track opens with the sheet "Add tracks" (items 56 and 57).
@@ -134,7 +135,7 @@ Three current ADRs give a finding of this area with no line that changes ADR 027
 
     The check finds such a link with no request.
 40. The finding `link_guid_old` has the level Warning. Its title is "A link to {title} has an old GUID". Its reason gives the old GUID and the GUID of the feed. Its button is **Use the GUID of {title}**. The repair sets the `feedGuid` of each such link of the draft that names that feed. The repair changes only the draft of this feed.
-41. Before a change of the Catalog (ADR 0321 items 82 and 88) sets the roles, the move corrects each link of item 39 in the drafts that it changes. Thus the match of ADR 0327 item 12 then finds the release, and the release gets its role.
+41. Before a change of the Catalog (ADR 0345 items 82 and 88) sets the roles, the move corrects each link of item 39 in the drafts that it changes. Thus the match of ADR 0327 item 12 then finds the release, and the release gets its role.
 
 ### The Findings Of A Release
 
@@ -195,8 +196,8 @@ Three current ADRs give a finding of this area with no line that changes ADR 027
     - **Misspelled value**: `podcast:medium` has a value that is not a known medium, and its distance to `music`, `musicL` or `publisher` is 1 or 2 edits. An example is `msuic`.
     - **No tag**: the channel has no `podcast:medium` and no element of the three conditions above. Also, one or more items have an `enclosure` with an `audio/` type.
 59. A medium problem gives its condition and the full tag as it is in the file, for example `<podcast:meduim>music</podcast:meduim>`. It gives the line number when the core can find it. It also gives the suggested medium: the value of the bad tag when that value is a medium of item 62, else no value.
-60. A feed with `podcast:medium` `podcast`, or with a different known medium, has no medium problem. ADR 0321 item 64 stays for that feed.
-61. The page of a feed with a medium problem shows a notice. The notice replaces the text of ADR 0321 item 64:
+60. A feed with `podcast:medium` `podcast`, or with a different known medium, has no medium problem. ADR 0345 item 64 stays for that feed.
+61. The page of a feed with a medium problem shows a notice. The notice replaces the text of ADR 0345 item 64:
     - The title is "Studio does not know the type of this feed".
     - For a misspelled tag, an other namespace or a misspelled value: "Line {n} has {tag}. Studio reads only `<podcast:medium>`." With no line number, the text starts with "This feed has {tag}.".
     - For no tag: "This feed has no `<podcast:medium>` tag."
@@ -208,7 +209,7 @@ Three current ADRs give a finding of this area with no line that changes ADR 027
     - For no tag, the core puts the tag in the position where its writer puts a new `podcast:medium`.
 
     The repair changes no other element.
-65. Review shows the change as each other change of a draft. The user writes it with the write button of Review, or discards it. After the write, Studio reads the feed again. The feed then has its type. Studio shows it in Overview and in the left panel as each feed of that type (ADR 0321 items 28 and 42), and opens it in the editor.
+65. Review shows the change as each other change of a draft. The user writes it with the write button of Review, or discards it. After the write, Studio reads the feed again. The feed then has its type. Studio shows it in Overview and in the left panel as each feed of that type (ADR 0345 items 28 and 42), and opens it in the editor.
 66. A feed with a medium problem and no file host shows the notice of item 61 with no menu. The notice ends with "Connect the folder that holds this file in File hosts to correct it."
 67. A candidate of ADR 0019 item 4 also gives the medium problem of item 58. The row of the list of found feeds then shows the cause after the type:
     - "misspelled tag {tag}" for a misspelled tag, an other namespace or a misspelled value.

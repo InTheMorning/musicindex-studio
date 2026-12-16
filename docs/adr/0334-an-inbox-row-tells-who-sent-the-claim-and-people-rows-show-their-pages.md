@@ -67,7 +67,7 @@ Terms:
 ### The People Row
 
 11. A row of the section "People" (ADR 0332 item 37) has a line of markers below the role line. The line "Linked to {feed}, {feed}" goes. The markers are:
-    - "Artist page: {title}" or "Label page: {title}" for each linked publisher feed, with the dot of its role (ADR 0321 item 11).
+    - "Artist page: {title}" or "Label page: {title}" for each linked publisher feed, with the dot of its role (ADR 0345 item 11).
     - "Person feed" for a person feed of the person.
     - "{title} has an artist page. Link It" (or "a label page") for a publisher feed of the collection with no link to the person. The normal name of the feed is the same as the nickname or the name of the person. The marker is an action button.
     - "No page" in outline, when the person has no linked page and no marker **Link It**.

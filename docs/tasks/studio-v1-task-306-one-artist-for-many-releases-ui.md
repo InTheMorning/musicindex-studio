@@ -1,6 +1,6 @@
 # Studio v1 Task 306: One Artist For Many Releases, UI
 
-Decision: [ADR 0322](../adr/0322-deep-folders-same-guid-feeds-releases-for-an-artist-page-and-a-closed-node.md) items 13 to 19. UI findings 131 and 132 of the [UI findings](../reviews/2026-11-23-ui-findings.md). [ADR 0321](../adr/0321-catalog-and-overview.md) item 73 for the divider of the release row menu.
+Decision: [ADR 0322](../adr/0322-deep-folders-same-guid-feeds-releases-for-an-artist-page-and-a-closed-node.md) items 13 to 19. UI findings 131 and 132 of the [UI findings](../reviews/2026-11-23-ui-findings.md). [ADR 0321](../archive/adr/0321-catalog-and-overview.md) item 73 for the divider of the release row menu.
 
 Status: done. The operator gate is open.
 

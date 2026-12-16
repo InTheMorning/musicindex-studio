@@ -6,6 +6,7 @@
 - Accepted: 2026-12-13 by the operator, through the questionnaire of finding 171 of the [UI findings](../reviews/2026-11-23-ui-findings.md). The operator selected one dropdown, as the file host dropdown of [ADR 0337](0337-one-file-host-dropdown-in-the-start-sheet-and-arrow-keys-in-each-menu.md).
 - Technical choices: items 5 and 6 are choices of the main session. The operator did not receive them as a question.
 - Changes: [ADR 0322](0322-deep-folders-same-guid-feeds-releases-for-an-artist-page-and-a-closed-node.md) item 16. Items 1 to 6 of this record replace the two actions of a group heading.
+- Changed by: [ADR 0350](0350-one-found-list-in-the-card-and-a-feed-that-needs-a-step-in-the-page-search-and-the-menu.md) items 12 to 15, on 2026-12-15. The menu has the section "Needs a step first" before the separator. With no item, it shows "No artist page that Studio can write."
 - Uses: [ADR 0322](0322-deep-folders-same-guid-feeds-releases-for-an-artist-page-and-a-closed-node.md) item 14 for the name comparison and item 15 for the groups. [ADR 0257](0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md) item 2 for a page that Studio can write. [ADR 0337](0337-one-file-host-dropdown-in-the-start-sheet-and-arrow-keys-in-each-menu.md) items 7 and 8 for the arrow keys of a menu.
 - Bar: opposite choice by mistake. Without this record, an agent keeps the button and the select menu of ADR 0322 item 16, which give the same page two times.
 

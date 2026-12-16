@@ -8,7 +8,7 @@
 - Operator decision, first part: A read-only release and a read-only page keep link changes in their drafts, as they keep the other edits. Review asks for the file host before the upload ([ADR 0299](0299-feed-moves-and-retirement.md) item 19). A missing connector does not disable these controls: the Artist, Label and Publisher selects, **New Artist Page…**, **Find an Artist Page** and the Role field of a read-only page.
 - Orchestrator choice: 2026-12-12, open question 3, from the recommendation of the main agent session. Studio announces a feed in a folder with a public address when **Check the Addresses** finds the written file, not at the write (item 21).
 - Changes: [ADR 0327](0327-publisher-feeds-announcements-and-show-grants.md) item 5 (a feed of a link can be read-only).
-- Uses: [ADR 0299](0299-feed-moves-and-retirement.md) items 15 to 21 for the draft, the Review choices and the connection of a read-only feed. [ADR 0251](0251-review-writes-the-two-sides-of-a-changed-link.md) items 1 to 8 for the rows "Also write" and the write order. [ADR 0257](0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md) items 2 to 6 for the fields of a release. [ADR 0321](0321-catalog-and-overview.md) items 8 and 13 for the roles of a page. [ADR 0293](0293-a-file-host-for-an-upload-by-hand.md) item 30 for a link to a feed on a `manual` file host.
+- Uses: [ADR 0299](0299-feed-moves-and-retirement.md) items 15 to 21 for the draft, the Review choices and the connection of a read-only feed. [ADR 0251](0251-review-writes-the-two-sides-of-a-changed-link.md) items 1 to 8 for the rows "Also write" and the write order. [ADR 0257](0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md) items 2 to 6 for the fields of a release. [ADR 0345](0345-catalog-and-overview.md) items 8 and 13 for the roles of a page. [ADR 0293](0293-a-file-host-for-an-upload-by-hand.md) item 30 for a link to a feed on a `manual` file host.
 - Uses: [ADR 0007](0007-draft-diff-write-and-announce.md) item 5 and [ADR 0136](0136-one-announcement-choice-at-the-write.md) for the announcement after a write.
 - Uses: [ADR 0211](0211-studio-follows-a-move-that-a-different-studio-made.md) items 15 and 16 for **Use This File Host**.
 - Bar: crosses modules (the core link checks, the API routes, the release editor, the page editor, Catalog and Review). An agent can put back a connector check by mistake without this record, because ADR 0327 item 5 had one.
@@ -29,10 +29,10 @@
 
 1. The draft of a read-only feed (ADR 0299 item 17) keeps each link change, as it keeps the other edits. A link change is one of these:
    - A new link, a removed link, or a change of the roles of a link.
-   - A change of the roles of a page (ADR 0321 item 13).
+   - A change of the roles of a page (ADR 0345 item 13).
    - A change of the artist, the label or the publisher of a release, of the release alias, or **Remove the Others** (ADR 0257).
    - **Add Releases** of an artist page.
-   - A Catalog move or a gather (ADR 0321).
+   - A Catalog move or a gather (ADR 0345).
 2. One feed of a link, or the two feeds, can be read-only. The core and the API do not refuse a link change because a feed has no connector. A link change on a read-only feed starts its draft from the last public read (ADR 0299 item 17).
 3. This changes ADR 0327 item 5. The sentence "Each of the two feeds is on a connected host." is replaced by "A feed of a link can be read-only (ADR 0336)." The sentence "Studio does not offer a release that is not in the collection, or a release that is read-only." is replaced by "Studio does not offer a release that is not in the collection."
 4. The other checks of a link stay: the medium of each feed, the GUID, and a role on the page (ADR 0327 item 4).

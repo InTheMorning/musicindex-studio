@@ -1,4 +1,4 @@
-> Archived: superseded by [ADR 0321](../../adr/0321-catalog-and-overview.md) on 2026-12-06. ADR 0321 restates each live rule of this ADR, with the changes of ADR 0296, ADR 0298 and ADR 0319. Item N of ADR 0321 is item N of this ADR.
+> Archived: superseded by [ADR 0321](0321-catalog-and-overview.md) on 2026-12-06. ADR 0321 restates each live rule of this ADR, with the changes of ADR 0296, ADR 0298 and ADR 0319. Item N of ADR 0321 is item N of this ADR.
 
 # ADR 0295: Catalog And Overview
 

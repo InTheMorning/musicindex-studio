@@ -12,8 +12,8 @@ use super::page_change::{
 };
 use super::{
     Collection, Feed, FeedId, FeedRow, Library, PublisherError, PublisherErrorKind, PublisherRole,
-    RemoteItem, catalogs_with_kept, check_connector, check_release, names, party_of, pipeline,
-    roles, roles_from_rel, same_name,
+    RemoteItem, catalogs_with_kept, check_connector, check_page_connector, check_release, names,
+    party_of, pipeline, roles, roles_from_rel, same_name,
 };
 
 type Models = [(FeedRow, Option<Feed>)];
@@ -328,7 +328,7 @@ fn replace_page(
 ) -> Result<(), PublisherError> {
     if let Some(page) = page {
         let row = super::check_publisher(collection, page)?;
-        check_connector(&row)?;
+        check_page_connector(collection, &row)?;
         if !roles(collection, page)?.contains(&role) {
             return Err(invalid("the selected page has the wrong role"));
         }
@@ -501,7 +501,7 @@ fn check_artist_releases(
     artist: FeedId,
     releases: &[FeedId],
 ) -> Result<ArtistReleases, PublisherError> {
-    check_connector(&super::check_publisher(collection, artist)?)?;
+    check_page_connector(collection, &super::check_publisher(collection, artist)?)?;
     if !roles(collection, artist)?.contains(&PublisherRole::Artist) {
         return Err(invalid(
             "Select a page with the artist role (ADR 0322 item 20).",

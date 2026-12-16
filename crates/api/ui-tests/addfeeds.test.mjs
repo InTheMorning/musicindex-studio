@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { addMenuEntries, addSearchRows, addPageSearchGroups, pageSearchPickStep, foundReleaseStep, addRowIsArtist, addSheetRows, addResultMark, addFoundValues, foundPageValues, foundPages, foundIndexPage, makeFields, makeTitle, feedFileStart, freeFeedFile, parentCard, MAKE_TYPES, RELEASE_KINDS, makeTypeVisible, folderMatchReport, deepFolderReport, skippedFolderReport, startSelection, toggleSelection } from '../ui/addfeeds.js';
+import { addMenuEntries, addSearchRows, addPageSearchGroups, pageSearchPickStep, makePageStep, foundReleaseStep, addRowIsArtist, addSheetRows, addResultMark, addFoundValues, foundPageValues, foundPages, foundIndexPage, makeFields, makeTitle, feedFileStart, freeFeedFile, parentCard, MAKE_TYPES, RELEASE_KINDS, makeTypeVisible, folderMatchReport, deepFolderReport, skippedFolderReport, startSelection, toggleSelection } from '../ui/addfeeds.js';
 
 import { releaseAdd } from '../ui/welcome.js';
 
@@ -201,7 +201,7 @@ test('page search groups collection pages, publisher feeds, and releases (ADR 02
     { feed_guid: 'unknown', title: 'Unknown', artist: 'Cy', track_count: 4 },
   ], collectionFeeds, 'label', 'label');
   assert.deepEqual(groups.map((group) => group.id), ['collection', 'publishers', 'releases'], owner(1, 'Show three named groups and hide empty groups.'));
-  assert.deepEqual(groups[0].rows.map((row) => [row.id, row.typeLabel]), [[1, 'Label'], [4, 'Feed'], [6, 'Label']], owner(2, 'Show writable collection pages with the requested role or no role, including pages absent from Music Index.'));
+  assert.deepEqual(groups[0].rows.map((row) => [row.id, row.typeLabel]), [[1, 'Label'], [2, 'Label'], [4, 'Feed'], [6, 'Label']], owner(2, 'Show writable collection pages with the requested role or no role, including pages absent from Music Index.'));
   assert.deepEqual(groups[1].rows.map((row) => [row.feed_guid, row.roleLabel]), [['outside', 'Label'], ['yours', 'Artist']], owner(2, 'Exclude collection pages from Music Index group 3, including read-only matches.'));
   assert.deepEqual(groups[1].rows.map((row) => [row.action, row.line]), [
     ['make-page', 'Makes a new label page from it'], ['add', null],
@@ -410,4 +410,30 @@ test('skippedFolderReport gives the paths and the remaining count', () => {
   assert.match(report.heading, /3 folders/);
   assert.equal(report.more, 'and 1 more');
   assert.equal(skippedFolderReport(), null);
+});
+
+test('the collection search includes pages that need a step (ADR 0350)', () => {
+  const feed = { id: 8, title: 'Elijah Lied', medium: 'publisher', connector_id: null, publisher_roles: [] };
+  const groups = addPageSearchGroups([{ feed_guid: 'same', in_studio_id: 8 }], [], [feed,
+    { ...feed, id: 9, publisher_roles: ['label'] }], 'artist', 'elija');
+  assert.equal(groups.length, 1);
+  assert.equal(groups[0].title, 'In your collection');
+  assert.equal(groups[0].rows.length, 1);
+  assert.equal(groups[0].rows[0].stateLine, 'No role · No file host');
+  assert.equal(groups[0].rows[0].action, 'make-page-step');
+  assert.equal(groups[0].rows[0].button, 'Make It an Artist Page…');
+  const step = makePageStep(feed, 'artist');
+  assert.equal(step.title, 'Make Elijah Lied an artist page');
+  assert.equal(step.roleLine, 'Studio gives this feed the role artist.');
+  assert.equal(step.hostPicker, true);
+  assert.equal(step.hostGroups.at(-1).rows.at(-1).label, 'Connect the File Host of This File');
+  assert.equal(step.button, 'Make It an Artist Page');
+  assert.equal(makePageStep({ ...feed, publisher_roles: ['artist'] }, 'artist').roleLine, null);
+  assert.equal(makePageStep({ ...feed, connector_id: 1 }, 'artist').hostPicker, false);
+  const ready = addPageSearchGroups([], [], [{ ...feed, connector_id: 1, publisher_roles: ['artist'] }], 'artist');
+  assert.equal(ready[0].rows[0].action, 'open');
+  assert.equal(ready[0].rows[0].button, null);
+  const pending = { ...feed, has_host: true, publisher_roles: ['artist'] };
+  assert.equal(makePageStep(pending, 'artist').hostPicker, false);
+  assert.equal(addPageSearchGroups([], [], [pending], 'artist')[0].rows[0].action, 'open');
 });

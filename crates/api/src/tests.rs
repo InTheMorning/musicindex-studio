@@ -13173,6 +13173,99 @@ async fn the_musicindex_search_marks_connected_and_collected_feeds() {
     assert_musicindex_page_marks(&body, writable_id, read_only_id);
 }
 
+#[tokio::test]
+async fn musicindex_marks_a_collection_guid_without_a_draft_or_snapshot() {
+    let server = web_feeds();
+    let app = app_with_index(&server.url(""));
+    let (_, feed) = call(&app, "POST", "/api/v1/feeds", Some(json!({}))).await;
+    let id = feed["id"].as_i64().unwrap();
+    let database = rusqlite::Connection::open(app.data.path().join("collection.sqlite")).unwrap();
+    database
+        .execute(
+            "UPDATE feeds SET podcast_guid = ?1 WHERE id = ?2",
+            rusqlite::params!["83685084-baf9-5932-ba75-08453d6eedc1", id],
+        )
+        .unwrap();
+    server.set("/v1/search", 200, br#"{"data":[
+        {"entity_type":"publisher","entity_id":"83685084-baf9-5932-ba75-08453d6eedc1","title":"Elijah Lied"}
+    ]}"#.to_vec());
+    let (status, body) = call(&app, "GET", "/api/v1/musicindex/search?q=elija", None).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(body["rows"][0]["in_studio_id"], id);
+}
+
+#[tokio::test]
+async fn a_collection_page_step_sets_its_role_and_draft_host_before_adding_releases() {
+    let server = web_feeds();
+    server.set("/page.xml", 200, br#"<rss xmlns:podcast="https://podcastindex.org/namespace/1.0"><channel><title>Step Artist</title><podcast:guid>step-artist</podcast:guid><podcast:medium>publisher</podcast:medium></channel></rss>"#.to_vec());
+    let (app, host) = publisher_app().await;
+    let (status, imported) = call(
+        &app,
+        "POST",
+        "/api/v1/feeds/import",
+        Some(json!({"urls": [server.url("/page.xml")]})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{imported}");
+    let id = imported["added"][0]["id"].as_i64().unwrap();
+    let release = make_feed(
+        &app,
+        new_feed_body(host, "step-release.xml", "Step Release", None, None),
+    )
+    .await;
+    let (status, body) = call(
+        &app,
+        "PUT",
+        &format!("/api/v1/feeds/{id}/role"),
+        Some(json!({"roles": ["artist"]})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let (status, body) = call(
+        &app,
+        "PUT",
+        &format!("/api/v1/feeds/{id}/feed-host"),
+        Some(json!({"connector_id": host})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let (_, feeds) = call(&app, "GET", "/api/v1/feeds", None).await;
+    let page = feeds
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|feed| feed["id"] == id)
+        .unwrap();
+    assert_eq!(page["has_host"], true);
+    assert_eq!(page["connector_id"], Value::Null);
+    let (status, body) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/feeds/{id}/releases"),
+        Some(json!({"releases": [release["id"]]})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(body["changed"], json!([release["id"]]));
+    let workspace = Workspace::open(app.data.path()).unwrap();
+    assert!(
+        workspace
+            .collection
+            .feed(studio_core::collection::FeedId(id))
+            .unwrap()
+            .connector_id
+            .is_none()
+    );
+    assert!(
+        workspace
+            .collection
+            .draft_feed_move(studio_core::collection::FeedId(id))
+            .unwrap()
+            .is_some()
+    );
+    assert!(!app.feeds.path().join("step-release.xml").exists());
+}
+
 fn assert_musicindex_page_marks(body: &Value, writable_id: i64, read_only_id: i64) {
     let row = |guid: &str| {
         body["rows"]

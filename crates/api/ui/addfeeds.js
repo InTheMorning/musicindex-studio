@@ -1,6 +1,6 @@
 // The model of the add forms (ADR 0297, ADR 0042). These functions have no
 // Preact and no browser state. `app.js` shows their rows and forms.
-import { feedKind, kindGlow, publisherArt, headingIndex, roleWord } from './shell.js';
+import { feedKind, kindGlow, publisherArt, headingIndex, roleWord, pageStepState, pageHasHost } from './shell.js';
 
 // The entries of the add menu of Releases and of a page head (ADR 0261 items
 // 1 to 3, ADR 0240 items 1 and 4). `release` is the add action of the artist
@@ -59,9 +59,12 @@ export function addPageSearchGroups(indexRows, indexFeeds, collectionFeeds, role
   const publisherFeeds = [];
   for (const feed of pages) {
     const feedRoles = feed.publisher_roles || [];
-    if (feed.medium !== 'publisher' || feed.connector_id == null || !matches(feed.title)) continue;
+    if (feed.medium !== 'publisher' || !matches(feed.title)) continue;
     if (feedRoles.length > 0 && !feedRoles.includes(role)) continue;
-    collectionPages.push({ ...feed, typeLabel: feedKind(feed).label });
+    const stateLine = pageStepState(feed);
+    collectionPages.push({ ...feed, typeLabel: feedKind(feed).label, stateLine,
+      action: stateLine ? 'make-page-step' : 'open',
+      button: stateLine ? `${pageStepButton(role)}…` : null });
   }
   for (const row of indexRows || []) {
     if (row.in_studio_id != null) continue;
@@ -79,10 +82,28 @@ export function addPageSearchGroups(indexRows, indexFeeds, collectionFeeds, role
     kindLabel: ({ release: 'Release', album: 'Album', ep: 'EP', single: 'Single' })[row.kind_shown] || 'Release',
   }));
   return [
-    { id: 'collection', title: `Your ${roleWord(role).toLocaleLowerCase()} pages`, rows: collectionPages },
+    { id: 'collection', title: 'In your collection', rows: collectionPages },
     { id: 'publishers', title: 'Publisher feeds on Music Index', rows: publisherFeeds },
     { id: 'releases', title: 'Releases on Music Index', rows: releaseRows },
   ].filter((group) => group.rows.length > 0);
+}
+
+export function pageStepButton(role) {
+  return `Make It ${role === 'artist' ? 'an' : 'a'} ${roleWord(role)} Page`;
+}
+
+// The step sheet shows only missing parts (ADR 0350 items 9 and 10).
+export function makePageStep(feed, role, hostGroups = []) {
+  const lower = roleWord(role).toLocaleLowerCase();
+  const connect = { id: 'connect', label: 'Connect the File Host of This File', icon: 'plus' };
+  return {
+    title: `Make ${feed.title} ${role === 'artist' ? 'an' : 'a'} ${lower} page`,
+    roleLine: !(feed.publisher_roles || []).length ? `Studio gives this feed the role ${lower}.` : null,
+    hostPicker: !pageHasHost(feed),
+    connect,
+    hostGroups: [...hostGroups, { rows: [connect] }],
+    button: pageStepButton(role),
+  };
 }
 
 export function pageSearchPickStep(group, row) {

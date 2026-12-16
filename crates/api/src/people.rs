@@ -957,10 +957,14 @@ fn feed_marks(collection: &Collection) -> Result<FeedMarks, ApiError> {
                     .map(|snapshot| collection.snapshot_xml(row.id, snapshot.id))
                     .transpose()?
             };
-            let guid = bytes
-                .and_then(|bytes| Document::parse_bytes(&bytes).ok())
-                .and_then(|doc| Feed::read(&doc).ok())
-                .and_then(|feed| feed.podcast_guid);
+            // A collection feed can have no draft or snapshot (ADR 0350 item 11).
+            let guid = match bytes {
+                Some(bytes) => Document::parse_bytes(&bytes)
+                    .ok()
+                    .and_then(|doc| Feed::read(&doc).ok())
+                    .and_then(|feed| feed.podcast_guid),
+                None => row.podcast_guid,
+            };
             Ok(FeedMark {
                 id: row.id.0,
                 writable: row.connector_id.is_some(),

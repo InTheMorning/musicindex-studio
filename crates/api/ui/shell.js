@@ -1110,7 +1110,7 @@ function artistNameKey(name) {
 export function artistNameGroups(rows, feeds) {
   const list = feeds || [];
   const byId = new Map(list.map((feed) => [feed.id, feed]));
-  const pages = byName(list.filter((feed) => isPublisher(feed) && feed.connector_id
+  const pages = byName(list.filter((feed) => isPublisher(feed) && pageHasHost(feed)
     && (feed.publisher_roles || []).includes('artist')), displayTitle);
   const groups = new Map();
   for (const row of byName(rows, (row) => row.title)) {
@@ -1126,7 +1126,19 @@ export function artistNameGroups(rows, feeds) {
       countText: `${group.name} · ${group.rows.length} ${group.rows.length === 1 ? 'release' : 'releases'}`,
       match: group.key ? pages.find((page) => artistNameKey(page.title) === group.key) || null : null,
       pages,
+      needsStep: byName(list.filter((feed) => isPublisher(feed)
+        && (!(feed.publisher_roles || []).length || (feed.publisher_roles || []).includes('artist'))
+        && pageStepState(feed)), displayTitle),
     }));
+}
+
+export function pageHasHost(feed) {
+  return feed.has_host ?? (feed.connector_id != null);
+}
+
+// Missing parts of a page are display values (ADR 0350 items 8 and 13).
+export function pageStepState(feed) {
+  return [!(feed.publisher_roles || []).length && 'No role', !pageHasHost(feed) && 'No file host'].filter(Boolean).join(' · ');
 }
 
 // One menu gives each artist page one time (ADR 0344 items 2 to 6).
@@ -1137,7 +1149,14 @@ export function artistMenuItems(group) {
     ...group.pages.filter((page) => page.id !== match?.id)
       .map((page) => ({ id: page.id, label: displayTitle(page) })),
   ];
-  return [...pages, ...(pages.length ? [{ separator: true }] : []), { make: true, label: 'Make an Artist Page' }];
+  const steps = (group.needsStep || []).map((feed) => ({
+    id: feed.id, step: true, label: displayTitle(feed), line: pageStepState(feed),
+  }));
+  return [...pages,
+    ...(steps.length ? [{ heading: true, label: 'Needs a step first' }, ...steps] : []),
+    ...(pages.length || steps.length ? [{ separator: true }]
+      : [{ heading: true, label: 'No artist page that Studio can write.' }]),
+    { make: true, label: 'Make an Artist Page' }];
 }
 
 // The selection aid changes no feed values (ADR 0322 items 17 to 19).

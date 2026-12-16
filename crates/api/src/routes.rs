@@ -2198,6 +2198,9 @@ pub(crate) async fn list_feeds(State(shared): State<Shared>) -> ApiResult {
             value["no_artist"] = json!(no_artist.contains(&row.id));
             value["same_guid_group"] = json!(same_guid_by_id.get(&row.id));
             value["draft_state"] = json!(state);
+            value["has_host"] = json!(
+                row.connector_id.is_some() || w.collection.draft_feed_move(row.id)?.is_some()
+            );
             let written = if row.last_version.is_some() {
                 pipeline::written_copy(&w.collection, library.as_ref(), row)
             } else {
@@ -5603,7 +5606,13 @@ pub(crate) async fn set_publisher_role(
     blocking(shared, move |w| {
         let roles = parse_role_body(&body)?;
         let publisher_id = FeedId(id);
-        check_mediums(w, publisher_id, None)?;
+        if w.collection.feed(publisher_id)?.medium.as_deref() != Some("publisher") {
+            return Err(ApiError::new(
+                StatusCode::UNPROCESSABLE_ENTITY,
+                "not_publisher",
+                format!("feed {id} is not a publisher feed"),
+            ));
+        }
         ensure_draft(w, publisher_id)?;
         let mut releases = publisher::linked_releases(&w.collection, publisher_id)?;
         releases.sort_by_key(|release| release.0);

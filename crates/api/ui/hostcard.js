@@ -45,3 +45,8 @@ export function hostFileGroups(groups, filter) {
       : filter === 'different' ? file.on_site === 'Not at its address yet' : true)])
     .filter(([, files]) => files.length > 0);
 }
+
+// The found list belongs to the new file host card (ADR 0350 items 1 to 4).
+export function foundListPlace(linked) {
+  return { cardId: linked?.connector?.id ?? null, top: false };
+}

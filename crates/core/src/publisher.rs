@@ -355,11 +355,12 @@ pub fn publishers_linking(
 /// # Errors
 ///
 /// Gives [`PublisherErrorKind::NotPublisher`] or
-/// [`PublisherErrorKind::NotRelease`] for a feed of the wrong medium,
-/// [`PublisherErrorKind::ReadOnly`] for a feed without a connector,
-/// [`PublisherErrorKind::NoGuid`] for a feed that cannot be named, and
-/// [`PublisherErrorKind::NoRole`] when the publisher feed has no role. Each
-/// draft is changed only after the checks. A feed with a placeholder GUID has
+/// [`PublisherErrorKind::NotRelease`] for a feed of the wrong medium.
+/// [`PublisherErrorKind::ReadOnly`] means a release has no connector, or a page has no connected or selected draft host.
+/// Gives [`PublisherErrorKind::NoGuid`] for a feed that cannot be named.
+/// Gives [`PublisherErrorKind::NoRole`] when the publisher feed has no role.
+///
+/// Each draft is changed only after the checks. A feed with a placeholder GUID has
 /// no public address, so its link has the placeholder GUID and no `feedUrl`
 /// (ADR 0122 item 5).
 pub fn link(
@@ -370,7 +371,7 @@ pub fn link(
 ) -> Result<(), PublisherError> {
     let publisher_row = check_publisher(collection, publisher)?;
     let release_row = check_release(collection, release)?;
-    check_connector(&publisher_row)?;
+    check_page_connector(collection, &publisher_row)?;
     check_connector(&release_row)?;
     let publisher_party = party(collection, &publisher_row)?;
     let release_party = party(collection, &release_row)?;
@@ -1636,6 +1637,14 @@ fn check_release(collection: &Collection, id: FeedId) -> Result<FeedRow, Publish
         ));
     }
     Ok(row)
+}
+
+// A selected draft host makes a page usable before its write (ADR 0350 item 10).
+fn check_page_connector(collection: &Collection, row: &FeedRow) -> Result<(), PublisherError> {
+    if collection.draft_feed_move(row.id)?.is_some() {
+        return Ok(());
+    }
+    check_connector(row)
 }
 
 fn check_connector(row: &FeedRow) -> Result<(), PublisherError> {

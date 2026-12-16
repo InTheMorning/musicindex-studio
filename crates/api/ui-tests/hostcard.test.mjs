@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { hostCardModel, hostFileGroups, layoutOptions } from '../ui/hostcard.js';
+import { hostCardModel, hostFileGroups, layoutOptions, foundListPlace } from '../ui/hostcard.js';
 import { hostPickerGroups } from '../ui/hostpicker.js';
 
 const connector = (kind, config = {}, more = {}) => ({ id: 1, name: 'Files', kind, config: JSON.stringify(config), ...more });
@@ -61,4 +61,9 @@ test('a missing host key gives its warning and the key action', async () => {
   }
   assert.equal(errorStep({ code: 'host_key_missing' }), 'Open File hosts, then select Enter the Key on this file host.');
   assert.equal(retryHelps({ status: 409, code: 'host_key_missing' }), false);
+});
+
+test('the found list belongs to the new card and never to the page top', () => {
+  assert.deepEqual(foundListPlace({ connector: { id: 7 } }), { cardId: 7, top: false });
+  assert.deepEqual(foundListPlace(null), { cardId: null, top: false });
 });

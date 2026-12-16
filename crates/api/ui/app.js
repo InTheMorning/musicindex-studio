@@ -26,10 +26,10 @@ import {
   signerFailText, signInRows, otherSignInMethods, accountPassphraseRow,
   checkedNostrWrapper, finishNostrSignIn, signInRecovery, REPLACED_RECOVERY_TEXT,
 } from './account.js';
-import { addMenuEntries, addSearchRows, addPageSearchGroups, pageSearchPickStep, foundReleaseStep, addRowIsArtist, addSheetRows, addResultMark, addFoundValues, foundPageValues, foundPages, foundIndexPage, findLabel, MAKE_TYPES, RELEASE_KINDS, makeFields, makeTitle, feedFileStart, freeFeedFile, parentCard, shouldAddTracksAfterNewRelease, makeTypeVisible, folderMatchReport, deepFolderReport, skippedFolderReport, startSelection as startFeedSelection, toggleSelection, copyValueLabel, sourceHostValueIds, sourceHostLine, sourceHostTitle, copyLine, bringFilesLabel, missingRecipientLine } from './addfeeds.js';
+import { addMenuEntries, addSearchRows, addPageSearchGroups, pageSearchPickStep, makePageStep, foundReleaseStep, addRowIsArtist, addSheetRows, addResultMark, addFoundValues, foundPageValues, foundPages, foundIndexPage, findLabel, MAKE_TYPES, RELEASE_KINDS, makeFields, makeTitle, feedFileStart, freeFeedFile, parentCard, shouldAddTracksAfterNewRelease, makeTypeVisible, folderMatchReport, deepFolderReport, skippedFolderReport, startSelection as startFeedSelection, toggleSelection, copyValueLabel, sourceHostValueIds, sourceHostLine, sourceHostTitle, copyLine, bringFilesLabel, missingRecipientLine } from './addfeeds.js';
 import { HostPicker, hostPickerGroups } from './hostpicker.js';
 import { dropResult, sources } from './picker.js';
-import { hostCardModel, layoutOptions, hostFileGroups } from './hostcard.js';
+import { hostCardModel, layoutOptions, hostFileGroups, foundListPlace } from './hostcard.js';
 import { WELCOME, HOST_STEP, showWelcome, welcomeSteps, pathTexts, hostStepModel, hostTypeOptions, HOST_ROWS, uploadHostModel, firstPageModel, makeWelcomePages, releaseAdd, releaseArtistChoices, libraryResult } from './welcome.js';
 import { isLiveItem } from './live.js';
 import { appRowLines, pairingPhase, pairingNotice, doneRemovesApp, PAIRING_NEXT } from './apps.js';
@@ -1740,10 +1740,38 @@ function ParentSheet({ choices, onChoose, onClose }) {
   </dialog>`;
 }
 
-// Find a feed to add to a form (ADR 0297 items 2 to 14). The results are the
-// one search of `SearchResults`, with the rows of the kind of the form.
-function AddFindSheet({ open, type, role, title, parent, feeds = [], connectors, connectorId, onPick, onAdded, onOpen, onImport, onClose, embedded = false, query: sharedQuery }) {
+// One sheet supplies the missing parts of a page (ADR 0350 items 9 and 10).
+function MakePageStepSheet({ feed, role, connectors, onDone, onConnect, onClose }) {
+  const ref = useSheet(true);
+  const model = makePageStep(feed, role, hostPickerGroups('hosts', connectors));
+  const [hostId, setHostId] = useState(null);
+  const { busy, error, run } = useAction();
+  const submit = () => run(async () => {
+    if (model.roleLine) await api(`/feeds/${feed.id}/role`, { method: 'PUT', body: { roles: [role] } });
+    if (model.hostPicker) await api(`/feeds/${feed.id}/feed-host`, { method: 'PUT', body: { connector_id: Number(hostId) } });
+    await onDone(feed.id);
+    ref.current?.close();
+  });
+  return html`<dialog ref=${ref} class="sheet" aria-labelledby="make-page-step-title" onClose=${onClose}>
+    <header><h2 id="make-page-step-title">${model.title}</h2>
+      <button class="button quiet icon-button" type="button" aria-label="Close" disabled=${busy} onClick=${() => ref.current.close()}>✕</button></header>
+    <div class="body form">
+      ${model.roleLine && html`<p>${model.roleLine}</p>`}
+      ${model.hostPicker && html`<${HostPicker} groups=${model.hostGroups} value=${hostId} Icon=${Icon} disabled=${busy}
+        onChange=${(entry) => {
+          if (entry.id === model.connect.id) { ref.current.close(); onConnect(); }
+          else setHostId(entry.id);
+        }} />`}
+      <${ErrorNotice} error=${error} />
+    </div>
+    <footer><button class="button primary" type="button" disabled=${busy || (model.hostPicker && hostId == null)} onClick=${submit}>${model.button}</button>
+      <button class="button" type="button" disabled=${busy} onClick=${() => ref.current.close()}>Cancel</button></footer>
+  </dialog>`;
+}
+
+function AddFindSheet({ open, type, role, title, parent, feeds = [], connectors, connectorId, onPick, onAdded, onOpen, onImport, onConnect, onClose, embedded = false, query: sharedQuery }) {
   const ref = useSheet(open && !embedded);
+  const [stepFeed, setStepFeed] = useState(null);
   const [localQuery, setQuery] = useState('');
   const query = embedded ? sharedQuery : localQuery;
   const [artist, setArtist] = useState(null);
@@ -1757,7 +1785,7 @@ function AddFindSheet({ open, type, role, title, parent, feeds = [], connectors,
   useEffect(() => {
     if (open) { setArtist(null); setPages(null); setProblem(null); }
   }, [open]);
-  const close = () => { if (!embedded) ref.current.close(); };
+  const close = () => { if (!embedded) ref.current?.close(); };
   const working = async (step) => {
     setProblem(null);
     setBusy(true);
@@ -1872,8 +1900,9 @@ function AddFindSheet({ open, type, role, title, parent, feeds = [], connectors,
       ${!pages && pageSearch && searchGroups.map((group) => html`<section class="page-section add-find-group" key=${group.id}><h2>${group.title}</h2>
         <${SearchResults} query=${query} search=${{ rows: [], feeds: group.rows, note: null, error: null, searched: true, searchedFor: query }}
           listOpen=${fields.open} disabled=${busy} markOf=${addResultMark}
-          renderFeed=${group.id === 'collection' ? (row) => html`<button class="link-row" type="button" key=${row.id} disabled=${busy} onClick=${() => onOpen(Number(row.id))}>
-            <span class="text"><span class="label">${row.title}</span><span class="summary">${row.typeLabel}</span></span><span class="go" aria-hidden="true">›</span></button>`
+          renderFeed=${group.id === 'collection' ? (row) => html`<button class="link-row" type="button" key=${row.id} disabled=${busy} onClick=${() => row.action === 'make-page-step' ? setStepFeed(row) : onOpen(Number(row.id))}>
+            <span class="text"><span class="label">${row.title}</span><span class="summary">${row.stateLine || row.typeLabel}</span>
+              ${row.button && html`<span class="summary">${row.button}</span>`}</span><span class="go" aria-hidden="true">›</span></button>`
             : group.id === 'publishers' ? (row) => html`<button class="link-row" type="button" key=${row.feed_guid} disabled=${busy} onClick=${() => pick(row, true, group.id)}>
               <${PersonArt} person=${{ img: row.image_url, name: row.title || '' }} /><span class="text"><span class="label">${row.title || row.feed_guid}</span>
                 <span class="summary">${[row.roleLabel, addResultMark(row)].filter(Boolean).join(' · ')}</span>
@@ -1888,9 +1917,12 @@ function AddFindSheet({ open, type, role, title, parent, feeds = [], connectors,
         ${addSheetRows(connectors.length > 0).map((row) => html`<button key=${row.id} class="link-row" type="button"
           onClick=${() => { onImport(row.id); close(); }}><span class="text"><span class="label">${row.title}</span></span><span class="go" aria-hidden="true">›</span></button>`)}
       <//></section>`}`;
-  if (embedded) return html`${address && html`<button class="button" type="button" disabled=${busy}
+  const stepSheet = stepFeed && html`<${MakePageStepSheet} feed=${stepFeed} role=${role} connectors=${connectors}
+    onClose=${() => setStepFeed(null)} onConnect=${() => { close(); onConnect(); }}
+    onDone=${async (id) => { await onOpen(id); close(); }} />`;
+  if (embedded) return html`${stepSheet}${address && html`<button class="button" type="button" disabled=${busy}
       onClick=${() => addAddress(query.trim())}>Add This Address</button>`}${content}`;
-  return html`<dialog ref=${ref} class="sheet search-sheet" aria-labelledby="add-find-title" onClose=${onClose}>
+  return html`${stepSheet}<dialog ref=${ref} class="sheet search-sheet" aria-labelledby="add-find-title" onClose=${onClose}>
     <header><h2 id="add-find-title">${title}</h2>
       <button class="button quiet icon-button" type="button" aria-label="Close" onClick=${close}>✕</button></header>
     <div class="body">${content}</div>
@@ -1905,7 +1937,7 @@ function AddFindSheet({ open, type, role, title, parent, feeds = [], connectors,
 // ADR 0218 item 6). A release shows the parent card first, and the row "Find on
 // Music Index" fills the form from a release (ADR 0261 items 9 to 15).
 // `onKind` gets the type, the role and the name of the parent, for the title of the sheet.
-function MakeFeedForm({ connectors, feeds, startType, start = {}, onAdded, onKind }) {
+function MakeFeedForm({ connectors, feeds, startType, start = {}, onAdded, onKind, onConnect }) {
   const [type, setType] = useState(startType);
   const [connectorId, setConnectorId] = useState(connectors[0] ? connectors[0].id : null);
   const [title, setTitle] = useState(start.title || '');
@@ -2058,7 +2090,7 @@ function MakeFeedForm({ connectors, feeds, startType, start = {}, onAdded, onKin
     <${Icon} name="search" />
     <span class="text"><span class="label">${find.button}</span></span><span class="go">›</span></button>`;
   const findSheet = html`<${AddFindSheet} open=${finding} type=${type} role=${role} title=${find.title} parent=${card?.title} feeds=${feeds} connectors=${connectors} connectorId=${connectorId}
-    onPick=${pick} onAdded=${onAdded} onOpen=${(id) => onAdded({ id }, { openId: id })}
+    onPick=${pick} onAdded=${onAdded} onConnect=${onConnect} onOpen=${(id) => onAdded({ id }, { openId: id })}
     onImport=${setImportMode} onClose=${() => setFinding(false)} />`;
   if (isRelease) {
     return html`<${PickerLayout} id="make-release-form" onSubmit=${submit}
@@ -3620,7 +3652,7 @@ function HostFilesSheet({ connector, open, onClose }) {
   </dialog>`;
 }
 
-function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, onChanged, onMoved, edit = false }) {
+function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, onChanged, onMoved, edit = false, foundList = false }) {
   const [enterKey, setEnterKey] = useState(false);
   const [showFiles, setShowFiles] = useState(false);
   const [uploadFeed, setUploadFeed] = useState(null);
@@ -3743,6 +3775,10 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
   // Each click of "Find Other Feeds" mounts a new list, which reads the
   // folder again.
   const [find, setFind] = useState(0);
+  const cardRef = useRef(null);
+  useEffect(() => {
+    if (foundList) cardRef.current?.scrollIntoView({ block: 'start' });
+  }, [foundList]);
   const [newKey, setNewKey] = useState(null);
   const checkHost = () => {
     setNewKey(null);
@@ -3763,7 +3799,7 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
     onChanged();
   });
   const mismatch = accept.error && accept.error.code === 'host_key_mismatch';
-  return html`<article class="panel host">
+  return html`<article class="panel host" ref=${cardRef}>
     ${enterKey && html`<${HostKeySheet} connector=${connector} onSaved=${onChanged} onClose=${() => setEnterKey(false)} />`}
     <${MoveAllSheet} open=${movingAll} connector=${connector} connectors=${connectors} onMoved=${onMoved} onClose=${() => setMovingAll(false)} />
     <${HostFilesSheet} connector=${connector} open=${showFiles} onClose=${() => setShowFiles(false)} />
@@ -3870,7 +3906,7 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
           ${uploadResult && html`<p role="status">${uploadResult.matched} of ${uploadResult.count} match</p>
             ${uploadResult.rows.filter((row) => !row.matches).map((row) => html`<p class="hint" data-fit-allow-break>${row.path} · Not at its address yet</p>`)}`}
           <${ErrorNotice} error=${error} />
-          ${find > 0 && html`<${FolderFeeds} key=${find} connector=${connector} onAdded=${onChanged} asked />`}
+          ${(foundList || find > 0) && html`<${FolderFeeds} key=${find} connector=${connector} onAdded=${onChanged} asked=${find > 0} />`}
           ${isSftp && newKey && html`<div class="notice error" role="alert">
             <strong>The server gives a new host key.</strong>
             <p>Make sure that this is the fingerprint of the server before you accept it:</p>
@@ -3889,12 +3925,7 @@ function Hosts({ connectors, feeds, onChanged, onOpen, onMoved, view }) {
   const [linked, setLinked] = useState(null);
   const [adding, setAdding] = useState(view.add === true);
   useEffect(() => { if (view.add === true) setAdding(true); }, [view.add]);
-  // The result of a new host shows above the host cards, and the form is
-  // below them, so the page brings the result into view.
-  const resultRef = useRef(null);
-  useEffect(() => {
-    if (linked && resultRef.current) resultRef.current.scrollIntoView({ block: 'start' });
-  }, [linked]);
+  const foundPlace = foundListPlace(linked);
   const remove = async (connector) => {
     if (!await askConfirm(CONFIRMS.removeFileHost(connector.name))) return;
     run(async () => {
@@ -3920,7 +3951,7 @@ function Hosts({ connectors, feeds, onChanged, onOpen, onMoved, view }) {
   }, [adding]);
   // The sections of the page come from `pageSequence('hosts')` (ADR 0071).
   const sections = {
-    cards: () => html`${connectors.map((c) => html`<${HostCard} key=${c.id} connector=${c} connectors=${connectors} onMoved=${onMoved} feeds=${feeds} removeBusy=${busy} edit=${Number(view.edit) === c.id}
+    cards: () => html`${connectors.map((c) => html`<${HostCard} key=${c.id} connector=${c} connectors=${connectors} onMoved=${onMoved} feeds=${feeds} removeBusy=${busy} edit=${Number(view.edit) === c.id} foundList=${foundPlace.cardId === c.id}
         onRemove=${() => remove(c)} onOpen=${onOpen} onChanged=${onChanged} />`)}`,
     add: () => (showForm
       ? html`<div class="panel" ref=${addRef}><h2>${connectors.length === 0 ? 'Connect your first file host' : 'Add a file host'}</h2>
@@ -3934,7 +3965,7 @@ function Hosts({ connectors, feeds, onChanged, onOpen, onMoved, view }) {
       ${error && error.code === 'in_use'
         ? html`<div class="notice error" role="alert"><strong>Feeds use this file host.</strong>Move those feeds to a different file host, or remove them from your collection.</div>`
         : html`<${ErrorNotice} error=${error} />`}
-      ${linked && html`<div class="match-result" ref=${resultRef}></div><div class="notice" role="status">Studio added the file host “${linked.connector.name}”.</div>`}
+      ${linked && html`<div class="notice" role="status">Studio added the file host “${linked.connector.name}”.</div>`}
       ${linked && linked.feeds.length > 0 && html`<div class="notice" role="status">
         Studio can now write ${linked.feeds.length} feed${linked.feeds.length > 1 ? 's' : ''} through “${linked.connector.name}”.
       </div>`}
@@ -3955,7 +3986,6 @@ function Hosts({ connectors, feeds, onChanged, onOpen, onMoved, view }) {
         <strong>The feeds in “${linked.connector.name}” give different public addresses.</strong>
         Studio did not set a public address for the folder. The file host card lists the feeds.
       </div>`}
-      ${linked && html`<${FolderFeeds} key=${linked.connector.id} connector=${linked.connector} onAdded=${onChanged} />`}
       ${pageSequence('hosts').map((section) => sections[section.id]())}
     </section>
   </div>`;
@@ -4103,7 +4133,7 @@ function AddFeedSheet({ open, title, connectors, feeds, found, setFound, start, 
       <div class="actions"><button class="button action" type="button" onClick=${onConnect}>Connect a File Host</button></div></div>`;
   } else if (makeType) {
     body = html`<${MakeFeedForm} key=${open} connectors=${connectors} feeds=${feeds} startType=${makeType} start=${start}
-      onAdded=${onAdded} onKind=${(k) => setKind({ ...k, open })} />`;
+      onAdded=${onAdded} onConnect=${onConnect} onKind=${(k) => setKind({ ...k, open })} />`;
   } else if (open === 'find') {
     body = found
       ? html`<${FoundFeeds} found=${found} onAdded=${(result) => onAdded(result.added[0])} />
@@ -4836,6 +4866,7 @@ function GroupPage({ feeds, connectors, marked, group, changedFeeds, onOpen, cat
   const [query, setQuery] = useState('');
   useEffect(() => { setQuery(''); }, [group]);
   const [making, setMaking] = useState(null);
+  const [pageStep, setPageStep] = useState(null);
   const [actionKey, setActionKey] = useState(null);
   const action = useAction();
   // After Make an Artist Page, the list reloads before this step. Thus a
@@ -4872,9 +4903,9 @@ function GroupPage({ feeds, connectors, marked, group, changedFeeds, onOpen, cat
               <${MenuControl} buttonLabel="Add to an Artist Page" menuLabel="Artist pages" disabled=${action.busy}
                 className="host-pick-wrap"
                 items=${artistMenuItems(artistGroup).map((entry) => ({ ...entry,
-                  content: entry.line ? html`<span class="text"><span class="label">${entry.label}</span><span class="address">${entry.line}</span></span>` : undefined,
+                  content: entry.line ? html`<span class="text"><span class="label">${entry.label}</span><span class="address">${entry.line}</span></span>${entry.step && html`<span aria-hidden="true">›</span>`}` : undefined,
                 }))}
-                onSelect=${(entry) => entry.make ? setMaking(artistGroup) : assign(entry.id, artistGroup.rows, artistGroup.key)} />
+                onSelect=${(entry) => entry.make ? setMaking(artistGroup) : entry.step ? setPageStep({ feed: feeds.find((feed) => feed.id === entry.id), group: artistGroup }) : assign(entry.id, artistGroup.rows, artistGroup.key)} />
             </div>
           </div>`}
           ${group === 'none' && actionKey === artistGroup.key && html`<${ErrorNotice} error=${action.error} action="Studio could not add the releases." />`}
@@ -4896,6 +4927,13 @@ function GroupPage({ feeds, connectors, marked, group, changedFeeds, onOpen, cat
         ? html`<p class="hint">No release has “${query.trim()}”.</p>`
         : html`<div class="empty-releases"><p class="empty">No releases are linked yet.</p></div>`}
     </section>
+    ${pageStep && html`<${MakePageStepSheet} feed=${pageStep.feed} role="artist" connectors=${connectors}
+      onClose=${() => setPageStep(null)} onConnect=${() => { setPageStep(null); onConnect(); }}
+      onDone=${async (id) => {
+        await onListChanged?.();
+        await assign(id, pageStep.group.rows, pageStep.group.key);
+        setPageStep(null);
+      }} />`}
     ${making && html`<${AddFeedRowSheet} open="publisher" connectors=${connectors} feeds=${feeds}
       start=${{ title: making.key ? making.name : '', role: 'artist' }} onConnect=${onConnect} onClose=${() => setMaking(null)}
       onAdded=${async (page) => { const { rows, key } = making; setMaking(null); await onListChanged?.(); await assign(page.id, rows, key); }} />`}
@@ -5794,6 +5832,7 @@ function Shell({ vault, onLock, version }) {
       onMake=${(title) => makeCatalogPage(title)}
       renderSearch=${(query) => html`<${AddFindSheet} open=${true} embedded=${true} query=${query}
         type=${'publisher'} role=${gather.role} feeds=${feeds} connectors=${connectors}
+        onConnect=${() => { setGather(null); go({ name: 'hosts' }); }}
         onPick=${(pick) => makeCatalogPage('', pick)}
         onAdded=${(feed) => gatherFoundPage(feed.id)}
         onOpen=${(id) => { setGather(null); go(openFeedView(id, false, view)); }} />`}

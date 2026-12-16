@@ -6,7 +6,7 @@ Decisions: [ADR 0350](../adr/0350-one-found-list-in-the-card-and-a-feed-that-nee
 
 Priority: after task 345, because both tasks change `crates/api/ui/app.js`. Do part a first, then part b. The main session reviews and commits each part before the next part starts.
 
-Status: not started.
+Status: done.
 
 ## Base components
 
@@ -78,4 +78,39 @@ Visual, for the main session, with `tools/drive-ui.mjs`. Use both themes, at 128
 
 ## Implementation Record
 
-Empty until the task is built.
+Date: 2026-12-16.
+
+- The `foundListPlace` model puts the found list in the new file host card. The card scrolls into view.
+- The other Connect notices stay above the cards. Find Other Feeds replaces the list through a new component key.
+- The page search includes each matching collection publisher feed with no role or the selected role. The first group is "In your collection".
+- A feed with no role or file host shows its condition. The shared step sheet supplies each missing part.
+- The step sheet uses `HostPicker` and the existing role and file host API routes. The draft needs **Review** before a write.
+- The artist menu has the section "Needs a step first". Its step sheet assigns the page to the releases through the existing Catalog change set.
+- The role API accepts a draft of a publisher feed with no file host. The feed list reports a selected draft host.
+- The core accepts that selected host for an artist page before its write. The search and menu then show the page as usable.
+- The empty artist menu gives the cause above Make an Artist Page. `tools/sheets.json` records the new sheet.
+
+189a:
+
+- The tj copy has Elijah Lied at feed ID 2, with GUID `83685084-baf9-5932-ba75-08453d6eedc1`.
+- Music Index returned the same GUID from `/v1/search?type=publisher&q=elija` on 2026-12-16.
+- That collection feed has no draft or snapshot. `feed_marks` read only drafts and snapshots, so its GUID was empty.
+- The API uses the stored collection GUID when no draft or snapshot exists. An existing draft or snapshot supplies its GUID.
+- The local search API returns `in_studio_id: 2` for Elijah Lied. A Rust regression test covers a feed with no draft or snapshot.
+
+Checks:
+
+- The four changed UI files passed `tools/node --check` as `.mjs` copies.
+- All 1,364 Node tests passed.
+- The GUID regression test passed.
+- The API step test passed. It sets the role and draft host, then adds a writable release without a hosted write.
+- Headless Chromium showed one found list and one deep folder notice after Connect and after Find Other Feeds.
+- The tj copy showed Elijah Lied first in the collection search group. The artist menu showed its three feeds in "Needs a step first".
+- The host card, search, menu and step sheet passed visual inspection in the dark and light themes, at 1280 px and 390 px.
+- The search and step sheet passed the sheet checks at 390 px and 761 px. **Connect the File Host of This File** closed the sheets and opened File hosts.
+- The shared STE checker examined the added prose.
+- `bash tools/gate.sh` passed all checks.
+
+The assignment keeps the release requirement of ADR 0322 item 20. Each release must have a connected file host.
+
+No ADR changed. The main session read the diff and ran the gate, and it passed. The visual checks come only from the report of the delegate.

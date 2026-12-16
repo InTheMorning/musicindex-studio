@@ -1690,6 +1690,8 @@ test('the matching artist page is first and appears once (ADR 0344)', () => {
     { id: 201, label: 'Matt THE TALL', line: 'Same name as these releases' },
     { id: 205, label: 'Aardvark' },
     { id: 202, label: 'Matt the Tall ' },
+    { heading: true, label: 'Needs a step first' },
+    { id: 203, step: true, label: 'Amy', line: 'No file host' },
     { separator: true },
     { make: true, label: 'Make an Artist Page' },
   ]);
@@ -1701,17 +1703,31 @@ test('a group with no artist name has no matching page item (ADR 0344)', () => {
   assert.deepEqual(items, [
     { id: 201, label: 'Matt THE TALL' },
     { id: 202, label: 'Matt the Tall ' },
+    { heading: true, label: 'Needs a step first' },
+    { id: 203, step: true, label: 'Amy', line: 'No file host' },
     { separator: true },
     { make: true, label: 'Make an Artist Page' },
   ]);
-  assert.ok(items.every((item) => !item.line));
+  assert.ok(items.every((item) => item.line !== 'Same name as these releases'));
 });
 
-test('no writable artist page gives only the make item (ADR 0344)', () => {
-  const feeds = nameFeeds.filter((feed) => ![201, 202].includes(feed.id));
-  for (const group of groupedNames(feeds)) {
-    assert.deepEqual(artistMenuItems(group), [{ make: true, label: 'Make an Artist Page' }]);
-  }
+test('no artist page gives a reason above the make item (ADR 0350)', () => {
+  assert.deepEqual(artistMenuItems({ key: '', pages: [] }), [
+    { heading: true, label: 'No artist page that Studio can write.' },
+    { make: true, label: 'Make an Artist Page' },
+  ]);
+});
+
+test('the menu has the missing parts after pages and before the separator (ADR 0350)', () => {
+  const feeds = [album, { ...artist, id: 2, title: 'Ready', connector_id: 1 },
+    { ...publisher, id: 3, title: 'Empty', publisher_roles: [], connector_id: null },
+    { ...artist, id: 4, title: 'No host', connector_id: null },
+    { ...label, id: 5, title: 'Label', connector_id: null }];
+  const menu = artistMenuItems(artistNameGroups([album], feeds)[0]);
+  assert.deepEqual(menu.map((entry) => entry.label || 'separator'),
+    ['Ready', 'Needs a step first', 'Empty', 'No host', 'separator', 'Make an Artist Page']);
+  assert.deepEqual(menu.filter((entry) => entry.step).map((entry) => entry.line),
+    ['No role · No file host', 'No file host']);
 });
 
 test('artist group actions use only searched rows (ADR 0322 item 15)', () => {
@@ -1773,4 +1789,11 @@ test('both release actions record Catalog undo (ADR 0322 items 20 and 21)', () =
   assert.match(app, /onCatalogChanged=\$\{catalogChanged\}/, message);
   assert.match(editor, /releases \? await addReleasesToArtist\(page.id, selectedIds\)/, message);
   assert.match(editor, /onMoved=\$\{\(answer\) => nav.catalogChanged\(answer\)\}/, message);
+});
+
+test('a selected draft host makes the artist page usable before its write (ADR 0350)', () => {
+  const feed = { ...artist, id: 8, connector_id: null, has_host: true };
+  const group = artistNameGroups([album], [album, feed])[0];
+  assert.deepEqual(group.pages.map((page) => page.id), [8]);
+  assert.deepEqual(group.needsStep, []);
 });

@@ -161,7 +161,9 @@ Main session check:
 - Own walk with real data on a folder file host: the Edit form, the count line and the Review with **Save the Pointer File** at 1280 px dark and 390 px light. `$edges()` gave `[]`, and the fit check found nothing.
 - The walk could not write: stage 1 of ADR 0126 refuses the address `127.0.0.1`, because it is not public. Thus the sheet with the pointer rows has no own screenshot. The Node test of item 9 examines its model.
 
-Open: a screenshot of the sheet with the pointer rows, and the operator upload check at the earlier public address.
+Main session check on 2026-12-16: a test build serves the router with no link reader, so stage 1 lets the write continue. The sheet "Upload 4 files to Music folder" shows each pointer row with its earlier address, "✓ Points to the new address" and **Save the Pointer File**. Each feed row shows its new address and "✓ Uploaded". The screenshots are at 1280 px dark and 390 px light, and `$edges()` gave `[]`.
+
+Open: the operator upload check at the earlier public address after the deploy.
 
 ### Part b Fix Round
 

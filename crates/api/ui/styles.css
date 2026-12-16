@@ -2542,6 +2542,9 @@ button.outline-feed {
 .change-row .title { font-weight: 500; overflow-wrap: anywhere; }
 .change-row .sub { color: var(--muted); font-size: var(--text-callout); }
 .group > .change-row + .change-row { border-top: 1px solid var(--sep); }
+/* The instruction and the buttons of the upload sheet are one row. */
+.group > .upload-intro { display: grid; gap: 8px; }
+.group > .upload-intro > p, .group > .upload-intro > .actions { margin: 0; padding: 0; }
 
 /* The feed move (task 023h, ADR 0204 items 16 to 21). */
 .group > .field > .hint { grid-column: 1 / -1; margin: 0; }

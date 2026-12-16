@@ -115,4 +115,6 @@ Main session corrections and checks:
 - The main session examined the screenshots of a walk with real data: the `studio-desktop` server, a folder host, and a local HTTP server on a different folder. Review, "Old file at this address" and "✓ Uploaded" show in the dark theme at 1280 px and in the light theme at 390 px. `$edges()` gave no finding.
 - `bash tools/gate.sh` passed after the corrections.
 
+- On 2026-12-16 the main session found that the instruction and **Check the Addresses** had a separator line and a different inner space from the rows. The two are now one block `.upload-intro` in the first group of the sheet. The screenshots at 1280 px dark and 390 px light show them aligned with the rows, and `$edges()` gave `[]`.
+
 Open: **Show the Folder** does not show in a browser on the `studio-desktop` server. The walk did not examine the Tauri app, where the show-folder route opens the folder.

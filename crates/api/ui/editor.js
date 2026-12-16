@@ -2866,13 +2866,13 @@ export function ManualUploadSheet({ feedId, hostName, diff, open, onClose, onRev
     <div class="body"><p class="hint" role="status">${sheet.keepsNames ? '' : model.progress}</p><${ErrorNotice} error=${error?.code === 'new_address' ? null : error} />
       <${SaveNotice} saved=${savedPath} showFolder=${view?.show_folder} />
       ${view && html`<section class="group">
-        <p>${sheet.instruction}</p>
+        <div class="upload-intro"><p>${sheet.instruction}</p>
         <div class="actions">
           ${sheet.saveFolder ? html`${sheet.saveFiles && html`<button class="button" type="button" disabled=${busy} onClick=${saveAll}>${sheet.save}</button>`}
             ${sheet.showFolder && html`<button class="button" type="button" disabled=${busy || !(savedPath?.path || view.folder_path)} onClick=${showFolder}>${sheet.folderLabel}</button>`}`
             : html`<button class="button" type="button" disabled=${busy || checked?.written || !view.zip_ticket} onClick=${() => saveTicket(view.zip_ticket, 'upload.zip')}>${sheet.save}</button>`}
           ${sheet.check && html`<button class="button primary" type="button" disabled=${busy || checked?.written} onClick=${checkUpload}>${sheet.checkLabel}</button>`}
-        </div>
+        </div></div>
         ${sheet.needsAddress && html`<p>${sheet.addressHint}</p><button class="button" type="button" onClick=${() => { ref.current.close(); nav?.go({ name: 'hosts', edit: view.connector_id }); }}>Edit</button>`}
         ${checked && !sheet.folderUpload && html`<p role="status">${checked.matched} of ${checked.count} match</p>
           ${checked.rows.filter((row) => !row.matches).map((row) => html`<p key=${row.path}>${breakableText(row.path)} · ${sheet.notAtAddress}</p>`)}`}

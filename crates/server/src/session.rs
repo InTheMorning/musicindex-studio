@@ -30,6 +30,8 @@ const MAX_AUTH_BODY: usize = 64 * 1024;
 /// The state that each handler and layer shares.
 #[derive(Debug)]
 pub struct ServerState {
+    /// The NIP-07 sign-ins that wait for the vault key.
+    pub(crate) nostr_signins: crate::nostr_signins::SignIns,
     /// `server.sqlite`.
     pub accounts: Arc<Accounts>,
     /// The open users.
@@ -384,6 +386,9 @@ pub async fn resolve(state: &ServerState, headers: &HeaderMap) -> Result<Resolve
 /// Lock the vault of an account that has no session. The call does
 /// nothing for an account that is not open, because its vault is closed.
 pub async fn lock_if_no_session(state: &ServerState, account_id: i64) {
+    let Some(_idle) = state.users.try_idle(account_id).await else {
+        return;
+    };
     let over = state
         .accounts
         .has_session(account_id, state.session_idle, state.session_max)

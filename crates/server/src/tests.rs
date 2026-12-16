@@ -14,6 +14,7 @@ use crate::config::{Origin, ServeOptions, Signup};
 use crate::session::Shared;
 
 mod apps;
+mod signin_vault;
 
 const ORIGIN: &str = "http://127.0.0.1:8080";
 const HOST: &str = "127.0.0.1:8080";
@@ -1177,6 +1178,44 @@ async fn nostr_sign_in(app: &App, keys: &Keys) -> Reply {
     nostr_call(app, good_event(keys, &challenge), None).await
 }
 
+fn nostr_ciphertext(keys: &Keys, plain: &str) -> String {
+    use nostr::nips::nip44::{self, Nonce};
+    let mut nonce = [0_u8; 32];
+    getrandom::fill(&mut nonce).unwrap();
+    nip44::encrypt_with_nonce(
+        keys.secret_key(),
+        &keys.public_key(),
+        plain,
+        Nonce::V2(nonce),
+    )
+    .unwrap()
+}
+
+async fn finish_nostr(app: &App, keys: &Keys, first: &Reply) -> Reply {
+    let (key, ciphertext) = if let Some(key) = first.json["key"].as_str() {
+        (key.to_owned(), Some(nostr_ciphertext(keys, key)))
+    } else {
+        let plain = nostr::nips::nip44::decrypt(
+            keys.secret_key(),
+            &keys.public_key(),
+            first.json["ciphertext"].as_str().unwrap(),
+        )
+        .unwrap();
+        (plain, None)
+    };
+    send(
+        app,
+        call(
+            "POST",
+            "/auth/v1/nostr/open",
+            Some(json!({
+                "sign_in_token": first.json["sign_in_token"], "key": key, "ciphertext": ciphertext,
+            })),
+        ),
+    )
+    .await
+}
+
 fn who_of(reply: &Reply) -> (String, String) {
     (
         reply.token(),
@@ -1185,71 +1224,46 @@ fn who_of(reply: &Reply) -> (String, String) {
 }
 
 #[tokio::test]
-async fn a_nostr_user_signs_up_adds_a_wrapper_signs_in_and_opens_the_vault_with_the_key() {
+async fn a_nostr_user_signs_up_adds_a_wrapper_and_signs_in_with_an_open_vault() {
     let app = app(Signup::Open);
     let keys = new_keys();
     let up = nostr_sign_in(&app, &keys).await;
-    assert_eq!(up.status, StatusCode::CREATED, "{:?}", up.json);
+    assert_eq!(up.status, StatusCode::CREATED);
     assert_eq!(up.json["new_account"], true);
     assert!(up.json["recovery_key"].is_null());
     let who = who_of(&up);
-
-    let status = api(&app, &who, "GET", "/api/v1/status", None).await;
-    assert_eq!(status.json["vault"], "open");
+    assert_eq!(
+        api(&app, &who, "GET", "/api/v1/status", None).await.json["vault"],
+        "open"
+    );
     let key = api(&app, &who, "POST", "/api/v1/vault/signer-key", None).await;
     assert_eq!(key.status, StatusCode::OK);
-    let key = key.json["key"].as_str().unwrap().to_owned();
+    let key = key.json["key"].as_str().unwrap();
     let pubkey = keys.public_key().to_hex();
     let add = api(
         &app,
         &who,
         "POST",
         "/api/v1/vault/nostr-wrapper",
-        Some(json!({ "pubkey": pubkey, "ciphertext": "test-nip44-ciphertext" })),
+        Some(json!({ "pubkey": pubkey, "ciphertext": nostr_ciphertext(&keys, key) })),
     )
     .await;
-    assert_eq!(add.status, StatusCode::OK, "{:?}", add.json);
-
-    let out = send(&app, sign_out_call(&who)).await;
-    assert_eq!(out.status, StatusCode::OK);
-    let again = nostr_sign_in(&app, &keys).await;
-    assert_eq!(again.status, StatusCode::OK, "{:?}", again.json);
-    assert_eq!(again.json["new_account"], false);
-    // The sign-in does not open the vault.
-    assert_eq!(again.json["vault"], "locked");
+    assert_eq!(add.status, StatusCode::OK);
+    assert_eq!(send(&app, sign_out_call(&who)).await.status, StatusCode::OK);
+    let first = nostr_sign_in(&app, &keys).await;
+    assert_eq!(first.status, StatusCode::OK);
+    assert!(!first.headers.contains_key(header::SET_COOKIE));
+    assert!(first.json["csrf"].is_null());
+    let again = finish_nostr(&app, &keys, &first).await;
+    assert_eq!(again.status, StatusCode::OK);
+    assert_eq!(again.json["vault"], "open");
     let who = who_of(&again);
-    let locked = api(&app, &who, "POST", "/api/v1/vault/signer-key", None).await;
-    assert_eq!(locked.status, StatusCode::LOCKED);
-    let wrapper = api(&app, &who, "GET", "/api/v1/vault/nostr-wrapper", None).await;
-    assert_eq!(wrapper.json["pubkey"], pubkey.as_str());
-    assert_eq!(wrapper.json["ciphertext"], "test-nip44-ciphertext");
-    let wrong = api(
-        &app,
-        &who,
-        "POST",
-        "/api/v1/vault/unlock-key",
-        Some(json!({ "key": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=" })),
-    )
-    .await;
-    assert_eq!(wrong.status, StatusCode::UNAUTHORIZED);
-    let open = api(
-        &app,
-        &who,
-        "POST",
-        "/api/v1/vault/unlock-key",
-        Some(json!({ "key": key })),
-    )
-    .await;
-    assert_eq!(open.status, StatusCode::OK, "{:?}", open.json);
-    assert_eq!(open.json["vault"], "open");
-    let session = send(&app, {
-        let mut c = call("GET", "/auth/v1/session", None);
-        c.token = Some(&who.0);
-        c
-    })
-    .await;
-    assert_eq!(session.json["signed_in"], true);
-    assert_eq!(session.json["pubkey"], pubkey.as_str());
+    let key_again = api(&app, &who, "POST", "/api/v1/vault/signer-key", None).await;
+    let same_key = key_again.json["key"].as_str() == Some(key);
+    assert!(same_key);
+    let session = session_json(&app, &who).await;
+    assert_eq!(session["signed_in"], true);
+    assert_eq!(session["pubkey"], pubkey.as_str());
 }
 
 #[tokio::test]
@@ -1388,12 +1402,15 @@ async fn an_account_with_no_vault_file_gets_a_new_vault_at_the_next_sign_in() {
     let out = send(&app, sign_out_call(&who)).await;
     assert_eq!(out.status, StatusCode::OK);
     let again = nostr_sign_in(&app, &keys).await;
-    assert_eq!(again.status, StatusCode::OK, "{:?}", again.json);
+    assert_eq!(again.status, StatusCode::OK);
+    assert!(!again.headers.contains_key(header::SET_COOKIE));
+    let again = finish_nostr(&app, &keys, &again).await;
+    assert_eq!(again.status, StatusCode::OK);
     assert_eq!(again.json["vault"], "open");
     let who = who_of(&again);
     let status = api(&app, &who, "GET", "/api/v1/status", None).await;
     assert_eq!(status.json["vault"], "open");
-    assert!(!vault_file.exists());
+    assert!(vault_file.exists());
 }
 
 #[tokio::test]
@@ -2579,15 +2596,16 @@ async fn a_nip46_sign_up_makes_a_nostr_wrapper_and_a_later_sign_in_and_unlock_wo
     let again = nip46_sign_in(app, &connection, None).await;
     assert_eq!(again.status, StatusCode::OK, "{:?}", again.json);
     assert_eq!(again.json["new_account"], false);
-    assert_eq!(again.json["vault"], "locked");
+    assert_eq!(again.json["vault"], "open");
     let who = who_of(&again);
-    let locked = api(app, &who, "POST", "/api/v1/vault/signer-key", None).await;
-    assert_eq!(locked.status, StatusCode::LOCKED);
+    let opened = api(app, &who, "POST", "/api/v1/vault/signer-key", None).await;
+    assert_eq!(opened.status, StatusCode::OK);
     let open = api(app, &who, "POST", "/auth/v1/nip46/unlock", None).await;
     assert_eq!(open.status, StatusCode::OK, "{:?}", open.json);
     assert_eq!(open.json["vault"], "open");
     let key_again = api(app, &who, "POST", "/api/v1/vault/signer-key", None).await;
-    assert_eq!(key_again.json["key"], key.as_str());
+    let same_key = key_again.json["key"].as_str() == Some(key.as_str());
+    assert!(same_key);
     let methods = remote.signer.methods();
     for method in [
         "connect",
@@ -3582,8 +3600,22 @@ async fn a_nostr_archive_imports_with_the_vault_key_and_makes_a_nostr_account() 
     );
     // The Nostr key signs in to the new account.
     let again = nostr_sign_in(&two, &keys).await;
-    assert_eq!(again.status, StatusCode::OK, "{:?}", again.json);
-    assert_eq!(again.json["new_account"], false);
+    assert_eq!(again.status, StatusCode::OK);
+    assert!(!again.headers.contains_key(header::SET_COOKIE));
+    let opened = send(
+        &two,
+        call(
+            "POST",
+            "/auth/v1/nostr/open",
+            Some(json!({
+                "sign_in_token": again.json["sign_in_token"], "key": key,
+            })),
+        ),
+    )
+    .await;
+    assert_eq!(opened.status, StatusCode::OK);
+    assert_eq!(opened.json["new_account"], false);
+    assert_eq!(opened.json["vault"], "open");
 }
 
 #[tokio::test]

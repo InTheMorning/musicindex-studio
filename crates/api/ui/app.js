@@ -24,6 +24,7 @@ import {
   prfOutputOf, passkeyBrowserCode, defaultPasskeyName,
   nip46State, nip46ErrorText, isBunkerAddress, qrSource, UNLOCK_AGAIN_TEXT, needsRecentUnlock,
   signerFailText, signInRows, otherSignInMethods, accountPassphraseRow,
+  checkedNostrWrapper, finishNostrSignIn, signInRecovery, REPLACED_RECOVERY_TEXT,
 } from './account.js';
 import { addMenuEntries, addSearchRows, addPageSearchGroups, pageSearchPickStep, foundReleaseStep, addRowIsArtist, addSheetRows, addResultMark, addFoundValues, foundPageValues, foundPages, foundIndexPage, findLabel, MAKE_TYPES, RELEASE_KINDS, makeFields, makeTitle, feedFileStart, freeFeedFile, parentCard, shouldAddTracksAfterNewRelease, makeTypeVisible, folderMatchReport, deepFolderReport, skippedFolderReport, startSelection as startFeedSelection, toggleSelection, copyValueLabel, sourceHostValueIds, sourceHostLine, sourceHostTitle, copyLine, bringFilesLabel, missingRecipientLine } from './addfeeds.js';
 import { HostPicker, hostPickerGroups } from './hostpicker.js';
@@ -5770,7 +5771,7 @@ function AuthNotice({ error, importing = false }) {
   return html`<div class="notice error" role="alert">${text}</div>`;
 }
 
-// Sign in or sign up with a NIP-07 signer (ADR 0056 items 5, 6, 9 and 11).
+// Sign in or sign up with a NIP-07 signer (ADR 0347 items 2 to 8).
 // For a new account, the signer encrypts the vault key to its own public key,
 // and the server keeps the result as the Nostr wrapper.
 async function signerAuth({ invite, recoveryKey }) {
@@ -5786,13 +5787,27 @@ async function signerAuth({ invite, recoveryKey }) {
   } catch (error) {
     throw new ApiError(0, 'signer', signerFailText('The signer did not sign the sign-in request.', error));
   }
-  const result = await authCall('/nostr', { body: { event, invite: invite || null, recovery_key: recoveryKey } });
+  let result;
+  try {
+    result = await authCall('/nostr', { body: { event, invite: invite || null, recovery_key: recoveryKey } });
+    if (result.sign_in_token) {
+      try {
+        result = await finishNostrSignIn(result, signer, (body) => authCall('/nostr/open', { body }));
+      } catch (error) {
+        if (error instanceof ApiError) throw error;
+        throw new ApiError(401, 'sign_in_vault_failed', authErrorText('sign_in_vault_failed'));
+      }
+    }
+  } catch (error) {
+    if (error.code === 'sign_in_vault_failed') error.recoveryAccount = npubOf(event.pubkey);
+    throw error;
+  }
   if (result.new_account) {
     csrfToken = result.csrf;
     try {
-      const pubkey = await signer.getPublicKey();
+      const pubkey = event.pubkey;
       const { key } = await api('/vault/signer-key', { method: 'POST' });
-      const ciphertext = await signer.nip44.encrypt(pubkey, key);
+      const ciphertext = await checkedNostrWrapper(signer, pubkey, key);
       await api('/vault/nostr-wrapper', { method: 'POST', body: { pubkey, ciphertext } });
     } catch (error) {
       if (error instanceof ApiError) throw error;
@@ -5825,13 +5840,14 @@ function nip46Stop(connection) {
 // starts a `nostrconnect://` connection at once, and the user can paste a
 // bunker address instead. `onDone` follows a sign-in, and `onBack` follows
 // the Stop button.
-function Nip46Page({ title, invite, recoveryKey, onDone, onBack, onConnected = null, alternatives = null }) {
+function Nip46Page({ title, invite, recoveryKey, onDone, onBack, onConnected = null, alternatives = null, onRecovery = null }) {
   const [link, setLink] = useState(null);
   const [bunker, setBunker] = useState('');
   const [phase, setPhase] = useState('starting');
   const qr = useAction();
   const paste = useAction();
   const current = useRef(null);
+  const signerPubkey = useRef(null);
   const alive = useRef(true);
 
   // Sign in through a connected signer. The connection ID then stops working.
@@ -5847,8 +5863,9 @@ function Nip46Page({ title, invite, recoveryKey, onDone, onBack, onConnected = n
       const result = await authCall(`/nip46/${connection}/signin`, { body: { invite: invite || null, recovery_key: !!recoveryKey } });
       current.current = null;
       csrfToken = result.csrf;
-      onDone(result.recovery_key || null);
+      onDone(result.recovery_key || null, !!result.recovery_replaced);
     } catch (e) {
+      if (e.code === 'sign_in_vault_failed') e.recoveryAccount = npubOf(signerPubkey.current);
       setPhase('failed');
       throw e;
     }
@@ -5874,6 +5891,7 @@ function Nip46Page({ title, invite, recoveryKey, onDone, onBack, onConnected = n
       setPhase('failed');
       throw new ApiError(0, view.error, nip46ErrorText(view.error));
     }
+    signerPubkey.current = view.pubkey;
     await signIn(made.connection);
   });
 
@@ -5901,6 +5919,7 @@ function Nip46Page({ title, invite, recoveryKey, onDone, onBack, onConnected = n
         throw e;
       }
       current.current = made.connection;
+      signerPubkey.current = made.pubkey;
       await signIn(made.connection);
     });
   };
@@ -5921,6 +5940,7 @@ function Nip46Page({ title, invite, recoveryKey, onDone, onBack, onConnected = n
     ${phase === 'connecting' && html`<p role="status">Connecting to the signer…</p>`}
     ${phase === 'signing' && html`<p role="status">${onConnected ? 'Allow the request in your signer app.' : 'Signing in. Allow the request in your signer app.'}</p>`}
     <${AuthNotice} error=${paste.error || qr.error} importing=${!!onConnected} />
+    ${onRecovery && html`<${SignInRecovery} error=${paste.error || qr.error} onRecovery=${onRecovery} />`}
     ${(paste.error || qr.error) && alternatives}
     <div class="actions">
       ${(waiting || phase === 'failed') && html`<button class="button" type="button" onClick=${onBack}>${waiting ? 'Stop' : 'Back'}</button>`}
@@ -5991,6 +6011,11 @@ function OtherSignInMethods({ methods, attempted, busy, onSelect }) {
   </div></div>`;
 }
 
+function SignInRecovery({ error, account = '', onRecovery }) {
+  const step = signInRecovery(error, account);
+  return step && html`<button class="button action" type="button" onClick=${() => onRecovery(step.account)}>${step.label}</button>`;
+}
+
 function SignInPage({ methods, initialMethod = 'email', onDone, onSignUp, onRecovery }) {
   const [email, setEmail] = useState('');
   const [passphrase, setPassphrase] = useState('');
@@ -6010,7 +6035,7 @@ function SignInPage({ methods, initialMethod = 'email', onDone, onSignUp, onReco
     setAttempted('signer');
     return run(async () => {
       const result = await signerAuth({ invite: null, recoveryKey: false });
-      onDone(result.recovery_key || null);
+      onDone(result.recovery_key || null, !!result.recovery_replaced);
     });
   };
   const byPasskey = () => {
@@ -6036,7 +6061,7 @@ function SignInPage({ methods, initialMethod = 'email', onDone, onSignUp, onReco
   const alternatives = html`<${OtherSignInMethods} methods=${available} attempted=${attempted} busy=${busy} onSelect=${select} />`;
   if (remote) {
     return html`<${Nip46Page} title="Sign in with Amber or a bunker" invite=${null} recoveryKey=${false}
-      onDone=${onDone} onBack=${() => setRemote(false)} alternatives=${alternatives} />`;
+      onDone=${onDone} onBack=${() => setRemote(false)} alternatives=${alternatives} onRecovery=${onRecovery} />`;
   }
   const rows = signInRows({ signer: available.includes('signer'), remote: available.includes('remote'), passkey: available.includes('passkey') });
   return html`<main class="center"><form class="card auth-screen" onSubmit=${submit}>
@@ -6047,6 +6072,7 @@ function SignInPage({ methods, initialMethod = 'email', onDone, onSignUp, onReco
     <${SecretField} id="sign-in-passphrase" label="Passphrase" autocomplete="current-password" required
       value=${passphrase} onInput=${(e) => setPassphrase(e.target.value)} />
     <${AuthNotice} error=${error} />
+    <${SignInRecovery} error=${error} account=${normalEmail(email)} onRecovery=${onRecovery} />
     ${error && alternatives}
     <div class="auth-methods">
       <${SubmitButton} busy=${busy} off=${!email.trim() || !passphrase}>${busy ? 'Signing In…' : 'Sign In'}<//>
@@ -6056,14 +6082,14 @@ function SignInPage({ methods, initialMethod = 'email', onDone, onSignUp, onReco
       ${rows.includes('passkey') && (!error || attempted === 'passkey') && html`<button class="button action" type="button" disabled=${busy} onClick=${byPasskey}><${Icon} name="lock" />Passkey</button>`}
     </div>
     <div class="auth-links"><span>No account? <button class="button link" type="button" onClick=${onSignUp}>Make an Account</button></span>
-    <span>Lost your sign-in? <button class="button link" type="button" onClick=${onRecovery}>Use the Recovery Key</button></span></div>
+    <span>Lost your sign-in? <button class="button link" type="button" onClick=${() => onRecovery(normalEmail(email))}>Use the Recovery Key</button></span></div>
   </form></main>`;
 }
 
 // Sign in with the recovery key (ADR 0056 item 3). The session then has a
 // limit, and the page "Add a sign-in method" follows.
-function RecoveryPage({ onDone, onBack }) {
-  const [account, setAccount] = useState('');
+function RecoveryPage({ onDone, onBack, initialAccount = '' }) {
+  const [account, setAccount] = useState(initialAccount);
   const [key, setKey] = useState('');
   const { busy, error, run } = useAction();
   const submit = (event) => {
@@ -6191,12 +6217,12 @@ function SignUpPage({ signup, methods, onDone, onSignIn, onImport }) {
         body: { email: normalEmail(email), passphrase, invite: needInvite ? invite.trim() : null, recovery_key: recovery },
       });
       csrfToken = result.csrf;
-      onDone(result.recovery_key || null);
+      onDone(result.recovery_key || null, !!result.recovery_replaced);
     });
   };
   const signer = () => run(async () => {
     const result = await signerAuth({ invite: needInvite ? invite.trim() : null, recoveryKey: recovery });
-    onDone(result.recovery_key || null);
+    onDone(result.recovery_key || null, !!result.recovery_replaced);
   });
   if (remote) {
     return html`<${Nip46Page} title="Sign up with Amber or a bunker" invite=${needInvite ? invite.trim() : null} recoveryKey=${recovery}
@@ -6240,15 +6266,20 @@ function SignedOut({ session, onSignedIn }) {
   const [method, setMethod] = useState('email');
   const signIn = (method = 'email') => { setMethod(typeof method === 'string' ? method : 'email'); setPage('sign_in'); };
   const [recoveryKey, setRecoveryKey] = useState(null);
-  const done = (key) => { if (key) setRecoveryKey(key); else onSignedIn(); };
+  const [recoveryReplaced, setRecoveryReplaced] = useState(false);
+  const [recoveryAccountValue, setRecoveryAccountValue] = useState('');
+  const done = (key, replaced = false) => {
+    if (key) { setRecoveryReplaced(replaced); setRecoveryKey(key); } else onSignedIn();
+  };
   if (recoveryKey) {
     return html`<main class="center"><div class="card"><${Brand} />
+      ${recoveryReplaced && html`<p role="status">${REPLACED_RECOVERY_TEXT}</p>`}
       <${ShowRecoveryKey} recoveryKey=${recoveryKey} onDone=${onSignedIn} /></div></main>`;
   }
   return page === 'sign_in'
-    ? html`<${SignInPage} methods=${session.methods || []} initialMethod=${method} onDone=${done} onSignUp=${() => { setMethod('email'); setPage('sign_up'); }} onRecovery=${() => setPage('recovery')} />`
+    ? html`<${SignInPage} methods=${session.methods || []} initialMethod=${method} onDone=${done} onSignUp=${() => { setMethod('email'); setPage('sign_up'); }} onRecovery=${(account) => { setRecoveryAccountValue(account || ''); setPage('recovery'); }} />`
     : page === 'recovery'
-      ? html`<${RecoveryPage} onDone=${onSignedIn} onBack=${() => signIn()} />`
+      ? html`<${RecoveryPage} initialAccount=${recoveryAccountValue} onDone=${onSignedIn} onBack=${() => signIn()} />`
       : page === 'import'
         ? html`<${ImportFlow} signup=${session.signup} onDone=${onSignedIn} onBack=${() => setPage('sign_up')} />`
         : html`<${SignUpPage} signup=${session.signup} methods=${session.methods || []} onDone=${done} onSignIn=${signIn}

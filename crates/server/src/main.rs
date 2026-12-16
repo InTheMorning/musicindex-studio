@@ -32,6 +32,7 @@ mod idle;
 mod import;
 mod limits;
 mod nip46_sessions;
+mod nostr_signins;
 mod session;
 mod users;
 mod webauthn;
@@ -153,6 +154,7 @@ fn make_state(options: &ServeOptions, rules: PublicRules) -> Result<session::Sha
         nip46,
         app_limits: limits::AppLimits::default(),
         challenges: limits::ChallengeLimits::default(),
+        nostr_signins: nostr_signins::SignIns::default(),
         imports: studio_api::ImportStore::new(options.data_dir.join("import-staging")),
         import_starts: limits::ImportStarts::default(),
     }))

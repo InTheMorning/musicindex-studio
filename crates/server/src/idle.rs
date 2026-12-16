@@ -38,6 +38,7 @@ pub async fn sweep(state: &Shared) {
     state.attempts.prune();
     state.app_limits.prune();
     state.challenges.prune();
+    state.nostr_signins.prune();
     state.import_starts.prune();
     // A signer goes away with its session. A connection that nobody used
     // goes away after five minutes.
@@ -45,7 +46,14 @@ pub async fn sweep(state: &Shared) {
         .nip46
         .sweep(|hash| matches!(state.accounts.session(hash), Ok(Some(_))));
     crate::session::forget_signers(state, gone).await;
-    for (id, user) in state.users.snapshot().await {
+    for (id, _) in state.users.snapshot().await {
+        let Some(_idle) = state.users.try_idle(id).await else {
+            continue;
+        };
+        // A sign-in can replace the cached workspace before this lock.
+        let Some(user) = state.users.peek(id).await else {
+            continue;
+        };
         let active = state
             .accounts
             .has_session(id, state.session_idle, state.session_max)

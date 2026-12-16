@@ -111,6 +111,11 @@ pub(crate) struct Record {
 }
 
 impl VaultFile {
+    /// The secret record IDs. The vault key is not required.
+    pub fn ids(&self) -> impl Iterator<Item = &str> {
+        self.records.iter().map(|record| record.id.as_str())
+    }
+
     /// The ID of the vault.
     #[must_use]
     pub fn vault_id(&self) -> &str {

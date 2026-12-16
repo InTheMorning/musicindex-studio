@@ -77,6 +77,8 @@ export function normalEmail(text) {
 }
 
 const AUTH_ERRORS = {
+  sign_in_vault_failed: 'The sign-in method does not open the vault. Use the Recovery Key.',
+  sign_in_vault_changed: 'The vault changed during the sign-in. Sign in again.',
   sign_in_failed: 'The email address or the passphrase is not correct.',
   email_in_use: 'Another account has this email address.',
   invite_required: 'Sign-up needs an invite code that nobody used.',
@@ -98,6 +100,29 @@ const AUTH_ERRORS = {
   vault_locked: 'Unlock the vault first.',
   unlock_required: 'This change needs a new unlock. Unlock Studio or sign in again, then try again.',
 };
+
+export const REPLACED_RECOVERY_TEXT = 'Your first recovery key does not open this vault.';
+
+// The recovery sign-in uses the public identity from the sign-in.
+export function signInRecovery(error, account = '') {
+  if (error?.code !== 'sign_in_vault_failed') return null;
+  return { label: 'Use the Recovery Key', account: error.recoveryAccount || error.details?.account || account };
+}
+
+// Studio decrypts a new Nostr wrapper before it saves the wrapper.
+export async function checkedNostrWrapper(signer, pubkey, key) {
+  const ciphertext = await signer.nip44.encrypt(pubkey, key);
+  const plain = await signer.nip44.decrypt(pubkey, ciphertext);
+  if (plain !== key) throw new Error('The signer did not give the vault key.');
+  return ciphertext;
+}
+
+// A NIP-07 sign-in proves that the signer can decrypt its wrapper.
+export async function finishNostrSignIn(result, signer, send) {
+  const ciphertext = result.key ? await checkedNostrWrapper(signer, result.pubkey, result.key) : result.ciphertext;
+  const key = result.key || await signer.nip44.decrypt(result.pubkey, ciphertext);
+  return send({ sign_in_token: result.sign_in_token, key, ciphertext: result.key ? ciphertext : null });
+}
 
 // The text of the unlock sheet after the answer 401 `unlock_required`
 // (ADR 0106 item 4).

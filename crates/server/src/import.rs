@@ -409,6 +409,8 @@ async fn make_account(
         Err(SignUpError::EmailInUse) => return account_exists(),
         Err(SignUpError::Database(_)) => return internal("the account database failed"),
     };
+    // The idle sweep keeps the new workspace until the session exists.
+    let _sign_in = state.users.begin_sign_in(account_id).await;
     let target = state.users.folder_path(&folder);
     let result = open_new_user(
         state,

@@ -2,7 +2,7 @@
 
 use std::collections::HashMap;
 use std::path::PathBuf;
-use std::sync::Arc;
+use std::sync::{Arc, Weak};
 
 use axum::Router;
 use axum::response::{IntoResponse, Response};
@@ -12,7 +12,7 @@ use studio_api::{
 };
 use studio_core::collection::Collection;
 use studio_core::net::{NetPolicy, PublicRules};
-use tokio::sync::Mutex;
+use tokio::sync::{Mutex, OwnedRwLockReadGuard, OwnedRwLockWriteGuard, RwLock};
 
 use crate::accounts::Accounts;
 
@@ -60,6 +60,11 @@ pub struct UserSettings {
 pub struct Users {
     settings: UserSettings,
     open: Mutex<HashMap<i64, OpenUser>>,
+    // A sign-in holds a read guard. Idle cleanup needs a write guard.
+    activity: Mutex<HashMap<i64, Weak<RwLock<()>>>>,
+    /// A test stops sign-in after the workspace opens.
+    #[cfg(test)]
+    pub sign_in_pause: std::sync::Mutex<Option<Arc<tokio::sync::Barrier>>>,
     /// A test sets this, so that a write does not request a public address.
     #[cfg(test)]
     pub pass_all_addresses: std::sync::atomic::AtomicBool,
@@ -76,6 +81,9 @@ impl Users {
         Self {
             settings,
             open: Mutex::new(HashMap::new()),
+            activity: Mutex::new(HashMap::new()),
+            #[cfg(test)]
+            sign_in_pause: std::sync::Mutex::new(None),
             #[cfg(test)]
             pass_all_addresses: std::sync::atomic::AtomicBool::new(false),
             #[cfg(test)]
@@ -133,6 +141,56 @@ impl Users {
         .map_err(IntoResponse::into_response)?;
         open.insert(account_id, user.clone());
         Ok(user)
+    }
+
+    async fn activity_lock(&self, account_id: i64) -> Arc<RwLock<()>> {
+        let mut activity = self.activity.lock().await;
+        activity.retain(|_, lock| lock.strong_count() > 0);
+        if let Some(lock) = activity.get(&account_id).and_then(Weak::upgrade) {
+            return lock;
+        }
+        let lock = Arc::new(RwLock::new(()));
+        activity.insert(account_id, Arc::downgrade(&lock));
+        lock
+    }
+
+    /// Keep the workspace in the cache until sign-in returns.
+    ///
+    /// # Errors
+    ///
+    /// Gives the response when the workspace cannot open.
+    pub async fn get_for_sign_in(
+        &self,
+        account_id: i64,
+        folder: &str,
+    ) -> Result<(OpenUser, OwnedRwLockReadGuard<()>), Response> {
+        let guard = self.begin_sign_in(account_id).await;
+        let user = self.get(account_id, folder).await?;
+        #[cfg(test)]
+        {
+            let pause = self.sign_in_pause.lock().unwrap().clone();
+            if let Some(pause) = pause {
+                pause.wait().await;
+                pause.wait().await;
+            }
+        }
+        Ok((user, guard))
+    }
+
+    /// Keep idle cleanup out until the sign-in guard leaves its scope.
+    pub async fn begin_sign_in(&self, account_id: i64) -> OwnedRwLockReadGuard<()> {
+        self.activity_lock(account_id).await.read_owned().await
+    }
+
+    /// Wait until no sign-in uses the account, then keep sign-in out until
+    /// the guard leaves its scope. The deletion of an account uses it.
+    pub async fn begin_removal(&self, account_id: i64) -> OwnedRwLockWriteGuard<()> {
+        self.activity_lock(account_id).await.write_owned().await
+    }
+
+    /// Permit idle cleanup only when no sign-in uses the account.
+    pub async fn try_idle(&self, account_id: i64) -> Option<OwnedRwLockWriteGuard<()>> {
+        self.activity_lock(account_id).await.try_write_owned().ok()
     }
 
     /// The open user of an account, when the account is open. This call

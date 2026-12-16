@@ -9,6 +9,7 @@ import {
   assertionPayload, prfOutputOf, passkeyBrowserCode, defaultPasskeyName,
   nip46State, nip46ErrorText, isBunkerAddress, qrSource, UNLOCK_AGAIN_TEXT, needsRecentUnlock,
   signerFailText, otherSignInMethods, accountPassphraseRow,
+  signInRecovery, finishNostrSignIn, REPLACED_RECOVERY_TEXT,
 } from '../ui/account.js';
 import { readFileSync } from 'node:fs';
 
@@ -423,4 +424,65 @@ test('Account gives Change the Passphrase only with a passphrase wrapper', () =>
   for (const settings of [null, {}, { has_passphrase: false, has_recovery_key: true }]) {
     assert.equal(accountPassphraseRow(settings), null);
   }
+});
+
+
+test('a vault failure opens recovery with the identity of the attempt', () => {
+  const error = { code: 'sign_in_vault_failed' };
+  const step = signInRecovery(error, 'ann@example.org');
+  assert.equal(step.label, 'Use the Recovery Key');
+  assert.equal(step.account, 'ann@example.org');
+  error.recoveryAccount = 'npub1example';
+  assert.equal(signInRecovery(error).account, 'npub1example');
+  assert.equal(signInRecovery({ code: 'sign_in_failed' }), null);
+  assert.equal(signInRecovery(null), null);
+  assert.match(authErrorText(error.code), /does not open the vault/);
+  assert.equal(REPLACED_RECOVERY_TEXT, 'Your first recovery key does not open this vault.');
+});
+
+test('a passkey vault failure uses the account from the checked assertion', () => {
+  for (const account of ['ann@example.org', 'npub1example']) {
+    const error = { code: 'sign_in_vault_failed', details: { account } };
+    assert.equal(signInRecovery(error, 'different@example.org').account, account);
+  }
+  assert.equal(signInRecovery({ code: 'passkey_invalid', details: { account: 'ann@example.org' } }), null);
+});
+
+test('NIP-07 decrypts the wrapper before the second request', async () => {
+  let decrypted = false;
+  let sent = false;
+  const signer = { nip44: {
+    decrypt: async () => { decrypted = true; return 'test key'; },
+    encrypt: async () => { throw new Error('The existing wrapper must stay.'); },
+  } };
+  const result = await finishNostrSignIn({ pubkey: PUBKEY, sign_in_token: 'test token', ciphertext: 'test wrapper' }, signer, async (body) => {
+    assert.ok(decrypted);
+    assert.ok(body.key === 'test key');
+    assert.ok(body.sign_in_token === 'test token');
+    assert.equal(body.ciphertext, null);
+    sent = true;
+    return { vault: 'open' };
+  });
+  assert.ok(sent);
+  assert.equal(result.vault, 'open');
+});
+
+test('NIP-07 checks a new wrapper before it completes an incomplete sign-up', async () => {
+  let encrypted = false;
+  const signer = { nip44: {
+    encrypt: async () => { encrypted = true; return 'test wrapper'; },
+    decrypt: async () => { assert.ok(encrypted); return 'test key'; },
+  } };
+  const first = { pubkey: PUBKEY, key: 'test key', sign_in_token: 'test token' };
+  let sent = false;
+  await finishNostrSignIn(first, signer, async (body) => {
+    assert.ok(body.ciphertext === 'test wrapper');
+    sent = true;
+    return { vault: 'open' };
+  });
+  assert.ok(sent);
+  signer.nip44.decrypt = async () => 'wrong key';
+  sent = false;
+  await assert.rejects(() => finishNostrSignIn(first, signer, async () => { sent = true; }));
+  assert.equal(sent, false);
 });

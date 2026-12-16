@@ -316,6 +316,77 @@ impl WorkspaceHandle {
         .await
     }
 
+    /// Read the vault file for a server sign-in. Include an unsaved vault.
+    ///
+    /// # Errors
+    ///
+    /// Gives an [`ApiError`] when the vault file cannot be read.
+    pub async fn sign_in_vault_file(&self) -> Result<Option<VaultFile>, ApiError> {
+        self.run(|w| w.sign_in_vault_file()).await
+    }
+
+    /// Open the vault only if its file did not change during the sign-in.
+    ///
+    /// # Errors
+    ///
+    /// Gives an [`ApiError`] when the vault changed or the key does not open it.
+    pub async fn open_sign_in_vault(&self, expected: VaultFile, key: &str) -> Result<(), ApiError> {
+        let key = Zeroizing::new(key.to_owned());
+        self.run(move |w| {
+            if w.sign_in_vault_file()?.as_ref() != Some(&expected) {
+                return Err(ApiError::new(
+                    StatusCode::CONFLICT,
+                    "sign_in_vault_changed",
+                    "the vault changed during the sign-in",
+                ));
+            }
+            w.unlock_with_key(&key)
+        })
+        .await?;
+        drop(schedule_remote_records_if_waiting(Arc::clone(&self.shared)));
+        Ok(())
+    }
+
+    /// Replace the server vault after the signer makes its wrapper.
+    ///
+    /// # Errors
+    ///
+    /// Gives an [`ApiError`] when the vault changed, has secrets, or cannot be saved.
+    pub async fn complete_signer_sign_up(
+        &self,
+        expected: Option<VaultFile>,
+        vault: OpenVault,
+    ) -> Result<(), ApiError> {
+        self.run(move |w| {
+            let current = w.sign_in_vault_file()?;
+            if current != expected
+                || w.vault
+                    .as_ref()
+                    .is_some_and(|vault| vault.ids().next().is_some())
+                || current.as_ref().is_some_and(|file| {
+                    file.ids().next().is_some()
+                        || file.methods().iter().any(|method| {
+                            !matches!(method, studio_core::vault::VaultMethod::Recovery)
+                        })
+                })
+                || vault.file().first_nostr_wrapper().is_none()
+            {
+                return Err(ApiError::new(
+                    StatusCode::CONFLICT,
+                    "sign_in_vault_changed",
+                    "the vault changed during the sign-in",
+                ));
+            }
+            // The new wrappers replace the earlier file in one atomic save.
+            vault.file().save(&w.vault_path)?;
+            w.vault = Some(vault);
+            w.touch_vault();
+            w.mark_unlocked();
+            Ok(())
+        })
+        .await
+    }
+
     /// Keep a connected NIP-46 signer for the signing of a write (ADR 0056
     /// item 17). A pending connection ends.
     ///
@@ -1711,6 +1782,14 @@ impl Workspace {
             return Err(ApiError::vault_required());
         }
         Ok(VaultFile::load(&self.vault_path)?)
+    }
+
+    fn sign_in_vault_file(&self) -> Result<Option<VaultFile>, ApiError> {
+        if self.vault_path.exists() {
+            Ok(Some(self.vault_file()?))
+        } else {
+            Ok(self.vault.as_ref().map(|vault| vault.file().clone()))
+        }
     }
 
     /// Write the vault to the disk. A vault with no wrapper stays in

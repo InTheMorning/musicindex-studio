@@ -13,7 +13,7 @@ use serde::Deserialize;
 use serde_json::json;
 use studio_api::ui_router;
 use studio_core::signed_request::{self, ExpectedRequest, KIND_HTTP_AUTH};
-use studio_core::vault::{MIN_PASSPHRASE_CHARS, passphrase_strength};
+use studio_core::vault::{MIN_PASSPHRASE_CHARS, OpenVault, VaultMethod, passphrase_strength};
 
 use std::sync::Arc;
 use std::time::Instant;
@@ -39,6 +39,7 @@ pub fn server_router(state: &Shared) -> Router {
         .route("/auth/v1/strength", post(strength))
         .route("/auth/v1/challenge", post(challenge))
         .route("/auth/v1/nostr", post(nostr_sign_in))
+        .route("/auth/v1/nostr/open", post(nostr_open))
         .route("/auth/v1/nip46/connect", post(nip46_connect))
         .route("/auth/v1/nip46/unlock", post(nip46_unlock))
         .route("/auth/v1/nip46/method", post(nip46_add_method))
@@ -359,6 +360,7 @@ async fn sign_up_with_log(
         Err(SignUpError::Database(_)) => return internal("the account database failed"),
     };
     *log_account = Some(account_id);
+    let _sign_in = state.users.begin_sign_in(account_id).await;
     match make_user(&state, account_id, &folder, &body).await {
         Ok(recovery_key) => start_session(
             &state,
@@ -464,7 +466,7 @@ async fn sign_in_with_log(
         return failed();
     };
     *log_account = Some(account_id);
-    let user = match state.users.get(account_id, &folder).await {
+    let (user, _sign_in) = match state.users.get_for_sign_in(account_id, &folder).await {
         Ok(user) => user,
         Err(error) => return error.into_response(),
     };
@@ -556,6 +558,8 @@ async fn delete_account(State(state): State<Shared>, request: Request) -> Respon
             "the confirmation is not the email address or the public key of the account",
         );
     }
+    // No sign-in can give a session for this account ID during the deletion.
+    let _removal = state.users.begin_removal(session.account_id).await;
     let user = match state.users.get(session.account_id, &folder).await {
         Ok(user) => user,
         Err(error) => return error.into_response(),
@@ -567,6 +571,7 @@ async fn delete_account(State(state): State<Shared>, request: Request) -> Respon
     if state.accounts.delete_account(session.account_id).is_err() {
         return internal("the account database failed");
     }
+    state.nostr_signins.remove_account(session.account_id);
     // The account is gone, so no request can reach the user. A folder that
     // stays on the disk is an operator task and not an error for the user.
     if let Err(error) = user.handle.delete_folder().await {
@@ -749,13 +754,24 @@ async fn complete_nostr(
     };
     if let Some((account_id, folder)) = known {
         *log_account = Some(account_id);
-        return nostr_known(state, account_id, &folder, &pubkey, link).await;
+        let response = nostr_known(state, account_id, &folder, &pubkey, link).await;
+        if response.status() == StatusCode::UNAUTHORIZED {
+            return failed(response);
+        }
+        return response;
     }
     nostr_new(state, &pubkey, invite, recovery_key, link, log_account).await
 }
 
-/// A sign-in of a known key. The vault stays closed when its file exists.
-/// An account with no vault file gets a new vault with no wrapper.
+fn vault_sign_in_failed() -> Response {
+    failure(
+        StatusCode::UNAUTHORIZED,
+        "sign_in_vault_failed",
+        "the sign-in method does not open the vault. Use the Recovery Key",
+    )
+}
+
+/// A proved key must also open the vault before the session starts.
 async fn nostr_known(
     state: &Shared,
     account_id: i64,
@@ -763,51 +779,201 @@ async fn nostr_known(
     pubkey: &str,
     link: Option<SignerLink>,
 ) -> Response {
-    let user = match state.users.get(account_id, folder).await {
+    let (user, _sign_in) = match state.users.get_for_sign_in(account_id, folder).await {
         Ok(user) => user,
         Err(error) => return error.into_response(),
     };
-    let current = match user.handle.vault_state().await {
-        Ok(current) => current,
+    let expected = match user.handle.sign_in_vault_file().await {
+        Ok(file) => file,
         Err(error) => return error.into_response(),
     };
-    if current == studio_api::VaultState::Absent {
-        match user.handle.create_vault(None, false).await {
-            Ok(_) => {
-                // A NIP-46 signer gives the wrapper of the new vault.
-                if let Some(link) = &link
-                    && let Err(response) =
-                        add_signer_wrapper(&user.handle, &link.signer, pubkey).await
-                {
-                    return response;
-                }
+    let ciphertext = expected
+        .as_ref()
+        .and_then(|file| file.nostr_ciphertext(pubkey));
+    let incomplete = expected.as_ref().is_none_or(|file| {
+        file.ids().next().is_none()
+            && file
+                .methods()
+                .iter()
+                .all(|method| matches!(method, VaultMethod::Recovery))
+    });
+    let mut replacement = None;
+    let mut recovery = None;
+    if ciphertext.is_none() {
+        if !incomplete {
+            return vault_sign_in_failed();
+        }
+        let (vault, key) = match new_signer_vault() {
+            Ok(made) => made,
+            Err(response) => return response,
+        };
+        replacement = Some(vault);
+        recovery = Some(key);
+    }
+    if let Some(link) = link {
+        if let Some(mut vault) = replacement {
+            let Ok(ciphertext) =
+                signer_ciphertext(vault.key_for_signer(), &link.signer, pubkey).await
+            else {
+                return vault_sign_in_failed();
+            };
+            vault.add_nostr_wrapper(pubkey, &ciphertext);
+            if let Err(error) = user.handle.complete_signer_sign_up(expected, vault).await {
+                return error.into_response();
             }
-            Err(error) => {
-                if error.into_response().status() != StatusCode::CONFLICT {
-                    return internal("the vault could not be made");
-                }
+        } else {
+            let Some(ciphertext) = ciphertext.map(str::to_owned) else {
+                return vault_sign_in_failed();
+            };
+            let Ok(plain) = decrypt_signer_key(&link.signer, pubkey, &ciphertext).await else {
+                return vault_sign_in_failed();
+            };
+            let Some(expected) = expected else {
+                return vault_sign_in_failed();
+            };
+            if user
+                .handle
+                .open_sign_in_vault(expected, &plain)
+                .await
+                .is_err()
+            {
+                return vault_sign_in_failed();
             }
         }
-    }
-    let vault = match user.handle.vault_state().await {
-        Ok(vault) => vault,
-        Err(error) => return error.into_response(),
-    };
-    if let Some(link) = &link
-        && let Err(error) = user
+        if let Err(error) = user
             .handle
             .set_remote_signer(Arc::clone(&link.signer))
             .await
-    {
-        return error.into_response();
+        {
+            return error.into_response();
+        }
+        return start_session_full(
+            state,
+            account_id,
+            false,
+            Some(link),
+            StatusCode::OK,
+            json!({ "new_account": false, "recovery_key": recovery.as_deref(),
+                "recovery_replaced": recovery.is_some(), "vault": "open" }),
+        );
     }
-    start_session_full(
-        state,
+    let key = replacement.as_ref().map(OpenVault::key_for_signer);
+    let ciphertext = ciphertext.map(str::to_owned);
+    let pending = crate::nostr_signins::Pending {
         account_id,
-        false,
-        link,
+        folder: folder.to_owned(),
+        pubkey: pubkey.to_owned(),
+        expected,
+        replacement,
+        recovery,
+        expires_at: accounts::now() + accounts::CHALLENGE_SECONDS,
+    };
+    let Ok(token) = state.nostr_signins.insert(pending) else {
+        return internal("the sign-in token could not be made");
+    };
+    axum::Json(json!({ "sign_in_token": token, "ciphertext": ciphertext,
+        "key": key.as_deref(), "pubkey": pubkey }))
+    .into_response()
+}
+
+fn new_signer_vault() -> Result<(OpenVault, Zeroizing<String>), Response> {
+    let mut vault =
+        OpenVault::create_with_no_wrapper().map_err(|_| internal("the vault could not be made"))?;
+    let recovery = vault
+        .add_recovery_key()
+        .map_err(|_| internal("the recovery wrapper could not be made"))?;
+    Ok((vault, Zeroizing::new(recovery.as_str().to_owned())))
+}
+
+#[derive(Deserialize)]
+struct NostrOpen {
+    sign_in_token: Zeroizing<String>,
+    key: Zeroizing<String>,
+    ciphertext: Option<String>,
+}
+
+async fn nostr_open(State(state): State<Shared>, request: Request) -> Response {
+    let mut log_account = None;
+    let response = nostr_open_with_log(&state, request, &mut log_account).await;
+    log_sign_in_failure("nostr", log_account, response).await
+}
+
+async fn nostr_open_with_log(
+    state: &Shared,
+    request: Request,
+    log_account: &mut Option<i64>,
+) -> Response {
+    let address = limits::client_address(state.client_header.as_deref(), &request);
+    let body: NostrOpen = match read_json(request).await {
+        Ok(body) => body,
+        Err(response) => return response,
+    };
+    let unverified = format!("nostr-unverified:{address}");
+    if state.attempts.blocked(&unverified, &address) {
+        return limits::too_many_attempts();
+    }
+    let Some(mut pending) = state.nostr_signins.take(&body.sign_in_token) else {
+        state.attempts.record_failure(&unverified, &address);
+        return challenge_invalid();
+    };
+    *log_account = Some(pending.account_id);
+    let account_key = pending.pubkey.clone();
+    if state.attempts.blocked(&account_key, &address) {
+        return limits::too_many_attempts();
+    }
+    let failed = || {
+        state.attempts.record_failure(&account_key, &address);
+        vault_sign_in_failed()
+    };
+    // SQLite can use a deleted account ID again, so the server checks the proved identity
+    // before it opens the folder.
+    match state.accounts.account_by_pubkey(&pending.pubkey) {
+        Ok(Some((id, folder))) if id == pending.account_id && folder == pending.folder => {}
+        Ok(_) => return challenge_invalid(),
+        Err(_) => return internal("the account database failed"),
+    }
+    let (user, _sign_in) = match state
+        .users
+        .get_for_sign_in(pending.account_id, &pending.folder)
+        .await
+    {
+        Ok(user) => user,
+        Err(error) => return error.into_response(),
+    };
+    if let Some(mut vault) = pending.replacement.take() {
+        if vault.file().clone().open_with_key(&body.key).is_err() {
+            return failed();
+        }
+        let Some(ciphertext) = body.ciphertext.filter(|value| !value.is_empty()) else {
+            return failed();
+        };
+        vault.add_nostr_wrapper(&pending.pubkey, &ciphertext);
+        if let Err(error) = user
+            .handle
+            .complete_signer_sign_up(pending.expected, vault)
+            .await
+        {
+            return error.into_response();
+        }
+    } else {
+        let Some(expected) = pending.expected else {
+            return failed();
+        };
+        if user
+            .handle
+            .open_sign_in_vault(expected, &body.key)
+            .await
+            .is_err()
+        {
+            return failed();
+        }
+    }
+    start_session(
+        state,
+        pending.account_id,
         StatusCode::OK,
-        json!({ "new_account": false, "recovery_key": null, "vault": vault }),
+        json!({ "new_account": false, "recovery_key": pending.recovery.as_deref(),
+            "recovery_replaced": pending.recovery.is_some(), "vault": "open" }),
     )
 }
 
@@ -861,6 +1027,7 @@ async fn nostr_new(
         Err(SignUpError::Database(_)) => return internal("the account database failed"),
     };
     *log_account = Some(account_id);
+    let _sign_in = state.users.begin_sign_in(account_id).await;
     let made = async {
         let user = state
             .users
@@ -973,6 +1140,18 @@ async fn add_signer_wrapper(
         .signer_key()
         .await
         .map_err(IntoResponse::into_response)?;
+    let ciphertext = signer_ciphertext(key, signer, pubkey_hex).await?;
+    handle
+        .add_nostr_wrapper(pubkey_hex, &ciphertext)
+        .await
+        .map_err(IntoResponse::into_response)
+}
+
+async fn signer_ciphertext(
+    key: Zeroizing<String>,
+    signer: &Arc<RemoteSigner>,
+    pubkey_hex: &str,
+) -> Result<String, Response> {
     let pubkey = nostr::prelude::PublicKey::from_hex(pubkey_hex)
         .map_err(|_| internal("the public key is not correct"))?;
     let signer = Arc::clone(signer);
@@ -994,10 +1173,25 @@ async fn add_signer_wrapper(
     if !same {
         return Err(invalid());
     }
-    handle
-        .add_nostr_wrapper(pubkey_hex, &ciphertext)
-        .await
-        .map_err(IntoResponse::into_response)
+    Ok(ciphertext)
+}
+
+async fn decrypt_signer_key(
+    signer: &Arc<RemoteSigner>,
+    pubkey: &str,
+    ciphertext: &str,
+) -> Result<Zeroizing<String>, Response> {
+    let key = nostr::prelude::PublicKey::from_hex(pubkey)
+        .map_err(|_| internal("the public key is not correct"))?;
+    let signer = Arc::clone(signer);
+    let ciphertext = ciphertext.to_owned();
+    blocking_signer(move || {
+        if signer.get_public_key()? != key {
+            return Err(Nip46Error::Invalid("the signer has a different key"));
+        }
+        signer.nip44_decrypt(&key, &ciphertext)
+    })
+    .await
 }
 
 #[derive(Deserialize)]
@@ -1369,9 +1563,6 @@ async fn nip46_unlock(State(state): State<Shared>, request: Request) -> Response
             "the account has no Nostr public key",
         );
     };
-    let Ok(key) = nostr::prelude::PublicKey::from_hex(&pubkey) else {
-        return internal("the public key is not correct");
-    };
     let user = match state.users.get(session.account_id, &folder).await {
         Ok(user) => user,
         Err(error) => return error.into_response(),
@@ -1389,14 +1580,7 @@ async fn nip46_unlock(State(state): State<Shared>, request: Request) -> Response
         }
         Err(error) => return error.into_response(),
     };
-    let plain = match blocking_signer(move || {
-        if signer.get_public_key()? != key {
-            return Err(Nip46Error::Invalid("the signer has a different key"));
-        }
-        signer.nip44_decrypt(&key, &ciphertext)
-    })
-    .await
-    {
+    let plain = match decrypt_signer_key(&signer, &pubkey, &ciphertext).await {
         Ok(plain) => plain,
         Err(response) => return response,
     };
@@ -1500,7 +1684,7 @@ async fn recovery_sign_in_with_log(
         return failed();
     };
     *log_account = Some(account_id);
-    let user = match state.users.get(account_id, &folder).await {
+    let (user, _sign_in) = match state.users.get_for_sign_in(account_id, &folder).await {
         Ok(user) => user,
         Err(error) => return error.into_response(),
     };
@@ -2185,21 +2369,41 @@ async fn passkey_sign_in_with_log(
         Ok(None) => return failed(),
         Err(_) => return internal("the account database failed"),
     };
-    let user = match state.users.get(row.account_id, &folder).await {
+    let (user, _sign_in) = match state.users.get_for_sign_in(row.account_id, &folder).await {
         Ok(user) => user,
         Err(error) => return error.into_response(),
     };
-    if let Err(error) = user
+    if user
         .handle
         .unlock_with_passkey(&credential_id, prf_output)
         .await
+        .is_err()
     {
-        let response = error.into_response();
-        // A wrong PRF output gives 422, and a missing vault gives 404.
-        return match response.status() {
-            StatusCode::UNPROCESSABLE_ENTITY | StatusCode::NOT_FOUND => failed(),
-            _ => internal("the vault could not be opened"),
+        state.attempts.record_failure(&account_key, &address);
+        let account = match identity_of(&state, row.account_id) {
+            Ok(Some((Some(email), _))) => email,
+            Ok(Some((_, Some(pubkey)))) => {
+                use nostr::prelude::ToBech32 as _;
+                let Some(account) = nostr::prelude::PublicKey::from_hex(&pubkey)
+                    .ok()
+                    .and_then(|key| key.to_bech32().ok())
+                else {
+                    return internal("the public key is not correct");
+                };
+                account
+            }
+            Ok(_) => return failed(),
+            Err(_) => return internal("the account database failed"),
         };
+        return (
+            StatusCode::UNAUTHORIZED,
+            axum::Json(json!({ "error": {
+                "code": "sign_in_vault_failed",
+                "message": "the sign-in method does not open the vault. Use the Recovery Key",
+                "details": { "account": account },
+            } })),
+        )
+            .into_response();
     }
     let vault = match user.handle.vault_state().await {
         Ok(vault) => vault,

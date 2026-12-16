@@ -11,7 +11,7 @@
 - Applies: musicindex ADR 0059 R-SET-1 to R-SET-5, at musicindex `9c81ccd`.
 - Revised: 2026-11-10. Items 17 and 18 apply musicindex ADR 0059 R-SET-3 item 6.
 - Changes: [ADR 0071](0071-settings-is-a-destination-and-each-page-orders-its-sections-by-tier.md) item 10.
-- Uses: [ADR 0239](0239-the-panel-holds-the-content-and-the-page-has-tabs.md) item 6 for the narrow tabs. [ADR 0116](../../adr/0116-the-page-of-a-person-has-save-and-discard.md) items 8 and 10 for the leave question. [ADR 0259](../../adr/0259-studio-checks-each-feed-and-the-left-panel-marks-its-state.md) item 15 for the pencil.
+- Uses: [ADR 0239](0239-the-panel-holds-the-content-and-the-page-has-tabs.md) item 6 for the narrow tabs. [ADR 0116](../../adr/0116-the-page-of-a-person-has-save-and-discard.md) items 8 and 10 for the leave question. [ADR 0259](0259-studio-checks-each-feed-and-the-left-panel-marks-its-state.md) item 15 for the pencil.
 
 ## Context
 

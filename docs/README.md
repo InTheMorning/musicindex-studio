@@ -180,12 +180,10 @@ This is the index of the project documents. The user guide is in [docs/user-guid
 - [ADR 0249: Studio strongly discourages a feed GUID change](adr/0249-studio-strongly-discourages-a-feed-guid-change.md)
 - [ADR 0251: Review writes the two sides of a changed link](adr/0251-review-writes-the-two-sides-of-a-changed-link.md)
 - [ADR 0318: The shell and the editor pages](adr/0318-the-shell-and-the-editor-pages.md)
-- [ADR 0259: Studio checks each feed and the left panel marks its state](adr/0259-studio-checks-each-feed-and-the-left-panel-marks-its-state.md)
 - [ADR 0261: One Add menu, the parent of a new release, and the check after rc.29](adr/0261-one-add-menu-the-parent-of-a-new-release-and-the-check-after-rc29.md)
 - [ADR 0262: A user can export and import an account](adr/0262-a-user-can-export-and-import-an-account.md)
 - [ADR 0265: A changed feed names Studio as its generator](adr/0265-a-changed-feed-names-studio-as-its-generator.md)
 - [ADR 0268: A track has its own support links, and a feed has recommended music](adr/0268-a-track-has-its-own-support-links-and-a-feed-has-recommended-music.md)
-- [ADR 0269: A change from outside gives choices by case and names its writer](adr/0269-a-change-from-outside-gives-choices-by-case-and-names-its-writer.md)
 - [ADR 0271: A page link in Review](adr/0271-a-page-link-in-review.md)
 - [ADR 0272: Add to a person, write the key, and start with what Studio found](adr/0272-add-to-a-person-write-the-key-and-start-with-what-studio-found.md)
 - [ADR 0274: A text names a music feed a release](adr/0274-a-text-names-a-music-feed-a-release.md)
@@ -216,6 +214,8 @@ This is the index of the project documents. The user guide is in [docs/user-guid
 - [ADR 0340: The desktop keyring is enough, and a lost passphrase has a way forward](adr/0340-the-desktop-keyring-is-enough-and-a-lost-passphrase-has-a-way-forward.md)
 - [ADR 0341: The artist folder layout at the start, no lock box, and a log line for a failed sign-in](adr/0341-the-artist-folder-layout-at-the-start-no-lock-box-and-a-log-line-for-a-failed-sign-in.md)
 - [ADR 0342: The feed file is in the release folder, and an imported file gets a short name](adr/0342-the-feed-file-is-in-the-release-folder-and-an-imported-file-gets-a-short-name.md)
+- [ADR 0343: Studio checks each feed, compares the public feed by date, and names its writer](adr/0343-studio-checks-each-feed-compares-the-public-feed-by-date-and-names-its-writer.md)
+- [ADR 0344: One menu adds a group of releases to an artist page](adr/0344-one-menu-adds-a-group-of-releases-to-an-artist-page.md)
 - [ADR 0299: Feed moves and retirement](adr/0299-feed-moves-and-retirement.md)
 - [ADR 0300: The retire rows, the section "Retire and remove" and the file list of a delete](adr/0300-the-retire-rows-the-section-retire-and-remove-and-the-file-list-of-a-delete.md)
 - [ADR 0285: A release that was never written is discarded](adr/0285-a-release-that-was-never-written-is-discarded.md)
@@ -881,6 +881,8 @@ Superseded decisions. Read them for research only. They bind no change.
 - [ADR 0198: The review of a delete names the delete, and a deleted feed shows only what it can do](archive/adr/0198-the-review-of-a-delete-names-the-delete-and-a-deleted-feed-shows-only-what-it-can-do.md), superseded by ADR 0283
 - [ADR 0200: Studio deletes a feed file only after Music Index removes the entry](archive/adr/0200-studio-deletes-a-feed-file-only-after-music-index-removes-the-entry.md), superseded by ADR 0283
 - [ADR 0229: The media host after a follow, a podping again, and empty folders](archive/adr/0229-the-media-host-after-a-follow-a-podping-again-and-empty-folders.md), superseded by ADR 0283
+- [ADR 0259: Studio checks each feed and the left panel marks its state](archive/adr/0259-studio-checks-each-feed-and-the-left-panel-marks-its-state.md), superseded by ADR 0343
+- [ADR 0269: A change from outside gives choices by case and names its writer](archive/adr/0269-a-change-from-outside-gives-choices-by-case-and-names-its-writer.md), superseded by ADR 0343
 - [ADR 0295: Catalog and Overview](archive/adr/0295-catalog-and-overview.md), superseded by ADR 0321
 - [ADR 0282: Catalog and Overview](archive/adr/0282-catalog-and-overview.md), superseded by ADR 0295
 - [ADR 0286: A role change that moves a page asks first](archive/adr/0286-a-role-change-that-moves-a-page-asks-first.md), superseded by ADR 0295

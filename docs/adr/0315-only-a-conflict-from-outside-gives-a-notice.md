@@ -7,7 +7,7 @@
 - Technical choices: items 4 to 7 are choices of the main session. The operator can change each of them.
 - Supersedes: [ADR 0307](../archive/adr/0307-the-start-notice-names-the-changes-from-outside-and-a-sheet-shows-them.md). No rule of ADR 0307 stays live.
 - Changes: [ADR 0288](0288-studio-takes-each-change-from-outside-at-the-start.md) items 9 and 10. Only the notice of the feeds that wait for a choice stays.
-- Uses: [ADR 0269](0269-a-change-from-outside-gives-choices-by-case-and-names-its-writer.md) item 16 for the list sheet. [ADR 0274](0274-a-text-names-a-music-feed-a-release.md) and `kindsText` for the count words.
+- Uses: [ADR 0343](0343-studio-checks-each-feed-compares-the-public-feed-by-date-and-names-its-writer.md) item 33 for the list sheet. [ADR 0274](0274-a-text-names-a-music-feed-a-release.md) and `kindsText` for the count words.
 - Bar: crosses modules (the collection, the start step of the pipeline, the API and Overview). It also prevents an opposite choice by mistake: without this record, an agent can add a notice again for each change that Studio took.
 
 ## Context
@@ -20,7 +20,7 @@ On 2026-12-05 the operator saw that notice on the server after the update to rc.
 
 1. A feed that the start step took or merged gives no notice. Overview shows nothing about it. Its tile and its row have no mark, because the check after the take gives no change.
 2. A feed that waits for a choice keeps its notice: "{KINDS} changed outside Studio and here. Select the values to keep." with **Show the List**. KINDS gives the count words of `kindsText`, for example "1 release and 1 page".
-3. **Show the List** opens the list sheet of ADR 0269 item 16. A feed that waits for a choice opens the merge of ADR 0129 in Review. This is ADR 0288 item 10.
+3. **Show the List** opens the list sheet of ADR 0343 item 33. A feed that waits for a choice opens the merge of ADR 0129 in Review. This is ADR 0288 item 10.
 4. Overview has no button **What Changed** and no sheet "What changed outside Studio". The read-only sheet of the lines of one change also goes.
 5. The collection keeps no copy of the last file of a feed and no record of a change from outside. A new migration at the end of `MIGRATIONS` removes the tables `outside_copies` and `outside_changes`.
 6. The API has no route `/outside/start`, `/outside/changes` or `/outside/changes/{id}`. The start step of ADR 0288 item 6 stays.

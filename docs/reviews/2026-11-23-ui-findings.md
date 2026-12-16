@@ -299,7 +299,7 @@ Recommendation: defect. Add `data-fit-allow-break` to the address text of each r
 
 ## Finding 27: a filled value shows as an edit of the user in "Changed outside Studio"
 
-In the human check of task 267 on 2026-11-29, the user made one edit on the HeyCitizen publisher feed and opened Review. The panel "Added from People" showed "HeyCitizen: 1 website in 1 feed" ([ADR 0279](../adr/0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md) item 10). The hosted file had changed outside Studio. The notice of [ADR 0269](../adr/0269-a-change-from-outside-gives-choices-by-case-and-names-its-writer.md) showed "Link `https://musicindex.org`" below "Your edits stay". The user did not edit Link. The fill wrote it into the draft, and the notice counted it as an edit of the user.
+In the human check of task 267 on 2026-11-29, the user made one edit on the HeyCitizen publisher feed and opened Review. The panel "Added from People" showed "HeyCitizen: 1 website in 1 feed" ([ADR 0279](../adr/0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md) item 10). The hosted file had changed outside Studio. The notice of [ADR 0269](../archive/adr/0269-a-change-from-outside-gives-choices-by-case-and-names-its-writer.md) showed "Link `https://musicindex.org`" below "Your edits stay". The user did not edit Link. The fill wrote it into the draft, and the notice counted it as an edit of the user.
 
 Recommendation: defect of task 267c. The fill writes into the draft before the check for a change from outside, so the merge counts the filled value as an edit. Find the cause before a decision on the correction. Status: decided. [ADR 0280](../adr/0280-a-people-value-is-a-proposal-and-a-changed-field-shows-its-change.md) removes the fill of Review, so this finding has no cause after its task.
 
@@ -1845,13 +1845,13 @@ Observed on 2026-12-13 by the operator, in the desktop app on the collection "te
 
 Cause, from the code:
 
-- `crates/core/src/outside.rs` reads the public address of the feed and compares the bytes with the last file that Studio read or wrote ([ADR 0259](../adr/0259-studio-checks-each-feed-and-the-left-panel-marks-its-state.md)). The result tells only that the two files are different.
-- `outsideMark` and `stateMark` in `crates/api/ui/outsidecheck.js` give the words "Changed outside Studio" and "Moved outside Studio". [ADR 0269](../adr/0269-a-change-from-outside-gives-choices-by-case-and-names-its-writer.md) and ADR 0259 own them.
+- `crates/core/src/outside.rs` reads the public address of the feed and compares the bytes with the last file that Studio read or wrote ([ADR 0259](../archive/adr/0259-studio-checks-each-feed-and-the-left-panel-marks-its-state.md)). The result tells only that the two files are different.
+- `outsideMark` and `stateMark` in `crates/api/ui/outsidecheck.js` give the words "Changed outside Studio" and "Moved outside Studio". [ADR 0269](../archive/adr/0269-a-change-from-outside-gives-choices-by-case-and-names-its-writer.md) and ADR 0259 own them.
 - The core already reads the `generator` and the `lastBuildDate` of the public file (`Writer` in `outside.rs`, ADR 0269 items 1 to 4).
 
 Proposal, with no decision: the words state only what Studio knows. When the two files have a `lastBuildDate`, the mark tells which file is newer: "Public feed is newer" or "Public feed is older". With no date on one side, the mark is "Public feed differs". The notice on the release page gives the two dates and the writer of the public file. The line "No changes" becomes "No edits in Studio". A change needs a decision record that changes ADR 0259 and ADR 0269.
 
-Operator choice in the questionnaire, 2026-12-13: "Compare by date", the proposal above. The mark is "Public feed is newer" or "Public feed is older" from the `lastBuildDate` of the two files. With no date on one side, or with the same date and different bytes, the mark is "Public feed differs". The notice on the release page gives the two dates and the writer of the public file. "No changes" becomes "No edits in Studio". "Moved outside Studio" becomes "Moved to a new address". The work is queued: first a decision record that changes ADR 0259 and ADR 0269, then a task.
+Operator choice in the questionnaire, 2026-12-13: "Compare by date", the proposal above. The mark is "Public feed is newer" or "Public feed is older" from the `lastBuildDate` of the two files. With no date on one side, or with the same date and different bytes, the mark is "Public feed differs". The notice on the release page gives the two dates and the writer of the public file. "No changes" becomes "No edits in Studio". "Moved outside Studio" becomes "Moved to a new address". [ADR 0343](../adr/0343-studio-checks-each-feed-compares-the-public-feed-by-date-and-names-its-writer.md) records the decision and supersedes ADR 0259 and ADR 0269. Status: decided, not built.
 
 ### Finding 171: two controls in a group of "No artist yet" offer the same artist page
 
@@ -1861,7 +1861,7 @@ Observed on 2026-12-13 by the operator, in the [screenshot of finding 170](asset
 
 Cause, from the code: [ADR 0322](../adr/0322-deep-folders-same-guid-feeds-releases-for-an-artist-page-and-a-closed-node.md) item 16 gives the two actions. The select menu lists each writable artist page, and this includes the page of the button (`artistGroup.pages` in `app.js`).
 
-Operator choice, 2026-12-13: one dropdown, as the file host dropdown of [ADR 0337](../adr/0337-one-file-host-dropdown-in-the-start-sheet-and-arrow-keys-in-each-menu.md). The button **Add to an Artist Page** opens one menu. The page with the name of the group is the first item, with the line "Same name as these releases". The other writable artist pages follow. After a separator, the last item is **Make an Artist Page**. The group "No artist name" has the same menu with no first item. A decision record changes ADR 0322 item 16. The menu uses `MenuControl`.
+Operator choice, 2026-12-13: one dropdown, as the file host dropdown of [ADR 0337](../adr/0337-one-file-host-dropdown-in-the-start-sheet-and-arrow-keys-in-each-menu.md). The button **Add to an Artist Page** opens one menu. The page with the name of the group is the first item, with the line "Same name as these releases". The other writable artist pages follow. After a separator, the last item is **Make an Artist Page**. The group "No artist name" has the same menu with no first item. [ADR 0344](../adr/0344-one-menu-adds-a-group-of-releases-to-an-artist-page.md) records the decision and changes ADR 0322 item 16. The menu uses `MenuControl`. Status: decided, not built.
 
 ### Finding 172: the section "Retire and remove" is at the end of a long page
 

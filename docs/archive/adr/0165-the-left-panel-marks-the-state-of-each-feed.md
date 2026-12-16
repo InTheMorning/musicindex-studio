@@ -1,4 +1,4 @@
-> Archived: superseded by [ADR 0259](../../adr/0259-studio-checks-each-feed-and-the-left-panel-marks-its-state.md) on 2026-11-25. The new ADR restates each live rule and gives its Item Map.
+> Archived: superseded by [ADR 0259](0259-studio-checks-each-feed-and-the-left-panel-marks-its-state.md) on 2026-11-25. The new ADR restates each live rule and gives its Item Map.
 
 # ADR 0165: The Left Panel Marks The State Of Each Feed
 

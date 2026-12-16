@@ -1494,6 +1494,8 @@ Evidence: [ADR 0291](../adr/0291-a-copy-brings-its-files-and-names-the-values-of
 
 Recommendation: improvement. Item 7 can also find a recipient with an address on the domain of the source host. That is a change of ADR 0291, so it needs the operator's decision. The agent makes no change until the operator decides.
 
+Operator choice (2026-12-15): the recommendation. Item 7 also finds a recipient with an address on the domain of the source host, and the box to leave it out starts on. A decision record changes ADR 0291 item 7.
+
 ### Finding 129: the long website address goes behind the check box
 
 Observed on 2026-12-06 by the agent, in the same walk (shot `.studio-dev/sj-bz4/ot1/t07b-copy-form-end.png`). In the copy form, the row "Leave out the website" shows `https://feeds.wavlake.com/v1/album/naddr1…` on one line. The address is longer than the row, and its last part goes behind the check box at the right.
@@ -1806,6 +1808,8 @@ Open questions:
 
 The work is queued: first a decision record that changes ADR 0021 and uses ADR 0336 and ADR 0299, then a task. It is part of the full-tree move of finding 168.
 
+Operator choice (2026-12-15): "Pointer file + all hosts". For each old feed address, Studio makes a pointer file with `podcast:newFeedUrl`, and the user uploads it at the old address. The same move rule applies to the public address of an SFTP or S3 file host.
+
 ### Finding 168: the folder layout on a file host
 
 Raised on 2026-12-13 by the operator, in the main session. This is an improvement, not a defect.
@@ -1913,6 +1917,8 @@ From the code:
 
 Proposal, with no decision: the sign-in failure names each sign-in method that the person can try. An example is "If you made your account with a Nostr signer, use Sign in with Nostr." The sign-up form tells the same before a new account. The answer must not tell if an email or a key has an account (ADR 0056 item 8).
 
+Operator choice (2026-12-15): the proposal. The failure names the other sign-in methods, and the sign-up form gives the same hint.
+
 ### Finding 175: the box "Lock against import" adds a tag that music feeds do not need
 
 Observed on 2026-12-13 by the operator, in the case of finding 173. A draft of a publisher feed had the new line `<podcast:locked>no</podcast:locked>`. The public feed had no `podcast:locked`.
@@ -1946,6 +1952,8 @@ Operator choice in the questionnaire with drawings, 2026-12-13: "Email, then 'or
 Open: the token values of `.card`, `.actions`, `.field` and `.button` apply to the full app. Their correction needs a comparison with the two other apps first (musicindex ADR 0131). The sign-up screen gets the same layout, as an inference from the choice.
 
 [Task 332](../tasks/studio-v1-task-332-the-sign-in-screen-lists-each-method-after-or.md) builds the layout, and it is built. The token values stay out of that task. The same layout on the sign-up screen is an inference and stays open for the operator.
+
+Operator choice (2026-12-15): the sign-up screen gets the same layout as the sign-in screen. The token values stay open.
 
 ### Finding 177: a signer sign-in opens a session, and then no method opens the vault
 
@@ -2231,6 +2239,8 @@ Proposal, with no decision: the export takes only the library files of the feeds
 
 Operator choice (2026-12-14): the first part of the proposal. The export takes only the library files of the feeds of the collection. [Task 329](../tasks/studio-v1-task-329-the-export-of-a-collection-with-no-vault-and-only-its-own-feeds.md) builds it, and it is built. The delete after a remove and the cleanup of the old folders stay open, with no decision.
 
+Operator choice (2026-12-15): the rest of the proposal. A remove from the collection deletes the release folder of the feed after the undo time. Studio offers one time to delete the folders that no feed uses.
+
 ### Finding 189: an artist page from a publisher feed of Music Index does not work, and the sheet does not tell that the collection has the feed
 
 Observed on 2026-12-14 by the operator, in the desktop app, in the [desktop check walk](2026-12-14-desktop-check-walk.md), check 2. The collection was tj. Its publisher feed "Elijah Lied" (`https://www.doerfelverse.com/artists/elijahlied/elijahliedpubfeed.xml`, GUID `83685084-baf9-5932-ba75-08453d6eedc1`) has no role and no file host. The operator selected **Make an Artist Page** on a group of "No artist yet", and searched "elija" in the sheet "Find an artist page".
@@ -2256,6 +2266,8 @@ Cause, from the code: the menu lists only the artist pages that Studio can write
 
 Proposal, with no decision: with no writable artist page, the menu has a line that tells why, for example "No artist page that Studio can write." A publisher feed of the collection with no role or no file host shows with its state and the step that makes it usable. This needs a change of ADR 0322 item 16 together with finding 171.
 
+Operator choice (2026-12-15), for 189a and 190: the proposals. A publisher feed of the collection with no role or no file host shows in the sheet and in the menu. It shows its state and the step that makes it usable. An empty menu tells why it is empty. Mockups come before the decision record.
+
 ### Finding 191: KeePassXC gives the session, but the vault does not open from the keyring
 
 Reported on 2026-12-14 by the operator, in the [desktop check walk](2026-12-14-desktop-check-walk.md), check 4.
@@ -2277,6 +2289,8 @@ From the code: `writeNotice` in `crates/api/ui/outsidecheck.js` gives the state 
 Not examined: the hosted feed has `lastBuildDate` 8 Dec 2026 and the generator "Music Index Studio 0.1.0-rc.38", so a later write exists. Why the notice names the write of 5 Dec. If Music Index gives a state for a blocked feed.
 
 Proposal, with no decision: for a feed with `podcast:block` yes, Studio sends no podping and shows no wait notice. Review says "This feed is hidden. Music Index and the apps do not list it." An older notice of such a feed goes away.
+
+Operator choice (2026-12-15): the proposal.
 
 ### Finding 193: no folder layout with the label at the root
 
@@ -2322,3 +2336,5 @@ Operator choice, 2026-12-15: "New vault, old kept", "Enter the key again" and "S
 Also found by the audit, on the server, and not in ADR 0340: a recovery session cannot ask for a second unlock after its unlock is older than 5 minutes, and the page "Add a way to sign in" after a recovery has no row for a remote signer (NIP-46). [ADR 0106](../adr/0106-a-sensitive-account-change-needs-a-recent-unlock.md) items 1 and 2 and [ADR 0056](../adr/0056-server-sign-in-methods-and-vault-wrappers.md) item 29 already decide the correct behavior. These are defect corrections.
 
 Open, with no decision: a link from the unlock screen to Collections, and **Change the Passphrase** on the server Account panel.
+
+Operator choice (2026-12-15): the two. The unlock screen gets a link to Collections, and the server Account panel gets **Change the Passphrase**.

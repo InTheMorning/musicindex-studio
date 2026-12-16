@@ -63,7 +63,7 @@ import {
 } from './move.js';
 import {
   mediumKind, feedKind, FIRST_CLASS_ROLES, roleWord, kindGlow, isEditable, isReadOnly, isPublisher, isPlaylist, isPodcast, noFileNotice, trackKey, isTrack,
-  placeText, draftLabel, toolbarStatus, leftPanel, releasesList, artistNameGroups, overviewModel, sameGuidGroups, overviewFilter, notWrittenFeeds, legacyNav, addressSearch, sortLabel, sortEntries, mosaicCells, otherFeedText, mediumProblemView, mediumProblemCause, feedCover,
+  placeText, draftLabel, toolbarStatus, leftPanel, releasesList, artistNameGroups, artistMenuItems, overviewModel, sameGuidGroups, overviewFilter, notWrittenFeeds, legacyNav, addressSearch, sortLabel, sortEntries, mosaicCells, otherFeedText, mediumProblemView, mediumProblemCause, feedCover,
   startNav, pushNav, backNav, forwardNav, overviewView, canBack, canForward, setScroll,
   isFeedView, openFeedView, newFeedView, navAtWidth, toggleRow, revealRows, pageTabs, tabsFit, showsRootButtons, rootNav, segmentKey, isTabChange, pageStateView, makeRequestOrder } from './shell.js';
 import { pageActions, headMenuItems, tabRowMenuItems, catalogReview,
@@ -4776,14 +4776,12 @@ function GroupPage({ feeds, connectors, marked, group, changedFeeds, onOpen, cat
           ${group === 'none' && html`<div class="releases-head artist-name-head">
             <h2 class="overview-heading">${artistGroup.countText}</h2>
             <div class="actions">
-              ${artistGroup.key && html`<button class="button action" type="button" disabled=${action.busy}
-                onClick=${() => artistGroup.match ? assign(artistGroup.match.id, artistGroup.rows, artistGroup.key) : setMaking(artistGroup)}>
-                ${artistGroup.match ? `Use ${artistGroup.match.title}` : 'Make an Artist Page'}</button>`}
-              <span class="field"><select aria-label="Use an artist page" value="" disabled=${action.busy}
-                onChange=${(event) => { const id = event.target.value; if (id) assign(Number(id), artistGroup.rows, artistGroup.key); event.target.value = ''; }}>
-                <option value="">Use an artist page</option>
-                ${artistGroup.pages.map((page) => html`<option value=${page.id}>${page.title}</option>`)}
-              </select></span>
+              <${MenuControl} buttonLabel="Add to an Artist Page" menuLabel="Artist pages" disabled=${action.busy}
+                className="host-pick-wrap"
+                items=${artistMenuItems(artistGroup).map((entry) => ({ ...entry,
+                  content: entry.line ? html`<span class="text"><span class="label">${entry.label}</span><span class="address">${entry.line}</span></span>` : undefined,
+                }))}
+                onSelect=${(entry) => entry.make ? setMaking(artistGroup) : assign(entry.id, artistGroup.rows, artistGroup.key)} />
             </div>
           </div>`}
           ${group === 'none' && actionKey === artistGroup.key && html`<${ErrorNotice} error=${action.error} action="Studio could not add the releases." />`}
@@ -4806,7 +4804,7 @@ function GroupPage({ feeds, connectors, marked, group, changedFeeds, onOpen, cat
         : html`<div class="empty-releases"><p class="empty">No releases are linked yet.</p></div>`}
     </section>
     ${making && html`<${AddFeedRowSheet} open="publisher" connectors=${connectors} feeds=${feeds}
-      start=${{ title: making.name, role: 'artist' }} onConnect=${onConnect} onClose=${() => setMaking(null)}
+      start=${{ title: making.key ? making.name : '', role: 'artist' }} onConnect=${onConnect} onClose=${() => setMaking(null)}
       onAdded=${async (page) => { const { rows, key } = making; setMaking(null); await onListChanged?.(); await assign(page.id, rows, key); }} />`}
   </div>`;
 }

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   pageTabs, tabsFit, mediumKind, feedKind, trackCountText, roleChoice, roleHint, keptRoleFolds, linkRoleChoices, toggleRole, isEditable, isReadOnly, reviewHost, moveNote, isPublisher, isPlaylist, noFileNotice, trackKey, isTrack,
-  leftPanel, groupDestinations, unlinkedReleases, artistNameGroups, addReleasesSheet, releasesList, overviewModel, sameGuidGroups, notWrittenFeeds, overviewFilter, legacyView, legacyNav, addressSearch, unlinkedPlaylists, sortLabel, sortEntries, compareNames, byName, segmentKey, releaseCountText,
+  leftPanel, groupDestinations, unlinkedReleases, artistNameGroups, artistMenuItems, addReleasesSheet, releasesList, overviewModel, sameGuidGroups, notWrittenFeeds, overviewFilter, legacyView, legacyNav, addressSearch, unlinkedPlaylists, sortLabel, sortEntries, compareNames, byName, segmentKey, releaseCountText,
   startNav, pushNav, backNav, forwardNav, canBack, canForward, setScroll, overviewView,
   narrowStack, openFeedView, publisherGroups, releaseRows, releaseMoves, moveTarget, moveRelease, isReleaseEntry, entryFeed, placeText, draftLabel, toolbarStatus, showsChangeSet, newFeedView, navAtWidth, rowPath, pagePath, toggleRow, revealRows, widthNav, wideView, publisherArt, mosaicCells, otherFeedText, mediumProblemView, mediumProblemCause,
 } from '../ui/shell.js';
@@ -1681,6 +1681,37 @@ test('artist groups offer writable artist pages only (ADR 0322 item 16)', () => 
   assert.equal(groups[1].match.id, 201, message);
   assert.equal(groups[2].match, null, message);
   assert.deepEqual(groups[0].pages.map((page) => page.id), [201, 202], message);
+});
+
+test('the matching artist page is first and appears once (ADR 0344)', () => {
+  const feeds = [...nameFeeds, { ...artist, id: 205, title: 'Aardvark', connector_id: 'c1' }];
+  const group = groupedNames(feeds).find((group) => group.key === 'matt the tall');
+  assert.deepEqual(artistMenuItems(group), [
+    { id: 201, label: 'Matt THE TALL', line: 'Same name as these releases' },
+    { id: 205, label: 'Aardvark' },
+    { id: 202, label: 'Matt the Tall ' },
+    { separator: true },
+    { make: true, label: 'Make an Artist Page' },
+  ]);
+});
+
+test('a group with no artist name has no matching page item (ADR 0344)', () => {
+  const group = groupedNames().find((group) => !group.key);
+  const items = artistMenuItems({ ...group, match: group.pages[0] });
+  assert.deepEqual(items, [
+    { id: 201, label: 'Matt THE TALL' },
+    { id: 202, label: 'Matt the Tall ' },
+    { separator: true },
+    { make: true, label: 'Make an Artist Page' },
+  ]);
+  assert.ok(items.every((item) => !item.line));
+});
+
+test('no writable artist page gives only the make item (ADR 0344)', () => {
+  const feeds = nameFeeds.filter((feed) => ![201, 202].includes(feed.id));
+  for (const group of groupedNames(feeds)) {
+    assert.deepEqual(artistMenuItems(group), [{ make: true, label: 'Make an Artist Page' }]);
+  }
 });
 
 test('artist group actions use only searched rows (ADR 0322 item 15)', () => {

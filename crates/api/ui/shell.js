@@ -1106,7 +1106,7 @@ function artistNameKey(name) {
   return (name || '').split(/\p{White_Space}+/u).filter(Boolean).join(' ').toLowerCase();
 }
 
-// Group only the shown rows (ADR 0322 items 14 to 16).
+// Group only the shown rows (ADR 0322 items 14 and 15, ADR 0344).
 export function artistNameGroups(rows, feeds) {
   const list = feeds || [];
   const byId = new Map(list.map((feed) => [feed.id, feed]));
@@ -1127,6 +1127,17 @@ export function artistNameGroups(rows, feeds) {
       match: group.key ? pages.find((page) => artistNameKey(page.title) === group.key) || null : null,
       pages,
     }));
+}
+
+// One menu gives each artist page one time (ADR 0344 items 2 to 6).
+export function artistMenuItems(group) {
+  const match = group.key ? group.match : null;
+  const pages = [
+    ...(match ? [{ id: match.id, label: displayTitle(match), line: 'Same name as these releases' }] : []),
+    ...group.pages.filter((page) => page.id !== match?.id)
+      .map((page) => ({ id: page.id, label: displayTitle(page) })),
+  ];
+  return [...pages, ...(pages.length ? [{ separator: true }] : []), { make: true, label: 'Make an Artist Page' }];
 }
 
 // The selection aid changes no feed values (ADR 0322 items 17 to 19).

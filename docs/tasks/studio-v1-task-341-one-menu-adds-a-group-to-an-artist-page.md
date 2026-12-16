@@ -6,7 +6,7 @@ Decisions: [ADR 0344](../adr/0344-one-menu-adds-a-group-of-releases-to-an-artist
 
 Priority: after task 340, because both tasks change `crates/api/ui/app.js`.
 
-Status: not started.
+Status: built (2026-12-15).
 
 ## Base components
 
@@ -61,4 +61,15 @@ Visual, for the main session, with `tools/drive-ui.mjs`. Use both themes, at 128
 
 ## Implementation Record
 
-Not started.
+- Extended `artistNameGroups` and `GroupPage` with the menu model `artistMenuItems`.
+- Reused `MenuControl`, the two-line item classes of `HostPicker`, `assign`, `addReleasesToArtist` and `AddFeedRowSheet`.
+- Added no new shared component.
+- Added three Node tests for the menu sequence, the unnamed group and no writable pages.
+- The syntax checks of the changed UI files passed as `.mjs` copies.
+- `bash tools/gate.sh` passed with all 1,349 UI tests.
+- The shared STE checker found no defects in the changed comments and UI text.
+- The screenshot checks passed with a local API fixture in the dark and light themes at 1280 px and 390 px.
+- The page and menu fit checks passed at 390 px and 761 px.
+- No commit was made.
+- Main session review: the group "No artist name" gave its label as the title of the new artist page. The sheet now starts with an empty title for that group. The main session deleted a fourth test that searched each UI file for the old text, because no incident asks for that guard.
+- Main session walk with real data, `.studio-dev/task341/steps.json`: the walk makes two releases through the API, "Walk Song A" by Artist X and "Walk Song B" by New Person. The menu of Artist X gives Artist X first with "Same name as these releases", then the other artist pages, a separator and **Make an Artist Page**. The menu of New Person has no first item. The two themes at 1280 px and 390 px give no `$edges()` finding and no fit finding. The API refuses a release with no artist, so the walk has no "No artist name" group. A Node test covers that group.

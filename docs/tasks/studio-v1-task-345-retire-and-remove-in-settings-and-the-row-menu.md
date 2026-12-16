@@ -6,7 +6,7 @@ Decisions: [ADR 0349](../adr/0349-retire-and-remove-is-the-last-section-of-setti
 
 Priority: after task 342, because both tasks change `crates/api/ui/app.js`. Do not run it at the same time as another task that changes `app.js` or `editor.js`.
 
-Status: not started.
+Status: built. All checks passed.
 
 ## Base components
 
@@ -61,4 +61,15 @@ Visual, for the main session, with `tools/drive-ui.mjs`. Use both themes, at 128
 
 ## Implementation Record
 
-Empty until the task is built.
+- The four feed pages end with Feed. Settings ends with Retire and remove in the tier `limits`.
+- Settings uses `RetireAndRemove` with the existing feed, draft and callbacks. The heading has `section-retire` and accepts focus.
+- `catalogRowMenu` gives Open, the existing page actions, then the destructive retirement item with a separator.
+- The retirement item opens Settings. The existing retry pattern scrolls to the heading and sets its focus.
+- Node tests check the section sequence, menu sequence and focus retry. All 1,360 UI tests passed.
+- Each changed UI file passed `tools/node --check` as a `.mjs` copy.
+- Headless Chromium checks passed in the dark and light themes at 1280 px and 390 px with `tools/drive-ui.mjs`.
+- The checks covered the release sections, Settings, the row menu, scrolling and heading focus.
+- Fit checks at 390 px and 761 px found no defects. Chromium reported no console errors.
+- The first gate run stopped with signal 15. No test error appeared in its output. The second `bash tools/gate.sh` run passed.
+- The shared STE checker found no defects in the added prose. Existing findings in unchanged task text remain.
+- Open: the visual checks come only from the report of the delegate. The main session ran the gate, and it passed.

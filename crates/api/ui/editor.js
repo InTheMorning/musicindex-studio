@@ -3083,7 +3083,7 @@ function RetireAndRemove({ feed, draft, onRemoved, onListChanged }) {
   const { busy, error, run } = useAction();
   const deleteUndo = useDeleteUndo();
   const remove = () => run(() => removeFeedFromCollection(feed, deleteUndo, onRemoved));
-  return html`<section class="page-section"><h2>Retire and remove</h2><div class="group">
+  return html`<section class="page-section"><h2 id="section-retire" tabIndex="-1">Retire and remove</h2><div class="group">
     <div class="retire-domain"><${DomainLine} domain=${feed.address_host} deleted=${feed.host_deleted} /></div>
     <${FeedDelete} feed=${feed} draft=${draft} onListChanged=${onListChanged} />
     <div class="actions"><button class="button destructive" type="button" disabled=${busy} onClick=${remove}>${removeLabel(feed)}</button></div>
@@ -3804,8 +3804,8 @@ function ReleaseKindField({ feed, draft, onListChanged }) {
 // and the two editor fields (ADR 0318 items 18 to 22, ADR 0318 item 37). An empty field gives `null`, so that
 // Studio writes no empty element. No field refuses a value that is not an
 // email address. The core removes the space at the ends of each text.
-// "Recommended music" and "License" are at the end (ADR 0306 items 5 and 8).
-function SettingsPage({ model, update, album, op3Tracks, feedId, bad }) {
+// "Retire and remove" is the last section (ADR 0349 items 1 to 3).
+function SettingsPage({ model, update, album, op3Tracks, feedId, bad, feed, draft, onRemoved, onListChanged }) {
   const { changedPlaces } = useContext(ChangeContext);
   const field = (name) => (value) => update((m) => set(m, name, value));
   const owner = model.owner || { name: null, email: null };
@@ -3871,6 +3871,7 @@ function SettingsPage({ model, update, album, op3Tracks, feedId, bad }) {
       <div class="group"><${LicenseFields} license=${model.license} bad=${bad}
         onChange=${(license, undoField) => update((m) => set(m, 'license', license), undoField)} /></div>
     </section>`,
+    retire: () => html`<${RetireAndRemove} feed=${feed} draft=${draft} onRemoved=${onRemoved} onListChanged=${onListChanged} />`,
   };
   return showSections(pageSequence('settings', { album, locked, changedPlaces }), shown);
 }
@@ -3926,7 +3927,6 @@ function PodcastPage({ feed, model, update, bad, draft, onArtwork, onRemoved, on
       <${ChannelFields} feedId=${feed.id} draft=${draft} model=${model} update=${update} bad=${bad} fields=${section.fields} />
       <${FeedFacts} feed=${feed} />
     </div></section>`,
-    retire: () => html`<${RetireAndRemove} feed=${feed} draft=${draft} onRemoved=${onRemoved} onListChanged=${onListChanged} />`,
   };
   return showSections(podcastSections(), shown);
 }
@@ -3947,8 +3947,6 @@ function AlbumPage({ feed, feeds, model, update, bad, draft, go, onAdding, onImp
       </section>`;
     },
     publishers: () => html`<${ArtistsAndLabels} feed=${feed} feeds=${feeds} model=${model} update=${update} draft=${draft} go=${go} onListChanged=${onListChanged} />`,
-    // Packet 284c of task 284 gives the section "Retire and remove" (ADR 0300 item 6).
-    retire: () => html`<${RetireAndRemove} feed=${feed} draft=${draft} onRemoved=${onRemoved} onListChanged=${onListChanged} />`,
     feed: (s) => html`<section class="page-section"><h2>Feed</h2>
       <div class="group">
         <${ChannelFields} feedId=${feed.id} draft=${draft} model=${model} update=${update} bad=${bad} artistLabel="Artist" onArtwork=${onArtwork} fields=${s.fields} />
@@ -4061,8 +4059,6 @@ function PlaylistPage({ feed, feeds, draft, model, update, bad, go, onRemoved, o
         <${ChannelFields} feedId=${feed.id} draft=${draft} model=${model} update=${update} bad=${bad} artistLabel="Author" onArtwork=${onArtwork} fields=${s.fields} />
       </div>
     </section>`,
-    // Packet 284c of task 284 gives the section "Retire and remove" (ADR 0300 item 6).
-    retire: () => html`<${RetireAndRemove} feed=${feed} draft=${draft} onRemoved=${onRemoved} onListChanged=${onListChanged} />`,
     feed: (s) => html`<section class="page-section"><h2>Feed</h2>
       <div class="group">
         <${ChannelFields} feedId=${feed.id} draft=${draft} model=${model} update=${update} bad=${bad} artistLabel="Author" onArtwork=${onArtwork} fields=${s.fields} />
@@ -5436,8 +5432,6 @@ function PublisherPage({ feed, feeds, model, update, bad, draft, go, from, view,
         <${ErrorNotice} error=${publisherError(roleAction.error, PUBLISHER_ROLE_TEXT)} />
       </div>
     </section>`,
-    // Packet 284c of task 284 gives the section "Retire and remove" (ADR 0300 item 6).
-    retire: () => html`<${RetireAndRemove} feed=${feed} draft=${draft} onRemoved=${onRemoved} onListChanged=${onListChanged} />`,
     feed: (s) => html`<section class="page-section"><h2>Feed</h2>
       <div class="group">
         <${ChannelFields} feedId=${feed.id} draft=${draft} model=${model} update=${update} bad=${bad} artistLabel="Name" onArtwork=${onArtwork} fields=${s.fields} />
@@ -6565,7 +6559,7 @@ export function AlbumEditor({ feed, feeds, draft, view, go, adding, onAdding, im
   // page (task 014c, Architecture).
   if (page === 'settings') {
     body = html`<${SettingsPage} model=${model} update=${update} album=${!publisher && !playlist && !podcast} feedId=${feed.id} bad=${draft.bad}
-      op3Tracks=${draft.op3Tracks} />`;
+      op3Tracks=${draft.op3Tracks} feed=${feed} draft=${draft} onRemoved=${onRemoved} onListChanged=${onListChanged} />`;
   } else if (publisher && page !== 'files' && page !== 'credits' && page !== 'recipients') {
     body = html`<${PublisherPage} feed=${feed} feeds=${feeds} model=${model} update=${update} bad=${draft.bad}
       draft=${draft} go=${go} from=${pageLevel(feed.id, view.from)} view=${view}

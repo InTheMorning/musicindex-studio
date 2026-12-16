@@ -24,13 +24,11 @@ const PAGES = {
     { id: 'tracks', tier: 'content' },
     ...(release ? [] : [{ id: 'publishers', tier: 'details' }]),
     { id: 'feed', tier: 'setup', fields: release ? ['nostr', 'listing'] : ['listing'], rows: ['facts'] },
-    { id: 'retire', tier: 'setup' },
   ],
   podcast: () => [
     { id: 'channel', tier: 'identity', fields: ['title', 'artwork', 'description', 'link'] },
     { id: 'episodes', tier: 'content', editable: false },
     { id: 'feed', tier: 'setup', fields: ['listing'], rows: ['facts'] },
-    { id: 'retire', tier: 'setup' },
   ],
   publisher: () => [
     // The role says what the page is, so it is first (ADR 0075 item 1, as
@@ -39,13 +37,11 @@ const PAGES = {
     { id: 'channel', tier: 'identity', fields: [...FEED_FIELDS] },
     { id: 'members', tier: 'details' },
     { id: 'feed', tier: 'setup', fields: ['listing'], rows: ['facts'] },
-    { id: 'retire', tier: 'setup' },
   ],
   playlist: () => [
     { id: 'channel', tier: 'identity', fields: [...FEED_FIELDS] },
     { id: 'publishers', tier: 'details' },
     { id: 'feed', tier: 'setup', fields: ['listing'], rows: ['facts'] },
-    { id: 'retire', tier: 'setup' },
   ],
   settings: ({ album = false, locked = null, changedPlaces } = {}) => [
     { id: 'language', tier: 'setup' },
@@ -56,6 +52,7 @@ const PAGES = {
     { id: 'editors', tier: 'setup' },
     { id: 'podroll', tier: 'limits' },
     { id: 'license', tier: 'limits' },
+    { id: 'retire', tier: 'limits' },
   ],
   recipients: () => [
     { id: 'payments', tier: 'content' },

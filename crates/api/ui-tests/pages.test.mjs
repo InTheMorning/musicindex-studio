@@ -26,19 +26,20 @@ test('ChannelFields in editor.js has no field Language', () => {
 test('the publisher page has no releases section (ADR 0296 item 1)', () => {
   assert.deepEqual(
     pageSequence('publisher').map((s) => s.id),
-    ['role', 'channel', 'members', 'feed', 'retire'],
-    'ADR 0296 item 1 and ADR 0300 item 6: keep the publisher page free of releases and include Retire. Fix pages.js.',
+    ['role', 'channel', 'members', 'feed'],
+    'ADR 0296 item 1 and ADR 0349: keep releases and retirement off the publisher page. Fix pages.js.',
   );
 });
 
-test('ADR 0300 item 6 puts Retire and remove after Feed on each feed page', () => {
-  for (const [name, options] of [['album', { release: true }], ['publisher', {}], ['playlist', {}]]) {
-    const sections = pageSequence(name, options);
-    assert.deepEqual(sections.slice(-2), [
-      { id: 'feed', tier: 'setup', fields: options.release ? ['nostr', 'listing'] : ['listing'], rows: ['facts'] },
-      { id: 'retire', tier: 'setup' },
-    ], `ADR 0300 item 6: put Retire after Feed on ${name} in crates/api/ui/pages.js.`);
+test('ADR 0349 puts retirement last in Settings only', () => {
+  for (const name of ['album', 'podcast', 'publisher', 'playlist']) {
+    for (const release of [false, true]) {
+      const sections = pageSequence(name, { release });
+      assert.ok(!sections.some((section) => section.id === 'retire'));
+      assert.equal(sections.at(-1).id, 'feed');
+    }
   }
+  assert.deepEqual(pageSequence('settings').at(-1), { id: 'retire', tier: 'limits' });
 });
 
 test('the page settings gives op3 after locked for an album only', () => {
@@ -244,10 +245,10 @@ test('release credits replace the author field and the linked pages section', ()
 });
 
 test('Payments and Settings give the moved sections in order', () => {
-  const owner = 'ADR 0306 items 3, 5 and 8: put Support links on Payments, then put Recommended music and License at the end of Settings. Fix pages.js and editor.js.';
+  const owner = 'ADR 0306 and ADR 0349: put Support links on Payments. End Settings with Recommended music, License and retirement. Fix pages.js.';
   assert.deepEqual(pageSequence('recipients').map(({ id }) => id), ['payments', 'fundings'], owner);
-  assert.deepEqual(pageSequence('settings', { album: true }).slice(-2).map(({ id }) => id), ['podroll', 'license'], owner);
-  assert.deepEqual(pageSequence('settings').slice(-2).map(({ id }) => id), ['podroll', 'license'], owner);
+  assert.deepEqual(pageSequence('settings', { album: true }).slice(-3).map(({ id }) => id), ['podroll', 'license', 'retire'], owner);
+  assert.deepEqual(pageSequence('settings').slice(-3).map(({ id }) => id), ['podroll', 'license', 'retire'], owner);
 });
 
 test('a feed page tab counts the changed places of its fields (ADR 0301 items 7 and 8)', () => {

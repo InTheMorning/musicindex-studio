@@ -67,7 +67,7 @@ import {
   placeText, draftLabel, toolbarStatus, leftPanel, releasesList, artistNameGroups, artistMenuItems, overviewModel, sameGuidGroups, overviewFilter, notWrittenFeeds, legacyNav, addressSearch, sortLabel, sortEntries, mosaicCells, otherFeedText, mediumProblemView, mediumProblemCause, feedCover,
   startNav, pushNav, backNav, forwardNav, overviewView, canBack, canForward, setScroll,
   isFeedView, openFeedView, newFeedView, navAtWidth, toggleRow, revealRows, pageTabs, tabsFit, showsRootButtons, rootNav, segmentKey, isTabChange, pageStateView, makeRequestOrder } from './shell.js';
-import { pageActions, headMenuItems, tabRowMenuItems, catalogReview,
+import { pageActions, catalogRowMenu, headMenuItems, tabRowMenuItems, catalogReview,
   pageDropRows, pageDropDecision, topDropChanges, leaveAllBody, previewPath, startSelection, pageChangeBody } from './movepages.js';
 import {
   eventsToSign, changeSetEventsToSign, signerChoice, signerNeed, signSummary, signErrorText,
@@ -3127,7 +3127,7 @@ function EditableFeed({ feed, feeds, draft, view, go, adding, onAdding, importin
   // The header buttons wrap as one group (finding 11 of 2026-11-23).
   // The head of the page of a publisher feed (ADR 0254 items 11 to 12a): the
   // path above it, the place in music words and the state of this feed. The
-  // button ⋯ has the actions of item 23 for the rank of the feed, then "Open".
+  // Catalog row menus follow ADR 0349. The page head uses the page actions.
   const publisher = isPublisher(feed);
   // A feed with the result "changed" has no item "Refresh". Its notice gives
   // the buttons (ADR 0269 item 19, ADR 0317 item 3).
@@ -4533,8 +4533,8 @@ function DestinationRow({ item, open, go }) {
   const page = feed ? (feeds || []).find((f) => f.id === item.group) : null;
   const draggable = !!(page && !drag.narrow && !drag.busy && pageActions(page, feeds).length);
   const target = feed && drag.targets.find((target) => target.id === item.group);
-  // The actions of ADR 0254 item 23 for the rank of the feed, then "Open".
-  const rowMenu = feed ? [...pageActions(page || {}, feeds), { label: 'Open' }] : [];
+  // The row menu starts with Open and ends with retirement (ADR 0349).
+  const rowMenu = feed ? catalogRowMenu(page || {}, feeds) : [];
   // A row that can move has a drag handle on its left side, and the drag
   // starts only from the handle (operator choice of 2026-11-25). The menu
   // "More" gives the same changes to the keyboard (ADR 0254 item 39).
@@ -4566,7 +4566,21 @@ function DestinationRow({ item, open, go }) {
       items=${notWrittenPages(set)} onSelect=${(entry) => go({ name: 'feed', id: entry.id })} />`}
     ${feed && html`<${MenuControl} row=${true} Icon=${Icon} buttonLabel="More"
       accessibleName=${`More for ${item.label}`} menuLabel=${`More for ${item.label}`} items=${rowMenu}
-      onSelect=${(entry) => (entry.id ? onPageAction({ id: item.group, action: entry.id, above: aboveOf(item.key) }) : open(item, true))} />`}
+      onSelect=${(entry) => {
+        if (entry.id === 'open') { open(item, true); return; }
+        if (entry.id === 'retire') {
+          go({ name: 'feed', id: item.group, page: 'settings' });
+          let tries = 0;
+          const focus = () => {
+            const heading = document.getElementById('section-retire');
+            if (heading) { heading.scrollIntoView({ block: 'center' }); heading.focus(); }
+            else if (tries++ < 20) setTimeout(focus, 50);
+          };
+          setTimeout(focus, 0);
+          return;
+        }
+        onPageAction({ id: item.group, action: entry.id, above: aboveOf(item.key) });
+      }} />`}
   </div>`;
 }
 

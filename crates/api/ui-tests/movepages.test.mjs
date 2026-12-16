@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
   NEW_PAGE_PREFIX, releaseCreditFields,
-  pageActions, pageSheet, pageNow, pageChoiceRows, pageReleaseRows, previewPath, pageChangeBody,
+  pageActions, catalogRowMenu, pageSheet, pageNow, pageChoiceRows, pageReleaseRows, previewPath, pageChangeBody,
   startSelection, pageSheetResult, gatherPagesModel, catalogChangeCount, catalogReview,
   pageDropRows, pageDropDecision, topDropChanges, leaveAllBody,
 } from '../ui/movepages.js';
@@ -420,4 +421,46 @@ test('ADR 0322 item 22: an artist-only change shows below the artist page', () =
   assert.deepEqual(view.rows.map((row) => row.id), [1], message);
   assert.deepEqual(view.rows[0].releases.map((row) => row.id), [2], message);
   assert.deepEqual(view.rows[0].releases[0].placeChanges, ['Artist: none → Artist'], message);
+});
+
+test('ADR 0349 puts Open before page actions and retirement last', () => {
+  assert.deepEqual(catalogRowMenu(byId(2), tree), [
+    { id: 'open', label: 'Open' },
+    { id: 'sign_to_label', label: 'Sign to a label…' },
+    { id: 'change_publisher', label: 'Choose a publisher…' },
+    { id: 'retire', label: 'Retire or Remove…', destructive: true, separatorBefore: true },
+  ]);
+});
+
+test('ADR 0349 gives a publisher only Open and retirement', () => {
+  assert.deepEqual(catalogRowMenu(byId(20), tree), [
+    { id: 'open', label: 'Open' },
+    { id: 'retire', label: 'Retire or Remove…', destructive: true, separatorBefore: true },
+  ]);
+});
+
+test('ADR 0349 opens Settings and focuses the retirement heading after a retry', () => {
+  const text = readFileSync(new URL('../ui/app.js', import.meta.url), 'utf8');
+  const start = text.indexOf("onSelect=${(entry) => {", text.indexOf('items=${rowMenu}'));
+  const end = text.indexOf('}}', start);
+  const handler = text.slice(start + 'onSelect=${'.length, end + 1);
+  const calls = [];
+  const pending = [];
+  let heading = null;
+  const select = new Function('go', 'item', 'document', 'setTimeout', `return (${handler});`)(
+    (view) => calls.push(view), { group: 42 },
+    { getElementById: (id) => { assert.equal(id, 'section-retire'); return heading; } },
+    (callback) => pending.push(callback),
+  );
+  select({ id: 'retire' });
+  assert.deepEqual(calls, [{ name: 'feed', id: 42, page: 'settings' }]);
+  pending.shift()();
+  assert.equal(pending.length, 1);
+  heading = {
+    scrollIntoView: (options) => calls.push(options),
+    focus: () => calls.push('focus'),
+  };
+  pending.shift()();
+  assert.deepEqual(calls.slice(1), [{ block: 'center' }, 'focus']);
+  assert.equal(pending.length, 0);
 });

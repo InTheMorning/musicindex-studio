@@ -70,7 +70,7 @@ function hasRole(feed, role) {
   return (feed.publisher_roles || []).includes(role);
 }
 
-// The actions of the menu "More" of a page (ADR 0254 item 23), without
+// The page actions follow ADR 0349 item 5 and ADR 0345 item 86, without
 // "Open". A publisher and a curator have none. The menu shows an entry with
 // `id` and `label`. "Choose a publisher…" and "Change publisher…" have the
 // same action. The core decides each rule of the change (ADR 0065). This
@@ -87,6 +87,15 @@ export function pageActions(page, feeds) {
   return (page.parent_ids || []).some((id) => hasRole((feeds || []).find((feed) => feed.id === id) || {}, 'label'))
     ? [{ id: 'change_label', label: 'Change label…' }, { id: 'go_independent', label: 'Go independent…' }]
     : [{ id: 'sign_to_label', label: 'Sign to a label…' }, publisher];
+}
+
+// The Catalog row menu follows ADR 0349 items 4 to 6.
+export function catalogRowMenu(page, feeds) {
+  return [
+    { id: 'open', label: 'Open' },
+    ...pageActions(page, feeds),
+    { id: 'retire', label: 'Retire or Remove…', destructive: true, separatorBefore: true },
+  ];
 }
 
 // The items of the menu ⋯ of a page head (ADR 0317 items 3 and 6). "Refresh"

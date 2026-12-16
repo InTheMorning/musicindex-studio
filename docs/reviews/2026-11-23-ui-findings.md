@@ -1682,7 +1682,7 @@ Observed on 2026-12-12 by the operator, in the desktop app at `7db8fbf` on a cop
 
 Recommendation: an improvement that needs mockups and a decision. Each row tells the relation of the other feed to the user (a feed of the collection, a known feed, or a feed that the user does not know), the proof (the feed that lists the link, and when Studio read it), and the effect of each button. The agent makes mockups first. No code changes before the operator selects a layout.
 
-Decision: on 2026-12-12 the operator selected layout B of the mockups (three groups by the relation of the other feed). [ADR 0334](../adr/0334-an-inbox-row-tells-who-sent-the-claim-and-people-rows-show-their-pages.md) gives it. No code changes yet.
+Decision: on 2026-12-12 the operator selected layout B of the mockups (three groups by the relation of the other feed). [ADR 0334](../adr/0334-an-inbox-row-tells-who-sent-the-claim-and-people-rows-show-their-pages.md) gives it. [Task 317](../tasks/studio-v1-task-317-inbox-groups-and-people-row-markers.md) built it in parts a to c (3a0b20f, 9e9b8a1, 8f26392).
 
 ### Finding 160: the tab menu at narrow widths loses the selected look of the tabs
 
@@ -1751,6 +1751,8 @@ Options, as mockups in `.studio-dev/mockup-f165/` (not in Git):
 
 - Option 1: one list. The connected file hosts come first as rows, each with its name, the icon of its type and its address. The last row is **Connect a New File Host**. A click on a connected row selects it, and the sheet shows nothing more. A click on the last row opens the five types, and then the fields of the selected type.
 - Option 2: the select stays. Its last option is **New File Host…**. The type rows and the fields show only when that option is selected.
+
+Decision: [ADR 0337](../adr/0337-one-file-host-dropdown-in-the-start-sheet-and-arrow-keys-in-each-menu.md) (f5ac471) gives one file host dropdown. [Task 322](../tasks/studio-v1-task-322-one-file-host-dropdown-and-arrow-keys-in-each-menu.md) built it in 05d4723.
 
 ### Finding 166: one folder that Studio cannot read stops the add of a folder file host
 
@@ -2208,6 +2210,8 @@ This is the current decision, not a defect. [ADR 0235](../adr/0235-the-desktop-a
 Not examined: whether the prompt came at the collection switch, at the export, or at both.
 
 Proposal, with no decision: a change of ADR 0235 items 11 and 13. Options: the keyring can also open the vault after a lock, or it can give the recent unlock, with a new request to KeePassXC each time. Each option lowers the protection of ADR 0106 on a computer where another person can use the open session.
+
+Decision, 2026-12-15, with finding 194: [ADR 0340](../adr/0340-the-desktop-keyring-is-enough-and-a-lost-passphrase-has-a-way-forward.md) items 6 and 7. With the computer key, the export, the import and a new recovery key ask no question. Only a new passphrase and the removal of an unlock method need a recent unlock. After a lock, the keyring opens the vault again. [Task 336](../tasks/studio-v1-task-336-one-keyring-key-for-the-computer-and-fewer-questions.md) built it in 7f22aa2.
 
 ### Finding 188: the library keeps the folders of removed feeds, and the export takes them
 

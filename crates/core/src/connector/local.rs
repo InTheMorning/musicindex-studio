@@ -1,5 +1,8 @@
 //! The local folder connector (ADR 0006, ADR 0015).
 
+mod folder_move;
+pub use folder_move::{CopiedFolder, FolderMovePlan};
+
 use std::fs;
 use std::io::{ErrorKind, Read, Write};
 use std::path::{Path, PathBuf};

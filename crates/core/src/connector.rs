@@ -16,7 +16,7 @@ use std::io::Read;
 use std::path::{Component, Path, PathBuf};
 
 pub use blossom::BlossomHost;
-pub use local::LocalFolder;
+pub use local::{CopiedFolder, FolderMovePlan, LocalFolder};
 pub use nsite::{ManifestRef, NsiteHost, RelayState, SiteState};
 pub use relay::{KeyLists, key_lists};
 pub use s3::{S3Bucket, S3Config, S3Credentials, S3UrlStyle};

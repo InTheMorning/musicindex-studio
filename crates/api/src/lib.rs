@@ -389,6 +389,10 @@ fn workspace_router_with_shared(
         .route("/connectors/{id}/feeds", get(routes::connector_feeds))
         .route("/connectors/{id}/files", get(routes::connector_files))
         .route(
+            "/connectors/{id}/folder-move-plan",
+            post(routes::connector_folder_move_plan),
+        )
+        .route(
             "/connectors/{id}/show-folder",
             post(routes::show_host_folder),
         )

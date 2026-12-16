@@ -3632,6 +3632,21 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(connector.name);
   const [baseUrl, setBaseUrl] = useState(config.base_url || '');
+  const isLocal = connector.kind === 'local';
+  const [root, setRoot] = useState(config.root || '');
+  const [folderPlan, setFolderPlan] = useState(null);
+  const [folderPlanError, setFolderPlanError] = useState(null);
+  const folderChanged = isLocal && root !== config.root;
+  useEffect(() => {
+    setFolderPlan(null);
+    setFolderPlanError(null);
+    if (!editing || !folderChanged || !root.trim()) return;
+    let current = true;
+    api(`/connectors/${connector.id}/folder-move-plan`, { method: 'POST', body: { root } })
+      .then((plan) => { if (current) setFolderPlan({ ...plan, root }); })
+      .catch((error) => { if (current) setFolderPlanError(error); });
+    return () => { current = false; };
+  }, [editing, root, config.root, connector.id]);
   const isNsite = connector.kind === 'nsite';
   const isBlossom = connector.kind === 'blossom';
   // A file host for an upload by hand has no folder and no file list (ADR 0293 item 2).
@@ -3646,6 +3661,7 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
   const { busy, error, run } = useAction();
   const startEdit = () => {
     setName(connector.name);
+    setRoot(config.root || '');
     setBaseUrl(config.base_url || '');
     setRelays(linesText(config.relays));
     setServers(linesText(config.servers));
@@ -3659,11 +3675,16 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
       const body = isNostr
         ? { name: name.trim(), servers: addressLines(servers), ...(isNsite ? { relays: addressLines(relays), gateway: gateway.trim() } : {}) }
         : isManual && !manualNames ? { name: name.trim() } : { name: name.trim(), base_url: baseUrl };
+      if (folderChanged) body.root = root;
       await api(`/connectors/${connector.id}`, { method: 'PUT', body });
       setEditing(false);
       onChanged();
     });
   };
+  const chooseFolder = () => run(async () => {
+    const result = await api('/choose-folder', { method: 'POST', body: { start: root } });
+    if (result.path) setRoot(result.path);
+  });
   const addressError = splitError(error, ['invalid_address']);
   const nostrErrors = nostrFormErrors(error, ['relays', 'servers', 'gateway']);
   // The state of the relays of an nsite site: `GET /connectors/{id}/site`.
@@ -3759,6 +3780,15 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
       ? html`<form class="form" onSubmit=${save}>
           <${Field} id=${`host-${connector.id}-name`} label="Name" required mark=${!isManual}
             value=${name} onInput=${(e) => setName(e.target.value)} />
+          ${isLocal && html`<${Field} id=${`host-${connector.id}-folder`} label="Folder" required
+            value=${root} onInput=${(e) => setRoot(e.target.value)}>
+            ${inDesktopApp() && html`<button class="button" type="button" disabled=${busy} onClick=${chooseFolder}>Choose Folder…</button>`}<//>
+            ${folderChanged && folderPlan?.root === root && html`<p role="status">${folderPlan.message}</p>
+              ${folderPlan.paths.length > 0 && html`<details class="disclosure" key=${root}>
+                <summary>Show the ${folderPlan.paths.length} files</summary>
+                <ul class="address-list">${folderPlan.paths.map((path) => html`<li class="mono" data-fit-allow-break>${path}</li>`)}</ul>
+              </details>`}`}
+            <${ErrorNotice} error=${folderPlanError} />`}
           ${isNostr && html`${isNsite && html`<${AreaField} id=${`host-${connector.id}-relays`} label="Relays"
               error=${nostrErrors.fields.relays} value=${relays} onInput=${(e) => setRelays(e.target.value)} />`}
             <${AreaField} id=${`host-${connector.id}-servers`} label="Blossom servers"
@@ -3773,7 +3803,7 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
             value=${baseUrl} onInput=${(e) => setBaseUrl(e.target.value)} />`}
           ${!isNostr && (!isManual || manualNames) && html`<${ErrorNotice} error=${addressError.other} />`}
           <div class="actions">
-            <${SubmitButton} busy=${busy} off=${!name.trim()}>${busy ? 'Saving…' : 'Save'}<//>
+            <${SubmitButton} busy=${busy} off=${!name.trim() || (isLocal && !root.trim()) || (folderChanged && folderPlan?.root !== root)}>${busy ? 'Saving…' : 'Save'}<//>
             <button class="button" type="button" disabled=${busy} onClick=${() => setEditing(false)}>Cancel</button>
           </div>
         </form>`

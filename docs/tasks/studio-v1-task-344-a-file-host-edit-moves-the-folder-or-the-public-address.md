@@ -8,7 +8,7 @@ Priority: after task 343. Do part a first, then part b. The main session reviews
 
 Part b uses **Write to the Folder** and the sheet of **Check the Addresses** of ADR 0336 items 19 to 21. The operator accepted these items on 2026-12-16. [Task 347](studio-v1-task-347-write-to-the-folder-and-check-the-addresses.md) builds them. Part b starts after task 347. Part a does not wait.
 
-Status: not started. Part b waits for task 347.
+Status: part a is built. Part b waits for task 347.
 
 ## Base components
 
@@ -85,4 +85,29 @@ Human, on the desktop app with a real folder that a web server gives:
 
 ## Implementation Record
 
-Empty until the task is built.
+### Part a
+
+Built on 2026-12-16. Part b waits for task 347.
+
+- **Edit** of a folder file host has the Folder field. The desktop uses the existing **Choose Folder…** call.
+- `POST /connectors/{id}/folder-move-plan` gives the paths and the message from the core. The list is closed at the start.
+- The core reads all file paths and hidden files. The limits of the usual file list do not apply to this move.
+- The core checks each destination before it copies a file. A different destination file stops the move and names the path.
+- The core copies each file with the existing connector write method. It compares each copy before it removes a source file.
+- When a copy fails, all source files and the earlier folder stay. A new try can use matching copies.
+- A copy error gives a step. The technical details stay closed until the user opens them.
+- The API saves the folder after the move. It keeps the public address and each file path.
+- Four API tests passed. They examine the move, the public address, a copy that fails, a conflicting file, and an empty folder.
+- An empty folder cannot be changed to a file path. A move with no files makes the new folder.
+- The changed UI files passed syntax checks as `.mjs` copies.
+- Headless Chromium checks passed at 1280 px and 390 px in the dark and light themes.
+- These checks examined the file list closed and open. The fit checks found no overflow or overlap.
+- The last checks at 390 px and 761 px found no defect.
+- The shared STE checker found no defect in the new core prose.
+- `cargo test -p studio-core` and `cargo test -p studio-api` passed.
+- All 1,357 Node tests passed.
+- `bash tools/gate.sh` passed with `CARGO_BUILD_JOBS=2` and `RUST_TEST_THREADS=16`.
+
+Main session correction: the move has three steps now. `copy_to_folder` copies and compares each file, and examines each source file again. The API then saves the new folder. `CopiedFolder::remove_sources` then deletes the earlier files. Before this correction, a failed save after the deletes left the host with an empty folder. A delete that fails after the save leaves a copy in the earlier folder. The API writes a log line and the save stays complete. The new folder must be an absolute path, as for a new folder file host.
+
+Open: the visual checks of the Folder field come only from the report of the delegate.

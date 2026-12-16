@@ -1861,8 +1861,79 @@ fn change_host_layout(
 }
 
 #[derive(Deserialize)]
+pub(crate) struct FolderMoveRequest {
+    root: String,
+}
+
+fn folder_move_error(error: &connector::ConnectorError) -> ApiError {
+    let status = match error.kind() {
+        connector::ConnectorErrorKind::Conflict => StatusCode::CONFLICT,
+        connector::ConnectorErrorKind::InvalidConfig
+        | connector::ConnectorErrorKind::InvalidPath => StatusCode::UNPROCESSABLE_ENTITY,
+        _ => StatusCode::BAD_GATEWAY,
+    };
+    if status == StatusCode::BAD_GATEWAY {
+        return ApiError::new(
+            status,
+            "folder_move_failed",
+            "Studio could not move the files. Check the folder, then try again.",
+        )
+        .with_details(json!({"detail": error.to_string()}));
+    }
+    ApiError::new(status, "folder_move_failed", error.to_string())
+}
+
+/// The new folder of a move is an absolute path, as for a new folder file host.
+fn folder_move_root(root: &str) -> Result<String, ApiError> {
+    let root = expand_home(root.trim());
+    if std::path::Path::new(&root).is_absolute() {
+        Ok(root)
+    } else {
+        Err(invalid_config("the folder must be an absolute path"))
+    }
+}
+
+fn folder_move_host(row: &ConnectorRow) -> Result<LocalFolder, ApiError> {
+    if row.kind != LocalFolder::KIND {
+        return Err(ApiError::new(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "invalid_config",
+            "Only a folder file host can change its folder.",
+        ));
+    }
+    let config: Value =
+        serde_json::from_str(&row.config).map_err(|error| ApiError::internal(error.to_string()))?;
+    let root = config["root"]
+        .as_str()
+        .ok_or_else(|| ApiError::internal("The file host has no folder."))?;
+    Ok(LocalFolder::new(
+        root,
+        config["base_url"].as_str().map(str::to_owned),
+    ))
+}
+
+/// Give the paths and the message for a folder change (ADR 0348).
+pub(crate) async fn connector_folder_move_plan(
+    State(shared): State<Shared>,
+    Path(id): Path<i64>,
+    Json(body): Json<FolderMoveRequest>,
+) -> ApiResult {
+    blocking(shared, move |w| {
+        let row = w.collection.connector(ConnectorId(id))?;
+        let host = folder_move_host(&row)?;
+        let root = folder_move_root(&body.root)?;
+        to_json(
+            host.plan_folder_move(std::path::Path::new(&root))
+                .map_err(|error| folder_move_error(&error))?,
+        )
+    })
+    .await
+}
+
+#[derive(Deserialize)]
 pub(crate) struct UpdateConnector {
     name: Option<String>,
+    root: Option<String>,
     base_url: Option<String>,
     host_key: Option<String>,
     relays: Option<Vec<String>>,
@@ -1898,6 +1969,29 @@ pub(crate) async fn update_connector(
         if body.gateway.is_some() && row.secret_ref.is_some() && w.vault.is_none() {
             w.require_open_vault()?;
         }
+        if let Some(root) = &body.root {
+            let host = folder_move_host(&row)?;
+            if let Some(base_url) = &body.base_url {
+                connector_base_url(base_url)?;
+            }
+            let root = folder_move_root(root)?;
+            // ADR 0348 item 3: copy and compare, save the new folder, then
+            // delete the earlier files. A failure before the save keeps the
+            // earlier folder with each file.
+            let copied = host
+                .copy_to_folder(std::path::Path::new(&root))
+                .map_err(|error| folder_move_error(&error))?;
+            let mut config: Value = serde_json::from_str(&row.config)
+                .map_err(|error| ApiError::internal(error.to_string()))?;
+            config["root"] = json!(root);
+            w.collection.set_connector_config(id, &config.to_string())?;
+            if let Err(error) = copied.remove_sources() {
+                // The new folder has each file. A copy that stays in the
+                // earlier folder does no harm.
+                eprintln!("studio: a file of the earlier folder stays: {error}");
+            }
+        }
+        let row = w.collection.connector(id)?;
         if let Some(name) = &body.name {
             w.collection.set_connector_name(id, name)?;
         }
@@ -2001,20 +2095,7 @@ fn set_connector_base_url(
     {
         return Ok(());
     }
-    let trimmed = base_url.trim();
-    let new_url = if trimmed.is_empty() {
-        None
-    } else {
-        let lower = trimmed.to_ascii_lowercase();
-        if !(lower.starts_with("http://") || lower.starts_with("https://")) {
-            return Err(ApiError::new(
-                StatusCode::UNPROCESSABLE_ENTITY,
-                "invalid_address",
-                "the public address must start with http:// or https://",
-            ));
-        }
-        Some(trimmed.to_owned())
-    };
+    let new_url = connector_base_url(base_url)?;
     let mut config: Value =
         serde_json::from_str(&row.config).map_err(|e| ApiError::internal(e.to_string()))?;
     config["base_url"] = new_url.map_or(Value::Null, Value::String);
@@ -2027,6 +2108,22 @@ fn set_connector_base_url(
     let env = folder_address_env(w.vault.as_ref(), &w.net_policy, w.temporary_root());
     studio_core::address::apply_folder_address(&mut w.collection, row.id, &env)?;
     Ok(())
+}
+
+fn connector_base_url(base_url: &str) -> Result<Option<String>, ApiError> {
+    let trimmed = base_url.trim();
+    if trimmed.is_empty() {
+        return Ok(None);
+    }
+    let lower = trimmed.to_ascii_lowercase();
+    if !(lower.starts_with("http://") || lower.starts_with("https://")) {
+        return Err(ApiError::new(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "invalid_address",
+            "the public address must start with http:// or https://",
+        ));
+    }
+    Ok(Some(trimmed.to_owned()))
 }
 
 /// The feeds of the collection. Each row has its draft state and its cover

@@ -1,12 +1,13 @@
 # ADR 0336: A Read-Only Feed Keeps Link Changes In Its Draft
 
-- Status: Proposed
+- Status: Proposed. Items 15 and 19 to 21 are accepted.
 - Date: 2026-12-12
 - Owner: operator
 - Proposed: 2026-12-12 by the main agent session, from UI finding 164 in [the UI findings](../reviews/2026-11-23-ui-findings.md). The mockups of the Review step are in `.studio-dev/mockup-f164/` (not in Git).
 - Operator decision: 2026-12-12, through the orchestrator session, option B of finding 164. The operator then selected layout A of the Review panel, and a folder on this computer with the public address of the feeds (items 13 to 20). The operator said: "the user wants to manually decide their folder structure."
 - Operator decision, first part: A read-only release and a read-only page keep link changes in their drafts, as they keep the other edits. Review asks for the file host before the upload ([ADR 0299](0299-feed-moves-and-retirement.md) item 19). A missing connector does not disable these controls: the Artist, Label and Publisher selects, **New Artist Page…**, **Find an Artist Page** and the Role field of a read-only page.
 - Orchestrator choice: 2026-12-12, open question 3, from the recommendation of the main agent session. Studio announces a feed in a folder with a public address when **Check the Addresses** finds the written file, not at the write (item 21).
+- Operator decision: 2026-12-16. Items 19 to 21 are accepted, because [ADR 0348](0348-a-file-host-edit-moves-the-folder-or-the-public-address-of-its-feeds.md) item 7 uses them. Item 15 is accepted with them, because items 19 and 20 use its path. The other items stay Proposed.
 - Changes: [ADR 0327](0327-publisher-feeds-announcements-and-show-grants.md) item 5 (a feed of a link can be read-only).
 - Uses: [ADR 0299](0299-feed-moves-and-retirement.md) items 15 to 21 for the draft, the Review choices and the connection of a read-only feed. [ADR 0251](0251-review-writes-the-two-sides-of-a-changed-link.md) items 1 to 8 for the rows "Also write" and the write order. [ADR 0257](0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md) items 2 to 6 for the fields of a release. [ADR 0345](0345-catalog-and-overview.md) items 8 and 13 for the roles of a page. [ADR 0293](0293-a-file-host-for-an-upload-by-hand.md) item 30 for a link to a feed on a `manual` file host.
 - Uses: [ADR 0007](0007-draft-diff-write-and-announce.md) item 5 and [ADR 0136](0136-one-announcement-choice-at-the-write.md) for the announcement after a write.

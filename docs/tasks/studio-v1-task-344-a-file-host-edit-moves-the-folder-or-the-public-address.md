@@ -6,9 +6,9 @@ Decisions: [ADR 0348](../adr/0348-a-file-host-edit-moves-the-folder-or-the-publi
 
 Priority: after task 343. Do part a first, then part b. The main session reviews and commits each part before the next part starts.
 
-Blocked: part b uses **Write to the Folder** and the sheet of **Check the Addresses** of ADR 0336 items 19 to 21. ADR 0336 has the status Proposed, and the code does not have that sheet. Part b waits until the main session closes this point. Part a does not wait.
+Part b uses **Write to the Folder** and the sheet of **Check the Addresses** of ADR 0336 items 19 to 21. The operator accepted these items on 2026-12-16. [Task 347](studio-v1-task-347-write-to-the-folder-and-check-the-addresses.md) builds them. Part b starts after task 347. Part a does not wait.
 
-Status: not started. Part b is blocked.
+Status: not started. Part b waits for task 347.
 
 ## Base components
 

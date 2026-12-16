@@ -364,3 +364,95 @@ test('the file picker and Review use the shared file host picker', () => {
   assert.match(editor, /label="Move to a file host" disabled=\$\{busy\} onChange=\$\{\(entry\) => setTarget\(entry.connectorId\)\}/);
   assert.doesNotMatch(editor, /<select id="move-host"/);
 });
+
+// Task 326: the picture belongs to the first page only.
+function pictureRequests(path = 'music') {
+  const calls = [];
+  const picture = { name: 'artist.png', type: 'image/png' };
+  const facts = { kind: 'image', url: 'https://host.example/artist.png', library_file_id: 19 };
+  const draft = { revision: 'r1', model: { title: 'Parent', image: 'https://host.example/old.png', items: [] } };
+  const args = {
+    path, name: 'Parent', connectorId: 4, childName: path === 'music' ? null : 'Child', role: 'artist', picture,
+    request: async (body) => { calls.push(['new', body]); return { id: calls.length, path: body.path }; },
+    onParent: (parent) => { args.parent = parent; },
+    onPicture: () => { args.pictureDone = true; },
+    upload: async (...params) => { calls.push(['upload', ...params]); return facts; },
+    removeFile: async (...params) => { calls.push(['remove', ...params]); },
+    readDraft: async (id) => { calls.push(['read', id]); return draft; },
+    putDraft: async (...params) => { calls.push(['put', ...params]); },
+  };
+  return { args, calls, facts, draft };
+}
+
+test('No picture runs no picture step', async () => {
+  for (const path of ['music', 'label', 'hosting']) {
+    const { args, calls } = pictureRequests(path);
+    delete args.picture;
+    await makeWelcomePages(args);
+    assert.deepEqual(calls.map(([step]) => step), path === 'music' ? ['new'] : ['new', 'new']);
+    assert.deepEqual(calls[0][1], welcomeBody(path, 'Parent', 4));
+  }
+});
+
+test('The artist picture replaces the channel image after the upload', async () => {
+  const { args, calls, facts, draft } = pictureRequests();
+  await makeWelcomePages(args);
+  assert.deepEqual(calls.map(([step]) => step), ['new', 'upload', 'read', 'put']);
+  assert.deepEqual(calls[1], ['upload', 1, args.picture, { replace: false, replaces: null, place: { kind: 'cover' } }]);
+  assert.deepEqual(calls[2], ['read', 1]);
+  assert.deepEqual(calls[3], ['put', 1, { revision: draft.revision, model: { ...draft.model, image: facts.url } }]);
+  assert.equal(args.pictureDone, true);
+});
+
+test('The label and publisher picture precedes the child with no child picture', async () => {
+  for (const path of ['label', 'hosting']) {
+    const { args, calls } = pictureRequests(path);
+    await makeWelcomePages(args);
+    assert.deepEqual(calls.map(([step]) => step), ['new', 'upload', 'read', 'put', 'new']);
+    assert.deepEqual(calls[4][1], {
+      connector_id: 4, path: 'child.xml', title: 'Child', author: 'Child', medium: 'publisher', role: 'artist', below_id: 1,
+    });
+  }
+});
+
+test('A file with an incorrect type is removed without a draft change', async () => {
+  const { args, calls, facts } = pictureRequests();
+  facts.kind = 'audio';
+  await assert.rejects(makeWelcomePages(args), { code: 'wrong_kind' });
+  assert.deepEqual(calls.map(([step]) => step), ['new', 'upload', 'remove']);
+  assert.deepEqual(calls[2], ['remove', 1, 19]);
+  assert.equal(args.pictureDone, undefined);
+});
+
+test('An upload retry keeps the first page when the child is skipped', async () => {
+  const { args, calls } = pictureRequests('label');
+  const upload = args.upload;
+  args.upload = async () => { throw new Error('Upload failed.'); };
+  await assert.rejects(makeWelcomePages(args), /Upload failed/);
+  assert.equal(args.parent.id, 1);
+  args.upload = upload;
+  await makeWelcomePages({ ...args, childName: null });
+  assert.deepEqual(calls.map(([step]) => step), ['new', 'upload', 'read', 'put']);
+});
+
+test('A child retry keeps the picture in the draft', async () => {
+  const { args, calls } = pictureRequests('label');
+  const request = args.request;
+  args.request = async (body) => {
+    if (body.below_id) throw new Error('Child failed.');
+    return request(body);
+  };
+  await assert.rejects(makeWelcomePages(args), /Child failed/);
+  assert.equal(args.pictureDone, true);
+  args.request = request;
+  await makeWelcomePages(args);
+  assert.deepEqual(calls.map(([step]) => step), ['new', 'upload', 'read', 'put', 'new']);
+});
+
+test('A draft save error stops the picture step and makes no child', async () => {
+  const { args, calls } = pictureRequests('label');
+  args.putDraft = async () => { throw new Error('Save failed.'); };
+  await assert.rejects(makeWelcomePages(args), /Save failed/);
+  assert.equal(args.pictureDone, undefined);
+  assert.deepEqual(calls.map(([step]) => step), ['new', 'upload', 'read']);
+});

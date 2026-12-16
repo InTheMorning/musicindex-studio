@@ -2,7 +2,7 @@
 
 Decision: [ADR 0338](../adr/0338-the-welcome-page-and-the-first-steps.md) item 5, the optional picture of step 1 of the start sheet. [Task 323](studio-v1-task-323-the-start-sheet-and-one-file-host-picker.md) built items 4 to 14 without the picture. The operator choice of task 323 gives the picture a task of its own.
 
-Status: not started.
+Status: built (2026-12-15).
 
 ## Technical Choices
 
@@ -24,7 +24,7 @@ ADR 0338 item 5 gives only "an optional picture". The main session made these ch
 | Upload options | reuse | crates/api/ui/picker.js | `uploadOptions('cover', model)` near line 226. |
 | Drop and kind check | reuse | crates/api/ui/picker.js | `dropResult` near line 171 refuses a file that is not an image before the sheet keeps it. `acceptsFile` and `wrongKindText` near line 157 examine the result of the upload. |
 | File drop | reuse | crates/api/ui/app.js | `useFileDrop` near line 485 and `dropAreaClass` near line 492 give the drop on the picture row. |
-| Picture preview | reuse | crates/api/ui/app.js | `ImageThumb` near line 416 shows the selected file from an object URL. |
+| Picture preview | reuse | crates/api/ui/app.js | `ImageThumb` near line 416 shows the selected file from a `data:` address. |
 | Draft model | reuse | crates/api/src/routes.rs | `get_draft` near line 5529 and `put_draft` near line 5637 (`/feeds/{id}/draft`). The sheet sets the channel `image` of the new page with them. |
 | Remove a library file | reuse | crates/api/src/lib.rs | `DELETE /feeds/{id}/files?file=ID`, as `useFilePick` in `editor.js` near line 1014 uses it for a file of the wrong kind. |
 | Welcome tests | extend | crates/api/ui-tests/welcome.test.mjs | Add the tests of this task. |
@@ -43,7 +43,7 @@ ADR 0338 item 5 gives only "an optional picture". The main session made these ch
 
 1. Step 1 of `StartSheet` has the row "Picture (optional)" below the name field and the hint. With no picture, the row has **Choose a Picture…** and the drop text "or drop a picture here". With a picture, the row shows the preview, the file name and **Remove**.
 2. A drop or a selected file goes through `dropResult('cover', files)`. A file that is not an image, or two files or more, give the error text of `dropResult` below the row. The sheet keeps no file then.
-3. The sheet keeps the `File` object and one object URL for the preview. A new file, **Remove** and the close of the sheet revoke the object URL.
+3. The sheet keeps the `File` object and one `data:` address for the preview. The page rule of ADR 0109 permits `data:` images and blocks `blob:` images. Main session choice, 2026-12-15: the preview uses `FileReader.readAsDataURL` in place of an object URL.
 4. **Continue** of step 1 does not need a picture. **Back** from step 2 shows the same picture.
 5. `makeWelcomePages` gets an optional `picture`, an `onPicture` callback, and the functions `upload`, `removeFile`, `readDraft` and `putDraft`, as it gets `request` now. `welcome.js` stays free of `app.js`, so the tests can give fakes. `StartSheet` gives `sendInParts` and the `/feeds/{id}/draft` calls. After the first page, `makeWelcomePages` sends the file to that page. If `acceptsFile('cover', facts)` is false, it removes the library file and stops with the `wrong_kind` error. Then it reads the draft, sets the channel `image` to `facts.url`, and puts the draft. After that, it makes the page of step 3.
 6. A retry does not make the first page again. It does not send the picture again when `onPicture` recorded that the picture is in the draft.
@@ -72,3 +72,11 @@ Mechanical, in `crates/api/ui-tests/welcome.test.mjs`, with a fake `request`, a 
 Visual, for the main session, with `tools/drive-ui.mjs`: step 1 with no picture, with a picture and with the error of an incorrect file. The new page after the sheet shows the picture. Both themes, 1280 px and 390 px.
 
 Human, for the operator, on the server and on the desktop: make an artist page with a picture, and write it through Review. The hosted feed has the picture address on the file host, and the picture opens.
+
+## Implementation Record
+
+- A ChatGPT run wrote the code and the tests in `welcome.js`, `app.js`, `welcome.test.mjs` and `media.test.mjs`.
+- The main session changed the preview from a `blob:` address to a `data:` address, because the page policy of ADR 0109 permits no `blob:` image. `imageSource` in `media.js` gives a direct preview for a `data:image/` address.
+- Node tests: 1343 pass, 0 fail.
+- Visual walk `.studio-dev/task326/steps.json` on an empty collection: step 1 with no picture, with a picture and with a text file, in both themes at 1280 px and 390 px. `$edges()` gives no finding, the fit check at 390 px and 761 px gives no finding, and the console has no errors.
+- Open: the walk does not finish the sheet, because it has no file host. The check that the new page shows the picture stays with the human check.

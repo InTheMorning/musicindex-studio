@@ -5,6 +5,7 @@ import { isPublisher, releaseStart } from './shell.js';
 import { feedFileStart, freeFeedFile } from './addfeeds.js';
 import { writablePages } from './movepages.js';
 import { hostPickerGroups } from './hostpicker.js';
+import { acceptsFile, wrongKindText, uploadOptions } from './picker.js';
 
 // The texts of the Welcome page (ADR 0260 items 2 and 3).
 export const WELCOME = {
@@ -132,10 +133,21 @@ export function welcomeChildBody(path, name, connectorId, parentId, role = 'arti
 }
 
 // A retry uses the first page that the sheet made.
-export async function makeWelcomePages({ request, path, name, connectorId, childName, role, parent, onParent, feeds = [] }) {
+export async function makeWelcomePages({ request, path, name, connectorId, childName, role, parent, onParent, feeds = [],
+  picture, pictureDone = false, onPicture, upload, removeFile, readDraft, putDraft }) {
   const body = { ...welcomeBody(path, name, connectorId), path: freeFeedFile(name, feeds, connectorId) };
   const first = parent || await request(body);
   if (!parent) onParent(first);
+  if (picture && !pictureDone) {
+    const facts = await upload(first.id, picture, { ...uploadOptions('cover', {}), place: { kind: 'cover' } });
+    if (!acceptsFile('cover', facts)) {
+      await removeFile(first.id, facts.library_file_id);
+      throw Object.assign(new Error(wrongKindText('cover')), { code: 'wrong_kind' });
+    }
+    const draft = await readDraft(first.id);
+    await putDraft(first.id, { revision: draft.revision, model: { ...draft.model, image: facts.url } });
+    onPicture();
+  }
   if (childName !== null) {
     const reserved = [...feeds, { connector_id: connectorId, path: first.path || body.path }];
     await request({ ...welcomeChildBody(path, childName, connectorId, first.id, role),

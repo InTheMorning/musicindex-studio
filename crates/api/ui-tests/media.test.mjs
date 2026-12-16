@@ -112,3 +112,10 @@ test('the play button shows pause only after the audio starts', () => {
   assert.equal(playerMark({ starting: false, slowStart: false, playing: true }), 'pause', WHY);
   assert.equal(playerMark({ starting: false, slowStart: false, playing: false }), 'play', WHY);
 });
+
+test('A data address gives a direct picture preview before the page exists', () => {
+  assert.deepEqual(imageSource('data:image/png;base64,AAAA', null), {
+    kind: 'direct', src: 'data:image/png;base64,AAAA',
+  });
+  assert.equal(imageSource('blob:https://studio.example/picture', null).kind, 'none');
+});

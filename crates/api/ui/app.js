@@ -27,6 +27,7 @@ import {
 } from './account.js';
 import { addMenuEntries, addSearchRows, addPageSearchGroups, pageSearchPickStep, foundReleaseStep, addRowIsArtist, addSheetRows, addResultMark, addFoundValues, foundPageValues, foundPages, foundIndexPage, findLabel, MAKE_TYPES, RELEASE_KINDS, makeFields, makeTitle, feedFileStart, freeFeedFile, parentCard, shouldAddTracksAfterNewRelease, makeTypeVisible, folderMatchReport, deepFolderReport, skippedFolderReport, startSelection as startFeedSelection, toggleSelection, copyValueLabel, sourceHostValueIds, sourceHostLine, sourceHostTitle, copyLine, bringFilesLabel, missingRecipientLine } from './addfeeds.js';
 import { HostPicker, hostPickerGroups } from './hostpicker.js';
+import { dropResult, sources } from './picker.js';
 import { hostCardModel, layoutOptions, hostFileGroups } from './hostcard.js';
 import { WELCOME, HOST_STEP, showWelcome, welcomeSteps, pathTexts, hostStepModel, hostTypeOptions, HOST_ROWS, uploadHostModel, firstPageModel, makeWelcomePages, releaseAdd, releaseArtistChoices, libraryResult } from './welcome.js';
 import { isLiveItem } from './live.js';
@@ -5002,6 +5003,22 @@ function StartSheet({ path, connectors, feeds, onAdded, onClose }) {
   const [step, setStep] = useState(0);
   const [connecting, setConnecting] = useState(false);
   const [name, setName] = useState('');
+  const [picture, setPicture] = useState(null);
+  const [pictureDone, setPictureDone] = useState(false);
+  const [pictureError, setPictureError] = useState(null);
+  const pictureInput = useRef(null);
+  // The page rule of ADR 0109 permits `data:` images and no `blob:` images,
+  // so the preview is a data address.
+  const choosePicture = (files) => {
+    const result = dropResult('cover', files);
+    if (result.action === 'none') return;
+    setPictureError(result.action === 'error' ? result.text : null);
+    if (result.action !== 'upload') { setPicture(null); return; }
+    const reader = new FileReader();
+    reader.onload = () => setPicture({ file: result.file, url: String(reader.result) });
+    reader.onerror = () => setPictureError('Studio could not read this picture.');
+    reader.readAsDataURL(result.file);
+  };
   const [choice, setChoice] = useState(step2.value);
   const [parent, setParent] = useState(null);
   const [childName, setChildName] = useState('');
@@ -5011,6 +5028,7 @@ function StartSheet({ path, connectors, feeds, onAdded, onClose }) {
   useEffect(() => {
     if (!serverMode) api('/library').then((library) => setDefaultRoot(library.default_host_root || ''), () => {});
   }, []);
+  const pictureDrop = useFileDrop({ busy: busy || parent !== null, onFiles: choosePicture, stop: true });
   const chosen = step2.groups.flatMap((group) => group.rows).find((entry) => entry.id === choice);
   const hostId = chosen?.connectorId;
   const makePages = (id, skip = false) => run(async () => {
@@ -5018,11 +5036,15 @@ function StartSheet({ path, connectors, feeds, onAdded, onClose }) {
       request: (body) => api('/feeds/new', { method: 'POST', body }),
       path, name: name.trim(), connectorId: id, childName: skip || path === 'music' ? null : childName.trim(),
       role, parent, onParent: setParent, feeds,
+      picture: picture?.file, pictureDone, onPicture: () => setPictureDone(true), upload: sendInParts,
+      removeFile: (id, file) => api(`/feeds/${id}/files?file=${file}`, { method: 'DELETE' }),
+      readDraft: (id) => api(`/feeds/${id}/draft`),
+      putDraft: (id, body) => api(`/feeds/${id}/draft`, { method: 'PUT', body }),
     });
     await onAdded(first);
   });
   const continueHost = (id) => path === 'music' ? makePages(id) : setStep(2);
-  const back = html`<button class="button" type="button" disabled=${busy || connecting} onClick=${() => setStep(0)}>Back</button>`;
+  const back = html`<button class="button" type="button" disabled=${busy || connecting || parent !== null} onClick=${() => setStep(0)}>Back</button>`;
   const child = firstPageModel(path, name, role, childName);
   return html`<dialog ref=${ref} class="sheet small" aria-labelledby="start-title" onClose=${onClose}>
     <header><h2 id="start-title">${text.sheet}</h2>
@@ -5033,6 +5055,19 @@ function StartSheet({ path, connectors, feeds, onAdded, onClose }) {
       ${step === 0 ? html`<form class="form" onSubmit=${(event) => { event.preventDefault(); setStep(1); }}>
         <${Field} id="start-name" label=${text.nameLabel} required mark=${false} value=${name} onInput=${(event) => setName(event.target.value)} />
         ${text.hint && html`<p class="hint">${text.hint}</p>`}
+        <div class="field">
+          <span id="start-picture-label">Picture (optional)</span>
+          <input ref=${pictureInput} id="start-picture" type="file" hidden accept=${sources('cover', [])[2].accept}
+            onChange=${(event) => { choosePicture(event.target.files); event.target.value = ''; }} />
+          <div class=${dropAreaClass(pictureDrop.over, busy)} role="group" aria-labelledby="start-picture-label" ...${pictureDrop.handlers}>
+            ${picture ? html`<${ImageThumb} url=${picture.url} className="picker-thumb" />
+              <span data-fit-allow-break>${picture.file.name}</span>
+              <button class="button" type="button" onClick=${() => { setPicture(null); setPictureError(null); }}>Remove</button>`
+            : html`<button class="button" type="button" onClick=${() => pictureInput.current.click()}>Choose a Picture…</button>
+              <span class="hint drop-text">or drop a picture here</span>`}
+          </div>
+          ${pictureError && html`<p class="field-error" role="alert">${pictureError}</p>`}
+        </div>
         <div class="actions"><button class="button" type="button" onClick=${() => ref.current.close()}>Cancel</button>
           <${SubmitButton} busy=${busy} off=${!name.trim()}>Continue<//></div></form>`
       : step === 1 && hostReport ? html`<div class="form">
@@ -5056,7 +5091,7 @@ function StartSheet({ path, connectors, feeds, onAdded, onClose }) {
             return continueHost(connector.id);
           }} />`
         : html`<div class="actions">${back}<button class="button primary" type="button" disabled=${busy || hostId == null}
-          onClick=${() => continueHost(hostId)}>${busy ? 'Making the Page…' : step2.primary}</button></div>`}
+          onClick=${() => continueHost(hostId)}>${busy ? 'Making the Page…' : parent ? 'Try Again' : step2.primary}</button></div>`}
       </div>`
       : html`<form class="form" onSubmit=${(event) => { event.preventDefault(); makePages(hostId); }}>
         <p>${child.question}</p>

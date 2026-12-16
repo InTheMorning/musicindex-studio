@@ -247,12 +247,63 @@ pub enum OutsideResult {
     /// The hosted file is the file that Studio knows.
     Same,
     /// The hosted file has different bytes.
-    Changed,
+    Changed {
+        /// The public build date, as Unix seconds.
+        public_date: Option<i64>,
+        /// The build date of the copy in Studio, as Unix seconds.
+        studio_date: Option<i64>,
+    },
     /// The hosted file names a new address in `itunes:new-feed-url`.
     Moved {
         /// The new address.
         url: String,
     },
+}
+
+impl OutsideResult {
+    /// Give the public and Studio build dates of a changed file (ADR 0343 item 3).
+    #[must_use]
+    pub const fn dates(&self) -> (Option<i64>, Option<i64>) {
+        match self {
+            Self::Changed {
+                public_date,
+                studio_date,
+            } => (*public_date, *studio_date),
+            _ => (None, None),
+        }
+    }
+
+    /// Give the date direction for a changed file (ADR 0343 item 3).
+    #[must_use]
+    pub fn direction(&self) -> Option<&'static str> {
+        match self {
+            Self::Changed {
+                public_date: Some(public),
+                studio_date: Some(studio),
+            } if public > studio => Some("newer"),
+            Self::Changed {
+                public_date: Some(public),
+                studio_date: Some(studio),
+            } if public < studio => Some("older"),
+            Self::Changed { .. } => Some("differs"),
+            _ => None,
+        }
+    }
+}
+
+fn build_date(bytes: &[u8]) -> Option<i64> {
+    writer(bytes).and_then(|writer| writer.written_at)
+}
+
+fn changed(public_date: Option<i64>, studio_date: Option<i64>) -> OutsideResult {
+    OutsideResult::Changed {
+        public_date,
+        studio_date,
+    }
+}
+
+fn result_dates(check: &mut OutsideRow, result: &OutsideResult) {
+    (check.public_date, check.studio_date) = result.dates();
 }
 
 /// True unless the user cleared the check box of ADR 0259 item 10.
@@ -475,6 +526,7 @@ pub fn record_read(
         id,
         &OutsideRow {
             seen_sha: Some(sha256_hex(&[bytes])),
+            seen_date: build_date(bytes),
             ..OutsideRow::default()
         },
     )
@@ -496,6 +548,7 @@ pub fn record_write(
         id,
         &OutsideRow {
             seen_sha: Some(sha256_hex(&[bytes])),
+            seen_date: build_date(bytes),
             previous_sha: before.seen_sha,
             ..OutsideRow::default()
         },
@@ -521,11 +574,15 @@ pub fn apply_read(
         || check.kept_sha.as_deref() == Some(sha.as_str());
     if check.seen_sha.is_none() {
         check.seen_sha = Some(sha.clone());
+        check.seen_date = build_date(bytes);
     }
     let result = if known {
         OutsideResult::Same
     } else {
-        compare(row, bytes)
+        match compare(row, bytes) {
+            OutsideResult::Changed { .. } => changed(build_date(bytes), check.seen_date),
+            result => result,
+        }
     };
     check.result_sha = (result != OutsideResult::Same).then_some(sha);
     check.moved_url = match &result {
@@ -533,6 +590,7 @@ pub fn apply_read(
         _ => None,
     };
     check.changed = result != OutsideResult::Same;
+    result_dates(&mut check, &result);
     collection.set_outside_check(row.id, &check)?;
     Ok(result)
 }
@@ -551,7 +609,7 @@ pub fn apply_result(
     let mut check = collection.outside_check(id)?.unwrap_or_default();
     let sha = sha256_hex(&[bytes]);
     // "Keep This File Host" hides the result until the file changes again
-    // (ADR 0259 item 4).
+    // (ADR 0343 item 5).
     let result = if check.kept_sha.as_deref() == Some(sha.as_str()) {
         OutsideResult::Same
     } else {
@@ -559,13 +617,19 @@ pub fn apply_result(
     };
     if check.seen_sha.is_none() {
         check.seen_sha = Some(sha.clone());
+        check.seen_date = build_date(bytes);
     }
+    let result = match result {
+        OutsideResult::Changed { .. } => changed(build_date(bytes), check.seen_date),
+        result => result,
+    };
     check.result_sha = (result != OutsideResult::Same).then_some(sha);
     check.moved_url = match &result {
         OutsideResult::Moved { url } => Some(url.clone()),
         _ => None,
     };
     check.changed = result != OutsideResult::Same;
+    result_dates(&mut check, &result);
     collection.set_outside_check(id, &check)?;
     Ok(result)
 }
@@ -582,7 +646,7 @@ pub fn stored_result(
     let check = collection.outside_check(id)?.unwrap_or_default();
     Ok(match (check.changed, check.moved_url) {
         (_, Some(url)) => OutsideResult::Moved { url },
-        (true, None) => OutsideResult::Changed,
+        (true, None) => changed(check.public_date, check.studio_date),
         (false, None) => OutsideResult::Same,
     })
 }
@@ -600,7 +664,7 @@ pub fn stored_move_address(
 }
 
 /// "Keep This File Host": hide the result until the hosted file changes again
-/// (ADR 0259 item 4).
+/// (ADR 0343 item 5).
 ///
 /// # Errors
 ///
@@ -622,7 +686,7 @@ pub fn compare(row: &FeedRow, bytes: &[u8]) -> OutsideResult {
         .and_then(|feed| feed.new_feed_url);
     let plain = |text: &str| plain_address(text.trim()).into_owned();
     let Some(new_url) = new_url else {
-        return OutsideResult::Changed;
+        return changed(build_date(bytes), None);
     };
     let is_own = row
         .public_url
@@ -633,7 +697,7 @@ pub fn compare(row: &FeedRow, bytes: &[u8]) -> OutsideResult {
         .as_deref()
         .is_some_and(|old| plain(old) == plain(&new_url));
     if is_own || known {
-        OutsideResult::Changed
+        changed(build_date(bytes), None)
     } else {
         OutsideResult::Moved { url: new_url }
     }
@@ -654,7 +718,7 @@ pub fn compare_folder(row: &FeedRow, bytes: &[u8], folder_url: &str) -> OutsideR
         Some(url) if plain_address(url.trim()) != plain_address(folder_url.trim()) => {
             OutsideResult::Moved { url }
         }
-        _ => OutsideResult::Changed,
+        _ => changed(build_date(bytes), None),
     }
 }
 
@@ -672,6 +736,78 @@ mod tests {
     use super::*;
     use crate::connector::LocalFolder;
     use std::fmt::Write as _;
+
+    #[test]
+    fn public_dates_give_direction_and_survive_stored_results() {
+        let dated = |date: Option<&str>, extra: &str| {
+            body(&format!(
+                "{}<description>{extra}</description>",
+                date.map(|date| format!("<lastBuildDate>{date}</lastBuildDate>"))
+                    .unwrap_or_default()
+            ))
+        };
+        let early = "Tue, 15 Dec 2026 10:00:00 +0000";
+        let late = "Tue, 15 Dec 2026 11:00:00 +0000";
+        for (studio, public, direction) in [
+            (Some(early), Some(late), "newer"),
+            (Some(late), Some(early), "older"),
+            (None, Some(late), "differs"),
+            (Some(early), None, "differs"),
+            (None, None, "differs"),
+            (Some(early), Some(early), "differs"),
+        ] {
+            for write in [false, true] {
+                let (collection, row) = fixture();
+                let studio_bytes = dated(studio, "studio");
+                if write {
+                    record_write(&collection, row.id, &studio_bytes).unwrap();
+                } else {
+                    record_read(&collection, row.id, &studio_bytes).unwrap();
+                }
+                let public_bytes = dated(public, "public");
+                let expected = changed(build_date(&public_bytes), build_date(&studio_bytes));
+                let result = apply_read(&collection, &row, &public_bytes).unwrap();
+                assert_eq!(result.direction(), Some(direction));
+                assert_eq!(result, expected);
+                assert_eq!(stored_result(&collection, row.id).unwrap(), expected);
+                let result = apply_result(
+                    &collection,
+                    row.id,
+                    &public_bytes,
+                    compare(&row, &public_bytes),
+                )
+                .unwrap();
+                assert_eq!(result, expected);
+                assert_eq!(stored_result(&collection, row.id).unwrap(), expected);
+            }
+        }
+    }
+
+    #[test]
+    fn first_checks_record_the_seen_date_and_moves_have_no_direction() {
+        for folder in [false, true] {
+            let (collection, row) = fixture();
+            let bytes = body("<lastBuildDate>Tue, 15 Dec 2026 10:00:00 +0000</lastBuildDate>");
+            let result = if folder {
+                apply_result(
+                    &collection,
+                    row.id,
+                    &bytes,
+                    OutsideResult::Moved {
+                        url: "https://new.example/feed.xml".into(),
+                    },
+                )
+                .unwrap()
+            } else {
+                apply_read(&collection, &row, &bytes).unwrap()
+            };
+            assert_eq!(result.direction(), None);
+            assert_eq!(
+                collection.outside_check(row.id).unwrap().unwrap().seen_date,
+                build_date(&bytes)
+            );
+        }
+    }
 
     #[test]
     fn folder_result_names_equal_different_failed_and_other_addresses() {
@@ -1234,7 +1370,7 @@ mod tests {
         record_read(&collection, row.id, &body("")).unwrap();
         assert_eq!(
             apply_read(&collection, &row, &body("<description>x</description>")).unwrap(),
-            OutsideResult::Changed
+            changed(None, None)
         );
         let moved = body("<itunes:new-feed-url>https://other.example/a.xml</itunes:new-feed-url>");
         assert_eq!(
@@ -1279,7 +1415,7 @@ mod tests {
         let own = body("<itunes:new-feed-url>https://r2.example/a.xml</itunes:new-feed-url>");
         assert_eq!(
             apply_read(&collection, &row, &own).unwrap(),
-            OutsideResult::Changed
+            changed(None, None)
         );
     }
 
@@ -1332,7 +1468,7 @@ mod tests {
         );
         assert_eq!(
             apply_read(&collection, &row, &body("<description>y</description>")).unwrap(),
-            OutsideResult::Changed
+            changed(None, None)
         );
     }
 

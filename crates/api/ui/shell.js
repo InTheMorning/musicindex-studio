@@ -562,7 +562,7 @@ export function pagePath(feeds, id, from = undefined) {
 
 // The state text of the feed of a page, as a release tile gives it (ADR 0254
 // item 11a). A release with a draft does not change it.
-export const draftLabel = (feed) => DRAFT_LABELS[feed.draft_state] || 'No changes';
+export const draftLabel = (feed) => DRAFT_LABELS[feed.draft_state] || 'No edits in Studio';
 
 // The top bar shows the open change set before the page draft (ADR 0267 item 7).
 export function toolbarStatus(draft, changeSet = null, unwrittenCount = 0) {
@@ -573,9 +573,9 @@ export function toolbarStatus(draft, changeSet = null, unwrittenCount = 0) {
   if (draft.status === 'idle' || draft.status === 'loading') return { text: 'Loading…' };
   if (draft.status === 'waiting' || draft.status === 'saving') return { text: 'Saving…' };
   // A draft that cannot open did not fail a save (ADR 0287 item 5).
-  if (draft.status === 'failed' && cannotOpen(draft)) return { text: 'No changes' };
+  if (draft.status === 'failed' && cannotOpen(draft)) return { text: 'No edits in Studio' };
   if (draft.status === 'failed') return { text: 'Not saved', error: true };
-  return draft.changed ? { text: 'Saved, not written' } : { text: 'No changes' };
+  return draft.changed ? { text: 'Saved, not written' } : { text: 'No edits in Studio' };
 }
 
 // ADR 0317: the narrow bar can hide a status that the page head also shows.
@@ -1165,8 +1165,8 @@ export function feedCover(feed) {
 const DRAFT_LABELS = {
   new: 'New, not written',
   changed: 'Saved, not written',
-  unchanged: 'No changes',
-  none: 'No changes',
+  unchanged: 'No edits in Studio',
+  none: 'No edits in Studio',
 };
 
 // The name of the host of a feed. A feed with no connector is read-only.
@@ -1558,7 +1558,7 @@ export function releasesList({ feeds, connectors, marked, group, query = '' }) {
     glow: kindGlow(feedKind(feed)),
     host: hostOf(feed, connectors),
     image: feedCover(feed),
-    draftLabel: DRAFT_LABELS[feed.draft_state] || 'No changes',
+    draftLabel: DRAFT_LABELS[feed.draft_state] || 'No edits in Studio',
     // A feed that apps do not list (ADR 0063).
     hidden: feed.hidden === true,
     marked: feed.id === marked,

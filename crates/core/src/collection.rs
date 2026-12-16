@@ -902,6 +902,9 @@ CREATE TABLE outgoing_links (
          pattern TEXT,
          PRIMARY KEY (connector_id, feed_id)
      );",
+    "ALTER TABLE outside_checks ADD COLUMN seen_date INTEGER;
+     ALTER TABLE outside_checks ADD COLUMN public_date INTEGER;
+     ALTER TABLE outside_checks ADD COLUMN studio_date INTEGER;",
 ];
 
 /// `root` as a relative path under `data_dir`, when it is a folder inside
@@ -1265,6 +1268,12 @@ pub fn rel_of(roles: &[PublisherRole]) -> String {
 pub struct OutsideRow {
     /// The SHA-256 of the last file that Studio read or wrote.
     pub seen_sha: Option<String>,
+    /// The build date of the last file that Studio read or wrote, as Unix seconds.
+    pub seen_date: Option<i64>,
+    /// The public build date of the changed result, as Unix seconds.
+    pub public_date: Option<i64>,
+    /// The Studio build date of the changed result, as Unix seconds.
+    pub studio_date: Option<i64>,
     /// The SHA-256 of the file before a write. A public address can give it
     /// for a short time after the write.
     pub previous_sha: Option<String>,
@@ -5338,7 +5347,7 @@ impl Collection {
         Ok(self
             .db
             .query_row(
-                "SELECT seen_sha, previous_sha, kept_sha, result_sha, changed, moved_url, folder_result
+                "SELECT seen_sha, previous_sha, kept_sha, result_sha, changed, moved_url, folder_result, seen_date, public_date, studio_date
                  FROM outside_checks WHERE feed_id = ?1",
                 [id.0],
                 |r| {
@@ -5350,6 +5359,9 @@ impl Collection {
                         changed: r.get(4)?,
                         moved_url: r.get(5)?,
                         folder_result: r.get(6)?,
+                        seen_date: r.get(7)?,
+                        public_date: r.get(8)?,
+                        studio_date: r.get(9)?,
                     })
                 },
             )
@@ -5364,8 +5376,8 @@ impl Collection {
     pub fn set_outside_check(&self, id: FeedId, row: &OutsideRow) -> Result<(), CollectionError> {
         self.db.execute(
             "INSERT OR REPLACE INTO outside_checks
-             (feed_id, seen_sha, previous_sha, kept_sha, result_sha, changed, moved_url, folder_result)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+             (feed_id, seen_sha, previous_sha, kept_sha, result_sha, changed, moved_url, folder_result, seen_date, public_date, studio_date)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
             params![
                 id.0,
                 row.seen_sha,
@@ -5374,7 +5386,10 @@ impl Collection {
                 row.result_sha,
                 row.changed,
                 row.moved_url,
-                row.folder_result
+                row.folder_result,
+                row.seen_date,
+                row.public_date,
+                row.studio_date
             ],
         )?;
         Ok(())
@@ -6469,6 +6484,9 @@ mod tests {
                 "ALTER TABLE feed_writes DROP COLUMN hide_written_at;
              ALTER TABLE feed_writes DROP COLUMN index_read_at;
              ALTER TABLE outside_checks DROP COLUMN folder_result;
+             ALTER TABLE outside_checks DROP COLUMN seen_date;
+             ALTER TABLE outside_checks DROP COLUMN public_date;
+             ALTER TABLE outside_checks DROP COLUMN studio_date;
              DROP TABLE manual_host_files;
              DROP TABLE manual_upload_sessions;
              DROP TABLE manual_feed_addresses;
@@ -6537,7 +6555,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("collection.sqlite");
         let collection = Collection::open(&path).unwrap();
-        assert_eq!(SCHEMA_VERSION, 70);
+        assert_eq!(SCHEMA_VERSION, 71);
         assert_eq!(collection.schema_version().unwrap(), SCHEMA_VERSION);
         collection
             .add_connector("local", "Home", "{}", None)
@@ -6595,6 +6613,9 @@ mod tests {
                 "ALTER TABLE feed_writes DROP COLUMN hide_written_at;
              ALTER TABLE feed_writes DROP COLUMN index_read_at;
              ALTER TABLE outside_checks DROP COLUMN folder_result;
+             ALTER TABLE outside_checks DROP COLUMN seen_date;
+             ALTER TABLE outside_checks DROP COLUMN public_date;
+             ALTER TABLE outside_checks DROP COLUMN studio_date;
              DROP TABLE catalog_step_feeds;
              DROP TABLE catalog_step_kept_levels;
              DROP TABLE catalog_steps;
@@ -6872,6 +6893,38 @@ mod tests {
         let db = collection.db();
         assert_eq!(collection.schema_version().unwrap(), SCHEMA_VERSION);
         assert_credit_name_website_migration(db);
+    }
+
+    #[test]
+    fn outside_dates_migrate_from_the_previous_schema() {
+        let dir = tempfile::tempdir_in("../../target").unwrap();
+        let path = dir.path().join("collection.sqlite");
+        let db = Connection::open(&path).unwrap();
+        let previous = migration_index("ADD COLUMN seen_date");
+        for migration in &MIGRATIONS[..previous] {
+            db.execute_batch(migration).unwrap();
+        }
+        db.pragma_update(None, "user_version", u32::try_from(previous).unwrap())
+            .unwrap();
+        db.execute_batch(
+            "INSERT INTO feeds (id, created_at) VALUES (1, 1);
+            INSERT INTO outside_checks (feed_id, seen_sha, changed) VALUES (1, 'old', 1);",
+        )
+        .unwrap();
+        drop(db);
+        let collection = Collection::open(&path).unwrap();
+        assert_eq!(collection.schema_version().unwrap(), SCHEMA_VERSION);
+        let check = collection.outside_check(FeedId(1)).unwrap().unwrap();
+        assert_eq!(
+            (check.seen_date, check.public_date, check.studio_date),
+            (None, None, None)
+        );
+        assert_eq!(
+            crate::outside::stored_result(&collection, FeedId(1))
+                .unwrap()
+                .direction(),
+            Some("differs")
+        );
     }
 
     /// The index of the one migration that holds `marker`. A test of a
@@ -9225,7 +9278,7 @@ mod host_layout_migration_tests {
         collection.record_written_xml(feed, xml).unwrap();
         let file = data.path().join("keep.txt");
         std::fs::write(&file, b"keep").unwrap();
-        collection.db.execute_batch("DROP TABLE connector_layout_feeds; ALTER TABLE connectors DROP COLUMN folder_layout; ALTER TABLE connectors DROP COLUMN found_layout; PRAGMA user_version = 69;").unwrap();
+        collection.db.execute_batch("DROP TABLE connector_layout_feeds; ALTER TABLE connectors DROP COLUMN folder_layout; ALTER TABLE connectors DROP COLUMN found_layout; ALTER TABLE outside_checks DROP COLUMN seen_date; ALTER TABLE outside_checks DROP COLUMN public_date; ALTER TABLE outside_checks DROP COLUMN studio_date; PRAGMA user_version = 69;").unwrap();
         drop(collection);
         let collection = Collection::open(&path).unwrap();
         assert_eq!(

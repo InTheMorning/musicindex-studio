@@ -14,14 +14,23 @@ export const OUTSIDE_SETTING_LABEL = 'Check for outside changes';
 export const OUTSIDE_SETTING_HINT = 'When a page opens, Studio reads the public address of the feed, and a feed page also asks Music Index. The file hosts and Music Index can see these requests. Studio writes nothing because of this check.';
 export const NOT_SAVED_MARK = { icon: 'pencil', tone: 'changed', text: 'Not saved' };
 
-// The mark on a tile or a row of Releases, or null (ADR 0259 items 2, 3 and 5).
+// The mark on a release row, or null (ADR 0343 item 14).
 // A different address at musicindex has no mark on the tile.
 export function outsideMark(check) {
   if (!check || !check.state) return null;
   return check.state === 'moved'
-    ? { text: 'Moved outside Studio', tone: 'warning' }
-    : { text: 'Changed outside Studio', tone: 'warning' };
+    ? { text: 'Moved to a new address', tone: 'warning' }
+    : { text: directionText(check.direction), tone: 'warning' };
 }
+
+// The core gives the date direction (ADR 0343 items 3 and 14).
+function directionText(direction) {
+  return direction === 'newer' ? 'Public feed is newer'
+    : direction === 'older' ? 'Public feed is older' : 'Public feed differs';
+}
+
+const buildTime = (seconds) => seconds == null ? 'no date'
+  : new Date(seconds * 1000).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
 
 // The notice of the hosted file on a feed page, or null. A draft with edits
 // keeps them: Read Again moves only a draft with no edits (ADR 0007 item 6).
@@ -46,9 +55,8 @@ export function outsideNotice(check) {
   }
   return {
     tone: 'warning',
-    strong: check.draft_edited
-      ? 'The hosted file changed outside Studio, and you have edits that are not written.'
-      : 'The hosted file changed outside Studio.',
+    strong: `The public feed is ${check.direction === 'newer' ? 'newer than' : check.direction === 'older' ? 'older than' : 'different from'} the copy in Studio.${check.draft_edited ? ' You have edits that are not written.' : ''}`,
+    dates: `Public feed: ${buildTime(check.public_date)}. Copy in Studio: ${buildTime(check.studio_date)}.`,
     text: '',
     address: null,
     after: null,
@@ -62,7 +70,7 @@ export function outsideNotice(check) {
   };
 }
 
-// The writer line of an outside notice (ADR 0269 item 2).
+// The writer line of an outside notice (ADR 0343 item 18).
 export function outsideWriterLine(writer) {
   if (!writer || !writer.text) return 'Written by an unknown app';
   const date = writer.written_at == null ? null
@@ -366,8 +374,8 @@ export function feedsToCheck(feeds, results) {
   return (Array.isArray(feeds) ? feeds : []).filter((feed) => isUnchecked(results, feed));
 }
 
-// The mark of a set of feeds, or null when each feed is up to date (ADR 0259
-// items 15 and 16). `results` maps a feed ID to the answer of the check. The
+// The mark of a set of feeds, or null when each feed is current (ADR 0343
+// items 24 and 25). `results` maps a feed ID to the answer of the check. The
 // answer has `text`, `icon` and `tone`. A set with a moved feed says "Moved".
 // `running` is a Set of the IDs of the feeds that a check reads now. While a
 // feed of the set is in it, the mark is "Checking" (ADR 0261 item 18).
@@ -376,10 +384,12 @@ export function stateMark(feeds, results, running) {
   const states = list.map((feed) => results && results[feed.id] && results[feed.id].state);
   if (states.some((state) => state === 'moved' || state === 'changed')) {
     const moved = states.includes('moved');
+    const directions = new Set(list.filter((feed) => results?.[feed.id]?.state === 'changed')
+      .map((feed) => results[feed.id].direction || 'differs'));
     return {
       kind: 'outside',
       ...STATE_MARKS.outside,
-      text: moved ? 'Moved outside Studio' : 'Changed outside Studio',
+      text: moved ? 'Moved to a new address' : directionText(directions.size === 1 ? [...directions][0] : 'differs'),
     };
   }
   if (list.some(isNotWritten)) return { kind: 'pending', ...STATE_MARKS.pending };

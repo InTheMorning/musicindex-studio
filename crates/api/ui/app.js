@@ -6636,7 +6636,7 @@ function useOutsideChecks(feeds, key, onListChanged, onStartDone) {
 // the empty line of the link, never the link itself.
 const knownIndexHeld = new Map();
 
-// The notices of the check on a feed page (ADR 0259 items 2 to 5). Each new
+// The notices of the check on a feed page (ADR 0343 items 2 to 5 and 14 to 18). Each new
 // read of the feed checks again.
 
 function OutsideNotices({ feed, draft, busy, onChanged, onCheck, onListChanged }) {
@@ -6756,8 +6756,8 @@ function OutsideNotices({ feed, draft, busy, onChanged, onCheck, onListChanged }
     await load();
   });
   const takeNewFile = async () => {
-    // With edits, the user confirms the discard first (ADR 0269 item 6).
-    // Without edits, this is Read Again (item 5).
+    // With edits, the user confirms the discard first (ADR 0343 item 16).
+    // Without edits, this is Read Again (ADR 0343 item 15).
     const discard = notice?.keep === true;
     if (discard && !await askConfirm(CONFIRMS.takeNewFile())) return;
     run(async () => {
@@ -6807,6 +6807,7 @@ function OutsideNotices({ feed, draft, busy, onChanged, onCheck, onListChanged }
             ${notice.host && html`<span>${notice.host}</span>`}</p>
           <p class="notice-fact">${notice.after}</p>`
         : html` ${notice.text}`}
+      ${notice.dates && html`<p class="notice-fact">${notice.dates}</p>`}
       ${notice.writer && html`<p class="notice-fact">${notice.writer}</p>`}
       <div class="actions">
         ${notice.follow && html`<button class="button action" type="button" disabled=${busy || sending} onClick=${follow}>Follow the Move</button>`}

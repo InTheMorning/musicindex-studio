@@ -26089,3 +26089,37 @@ async fn a_local_upload_session_does_not_authorize_a_feed_outside_its_root() {
     }
     assert!(revealed.lock().unwrap().is_empty());
 }
+
+#[tokio::test]
+async fn outside_check_gives_the_public_and_studio_dates() {
+    let (app, server, id) = outside_app().await;
+    let dated = |date: &str| {
+        FEED.replace(
+            "</channel>",
+            &format!("<lastBuildDate>{date}</lastBuildDate></channel>"),
+        )
+    };
+    let studio = dated("Tue, 15 Dec 2026 10:00:00 +0000");
+    std::fs::write(app.feeds.path().join("album.xml"), &studio).unwrap();
+    let (status, body) = call(&app, "POST", &format!("/api/v1/feeds/{id}/refresh"), None).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    server.set(
+        "/album.xml",
+        200,
+        dated("Tue, 15 Dec 2026 11:00:00 +0000").into_bytes(),
+    );
+    let (status, body) = call(
+        &app,
+        "GET",
+        &format!("/api/v1/feeds/{id}/outside?index=false"),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(body["state"], "changed", "{body}");
+    assert_eq!(body["direction"], "newer", "{body}");
+    assert_eq!(
+        body["public_date"].as_i64().unwrap() - body["studio_date"].as_i64().unwrap(),
+        3600
+    );
+}

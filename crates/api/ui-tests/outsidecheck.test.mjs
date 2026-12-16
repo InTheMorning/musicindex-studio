@@ -21,8 +21,8 @@ test('The write space waits only for an unconfirmed write with a podping', () =>
 });
 
 test('A tile has a mark for a change and a move, and none for an index difference (ADR 0259 items 2, 3 and 5)', () => {
-  assert.equal(outsideMark({ state: 'changed' }).text, 'Changed outside Studio');
-  assert.equal(outsideMark({ state: 'moved' }).text, 'Moved outside Studio');
+  assert.equal(outsideMark({ state: 'changed' }).text, 'Public feed differs');
+  assert.equal(outsideMark({ state: 'moved' }).text, 'Moved to a new address');
   assert.equal(outsideMark({ state: 'moved' }).tone, 'warning');
   assert.equal(outsideMark({ state: null, index_url: 'https://x/a.xml' }), null);
   assert.equal(outsideMark(null), null);
@@ -311,10 +311,10 @@ test('The mark of a set ranks outside, pending and unchecked (ADR 0259 item 15)'
   const feeds = [feedOf(1), feedOf(2, { draft_state: 'new' }), feedOf(3)];
   const results = { 1: read(), 2: read(), 3: read('changed') };
   assert.equal(stateMark(feeds, results).kind, 'outside');
-  assert.equal(stateMark(feeds, results).text, 'Changed outside Studio');
+  assert.equal(stateMark(feeds, results).text, 'Public feed differs');
   assert.equal(stateMark(feeds, results).icon, 'cloud-alert');
   assert.equal(stateMark(feeds, results).tone, 'warning');
-  assert.equal(stateMark(feeds, { ...results, 1: read('moved') }).text, 'Moved outside Studio');
+  assert.equal(stateMark(feeds, { ...results, 1: read('moved') }).text, 'Moved to a new address');
   const pending = stateMark(feeds, { 1: read(), 2: read(), 3: read() });
   assert.deepEqual([pending.kind, pending.icon, pending.tone, pending.text], ['pending', 'pencil', 'changed', 'Changes not written'],
     'ADR 0280 item 15: give the Catalog pencil the changed tone. Set STATE_MARKS.pending to changed.');
@@ -347,7 +347,7 @@ test('A click checks only the feeds that are not checked (ADR 0261 items 17 and 
 test('A single-feed mark shows outside changes and hides an up-to-date feed (ADR 0259 item 15)', () => {
   assert.deepEqual(
     stateMark([feedOf(1)], { 1: read('changed') }),
-    { kind: 'outside', text: 'Changed outside Studio', icon: 'cloud-alert', tone: 'warning' },
+    { kind: 'outside', text: 'Public feed differs', icon: 'cloud-alert', tone: 'warning' },
   );
   assert.equal(stateMark([feedOf(1)], { 1: read() }), null);
 });
@@ -446,7 +446,7 @@ test('The outline head checks a feed, and a write checks the written feed (task 
 
 test('the notice of the hosted file uses the known panel result until the page read ends', () => {
   const known = { state: 'changed' };
-  assert.equal(outsideNotice(noticeCheck(null, false, known)).strong, 'The hosted file changed outside Studio.',
+  assert.equal(outsideNotice(noticeCheck(null, false, known)).strong, 'The public feed is different from the copy in Studio.',
     'Before the page read ends, the notice must come from the known result, or it comes late and moves the rows down.');
   assert.equal(noticeCheck(null, false, undefined), null);
   assert.equal(outsideNotice(noticeCheck({ state: null }, true, known)), null, 'The answer of the page read replaces the known result.');
@@ -520,5 +520,35 @@ test('ADR 0319 items 2 and 3: the write notice menu keeps the action order', () 
   for (const layout of [null, { kind: 'waiting', lines: [] }, { kind: 'confirmed', lines: [{}] }]) {
     assert.deepEqual(writeNoticeMenu(layout), [],
       'ADR 0319 item 3: give no items for a notice without actions in writeNoticeMenu.');
+  }
+});
+
+test('Public feed dates control the marks and notice words (ADR 0343)', () => {
+  for (const direction of ['newer', 'older', 'differs', undefined]) {
+    const check = { state: 'changed', direction, public_date: 1, studio_date: null };
+    const words = direction === 'newer' ? 'Public feed is newer'
+      : direction === 'older' ? 'Public feed is older' : 'Public feed differs';
+    assert.equal(outsideMark(check).text, words);
+    assert.equal(stateMark([{ id: 1 }], { 1: check }).text, words);
+    const sentence = `The public feed is ${direction === 'newer' ? 'newer than' : direction === 'older' ? 'older than' : 'different from'} the copy in Studio.`;
+    for (const draft_edited of [false, true]) {
+      const notice = outsideNotice({ ...check, draft_edited });
+      assert.equal(notice.strong, sentence + (draft_edited ? ' You have edits that are not written.' : ''));
+      assert.equal(notice.buttons.length, draft_edited ? 3 : 2);
+      const time = new Date(1000).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+      assert.equal(notice.dates, `Public feed: ${time}. Copy in Studio: no date.`);
+    }
+  }
+  assert.equal(outsideNotice({ state: 'changed' }).dates, 'Public feed: no date. Copy in Studio: no date.');
+  const results = { 1: { state: 'changed', direction: 'newer' }, 2: { state: 'changed', direction: 'older' } };
+  assert.equal(stateMark([{ id: 1 }, { id: 2 }], results).text, 'Public feed differs');
+});
+
+test('UI files have no former outside state labels', async () => {
+  const { readdir, readFile } = await import('node:fs/promises');
+  const root = new URL('../ui/', import.meta.url);
+  for (const name of await readdir(root)) {
+    if (!name.endsWith('.js')) continue;
+    assert.doesNotMatch(await readFile(new URL(name, root), 'utf8'), /Changed outside Studio|Moved outside Studio/, name);
   }
 });

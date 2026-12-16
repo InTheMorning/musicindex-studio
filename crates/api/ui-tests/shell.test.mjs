@@ -265,8 +265,8 @@ test('the Releases list gives the draft label of each draft state', () => {
   const byId = Object.fromEntries(list.rows.map((r) => [r.id, r.draftLabel]));
   assert.equal(byId[1], 'New, not written');
   assert.equal(byId[2], 'Saved, not written');
-  assert.equal(byId[3], 'No changes');
-  assert.equal(byId[4], 'No changes');
+  assert.equal(byId[3], 'No edits in Studio');
+  assert.equal(byId[4], 'No edits in Studio');
 });
 
 test('the Releases list marks a feed that apps do not list (ADR 0063)', () => {
@@ -1299,7 +1299,7 @@ test('the place of a feed uses music words (ADR 0254 item 11)', () => {
   // A label that is also a publisher publishes itself, so it has no place line.
   assert.equal(placeText({ ...north, parent_ids: [], publisher_roles: ['label', 'hosting'] }, feeds), null, message);
   assert.equal(draftLabel({ draft_state: 'changed' }), 'Saved, not written', message);
-  assert.equal(draftLabel({}), 'No changes', message);
+  assert.equal(draftLabel({}), 'No edits in Studio', message);
 });
 
 // Overview (ADR 0263 and ADR 0264).
@@ -1488,7 +1488,7 @@ test('the three list pages give the rows of item 7, the sequence of item 5 and n
   assert.deepEqual([list.sorts, list.sort, list.letters, list.reversed, list.view], [undefined, undefined, undefined, undefined, undefined], message);
   assert.equal(list.head.title, 'No curator yet', message);
   assert.deepEqual([list.rows[1].date, list.rows[1].typeLabel, list.rows[1].countText, list.rows[1].artistLine, list.rows[1].draftLabel],
-    ['2020-01-01', 'Playlist', '3 tracks', 'Curator: Host', 'No changes'], 'ADR 0263 item 7: a row has the type label, the track count, the date, the curator and the draft state.');
+    ['2020-01-01', 'Playlist', '3 tracks', 'Curator: Host', 'No edits in Studio'], 'ADR 0263 item 7: a row has the type label, the track count, the date, the curator and the draft state.');
   assert.equal(list.rows[2].date, null, message);
   const album = { id: 93, title: 'Solo', medium: 'music', no_artist: true, publisher_ids: [], author: 'Ann', release_date: '2024-02-03T00:00:00Z' };
   assert.equal(releasesList({ feeds: [album], connectors: [], group: 'none' }).rows[0].artistLine, 'Artist: Ann', 'ADR 0263 item 7: an album row has the artist.');
@@ -1532,12 +1532,12 @@ test('ADR 0267 item 7: the top bar keeps the draft state without a change set', 
   assert.deepEqual(toolbarStatus({ status: 'failed' }), { text: 'Not saved', error: true }, message);
   const openMessage = 'ADR 0287 item 5: a draft that cannot open did not fail a save. Keep the code in OPEN_ERRORS of errors.js.';
   for (const code of ['folder_copy_not_uploaded', 'folder_not_read']) {
-    assert.deepEqual(toolbarStatus({ status: 'failed', error: { code } }), { text: 'No changes' }, openMessage);
+    assert.deepEqual(toolbarStatus({ status: 'failed', error: { code } }), { text: 'No edits in Studio' }, openMessage);
   }
   assert.deepEqual(toolbarStatus({ status: 'failed', error: { code: 'stale_revision' } }), { text: 'Not saved', error: true }, openMessage);
   assert.deepEqual(toolbarStatus({ stepError: 'Save failed' }), { text: 'Save failed', error: true }, message);
   assert.deepEqual(toolbarStatus({ status: 'saved', changed: true }), { text: 'Saved, not written' }, message);
-  assert.deepEqual(toolbarStatus({ status: 'saved', changed: false }), { text: 'No changes' }, message);
+  assert.deepEqual(toolbarStatus({ status: 'saved', changed: false }), { text: 'No edits in Studio' }, message);
 });
 
 test('ADR 0296 items 22 to 24: Overview and Not written share one count and sequence', () => {
@@ -1559,7 +1559,7 @@ test('ADR 0296 items 22 to 24: Overview and Not written share one count and sequ
 
 test('ADR 0296 item 22: the Overview bar has one Review state for unwritten drafts', () => {
   const message = 'ADR 0296 item 22: show the count and Review when drafts are not written. Extend toolbarStatus.';
-  assert.deepEqual(toolbarStatus({}, null, 0), { text: 'No changes' }, message);
+  assert.deepEqual(toolbarStatus({}, null, 0), { text: 'No edits in Studio' }, message);
   assert.deepEqual(toolbarStatus({}, null, 3), { text: '3 not written' }, message);
   const changeSet = { id: 9, open: true, feeds: [{ feed_id: 1, outcome: { outcome: 'changed' } }] };
   assert.deepEqual(toolbarStatus({}, changeSet, 3), { text: '1 change not written' }, message);

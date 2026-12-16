@@ -3347,6 +3347,9 @@ async fn outside_full_check(shared: Shared, id: FeedId, ask_index: bool) -> ApiR
         return Ok(Json(json!({
             "enabled": enabled,
             "state": null,
+            "direction": null,
+            "public_date": null,
+            "studio_date": null,
             "read": false,
             "last_move": last_move,
             "last_write": last_write_json(last_write.as_ref(), None),
@@ -3382,9 +3385,9 @@ async fn outside_full_check(shared: Shared, id: FeedId, ask_index: bool) -> ApiR
                 .mark_feed_write_index_read(id, write.written_at, now_seconds())?;
             write.index_known_read = true;
         }
-        // True only when this request read the hosted file (ADR 0259 item 20).
+        // True only when this request read the hosted file (ADR 0343 item 30).
         let read = reads.hosted.is_some();
-        // The notice selects its buttons from this value (ADR 0269 item 8).
+        // The notice selects its buttons from this value (ADR 0343 item 19).
         let draft_edited = pipeline::draft_edited(&w.collection, id)?;
         let result = outside_apply_and_record(
             &w.collection,
@@ -3394,9 +3397,10 @@ async fn outside_full_check(shared: Shared, id: FeedId, ask_index: bool) -> ApiR
             folder_url.as_deref(),
             &reads,
         )?;
+        let (public_date, studio_date) = result.dates();
         let (state, new_url) = match result {
             outside::OutsideResult::Same => (None, None),
-            outside::OutsideResult::Changed => (Some("changed"), None),
+            outside::OutsideResult::Changed { .. } => (Some("changed"), None),
             outside::OutsideResult::Moved { ref url } => (Some("moved"), Some(url.clone())),
         };
         let index_is_move_source =
@@ -3405,6 +3409,9 @@ async fn outside_full_check(shared: Shared, id: FeedId, ask_index: bool) -> ApiR
         Ok(Json(json!({
             "enabled": true,
             "state": state,
+            "direction": result.direction(),
+            "public_date": public_date,
+            "studio_date": studio_date,
             "read": read,
             "new_url": new_url,
             "new_host": new_host,

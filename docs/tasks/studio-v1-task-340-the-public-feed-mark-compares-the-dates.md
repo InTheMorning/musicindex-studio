@@ -6,7 +6,7 @@ Decisions: [ADR 0343](../adr/0343-studio-checks-each-feed-compares-the-public-fe
 
 Priority: after task 326, because both tasks change `crates/api/ui/app.js`.
 
-Status: not started.
+Status: built (2026-12-15).
 
 Operator choice: none. Main session choice: the collection keeps the two dates of the last result (Part A item 4). Thus a result from the store after a restart gives the same words.
 
@@ -34,13 +34,13 @@ Operator choice: none. Main session choice: the collection keeps the two dates o
 
 ### Part A: The Core
 
-1. Find the bytes of the last file that Studio read or wrote for a feed. Examine `written_xml`, the snapshot of `feeds.last_version` and `drafts.base_xml`. Use the source that is correct after a read and after a write. If no source is correct for the two cases, stop and report.
-2. For the result "changed", read the `lastBuildDate` of the public bytes and of the bytes of item 1. Give the direction:
+1. Main session choice, 2026-12-15: Studio keeps no copy of the bytes. A run on 2026-12-15 found that `written_xml`, the snapshot and `drafts.base_xml` are not correct after each read. `record_read` and `record_write` in `crates/core/src/outside.rs` get the bytes of each read and each write. They keep the `lastBuildDate` of those bytes in the new column `seen_date`. When `apply_read` or `apply_result` sets `seen_sha` for a feed with no record, it also sets `seen_date` from the same bytes.
+2. For the result "changed", read the `lastBuildDate` of the public bytes. The Studio date is `seen_date` of item 1. Give the direction:
     - `newer` when the public date is later.
     - `older` when the public date is earlier.
     - `differs` when one date or the two dates are missing, or when the dates are the same.
 3. The core gives the direction and the two dates with the result. Do not compare dates in the UI (ADR 0065).
-4. A new migration at the end of `MIGRATIONS` adds `public_date INTEGER` and `studio_date INTEGER` to `outside_checks`. `apply_read` and `apply_result` keep the two dates of a "changed" result. `stored_result` gives the same direction from them.
+4. A new migration at the end of `MIGRATIONS` adds `seen_date INTEGER`, `public_date INTEGER` and `studio_date INTEGER` to `outside_checks`. A row from before the migration has no `seen_date`, so its direction is `differs` until the next read or write. `apply_read` and `apply_result` keep the two dates of a "changed" result. `stored_result` gives the same direction from them.
 5. The result "moved" has no direction.
 
 ### Part B: The Route
@@ -89,4 +89,19 @@ Visual, for the main session, with `tools/drive-ui.mjs`. Use both themes, at 128
 
 ## Implementation Record
 
-Not started.
+- The core compares the public `lastBuildDate` with the date of the last read or write.
+- Migration 71 adds `seen_date`, `public_date` and `studio_date` to `outside_checks`.
+- The collection keeps the two dates of a changed result.
+- The API gives the direction and the two dates.
+- The UI shows the direction, the two dates and the writer.
+- A feed with no edits shows "No edits in Studio".
+- Tests cover the date directions, stored results, migration, API fields, marks, notices and draft labels.
+- No feed rule was added to the UI. The core compares the dates.
+- `cargo test -p studio-core -p studio-api`: passed.
+- `tools/node --test crates/api/ui-tests/*.test.mjs`: passed, 1,345 tests.
+- The three changed UI files passed `tools/node --check` as `.mjs` copies.
+- The visual check used a fixed API answer and the changed UI files, in Light and Dark at 1280 px and 390 px.
+- The notice shows the two dates and the writer. The page head shows "No edits in Studio".
+- The Catalog mark and its tooltip passed the check in each theme, at 1280 px and 390 px.
+- `bash tools/gate.sh`: passed.
+- Main session walk with real data, `.studio-dev/walk/setup-340.py` after a run that migrates the data: the folder host has Album 2 with a `lastBuildDate` of 14 December. The public address has 15 December and a `generator`. The stored check has `changed` 1 and the two dates. The page shows "The public feed is newer than the copy in Studio.", the two dates, the writer and the buttons **Take the New File** and **Show What Changed**. The left panel rows show "Public feed is newer". The two themes at 1280 px and 390 px give no `$edges()` finding and no fit finding.

@@ -2624,6 +2624,7 @@ pub(crate) async fn feed_copy_preview(
                         "id": value.id,
                         "text": value.text,
                         "track_count": value.track_count,
+                        "fee": value.fee,
                         "kind": if value.id == "website" { "website" } else { "recipient" },
                     }))
                     .collect::<Vec<_>>()

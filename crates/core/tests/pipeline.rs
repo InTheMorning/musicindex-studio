@@ -1385,6 +1385,92 @@ fn a_copy_replaces_op3_and_leaves_out_source_host_values() {
     );
 }
 
+#[test]
+fn a_copy_leaves_out_the_fee_of_the_source_host() {
+    let recipients = r#"<podcast:valueRecipient name="Wavlake" type="lnaddress" address="wavlake@wavlake.com" split="1"/>
+        <podcast:valueRecipient name="Artist" type="lnaddress" address="artist@strike.me" split="8"/>
+        <podcast:valueRecipient type="lnaddress" address="fee@com" split="1"/>"#;
+    let xml = format!(
+        r#"<rss xmlns:podcast="https://podcastindex.org/namespace/1.0"><channel><title>Source</title>
+        <podcast:value>{recipients}</podcast:value>
+        <item><title>One</title><podcast:value>{recipients}</podcast:value></item>
+        <item><title>Two</title><podcast:value>{recipients}</podcast:value></item>
+        </channel></rss>"#
+    );
+    let feed = Feed::read(&Document::parse(&xml).unwrap()).unwrap();
+    let values = pipeline::source_host_values(&feed, "https://feeds.wavlake.com/feed.xml");
+    assert_eq!(values.len(), 1, "ADR 0346: find only the source fee.");
+    assert!(values[0].fee);
+    assert_eq!(values[0].text, "Wavlake 10 % wavlake@wavlake.com");
+    assert_eq!(values[0].track_count, 2);
+    assert_eq!(pipeline::other_recipient_count(&feed, &values), 6);
+    for host in ["wavlake.com", "FEEDS.WAVLAKE.COM"] {
+        assert_eq!(
+            pipeline::source_host_values(&feed, &format!("https://{host}/feed.xml")).len(),
+            1
+        );
+    }
+    for host in ["notwavlake.com", "wavlake.com.example", "strike.example"] {
+        assert_eq!(
+            pipeline::source_host_values(&feed, &format!("https://{host}/feed.xml")),
+            vec![]
+        );
+    }
+    let (_dir, collection, connector, connector_id, _hosts, _library) = new_setup();
+    for leave_out in [vec![values[0].id.clone()], vec![]] {
+        let excluded = !leave_out.is_empty();
+        let first = pipeline::FirstValues {
+            copy: Some(feed.clone()),
+            leave_out,
+            ..pipeline::FirstValues::default()
+        };
+        let id = pipeline::new_feed_with(
+            &collection,
+            connector.as_ref(),
+            connector_id,
+            if excluded {
+                "without-fee.xml"
+            } else {
+                "with-fee.xml"
+            },
+            "Copy",
+            "Artist",
+            "music",
+            &first,
+        )
+        .unwrap();
+        let (copy, _) = pipeline::draft_model(&collection, id).unwrap();
+        for block in copy
+            .values
+            .iter()
+            .chain(copy.items.iter().flat_map(|item| &item.value.values))
+        {
+            let recipients = &block.value.recipients;
+            assert_eq!(recipients.len(), if excluded { 2 } else { 3 });
+            assert!(
+                recipients
+                    .iter()
+                    .any(|recipient| recipient.value.address.as_deref()
+                        == Some("artist@strike.me")
+                        && recipient.value.split.as_deref() == Some("8"))
+            );
+        }
+    }
+}
+
+#[test]
+fn a_source_fee_that_matches_both_rules_shows_once() {
+    let xml = r#"<rss xmlns:podcast="https://podcastindex.org/namespace/1.0"><channel><title>Source</title>
+        <item><podcast:value><podcast:valueRecipient name="Wavlake" type="node" address="wavlake@wavlake.com" customKey="key" customValue="one" split="10"/><podcast:valueRecipient name="Artist" type="node" address="02bb" split="90"/></podcast:value></item>
+        <item><podcast:value><podcast:valueRecipient name="Wavlake" type="node" address="wavlake@wavlake.com" customKey="key" customValue="two" split="10"/><podcast:valueRecipient name="Artist" type="node" address="02bb" split="90"/></podcast:value></item>
+        </channel></rss>"#;
+    let feed = Feed::read(&Document::parse(xml).unwrap()).unwrap();
+    let values = pipeline::source_host_values(&feed, "https://feeds.wavlake.com/feed.xml");
+    assert_eq!(values.len(), 1, "ADR 0346: show each fee once.");
+    assert!(values[0].fee);
+    assert_eq!(values[0].text, "Wavlake 10 % wavlake@wavlake.com");
+}
+
 /// The configuration of a bucket with no base address. The bucket is on the
 /// fake server, so no test sends a request to the network.
 fn bucket_config(server: &FakeS3) -> S3Config {

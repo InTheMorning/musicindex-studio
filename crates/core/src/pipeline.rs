@@ -1511,6 +1511,8 @@ pub struct SourceHostValue {
     pub text: String,
     /// The number of tracks that use this recipient.
     pub track_count: usize,
+    /// True when the recipient address belongs to the source host (ADR 0346).
+    pub fee: bool,
 }
 
 /// Find the website and recipients that point to the source host.
@@ -1534,6 +1536,7 @@ pub fn source_host_values(feed: &Feed, source_address: &str) -> Vec<SourceHostVa
             id: "website".to_owned(),
             text: feed.link.clone().unwrap_or_default(),
             track_count: 0,
+            fee: false,
         });
     }
     let mut recipients = BTreeMap::<String, (String, usize, HashSet<String>)>::new();
@@ -1582,21 +1585,105 @@ pub fn source_host_values(feed: &Feed, source_address: &str) -> Vec<SourceHostVa
                 id: format!("recipient:{identity}"),
                 text,
                 track_count: count,
+                fee: false,
             });
         }
     }
+    add_source_host_fees(feed, &host, &mut values);
     values
+}
+
+fn add_source_host_fees(feed: &Feed, host: &str, values: &mut Vec<SourceHostValue>) {
+    // The percent of a split is its share in the total of its block
+    // (musicindex ADR 0075 R-VALUE-4).
+    let placed = feed
+        .values
+        .iter()
+        .chain(feed.items.iter().flat_map(|item| &item.value.values))
+        .flat_map(|block| {
+            let shares: Vec<Option<f64>> = block
+                .value
+                .recipients
+                .iter()
+                .map(|r| {
+                    r.value
+                        .split
+                        .as_deref()
+                        .and_then(musicindex_value::parse_share)
+                })
+                .collect();
+            block
+                .value
+                .recipients
+                .iter()
+                .zip(musicindex_value::percentages(&shares))
+        });
+    for (recipient, percent) in placed {
+        let value = &recipient.value;
+        let Some(address) = value.address.as_deref() else {
+            continue;
+        };
+        let Some((name, domain)) = address.split_once('@') else {
+            continue;
+        };
+        let domain = domain.to_ascii_lowercase();
+        if name.is_empty()
+            || domain.contains('@')
+            || !domain.contains('.')
+            || domain.split('.').any(str::is_empty)
+            || address.chars().any(char::is_whitespace)
+            || !(host == domain || host.ends_with(&format!(".{domain}")))
+        {
+            continue;
+        }
+        let Some(id) = source_recipient_id(value) else {
+            continue;
+        };
+        let split = percent.map_or_else(String::new, |percent| {
+            let tenths = (percent * 10.0).round() / 10.0;
+            format!(" {tenths} %")
+        });
+        let text = format!(
+            "{}{split} {address}",
+            value
+                .name
+                .as_deref()
+                .filter(|name| !name.trim().is_empty())
+                .unwrap_or(name)
+        );
+        if let Some(existing) = values.iter_mut().find(|existing| existing.id == id) {
+            if !existing.fee {
+                existing.text = text;
+                existing.fee = true;
+            }
+        } else {
+            values.push(SourceHostValue {
+                id: id.clone(),
+                text,
+                track_count: feed
+                    .items
+                    .iter()
+                    .filter(|item| {
+                        item.value
+                            .values
+                            .iter()
+                            .flat_map(|block| &block.value.recipients)
+                            .any(|recipient| {
+                                source_recipient_id(&recipient.value).as_ref() == Some(&id)
+                            })
+                    })
+                    .count(),
+                fee: true,
+            });
+        }
+    }
 }
 
 /// The ID of a recipient in the group of the source host (ADR 0291 item 7).
 fn source_recipient_id(value: &Recipient) -> Option<String> {
-    let (Some(address), Some(kind), Some(key)) = (
-        value.address.as_deref(),
-        value.recipient_type.as_deref(),
-        value.custom_key.as_deref(),
-    ) else {
-        return None;
-    };
+    let address = value.address.as_deref()?;
+    let kind = value.recipient_type.as_deref().unwrap_or_default();
+    let key = value.custom_key.as_deref().unwrap_or_default();
     Some(format!("recipient:{kind}\0{address}\0{key}"))
 }
 

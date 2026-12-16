@@ -48,3 +48,13 @@ test('ADR 0291 item 1: the copy form names its files, size, and file host', () =
   assert.equal(bringFilesLabel({ audio_files: 0, images: 0, file_host: 'Music' }), null, owner);
   assert.equal(bringFilesLabel({ audio_files: 1, images: 0 }), null, owner);
 });
+
+
+test('ADR 0346: the copy form selects the source fee', () => {
+  const fee = { id: 'recipient:lnaddress\0wavlake@wavlake.com\0', kind: 'recipient',
+    fee: true, text: 'Wavlake 10 % wavlake@wavlake.com', track_count: 2 };
+  assert.equal(copyValueLabel(fee), 'Leave out the fee Wavlake 10 % wavlake@wavlake.com');
+  assert.deepEqual(sourceHostValueIds([fee]), [fee.id]);
+  assert.ok(missingRecipientLine({ source_values: [fee], other_recipients: 0 }, [fee.id]));
+  assert.equal(missingRecipientLine({ source_values: [fee], other_recipients: 0 }, []), null);
+});

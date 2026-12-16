@@ -6,7 +6,7 @@ Decisions: [ADR 0346](../adr/0346-a-copy-finds-the-fee-of-the-source-host-a-hidd
 
 Priority: first of tasks 342 to 346. Do the parts in the sequence a, b, c. The main session reviews and commits each part before the next part starts.
 
-Status: not started.
+Status: part a is built. Parts b and c are not started.
 
 ## Base components
 
@@ -84,4 +84,16 @@ Visual, for the main session, with `tools/drive-ui.mjs`. Use both themes, at 128
 
 ## Implementation Record
 
-Empty until the task is built.
+### Part a
+
+- The core finds a fee by its recipient domain in the channel and the tracks.
+- The core gives each fee one time, also when the earlier rule finds it.
+- The copy form shows "Leave out the fee" with the name, split and address.
+- The copy form selects the fee at the start. The core removes only the selected recipient.
+- Core tests cover domain boundaries, duplicate recipients, the two detection rules, removal, retention and unchanged artist splits.
+- The Node test checks the fee label, the initial selection and the missing recipient notice.
+- The Rust build, the UI syntax check and `bash tools/gate.sh` passed.
+- The headless copy form check used a Wavlake preview fixture. It passed in the dark and light themes, at 1280 px and 390 px.
+- The fee checkbox was selected. The fit checks found no defect at 390 px and 761 px.
+- Main session review: the label gives the percent of the share in the total of its block (musicindex ADR 0075 R-VALUE-4), not the raw `split`. The tests use shares that do not add up to 100.
+- Parts b and c are not started.

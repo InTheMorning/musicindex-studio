@@ -117,4 +117,10 @@ Main session corrections and checks:
 
 - On 2026-12-16 the main session found that the instruction and **Check the Addresses** had a separator line and a different inner space from the rows. The two are now one block `.upload-intro` in the first group of the sheet. The screenshots at 1280 px dark and 390 px light show them aligned with the rows, and `$edges()` gave `[]`.
 
-Open: **Show the Folder** does not show in a browser on the `studio-desktop` server. The walk did not examine the Tauri app, where the show-folder route opens the folder.
+**Show the Folder** does not show in a browser on the `studio-desktop` server. The main session examined it in the release binary of the Tauri app on 2026-12-16, on a private Xvfb display with its own D-Bus session:
+
+- `/auth/v1/session` gave `"show_folder": true`.
+- `POST /api/v1/connectors/3/show-folder` for a new local file host gave status 200.
+- The file manager of the system opened the parent folder, and the folder of the file host was selected. The screenshot is `.studio-dev/close-open/sf/screen.png`.
+
+The check used a temporary log line for the access token. That line is not in the commit.

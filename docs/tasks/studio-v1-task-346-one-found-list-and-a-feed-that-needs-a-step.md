@@ -114,3 +114,8 @@ Checks:
 The assignment keeps the release requirement of ADR 0322 item 20. Each release must have a connected file host.
 
 No ADR changed. The main session read the diff and ran the gate, and it passed. The visual checks come only from the report of the delegate.
+
+Main session check on 2026-12-16: the screenshots agree with the visual criteria. They use the dark theme at 1280 px and the light theme at 390 px. `$edges()` gave `[]`. The main session made two corrections:
+
+- The found list had the class `panel` from an earlier layout. Thus it had a second inner space in the card. Its heading, its notice and its button now start at the same left edge.
+- The empty file host dropdown showed centered text with no ⌄ mark. The shared picker now shows "Select a file host" at the left in a muted color, with the ⌄ mark at the right.

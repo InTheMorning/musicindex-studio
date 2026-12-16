@@ -169,11 +169,12 @@ export function addFoundValues(row, preview = {}, values = {}) {
   return Object.fromEntries(Object.entries(found).filter(([, value]) => value !== ''));
 }
 
-// The source-host values in a copy form (ADR 0291 items 7 to 10).
+// The source-host values in a copy form (ADR 0291 items 7 to 10). The fee
+// names its recipient on a second line (ADR 0346 item 3).
 export function copyValueLabel(value) {
-  if (value.fee) return `Leave out the fee ${value.text}`;
-  if (value.kind === 'website') return `Leave out the website ${value.text}`;
-  return `Leave out the recipient ${value.text} in ${value.track_count} tracks`;
+  if (value.fee) return { label: 'Leave out the fee', line: value.text };
+  if (value.kind === 'website') return { label: `Leave out the website ${value.text}`, line: null };
+  return { label: `Leave out the recipient ${value.text} in ${value.track_count} tracks`, line: null };
 }
 
 export function sourceHostValueIds(values) {

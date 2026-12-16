@@ -1645,10 +1645,10 @@ fn add_source_host_fees(feed: &Feed, host: &str, values: &mut Vec<SourceHostValu
         };
         let split = percent.map_or_else(String::new, |percent| {
             let tenths = (percent * 10.0).round() / 10.0;
-            format!(" {tenths} %")
+            format!(" · {tenths} %")
         });
         let text = format!(
-            "{}{split} {address}",
+            "{}{split} · {address}",
             value
                 .name
                 .as_deref()

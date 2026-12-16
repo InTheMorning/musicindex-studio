@@ -205,3 +205,7 @@ A second review by `gpt-6-astra -e high` found two gaps. The main session correc
 These two corrections have no new test. The existing tests and the gate passed.
 
 Open: the visual checks of the recovery control and the recovery warning come only from the report of the delegate. The hosted human check stays open.
+
+Main session check on 2026-12-16: the screenshots of the sign-in failure, the sign-up form, the vault failure and the Account panel agree with the visual criteria. They use the dark theme at 1280 px and the light theme at 390 px. `$edges()` gave `[]`. A mocked answer gave the vault failure. The sign-up form has "Sign in with Amber or a Bunker" above its fields and "Amber or a bunker" after "or", as ADR 0347 item 1 gives.
+
+Open: account 10 with the signer extension, after the deploy.

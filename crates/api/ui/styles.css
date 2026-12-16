@@ -2224,6 +2224,7 @@ button.outline-feed {
 .host-pick .text, .host-pick-wrap .sort-menu .text { display: grid; gap: 2px; min-width: 0; flex: 1 1 0; }
 .host-pick .label, .host-pick-wrap .sort-menu .label { font-weight: 600; }
 .host-pick .address, .host-pick-wrap .sort-menu .address { color: var(--muted); font-size: var(--text-callout); overflow-wrap: anywhere; }
+.host-pick .placeholder { color: var(--muted); }
 .host-pick .chev { flex: none; width: 20px; height: 20px; color: var(--muted); }
 .welcome-icon.quiet { background: var(--fill); color: var(--text); }
 .host-pick-wrap .sort-menu { min-width: 0; box-shadow: 0 8px 24px var(--art-shadow); border: 1px solid var(--sep); }

@@ -31,7 +31,7 @@ export function HostPicker({ groups, value, onChange, Icon, label = 'File host',
   return html`<div class="field"><span class="label">${label}</span>
     <${MenuControl} accessibleName=${`${label}: ${chosen?.label || 'Select a file host'}`} menuLabel=${label} Icon=${Icon}
       className="host-pick-wrap" buttonClassName="host-pick" inFlow disabled=${disabled}
-      buttonContent=${chosen ? content(chosen) : 'Select a file host'}
+      buttonContent=${chosen ? content(chosen) : html`<span class="text"><span class="placeholder">Select a file host</span></span><span class="chev" aria-hidden="true">⌄</span>`}
       items=${groups.flatMap((group) => [
         ...(group.label ? [{ heading: true, label: group.label }] : []),
         ...group.rows.map((entry) => ({ ...entry, role: 'menuitemradio', checked: entry.id === String(value), content: content(entry, entry.id === String(value)) })),

@@ -182,3 +182,5 @@ Operator choice: the main session decides the corrections below. They apply ADR 
    - An API test of item 4.
 
 Checks: `cargo test -p studio-core`, `cargo test -p studio-api`, `tools/node --test crates/api/ui-tests/*.test.mjs`, then `bash tools/gate.sh`.
+
+Main session correction on 2026-12-16: part b passed `setError` to `HostAddressReview`, and `ReviewSheet` has no `setError`. The Review sheet stopped with a `ReferenceError`. The error now goes through `run`, as on the change set page. The older call in the notice of a manual source host had the same defect, and it has the same correction.

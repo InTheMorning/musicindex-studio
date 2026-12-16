@@ -73,3 +73,9 @@ Visual, for the main session, with `tools/drive-ui.mjs`. Use both themes, at 128
 - The first gate run stopped with signal 15. No test error appeared in its output. The second `bash tools/gate.sh` run passed.
 - The shared STE checker found no defects in the added prose. Existing findings in unchanged task text remain.
 - Open: the visual checks come only from the report of the delegate. The main session ran the gate, and it passed.
+
+Main session check on 2026-12-16: the screenshots agree with the visual criteria. They use the dark theme at 1280 px and the light theme at 390 px. `$edges()` gave `[]`.
+
+- The release page ends with the section "Feed". The Settings page ends with "Retire and remove".
+- The row menu shows **Retire or Remove…** after a separator in the destructive style.
+- After that item, the focus is on `<h2 id="section-retire" tabindex="-1">`.

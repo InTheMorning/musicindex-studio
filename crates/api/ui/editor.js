@@ -2676,14 +2676,15 @@ function ReviewSheet({ feed, feedId, feedConnectorId, draft, open, mergeRequest 
       </div>`}
       ${diff && host.kind === 'move' && html`<div class="notice" role="status">
         The file at the address before the move stays and does not change. Apps that read that address continue to get the version from before the move.</div>`}
-      <${HostAddressReview} diff=${diff} feedId=${feedId} busy=${busy} onError=${setError} />
+      <${HostAddressReview} diff=${diff} feedId=${feedId} busy=${busy}
+        onError=${(problem) => run(async () => { throw problem; })} />
       ${diff?.feed_move && manualSourceHost && html`<div class="notice" role="status">
         <p><strong>The old files stay on ${manualSourceHost.name}.</strong> Studio cannot change or delete them. If ${manualSourceHost.name} can replace a file, save the pointer file and upload it in place of the old feed file. The pointer file tells apps the new address.</p>
         <button class="button action" type="button" disabled=${busy} onClick=${async () => {
           try {
             const answer = await api(`/feeds/${feedId}/pointer-file-ticket`, { method: 'POST' });
             saveTicket(answer.ticket);
-          } catch (problem) { setError(problem); }
+          } catch (problem) { run(async () => { throw problem; }); }
         }}>Save the Pointer File</button>
       </div>`}
       ${draft.model && draft.hidden && html`<div class="notice" role="status">

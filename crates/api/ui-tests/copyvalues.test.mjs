@@ -15,8 +15,8 @@ test('ADR 0292 items 1 and 2: the copy form names a missing recipient', () => {
 
 test('ADR 0291 items 7 and 9: the copy form names each value of the source host', () => {
   const owner = 'ADR 0291 items 7 and 9: the copy form names each source-host value. Fix crates/api/ui/addfeeds.js.';
-  assert.equal(copyValueLabel({ kind: 'website', text: 'https://wavlake.com' }), 'Leave out the website https://wavlake.com', owner);
-  assert.equal(copyValueLabel({ kind: 'recipient', text: 'Wavlake', track_count: 9 }), 'Leave out the recipient Wavlake in 9 tracks', owner);
+  assert.deepEqual(copyValueLabel({ kind: 'website', text: 'https://wavlake.com' }), { label: 'Leave out the website https://wavlake.com', line: null }, owner);
+  assert.deepEqual(copyValueLabel({ kind: 'recipient', text: 'Wavlake', track_count: 9 }), { label: 'Leave out the recipient Wavlake in 9 tracks', line: null }, owner);
   assert.deepEqual(sourceHostValueIds([{ id: 'website' }, { id: 'recipient:x' }]), ['website', 'recipient:x'], owner);
 });
 
@@ -52,8 +52,8 @@ test('ADR 0291 item 1: the copy form names its files, size, and file host', () =
 
 test('ADR 0346: the copy form selects the source fee', () => {
   const fee = { id: 'recipient:lnaddress\0wavlake@wavlake.com\0', kind: 'recipient',
-    fee: true, text: 'Wavlake 10 % wavlake@wavlake.com', track_count: 2 };
-  assert.equal(copyValueLabel(fee), 'Leave out the fee Wavlake 10 % wavlake@wavlake.com');
+    fee: true, text: 'Wavlake · 10 % · wavlake@wavlake.com', track_count: 2 };
+  assert.deepEqual(copyValueLabel(fee), { label: 'Leave out the fee', line: 'Wavlake · 10 % · wavlake@wavlake.com' });
   assert.deepEqual(sourceHostValueIds([fee]), [fee.id]);
   assert.ok(missingRecipientLine({ source_values: [fee], other_recipients: 0 }, [fee.id]));
   assert.equal(missingRecipientLine({ source_values: [fee], other_recipients: 0 }, []), null);

@@ -2068,7 +2068,7 @@ function MakeFeedForm({ connectors, feeds, startType, start = {}, onAdded, onKin
     ${copyPreview && !copyPreview.failed && copyPreview.source_values?.length > 0 && html`<section class="page-section">
       <h3>${sourceHostTitle(copyPreview.source_values.length, copyPreview.source_host)}</h3>
       <div class="group rows">${copyPreview.source_values.map((value) => html`<label class="link-row copy-value-row" key=${value.id}>
-        <span class="text"><span class="label">${breakableText(copyValueLabel(value))}</span></span>
+        <span class="text"><span class="label">${breakableText(copyValueLabel(value).label)}</span>${copyValueLabel(value).line && html`<span class="summary">${breakableText(copyValueLabel(value).line)}</span>`}</span>
         <input type="checkbox" checked=${leaveOut.includes(value.id)} onChange=${() => setLeaveOut(leaveOut.includes(value.id) ? leaveOut.filter((id) => id !== value.id) : [...leaveOut, value.id])} />
       </label>`)}</div></section>`}
     ${copyPreview && !copyPreview.failed && missingRecipientLine(copyPreview, leaveOut) && html`<p class="hint">${missingRecipientLine(copyPreview, leaveOut)}</p>`}
@@ -3314,7 +3314,7 @@ function FolderFeeds({ connector, onAdded, asked = false }) {
     setResult(chosen.length);
     onAdded();
   });
-  return withNotice(html`<div class="panel form" ref=${panelRef}>
+  return withNotice(html`<div class="form" ref=${panelRef}>
     <h2>Studio also found these feeds in this folder</h2>
     <fieldset class="choices"><legend class="visually-hidden">Feeds to add</legend>
       ${found.map((f) => {
@@ -3375,7 +3375,7 @@ function UnusedFoldersPanel() {
   if (!folders.length && !error) return null;
   return html`<section class="page-section settings-section">
     <h2>Unused library folders</h2><div class="group settings-group">
-      ${folders.length > 0 && html`<p>${folders.length} folders in the library belong to no feed.</p>
+      ${folders.length > 0 && html`<p>${folders.length === 1 ? '1 folder in the library belongs' : `${folders.length} folders in the library belong`} to no feed.</p>
         <div class="actions">
           <button class="button" type="button" disabled=${busy} onClick=${() => setOpen(true)}>Delete Them…</button>
           <button class="button" type="button" disabled=${busy} onClick=${dismiss}>Dismiss</button>

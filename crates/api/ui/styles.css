@@ -2268,6 +2268,8 @@ button.outline-feed {
 .sheet footer .switch-manage { margin-inline-end: auto; }
 /* A group with an address row does not clip the open menu of the row (ADR 0207 item 53). */
 .group:has(> .address-row .row-menu-wrap) { overflow: visible; }
+/* The group Tracks does not clip the menu More of its last row (ADR 0351 item 1). */
+.group:has(> .track-row > .row-menu-wrap) { overflow: visible; }
 .letters {
   position: sticky;
   top: var(--bar-h);

@@ -3,6 +3,16 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { shownLines, localTime, localTimeNote, runs, commonIndent, moreLabel, stripIndent, normalizeView, showsExamine, streamProblemRows, keyWord, codePieces, codeRuns, replacedGeneratorNotice } from '../ui/review.js';
 import { setLiveStreamType } from '../ui/live.js';
+import { audioReplacementRows } from '../ui/review.js';
+
+test('same-address replacements have the Review warning (ADR 0351)', () => {
+  assert.deepEqual(audioReplacementRows(), []);
+  assert.deepEqual(audioReplacementRows(['album/song.mp3']), [{
+    level: 'Warning',
+    title: 'Replaces the audio file at the same address: album/song.mp3',
+    text: 'Apps and caches can play the old audio for some time. A write to a file host has no undo.',
+  }]);
+});
 
 const part = (text, changed = false) => ({ text, changed });
 const same = (text) => ({ kind: 'same', parts: [part(text)], pair: null });

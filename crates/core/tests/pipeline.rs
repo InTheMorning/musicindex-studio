@@ -7348,6 +7348,635 @@ fn import_replacement(s: &Setup, replaces: &str) -> pipeline::ImportedFile {
     .unwrap()
 }
 
+const AUDIO_ADDRESS: &str = "https://music.example/album/Old.mp3";
+
+fn audio_replacement_setup(shared: bool) -> Setup {
+    let enclosure =
+        format!("<enclosure url=\"{AUDIO_ADDRESS}\" type=\"audio/mpeg\" length=\"3\" />");
+    let mut xml = FEED.replace(
+        "<guid>track-1</guid>",
+        &format!("<guid>track-1</guid>{enclosure}"),
+    );
+    if shared {
+        xml = xml.replace(
+            "</channel>",
+            &format!("<item><guid>track-2</guid>{enclosure}</item></channel>"),
+        );
+    }
+    let s = setup_with(&xml);
+    s.collection.set_feed_folder(s.feed, "album").unwrap();
+    s.connector
+        .write("album/Old.mp3", b"old", &Expected::Absent)
+        .unwrap();
+    fs::create_dir_all(s.library.path("album", "")).unwrap();
+    fs::write(s.library.path("album", "Old.mp3"), b"old").unwrap();
+    let sha = sha2::Sha256::digest(b"old")
+        .iter()
+        .fold(String::new(), |mut text, byte| {
+            write!(text, "{byte:02x}").unwrap();
+            text
+        });
+    s.collection
+        .add_library_file(
+            s.feed,
+            "Old.mp3",
+            3,
+            Some(&sha),
+            "audio/mpeg",
+            true,
+            Some(AUDIO_ADDRESS),
+            None,
+        )
+        .unwrap();
+    let host = s.collection.feed(s.feed).unwrap().connector_id.unwrap();
+    inventory::scan(&s.collection, &s.hosts, host).unwrap();
+    pipeline::start_draft(&s.collection, s.connector.as_ref(), s.feed).unwrap();
+    s
+}
+
+fn select_audio(s: &Setup, track: usize, name: &str, bytes: &[u8]) -> pipeline::ImportedFile {
+    let source = s.dir.path().join("incoming-audio");
+    fs::write(&source, bytes).unwrap();
+    let file = pipeline::import_replacement_into_library(
+        &s.collection,
+        &s.library,
+        &s.hosts,
+        s.feed,
+        &source,
+        name,
+        "audio/mpeg",
+        Some(AUDIO_ADDRESS),
+    )
+    .unwrap();
+    pipeline::edit_draft(&s.collection, s.feed, |feed| {
+        feed.items[track].value.enclosure = Some(Enclosure {
+            url: file.planned.url.clone(),
+            length: Some(bytes.len().to_string()),
+            media_type: Some("audio/mpeg".into()),
+        });
+    })
+    .unwrap();
+    file
+}
+
+fn write_audio(s: &mut Setup) -> Result<Version, pipeline::PipelineError> {
+    let diff = pipeline::diff(&s.collection, &s.hosts, &s.library, s.feed).unwrap();
+    pipeline::write_draft(
+        &mut s.collection,
+        &s.hosts,
+        &s.library,
+        &PassAll,
+        &ScriptedReader::empty(),
+        s.feed,
+        &diff.id,
+    )
+}
+
+#[test]
+fn same_address_audio_replacement_writes_and_renames_the_library_file() {
+    let mut s = audio_replacement_setup(false);
+    let file = select_audio(&s, 0, "New.mp3", b"new recording");
+    assert_eq!(file.planned.url.as_deref(), Some(AUDIO_ADDRESS));
+    assert_eq!(
+        fs::read(s.library.path("album", "Old.mp3")).unwrap(),
+        b"old"
+    );
+    let staged = s.collection.library_file(file.library_file_id).unwrap();
+    assert!(staged.path.starts_with("New."));
+    s.collection = Collection::open(&s.dir.path().join("collection.sqlite")).unwrap();
+    let diff = pipeline::diff(&s.collection, &s.hosts, &s.library, s.feed).unwrap();
+    assert_eq!(diff.audio_replacements, ["album/Old.mp3"]);
+    let log = record_host(&mut s, false, None);
+    write_audio(&mut s).unwrap();
+    let changes = log.lock().unwrap();
+    let audio = changes
+        .iter()
+        .position(|line| line == "write album/Old.mp3")
+        .unwrap();
+    let feed = changes
+        .iter()
+        .position(|line| line == "write album.xml")
+        .unwrap();
+    assert!(audio < feed);
+    assert_eq!(
+        s.connector.read("album/Old.mp3").unwrap().unwrap().bytes,
+        b"new recording"
+    );
+    assert_eq!(
+        fs::read(s.library.path("album", "Old.mp3")).unwrap(),
+        b"new recording"
+    );
+    assert!(!s.library.path("album", &staged.path).exists());
+    let files = s.collection.library_files(s.feed).unwrap();
+    assert_eq!(files.len(), 1);
+    assert_eq!(files[0].path, "Old.mp3");
+    let written = s.connector.read("album.xml").unwrap().unwrap();
+    let model = Feed::read(&Document::parse_bytes(&written.bytes).unwrap()).unwrap();
+    assert_eq!(model.items[0].value.guid.as_deref(), Some("track-1"));
+    assert_eq!(
+        model.items[0]
+            .value
+            .enclosure
+            .as_ref()
+            .unwrap()
+            .length
+            .as_deref(),
+        Some("13")
+    );
+}
+
+#[test]
+fn same_address_audio_replacement_stops_after_an_outside_file_change() {
+    let mut s = audio_replacement_setup(false);
+    select_audio(&s, 0, "New.mp3", b"new recording");
+    let before = s.connector.read("album.xml").unwrap().unwrap();
+    fs::write(s.dir.path().join("album/Old.mp3"), b"outside recording").unwrap();
+    let error = write_audio(&mut s).unwrap_err();
+    assert_eq!(error.kind(), PipelineErrorKind::Conflict);
+    assert_eq!(s.connector.read("album.xml").unwrap().unwrap(), before);
+    assert_eq!(
+        s.connector.read("album/Old.mp3").unwrap().unwrap().bytes,
+        b"outside recording"
+    );
+    assert_eq!(
+        fs::read(s.library.path("album", "Old.mp3")).unwrap(),
+        b"old"
+    );
+}
+
+#[test]
+fn same_address_audio_replacement_discard_keeps_the_old_master() {
+    let s = audio_replacement_setup(false);
+    let file = select_audio(&s, 0, "New.mp3", b"new recording");
+    let path = s
+        .collection
+        .library_file(file.library_file_id)
+        .unwrap()
+        .path;
+    pipeline::discard_draft(&s.collection, s.feed).unwrap();
+    s.collection.delete_draft(s.feed).unwrap();
+    assert_eq!(
+        fs::read(s.library.path("album", "Old.mp3")).unwrap(),
+        b"old"
+    );
+    assert_eq!(
+        fs::read(s.library.path("album", &path)).unwrap(),
+        b"new recording"
+    );
+    assert_eq!(
+        s.connector.read("album/Old.mp3").unwrap().unwrap().bytes,
+        b"old"
+    );
+    pipeline::start_draft(&s.collection, s.connector.as_ref(), s.feed).unwrap();
+    assert_eq!(
+        pipeline::diff(&s.collection, &s.hosts, &s.library, s.feed)
+            .unwrap()
+            .audio_replacements,
+        Vec::<String>::new()
+    );
+}
+
+#[test]
+fn same_address_audio_with_unchanged_feed_facts_keeps_the_draft_changed() {
+    let s = audio_replacement_setup(false);
+    let source = s.dir.path().join("equal-length-audio");
+    fs::write(&source, b"new").unwrap();
+    pipeline::import_replacement_into_library(
+        &s.collection,
+        &s.library,
+        &s.hosts,
+        s.feed,
+        &source,
+        "New.mp3",
+        "audio/mpeg",
+        Some(AUDIO_ADDRESS),
+    )
+    .unwrap();
+    let draft = s.collection.draft(s.feed).unwrap().unwrap();
+    assert_eq!(draft.draft_xml, draft.base_xml);
+    assert!(pipeline::draft_changed(&s.collection, s.feed).unwrap());
+    assert!(pipeline::draft_edited(&s.collection, s.feed).unwrap());
+    assert_eq!(
+        pipeline::diff(&s.collection, &s.hosts, &s.library, s.feed)
+            .unwrap()
+            .audio_replacements,
+        ["album/Old.mp3"]
+    );
+}
+
+#[test]
+fn shared_audio_replacements_get_two_new_addresses_and_keep_the_old_file() {
+    let mut s = audio_replacement_setup(true);
+    let first = select_audio(&s, 0, "First.mp3", b"first replacement");
+    let second = select_audio(&s, 1, "Second.mp3", b"second replacement");
+    assert_ne!(first.planned.url.as_deref(), Some(AUDIO_ADDRESS));
+    assert_ne!(second.planned.url.as_deref(), Some(AUDIO_ADDRESS));
+    assert_ne!(first.planned.url, second.planned.url);
+    let host = s.collection.feed(s.feed).unwrap().connector_id.unwrap();
+    s.collection
+        .add_draft_operation(
+            s.feed,
+            DraftOperationKind::Delete,
+            None,
+            host,
+            "album/Old.mp3",
+        )
+        .unwrap();
+    let diff = pipeline::diff(&s.collection, &s.hosts, &s.library, s.feed).unwrap();
+    assert_eq!(diff.blocked.len(), 1);
+    assert_eq!(diff.blocked[0].path, "album/Old.mp3");
+    write_audio(&mut s).unwrap();
+    assert_eq!(
+        s.connector.read("album/Old.mp3").unwrap().unwrap().bytes,
+        b"old"
+    );
+    assert_eq!(
+        s.connector
+            .read(&first.planned.path)
+            .unwrap()
+            .unwrap()
+            .bytes,
+        b"first replacement"
+    );
+    assert_eq!(
+        s.connector
+            .read(&second.planned.path)
+            .unwrap()
+            .unwrap()
+            .bytes,
+        b"second replacement"
+    );
+}
+
+#[test]
+fn a_different_audio_extension_uses_a_new_address_and_deletes_the_old_copy() {
+    let mut s = audio_replacement_setup(false);
+    let file = select_audio(&s, 0, "New.ogg", b"new recording");
+    assert_ne!(file.planned.url.as_deref(), Some(AUDIO_ADDRESS));
+    let host = s.collection.feed(s.feed).unwrap().connector_id.unwrap();
+    s.collection
+        .add_draft_operation(
+            s.feed,
+            DraftOperationKind::Delete,
+            None,
+            host,
+            "album/Old.mp3",
+        )
+        .unwrap();
+    write_audio(&mut s).unwrap();
+    assert!(s.connector.read("album/Old.mp3").unwrap().is_none());
+    assert_eq!(
+        s.connector.read(&file.planned.path).unwrap().unwrap().bytes,
+        b"new recording"
+    );
+}
+
+#[test]
+fn an_audio_address_in_another_feed_or_its_draft_gets_a_new_address() {
+    for (in_draft, missing_guid) in [(false, false), (true, false), (false, true), (true, true)] {
+        let mut s = audio_replacement_setup(false);
+        let mut xml = if in_draft {
+            FEED.to_owned()
+        } else {
+            FEED.replace("<guid>track-1</guid>", &format!("<guid>other-track</guid><enclosure url=\"{AUDIO_ADDRESS}\" type=\"audio/mpeg\" length=\"3\" />"))
+        };
+        if missing_guid {
+            xml = xml.replace("<guid>other-track</guid>", "");
+        }
+        s.connector
+            .write("other.xml", xml.as_bytes(), &Expected::Absent)
+            .unwrap();
+        let host = s.collection.feed(s.feed).unwrap().connector_id.unwrap();
+        let other = s
+            .collection
+            .add_feed(
+                Some("https://music.example/other.xml"),
+                Some((host, "other.xml")),
+            )
+            .unwrap();
+        if in_draft {
+            pipeline::start_draft(&s.collection, s.connector.as_ref(), other).unwrap();
+            pipeline::edit_draft(&s.collection, other, |feed| {
+                if missing_guid {
+                    feed.items[0].value.guid = None;
+                }
+                feed.items[0].value.enclosure = Some(Enclosure {
+                    url: Some(AUDIO_ADDRESS.into()),
+                    length: Some("3".into()),
+                    media_type: Some("audio/mpeg".into()),
+                });
+            })
+            .unwrap();
+        }
+        let file = select_audio(&s, 0, "New.mp3", b"new recording");
+        assert_ne!(file.planned.url.as_deref(), Some(AUDIO_ADDRESS));
+        write_audio(&mut s).unwrap();
+        assert_eq!(
+            s.connector.read("album/Old.mp3").unwrap().unwrap().bytes,
+            b"old"
+        );
+    }
+}
+
+#[test]
+fn an_audio_address_shared_after_selection_stops_before_the_write() {
+    let mut s = audio_replacement_setup(false);
+    select_audio(&s, 0, "New.mp3", b"new recording");
+    pipeline::edit_draft(&s.collection, s.feed, |feed| {
+        let mut item = feed.items[0].value.clone();
+        item.guid = Some("other-track".into());
+        feed.items.push(Entry::new(item));
+    })
+    .unwrap();
+    assert_eq!(
+        write_audio(&mut s).unwrap_err().kind(),
+        PipelineErrorKind::Conflict
+    );
+    assert_eq!(
+        s.connector.read("album/Old.mp3").unwrap().unwrap().bytes,
+        b"old"
+    );
+}
+
+#[test]
+fn an_unreadable_collection_feed_gives_the_audio_a_new_address() {
+    let mut s = audio_replacement_setup(false);
+    s.collection
+        .add_feed(Some("https://unreadable.example/feed.xml"), None)
+        .unwrap();
+    let file = select_audio(&s, 0, "New.mp3", b"new recording");
+    assert_ne!(file.planned.url.as_deref(), Some(AUDIO_ADDRESS));
+    write_audio(&mut s).unwrap();
+    assert_eq!(
+        s.connector.read("album/Old.mp3").unwrap().unwrap().bytes,
+        b"old"
+    );
+}
+
+#[test]
+fn an_unrecorded_library_file_is_kept_when_audio_gets_a_new_address() {
+    let s = audio_replacement_setup(false);
+    let old = s.collection.library_files(s.feed).unwrap()[0].id;
+    s.collection.remove_library_file(old).unwrap();
+    let file = select_audio(&s, 0, "Old.mp3", b"new recording");
+    assert_ne!(file.planned.url.as_deref(), Some(AUDIO_ADDRESS));
+    assert_ne!(
+        s.collection
+            .library_file(file.library_file_id)
+            .unwrap()
+            .path,
+        "Old.mp3"
+    );
+    assert_eq!(
+        fs::read(s.library.path("album", "Old.mp3")).unwrap(),
+        b"old"
+    );
+}
+
+#[test]
+fn identical_pending_audio_for_different_tracks_gets_separate_library_files() {
+    let mut s = audio_replacement_setup(false);
+    let second_address = "https://music.example/album/Second.mp3";
+    s.connector
+        .write("album/Second.mp3", b"old second", &Expected::Absent)
+        .unwrap();
+    pipeline::edit_draft(&s.collection, s.feed, |feed| {
+        let mut item = feed.items[0].value.clone();
+        item.guid = Some("track-2".into());
+        item.enclosure.as_mut().unwrap().url = Some(second_address.into());
+        feed.items.push(Entry::new(item));
+    })
+    .unwrap();
+    let host = s.collection.feed(s.feed).unwrap().connector_id.unwrap();
+    inventory::scan(&s.collection, &s.hosts, host).unwrap();
+    let first = select_audio(&s, 0, "New.mp3", b"new recording");
+    let source = s.dir.path().join("same-recording");
+    fs::write(&source, b"new recording").unwrap();
+    let second = pipeline::import_replacement_into_library(
+        &s.collection,
+        &s.library,
+        &s.hosts,
+        s.feed,
+        &source,
+        "New.mp3",
+        "audio/mpeg",
+        Some(second_address),
+    )
+    .unwrap();
+    assert_ne!(first.library_file_id, second.library_file_id);
+    assert_ne!(second.planned.url.as_deref(), Some(second_address));
+    pipeline::edit_draft(&s.collection, s.feed, |feed| {
+        feed.items[1].value.enclosure.as_mut().unwrap().url = second.planned.url.clone();
+        feed.items[1].value.enclosure.as_mut().unwrap().length = Some("13".into());
+    })
+    .unwrap();
+    write_audio(&mut s).unwrap();
+    assert_eq!(
+        s.connector.read("album/Old.mp3").unwrap().unwrap().bytes,
+        b"new recording"
+    );
+    assert_eq!(
+        s.connector.read("album/Second.mp3").unwrap().unwrap().bytes,
+        b"old second"
+    );
+    assert_eq!(
+        s.connector
+            .read(&second.planned.path)
+            .unwrap()
+            .unwrap()
+            .bytes,
+        b"new recording"
+    );
+}
+
+#[test]
+fn a_manual_audio_replacement_names_the_old_file_in_its_upload_row() {
+    use studio_core::connector::{ManualHost, ManualHostConfig};
+    let mut s = audio_replacement_setup(false);
+    let manual = ManualHost::new(ManualHostConfig::default());
+    let connector = s
+        .collection
+        .add_connector("manual", "By hand", &manual.config(), None)
+        .unwrap();
+    s.hosts.insert(connector, Box::new(manual));
+    s.collection
+        .set_feed_location(
+            s.feed,
+            connector,
+            "album.xml",
+            Some("https://music.example/album.xml"),
+        )
+        .unwrap();
+    s.collection
+        .set_files_connector(s.feed, Some(connector))
+        .unwrap();
+    let file = select_audio(&s, 0, "New.mp3", b"new recording");
+    assert_ne!(file.planned.url.as_deref(), Some(AUDIO_ADDRESS));
+    let rows =
+        studio_core::manual_upload::refresh_rows(&s.collection, &s.hosts, s.feed, Vec::new())
+            .unwrap();
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0].replaces.as_deref(), Some(AUDIO_ADDRESS));
+    assert_eq!(rows[0].file_id, file.library_file_id.0);
+}
+
+struct CorruptAudio(LocalFolder);
+
+impl Connector for CorruptAudio {
+    fn read(&self, path: &str) -> Result<Option<FileRead>, ConnectorError> {
+        self.0.read(path)
+    }
+    fn write(
+        &self,
+        path: &str,
+        bytes: &[u8],
+        expected: &Expected,
+    ) -> Result<Version, ConnectorError> {
+        if std::path::Path::new(path)
+            .extension()
+            .is_some_and(|extension| extension.eq_ignore_ascii_case("mp3"))
+        {
+            self.0.write(path, b"bad recording", expected)
+        } else {
+            self.0.write(path, bytes, expected)
+        }
+    }
+    fn public_url(&self, path: &str) -> Option<String> {
+        self.0.public_url(path)
+    }
+    fn list(&self) -> Result<FileList, ConnectorError> {
+        self.0.list()
+    }
+    fn stat(&self, path: &str) -> Result<Option<ListedFile>, ConnectorError> {
+        self.0.stat(path)
+    }
+    fn delete(&self, path: &str, expected: &Stamp) -> Result<(), ConnectorError> {
+        self.0.delete(path, expected)
+    }
+}
+
+#[test]
+fn same_address_audio_confirmation_checks_the_hash_before_the_feed_write() {
+    let mut s = audio_replacement_setup(false);
+    select_audio(&s, 0, "New.mp3", b"new recording");
+    let before = s.connector.read("album.xml").unwrap().unwrap();
+    let host = s.collection.feed(s.feed).unwrap().connector_id.unwrap();
+    s.hosts.insert(
+        host,
+        Box::new(CorruptAudio(LocalFolder::new(
+            s.dir.path(),
+            Some("https://music.example".into()),
+        ))),
+    );
+    assert_eq!(
+        write_audio(&mut s).unwrap_err().kind(),
+        PipelineErrorKind::NotVerified
+    );
+    assert_eq!(s.connector.read("album.xml").unwrap().unwrap(), before);
+    assert_eq!(
+        fs::read(s.library.path("album", "Old.mp3")).unwrap(),
+        b"old"
+    );
+}
+
+#[test]
+fn lossless_audio_replacement_keeps_both_addresses() {
+    let mut s = audio_replacement_setup(false);
+    let flac_address = "https://music.example/album/Old.flac";
+    s.connector
+        .write("album/Old.flac", b"old flac", &Expected::Absent)
+        .unwrap();
+    pipeline::edit_draft(&s.collection, s.feed, |feed| {
+        feed.items[0].value.alternate_enclosures =
+            studio_core::feed::lossless_pair(AUDIO_ADDRESS, 3, flac_address, 8);
+    })
+    .unwrap();
+    let host = s.collection.feed(s.feed).unwrap().connector_id.unwrap();
+    inventory::scan(&s.collection, &s.hosts, host).unwrap();
+    let mp3 = select_audio(&s, 0, "New.mp3", b"new mp3 recording");
+    let source = s.dir.path().join("incoming-flac");
+    fs::write(&source, b"new flac recording").unwrap();
+    let flac = pipeline::import_replacement_into_library(
+        &s.collection,
+        &s.library,
+        &s.hosts,
+        s.feed,
+        &source,
+        "New.flac",
+        "audio/flac",
+        Some(AUDIO_ADDRESS),
+    )
+    .unwrap();
+    assert_eq!(mp3.planned.url.as_deref(), Some(AUDIO_ADDRESS));
+    assert_eq!(flac.planned.url.as_deref(), Some(flac_address));
+    pipeline::edit_draft(&s.collection, s.feed, |feed| {
+        feed.items[0].value.alternate_enclosures =
+            studio_core::feed::lossless_pair(AUDIO_ADDRESS, 17, flac_address, 18);
+    })
+    .unwrap();
+    assert_eq!(
+        pipeline::diff(&s.collection, &s.hosts, &s.library, s.feed)
+            .unwrap()
+            .audio_replacements
+            .len(),
+        2
+    );
+    write_audio(&mut s).unwrap();
+    assert_eq!(
+        s.connector.read("album/Old.mp3").unwrap().unwrap().bytes,
+        b"new mp3 recording"
+    );
+    assert_eq!(
+        s.connector.read("album/Old.flac").unwrap().unwrap().bytes,
+        b"new flac recording"
+    );
+    assert_eq!(
+        fs::read(s.library.path("album", "Old.flac")).unwrap(),
+        b"new flac recording"
+    );
+}
+
+#[test]
+fn blossom_audio_replacement_uses_a_new_address() {
+    use studio_core::connector::BlossomHost;
+    let server = TestBlossom::start();
+    let secret_hex = "01".repeat(32);
+    let keys = studio_core::nostr_events::parse_secret_key(&secret_hex).unwrap();
+    let config = serde_json::json!({ "public_key": keys.public_key().to_hex(), "servers": [server.url()], "signing": "vault" }).to_string();
+    let secret = serde_json::json!({ "secret_key": secret_hex }).to_string();
+    let host = BlossomHost::from_config(
+        &config,
+        Some(secret.as_bytes()),
+        Vec::new(),
+        Signing::default(),
+    )
+    .unwrap();
+    host.write("Old.mp3", b"old", &Expected::Absent).unwrap();
+    let old_address = host.public_url("Old.mp3").unwrap();
+    let xml = FEED.replace("<guid>track-1</guid>", &format!("<guid>track-1</guid><enclosure url=\"{old_address}\" type=\"audio/mpeg\" length=\"3\" />"));
+    let mut s = setup_with(&xml);
+    let connector = s
+        .collection
+        .add_connector("blossom", "Blossom", &config, None)
+        .unwrap();
+    s.hosts.insert(connector, Box::new(host));
+    s.collection
+        .set_files_connector(s.feed, Some(connector))
+        .unwrap();
+    s.collection.set_feed_folder(s.feed, "album").unwrap();
+    inventory::scan(&s.collection, &s.hosts, connector).unwrap();
+    pipeline::start_draft(&s.collection, s.connector.as_ref(), s.feed).unwrap();
+    let file = import_replacement(&s, &old_address);
+    assert_ne!(file.planned.url.as_deref(), Some(old_address.as_str()));
+    assert_ne!(file.planned.path, "Old.mp3");
+    assert_eq!(
+        pipeline::diff(&s.collection, &s.hosts, &s.library, s.feed)
+            .unwrap()
+            .audio_replacements,
+        Vec::<String>::new()
+    );
+}
+
 #[test]
 fn two_replacement_imports_keep_the_first_path_and_review_upload() {
     let s = setup();

@@ -7,7 +7,7 @@ import { uploadSheetModel, folderUploadView } from './manualupload.js';
 import { html, useState, useEffect, useRef, createContext, useContext } from './vendor/htm-preact-standalone.module.js';
 import { useDeleteUndo, undoNoticeText } from './undonotice.js';
 import { CONFIRMS, fileHasSource } from './confirms.js';
-import { VIEWS, VIEW_LABELS, VIEW_HINTS, normalizeView, shownLines, codePieces, codeRuns, localTimeNote, runs, commonIndent, stripIndent, moreLabel, fieldRows, guardRow, changeKeys, MERGE_TITLE, MERGE_INTRO, MERGE_HEADINGS, mergeRows, mergeReady, showsExamine, streamProblemRows, replacedGeneratorNotice } from './review.js';
+import { VIEWS, VIEW_LABELS, VIEW_HINTS, normalizeView, shownLines, codePieces, codeRuns, localTimeNote, runs, commonIndent, stripIndent, moreLabel, fieldRows, guardRow, changeKeys, MERGE_TITLE, MERGE_INTRO, MERGE_HEADINGS, mergeRows, mergeReady, showsExamine, streamProblemRows, replacedGeneratorNotice, audioReplacementRows } from './review.js';
 import { addReleasesToArtist, LoadErrorNotice, FeedCheckRow, ArtWithDot, onSegmentKey, dropAreaClass, useFileDrop, api, repairOnBlur, saveTicket, useMedia, assetMode, askConfirm, CopyButton, RoleMenu, useRoleList, sendInParts, finishPartUpload, DateTimeField, DurationField, Field, AreaField, ChoiceSelect, SearchField, SearchInput, ErrorNotice, useAction, addressSource, ImageThumb, useImage, useHeldFiles, heldFilesNow, SessionContext, Icon, AddFeedRowSheet, inDesktopApp, NavContext, PageTabs, SubmitButton } from './app.js';
 import { cannotOpen } from './errors.js';
 import { AlbumPayments, TrackPayments } from './values.js';
@@ -29,7 +29,7 @@ import { buildDateNotices } from './builddate.js';
 import { versionLabel, lockLine, hasSpace, spaceNotice, newFeedAddress, newFeedAddressLine, libraryFolderRow } from './feedfacts.js';
 import { refusalView, refusalOfError, noticeViews, blocksWrite, repairRoute, returnWarning, REPLACES_POINTER_NOTE } from './movelink.js';
 import { pickFromIndex, remoteItemFromPick, addTrack, hasTrack, removeTrack, trackRow, tracksSummary, remoteFeedFromPick, pickFromCollectionFeed, hasRecommended, addRecommended, removeRecommended, recommendedRow } from './playlist.js';
-import { moveTo, trackMoves, trackArt } from './order.js';
+import { moveTo, trackMenu, trackArt } from './order.js';
 import { announceSkipLine, announceStatus, announceHint, isWaiting, ANNOUNCE_FOOTER_LABEL } from './announce.js';
 import { npubOf, eventsToSign, signAll, signErrorText, signSummary, signProgressLabel, SignError, remoteSigner, signerChoice, signerNeed } from './signing.js';
 import { SignerConnect } from './signer.js';
@@ -1143,7 +1143,7 @@ function PickerList({ path, kind, byName, onSelect }) {
 
 // The sheet of the picker (ADR 0062 item 2). It has the three sources as
 // segments.
-function FilePicker({ pick }) {
+function FilePicker({ pick, id = null }) {
   const { feedId, connectors } = useContext(PickerContext);
   const ref = useSheet(pick.open);
   const [source, setSource] = useState('release');
@@ -1152,7 +1152,7 @@ function FilePicker({ pick }) {
   const hosts = list[1].hosts;
   const host = hosts.find((h) => h.connectorId === hostId) || hosts[0] || null;
   useEffect(() => { if (pick.open) setSource('release'); }, [pick.open]);
-  const inputId = `pick-input-${pick.field}`;
+  const inputId = `pick-input-${pick.field}${id == null ? '' : `-${id}`}`;
   const title = PICKER_TITLE[pick.kind] || 'Choose a file';
   let path = null;
   if (pick.open && source === 'release') path = `/feeds/${feedId}/picker/release?kind=${pick.kind}`;
@@ -2655,6 +2655,9 @@ function ReviewSheet({ feed, feedId, feedConnectorId, draft, open, mergeRequest 
         <p class="hint">${ALSO_WRITE_HINT}</p>
       </div>`}
       ${diff && html`<${ErrorNotice} error=${alsoError} action="Studio could not examine the linked feeds." />`}
+      ${diff && audioReplacementRows(diff.audio_replacements).map((row) => html`<div class="notice warning" role="status">
+        <strong><${Icon} name="alert" />${row.level}: ${breakableText(row.title)}</strong><p>${row.text}</p>
+      </div>`)}
       ${diff && html`<${HostOperations} diff=${diff} connectors=${connectors} onRemove=${removeOperation} onUndoMove=${undoMove} busy=${busy} fromConnectorId=${feedConnectorId} />`}
       ${!deleted && diff && (!guid || guid && diff.guid_change.kind !== 'replaced_file') && html`<${ReplaceWarning} move=${diff.feed_move} />`}
       ${diff && html`<${LinkNotices} report=${links} busy=${busy} onRepair=${repair} />`}
@@ -2897,6 +2900,10 @@ export function ManualUploadSheet({ feedId, hostName, diff, open, onClose, onRev
         })}>Save the Pointer File</button>`}
       </section>`)}
       ${!sheet.keepsNames && (view?.rows || []).map((row) => html`<p key=${row.file_id}>${breakableText(row.path)}${row.size != null ? ` · ${fileSize(row.size)}` : ''} · ${['checked', 'accepted'].includes(row.status) ? row.status : 'No address yet'}</p>`)}
+      ${model.rows.filter((row) => row.replacement).map((row) => html`<div class="notice" role="status">
+        <strong>${breakableText(row.label)}</strong><p>Old audio file: ${breakableText(row.replacement.address)}</p>
+        <p>${row.replacement.text}</p>
+      </div>`)}
       ${model.rows.filter((row) => !sheet.keepsNames && row.kind === 'feed').map((row) => html`<section class="group upload-row" key=${row.kind === 'feed' ? 'feed' : row.file_id}>
         <div class="upload-row-head"><strong>${breakableText(row.label)}</strong>
           ${row.kind === 'file' && html`<span class="hint">${fileSize(row.size)}</span>`}
@@ -4008,7 +4015,7 @@ function AlbumPage({ feed, feeds, model, update, bad, draft, go, onAdding, onImp
     </section>`,
     tracks: () => html`<section class="page-section"><${ChangedHeading} path="items" label="Tracks" />
       <div class="group">
-        <${AlbumTrackRows} items=${model.items} cover=${coverOf(model)}
+        <${AlbumTrackRows} update=${update} items=${model.items} cover=${coverOf(model)}
           onMove=${(from, to) => update((m) => set(m, 'items', moveTo(m.items, from, to)))}
           onOpen=${(item) => openPage({ page: 'track', track: trackKey(item) })}
           proposalState=${proposalState} changedPlaces=${draft.changedPlaces} />
@@ -4073,32 +4080,44 @@ function useRowDrag({ slots, busy, onMove }) {
   return { drag, endDrag, markOf, dropTargets, dragHandle };
 }
 
-function AlbumTrackRows({ items, cover, onMove, onOpen, proposalState, changedPlaces }) {
+function AlbumTrackRows({ items, cover, onMove, onOpen, proposalState, changedPlaces, update }) {
   const drag = useRowDrag({ slots: items.map((_, i) => i), busy: false, onMove: (_, from, to) => onMove(from, to) });
-  return items.map((item, i) => {
-    const art = trackArt(item, cover);
-    const moves = trackMoves(i, items.length);
-    // The core sets the track number (ADR 0081 item 7). A feed with no number
-    // shows the place of the row, as the Catalog panel does.
-    const number = item.episode || item.itunes_episode || String(i + 1);
-    const title = item.title || 'Untitled track';
-    const duration = item.duration_seconds != null ? durationText(item.duration_seconds) : item.duration;
-    return html`<div key=${trackKey(item)} class=${`track-row${drag.drag && drag.drag.from === i ? ' dragging' : ''}${drag.markOf(i)}`} ...${drag.dropTargets(i)}>
-      <span class="drag-handle" aria-label=${`Drag ${title}`} ...${drag.dragHandle(i, true, title)}><${Icon} name="grip" /></span>
-      <span class="track-number">${number}</span>
-      <${ImageThumb} url=${art.url} glow="var(--c-track)" className=${`releases-cover track-art${art.fallback ? ' track-art-fallback' : ''}`} always />
-      <button class="link-row track-open" type="button" onClick=${() => onOpen(item)}>
-        <span class="title">${fromPeopleSummary(title, proposalUnder(`items/${item._cid}/`, proposalState.proposals))}</span>
-        ${isChangedEntry(`items/${item._cid}`, changedPlaces) && html`<${ChangedCount} path=${`items/${item._cid}`} label=${title} />`}
-        ${duration && html`<span class="dur">${duration}</span>`}<span class="go" aria-hidden="true">›</span>
-      </button>
-      <${MenuControl} row=${true} Icon=${Icon} buttonLabel="More" accessibleName=${`More for ${title}`} menuLabel=${`More for ${title}`}
-        items=${moves.map(({ id, label }) => ({ id, label }))} onSelect=${(entry) => {
-          const move = moves.find((row) => row.id === entry.id);
-          if (move) onMove(i, move.to);
-        }} />
-    </div>`;
-  });
+  return items.map((item, i) => html`<${AlbumTrackRow} key=${trackKey(item)} item=${item} i=${i} count=${items.length}
+    cover=${cover} onMove=${onMove} onOpen=${onOpen} proposalState=${proposalState}
+    changedPlaces=${changedPlaces} update=${update} drag=${drag} />`);
+}
+
+function AlbumTrackRow({ item, i, count, cover, onMove, onOpen, proposalState, changedPlaces, update, drag }) {
+  const editItem = (edit) => update((model) => set(model, 'items', model.items.map((entry) => entry._cid === item._cid ? edit(entry) : entry)));
+  const pick = useFilePick('track-audio', item,
+    (_address, facts, source) => editItem((entry) => withNewAudio(entry, facts, needsMetadataRead(source))),
+    (duration) => editItem((entry) => set(entry, 'duration_seconds', duration)));
+  const art = trackArt(item, cover);
+  const moves = trackMenu(i, count);
+  // The core sets the track number (ADR 0081 item 7). A feed with no number
+  // shows the place of the row, as the Catalog panel does.
+  const number = item.episode || item.itunes_episode || String(i + 1);
+  const title = item.title || 'Untitled track';
+  const duration = item.duration_seconds != null ? durationText(item.duration_seconds) : item.duration;
+  return html`<div key=${trackKey(item)} class=${`track-row${drag.drag && drag.drag.from === i ? ' dragging' : ''}${drag.markOf(i)}`} ...${drag.dropTargets(i)}>
+    <span class="drag-handle" aria-label=${`Drag ${title}`} ...${drag.dragHandle(i, true, title)}><${Icon} name="grip" /></span>
+    <span class="track-number">${number}</span>
+    <${ImageThumb} url=${art.url} glow="var(--c-track)" className=${`releases-cover track-art${art.fallback ? ' track-art-fallback' : ''}`} always />
+    <button class="link-row track-open" type="button" onClick=${() => onOpen(item)}>
+      <span class="title">${fromPeopleSummary(title, proposalUnder(`items/${item._cid}/`, proposalState.proposals))}</span>
+      ${isChangedEntry(`items/${item._cid}`, changedPlaces) && html`<${ChangedCount} path=${`items/${item._cid}`} label=${title} />`}
+      ${duration && html`<span class="dur">${duration}</span>`}<span class="go" aria-hidden="true">›</span>
+    </button>
+    <${MenuControl} row=${true} Icon=${Icon} buttonLabel="More" accessibleName=${`More for ${title}`} menuLabel=${`More for ${title}`}
+      items=${moves.map((entry) => entry.id === 'replace-audio' ? { ...entry, disabled: pick.busy } : entry)} onSelect=${(entry) => {
+        if (entry.id === 'replace-audio') { pick.openSheet(); return; }
+        const move = moves.find((row) => row.id === entry.id);
+        if (move) onMove(i, move.to);
+      }} />
+    <${FilePicker} pick=${pick} id=${`row-${item._cid}`} />
+    ${pick.metadataFor && html`<div hidden><${AudioPlayer} id=${`track-row-${item._cid}`} url=${pick.metadataFor} pick=${pick} /></div>`}
+    ${pick.errorText && html`<span class="field-error" role="alert">${pick.errorText}</span>`}
+  </div>`;
 }
 
 // The playlist page (ADR 0053 item 4): the channel fields and the feed facts.

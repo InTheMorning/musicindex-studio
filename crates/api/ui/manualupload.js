@@ -33,6 +33,10 @@ export function manualNewAddressWarning(details, host = '') {
 // Give each upload row its text and status (ADR 0293 items 14 to 22).
 export function manualUploadRows(rows = [], feed = {}, host = '') {
   const all = rows.map((row) => ({ ...row, kind: row.kind || 'file', label: row.path,
+    replacement: row.replaces ? {
+      address: row.replaces,
+      text: `If ${host} can replace the file, upload the new file to that address. Paste its address.`,
+    } : null,
     text: row.kind === 'pointer_file' ? (row.matches === true ? '✓ Points to the new address' : 'Old file at this address')
       : row.kind === 'written_file' ? (row.matches === true ? '✓ Uploaded' : 'Old file at this address')
       : row.status === 'wrong_address' ? MANUAL_UPLOAD_TEXT.plannedAddress(row.planned_address)

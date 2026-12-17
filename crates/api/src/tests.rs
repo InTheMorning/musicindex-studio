@@ -9021,6 +9021,90 @@ async fn a_replacement_upload_keeps_the_old_address_and_uses_its_folder() {
 }
 
 #[tokio::test]
+async fn a_lossless_replacement_upload_keeps_both_hosted_addresses() {
+    let app = app();
+    let id = set_up(&app).await;
+    let wav = std::fs::read(media_path("tagged.wav")).unwrap();
+    let (status, first) = upload(&app, id, "tagged.wav", wav).await;
+    assert_eq!(status, StatusCode::CREATED, "{first}");
+    let draft_path = format!("/api/v1/feeds/{id}/draft");
+    let (_, draft) = call(&app, "GET", &draft_path, None).await;
+    let mut model = draft["model"].clone();
+    model["items"][0]["enclosure"] = json!({
+        "url": first["url"], "length": first["size"].to_string(), "media_type": "audio/mpeg",
+    });
+    model["items"][0]["alternate_enclosures"] = first["alternate_enclosures"].clone();
+    let (status, saved) = call(
+        &app,
+        "PUT",
+        &draft_path,
+        Some(json!({ "revision": draft["revision"], "model": model })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{saved}");
+    let (_, diff) = call(&app, "GET", &format!("/api/v1/feeds/{id}/diff"), None).await;
+    let (status, written) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/feeds/{id}/write"),
+        Some(json!({ "diff_id": diff["id"] })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{written}");
+
+    let flac = std::fs::read(media_path("tagged.flac")).unwrap();
+    let (status, started) = call(&app, "POST", &format!("/api/v1/feeds/{id}/uploads"),
+        Some(json!({ "name": "New.flac", "size": flac.len(), "replace": true, "replaces": first["url"] }))).await;
+    assert_eq!(status, StatusCode::CREATED, "{started}");
+    let upload = started["upload"].as_str().unwrap();
+    let (status, part) = put_part(&app, upload, 0, flac).await;
+    assert_eq!(status, StatusCode::OK, "{part}");
+    let (status, replaced) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/uploads/{upload}/finish"),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{replaced}");
+    assert_eq!(replaced["url"], first["url"]);
+    assert_eq!(replaced["lossless"]["url"], first["lossless"]["url"]);
+    assert!(incoming_is_empty(&app));
+
+    let (_, draft) = call(&app, "GET", &draft_path, None).await;
+    let mut model = draft["model"].clone();
+    model["items"][0]["enclosure"] = json!({
+        "url": replaced["url"], "length": replaced["size"].to_string(), "media_type": "audio/mpeg",
+    });
+    model["items"][0]["alternate_enclosures"] = replaced["alternate_enclosures"].clone();
+    let (status, saved) = call(
+        &app,
+        "PUT",
+        &draft_path,
+        Some(json!({ "revision": draft["revision"], "model": model })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{saved}");
+    let (_, diff) = call(&app, "GET", &format!("/api/v1/feeds/{id}/diff"), None).await;
+    assert_eq!(
+        diff["audio_replacements"].as_array().unwrap().len(),
+        2,
+        "{diff}"
+    );
+    let (status, written) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/feeds/{id}/write"),
+        Some(json!({ "diff_id": diff["id"] })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{written}");
+    assert!(app.data.path().join("library/album/tagged.mp3").exists());
+    assert!(app.data.path().join("library/album/tagged.flac").exists());
+    assert!(!app.data.path().join("library/album/New.flac").exists());
+}
+
+#[tokio::test]
 async fn a_cover_upload_keeps_the_replacement_folder_without_the_audio_flag() {
     let app = app();
     let id = set_up(&app).await;

@@ -905,6 +905,14 @@ CREATE TABLE outgoing_links (
     "ALTER TABLE outside_checks ADD COLUMN seen_date INTEGER;
      ALTER TABLE outside_checks ADD COLUMN public_date INTEGER;
      ALTER TABLE outside_checks ADD COLUMN studio_date INTEGER;",
+    "CREATE TABLE audio_replacements (
+         feed_id INTEGER NOT NULL REFERENCES drafts(feed_id) ON DELETE CASCADE,
+         library_file_id INTEGER NOT NULL REFERENCES library_files(id) ON DELETE CASCADE,
+         connector_id INTEGER NOT NULL REFERENCES connectors(id) ON DELETE CASCADE,
+         path TEXT NOT NULL,
+         payload TEXT NOT NULL,
+         PRIMARY KEY (feed_id, connector_id, path)
+     );",
 ];
 
 /// `root` as a relative path under `data_dir`, when it is a folder inside
@@ -997,6 +1005,19 @@ pub struct UploadRow {
 
 /// The schema version that this code writes.
 pub const SCHEMA_VERSION: usize = MIGRATIONS.len();
+
+/// The selected audio bytes and the file that they replace (ADR 0351).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub(crate) struct AudioReplacement {
+    pub file: LibraryFileId,
+    pub connector: ConnectorId,
+    pub path: String,
+    pub address: String,
+    pub stamp: String,
+    pub guid: String,
+    pub old_file: Option<LibraryFileId>,
+    pub local_name: String,
+}
 
 /// The kind of a [`CollectionError`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -1096,7 +1117,7 @@ impl From<rusqlite::Error> for CollectionError {
 }
 
 /// The ID of a connector in the collection.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct ConnectorId(pub i64);
 
@@ -1111,7 +1132,7 @@ pub struct FeedId(pub i64);
 pub struct SnapshotId(pub i64);
 
 /// The ID of a library file in the collection.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct LibraryFileId(pub i64);
 
@@ -4022,6 +4043,57 @@ impl Collection {
         Ok(())
     }
 
+    /// Keep the selected replacement and its original stamp.
+    pub(crate) fn put_audio_replacement(
+        &self,
+        feed: FeedId,
+        replacement: &AudioReplacement,
+    ) -> Result<(), CollectionError> {
+        let payload = serde_json::to_string(replacement)
+            .map_err(|error| CollectionError::new(error.to_string()))?;
+        self.db.execute(
+            "INSERT INTO audio_replacements VALUES (?1, ?2, ?3, ?4, ?5)
+             ON CONFLICT (feed_id, connector_id, path) DO UPDATE
+             SET library_file_id = excluded.library_file_id, payload = excluded.payload",
+            params![
+                feed.0,
+                replacement.file.0,
+                replacement.connector.0,
+                replacement.path,
+                payload
+            ],
+        )?;
+        Ok(())
+    }
+
+    /// Read the replacement marks of one draft.
+    pub(crate) fn audio_replacements(
+        &self,
+        feed: FeedId,
+    ) -> Result<Vec<AudioReplacement>, CollectionError> {
+        let mut statement = self.db.prepare(
+            "SELECT payload FROM audio_replacements WHERE feed_id = ?1 ORDER BY connector_id, path",
+        )?;
+        let rows = statement.query_map([feed.0], |row| row.get::<_, String>(0))?;
+        rows.map(|row| {
+            serde_json::from_str(&row?).map_err(|error| CollectionError::new(error.to_string()))
+        })
+        .collect()
+    }
+
+    /// Change the library name after a completed replacement.
+    pub(crate) fn rename_library_file(
+        &self,
+        file: LibraryFileId,
+        path: &str,
+    ) -> Result<(), CollectionError> {
+        self.db.execute(
+            "UPDATE library_files SET path = ?2 WHERE id = ?1",
+            params![file.0, path],
+        )?;
+        Ok(())
+    }
+
     /// The item GUID of each show grant that the draft of a feed asks for,
     /// in the sequence of the GUIDs.
     ///
@@ -6481,7 +6553,7 @@ mod tests {
         collection
             .db
             .execute_batch(
-                "ALTER TABLE feed_writes DROP COLUMN hide_written_at;
+                "DROP TABLE audio_replacements; ALTER TABLE feed_writes DROP COLUMN hide_written_at;
              ALTER TABLE feed_writes DROP COLUMN index_read_at;
              ALTER TABLE outside_checks DROP COLUMN folder_result;
              ALTER TABLE outside_checks DROP COLUMN seen_date;
@@ -6555,7 +6627,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("collection.sqlite");
         let collection = Collection::open(&path).unwrap();
-        assert_eq!(SCHEMA_VERSION, 71);
+        assert_eq!(SCHEMA_VERSION, 72);
         assert_eq!(collection.schema_version().unwrap(), SCHEMA_VERSION);
         collection
             .add_connector("local", "Home", "{}", None)
@@ -6610,7 +6682,7 @@ mod tests {
         collection
             .db
             .execute_batch(
-                "ALTER TABLE feed_writes DROP COLUMN hide_written_at;
+                "DROP TABLE audio_replacements; ALTER TABLE feed_writes DROP COLUMN hide_written_at;
              ALTER TABLE feed_writes DROP COLUMN index_read_at;
              ALTER TABLE outside_checks DROP COLUMN folder_result;
              ALTER TABLE outside_checks DROP COLUMN seen_date;
@@ -9278,7 +9350,7 @@ mod host_layout_migration_tests {
         collection.record_written_xml(feed, xml).unwrap();
         let file = data.path().join("keep.txt");
         std::fs::write(&file, b"keep").unwrap();
-        collection.db.execute_batch("DROP TABLE connector_layout_feeds; ALTER TABLE connectors DROP COLUMN folder_layout; ALTER TABLE connectors DROP COLUMN found_layout; ALTER TABLE outside_checks DROP COLUMN seen_date; ALTER TABLE outside_checks DROP COLUMN public_date; ALTER TABLE outside_checks DROP COLUMN studio_date; PRAGMA user_version = 69;").unwrap();
+        collection.db.execute_batch("DROP TABLE audio_replacements; DROP TABLE connector_layout_feeds; ALTER TABLE connectors DROP COLUMN folder_layout; ALTER TABLE connectors DROP COLUMN found_layout; ALTER TABLE outside_checks DROP COLUMN seen_date; ALTER TABLE outside_checks DROP COLUMN public_date; ALTER TABLE outside_checks DROP COLUMN studio_date; PRAGMA user_version = 69;").unwrap();
         drop(collection);
         let collection = Collection::open(&path).unwrap();
         assert_eq!(

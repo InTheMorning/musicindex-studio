@@ -6591,6 +6591,7 @@ fn diff_json_with_streams(
         "changed": diff.changed,
         "files": diff.files,
         "operations": diff.operations,
+        "audio_replacements": diff.audio_replacements,
         "blocked": diff.blocked,
         "feed_move": diff.feed_move,
         "announcements": diff.announcements,

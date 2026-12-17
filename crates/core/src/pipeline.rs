@@ -505,6 +505,8 @@ const PLAN_WRITE_MARGIN: u64 = 60;
 /// A line diff between the live file and the draft.
 #[derive(Debug, Clone)]
 pub struct Diff {
+    /// The audio paths that the write replaces at the same address (ADR 0351).
+    pub audio_replacements: Vec<String>,
     /// The public address move of this file host.
     pub host_address_move: Option<crate::address::HostAddressMove>,
     /// The ID that the user approves.
@@ -812,6 +814,7 @@ pub fn draft_edited(collection: &Collection, id: FeedId) -> Result<bool, Pipelin
         || draft.draft_xml != draft.base_xml
         || collection.draft_feed_move(id)?.is_some()
         || !collection.draft_operations(id)?.is_empty()
+        || crate::audio_replace::has_active(collection, id)?
         || !collection.draft_files(id)?.is_empty())
 }
 
@@ -2642,6 +2645,7 @@ pub fn draft_changed(collection: &Collection, id: FeedId) -> Result<bool, Pipeli
     // does not change (ADR 0036 item 12).
     Ok(draft.base_xml != draft.draft_xml
         || !collection.draft_operations(id)?.is_empty()
+        || crate::audio_replace::has_active(collection, id)?
         || collection.draft_feed_move(id)?.is_some()
         || collection.has_draft_feed_delete(id)?)
 }
@@ -3713,6 +3717,10 @@ fn diff_planned(
     });
     let folder_upload = crate::manual_upload::folder_destination(collection, hosts, id)?;
     Ok(Diff {
+        audio_replacements: crate::audio_replace::active(collection, id, &feed)?
+            .into_iter()
+            .map(|mark| mark.path)
+            .collect(),
         host_address_move: if collection.draft_feed_move(id)?.is_some() {
             crate::address::pending_host_address_move(collection, id)?
         } else {
@@ -4796,7 +4804,17 @@ fn host_operations(
         .map(|operation| (operation.connector_id, operation.path.as_str()))
         .collect();
     let urls = feed_addresses(feed);
-    let mut operations = Vec::new();
+    let mut operations = crate::audio_replace::operations(collection, feed_row.id, feed)?;
+    let inactive_replacements: HashSet<_> = collection
+        .audio_replacements(feed_row.id)?
+        .into_iter()
+        .filter(|mark| {
+            !operations
+                .iter()
+                .any(|operation| operation.library_file_id == Some(mark.file.0))
+        })
+        .map(|mark| mark.file)
+        .collect();
     let mut blocked = Vec::new();
 
     // A feed plans its files for the host of its draft feed move (ADR 0067
@@ -4833,6 +4851,9 @@ fn host_operations(
     // (ADR 0036 item 10). A draft that refers to a copy on a different
     // host uses that copy, so it needs no upload.
     for file in collection.library_files(feed_row.id)? {
+        if inactive_replacements.contains(&file.id) {
+            continue;
+        }
         for (planning_row, placement) in planning_rows.iter().zip(&mut placements) {
             if let Some(connector_id) = crate::inventory::host_of(planning_row)
                 && hosts.get(connector_id)?.is_manual()
@@ -4959,7 +4980,10 @@ fn host_operations(
                     }
                 }
                 if let Some(url) = url.as_deref() {
-                    if !deleting_feed && urls.iter().any(|address| address == url) {
+                    if !deleting_feed
+                        && (urls.iter().any(|address| address == url)
+                            || crate::audio_replace::shared_source(collection, feed_row.id, url)?)
+                    {
                         referring.push(feed_title(feed_row));
                     }
                     for other in &all_feeds {
@@ -5075,6 +5099,14 @@ fn operation_bytes(
             }
         };
         bytes.extend_from_slice(sha256.as_bytes());
+        if let Some(id) = operation.library_file_id {
+            let file = collection.library_file(LibraryFileId(id))?;
+            if let Some(mark) = crate::audio_replace::mark_for(collection, file.feed_id, operation)?
+            {
+                bytes.push(0);
+                bytes.extend_from_slice(mark.stamp.as_bytes());
+            }
+        }
     }
     Ok(bytes)
 }
@@ -5148,6 +5180,13 @@ pub fn import_replacement_into_library(
     media_type: &str,
     replaces: Option<&str>,
 ) -> Result<ImportedFile, PipelineError> {
+    if replaces.is_some()
+        && collection.draft(id)?.is_none()
+        && let Some(connector) = collection.feed(id)?.connector_id
+        && !hosts.get(connector)?.is_manual()
+    {
+        start_draft(collection, hosts.get(connector)?, id)?;
+    }
     import_file(
         collection,
         library,
@@ -5363,16 +5402,35 @@ fn import_file(
         )
     })?;
     let sha256 = sha256_hex(&[&bytes]);
-    let size = u64::try_from(bytes.len()).unwrap_or(u64::MAX);
 
+    let mut replacement = replaces
+        .filter(|_| conflict == NameConflict::HashName && media_type.starts_with("audio/"))
+        .map(|address| {
+            crate::audio_replace::select(collection, library, hosts, &feed_row, file_name, address)
+        })
+        .transpose()?
+        .flatten();
     let files = collection.library_files(id)?;
     let mut file_name = file_name.to_owned();
     if conflict == NameConflict::HashName
-        && files
-            .iter()
-            .any(|file| file.path == file_name && file.sha256.as_deref() != Some(sha256.as_str()))
+        && (replacement.is_some()
+            || files.iter().any(|file| {
+                file.path == file_name && file.sha256.as_deref() != Some(sha256.as_str())
+            }))
     {
         file_name = inventory::hash_name(&file_name, &sha256);
+    }
+    if conflict == NameConflict::HashName {
+        crate::audio_replace::separate_selection(
+            collection,
+            id,
+            &files,
+            &mut replacement,
+            &mut file_name,
+            &sha256,
+        )?;
+        file_name =
+            crate::audio_replace::unrecorded_name(library, &folder, &files, &file_name, &sha256);
     }
     let file_name = file_name.as_str();
     let existing = files.into_iter().find(|file| file.path == file_name);
@@ -5413,7 +5471,7 @@ fn import_file(
             collection.add_library_file(
                 id,
                 file_name,
-                size,
+                u64::try_from(bytes.len()).unwrap_or(u64::MAX),
                 Some(&sha256),
                 media_type,
                 true,
@@ -5424,6 +5482,10 @@ fn import_file(
     };
 
     let file = collection.library_file(library_file_id)?;
+    if let Some(mark) = replacement.as_mut() {
+        mark.file = file.id;
+        collection.put_audio_replacement(id, mark)?;
+    }
     let planned = inventory::ReleasePlanner::new(collection, hosts, &feed_row)?
         .plan_import(&file, replaces)?;
     collection.keep_library_file_path(file.id, planned.connector_id, &planned.path)?;
@@ -6400,6 +6462,7 @@ fn write_draft_signed_inner(
     }
 
     // Step 1: each upload and copy puts a library file on its host.
+    crate::audio_replace::check(collection, library, hosts, id, &feed)?;
     put_uploads_and_copies(collection, hosts, library, &row, &operations, &mut touched)?;
 
     // Step 2: the feed file. With a feed move, it goes to the new host,
@@ -6582,6 +6645,8 @@ fn write_draft_signed_inner(
         )?;
         return Err(error);
     }
+
+    crate::audio_replace::finish(collection, library, &row, &feed)?;
 
     // Step 4: each deletion, with the stamp from the inventory
     // (ADR 0036 item 16). `host_operations` ran again above, with the
@@ -7905,8 +7970,14 @@ fn put_uploads_and_copies(
             None => crate::digest::sha256_file(&library_path).map_err(read_error)?,
         };
         let target = hosts.get(operation.connector_id)?;
-        match target.write_from(&operation.path, &mut source, length, &Expected::Absent) {
+        let replacement = crate::audio_replace::mark_for(collection, row.id, operation)?;
+        let expected = match &replacement {
+            Some(mark) => crate::audio_replace::expected(hosts, mark, &file)?,
+            None => Expected::Absent,
+        };
+        match target.write_from(&operation.path, &mut source, length, &expected) {
             Ok(_) => {}
+            Err(error) if replacement.is_some() => return Err(error.into()),
             Err(error) if error.kind() == ConnectorErrorKind::Conflict => {
                 let found = inventory::host_sha(
                     collection,
@@ -7922,6 +7993,9 @@ fn put_uploads_and_copies(
                 }
             }
             Err(error) => return Err(error.into()),
+        }
+        if let Some(mark) = replacement.as_ref() {
+            crate::audio_replace::confirm(hosts, mark, &file)?;
         }
         let listed = target.stat(&operation.path)?.ok_or_else(|| {
             PipelineError::new(

@@ -4148,6 +4148,7 @@ const FEED_DELETE_TABLES: &[(&str, &str)] = &[
     ("feed_addresses", "feed_id"),
     ("feed_recipients", "feed_id"),
     ("library_files", "feed_id"),
+    ("audio_replacements", "feed_id"),
     ("library_file_paths", "library_file_id"),
     ("downloads", "library_file_id"),
     ("draft_files", "feed_id"),
@@ -4518,6 +4519,7 @@ pub fn feed_has_pending_removal(
 ) -> Result<bool, CollectionError> {
     for (table, key) in [
         ("draft_files", "feed_id"),
+        ("audio_replacements", "feed_id"),
         ("draft_operations", "feed_id"),
         ("draft_feed_moves", "feed_id"),
         ("draft_feed_deletes", "feed_id"),

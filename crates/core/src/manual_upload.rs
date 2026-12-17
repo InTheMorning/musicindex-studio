@@ -112,6 +112,9 @@ pub fn check_address(web: &Web, address: &str, expected_sha256: &str) -> Address
 /// One library file row of a manual upload session.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct UploadRow {
+    /// The old audio address, when this file replaces a track file (ADR 0351).
+    #[serde(default)]
+    pub replaces: Option<String>,
     /// The library file ID.
     pub file_id: i64,
     /// The file path in the release.
@@ -321,6 +324,7 @@ pub fn refresh_rows(
                 continue;
             }
             *old = UploadRow {
+                replaces: None,
                 file_id: file.id.0,
                 path: file.path,
                 size: file.size,
@@ -337,6 +341,7 @@ pub fn refresh_rows(
             };
         } else {
             rows.push(UploadRow {
+                replaces: None,
                 file_id: file.id.0,
                 path: file.path,
                 size: file.size,
@@ -367,7 +372,55 @@ pub fn refresh_rows(
             }
         }
     }
+    let draft = pipeline::current_draft(collection, feed)?;
+    let base = if draft.base_xml.is_empty() {
+        Feed::default()
+    } else {
+        Feed::read(&Document::parse_bytes(&draft.base_xml)?)?
+    };
+    let model = Feed::read(&Document::parse_bytes(&draft.draft_xml)?)?;
+    let mut planner = inventory::ReleasePlanner::new(collection, hosts, &feed_row)?;
+    for row in &mut rows {
+        let file = collection.library_file(LibraryFileId(row.file_id))?;
+        if row.replaces.is_none() && file.media_type.starts_with("audio/") {
+            let target = planner.plan(&file)?;
+            row.replaces = target.url.as_deref().and_then(|address| {
+                previous_audio_address(&base, &model, address, &file.media_type)
+            });
+        }
+    }
     Ok(rows)
+}
+
+fn previous_audio_address(
+    base: &Feed,
+    model: &Feed,
+    address: &str,
+    media_type: &str,
+) -> Option<String> {
+    let item = model
+        .items
+        .iter()
+        .find(|entry| crate::audio_replace::uses(&entry.value, address))?;
+    let guid = item.value.guid.as_deref()?;
+    let old = base
+        .items
+        .iter()
+        .find(|entry| entry.value.guid.as_deref() == Some(guid))?;
+    let before = if media_type == "audio/flac" {
+        old.value
+            .alternate_enclosures
+            .iter()
+            .find(|entry| entry.value.media_type.as_deref() == Some("audio/flac"))?
+            .value
+            .sources
+            .first()?
+            .uri
+            .as_deref()?
+    } else {
+        old.value.enclosure.as_ref()?.url.as_deref()?
+    };
+    (crate::media::plain_address(before) != address).then(|| before.to_owned())
 }
 
 /// When each row that the draft needs is done, put the pasted addresses

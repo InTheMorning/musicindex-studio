@@ -10,6 +10,15 @@ import { percentages, percentText, isFee, recipientTitle, WALLET_TYPES, NODE_ADD
 
 const rowText = (row) => row.parts.map((part) => part.text).join('');
 
+// The core gives each path that keeps its address (ADR 0351 item 13).
+export function audioReplacementRows(paths = []) {
+  return paths.map((path) => ({
+    level: 'Warning',
+    title: `Replaces the audio file at the same address: ${path}`,
+    text: 'Apps and caches can play the old audio for some time. A write to a file host has no undo.',
+  }));
+}
+
 export const VIEWS = ['simplified', 'detailed'];
 export const VIEW_LABELS = { simplified: 'Simplified', detailed: 'Detailed' };
 export const VIEW_HINTS = {

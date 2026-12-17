@@ -10,6 +10,7 @@ pub mod address;
 pub mod announce;
 pub mod apps;
 pub mod assets;
+mod audio_replace;
 pub mod change_set;
 pub mod checked_time;
 pub mod collection;

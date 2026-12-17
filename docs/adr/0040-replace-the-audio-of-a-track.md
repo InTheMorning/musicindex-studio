@@ -3,6 +3,7 @@
 - Status: Accepted
 - Date: 2026-10-25
 - Owner: operator, with the technical choices of the planning model
+- Changed by: [ADR 0351](0351-a-replaced-audio-file-keeps-its-address-and-the-track-menu-offers-the-replacement.md) items 3 to 13 supersede item 3, item 6 and the invariant "A replacement does not write over a file in the release folder or on a host". A replaced file keeps its address when its file host allows it, and the menu **More** of a track row offers the replacement.
 
 ## Context
 

@@ -644,6 +644,24 @@ impl<'a> ReleasePlanner<'a> {
         if let Some(plan) = self.plans.get(&(connector_id, file.id)) {
             return Ok(plan.clone());
         }
+        if let Some(replacement) = self
+            .collection
+            .audio_replacements(self.feed.id)?
+            .into_iter()
+            .find(|replacement| {
+                replacement.file == file.id && replacement.connector == connector_id
+            })
+        {
+            return Ok(PlannedPath {
+                connector_id,
+                path: replacement.path.clone(),
+                url: Some(replacement.address),
+                on_host: self
+                    .collection
+                    .host_file(connector_id, &replacement.path)?
+                    .is_some_and(|host| host.sha256 == file.sha256),
+            });
+        }
         if let Some(path) = self.pending_paths.get(&(connector_id, file.id)) {
             let planned = plan_file(
                 self.collection,

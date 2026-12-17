@@ -221,6 +221,7 @@ This is the index of the project documents. The user guide is in [docs/user-guid
 - [ADR 0348: A file host edit moves the folder or the public address of its feeds](adr/0348-a-file-host-edit-moves-the-folder-or-the-public-address-of-its-feeds.md)
 - [ADR 0349: "Retire and remove" is the last section of Settings, and the row menu opens it](adr/0349-retire-and-remove-is-the-last-section-of-settings-and-the-row-menu-opens-it.md)
 - [ADR 0350: One found list in the card, and a feed that needs a step in the page search and the menu](adr/0350-one-found-list-in-the-card-and-a-feed-that-needs-a-step-in-the-page-search-and-the-menu.md)
+- [ADR 0351: A replaced audio file keeps its address, and the track menu offers the replacement](adr/0351-a-replaced-audio-file-keeps-its-address-and-the-track-menu-offers-the-replacement.md)
 - [ADR 0299: Feed moves and retirement](adr/0299-feed-moves-and-retirement.md)
 - [ADR 0300: The retire rows, the section "Retire and remove" and the file list of a delete](adr/0300-the-retire-rows-the-section-retire-and-remove-and-the-file-list-of-a-delete.md)
 - [ADR 0285: A release that was never written is discarded](adr/0285-a-release-that-was-never-written-is-discarded.md)

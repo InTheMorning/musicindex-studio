@@ -33,6 +33,14 @@ export function trackMoves(index, count) {
   ];
 }
 
+// The replacement uses the file picker of the track (ADR 0351).
+export function trackMenu(index, count, live = false) {
+  return [
+    ...(!live ? [{ id: 'replace-audio', label: 'Replace the Audio File…' }, { separator: true }] : []),
+    ...trackMoves(index, count),
+  ];
+}
+
 // Track art uses the release cover when a track has no art (ADR 0296 item 30).
 export function trackArt(item, cover) {
   return { url: item.image || cover, fallback: !item.image };

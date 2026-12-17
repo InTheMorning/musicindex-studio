@@ -3,6 +3,14 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { folderUploadView, manualUploadRows, manualNewAddressWarning, uploadSheetModel, MANUAL_UPLOAD_TEXT } from '../ui/manualupload.js';
 
+test('a manual replacement names the old audio file (ADR 0351)', () => {
+  const model = manualUploadRows([{ file_id: 1, path: 'New.mp3', status: 'open', replaces: 'https://example.test/Old.mp3' }], {}, 'Bandzoogle');
+  assert.deepEqual(model.rows[0].replacement, {
+    address: 'https://example.test/Old.mp3',
+    text: 'If Bandzoogle can replace the file, upload the new file to that address. Paste its address.',
+  });
+});
+
 test('the row model gives progress and adds the feed as the last row', () => {
   const model = manualUploadRows([
     { file_id: 1, path: 'track.mp3', size: 10, status: 'checked' },

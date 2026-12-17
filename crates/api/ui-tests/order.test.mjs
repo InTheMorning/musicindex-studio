@@ -1,9 +1,18 @@
 // The moves of a position menu (ADR 0081).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { moveTo, moveAmong, trackMoves, trackArt } from '../ui/order.js';
+import { moveTo, moveAmong, trackMoves, trackMenu, trackArt } from '../ui/order.js';
 
 const list = ['a', 'b', 'c', 'd', 'e'];
+
+test('the track menu starts with audio replacement and a separator (ADR 0351)', () => {
+  assert.deepEqual(trackMenu(0, 1), [
+    { id: 'replace-audio', label: 'Replace the Audio File…' },
+    { separator: true },
+  ]);
+  assert.deepEqual(trackMenu(1, 3).slice(2), trackMoves(1, 3));
+  assert.deepEqual(trackMenu(1, 3, true), trackMoves(1, 3));
+});
 
 test('moveTo moves an entry to the start in one step', () => {
   assert.deepEqual(moveTo(list, 4, 0), ['e', 'a', 'b', 'c', 'd']);

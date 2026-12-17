@@ -27,6 +27,10 @@ When a check passes, record the result in its owner and remove the item here in 
    - Owner: [task 306](../tasks/studio-v1-task-306-one-artist-for-many-releases-ui.md), "Acceptance Criteria".
 5. Task 310: connect no signer. Open the Review of a change set that has a feed on a relay host. **Connect a Signer** connects the signer, and **Write** then writes each feed. The same check with a Blossom host passed with a test signer ([agent checks](../reviews/2026-12-11-agent-checks-of-tasks-308-and-310.md)).
    - Owner: [task 310](../tasks/studio-v1-task-310-a-signer-control-on-the-change-set-review.md), "Acceptance Criteria".
+6. Task 348: on a release with an S3, R2, SFTP or folder file host, open **More** of one track and select "Replace the Audio File…". Select an MP3 from this computer. Review shows the Warning "Replaces the audio file at the same address". Select **Write**.
+   - Then open the audio file address of that track in a browser: the new audio plays, and the address did not change.
+   - The agent checks used a local folder host with no write.
+   - Owner: [task 348](../tasks/studio-v1-task-348-a-replaced-audio-file-keeps-its-address.md) and [ADR 0351](../adr/0351-a-replaced-audio-file-keeps-its-address-and-the-track-menu-offers-the-replacement.md).
 
 ## Server
 

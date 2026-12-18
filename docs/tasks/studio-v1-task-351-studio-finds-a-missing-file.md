@@ -47,7 +47,7 @@ Status: open.
 - No feed rule in the UI (ADR 0065).
 - Check each changed UI file as a `.mjs` copy with `tools/node --check`.
 - Run `cargo test -p studio-core`, `cargo test -p studio-api` and `tools/node --test crates/api/ui-tests/*.test.mjs`.
-- Do not change `crates/api/ui/editor.js`. Task 353 owns the field line.
+- In `crates/api/ui/editor.js`, change only the Review sheet (`ReviewSheet`, for the rows of Work item 4) and the way that a repair of the feed check opens the file sheet of a field (`useFilePick`, for Work item 3). Do not add the line under a field. Task 353 owns that line.
 
 ## Acceptance Criteria
 
@@ -69,3 +69,6 @@ Visual, for the main session, with `tools/drive-ui.mjs`, in both themes at 1280 
 
 - The feed check sheet with a `missing_file` row.
 - Review with the Notice row and with the Warning row.
+
+
+Main session choice, 2026-12-17: the first run stopped because the constraint did not let the task change `editor.js`. The constraint now permits the two changes that Work items 3 and 4 need.

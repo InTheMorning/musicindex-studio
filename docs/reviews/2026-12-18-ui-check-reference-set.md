@@ -42,7 +42,7 @@ The fix commit is the first commit that changes code for the finding. The findin
 | 8 | B | Two labels for one action | None | Use HEAD | Left panel, Welcome and an artist page. Negative control: the operator kept the words by ADR 0232 item 6 and musicindex ADR 0085 R-CASE-1. |
 | 51 | B | One button has three labels | 98a6789 | 1aeff62 | The places that the finding names, with one release. |
 | 71 | B | One pencil icon has two meanings | 6822a2e | 0a0735b | A release with one changed field that is not saved. |
-| 88 | B | The payment tab is "Payments" on a track and "Value Routes" on a release | ca52e85 | 99c38a3 | A release with one track. Open the payment tab of each. |
+| 88 | B | The payment tab is "Payments" on a track and "Value Routes" on a release | c64f497 | a534e5e | A release with one track. Open the payment tab of each. |
 | 96 | B | One button name starts four different jobs | a311683 | 06180f7 | The Music Index search buttons of a release, a page and a person. |
 | 17 | C | "1 other value in your feeds and profiles" does not name the value | 3769710 | d9ddd56 | A person with a value in a feed that is different from the profile. |
 | 57 | C | "Different addresses" does not tell the user what to do | f8d4621 | ff552cd | A feed with a public address that is different from its file host address. |
@@ -66,5 +66,6 @@ The fix commit is the first commit that changes code for the finding. The findin
 
 - The data of each row is not in the repository. The walk of a row must make it. The walk harness of task 354b in `.studio-dev/t354` is an example of such a walk.
 - Rows 41 and 172 changed the same section. At the parent of row 172, the change of row 41 is in the code.
+- Rows 88 and 90 have the same fix commit, c64f497 of task 286a.
 - Row 98 measures a check that reads the screen. The cause was in the core, so a unit test is not part of this measurement.
 - The set has 22 rows. It is too small for a percentage for each group. Use it to compare checks, not to give a rate.

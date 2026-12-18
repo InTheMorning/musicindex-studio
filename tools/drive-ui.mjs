@@ -86,6 +86,15 @@
 // $fieldText() gives each visible text field and select with text smaller
 // than 16 px. iOS Safari zooms the page when such a field gets the focus
 // (musicindex ADR 0206 R-TYPE-1, Body on Touch). Use it with "touch": true.
+// Each fit check, page check and sheet check also runs the UI checks of
+// musicindex ADR 0148 R-UICHECK-1 to R-UICHECK-3 at each width: the controls
+// with no name in the accessibility tree, the contrast and the other rules of
+// axe-core (tools/vendor/axe-core/axe.min.js, which only this script injects),
+// and the control names against the term list tools/control-labels.json.
+// A name that the list forbids is a fault. Each other UI finding is a report
+// line in the first release of the check (R-UICHECK-4 item 2). The script
+// writes the report lines to ui-report.txt and the counts by check and rule
+// to ui-checks.json in the out dir.
 // The script prints each result and each console error. It exits with status 1
 // when the fit check has a finding, after the last step and its screenshot.
 // DRIVE_UI_PORT sets the DevTools port. The default is 9333.
@@ -93,7 +102,10 @@ import { spawn } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { edgeCuts, overflows, overlaps, wordBreaks, unsizedIcons, fitMessage } from './fit-check.mjs';
+import {
+  edgeCuts, overflows, overlaps, wordBreaks, unsizedIcons, fitMessage,
+  unnamedControls, controlNames, labelFindings, contrastFindings, axeFindings, axeRun,
+} from './fit-check.mjs';
 
 const [url, out] = process.argv.slice(2);
 const port = Number(process.env.DRIVE_UI_PORT || 9333);
@@ -133,6 +145,7 @@ const send = (method, params = {}) => new Promise((r) => { const n = ++id; pendi
 await send('Runtime.enable');
 await send('Log.enable');
 await send('Page.enable');
+await send('Accessibility.enable');
 const evaluate = async (expression) => {
   const r = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
   if (r.result.exceptionDetails) throw new Error(expression + ' -> ' + JSON.stringify(r.result.exceptionDetails));
@@ -242,7 +255,8 @@ function sheetFits({ panels = 'dialog[open], .sort-menu', narrow = 760, narrowMa
       found.push({ fault: 'sheet-content', text: label(e), detail: `${Math.round(Math.max(r.right - b.right, b.left - r.left))} px` });
     }
     for (const e of [sheet, ...sheet.querySelectorAll('*')]) {
-      if (e.matches('input, textarea, select') || !shown(e) || !own(e)) continue;
+      // A visually hidden text clips its box on purpose. It is not a cut.
+      if (e.matches('input, textarea, select, .visually-hidden') || !shown(e) || !own(e)) continue;
       const x = getComputedStyle(e).overflowX;
       if ((x === 'auto' || x === 'scroll') && e.scrollWidth > e.clientWidth + 1) {
         found.push({ fault: 'sheet-scroll', text: label(e), detail: `content ${e.scrollWidth} px in a box of ${e.clientWidth} px` });
@@ -283,6 +297,41 @@ function sheetMessage(finding, name, width) {
   }
 }
 
+// The UI checks of musicindex ADR 0148. Only this script reads the axe-core
+// file and injects it into the page (R-UICHECK-3 item 2).
+const termList = JSON.parse(readFileSync(new URL('./control-labels.json', import.meta.url), 'utf8'));
+const axeSource = readFileSync(new URL('./vendor/axe-core/axe.min.js', import.meta.url), 'utf8');
+// Each UI finding is counted one time for each different message with no
+// place and width, and one time for each place and width where it shows.
+const uiCounts = new Map();
+const uiReport = [];
+const uiKey = (f) => f.fault === 'axe' ? `axe:${f.rule}:${f.report ? 'report' : 'fault'}` : f.fault;
+let uiPlace = null;
+const uiChecks = async (place, width) => {
+  const tree = (await send('Accessibility.getFullAXTree')).result;
+  if (!await evaluate('typeof axe !== "undefined"')) await evaluate(`${axeSource}\n;1`);
+  const axe = await evaluate(`(${axeRun})()`);
+  const found = [
+    ...unnamedControls(tree),
+    ...labelFindings(termList, controlNames(tree)),
+    ...contrastFindings(axe),
+    ...axeFindings(axe),
+  ];
+  for (const f of found) {
+    const key = uiKey(f);
+    const entry = uiCounts.get(key) || { shown: 0, different: new Set() };
+    entry.shown += 1;
+    entry.different.add(`${f.text} | ${f.detail}`);
+    uiCounts.set(key, entry);
+    const message = fitMessage(f, width, place);
+    // The label check fails from its first release. The other checks report
+    // (R-UICHECK-4 item 2).
+    if (f.fault === 'forbidden-label') fitFindings.push(message);
+    else uiReport.push(message);
+  }
+  return found.length;
+};
+
 // The fit check of musicindex ADR 0065 at the two widths of R-FIT-2.
 const fitWidths = [390, 761];
 let size = null;
@@ -316,7 +365,8 @@ const fit = async (sheet = null, widths = fitWidths, panel = 'dialog[open], .sor
     for (const f of sheetFound) fitFindings.push(sheetMessage(f, sheet, width));
     for (const f of found) fitFindings.push(sheet === null ? fitMessage(f, width) : `With the sheet "${sheet}" open: ${fitMessage(f, width)}`);
     const count = sheetFound.length + found.length;
-    console.log(`${sheet === null ? 'fit' : `sheet "${sheet}"`} at ${width} px =>`, count ? `${count} finding(s)` : 'no finding');
+    const ui = await uiChecks(sheet === null ? (uiPlace ?? 'the page') : `the sheet "${sheet}"`, width);
+    console.log(`${sheet === null ? 'fit' : `sheet "${sheet}"`} at ${width} px =>`, count ? `${count} finding(s)` : 'no finding', `| UI checks: ${ui} finding(s)`);
   }
   if (size) await send('Emulation.setDeviceMetricsOverride', { width: size[0], height: size[1], deviceScaleFactor: 1, mobile: size[2] });
   else await send('Emulation.clearDeviceMetricsOverride');
@@ -420,7 +470,9 @@ const walkPages = async (path, data = 'walk') => {
           break;
         }
         const before = fitFindings.length;
+        uiPlace = `the page "${entry.name}" (${theme})`;
         await fit(null, [width], undefined, false);
+        uiPlace = null;
         for (let i = before; i < fitFindings.length; i += 1) fitFindings[i] = `On the page "${entry.name}" (${theme}): ${fitFindings[i]}`;
         await send('Emulation.setDeviceMetricsOverride', { width, height: h, deviceScaleFactor: 1, mobile: false });
         await sleep(300);
@@ -499,6 +551,11 @@ for (const step of steps) await runStep(step);
 if (!fitRan) await fit();
 console.log(logs.length ? logs.join('\n') : 'no console errors');
 ws.close();
+const counts = Object.fromEntries([...uiCounts].sort(([a], [b]) => a.localeCompare(b))
+  .map(([key, value]) => [key, { shown: value.shown, different: value.different.size }]));
+writeFileSync(`${out}/ui-checks.json`, JSON.stringify(counts, null, 2) + '\n');
+writeFileSync(`${out}/ui-report.txt`, [...new Set(uiReport)].join('\n\n') + '\n');
+console.log('UI checks (musicindex ADR 0148) =>', JSON.stringify(counts));
 if (fitFindings.length) {
   console.error([...new Set(fitFindings)].join('\n\n'));
   process.exit(1);

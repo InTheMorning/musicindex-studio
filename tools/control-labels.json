@@ -1,0 +1,65 @@
+{
+  "terms": [
+    {
+      "job": "Open the payment blocks of a release or a track",
+      "label": "Payments",
+      "forbidden": [
+        "Value Routes",
+        "Recipients"
+      ]
+    },
+    {
+      "job": "Add a payment recipient from the checklist of a release",
+      "label": "Add a Recipient",
+      "forbidden": [
+        "＋ Add recipients",
+        "＋Add recipients"
+      ]
+    },
+    {
+      "job": "Fill the values of a form from a feed on Music Index",
+      "label": "Fill From a Feed",
+      "forbidden": [
+        "Find on Music Index"
+      ]
+    },
+    {
+      "job": "Find music on Music Index for Recommended music",
+      "label": "Find Music to Recommend",
+      "forbidden": []
+    },
+    {
+      "job": "Find tracks on Music Index for a playlist",
+      "label": "Find Tracks to Add",
+      "forbidden": []
+    },
+    {
+      "job": "Find a release on Music Index to copy",
+      "label": "Find a Release to Copy",
+      "forbidden": []
+    },
+    {
+      "job": "Select the role hosting of a page",
+      "label": "Publisher",
+      "forbidden": [
+        "Hosting",
+        "Host"
+      ]
+    },
+    {
+      "job": "Add a release from the left panel",
+      "label": "Add release",
+      "forbidden": []
+    },
+    {
+      "job": "Add a release from the page of an artist",
+      "label": "Add a Release",
+      "forbidden": []
+    },
+    {
+      "job": "Add the recipients that the user selects in a found feed",
+      "label": "Add Recipients",
+      "forbidden": []
+    }
+  ]
+}

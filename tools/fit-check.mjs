@@ -1,14 +1,15 @@
-// The fit check of the Music Index web apps (musicindex ADR 0065 R-FIT-3, R-FIT-5 and R-FIT-7).
+// The fit check and the UI checks of the Music Index web apps (musicindex ADR 0065 R-FIT-3,
+// R-FIT-5 and R-FIT-7, and musicindex ADR 0148 R-UICHECK-1 to R-UICHECK-3).
 //
 // The website and Studio each keep a copy of this file from one musicindex-lib
 // commit. A check in each app compares the bytes of the copy with that commit.
 // The module runs in a browser with no build step and no dependency.
 //
-// edgeCuts, overflows, overlaps, wordBreaks and unsizedIcons run in the page. Each returns a list of
-// findings and does not exit. The walk script of the app exits with a status
-// that is not zero when a list has a finding (R-FIT-5 item 2).
+// edgeCuts, overflows, overlaps, wordBreaks, unsizedIcons and axeRun run in the page. Each returns a list of
+// findings, or the axe result, and does not exit. The walk script of the app exits with a status
+// that is not zero when a list has a fault (R-FIT-5 item 2).
 //
-// Each of the five helpers uses no name from outside its own body. Thus a walk
+// Each of these helpers uses no name from outside its own body. Thus a walk
 // script can send the source of a helper to the page through the DevTools protocol:
 //
 //   import { edgeCuts } from './fit-check.mjs';
@@ -16,10 +17,16 @@
 //
 // A page can also import the module and call the helpers directly.
 //
+// unnamedControls, controlNames, termListFaults, labelFindings, contrastFindings and axeFindings run in the walk
+// script. Each takes the result of a protocol call, a term list or a list of names, and does not
+// call the protocol (ADR 0148 R-UICHECK-1 item 2).
+//
 // Each finding is an object { fault, text, detail }. The fault is 'edge-cut',
-// 'overflow', 'overlap', 'word-break' or 'unsized-icon'. An overflow finding also has
-// `box`: 'window' or 'control'. fitMessage runs in the walk script and gives the
-// failure message of R-FIT-3 item 4 or R-FIT-7 item 6.
+// 'overflow', 'overlap', 'word-break', 'unsized-icon', 'unnamed-control', 'forbidden-label',
+// 'unlisted-label', 'label-two-jobs', 'term-list-format', 'low-contrast' or 'axe'. An overflow finding also has
+// `box`: 'window' or 'control'. A finding with `report: true` is a report line and not a fault
+// (ADR 0148 R-UICHECK-2 item 5 and R-UICHECK-3 item 3). fitMessage runs in the walk script and
+// gives the failure message of R-FIT-3 item 4, R-FIT-7 item 6 or ADR 0148 R-UICHECK-1 item 3.
 
 // The attribute for a text that the app must break inside a word, for example a
 // URL or a GUID (R-FIT-3 item 3). wordBreaks does not count a break in an element
@@ -268,11 +275,36 @@ export function unsizedIcons() {
   return found;
 }
 
-// Gives the failure message of R-FIT-3 item 4 or R-FIT-7 item 6 for one finding at
-// one window width.
-export function fitMessage(finding, width) {
+// Gives the failure message of R-FIT-3 item 4, R-FIT-7 item 6 or ADR 0148 R-UICHECK-1 item 3
+// for one finding at one window width.
+// `page` names the page or the sheet for the findings of ADR 0148. The fit findings do not use it.
+export function fitMessage(finding, width, page = 'the page') {
   const head = `musicindex ADR 0065 R-FIT-3: at ${width} px`;
+  const where = `on ${page} at ${width} px`;
   switch (finding.fault) {
+    case 'unnamed-control':
+      return `musicindex ADR 0148 R-UICHECK-1: ${where} a ${finding.text} control has no name`
+        + `${finding.detail ? ` (in "${finding.detail}")` : ''}.\n`
+        + 'Give the control a visible text, an aria-label or a label element.';
+    case 'forbidden-label':
+      return `musicindex ADR 0148 R-UICHECK-2: ${where} the control "${finding.text}" has a name that the term list forbids for the job "${finding.detail}".\n`
+        + `Use the label "${finding.label}" of the term list, or change the term list.`;
+    case 'unlisted-label':
+      return `musicindex ADR 0148 R-UICHECK-2 item 5: ${where} the control name "${finding.text}" is not in the term list. This is a report line.\n`
+        + 'Add the name to the term list, or change the control.';
+    case 'label-two-jobs':
+      return `musicindex ADR 0148 R-UICHECK-2: the term list gives the label "${finding.text}" to more than one job: ${finding.detail}.\n`
+        + 'Give each job its own label.';
+    case 'term-list-format':
+      return `musicindex ADR 0148 R-UICHECK-2: the term list entry ${finding.text} is not correct: ${finding.detail}.\n`
+        + 'Give each entry a job, a label and a list of forbidden words, each as text.';
+    case 'low-contrast':
+      return `musicindex ADR 0148 R-UICHECK-1: ${where} the text of ${finding.text} has the contrast ${finding.detail} (WCAG AA).\n`
+        + 'Make the text color or the background color darker or lighter, or make the text larger.';
+    case 'axe':
+      return `musicindex ADR 0148 R-UICHECK-3: ${where} the axe-core rule "${finding.rule}" (${finding.impact ?? 'no impact'}) finds ${finding.text}: ${finding.detail}.`
+        + `${finding.report ? ' This is a report line.' : ''}\n`
+        + `Correct the element. The rule page gives the procedure: ${finding.helpUrl}`;
     case 'unsized-icon':
       return `musicindex ADR 0065 R-FIT-7: at ${width} px the svg "${finding.text}" in "${finding.detail}" has no width or height.\n`
         + 'Give it a size in CSS or with the width and height attributes.';
@@ -296,4 +328,176 @@ export function fitMessage(finding, width) {
     default:
       return `${head} the fit check found the fault "${finding.fault}": ${finding.text}.`;
   }
+}
+
+// The UI checks of musicindex ADR 0148 R-UICHECK-1 to R-UICHECK-3. These functions run in the
+// walk script, except axeRun.
+
+// The roles of an interactive node that must have a name (ADR 0148 R-UICHECK-1 item 1).
+export const NAMED_ROLES = Object.freeze(['button', 'link', 'checkbox', 'radio', 'switch', 'textbox', 'searchbox',
+  'combobox', 'slider', 'spinbutton', 'tab', 'menuitem', 'menuitemcheckbox', 'menuitemradio']);
+
+// The roles of a control label: a button, a link, a menu item or a tab (ADR 0148 R-UICHECK-2 item 1).
+export const LABEL_ROLES = Object.freeze(['button', 'link', 'tab', 'menuitem', 'menuitemcheckbox', 'menuitemradio']);
+
+const axName = (node) => String(node?.name?.value ?? '').trim();
+
+// Gives each interactive node of the accessibility tree with no name. `tree` is the result of
+// Accessibility.getFullAXTree. A node that the tree marks as ignored, for example a node in an
+// element with aria-hidden, is not a finding. The detail is the name of the nearest named
+// ancestor with an ARIA role, for example a navigation landmark, or an empty text.
+export function unnamedControls(tree, { roles = NAMED_ROLES } = {}) {
+  const nodes = tree?.nodes ?? [];
+  const byId = new Map(nodes.map((node) => [node.nodeId, node]));
+  const context = (node) => {
+    for (let parent = byId.get(node.parentId); parent; parent = byId.get(parent.parentId)) {
+      if (!parent.ignored && parent.role?.type === 'role' && axName(parent)) return axName(parent);
+    }
+    return '';
+  };
+  return nodes
+    .filter((node) => !node.ignored && roles.includes(node.role?.value) && !axName(node))
+    .map((node) => ({ fault: 'unnamed-control', text: node.role.value, detail: context(node) }));
+}
+
+// Gives the names of the control labels in the accessibility tree, each name one time, in tree
+// sequence. The walk gives the result to labelFindings.
+export function controlNames(tree, { roles = LABEL_ROLES } = {}) {
+  const names = new Set();
+  for (const node of tree?.nodes ?? []) {
+    if (!node.ignored && roles.includes(node.role?.value) && axName(node)) names.add(axName(node));
+  }
+  return [...names];
+}
+
+// The term list of ADR 0148 R-UICHECK-2 is a JSON object with one array `terms`. Each entry names
+// one job, its one label and the words that the app must not use for that job:
+//
+//   { "terms": [
+//     { "job": "Open the search of the catalog", "label": "Search", "forbidden": ["Find", "Look up"] }
+//   ] }
+//
+// The list holds control labels only. The glossary of musicindex ADR 0087 holds the data words.
+// The compare of a label, a forbidden word and a control name ignores the case and the spaces
+// at the two ends.
+const termKey = (text) => String(text).trim().toLowerCase();
+const isText = (value) => typeof value === 'string' && value.trim() !== '';
+
+// Gives each fault of the term list itself: an entry with an incorrect form, and a label that two
+// entries give to two different jobs (ADR 0148 R-UICHECK-2 item 4, first point).
+export function termListFaults(list) {
+  const terms = list?.terms;
+  if (!Array.isArray(terms)) {
+    return [{ fault: 'term-list-format', text: 'terms', detail: 'the list has no array "terms"' }];
+  }
+  const found = [];
+  const jobs = new Map();
+  terms.forEach((entry, index) => {
+    const problems = [];
+    if (!isText(entry?.job)) problems.push('no job');
+    if (!isText(entry?.label)) problems.push('no label');
+    if (!Array.isArray(entry?.forbidden) || !entry.forbidden.every(isText)) problems.push('"forbidden" is not a list of words');
+    if (problems.length) {
+      found.push({ fault: 'term-list-format', text: `${index + 1}`, detail: problems.join(', ') });
+      return;
+    }
+    const key = termKey(entry.label);
+    const known = jobs.get(key);
+    if (!known) jobs.set(key, [entry]);
+    else if (!known.some((other) => termKey(other.job) === termKey(entry.job))) known.push(entry);
+  });
+  for (const entries of jobs.values()) {
+    if (entries.length > 1) {
+      found.push({ fault: 'label-two-jobs', text: entries[0].label, detail: entries.map((entry) => `"${entry.job}"`).join(' and ') });
+    }
+  }
+  return found;
+}
+
+// Gives the label findings of the control names of a walk (ADR 0148 R-UICHECK-2 items 4 and 5).
+// A name that is the label of an entry is correct. Else, a name that an entry forbids is a fault,
+// and a name that no entry has is a report line. The walk cannot know the job of a control, so a
+// word that one entry forbids and another entry gives as its label is not a fault.
+export function labelFindings(list, names) {
+  const terms = Array.isArray(list?.terms) ? list.terms.filter((entry) => isText(entry?.label)) : [];
+  const labels = new Set(terms.map((entry) => termKey(entry.label)));
+  const found = [];
+  for (const name of names) {
+    const key = termKey(name);
+    if (labels.has(key)) continue;
+    const entry = terms.find((term) => Array.isArray(term.forbidden) && term.forbidden.some((word) => termKey(word) === key));
+    if (entry) found.push({ fault: 'forbidden-label', text: name, detail: entry.job, label: entry.label });
+    else found.push({ fault: 'unlisted-label', text: name, detail: '', report: true });
+  }
+  return found;
+}
+
+// The axe impacts that are faults. The other impacts give report lines (ADR 0148 R-UICHECK-3 item 3).
+export const AXE_FAULT_IMPACTS = Object.freeze(['critical', 'serious']);
+
+// Runs axe-core in the page and gives the violations in a form that the protocol can return by
+// value. The walk first injects the vendored file `fit/vendor/axe-core/axe.min.js` of
+// musicindex-lib, then evaluates this helper with `awaitPromise: true`. Only a walk injects the
+// file. The UI of an app never loads it (ADR 0148 R-UICHECK-3 item 2).
+export async function axeRun({ context = document, options = { resultTypes: ['violations'] } } = {}) {
+  const result = await globalThis.axe.run(context, options);
+  return {
+    version: result.testEngine?.version ?? null,
+    violations: result.violations.map((rule) => ({
+      id: rule.id,
+      impact: rule.impact ?? null,
+      help: rule.help,
+      helpUrl: rule.helpUrl,
+      nodes: rule.nodes.map((node) => {
+        const data = node.any?.find((check) => check.id === 'color-contrast')?.data;
+        const kept = { target: node.target, impact: node.impact ?? null };
+        if (data) kept.contrast = { ratio: data.contrastRatio, expected: data.expectedContrastRatio };
+        return kept;
+      }),
+    })),
+  };
+}
+
+// The axe rule of the contrast check. contrastFindings reads it, and axeFindings skips it, so that
+// one fault does not show two times (ADR 0148 R-UICHECK-1 item 1).
+export const AXE_CONTRAST_RULE = 'color-contrast';
+
+const axeTarget = (node) => [node.target ?? []].flat(Infinity).join(' ');
+
+// Gives one fault for each node of the axe rule color-contrast, the WCAG AA contrast of a text.
+// `results` is the result of axeRun or of axe.run. The detail gives the contrast and the contrast
+// that WCAG AA needs for that text size.
+export function contrastFindings(results) {
+  const found = [];
+  for (const rule of results?.violations ?? []) {
+    if (rule.id !== AXE_CONTRAST_RULE) continue;
+    for (const node of rule.nodes ?? []) {
+      const data = node.contrast ?? node.any?.find((check) => check.id === AXE_CONTRAST_RULE)?.data;
+      const ratio = data?.ratio ?? data?.contrastRatio;
+      const expected = data?.expected ?? data?.expectedContrastRatio;
+      const detail = ratio == null ? 'below the AA level' : `${Number(ratio).toFixed(2)}:1, and AA needs ${String(expected).replace(/:1$/, '')}:1`;
+      found.push({ fault: 'low-contrast', text: axeTarget(node), detail });
+    }
+  }
+  return found;
+}
+
+// Gives one finding for each node of each axe violation, except the rule color-contrast.
+// `results` is the result of axeRun or of axe.run. A node with the impact critical or serious is a
+// fault. Each other node is a report line (ADR 0148 R-UICHECK-3 item 3).
+export function axeFindings(results) {
+  const found = [];
+  for (const rule of results?.violations ?? []) {
+    if (rule.id === AXE_CONTRAST_RULE) continue;
+    for (const node of rule.nodes ?? []) {
+      const impact = node.impact ?? rule.impact ?? null;
+      const finding = {
+        fault: 'axe', text: axeTarget(node), detail: rule.help,
+        rule: rule.id, impact, helpUrl: rule.helpUrl,
+      };
+      if (!AXE_FAULT_IMPACTS.includes(impact)) finding.report = true;
+      found.push(finding);
+    }
+  }
+  return found;
 }

@@ -55,7 +55,9 @@ Phase 0 to Phase 11 are complete. `studio-core` reads a feed into a lossless XML
 | `packaging/arch` | The PKGBUILD of the desktop app and its desktop file ([ADR 0216](docs/adr/0216-the-linux-packages-of-the-desktop-app.md), [Arch package runbook](docs/runbooks/arch-package.md)). |
 | `docs/` | ADRs, plans, tasks, reviews, runbooks, release notes (`docs/releases/`) and research. The index is `docs/README.md`. |
 | `tools/drive-ui.mjs` | Drives the UI in headless Chromium for a check. Its header gives the usage. |
-| `tools/fit-check.mjs` | The fit check helpers of musicindex ADR 0065 R-FIT-5. It is a copy from musicindex-lib. Do not change it in this repository. |
+| `tools/fit-check.mjs` | The fit check helpers of musicindex ADR 0065 R-FIT-5 and the UI checks of musicindex ADR 0148. It is a copy from musicindex-lib. Do not change it in this repository. |
+| `tools/vendor/axe-core` | axe-core 4.14.1 (MPL-2.0), a copy from musicindex-lib. Only `tools/drive-ui.mjs` injects it into a page, and the UI does not load it (musicindex ADR 0148 R-UICHECK-3, [ADR 0016](docs/adr/0016-ui-without-a-build-step.md)). Do not change it in this repository. |
+| `tools/control-labels.json` | The term list of the control labels (musicindex ADR 0148 R-UICHECK-2). The walk fails on a control name that the list forbids, and it reports each name that the list does not have. |
 | `tools/release_desktop.py` | Gives the version, packages a desktop archive, runs its smoke test and writes `SHA256SUMS.txt`. The release workflow uses it ([desktop release runbook](docs/runbooks/desktop-release.md)). |
 | `tools/release-candidate.sh` | Sets the version, pushes `main`, waits for CI, pushes the tag, waits for the server image and runs `tools/deploy-server.sh`. Its header gives the steps. A second run continues after the last completed step. |
 | `tools/check-fit-walk.sh` | Examines the line "Fit walk: pass at SHA" of the notes file of a candidate. `tools/release-candidate.sh` runs it ([ADR 0329](docs/adr/0329-each-page-fits-the-window-and-a-candidate-needs-a-page-walk.md)). |

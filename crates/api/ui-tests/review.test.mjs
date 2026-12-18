@@ -487,3 +487,23 @@ test('a changed recipient shows a short node address and the words of its type (
   const type = changeRow(group, { op: 'changed', path: 'recipients.recipient_type', entry: 'Ann', old: 'node', new: 'lnaddress' }, null);
   assert.equal(type.text, 'Recipients · Type: Node Address → LNURL Address', 'UI finding 151: give recipient_type a word in KEY_WORDS, and its value a word in valueText of review.js.');
 });
+
+test('missing file Review rows keep the core text and level (ADR 0352)', async () => {
+  const { missingFileRows } = await import('../ui/review.js');
+  const rows = missingFileRows([
+    { level: 'notice', text: 'Studio uploads song.mp3 with this write.', finding: { repair: 'choose_a_file' } },
+    { level: 'warning', text: 'song.mp3 is not on the file host.', finding: { repair: 'choose_a_file' } },
+    { level: 'warning', text: 'source.flac is not on the file host.', finding: { repair: null } },
+  ]);
+  assert.deepEqual(rows.map((row) => row.level), ['Notice', 'Warning', 'Warning']);
+  assert.deepEqual(rows.map((row) => row.button), [null, 'Choose a File…', null]);
+  assert.equal(rows[0].text, 'Studio uploads song.mp3 with this write.');
+  assert.equal(rows[1].text, 'song.mp3 is not on the file host.');
+});
+
+test('Review keeps the file request in feed navigation (ADR 0352)', () => {
+  const source = readFileSync(new URL('../ui/editor.js', import.meta.url), 'utf8');
+  const review = source.slice(source.indexOf('function ReviewSheet('), source.indexOf('function ReviewSheet(') + 42000);
+  assert.match(review, /go\(\{ name: 'feed', id: feedId, page: 'album', missingFile: row.finding \}\)/);
+  assert.doesNotMatch(review, /studio-missing-file/);
+});

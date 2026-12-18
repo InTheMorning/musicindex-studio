@@ -7,7 +7,7 @@ import { uploadSheetModel, folderUploadView } from './manualupload.js';
 import { html, useState, useEffect, useRef, createContext, useContext } from './vendor/htm-preact-standalone.module.js';
 import { useDeleteUndo, undoNoticeText } from './undonotice.js';
 import { CONFIRMS, fileHasSource } from './confirms.js';
-import { VIEWS, VIEW_LABELS, VIEW_HINTS, normalizeView, shownLines, codePieces, codeRuns, localTimeNote, runs, commonIndent, stripIndent, moreLabel, fieldRows, guardRow, changeKeys, MERGE_TITLE, MERGE_INTRO, MERGE_HEADINGS, mergeRows, mergeReady, showsExamine, streamProblemRows, replacedGeneratorNotice, audioReplacementRows } from './review.js';
+import { VIEWS, VIEW_LABELS, VIEW_HINTS, normalizeView, shownLines, codePieces, codeRuns, localTimeNote, runs, commonIndent, stripIndent, moreLabel, fieldRows, guardRow, changeKeys, MERGE_TITLE, MERGE_INTRO, MERGE_HEADINGS, mergeRows, mergeReady, showsExamine, streamProblemRows, replacedGeneratorNotice, audioReplacementRows, missingFileRows } from './review.js';
 import { addReleasesToArtist, LoadErrorNotice, FeedCheckRow, ArtWithDot, onSegmentKey, dropAreaClass, useFileDrop, api, repairOnBlur, saveTicket, useMedia, assetMode, askConfirm, CopyButton, RoleMenu, useRoleList, sendInParts, finishPartUpload, DateTimeField, DurationField, Field, AreaField, ChoiceSelect, SearchField, SearchInput, ErrorNotice, useAction, addressSource, ImageThumb, useImage, useHeldFiles, heldFilesNow, SessionContext, Icon, AddFeedRowSheet, inDesktopApp, NavContext, PageTabs, SubmitButton } from './app.js';
 import { cannotOpen } from './errors.js';
 import { AlbumPayments, TrackPayments } from './values.js';
@@ -22,7 +22,7 @@ import { HostPicker, hostPickerGroups } from './hostpicker.js';
 import { MenuControl } from './menu.js';
 import { isLiveItem, liveKey, liveDot, nextAction, showSummary, statusLabel, grantHistory, grantBoxState, hostUsesSigner, OTHER_TYPE, typeIsSelected, typeMenuState, filledType, checkLine, checkTypeWarning, hasBadAddress, problemGroup, setLiveStreamType, viewAfterLiveGone, withoutLive, liveValueView } from './live.js';
 import { feedGrantRows, feedGrantChoices, FEED_GRANT_PERMISSIONS, draftBlockedNotice } from './apps.js';
-import { checkRows, unreadableRows, hasFeedGrant, checkTexts, pageRefusalView, indexWarningView, refusalPageCandidates, linkedRefusalView, NEW_PAGE_CHOICE, guidChangeView, repairAddresses, wrongAddressSet, COPY_SHEET_TEXT, WAYS_SHEET_TEXT, proposalsPanelView, durationRow, durationReadText, pubDateRow, withDurations } from './feedcheck.js';
+import { subscribeFilePicker, checkRows, unreadableRows, hasFeedGrant, checkTexts, pageRefusalView, indexWarningView, refusalPageCandidates, linkedRefusalView, NEW_PAGE_CHOICE, guidChangeView, repairAddresses, wrongAddressSet, COPY_SHEET_TEXT, WAYS_SHEET_TEXT, proposalsPanelView, durationRow, durationReadText, pubDateRow, withDurations } from './feedcheck.js';
 import { plainAddress } from './media.js';
 import { addressParts } from './breaks.js';
 import { buildDateNotices } from './builddate.js';
@@ -967,12 +967,47 @@ const FIELD_NOUN = {
 // `hosts` or `computer`. After a selection that `needsMetadataRead` marks, the
 // player reads the duration, and `onDuration(duration)` puts it in the model
 // (ADR 0062 item 16).
-function useFilePick(field, subject, apply, onDuration, track = subject) {
+function useFilePick(originalField, originalSubject, originalApply, onDuration, track = originalSubject) {
   const { feedId, draft, onOpsChanged, model } = useContext(PickerContext);
+  const [repairField, setRepairField] = useState(null);
+  const field = repairField?.place || originalField;
+  const parts = repairField?.field.split('/') || [];
+  const subject = repairField ? parts.slice(0, -1).reduce((value, key) => value?.[key], model) : originalSubject;
+  const apply = repairField ? (address) => draft.update((current) => {
+    const replace = (value, depth) => {
+      if (depth === parts.length) return address;
+      const copy = Array.isArray(value) ? [...value] : { ...value };
+      copy[parts[depth]] = replace(value[parts[depth]], depth + 1);
+      return copy;
+    };
+    return replace(current, 0);
+  }) : originalApply;
   const kind = fieldKind(field);
   const { busy, error, run } = useAction();
   const [open, setOpen] = useState(false);
   const [dropError, setDropError] = useState(null);
+  useEffect(() => {
+    const choose = (request) => {
+      if (request.opened || request.feedId !== feedId) return;
+      const direct = request.finding.place === originalField;
+      const fallback = originalField === 'cover' && !request.finding.entry
+        || originalField === 'live-image';
+      if (!direct && !fallback) return;
+      if (!direct) {
+        const value = request.finding.field.split('/').reduce((value, key) => value?.[key], model);
+        if (value !== request.finding.url) return;
+      }
+      if (request.finding.entry && track?.guid !== request.finding.entry) return;
+      if (direct && originalField === 'lyrics' && originalSubject.url !== request.finding.url) return;
+      if (direct && originalField === 'artwork' && originalSubject.href !== request.finding.url) return;
+      request.opened = true;
+      setRepairField(direct ? null : request.finding);
+      setDropError(null);
+      setOpen(true);
+    };
+    return subscribeFilePicker(choose);
+  }, [feedId, originalField, track?.guid, originalSubject.url, originalSubject.href, model]);
+
   const [sent, setSent] = useState(0);
   const [size, setSize] = useState(0);
   // The address whose metadata the player reads now, and the result of a
@@ -1038,8 +1073,8 @@ function useFilePick(field, subject, apply, onDuration, track = subject) {
   return {
     field, kind, noun: FIELD_NOUN[field], open, busy, over, sent, size, errorText, rootProps, areaDrop, choose, upload,
     metadataFor, metadataFailed, metadataDone,
-    openSheet: () => { setDropError(null); setOpen(true); },
-    closeSheet: () => setOpen(false),
+    openSheet: () => { setRepairField(null); setDropError(null); setOpen(true); },
+    closeSheet: () => { setOpen(false); setRepairField(null); },
   };
 }
 
@@ -2674,6 +2709,13 @@ function ReviewSheet({ feed, feedId, feedConnectorId, draft, open, mergeRequest 
         <p class="hint">${ALSO_WRITE_HINT}</p>
       </div>`}
       ${diff && html`<${ErrorNotice} error=${alsoError} action="Studio could not examine the linked feeds." />`}
+      ${diff && missingFileRows(diff.missing_files).map((row) => html`<div class=${`notice missing-file${row.warning ? ' warning' : ''}`} role="status">
+        <strong>${row.warning && html`<${Icon} name="alert" />`}<span>${row.level}: ${breakableText(row.text)}</span></strong>
+        ${row.button && html`<button class="button" type="button" disabled=${busy} onClick=${() => {
+          onClose();
+          go({ name: 'feed', id: feedId, page: 'album', missingFile: row.finding });
+        }}>${row.button}</button>`}
+      </div>`)}
       ${diff && audioReplacementRows(diff.audio_replacements).map((row) => html`<div class="notice warning" role="status">
         <strong><${Icon} name="alert" />${row.level}: ${breakableText(row.title)}</strong><p>${row.text}</p>
       </div>`)}

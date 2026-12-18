@@ -6579,6 +6579,16 @@ fn diff_json_with_streams(
     let (index_at_address, index_unread) = index_at_draft_address(w, id)?;
     let guid_change = pipeline::guid_change_at(&w.collection, id, &index_at_address)?;
     let also_write = linked_feeds_to_write(w, &library, id)?;
+    let check_inputs = pipeline::check_inputs(&w.collection, &hosts, id)?;
+    let missing_files = crate::feed_check::stored(w, id, &check_inputs.base_key)
+        .map(|net| {
+            studio_core::review::missing_file_rows(
+                &check_inputs.links.feed,
+                &net.missing_files,
+                &diff.operations,
+            )
+        })
+        .unwrap_or_default();
     let grant_apps = serde_json::Map::<String, Value>::new();
     let mut response = json!({
         "id": diff.id.as_str(),
@@ -6592,6 +6602,7 @@ fn diff_json_with_streams(
         "files": diff.files,
         "operations": diff.operations,
         "audio_replacements": diff.audio_replacements,
+        "missing_files": missing_files,
         "blocked": diff.blocked,
         "feed_move": diff.feed_move,
         "announcements": diff.announcements,

@@ -583,6 +583,8 @@ input[type="checkbox"]:disabled { opacity: .5; cursor: default; }
 .notice.error { border: 1px solid var(--error); }
 .notice.warning > strong { display: flex; align-items: center; gap: 6px; color: var(--warning); }
 .notice.warning > strong > .icon { flex: none; width: 1.1em; height: 1.1em; }
+/* A missing file row of Review has its button under its line (ADR 0352 item 6). */
+.notice.missing-file { display: grid; justify-items: start; gap: 8px; }
 /* The result of a write to one feed (ADR 0217 items 2 to 4). */
 .write-result { display: grid; gap: 12px; }
 .write-result-line { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 600; }

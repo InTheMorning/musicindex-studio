@@ -108,7 +108,7 @@ fn join(parts: &[&str]) -> String {
         .join("/")
 }
 
-fn address_path(base: Option<&str>, address: &str) -> Option<String> {
+pub(crate) fn address_path(base: Option<&str>, address: &str) -> Option<String> {
     let address = crate::media::plain_address(address);
     if let Some(path) = address.strip_prefix("pending:") {
         return Some(path.to_owned());

@@ -3,7 +3,7 @@ import { DownloadNotice } from './savenoticeview.js';
 import { addressAfterBlur } from './address.js';
 import { missingRequired, requiredError } from './required.js';
 import { html, render, useState, useEffect, useLayoutEffect, useCallback, useRef, useContext, createContext } from './vendor/htm-preact-standalone.module.js';
-import { releaseChecklist, feedCheckRow, repairAddresses, guidChangeView, OPEN_ACTIONS } from './feedcheck.js';
+import { requestFilePicker, releaseChecklist, feedCheckRow, repairAddresses, guidChangeView, OPEN_ACTIONS } from './feedcheck.js';
 import { pageSequence, settingsTabs, feedTabChangeCounts } from './pages.js';
 import { useFieldList, RowList, PickerLayout, SearchResults } from './pickers.js';
 import { UI_SCALES, SCALE_KEY, normalizeScale, measureWindowUnits } from './uiscale.js';
@@ -3106,6 +3106,26 @@ function EditableFeed({ feed, feeds, draft, view, go, adding, onAdding, importin
   // that opens a field, a tab or a page closes the sheet first.
   const pressFinding = (row, showNested) => {
     if (row.action === 'repair') { check.repair(row); return; }
+    if (row.action === 'choose-file') {
+      setCheckOpen(false);
+      const finding = row.finding;
+      if (finding.field?.startsWith('live_items/')) {
+        go({ name: 'feed', id: feed.id, page: 'live', track: finding.entry });
+      } else if (finding.place === 'cover' || finding.place === 'artwork' && !finding.entry) setArtwork({ kind: 'feed' });
+      else if (finding.place === 'track-image' || finding.place === 'artwork') {
+        const item = draft.model?.items.find((item) => item.guid === finding.entry);
+        if (item) setArtwork({ kind: 'track', key: trackKey(item) });
+      } else if (finding.place === 'live-image') {
+        go({ name: 'feed', id: feed.id, page: 'live', track: finding.entry });
+      } else {
+        go({ name: 'feed', id: feed.id, page: 'track', track: finding.entry,
+          tab: finding.place === 'lyrics' ? 'lyrics' : 'track' });
+      }
+      const request = { feedId: feed.id, finding, opened: false };
+      setTimeout(() => requestFilePicker(request), 0);
+      return;
+    }
+
     if (row.action === 'show-copy' || row.action === 'show-ways') { showNested(row); return; }
     if (row.action === 'open-language') {
       setCheckOpen(false);
@@ -3156,6 +3176,13 @@ function EditableFeed({ feed, feeds, draft, view, go, adding, onAdding, importin
       go({ name: 'feed', id: feed.id, page: 'recipients' });
     }
   };
+  useEffect(() => {
+    if (!view.missingFile) return;
+    const finding = view.missingFile;
+    const { missingFile, ...next } = view;
+    go(next, { replace: true });
+    pressFinding({ action: 'choose-file', finding });
+  }, [view.missingFile, feed.id]);
   // The header buttons wrap as one group (finding 11 of 2026-11-23).
   // The head of the page of a publisher feed (ADR 0254 items 11 to 12a): the
   // path above it, the place in music words and the state of this feed. The

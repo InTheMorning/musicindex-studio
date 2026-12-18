@@ -36,7 +36,7 @@ async fn app_with_feed(reader: ScriptedReader, files: ScriptedFileReads) -> (App
 /// feed file `xml`.
 async fn app_with_scripted_index(
     reader: ScriptedReader,
-    files: ScriptedFileReads,
+    files: impl studio_core::feed_reads::FileReads + 'static,
     index: &str,
     xml: &str,
 ) -> (App, i64) {
@@ -688,4 +688,150 @@ async fn an_unknown_feed_gives_the_line_and_a_failed_index_read_gives_the_addres
             .contains(&json!(address))
     );
     assert_eq!(read["index_line"], Value::Null);
+}
+
+#[tokio::test]
+async fn missing_file_reads_route_keeps_the_status_and_review_warning() {
+    let server = studio_core::testing::TestServer::start(vec![]);
+    let xml = feed_xml("")
+        .replace(ONE, &server.url("/one.mp3"))
+        .replace(TWO, &server.url("/two.mp3"));
+    let (app, id) = app_with_scripted_index(
+        ScriptedReader::empty(),
+        studio_core::feed_reads::WebFileReads::with_web(studio_core::web::Web::with_policy(
+            &studio_core::net::NetPolicy::Open,
+        )),
+        "http://127.0.0.1:9",
+        &xml,
+    )
+    .await;
+    let (status, check) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/feeds/{id}/check/reads"),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{check}");
+    let missing: Vec<_> = check["findings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|finding| finding["kind"] == "missing_file")
+        .collect();
+    assert_eq!(missing.len(), 2);
+    assert_eq!(missing[0]["level"], "warning");
+    assert_eq!(missing[0]["reason"], "Not on the file host (404)");
+    assert_eq!(missing[0]["http_status"], 404);
+    assert_eq!(missing[0]["repair"], "choose_a_file");
+    let (_, diff) = call(&app, "GET", &format!("/api/v1/feeds/{id}/diff"), None).await;
+    assert_eq!(diff["missing_files"].as_array().unwrap().len(), 2, "{diff}");
+    assert_eq!(diff["missing_files"][0]["level"], "warning");
+    assert_eq!(
+        diff["missing_files"][0]["text"],
+        format!("{} is not on the file host.", server.url("/one.mp3"))
+    );
+}
+
+#[tokio::test]
+async fn missing_file_upload_repair_adds_a_draft_copy_and_review_notice() {
+    let address = "https://music.example/album/restored.mp3";
+    let xml = feed_xml("").replace(ONE, address);
+    let (app, id) = app_with_scripted_index(
+        ScriptedReader::empty(),
+        same_file_files().with_status(address, 404),
+        "http://127.0.0.1:9",
+        &xml,
+    )
+    .await;
+    let collection =
+        studio_core::collection::Collection::open(&app.data.path().join("collection.sqlite"))
+            .unwrap();
+    let feed = studio_core::collection::FeedId(id);
+    let row = collection.feed(feed).unwrap();
+    let connector = row.connector_id.unwrap();
+    let folder = row.folder.as_deref().unwrap();
+    let bytes = b"restored audio";
+    let path = app
+        .data
+        .path()
+        .join("library")
+        .join(folder)
+        .join("restored.mp3");
+    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+    std::fs::write(&path, bytes).unwrap();
+    let file = collection
+        .library_files(feed)
+        .unwrap()
+        .into_iter()
+        .find(|file| file.source_url.as_deref() == Some(address))
+        .unwrap()
+        .id;
+    collection
+        .set_library_file_local(
+            file,
+            bytes.len() as u64,
+            "97897334d6c934b208b4fd4d25099f832161a48c7c7216cfd4de7549f709318b",
+            None,
+        )
+        .unwrap();
+    collection
+        .keep_library_file_path(file, connector, "album/restored.mp3")
+        .unwrap();
+    let (_, check) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/feeds/{id}/check/reads"),
+        None,
+    )
+    .await;
+    // The inventory has no record of the file, so the next write uploads
+    // it already: a Notice with no repair (ADR 0352 item 6).
+    let planned = finding(&check, "missing_file", Some("t-1"));
+    assert_eq!(planned["level"], "notice", "{check}");
+    assert_eq!(planned["reason"], "Studio uploads it with the next write.");
+    assert!(planned["repair"].is_null(), "{check}");
+    // The inventory says the file is on the host, and the host gives 404.
+    collection
+        .put_host_file(
+            connector,
+            "album/restored.mp3",
+            bytes.len() as u64,
+            &studio_core::connector::Stamp::new("1"),
+        )
+        .unwrap();
+    collection
+        .set_host_file_sha(
+            connector,
+            "album/restored.mp3",
+            "97897334d6c934b208b4fd4d25099f832161a48c7c7216cfd4de7549f709318b",
+        )
+        .unwrap();
+    let (_, check) = call(&app, "GET", &format!("/api/v1/feeds/{id}/check"), None).await;
+    let missing = finding(&check, "missing_file", Some("t-1"));
+    assert_eq!(missing["repair"], "upload_the_file");
+    let body = json!({ "kind": "missing_file", "entry": missing["entry"], "url": missing["url"],
+        "field": missing["field"], "revision": check["revision"] });
+    let (status, answer) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/feeds/{id}/check/repair"),
+        Some(body),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{answer}");
+    let operations = collection.draft_operations(feed).unwrap();
+    assert_eq!(operations.len(), 1);
+    assert_eq!(
+        operations[0].kind,
+        studio_core::collection::DraftOperationKind::Copy
+    );
+    assert_eq!(operations[0].path, "album/restored.mp3");
+    assert!(!app.feeds.path().join("album/restored.mp3").exists());
+    let (_, diff) = call(&app, "GET", &format!("/api/v1/feeds/{id}/diff"), None).await;
+    assert_eq!(diff["missing_files"][0]["level"], "notice", "{diff}");
+    assert_eq!(
+        diff["missing_files"][0]["text"],
+        format!("Studio uploads {address} with this write.")
+    );
 }

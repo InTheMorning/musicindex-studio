@@ -2573,3 +2573,53 @@ mod tests {
         assert_eq!(review.fields[1].changes[0].path, "status");
     }
 }
+
+/// One missing file row in Review (ADR 0352 item 6).
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct MissingFileRow {
+    /// The level of the row.
+    pub level: crate::feed_check::FindingLevel,
+    /// The text that the core gives.
+    pub text: String,
+    /// The finding that opens the file sheet.
+    pub finding: crate::feed_check::Finding,
+}
+
+/// Give one Review row for each missing file address.
+#[must_use]
+pub fn missing_file_rows<S: std::hash::BuildHasher>(
+    feed: &crate::feed::Feed,
+    missing: &std::collections::HashMap<String, u16, S>,
+    operations: &[crate::pipeline::HostOperation],
+) -> Vec<MissingFileRow> {
+    let mut seen = std::collections::HashSet::new();
+    crate::missing_file::findings(feed, missing)
+        .into_iter()
+        .filter_map(|finding| {
+            let url = finding.url.as_deref()?;
+            if !seen.insert(url.to_owned()) {
+                return None;
+            }
+            let uploads = operations.iter().any(|operation| {
+                matches!(
+                    operation.kind,
+                    crate::pipeline::OperationKind::Upload | crate::pipeline::OperationKind::Copy
+                ) && !operation.waiting
+                    && operation.url.as_deref() == Some(url)
+            });
+            Some(MissingFileRow {
+                level: if uploads {
+                    crate::feed_check::FindingLevel::Notice
+                } else {
+                    crate::feed_check::FindingLevel::Warning
+                },
+                text: if uploads {
+                    format!("Studio uploads {url} with this write.")
+                } else {
+                    format!("{url} is not on the file host.")
+                },
+                finding,
+            })
+        })
+        .collect()
+}

@@ -28,7 +28,7 @@ fn is_read_only(w: &Workspace, id: FeedId) -> Result<bool, ApiError> {
 
 /// The last network facts of a feed. They belong to the base file of the
 /// draft, so a change of the feed file drops them (ADR 0174 item 18).
-fn stored<'a>(w: &'a Workspace, id: FeedId, base_key: &str) -> Option<&'a NetworkFacts> {
+pub(crate) fn stored<'a>(w: &'a Workspace, id: FeedId, base_key: &str) -> Option<&'a NetworkFacts> {
     w.check_facts
         .get(&id.0)
         .filter(|(key, _)| key == base_key)
@@ -94,6 +94,15 @@ fn check_json(w: &Workspace, id: FeedId) -> ApiResult {
         inputs.known_guid.clone(),
         inputs.read_guid.clone(),
     );
+    if let Ok(library) = w.library() {
+        studio_core::missing_file::set_repairs(
+            &w.collection,
+            &hosts,
+            &library,
+            id,
+            &mut result.findings,
+        )?;
+    }
     let read_only = is_read_only(w, id)?;
     if read_only {
         for finding in &mut result.findings {
@@ -132,6 +141,14 @@ fn check_json(w: &Workspace, id: FeedId) -> ApiResult {
                     inputs.links.url.as_deref(),
                     copy
                 ));
+            }
+            if finding.kind == FindingKind::MissingFile {
+                value["http_status"] = json!(
+                    finding
+                        .url
+                        .as_deref()
+                        .and_then(|url| net?.missing_files.get(url))
+                );
             }
             if finding.kind == FindingKind::DateNotRead {
                 value["correction"] = json!(finding.url);
@@ -257,13 +274,22 @@ pub(crate) async fn repair(
                 "the draft changed after this model was read; read the draft again",
             ));
         }
-        let result = feed_reads::check_with(
+        let mut result = feed_reads::check_with(
             &inputs.links,
             stored(w, id, &inputs.base_key),
             &inputs.link_targets,
             inputs.known_guid.clone(),
             inputs.read_guid.clone(),
         );
+        if let Ok(library) = w.library() {
+            studio_core::missing_file::set_repairs(
+                &w.collection,
+                &hosts,
+                &library,
+                id,
+                &mut result.findings,
+            )?;
+        }
         let mut finding = result
             .findings
             .into_iter()
@@ -293,11 +319,12 @@ pub(crate) async fn repair(
             finding.repair = Some(repair);
             finding.second_repair = None;
         }
+        let upload_repair = finding.repair == Some(RepairKind::UploadTheFile);
         let date_repair = matches!(
             finding.repair,
             Some(RepairKind::CorrectTheDate | RepairKind::UseTheReleaseDate)
         );
-        let step = if date_repair {
+        let step = if date_repair || upload_repair {
             pipeline::Step::Nothing
         } else {
             pipeline::repair_step(&inputs, &finding).map_err(|e| refused(&e))?
@@ -359,7 +386,30 @@ pub(crate) async fn repair(
     blocking(shared, move |w| {
         let id = FeedId(id);
         let hosts = w.hosts()?;
-        if matches!(
+        if finding.repair == Some(RepairKind::UploadTheFile) {
+            let inputs = pipeline::check_inputs(&w.collection, &hosts, id)?;
+            if inputs.revision != sent {
+                return Err(ApiError::new(
+                    StatusCode::CONFLICT,
+                    "stale_revision",
+                    "The draft changed. Read it again.",
+                ));
+            }
+            let library = w.library()?;
+            if !studio_core::missing_file::repair(
+                &w.collection,
+                &hosts,
+                &library,
+                id,
+                finding.url.as_deref().unwrap_or_default(),
+            )? {
+                return Err(ApiError::new(
+                    StatusCode::CONFLICT,
+                    "repair_refused",
+                    "The library has no file bytes.",
+                ));
+            }
+        } else if matches!(
             finding.repair,
             Some(RepairKind::CorrectTheDate | RepairKind::UseTheReleaseDate)
         ) {

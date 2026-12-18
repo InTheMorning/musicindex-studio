@@ -660,3 +660,53 @@ test('the hook reads once for each feed ID after a local answer (ADR 0316)', asy
   pending.shift().resolve(check([]));
   await settle();
 });
+
+test('missing files show Warning and the repair from the core (ADR 0352)', () => {
+  const findings = ['upload_the_file', 'choose_a_file', null].map((repair, index) => ({
+    kind: 'missing_file', level: 'warning', title: 'One: audio file is not on the file host',
+    reason: 'Not on the file host (404)', entry: 'one', url: `https://files.example/${index}`,
+    field: `items.0.alternate_enclosures.${index}`, place: 'track-audio', repair,
+  }));
+  const rows = checkRows({ findings });
+  assert.deepEqual(rows.map((row) => row.level), ['Warning', 'Warning', 'Warning']);
+  assert.deepEqual(rows.map((row) => row.button), ['Upload the File', 'Choose a File…', null]);
+  assert.deepEqual(rows.map((row) => row.action), ['repair', 'choose-file', null]);
+  assert.equal(rows[1].finding, findings[1]);
+  assert.equal(rows[0].body.field, findings[0].field);
+});
+
+import { requestFilePicker, subscribeFilePicker } from '../ui/feedcheck.js';
+
+test('a missing file request waits for its field picker (ADR 0352)', () => {
+  const request = { feedId: 7, finding: { field: 'items/0/image' }, opened: false };
+  requestFilePicker(request);
+  const wrong = subscribeFilePicker((pending) => {
+    if (pending.feedId === 8) pending.opened = true;
+  });
+  assert.equal(request.opened, false);
+  let received;
+  const right = subscribeFilePicker((pending) => {
+    received = pending;
+    pending.opened = true;
+  });
+  assert.equal(received, request);
+  wrong();
+  right();
+  let repeated = false;
+  const later = subscribeFilePicker(() => { repeated = true; });
+  assert.equal(repeated, false);
+  later();
+});
+
+test('a mounted field picker receives a missing file request once (ADR 0352)', () => {
+  let count = 0;
+  const stop = subscribeFilePicker((request) => {
+    count++;
+    request.opened = true;
+  });
+  requestFilePicker({ feedId: 7, opened: false });
+  stop();
+  const later = subscribeFilePicker(() => { count++; });
+  assert.equal(count, 1);
+  later();
+});

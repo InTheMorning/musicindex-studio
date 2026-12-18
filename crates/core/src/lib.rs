@@ -43,6 +43,7 @@ pub mod media;
 pub mod medium_problem;
 pub mod merge;
 pub mod migrate;
+pub mod missing_file;
 pub mod move_link;
 pub mod moves;
 pub mod msp;

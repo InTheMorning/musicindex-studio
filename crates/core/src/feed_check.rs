@@ -18,6 +18,8 @@ pub use index::{IndexFacts, IndexLine, copy_report, index_line, index_read};
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum FindingKind {
+    /// The file host answered with 404 or 410.
+    MissingFile,
     /// A link has an unknown GUID and names a collection feed by address (ADR 0247 item 8).
     LinkGuidOld,
     /// The hosted feed GUID changed outside Studio (ADR 0249 item 6).
@@ -86,7 +88,7 @@ pub enum FindingKind {
 pub enum FindingLevel {
     /// Review refuses the write until the user repairs it.
     Stop,
-    /// Money can go to other people. The user cannot repair it.
+    /// The write can continue with this finding.
     Warning,
     /// The finding has a repair or a button that opens the field.
     Notice,
@@ -98,6 +100,10 @@ pub enum FindingLevel {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum RepairKind {
+    /// Put a library file into the draft for an upload.
+    UploadTheFile,
+    /// Open the file sheet of the field.
+    ChooseAFile,
     /// **Use the GUID of the linked feed** (ADR 0247 item 8).
     UseTheGuidOf,
     /// **Put Back** the known feed GUID (ADR 0249 item 6).
@@ -440,6 +446,8 @@ impl Finding {
 /// The facts that the caller gathers before the check (ADR 0174 item 4).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Facts {
+    /// The HTTP status of each missing file.
+    pub missing_files: HashMap<String, u16>,
     /// The feeds that remote items can name (ADR 0247 item 8).
     pub link_targets: Vec<LinkTarget>,
     /// The public address of the feed.
@@ -647,6 +655,7 @@ pub fn check(feed: &Feed, facts: &Facts) -> Vec<Finding> {
             })
         });
     }
+    found.extend(crate::missing_file::findings(feed, &facts.missing_files));
     found
 }
 

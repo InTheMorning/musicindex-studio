@@ -36,6 +36,9 @@ pub struct Probe {
 
 /// The reads of files that the check sends (ADR 0174 items 14 and 15).
 pub trait FileReads: Send + Sync {
+    /// Read the status and size in one request.
+    fn facts(&self, url: &str) -> (Option<u16>, Result<Option<u64>, String>);
+
     /// Ask the host of the file at `url` for its size with a `HEAD`
     /// request (ADR 0023 item 5). Gives none when the host gives no size.
     ///
@@ -78,6 +81,13 @@ impl WebFileReads {
 }
 
 impl FileReads for WebFileReads {
+    fn facts(&self, url: &str) -> (Option<u16>, Result<Option<u64>, String>) {
+        match self.web.media_facts(url) {
+            Ok(facts) => (Some(200), Ok(facts.length)),
+            Err(error) => (error.status(), Err(error.to_string())),
+        }
+    }
+
     fn size(&self, url: &str) -> Result<Option<u64>, String> {
         self.web
             .media_facts(url)
@@ -150,6 +160,8 @@ impl IndexReads for MusicIndex {
 /// The network facts of a feed (ADR 0174 item 4).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct NetworkFacts {
+    /// The HTTP status of each missing file.
+    pub missing_files: HashMap<String, u16>,
     /// The links that [`crate::move_link::check`] refused in this read.
     pub refused_links: Vec<String>,
     /// See [`Facts::content_lengths`].
@@ -191,6 +203,7 @@ pub fn facts_for(
     }
     let tag = links.feed.new_feed_url.as_deref();
     Facts {
+        missing_files: net.map(|n| n.missing_files.clone()).unwrap_or_default(),
         link_targets: link_targets.to_vec(),
         public_address: links.url.clone(),
         refused_links,
@@ -333,15 +346,14 @@ impl FeedReader for Remembering<'_> {
 
 /// One read of the gather.
 enum Job {
-    /// The size of an enclosure.
-    Size(String),
+    File(String, bool),
     /// The `http` address, and its `https` address.
     SameFile(String),
 }
 
 /// What a job found.
 enum Found {
-    Size(String, Result<Option<u64>, String>),
+    File(String, Option<u16>, Option<Result<Option<u64>, String>>),
     Same {
         url: String,
         same: bool,
@@ -366,11 +378,22 @@ pub fn gather(
     let found = run_jobs(&jobs_of(&links.feed), files);
     for result in found {
         match result {
-            Found::Size(url, Ok(Some(length))) => {
-                net.content_lengths.insert(url, length);
+            Found::File(url, status, size) => {
+                if let Some(status @ (404 | 410)) = status {
+                    net.missing_files.insert(url, status);
+                    continue;
+                }
+                if status.is_none_or(|status| status >= 400) {
+                    net.unreadable.push(url.clone());
+                }
+                match size {
+                    Some(Ok(Some(length))) => {
+                        net.content_lengths.insert(url, length);
+                    }
+                    Some(Err(_)) => net.unreadable.push(url),
+                    _ => {}
+                }
             }
-            Found::Size(_, Ok(None)) => {}
-            Found::Size(url, Err(_)) => net.unreadable.push(url),
             Found::Same { url, same, failed } => {
                 if same {
                     net.same_https.insert(url);
@@ -379,6 +402,8 @@ pub fn gather(
             }
         }
     }
+    net.unreadable
+        .retain(|url| !net.missing_files.contains_key(url));
     net.unreadable.sort();
     net.unreadable.dedup();
     net.refused_links.sort();
@@ -432,11 +457,15 @@ fn push_failed_read(hops: &[crate::move_link::Hop], net: &mut NetworkFacts) {
     }
 }
 
-/// The reads that the feed needs. An address gets one read. The episodes
-/// of a podcast get no read, because phase 1 gives no finding for an
-/// episode (ADR 0324 item 5).
+/// Each file gets one status read. Podcast episodes get no file size read or HTTPS compare.
 fn jobs_of(feed: &Feed) -> Vec<Job> {
     let mut jobs = Vec::new();
+    let mut addresses = HashSet::new();
+    for url in crate::pipeline::feed_addresses(feed) {
+        if addresses.insert(url.to_string()) {
+            jobs.push(Job::File(url.into_owned(), false));
+        }
+    }
     let mut seen = HashSet::new();
     let podcast = crate::medium_problem::is_podcast(feed.medium.as_deref());
     for entry in feed.items.iter().filter(|_| !podcast) {
@@ -453,8 +482,12 @@ fn jobs_of(feed: &Feed) -> Vec<Job> {
             .unwrap_or(0);
         // The check compares a host size only with a size that the feed
         // gives.
-        if size > 0 && seen.insert(("size", url.to_owned())) {
-            jobs.push(Job::Size(url.to_owned()));
+        if size > 0
+            && let Some(Job::File(_, size)) = jobs
+                .iter_mut()
+                .find(|job| matches!(job, Job::File(address, _) if address == url))
+        {
+            *size = true;
         }
         if url.starts_with("http://") && seen.insert(("same", url.to_owned())) {
             jobs.push(Job::SameFile(url.to_owned()));
@@ -481,7 +514,10 @@ fn run_jobs(jobs: &[Job], files: &dyn FileReads) -> Vec<Found> {
                     let index = next.fetch_add(1, Ordering::SeqCst);
                     let Some(job) = jobs.get(index) else { break };
                     let found = match job {
-                        Job::Size(url) => Found::Size(url.clone(), files.size(url)),
+                        Job::File(url, size) => {
+                            let (status, length) = files.facts(url);
+                            Found::File(url.clone(), status, size.then_some(length))
+                        }
                         Job::SameFile(url) => same_file(url, files),
                     };
                     done.lock()
@@ -536,10 +572,11 @@ fn set_failed(result: &mut Found, address: String) {
 }
 
 /// A [`FileReads`] for a test. It serves the facts that the test gives and
-/// records each read. An address with no script gives a failed read.
+/// records each read. An unscripted status is 200. Other unscripted reads fail.
 #[cfg(any(test, feature = "testing"))]
 #[derive(Debug, Default)]
 pub struct ScriptedFileReads {
+    statuses: HashMap<String, u16>,
     sizes: Mutex<HashMap<String, Result<Option<u64>, String>>>,
     probes: Mutex<HashMap<String, Result<Option<Probe>, String>>>,
     reads: Mutex<Vec<String>>,
@@ -547,6 +584,13 @@ pub struct ScriptedFileReads {
 
 #[cfg(any(test, feature = "testing"))]
 impl ScriptedFileReads {
+    /// Set one HTTP status for a file.
+    #[must_use]
+    pub fn with_status(mut self, url: &str, status: u16) -> Self {
+        self.statuses.insert(url.to_owned(), status);
+        self
+    }
+
     /// A reader with no script.
     #[must_use]
     pub fn empty() -> Self {
@@ -624,6 +668,11 @@ impl ScriptedFileReads {
 
 #[cfg(any(test, feature = "testing"))]
 impl FileReads for ScriptedFileReads {
+    fn facts(&self, url: &str) -> (Option<u16>, Result<Option<u64>, String>) {
+        let size = self.size(url);
+        (Some(self.statuses.get(url).copied().unwrap_or(200)), size)
+    }
+
     fn size(&self, url: &str) -> Result<Option<u64>, String> {
         self.record(url);
         self.sizes
@@ -876,11 +925,23 @@ mod tests {
         let files = ScriptedFileReads::empty();
         let net = gather(&links(feed), &ScriptedReader::empty(), &files);
         assert_eq!(net.unreadable, [http]);
-        assert_eq!(files.reads(), [http]);
+        assert_eq!(files.reads(), [http, http]);
     }
 
     #[test]
-    fn a_size_is_read_only_for_an_enclosure_with_a_size_and_a_failed_read_is_unreadable() {
+    fn one_file_read_gives_status_and_size_for_each_address() {
+        let url = "https://files.example/one.mp3";
+        let mut feed = feed_with_track(url, Some("500"));
+        feed.image = Some(url.into());
+        let files = ScriptedFileReads::empty().with_size(url, 600);
+        let net = gather(&links(feed), &ScriptedReader::empty(), &files);
+        assert_eq!(files.reads(), [url]);
+        assert_eq!(net.content_lengths.get(url), Some(&600));
+        assert!(net.missing_files.is_empty());
+    }
+
+    #[test]
+    fn file_status_is_read_without_a_size_and_a_failed_size_read_is_unreadable() {
         let url = "https://files.example/one.mp3";
         let files = ScriptedFileReads::empty();
         let net = gather(
@@ -888,7 +949,8 @@ mod tests {
             &ScriptedReader::empty(),
             &files,
         );
-        assert!(files.reads().is_empty() && net.unreadable.is_empty());
+        assert_eq!(files.reads(), [url]);
+        assert_eq!(net.unreadable, Vec::<String>::new());
         let net = gather(
             &links(feed_with_track(url, Some("500"))),
             &ScriptedReader::empty(),
@@ -899,12 +961,12 @@ mod tests {
     }
 
     #[test]
-    fn the_episodes_of_a_podcast_get_no_read() {
+    fn podcast_episodes_get_only_the_file_status_read() {
         let mut feed = feed_with_track("http://files.example/episode.mp3", Some("500"));
         feed.medium = Some("podcast".into());
         let files = ScriptedFileReads::empty();
         let net = gather(&links(feed), &ScriptedReader::empty(), &files);
-        assert_eq!(files.reads(), Vec::<String>::new());
+        assert_eq!(files.reads(), ["http://files.example/episode.mp3"]);
         assert_eq!(net.unreadable, Vec::<String>::new());
     }
 
@@ -1035,6 +1097,85 @@ mod tests {
         assert!(
             net.index
                 .is_some_and(|(_, f)| f.held && f.copies.is_empty())
+        );
+    }
+}
+
+#[cfg(test)]
+mod missing_file_tests {
+    use super::*;
+    use crate::feed_check::{FindingKind, FindingLevel};
+    use crate::move_link::ScriptedReader;
+    use crate::testing::TestServer;
+    use crate::xml::Document;
+
+    fn draft(server: &TestServer) -> OwnedDraftLinks {
+        let xml = format!(
+            "<rss xmlns:podcast=\"https://podcastindex.org/namespace/1.0\" xmlns:itunes=\"http://www.itunes.com/dtds/podcast-1.0.dtd\"><channel>\
+            <podcast:medium>music</podcast:medium><item><guid>one</guid><title>One</title>\
+            <enclosure url=\"{}\"/><itunes:image href=\"{}\"/>\
+            <podcast:transcript url=\"{}\" type=\"text/plain\"/></item></channel></rss>",
+            server.url("/audio.mp3"),
+            server.url("/image.jpg"),
+            server.url("/lyrics.txt")
+        );
+        OwnedDraftLinks {
+            feed: Feed::read(&Document::parse_bytes(xml.as_bytes()).unwrap()).unwrap(),
+            url: None,
+            self_changed: false,
+            destination: None,
+        }
+    }
+
+    #[test]
+    fn missing_audio_image_and_transcript_give_three_warnings() {
+        let server = TestServer::start(vec![]);
+        let links = draft(&server);
+        let files = WebFileReads::with_web(Web::new());
+        let net = gather(&links, &ScriptedReader::empty(), &files);
+        assert_eq!(net.missing_files.len(), 3);
+        assert!(net.missing_files.values().all(|status| *status == 404));
+        assert_eq!(net.unreadable, Vec::<String>::new());
+        let findings: Vec<_> = feed_check::check(&links.feed, &facts_for(&links, Some(&net), &[]))
+            .into_iter()
+            .filter(|finding| finding.kind == FindingKind::MissingFile)
+            .collect();
+        assert_eq!(findings.len(), 3);
+        assert!(
+            findings
+                .iter()
+                .all(|finding| finding.level == FindingLevel::Warning)
+        );
+        assert_eq!(findings[0].title, "One: audio file is not on the file host");
+        assert_eq!(findings[1].title, "One: image is not on the file host");
+        assert_eq!(
+            findings[2].title,
+            "One: lyrics file is not on the file host"
+        );
+    }
+
+    #[test]
+    fn only_404_and_410_make_a_missing_file_fact() {
+        let server = TestServer::start(vec![
+            ("/audio.mp3", 410, vec![]),
+            ("/image.jpg", 500, vec![]),
+        ]);
+        let mut links = draft(&server);
+        links.feed.items[0].value.transcripts[0].value.url = Some(format!(
+            "http://{}/lyrics.txt",
+            crate::testing::dead_address()
+        ));
+        let files = WebFileReads::with_web(Web::new());
+        let net = gather(&links, &ScriptedReader::empty(), &files);
+        assert_eq!(
+            net.missing_files,
+            HashMap::from([(server.url("/audio.mp3"), 410)])
+        );
+        links.feed.items[0].value.enclosure.as_mut().unwrap().url = Some(server.url("/new.mp3"));
+        assert!(
+            feed_check::check(&links.feed, &facts_for(&links, Some(&net), &[]))
+                .iter()
+                .all(|finding| finding.kind != FindingKind::MissingFile)
         );
     }
 }

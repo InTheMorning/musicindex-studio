@@ -8879,3 +8879,154 @@ fn typed_import_names_keep_the_extension_and_resolve_folder_collisions() {
     pipeline::name_import(&s.collection, &s.library, s.feed, &mut same, &place).unwrap();
     assert_eq!(same.file_name, imported.file_name);
 }
+
+#[test]
+fn missing_file_repair_uploads_the_same_bytes_at_the_feed_address() {
+    let mut s = audio_replacement_setup(false);
+    let path = "album/Old.mp3";
+    fs::remove_file(s.dir.path().join(path)).unwrap();
+    let (feed, _) = pipeline::draft_model(&s.collection, s.feed).unwrap();
+    let missing = std::collections::HashMap::from([(AUDIO_ADDRESS.to_owned(), 404)]);
+    let mut findings = studio_core::missing_file::findings(&feed, &missing);
+    studio_core::missing_file::set_repairs(
+        &s.collection,
+        &s.hosts,
+        &s.library,
+        s.feed,
+        &mut findings,
+    )
+    .unwrap();
+    assert_eq!(
+        findings[0].repair,
+        Some(studio_core::feed_check::RepairKind::UploadTheFile)
+    );
+    assert!(
+        studio_core::missing_file::repair(
+            &s.collection,
+            &s.hosts,
+            &s.library,
+            s.feed,
+            AUDIO_ADDRESS
+        )
+        .unwrap()
+    );
+    assert!(
+        studio_core::missing_file::repair(
+            &s.collection,
+            &s.hosts,
+            &s.library,
+            s.feed,
+            AUDIO_ADDRESS
+        )
+        .unwrap()
+    );
+    assert_eq!(s.collection.draft_operations(s.feed).unwrap().len(), 1);
+    assert!(!s.dir.path().join(path).exists());
+    let diff = pipeline::diff(&s.collection, &s.hosts, &s.library, s.feed).unwrap();
+    let rows = studio_core::review::missing_file_rows(&feed, &missing, &diff.operations);
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0].level, studio_core::feed_check::FindingLevel::Notice);
+    assert_eq!(
+        rows[0].text,
+        format!("Studio uploads {AUDIO_ADDRESS} with this write.")
+    );
+    write_audio(&mut s).unwrap();
+    let hosted = fs::read(s.dir.path().join(path)).unwrap();
+    assert_eq!(sha2::Sha256::digest(&hosted), sha2::Sha256::digest(b"old"));
+    s.hosts.insert_locked(ConnectorId(-1));
+    studio_core::missing_file::set_repairs(
+        &s.collection,
+        &s.hosts,
+        &s.library,
+        s.feed,
+        &mut findings,
+    )
+    .unwrap();
+}
+
+#[test]
+fn a_missing_file_with_no_library_bytes_warns_and_does_not_stop_the_write() {
+    let mut s = audio_replacement_setup(false);
+    fs::remove_file(s.dir.path().join("album/Old.mp3")).unwrap();
+    fs::remove_file(s.library.path("album", "Old.mp3")).unwrap();
+    let (feed, _) = pipeline::draft_model(&s.collection, s.feed).unwrap();
+    let missing = std::collections::HashMap::from([(AUDIO_ADDRESS.to_owned(), 410)]);
+    let mut findings = studio_core::missing_file::findings(&feed, &missing);
+    studio_core::missing_file::set_repairs(
+        &s.collection,
+        &s.hosts,
+        &s.library,
+        s.feed,
+        &mut findings,
+    )
+    .unwrap();
+    assert_eq!(
+        findings[0].repair,
+        Some(studio_core::feed_check::RepairKind::ChooseAFile)
+    );
+    assert!(
+        !studio_core::missing_file::repair(
+            &s.collection,
+            &s.hosts,
+            &s.library,
+            s.feed,
+            AUDIO_ADDRESS
+        )
+        .unwrap()
+    );
+    let rows = studio_core::review::missing_file_rows(&feed, &missing, &[]);
+    assert_eq!(
+        rows[0].level,
+        studio_core::feed_check::FindingLevel::Warning
+    );
+    assert_eq!(
+        rows[0].text,
+        format!("{AUDIO_ADDRESS} is not on the file host.")
+    );
+    pipeline::edit_draft(&s.collection, s.feed, |feed| {
+        feed.title = Some("Changed title".into());
+    })
+    .unwrap();
+    write_audio(&mut s).unwrap();
+    assert!(!s.dir.path().join("album/Old.mp3").exists());
+}
+
+#[test]
+fn undo_of_missing_file_repair_keeps_inventory_and_writes_without_upload() {
+    let mut s = audio_replacement_setup(false);
+    let path = "album/Old.mp3";
+    fs::remove_file(s.dir.path().join(path)).unwrap();
+    let host = s.collection.feed(s.feed).unwrap().connector_id.unwrap();
+    let before = s.collection.host_file(host, path).unwrap();
+    let paths = s.collection.library_file_paths(s.feed).unwrap();
+    assert!(
+        studio_core::missing_file::repair(
+            &s.collection,
+            &s.hosts,
+            &s.library,
+            s.feed,
+            AUDIO_ADDRESS
+        )
+        .unwrap()
+    );
+    assert_eq!(s.collection.host_file(host, path).unwrap(), before);
+    assert_eq!(s.collection.library_file_paths(s.feed).unwrap(), paths);
+    let diff = pipeline::diff(&s.collection, &s.hosts, &s.library, s.feed).unwrap();
+    assert!(
+        diff.operations
+            .iter()
+            .any(|op| op.kind == pipeline::OperationKind::Upload)
+    );
+    let operation = s.collection.draft_operations(s.feed).unwrap().remove(0);
+    s.collection
+        .remove_draft_operation(s.feed, operation.id)
+        .unwrap();
+    pipeline::edit_draft(&s.collection, s.feed, |feed| {
+        feed.title = Some("Changed title".into());
+    })
+    .unwrap();
+    let diff = pipeline::diff(&s.collection, &s.hosts, &s.library, s.feed).unwrap();
+    assert_eq!(diff.operations.len(), 0);
+    write_audio(&mut s).unwrap();
+    assert!(!s.dir.path().join(path).exists());
+}

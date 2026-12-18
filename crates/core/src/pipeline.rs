@@ -3304,6 +3304,12 @@ pub fn feed_addresses(feed: &Feed) -> Vec<Cow<'_, str>> {
     let mut urls: Vec<Cow<'_, str>> = Vec::new();
     urls.extend(feed.image.as_deref().map(plain_address));
     urls.extend(
+        feed.images
+            .iter()
+            .filter_map(|image| image.value.href.as_deref())
+            .map(plain_address),
+    );
+    urls.extend(
         feed.rss_image
             .as_ref()
             .and_then(|i| i.url.as_deref())
@@ -3319,6 +3325,12 @@ pub fn feed_addresses(feed: &Feed) -> Vec<Cow<'_, str>> {
                 .map(plain_address),
         );
         urls.extend(item.image.as_deref().map(plain_address));
+        urls.extend(
+            item.images
+                .iter()
+                .filter_map(|image| image.value.href.as_deref())
+                .map(plain_address),
+        );
         urls.extend(
             item.transcripts
                 .iter()
@@ -4792,6 +4804,37 @@ fn confirm_operation(
     })
 }
 
+/// The addresses that the next write of a draft uploads or copies to a file
+/// host (ADR 0352 item 6). The feed check uses them to give no repair for a
+/// missing file that the write already puts on the file host.
+///
+/// # Errors
+///
+/// Gives an error when the draft or the collection cannot be read.
+pub(crate) fn planned_upload_addresses(
+    collection: &Collection,
+    hosts: &Hosts,
+    library: &Library,
+    id: FeedId,
+) -> Result<HashSet<String>, PipelineError> {
+    // A feed with no draft has no write and thus no planned upload.
+    if collection.draft(id)?.is_none() {
+        return Ok(HashSet::new());
+    }
+    let feed_row = collection.feed(id)?;
+    let draft = one_cover(current_draft(collection, id)?)?;
+    let feed = Feed::read(&Document::parse_bytes(&draft.draft_xml)?)?;
+    let (operations, _) = host_operations(collection, library, hosts, &feed_row, &feed)?;
+    Ok(operations
+        .into_iter()
+        .filter(|operation| {
+            matches!(operation.kind, OperationKind::Upload | OperationKind::Copy)
+                && !operation.waiting
+        })
+        .filter_map(|operation| operation.url)
+        .collect())
+}
+
 /// Each host operation of the draft of a feed, and each deletion that
 /// Studio refuses because a feed refers to the file (ADR 0036 items 10,
 /// 12, 13 and 14).
@@ -4817,6 +4860,13 @@ fn host_operations(
         .map(|operation| (operation.connector_id, operation.path.as_str()))
         .collect();
     let urls = feed_addresses(feed);
+    let draft = collection.draft(feed_row.id)?;
+    let base = draft
+        .as_ref()
+        .map(|draft| draft_base_model_from_xml(&draft.base_xml))
+        .transpose()?
+        .flatten();
+    let base_urls = base.as_ref().map(feed_addresses).unwrap_or_default();
     let mut operations = crate::audio_replace::operations(collection, feed_row.id, feed)?;
     let inactive_replacements: HashSet<_> = collection
         .audio_replacements(feed_row.id)?
@@ -4936,6 +4986,32 @@ fn host_operations(
                         && op.path == operation.path
                 });
                 if !uploaded {
+                    if let Some(file_id) = operation.library_file_id {
+                        let file = collection.library_file(file_id)?;
+                        let url = hosts
+                            .get(operation.connector_id)?
+                            .public_url(&operation.path);
+                        if file.local
+                            && file.sha256.is_some()
+                            && url.as_deref().is_some_and(|url| {
+                                base_urls.iter().any(|address| address == url)
+                                    && urls.iter().any(|address| address == url)
+                            })
+                        {
+                            operations.push(HostOperation {
+                                kind: OperationKind::Upload,
+                                connector_id: operation.connector_id,
+                                path: operation.path.clone(),
+                                size: file.size,
+                                library_file_id: Some(file_id.0),
+                                url,
+                                operation_id: Some(operation.id.0),
+                                waiting: false,
+                                deletes_feed_file: false,
+                            });
+                            continue;
+                        }
+                    }
                     if let Some(copy) = copy_operation(collection, hosts, &operation)? {
                         operations.push(copy);
                     } else if has_deletion && operation.library_file_id.is_some() {

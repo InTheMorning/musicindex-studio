@@ -47,6 +47,8 @@ export const WAYS_SHEET_TEXT = {
 // The button of each repair, as the core names it. `move_not_confirmed` has
 // no repair, so it has no button.
 const REPAIRS = {
+  upload_the_file: 'Upload the File',
+  choose_a_file: 'Choose a File…',
   add_the_link: 'Add the Link',
   use_the_public_address: 'Use the Public Address',
   use_the_https_address: 'Use the https Address',
@@ -72,6 +74,8 @@ const REPAIRS = {
 // What a button does. A repair calls the repair route. The two other
 // buttons only open a field, and they need no request.
 const ACTIONS = {
+  upload_the_file: 'repair',
+  choose_a_file: 'choose-file',
   add_the_link: 'repair',
   use_the_public_address: 'repair',
   use_the_https_address: 'repair',
@@ -409,6 +413,7 @@ export function checkRows(check, { release = false } = {}) {
       ? `${REPAIRS.put_back_guid} ${finding.known_short || ''}`.trim()
       : repairLabel(finding.second_repair);
     return {
+      finding,
       key: findingKey(finding),
       level: LEVELS[finding.level] || finding.level,
       warning: finding.level === 'warning',
@@ -495,4 +500,21 @@ export function checkTexts(check, { grant = false, release = false } = {}) {
     none: answered && rows.length === 0 && unreadable.length === 0 ? CHECK_NONE : null,
     reading: !answered ? CHECK_READING : null,
   };
+}
+
+// Keep a file request until its picker opens.
+let fileRequest = null;
+const filePickers = new Set();
+export function requestFilePicker(request) {
+  fileRequest = request;
+  for (const choose of filePickers) choose(request);
+  if (request.opened) fileRequest = null;
+}
+export function subscribeFilePicker(choose) {
+  filePickers.add(choose);
+  if (fileRequest) {
+    choose(fileRequest);
+    if (fileRequest.opened) fileRequest = null;
+  }
+  return () => filePickers.delete(choose);
 }

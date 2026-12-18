@@ -594,3 +594,13 @@ export function codeRuns(pieces) {
   });
   return out;
 }
+
+// The core gives the level, text, and file field of each row.
+export function missingFileRows(rows = []) {
+  return rows.map((row) => ({
+    ...row,
+    level: row.level === 'notice' ? 'Notice' : 'Warning',
+    warning: row.level === 'warning',
+    button: row.level === 'warning' && row.finding.repair === 'choose_a_file' ? 'Choose a File…' : null,
+  }));
+}

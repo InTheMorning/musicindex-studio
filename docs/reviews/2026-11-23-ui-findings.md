@@ -2385,3 +2385,18 @@ From the code at `98ccc85`, with a ChatGPT search that the agent examined:
 - The file keeps its source name, because `name_import` runs only with a place, and `ImportPlace` has no transcript value. ADR 0342 item 8 gives no name for a transcript.
 
 This is a defect correction: an imported file must go to the file host before the feed names its address. Open, with no decision: the name of an imported transcript, for example `{nn}-{title}.srt`.
+
+### Findings 198 to 200: missing files, a changed file address and file actions on a file host
+
+Reported on 2026-12-17 by the operator, after finding 197.
+
+- **198**. Studio must know when a file that a feed names is not on its file host, and it must show this. Finding 197 is one example: the feed named a transcript that gave 404.
+- **199**. When the person changes the address of a file in a field, Studio must ask if it moves the file to the new address. When the new address has no file, Studio must give a warning.
+- **200**. The File hosts page must let the person add, delete, move and rename files and folders.
+
+From the code and the ADRs at `1bc115c`:
+
+- [ADR 0326](../adr/0326-feed-check.md) items 16 and 17 read an audio address only for an `http` address and for a missing size. No finding of the feed check names a file that the host does not have. The check after a write examines only the files of its own operations (finding 197).
+- No decision moves a file when the person changes its address in a field. ADR 0299 moves the files of a release to a different file host, and items 167 and 168 are open questions about moves.
+- [ADR 0339](../adr/0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) gives the File hosts page with the folder layout and the list of the files of a host. It gives no file action.
+- No current decision covers the three points. Each one crosses the core, the API and the UI. Thus they need a decision record and mockups first.

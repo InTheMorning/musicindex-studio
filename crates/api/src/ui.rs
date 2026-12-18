@@ -412,6 +412,11 @@ const FILES: &[(&str, &str, &[u8])] = &[
         include_bytes!("../ui/assets/studio-icon-dark.svg"),
     ),
     (
+        "assets/studio-favicon.svg",
+        "image/svg+xml",
+        include_bytes!("../ui/assets/studio-favicon.svg"),
+    ),
+    (
         "assets/musicindex-lockup-horizontal.svg",
         "image/svg+xml",
         include_bytes!("../ui/assets/musicindex-lockup-horizontal.svg"),

@@ -147,6 +147,11 @@ const FILES: &[(&str, &str, &[u8])] = &[
         include_bytes!("../ui/feedcheck.js"),
     ),
     (
+        "fileaddress.js",
+        "text/javascript; charset=utf-8",
+        include_bytes!("../ui/fileaddress.js"),
+    ),
+    (
         "breaks.js",
         "text/javascript; charset=utf-8",
         include_bytes!("../ui/breaks.js"),

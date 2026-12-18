@@ -507,3 +507,13 @@ test('Review keeps the file request in feed navigation (ADR 0352)', () => {
   assert.match(review, /go\(\{ name: 'feed', id: feedId, page: 'album', missingFile: row.finding \}\)/);
   assert.doesNotMatch(review, /studio-missing-file/);
 });
+
+test('file move Review rows keep each old address and core text', async () => {
+  const { fileMoveRows } = await import('../ui/review.js');
+  const input = [
+    { old: 'https://host/one.mp3', level: 'warning', text: 'Music Index has this file at the old address.' },
+    { old: 'https://host/two.mp3', level: 'warning', text: 'Apps can get an error until Music Index reads the changed feed.' },
+  ];
+  assert.deepEqual(fileMoveRows(input), input.map((row) => ({ ...row, level: 'Warning', warning: true })));
+  assert.deepEqual(fileMoveRows(), []);
+});

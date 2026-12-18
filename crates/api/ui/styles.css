@@ -1947,6 +1947,10 @@ select.position:focus { background: var(--fill); }
   -webkit-mask: var(--mark-mask) center / contain no-repeat;
   mask: var(--mark-mask) center / contain no-repeat;
 }
+/* The file address buttons stay below the text (ADR 0352). */
+.file-address-line { display: grid; gap: 8px; min-width: 0; overflow-wrap: anywhere; }
+.field-note > .field-warning, .file-address-line .field-warning { display: inline-flex; gap: 6px; align-items: flex-start; }
+.field-note > .field-warning .icon, .file-address-line .field-warning .icon { flex: none; width: 16px; height: 16px; margin-top: 2px; }
 /* The note below the cover field when the RSS image and itunes:image have
    different addresses (ADR 0060 item 4). */
 .field-note {

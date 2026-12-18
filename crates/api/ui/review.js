@@ -604,3 +604,8 @@ export function missingFileRows(rows = []) {
     button: row.level === 'warning' && row.finding.repair === 'choose_a_file' ? 'Choose a File…' : null,
   }));
 }
+
+// The core gives the old address and the Warning text (ADR 0352 item 29).
+export function fileMoveRows(rows = []) {
+  return rows.map((row) => ({ ...row, level: 'Warning', warning: true }));
+}

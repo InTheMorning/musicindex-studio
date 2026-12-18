@@ -1,3 +1,4 @@
+import { missingFileFinding, addressLine } from './fileaddress.js';
 import { SaveNotice } from './savenoticeview.js';
 import { uploadSheetModel, folderUploadView } from './manualupload.js';
 // The album editor (task 011, ADR 0022), its pages (task 014c, ADR 0029
@@ -7,7 +8,7 @@ import { uploadSheetModel, folderUploadView } from './manualupload.js';
 import { html, useState, useEffect, useRef, createContext, useContext } from './vendor/htm-preact-standalone.module.js';
 import { useDeleteUndo, undoNoticeText } from './undonotice.js';
 import { CONFIRMS, fileHasSource } from './confirms.js';
-import { VIEWS, VIEW_LABELS, VIEW_HINTS, normalizeView, shownLines, codePieces, codeRuns, localTimeNote, runs, commonIndent, stripIndent, moreLabel, fieldRows, guardRow, changeKeys, MERGE_TITLE, MERGE_INTRO, MERGE_HEADINGS, mergeRows, mergeReady, showsExamine, streamProblemRows, replacedGeneratorNotice, audioReplacementRows, missingFileRows } from './review.js';
+import { VIEWS, VIEW_LABELS, VIEW_HINTS, normalizeView, shownLines, codePieces, codeRuns, localTimeNote, runs, commonIndent, stripIndent, moreLabel, fieldRows, guardRow, changeKeys, MERGE_TITLE, MERGE_INTRO, MERGE_HEADINGS, mergeRows, mergeReady, showsExamine, streamProblemRows, replacedGeneratorNotice, audioReplacementRows, missingFileRows, fileMoveRows } from './review.js';
 import { addReleasesToArtist, LoadErrorNotice, FeedCheckRow, ArtWithDot, onSegmentKey, dropAreaClass, useFileDrop, api, repairOnBlur, saveTicket, useMedia, assetMode, askConfirm, CopyButton, RoleMenu, useRoleList, sendInParts, finishPartUpload, DateTimeField, DurationField, Field, AreaField, ChoiceSelect, SearchField, SearchInput, ErrorNotice, useAction, addressSource, ImageThumb, useImage, useHeldFiles, heldFilesNow, SessionContext, Icon, AddFeedRowSheet, inDesktopApp, NavContext, PageTabs, SubmitButton } from './app.js';
 import { cannotOpen } from './errors.js';
 import { AlbumPayments, TrackPayments } from './values.js';
@@ -84,20 +85,28 @@ const BAD_ADDRESS = 'This is not a full web address. Start it with https://.';
 // A text field. An address field gives its model path in `address`. The
 // field then shows red text when the core finds the address not correct
 // (ADR 0023 item 4). `address` can be a list of model paths.
-export function TextField({ id, label, value, onChange, required = false, mark = true, address, path = null, bad = [], error: fieldError = null, proposal = null, onUseProposal = null, rootProps: suppliedRootProps = {}, children = null, ...rest }) {
+export function TextField({ id, label, value, onChange, required = false, mark = true, address, path = null, bad = [], error: fieldError = null, proposal = null, onUseProposal = null, rootProps: suppliedRootProps = {}, children = null, filePick = null, ...rest }) {
   const changeState = useContext(ChangeContext);
   const marked = isChangedField(path, changeState.changedPlaces);
   const paths = [].concat(address || []);
   const error = fieldError || (paths.some((path) => hasBadAddress(bad, path)) ? BAD_ADDRESS : null);
-  const blur = rest.type === 'url' ? (event) => repairOnBlur(event, (repair) => onChange(repair, null)) : undefined;
+  const blur = rest.type === 'url' ? async (event) => {
+    let next = event.currentTarget.value;
+    const ticket = filePick?.addressTicket();
+    const old = filePick?.addressOld();
+    await repairOnBlur(event, (repair) => { next = repair; onChange(repair, null); });
+    if (filePick?.addressCurrent(ticket)) filePick.addressBlur(next, ticket, old);
+  } : undefined;
   // A People proposal shows as grey text in the empty field, with **Use**
   // below it (ADR 0280 item 2). The value is not in the draft. The children
   // of the caller, such as Choose… of a file field, come after it.
   return html`<${Field} id=${id} label=${label} required=${required} mark=${mark} rootProps=${{ ...suppliedRootProps, class: ['field', suppliedRootProps.class, marked ? 'changed-field' : ''].filter(Boolean).join(' ') }} ...${rest} placeholder=${proposal ? proposal.value : rest.placeholder} value=${value ?? ''} error=${error}
-    onInput=${(e) => onChange(required ? e.target.value : optional(e.target.value))} onBlur=${blur}>
+    onFocus=${(e) => { rest.onFocus?.(e); filePick?.addressFocus(e.target.value); }}
+    onInput=${(e) => { filePick?.addressChanged(); onChange(required ? e.target.value : optional(e.target.value)); }} onBlur=${blur}>
     ${proposal && html`<div class="file-choose"><button class="button action" type="button" aria-label=${`Use ${proposal.value}`} onClick=${onUseProposal}>Use</button>
       <span class="hint">From People</span></div>`}
     ${children}
+    ${filePick && html`<${FileAddressLine} pick=${filePick} fields=${paths} value=${value} onChange=${onChange} />`}
     ${marked && html`<${ChangedMark} path=${path} label=${label} target=${id} />`}
   <//>`;
 }
@@ -465,7 +474,7 @@ function Enclosure({ id, path, changedPath = path, enclosure, onChange, bad, pic
   // A placeholder address has the text of ADR 0122 item 14 (task 086d).
   const placeholder = isPlaceholderAddress(value.url) ? HOST_STEP.placeholderAddress : null;
   return html`<${TextField} id=${`${id}-url`} label="Audio file address" type="url" address=${`${path}enclosure/url`} path=${`${changedPath}enclosure/url`} bad=${bad} value=${value.url} onChange=${change('url')}
-      hint=${placeholder} rootProps=${pick.rootProps}><${ChooseFile} pick=${pick} /><//>
+      hint=${placeholder} filePick=${pick} rootProps=${pick.rootProps}><${ChooseFile} pick=${pick} /><//>
     <${AudioPlayer} id=${id} url=${value.url} pick=${pick} />
     <${AudioProperties} enclosure=${enclosure} duration=${facts} errors=${errors} mustOpen=${mustOpen}>
       <${TextField} id=${`${id}-length`} label="Audio file size in bytes" path=${`${changedPath}enclosure/length`} inputmode="numeric" value=${value.length} onChange=${change('length')} />
@@ -968,7 +977,75 @@ const FIELD_NOUN = {
 // player reads the duration, and `onDuration(duration)` puts it in the model
 // (ADR 0062 item 16).
 function useFilePick(originalField, originalSubject, originalApply, onDuration, track = originalSubject) {
-  const { feedId, draft, onOpsChanged, model } = useContext(PickerContext);
+  const { feedId, draft, onOpsChanged, model, check, onPressFinding, findingActionBusy } = useContext(PickerContext);
+  const [addressState, setAddressState] = useState(null);
+  const [addressError, setAddressError] = useState(null);
+  const [addressBusy, setAddressBusy] = useState(false);
+  const addressTurn = useRef(0);
+  const focusAddress = useRef('');
+  const addressValue = useRef(null);
+  const moveStep = useRef(null);
+  const alive = useRef(true);
+  useEffect(() => () => { alive.current = false; addressTurn.current += 1; }, []);
+  const current = (ticket) => alive.current && ticket === addressTurn.current;
+  const addressChanged = () => {
+    addressTurn.current += 1;
+    setAddressState(null);
+    setAddressError(null);
+  };
+  const addressBlur = async (next, ticket, old) => {
+    if (!current(ticket)) return;
+    if (old === next) return;
+    setAddressError(null);
+    // The draft can change while the file host answers. Then the route
+    // gives `stale_revision`, and the field asks one more time.
+    const ask = async () => {
+      if (!(await draft.flush()) || !current(ticket)) return null;
+      return api(`/feeds/${feedId}/file-address`, { method: 'POST', body: { old, new: next } });
+    };
+    try {
+      let facts;
+      try { facts = await ask(); } catch (error) {
+        if (error.code !== 'stale_revision') throw error;
+        facts = await ask();
+      }
+      if (facts && current(ticket) && addressValue.current === next) setAddressState({ old, new: next, facts });
+    } catch (error) {
+      if (current(ticket) && addressValue.current === next && error.code !== 'stale_revision') setAddressError(error);
+    }
+  };
+  const addressAction = async (button, onChange) => {
+    if (addressBusy || !addressState) return;
+    const state = addressState;
+    const ticket = addressTurn.current;
+    const body = { old: state.old, new: state.new };
+    const send = async (method) => {
+      if (!(await draft.flush())) throw new Error('Save the edits, then try again.');
+      try {
+        await api(`/feeds/${feedId}/file-moves`, { method, body });
+        if (current(ticket)) setAddressState({ ...state, moved: method === 'POST' });
+      } finally { onOpsChanged(); }
+    };
+    setAddressBusy(true);
+    setAddressError(null);
+    try {
+      if (button === 'Move the File') {
+        await send('POST');
+        moveStep.current = draft.recordOperation({ undo: () => send('DELETE'), redo: () => send('POST') });
+      } else {
+        if (state.moved) {
+          await send('DELETE');
+          if (moveStep.current) draft.forgetOperation(moveStep.current);
+          moveStep.current = null;
+        }
+        if (current(ticket)) {
+          if (button === 'Undo') onChange(state.old, null);
+          addressChanged();
+        }
+      }
+    } catch (error) { if (current(ticket)) setAddressError(error); }
+    finally { if (alive.current) setAddressBusy(false); }
+  };
   const [repairField, setRepairField] = useState(null);
   const field = repairField?.place || originalField;
   const parts = repairField?.field.split('/') || [];
@@ -1020,6 +1097,7 @@ function useFilePick(originalField, originalSubject, originalApply, onDuration, 
     if (duration) onDuration(duration);
   };
   const finish = async (address, facts, source) => {
+    addressChanged();
     const before = replacedAddresses(field, subject, address);
     apply(address, facts, source);
     setMetadataFailed(false);
@@ -1071,6 +1149,11 @@ function useFilePick(originalField, originalSubject, originalApply, onDuration, 
   };
   const errorText = dropError || (error ? importErrorText(error) : null);
   return {
+    addressValue, addressState, addressError, addressBusy, addressAction, addressBlur, addressChanged,
+    addressFocus: (value) => { focusAddress.current = value; },
+    addressOld: () => focusAddress.current, addressTicket: () => addressTurn.current, addressCurrent: current,
+    findings: check?.check?.findings || [], onPressFinding,
+    findingActionBusy: findingActionBusy || check?.reading || check?.repairing != null, entry: track?.guid,
     field, kind, noun: FIELD_NOUN[field], open, busy, over, sent, size, errorText, rootProps, areaDrop, choose, upload,
     metadataFor, metadataFailed, metadataDone,
     openSheet: () => { setRepairField(null); setDropError(null); setOpen(true); },
@@ -1230,6 +1313,29 @@ function FilePicker({ pick, id = null }) {
   </dialog>`;
 }
 
+function FileAddressLine({ pick, fields, value, onChange }) {
+  pick.addressValue.current = value;
+  const finding = fields.map((field) => missingFileFinding(pick.findings, field, pick.entry, value)).find(Boolean);
+  const row = finding && checkRows({ findings: [finding] })[0];
+  const line = pick.addressState?.new === value ? addressLine(pick.addressState) : null;
+  return html`
+    ${row && html`<div class="field-note" role="status">
+      <span class="field-warning"><${Icon} name="alert" />${row.reason}</span>
+      ${row.button && html`<button class=${`button${finding.repair === 'upload_the_file' ? ' action' : ''}`} type="button"
+        aria-label=${`${row.button}: ${pick.noun}`} disabled=${pick.findingActionBusy}
+        onClick=${() => pick.onPressFinding(row)}>${row.button}</button>`}
+    </div>`}
+    ${line && html`<div class="file-address-line" role="status">
+      <span class="hint">Was: <code data-fit-allow-break>${pick.addressState.old}</code></span>
+      <span class=${line.level === 'warning' ? 'field-warning' : 'hint'}>
+        ${line.level === 'warning' && html`<${Icon} name="alert" />`}${line.text}</span>
+      <div class="actions">${line.buttons.map((button) => html`<button type="button"
+        class=${`button${button === 'Move the File' ? ' action' : ''}`} disabled=${pick.addressBusy}
+        aria-label=${`${button}: ${pick.noun}`} onClick=${() => pick.addressAction(button, onChange)}>${button}</button>`)}</div>
+    </div>`}
+    ${pick.addressError && html`<${ErrorNotice} error=${pick.addressError} action="Studio could not change the file address." />`}`;
+}
+
 // The button "Choose…" with the sheet, the drop hint and the error below
 // the field (ADR 0062 items 1, 5 and 21). `children` go before the button.
 function ChooseFile({ pick, children }) {
@@ -1248,7 +1354,7 @@ function ChooseFile({ pick, children }) {
 function PickedImageField({ field, subject, track, apply, id, label, address, path, bad, value, onChange, glow, children }) {
   const pick = useFilePick(field, subject, apply, undefined, track);
   return html`<${TextField} id=${id} label=${label} type="url" address=${address} path=${path} bad=${bad} value=${value} onChange=${onChange}
-      rootProps=${pick.rootProps}>
+      filePick=${pick} rootProps=${pick.rootProps}>
     <${ChooseFile} pick=${pick}><${ImageThumb} url=${value} glow=${glow} className="field-cover" /><//>
     ${children}
   <//>`;
@@ -1259,7 +1365,7 @@ function PickedImageField({ field, subject, track, apply, id, label, address, pa
 function PickedFileField({ field, subject, track, apply, id, label, address, path, bad, value, onChange }) {
   const pick = useFilePick(field, subject, apply, undefined, track);
   return html`<${TextField} id=${id} label=${label} type="url" address=${address} path=${path} bad=${bad} value=${value} onChange=${onChange}
-      rootProps=${pick.rootProps}><${ChooseFile} pick=${pick} /><//>`;
+      filePick=${pick} rootProps=${pick.rootProps}><${ChooseFile} pick=${pick} /><//>`;
 }
 
 // ---- The import sheet (task 018d, ADR 0026, ADR 0032) ----
@@ -2715,6 +2821,10 @@ function ReviewSheet({ feed, feedId, feedConnectorId, draft, open, mergeRequest 
           onClose();
           go({ name: 'feed', id: feedId, page: 'album', missingFile: row.finding });
         }}>${row.button}</button>`}
+      </div>`)}
+      ${diff && fileMoveRows(diff.file_moves).map((row) => html`<div class="notice missing-file warning" role="status">
+        <strong><${Icon} name="alert" /><span>${row.level}: ${row.text}</span></strong>
+        <p>Old address: <code data-fit-allow-break>${row.old}</code></p>
       </div>`)}
       ${diff && audioReplacementRows(diff.audio_replacements).map((row) => html`<div class="notice warning" role="status">
         <strong><${Icon} name="alert" />${row.level}: ${breakableText(row.title)}</strong><p>${row.text}</p>
@@ -6753,7 +6863,7 @@ export function AlbumEditor({ feed, feeds, draft, view, go, adding, onAdding, im
     go({ name: 'feed', id: feed.id });
   };
   const proposalView = proposalsPanelView({ people });
-  return html`<${PickerContext.Provider} value=${{ feedId: feed.id, connectors, draft, onOpsChanged, model }}><${ChangeContext.Provider} value=${{ draft, changedPlaces: draft.changedPlaces || { fields: [], new_entries: [], removed_from: [] } }}><${ProposalContext.Provider} value=${{ proposals: flatProposals(people), useProposal }}><div class="page">
+  return html`<${PickerContext.Provider} value=${{ feedId: feed.id, connectors, draft, onOpsChanged, model, check, onPressFinding, findingActionBusy }}><${ChangeContext.Provider} value=${{ draft, changedPlaces: draft.changedPlaces || { fields: [], new_entries: [], removed_from: [] } }}><${ProposalContext.Provider} value=${{ proposals: flatProposals(people), useProposal }}><div class="page">
     ${draft.grantBlocked && (() => {
       const n = draftBlockedNotice(draft.grantBlocked);
       return html`<div class="notice" role="status"><strong>${n.title}</strong> ${n.text}</div>`;

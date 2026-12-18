@@ -115,6 +115,7 @@
   --c-hosting:  #7065d8;
   --c-sponsor:  #a251b7;
   --c-curator:  #eab9f9;
+  --c-person:   #dfbeff;
   /* Badge colors of the RSS mark and the Nostr mark (ADR 0016). */
   --badge-rss:   #f78422;
   --badge-nostr: #8e30eb;
@@ -186,6 +187,7 @@
   --c-hosting:  #756bdf;
   --c-sponsor:  #a957be;
   --c-curator:  #663c73;
+  --c-person:   #5f3e7a;
   --gloss-top:  rgba(10, 91, 214, .2);
   --gloss-bottom: rgba(10, 91, 214, .1);
   --gloss-edge: rgba(10, 91, 214, .4);
@@ -632,6 +634,7 @@ input[type="checkbox"]:disabled { opacity: .5; cursor: default; }
 .dot.hosting { --dot: var(--c-hosting); }
 .dot.sponsor { --dot: var(--c-sponsor); }
 .dot.curator { --dot: var(--c-curator); }
+.dot.person { --dot: var(--c-person); }
 .dot.hollow { background: transparent; box-shadow: inset 0 0 0 var(--dot-ring) var(--dot, var(--c-feed)); }
 
 /* ---- Centered screens: wizard, unlock, no token. ---- */

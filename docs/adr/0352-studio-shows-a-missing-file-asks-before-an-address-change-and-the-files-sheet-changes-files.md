@@ -27,9 +27,10 @@ The connector interface has `read`, `write`, `write_from`, `list`, `stat` and `d
 
 1. A file of a feed is each address that ADR 0204 item 1 names: each enclosure, each alternative enclosure source, each image and each transcript.
 2. When a page opens, the reads of the feed check (ADR 0316) also read each file of the feed. An answer 404 or 410 makes the file missing.
-3. A missing file gives the feed check finding `missing_file` with the level Stop. Its text is "{track}: {kind} is not on the file host". The kind is "audio file", "image" or "lyrics file".
+3. A missing file gives the feed check finding `missing_file` with the level Warning. Its text is "{track}: {kind} is not on the file host". The kind is "audio file", "image" or "lyrics file".
+    - Main session choice, 2026-12-17: the first drawing showed a Stop mark. ADR 0326 items 7 and 8 make a Stop refuse the write, and give one level to one condition. Item 6 lets the write continue. Thus the level is Warning in the feed check and in Review.
 4. Technical choice: a read with a different error, or with no answer, does not make a missing file. That file gives no finding. The next page open reads it again.
-5. The field of a missing file shows the line "Not on the file host (404)" in the `--error` color, with one repair button:
+5. The field of a missing file shows the line "Not on the file host (404)" with the mark of a Warning, with one repair button:
     - **Upload the File** when the library has the bytes. The upload goes into the draft, and the write puts the file on the file host.
     - **Choose a File…** when the library has no bytes. It opens the file sheet of the field (ADR 0062).
 6. Review shows each missing file. When the write puts the file on the file host, the row is a Notice: "Studio uploads {file} with this write."
@@ -84,7 +85,7 @@ The connector interface has `read`, `write`, `write_from`, `list`, `stat` and `d
 
 Mechanical, in tasks:
 
-- A core test: a feed with an enclosure that gives 404 gives the finding `missing_file` with the level Stop. A read with a 500 answer gives no finding.
+- A core test: a feed with an enclosure that gives 404 gives the finding `missing_file` with the level Warning, and the write can continue. A read with a 500 answer gives no finding.
 - A core test: **Move the File** puts a move into the draft. The write puts the file at the new path before the feed, and Review lists the deletion of the old copy.
 - A core test: a rename of a used file on a local folder file host gives a draft for each feed that names it. Nothing changes on the file host before the write.
 - A core test: the delete of a used file is refused, and the answer names each feed.

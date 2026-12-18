@@ -2241,12 +2241,19 @@ pub(crate) fn replace_placeholder_addresses(feed: &mut Feed, changes: &[(String,
 }
 
 /// Replace each placeholder address of one item that is not an enclosure:
-/// the image, and the `podcast:source` of each alternate enclosure.
+/// the image, each transcript, and each source of an alternative enclosure.
 fn replace_item_addresses(item: &mut Item, changes: &[(String, String)]) {
     if let Some(url) = item.image.as_mut()
         && let Some(new) = public_of(url, changes)
     {
         *url = new;
+    }
+    for transcript in &mut item.transcripts {
+        if let Some(url) = transcript.value.url.as_mut()
+            && let Some(new) = public_of(url, changes)
+        {
+            *url = new;
+        }
     }
     for alternate in &mut item.alternate_enclosures {
         for source in &mut alternate.value.sources {
@@ -3312,6 +3319,12 @@ pub fn feed_addresses(feed: &Feed) -> Vec<Cow<'_, str>> {
                 .map(plain_address),
         );
         urls.extend(item.image.as_deref().map(plain_address));
+        urls.extend(
+            item.transcripts
+                .iter()
+                .filter_map(|transcript| transcript.value.url.as_deref())
+                .map(plain_address),
+        );
         for enclosure in &item.alternate_enclosures {
             for source in &enclosure.sources {
                 urls.extend(source.uri.as_deref().map(plain_address));

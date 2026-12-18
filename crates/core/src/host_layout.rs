@@ -935,7 +935,31 @@ mod tests {
         let host = host(&collection);
         let id = feed(&mut collection, host, "artist/album.xml", "artist/album");
         let xml = r#"<rss xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd" xmlns:podcast="https://podcastindex.org/namespace/1.0"><channel><title>Album</title><itunes:image href="https://files.example/pictures/cover.jpg"/><item><enclosure url="https://files.example/artist/album/song.mp3"/><podcast:alternateEnclosure type="audio/flac"><podcast:source uri="https://files.example/artist/album/song.flac"/></podcast:alternateEnclosure></item></channel></rss>"#;
-        let root = tempfile::tempdir().unwrap();
+        let with_transcript = xml.replace("</item>", "<podcast:transcript url=\"https://files.example/lyrics/song.txt\" type=\"text/plain\"/></item>");
+        let row = collection.feed(id).unwrap();
+        let model = |text: &str| Feed::read(&crate::xml::Document::parse(text).unwrap()).unwrap();
+        assert_eq!(
+            pattern_of(
+                &row,
+                &model(xml),
+                Some("https://files.example/"),
+                host,
+                "",
+                ""
+            ),
+            pattern_of(
+                &row,
+                &model(&with_transcript),
+                Some("https://files.example/"),
+                host,
+                "",
+                ""
+            )
+        );
+        let root = tempfile::tempdir_in(
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target"),
+        )
+        .unwrap();
         let connector = LocalFolder::new(root.path(), Some("https://files.example/".to_owned()));
         connector
             .write("artist/album.xml", xml.as_bytes(), &Expected::Absent)

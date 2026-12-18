@@ -580,6 +580,24 @@ fn feed_addresses_gives_the_url_of_rss_image() {
 }
 
 #[test]
+fn feed_addresses_gives_item_and_live_transcripts() {
+    let xml = r#"<rss xmlns:podcast="https://podcastindex.org/namespace/1.0"><channel><item><podcast:transcript url="https://example.org/lyrics.txt" type="text/plain"/></item><podcast:liveItem><podcast:transcript url="https://example.org/live.vtt" type="text/vtt"/></podcast:liveItem></channel></rss>"#;
+    let feed =
+        studio_core::feed::Feed::read(&studio_core::xml::Document::parse(xml).unwrap()).unwrap();
+    let addresses = studio_core::pipeline::feed_addresses(&feed);
+    assert!(
+        addresses
+            .iter()
+            .any(|address| address == "https://example.org/lyrics.txt")
+    );
+    assert!(
+        addresses
+            .iter()
+            .any(|address| address == "https://example.org/live.vtt")
+    );
+}
+
+#[test]
 fn a_bad_rss_image_url_is_a_bad_address_with_its_model_path() {
     let feed = edit_feed(DEMU_IMAGE, |f| {
         f.rss_image.as_mut().unwrap().url = Some("m.example/a.jpg".into());

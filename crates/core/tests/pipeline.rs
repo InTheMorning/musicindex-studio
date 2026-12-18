@@ -1847,6 +1847,65 @@ fn a_draft_that_refers_to_an_imported_file_gives_one_upload_until_it_is_on_the_h
     assert_eq!(diff.files, Vec::new());
 }
 
+#[test]
+fn imported_transcript_is_in_the_diff_and_written_to_the_host() {
+    let mut s = setup();
+    s.collection.set_feed_folder(s.feed, "album").unwrap();
+    pipeline::start_draft(&s.collection, s.connector.as_ref(), s.feed).unwrap();
+    let source = s.dir.path().join("lyrics.txt");
+    let bytes = b"These are the lyrics.";
+    fs::write(&source, bytes).unwrap();
+    let imported = pipeline::import_into_library(
+        &s.collection,
+        &s.library,
+        &s.hosts,
+        s.feed,
+        &source,
+        "lyrics.txt",
+        "text/plain",
+        None,
+    )
+    .unwrap();
+    let address = imported.planned.url.clone().unwrap();
+    pipeline::edit_draft(&s.collection, s.feed, |feed| {
+        feed.items[0]
+            .value
+            .transcripts
+            .push(Entry::new(studio_core::feed::Transcript {
+                url: Some(address.clone()),
+                media_type: Some("text/plain".to_owned()),
+                ..Default::default()
+            }));
+    })
+    .unwrap();
+    let diff = pipeline::diff(&s.collection, &s.hosts, &s.library, s.feed).unwrap();
+    assert!(
+        diff.operations
+            .iter()
+            .any(|op| op.kind == OperationKind::Upload
+                && op.library_file_id == Some(imported.library_file_id.0))
+    );
+    assert!(diff.files.iter().any(|file| file.path == "lyrics.txt"));
+    pipeline::write_draft(
+        &mut s.collection,
+        &s.hosts,
+        &s.library,
+        &PassAll,
+        &ScriptedReader::empty(),
+        s.feed,
+        &diff.id,
+    )
+    .unwrap();
+    let hosted = fs::read(s.dir.path().join(&imported.planned.path)).unwrap();
+    assert_eq!(sha2::Sha256::digest(&hosted), sha2::Sha256::digest(bytes));
+    let xml = s.connector.read("album.xml").unwrap().unwrap();
+    let feed = Feed::read(&Document::parse_bytes(&xml.bytes).unwrap()).unwrap();
+    assert_eq!(
+        feed.items[0].value.transcripts[0].value.url.as_deref(),
+        Some(address.as_str())
+    );
+}
+
 /// A write meets a file at the planned path that the inventory has no
 /// record of, for example the copy from before of a return to an earlier
 /// host. A file with the SHA-256 of the library file is the file of the

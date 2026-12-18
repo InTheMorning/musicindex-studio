@@ -41,7 +41,9 @@ struct Setup {
 }
 
 fn setup() -> Setup {
-    let dir = tempfile::tempdir().unwrap();
+    let dir =
+        tempfile::tempdir_in(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target"))
+            .unwrap();
     let private_root = dir.path().join("private");
     let public_root = dir.path().join("public");
     fs::create_dir_all(&private_root).unwrap();
@@ -1159,6 +1161,55 @@ fn new_named_manual_album(s: &mut Setup, base_url: &str) -> FeedId {
     .unwrap();
     s.hosts.insert(connector, Box::new(host));
     feed
+}
+
+#[test]
+fn manual_upload_lists_an_imported_transcript() {
+    let mut s = setup();
+    let feed = new_named_manual_album(&mut s, "https://music.example/");
+    add_track(&mut s, feed, "album");
+    let source = s.dir.path().join("lyrics.txt");
+    fs::write(&source, b"lyrics").unwrap();
+    let imported = pipeline::import_into_library(
+        &s.collection,
+        &s.library,
+        &s.hosts,
+        feed,
+        &source,
+        "lyrics.txt",
+        "text/plain",
+        None,
+    )
+    .unwrap();
+    pipeline::edit_draft(&s.collection, feed, |model| {
+        model.items[0]
+            .value
+            .transcripts
+            .push(Entry::new(studio_core::feed::Transcript {
+                url: imported.planned.url.clone(),
+                media_type: Some("text/plain".to_owned()),
+                ..Default::default()
+            }));
+    })
+    .unwrap();
+    let files = studio_core::manual_upload::files(&s.collection, &s.hosts, feed).unwrap();
+    assert!(files.iter().any(|file| file.id == imported.library_file_id));
+    let new_address = "https://music.example/new-lyrics.txt";
+    studio_core::manual_upload::apply_addresses(
+        &s.collection,
+        feed,
+        &[studio_core::manual_upload::AddressChange {
+            file: imported.library_file_id,
+            applied: imported.planned.url,
+            address: new_address.to_owned(),
+        }],
+    )
+    .unwrap();
+    let (model, _) = pipeline::draft_model(&s.collection, feed).unwrap();
+    assert_eq!(
+        model.items[0].value.transcripts[0].value.url.as_deref(),
+        Some(new_address)
+    );
 }
 
 #[test]

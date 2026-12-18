@@ -4,6 +4,7 @@
 - Date: 2026-11-14
 - Owner: operator
 - Accepted: 2026-11-14. The operator accepted the consolidation of each changed decision (musicindex-research `df7b823`). This ADR makes no new decision. It restates each live rule of the ADRs that it supersedes, with each change from a subsequent ADR.
+- Technical choice: 2026-12-17, for item 1, from UI finding 197 and task 349. Each `podcast:transcript` address of a feed is also a library file, as an image is. A write thus puts an imported transcript on the file host.
 - Supersedes: [ADR 0038](../archive/adr/0038-published-feeds-downloads-folder-scan-and-feed-moves.md), Published Feeds, Downloads, The Folder Scan And Feed Moves.
 - Supersedes: [ADR 0055](../archive/adr/0055-the-server-shell-user-folders-sessions-and-the-vault-window.md), The Server Shell: User Folders, Accounts, Sessions And The Vault Window.
 - Uses: [ADR 0287](0287-library-and-file-operations.md) items 1 to 17 for the library and its records. [ADR 0327](0327-publisher-feeds-announcements-and-show-grants.md) for the announcement of a move. [ADR 0013](0013-vault-format-and-cryptography.md), [ADR 0014](0014-collection-in-sqlite.md), [ADR 0277](../archive/adr/0277-shell-and-navigation.md) items 1 to 13 and [ADR 0056](0056-server-sign-in-methods-and-vault-wrappers.md) for the vault, the collection, the local access and the sign-in methods.

@@ -4,6 +4,7 @@
 - Date: 2026-12-01
 - Owner: operator
 - Accepted: 2026-12-01. The operator accepted the consolidation rule of each changed decision (global decision of 2026-11-14, musicindex-research `df7b823`). The [ADR consolidation plan](../plans/adr-consolidation-plan.md) gives area 3, "Library and file operations", from the orchestrator brief of 2026-11-29 (musicindex-research `d6836ee`). This ADR makes no new decision. It restates each live rule of the ADRs that it supersedes, with each change from a subsequent ADR.
+- Technical choice: 2026-12-17, for item 17, from UI finding 197 and task 349. A `podcast:transcript` address is also an address in the feed. ADR 0204 item 1 gives the same choice.
 - Supersedes: [ADR 0035](../archive/adr/0035-a-release-library-is-the-master-of-each-feed.md), A Release Library Is The Master Of Each Feed.
 - Supersedes: [ADR 0036](../archive/adr/0036-library-records-host-inventory-and-host-operations.md), Library Records, The Host Inventory And Host Operations.
 - Supersedes: [ADR 0105](../archive/adr/0105-a-public-server-holds-no-assets.md), A Public Server Holds No Assets.

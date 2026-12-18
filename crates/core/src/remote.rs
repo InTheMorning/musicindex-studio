@@ -258,6 +258,27 @@ fn facts_of(feed: &Feed, address: &str) -> Facts {
             }
         }
     }
+    for item in feed
+        .items
+        .iter()
+        .map(|entry| &entry.value)
+        .chain(feed.live_items.iter().map(|entry| &entry.value.item))
+    {
+        for transcript in &item.transcripts {
+            if transcript
+                .value
+                .url
+                .as_deref()
+                .map(plain_address)
+                .as_deref()
+                == Some(address)
+            {
+                facts.media_type = facts
+                    .media_type
+                    .or_else(|| transcript.value.media_type.clone());
+            }
+        }
+    }
     facts
 }
 
@@ -418,6 +439,29 @@ mod tests {
         let mut collection = Collection::open_in_memory().unwrap();
         let feed_id = collection.add_feed(None, None).unwrap();
         (collection, feed_id)
+    }
+
+    #[test]
+    fn a_transcript_gets_a_remote_library_record() {
+        let (collection, feed_id) = setup();
+        let xml = FEED.replace(
+            "</item>",
+            "<podcast:transcript url=\"https://m.example/lyrics.txt\" type=\"text/plain\"/></item>",
+        );
+        let report =
+            record_remote_files(&collection, &Hosts::new(), feed_id, &parse(&xml)).unwrap();
+        assert_eq!(report.added, 5);
+        assert!(
+            collection
+                .library_files(feed_id)
+                .unwrap()
+                .iter()
+                .any(
+                    |file| file.source_url.as_deref() == Some("https://m.example/lyrics.txt")
+                        && !file.local
+                        && file.media_type == "text/plain"
+                )
+        );
     }
 
     #[test]

@@ -393,7 +393,10 @@ fn workspace_router_with_shared(
             "/connectors/{id}/files",
             get(host_files::list).put(host_files::add),
         )
-        .route("/connectors/{id}/files/download", get(host_files::download))
+        .route(
+            "/connectors/{id}/files/download",
+            post(host_files::download),
+        )
         .route("/connectors/{id}/files/move", post(host_files::move_file))
         .route(
             "/connectors/{id}/folders/move",

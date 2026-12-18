@@ -43,6 +43,10 @@ const BLOCK_BYTES: usize = 64 * 1024;
 enum Target {
     Upload(i64),
     HostFolder(i64),
+    HostFile {
+        host: i64,
+        path: String,
+    },
     File(i64),
     /// The approved feed file of a manual upload session.
     ManualFeed {
@@ -92,6 +96,16 @@ impl Tickets {
         now: Instant,
     ) -> Result<String, ApiError> {
         self.insert(Target::HostFolder(host), now)
+    }
+
+    /// Make a ticket for one file host path, with no address.
+    pub(crate) fn issue_host_file(
+        &mut self,
+        host: i64,
+        path: String,
+        now: Instant,
+    ) -> Result<String, ApiError> {
+        self.insert(Target::HostFile { host, path }, now)
     }
 
     /// Make a ticket for an upload ZIP stream.
@@ -494,6 +508,47 @@ pub(crate) async fn download(
     State(shared): State<Shared>,
     Query(query): Query<AudioQuery>,
 ) -> Result<Response, ApiError> {
+    let host_file = {
+        let shared = Arc::clone(&shared);
+        let ticket = query.ticket.clone();
+        crate::routes::blocking_unlocked(move || {
+            let w = lock_workspace(&shared)?;
+            let Some((Target::HostFile { host, path }, expires)) = w.tickets.tickets.get(&ticket)
+            else {
+                return Ok(None);
+            };
+            if Instant::now() >= *expires {
+                return Err(ticket_not_valid());
+            }
+            let host = studio_core::collection::ConnectorId(*host);
+            let path = path.clone();
+            studio_core::host_files::require(w.collection.connector(host)?.kind != "manual")?;
+            studio_core::host_files::validate_path(&path)?;
+            let hosts = w.hosts()?;
+            drop(w);
+            let file = hosts.get(host)?.read(&path)?.ok_or_else(|| {
+                ApiError::new(
+                    StatusCode::NOT_FOUND,
+                    "file_missing",
+                    "The file is missing.",
+                )
+            })?;
+            Ok(Some((file.bytes, path)))
+        })
+        .await?
+    };
+    if let Some((bytes, path)) = host_file {
+        let name = path.rsplit('/').next().unwrap_or(&path);
+        return Ok((
+            [
+                (header::CONTENT_TYPE, "application/octet-stream".to_owned()),
+                (header::CACHE_CONTROL, "no-store".to_owned()),
+                (header::CONTENT_DISPOSITION, attachment(name)),
+            ],
+            bytes,
+        )
+            .into_response());
+    }
     let upload = {
         let shared = Arc::clone(&shared);
         let ticket = query.ticket.clone();
@@ -875,4 +930,29 @@ fn upload_response(files: Vec<studio_core::manual_upload::PackageFile>) -> Respo
     );
     set_header(response.headers_mut(), header::CACHE_CONTROL, "no-store");
     response
+}
+
+#[cfg(test)]
+mod host_file_tests {
+    use super::*;
+
+    #[test]
+    fn host_file_ticket_holds_only_the_host_and_relative_path() {
+        let mut tickets = Tickets::new(Duration::from_secs(10));
+        let now = Instant::now();
+        let ticket = tickets
+            .issue_host_file(7, "Album/song.mp3".to_owned(), now)
+            .unwrap();
+        assert_eq!(
+            tickets.tickets.get(&ticket),
+            Some(&(
+                Target::HostFile {
+                    host: 7,
+                    path: "Album/song.mp3".to_owned()
+                },
+                now + Duration::from_secs(10),
+            ))
+        );
+        assert_eq!(tickets.file(&ticket, now), None);
+    }
 }

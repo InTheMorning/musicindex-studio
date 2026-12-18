@@ -87,12 +87,11 @@ function baseName(path) {
 // `files`. A folder comes before a file, and each list is in the sequence of
 // the names. A host with no folders gives a root with no `folders`. Each
 // file of the tree is the entry of the list, with `name` added.
-export function hostTree(files) {
+export function hostTree(files, folderPaths = []) {
   const root = { name: '', path: '', folders: [], files: [] };
-  for (const file of files || []) {
-    const parts = file.path.split('/').filter((part) => part !== '');
+  const folderNode = (parts) => {
     let node = root;
-    for (const part of parts.slice(0, -1)) {
+    for (const part of parts) {
       const path = node.path ? `${node.path}/${part}` : part;
       let next = node.folders.find((folder) => folder.name === part);
       if (!next) {
@@ -101,7 +100,12 @@ export function hostTree(files) {
       }
       node = next;
     }
-    node.files.push({ ...file, name: baseName(file.path) });
+    return node;
+  };
+  for (const path of folderPaths) folderNode(path.split('/').filter(Boolean));
+  for (const file of files || []) {
+    const parts = file.path.split('/').filter(Boolean);
+    folderNode(parts.slice(0, -1)).files.push({ ...file, name: baseName(file.path) });
   }
   const order = (node) => {
     node.folders.sort((a, b) => compareNames(a.name, b.name));

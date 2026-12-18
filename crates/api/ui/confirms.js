@@ -16,6 +16,10 @@ export const CONFIRMS = {
     `Forget the file “${name}”?`,
     'Studio knows no copy of this file on a file host and no address for it. Studio removes the entry from its library and cannot put it back.',
     'Forget the File'),
+  deleteHostFiles: (paths) => ({
+    ...destructive('Delete these files?', 'Studio deletes these files from the file host. This cannot be undone.', 'Delete the Files'),
+    files: [...paths],
+  }),
   deleteOldFilesNow: (count, host) => destructive(
     `Delete ${count === 1 ? 'the old file' : `the ${count} old files`} before the move is ready?`,
     `An app that still uses an old address gets an error. You review each deletion, and ${host} keeps the files until you write.`,

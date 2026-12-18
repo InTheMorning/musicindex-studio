@@ -67,3 +67,89 @@ test('the found list belongs to the new card and never to the page top', () => {
   assert.deepEqual(foundListPlace({ connector: { id: 7 } }), { cardId: 7, top: false });
   assert.deepEqual(foundListPlace(null), { cardId: null, top: false });
 });
+
+const {
+  hostFilesTree, hostFolderFiles, hostFileMenu, hostNamedPath, hostRenamePath,
+  hostMovePath, hostFolderPaths, hostFolderLine, hostParentPath,
+} = await import('../ui/hostcard.js');
+const { CONFIRMS } = await import('../ui/confirms.js');
+const groups = {
+  '': [{ path: 'notes.txt', used_by: [], on_site: 'Match' }],
+  Album: [
+    { path: 'Album/song.mp3', used_by: ['Album'], on_site: 'Match' },
+    { path: 'Album/cover.jpg', used_by: [], on_site: 'Not at its address yet' },
+  ],
+  'Album/Art': [{ path: 'Album/Art/photo.jpg', used_by: [], on_site: 'Match' }],
+};
+
+test('the Files tree includes empty folders and the public root', () => {
+  const tree = hostFilesTree(groups, ['New/Empty'], 'https://files.test/music/');
+  assert.equal(tree.name, 'https://files.test/music/');
+  assert.deepEqual(tree.folders.map((folder) => folder.path), ['Album', 'New']);
+  assert.equal(tree.folders[1].folders[0].path, 'New/Empty');
+  assert.deepEqual(tree.files, []);
+  assert.deepEqual(hostFilesTree(null).folders, []);
+});
+
+test('the selected folder keeps Show filters and excludes subfolders', () => {
+  assert.deepEqual(hostFolderFiles(groups, 'Album').map((file) => file.path), ['Album/song.mp3', 'Album/cover.jpg']);
+  assert.deepEqual(hostFolderFiles(groups, 'Album', 'unused').map((file) => file.path), ['Album/cover.jpg']);
+  assert.deepEqual(hostFolderFiles(groups, 'Album', 'different').map((file) => file.path), ['Album/cover.jpg']);
+  assert.equal(hostFolderFiles(groups, '', 'all', false).length, 4);
+  assert.deepEqual(hostFolderFiles(groups, 'Empty'), []);
+});
+
+test('file and folder menus use only API actions', () => {
+  const all = { folders: true, rename_and_move: true, add: true, delete: true };
+  const ids = (items) => items.map((item) => item.id || 'separator');
+  assert.deepEqual(ids(hostFileMenu(all)), ['rename', 'move', 'download', 'separator', 'delete']);
+  assert.deepEqual(ids(hostFileMenu(all, true)), ['rename', 'separator', 'delete']);
+  const blossom = { folders: false, rename_and_move: false, add: true, delete: true };
+  assert.deepEqual(ids(hostFileMenu(blossom)), ['download', 'separator', 'delete']);
+  assert.deepEqual(hostFileMenu(blossom, true), []);
+  for (const folder of [false, true]) assert.deepEqual(hostFileMenu({ folders: false, rename_and_move: false, add: false, delete: false }, folder), []);
+  assert.deepEqual(hostFileMenu(), []);
+});
+
+test('rename and move paths keep their parent and file name', () => {
+  assert.equal(hostNamedPath('', 'notes.txt'), 'notes.txt');
+  assert.equal(hostNamedPath('Album', 'New'), 'Album/New');
+  assert.equal(hostRenamePath('Album/song.mp3', 'new.mp3'), 'Album/new.mp3');
+  assert.equal(hostRenamePath('Album', 'New'), 'New');
+  assert.equal(hostMovePath('Album/song.mp3', 'Other'), 'Other/song.mp3');
+  assert.equal(hostMovePath('Album/song.mp3', ''), 'song.mp3');
+  assert.equal(hostMovePath('Album/ song.mp3 ', 'Other'), 'Other/ song.mp3 ');
+  assert.equal(hostNamedPath('', ' notes.txt '), ' notes.txt ');
+  assert.equal(hostParentPath('Album/Art/photo.jpg'), 'Album/Art');
+  assert.equal(hostParentPath('notes.txt'), '');
+  for (const name of ['', '  ', 'a/b', 'a\\b', '.', '..']) {
+    assert.equal(hostNamedPath('Album', name), null, name);
+    assert.equal(hostRenamePath('Album/song.mp3', name), null, name);
+  }
+});
+
+test('folder deletion lists each descendant and excludes a similar prefix', () => {
+  assert.deepEqual(hostFolderPaths(groups, 'Album'), ['Album/song.mp3', 'Album/cover.jpg', 'Album/Art/photo.jpg']);
+  assert.deepEqual(hostFolderPaths(groups, 'Al'), []);
+  assert.deepEqual(hostFolderPaths(groups, 'Empty'), []);
+});
+
+test('the narrow path line has ancestors and immediate subfolders', () => {
+  const tree = hostFilesTree(groups, ['Album/Empty'], '/music/');
+  assert.deepEqual(hostFolderLine(tree, 'Album'), {
+    crumbs: [{ path: '', name: '/music/' }, { path: 'Album', name: 'Album' }],
+    folders: [{ path: 'Album/Art', name: 'Art' }, { path: 'Album/Empty', name: 'Empty' }],
+  });
+  assert.equal(hostFolderLine(tree, '').folders[0].path, 'Album');
+  assert.deepEqual(hostFolderLine(tree, 'Album/Art').folders, []);
+});
+
+test('the delete confirmation lists all files and keeps its own list', () => {
+  const paths = hostFolderPaths(groups, 'Album');
+  const entry = CONFIRMS.deleteHostFiles(paths);
+  assert.deepEqual(entry.files, paths);
+  paths.push('other.txt');
+  assert.equal(entry.files.length, 3);
+  assert.equal(entry.role, 'destructive');
+  assert.equal(entry.action, 'Delete the Files');
+});

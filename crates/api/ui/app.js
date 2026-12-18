@@ -10,7 +10,7 @@ import { UI_SCALES, SCALE_KEY, normalizeScale, measureWindowUnits } from './uisc
 import { LOCK_HINT, START_HINT, lockedVaultUnlock, lockChoiceText, unlockView, vaultStepFor, lockCredentialRows } from './vaultlock.js';
 import { serverFilesRows, sizeText, SERVER_FILES_NOTE } from './assets.js';
 import { failedLine } from './failures.js';
-import { OPEN_REVIEW, OPEN_MERGE, OPEN_FEED_MOVE, PublisherPath, MoveAllSheet, MoveRefusal, PageChangeSheet, GatherPagesSheet, AlbumEditor, DraftToolbar, OpenChangeSetContext, useSheet, DiffView, IndexWarning, signPlanned, currentSignerChoice, ANNOUNCE_RELOAD, OUTSIDE_RECHECK, OUTSIDE_TAKE, restoreDeletedFile, AnnounceChoice, UndoButtons, useUndoKeys, DeleteUndoBar, DeleteUndoLine, removeFeedFromCollection, ManualUploadSheet, HostAddressReview, breakableText } from './editor.js';
+import { OPEN_REVIEW, OPEN_MERGE, OPEN_FEED_MOVE, PublisherPath, MoveAllSheet, MoveRefusal, HostFolderTree, PageChangeSheet, GatherPagesSheet, AlbumEditor, DraftToolbar, OpenChangeSetContext, useSheet, DiffView, IndexWarning, signPlanned, currentSignerChoice, ANNOUNCE_RELOAD, OUTSIDE_RECHECK, OUTSIDE_TAKE, restoreDeletedFile, AnnounceChoice, UndoButtons, useUndoKeys, DeleteUndoBar, DeleteUndoLine, removeFeedFromCollection, ManualUploadSheet, HostAddressReview, breakableText } from './editor.js';
 import { removeLabel, folderWriteReview } from './writeresult.js';
 import {
   recipientKey,
@@ -29,7 +29,7 @@ import {
 import { addMenuEntries, addSearchRows, addPageSearchGroups, pageSearchPickStep, makePageStep, foundReleaseStep, addRowIsArtist, addSheetRows, addResultMark, addFoundValues, foundPageValues, foundPages, foundIndexPage, findLabel, MAKE_TYPES, RELEASE_KINDS, makeFields, makeTitle, feedFileStart, freeFeedFile, parentCard, shouldAddTracksAfterNewRelease, makeTypeVisible, folderMatchReport, deepFolderReport, skippedFolderReport, startSelection as startFeedSelection, toggleSelection, copyValueLabel, sourceHostValueIds, sourceHostLine, sourceHostTitle, copyLine, bringFilesLabel, missingRecipientLine } from './addfeeds.js';
 import { HostPicker, hostPickerGroups } from './hostpicker.js';
 import { dropResult, sources } from './picker.js';
-import { hostCardModel, layoutOptions, hostFileGroups, foundListPlace } from './hostcard.js';
+import { hostCardModel, layoutOptions, hostFilesTree, hostFolderFiles, hostFileMenu, hostNamedPath, hostRenamePath, hostMovePath, hostFolderPaths, hostFolderLine, foundListPlace } from './hostcard.js';
 import { WELCOME, HOST_STEP, showWelcome, welcomeSteps, pathTexts, hostStepModel, hostTypeOptions, HOST_ROWS, uploadHostModel, firstPageModel, makeWelcomePages, releaseAdd, releaseArtistChoices, libraryResult } from './welcome.js';
 import { isLiveItem } from './live.js';
 import { appRowLines, pairingPhase, pairingNotice, doneRemovesApp, PAIRING_NEXT } from './apps.js';
@@ -823,7 +823,9 @@ export function useAction() {
     }
   }, []);
   const retry = useCallback(() => lastWork.current && run(lastWork.current), [run]);
-  return { busy, error, run, retry };
+  // An action of a child sheet clears the old error of its parent.
+  const clear = useCallback(() => setError(null), []);
+  return { busy, error, run, retry, clear };
 }
 
 // The source of a feed address (ADR 0021). `editor.js` uses this for the
@@ -3241,7 +3243,7 @@ function EditableFeed({ feed, feeds, draft, view, go, adding, onAdding, importin
           ${musicIndexPending && html`<span class="button link index-link index-link-space" aria-hidden="true">Open on musicindex.org</span>`}
         </div>
         ${headMenu.length > 0 && !(narrow && pageTabs(feed, view).length > 0) && html`<div class="head-actions">
-          <${MenuControl} buttonLabel="⋯" accessibleName=${menuName}
+          <${MenuControl} buttonLabel="More" buttonContent=${html`<${Icon} name="ellipsis" />`} buttonClassName="icon-button" accessibleName=${menuName}
             menuLabel="More" items=${headMenu}
             onSelect=${onHeadMenuSelect} />
         </div>`}
@@ -3650,32 +3652,224 @@ function newestManifest(state) {
 // One host, a local folder or an S3 or R2 bucket. "Edit" opens the name field and the public
 // address field, with "Save" and "Cancel" (task 022b, ADR 0037). "Save"
 // calls `PUT /connectors/{id}`.
-function HostFilesSheet({ connector, open, onClose }) {
-  const ref = useSheet(open);
-  const [groups, setGroups] = useState(null);
-  const [filter, setFilter] = useState('all');
+function HostFileActionSheet({ action, tree, folder, busyParent, onSubmit, onClose, onOpen, onOpenChanges }) {
+  const ref = useSheet(true);
+  const [name, setName] = useState(action.kind === 'rename' ? action.path.split('/').at(-1) : '');
+  const [destination, setDestination] = useState(folder);
   const { busy, error, run } = useAction();
+  const moving = action.kind === 'move';
+  const path = moving ? hostMovePath(action.path, destination)
+    : action.kind === 'new' ? hostNamedPath(folder, name) : hostRenamePath(action.path, name);
+  const invalid = !moving && name !== '' && !path;
+  const title = moving ? 'Move to folder' : action.kind === 'new' ? 'New folder' : 'Rename';
+  const submit = (event) => {
+    event.preventDefault();
+    if (!path || busy || busyParent) return;
+    run(async () => { await onSubmit(path); ref.current.close(); });
+  };
+  return html`<dialog ref=${ref} class="sheet small" aria-label=${title} onClose=${onClose}
+      onCancel=${(event) => { if (busy) event.preventDefault(); }}>
+    <header><h2>${title}</h2><button class="button quiet icon-button" type="button" aria-label="Close"
+      disabled=${busy} onClick=${() => ref.current.close()}>✕</button></header>
+    <form class="host-file-action-form" onSubmit=${submit}><div class="body form">
+      <p class="mono" data-fit-allow-break>${action.path || folder || tree.name}</p>
+      ${moving ? html`<${HostFolderTree} tree=${tree} selected=${destination} onSelect=${setDestination} />`
+        : html`<${Field} id="host-file-name" label="Name" value=${name} autofocus required
+          error=${invalid ? 'Type a name without a slash.' : null} onInput=${(event) => setName(event.target.value)} />`}
+      <${MoveRefusal} error=${error} onOpen=${onOpen} onOpenChanges=${onOpenChanges} />
+      ${busy && html`<p role="status">Changing the file list…</p>`}
+    </div><footer><button class="button" type="button" disabled=${busy} onClick=${() => ref.current.close()}>Cancel</button>
+      <${SubmitButton} off=${!path || path === action.path} busy=${busy || busyParent}>
+        ${busy ? 'Changing…' : moving ? 'Move' : action.kind === 'new' ? 'Add Folder' : 'Rename'}<//></footer></form>
+  </dialog>`;
+}
+
+function HostFilesSheet({ connector, open, onClose, onOpen, onOpenChanges }) {
+  const ref = useSheet(open);
+  const input = useRef(null);
+  const nav = useContext(NavContext);
+  const [listing, setListing] = useState(null);
+  const [filter, setFilter] = useState('all');
+  const [folder, setFolder] = useState('');
+  const [folders, setFolders] = useState([]);
+  const [action, setAction] = useState(null);
+  const [notice, setNotice] = useState(null);
+  const [progress, setProgress] = useState('');
+  const [uploadErrors, setUploadErrors] = useState([]);
+  const [drag, setDrag] = useState(null);
+  const [over, setOver] = useState(null);
+  const { busy, error, run, clear } = useAction();
+  const reload = async () => setListing(await api(`/connectors/${connector.id}/files`));
   useEffect(() => {
-    if (open) { setGroups(null); setFilter('all'); run(async () => setGroups((await api(`/connectors/${connector.id}/files`)).groups)); }
+    if (open) {
+      setListing(null); setFilter('all'); setFolder(''); setFolders([]); setAction(null);
+      setNotice(null); setUploadErrors([]); setProgress(''); setDrag(null); setOver(null);
+      run(reload);
+    }
   }, [open, connector.id]);
-  const visible = hostFileGroups(groups, filter);
-  return html`<dialog ref=${ref} class="sheet" aria-labelledby=${`host-files-${connector.id}`} onClose=${onClose}>
+  const actions = listing?.actions || {};
+  const groups = listing?.groups;
+  const config = typeof connector.config === 'string' ? JSON.parse(connector.config) : connector.config;
+  const tree = hostFilesTree(groups, folders, config?.base_url || '/');
+  const line = hostFolderLine(tree, folder);
+  const visible = hostFolderFiles(groups, folder, filter, actions.folders);
+  const openFeed = (id) => { setAction(null); ref.current.close(); onOpen(id); };
+  const openChanges = (id) => { setAction(null); ref.current.close(); onOpenChanges(id); };
+  const move = async (from, to, isFolder = false) => {
+    if (from === to) return;
+    clear();
+    await nav?.prepareFileMove?.();
+    setProgress('Moving the files…');
+    let selected = folder;
+    let nextFolders = folders;
+    try {
+      const answer = await api(`/connectors/${connector.id}/${isFolder ? 'folders' : 'files'}/move`,
+        { method: 'POST', body: { from, to } })
+        .catch(async (error) => {
+          // A move can change drafts before a later file fails. Thus the app reads its state
+          // again, and the sheet then gives the move error.
+          await nav?.fileMovesChanged?.(null).catch(() => {});
+          throw error;
+        });
+      setNotice(answer.feeds.length ? answer : null);
+      await nav?.fileMovesChanged?.(answer);
+      if (isFolder) {
+        nextFolders = folders.map((path) => path === from || path.startsWith(`${from}/`) ? to + path.slice(from.length) : path);
+        setFolders(nextFolders);
+        if (folder === from || folder.startsWith(`${from}/`)) selected = to + folder.slice(from.length);
+      }
+    } finally {
+      setProgress('');
+      const result = await api(`/connectors/${connector.id}/files`);
+      setListing(result);
+      const refreshed = hostFilesTree(result.groups, nextFolders);
+      const candidate = hostFolderLine(refreshed, selected).crumbs.at(-1).path;
+      setFolder(candidate === selected ? selected : hostFolderLine(refreshed, folder).crumbs.at(-1).path);
+    }
+  };
+  const remove = (path, isFolder) => run(async () => {
+    const paths = isFolder ? hostFolderPaths(groups, path) : [path];
+    if (!await askConfirm(CONFIRMS.deleteHostFiles(paths))) return;
+    setProgress('Deleting the files…');
+    let nextFolders = folders;
+    try {
+      await api(`/connectors/${connector.id}/files/delete`, { method: 'POST', body: { paths } });
+      if (isFolder) {
+        nextFolders = folders.filter((entry) => entry !== path && !entry.startsWith(`${path}/`));
+        setFolders(nextFolders);
+      }
+    } finally {
+      setProgress('');
+      const result = await api(`/connectors/${connector.id}/files`);
+      setListing(result);
+      // A folder with no file left is not in the tree. The selection goes to its nearest parent.
+      setFolder(hostFolderLine(hostFilesTree(result.groups, nextFolders), folder).crumbs.at(-1).path);
+    }
+  });
+  const choose = (entry, path, isFolder = false) => {
+    if (busy) return;
+    if (entry.id === 'delete') remove(path, isFolder);
+    else if (entry.id === 'download') run(async () => {
+      setProgress('Preparing the download…');
+      try {
+        const answer = await api(`/connectors/${connector.id}/files/download`, { method: 'POST', body: { path } });
+        saveTicket(answer.ticket, path.split('/').at(-1));
+      } finally { setProgress(''); }
+    });
+    else setAction({ kind: entry.id, path, folder: isFolder });
+  };
+  const menu = (path, isFolder = false) => {
+    const items = hostFileMenu(actions, isFolder);
+    if (!items.length || isFolder && !path) return null;
+    return html`<span onClick=${(event) => event.stopPropagation()} onKeyDown=${(event) => event.stopPropagation()}>
+      <${MenuControl} buttonLabel="More" buttonContent=${html`<${Icon} name="ellipsis" />`} buttonClassName="icon-button" accessibleName=${`More: ${path.split('/').at(-1)}`} menuLabel="File actions"
+        items=${items} Icon=${Icon} chevron=${false} disabled=${busy} onSelect=${(entry) => choose(entry, path, isFolder)} />
+    </span>`;
+  };
+  const upload = (files) => run(async () => {
+    setUploadErrors([]);
+    try {
+      for (const file of files) {
+        try {
+          const path = hostNamedPath(folder, file.name);
+          if (!path) throw new Error('Type a name without a slash.');
+          setProgress(`Uploading ${file.name}…`);
+          const id = await sendParts(file, {
+            start: () => api(`/connectors/${connector.id}/uploads`, { method: 'POST', body: { path, size: file.size } }),
+            part: (id, n, body) => api(`/uploads/${id}/parts/${n}`, { method: 'PUT', body }),
+            cancel: (id) => api(`/uploads/${id}`, { method: 'DELETE' }),
+          }, (bytes) => setProgress(`Uploading ${file.name}: ${bytes} of ${file.size} bytes`));
+          try { await finishPartUpload(id); }
+          catch (error) { await api(`/uploads/${id}`, { method: 'DELETE' }).catch(() => {}); throw error; }
+        } catch (error) {
+          setUploadErrors((now) => [...now, { name: file.name, error }]);
+        }
+      }
+    } finally { setProgress(''); await reload(); }
+  });
+  const dropAttrs = (node) => ({
+    class: `link-row ${folder === node.path ? 'selected' : ''} ${over === node.path ? 'drop-over' : ''}`,
+    onDragOver: (event) => {
+      if (!drag || busy || !actions.rename_and_move) return;
+      event.preventDefault(); event.stopPropagation(); event.dataTransfer.dropEffect = 'move'; setOver(node.path);
+    },
+    onDragLeave: (event) => { if (!event.currentTarget.contains(event.relatedTarget)) setOver(null); },
+    onDrop: (event) => {
+      event.preventDefault(); event.stopPropagation(); setOver(null);
+      const path = drag; setDrag(null);
+      if (path && !busy) run(() => move(path, hostMovePath(path, node.path)));
+    },
+  });
+  const submit = async (path) => {
+    if (action.kind === 'new') {
+      if (hostFolderLine(tree, path).crumbs.at(-1).path === path) throw new Error('This folder exists.');
+      setFolders((now) => [...now, path]);
+      setFolder(path);
+    } else await move(action.path, path, action.folder);
+  };
+  return html`<dialog ref=${ref} class="sheet host-files-sheet" aria-labelledby=${`host-files-${connector.id}`} onClose=${onClose}
+      onCancel=${(event) => { if (busy) event.preventDefault(); }}>
     <header><h2 id=${`host-files-${connector.id}`}>Files · ${connector.name}</h2>
-      <button class="button quiet icon-button" type="button" aria-label="Close" onClick=${() => ref.current.close()}>✕</button></header>
+      <button class="button quiet icon-button" type="button" aria-label="Close" disabled=${busy} onClick=${() => ref.current.close()}>✕</button></header>
     <div class="body form">
       <${ChoiceSelect} id=${`host-files-filter-${connector.id}`} label="Show" value=${filter}
         options=${[['all', 'All files'], ['unused', 'Not in a feed'], ['different', 'Different on the site']]} onChange=${setFilter} />
-      <${ErrorNotice} error=${error} />
-      ${busy && html`<p role="status">Reading the file list…</p>`}
-      ${groups && visible.length === 0 && html`<p>No files in this list.</p>`}
-      ${visible.map(([folder, files]) => html`<section class="page-section"><h3 class="mono" data-fit-allow-break>${folder || '/'}</h3>
-        <table class="host-file-table"><thead><tr><th>File</th><th>Size</th><th>Used by</th><th>On the site</th></tr></thead>
-          <tbody>${files.map((file) => html`<tr>
-            <td class="mono" data-fit-allow-break>${file.path.split('/').at(-1)}</td>
-            <td>${file.size} bytes</td><td>${file.used_by.join(', ') || 'No feed'}</td><td>${file.on_site}</td>
-          </tr>`)}</tbody></table></section>`)}
+      <div class="actions">
+        ${actions.add && html`<button class="button" type="button" disabled=${busy} onClick=${() => input.current.click()}>Add Files…</button>
+          <input ref=${input} type="file" multiple hidden onChange=${(event) => { const files = [...event.target.files]; event.target.value = ''; upload(files); }} />`}
+        ${actions.folders && actions.add && html`<button class="button" type="button" disabled=${busy} onClick=${() => setAction({ kind: 'new' })}>New Folder…</button>`}
+      </div>
+      <${MoveRefusal} error=${error} onOpen=${openFeed} onOpenChanges=${openChanges} />
+      ${uploadErrors.map(({ name, error }) => html`<${ErrorNotice} error=${error} action=${`Studio could not upload ${name}.`} />`)}
+      ${busy && (progress || !listing) && html`<p role="status">${progress || 'Reading the file list…'}</p>`}
+      ${notice && html`<div class="notice" role="status"><p>The file address changes in these feeds. Review writes the changes.</p>
+        ${notice.feeds.map((feed) => html`<div class="link-row"><span class="label">${feed.title}</span>
+          ${!notice.change_set && html`<button class="button" type="button" onClick=${() => openFeed(feed.id)}>Open</button>`}</div>`)}
+        ${notice.change_set && html`<button class="button" type="button" onClick=${() => openChanges(notice.change_set.id)}>Open Changes</button>`}</div>`}
+      ${actions.folders && html`<nav class="host-folder-line" aria-label="Current folder">
+        <div class="host-folder-crumbs">${line.crumbs.map((crumb) => html`<button class="button" type="button"
+          aria-current=${crumb.path === folder ? 'location' : undefined} onClick=${() => setFolder(crumb.path)}>${crumb.name}</button>`)}</div>
+        <div class="actions">${line.folders.length > 0 && html`<${MenuControl} buttonLabel="Folders" menuLabel="Subfolders" Icon=${Icon}
+          items=${line.folders.map((entry) => ({ id: entry.path, label: entry.name }))} onSelect=${(entry) => setFolder(entry.id)} />`}${menu(folder, true)}</div>
+      </nav>`}
+      <div class=${`host-files-layout ${actions.folders ? '' : 'flat'}`}>
+        ${actions.folders && html`<aside class="host-files-folders"><${HostFolderTree} tree=${tree} selected=${folder} onSelect=${setFolder}
+          menu=${(node) => menu(node.path, true)} attrs=${dropAttrs} /></aside>`}
+        <section class="host-files-list" aria-label="Files">
+          ${listing && visible.length === 0 && html`<p>No files in this list.</p>`}
+          ${visible.length > 0 && html`<table class="host-file-table"><thead><tr><th>File</th><th>Size</th><th>Used by</th><th>On the site</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
+            <tbody>${visible.map((file) => html`<tr key=${file.path} draggable=${!!actions.rename_and_move && !busy}
+              onDragStart=${(event) => { setDrag(file.path); event.dataTransfer.effectAllowed = 'move'; event.dataTransfer.setData('text/plain', file.path); }}
+              onDragEnd=${() => { setDrag(null); setOver(null); }}>
+              <td class="mono" data-fit-allow-break>${file.path.split('/').at(-1)}</td>
+              <td>${file.size} bytes</td><td>${file.used_by.join(', ') || 'No feed'}</td><td>${file.on_site}</td><td>${menu(file.path)}</td>
+            </tr>`)}</tbody></table>`}
+        </section>
+      </div>
     </div>
-    <footer><button class="button" type="button" onClick=${() => ref.current.close()}>Close</button></footer>
+    <footer><button class="button" type="button" disabled=${busy} onClick=${() => ref.current.close()}>Close</button></footer>
+    ${open && action && html`<${HostFileActionSheet} key=${`${action.kind}:${action.path || ''}`} action=${action} tree=${tree} folder=${folder}
+      busyParent=${busy} onSubmit=${submit} onClose=${() => setAction(null)} onOpen=${openFeed} onOpenChanges=${openChanges} />`}
   </dialog>`;
 }
 
@@ -3830,7 +4024,7 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
   return html`<article class="panel host" ref=${cardRef}>
     ${enterKey && html`<${HostKeySheet} connector=${connector} onSaved=${onChanged} onClose=${() => setEnterKey(false)} />`}
     <${MoveAllSheet} open=${movingAll} connector=${connector} connectors=${connectors} onMoved=${onMoved} onClose=${() => setMovingAll(false)} />
-    <${HostFilesSheet} connector=${connector} open=${showFiles} onClose=${() => setShowFiles(false)} />
+    <${HostFilesSheet} connector=${connector} open=${showFiles} onOpen=${onOpen} onOpenChanges=${onMoved} onClose=${() => setShowFiles(false)} />
     ${uploadFeed && html`<${ManualUploadSheet} feedId=${uploadFeed} hostName=${connector.name} open afterWrite
       onReview=${() => onOpen(uploadFeed)} onWritten=${onChanged} onClose=${() => setUploadFeed(null)} />`}
     <header class="host-head">
@@ -5832,6 +6026,12 @@ function Shell({ vault, onLock, version }) {
 
   const navValue = { coarse, canBack: canBack(nav), canForward: canForward(nav), back, forward, setLeaveGuard,
     rootButtons: showsRootButtons(nav, narrow), toRoot, go, addCatalogPage: setGather, catalogChanged,
+    prepareFileMove: async () => { if (draftFeedId !== null && !await draft.flush()) throw new Error('Save the edits, then try again.'); },
+    fileMovesChanged: async (answer) => {
+      await load();
+      // With no answer, the move failed, and Studio cannot tell which drafts changed.
+      if (draftFeedId !== null && (!answer || answer.feeds.some((feed) => feed.id === draftFeedId))) await draft.load(true);
+    },
     // A new release opens with the import sheet "Add tracks" (ADR 0224 item 7).
     addTracksNext: setPendingAddTracks };
   const panelProps = { panel, draft, changedFeeds, go, showReleases, onAdding: setAdding, onImporting: setImporting, onAddFeedRow: openAddFeedRow,
@@ -7630,7 +7830,7 @@ function ConfirmHost() {
       <h2 id="confirm-title">${title}</h2>
       <button class="button quiet icon-button" type="button" aria-label="Close" onClick=${() => ref.current.close()}>✕</button>
     </header>
-    <div class="body"><p>${text}</p></div>
+    <div class="body"><p>${text}</p>${ask.entry.files && html`<ul>${ask.entry.files.map((path) => html`<li class="mono" data-fit-allow-break>${path}</li>`)}</ul>`}</div>
     <footer>
       ${buttons.map((button) => html`<button class=${`button ${button.kind === 'action' ? button.role : ''}`} type="button"
         ref=${button.focus ? cancelRef : null} onClick=${() => { if (button.kind === 'action') result.current = true; ref.current.close(); }}>${button.label}</button>`)}

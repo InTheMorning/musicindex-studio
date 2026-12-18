@@ -1880,12 +1880,23 @@ async fn host_file_move_refuses_an_existing_destination() {
 #[tokio::test]
 async fn host_file_download_gives_the_bytes_and_file_name() {
     let (app, host, _) = layout_app();
+    let (status, answer) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/connectors/{host}/files/download"),
+        Some(json!({ "path": "Songs/Album/Song.mp3" })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{answer}");
+    let ticket = answer["ticket"].as_str().unwrap();
+    assert_eq!(answer.as_object().unwrap().len(), 1);
+    assert!(!ticket.contains("Songs"));
     let response = app
         .router
         .clone()
         .oneshot(request(
             "GET",
-            &format!("/api/v1/connectors/{host}/files/download?path=Songs%2FAlbum%2FSong.mp3"),
+            &format!("/media/download?ticket={ticket}"),
             None,
         ))
         .await
@@ -2012,16 +2023,21 @@ async fn host_file_download_does_not_hold_the_workspace_lock() {
             }],
         )
         .unwrap();
+    let (status, answer) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/connectors/{}/files/download", host.0),
+        Some(json!({ "path": "song.mp3" })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{answer}");
+    let ticket = answer["ticket"].as_str().unwrap().to_owned();
     let app = Arc::new(app);
     let pending_app = Arc::clone(&app);
     let pending = tokio::spawn(async move {
         send(
             &pending_app,
-            request(
-                "GET",
-                &format!("/api/v1/connectors/{}/files/download?path=song.mp3", host.0),
-                None,
-            ),
+            request("GET", &format!("/media/download?ticket={ticket}"), None),
         )
         .await
     });
@@ -2121,13 +2137,18 @@ async fn host_file_blossom_actions_keep_records_between_requests() {
     let (status, files) = call(&app, "GET", &format!("/api/v1/connectors/{id}/files"), None).await;
     assert_eq!(status, StatusCode::OK, "{files}");
     assert_eq!(files["groups"][""].as_array().unwrap().len(), 2);
+    let (status, answer) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/connectors/{id}/files/download"),
+        Some(json!({ "path": "one.bin" })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{answer}");
+    let ticket = answer["ticket"].as_str().unwrap();
     let (status, _, bytes) = send(
         &app,
-        request(
-            "GET",
-            &format!("/api/v1/connectors/{id}/files/download?path=one.bin"),
-            None,
-        ),
+        request("GET", &format!("/media/download?ticket={ticket}"), None),
     )
     .await;
     assert_eq!(status, StatusCode::OK);
@@ -2265,4 +2286,44 @@ async fn host_file_manual_list_gives_feed_ids_for_a_verified_address() {
             json!([{ "id": feed, "title": "Album" }])
         );
     }
+}
+
+#[tokio::test]
+async fn host_file_download_refuses_manual_and_non_plain_paths() {
+    let (app, host, _) = layout_app();
+    for path in [
+        "../notes.txt",
+        "/notes.txt",
+        "Songs//Album/Song.mp3",
+        "Songs/./Album/Song.mp3",
+        "",
+    ] {
+        let (status, _) = call(
+            &app,
+            "POST",
+            &format!("/api/v1/connectors/{host}/files/download"),
+            Some(json!({ "path": path })),
+        )
+        .await;
+        assert!(!status.is_success(), "{path}");
+    }
+    let collection =
+        studio_core::collection::Collection::open(&app.data.path().join("collection.sqlite"))
+            .unwrap();
+    let manual = collection
+        .add_connector(
+            "manual",
+            "By hand",
+            &json!({ "keeps_names": false }).to_string(),
+            None,
+        )
+        .unwrap();
+    let (status, _) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/connectors/{}/files/download", manual.0),
+        Some(json!({ "path": "notes.txt" })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
 }

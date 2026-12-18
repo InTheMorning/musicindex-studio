@@ -1,3 +1,5 @@
+import { hostTree } from './picker.js';
+
 // Display values for the file host card (ADR 0339 items 22 to 30).
 export const LAYOUT_OPTIONS = [
   ['artist_release', 'A folder for each artist · artist/release/'],
@@ -49,4 +51,60 @@ export function hostFileGroups(groups, filter) {
 // The found list belongs to the new file host card (ADR 0350 items 1 to 4).
 export function foundListPlace(linked) {
   return { cardId: linked?.connector?.id ?? null, top: false };
+}
+
+// The Files sheet uses paths relative to the public folder.
+export function hostFilesTree(groups, folders = [], rootName = '/') {
+  const tree = hostTree(Object.values(groups || {}).flat(), folders);
+  const clearFiles = (node) => ({ ...node, files: [], folders: node.folders.map(clearFiles) });
+  return { ...clearFiles(tree), name: rootName };
+}
+
+export function hostFolderFiles(groups, folder, filter = 'all', folders = true) {
+  return hostFileGroups(groups, filter).flatMap(([, files]) => files)
+    .filter((file) => !folders || hostParentPath(file.path) === folder);
+}
+
+export function hostFileMenu(actions = {}, folder = false) {
+  if (folder && !actions.folders || !actions.add && !actions.delete && !actions.rename_and_move) return [];
+  return [
+    ...(actions.rename_and_move ? [{ id: 'rename', label: 'Rename…' },
+      ...(!folder ? [{ id: 'move', label: 'Move to Folder…' }] : [])] : []),
+    ...(!folder ? [{ id: 'download', label: 'Download' }] : []),
+    ...(actions.delete ? [{ separator: true }, { id: 'delete', label: 'Delete…', destructive: true }] : []),
+  ].filter((item, index) => index > 0 || !item.separator);
+}
+
+export function hostParentPath(path) {
+  return path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : '';
+}
+
+export function hostNamedPath(folder, name) {
+  const value = name;
+  if (!value.trim() || value.includes('/') || value.includes('\\') || value === '.' || value === '..') return null;
+  return folder ? `${folder}/${value}` : value;
+}
+
+export function hostRenamePath(path, name) {
+  return hostNamedPath(hostParentPath(path), name);
+}
+
+export function hostMovePath(path, folder) {
+  return hostNamedPath(folder, path.split('/').at(-1));
+}
+
+export function hostFolderPaths(groups, folder) {
+  return Object.values(groups || {}).flat().filter((file) => file.path.startsWith(`${folder}/`)).map((file) => file.path);
+}
+
+export function hostFolderLine(tree, folder) {
+  const crumbs = [{ path: '', name: tree.name }];
+  let node = tree;
+  for (const name of folder.split('/').filter(Boolean)) {
+    const next = node.folders.find((entry) => entry.name === name);
+    if (!next) break;
+    node = next;
+    crumbs.push({ path: node.path, name: node.name });
+  }
+  return { crumbs, folders: node.folders.map(({ path, name }) => ({ path, name })) };
 }

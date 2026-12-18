@@ -90,6 +90,17 @@
       ]
     },
     {
+      "name": "New File Host Folder",
+      "source": "app.js HostFileActionSheet",
+      "open": [
+        { "js": "$go('File hosts')" },
+        { "wait": 800, "js": "document.querySelector('.host > .host-head .icon-button').click()" },
+        { "wait": 200, "js": "$click('Show All Files…')" },
+        { "wait": 800, "js": "$click('New Folder…')" },
+        { "wait": 300 }
+      ]
+    },
+    {
       "name": "Add a Feed",
       "source": "app.js AddFeedSheet",
       "open": [

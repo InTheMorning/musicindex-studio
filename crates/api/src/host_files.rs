@@ -7,8 +7,7 @@ use axum::{
     Json,
     body::Bytes,
     extract::{Path, Query, State},
-    http::{StatusCode, header},
-    response::{IntoResponse, Response},
+    http::StatusCode,
 };
 use serde::Deserialize;
 use serde_json::json;
@@ -56,44 +55,18 @@ pub(crate) async fn list(State(shared): State<Shared>, Path(id): Path<i64>) -> A
 pub(crate) async fn download(
     State(shared): State<Shared>,
     Path(id): Path<i64>,
-    Query(query): Query<FilePath>,
-) -> Result<Response, ApiError> {
-    let (bytes, name) = blocking_unlocked(move || {
-        let w = lock_workspace(&shared)?;
-        let hosts = w.hosts()?;
+    Json(body): Json<FilePath>,
+) -> ApiResult {
+    blocking_unlocked(move || {
+        let mut w = lock_workspace(&shared)?;
         host_files::require(w.collection.connector(ConnectorId(id))?.kind != "manual")?;
-        host_files::validate_path(&query.path)?;
-        drop(w);
-        let file = hosts
-            .get(ConnectorId(id))?
-            .read(&query.path)?
-            .ok_or_else(|| {
-                ApiError::new(
-                    StatusCode::NOT_FOUND,
-                    "file_missing",
-                    "The file is missing.",
-                )
-            })?;
-        Ok((
-            file.bytes,
-            query
-                .path
-                .rsplit('/')
-                .next()
-                .unwrap_or(&query.path)
-                .to_owned(),
-        ))
+        host_files::validate_path(&body.path)?;
+        let ticket = w
+            .tickets
+            .issue_host_file(id, body.path, std::time::Instant::now())?;
+        Ok(Json(json!({ "ticket": ticket })))
     })
-    .await?;
-    Ok((
-        [
-            (header::CONTENT_TYPE, "application/octet-stream".to_owned()),
-            (header::CACHE_CONTROL, "no-store".to_owned()),
-            (header::CONTENT_DISPOSITION, crate::media::attachment(&name)),
-        ],
-        bytes,
-    )
-        .into_response())
+    .await
 }
 
 pub(crate) async fn add(

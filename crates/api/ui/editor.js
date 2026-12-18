@@ -1209,18 +1209,20 @@ function pickerTreeRows(node, parent = null, rows = [], indexes = new Map()) {
 
 // `opened` holds the paths of the open folders, so that each render keeps the
 // open condition of each folder and its `aria-expanded`.
-function PickerTree({ node, kind, onSelect, indexes, parentIndex, current, opened, onFolder }) {
+function PickerTree({ node, kind, onSelect, indexes, parentIndex, current, opened, onFolder, folderOptions }) {
   return html`${node.folders.map((folder) => {
       const index = indexes.get(`folder:${folder.path}`);
       const open = opened.has(folder.path);
       return html`<details class="disclosure picker-folder" key=${folder.path} open=${open}
           onToggle=${(event) => onFolder(folder.path, event.currentTarget.open)}>
-        <summary class="link-row" role="treeitem" tabindex=${index === current ? 0 : -1}
+        <summary class=${`link-row ${folderOptions?.selected === folder.path ? 'selected' : ''}`}
+          ...${folderOptions?.attrs?.(folder) || {}} onClick=${() => folderOptions?.onSelect(folder.path)}
+          role="treeitem" tabindex=${index === current ? 0 : -1}
           aria-expanded=${String(open)} data-list-kind="tree" data-list-expandable="true"
           data-list-parent=${parentIndex === null ? undefined : String(parentIndex)}>
-          <span class="label">${folder.name}</span></summary>
+          <span class="label" data-fit-allow-break>${folder.name}</span>${folderOptions?.menu?.(folder)}</summary>
         <div class="picker-children" role="group"><${PickerTree} node=${folder} kind=${kind} onSelect=${onSelect}
-          indexes=${indexes} parentIndex=${index} current=${current} opened=${opened} onFolder=${onFolder} /></div>
+          indexes=${indexes} parentIndex=${index} current=${current} opened=${opened} onFolder=${onFolder} folderOptions=${folderOptions} /></div>
       </details>`;
     })}
     ${node.files.map((file) => {
@@ -1229,6 +1231,30 @@ function PickerTree({ node, kind, onSelect, indexes, parentIndex, current, opene
         treeAttrs=${{ role: 'treeitem', tabindex: index === current ? 0 : -1,
           'data-list-kind': 'page', 'data-list-parent': parentIndex === null ? undefined : String(parentIndex) }} />`;
     })}`;
+}
+
+// The Files sheet and the move sheet use the picker tree view.
+export function HostFolderTree({ tree, selected, onSelect, menu, attrs }) {
+  const [current, setCurrent] = useState(0);
+  const [opened, setOpened] = useState(new Set(['']));
+  useEffect(() => {
+    setOpened((now) => {
+      const next = new Set(now);
+      next.add('');
+      const parts = selected.split('/');
+      for (let i = 1; i < parts.length; i += 1) next.add(parts.slice(0, i).join('/'));
+      return next;
+    });
+  }, [selected]);
+  const node = { folders: [tree], files: [] };
+  const rows = pickerTreeRows(node);
+  const currentIndex = Math.min(current, rows.rows.length - 1);
+  return html`<div class="group host-folder-tree" role="tree" aria-label="Folders"
+      onKeyDown=${(event) => { if (!event.target.closest('.sort')) onTreeKey(event, currentIndex, setCurrent); }}>
+    <${PickerTree} node=${node} indexes=${rows.indexes} parentIndex=${null} current=${currentIndex} opened=${opened}
+      onFolder=${(path, open) => setOpened((now) => { const next = new Set(now); if (open) next.add(path); else next.delete(path); return next; })}
+      folderOptions=${{ selected, onSelect, menu, attrs }} />
+  </div>`;
 }
 
 // The files of "This release" or of one host.
@@ -3521,7 +3547,14 @@ function FeedDelete({ feed, draft, onListChanged }) {
 }
 
 // The refusal of a move names each feed that stops it.
-export function MoveRefusal({ error, feeds, onAddHost, onOpenChanges }) {
+export function MoveRefusal({ error, feeds, onAddHost, onOpenChanges, onOpen }) {
+  if (error && ['file_in_use', 'feed_file_move_refused'].includes(error.code)) {
+    return html`<div class="move-refusal"><${ErrorNotice} error=${error} action=${error.message} />
+      ${(error.details?.feeds || []).map((feed) => html`<div class="link-row" key=${feed.id}>
+        <span class="label">${feed.title}</span><button class="button" type="button" onClick=${() => onOpen?.(feed.id)}>Open</button>
+      </div>`)}
+    </div>`;
+  }
   if (!error || !['read_only', 'in_change_set'].includes(error.code)) return html`<${ErrorNotice} error=${error} />`;
   const rows = error.details?.feeds || [];
   const isReadOnly = error.code === 'read_only';

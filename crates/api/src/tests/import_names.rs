@@ -31,6 +31,15 @@ async fn named_upload(
     assert_eq!(status, StatusCode::OK, "{facts}");
     assert!(facts["facts"]["kind"].is_string());
     let query = format!("place={}", url_encode(&place.to_string()));
+    let (status, preview) = call(
+        app,
+        "GET",
+        &format!("/api/v1/uploads/{upload}?facts=true&{query}"),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{preview}");
+    assert!(preview["facts"]["file_name"].is_string());
     let (status, result) = call(
         app,
         "POST",
@@ -39,6 +48,9 @@ async fn named_upload(
     )
     .await;
     assert_eq!(status, StatusCode::CREATED, "{result}");
+    if restore.is_none() {
+        assert_eq!(preview["facts"]["file_name"], result["file_name"]);
+    }
     result
 }
 
@@ -177,4 +189,84 @@ async fn restore_keeps_the_removed_short_path() {
     .await;
     assert_eq!(restored["file_name"], "01-first-song.mp3");
     assert_eq!(restored["library_file_id"], first["library_file_id"]);
+}
+
+#[tokio::test]
+async fn track_images_and_lyrics_use_the_track_name_or_the_typed_name() {
+    let app = app();
+    let id = set_up(&app).await;
+    for (name, bytes, place, expected) in [
+        (
+            "Art.png",
+            std::fs::read(media_path("image.png")).unwrap(),
+            json!({"kind":"track_image", "position":5, "title":"Peak Agentic Christmas"}),
+            "05-peak-agentic-christmas.png",
+        ),
+        (
+            "Art.png",
+            std::fs::read(media_path("image.png")).unwrap(),
+            json!({"kind":"track_image", "position":5, "title":"Peak Agentic Christmas", "name":"My Art"}),
+            "my-art.png",
+        ),
+        (
+            "words.srt",
+            b"1\n00:00:00,000 --> 00:00:01,000\nWords\n".to_vec(),
+            json!({"kind":"transcript", "position":5, "title":"Peak Agentic Christmas"}),
+            "05-peak-agentic-christmas.srt",
+        ),
+    ] {
+        let result = named_upload(&app, id, name, bytes, place, None).await;
+        assert_eq!(result["file_name"], expected);
+    }
+}
+
+#[tokio::test]
+async fn unused_images_reserve_preview_names_and_keep_them_at_import() {
+    let app = app();
+    let id = set_up(&app).await;
+    let bytes = std::fs::read(media_path("image.png")).unwrap();
+    let mut uploads = Vec::new();
+    let mut reserved = Vec::<String>::new();
+    for expected in ["image-1.png", "image-2.png"] {
+        let (status, started) = call(
+            &app,
+            "POST",
+            &format!("/api/v1/feeds/{id}/uploads"),
+            Some(json!({"name":"Art.png", "size":bytes.len()})),
+        )
+        .await;
+        assert_eq!(status, StatusCode::CREATED, "{started}");
+        let upload = started["upload"].as_str().unwrap().to_owned();
+        let (status, answer) = put_part(&app, &upload, 0, bytes.clone()).await;
+        assert_eq!(status, StatusCode::OK, "{answer}");
+        let (status, preview) = call(
+            &app,
+            "GET",
+            &format!(
+                "/api/v1/uploads/{upload}?facts=true&place={}&reserved={}",
+                url_encode(&json!({"kind":"image"}).to_string()),
+                url_encode(&json!(reserved).to_string())
+            ),
+            None,
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{preview}");
+        assert_eq!(preview["facts"]["file_name"], expected);
+        reserved.push(expected.to_owned());
+        uploads.push(upload);
+    }
+    for (upload, expected) in uploads.iter().zip(&reserved) {
+        let (status, imported) = call(
+            &app,
+            "POST",
+            &format!(
+                "/api/v1/uploads/{upload}/finish?place={}",
+                url_encode(&json!({"kind":"image"}).to_string())
+            ),
+            None,
+        )
+        .await;
+        assert_eq!(status, StatusCode::CREATED, "{imported}");
+        assert_eq!(imported["file_name"].as_str(), Some(expected.as_str()));
+    }
 }

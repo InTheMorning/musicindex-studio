@@ -6,7 +6,7 @@ Decisions: [ADR 0352](../adr/0352-studio-shows-a-missing-file-asks-before-an-add
 
 Priority: next. It is the first of tasks 350 to 354. The main session reviews and commits the task.
 
-Status: open.
+Status: done. The main session check passed on 2026-12-17.
 
 ## Base components
 
@@ -66,3 +66,88 @@ Mechanical:
 Visual, for the main session, with `tools/drive-ui.mjs`, in both themes at 1280 px and 390 px:
 
 - The sheet "Add Tracks" with one audio file and one image, with the Name fields.
+
+## Implementation Check
+
+The core gives track images and lyrics files the track name.
+The core makes each typed name safe and checks the release folder for a name collision.
+The upload facts response gives the start name for the selected use.
+The Name field follows the selected use until the person types a name.
+
+The sheet check passed in the dark and light themes at 1280 px and 390 px.
+The sheet fit check also passed at 390 px and 761 px.
+The check found no console errors.
+
+All 1,376 Node tests passed.
+The full workspace gate passed, with the Rust tests and Clippy.
+The syntax checks passed for each changed UI file as `.mjs` copies.
+The shared STE checker found no errors in the new prose.
+
+New core tests in `crates/core/tests/pipeline.rs`:
+
+- `track_image_and_transcript_imports_use_the_track_name`
+- `typed_import_names_keep_the_extension_and_resolve_folder_collisions`
+
+New API test in `crates/api/src/tests/import_names.rs`:
+
+- `track_images_and_lyrics_use_the_track_name_or_the_typed_name`
+
+These existing API tests check the name from the upload facts response before the import:
+
+- `track_cover_and_image_imports_get_short_names`
+- `different_cover_bytes_get_a_suffix_and_identical_bytes_reuse_the_name`
+- `lossless_imports_share_the_main_stem_and_an_empty_title_uses_the_upload_stem`
+- `restore_keeps_the_removed_short_path`
+
+The restore test checks the facts response. It keeps the existing restore name check after the import.
+
+Changed Node test in `crates/api/ui-tests/upload.test.mjs`:
+
+- `import places use the final track order and the selected image use`
+
+New Node tests in that file:
+
+- `an image starts with the audio file that has the same file stem`
+- `the name field separates the extension and keeps a typed name in the import place`
+
+## Review Corrections
+
+The independent review of 2026-12-17 found these defects. Correct each one.
+
+1. The lyrics field and the "more artwork" field lose their track. `LyricsEntry` and `ArtworkEntry` give `useFilePick` the transcript or image entry as `subject`, and the position search in `useFilePick` finds no track. A lyrics file of track 5 then gets the name `01-…`. Give `PickedFileField` and `PickedImageField` an optional `track` property, and give it to `useFilePick`. The position and the title come from that track. `LyricsEntry` gets the track from its caller near `editor.js` line 4691. `ArtworkList` gets the track when its parent is a track, and no track when its parent is the album. A test of the model or of the API shows that the lyrics file of track 5 gets `05-{title}.srt`.
+2. Two files of one sheet can show the same start name. The sheet imports each ready image, also an image that is "not used". Two such images both show `image-1.png`, but the second image becomes `image-2.png`. The start name request of each row also reserves the start names of the earlier rows, in the sequence of the import. The core adds them to the names that the collision check uses. The UI does not calculate a name. A test shows that two unused images get `image-1.png` and `image-2.png` in their Name fields, and that the import gives the same names.
+3. A failed start name request leaves **Add** disabled, and the person cannot try again. Give the error notice a retry action, or mark the row as failed so that its **Retry** button shows. Clear the error after a request that succeeds.
+
+Known limit, not corrected in this task: the start name of a WAV or FLAC file that the release already has can be different from the name after the import, because the preview reads the original file and not the converted MP3 and FLAC pair.
+
+
+### Correction Result
+
+The lyrics field and each track artwork field pass their track to the file picker.
+The selected track supplies the position and title.
+The release artwork list passes no track.
+
+The name requests follow the import sequence and reserve each earlier name.
+The core uses the reserved names in its collision check.
+The sheet shows Retry if Studio cannot read a start name.
+Studio clears the error after it reads the names.
+
+New API test in `crates/api/src/tests/import_names.rs`:
+
+- `unused_images_reserve_preview_names_and_keep_them_at_import`
+
+New Node tests in `crates/api/ui-tests/upload.test.mjs`:
+
+- `lyrics and more artwork use the selected track position and title`
+- `name requests reserve earlier names in the import sequence`
+- `a failed name request can run again with all earlier names reserved`
+
+No existing test changed in this correction.
+
+## Main Session Check
+
+The main session read the diff and ran `tools/gate.sh`. It passed.
+
+The walk `.studio-dev/t350/walk.json` added one MP3 file and one PNG file with the same name to a release with no cover. The image started with the track of the MP3 file. Its Name field started with `01-test-title`. A typed name `my-picture` gave the library file `my-picture.png`. The fit check at 390 px and 761 px found no fault, and the console had no error. The screenshots are in both themes at 1280 px and 390 px.
+
+Main session correction: the extension after the Name field was higher than the center of the field. The row now centers its items.

@@ -901,17 +901,111 @@ pub fn unique_copy_asset_name<S: std::hash::BuildHasher>(
 #[derive(Debug, Clone, serde::Deserialize, serde::Serialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum ImportPlace {
-    /// The position and title at import time.
+    /// The audio file of a track.
     Track {
         /// The track position, with the first track at 1.
         position: usize,
         /// The track title at import time.
         title: String,
+        /// The name that the person typed, without the extension.
+        #[serde(default)]
+        name: Option<String>,
+    },
+    /// The image of a track.
+    TrackImage {
+        /// The track position, with the first track at 1.
+        position: usize,
+        /// The track title at import time.
+        title: String,
+        /// The name that the person typed, without the extension.
+        #[serde(default)]
+        name: Option<String>,
+    },
+    /// The lyrics file of a track.
+    Transcript {
+        /// The track position, with the first track at 1.
+        position: usize,
+        /// The track title at import time.
+        title: String,
+        /// The name that the person typed, without the extension.
+        #[serde(default)]
+        name: Option<String>,
     },
     /// The channel image.
-    Cover,
+    Cover {
+        /// The name that the person typed, without the extension.
+        #[serde(default)]
+        name: Option<String>,
+    },
     /// An image of a different part of the release.
-    Image,
+    Image {
+        /// The name that the person typed, without the extension.
+        #[serde(default)]
+        name: Option<String>,
+    },
+}
+
+impl ImportPlace {
+    // The core gives each imported file a safe name before the collision check.
+    pub(crate) fn file_name(
+        &self,
+        file_name: &str,
+        media_type: &str,
+        names: &std::collections::HashSet<String>,
+    ) -> String {
+        let stem = match self {
+            ImportPlace::Track {
+                position, title, ..
+            }
+            | ImportPlace::TrackImage {
+                position, title, ..
+            }
+            | ImportPlace::Transcript {
+                position, title, ..
+            } => {
+                let title = if title.trim().is_empty() {
+                    Path::new(file_name)
+                        .file_stem()
+                        .and_then(|name| name.to_str())
+                        .unwrap_or("track")
+                } else {
+                    title
+                };
+                format!("{position:02}-{}", slug_track_title(title))
+            }
+            ImportPlace::Cover { .. } => "cover".to_owned(),
+            ImportPlace::Image { .. } => {
+                let mut number = 1;
+                while names.iter().any(|name| {
+                    Path::new(name).file_stem().and_then(|stem| stem.to_str())
+                        == Some(format!("image-{number}").as_str())
+                }) {
+                    number += 1;
+                }
+                format!("image-{number}")
+            }
+        };
+        let name = match self {
+            ImportPlace::Track { name, .. }
+            | ImportPlace::TrackImage { name, .. }
+            | ImportPlace::Transcript { name, .. }
+            | ImportPlace::Cover { name }
+            | ImportPlace::Image { name } => name,
+        };
+        let stem = name
+            .as_deref()
+            .filter(|name| !name.trim().is_empty())
+            .map_or(stem, slug_track_title);
+        let source_name = if matches!(media_type, "audio/wav" | "audio/flac") {
+            Path::new(file_name)
+                .with_extension("mp3")
+                .to_string_lossy()
+                .into_owned()
+        } else {
+            file_name.to_owned()
+        };
+        copy_asset_name(&source_name, media_type, &stem)
+    }
 }
 
 #[cfg(test)]

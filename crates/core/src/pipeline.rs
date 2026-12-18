@@ -5213,7 +5213,7 @@ pub fn import_replacement_into_library(
     )
 }
 
-/// Set import names for a track, a cover or an image
+/// Set import names for audio, images and lyrics
 ///
 /// A lossless file uses the stem of its MP3 file. Existing files keep their bytes.
 ///
@@ -5226,15 +5226,29 @@ pub fn name_import(
     imported: &mut crate::media::Imported,
     place: &crate::media::ImportPlace,
 ) -> Result<(), PipelineError> {
-    use crate::media::{ImportPlace, copy_asset_name, slug_track_title, unique_copy_asset_name};
+    name_import_with_reserved(collection, library, id, imported, place, &[])
+}
+
+/// Set import names with the names of earlier files reserved.
+///
+/// # Errors
+/// Gives a pipeline error when a file or the collection cannot be read.
+pub fn name_import_with_reserved(
+    collection: &Collection,
+    library: &Library,
+    id: FeedId,
+    imported: &mut crate::media::Imported,
+    place: &crate::media::ImportPlace,
+    reserved: &[String],
+) -> Result<(), PipelineError> {
+    use crate::media::{copy_asset_name, unique_copy_asset_name};
     let row = collection.feed(id)?;
-    let folder = row.folder.as_deref().ok_or_else(|| {
-        PipelineError::new(PipelineErrorKind::NoFolder, "The release has no folder.")
-    })?;
+    let folder = row.folder.as_deref();
     let files = collection.library_files(id)?;
     let mut names: HashSet<String> = files.iter().map(|file| file.path.clone()).collect();
-    let root = library.path(folder, "");
-    if root.exists() {
+    if let Some(root) = folder.map(|folder| library.path(folder, ""))
+        && root.exists()
+    {
         for entry in std::fs::read_dir(root)
             .map_err(|error| PipelineError::new(PipelineErrorKind::Connector, error.to_string()))?
         {
@@ -5244,31 +5258,8 @@ pub fn name_import(
             names.insert(entry.file_name().to_string_lossy().into_owned());
         }
     }
-    let stem = match place {
-        ImportPlace::Track { position, title } => {
-            let title = if title.trim().is_empty() {
-                Path::new(&imported.file_name)
-                    .file_stem()
-                    .and_then(|name| name.to_str())
-                    .unwrap_or("track")
-            } else {
-                title
-            };
-            format!("{position:02}-{}", slug_track_title(title))
-        }
-        ImportPlace::Cover => "cover".to_owned(),
-        ImportPlace::Image => {
-            let mut number = 1;
-            while names.iter().any(|name| {
-                Path::new(name).file_stem().and_then(|stem| stem.to_str())
-                    == Some(format!("image-{number}").as_str())
-            }) {
-                number += 1;
-            }
-            format!("image-{number}")
-        }
-    };
-    let main_name = copy_asset_name(&imported.file_name, &imported.media_type, &stem);
+    names.extend(reserved.iter().cloned());
+    let main_name = place.file_name(&imported.file_name, &imported.media_type, &names);
     let source_hash = crate::digest::sha256_file(&imported.path)
         .map_err(|error| PipelineError::new(PipelineErrorKind::Connector, error.to_string()))?;
     let lossless_hash = imported
@@ -5278,6 +5269,9 @@ pub fn name_import(
         .transpose()
         .map_err(|error| PipelineError::new(PipelineErrorKind::Connector, error.to_string()))?;
     let available = |name: &str, hash: &str| -> Result<bool, PipelineError> {
+        if reserved.iter().any(|reserved| reserved == name) {
+            return Ok(false);
+        }
         if !names.contains(name) {
             return Ok(true);
         }
@@ -5286,6 +5280,9 @@ pub fn name_import(
         {
             return Ok(false);
         }
+        let Some(folder) = folder else {
+            return Ok(true);
+        };
         let path = library.path(folder, name);
         if !path.exists() {
             return Ok(true);

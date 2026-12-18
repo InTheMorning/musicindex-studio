@@ -84,9 +84,69 @@ export function orderedAudioRows(rows) {
   ];
 }
 
-// The server gives each staged file its name when the person adds the tracks.
+// The server gives each staged file its name for its selected use.
 export function importPlace(row, ordered, trackCount) {
-  return row.facts.kind === 'audio'
-    ? { kind: 'track', position: trackCount + ordered.indexOf(row) + 1, title: row.facts.title || '' }
+  const track = row.facts.kind === 'audio' ? row
+    : ordered.find((audio) => row.imageUse === `audio-${audio.id}`);
+  const place = track
+    ? { kind: row.facts.kind === 'audio' ? 'track' : 'track_image',
+      position: trackCount + ordered.indexOf(track) + 1, title: track.facts.title || '' }
     : { kind: row.imageUse === 'album' ? 'cover' : 'image' };
+  if (row.typedName !== undefined) place.name = row.typedName;
+  return place;
+}
+
+const AUDIO_EXTENSIONS = /\.(mp3|m4a|flac|ogg|opus|wav)$/i;
+
+// The kind of a file before Studio reads it: a guess from its name, for the
+// list of audio files of an image row. Each row shows its real kind, from
+// the server, once it is ready.
+export function guessKind(file) {
+  if (AUDIO_EXTENSIONS.test(file.name)) return 'audio';
+  return 'image';
+}
+
+// An image starts with the audio file that has the same name before the extension.
+export function defaultImageUse(row, rows, hasAlbumImage) {
+  const stem = (file) => file.name.replace(/\.[^.]*$/, '');
+  const audio = rows.filter((r) => r.state !== 'failed'
+    && (r.facts ? r.facts.kind === 'audio' : guessKind(r.file) === 'audio'));
+  const same = audio.find((r) => stem(r.file) === stem(row.file));
+  if (same) return `audio-${same.id}`;
+  const images = rows.filter((r) => r.state !== 'failed'
+    && (r.facts ? r.facts.kind === 'image' : guessKind(r.file) === 'image'));
+  if (hasAlbumImage && audio.length === 1 && images.length === 1) return `audio-${audio[0].id}`;
+  return !hasAlbumImage && images[0]?.id === row.id ? 'album' : 'not-used';
+}
+
+// Divide the name from the core into the field value and the extension.
+export function importNameParts(name) {
+  const dot = name.lastIndexOf('.');
+  return dot < 0 ? { stem: name, extension: '' }
+    : { stem: name.slice(0, dot), extension: name.slice(dot) };
+}
+
+// The selected track supplies the position and title for a field import.
+export function fieldImportPlace(kind, field, subject, items, track = subject) {
+  const position = items.findIndex((entry) => entry.value === track || entry === track) + 1;
+  const trackPlace = { position: position || 1, title: track?.title || '' };
+  return kind === 'audio' ? { kind: 'track', ...trackPlace }
+    : kind === 'lyrics' ? { kind: 'transcript', ...trackPlace }
+      : kind === 'image' ? field === 'cover' ? { kind: 'cover' }
+        : position ? { kind: 'track_image', ...trackPlace } : { kind: 'image' } : null;
+}
+
+// Use the same sequence for the name requests and the import.
+export function importRows(rows) {
+  return [...orderedAudioRows(rows), ...rows.filter((row) => row.state === 'ready' && row.facts.kind === 'image')];
+}
+
+// The core gives each name with the names of earlier rows reserved.
+export async function requestImportNames(requests, readName) {
+  const names = [];
+  for (const request of requests) {
+    const name = await readName(request, names.map((entry) => entry.startName));
+    names.push({ id: request.id, startName: name });
+  }
+  return names;
 }

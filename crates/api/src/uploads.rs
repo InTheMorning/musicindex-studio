@@ -283,6 +283,8 @@ pub(crate) async fn put_part(
 pub(crate) struct UploadQuery {
     #[serde(default)]
     facts: bool,
+    place: Option<String>,
+    reserved: Option<String>,
 }
 
 /// `GET /uploads/{upload}`: the size and the parts that Studio has. With
@@ -300,14 +302,27 @@ pub(crate) async fn get_upload(
             if row.received.len() as u64 != part_count(row.size) {
                 return Err(bad_part("The upload is not complete."));
             }
-            let facts = studio_core::media::inspect(&part_path(&w.incoming_dir, &row.id), &row.name)?;
+            let mut facts = studio_core::media::inspect(&part_path(&w.incoming_dir, &row.id), &row.name)?;
+            if let Some(place) = query.place {
+                let place = serde_json::from_str::<studio_core::media::ImportPlace>(&place)
+                    .map_err(|_| bad_part("The import position is not correct."))?;
+                let library = w.library()?;
+                let reserved = query.reserved
+                    .map(|value| serde_json::from_str::<Vec<String>>(&value))
+                    .transpose()
+                    .map_err(|_| bad_part("The reserved names are not correct."))?
+                    .unwrap_or_default();
+                studio_core::pipeline::name_import_with_reserved(
+                    &w.collection, &library, row.feed_id, &mut facts, &place, &reserved,
+                )?;
+            }
             let (kind, title, track_number, duration) = match facts.kind {
                 studio_core::media::ImportedKind::Audio { title, track_number, duration } => ("audio", title, track_number, duration),
                 studio_core::media::ImportedKind::Image => ("image", None, None, None),
                 studio_core::media::ImportedKind::Lyrics => ("lyrics", None, None, None),
             };
             result["facts"] = json!({ "kind": kind, "title": title, "track_number": track_number,
-                "duration": duration, "size": facts.size, "media_type": facts.media_type, "file_name": row.name });
+                "duration": duration, "size": facts.size, "media_type": facts.media_type, "file_name": facts.file_name });
         }
         to_json(result)
     })

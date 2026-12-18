@@ -33,7 +33,7 @@ import { moveTo, trackMenu, trackArt } from './order.js';
 import { announceSkipLine, announceStatus, announceHint, isWaiting, ANNOUNCE_FOOTER_LABEL } from './announce.js';
 import { npubOf, eventsToSign, signAll, signErrorText, signSummary, signProgressLabel, SignError, remoteSigner, signerChoice, signerNeed } from './signing.js';
 import { SignerConnect } from './signer.js';
-import { progressPercent, sharedTitles, sharedTitleText, orderedAudioRows, importPlace } from './upload.js';
+import { progressPercent, sharedTitles, sharedTitleText, orderedAudioRows, importPlace, defaultImageUse, importNameParts, guessKind, fieldImportPlace, importRows, requestImportNames } from './upload.js';
 import { conflictNotice } from './conflict.js';
 import { coverOf, coverConflict } from './cover.js';
 import { platformBlocks } from './listing.js';
@@ -967,7 +967,7 @@ const FIELD_NOUN = {
 // `hosts` or `computer`. After a selection that `needsMetadataRead` marks, the
 // player reads the duration, and `onDuration(duration)` puts it in the model
 // (ADR 0062 item 16).
-function useFilePick(field, subject, apply, onDuration) {
+function useFilePick(field, subject, apply, onDuration, track = subject) {
   const { feedId, draft, onOpsChanged, model } = useContext(PickerContext);
   const kind = fieldKind(field);
   const { busy, error, run } = useAction();
@@ -1008,9 +1008,7 @@ function useFilePick(field, subject, apply, onDuration) {
     setSize(file.size);
     const done = await run(async () => {
       if (!(await draft.flush())) return false;
-      const position = model.items.findIndex((entry) => entry.value === subject || entry === subject) + 1;
-      const place = kind === 'audio' ? { kind: 'track', position: position || 1, title: subject.title || '' }
-        : kind === 'image' ? { kind: field === 'cover' ? 'cover' : 'image' } : null;
+      const place = fieldImportPlace(kind, field, subject, model.items, track);
       const facts = await sendInParts(feedId, file, { ...uploadOptions(field, subject), place, onProgress: setSent });
       if (!acceptsFile(field, facts)) {
         if (!facts.on_host) {
@@ -1212,8 +1210,8 @@ function ChooseFile({ pick, children }) {
 }
 
 // An image address field with its preview, "Choose…" and the drop.
-function PickedImageField({ field, subject, apply, id, label, address, path, bad, value, onChange, glow, children }) {
-  const pick = useFilePick(field, subject, apply);
+function PickedImageField({ field, subject, track, apply, id, label, address, path, bad, value, onChange, glow, children }) {
+  const pick = useFilePick(field, subject, apply, undefined, track);
   return html`<${TextField} id=${id} label=${label} type="url" address=${address} path=${path} bad=${bad} value=${value} onChange=${onChange}
       rootProps=${pick.rootProps}>
     <${ChooseFile} pick=${pick}><${ImageThumb} url=${value} glow=${glow} className="field-cover" /><//>
@@ -1223,8 +1221,8 @@ function PickedImageField({ field, subject, apply, id, label, address, path, bad
 
 // A file address field with "Choose…" and the drop, and no image. The lyrics
 // address uses it.
-function PickedFileField({ field, subject, apply, id, label, address, path, bad, value, onChange }) {
-  const pick = useFilePick(field, subject, apply);
+function PickedFileField({ field, subject, track, apply, id, label, address, path, bad, value, onChange }) {
+  const pick = useFilePick(field, subject, apply, undefined, track);
   return html`<${TextField} id=${id} label=${label} type="url" address=${address} path=${path} bad=${bad} value=${value} onChange=${onChange}
       rootProps=${pick.rootProps}><${ChooseFile} pick=${pick} /><//>`;
 }
@@ -1260,16 +1258,6 @@ function isGifFile(file) {
 }
 
 const GIF_NOTICE = 'Apple Podcasts asks for JPEG or PNG art. Other apps show this GIF image.';
-
-const AUDIO_EXTENSIONS = /\.(mp3|m4a|flac|ogg|opus|wav)$/i;
-
-// The kind of a file before Studio reads it: a guess from its name, for the
-// list of audio files of an image row. Each row shows its real kind, from
-// the server, once it is ready.
-function guessKind(file) {
-  if (AUDIO_EXTENSIONS.test(file.name)) return 'audio';
-  return 'image';
-}
 
 // The size of a file, in a short and plain unit.
 function fileSize(bytes) {
@@ -1327,7 +1315,7 @@ function FileRows({ facts, role }) {
   </ul>`;
 }
 
-function ImportRow({ row, audioOptions, busy, onRemove, onRetry, onImageUseChange }) {
+function ImportRow({ row, audioOptions, busy, onRemove, onRetry, onImageUseChange, onNameChange }) {
   const kind = row.facts ? row.facts.kind : guessKind(row.file);
   const failed = row.state === 'failed';
   return html`<div class="import-row">
@@ -1346,6 +1334,15 @@ function ImportRow({ row, audioOptions, busy, onRemove, onRetry, onImageUseChang
     ${row.isWav && html`<div class="notice"><strong>${row.file.name}</strong>${WAV_NOTICE}</div>`}
     ${row.isFlac && html`<div class="notice"><strong>${row.file.name}</strong>${FLAC_NOTICE}</div>`}
     ${row.isGif && html`<div class="notice"><strong>${row.file.name}</strong>${GIF_NOTICE}</div>`}
+    ${row.state === 'ready' && html`<div class="field">
+      <label for=${`import-name-${row.id}`}>Name</label>
+      <div class="inline import-name">
+        <input id=${`import-name-${row.id}`} type="text" disabled=${busy}
+          value=${row.typedName ?? importNameParts(row.startName || '').stem}
+          onInput=${(e) => onNameChange(row, e.target.value)} />
+        <span>${importNameParts(row.startName || '').extension}</span>
+      </div>
+    </div>`}
     ${row.state === 'ready' && kind === 'audio' && html`<dl class="facts">
       <dt>Title</dt><dd>${row.facts.title || '—'}</dd>
       <dt>Track number</dt><dd>${row.facts.track_number ?? '—'}</dd>
@@ -1386,8 +1383,10 @@ function ImportSheet({ feedId, open, trackCount, hasAlbumImage, onClose, onAdd, 
   const rowsRef = useRef([]);
   const setAllRows = (updater) => {
     const next = typeof updater === 'function' ? updater(rowsRef.current) : updater;
-    rowsRef.current = next;
-    setRows(next);
+    const defaults = next.map((row) => row.facts?.kind === 'image' && !row.imageUseEdited
+      ? { ...row, imageUse: defaultImageUse(row, next, hasAlbumImage) } : row);
+    rowsRef.current = defaults;
+    setRows(defaults);
   };
   // The sheet keeps the files that it sent, so that it can remove them from
   // the host when the user cancels (ADR 0026 item 8). `true` after the add,
@@ -1436,13 +1435,7 @@ function ImportSheet({ feedId, open, trackCount, hasAlbumImage, onClose, onAdd, 
             removeFiles(facts);
             throw { code: 'unsupported_media' };
           }
-          // The first image becomes the album art when the album has no
-          // image of its own yet (task architecture). "First" means no
-          // earlier-selected row is a ready image already.
-          const imageUse = facts.kind !== 'image' ? null
-            : !hasAlbumImage && !rowsRef.current.some((r) => r.id < row.id && r.facts && r.facts.kind === 'image')
-              ? 'album' : 'not-used';
-          updateRow(row.id, { state: 'ready', facts, imageUse, error: null });
+          updateRow(row.id, { state: 'ready', facts, error: null });
         } catch (e) {
           updateRow(row.id, { state: 'failed', error: e });
         }
@@ -1502,7 +1495,7 @@ function ImportSheet({ feedId, open, trackCount, hasAlbumImage, onClose, onAdd, 
     if (row.state === 'ready' && row.facts) removeFiles(row.facts);
   };
 
-  const changeImageUse = (row, value) => updateRow(row.id, { imageUse: value });
+  const changeImageUse = (row, value) => updateRow(row.id, { imageUse: value, imageUseEdited: true });
 
   // The close of the sheet, from Cancel, the ✕ button or the Escape key.
   // Remove each file that the sheet sent, unless the user added the files
@@ -1518,6 +1511,30 @@ function ImportSheet({ feedId, open, trackCount, hasAlbumImage, onClose, onAdd, 
   };
 
   const readyAudio = rows.filter((r) => r.state === 'ready' && r.facts.kind === 'audio');
+  const [nameError, setNameError] = useState(null);
+  const [nameRetry, setNameRetry] = useState(0);
+  const nameRequests = importRows(rows).filter((row) => row.facts.upload).map((row) => ({
+    id: row.id, upload: row.facts.upload, place: importPlace(row, orderedAudioRows(rows), trackCount),
+  }));
+  const nameKey = JSON.stringify(nameRequests);
+  useEffect(() => {
+    if (adding.busy || !open) return;
+    let active = true;
+    setNameError(null);
+    requestImportNames(JSON.parse(nameKey), async ({ upload, place }, reserved) => {
+      const query = new URLSearchParams({ facts: 'true', place: JSON.stringify(place), reserved: JSON.stringify(reserved) });
+      const result = await api(`/uploads/${upload}?${query}`);
+      return result.facts.file_name;
+    }).then((names) => {
+      if (active) {
+        for (const { id, startName } of names) updateRow(id, { startName, namePlace: nameKey });
+        setNameError(null);
+      }
+    }).catch((error) => { if (active) setNameError(error); });
+    return () => { active = false; };
+  }, [nameKey, nameRetry, adding.busy, open]);
+  const namesReady = nameRequests.every(({ id }) =>
+    rows.find((row) => row.id === id)?.namePlace === nameKey);
   const shared = sharedTitles(readyAudio.map((r) => r.facts.title));
   const audioOptions = rows.filter(
     (r) => r.state !== 'failed' && (r.facts ? r.facts.kind === 'audio' : guessKind(r.file) === 'audio'),
@@ -1525,7 +1542,7 @@ function ImportSheet({ feedId, open, trackCount, hasAlbumImage, onClose, onAdd, 
   const stillGoing = rows.some((r) => r.state === 'waiting' || r.state === 'sending');
   const albumArt = rows.find((r) => r.state === 'ready' && r.facts.kind === 'image' && r.imageUse === 'album');
   // An import of the album art alone is also an add.
-  const canAdd = !stillGoing && (readyAudio.length > 0 || Boolean(albumArt));
+  const canAdd = !stillGoing && namesReady && !nameError && (readyAudio.length > 0 || Boolean(albumArt));
   const addLabel = readyAudio.length > 0 || !albumArt
     ? `＋ Add ${readyAudio.length} Track${readyAudio.length === 1 ? '' : 's'}`
     : '＋ Add the Cover Image';
@@ -1535,7 +1552,7 @@ function ImportSheet({ feedId, open, trackCount, hasAlbumImage, onClose, onAdd, 
   // Studio sets the final track numbers when it saves the draft (ADR 0024).
   const add = () => adding.run(async () => {
     const ordered = orderedAudioRows(rows);
-    for (const row of [...ordered, ...rows.filter((r) => r.state === 'ready' && r.facts.kind === 'image')]) {
+    for (const row of importRows(rows)) {
       if (!row.facts.upload) continue;
       const place = importPlace(row, ordered, trackCount);
       const facts = await finishPartUpload(row.facts.upload, place);
@@ -1601,12 +1618,14 @@ function ImportSheet({ feedId, open, trackCount, hasAlbumImage, onClose, onAdd, 
       ${rows.length === 0 && html`<p class="hint">Select the files to import.</p>`}
       ${rows.length > 0 && html`<div class="group">
         ${rows.map((row) => html`<${ImportRow} key=${row.id} row=${row} audioOptions=${audioOptions} busy=${adding.busy}
-          onRemove=${removeRow} onRetry=${(failed) => { updateRow(failed.id, { state: 'waiting', error: null }); sendQueue(); }} onImageUseChange=${changeImageUse} />`)}
+          onRemove=${removeRow} onRetry=${(failed) => { updateRow(failed.id, { state: 'waiting', error: null }); sendQueue(); }} onImageUseChange=${changeImageUse} onNameChange=${(row, value) => updateRow(row.id, { typedName: value })} />`)}
       </div>`}
       ${shared.map((entry) => html`<div class="notice" role="status" key=${entry.title}>${sharedTitleText(entry)}</div>`)}
     </div>
     <footer>
-      <${ErrorNotice} error=${adding.error} />
+      <${ErrorNotice} error=${adding.error || nameError} />
+      ${nameError && html`<button class="button action" type="button" disabled=${adding.busy}
+        onClick=${() => setNameRetry((value) => value + 1)}>Retry</button>`}
       <button class="button" type="button" disabled=${adding.busy} onClick=${() => ref.current.close()}>Cancel</button>
       <button class="button primary" type="button" disabled=${!canAdd || adding.busy} aria-busy=${adding.busy} onClick=${add}>
         ${adding.busy ? 'Adding…' : addLabel}
@@ -4351,7 +4370,7 @@ async function readImageFacts(url) {
 
 // One image of an artwork list. `edit(change)` changes the image list of the
 // parent, also after a long load. `address` is the model path of the entry.
-function ArtworkEntry({ id, list, index, onChange, edit, bad, address, changedPath = null }) {
+function ArtworkEntry({ id, track, list, index, onChange, edit, bad, address, changedPath = null }) {
   const t = list[index];
   const same = (x) => x._cid === t._cid;
   const change = (name) => (value) => edit((all) => all.map((x) => (same(x) ? set(x, name, value) : x)));
@@ -4389,7 +4408,7 @@ function ArtworkEntry({ id, list, index, onChange, edit, bad, address, changedPa
   const summary = html`<span class="title">${tokens.length > 0 ? html`<code>${tokens.join(' ')}</code>` : 'No purpose'}</span>
     <span class="sub">${size}</span>`;
   return html`<${EntryRow} group=${`${id}-images`} cid=${t._cid} summary=${summary} changedPath=${changedPath && `${changedPath}/${t._cid}`}>
-    <${PickedImageField} field="artwork" subject=${t} apply=${apply} id=${`${id}-href`} label="Image address"
+    <${PickedImageField} field="artwork" subject=${t} track=${track} apply=${apply} id=${`${id}-href`} label="Image address"
       address=${`${address}/href`} path=${changedPath && `${changedPath}/${t._cid}/href`} bad=${bad} value=${t.href} onChange=${change('href')} glow="var(--c-feed)">
       ${unreadable && html`<span class="hint">Studio cannot read this image. Type the dimensions.</span>`}
     <//>
@@ -4414,9 +4433,9 @@ function ArtworkEntry({ id, list, index, onChange, edit, bad, address, changedPa
 
 // The `podcast:image` entries of one parent, the album or a track. `edit`
 // changes the image list of the parent. `path` is the model path of the list.
-function ArtworkList({ id, images, edit, bad, path, changedPath = path }) {
+function ArtworkList({ id, track, images, edit, bad, path, changedPath = path }) {
   return html`${images.length === 0 && html`<p class="hint">No more images yet.</p>`}
-    ${images.map((t, i) => html`<${ArtworkEntry} key=${t._cid} id=${`${id}-image-${t._cid}`} list=${images} index=${i}
+    ${images.map((t, i) => html`<${ArtworkEntry} track=${track} key=${t._cid} id=${`${id}-image-${t._cid}`} list=${images} index=${i}
       onChange=${(list) => edit(() => list)} edit=${edit} bad=${bad} address=${`${path}/${i}`} changedPath=${changedPath} />`)}
     <button class="link-row add" type="button" onClick=${() => edit((list) => addOpen(list, BLANK_IMAGE))}>
       <span class="num">＋</span><span class="title">Add an image</span>
@@ -4458,7 +4477,7 @@ function ArtworkSheet({ feed, model, update, bad, artwork, trackIndex, onClose }
       </div>`}
       ${hasList && html`<section class="page-section"><h2>More artwork</h2>
         <div class="group rows">${isTrackSheet
-          ? html`<${ArtworkList} id="artwork-track" images=${item.images} bad=${bad} path=${`${path}images`} changedPath=${`items/${item._cid}/images`}
+          ? html`<${ArtworkList} track=${item} id="artwork-track" images=${item.images} bad=${bad} path=${`${path}images`} changedPath=${`items/${item._cid}/images`}
               edit=${(change) => editItem((i) => set(i, 'images', change(i.images)))} />`
           : html`<${ArtworkList} id="artwork-album" images=${model.images} bad=${bad} path="images"
               edit=${(change) => update((m) => set(m, 'images', change(m.images)))} />`}
@@ -4522,7 +4541,7 @@ const addressName = (url) => (url || '').split(/[?#]/)[0].split('/').filter(Bool
 
 // One lyrics file of a track. `onChange` sets the list. `edit(change)` changes the transcript list of
 // the item, also after a long upload. `address` is the model path of the entry.
-function LyricsEntry({ id, list, index, onChange, edit, bad, address, changedPath = null }) {
+function LyricsEntry({ id, track, list, index, onChange, edit, bad, address, changedPath = null }) {
   const { changedPlaces } = useContext(ChangeContext);
   const t = list[index];
   const same = (x) => x._cid === t._cid;
@@ -4532,7 +4551,7 @@ function LyricsEntry({ id, list, index, onChange, edit, bad, address, changedPat
   const summary = html`<span class="title">${addressName(t.url) || 'New lyrics file'}</span>
     <span class="sub">${[t.media_type, t.language].filter(Boolean).join(' · ')}</span>`;
   return html`<${EntryRow} group=${`${id}-lyrics`} cid=${t._cid} summary=${summary} changedPath=${changedPath && `${changedPath}/${t._cid}`}>
-    <${PickedFileField} field="lyrics" subject=${t} apply=${apply} id=${`${id}-url`} label="Lyrics file address"
+    <${PickedFileField} field="lyrics" subject=${t} track=${track} apply=${apply} id=${`${id}-url`} label="Lyrics file address"
       address=${`${address}/url`} path=${changedPath && `${changedPath}/${t._cid}/url`} bad=${bad} value=${t.url} onChange=${change('url')} />
     <div class=${`field${isChangedField(changedPath && `${changedPath}/${t._cid}/media_type`, changedPlaces) ? ' changed-field' : ''}`}>
       <label for=${`${id}-type`}>Type</label>
@@ -4669,7 +4688,7 @@ function TrackPage({ feed, model, update, bad, trackIndex, go, onArtwork, view }
     lyrics: () => html`<section class="page-section"><${ChangedHeading} path=${`${changedPath}/transcripts`} label="Lyrics" />
       <div class="group">
         ${item.transcripts.length === 0 && html`<p class="hint">No lyrics files yet.</p>`}
-        ${item.transcripts.map((t, i) => html`<${LyricsEntry} key=${t._cid} id=${`${id}-lyrics-${t._cid}`} list=${item.transcripts} index=${i}
+        ${item.transcripts.map((t, i) => html`<${LyricsEntry} track=${item} key=${t._cid} id=${`${id}-lyrics-${t._cid}`} list=${item.transcripts} index=${i}
           onChange=${(list) => editTranscripts(() => list)} edit=${editTranscripts} bad=${bad} address=${`${path}transcripts/${i}`} changedPath=${`items/${item._cid}/transcripts`} />`)}
         <button class="link-row add" type="button" onClick=${() => editTranscripts((list) => addOpen(list, blankLyrics))}>
           <span class="num">＋</span><span class="title">Add a lyrics file</span>

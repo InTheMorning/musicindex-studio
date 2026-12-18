@@ -8795,3 +8795,87 @@ fn a_refused_same_path_address_move_restores_the_file_before_retry_or_discard() 
         }
     }
 }
+
+#[test]
+fn track_image_and_transcript_imports_use_the_track_name() {
+    use studio_core::media::{self, ImportPlace};
+    let s = setup();
+    let image = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/media/image.png");
+    let source = s.dir.path().join("words.srt");
+    fs::write(&source, "1\n00:00:00,000 --> 00:00:01,000\nWords\n").unwrap();
+    for (path, original, place, expected) in [
+        (
+            &image,
+            "Art.png",
+            ImportPlace::TrackImage {
+                position: 5,
+                title: "Peak Agentic Christmas".into(),
+                name: None,
+            },
+            "05-peak-agentic-christmas.png",
+        ),
+        (
+            &image,
+            "Art.png",
+            ImportPlace::TrackImage {
+                position: 5,
+                title: "Peak Agentic Christmas".into(),
+                name: Some("My Art".into()),
+            },
+            "my-art.png",
+        ),
+        (
+            &image,
+            "Art.png",
+            ImportPlace::TrackImage {
+                position: 5,
+                title: "Peak Agentic Christmas".into(),
+                name: Some("  ".into()),
+            },
+            "05-peak-agentic-christmas.png",
+        ),
+        (
+            &image,
+            "Art.png",
+            ImportPlace::Cover {
+                name: Some("../../My Art!".into()),
+            },
+            "my-art.png",
+        ),
+        (
+            &source,
+            "words.srt",
+            ImportPlace::Transcript {
+                position: 5,
+                title: "Peak Agentic Christmas".into(),
+                name: None,
+            },
+            "05-peak-agentic-christmas.srt",
+        ),
+    ] {
+        let mut imported = media::inspect(path, original).unwrap();
+        pipeline::name_import(&s.collection, &s.library, s.feed, &mut imported, &place).unwrap();
+        assert_eq!(imported.file_name, expected);
+    }
+}
+
+#[test]
+fn typed_import_names_keep_the_extension_and_resolve_folder_collisions() {
+    use studio_core::media::{self, ImportPlace};
+    let s = setup();
+    s.collection.set_feed_folder(s.feed, "album").unwrap();
+    let folder = s.library.path("album", "");
+    fs::create_dir_all(&folder).unwrap();
+    fs::write(folder.join("my-art.png"), b"other bytes").unwrap();
+    let source = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/media/image.png");
+    let place = ImportPlace::Image {
+        name: Some("My Art".into()),
+    };
+    let mut imported = media::inspect(&source, "Picture.PNG").unwrap();
+    pipeline::name_import(&s.collection, &s.library, s.feed, &mut imported, &place).unwrap();
+    assert_eq!(imported.file_name, "my-art-2.png");
+    fs::copy(source, folder.join(&imported.file_name)).unwrap();
+    let mut same = media::inspect(&imported.path, "Picture.PNG").unwrap();
+    pipeline::name_import(&s.collection, &s.library, s.feed, &mut same, &place).unwrap();
+    assert_eq!(same.file_name, imported.file_name);
+}

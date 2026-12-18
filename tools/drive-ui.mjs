@@ -91,10 +91,15 @@
 // with no name in the accessibility tree, the contrast and the other rules of
 // axe-core (tools/vendor/axe-core/axe.min.js, which only this script injects),
 // and the control names against the term list tools/control-labels.json.
-// A name that the list forbids is a fault. Each other UI finding is a report
-// line in the first release of the check (R-UICHECK-4 item 2). The script
-// writes the report lines to ui-report.txt and the counts by check and rule
-// to ui-checks.json in the out dir.
+// A name that the list forbids is a fault. The gate of R-UICHECK-4 items 4 to 7
+// is a ratchet: tools/ui-baseline.json lists the current gate findings (a
+// critical or serious axe finding, a control with no name, low contrast). A
+// gate finding that the list does not have is a fault. Each other UI finding
+// is a report line. The script writes the report lines to ui-report.txt, the
+// counts by check and rule to ui-checks.json, and a baseline list of the gate
+// findings of this run to ui-gate.json in the out dir. Each case of a walk sees
+// only its pages and sheets. Thus a "baseline-gone" report line of one case is
+// not proof that the finding is gone.
 // The script prints each result and each console error. It exits with status 1
 // when the fit check has a finding, after the last step and its screenshot.
 // DRIVE_UI_PORT sets the DevTools port. The default is 9333.
@@ -105,6 +110,7 @@ import { join } from 'node:path';
 import {
   edgeCuts, overflows, overlaps, wordBreaks, unsizedIcons, fitMessage,
   unnamedControls, controlNames, labelFindings, contrastFindings, axeFindings, axeRun,
+  isGateFinding, baselineEntries, baselineFindings, stableElements,
 } from './fit-check.mjs';
 
 const [url, out] = process.argv.slice(2);
@@ -301,6 +307,10 @@ function sheetMessage(finding, name, width) {
 // file and injects it into the page (R-UICHECK-3 item 2).
 const termList = JSON.parse(readFileSync(new URL('./control-labels.json', import.meta.url), 'utf8'));
 const axeSource = readFileSync(new URL('./vendor/axe-core/axe.min.js', import.meta.url), 'utf8');
+const uiBaseline = JSON.parse(readFileSync(new URL('./ui-baseline.json', import.meta.url), 'utf8'));
+// Each gate finding of the run, with its place and width, for the baseline
+// compare at the end (R-UICHECK-4 item 4).
+const uiGate = [];
 // Each UI finding is counted one time for each different message with no
 // place and width, and one time for each place and width where it shows.
 const uiCounts = new Map();
@@ -317,6 +327,13 @@ const uiChecks = async (place, width) => {
     ...contrastFindings(axe),
     ...axeFindings(axe),
   ];
+  // An axe selector can hold page data. The baseline key uses the stable key
+  // of the element, and the message keeps the selector (R-UICHECK-4 item 4).
+  const keyed = found.filter((f) => f.fault === 'axe' || f.fault === 'low-contrast');
+  if (keyed.length) {
+    const keys = await evaluate(`(${stableElements})(${JSON.stringify(keyed.map((f) => f.text))})`);
+    keyed.forEach((f, i) => { f.element = keys[i]; });
+  }
   for (const f of found) {
     const key = uiKey(f);
     const entry = uiCounts.get(key) || { shown: 0, different: new Set() };
@@ -327,6 +344,7 @@ const uiChecks = async (place, width) => {
     // The label check fails from its first release. The other checks report
     // (R-UICHECK-4 item 2).
     if (f.fault === 'forbidden-label') fitFindings.push(message);
+    else if (isGateFinding(f)) uiGate.push({ ...f, place, width });
     else uiReport.push(message);
   }
   return found.length;
@@ -554,6 +572,13 @@ ws.close();
 const counts = Object.fromEntries([...uiCounts].sort(([a], [b]) => a.localeCompare(b))
   .map(([key, value]) => [key, { shown: value.shown, different: value.different.size }]));
 writeFileSync(`${out}/ui-checks.json`, JSON.stringify(counts, null, 2) + '\n');
+// The baseline compare of R-UICHECK-4 items 4 to 7, over the whole run.
+for (const f of baselineFindings(uiGate, uiBaseline)) {
+  if (f.report) uiReport.push(fitMessage(f));
+  else if (f.fault === 'baseline-format') fitFindings.push(fitMessage(f));
+  else fitFindings.push(`${fitMessage(f, f.width, f.place)}\nThe baseline list tools/ui-baseline.json does not have this finding (musicindex ADR 0148 R-UICHECK-4 item 5).`);
+}
+writeFileSync(`${out}/ui-gate.json`, JSON.stringify(baselineEntries(uiGate, 'TODO'), null, 2) + '\n');
 writeFileSync(`${out}/ui-report.txt`, [...new Set(uiReport)].join('\n\n') + '\n');
 console.log('UI checks (musicindex ADR 0148) =>', JSON.stringify(counts));
 if (fitFindings.length) {

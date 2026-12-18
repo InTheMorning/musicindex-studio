@@ -13,12 +13,12 @@ import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const lib = join(root, '../musicindex-lib');
-const commit = '2cc3a9c';
+const commit = '95c9170';
 const copies = [
   {
     copy: 'tools/fit-check.mjs',
     source: 'fit/web/fit-check.mjs',
-    sha256: 'b6176a76907fb84391da8916037b2e67ab318c497978b5dab3b5c72d51d91fcb',
+    sha256: 'c0a9233a0146ed9e0cec729820846f8f6ec1bfee2cae15f251de753b384f02a9',
     rule: 'musicindex ADR 0065 R-FIT-5 item 3 and ADR 0148 R-UICHECK-1 item 4',
   },
   {

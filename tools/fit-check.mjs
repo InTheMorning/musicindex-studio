@@ -1,13 +1,13 @@
 // The fit check and the UI checks of the Music Index web apps (musicindex ADR 0065 R-FIT-3,
-// R-FIT-5 and R-FIT-7, and musicindex ADR 0148 R-UICHECK-1 to R-UICHECK-3).
+// R-FIT-5 and R-FIT-7, and musicindex ADR 0148 R-UICHECK-1 to R-UICHECK-4).
 //
 // The website and Studio each keep a copy of this file from one musicindex-lib
 // commit. A check in each app compares the bytes of the copy with that commit.
 // The module runs in a browser with no build step and no dependency.
 //
-// edgeCuts, overflows, overlaps, wordBreaks, unsizedIcons and axeRun run in the page. Each returns a list of
-// findings, or the axe result, and does not exit. The walk script of the app exits with a status
-// that is not zero when a list has a fault (R-FIT-5 item 2).
+// edgeCuts, overflows, overlaps, wordBreaks, unsizedIcons, stableElements and axeRun run in the page. Each
+// returns a list of findings, a list of keys or the axe result, and does not exit. The walk script of the
+// app exits with a status that is not zero when a list has a fault (R-FIT-5 item 2).
 //
 // Each of these helpers uses no name from outside its own body. Thus a walk
 // script can send the source of a helper to the page through the DevTools protocol:
@@ -17,16 +17,18 @@
 //
 // A page can also import the module and call the helpers directly.
 //
-// unnamedControls, controlNames, termListFaults, labelFindings, contrastFindings and axeFindings run in the walk
-// script. Each takes the result of a protocol call, a term list or a list of names, and does not
-// call the protocol (ADR 0148 R-UICHECK-1 item 2).
+// unnamedControls, controlNames, termListFaults, labelFindings, contrastFindings, axeFindings, findingKey,
+// baselineEntries and baselineFindings run in the walk script. Each takes the result of a protocol call,
+// a term list, a list of names, a list of findings or a baseline list, and does not call the protocol
+// (ADR 0148 R-UICHECK-1 item 2).
 //
 // Each finding is an object { fault, text, detail }. The fault is 'edge-cut',
 // 'overflow', 'overlap', 'word-break', 'unsized-icon', 'unnamed-control', 'forbidden-label',
-// 'unlisted-label', 'label-two-jobs', 'term-list-format', 'low-contrast' or 'axe'. An overflow finding also has
-// `box`: 'window' or 'control'. A finding with `report: true` is a report line and not a fault
-// (ADR 0148 R-UICHECK-2 item 5 and R-UICHECK-3 item 3). fitMessage runs in the walk script and
-// gives the failure message of R-FIT-3 item 4, R-FIT-7 item 6 or ADR 0148 R-UICHECK-1 item 3.
+// 'unlisted-label', 'label-two-jobs', 'term-list-format', 'low-contrast', 'axe', 'baseline-gone' or
+// 'baseline-format'. An overflow finding also has `box`: 'window' or 'control'. A finding with
+// `report: true` is a report line and not a fault (ADR 0148 R-UICHECK-2 item 5 and R-UICHECK-3 item 3).
+// fitMessage runs in the walk script and gives the failure message of R-FIT-3 item 4, R-FIT-7 item 6 or
+// ADR 0148 R-UICHECK-1 item 3, or the message of a baseline finding of ADR 0148 R-UICHECK-4.
 
 // The attribute for a text that the app must break inside a word, for example a
 // URL or a GUID (R-FIT-3 item 3). wordBreaks does not count a break in an element
@@ -40,10 +42,22 @@ export const ALLOW_BREAK_ATTRIBUTE = 'data-fit-allow-break';
 // not content of that group, because the dialog shows in the top layer.
 // An ancestor that clips its content, such as a summary with an ellipsis, also
 // clips the box that the helper measures.
+// A visually hidden element and its content are not in the list. The element has a box of at
+// most 1 px by 1 px and clips its content with overflow, clip or clip-path, as the
+// `.visually-hidden` class of an app does. A screen reader reads it, and a person does not see it.
 // The defaults are those of Studio: a group is `.group`, and a row has 12 px of
 // inner space (Studio ADR 0029 items 11 and 12).
 export function edgeCuts({ groups = '.group', inset = 12, openDetails = true } = {}) {
   const shown = (e) => (e.checkVisibility ? e.checkVisibility() : !!e.offsetParent);
+  const hidden = (e) => {
+    for (let a = e; a && a !== document.body; a = a.parentElement) {
+      const r = a.getBoundingClientRect();
+      if (r.width > 1 || r.height > 1) continue;
+      const s = getComputedStyle(a);
+      if (s.overflowX !== 'visible' || s.clip !== 'auto' || s.clipPath !== 'none') return true;
+    }
+    return false;
+  };
   const found = [];
   if (openDetails) {
     for (const group of document.querySelectorAll(groups)) {
@@ -77,13 +91,13 @@ export function edgeCuts({ groups = '.group', inset = 12, openDetails = true } =
     const walker = document.createTreeWalker(group, NodeFilter.SHOW_TEXT);
     for (let n = walker.nextNode(); n; n = walker.nextNode()) {
       const text = n.textContent.trim();
-      if (!text || inDialog(n.parentElement)) continue;
+      if (!text || inDialog(n.parentElement) || hidden(n.parentElement)) continue;
       const range = document.createRange();
       range.selectNodeContents(n);
       for (const r of range.getClientRects()) if (test(visible(n, r), text.slice(0, 60))) break;
     }
     for (const c of group.querySelectorAll('input, select, textarea')) {
-      if (inDialog(c) || !shown(c)) continue;
+      if (inDialog(c) || !shown(c) || hidden(c)) continue;
       test(visible(c, c.getBoundingClientRect()), c.outerHTML.slice(0, 70));
     }
   }
@@ -91,7 +105,8 @@ export function edgeCuts({ groups = '.group', inset = 12, openDetails = true } =
 }
 
 // Gives each visible element that goes further than the right edge of the window.
-// An element in a box that clips or scrolls its content is not in the list.
+// An element in a box that clips or scrolls its content is not in the list. A visually hidden
+// element, as edgeCuts finds it, is not in the list.
 // The list holds only the outermost element of each fault, not its descendants.
 // When the page scrolls to the side and no element is in the list, the list holds
 // the page.
@@ -101,6 +116,15 @@ export function edgeCuts({ groups = '.group', inset = 12, openDetails = true } =
 export function overflows({ controls = 'button, [role=button], [role=radio], [role=tab], .segment' } = {}) {
   const shown = (e) => (e.checkVisibility ? e.checkVisibility() : !!e.offsetParent);
   const label = (e) => (e.getAttribute('aria-label') || e.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 60) || e.outerHTML.slice(0, 70);
+  const hidden = (e) => {
+    for (let a = e; a && a !== document.body; a = a.parentElement) {
+      const r = a.getBoundingClientRect();
+      if (r.width > 1 || r.height > 1) continue;
+      const s = getComputedStyle(a);
+      if (s.overflowX !== 'visible' || s.clip !== 'auto' || s.clipPath !== 'none') return true;
+    }
+    return false;
+  };
   const width = document.documentElement.clientWidth;
   const found = [];
   const outer = [];
@@ -108,7 +132,7 @@ export function overflows({ controls = 'button, [role=button], [role=radio], [ro
     if (!shown(e)) continue;
     const r = e.getBoundingClientRect();
     if (r.width === 0 || r.right <= width + 0.5) continue;
-    if (outer.some((o) => o.contains(e))) continue;
+    if (outer.some((o) => o.contains(e)) || hidden(e)) continue;
     let clipped = false;
     for (let a = e.parentElement; a && a !== document.body; a = a.parentElement) {
       if (getComputedStyle(a).overflowX !== 'visible' && a.getBoundingClientRect().right <= width + 0.5) { clipped = true; break; }
@@ -275,6 +299,29 @@ export function unsizedIcons() {
   return found;
 }
 
+// Gives a stable key for the element of each axe selector in `targets` (ADR 0148 R-UICHECK-4 item 4).
+// An axe selector can hold page data, for example span[title="Jun 21, 2025"], so the same fault gets a
+// different selector when the data changes. The key is the tag and the classes, or the id, of the element
+// and of its two nearest ancestors with a class or an id, for example
+// "button.recent-feed-tile > span.recent-feed-copy > span.recent-feed-meta". The key stops at an ancestor
+// with an id. A target is an axe target or its text. When the page has no element for the selector, the key
+// is the selector. The walk puts the key in the field `element` of the finding before the baseline compare.
+export function stableElements(targets) {
+  const part = (n) => (n.id ? `#${n.id}` : `${n.tagName.toLowerCase()}${[...n.classList].map((c) => `.${c}`).join('')}`);
+  return targets.map((target) => {
+    const selector = [target].flat(Infinity).join(' ');
+    let e = null;
+    try { e = document.querySelector(selector); } catch (_) { e = null; }
+    if (!e) return selector;
+    const parts = [part(e)];
+    for (let a = e.parentElement; a && a !== document.body && parts.length < 3; a = a.parentElement) {
+      if (a.id || a.classList.length) parts.unshift(part(a));
+      if (a.id) break;
+    }
+    return parts.join(' > ');
+  });
+}
+
 // Gives the failure message of R-FIT-3 item 4, R-FIT-7 item 6 or ADR 0148 R-UICHECK-1 item 3
 // for one finding at one window width.
 // `page` names the page or the sheet for the findings of ADR 0148. The fit findings do not use it.
@@ -305,6 +352,12 @@ export function fitMessage(finding, width, page = 'the page') {
       return `musicindex ADR 0148 R-UICHECK-3: ${where} the axe-core rule "${finding.rule}" (${finding.impact ?? 'no impact'}) finds ${finding.text}: ${finding.detail}.`
         + `${finding.report ? ' This is a report line.' : ''}\n`
         + `Correct the element. The rule page gives the procedure: ${finding.helpUrl}`;
+    case 'baseline-gone':
+      return `musicindex ADR 0148 R-UICHECK-4 item 7: the walk did not find the baseline entry "${finding.detail}" for ${finding.text}. This is a report line.\n`
+        + 'Remove the entry from the baseline list in the commit of the fix.';
+    case 'baseline-format':
+      return `musicindex ADR 0148 R-UICHECK-4: the baseline entry ${finding.text} is not correct: ${finding.detail}.\n`
+        + 'Give each entry a check, a rule, an element and a cause, each as text, and each key one time.';
     case 'unsized-icon':
       return `musicindex ADR 0065 R-FIT-7: at ${width} px the svg "${finding.text}" in "${finding.detail}" has no width or height.\n`
         + 'Give it a size in CSS or with the width and height attributes.';
@@ -498,6 +551,106 @@ export function axeFindings(results) {
       if (!AXE_FAULT_IMPACTS.includes(impact)) finding.report = true;
       found.push(finding);
     }
+  }
+  return found;
+}
+
+// The baseline list of ADR 0148 R-UICHECK-4 items 4 to 7. The gate is a ratchet: each app keeps a
+// list of its current findings, and only a gate finding that is not in the list stops a commit.
+// The list is a JSON object with one array `findings`. Each entry is the key of one finding and the
+// cause, the comment of item 7:
+//
+//   { "findings": [
+//     { "check": "axe", "rule": "aria-allowed-role", "element": "#queue li", "cause": "The list row is a button. Task 12 corrects it." }
+//   ] }
+//
+// The key has no window width (item 4). Thus one entry covers the finding at each width of a walk.
+
+// The checks of a gate finding (item 5). An axe finding is a gate finding only with the impact
+// critical or serious, that is, when it is not a report line.
+export const GATE_CHECKS = Object.freeze(['axe', 'unnamed-control', 'low-contrast']);
+
+// Gives true when a finding stops a commit if the baseline list does not have it (item 5).
+export const isGateFinding = (finding) => GATE_CHECKS.includes(finding?.fault) && !finding.report;
+
+// Gives the key of a finding: its check, its rule and its element, with no width (item 4).
+// An axe finding has the axe rule, and a low-contrast finding has the rule color-contrast. The element of
+// the two is the field `element` that the walk sets from stableElements, else the selector of axe.
+// An unnamed control has its role as the rule and the name of the nearest named landmark as the
+// element, because the accessibility tree gives no selector. Thus two unnamed controls with one role
+// in one landmark have one key. Each other finding has its text as the element, and the box of an
+// overflow as the rule.
+export function findingKey(finding) {
+  switch (finding?.fault) {
+    case 'axe':
+      return { check: 'axe', rule: String(finding.rule ?? ''), element: String(finding.element ?? finding.text ?? '') };
+    case 'low-contrast':
+      return { check: 'low-contrast', rule: AXE_CONTRAST_RULE, element: String(finding.element ?? finding.text ?? '') };
+    case 'unnamed-control':
+      return { check: 'unnamed-control', rule: String(finding.text ?? ''), element: String(finding.detail ?? '') };
+    default:
+      return { check: String(finding?.fault ?? ''), rule: String(finding?.box ?? ''), element: String(finding?.text ?? '') };
+  }
+}
+
+const keyText = (key) => JSON.stringify([key.check, key.rule, key.element]);
+
+// Gives the entries of a first baseline list for the gate findings of a walk: one entry for each
+// key, in walk sequence, each with the same cause. The session replaces the cause of each entry
+// with the true cause before the commit (item 7).
+export function baselineEntries(findings, cause) {
+  const entries = new Map();
+  for (const finding of findings ?? []) {
+    if (!isGateFinding(finding)) continue;
+    const key = findingKey(finding);
+    if (!entries.has(keyText(key))) entries.set(keyText(key), { ...key, cause });
+  }
+  return { findings: [...entries.values()] };
+}
+
+// Compares the findings of a whole walk, at all widths and on all pages, with a baseline list
+// (items 4 to 7). It gives:
+// - each fault of the list itself: an entry with an incorrect form, with no cause or a second time
+//   (fault 'baseline-format');
+// - each gate finding that the list does not have, unchanged. These findings stop a commit (item 5);
+// - each entry that no gate finding of the walk has, as a report line (fault 'baseline-gone'). The session
+//   removes the entry in the same commit as the fix (item 7).
+// The other findings are not in the result. The walk reports them as before. The walk can add the
+// width and the page to each finding, and the result keeps these fields.
+export function baselineFindings(findings, baseline) {
+  const found = [];
+  const entries = baseline?.findings;
+  const known = new Map();
+  if (!Array.isArray(entries)) {
+    found.push({ fault: 'baseline-format', text: 'findings', detail: 'the list has no array "findings"' });
+  } else {
+    entries.forEach((entry, index) => {
+      const problems = [];
+      for (const field of ['check', 'rule', 'element']) {
+        if (typeof entry?.[field] !== 'string') problems.push(`no ${field}`);
+      }
+      if (!isText(entry?.cause)) problems.push('no cause');
+      if (!problems.length && known.has(keyText(entry))) problems.push(`the same key as entry ${known.get(keyText(entry)).index + 1}`);
+      if (problems.length) {
+        found.push({ fault: 'baseline-format', text: `${index + 1}`, detail: problems.join(', ') });
+        return;
+      }
+      known.set(keyText(entry), { entry, index });
+    });
+  }
+  const seen = new Set();
+  for (const finding of findings ?? []) {
+    if (!isGateFinding(finding)) continue;
+    const key = keyText(findingKey(finding));
+    seen.add(key);
+    if (!known.has(key)) found.push(finding);
+  }
+  for (const [key, { entry }] of known) {
+    if (seen.has(key)) continue;
+    found.push({
+      fault: 'baseline-gone', text: entry.element || 'the page', detail: `${entry.check}${entry.rule ? ` ${entry.rule}` : ''}`,
+      check: entry.check, rule: entry.rule, report: true,
+    });
   }
   return found;
 }

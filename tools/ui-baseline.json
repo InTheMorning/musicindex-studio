@@ -1,0 +1,142 @@
+{
+  "findings": [
+    {
+      "check": "axe",
+      "rule": "aria-prohibited-attr",
+      "element": "div.group > div.track-row > span.drag-handle",
+      "cause": "The drag handle of a track row (editor.js) is a span with aria-label and no role. Found by the first walk of 2026-12-18."
+    },
+    {
+      "check": "axe",
+      "rule": "aria-required-children",
+      "element": "div.link-row.static.address-row > div.sort.row-menu-wrap > ul.sort-menu",
+      "cause": "The menu of menu.js puts each menuitem button in an li with no role, so the menu has no menuitem child. Found by the first walk of 2026-12-18."
+    },
+    {
+      "check": "axe",
+      "rule": "aria-required-children",
+      "element": "div.link-row.static.collection-row > div.sort.row-menu-wrap > ul.sort-menu",
+      "cause": "The menu of menu.js puts each menuitem button in an li with no role, so the menu has no menuitem child. Found by the first walk of 2026-12-18."
+    },
+    {
+      "check": "axe",
+      "rule": "aria-required-children",
+      "element": "div.releases-tools.people-order > div.sort > ul.sort-menu",
+      "cause": "The menu of menu.js puts each menuitem button in an li with no role, so the menu has no menuitem child. Found by the first walk of 2026-12-18."
+    },
+    {
+      "check": "axe",
+      "rule": "aria-required-children",
+      "element": "nav.sidebar > div.sidebar-scroll > div",
+      "cause": "The outline tree of the sidebar (app.js) has treeitem rows inside elements with no role. Found by the first walk of 2026-12-18."
+    },
+    {
+      "check": "axe",
+      "rule": "aria-required-parent",
+      "element": "div.sidebar-scroll > ul.tree > button.node",
+      "cause": "The Catalog tree puts role treeitem on a button in an li of ul.tree. The li has no role, so the treeitem has no tree or group parent. Found by the first walk of 2026-12-18."
+    },
+    {
+      "check": "axe",
+      "rule": "aria-required-parent",
+      "element": "div.sidebar-scroll > ul.tree > button.node.add",
+      "cause": "The Catalog tree puts role treeitem on a button in an li of ul.tree. The li has no role, so the treeitem has no tree or group parent. Found by the first walk of 2026-12-18."
+    },
+    {
+      "check": "axe",
+      "rule": "aria-required-parent",
+      "element": "div.sort > ul.sort-menu > button",
+      "cause": "The menu of menu.js puts each menuitem button in an li with no role, so the menuitem has no menu parent. Found by the first walk of 2026-12-18."
+    },
+    {
+      "check": "axe",
+      "rule": "aria-required-parent",
+      "element": "div.sort.row-menu-wrap > ul.sort-menu > button",
+      "cause": "The menu of menu.js puts each menuitem button in an li with no role, so the menuitem has no menu parent. Found by the first walk of 2026-12-18."
+    },
+    {
+      "check": "axe",
+      "rule": "label-content-name-mismatch",
+      "element": "div.field > div.sort.host-pick-wrap > button.button.host-pick",
+      "cause": "The file host picker button has an aria-label that does not start with its visible text. Found by the first walk of 2026-12-18."
+    },
+    {
+      "check": "axe",
+      "rule": "label-content-name-mismatch",
+      "element": "nav.sidebar > div.sidebar-scroll > button.outline-feed",
+      "cause": "The feed row of the outline has an aria-label that does not hold its visible text. Found by the first walk of 2026-12-18."
+    },
+    {
+      "check": "axe",
+      "rule": "label-content-name-mismatch",
+      "element": "section.destination-group.catalog-tree > div.tree-row > button.row",
+      "cause": "A Catalog row of Overview has an aria-label with the name and the counts in words that are not its visible text. Found by the first walk of 2026-12-18."
+    },
+    {
+      "check": "axe",
+      "rule": "label-content-name-mismatch",
+      "element": "section.destination-group.catalog-tree > div.tree-row.panel-row-with-menu > button.row",
+      "cause": "A Catalog row of Overview has an aria-label with the name and the counts in words that are not its visible text. Found by the first walk of 2026-12-18."
+    },
+    {
+      "check": "axe",
+      "rule": "listitem",
+      "element": "div.sidebar-scroll > ul.tree > li",
+      "cause": "The li elements of the Catalog tree are in a ul with role group, so they are not in a list. Found by the first walk of 2026-12-18."
+    },
+    {
+      "check": "axe",
+      "rule": "listitem",
+      "element": "div.sort > ul.sort-menu > li",
+      "cause": "The li elements of the menu of menu.js are in a ul with role menu, so they are not in a list. Found by the first walk of 2026-12-18."
+    },
+    {
+      "check": "axe",
+      "rule": "listitem",
+      "element": "div.sort.row-menu-wrap > ul.sort-menu > li",
+      "cause": "The li elements of the menu of menu.js are in a ul with role menu, so they are not in a list. Found by the first walk of 2026-12-18."
+    },
+    {
+      "check": "low-contrast",
+      "rule": "color-contrast",
+      "element": "div.form > div.actions > button.button.destructive",
+      "cause": "The text of a destructive button has the contrast 4.46:1 on its background. The token is shared (musicindex-assets). Found by the first walk of 2026-12-18."
+    },
+    {
+      "check": "low-contrast",
+      "rule": "color-contrast",
+      "element": "div.group > button.link-row.add > span.title",
+      "cause": "The title of an add row has the contrast 4.36:1. Found by the first walk of 2026-12-18."
+    },
+    {
+      "check": "low-contrast",
+      "rule": "color-contrast",
+      "element": "div.group.rows > button.link-row.add > span.title",
+      "cause": "The title of an add row has the contrast 4.36:1. Found by the first walk of 2026-12-18."
+    },
+    {
+      "check": "low-contrast",
+      "rule": "color-contrast",
+      "element": "div.page > div.actions > button.button.destructive",
+      "cause": "The text of a destructive button has the contrast 4.46:1 on its background. The token is shared (musicindex-assets). Found by the first walk of 2026-12-18."
+    },
+    {
+      "check": "low-contrast",
+      "rule": "color-contrast",
+      "element": "section.page-section > div.actions > button.button.destructive",
+      "cause": "The text of a destructive button has the contrast 4.46:1 on its background. The token is shared (musicindex-assets). Found by the first walk of 2026-12-18."
+    },
+    {
+      "check": "low-contrast",
+      "rule": "color-contrast",
+      "element": "span.text > span.actions > button.button.destructive",
+      "cause": "The text of a destructive button has the contrast 4.46:1 on its background. The token is shared (musicindex-assets). Found by the first walk of 2026-12-18."
+    },
+    {
+      "check": "unnamed-control",
+      "rule": "textbox",
+      "element": "Unlock Studio",
+      "cause": "A textbox in the sheet Unlock Studio has no name. The cause is not proved. The probable element is the visually hidden username field for password managers (app.js), which has aria-hidden on a focusable input. Found by the first walk of 2026-12-18."
+    }
+  ]
+}

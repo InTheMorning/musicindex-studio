@@ -2342,3 +2342,24 @@ Also found by the audit, on the server, and not in ADR 0340: a recovery session 
 Open, with no decision: a link from the unlock screen to Collections, and **Change the Passphrase** on the server Account panel.
 
 Operator choice (2026-12-15): the two. The unlock screen gets a link to Collections, and the server Account panel gets **Change the Passphrase**.
+
+### Finding 196: an imported image does not go to its track, and it gets the name `image-{n}`
+
+Reported on 2026-12-17 by the operator. The operator imported an MP3 file and an image file into a release. The file list then showed `image-2.png`, 3300894 bytes, in "The Heycitizen Experience", with the state "Not checked".
+
+- **196a**. Studio does not attach the image to the track. The image does not go into the image field of the track.
+- **196b**. The image gets the name `image-2.png`. The operator wants the name of the track, as an audio file gets.
+- **196c**. The person cannot give a name to an imported file.
+
+From the code at `5c412e7`:
+
+- `crates/api/ui/editor.js` near line 1442: the first image of an import becomes the album art only when the release has no image. Each other image starts as "Not used". The person must select a track in the menu of the image row. Thus a release with a cover gives no track image after an import of one audio file and one image file.
+- `importPlace` in `crates/api/ui/upload.js` sends `{ kind: 'image' }` also for an image that a track uses. The place has no track position and no track title.
+- `name_import` in `crates/core/src/pipeline.rs` gives `image-{n}` to each `ImportPlace::Image`. [ADR 0342](../adr/0342-the-feed-file-is-in-the-release-folder-and-an-imported-file-gets-a-short-name.md) item 8 decides this name. Thus 196b changes an accepted decision.
+- No screen changes the name of an imported file. ADR 0342 item 11 keeps the name and the address of a file that is on a host.
+
+Open, with no decision:
+
+- 196a: the start value of the image menu for an import of one audio file and one image file into a release with a cover.
+- 196b: the name of a track image, for example `{nn}-{title}.{ext}` as the audio file of the track. This changes ADR 0342 item 8.
+- 196c: a name field for each file of the import sheet, before the add. A name change after the write moves the address of the file.

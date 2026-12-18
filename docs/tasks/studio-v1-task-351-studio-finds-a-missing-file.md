@@ -36,7 +36,7 @@ Status: open.
 
 1. The reads at page open also read each file address of the feed (item 2). An answer 404 or 410 makes a fact "missing" for that address. Keep the HTTP status of the read. Each other error, and a read with no answer, gives no fact (item 4).
 2. A missing file gives the finding `missing_file` with the level Warning (item 3). The text is "{track}: {kind} is not on the file host". The kind is "audio file", "image" or "lyrics file". A cover image gives "The cover image is not on the file host".
-3. The finding has a repair. When the library has the bytes of the file, the repair is **Upload the File**. It puts an upload of that library file at its path into the draft. The write then puts the file on the file host. When the library has no bytes, the repair is **Choose a File…**, and the UI opens the file sheet of the field. Reuse a draft operation if one fits. If no draft operation fits, stop and report.
+3. The finding has a repair. When the library has the bytes of the file, the repair is **Upload the File**. It puts an upload of that library file at its path into the draft. The write then puts the file on the file host. When the library has no bytes, the repair is **Choose a File…**, and the UI opens the file sheet of the field. A missing alternative enclosure source with no bytes in the library has no repair button (ADR 0352 item 5, main session choice). Reuse a draft operation if one fits. If no draft operation fits, stop and report.
 4. Review gives one row for each missing file (item 6). When the write puts the file on the file host, the row is a Notice: "Studio uploads {file} with this write." Otherwise the row is a Warning: "{file} is not on the file host." The write continues in each case.
 5. The feed check sheet shows the finding with its repair button.
 
@@ -72,3 +72,6 @@ Visual, for the main session, with `tools/drive-ui.mjs`, in both themes at 1280 
 
 
 Main session choice, 2026-12-17: the first run stopped because the constraint did not let the task change `editor.js`. The constraint now permits the two changes that Work items 3 and 4 need.
+
+
+Main session choice, 2026-12-17: the second run stopped on the repair of an alternative enclosure source. ADR 0352 item 5 now gives the answer.

@@ -33,6 +33,7 @@ The connector interface has `read`, `write`, `write_from`, `list`, `stat` and `d
 5. The field of a missing file shows the line "Not on the file host (404)" with the mark of a Warning, with one repair button:
     - **Upload the File** when the library has the bytes. The upload goes into the draft, and the write puts the file on the file host.
     - **Choose a File…** when the library has no bytes. It opens the file sheet of the field (ADR 0062).
+    - Main session choice, 2026-12-17: an alternative enclosure source has no address field and no file sheet (ADR 0033 item 8). When the library has no bytes of that source, its finding has no repair button. The person can remove the source with **Remove** on its row.
 6. Review shows each missing file. When the write puts the file on the file host, the row is a Notice: "Studio uploads {file} with this write."
     - When the write does not put the file on the file host, the row has the level Warning: "{file} is not on the file host." with **Choose a File…**. The write can continue. Thus one missing file of an older feed does not stop the other changes of that feed.
 

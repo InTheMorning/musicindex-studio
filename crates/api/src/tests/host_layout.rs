@@ -1765,3 +1765,504 @@ async fn a_manual_feed_check_records_failure_after_a_matching_upload() {
         );
     }
 }
+
+#[tokio::test]
+async fn host_file_list_gives_feed_ids_and_actions() {
+    let (app, host, feed) = layout_app();
+    let (status, list) = call(
+        &app,
+        "GET",
+        &format!("/api/v1/connectors/{host}/files"),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{list}");
+    assert_eq!(
+        list["actions"],
+        json!({ "folders": true, "rename_and_move": true, "add": true, "delete": true })
+    );
+    let song = list["groups"]["Songs/Album"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|file| file["path"] == "Songs/Album/Song.mp3")
+        .unwrap();
+    assert_eq!(song["used_feeds"][0]["id"], feed);
+    assert!(song["used_feeds"][0]["title"].is_string());
+    assert!(song["used_by"][0].is_string());
+}
+
+#[tokio::test]
+async fn host_file_kinds_refuse_unavailable_actions() {
+    let (app, _, _) = layout_app();
+    let servers = nsite_servers();
+    let (status, blossom) = call(
+        &app,
+        "POST",
+        "/api/v1/connectors",
+        Some(json!({
+            "kind": "blossom", "name": "Blossom", "public_key": nostr_public_hex(),
+            "servers": [servers.blossom.url()], "signing": "signer",
+        })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{blossom}");
+    let id = blossom["id"].as_i64().unwrap();
+    let (status, list) = call(&app, "GET", &format!("/api/v1/connectors/{id}/files"), None).await;
+    assert_eq!(status, StatusCode::OK, "{list}");
+    assert_eq!(
+        list["actions"],
+        json!({ "folders": false, "rename_and_move": false, "add": true, "delete": true })
+    );
+    let (status, error) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/connectors/{id}/files/move"),
+        Some(json!({ "from": "one", "to": "two" })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{error}");
+    assert_eq!(error["error"]["code"], "file_action_unsupported");
+    let collection =
+        studio_core::collection::Collection::open(&app.data.path().join("collection.sqlite"))
+            .unwrap();
+    let manual = collection
+        .add_connector(
+            "manual",
+            "Manual",
+            r#"{"keeps_address_on_replace":false,"keeps_names":true}"#,
+            None,
+        )
+        .unwrap();
+    let (status, list) = call(
+        &app,
+        "GET",
+        &format!("/api/v1/connectors/{}/files", manual.0),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{list}");
+    assert_eq!(
+        list["actions"],
+        json!({ "folders": false, "rename_and_move": false, "add": false, "delete": false })
+    );
+    for action in ["files/move", "folders/move", "files/delete"] {
+        let (status, error) = call(
+            &app,
+            "POST",
+            &format!("/api/v1/connectors/{}/{action}", manual.0),
+            Some(json!({ "from": "one", "to": "two", "paths": ["one"] })),
+        )
+        .await;
+        assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{error}");
+        assert_eq!(error["error"]["code"], "file_action_unsupported");
+    }
+}
+
+#[tokio::test]
+async fn host_file_move_refuses_an_existing_destination() {
+    let (app, host, _) = layout_app();
+    let (status, error) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/connectors/{host}/files/move"),
+        Some(json!({ "from": "notes.txt", "to": "Songs/Album/Song.mp3" })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CONFLICT, "{error}");
+    assert_eq!(error["error"]["code"], "file_exists");
+    assert_eq!(
+        std::fs::read(app.feeds.path().join("notes.txt")).unwrap(),
+        b"keep"
+    );
+}
+
+#[tokio::test]
+async fn host_file_download_gives_the_bytes_and_file_name() {
+    let (app, host, _) = layout_app();
+    let response = app
+        .router
+        .clone()
+        .oneshot(request(
+            "GET",
+            &format!("/api/v1/connectors/{host}/files/download?path=Songs%2FAlbum%2FSong.mp3"),
+            None,
+        ))
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::OK);
+    assert!(
+        response.headers()[header::CONTENT_DISPOSITION]
+            .to_str()
+            .unwrap()
+            .contains("filename=\"Song.mp3\"")
+    );
+    assert_eq!(
+        response.into_body().collect().await.unwrap().to_bytes(),
+        b"music".as_slice()
+    );
+}
+
+#[tokio::test]
+async fn host_file_part_upload_adds_bytes_and_refuses_an_existing_path() {
+    let (app, host, _) = layout_app();
+    let route = format!("/api/v1/connectors/{host}/uploads");
+    let (status, upload) = call(
+        &app,
+        "POST",
+        &route,
+        Some(json!({ "path": "added/data.bin", "size": 5 })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{upload}");
+    let id = upload["upload"].as_str().unwrap();
+    let put = Request::builder()
+        .method("PUT")
+        .uri(format!("/api/v1/uploads/{id}/parts/0"))
+        .header(header::HOST, HOST)
+        .header(header::AUTHORIZATION, format!("Bearer {TOKEN}"))
+        .body(Body::from("hello"))
+        .unwrap();
+    assert_eq!(send(&app, put).await.0, StatusCode::OK);
+    let (status, result) = call(&app, "POST", &format!("/api/v1/uploads/{id}/finish"), None).await;
+    assert_eq!(status, StatusCode::CREATED, "{result}");
+    assert_eq!(
+        std::fs::read(app.feeds.path().join("added/data.bin")).unwrap(),
+        b"hello"
+    );
+    let (status, error) = call(
+        &app,
+        "POST",
+        &route,
+        Some(json!({ "path": "added/data.bin", "size": 4 })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CONFLICT, "{error}");
+    assert_eq!(error["error"]["code"], "file_exists");
+}
+
+#[tokio::test]
+async fn host_file_move_makes_a_draft_and_delete_names_the_feed() {
+    let (app, host, feed) = layout_app();
+    let (status, error) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/connectors/{host}/files/delete"),
+        Some(json!({ "paths": ["notes.txt", "Songs/Album/Song.mp3"] })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CONFLICT, "{error}");
+    assert_eq!(error["error"]["details"]["feeds"][0]["id"], feed);
+    assert!(app.feeds.path().join("notes.txt").exists());
+    let (status, result) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/connectors/{host}/files/move"),
+        Some(json!({ "from": "Songs/Album/Song.mp3", "to": "Songs/Album/New.mp3" })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{result}");
+    assert_eq!(result["change_set"]["feeds"][0]["feed_id"], feed);
+    assert!(app.feeds.path().join("Songs/Album/Song.mp3").exists());
+    assert!(!app.feeds.path().join("Songs/Album/New.mp3").exists());
+    let collection =
+        studio_core::collection::Collection::open(&app.data.path().join("collection.sqlite"))
+            .unwrap();
+    let (model, _) = studio_core::pipeline::draft_model(&collection, FeedId(feed)).unwrap();
+    assert!(
+        studio_core::pipeline::feed_addresses(&model)
+            .contains(&"pending:Songs/Album/New.mp3".into())
+    );
+}
+
+#[tokio::test]
+async fn host_file_download_does_not_hold_the_workspace_lock() {
+    use std::sync::Arc;
+    use std::time::Duration;
+    let (app, _, _) = layout_app();
+    let server = studio_core::testing::TestServer::start(vec![]);
+    let hash = manual_upload::sha256(b"music");
+    server.set_delayed(
+        &format!("/{hash}"),
+        200,
+        b"music".to_vec(),
+        Duration::from_secs(2),
+    );
+    let mut collection =
+        studio_core::collection::Collection::open(&app.data.path().join("collection.sqlite"))
+            .unwrap();
+    let host = collection
+        .add_connector(
+            "blossom",
+            "Media",
+            &json!({
+                "public_key": nostr_public_hex(), "servers": [server.url("")], "signing": "signer",
+            })
+            .to_string(),
+            None,
+        )
+        .unwrap();
+    collection
+        .replace_kept_blobs(
+            host,
+            &[studio_core::connector::KeptBlob {
+                path: "song.mp3".to_owned(),
+                sha256: hash.clone(),
+                size: 5,
+            }],
+        )
+        .unwrap();
+    let app = Arc::new(app);
+    let pending_app = Arc::clone(&app);
+    let pending = tokio::spawn(async move {
+        send(
+            &pending_app,
+            request(
+                "GET",
+                &format!("/api/v1/connectors/{}/files/download?path=song.mp3", host.0),
+                None,
+            ),
+        )
+        .await
+    });
+    tokio::time::timeout(Duration::from_secs(5), async {
+        while server.requests(&format!("/{hash}")) == 0 {
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+    })
+    .await
+    .unwrap();
+    let response = tokio::time::timeout(
+        Duration::from_secs(1),
+        call(&app, "GET", "/api/v1/connectors", None),
+    )
+    .await;
+    assert_eq!(response.unwrap().0, StatusCode::OK);
+    assert_eq!(pending.await.unwrap().0, StatusCode::OK);
+}
+
+#[tokio::test]
+async fn host_file_unused_actions_add_move_and_delete() {
+    let (app, host, _) = layout_app();
+    let put = request(
+        "PUT",
+        &format!("/api/v1/connectors/{host}/files?path=added%2Fnested%2Fdata.bin"),
+        None,
+    )
+    .map(|_| Body::from("data"));
+    let (status, result, _) = send(&app, put).await;
+    assert_eq!(status, StatusCode::OK, "{result}");
+    let (status, result) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/connectors/{host}/files/move"),
+        Some(json!({ "from": "notes.txt", "to": "renamed.txt" })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{result}");
+    assert_eq!(result["change_set"], Value::Null);
+    assert!(!app.feeds.path().join("notes.txt").exists());
+    assert_eq!(
+        std::fs::read(app.feeds.path().join("renamed.txt")).unwrap(),
+        b"keep"
+    );
+    let (status, result) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/connectors/{host}/folders/move"),
+        Some(json!({ "from": "added", "to": "moved" })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{result}");
+    assert_eq!(
+        std::fs::read(app.feeds.path().join("moved/nested/data.bin")).unwrap(),
+        b"data"
+    );
+    assert!(!app.feeds.path().join("added").exists());
+    let (status, result) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/connectors/{host}/files/delete"),
+        Some(json!({ "paths": ["renamed.txt", "moved/nested/data.bin"] })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{result}");
+    assert!(!app.feeds.path().join("renamed.txt").exists());
+    assert!(!app.feeds.path().join("moved").exists());
+}
+
+#[tokio::test]
+async fn host_file_blossom_actions_keep_records_between_requests() {
+    let (app, _, _) = layout_app();
+    let servers = nsite_servers();
+    make_vault(&app).await;
+    let (status, host) = call(
+        &app,
+        "POST",
+        "/api/v1/connectors",
+        Some(json!({
+            "kind": "blossom", "name": "Media", "servers": [servers.blossom.url()],
+            "signing": "vault", "secret_key": NOSTR_SECRET_HEX,
+        })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{host}");
+    let id = host["id"].as_i64().unwrap();
+    for name in ["one.bin", "two.bin"] {
+        let put = request(
+            "PUT",
+            &format!("/api/v1/connectors/{id}/files?path={name}"),
+            None,
+        )
+        .map(|_| Body::from(name));
+        let (status, result, _) = send(&app, put).await;
+        assert_eq!(status, StatusCode::OK, "{result}");
+    }
+    let (status, files) = call(&app, "GET", &format!("/api/v1/connectors/{id}/files"), None).await;
+    assert_eq!(status, StatusCode::OK, "{files}");
+    assert_eq!(files["groups"][""].as_array().unwrap().len(), 2);
+    let (status, _, bytes) = send(
+        &app,
+        request(
+            "GET",
+            &format!("/api/v1/connectors/{id}/files/download?path=one.bin"),
+            None,
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(bytes, "one.bin");
+    let (status, result) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/connectors/{id}/files/delete"),
+        Some(json!({ "paths": ["one.bin"] })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{result}");
+    let (_, files) = call(&app, "GET", &format!("/api/v1/connectors/{id}/files"), None).await;
+    assert_eq!(files["groups"][""].as_array().unwrap().len(), 1);
+    assert_eq!(files["groups"][""][0]["path"], "two.bin");
+}
+
+#[tokio::test]
+async fn host_file_feed_move_refusal_keeps_the_whole_folder() {
+    let (app, host, feed) = layout_app();
+    std::fs::write(app.feeds.path().join("Songs/Album/notes.txt"), b"notes").unwrap();
+    for (route, from, to) in [
+        ("files", "Songs/Album/album.xml", "Songs/Album/renamed.xml"),
+        ("folders", "Songs/Album", "Renamed"),
+    ] {
+        let (status, error) = call(
+            &app,
+            "POST",
+            &format!("/api/v1/connectors/{host}/{route}/move"),
+            Some(json!({ "from": from, "to": to })),
+        )
+        .await;
+        assert_eq!(status, StatusCode::CONFLICT, "{error}");
+        assert_eq!(error["error"]["code"], "feed_file_move_refused");
+        assert_eq!(
+            error["error"]["details"]["feeds"],
+            json!([{ "id": feed, "title": "Album" }])
+        );
+        assert_eq!(
+            error["error"]["message"],
+            "This folder holds the feed file of Album. Use Move This Release… on the release page to move it."
+        );
+    }
+    let (status, error) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/connectors/{host}/files/delete"),
+        Some(json!({ "paths": ["Songs/Album/notes.txt", "Songs/Album/album.xml"] })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CONFLICT, "{error}");
+    assert_eq!(error["error"]["code"], "file_in_use");
+    assert_eq!(error["error"]["details"]["feeds"][0]["id"], feed);
+    assert!(app.feeds.path().join("Songs/Album/album.xml").exists());
+    assert_eq!(
+        std::fs::read(app.feeds.path().join("Songs/Album/notes.txt")).unwrap(),
+        b"notes"
+    );
+    assert!(!app.feeds.path().join("Renamed").exists());
+    assert!(!app.feeds.path().join("Songs/Album/renamed.xml").exists());
+    let collection =
+        studio_core::collection::Collection::open(&app.data.path().join("collection.sqlite"))
+            .unwrap();
+    assert!(collection.draft(FeedId(feed)).unwrap().is_none());
+    assert_eq!(collection.draft_operations(FeedId(feed)).unwrap(), []);
+}
+
+#[tokio::test]
+async fn host_file_manual_list_gives_feed_ids_for_a_verified_address() {
+    for keeps_names in [false, true] {
+        let (app, _, feed) = layout_app();
+        let mut workspace = Workspace::open(app.data.path()).unwrap();
+        let host = workspace
+            .collection
+            .add_connector(
+                "manual",
+                "Manual",
+                &json!({ "keeps_names": keeps_names, "keeps_address_on_replace": false })
+                    .to_string(),
+                None,
+            )
+            .unwrap();
+        let file = workspace
+            .collection
+            .library_files(FeedId(feed))
+            .unwrap()
+            .remove(0);
+        workspace
+            .collection
+            .record_library_file_path(file.id, host, "Music/Song.mp3")
+            .unwrap();
+        let address = "https://files.example/random-song";
+        workspace
+            .collection
+            .put_manual_host_file(
+                host,
+                file.id,
+                address,
+                file.size,
+                &file.media_type,
+                file.sha256.as_deref().unwrap(),
+            )
+            .unwrap();
+        let xml = FEED.replace("<item><guid>t-1</guid></item>", &format!(
+            "<item><guid>t-1</guid><enclosure url=\"{address}\" type=\"audio/mpeg\" length=\"5\"/></item>"
+        ));
+        workspace
+            .library()
+            .unwrap()
+            .write_feed_xml("album", "album.xml", xml.as_bytes())
+            .unwrap();
+        let model =
+            studio_core::feed::Feed::read(&studio_core::xml::Document::parse(&xml).unwrap())
+                .unwrap();
+        workspace
+            .collection
+            .record_state(
+                FeedId(feed),
+                &model,
+                &manual_upload::version(xml.as_bytes()),
+            )
+            .unwrap();
+        drop(workspace);
+        let (status, list) = call(
+            &app,
+            "GET",
+            &format!("/api/v1/connectors/{}/files", host.0),
+            None,
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{list}");
+        assert_eq!(list["groups"]["Music"][0]["used_by"], json!(["Album"]));
+        assert_eq!(
+            list["groups"]["Music"][0]["used_feeds"],
+            json!([{ "id": feed, "title": "Album" }])
+        );
+    }
+}

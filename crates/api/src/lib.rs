@@ -14,6 +14,7 @@ mod error;
 mod feed_check;
 mod feed_retire;
 mod file_address;
+mod host_files;
 mod import;
 mod inbox;
 mod media;
@@ -388,7 +389,18 @@ fn workspace_router_with_shared(
         )
         .route("/connectors/{id}/secret", put(routes::set_connector_secret))
         .route("/connectors/{id}/feeds", get(routes::connector_feeds))
-        .route("/connectors/{id}/files", get(routes::connector_files))
+        .route(
+            "/connectors/{id}/files",
+            get(host_files::list).put(host_files::add),
+        )
+        .route("/connectors/{id}/files/download", get(host_files::download))
+        .route("/connectors/{id}/files/move", post(host_files::move_file))
+        .route(
+            "/connectors/{id}/folders/move",
+            post(host_files::move_folder),
+        )
+        .route("/connectors/{id}/files/delete", post(host_files::delete))
+        .route("/connectors/{id}/uploads", post(uploads::start_host_upload))
         .route(
             "/connectors/{id}/folder-move-plan",
             post(routes::connector_folder_move_plan),

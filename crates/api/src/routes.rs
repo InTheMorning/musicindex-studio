@@ -1692,19 +1692,6 @@ pub(crate) async fn show_host_folder(
     .await
 }
 
-/// Show the files of a host in folder groups.
-pub(crate) async fn connector_files(
-    State(shared): State<Shared>,
-    Path(id): Path<i64>,
-) -> ApiResult {
-    blocking(shared, move |w| {
-        let hosts = w.hosts()?;
-        let groups = studio_core::host_layout::files(&w.collection, &hosts, ConnectorId(id))?;
-        Ok(Json(json!({ "groups": groups })))
-    })
-    .await
-}
-
 struct HostLayoutMove {
     plans: std::collections::HashMap<FeedId, ReleaseMovePlan>,
     feed_paths: std::collections::HashMap<FeedId, String>,

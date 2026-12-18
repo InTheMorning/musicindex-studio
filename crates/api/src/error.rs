@@ -258,6 +258,14 @@ impl From<PipelineError> for ApiError {
             return Self::new(StatusCode::CONFLICT, "in_change_set", error.to_string())
                 .with_details(json!({ "feeds": error.blocked_feeds() }));
         }
+        if matches!(
+            error.kind(),
+            PipelineErrorKind::FileInUse | PipelineErrorKind::FeedFileMoveRefused
+        ) {
+            let (status, code) = pipeline_status(error.kind());
+            return Self::new(status, code, error.to_string())
+                .with_details(json!({ "feeds": error.file_users() }));
+        }
         let (status, code) = pipeline_status(error.kind());
         let mut api_error = Self::new(status, code, error.to_string());
         if let Some(field) = error.live_field() {
@@ -275,6 +283,11 @@ impl From<PipelineError> for ApiError {
 
 fn pipeline_status(kind: PipelineErrorKind) -> (StatusCode, &'static str) {
     match kind {
+        PipelineErrorKind::FileActionUnsupported => {
+            (StatusCode::UNPROCESSABLE_ENTITY, "file_action_unsupported")
+        }
+        PipelineErrorKind::FileInUse => (StatusCode::CONFLICT, "file_in_use"),
+        PipelineErrorKind::FeedFileMoveRefused => (StatusCode::CONFLICT, "feed_file_move_refused"),
         PipelineErrorKind::ReadOnly => (StatusCode::CONFLICT, "read_only"),
         PipelineErrorKind::NotFound => (StatusCode::NOT_FOUND, "not_found"),
         PipelineErrorKind::Network => (StatusCode::BAD_GATEWAY, "network"),

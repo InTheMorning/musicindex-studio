@@ -15,7 +15,7 @@ use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
 use serde::Deserialize;
 use serde_json::{Value, json};
-use studio_core::collection::{FeedId, UploadRow};
+use studio_core::collection::{ConnectorId, FeedId, UploadRow, UploadTarget};
 use tokio::io::{AsyncSeekExt, AsyncWriteExt};
 
 use crate::error::ApiError;
@@ -48,7 +48,9 @@ fn part_path(incoming: &FilePath, id: &str) -> PathBuf {
 fn upload_json(row: &UploadRow) -> Value {
     json!({
         "upload": row.id,
-        "feed": row.feed_id.0,
+        "feed": match row.target { UploadTarget::Feed(id) => Some(id.0), UploadTarget::Host { .. } => None },
+        "connector": match row.target { UploadTarget::Host { connector, .. } => Some(connector.0), UploadTarget::Feed(_) => None },
+        "path": match &row.target { UploadTarget::Host { path, .. } => Some(path), UploadTarget::Feed(_) => None },
         "name": row.name,
         "size": row.size,
         "part_size": PART_SIZE,
@@ -148,6 +150,67 @@ pub(crate) async fn start_upload(
     Path(id): Path<i64>,
     Json(body): Json<StartUpload>,
 ) -> Result<(StatusCode, Json<Value>), ApiError> {
+    start(shared, UploadTarget::Feed(FeedId(id)), body).await
+}
+
+#[derive(Deserialize)]
+pub(crate) struct StartHostUpload {
+    path: String,
+    size: u64,
+}
+
+/// Start the existing part upload with a file host path
+pub(crate) async fn start_host_upload(
+    State(shared): State<Shared>,
+    Path(id): Path<i64>,
+    Json(body): Json<StartHostUpload>,
+) -> Result<(StatusCode, Json<Value>), ApiError> {
+    let name = body
+        .path
+        .rsplit('/')
+        .next()
+        .unwrap_or(&body.path)
+        .to_owned();
+    let target = UploadTarget::Host {
+        connector: ConnectorId(id),
+        path: body.path,
+    };
+    crate::routes::blocking_unlocked({
+        let shared = Arc::clone(&shared);
+        let target = target.clone();
+        move || {
+            let w = lock_workspace(&shared)?;
+            let UploadTarget::Host { connector, path } = target else {
+                unreachable!()
+            };
+            studio_core::host_files::require(
+                studio_core::host_files::actions(&w.collection.connector(connector)?.kind).add,
+            )?;
+            let hosts = w.hosts()?;
+            drop(w);
+            studio_core::host_files::vacant(hosts.get(connector)?, &path)?;
+            Ok(())
+        }
+    })
+    .await?;
+    start(
+        shared,
+        target,
+        StartUpload {
+            name,
+            size: body.size,
+            replace: Replace::No,
+            replaces: None,
+        },
+    )
+    .await
+}
+
+async fn start(
+    shared: Shared,
+    target: UploadTarget,
+    body: StartUpload,
+) -> Result<(StatusCode, Json<Value>), ApiError> {
     let name = upload_file_name(&body.name)?;
     if body.size > MAX_FILE_BYTES {
         return Err(ApiError::new(
@@ -159,7 +222,7 @@ pub(crate) async fn start_upload(
     let upload = random_id()?;
     let row = UploadRow {
         id: upload.clone(),
-        feed_id: FeedId(id),
+        target,
         name,
         size: body.size,
         replace: body.replace.kept(),
@@ -180,12 +243,14 @@ pub(crate) async fn start_upload(
                 return Err(storage_full());
             }
         }
-        w.collection.feed(FeedId(id))?;
+        if let UploadTarget::Feed(id) = row.target {
+            w.collection.feed(id)?;
+        }
         // ADR 0105 item 10: the file to add again must be a removed file.
-        if let Some(path) = restore {
+        if let (Some(path), UploadTarget::Feed(id)) = (restore, &row.target) {
             let removed = w
                 .collection
-                .library_files(FeedId(id))?
+                .library_files(*id)?
                 .iter()
                 .any(|file| file.path == path && !file.local && file.removed_at.is_some());
             if !removed {
@@ -299,6 +364,9 @@ pub(crate) async fn get_upload(
         let row = w.collection.upload(&upload)?;
         let mut result = upload_json(&row);
         if query.facts {
+            let UploadTarget::Feed(feed_id) = row.target else {
+                return Err(bad_part("A file host upload has no import facts."));
+            };
             if row.received.len() as u64 != part_count(row.size) {
                 return Err(bad_part("The upload is not complete."));
             }
@@ -313,7 +381,7 @@ pub(crate) async fn get_upload(
                     .map_err(|_| bad_part("The reserved names are not correct."))?
                     .unwrap_or_default();
                 studio_core::pipeline::name_import_with_reserved(
-                    &w.collection, &library, row.feed_id, &mut facts, &place, &reserved,
+                    &w.collection, &library, feed_id, &mut facts, &place, &reserved,
                 )?;
             }
             let (kind, title, track_number, duration) = match facts.kind {
@@ -371,8 +439,17 @@ pub(crate) async fn finish_upload(
         // check comes before the removal of the row, so that the upload
         // stays and a finish after the unlock works. The import gives the
         // error of a feed with no host (ADR 0067 item 7).
-        if w.collection.feed(row.feed_id)?.connector_id.is_some() {
-            routes::writer_check(w, row.feed_id)?;
+        match &row.target {
+            UploadTarget::Feed(id) if w.collection.feed(*id)?.connector_id.is_some() => {
+                routes::writer_check(w, *id)?;
+            }
+            UploadTarget::Host { connector, .. } => {
+                studio_core::host_files::require(
+                    studio_core::host_files::actions(&w.collection.connector(*connector)?.kind).add,
+                )?;
+                w.hosts()?.get(*connector)?;
+            }
+            UploadTarget::Feed(_) => {}
         }
         if !w.collection.remove_upload(&row.id)? {
             return Err(ApiError::new(
@@ -388,6 +465,18 @@ pub(crate) async fn finish_upload(
     let staged = part_path(&incoming, &row.id);
     // The guard removes the staging file after an error before the import.
     let _guard = routes::TempFile(staged.clone());
+    if let UploadTarget::Host { connector, path } = row.target {
+        let size = row.size;
+        let result = crate::host_files::put(shared, connector, path, move || {
+            let file = std::fs::File::open(staged).map_err(|error| io_error(&error))?;
+            Ok((Box::new(file), size))
+        })
+        .await?;
+        return Ok((StatusCode::CREATED, result));
+    }
+    let UploadTarget::Feed(feed_id) = row.target else {
+        unreachable!()
+    };
     // `media::import` finds the media type partly from the extension of
     // its source file, so the file gets the extension of the name.
     let final_path = match FilePath::new(&row.name)
@@ -403,7 +492,7 @@ pub(crate) async fn finish_upload(
         .map_err(|e| io_error(&e))?;
     routes::import_file(
         shared,
-        row.feed_id.0,
+        feed_id.0,
         final_path,
         row.name,
         row.replace.is_some(),

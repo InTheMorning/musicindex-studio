@@ -254,7 +254,12 @@ fn find_address(
             let Ok(connector) = hosts.get(path.connector_id) else {
                 continue;
             };
-            if !connector.is_manual() && connector.public_url(&path.path).as_deref() == Some(url) {
+            if !connector.is_manual()
+                && connector
+                    .public_url(&path.path)
+                    .unwrap_or_else(|| crate::inventory::placeholder_address(&path.path))
+                    == url
+            {
                 return Ok(Some(Upload {
                     file,
                     connector: path.connector_id,

@@ -457,7 +457,7 @@ enum Download {
 
 /// The value of `Content-Disposition` for a file name: `attachment` with a
 /// quoted ASCII name and the full name in UTF-8 (RFC 6266).
-fn attachment(name: &str) -> String {
+pub(crate) fn attachment(name: &str) -> String {
     use std::fmt::Write as _;
     let plain: String = name
         .chars()

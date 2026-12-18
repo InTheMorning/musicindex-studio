@@ -1,0 +1,346 @@
+//! File host actions without a workspace lock during connector requests.
+
+use crate::error::ApiError;
+use crate::routes::{ApiResult, Shared, blocking_unlocked};
+use crate::workspace::lock_workspace;
+use axum::{
+    Json,
+    body::Bytes,
+    extract::{Path, Query, State},
+    http::{StatusCode, header},
+    response::{IntoResponse, Response},
+};
+use serde::Deserialize;
+use serde_json::json;
+use std::sync::Arc;
+use studio_core::collection::{ConnectorId, DraftRow};
+use studio_core::{host_files, host_layout, inventory, pipeline};
+
+#[derive(Deserialize)]
+pub(crate) struct FilePath {
+    pub(crate) path: String,
+}
+#[derive(Deserialize)]
+pub(crate) struct Move {
+    from: String,
+    to: String,
+}
+#[derive(Deserialize)]
+pub(crate) struct Delete {
+    paths: Vec<String>,
+}
+
+pub(crate) async fn list(State(shared): State<Shared>, Path(id): Path<i64>) -> ApiResult {
+    blocking_unlocked(move || {
+        let w = lock_workspace(&shared)?;
+        let id = ConnectorId(id);
+        let hosts = w.hosts()?;
+        let actions = host_files::actions(&w.collection.connector(id)?.kind);
+        let manual = hosts.get(id)?.is_manual();
+        drop(w);
+        let list = if manual {
+            None
+        } else {
+            Some(hosts.get(id)?.list()?)
+        };
+        let w = lock_workspace(&shared)?;
+        if let Some(list) = list {
+            inventory::record_scan(&w.collection, id, &list)?;
+        }
+        let groups = host_layout::recorded_files(&w.collection, &hosts, id)?;
+        Ok(Json(json!({ "groups": groups, "actions": actions })))
+    })
+    .await
+}
+
+pub(crate) async fn download(
+    State(shared): State<Shared>,
+    Path(id): Path<i64>,
+    Query(query): Query<FilePath>,
+) -> Result<Response, ApiError> {
+    let (bytes, name) = blocking_unlocked(move || {
+        let w = lock_workspace(&shared)?;
+        let hosts = w.hosts()?;
+        host_files::require(w.collection.connector(ConnectorId(id))?.kind != "manual")?;
+        host_files::validate_path(&query.path)?;
+        drop(w);
+        let file = hosts
+            .get(ConnectorId(id))?
+            .read(&query.path)?
+            .ok_or_else(|| {
+                ApiError::new(
+                    StatusCode::NOT_FOUND,
+                    "file_missing",
+                    "The file is missing.",
+                )
+            })?;
+        Ok((
+            file.bytes,
+            query
+                .path
+                .rsplit('/')
+                .next()
+                .unwrap_or(&query.path)
+                .to_owned(),
+        ))
+    })
+    .await?;
+    Ok((
+        [
+            (header::CONTENT_TYPE, "application/octet-stream".to_owned()),
+            (header::CACHE_CONTROL, "no-store".to_owned()),
+            (header::CONTENT_DISPOSITION, crate::media::attachment(&name)),
+        ],
+        bytes,
+    )
+        .into_response())
+}
+
+pub(crate) async fn add(
+    State(shared): State<Shared>,
+    Path(id): Path<i64>,
+    Query(query): Query<FilePath>,
+    bytes: Bytes,
+) -> ApiResult {
+    put(shared, ConnectorId(id), query.path, move || {
+        Ok((
+            Box::new(std::io::Cursor::new(bytes.clone())) as Box<dyn std::io::Read>,
+            bytes.len() as u64,
+        ))
+    })
+    .await
+}
+
+pub(crate) async fn put<F>(shared: Shared, id: ConnectorId, path: String, source: F) -> ApiResult
+where
+    F: FnOnce() -> Result<(Box<dyn std::io::Read>, u64), ApiError> + Send + 'static,
+{
+    blocking_unlocked(move || {
+        let w = lock_workspace(&shared)?;
+        host_files::require(host_files::actions(&w.collection.connector(id)?.kind).add)?;
+        let hosts = w.hosts()?;
+        let web = w.web.clone();
+        let check = w.address_check.as_ref().map(|check| Arc::clone(&check.0));
+        drop(w);
+        let (mut reader, size) = source()?;
+        let result = host_files::add(
+            hosts.get(id)?,
+            check
+                .as_deref()
+                .map_or(&web as &dyn pipeline::AddressCheck, |value| value),
+            &path,
+            reader.as_mut(),
+            size,
+        );
+        let mut w = lock_workspace(&shared)?;
+        pipeline::record_host_blobs(
+            &mut w.collection,
+            hosts.get(id)?,
+            id,
+            Some(std::slice::from_ref(&path)),
+        )?;
+        result?;
+        Ok(Json(json!({ "path": path, "size": size })))
+    })
+    .await
+}
+
+pub(crate) async fn move_file(
+    State(shared): State<Shared>,
+    Path(id): Path<i64>,
+    Json(body): Json<Move>,
+) -> ApiResult {
+    move_paths(shared, ConnectorId(id), body, false).await
+}
+
+pub(crate) async fn move_folder(
+    State(shared): State<Shared>,
+    Path(id): Path<i64>,
+    Json(body): Json<Move>,
+) -> ApiResult {
+    move_paths(shared, ConnectorId(id), body, true).await
+}
+
+fn read_draft(
+    hosts: &inventory::Hosts,
+    connector: Option<ConnectorId>,
+    path: Option<String>,
+) -> Result<DraftRow, ApiError> {
+    let read = match (connector, path) {
+        (Some(connector), Some(path)) => hosts.get(connector)?.read(&path)?.ok_or_else(|| {
+            ApiError::new(
+                StatusCode::NOT_FOUND,
+                "file_missing",
+                "The feed file is missing.",
+            )
+        }),
+        _ => Err(ApiError::new(
+            StatusCode::CONFLICT,
+            "read_only",
+            "The feed has no file host.",
+        )),
+    };
+    read.map(|file| DraftRow {
+        base_version: Some(file.version),
+        base_xml: file.bytes.clone(),
+        draft_xml: file.bytes,
+    })
+}
+
+fn move_response(
+    w: &crate::workspace::Workspace,
+    moves: &[host_files::Move],
+    change_set: Option<&studio_core::change_set::ChangeSet>,
+) -> Result<serde_json::Value, ApiError> {
+    let mut feeds = Vec::new();
+    for feed in moves.iter().flat_map(|movement| &movement.feeds) {
+        if feeds
+            .iter()
+            .any(|row: &serde_json::Value| row["id"] == feed.id.0)
+        {
+            continue;
+        }
+        let draft = if w.collection.draft(feed.id)?.is_some() {
+            let (model, revision) = pipeline::draft_model(&w.collection, feed.id)?;
+            Some(json!({ "model": model, "revision": revision }))
+        } else {
+            None
+        };
+        feeds.push(json!({ "id": feed.id.0, "title": feed.title, "draft": draft }));
+    }
+    let change_set = change_set.map(|set| crate::routes::change_set_json(w, set));
+    Ok(json!({ "moves": moves, "feeds": feeds, "change_set": change_set }))
+}
+
+async fn move_paths(shared: Shared, id: ConnectorId, body: Move, folder: bool) -> ApiResult {
+    blocking_unlocked(move || {
+        let w = lock_workspace(&shared)?;
+        host_files::require(
+            host_files::actions(&w.collection.connector(id)?.kind).rename_and_move,
+        )?;
+        let hosts = w.hosts()?;
+        let library = w.library().ok();
+        let web = w.web.clone();
+        let check = w.address_check.as_ref().map(|check| Arc::clone(&check.0));
+        host_files::validate_path(&body.from)?;
+        host_files::validate_path(&body.to)?;
+        drop(w);
+        let paths = if folder {
+            host_files::folder_paths(hosts.get(id)?, &body.from, &body.to)?
+        } else {
+            vec![(body.from, body.to)]
+        };
+        let w = lock_workspace(&shared)?;
+        let moves = host_files::plan(&w.collection, &hosts, id, &paths)?;
+        let mut starts = Vec::new();
+        for movement in &moves {
+            for feed in &movement.feeds {
+                if w.collection.draft(feed.id)?.is_none()
+                    && !starts.iter().any(|(id, _, _)| *id == feed.id)
+                {
+                    let row = w.collection.feed(feed.id)?;
+                    starts.push((feed.id, row.connector_id, row.path));
+                }
+            }
+        }
+        drop(w);
+        let mut drafts = std::collections::HashMap::new();
+        for (feed, connector, path) in starts {
+            drafts.insert(feed, read_draft(&hosts, connector, path));
+        }
+        // Check each destination before a draft or an unused file changes.
+        for movement in &moves {
+            host_files::vacant(hosts.get(id)?, &movement.to)?;
+        }
+        let w = lock_workspace(&shared)?;
+        if host_files::plan(&w.collection, &hosts, id, &paths)? != moves {
+            return Err(ApiError::new(
+                StatusCode::CONFLICT,
+                "stale_revision",
+                "The file references changed. Read the file list again.",
+            ));
+        }
+        let change_set = if moves.iter().any(|movement| !movement.feeds.is_empty()) {
+            let library = library.as_ref().ok_or_else(|| {
+                ApiError::new(
+                    StatusCode::CONFLICT,
+                    "no_library",
+                    "Select a library folder first.",
+                )
+            })?;
+            host_files::draft_moves(&w.collection, &hosts, library, id, &moves, &mut |feed| {
+                if w.collection
+                    .draft(feed)
+                    .map_err(|error| error.to_string())?
+                    .is_some()
+                {
+                    return Ok(());
+                }
+                match drafts.remove(&feed) {
+                    Some(Ok(draft)) => w
+                        .collection
+                        .save_draft(feed, &draft)
+                        .map_err(|error| error.to_string()),
+                    Some(Err(error)) => Err(error.coded()),
+                    None => Err("The feed draft is not available.".to_owned()),
+                }
+            })?
+        } else {
+            None
+        };
+        let result = move_response(&w, &moves, change_set.as_ref())?;
+        drop(w);
+        let outcome = host_files::move_unused(
+            hosts.get(id)?,
+            check
+                .as_deref()
+                .map_or(&web as &dyn pipeline::AddressCheck, |value| value),
+            &moves,
+        );
+        let paths = moves
+            .iter()
+            .filter(|movement| movement.feeds.is_empty())
+            .flat_map(|movement| [movement.from.clone(), movement.to.clone()])
+            .collect::<Vec<_>>();
+        let mut w = lock_workspace(&shared)?;
+        pipeline::record_host_blobs(&mut w.collection, hosts.get(id)?, id, Some(&paths))?;
+        outcome?;
+        Ok(Json(result))
+    })
+    .await
+}
+
+pub(crate) async fn delete(
+    State(shared): State<Shared>,
+    Path(id): Path<i64>,
+    Json(body): Json<Delete>,
+) -> ApiResult {
+    blocking_unlocked(move || {
+        let w = lock_workspace(&shared)?;
+        let id = ConnectorId(id);
+        let hosts = w.hosts()?;
+        host_files::check_delete(&w.collection, &hosts, id, &body.paths)?;
+        drop(w);
+        let host = hosts.get(id)?;
+        let mut files = Vec::new();
+        for path in &body.paths {
+            if let Some(file) = host.stat(path)? {
+                files.push((path, file.stamp));
+            }
+        }
+        // A draft can name a file while the lock is free. Check again
+        // directly before the deletion.
+        let w = lock_workspace(&shared)?;
+        host_files::check_delete(&w.collection, &hosts, id, &body.paths)?;
+        drop(w);
+        for (path, stamp) in files {
+            host.delete(path, &stamp)?;
+        }
+        let result = host.finish();
+        let mut w = lock_workspace(&shared)?;
+        pipeline::record_host_blobs(&mut w.collection, host, id, Some(&body.paths))?;
+        result?;
+        Ok(Json(json!({ "deleted": body.paths })))
+    })
+    .await
+}

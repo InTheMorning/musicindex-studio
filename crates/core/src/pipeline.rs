@@ -48,6 +48,12 @@ pub use check_repair::{
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum PipelineErrorKind {
+    /// The file host does not permit the action.
+    FileActionUnsupported,
+    /// A selected file is used by a feed.
+    FileInUse,
+    /// A selected file is the feed XML file.
+    FeedFileMoveRefused,
     /// The feed has no connector or no path, so Studio cannot write it.
     ReadOnly,
     /// The feed file does not exist on the host.
@@ -176,8 +182,14 @@ pub struct PipelineError {
     conflict_times: Option<(Option<i64>, Option<i64>)>,
     /// Boxed so that the error stays small.
     bad_fields: Option<Box<BadFields>>,
-    blocked_feeds: Option<Box<[BlockedChangeSetFeed]>>,
+    feeds: Option<Box<FeedRefusal>>,
     live_field: Option<Box<str>>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum FeedRefusal {
+    ChangeSet(Vec<BlockedChangeSetFeed>),
+    FileUsers(Vec<crate::host_files::FeedUse>),
 }
 
 /// A feed with unwritten changes in a different change set.
@@ -260,8 +272,22 @@ impl PipelineError {
             existing_file: None,
             conflict_times: None,
             bad_fields: None,
-            blocked_feeds: None,
+            feeds: None,
             live_field: None,
+        }
+    }
+
+    pub(crate) fn with_file_users(mut self, feeds: Vec<crate::host_files::FeedUse>) -> Self {
+        self.feeds = Some(Box::new(FeedRefusal::FileUsers(feeds)));
+        self
+    }
+
+    /// The feeds that prevent a file action
+    #[must_use]
+    pub fn file_users(&self) -> &[crate::host_files::FeedUse] {
+        match self.feeds.as_deref() {
+            Some(FeedRefusal::FileUsers(feeds)) => feeds,
+            Some(FeedRefusal::ChangeSet(_)) | None => &[],
         }
     }
 
@@ -297,21 +323,24 @@ impl PipelineError {
             existing_file: None,
             conflict_times: None,
             bad_fields: None,
-            blocked_feeds: None,
+            feeds: None,
             live_field: None,
         }
     }
 
     pub(crate) fn in_change_set(message: String, feeds: Vec<BlockedChangeSetFeed>) -> Self {
         let mut error = Self::new(PipelineErrorKind::InChangeSet, message);
-        error.blocked_feeds = Some(feeds.into_boxed_slice());
+        error.feeds = Some(Box::new(FeedRefusal::ChangeSet(feeds)));
         error
     }
 
     /// The feeds with unwritten changes in a different change set.
     #[must_use]
     pub fn blocked_feeds(&self) -> &[BlockedChangeSetFeed] {
-        self.blocked_feeds.as_deref().unwrap_or_default()
+        match self.feeds.as_deref() {
+            Some(FeedRefusal::ChangeSet(feeds)) => feeds,
+            Some(FeedRefusal::FileUsers(_)) | None => &[],
+        }
     }
 
     fn invalid_live(field: impl Into<String>, message: impl Into<String>) -> Self {
@@ -2220,6 +2249,13 @@ pub(crate) fn replace_placeholder_addresses(feed: &mut Feed, changes: &[(String,
     {
         *url = new;
     }
+    for image in &mut feed.images {
+        if let Some(url) = image.value.href.as_mut()
+            && let Some(new) = public_of(url, changes)
+        {
+            *url = new;
+        }
+    }
     for entry in &mut feed.items {
         let item = &mut entry.value;
         if let Some(url) = item.enclosure.as_mut().and_then(|e| e.url.as_mut())
@@ -2243,6 +2279,13 @@ pub(crate) fn replace_placeholder_addresses(feed: &mut Feed, changes: &[(String,
 /// Replace each placeholder address of one item that is not an enclosure:
 /// the image, each transcript, and each source of an alternative enclosure.
 fn replace_item_addresses(item: &mut Item, changes: &[(String, String)]) {
+    for image in &mut item.images {
+        if let Some(url) = image.value.href.as_mut()
+            && let Some(new) = public_of(url, changes)
+        {
+            *url = new;
+        }
+    }
     if let Some(url) = item.image.as_mut()
         && let Some(new) = public_of(url, changes)
     {
@@ -7483,9 +7526,32 @@ fn finish_hosts(
     for id in ordered {
         let host = hosts.get(id)?;
         host.finish()?;
-        if let Some(blobs) = host.kept_blobs() {
-            collection.replace_kept_blobs(id, &blobs)?;
+        record_host_blobs(collection, host, id, None)?;
+    }
+    Ok(())
+}
+
+/// Store the connector records after a file host action
+///
+/// # Errors
+/// Gives an error when the collection cannot store the records.
+pub fn record_host_blobs(
+    collection: &mut Collection,
+    host: &dyn Connector,
+    id: ConnectorId,
+    paths: Option<&[String]>,
+) -> Result<(), PipelineError> {
+    if let Some(mut blobs) = host.kept_blobs() {
+        if let Some(paths) = paths {
+            blobs.retain(|blob| paths.contains(&blob.path));
+            blobs.extend(
+                collection
+                    .kept_blobs(id)?
+                    .into_iter()
+                    .filter(|blob| !paths.contains(&blob.path)),
+            );
         }
+        collection.replace_kept_blobs(id, &blobs)?;
     }
     Ok(())
 }
@@ -8166,31 +8232,24 @@ fn confirm_new_addresses(
             continue;
         }
         let target = hosts.get(operation.connector_id)?;
-        let listed = target.stat(&operation.path)?;
-        match listed {
-            None => {
-                not_verified = true;
-                failed.push(format!("{} is not on its file host", operation.path));
-                continue;
+        if let Err(error) = confirm_new_file(
+            target,
+            addresses,
+            &operation.path,
+            operation.size,
+            operation
+                .url
+                .as_deref()
+                .filter(|_| Some(operation.connector_id) != deferred_folder),
+        ) {
+            if !matches!(
+                error.kind(),
+                PipelineErrorKind::NotVerified | PipelineErrorKind::NotReachable
+            ) {
+                return Err(error);
             }
-            Some(file) if file.size != operation.size => {
-                not_verified = true;
-                failed.push(format!(
-                    "{} has {} bytes on its file host, not {}",
-                    operation.path, file.size, operation.size
-                ));
-                continue;
-            }
-            Some(_) => {}
-        }
-        // A placeholder address has no public address to check (ADR 0122
-        // item 12).
-        if Some(operation.connector_id) != deferred_folder
-            && let Some(url) = operation.url.as_deref()
-            && !inventory::is_placeholder_address(url)
-            && let Err(reason) = addresses.check(url)
-        {
-            failed.push(format!("{url} does not pass: {reason}"));
+            not_verified |= error.kind() == PipelineErrorKind::NotVerified;
+            failed.push(error.to_string());
         }
     }
     if let Some(url) = feed_url
@@ -8213,6 +8272,46 @@ fn confirm_new_addresses(
             ),
         ))
     }
+}
+
+/// Check the size and public address of one new file
+///
+/// # Errors
+/// Gives an error when the file size or public address does not pass.
+pub fn confirm_new_file(
+    target: &dyn Connector,
+    addresses: &dyn AddressCheck,
+    path: &str,
+    size: u64,
+    url: Option<&str>,
+) -> Result<(), PipelineError> {
+    match target.stat(path)? {
+        None => {
+            return Err(PipelineError::new(
+                PipelineErrorKind::NotVerified,
+                format!("{path} is not on its file host"),
+            ));
+        }
+        Some(file) if file.size != size => {
+            return Err(PipelineError::new(
+                PipelineErrorKind::NotVerified,
+                format!(
+                    "{path} has {} bytes on its file host, not {size}",
+                    file.size
+                ),
+            ));
+        }
+        Some(_) => {}
+    }
+    if let Some(url) = url.filter(|url| !inventory::is_placeholder_address(url)) {
+        addresses.check(url).map_err(|reason| {
+            PipelineError::new(
+                PipelineErrorKind::NotReachable,
+                format!("{url} does not pass: {reason}"),
+            )
+        })?;
+    }
+    Ok(())
 }
 
 /// Keep the draft after a confirmation that failed (ADR 0043 item 9).

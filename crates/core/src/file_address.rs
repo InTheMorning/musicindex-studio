@@ -95,7 +95,10 @@ fn destination(
         return Ok(None);
     };
     if crate::connector::relative_path(&path).is_err()
-        || host.public_url(&path).as_deref() != Some(new.as_ref())
+        || host
+            .public_url(&path)
+            .unwrap_or_else(|| crate::inventory::placeholder_address(&path))
+            != new
     {
         return Ok(None);
     }
@@ -187,7 +190,7 @@ pub fn add(
     let Some((upload, path)) = destination(collection, hosts, id, old, new)? else {
         return Ok(false);
     };
-    collection.catalog_transaction(|| {
+    let change = || {
         let operations = collection.draft_operations(id)?;
         if !operations.iter().any(|op| {
             op.kind == DraftOperationKind::Copy
@@ -217,7 +220,12 @@ pub fn add(
             )?;
         }
         Ok(true)
-    })
+    };
+    if collection.db().is_autocommit() {
+        collection.catalog_transaction(change)
+    } else {
+        change()
+    }
 }
 
 /// Remove the `Copy` and `Hold` of one address change
@@ -282,9 +290,9 @@ pub fn undo_operation(
         .filter(|op| op.kind == DraftOperationKind::Hold)
     {
         let host = hosts.get(hold.connector_id)?;
-        let Some(old) = host.public_url(&hold.path) else {
-            continue;
-        };
+        let old = host
+            .public_url(&hold.path)
+            .unwrap_or_else(|| crate::inventory::placeholder_address(&hold.path));
         let Some(source) = crate::missing_file::library_address(collection, hosts, id, &old)?
         else {
             continue;

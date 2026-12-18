@@ -913,6 +913,25 @@ CREATE TABLE outgoing_links (
          payload TEXT NOT NULL,
          PRIMARY KEY (feed_id, connector_id, path)
      );",
+    "ALTER TABLE uploads RENAME TO uploads_before_host_target;
+     CREATE TABLE uploads (
+         id TEXT PRIMARY KEY,
+         feed_id INTEGER,
+         name TEXT NOT NULL,
+         size INTEGER NOT NULL,
+         replace TEXT,
+         received TEXT NOT NULL,
+         updated_at INTEGER NOT NULL,
+         replaces TEXT,
+         connector_id INTEGER REFERENCES connectors(id) ON DELETE CASCADE,
+         path TEXT,
+         CHECK ((feed_id IS NOT NULL AND connector_id IS NULL AND path IS NULL)
+             OR (feed_id IS NULL AND connector_id IS NOT NULL AND path IS NOT NULL))
+     );
+     INSERT INTO uploads (id, feed_id, name, size, replace, received, updated_at, replaces)
+         SELECT id, feed_id, name, size, replace, received, updated_at, replaces FROM uploads_before_host_target;
+     DROP TABLE uploads_before_host_target;",
+
 ];
 
 /// `root` as a relative path under `data_dir`, when it is a folder inside
@@ -982,13 +1001,27 @@ const PLACE_NUMBERS_MIGRATION: usize = 32;
 #[cfg(test)]
 const FILE_HOST_MIGRATION: usize = 36;
 
+/// The destination of an upload in parts
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum UploadTarget {
+    /// A feed import.
+    Feed(FeedId),
+    /// A file host path with no feed.
+    Host {
+        /// The file host ID.
+        connector: ConnectorId,
+        /// The path on the file host.
+        path: String,
+    },
+}
+
 /// An upload in parts that is not finished (ADR 0059 item 1).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct UploadRow {
     /// The random ID, as hexadecimal text.
     pub id: String,
-    /// The feed that receives the file.
-    pub feed_id: FeedId,
+    /// The destination that receives the file.
+    pub target: UploadTarget,
     /// The file name that the user selected.
     pub name: String,
     /// The size of the full file in bytes.
@@ -4950,16 +4983,18 @@ impl Collection {
     /// Gives a [`CollectionError`] when SQLite fails.
     pub fn add_upload(&self, upload: &UploadRow) -> Result<(), CollectionError> {
         self.db.execute(
-            "INSERT INTO uploads (id, feed_id, name, size, replace, received, updated_at, replaces)
-             VALUES (?1, ?2, ?3, ?4, ?5, '[]', ?6, ?7)",
+            "INSERT INTO uploads (id, feed_id, name, size, replace, received, updated_at, replaces, connector_id, path)
+             VALUES (?1, ?2, ?3, ?4, ?5, '[]', ?6, ?7, ?8, ?9)",
             params![
                 upload.id,
-                upload.feed_id.0,
+                match &upload.target { UploadTarget::Feed(id) => Some(id.0), UploadTarget::Host { .. } => None },
                 upload.name,
                 i64::try_from(upload.size).unwrap_or(i64::MAX),
                 upload.replace,
                 i64::try_from(upload.updated_at).unwrap_or(i64::MAX),
-                upload.replaces
+                upload.replaces,
+                match &upload.target { UploadTarget::Host { connector, .. } => Some(connector.0), UploadTarget::Feed(_) => None },
+                match &upload.target { UploadTarget::Host { path, .. } => Some(path), UploadTarget::Feed(_) => None }
             ],
         )?;
         Ok(())
@@ -4972,7 +5007,13 @@ impl Collection {
         received.dedup();
         Ok(UploadRow {
             id: row.get(0)?,
-            feed_id: FeedId(row.get(1)?),
+            target: match row.get::<_, Option<i64>>(1)? {
+                Some(id) => UploadTarget::Feed(FeedId(id)),
+                None => UploadTarget::Host {
+                    connector: ConnectorId(row.get(8)?),
+                    path: row.get(9)?,
+                },
+            },
             name: row.get(2)?,
             size: u64::try_from(row.get::<_, i64>(3)?).unwrap_or(0),
             replace: row.get(4)?,
@@ -4991,7 +5032,7 @@ impl Collection {
     pub fn upload(&self, id: &str) -> Result<UploadRow, CollectionError> {
         self.db
             .query_row(
-                "SELECT id, feed_id, name, size, replace, received, updated_at, replaces
+                "SELECT id, feed_id, name, size, replace, received, updated_at, replaces, connector_id, path
                  FROM uploads WHERE id = ?1",
                 [id],
                 Self::upload_from_row,
@@ -5009,7 +5050,7 @@ impl Collection {
     /// Gives a [`CollectionError`] when SQLite fails.
     pub fn uploads_of_feed(&self, feed: FeedId) -> Result<Vec<UploadRow>, CollectionError> {
         let mut statement = self.db.prepare(
-            "SELECT id, feed_id, name, size, replace, received, updated_at, replaces
+            "SELECT id, feed_id, name, size, replace, received, updated_at, replaces, connector_id, path
              FROM uploads WHERE feed_id = ?1 ORDER BY updated_at, id",
         )?;
         let rows = statement.query_map([feed.0], Self::upload_from_row)?;
@@ -5023,7 +5064,7 @@ impl Collection {
     /// Gives a [`CollectionError`] when SQLite fails.
     pub fn uploads_older_than(&self, before: u64) -> Result<Vec<UploadRow>, CollectionError> {
         let mut statement = self.db.prepare(
-            "SELECT id, feed_id, name, size, replace, received, updated_at, replaces
+            "SELECT id, feed_id, name, size, replace, received, updated_at, replaces, connector_id, path
              FROM uploads WHERE updated_at < ?1 ORDER BY updated_at, id",
         )?;
         let rows = statement.query_map(
@@ -5299,6 +5340,25 @@ impl Collection {
             params![feed.0, record],
         )?;
         Ok(())
+    }
+
+    /// The feeds that keep an old copy at this path (ADR 0299 items 76 to
+    /// 94).
+    ///
+    /// # Errors
+    ///
+    /// Gives a [`CollectionError`] when SQLite fails.
+    pub fn old_copy_feeds_at(
+        &self,
+        connector: ConnectorId,
+        path: &str,
+    ) -> Result<Vec<FeedId>, CollectionError> {
+        let mut statement = self.db.prepare(
+            "SELECT DISTINCT feed_id FROM old_copies
+             WHERE connector_id = ?1 AND path = ?2 ORDER BY feed_id",
+        )?;
+        let rows = statement.query_map(params![connector.0, path], |r| Ok(FeedId(r.get(0)?)))?;
+        Ok(rows.collect::<Result<_, _>>()?)
     }
 
     /// Remove each record of an old copy at this path (ADR 0148 item 13).
@@ -6627,7 +6687,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("collection.sqlite");
         let collection = Collection::open(&path).unwrap();
-        assert_eq!(SCHEMA_VERSION, 72);
+        assert_eq!(SCHEMA_VERSION, 73);
         assert_eq!(collection.schema_version().unwrap(), SCHEMA_VERSION);
         collection
             .add_connector("local", "Home", "{}", None)
@@ -9194,7 +9254,7 @@ mod tests {
         let collection = Collection::open_in_memory().unwrap();
         let row = UploadRow {
             id: "ab".repeat(16),
-            feed_id: FeedId(1),
+            target: UploadTarget::Feed(FeedId(1)),
             name: "a.mp3".to_owned(),
             size: 20,
             replace: None,
@@ -9365,5 +9425,56 @@ mod host_layout_migration_tests {
             Some("Songs/Album/feed.xml")
         );
         assert_eq!(std::fs::read(file).unwrap(), b"keep");
+    }
+}
+
+#[cfg(test)]
+mod host_upload_tests {
+    use super::*;
+
+    #[test]
+    fn host_upload_migration_keeps_old_rows_and_supports_a_target_without_a_feed() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("collection.sqlite");
+        let db = Connection::open(&path).unwrap();
+        for migration in &MIGRATIONS[..MIGRATIONS.len() - 1] {
+            db.execute_batch(migration).unwrap();
+        }
+        db.execute("INSERT INTO uploads (id, feed_id, name, size, received, updated_at, replaces) VALUES ('old', 7, 'song.mp3', 5, '[0]', 12, 'https://files.example/old.mp3')", []).unwrap();
+        db.pragma_update(
+            None,
+            "user_version",
+            i64::try_from(MIGRATIONS.len() - 1).unwrap(),
+        )
+        .unwrap();
+        drop(db);
+        let collection = Collection::open(&path).unwrap();
+        let old = collection.upload("old").unwrap();
+        assert_eq!(old.target, UploadTarget::Feed(FeedId(7)));
+        assert_eq!(old.received, [0]);
+        assert_eq!(
+            old.replaces.as_deref(),
+            Some("https://files.example/old.mp3")
+        );
+        let host = collection
+            .add_connector("local", "Files", "{}", None)
+            .unwrap();
+        let row = UploadRow {
+            id: "new".to_owned(),
+            target: UploadTarget::Host {
+                connector: host,
+                path: "folder/data.bin".to_owned(),
+            },
+            name: "data.bin".to_owned(),
+            size: 5,
+            replace: None,
+            replaces: None,
+            received: vec![],
+            updated_at: 13,
+        };
+        collection.add_upload(&row).unwrap();
+        assert_eq!(collection.upload("new").unwrap(), row);
+        assert_eq!(collection.uploads_of_feed(FeedId(7)).unwrap(), [old]);
+        assert_eq!(collection.uploads_older_than(14).unwrap().len(), 2);
     }
 }

@@ -57,7 +57,10 @@ pub fn current(collection: &Collection, id: ConnectorId) -> Result<Layout, Colle
 ///
 /// # Errors
 /// Gives a collection error when SQLite fails.
-fn model(collection: &Collection, row: &FeedRow) -> Result<Option<Feed>, CollectionError> {
+pub(crate) fn model(
+    collection: &Collection,
+    row: &FeedRow,
+) -> Result<Option<Feed>, CollectionError> {
     let bytes = if let Some(draft) = collection.draft(row.id)? {
         Some(draft.draft_xml)
     } else if let Some(root) = collection.library_root()? {
@@ -580,6 +583,8 @@ pub struct HostFile {
     pub size: u64,
     /// The titles of feeds that use this file.
     pub used_by: Vec<String>,
+    /// The IDs and titles of feeds that use this file.
+    pub used_feeds: Vec<crate::host_files::FeedUse>,
     /// The last upload check result.
     pub on_site: String,
 }
@@ -594,6 +599,18 @@ pub fn files(
     id: ConnectorId,
 ) -> Result<BTreeMap<String, Vec<HostFile>>, inventory::InventoryError> {
     inventory::scan(collection, hosts, id)?;
+    recorded_files(collection, hosts, id)
+}
+
+/// Show the recorded files without a connector read
+///
+/// # Errors
+/// Gives an error when the collection cannot read the files.
+pub fn recorded_files(
+    collection: &Collection,
+    hosts: &Hosts,
+    id: ConnectorId,
+) -> Result<BTreeMap<String, Vec<HostFile>>, inventory::InventoryError> {
     let connector = hosts.get(id)?;
     let host_files = collection.host_files(id)?;
     let mut usage: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
@@ -604,31 +621,16 @@ pub fn files(
     for row in collection.feeds()? {
         let title = row
             .title
-            .clone()
-            .or(row.path.clone())
-            .unwrap_or_else(|| "Untitled feed".to_owned());
+            .as_deref()
+            .or(row.path.as_deref())
+            .unwrap_or("Untitled feed")
+            .to_owned();
         if row.connector_id == Some(id)
             && let Some(path) = &row.path
         {
             usage.entry(path.clone()).or_default().insert(title.clone());
         }
-        let Some(model) = model(collection, &row)? else {
-            continue;
-        };
-        let mut addresses = crate::pipeline::feed_addresses(&model)
-            .into_iter()
-            .map(std::borrow::Cow::into_owned)
-            .collect::<Vec<_>>();
-        if let Some(draft) = collection.draft(row.id)?
-            && let Ok(document) = crate::xml::Document::parse_bytes(&draft.base_xml)
-            && let Ok(base) = Feed::read(&document)
-        {
-            addresses.extend(
-                crate::pipeline::feed_addresses(&base)
-                    .into_iter()
-                    .map(std::borrow::Cow::into_owned),
-            );
-        }
+        let addresses = crate::host_files::addresses(collection, &row)?;
         for address in &addresses {
             address_usage
                 .entry(crate::media::plain_address(address).into_owned())
@@ -659,6 +661,7 @@ pub fn files(
             .or_default()
             .push(HostFile {
                 size: file.size,
+                used_feeds: Vec::new(),
                 used_by: usage
                     .remove(&file.path)
                     .unwrap_or_default()
@@ -689,6 +692,9 @@ pub fn files(
                 .or_default()
                 .push(file);
         }
+    }
+    for file in groups.values_mut().flatten() {
+        file.used_feeds = crate::host_files::uses(collection, hosts, id, &file.path)?;
     }
     Ok(groups)
 }
@@ -729,6 +735,7 @@ fn manual_recorded_files(
                         HostFile {
                             path: path.clone(),
                             size: bytes.as_ref().map_or(0, |bytes| bytes.len() as u64),
+                            used_feeds: Vec::new(),
                             used_by: vec![title.clone()],
                             on_site: feed_check_text(checks, path, &addresses).to_owned(),
                         },
@@ -752,6 +759,7 @@ fn manual_recorded_files(
                 recorded.insert(
                     file.path.clone(),
                     HostFile {
+                        used_feeds: Vec::new(),
                         path: file.path,
                         size,
                         used_by: vec![title.clone()],
@@ -783,6 +791,7 @@ fn manual_recorded_files(
                 recorded.insert(
                     path.clone(),
                     HostFile {
+                        used_feeds: Vec::new(),
                         path,
                         size: file.size,
                         used_by,
@@ -845,6 +854,7 @@ fn add_verified_files(
         recorded.insert(
             path.clone(),
             HostFile {
+                used_feeds: Vec::new(),
                 path,
                 size: file.size,
                 used_by,

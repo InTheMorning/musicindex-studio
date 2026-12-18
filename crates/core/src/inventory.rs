@@ -202,6 +202,18 @@ pub fn scan(
         return Ok(ScanResult::default());
     }
     let list = connector.list()?;
+    record_scan(collection, connector_id, &list)
+}
+
+/// Record a file list after a connector read without a workspace lock
+///
+/// # Errors
+/// Gives an error when the collection cannot store the list.
+pub fn record_scan(
+    collection: &Collection,
+    connector_id: ConnectorId,
+    list: &crate::connector::FileList,
+) -> Result<ScanResult, InventoryError> {
     let before: HashMap<String, Stamp> = collection
         .host_files(connector_id)?
         .into_iter()

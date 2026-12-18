@@ -2400,3 +2400,11 @@ From the code and the ADRs at `1bc115c`:
 - No decision moves a file when the person changes its address in a field. ADR 0299 moves the files of a release to a different file host, and items 167 and 168 are open questions about moves.
 - [ADR 0339](../adr/0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) gives the File hosts page with the folder layout and the list of the files of a host. It gives no file action.
 - No current decision covers the three points. Each one crosses the core, the API and the UI. Thus they need a decision record and mockups first.
+
+Operator choices, 2026-12-17, through a questionnaire with drawings:
+
+- 198: "Field, check and Review". Studio reads each file address when a page opens. A missing file gives a Stop row in the feed check, a line under its field with one repair button, and a Stop in Review before the write.
+- 199: "Question under the field". After the person leaves an address field, a line under it asks "Move the file to the new address?" with **Keep It There** and **Move the File**. **Move the File** puts a move into the draft, and the write does the move. When the new address has no file, the line gives a warning.
+- 200: "Folder tree, drag and drop". The Files sheet of a file host has a folder tree and a file list. A drag of a file to a folder moves it, and each row has a menu **⋯**. Each action must also work from the keyboard (ADR 0010).
+
+A decision record gives the three. Open for that record: a change to a file that a feed uses also changes the feed and goes to Review (ADR 0007), and the delete of a file that a feed uses.

@@ -3,8 +3,9 @@
 - Status: Accepted
 - Date: 2026-12-17
 - Owner: operator
-- Accepted: 2026-12-17 by the operator, through the questionnaire with drawings. The operator selected "Field, check and Review" (finding 198), "Question under the field" (finding 199) and "Folder tree, drag and drop" (finding 200).
-- Technical choices: items 4, 5, 9, 10, 13 and 17 to 24 are choices of the main session. The operator did not receive them as a question. The operator can change each of them. Item 5 is open for the operator.
+- Accepted: 2026-12-17 by the operator, through the questionnaire with drawings. The operator selected "Field, check and Review" (finding 198), "Question under the field" (finding 199) and "Folder tree, drag and drop" (finding 200). In a second questionnaire on the same day, the operator selected "Warn, write allowed" for item 6 and "Name of the track" for item 26. The operator also asked for a rename of a file and a warning when Music Index has the file (items 27 to 29).
+- Technical choices: items 4, 5, 9, 10, 13, 17 to 25 and 30 are choices of the main session. The operator did not receive them as a question. The operator can change each of them.
+- Changes: [ADR 0342](0342-the-feed-file-is-in-the-release-folder-and-an-imported-file-gets-a-short-name.md) item 8. The image and the transcript of a track get the name of the track (items 26 and 30).
 - Uses: [ADR 0326](0326-feed-check.md) for the feed check, its levels and its reads at page open ([ADR 0316](0316-the-feed-check-reads-at-page-open-and-show-needs-a-row.md)). [ADR 0287](0287-library-and-file-operations.md) for the library files. [ADR 0007](0007-draft-diff-write-and-announce.md) for the diff before each write. [ADR 0043](0043-phase-9-connectors-and-the-interface-change.md) for the check of a new file before a deletion. [ADR 0299](0299-feed-moves-and-retirement.md) items 76 to 94 for the deletion of an old copy. [ADR 0339](0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) for the File hosts page and its folder layout. [ADR 0207](0207-recipients-change-sets-and-wallets.md) items 24 to 33 for a change to many feeds. [ADR 0293](0293-a-file-host-for-an-upload-by-hand.md) for a `manual` file host.
 - Bar: crosses modules (the feed check and the write pipeline in `studio-core`, the connectors, the API routes and the UI). An agent can also make the opposite choice by mistake: the Files sheet of ADR 0339 only lists files, and ADR 0287 item 44 gives the release Files page one control that moves files.
 
@@ -32,7 +33,7 @@ The connector interface has `read`, `write`, `write_from`, `list`, `stat` and `d
     - **Upload the File** when the library has the bytes. The upload goes into the draft, and the write puts the file on the file host.
     - **Choose a File…** when the library has no bytes. It opens the file sheet of the field (ADR 0062).
 6. Review shows each missing file. When the write puts the file on the file host, the row is a Notice: "Studio uploads {file} with this write."
-    - Technical choice, open for the operator: when the write does not put the file on the file host, the row has the level Warning, and the write can continue. The questionnaire drawing showed a Stop mark. A Stop that refuses the write can stop each change of an older feed with one missing file.
+    - When the write does not put the file on the file host, the row has the level Warning: "{file} is not on the file host." with **Choose a File…**. The write can continue. Thus one missing file of an older feed does not stop the other changes of that feed.
 
 ### A Changed File Address
 
@@ -58,6 +59,15 @@ The connector interface has `read`, `write`, `write_from`, `list`, `stat` and `d
 23. Technical choice: a Blossom file host has no folder tree, no "Rename…" and no "Move to Folder…". It has **Add Files…** and "Delete…".
 24. Technical choice: a `manual` file host has the list of ADR 0339 and no action. Studio cannot write to it.
 
+### The Track Of An Imported Image And The Name Of A File
+
+25. Technical choice: an image of the sheet "Add Tracks" starts with the track of the audio file that has the same file name before the extension. When the import has one audio file and one image, and the release has a cover, the image starts with that track. Each other image starts as ADR 0339 gives.
+26. An image of a track gets the name of the track: `{nn}-{title}.{ext}`, as the audio file of ADR 0342 item 8. The cover keeps `cover.{ext}`. An image of no track keeps `image-{n}.{ext}`.
+27. Each file row of the sheet "Add Tracks" has the field Name, with the extension after it. The field starts with the name of item 26 or of ADR 0342 item 8. The person can change the name before the add.
+28. "Rename…" of the Files sheet (item 16) changes the name of a file on a file host, with item 19 or item 20.
+29. A rename of a file or a move of item 9 gives a Warning when Music Index has a feed that names the old address. The text is "Music Index has this file at the old address. Apps can get an error until Music Index reads the changed feed." The outside check of [ADR 0343](0343-studio-checks-each-feed-compares-the-public-feed-by-date-and-names-its-writer.md) gives this fact. The rename can continue.
+30. Technical choice: a transcript file that the person adds to a track gets the name of the track: `{nn}-{title}.{ext}`.
+
 ## Alternatives
 
 - Show a missing file only in the feed check, or only on the File hosts page. The operator did not select them. The person sees the fault only when the person opens that sheet.
@@ -78,6 +88,9 @@ Mechanical, in tasks:
 - A core test: **Move the File** puts a move into the draft. The write puts the file at the new path before the feed, and Review lists the deletion of the old copy.
 - A core test: a rename of a used file on a local folder file host gives a draft for each feed that names it. Nothing changes on the file host before the write.
 - A core test: the delete of a used file is refused, and the answer names each feed.
+- A core test: an image import with the place of track 5 gets the name `05-{title}.{ext}`, and a name that the person gives replaces it.
+- A core test: a rename of a file whose old address Music Index has gives the Warning of item 29.
+- A Node test: the sheet "Add Tracks" starts an image with the track of the audio file with the same name, and with the only track when the release has a cover.
 - A Node test: the menu model of a file row gives the items of item 16, and a Blossom file host gives no "Rename…" and no "Move to Folder…".
 
 Visual, for the main session, with `tools/drive-ui.mjs`, at 1280 px and 390 px in both themes:

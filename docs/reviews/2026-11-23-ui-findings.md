@@ -2408,3 +2408,11 @@ Operator choices, 2026-12-17, through a questionnaire with drawings:
 - 200: "Folder tree, drag and drop". The Files sheet of a file host has a folder tree and a file list. A drag of a file to a folder moves it, and each row has a menu **⋯**. Each action must also work from the keyboard (ADR 0010).
 
 A decision record gives the three. Open for that record: a change to a file that a feed uses also changes the feed and goes to Review (ADR 0007), and the delete of a file that a feed uses.
+
+Operator choices, 2026-12-17, for finding 196 and ADR 0352 item 6, through a second questionnaire with drawings:
+
+- 196b: "Name of the track". An image of a track gets `{nn}-{title}.{ext}`.
+- 196c: the person can rename a file. Studio gives a warning when Music Index already has the file at its old address.
+- ADR 0352 item 6: "Warn, write allowed". A missing file that the write cannot upload gives a Warning in Review, and the write can continue.
+
+[ADR 0352](../adr/0352-studio-shows-a-missing-file-asks-before-an-address-change-and-the-files-sheet-changes-files.md) items 6 and 25 to 30 give them. Item 25 gives 196a as a technical choice: an image starts with the track of the audio file with the same name.

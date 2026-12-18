@@ -2363,3 +2363,25 @@ Open, with no decision:
 - 196a: the start value of the image menu for an import of one audio file and one image file into a release with a cover.
 - 196b: the name of a track image, for example `{nn}-{title}.{ext}` as the audio file of the track. This changes ADR 0342 item 8.
 - 196c: a name field for each file of the import sheet, before the add. A name change after the write moves the address of the file.
+
+### Finding 197: a transcript file shows as uploaded, but the write does not put it on the file host
+
+Reported on 2026-12-17 by the operator. The operator added `PeakAgenticChristmas.srt` to a track of "The Heycitizen Experience". The UI showed the file as uploaded. After the write with rc.42, the public feed has this element:
+
+```xml
+<podcast:transcript url="https://files.heycitizen.xyz/Songs/Albums/The-Heycitizen-Experience/PeakAgenticChristmas.srt" type="application/srt" rel="captions" language="en" />
+```
+
+The agent read that address on 2026-12-17, and the file host gave 404 Not Found.
+
+- **197**. Studio writes the address of a transcript file into the feed, but it does not put the file on the file host. Review, the confirmation after the write and the feed check give no warning.
+
+From the code at `98ccc85`, with a ChatGPT search that the agent examined:
+
+- The lyrics field of a track sends the file to Studio with no import place (`crates/api/ui/editor.js` near line 1005). Studio keeps the file in the library and gives its planned public address. The upload bar shows the bytes that Studio received, not the bytes on the file host.
+- `feed_addresses` in `crates/core/src/pipeline.rs` near line 3296 gives the images, the enclosures and the alternative enclosures. It does not give `item.transcripts`. The agent read this function.
+- The write puts a library file on the host only when `feed_addresses` gives its address (`host_operations`, near line 4873, from the ChatGPT search). Thus no upload operation goes to the connector, and the feed write continues.
+- Inference: the same omission removes a transcript from the upload sheet of a `manual` file host and from the file list of Review.
+- The file keeps its source name, because `name_import` runs only with a place, and `ImportPlace` has no transcript value. ADR 0342 item 8 gives no name for a transcript.
+
+This is a defect correction: an imported file must go to the file host before the feed names its address. Open, with no decision: the name of an imported transcript, for example `{nn}-{title}.srt`.

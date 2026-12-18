@@ -1355,7 +1355,10 @@ textarea:focus { background: var(--fill); }
    below the label, and stay in one row. */
 /* The host file columns fit inside the file sheet. */
 /* The Files sheet uses the picker tree at wide widths. */
-dialog.sheet.host-files-sheet[open] { width: min(1100px, calc(var(--window-width) - 2 * var(--window-margin))); }
+/* Only the wide layout: a narrow window keeps the bottom sheet of the narrow rule. */
+@media (min-width: 761px) {
+  dialog.sheet.host-files-sheet[open] { width: min(1100px, calc(var(--window-width) - 2 * var(--window-margin))); }
+}
 .host-file-action-form { display: contents; }
 .group.host-folder-tree { overflow: visible; }
 .host-files-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 16px; }

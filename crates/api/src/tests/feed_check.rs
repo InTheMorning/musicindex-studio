@@ -835,3 +835,194 @@ async fn missing_file_upload_repair_adds_a_draft_copy_and_review_notice() {
         format!("Studio uploads {address} with this write.")
     );
 }
+
+fn file_address_library(app: &App, id: i64, old: &str) -> studio_core::collection::Collection {
+    let collection =
+        studio_core::collection::Collection::open(&app.data.path().join("collection.sqlite"))
+            .unwrap();
+    let feed = studio_core::collection::FeedId(id);
+    let row = collection.feed(feed).unwrap();
+    let host = row.connector_id.unwrap();
+    let folder = row.folder.as_deref().unwrap();
+    let path = app.data.path().join("library").join(folder).join("old.mp3");
+    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+    std::fs::write(path, b"old").unwrap();
+    let file = collection
+        .library_files(feed)
+        .unwrap()
+        .into_iter()
+        .find(|file| file.source_url.as_deref() == Some(old))
+        .unwrap();
+    collection
+        .set_library_file_local(
+            file.id,
+            3,
+            "cba06b5736faf67e54b07b561eae94395e774c517a7d910a54369e1263ccfbd4",
+            None,
+        )
+        .unwrap();
+    collection
+        .keep_library_file_path(file.id, host, "album/old.mp3")
+        .unwrap();
+    collection
+}
+
+#[tokio::test]
+async fn file_address_routes_give_facts_refuse_add_remove_and_undo() {
+    let old = "https://music.example/album/old.mp3";
+    let new = "https://music.example/album/new.mp3";
+    let index = studio_core::testing::TestServer::start(vec![(
+        "/v1/feeds/917393e3-1b1e-5cef-ace4-edaa54e1f810",
+        200,
+        br#"{"data":{"feed_url":"https://music.example/a.xml","title":"Album"}}"#.to_vec(),
+    )]);
+    let xml = index_feed_xml().replace(ONE, old);
+    let (app, id) = app_with_scripted_index(
+        ScriptedReader::empty(),
+        ScriptedFileReads::empty().with_status(new, 404),
+        &index.url(""),
+        &xml,
+    )
+    .await;
+    let collection = file_address_library(&app, id, old);
+    let feed = studio_core::collection::FeedId(id);
+    let body = json!({ "old": old, "new": new });
+    let (status, facts) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/feeds/{id}/file-address"),
+        Some(body.clone()),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{facts}");
+    assert_eq!(facts["movable"], true);
+    assert_eq!(
+        facts["status"],
+        json!({ "kind": "missing", "http_status": 404 })
+    );
+    assert_eq!(facts["index_has_old"], true);
+    let (status, _) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/feeds/{id}/file-moves"),
+        Some(json!({ "old": old, "new": "https://other.example/new.mp3" })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(collection.draft_operations(feed).unwrap(), Vec::new());
+    for _ in 0..2 {
+        let (status, diff) = call(
+            &app,
+            "POST",
+            &format!("/api/v1/feeds/{id}/file-moves"),
+            Some(body.clone()),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{diff}");
+        assert_eq!(diff["operations"].as_array().unwrap().len(), 2);
+        assert_eq!(diff["file_moves"].as_array().unwrap().len(), 1);
+        assert_eq!(diff["file_moves"][0]["level"], "warning");
+        assert_eq!(diff["file_moves"][0]["old"], old);
+    }
+    assert_eq!(collection.draft_operations(feed).unwrap().len(), 2);
+    assert!(!app.feeds.path().join("album/new.mp3").exists());
+    let (_, facts) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/feeds/{id}/file-address"),
+        Some(body.clone()),
+    )
+    .await;
+    assert_eq!(facts["status"]["kind"], "present");
+    let (status, diff) = call(
+        &app,
+        "DELETE",
+        &format!("/api/v1/feeds/{id}/file-moves"),
+        Some(body.clone()),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{diff}");
+    assert_eq!(collection.draft_operations(feed).unwrap(), Vec::new());
+    call(
+        &app,
+        "POST",
+        &format!("/api/v1/feeds/{id}/file-moves"),
+        Some(body),
+    )
+    .await;
+    let copy = collection.draft_operations(feed).unwrap()[0].id.0;
+    let (status, _) = call(
+        &app,
+        "DELETE",
+        &format!("/api/v1/feeds/{id}/operations/{copy}"),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+    assert_eq!(collection.draft_operations(feed).unwrap(), Vec::new());
+}
+
+#[tokio::test]
+async fn file_address_status_read_does_not_hold_the_workspace_lock() {
+    use std::sync::{Mutex, mpsc};
+    use std::time::Duration;
+    use studio_core::feed_reads::{FileReads, Probe};
+
+    struct WaitingFiles {
+        entered: mpsc::Sender<()>,
+        release: Mutex<mpsc::Receiver<()>>,
+    }
+    impl FileReads for WaitingFiles {
+        fn facts(&self, _: &str) -> (Option<u16>, Result<Option<u64>, String>) {
+            self.entered.send(()).unwrap();
+            self.release
+                .lock()
+                .unwrap()
+                .recv_timeout(Duration::from_secs(10))
+                .unwrap();
+            (Some(404), Ok(None))
+        }
+        fn size(&self, _: &str) -> Result<Option<u64>, String> {
+            Ok(None)
+        }
+        fn probe(&self, _: &str) -> Result<Option<Probe>, String> {
+            Ok(None)
+        }
+    }
+    let (entered, wait) = mpsc::channel();
+    let (release, receiver) = mpsc::channel();
+    let (app, id) = app_with_scripted_index(
+        ScriptedReader::empty(),
+        WaitingFiles {
+            entered,
+            release: Mutex::new(receiver),
+        },
+        "http://127.0.0.1:9",
+        &feed_xml(""),
+    )
+    .await;
+    let app = Arc::new(app);
+    let pending_app = Arc::clone(&app);
+    let pending = tokio::spawn(async move {
+        call(
+            &pending_app,
+            "POST",
+            &format!("/api/v1/feeds/{id}/file-address"),
+            Some(json!({ "old": ONE, "new": TWO })),
+        )
+        .await
+    });
+    tokio::task::spawn_blocking(move || wait.recv_timeout(Duration::from_secs(10)).unwrap())
+        .await
+        .unwrap();
+    let check = tokio::time::timeout(
+        Duration::from_secs(5),
+        call(&app, "GET", &format!("/api/v1/feeds/{id}/check"), None),
+    )
+    .await;
+    release.send(()).unwrap();
+    assert_eq!(check.unwrap().0, StatusCode::OK);
+    let (status, facts) = pending.await.unwrap();
+    assert_eq!(status, StatusCode::OK, "{facts}");
+    assert_eq!(facts["status"]["http_status"], 404);
+}

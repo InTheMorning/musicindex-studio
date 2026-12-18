@@ -1,0 +1,132 @@
+//! Routes for one file address change (ADR 0352).
+//!
+//! Network reads run without the workspace lock. A move changes only
+//! the draft operations, and the existing write pipeline sends the file.
+
+use axum::Json;
+use axum::extract::{Path, State};
+use axum::http::StatusCode;
+use serde::Deserialize;
+use studio_core::collection::FeedId;
+use studio_core::feed_reads::NetworkFacts;
+use studio_core::{file_address, pipeline};
+
+use crate::error::ApiError;
+use crate::routes::{
+    ApiResult, Shared, blocking, blocking_unlocked, diff_json, ensure_draft, ensure_writable_draft,
+};
+
+#[derive(Deserialize)]
+pub(crate) struct AddressChange {
+    old: String,
+    new: String,
+}
+
+pub(crate) async fn facts(
+    State(shared): State<Shared>,
+    Path(id): Path<i64>,
+    Json(body): Json<AddressChange>,
+) -> ApiResult {
+    read_change(shared, FeedId(id), body, false).await
+}
+
+pub(crate) async fn add(
+    State(shared): State<Shared>,
+    Path(id): Path<i64>,
+    Json(body): Json<AddressChange>,
+) -> ApiResult {
+    read_change(shared, FeedId(id), body, true).await
+}
+
+async fn read_change(shared: Shared, id: FeedId, body: AddressChange, add: bool) -> ApiResult {
+    let old = body.old.clone();
+    let new = body.new.clone();
+    let (inputs, key, revision, files, index) = blocking(shared.clone(), move |w| {
+        if add {
+            ensure_writable_draft(w, id)?;
+        } else {
+            ensure_draft(w, id)?;
+        }
+        let hosts = w.hosts()?;
+        let check = pipeline::check_inputs(&w.collection, &hosts, id)?;
+        Ok((
+            file_address::inputs(&w.collection, &hosts, &w.library()?, id, &old, &new)?,
+            check.base_key,
+            check.revision,
+            w.file_reader.clone(),
+            w.index.clone(),
+        ))
+    })
+    .await?;
+    let (facts, net) =
+        blocking_unlocked(move || Ok(file_address::read(&inputs, files.0.as_ref(), &index)))
+            .await?;
+    blocking(shared, move |w| {
+        let hosts = w.hosts()?;
+        let check = pipeline::check_inputs(&w.collection, &hosts, id)?;
+        if check.base_key != key || check.revision != revision {
+            return Err(ApiError::new(
+                StatusCode::CONFLICT,
+                "stale_revision",
+                "The draft changed. Read it again.",
+            ));
+        }
+        let entry = w
+            .check_facts
+            .entry(id.0)
+            .or_insert_with(|| (key.clone(), NetworkFacts::default()));
+        if entry.0 != key {
+            *entry = (key, NetworkFacts::default());
+        }
+        let mut index = net.index;
+        if let (Some((guid, facts)), Some((previous_guid, previous))) = (&mut index, &entry.1.index)
+            && guid == previous_guid
+            && facts.held
+            && previous.held
+        {
+            facts.copies.clone_from(&previous.copies);
+        }
+        entry.1.index = index;
+        if add {
+            if !file_address::add(
+                &w.collection,
+                &hosts,
+                &w.library()?,
+                id,
+                &body.old,
+                &body.new,
+            )? {
+                return Err(ApiError::new(
+                    StatusCode::UNPROCESSABLE_ENTITY,
+                    "file_move_refused",
+                    "Studio cannot move this file to that address.",
+                ));
+            }
+            diff_json(w, id, None)
+        } else {
+            Ok(Json(serde_json::json!(facts)))
+        }
+    })
+    .await
+}
+
+pub(crate) async fn remove(
+    State(shared): State<Shared>,
+    Path(id): Path<i64>,
+    Json(body): Json<AddressChange>,
+) -> ApiResult {
+    blocking(shared, move |w| {
+        let id = FeedId(id);
+        ensure_writable_draft(w, id)?;
+        file_address::remove(
+            &w.collection,
+            &w.hosts()?,
+            &w.library()?,
+            id,
+            &body.old,
+            &body.new,
+        )?;
+        diff_json(w, id, None)
+    })
+    .await
+}

@@ -13,6 +13,7 @@ mod dropped;
 mod error;
 mod feed_check;
 mod feed_retire;
+mod file_address;
 mod import;
 mod inbox;
 mod media;
@@ -657,6 +658,11 @@ fn workspace_router_with_shared(
             get(routes::get_draft_merge).post(routes::post_draft_merge),
         )
         .route("/feeds/{id}/link-check", get(routes::link_check))
+        .route("/feeds/{id}/file-address", post(file_address::facts))
+        .route(
+            "/feeds/{id}/file-moves",
+            post(file_address::add).delete(file_address::remove),
+        )
         .route("/feeds/{id}/check", get(feed_check::get_check))
         .route("/feeds/{id}/check/reads", post(feed_check::run_reads))
         .route("/feeds/{id}/check/repair", post(feed_check::repair))

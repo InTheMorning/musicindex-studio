@@ -6589,6 +6589,12 @@ fn diff_json_with_streams(
             )
         })
         .unwrap_or_default();
+    let file_moves = studio_core::review::file_move_rows(
+        &w.collection,
+        &hosts,
+        id,
+        crate::feed_check::stored(w, id, &check_inputs.base_key),
+    )?;
     let grant_apps = serde_json::Map::<String, Value>::new();
     let mut response = json!({
         "id": diff.id.as_str(),
@@ -6603,6 +6609,7 @@ fn diff_json_with_streams(
         "operations": diff.operations,
         "audio_replacements": diff.audio_replacements,
         "missing_files": missing_files,
+        "file_moves": file_moves,
         "blocked": diff.blocked,
         "feed_move": diff.feed_move,
         "announcements": diff.announcements,
@@ -10237,8 +10244,16 @@ pub(crate) async fn remove_operation(
     blocking(shared, move |w| {
         let id = FeedId(id);
         writer(w, id)?;
-        w.collection
-            .remove_draft_operation(id, DraftOperationId(op))?;
+        if !studio_core::file_address::undo_operation(
+            &w.collection,
+            &w.hosts()?,
+            &w.library()?,
+            id,
+            DraftOperationId(op),
+        )? {
+            w.collection
+                .remove_draft_operation(id, DraftOperationId(op))?;
+        }
         if w.collection.draft_operations(id)?.is_empty() {
             w.collection.restore_files_connector(id)?;
         }

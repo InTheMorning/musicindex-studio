@@ -3677,7 +3677,7 @@ fn diff_planned(
     let (operations, blocked) = if granted {
         (Vec::new(), Vec::new())
     } else {
-        host_operations(collection, library, hosts, &feed_row, &feed)?
+        host_operations(collection, library, hosts, &feed_row, &feed, false)?
     };
     let feed_move = feed_move(collection, hosts, &feed_row)?;
     let mut extra = operation_bytes(collection, hosts, &operations)?;
@@ -4698,6 +4698,7 @@ fn host_has_file(
     path: &str,
     size: u64,
     sha256: &str,
+    stored_only: bool,
 ) -> Result<bool, PipelineError> {
     let Some(existing) = collection.host_file(connector_id, path)? else {
         return Ok(false);
@@ -4707,6 +4708,7 @@ fn host_has_file(
     }
     let found = match existing.sha256 {
         Some(found) => Some(found),
+        None if stored_only => None,
         None => inventory::host_sha(collection, hosts, connector_id, path)?,
     };
     Ok(found.as_deref() == Some(sha256))
@@ -4724,6 +4726,7 @@ fn copy_operation(
     collection: &Collection,
     hosts: &Hosts,
     operation: &crate::collection::DraftOperation,
+    stored_only: bool,
 ) -> Result<Option<HostOperation>, PipelineError> {
     let Some(library_file_id) = operation.library_file_id else {
         return Ok(None);
@@ -4748,6 +4751,7 @@ fn copy_operation(
             &operation.path,
             file.size,
             sha256,
+            stored_only,
         )?;
         if on_host {
             return Ok(None);
@@ -4807,6 +4811,7 @@ fn confirm_operation(
 /// The addresses that the next write of a draft uploads or copies to a file
 /// host (ADR 0352 item 6). The feed check uses them to give no repair for a
 /// missing file that the write already puts on the file host.
+/// This function uses stored host facts and does not read a connector.
 ///
 /// # Errors
 ///
@@ -4824,7 +4829,7 @@ pub(crate) fn planned_upload_addresses(
     let feed_row = collection.feed(id)?;
     let draft = one_cover(current_draft(collection, id)?)?;
     let feed = Feed::read(&Document::parse_bytes(&draft.draft_xml)?)?;
-    let (operations, _) = host_operations(collection, library, hosts, &feed_row, &feed)?;
+    let (operations, _) = host_operations(collection, library, hosts, &feed_row, &feed, true)?;
     Ok(operations
         .into_iter()
         .filter(|operation| {
@@ -4852,6 +4857,7 @@ fn host_operations(
     hosts: &Hosts,
     feed_row: &FeedRow,
     feed: &Feed,
+    stored_only: bool,
 ) -> Result<(Vec<HostOperation>, Vec<BlockedDelete>), PipelineError> {
     let draft_operations = collection.draft_operations(feed_row.id)?;
     let confirming: HashSet<_> = draft_operations
@@ -4906,7 +4912,11 @@ fn host_operations(
 
     let mut placements = planning_rows
         .iter()
-        .map(|row| inventory::ReleasePlanner::new(collection, hosts, row))
+        .map(|row| {
+            let mut planner = inventory::ReleasePlanner::new(collection, hosts, row)?;
+            planner.stored_only(stored_only);
+            Ok::<_, InventoryError>(planner)
+        })
         .collect::<Result<Vec<_>, _>>()?;
 
     // Each library file whose planned address is in the draft, with no
@@ -5012,7 +5022,8 @@ fn host_operations(
                             continue;
                         }
                     }
-                    if let Some(copy) = copy_operation(collection, hosts, &operation)? {
+                    if let Some(copy) = copy_operation(collection, hosts, &operation, stored_only)?
+                    {
                         operations.push(copy);
                     } else if has_deletion && operation.library_file_id.is_some() {
                         operations.push(confirm_operation(collection, hosts, &operation)?);
@@ -6306,7 +6317,7 @@ fn write_draft_signed_inner(
     let (operations, _blocked) = if matches!(links, LinkCheck::GrantedWrite) {
         (Vec::new(), Vec::new())
     } else {
-        host_operations(collection, library, hosts, &row, &feed)?
+        host_operations(collection, library, hosts, &row, &feed, false)?
     };
     let feed_move = feed_move(collection, hosts, &row)?;
     let deleting_feed = collection.has_draft_feed_delete(id)?;

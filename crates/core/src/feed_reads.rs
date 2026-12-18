@@ -36,6 +36,11 @@ pub struct Probe {
 
 /// The reads of files that the check sends (ADR 0174 items 14 and 15).
 pub trait FileReads: Send + Sync {
+    /// Read the HTTP status of one file
+    fn status(&self, url: &str) -> Option<u16> {
+        self.facts(url).0
+    }
+
     /// Read the status and size in one request.
     fn facts(&self, url: &str) -> (Option<u16>, Result<Option<u64>, String>);
 

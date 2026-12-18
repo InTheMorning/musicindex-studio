@@ -392,6 +392,7 @@ fn file_matches(
     path: &str,
     size: u64,
     sha256: &str,
+    stored_only: bool,
 ) -> Result<bool, InventoryError> {
     let Some(existing) = collection.host_file(connector_id, path)? else {
         return Ok(false);
@@ -401,6 +402,7 @@ fn file_matches(
     }
     let found_sha256 = match existing.sha256 {
         Some(found) => Some(found),
+        None if stored_only => None,
         None => host_sha(collection, hosts, connector_id, path)?,
     };
     Ok(found_sha256.as_deref() == Some(sha256))
@@ -479,6 +481,7 @@ pub fn planned_path_on(
 
 /// The folder facts and planned paths of one release.
 pub struct ReleasePlanner<'a> {
+    stored_only: bool,
     collection: &'a Collection,
     hosts: &'a Hosts,
     feed: &'a FeedRow,
@@ -530,6 +533,7 @@ impl<'a> ReleasePlanner<'a> {
             HashSet::new()
         };
         let mut planner = Self {
+            stored_only: false,
             placeholder_host: host_of(&collection.feed(feed.id)?),
             associations: HashMap::new(),
             collection,
@@ -571,6 +575,11 @@ impl<'a> ReleasePlanner<'a> {
                 .push((*host, path.clone()));
         }
         Ok(planner)
+    }
+
+    /// Use stored host facts when a workspace lock prevents host reads.
+    pub(crate) fn stored_only(&mut self, stored_only: bool) {
+        self.stored_only = stored_only;
     }
 
     /// Determine if a placeholder identifies this file on this host
@@ -670,6 +679,7 @@ impl<'a> ReleasePlanner<'a> {
                 connector_id,
                 path.clone(),
                 None,
+                self.stored_only,
             )?;
             self.plans.insert((connector_id, file.id), planned.clone());
             return Ok(planned);
@@ -707,6 +717,7 @@ impl<'a> ReleasePlanner<'a> {
             connector_id,
             clean_path,
             self.placements.get(&connector_id),
+            self.stored_only,
         )?;
         self.plans.insert((connector_id, file.id), planned.clone());
         Ok(planned)
@@ -720,6 +731,7 @@ fn plan_file(
     connector_id: ConnectorId,
     clean_path: String,
     placement: Option<&ReleasePlacement>,
+    stored_only: bool,
 ) -> Result<PlannedPath, InventoryError> {
     // A remote file has no SHA-256. Studio reads no host file for it, and
     // it plans the clean path (ADR 0204 item 1).
@@ -745,10 +757,16 @@ fn plan_file(
         &clean_path,
         file.size,
         sha256,
+        stored_only,
     )?;
     let (path, on_host) = if clean_matches {
         (clean_path, true)
-    } else if placement.is_some_and(|facts| facts.paths.contains_key(&clean_path)) {
+    } else if placement.is_some_and(|facts| {
+        facts
+            .paths
+            .get(&clean_path)
+            .is_some_and(|existing| !stored_only || existing.sha256.is_some())
+    }) {
         // A different file is at the clean path. Studio names this file
         // from its own hash instead (ADR 0035 item 16).
         let hash_path = hash_name(&clean_path, sha256);
@@ -759,6 +777,7 @@ fn plan_file(
             &hash_path,
             file.size,
             sha256,
+            stored_only,
         )?;
         (hash_path, on_host)
     } else {

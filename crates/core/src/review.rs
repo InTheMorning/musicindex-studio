@@ -2623,3 +2623,61 @@ pub fn missing_file_rows<S: std::hash::BuildHasher>(
         })
         .collect()
 }
+
+/// A Warning for a file address that Music Index still has
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct FileMoveRow {
+    /// The old file address.
+    pub old: String,
+    /// The level of the row.
+    pub level: crate::feed_check::FindingLevel,
+    /// The text from ADR 0352 item 29.
+    pub text: String,
+}
+
+/// Give the warnings for old addresses in the hosted base XML
+///
+/// # Errors
+/// Gives an error when the collection or the base XML cannot be read.
+pub fn file_move_rows(
+    collection: &crate::collection::Collection,
+    hosts: &crate::inventory::Hosts,
+    id: crate::collection::FeedId,
+    net: Option<&crate::feed_reads::NetworkFacts>,
+) -> Result<Vec<FileMoveRow>, crate::pipeline::PipelineError> {
+    let Some(draft) = collection.draft(id)? else {
+        return Ok(Vec::new());
+    };
+    if draft.base_xml.is_empty() {
+        return Ok(Vec::new());
+    }
+    let document = crate::xml::Document::parse_bytes(&draft.base_xml)?;
+    let base = crate::feed::Feed::read(&document)?;
+    if !net
+        .and_then(|net| net.index.as_ref())
+        .is_some_and(|(guid, facts)| {
+            facts.held && base.podcast_guid.as_deref() == Some(guid.as_str())
+        })
+    {
+        return Ok(Vec::new());
+    }
+    let addresses = crate::pipeline::feed_addresses(&base);
+    let mut rows = Vec::new();
+    for operation in collection.draft_operations(id)? {
+        if operation.kind != crate::collection::DraftOperationKind::Hold {
+            continue;
+        }
+        if let Some(old) = hosts
+            .get(operation.connector_id)?
+            .public_url(&operation.path)
+            && addresses.iter().any(|address| *address == old)
+        {
+            rows.push(FileMoveRow {
+                old,
+                level: crate::feed_check::FindingLevel::Warning,
+                text: "Music Index has this file at the old address. Apps can get an error until Music Index reads the changed feed.".into(),
+            });
+        }
+    }
+    Ok(rows)
+}

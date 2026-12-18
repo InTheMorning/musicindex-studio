@@ -26,6 +26,7 @@ pub mod feed_check;
 pub mod feed_delete;
 pub mod feed_reads;
 pub mod feed_retire;
+pub mod file_address;
 pub mod folder_scan;
 pub mod grant;
 pub mod grant_vault;

@@ -7410,6 +7410,10 @@ fn import_replacement(s: &Setup, replaces: &str) -> pipeline::ImportedFile {
 const AUDIO_ADDRESS: &str = "https://music.example/album/Old.mp3";
 
 fn audio_replacement_setup(shared: bool) -> Setup {
+    audio_replacement_setup_with_kind(shared, LocalFolder::KIND)
+}
+
+fn audio_replacement_setup_with_kind(shared: bool, kind: &str) -> Setup {
     let enclosure =
         format!("<enclosure url=\"{AUDIO_ADDRESS}\" type=\"audio/mpeg\" length=\"3\" />");
     let mut xml = FEED.replace(
@@ -7422,7 +7426,7 @@ fn audio_replacement_setup(shared: bool) -> Setup {
             &format!("<item><guid>track-2</guid>{enclosure}</item></channel>"),
         );
     }
-    let s = setup_with(&xml);
+    let s = setup_with_kind(&xml, kind);
     s.collection.set_feed_folder(s.feed, "album").unwrap();
     s.connector
         .write("album/Old.mp3", b"old", &Expected::Absent)
@@ -8883,6 +8887,8 @@ fn typed_import_names_keep_the_extension_and_resolve_folder_collisions() {
 #[test]
 fn missing_file_repair_uploads_the_same_bytes_at_the_feed_address() {
     let mut s = audio_replacement_setup(false);
+    let host = s.collection.feed(s.feed).unwrap().connector_id.unwrap();
+    inventory::host_sha(&s.collection, &s.hosts, host, "album/Old.mp3").unwrap();
     let path = "album/Old.mp3";
     fs::remove_file(s.dir.path().join(path)).unwrap();
     let (feed, _) = pipeline::draft_model(&s.collection, s.feed).unwrap();
@@ -8947,6 +8953,8 @@ fn missing_file_repair_uploads_the_same_bytes_at_the_feed_address() {
 #[test]
 fn a_missing_file_with_no_library_bytes_warns_and_does_not_stop_the_write() {
     let mut s = audio_replacement_setup(false);
+    let host = s.collection.feed(s.feed).unwrap().connector_id.unwrap();
+    inventory::host_sha(&s.collection, &s.hosts, host, "album/Old.mp3").unwrap();
     fs::remove_file(s.dir.path().join("album/Old.mp3")).unwrap();
     fs::remove_file(s.library.path("album", "Old.mp3")).unwrap();
     let (feed, _) = pipeline::draft_model(&s.collection, s.feed).unwrap();
@@ -9029,4 +9037,497 @@ fn undo_of_missing_file_repair_keeps_inventory_and_writes_without_upload() {
     assert_eq!(diff.operations.len(), 0);
     write_audio(&mut s).unwrap();
     assert!(!s.dir.path().join(path).exists());
+}
+
+const MOVED_AUDIO: &str = "https://music.example/album/New.mp3";
+
+fn file_move(s: &Setup) -> bool {
+    studio_core::file_address::add(
+        &s.collection,
+        &s.hosts,
+        &s.library,
+        s.feed,
+        AUDIO_ADDRESS,
+        MOVED_AUDIO,
+    )
+    .unwrap()
+}
+
+#[test]
+fn file_address_facts_check_the_host_library_status_and_planned_copy() {
+    use studio_core::feed_reads::{ScriptedFileReads, ScriptedIndexReads};
+    use studio_core::file_address::{self, Status};
+    let s = audio_replacement_setup(false);
+    let index = ScriptedIndexReads::empty().with_feed(Ok(None));
+    for (code, expected) in [
+        (404, Status::Missing { http_status: 404 }),
+        (410, Status::Missing { http_status: 410 }),
+        (200, Status::Present),
+        (500, Status::Unknown),
+    ] {
+        let inputs = file_address::inputs(
+            &s.collection,
+            &s.hosts,
+            &s.library,
+            s.feed,
+            AUDIO_ADDRESS,
+            MOVED_AUDIO,
+        )
+        .unwrap();
+        let files = ScriptedFileReads::empty().with_status(MOVED_AUDIO, code);
+        let (facts, _) = file_address::read(&inputs, &files, &index);
+        assert!(facts.movable);
+        assert_eq!(facts.status, expected);
+        assert_eq!(files.reads(), [MOVED_AUDIO]);
+    }
+    for (old, new) in [
+        (AUDIO_ADDRESS, "https://other.example/New.mp3"),
+        ("https://music.example/not-in-library.mp3", MOVED_AUDIO),
+    ] {
+        let inputs =
+            file_address::inputs(&s.collection, &s.hosts, &s.library, s.feed, old, new).unwrap();
+        let (facts, _) = file_address::read(&inputs, &ScriptedFileReads::empty(), &index);
+        assert!(!facts.movable);
+        assert!(!file_address::add(&s.collection, &s.hosts, &s.library, s.feed, old, new).unwrap());
+    }
+    assert!(file_move(&s));
+    let inputs = file_address::inputs(
+        &s.collection,
+        &s.hosts,
+        &s.library,
+        s.feed,
+        AUDIO_ADDRESS,
+        MOVED_AUDIO,
+    )
+    .unwrap();
+    let (facts, _) = file_address::read(
+        &inputs,
+        &ScriptedFileReads::empty().with_status(MOVED_AUDIO, 404),
+        &index,
+    );
+    assert_eq!(facts.status, Status::Present);
+}
+
+#[test]
+fn file_address_read_failure_gives_unknown() {
+    use studio_core::feed_reads::{FileReads, Probe, ScriptedIndexReads};
+    struct Failed;
+    impl FileReads for Failed {
+        fn facts(&self, _: &str) -> (Option<u16>, Result<Option<u64>, String>) {
+            (None, Err("No answer".into()))
+        }
+        fn size(&self, _: &str) -> Result<Option<u64>, String> {
+            Err("No answer".into())
+        }
+        fn probe(&self, _: &str) -> Result<Option<Probe>, String> {
+            Err("No answer".into())
+        }
+    }
+    let s = audio_replacement_setup(false);
+    let inputs = studio_core::file_address::inputs(
+        &s.collection,
+        &s.hosts,
+        &s.library,
+        s.feed,
+        AUDIO_ADDRESS,
+        MOVED_AUDIO,
+    )
+    .unwrap();
+    let (facts, _) =
+        studio_core::file_address::read(&inputs, &Failed, &ScriptedIndexReads::empty());
+    assert_eq!(facts.status, studio_core::file_address::Status::Unknown);
+    assert!(!facts.index_has_old);
+}
+
+#[test]
+fn file_address_move_is_idempotent_and_write_keeps_the_old_copy() {
+    let mut s = audio_replacement_setup(false);
+    assert!(file_move(&s));
+    let before = s.collection.draft_operations(s.feed).unwrap();
+    assert!(file_move(&s));
+    assert_eq!(s.collection.draft_operations(s.feed).unwrap(), before);
+    assert_eq!(before.len(), 2);
+    assert_eq!(
+        before[0].kind,
+        studio_core::collection::DraftOperationKind::Copy
+    );
+    assert_eq!(
+        before[1].kind,
+        studio_core::collection::DraftOperationKind::Hold
+    );
+    assert!(!s.dir.path().join("album/New.mp3").exists());
+    assert_eq!(s.collection.old_copies(s.feed).unwrap(), Vec::new());
+    pipeline::edit_draft(&s.collection, s.feed, |feed| {
+        feed.items[0].value.enclosure.as_mut().unwrap().url = Some(MOVED_AUDIO.into());
+    })
+    .unwrap();
+    write_audio(&mut s).unwrap();
+    assert_eq!(
+        fs::read(s.dir.path().join("album/New.mp3")).unwrap(),
+        b"old"
+    );
+    assert_eq!(
+        fs::read(s.dir.path().join("album/Old.mp3")).unwrap(),
+        b"old"
+    );
+    let old = s.collection.old_copies(s.feed).unwrap();
+    assert_eq!(old.len(), 1);
+    assert_eq!(old[0].path, "album/Old.mp3");
+    assert_eq!(old[0].wait_days, studio_core::moves::DEFAULT_WAIT_DAYS);
+}
+
+#[test]
+fn file_address_remove_and_operation_undo_write_without_a_move() {
+    for operation in [None, Some(0), Some(1)] {
+        let mut s = audio_replacement_setup(false);
+        assert!(file_move(&s));
+        if let Some(operation) = operation {
+            let copy = s.collection.draft_operations(s.feed).unwrap()[operation].id;
+            assert!(
+                studio_core::file_address::undo_operation(
+                    &s.collection,
+                    &s.hosts,
+                    &s.library,
+                    s.feed,
+                    copy
+                )
+                .unwrap()
+            );
+        } else {
+            studio_core::file_address::remove(
+                &s.collection,
+                &s.hosts,
+                &s.library,
+                s.feed,
+                AUDIO_ADDRESS,
+                MOVED_AUDIO,
+            )
+            .unwrap();
+            studio_core::file_address::remove(
+                &s.collection,
+                &s.hosts,
+                &s.library,
+                s.feed,
+                AUDIO_ADDRESS,
+                MOVED_AUDIO,
+            )
+            .unwrap();
+        }
+        assert_eq!(s.collection.draft_operations(s.feed).unwrap(), Vec::new());
+        edit_title(&s);
+        let diff = pipeline::diff(&s.collection, &s.hosts, &s.library, s.feed).unwrap();
+        assert_eq!(diff.operations.len(), 0);
+        write_audio(&mut s).unwrap();
+        assert!(!s.dir.path().join("album/New.mp3").exists());
+        assert_eq!(s.collection.old_copies(s.feed).unwrap(), Vec::new());
+    }
+}
+
+#[test]
+fn file_address_review_warns_only_for_a_held_feed_and_an_address_in_the_base() {
+    use studio_core::feed_reads::{ScriptedFileReads, ScriptedIndexReads};
+    let s = audio_replacement_setup(false);
+    assert!(file_move(&s));
+    for held in [false, true] {
+        let record = held.then_some(studio_core::musicindex::IndexFeed {
+            url: None,
+            title: None,
+            last_build_date: None,
+        });
+        let index = ScriptedIndexReads::empty().with_feed(Ok(record));
+        let inputs = studio_core::file_address::inputs(
+            &s.collection,
+            &s.hosts,
+            &s.library,
+            s.feed,
+            AUDIO_ADDRESS,
+            MOVED_AUDIO,
+        )
+        .unwrap();
+        let (facts, net) =
+            studio_core::file_address::read(&inputs, &ScriptedFileReads::empty(), &index);
+        assert_eq!(facts.index_has_old, held);
+        let rows = studio_core::review::file_move_rows(&s.collection, &s.hosts, s.feed, Some(&net))
+            .unwrap();
+        assert_eq!(rows.len(), usize::from(held));
+        if held {
+            assert_eq!(
+                rows[0].level,
+                studio_core::feed_check::FindingLevel::Warning
+            );
+            assert_eq!(
+                rows[0].text,
+                "Music Index has this file at the old address. Apps can get an error until Music Index reads the changed feed."
+            );
+            let absent = studio_core::file_address::inputs(
+                &s.collection,
+                &s.hosts,
+                &s.library,
+                s.feed,
+                "https://music.example/absent.mp3",
+                MOVED_AUDIO,
+            )
+            .unwrap();
+            assert!(
+                !studio_core::file_address::read(&absent, &ScriptedFileReads::empty(), &index)
+                    .0
+                    .index_has_old
+            );
+        }
+    }
+}
+
+#[test]
+fn file_address_write_checks_the_new_copy_before_it_records_the_old_copy() {
+    struct RefuseNew;
+    impl pipeline::AddressCheck for RefuseNew {
+        fn check(&self, url: &str) -> Result<(), String> {
+            if url == MOVED_AUDIO {
+                Err("No file at this address".into())
+            } else {
+                Ok(())
+            }
+        }
+    }
+    let mut s = audio_replacement_setup_with_kind(false, "test");
+    assert!(file_move(&s));
+    pipeline::edit_draft(&s.collection, s.feed, |feed| {
+        feed.items[0].value.enclosure.as_mut().unwrap().url = Some(MOVED_AUDIO.into());
+    })
+    .unwrap();
+    let diff = pipeline::diff(&s.collection, &s.hosts, &s.library, s.feed).unwrap();
+    let error = pipeline::write_draft(
+        &mut s.collection,
+        &s.hosts,
+        &s.library,
+        &RefuseNew,
+        &ScriptedReader::empty(),
+        s.feed,
+        &diff.id,
+    )
+    .unwrap_err();
+    assert_eq!(error.kind(), pipeline::PipelineErrorKind::NotReachable);
+    assert_eq!(
+        fs::read(s.dir.path().join("album/Old.mp3")).unwrap(),
+        b"old"
+    );
+    assert_eq!(
+        fs::read(s.dir.path().join("album/New.mp3")).unwrap(),
+        b"old"
+    );
+    assert_eq!(s.collection.old_copies(s.feed).unwrap(), Vec::new());
+    write_audio(&mut s).unwrap();
+    assert_eq!(s.collection.old_copies(s.feed).unwrap().len(), 1);
+}
+
+#[test]
+fn file_address_remove_and_undo_preserve_other_moves_of_the_same_file() {
+    use studio_core::file_address;
+    const SECOND_OLD: &str = "https://music.example/album/Second.mp3";
+    const SECOND_NEW: &str = "https://music.example/album/Other.mp3";
+    for selected in [None, Some(0), Some(1)] {
+        let s = audio_replacement_setup(false);
+        let host = s.collection.feed(s.feed).unwrap().connector_id.unwrap();
+        s.connector
+            .write("album/Second.mp3", b"old", &Expected::Absent)
+            .unwrap();
+        inventory::scan(&s.collection, &s.hosts, host).unwrap();
+        inventory::host_sha(&s.collection, &s.hosts, host, "album/Second.mp3").unwrap();
+        assert!(file_move(&s));
+        assert!(
+            file_address::add(
+                &s.collection,
+                &s.hosts,
+                &s.library,
+                s.feed,
+                SECOND_OLD,
+                SECOND_NEW
+            )
+            .unwrap()
+        );
+        let before = s.collection.draft_operations(s.feed).unwrap();
+        if let Some(selected) = selected {
+            assert!(
+                file_address::undo_operation(
+                    &s.collection,
+                    &s.hosts,
+                    &s.library,
+                    s.feed,
+                    before[selected].id
+                )
+                .unwrap()
+            );
+        } else {
+            file_address::remove(
+                &s.collection,
+                &s.hosts,
+                &s.library,
+                s.feed,
+                AUDIO_ADDRESS,
+                MOVED_AUDIO,
+            )
+            .unwrap();
+        }
+        let after = s.collection.draft_operations(s.feed).unwrap();
+        assert!(after.contains(&before[2]));
+        assert!(after.contains(&before[3]));
+        assert_eq!(after.len(), if selected.is_some() { 3 } else { 2 });
+        if let Some(selected) = selected {
+            assert!(!after.contains(&before[selected]));
+            assert!(after.contains(&before[1 - selected]));
+        }
+    }
+}
+
+#[test]
+fn file_address_record_without_local_bytes_moves_from_the_host() {
+    use studio_core::feed_reads::{ScriptedFileReads, ScriptedIndexReads};
+    let mut s = audio_replacement_setup(false);
+    let host = s.collection.feed(s.feed).unwrap().connector_id.unwrap();
+    inventory::host_sha(&s.collection, &s.hosts, host, "album/Old.mp3").unwrap();
+    let file = s.collection.library_files(s.feed).unwrap().remove(0);
+    s.collection.set_library_file_remote(file.id).unwrap();
+    fs::remove_file(s.library.path("album", "Old.mp3")).unwrap();
+    s.collection
+        .set_asset_rules(
+            Some(studio_core::collection::AssetRules {
+                incoming: s.dir.path().join("incoming"),
+            }),
+            1,
+        )
+        .unwrap();
+    let inputs = studio_core::file_address::inputs(
+        &s.collection,
+        &s.hosts,
+        &s.library,
+        s.feed,
+        AUDIO_ADDRESS,
+        MOVED_AUDIO,
+    )
+    .unwrap();
+    assert!(
+        studio_core::file_address::read(
+            &inputs,
+            &ScriptedFileReads::empty(),
+            &ScriptedIndexReads::empty()
+        )
+        .0
+        .movable
+    );
+    assert!(file_move(&s));
+    pipeline::edit_draft(&s.collection, s.feed, |feed| {
+        feed.items[0].value.enclosure.as_mut().unwrap().url = Some(MOVED_AUDIO.into());
+    })
+    .unwrap();
+    write_audio(&mut s).unwrap();
+    assert_eq!(
+        fs::read(s.dir.path().join("album/New.mp3")).unwrap(),
+        b"old"
+    );
+    assert_eq!(
+        fs::read(s.dir.path().join("album/Old.mp3")).unwrap(),
+        b"old"
+    );
+    assert_eq!(s.collection.old_copies(s.feed).unwrap().len(), 1);
+    assert!(!s.library.path("album", "Old.mp3").exists());
+}
+
+#[test]
+fn file_address_removal_needs_no_bytes_or_library_record() {
+    for remove_record in [false, true] {
+        let s = audio_replacement_setup(false);
+        assert!(file_move(&s));
+        fs::remove_file(s.library.path("album", "Old.mp3")).unwrap();
+        if remove_record {
+            let file = s.collection.library_files(s.feed).unwrap().remove(0);
+            s.collection.remove_library_file(file.id).unwrap();
+        }
+        studio_core::file_address::remove(
+            &s.collection,
+            &s.hosts,
+            &s.library,
+            s.feed,
+            AUDIO_ADDRESS,
+            MOVED_AUDIO,
+        )
+        .unwrap();
+        assert_eq!(s.collection.draft_operations(s.feed).unwrap(), Vec::new());
+    }
+}
+
+#[test]
+fn file_address_planned_upload_uses_stored_facts_without_a_host_read() {
+    use studio_core::feed_reads::{ScriptedFileReads, ScriptedIndexReads};
+    use studio_core::file_address::{self, Status};
+    for explicit_copy in [false, true] {
+        let mut s = audio_replacement_setup(false);
+        let host = s.collection.feed(s.feed).unwrap().connector_id.unwrap();
+        let path = if explicit_copy {
+            "album/New.mp3"
+        } else {
+            "album/Old.mp3"
+        };
+        let address = if explicit_copy {
+            MOVED_AUDIO
+        } else {
+            AUDIO_ADDRESS
+        };
+        if explicit_copy {
+            assert!(file_move(&s));
+            s.connector.write(path, b"old", &Expected::Absent).unwrap();
+            inventory::scan(&s.collection, &s.hosts, host).unwrap();
+        }
+        assert!(
+            s.collection
+                .host_file(host, path)
+                .unwrap()
+                .unwrap()
+                .sha256
+                .is_none()
+        );
+        s.hosts.insert(
+            host,
+            Box::new(CheckedHost {
+                inner: LocalFolder::new(s.dir.path(), Some("https://music.example".into())),
+                wrong_size: None,
+                missing: None,
+                no_read: Some(path.into()),
+            }),
+        );
+        let inputs = file_address::inputs(
+            &s.collection,
+            &s.hosts,
+            &s.library,
+            s.feed,
+            AUDIO_ADDRESS,
+            address,
+        )
+        .unwrap();
+        let (facts, _) = file_address::read(
+            &inputs,
+            &ScriptedFileReads::empty().with_status(address, 404),
+            &ScriptedIndexReads::empty(),
+        );
+        assert_eq!(facts.status, Status::Present);
+        let mut findings = studio_core::missing_file::findings(
+            &pipeline::draft_model(&s.collection, s.feed).unwrap().0,
+            &std::collections::HashMap::from([(address.to_owned(), 404)]),
+        );
+        studio_core::missing_file::set_repairs(
+            &s.collection,
+            &s.hosts,
+            &s.library,
+            s.feed,
+            &mut findings,
+        )
+        .unwrap();
+        assert!(
+            s.collection
+                .host_file(host, path)
+                .unwrap()
+                .unwrap()
+                .sha256
+                .is_none()
+        );
+    }
 }

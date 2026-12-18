@@ -152,13 +152,13 @@ pub fn findings<S: std::hash::BuildHasher>(
 
 /// A library file and its destination at the missing address.
 #[derive(Debug)]
-struct Upload {
-    /// The library file with local bytes.
-    file: LibraryFile,
+pub(crate) struct Upload {
+    /// The library file record.
+    pub(crate) file: LibraryFile,
     /// The file host.
-    connector: ConnectorId,
+    pub(crate) connector: ConnectorId,
     /// The path on the file host.
-    path: String,
+    pub(crate) path: String,
 }
 
 /// Find local bytes and their destination without a network read.
@@ -166,7 +166,7 @@ struct Upload {
 /// # Errors
 ///
 /// Gives an error when the collection cannot be read.
-fn upload(
+pub(crate) fn upload(
     collection: &Collection,
     hosts: &Hosts,
     library: &Library,
@@ -177,10 +177,29 @@ fn upload(
     let Some(folder) = row.folder.as_deref() else {
         return Ok(None);
     };
-    for file in collection.library_files(id)? {
-        if !file.local || file.sha256.is_none() || !library.path(folder, &file.path).is_file() {
-            continue;
-        }
+    find_address(collection, hosts, id, url, |file| {
+        file.local && file.sha256.is_some() && library.path(folder, &file.path).is_file()
+    })
+}
+
+/// Find a library record and its host path without a network read.
+pub(crate) fn library_address(
+    collection: &Collection,
+    hosts: &Hosts,
+    id: FeedId,
+    url: &str,
+) -> Result<Option<Upload>, PipelineError> {
+    find_address(collection, hosts, id, url, |_| true)
+}
+
+fn find_address(
+    collection: &Collection,
+    hosts: &Hosts,
+    id: FeedId,
+    url: &str,
+    available: impl Fn(&LibraryFile) -> bool,
+) -> Result<Option<Upload>, PipelineError> {
+    for file in collection.library_files(id)?.into_iter().filter(available) {
         let mut paths: Vec<_> = collection
             .library_file_paths(id)?
             .into_iter()

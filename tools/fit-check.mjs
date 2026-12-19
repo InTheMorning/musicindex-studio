@@ -18,7 +18,7 @@
 // A page can also import the module and call the helpers directly.
 //
 // unnamedControls, controlNames, termListFaults, labelFindings, contrastFindings, axeFindings, findingKey,
-// baselineEntries and baselineFindings run in the walk script. Each takes the result of a protocol call,
+// baselineEntries, baselineFindings and mergeGateRuns run in the walk script. Each takes the result of a protocol call,
 // a term list, a list of names, a list of findings or a baseline list, and does not call the protocol
 // (ADR 0148 R-UICHECK-1 item 2).
 //
@@ -653,4 +653,33 @@ export function baselineFindings(findings, baseline) {
     });
   }
   return found;
+}
+
+// Compares the gate findings of several walk cases with one baseline list, for an app that runs its walk
+// as separate cases, each on some of the pages and sheets (items 4 to 7). Each case sees only part of the
+// list, so the 'baseline-gone' lines of one case are not true for the run. Each item of `runs` is the list
+// of findings of one case, or the result of baselineEntries for one case, for example a file that the case
+// wrote. The result is that of baselineFindings over the whole run: the 'baseline-format' faults, each gate
+// finding with no entry, and a 'baseline-gone' report line for each entry that no case found. A gate key
+// from a baselineEntries result gives one finding with the fields of the key and `fromEntries: true`.
+export function mergeGateRuns(runs, baseline) {
+  const findings = [];
+  const entryKeys = new Set();
+  for (const run of runs ?? []) {
+    if (Array.isArray(run)) {
+      findings.push(...run);
+      continue;
+    }
+    for (const entry of run?.findings ?? []) {
+      const key = {
+        check: String(entry?.check ?? ''), rule: String(entry?.rule ?? ''), element: String(entry?.element ?? ''),
+      };
+      if (!GATE_CHECKS.includes(key.check) || entryKeys.has(keyText(key))) continue;
+      entryKeys.add(keyText(key));
+      findings.push(key.check === 'unnamed-control'
+        ? { fault: key.check, text: key.rule, detail: key.element, fromEntries: true }
+        : { fault: key.check, rule: key.rule, text: key.element, element: key.element, detail: '', fromEntries: true });
+    }
+  }
+  return baselineFindings(findings, baseline);
 }

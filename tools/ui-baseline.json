@@ -99,12 +99,6 @@
     {
       "check": "low-contrast",
       "rule": "color-contrast",
-      "element": "div.form > div.actions > button.button.destructive",
-      "cause": "The text of a destructive button has the contrast 4.46:1 on its background. The token is shared (musicindex-assets). Found by the first walk of 2026-12-18."
-    },
-    {
-      "check": "low-contrast",
-      "rule": "color-contrast",
       "element": "div.group > button.link-row.add > span.title",
       "cause": "The title of an add row has the contrast 4.36:1. Found by the first walk of 2026-12-18."
     },
@@ -113,30 +107,6 @@
       "rule": "color-contrast",
       "element": "div.group.rows > button.link-row.add > span.title",
       "cause": "The title of an add row has the contrast 4.36:1. Found by the first walk of 2026-12-18."
-    },
-    {
-      "check": "low-contrast",
-      "rule": "color-contrast",
-      "element": "div.page > div.actions > button.button.destructive",
-      "cause": "The text of a destructive button has the contrast 4.46:1 on its background. The token is shared (musicindex-assets). Found by the first walk of 2026-12-18."
-    },
-    {
-      "check": "low-contrast",
-      "rule": "color-contrast",
-      "element": "section.page-section > div.actions > button.button.destructive",
-      "cause": "The text of a destructive button has the contrast 4.46:1 on its background. The token is shared (musicindex-assets). Found by the first walk of 2026-12-18."
-    },
-    {
-      "check": "low-contrast",
-      "rule": "color-contrast",
-      "element": "span.text > span.actions > button.button.destructive",
-      "cause": "The text of a destructive button has the contrast 4.46:1 on its background. The token is shared (musicindex-assets). Found by the first walk of 2026-12-18."
-    },
-    {
-      "check": "unnamed-control",
-      "rule": "textbox",
-      "element": "Unlock Studio",
-      "cause": "A textbox in the sheet Unlock Studio has no name. The cause is not proved. The probable element is the visually hidden username field for password managers (app.js), which has aria-hidden on a focusable input. Found by the first walk of 2026-12-18."
     }
   ]
 }

@@ -217,14 +217,19 @@
   /* The opaque plate below a tint in the glow header is the page background
      token of tokens.json (musicindex ADR 0131 R-ACT-14 item 1). */
   --tint-plate: var(--bg);
-  --error-tint: rgba(255, 105, 97, .16);
+  /* The error label is 4.21:1 on a tint of .16 over the raised surface
+     #26262a. A tint of .1 gives 4.62:1 there (musicindex ADR 0131 R-ACT-14). */
+  --error-tint: rgba(255, 105, 97, .1);
 }
 :root[data-theme="light"] {
   --accent-tint: rgba(10, 91, 214, .12);
   --accent-tint-hover: rgba(10, 91, 214, .14);
   --accent-tint-pressed: rgba(10, 91, 214, .15);
   --accent-on-tint: #0954c6;
-  --error-tint: rgba(196, 30, 58, .1);
+  /* The error label is 4.47:1 on a tint of .1 over the page background
+     #f2f2f7. A tint of .06 gives 4.76:1 there, and 4.51:1 over the fill of
+     a group (musicindex ADR 0131 R-ACT-14). */
+  --error-tint: rgba(196, 30, 58, .06);
 }
 
 /* Share tokens: one hue and a pale track of the same hue. They are not

@@ -97,9 +97,9 @@
 // gate finding that the list does not have is a fault. Each other UI finding
 // is a report line. The script writes the report lines to ui-report.txt, the
 // counts by check and rule to ui-checks.json, and a baseline list of the gate
-// findings of this run to ui-gate.json in the out dir. Each case of a walk sees
-// only its pages and sheets. Thus a "baseline-gone" report line of one case is
-// not proof that the finding is gone.
+// findings of this run to ui-gate.json in the out dir. After the last case of a
+// walk, tools/ui-gate-merge.mjs reads these files and names each baseline entry
+// that no case found.
 // The script prints each result and each console error. It exits with status 1
 // when the fit check has a finding, after the last step and its screenshot.
 // DRIVE_UI_PORT sets the DevTools port. The default is 9333.
@@ -168,10 +168,15 @@ const helpers = `
   window.$pick = (t) => { const s = [...document.querySelectorAll('select')].filter((e) => (e.checkVisibility ? e.checkVisibility() : e.offsetParent)).find((e) => [...e.options].some((o) => o.textContent.trim() === t)); if (!s) throw new Error('no select with ' + t); s.value = [...s.options].find((o) => o.textContent.trim() === t).value; s.dispatchEvent(new Event('change', { bubbles: true })); return s.id + '=' + t; };
   window.$click = (text) => { const e = [...document.querySelectorAll('button, label')].find((b) => b.textContent.trim().startsWith(text)); if (!e) throw new Error('no ' + text); e.click(); };
   window.$text = () => document.body.innerText;
-  window.$go = (t, root) => { const v = (e) => (e.checkVisibility ? e.checkVisibility() : e.offsetParent); const n = (e) => e.textContent.trim().replace(/\\s+/g, ' ');
-    const all = [...(root ? document.querySelector(root) : document).querySelectorAll('button, a, summary, [role=tab], [role=menuitem], label')].filter(v);
-    const e = all.find((x) => n(x) === t || x.getAttribute('aria-label') === t) || all.find((x) => n(x).startsWith(t)) || all.find((x) => n(x).includes(t));
-    if (!e) throw new Error('no ' + t); e.click(); return n(e).slice(0, 40); };
+  // $go waits for the control: it looks again each 100 ms for up to 5 s, so
+  // a slow page does not fail a fixed wait. It gives a promise.
+  window.$go = (t, root, limit = 5000) => { const v = (e) => (e.checkVisibility ? e.checkVisibility() : e.offsetParent); const n = (e) => e.textContent.trim().replace(/\\s+/g, ' ');
+    const find = () => { const box = root ? document.querySelector(root) : document; if (!box) return null; const all = [...box.querySelectorAll('button, a, summary, [role=tab], [role=menuitem], label')].filter(v);
+      return all.find((x) => n(x) === t || x.getAttribute('aria-label') === t) || all.find((x) => n(x).startsWith(t)) || all.find((x) => n(x).includes(t)); };
+    const start = Date.now();
+    return new Promise((done, fail) => { const look = () => { const e = find(); if (e) { e.click(); done(n(e).slice(0, 40)); return; }
+      if (Date.now() - start >= limit) { fail(new Error('$go: no visible control "' + t + '"' + (root ? ' in ' + root : '') + ' after ' + limit / 1000 + ' s')); return; }
+      setTimeout(look, 100); }; look(); }); };
   window.$tab = (t) => { const s = document.querySelector('select.page-tab-menu'); if (s && (s.checkVisibility ? s.checkVisibility() : s.offsetParent)) { const o = [...s.options].find((x) => x.text.startsWith(t)); s.value = o.value; s.dispatchEvent(new Event('change', { bubbles: true })); return o.text; } return $go(t, '.page-tabs'); };
   window.$actions = (rowText, root = 'main') => { const r = [...document.querySelector(root).querySelectorAll('.address-row, .link-row, .row, .recipient, li, .card')].find((x) => x.textContent.includes(rowText) && x.querySelector('[aria-haspopup], .menu-button, button')); if (!r) throw new Error('no row ' + rowText); (r.querySelector('[aria-haspopup]') || r.querySelector('button')).click(); return rowText; };
   window.$edges = ${edgeCuts};
@@ -573,8 +578,11 @@ const counts = Object.fromEntries([...uiCounts].sort(([a], [b]) => a.localeCompa
   .map(([key, value]) => [key, { shown: value.shown, different: value.different.size }]));
 writeFileSync(`${out}/ui-checks.json`, JSON.stringify(counts, null, 2) + '\n');
 // The baseline compare of R-UICHECK-4 items 4 to 7, over the whole run.
+// A case of a walk sees only some pages and sheets, so its "baseline-gone"
+// lines are not true for the walk. tools/ui-gate-merge.mjs gives them over all
+// the cases from the ui-gate.json files.
 for (const f of baselineFindings(uiGate, uiBaseline)) {
-  if (f.report) uiReport.push(fitMessage(f));
+  if (f.report) continue;
   else if (f.fault === 'baseline-format') fitFindings.push(fitMessage(f));
   else fitFindings.push(`${fitMessage(f, f.width, f.place)}\nThe baseline list tools/ui-baseline.json does not have this finding (musicindex ADR 0148 R-UICHECK-4 item 5).`);
 }

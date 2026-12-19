@@ -2434,7 +2434,7 @@ function ChangePassphraseSheet({ onClose }) {
   if (verified) return html`<${SetPassphraseSheet} onDone=${onClose} />`;
   return html`<dialog ref=${ref} class="sheet small" aria-labelledby="change-passphrase-title" onClose=${onClose}>
     <header><h2 id="change-passphrase-title">Change the passphrase</h2></header>
-    <div class="body"><${DesktopUnlockForm} changePassphrase onTitle=${() => {}} onUnlocked=${() => setVerified(true)} /></div>
+    <div class="body"><${DesktopUnlockForm} changePassphrase fieldId="unlock-change" onTitle=${() => {}} onUnlocked=${() => setVerified(true)} /></div>
     <footer><button class="button" type="button" onClick=${onClose}>Cancel</button></footer>
   </dialog>`;
 }
@@ -2470,7 +2470,9 @@ function RecoveryKeySheet({ row, onMade, onClose }) {
 // the unlock sheet shows it in its header.
 const UNLOCK_TITLES = { replace: 'Make a new vault', create: 'Protect your keys' };
 
-function DesktopUnlockForm({ onUnlocked, startUnlockFailed, initialMode = 'passphrase', onTitle = null, changePassphrase = false }) {
+// `fieldId` is the ID of the secret field. A sheet can open over the page
+// form of Unlock, and the label of each form must name its own field.
+function DesktopUnlockForm({ onUnlocked, startUnlockFailed, initialMode = 'passphrase', onTitle = null, changePassphrase = false, fieldId = 'unlock' }) {
   const [mode, setMode] = useState(initialMode);
   const [secret, setSecret] = useState('');
   const [recoveryKey, setRecoveryKey] = useState(null);
@@ -2506,7 +2508,7 @@ function DesktopUnlockForm({ onUnlocked, startUnlockFailed, initialMode = 'passp
   return html`${heading}<form class="form" onSubmit=${submit}>
     <p>${changePassphrase ? 'Type the current passphrase or the recovery key first.' : 'Your passphrase or recovery key opens the vault with the keys of your file hosts.'}</p>
     ${startUnlockFailed && html`<p class="notice" role="status">Studio could not open the vault from the keyring of this computer. Enter the passphrase.</p>`}
-    <${SecretField} id="unlock" key=${mode} label=${view.label} autocomplete=${mode === 'recovery' ? 'off' : 'current-password'} required mark=${false} autofocus
+    <${SecretField} id=${fieldId} key=${mode} label=${view.label} autocomplete=${mode === 'recovery' ? 'off' : 'current-password'} required mark=${false} autofocus
       error=${unlockError.field ? (mode === 'recovery' ? 'The recovery key is not correct.' : unlockError.field) : null}
       value=${secret} onInput=${(event) => setSecret(event.target.value)} />
     <${ErrorNotice} error=${unlockError.other} />
@@ -6631,7 +6633,7 @@ function UnlockSheet({ session, reason, vaultStep, onDone }) {
     <header><h2 id="unlock-title">${sheetTitle}</h2>
       <button class="button quiet icon-button" type="button" aria-label="Close" onClick=${() => ref.current.close()}>✕</button></header>
     <div class="body">${reason && html`<p class="hint" role="status">${reason}</p>`}
-      <${DesktopUnlockForm} initialMode=${vaultStep || 'passphrase'} onTitle=${setSheetTitle} onUnlocked=${() => finish(true)} /></div>
+      <${DesktopUnlockForm} initialMode=${vaultStep || 'passphrase'} fieldId="unlock-sheet" onTitle=${setSheetTitle} onUnlocked=${() => finish(true)} /></div>
     <footer><button class="button" type="button" onClick=${() => ref.current.close()}>Cancel</button></footer>
   </dialog>`;
   const methods = unlockMethods(session, !!window.nostr, hasPasskeys);

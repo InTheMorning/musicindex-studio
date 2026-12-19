@@ -9531,3 +9531,238 @@ fn file_address_planned_upload_uses_stored_facts_without_a_host_read() {
         );
     }
 }
+
+fn assert_stream_alternate(s: &Setup, guid: &str, address: &str, media_type: &str) {
+    let xml = live(s);
+    assert!(xml.contains("<podcast:alternateEnclosure"), "{xml}");
+    assert!(xml.contains("<podcast:source"), "{xml}");
+    assert!(xml.contains("<enclosure"), "{xml}");
+    assert!(xml.contains("<podcast:contentLink"), "{xml}");
+    let feed = Feed::read(&Document::parse(&xml).unwrap()).unwrap();
+    let show = feed
+        .live_items
+        .iter()
+        .find(|item| item.item.guid.as_deref() == Some(guid))
+        .unwrap();
+    let stream = show.item.enclosure.as_ref().unwrap();
+    assert_eq!(stream.url.as_deref(), Some(address));
+    assert_eq!(stream.media_type.as_deref(), Some(media_type));
+    assert_eq!(
+        show.content_links[0].href.as_deref(),
+        Some("https://example.com/show")
+    );
+    assert_eq!(show.content_links[0].label, "Watch");
+    assert_eq!(show.item.alternate_enclosures.len(), 1);
+    let alternate = &show.item.alternate_enclosures[0];
+    assert_eq!(alternate.media_type.as_deref(), Some(media_type));
+    assert_eq!(alternate.default.as_deref(), Some("true"));
+    assert_eq!(alternate.sources.len(), 1);
+    assert_eq!(alternate.sources[0].uri.as_deref(), Some(address));
+    assert_eq!(alternate.sources[0].content_type, None);
+    assert_eq!(
+        (
+            &alternate.length,
+            &alternate.bitrate,
+            &alternate.title,
+            &alternate.rel
+        ),
+        (&None, &None, &None, &None)
+    );
+}
+
+#[test]
+fn adr_0353_editor_title_change_adds_the_stream_alternate() {
+    let mut s = setup();
+    let guid = write_granted_show(&mut s);
+    let before = hosted_feed(&s).live_items[0].value.clone();
+    assert_eq!(before.item.alternate_enclosures, Vec::new());
+    pipeline::start_draft(&s.collection, s.connector.as_ref(), s.feed).unwrap();
+    let (model, revision) = pipeline::draft_model(&s.collection, s.feed).unwrap();
+    let mut model: Feed = serde_json::from_value(serde_json::to_value(model).unwrap()).unwrap();
+    model.live_items[0].item.title = Some("Changed show".into());
+    pipeline::replace_model(&s.collection, s.feed, &revision, model).unwrap();
+    let diff = pipeline::diff(&s.collection, &s.hosts, &s.library, s.feed).unwrap();
+    write_s(&mut s, &diff.id).unwrap();
+    assert_stream_alternate(&s, &guid, "https://example.com/live.mp3", "audio/mpeg");
+    let after = hosted_feed(&s).live_items[0].value.clone();
+    assert_eq!(after.item.enclosure, before.item.enclosure);
+    assert_eq!(after.content_links, before.content_links);
+}
+
+#[test]
+fn adr_0353_editor_change_of_another_item_keeps_the_live_item_bytes() {
+    let mut s = setup();
+    write_granted_show(&mut s);
+    let before = live(&s);
+    let show_bytes = |xml: &str| {
+        let start = xml.find("<podcast:liveItem").unwrap();
+        let end =
+            xml[start..].find("</podcast:liveItem>").unwrap() + start + "</podcast:liveItem>".len();
+        xml[start..end].to_owned()
+    };
+    pipeline::start_draft(&s.collection, s.connector.as_ref(), s.feed).unwrap();
+    let (model, revision) = pipeline::draft_model(&s.collection, s.feed).unwrap();
+    let mut model: Feed = serde_json::from_value(serde_json::to_value(model).unwrap()).unwrap();
+    model.items[0].value.title = Some("Changed track".into());
+    pipeline::replace_model(&s.collection, s.feed, &revision, model).unwrap();
+    let diff = pipeline::diff(&s.collection, &s.hosts, &s.library, s.feed).unwrap();
+    write_s(&mut s, &diff.id).unwrap();
+    assert_eq!(show_bytes(&live(&s)), show_bytes(&before));
+}
+
+#[test]
+fn adr_0353_granted_create_and_stream_patch_keep_the_alternate() {
+    use studio_core::live::{FieldPatch, LiveEnclosure, LiveItemFields, LiveItemPatch};
+    let mut s = setup();
+    write_granted_show(&mut s);
+    let fields = LiveItemFields::from_live(&hosted_feed(&s).live_items[0]);
+    let guid = studio_core::live::new_live_item("", "").item.guid.unwrap();
+    granted(
+        &mut s,
+        &guid,
+        &GrantChange::Create(Box::new(fields)),
+        during_show(),
+    )
+    .unwrap();
+    assert_stream_alternate(&s, &guid, "https://example.com/live.mp3", "audio/mpeg");
+    let patch = LiveItemPatch {
+        enclosure: FieldPatch::Set(LiveEnclosure {
+            url: Some("https://example.com/next.m3u8".into()),
+            media_type: Some("application/x-mpegURL".into()),
+            length: Some("0".into()),
+        }),
+        ..Default::default()
+    };
+    let grant = grant_id(&s);
+    pipeline::write_granted(
+        &mut s.collection,
+        &s.hosts,
+        &s.library,
+        &PassAll,
+        &StreamAnswer {
+            live: true,
+            server_type: Some("application/x-mpegURL"),
+            cause: None,
+        },
+        grant,
+        &guid,
+        &GrantChange::Change(Box::new(patch)),
+        "Show tool",
+        None,
+        during_show(),
+    )
+    .unwrap();
+    assert_stream_alternate(
+        &s,
+        &guid,
+        "https://example.com/next.m3u8",
+        "application/x-mpegURL",
+    );
+}
+
+#[test]
+fn adr_0353_granted_title_and_status_changes_add_the_alternate() {
+    for change in [
+        GrantChange::Change(Box::new(studio_core::live::LiveItemPatch {
+            title: studio_core::live::FieldPatch::Set("Changed".into()),
+            ..Default::default()
+        })),
+        GrantChange::GoLive,
+    ] {
+        let mut s = setup();
+        let guid = write_granted_show(&mut s);
+        granted(&mut s, &guid, &change, during_show()).unwrap();
+        assert_stream_alternate(&s, &guid, "https://example.com/live.mp3", "audio/mpeg");
+    }
+}
+
+#[test]
+fn adr_0353_grant_refuses_an_unrelated_alternate_enclosure() {
+    let mut s = setup();
+    let guid = write_granted_show(&mut s);
+    let grant = grant_id(&s);
+    let before = live(&s);
+    let error = pipeline::write_granted_edit(
+        &mut s.collection,
+        &s.hosts,
+        &s.library,
+        &PassAll,
+        grant,
+        &guid,
+        |feed| {
+            feed.live_items[0]
+                .item
+                .alternate_enclosures
+                .push(Entry::new(studio_core::feed::AlternateEnclosure {
+                    media_type: Some("audio/aac".into()),
+                    ..Default::default()
+                }));
+            Ok(())
+        },
+        during_show(),
+    )
+    .unwrap_err();
+    assert_eq!(error.kind(), PipelineErrorKind::NotCovered);
+    assert_eq!(live(&s), before);
+}
+
+#[test]
+fn adr_0353_editor_new_item_uses_no_previous_item_at_its_position() {
+    let mut s = setup();
+    let old_guid = write_granted_show(&mut s);
+    pipeline::start_draft(&s.collection, s.connector.as_ref(), s.feed).unwrap();
+    let (mut model, revision) = pipeline::draft_model(&s.collection, s.feed).unwrap();
+    let fields = studio_core::live::LiveItemFields::from_live(&model.live_items[0]);
+    let mut new = studio_core::live::new_live_item("", "");
+    let guid = new.item.guid.clone().unwrap();
+    fields.apply(&mut new);
+    model.live_items.insert(0, Entry::new(new));
+    let (saved, _) = pipeline::replace_model(&s.collection, s.feed, &revision, model).unwrap();
+    assert_eq!(saved.live_items[1].item.alternate_enclosures, Vec::new());
+    assert_eq!(
+        saved.live_items[1].item.guid.as_deref(),
+        Some(old_guid.as_str())
+    );
+    let diff = pipeline::diff(&s.collection, &s.hosts, &s.library, s.feed).unwrap();
+    write_s(&mut s, &diff.id).unwrap();
+    assert_stream_alternate(&s, &guid, "https://example.com/live.mp3", "audio/mpeg");
+}
+
+#[test]
+fn adr_0353_grant_refuses_changes_to_generated_alternate_values() {
+    for field in ["source", "type", "default", "title"] {
+        let mut s = setup();
+        let guid = write_granted_show(&mut s);
+        let grant = grant_id(&s);
+        let before = live(&s);
+        let error = pipeline::write_granted_edit(
+            &mut s.collection,
+            &s.hosts,
+            &s.library,
+            &PassAll,
+            grant,
+            &guid,
+            |feed| {
+                let old = feed.live_items[0].value.clone();
+                let show = &mut feed.live_items[0].value;
+                show.item.title = Some("Changed".into());
+                studio_core::live::keep_stream_alternate(Some(&old), show);
+                let alternate = &mut show.item.alternate_enclosures[0].value;
+                match field {
+                    "source" => {
+                        alternate.sources[0].value.uri = Some("https://other.example/live".into());
+                    }
+                    "type" => alternate.media_type = Some("audio/aac".into()),
+                    "default" => alternate.default = None,
+                    "title" => alternate.title = Some("Other".into()),
+                    _ => unreachable!(),
+                }
+                Ok(())
+            },
+            during_show(),
+        )
+        .unwrap_err();
+        assert_eq!(error.kind(), PipelineErrorKind::NotCovered, "{field}");
+        assert_eq!(live(&s), before);
+    }
+}

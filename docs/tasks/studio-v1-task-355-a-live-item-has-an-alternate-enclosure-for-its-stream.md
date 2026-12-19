@@ -6,7 +6,7 @@ Decisions: [ADR 0353](../adr/0353-a-live-item-has-an-alternate-enclosure-for-its
 
 Priority: after the commits of the UI check work of musicindex ADR 0148. The main session reviews and commits the task.
 
-Status: not built.
+Status: built. The full gate passed.
 
 ## Base components
 

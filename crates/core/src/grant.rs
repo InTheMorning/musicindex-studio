@@ -336,6 +336,10 @@ pub fn covered(before: &Feed, after: &Feed, guid: &str, now: i64) -> bool {
             let mut allowed = crate::live::new_live_item("", "");
             allowed.item.guid = Some(guid.to_owned());
             copy_fields(&mut allowed, &new.value);
+            crate::live::keep_stream_alternate(None, &mut allowed);
+            if !keep_checked_alternates(&mut allowed, &new.value) {
+                return false;
+            }
             if new.status.as_deref() != Some("pending") || allowed != new.value {
                 return false;
             }
@@ -368,6 +372,10 @@ pub fn covered(before: &Feed, after: &Feed, guid: &str, now: i64) -> bool {
                     return false;
                 }
             }
+            crate::live::keep_stream_alternate(Some(&old.value), &mut allowed);
+            if !keep_checked_alternates(&mut allowed, &new.value) {
+                return false;
+            }
             if allowed != new.value {
                 return false;
             }
@@ -394,6 +402,33 @@ pub fn covered(before: &Feed, after: &Feed, guid: &str, now: i64) -> bool {
     }
     normalized.live_items.clone_from(&base.live_items);
     normalized == base
+}
+
+// Compare the alternate enclosures that the core made (ADR 0353) with the
+// sent ones. The XML origin of each entry is not part of the compare.
+fn keep_checked_alternates(allowed: &mut LiveItem, actual: &LiveItem) -> bool {
+    let expected = &allowed.item.alternate_enclosures;
+    let received = &actual.item.alternate_enclosures;
+    if expected.len() != received.len()
+        || !expected.iter().zip(received).all(|(expected, received)| {
+            let mut value = expected.value.clone();
+            if value.sources.len() != received.sources.len()
+                || !value
+                    .sources
+                    .iter()
+                    .zip(&received.sources)
+                    .all(|(a, b)| a.value == b.value)
+            {
+                return false;
+            }
+            value.sources.clone_from(&received.sources);
+            value == received.value
+        })
+    {
+        return false;
+    }
+    allowed.item.alternate_enclosures.clone_from(received);
+    true
 }
 
 fn copy_fields(to: &mut LiveItem, from: &LiveItem) {

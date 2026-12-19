@@ -2758,6 +2758,15 @@ pub fn replace_model(
     sent.generator.clone_from(&current.generator);
     sent.adopt(&current).map_err(|e| invalid(e.to_string()))?;
     keep_identity(&current, &mut sent).map_err(invalid)?;
+    for entry in &mut sent.live_items {
+        let before = entry.key().and_then(|key| {
+            current
+                .live_items
+                .iter()
+                .find(|item| item.key() == Some(key))
+        });
+        live::keep_stream_alternate(before.map(|item| &item.value), &mut entry.value);
+    }
     live::check_live_values(&sent)
         .map_err(|e| PipelineError::new(PipelineErrorKind::InvalidLiveValue, e.to_string()))?;
     number_tracks(&current, &mut sent);
@@ -7122,17 +7131,17 @@ fn apply_grant_change(
         GrantChange::Delete => return delete_granted_item(feed, item_guid),
         _ => {}
     }
-    let live_item = feed
+    let index = feed
         .live_items
-        .iter_mut()
-        .map(|entry| &mut entry.value)
-        .find(|live| live.item.guid.as_deref() == Some(item_guid))
+        .iter()
+        .position(|live| live.item.guid.as_deref() == Some(item_guid))
         .ok_or_else(|| {
             PipelineError::new(
                 PipelineErrorKind::NoItem,
                 format!("the hosted feed has no live item {item_guid}"),
             )
         })?;
+    let live_item = &mut feed.live_items[index].value;
     if live_item.status.as_deref() == Some("ended") {
         return Err(PipelineError::new(
             PipelineErrorKind::BadStatus,
@@ -7142,6 +7151,7 @@ fn apply_grant_change(
     let bad_status = |error: live::LiveError| {
         PipelineError::new(PipelineErrorKind::BadStatus, error.to_string())
     };
+    let before = live_item.clone();
     match change {
         GrantChange::Create(_) | GrantChange::Delete => {
             unreachable!("handled before the item borrow")
@@ -7215,7 +7225,9 @@ fn apply_grant_change(
             }
             Ok(())
         }
-    }
+    }?;
+    live::keep_stream_alternate(Some(&before), &mut feed.live_items[index].value);
+    Ok(())
 }
 
 fn create_granted_item(
@@ -7238,6 +7250,7 @@ fn create_granted_item(
     let mut live = live::new_live_item("", "");
     live.item.guid = Some(item_guid.to_owned());
     fields.apply(&mut live);
+    live::keep_stream_alternate(None, &mut live);
     feed.live_items.push(crate::feed::Entry::new(live));
     Ok(())
 }

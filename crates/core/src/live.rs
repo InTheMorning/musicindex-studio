@@ -464,6 +464,67 @@ fn socket_io_warning(live: &LiveItem) -> Option<&'static str> {
         .then_some("Podcasting 2.0 apps use only the Socket.IO address. Add it too.")
 }
 
+/// Make sure that a changed live item has an alternate enclosure for its
+/// main stream (ADR 0353 items 2 to 7).
+///
+/// `before` is the live item before the save, or `None` for a new item.
+/// An item with no change or with no stream address does not change. The
+/// function compares addresses as exact text.
+pub fn keep_stream_alternate(before: Option<&LiveItem>, live: &mut LiveItem) {
+    if before == Some(live) {
+        return;
+    }
+    let Some(enclosure) = live.item.enclosure.as_ref() else {
+        return;
+    };
+    let Some(address) = enclosure
+        .url
+        .as_deref()
+        .filter(|url| !url.trim().is_empty())
+    else {
+        return;
+    };
+    let old_enclosure = before.and_then(|item| item.item.enclosure.as_ref());
+    let old_address = old_enclosure.and_then(|enclosure| enclosure.url.as_deref());
+    let address_changed = old_address.is_some_and(|old| old != address);
+    let type_changed = old_enclosure.is_some_and(|old| old.media_type != enclosure.media_type);
+    let mut found = false;
+    for alternate in &mut live.item.alternate_enclosures {
+        let mut moved = false;
+        if address_changed {
+            for source in &mut alternate.value.sources {
+                if source.uri.as_deref() == old_address {
+                    source.value.uri = Some(address.to_owned());
+                    moved = true;
+                }
+            }
+        }
+        let matches = alternate
+            .sources
+            .iter()
+            .any(|source| source.uri.as_deref() == Some(address));
+        if moved || (!address_changed && type_changed && matches) {
+            alternate.value.media_type.clone_from(&enclosure.media_type);
+        }
+        alternate.value.default = (matches && !found).then(|| "true".to_owned());
+        found |= matches;
+    }
+    if !found {
+        live.item.alternate_enclosures.insert(
+            0,
+            Entry::new(crate::feed::AlternateEnclosure {
+                media_type: enclosure.media_type.clone(),
+                default: Some("true".to_owned()),
+                sources: vec![Entry::new(crate::feed::Source {
+                    uri: Some(address.to_owned()),
+                    content_type: None,
+                })],
+                ..Default::default()
+            }),
+        );
+    }
+}
+
 /// Give the problems of the live items of a feed.
 #[must_use]
 pub fn problems(feed: &Feed) -> Vec<LiveProblem> {
@@ -907,6 +968,181 @@ mod tests {
         let mut feed = Feed::default();
         feed.live_items.push(Entry::new(live));
         feed
+    }
+
+    fn alternate(addresses: &[&str]) -> Entry<crate::feed::AlternateEnclosure> {
+        Entry::new(crate::feed::AlternateEnclosure {
+            media_type: Some("audio/mpeg".into()),
+            length: Some("123".into()),
+            bitrate: Some("128000".into()),
+            title: Some("Stream".into()),
+            rel: Some("alternate".into()),
+            default: Some("false".into()),
+            sources: addresses
+                .iter()
+                .map(|address| {
+                    Entry::new(crate::feed::Source {
+                        uri: Some((*address).into()),
+                        content_type: Some("audio/mpeg".into()),
+                    })
+                })
+                .collect(),
+        })
+    }
+
+    #[test]
+    fn adr_0353_new_stream_gets_only_the_required_attributes() {
+        for (address, media_type) in [
+            ("https://example.com/live.mp3", "audio/mpeg"),
+            ("https://example.com/live.m3u8", "application/x-mpegURL"),
+        ] {
+            let mut live = feed_with_stream(address, media_type)
+                .live_items
+                .remove(0)
+                .value;
+            live.item.enclosure.as_mut().unwrap().length = Some("123".into());
+            let before = live.clone();
+            keep_stream_alternate(None, &mut live);
+            assert_eq!(live.item.alternate_enclosures.len(), 1);
+            assert_eq!(
+                live.item.alternate_enclosures[0].value,
+                crate::feed::AlternateEnclosure {
+                    media_type: Some(media_type.into()),
+                    default: Some("true".into()),
+                    sources: vec![Entry::new(crate::feed::Source {
+                        uri: Some(address.into()),
+                        content_type: None,
+                    })],
+                    ..Default::default()
+                }
+            );
+            live.item.alternate_enclosures.clear();
+            assert_eq!(live, before);
+        }
+    }
+
+    #[test]
+    fn adr_0353_unchanged_or_missing_stream_stays_unchanged() {
+        let live = feed_with_stream("https://example.com/live.mp3", "audio/mpeg")
+            .live_items
+            .remove(0)
+            .value;
+        let mut unchanged = live.clone();
+        keep_stream_alternate(Some(&live), &mut unchanged);
+        assert_eq!(unchanged, live);
+        for enclosure in [
+            None,
+            Some(Enclosure::default()),
+            Some(stream(" ", "audio/mpeg")),
+        ] {
+            let mut missing = live.clone();
+            missing.item.enclosure = enclosure;
+            missing
+                .item
+                .alternate_enclosures
+                .push(alternate(&["other"]));
+            let expected = missing.clone();
+            keep_stream_alternate(Some(&live), &mut missing);
+            assert_eq!(missing, expected);
+        }
+    }
+
+    #[test]
+    fn adr_0353_address_change_moves_each_exact_source_and_keeps_other_values() {
+        let old = "https://example.com/live.mp3";
+        let new = "https://example.com/live.m3u8";
+        let mut before = feed_with_stream(old, "audio/mpeg")
+            .live_items
+            .remove(0)
+            .value;
+        before.item.alternate_enclosures = vec![
+            alternate(&[
+                "https://example.com/LIVE.mp3",
+                "https://example.com/live.mp3 ",
+            ]),
+            alternate(&[old, "other", old]),
+            alternate(&[old]),
+        ];
+        let mut live = before.clone();
+        live.item.enclosure = Some(stream(new, "application/x-mpegURL"));
+        keep_stream_alternate(Some(&before), &mut live);
+        let mut expected = before.clone();
+        expected.item.enclosure = live.item.enclosure.clone();
+        expected.item.alternate_enclosures[0].value.default = None;
+        for (index, alternate) in expected
+            .item
+            .alternate_enclosures
+            .iter_mut()
+            .enumerate()
+            .skip(1)
+        {
+            alternate.value.media_type = Some("application/x-mpegURL".into());
+            alternate.value.default = (index == 1).then(|| "true".into());
+            for source in &mut alternate.value.sources {
+                if source.uri.as_deref() == Some(old) {
+                    source.value.uri = Some(new.into());
+                }
+            }
+        }
+        assert_eq!(live, expected);
+    }
+
+    #[test]
+    fn adr_0353_type_change_updates_each_match_and_only_the_first_is_default() {
+        let address = "https://example.com/live";
+        let mut before = feed_with_stream(address, "audio/mpeg")
+            .live_items
+            .remove(0)
+            .value;
+        before.item.alternate_enclosures = vec![
+            alternate(&["other"]),
+            alternate(&[address]),
+            alternate(&[address]),
+        ];
+        let mut live = before.clone();
+        live.item.enclosure.as_mut().unwrap().media_type = Some("audio/aac".into());
+        keep_stream_alternate(Some(&before), &mut live);
+        let mut expected = before.clone();
+        expected.item.enclosure = live.item.enclosure.clone();
+        for (index, alternate) in expected.item.alternate_enclosures.iter_mut().enumerate() {
+            alternate.value.default = (index == 1).then(|| "true".into());
+            if index > 0 {
+                alternate.value.media_type = Some("audio/aac".into());
+            }
+        }
+        assert_eq!(live, expected);
+    }
+
+    #[test]
+    fn adr_0353_title_change_reuses_a_match_or_inserts_before_other_streams() {
+        let address = "https://example.com/live.mp3";
+        for matches in [false, true] {
+            let mut before = feed_with_stream(address, "audio/mpeg")
+                .live_items
+                .remove(0)
+                .value;
+            before.item.alternate_enclosures = vec![alternate(&["other"])];
+            if matches {
+                before.item.alternate_enclosures.push(alternate(&[address]));
+            }
+            let mut live = before.clone();
+            live.item.title = Some("Changed".into());
+            keep_stream_alternate(Some(&before), &mut live);
+            assert_eq!(live.item.alternate_enclosures.len(), 2);
+            let other_index = usize::from(!matches);
+            let mut other = before.item.alternate_enclosures[0].clone();
+            other.value.default = None;
+            assert_eq!(live.item.alternate_enclosures[other_index], other);
+            assert_eq!(
+                live.item.alternate_enclosures[1 - other_index]
+                    .default
+                    .as_deref(),
+                Some("true")
+            );
+            let saved = live.clone();
+            keep_stream_alternate(Some(&saved), &mut live);
+            assert_eq!(live, saved);
+        }
     }
 
     #[test]

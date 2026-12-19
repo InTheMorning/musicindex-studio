@@ -37,11 +37,12 @@ The next candidate is for the tests of file hosts with real providers. The searc
    - S3: login; write a probe file; refuse a conditional write that is not correct (ADR 0046 item 4); read the probe file through the public address; delete the probe file.
    - SFTP: connect; host key; login; folder; write a probe file; rename on the server (posix-rename); read the probe file through the public address; delete the probe file.
    - nsite: signer; each relay answers; each Blossom server answers.
-   - `local` and `manual` with a folder: the folder exists; Studio can write to it (`local` only). For the public address, the check of item 9 uses a file of a written feed, because Studio does not put the file on the site.
+   - Blossom: each Blossom server answers. Technical choice, 2026-12-19: the signer is asked only at a write, so it has no row.
+   - `local` and `manual` with a folder: the folder exists; Studio can write to it (`local` only). For the public address, the check of item 9 uses a file of a written feed, because Studio does not put the file on the site. Technical choice, 2026-12-19: when the host has no written feed, the row is a Warning: "Studio checks the public address after the first write."
    - `temporary`: no list. The card keeps its notice of 7 days.
 9. The public address check gets the probe address with a server read (ADR 0057). The bytes must agree with the probe file. A 404 gives the fix "Make the bucket or folder public, or connect the custom domain to it." A different answer gives the code of the answer. When the host has no public address, the row is a Warning: "Music apps cannot find your songs." with **Edit**.
 10. Technical choice: the probe file name starts with `.studio-probe-`, as in ADR 0046 item 4, so that a list of the host skips it. The last check deletes it. When a check fails before the delete, the test deletes the probe file before it shows the list.
-11. The test at **Add** stops at the first fail of the login, the folder or the write, as now. A host that passes these checks is added, and the sheet shows each other row. Thus a missing public address does not stop the add.
+11. The test at **Add** stops at the first fail of the login, the folder or the write, as now. Technical choice, 2026-12-19: a fail of the conditional write of an S3 host or of the rename of an SFTP host also stops the add, as ADR 0046 and ADR 0047 give. A host that passes these checks is added, and the sheet shows each other row. Thus a missing public address does not stop the add.
 12. The card shows the result of the last test as one line: "Tested {date}: each check passed" or "Tested {date}: {n} checks need a fix", with **Show**.
 
 ### The Full Backup

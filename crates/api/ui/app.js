@@ -30,6 +30,7 @@ import { addMenuEntries, addSearchRows, addPageSearchGroups, pageSearchPickStep,
 import { HostPicker, hostPickerGroups } from './hostpicker.js';
 import { dropResult, sources } from './picker.js';
 import { hostCardModel, hostTestModel, layoutOptions, hostFilesTree, hostFolderFiles, hostFileMenu, hostNamedPath, hostRenamePath, hostMovePath, hostFolderPaths, hostFolderLine, foundListPlace } from './hostcard.js';
+import { HOST_STEPS, S3_PROVIDERS, s3ProviderFields } from './hoststeps.js';
 import { WELCOME, HOST_STEP, showWelcome, welcomeSteps, pathTexts, hostStepModel, hostTypeOptions, HOST_ROWS, uploadHostModel, firstPageModel, makeWelcomePages, releaseAdd, releaseArtistChoices, libraryResult } from './welcome.js';
 import { isLiveItem } from './live.js';
 import { appRowLines, pairingPhase, pairingNotice, doneRemovesApp, PAIRING_NEXT } from './apps.js';
@@ -959,6 +960,30 @@ function ShowRecoveryKey({ recoveryKey, onDone }) {
   </div>`;
 }
 
+function HostSetupLayout({ setup, children }) {
+  const title = `Steps for ${setup.name}`;
+  // The UI text check reads an unescaped backtick as a template delimiter.
+  const inlineMarks = /(\*\*[^*]+\*\*|\x60[^\x60]+\x60)/;
+  const instructions = () => html`<ol>
+    ${setup.steps.map((step) => html`<li key=${step}>${step.split(inlineMarks).map((part) => {
+      if (part.startsWith('**')) return html`<strong>${part.slice(2, -2)}</strong>`;
+      if (part.startsWith('`')) return html`<code data-fit-allow-break>${part.slice(1, -1)}</code>`;
+      return part;
+    })}</li>`)}
+  </ol>
+  <ul class="host-setup-sources">
+    ${setup.sources.map(([label, address]) => html`<li key=${address}>
+      <a href=${address} target="_blank" rel="noopener noreferrer">${label}</a></li>`)}
+  </ul>`;
+  return html`<div class="host-setup">
+    <div class="host-setup-layout">
+      <details class="disclosure host-setup-disclosure"><summary>${title}</summary>${instructions()}</details>
+      ${children}
+      <aside class="host-setup-panel"><h3>${title}</h3>${instructions()}</aside>
+    </div>
+  </div>`;
+}
+
 // The upload form serves the two shells (ADR 0339 items 6 to 9).
 function ManualHostForm({ onAdded, startRoot = '', submitLabel = 'Add the File Host', busyLabel = 'Adding…', beforeSubmit, onBusy }) {
   const [name, setName] = useState('');
@@ -984,7 +1009,7 @@ function ManualHostForm({ onAdded, startRoot = '', submitLabel = 'Add the File H
     } })));
   };
   const hostError = splitError(action.error, ['invalid_config', 'folder_not_found', 'folder_unreadable']);
-  return html`<form class="form" onSubmit=${submit}>
+  return html`<${HostSetupLayout} setup=${HOST_STEPS.manual}><form class="form" onSubmit=${submit}>
     <p class="hint">${model.intro}</p>
     <${Field} id="manual-host-name" label="Name" required value=${name} onInput=${(event) => setName(event.target.value)} />
     <${ChoiceSelect} id="manual-host-names" label="Does your site keep your folder and file names?" value=${keepsNames ? 'yes' : 'no'}
@@ -998,7 +1023,7 @@ function ManualHostForm({ onAdded, startRoot = '', submitLabel = 'Add the File H
     <${ErrorNotice} error=${hostError.other} action="Studio could not add the file host." onRetry=${action.retry} />
     <div class="actions">${beforeSubmit}<${SubmitButton} busy=${action.busy} off=${!name.trim() || (model.folder && !root.trim())}>
       ${action.busy ? busyLabel : submitLabel}<//></div>
-  </form>`;
+  </form><//>`;
 }
 
 // The secret fields are shared by the add form and the replacement sheet.
@@ -1068,10 +1093,13 @@ function HostKeySheet({ connector, onSaved, onClose }) {
 // The fields of an S3 or R2 bucket (ADR 0046). The secret access key goes
 // to the vault. The form never shows it again.
 function S3HostForm({ onAdded, submitLabel = 'Add the Bucket', busyLabel = 'Testing the Bucket…', beforeSubmit, onBusy }) {
+  const [providerId, setProviderId] = useState('r2');
   const [values, setValues] = useState({
-    name: '', endpoint: '', region: 'auto', bucket: '', prefix: '',
+    name: '', endpoint: '', bucket: '', prefix: '',
     url_style: 'path', base_url: '', access_key_id: '', secret_access_key: '',
   });
+  const provider = S3_PROVIDERS[providerId];
+  const fields = s3ProviderFields(provider, values);
   const [needVault, setNeedVault] = useState(false);
   const [recoveryKey, setRecoveryKey] = useState(null);
   const { busy, error, run, retry } = useAction();
@@ -1092,7 +1120,7 @@ function S3HostForm({ onAdded, submitLabel = 'Add the Bucket', busyLabel = 'Test
           kind: 's3',
           name: values.name.trim() || values.bucket.trim(),
           endpoint: values.endpoint.trim(),
-          region: values.region.trim() || 'auto',
+          region: fields.region.trim() || provider.region,
           bucket: values.bucket.trim(),
           prefix: values.prefix.trim(),
           url_style: values.url_style,
@@ -1143,16 +1171,18 @@ function S3HostForm({ onAdded, submitLabel = 'Add the Bucket', busyLabel = 'Test
   if (needVault) {
     return html`<${CreateVault} onDone=${(key) => { setNeedVault(false); if (key) setRecoveryKey(key); else send(); }} />`;
   }
-  return html`<form class="form" onSubmit=${submit}>
+  return html`<${HostSetupLayout} setup=${provider}><form class="form" onSubmit=${submit}>
+    <${ChoiceSelect} id="s3-provider" label="Provider" value=${providerId} onChange=${setProviderId}
+      options=${Object.entries(S3_PROVIDERS).map(([id, { name }]) => [id, name])} />
     <${Field} id="s3-name" label="Name (optional)" hint="Studio uses the bucket name when you leave this empty."
       value=${values.name} onInput=${set('name')} />
     <${Field} id="s3-endpoint" label="Endpoint address" type="url" required
-      placeholder="https://<account>.r2.cloudflarestorage.com"
+      placeholder=${fields.endpointPlaceholder}
       hint="The S3 API address that your provider gives."
-      error=${endpointError} value=${values.endpoint} onInput=${set('endpoint')} />
+      error=${endpointError} value=${fields.endpoint} onInput=${set('endpoint')} />
     <${Field} id="s3-region" label="Region"
-      hint="R2 uses auto. AWS uses the region of the bucket, such as us-east-1."
-      value=${values.region} onInput=${set('region')} />
+      hint="Use the region code from your provider."
+      value=${fields.region} onInput=${set('region')} />
     <${Field} id="s3-bucket" label="Bucket" required value=${values.bucket} onInput=${set('bucket')} />
     <${Field} id="s3-prefix" label="Folder in the bucket (optional)" placeholder="feeds/"
       value=${values.prefix} onInput=${set('prefix')} />
@@ -1164,12 +1194,12 @@ function S3HostForm({ onAdded, submitLabel = 'Add the Bucket', busyLabel = 'Test
         </select>
       </div></div>
     <${Field} id="s3-url" label="Public address of the bucket (optional)" type="url"
-      hint="The custom domain that publishes the bucket. R2 needs a custom domain for a public feed."
+      hint="The HTTPS address that publishes the files in the bucket."
       error=${publicAddressError} value=${values.base_url} onInput=${set('base_url')} />
     <${HostSecretFields} kind="s3" values=${values} set=${set} />
     ${notice}
     <div class="actions">${beforeSubmit}<${SubmitButton} busy=${busy} off=${!ready}>${busy ? busyLabel : submitLabel}<//></div>
-  </form>`;
+  </form><//>`;
 }
 
 // The fields of an SFTP server (ADR 0047). Step 1 asks for the server and
@@ -1280,7 +1310,7 @@ function SftpHostForm({ onAdded, submitLabel = 'Accept and Add the Server', busy
       </div>
     </form>`;
   }
-  return html`<form class="form" onSubmit=${submit}>
+  return html`<${HostSetupLayout} setup=${HOST_STEPS.sftp}><form class="form" onSubmit=${submit}>
     <${Field} id="sftp-name" label="Name (optional)" hint="Studio uses the host name when you leave this empty."
       value=${values.name} onInput=${set('name')} />
     <${Field} id="sftp-host" label="Server" required placeholder="sftp.example.com" autocomplete="off"
@@ -1302,7 +1332,7 @@ function SftpHostForm({ onAdded, submitLabel = 'Accept and Add the Server', busy
     ${values.login === 'agent' && html`<p class="hint">Studio uses the keys of the ssh-agent on this computer, and keeps no secret.</p>`}
     ${notice}
     <div class="actions">${beforeSubmit}<${SubmitButton} busy=${busy} off=${!ready}>${busy ? 'Connecting…' : beforeSubmit ? submitLabel : 'Connect'}<//></div>
-  </form>`;
+  </form><//>`;
 }
 
 // A text area with a label, a hint and a line of red text, as `Field` does
@@ -1513,7 +1543,7 @@ function NsiteHostForm({ feeds, onAdded, submitLabel = 'Add the Site', busyLabel
   useEffect(() => { onBusy?.(add.busy); return () => onBusy?.(false); }, [add.busy, onBusy]);
   const ready = nk.ready && relays.length > 0 && servers.length > 0;
   const errors = nostrFormErrors(add.error, ['relays', 'servers', 'gateway', 'd', 'secret_key']);
-  return add.gate(html`<form class="form" onSubmit=${submit}>
+  return add.gate(html`<${HostSetupLayout} setup=${HOST_STEPS.nsite}><form class="form" onSubmit=${submit}>
     <${SigningStep} nk=${nk} idPrefix="nsite" keyError=${errors.fields.secret_key} />
     <${Field} id="nsite-name" label="Name (optional)" hint="Studio uses nsite and the site name when you leave this empty."
       value=${values.name} onInput=${set('name')} />
@@ -1536,7 +1566,7 @@ function NsiteHostForm({ feeds, onAdded, submitLabel = 'Add the Site', busyLabel
     <${Field} id="nsite-title" label="Title of the site (optional)" value=${values.title} onInput=${set('title')} />
     ${errors.notice}
     <div class="actions">${beforeSubmit}<${SubmitButton} busy=${add.busy} off=${!ready}>${add.busy ? busyLabel : submitLabel}<//></div>
-  </form>`);
+  </form><//>`);
 }
 
 // The fields of a Blossom host (ADR 0048, ADR 0050).
@@ -4296,7 +4326,7 @@ function Hosts({ connectors, feeds, onChanged, onOpen, onMoved, view }) {
     add: () => (showForm
       ? html`<div class="panel" ref=${addRef}><h2>${connectors.length === 0 ? 'Connect your first file host' : 'Add a file host'}</h2>
           <${AddHostForm} feeds=${feeds} connectors=${connectors} onAdded=${added} />
-          ${connectors.length > 0 && html`<button class="button link" type="button" onClick=${() => setAdding(false)}>Cancel</button>`}</div>`
+          ${connectors.length > 0 && html`<div class="actions"><button class="button" type="button" onClick=${() => setAdding(false)}>Cancel</button></div>`}</div>`
       : html`<div class="actions"><button class="button action" type="button" onClick=${() => setAdding(true)}>＋ Add a File Host</button></div>`),
   };
   return html`<div>
@@ -5530,7 +5560,7 @@ function StartSheet({ path, connectors, feeds, onAdded, onClose, onEditHost }) {
   const continueHost = (id) => path === 'music' ? makePages(id) : setStep(2);
   const back = html`<button class="button" type="button" disabled=${busy || connecting || parent !== null} onClick=${() => setStep(0)}>Back</button>`;
   const child = firstPageModel(path, name, role, childName);
-  return html`<dialog ref=${ref} class="sheet small" aria-labelledby="start-title" onClose=${onClose}>
+  return html`<dialog ref=${ref} class="sheet small start-sheet" aria-labelledby="start-title" onClose=${onClose}>
     <header><h2 id="start-title">${text.sheet}</h2>
       <button class="button quiet icon-button" type="button" aria-label="Close" onClick=${() => ref.current.close()}>✕</button></header>
     <div class="body">

@@ -5428,6 +5428,23 @@ async fn the_manifest_and_its_icons_load_without_the_token() {
 
 #[test]
 fn the_ui_names_no_other_server_and_sends_the_token() {
+    // ADR 0354 items 2 to 5 give endpoint examples and provider source pages.
+    // Studio shows the examples as text. The user opens the source links.
+    let host_setup_addresses = [
+        "https://ACCOUNT_ID.r2.cloudflarestorage.com'",
+        "https://s3.REGION-CODE.amazonaws.com'",
+        "https://s3.REGION-CODE.amazonaws.com`",
+        "https://BUCKET-NAME.s3.REGION-CODE.amazonaws.com`",
+        "https://s3.example.com'",
+        "https://developers.cloudflare.com/r2/",
+        "https://docs.aws.amazon.com/AmazonS3/",
+        "https://docs.aws.amazon.com/IAM/",
+        "https://docs.aws.amazon.com/general/latest/gr/s3.html'",
+        "https://man.openbsd.org/sftp'",
+        "https://man.openbsd.org/ssh-keygen'",
+        "https://github.com/nostr-protocol/nips/blob/master/",
+        "https://docs.cpanel.net/cpanel/files/file-manager/",
+    ];
     for (name, text) in crate::ui::text_files() {
         // The vendored code and the license texts are not UI code.
         if name.starts_with("vendor/") || name.to_ascii_lowercase().ends_with(".txt") {
@@ -5436,6 +5453,12 @@ fn the_ui_names_no_other_server_and_sends_the_token() {
         for scheme in ["http://", "https://"] {
             let found: Vec<&str> = text
                 .match_indices(scheme)
+                .filter(|(i, _)| {
+                    name != "hoststeps.js"
+                        || !host_setup_addresses
+                            .iter()
+                            .any(|prefix| text[*i..].starts_with(prefix))
+                })
                 .map(|(i, _)| &text[i..(i + 40).min(text.len())])
                 // A scheme with no host name after it, as in an instruction
                 // to the user, names no server.

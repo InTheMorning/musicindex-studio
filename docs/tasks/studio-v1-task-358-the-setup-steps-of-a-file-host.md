@@ -6,7 +6,9 @@ Decisions: [ADR 0354](../adr/0354-a-file-host-has-setup-steps-a-test-list-and-a-
 
 Priority: after task 357. Part a (the provider pages) can start at once, because it changes no code. The main session reviews and commits the task.
 
-Status: open.
+Status: done. Part a and part b are accepted. Visual criteria 1 to 3 have screenshots from the agent walk. The real provider consoles are not checked (see Result).
+
+Rules for the part b run: do not commit. Use no file in /tmp; use $TMPDIR. Build with CARGO_BUILD_JOBS=4. Write UI text, comments and the user guide in Simplified Technical English (/home/citizen/.agents/skills/asd-ste100/SKILL.md). Run `tools/node --test crates/api/ui-tests/*.test.mjs` and, at the end, `CARGO_BUILD_JOBS=4 timeout 3000 tools/gate.sh`. Check the syntax of a changed UI file with `tools/node --check` on a `.mjs` copy in $TMPDIR. Stop and report when a step needs a design decision that this task and ADR 0354 do not give.
 
 ## Base components
 
@@ -261,3 +263,30 @@ Result: R2 passes the test. The task 028 test confirmed 412 on 2026-10-29.
 - Not checked: the live console of each provider. The control names come from the documentation pages.
 
 Technical choice, 2026-12-19, main session: part a is accepted. Amazon S3 passes the test of ADR 0046 item 4 and is in the select. Backblaze B2 is not in the select (ADR 0354 item 2). In the Amazon S3 steps, part b uses only the control names that a page gives. Where a page gives no name, the step describes the action without a bold name.
+
+## Result, 2026-12-19
+
+ChatGPT Sol (medium) wrote part b. ChatGPT Astra (high) reviewed it. The main session corrected the points below and made the checks.
+
+Technical choices, main session:
+
+- The ADR 0016 guard `the_ui_names_no_other_server_and_sends_the_token` lets `hoststeps.js` hold the addresses of the provider pages. The file holds only data. The UI shows these addresses only as links, as it does for the OP3 and musicindex.org links.
+- When the user clears **Region**, the S3 form sends the region of the selected provider (Astra point 1).
+- The **Cancel** button of the add panel is a plain button in an actions row. The link style gave a contrast of 4.36:1 in the dark theme (musicindex ADR 0148 R-UICHECK-1). This code is older than part b.
+
+Astra points that the main session corrected: 1 (empty region), 3 (folder in the bucket in the public address steps), 4 (the account setting of Block Public Access on AWS), 6 (nsite site name without a release), 7 (the R2 path back to **Account Details**), 8 (`s3:GetBucketLocation` removed).
+
+Astra points that stay open, with the reason:
+
+- Point 2: **Try Again** sends the old values again. Each form does this today. It is not a defect of part b.
+- Point 5: the endpoints of AWS China. AWS China is not a target of Studio.
+- Point 9: the guard exemption. See the first technical choice.
+
+Checks:
+
+- Mechanical criteria 1 and 2: `crates/api/ui-tests/hoststeps.test.mjs` passes (2 tests).
+- Mechanical criterion 3: `tools/gate.sh` passes (exit 0, Node 1407 tests).
+- Visual criteria 1 to 3: walks `358-dark-1280`, `358-light-1280`, `358-dark-390` and `358-light-390` give exit 0, no fit finding at 390 px and 761 px. The UI gate passes: each fault line of the UI checks is in `tools/ui-baseline.json`. The main session read the screenshots: the panel shows beside the fields at 1280 px, the disclosure shows at 390 px, open and closed, the placeholders change with the provider, and a typed region stays when the provider changes.
+- STE: the new linter findings in `docs/user-guide/hosts.md` are provider control names in bold and the verb "copy", which the guide used before.
+
+Open: a person must do the steps on a real Cloudflare R2 and Amazon S3 account and compare the control names with the live console. Part a lists the names that no page confirmed.

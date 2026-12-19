@@ -377,6 +377,11 @@ const FILES: &[(&str, &str, &[u8])] = &[
         include_bytes!("../ui/welcome.js"),
     ),
     (
+        "hoststeps.js",
+        "text/javascript; charset=utf-8",
+        include_bytes!("../ui/hoststeps.js"),
+    ),
+    (
         "values.js",
         "text/javascript; charset=utf-8",
         include_bytes!("../ui/values.js"),

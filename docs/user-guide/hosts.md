@@ -8,7 +8,7 @@ The page lists the file hosts that you connected.
 If you have no file host, the page shows the form "Connect your first file host".
 Otherwise select **＋ Add a File Host**.
 
-On a server, the type **Folder on this computer** is not available.
+On a server, the **Upload it yourself** form has no **Folder** field.
 The server also does not connect to an address in a private network, such as `192.168.1.10` or `localhost`.
 It then shows "Studio on a server cannot connect to HOST, because it is not a public address."
 
@@ -18,22 +18,33 @@ Under **Type of file host**, select one of these:
 
 | Type | Use it when |
 | --- | --- |
-| Folder on this computer | A web server publishes a folder of this computer. Desktop only. |
-| S3 or R2 bucket | Your files are in an S3 bucket or a Cloudflare R2 bucket. |
+| S3 or Cloudflare R2 | Your files are in an S3 bucket or a Cloudflare R2 bucket. |
 | SFTP server | You upload files to a web server with SFTP. |
-| nsite site | You publish a static site on Nostr. |
+| Nostr site (nsite) | You publish a static site on Nostr. |
 | Blossom server | You keep media files on a Blossom server. |
-| Upload by hand | You upload files to a site with no API. |
+| Upload it yourself | You upload the files to your site. |
 
-For the other types, a public address identifies where the files are published.
-An **Upload by hand** file host has no public address of its own.
+A public address identifies where the site publishes the files.
+If your site renames files, Studio asks for the address of each file.
 
 ## Upload by hand
 
-1. Select **Upload by hand**.
+1. Open your site’s file manager. Find the folder that the site publishes.
+2. In cPanel, open **File Manager**. In **Settings**, use **Document Root for:** to find the folder for your domain.
+3. Open a file from that folder in a browser. Copy its HTTPS address without the file name.
+4. If your site keeps folder and file names, paste that address into **Public address of the folder (recommended)**.
+5. If your site renames files, paste each public file address into Studio after you upload the file.
+
+[Example file manager](https://docs.cpanel.net/cpanel/files/file-manager/)
+
+### Add the file host
+
+1. Select **Upload it yourself** in the file host picker.
 2. Type a name in **Name**.
-3. Select **This site keeps the address when I replace a file** if applicable.
-4. Select **Add the File Host**.
+3. Tell Studio if the site keeps your folder and file names.
+4. On the desktop, select a **Folder** for the files that Studio saves.
+5. If your site renames files, Studio asks if a replacement keeps the same address. Select **This site keeps the address when I replace a file** if the address stays the same.
+6. Select **Add the File Host**.
 
 Select **Save File** for each file, upload it, and paste its address into Studio.
 Studio reads the file at that address and compares it with the saved file.
@@ -41,29 +52,28 @@ If a media file is different, Studio offers **Use It Anyway** or **Paste Again**
 After the media files pass their checks, select **Review the Feed** and upload the feed.
 Studio checks that the feed at the pasted address matches the approved feed.
 
-## Folder on this computer
+### Folder on this computer
 
-1. Type a name in **Name (optional)**. If you leave it empty, Studio uses the folder name.
-2. Type the full path of the folder in **Folder**. For example `/home/me/feeds`.
-3. If a web server publishes the folder, type its address in **Public address of the folder (optional)**.
-4. Select **Add the Folder**.
+On the desktop, **Upload it yourself** uses a folder on this computer.
+You can type a path in **Folder** or select **Choose Folder…**.
 
 If the folder does not exist, Studio shows "Studio did not find this folder on this computer."
 
 ## S3 or R2 bucket
 
-1. Select **S3 or R2 bucket**.
-2. Fill in the fields:
+1. Select **S3 or Cloudflare R2**.
+2. Select the **Provider**. Use the setup steps below.
+3. Fill in the fields:
    - **Name (optional)**. Studio uses the bucket name if you leave it empty.
    - **Endpoint address**. This is the S3 API address from your provider.
    - **Region**. R2 uses `auto`. AWS uses the region of the bucket, for example `us-east-1`.
    - **Bucket**
    - **Folder in the bucket (optional)**
    - **Address style**. Select **Path style** or **Virtual host style**.
-   - **Public address of the bucket (optional)**. R2 needs a custom domain for a public feed.
+   - **Public address of the bucket (optional)**. For Cloudflare R2, use the connected domain.
    - **Access key ID**
    - **Secret access key**. Studio keeps this key in your vault.
-3. Select **Add the Bucket**.
+4. Select **Add the Bucket**.
 
 Studio tests the bucket before it adds it.
 If you have no vault, Studio asks you to make one first. See [Passphrase, unlock and lock](vault.md).
@@ -74,7 +84,79 @@ Studio can show these errors:
 - "Studio cannot connect to the endpoint."
 - "Studio cannot write to this provider safely." Studio needs a provider that supports safe writes.
 
+### Cloudflare R2
+
+1. In **R2 object storage**, select **Create bucket**.
+2. Type a bucket name. Select **Create bucket**.
+3. Open the bucket. In **Settings**, select **Add** in **Custom Domains**.
+4. Type a domain from the same Cloudflare account. Select **Continue**.
+5. Check the DNS record. Select **Connect Domain**. Wait for **Active**.
+6. Go back to **R2 object storage**. In **Account Details**, select **Manage** adjacent to **API Tokens**.
+7. Select **Create Account API token**. In **Permissions**, select **Object Read & Write**.
+8. Select **Apply to specific buckets only**. Select your bucket. Select **Create Account API token**.
+9. Copy the S3 endpoint into **Endpoint address**. Use the endpoint for your bucket’s jurisdiction.
+10. Type `auto` in **Region**. Type the bucket name in **Bucket**.
+11. Type the HTTPS address of the connected domain in **Public address of the bucket (optional)**. If you use **Folder in the bucket**, add the folder to the end of the address.
+12. Copy **Access Key ID** and **Secret Access Key** into **Access key ID** and **Secret access key**.
+
+- [R2 bucket setup](https://developers.cloudflare.com/r2/get-started/s3/)
+- [Public buckets](https://developers.cloudflare.com/r2/buckets/public-buckets/)
+- [R2 token permissions](https://developers.cloudflare.com/r2/api/tokens/)
+
+### Amazon S3
+
+1. In the Amazon S3 console, select the AWS Region. Open **General purpose buckets**. Select **Create bucket**.
+2. Type a **Bucket name** without periods. Keep **ACLs disabled** in **Object Ownership**. Select **Create bucket**.
+3. Open **Permissions** for the bucket. In **Block public access (bucket settings)**, select **Edit**.
+4. Clear **Block all public access**. Select **Save changes**. Accept the change. If AWS refuses the policy of the next step, clear the same setting in **Block Public Access settings for this account**.
+5. In **Bucket Policy**, select **Edit**. Grant public `s3:GetObject` on `arn:aws:s3:::BUCKET-NAME/*`. Select **Save changes**.
+6. In the IAM console, open **Policies**. Select **Create policy**. In **Policy editor**, select **JSON**.
+7. Grant `s3:ListBucket` on `arn:aws:s3:::BUCKET-NAME`.
+8. In the same policy, grant `s3:GetObject`, `s3:PutObject` and `s3:DeleteObject` on `arn:aws:s3:::BUCKET-NAME/*`.
+9. Select **Next**. Type a **Policy name**. Select **Create policy**.
+10. In **Users**, select **Create user**. Type a **User name**. Keep console access off.
+11. Attach the new policy to the user. Select **Create user**.
+12. Open the user’s **Security credentials** tab. In **Access keys**, select **Create access key**.
+13. Select **Other**. Select **Next**. Select **Create access key**.
+14. Type `https://s3.REGION-CODE.amazonaws.com` in **Endpoint address**. Replace `REGION-CODE` with the bucket’s Region code.
+15. Type the same code in **Region**. Type the bucket name in **Bucket**.
+16. Type `https://BUCKET-NAME.s3.REGION-CODE.amazonaws.com` in **Public address of the bucket (optional)**. Replace `BUCKET-NAME` and `REGION-CODE` with your values. If you use **Folder in the bucket**, add the folder to the end of the address.
+17. Copy the access key ID into **Access key ID**. Select **Show** to copy the key into **Secret access key**.
+
+- [Create a bucket](https://docs.aws.amazon.com/AmazonS3/latest/userguide/create-bucket-overview.html)
+- [Public read policy](https://docs.aws.amazon.com/AmazonS3/latest/userguide/WebsiteAccessPermissionsReqd.html)
+- [Public object addresses](https://docs.aws.amazon.com/AmazonS3/latest/userguide/VirtualHosting.html)
+- [Bucket access policies](https://docs.aws.amazon.com/AmazonS3/latest/userguide/example-policies-s3.html)
+- [Create an IAM policy](https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_create-console.html)
+- [Create an IAM user](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_users_create.html)
+- [Create an access key](https://docs.aws.amazon.com/IAM/latest/UserGuide/access-keys-admin-managed.html)
+- [Regional endpoints](https://docs.aws.amazon.com/general/latest/gr/s3.html)
+
+### Other S3 provider
+
+1. Use a provider that supports `If-Match` and `If-None-Match` on `PutObject`. Make a bucket at that provider.
+2. Set a public HTTPS address with read access to the files.
+3. Make a key with read, write, list and delete permissions for this bucket only.
+4. Copy the S3 API address into **Endpoint address**. Type the provider’s Region code in **Region**.
+5. Type the bucket name in **Bucket**. In **Address style**, select the style that your provider specifies.
+6. Type the public HTTPS address in **Public address of the bucket (optional)**. If you use **Folder in the bucket**, add the folder to the end of the address.
+7. Copy the two key values into **Access key ID** and **Secret access key**.
+
+[S3 conditional writes](https://docs.aws.amazon.com/AmazonS3/latest/userguide/conditional-writes.html)
+
 ## SFTP server
+
+1. Find the server, port and user name in your provider’s SFTP settings. Type them in **Server**, **Port** and **User name**.
+2. In your SFTP client, open the folder that the website publishes. Use `pwd` to show its path.
+3. Type that path in **Folder on the server**.
+4. Type the HTTPS address for the same folder in **Public address of the folder (optional)**.
+5. For key login, run `ssh-keygen -t ed25519 -f studio-sftp` in a terminal to make an SSH key pair.
+6. Add `studio-sftp.pub` to your SFTP account’s authorized keys.
+7. In **Login**, select **Private key**. Paste the contents of `studio-sftp` into **Private key**.
+8. If you set a passphrase, type it in **Passphrase of the key (optional)**.
+
+- [SFTP commands](https://man.openbsd.org/sftp)
+- [SSH key generation](https://man.openbsd.org/ssh-keygen)
 
 This form has two steps.
 
@@ -102,7 +184,19 @@ Check the fingerprint. Then select **Accept the New Key**.
 
 An nsite site needs a Nostr key.
 
-1. Select **nsite site**.
+1. For signer login, open your Nostr signer. In **Signing**, select **My signer**. Select **Use My Signer**.
+2. Approve the request in the browser extension. If Studio shows a QR code, scan it with your remote signer.
+3. To use a private key, select **Key in the vault**. Paste the nsec into **Private key of the site**.
+4. Check the addresses that Studio fills in **Relays** and **Blossom servers**.
+5. If a list is empty, type relay addresses in **Relays** and upload server addresses in **Blossom servers**.
+6. Type one address on each line. Relay addresses start with `wss://`.
+7. If you have no release yet, type a name in **Site name**.
+
+- [Browser signer](https://github.com/nostr-protocol/nips/blob/master/07.md)
+- [Remote signer](https://github.com/nostr-protocol/nips/blob/master/46.md)
+- [Nostr relay list](https://github.com/nostr-protocol/nips/blob/master/65.md)
+
+1. Select **Nostr site (nsite)**.
 2. Under **Signing**, select how Studio gets the signature:
    - **My signer**. Select **Use My Signer**. Studio asks the signer for your public key. Studio uses the NIP-07 signer extension of the browser. If the browser has none, Studio shows a QR code to connect a remote signer, such as Amber. See [Sign in to a Studio server](sign-in.md#connect-a-remote-signer).
    - **Key in the vault**. Paste the private key (the nsec) in **Private key of the site**. Studio keeps it in your vault.

@@ -24,7 +24,7 @@ The next candidate is for the tests of file hosts with real providers. The searc
 ### The Setup Steps
 
 1. The form of each type has a steps panel beside the fields. At 390 px, the panel is a disclosure "Steps for {provider}" above the fields.
-2. The S3 form gets the select "Provider" before the other fields: "Cloudflare R2", "Amazon S3", "Backblaze B2" and "Other S3 provider". The selection changes the steps, the placeholder of "Endpoint address" and the start value of "Region". It is not stored, and it changes no field that the person typed.
+2. The S3 form gets the select "Provider" before the other fields: "Cloudflare R2", "Amazon S3" and "Other S3 provider". Backblaze B2 is not in the list. Reports say that its S3 API gives 501 for `If-None-Match` and `If-Match` (task 358 part a). Thus the S3 test of ADR 0046 refuses it. A B2 test that passes adds it again. The selection changes the steps, the placeholder of "Endpoint address" and the start value of "Region". It is not stored, and it changes no field that the person typed.
 3. The steps of a provider give, in this sequence: make the bucket, make the public address, make a key with the minimum permissions (read, write, list and delete on this bucket only), and copy each value into its field. Each step names the control of the provider in bold.
 4. The SFTP form gives the steps to find the folder on the server and its public address, and to make a key pair. The nsite form gives the steps for a signer and for relays. The form "Upload it yourself" keeps its hint, and adds the steps to find the public address of the folder.
 5. Technical choice: the text of each step is in one UI data file, with one entry for each provider. Each entry names the provider page that it comes from and the date of the check. A task that changes a step checks it against that page. The R2 steps come from the task 028 human test.
@@ -73,5 +73,5 @@ The next candidate is for the tests of file hosts with real providers. The searc
 
 ## Open
 
-- The steps of "Amazon S3" and "Backblaze B2" need a check against the pages of the provider before the task that adds them. Backblaze B2 must refuse a conditional write that is not correct, or the S3 test of ADR 0046 refuses it. A provider that the test refuses is not in the list of item 2.
+- Task 358 part a checked the Amazon S3 and Backblaze B2 steps against the provider pages on 2026-12-19. No live B2 test was done. Backblaze documents no conditional write, and the 501 result comes from third-party reports.
 - A Blossom file host has a form, but the type picker does not show it (`welcome.js` `HOST_ROWS`). This decision does not change that.

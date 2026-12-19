@@ -223,6 +223,7 @@ This is the index of the project documents. The user guide is in [docs/user-guid
 - [ADR 0350: One found list in the card, and a feed that needs a step in the page search and the menu](adr/0350-one-found-list-in-the-card-and-a-feed-that-needs-a-step-in-the-page-search-and-the-menu.md)
 - [ADR 0351: A replaced audio file keeps its address, and the track menu offers the replacement](adr/0351-a-replaced-audio-file-keeps-its-address-and-the-track-menu-offers-the-replacement.md)
 - [ADR 0352: Studio shows a missing file, asks before an address change, and the Files sheet changes files](adr/0352-studio-shows-a-missing-file-asks-before-an-address-change-and-the-files-sheet-changes-files.md)
+- [ADR 0353: A live item has an alternate enclosure for its stream](adr/0353-a-live-item-has-an-alternate-enclosure-for-its-stream.md)
 - [ADR 0299: Feed moves and retirement](adr/0299-feed-moves-and-retirement.md)
 - [ADR 0300: The retire rows, the section "Retire and remove" and the file list of a delete](adr/0300-the-retire-rows-the-section-retire-and-remove-and-the-file-list-of-a-delete.md)
 - [ADR 0285: A release that was never written is discarded](adr/0285-a-release-that-was-never-written-is-discarded.md)
@@ -712,6 +713,7 @@ This is the index of the project documents. The user guide is in [docs/user-guid
 - [Studio v1 task 330: Two layout defects of a feed page and the copy form](tasks/studio-v1-task-330-two-layout-defects-of-a-feed-page-and-the-copy-form.md)
 - [Studio v1 task 331: A sheet stays modal after a window resize](tasks/studio-v1-task-331-a-sheet-stays-modal-after-a-window-resize.md)
 - [Studio v1 task 332: The Sign in screen lists each method after "or"](tasks/studio-v1-task-332-the-sign-in-screen-lists-each-method-after-or.md)
+- [Studio v1 task 355: A live item has an alternate enclosure for its stream](tasks/studio-v1-task-355-a-live-item-has-an-alternate-enclosure-for-its-stream.md)
 
 ## Reviews
 

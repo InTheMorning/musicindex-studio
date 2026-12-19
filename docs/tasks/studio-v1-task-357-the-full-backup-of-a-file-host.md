@@ -58,3 +58,33 @@ Visual (the main session, with screenshots at 1280 px and 390 px, dark and light
 1. The backup sheet before the first backup and before a second backup.
 2. The notice after a desktop backup.
 3. The release binary saves a backup to a folder, and **Show in Folder** opens it.
+
+## Result, 2026-12-19
+
+Built by ChatGPT Sol in two runs. The first run stopped on two design points, and ADR 0354 items 14 and 21 give their answers. The main session corrected the compile and clippy findings. An independent review by ChatGPT Astra found 15 points. The main session confirmed 10, and a Claude subagent corrected them. The main session corrected two sheet defects that the walk found.
+
+Technical choices:
+
+- A host path with a component that contains ":" gives an error row. Windows can read such a component as a drive.
+- A file of a local, temporary or manual folder that resolves outside the host folder gives an error row. A library file can be a link to a file outside the library, so the library has no such check.
+- The connector of a Blossom host gets its blob records from the collection. Show All Files also reads them.
+- An nsite list gives size 0 for a file that no Blossom server has. A read of that file gives one error row.
+- When the list skips folders, the sheet shows a Warning with their count before the copy.
+- Studio saves a new backup folder only after the plan of that folder reads.
+- A copy removes a `.studio-tmp` file that remains from a stopped copy.
+- A backup that copies 0 files records its date.
+- A shell with no folder dialog (`studio-desktop`) takes a typed folder path. The button is **Use This Folder** until the folder is saved.
+- A refused folder is a field error below the folder (ADR 0018).
+- The earlier `/connectors/{id}/zip` route gives the backup ZIP for each host type, in each shell.
+
+Not corrected, with the reason:
+
+- Review point 2: a link must change between the check and the open.
+- Review point 5: two paths that differ only in case on a folder that ignores case. The second copy replaces the first.
+- Review point 9: ZIP64 for a backup of more than 4 GiB. The zip writer gives an error.
+- Review point 12: the 256 KiB buffer is sufficient.
+- Review point 15: "1 file" is the singular form, and the sheet uses it.
+
+Checks: `tools/gate.sh` passed (core 1101 tests, API 715 tests, Node 1405 tests). Walk screenshots in `studio-desktop` at 1280 px and 390 px in dark and light: the sheet before the first backup, a refused folder, the plan of a typed folder, the card notice "Studio copied 16 files.", and the sheet before a second backup with "Last backup {date}: 16 files" and **Back Up 0 Files**. Fit at 390 px and 761 px gave no finding, and the UI checks gave no new finding.
+
+Open: visual criterion 3. The release binary must save a backup to a folder from the system dialog, and **Show in Folder** must open the folder.

@@ -2110,6 +2110,13 @@ impl Workspace {
             self.touch_vault();
         }
         let mut env = self.host_env();
+        // The blob records give a Blossom host its list of files.
+        env.blobs = self.collection.kept_blobs(row.id).map_err(|error| {
+            studio_core::connector::ConnectorError::new(
+                studio_core::connector::ConnectorErrorKind::Io,
+                format!("Studio could not read the blob records of the file host: {error}"),
+            )
+        })?;
         env.manual = self.manual_reads(row).map_err(|error| {
             studio_core::connector::ConnectorError::new(
                 studio_core::connector::ConnectorErrorKind::Io,
@@ -2117,6 +2124,22 @@ impl Workspace {
             )
         })?;
         connector::from_row_in(row, &env)
+    }
+
+    /// The folder of a `local` file host or of the temporary area, or `None`
+    /// for each other kind.
+    pub(crate) fn host_folder(
+        &self,
+        row: &studio_core::collection::ConnectorRow,
+    ) -> Option<PathBuf> {
+        if row.kind == connector::TEMPORARY_KIND {
+            return self.temporary_root();
+        }
+        if row.kind != studio_core::connector::LocalFolder::KIND {
+            return None;
+        }
+        let config: serde_json::Value = serde_json::from_str(&row.config).ok()?;
+        config["root"].as_str().map(PathBuf::from)
     }
 
     /// The host environment of a connector of this workspace: the vault,

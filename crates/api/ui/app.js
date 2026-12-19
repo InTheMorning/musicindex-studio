@@ -1,4 +1,4 @@
-import { DownloadNotice } from './savenoticeview.js';
+import { DownloadNotice, SaveNotice } from './savenoticeview.js';
 // Music Index Studio UI (ADR 0016). Preact and htm, with no build step.
 import { addressAfterBlur } from './address.js';
 import { missingRequired, requiredError } from './required.js';
@@ -3934,6 +3934,68 @@ function HostTestSheet({ connector, initial, onResult, onClose, onEdit }) {
   </dialog>`;
 }
 
+function HostBackupSheet({ connector, onClose, onSaved }) {
+  const ref = useSheet(true);
+  const { busy, error, run, retry } = useAction();
+  const [view, setView] = useState(null);
+  const endpoint = `/connectors/${connector.id}/backup`;
+  // The system dialog gives the folder in the desktop app. A shell with no dialog takes a typed path.
+  const dialog = inDesktopApp();
+  const [typed, setTyped] = useState('');
+  useEffect(() => { run(async () => setView(await api(endpoint))); }, []);
+  useEffect(() => { if (view?.folder) setTyped(view.folder); }, [view?.folder]);
+  // The answer has the plan of the new folder. The sheet keeps the earlier folder when the plan fails.
+  const choose = async (path) => {
+    const answer = await api(`${endpoint}/folder`, { method: 'POST', body: path ? { path } : undefined });
+    if (answer.folder) setView(answer);
+  };
+  const save = () => run(async () => {
+    // Technical choice: Show the plan for the selected folder before the first copy.
+    if (!view.server && (!view.folder || (!dialog && typed.trim() !== view.folder))) {
+      await choose(dialog ? undefined : typed.trim());
+      return;
+    }
+    const answer = await api(endpoint, { method: 'POST' });
+    if (view.server) saveTicket(answer.ticket, answer.file_name);
+    else onSaved(answer);
+    ref.current.close();
+  });
+  const plan = view?.plan;
+  // A refused folder is a field error below the folder (ADR 0018).
+  const folderError = error?.code === 'invalid_backup_folder' ? error.message : null;
+  return html`<dialog ref=${ref} class="sheet small" aria-labelledby="host-backup-title"
+    onClose=${onClose} onCancel=${(event) => { if (busy) event.preventDefault(); }}>
+    <header><h2 id="host-backup-title" data-fit-allow-break>Back up ${connector.name}</h2></header>
+    <div class="body">
+      ${plan && html`<p>${plan.file_count} ${plan.file_count === 1 ? 'file' : 'files'} · ${sizeText(plan.total_bytes)}</p>`}
+      ${plan?.warning && html`<div class="notice warning" role="status"><strong>Warning</strong><p>${plan.warning}</p></div>`}
+      ${(view?.server ?? serverMode)
+        ? html`<p>When a file does not read, the zip has a list of it in <span data-fit-allow-break>studio-backup-errors.txt</span>.</p>`
+        : html`<div class="group rows">
+            ${dialog ? html`<div class="link-row static">
+              <span class="text"><span class="label">Folder</span>
+                <span class="summary" data-fit-allow-break>${view?.folder || 'No folder selected'}</span></span>
+              <span class="actions"><button class="button" type="button" disabled=${busy}
+                onClick=${() => run(() => choose())}>Change…</button></span>
+            </div>
+            ${folderError && html`<p class="field-error" role="alert">${folderError}</p>`}` : html`<${Field} id="host-backup-folder" label="Folder"
+              value=${typed} placeholder="Type the full path of a folder" error=${folderError}
+              onInput=${(event) => setTyped(event.target.value)} />`}
+          </div>
+          ${plan?.last_backup && html`<p>Last backup ${plan.last_backup.date}: ${plan.last_backup.copied} ${plan.last_backup.copied === 1 ? 'file' : 'files'}</p>`}`}
+      ${busy && html`<p role="status">Studio is working on the backup.</p>`}
+      <${ErrorNotice} error=${folderError ? null : error} onRetry=${retry} />
+    </div>
+    <footer>
+      <button class="button" type="button" disabled=${busy} onClick=${() => ref.current.close()}>Close</button>
+      ${plan && html`<button class="button primary" type="button" disabled=${busy} onClick=${save}>
+        ${view.server ? 'Download as .zip'
+          : !dialog && typed.trim() !== (view.folder || '') ? 'Use This Folder' : `Back Up ${plan.copy_count} Files`}
+      </button>`}
+    </footer>
+  </dialog>`;
+}
+
 function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, onChanged, onMoved, edit = false, foundList = false, addedTest, onTestShown }) {
   const [test, setTest] = useState(null);
   useEffect(() => {
@@ -3944,6 +4006,8 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
   }, [addedTest]);
   const [enterKey, setEnterKey] = useState(false);
   const [showFiles, setShowFiles] = useState(false);
+  const [backingUp, setBackingUp] = useState(false);
+  const [backupResult, setBackupResult] = useState(null);
   const [uploadFeed, setUploadFeed] = useState(null);
   const [uploadResult, setUploadResult] = useState(null);
   const [movingAll, setMovingAll] = useState(false);
@@ -4019,7 +4083,7 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
   const signingText = config.signing === 'vault' ? 'Key in the vault' : 'My signer';
   const isS3 = connector.kind === 's3';
   const isSftp = connector.kind === 'sftp';
-  const card = hostCardModel(connector, { desktop: canShowFolder(), server: serverMode, canMove: connectors.length > 1 });
+  const card = hostCardModel(connector, { desktop: canShowFolder(), canMove: connectors.length > 1 });
   const layoutKind = connector.folder_layout?.kind || 'artist_release';
   const layoutPattern = layoutOptions(connector).find(([kind]) => kind === layoutKind)?.[1].split(' · ').slice(1).join(' · ');
   const typeName = hostPickerGroups('hosts', [connector])[0].rows[0].typeName;
@@ -4039,10 +4103,7 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
     if (id === 'connection') setTest({});
     if (id === 'relays') checkRelays();
     if (id === 'upload') setUploadFeed(connector.upload_feed_id);
-    if (id === 'zip') run(async () => {
-      const answer = await api(`/connectors/${connector.id}/zip`, { method: 'POST' });
-      saveTicket(answer.ticket, 'files.zip');
-    });
+    if (id === 'backup') setBackingUp(true);
     if (id === 'folder') run(async () => { await api(`/connectors/${connector.id}/show-folder`, { method: 'POST' }); });
     if (id === 'check-upload') run(async () => {
       if (!config.base_url) { startEdit(); return; }
@@ -4068,6 +4129,8 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
   return html`<article class="panel host" ref=${cardRef}>
     ${test && html`<${HostTestSheet} connector=${connector} initial=${test.initial} onResult=${onChanged}
       onEdit=${() => { setTest(null); startEdit(); }} onClose=${() => setTest(null)} />`}
+    ${backingUp && html`<${HostBackupSheet} connector=${connector}
+      onClose=${() => setBackingUp(false)} onSaved=${setBackupResult} />`}
     ${enterKey && html`<${HostKeySheet} connector=${connector} onSaved=${onChanged} onClose=${() => setEnterKey(false)} />`}
     <${MoveAllSheet} open=${movingAll} connector=${connector} connectors=${connectors} onMoved=${onMoved} onClose=${() => setMovingAll(false)} />
     <${HostFilesSheet} connector=${connector} open=${showFiles} onOpen=${onOpen} onOpenChanges=${onMoved} onClose=${() => setShowFiles(false)} />
@@ -4175,6 +4238,14 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
             <button class="button" type="button" onClick=${() => setTest({ initial: connector.last_test })}>Show</button></div>`}
           ${card.primary && html`<div class="actions"><button class="button primary" type="button" disabled=${busy}
             onClick=${() => cardAction(card.primary[0])}>${card.primary[1]}</button></div>`}
+          ${backupResult && html`<${SaveNotice} saved=${{ path: backupResult.folder, copied: backupResult.copied }}
+            onClose=${() => setBackupResult(null)} />
+            ${backupResult.errors.length > 0 && html`<ul class="group rows">
+              ${backupResult.errors.map(({ path, reason }) => html`<li class="link-row static" key=${path}>
+                <span class="text"><span class="label" data-fit-allow-break>${path}</span>
+                  <span class="summary" data-fit-allow-break>${reason}</span></span>
+              </li>`)}
+            </ul>`}`}
           ${uploadResult && html`<p role="status">${uploadResult.matched} of ${uploadResult.count} match</p>
             ${uploadResult.rows.filter((row) => !row.matches).map((row) => html`<p class="hint" data-fit-allow-break>${row.path} · Not at its address yet</p>`)}`}
           <${ErrorNotice} error=${error} />

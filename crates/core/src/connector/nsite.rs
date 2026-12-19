@@ -446,26 +446,35 @@ impl NsiteHost {
     /// The size of a blob. It comes from a write, or from `head` on the
     /// servers in sequence. The connector keeps each size that it found.
     fn size_of(&self, path: &str, sha256: &str) -> Result<u64, ConnectorError> {
+        self.find_size(sha256)?.ok_or_else(|| {
+            ConnectorError::new(
+                ConnectorErrorKind::Io,
+                format!("no server has the blob of {path}"),
+            )
+        })
+    }
+
+    /// The size of a blob, or `None` when no server has the blob.
+    ///
+    /// # Errors
+    ///
+    /// Gives the error of the last server that did not answer, when no server has the blob.
+    fn find_size(&self, sha256: &str) -> Result<Option<u64>, ConnectorError> {
         if let Some(size) = self.state().sizes.get(sha256) {
-            return Ok(*size);
+            return Ok(Some(*size));
         }
         let mut last_error = None;
         for server in &self.servers {
             match blossom_http::head(&self.policy, server, sha256) {
                 Ok(Some(size)) => {
                     self.state().sizes.insert(sha256.to_owned(), size);
-                    return Ok(size);
+                    return Ok(Some(size));
                 }
                 Ok(None) => {}
                 Err(error) => last_error = Some(error),
             }
         }
-        Err(last_error.unwrap_or_else(|| {
-            ConnectorError::new(
-                ConnectorErrorKind::Io,
-                format!("no server has the blob of {path}"),
-            )
-        }))
+        last_error.map_or(Ok(None), Err)
     }
 
     fn listed(&self, path: &str, sha256: &str) -> Result<ListedFile, ConnectorError> {
@@ -849,7 +858,13 @@ impl Connector for NsiteHost {
                 list.file_limit_reached = true;
                 break;
             }
-            list.files.push(self.listed(&path, &sha256)?);
+            // Technical choice: A blob that no server has gives size 0 and does not stop the
+            // list. A read of the file then says that it is missing.
+            list.files.push(ListedFile {
+                size: self.find_size(&sha256)?.unwrap_or(0),
+                stamp: Stamp::new(version_of(&sha256)),
+                path,
+            });
         }
         Ok(list.with_deep_folders(deep_folders))
     }
@@ -1410,6 +1425,27 @@ mod tests {
         let reader = servers.host("abc");
         assert_eq!(reader.stat("a.mp3").unwrap().unwrap().size, 4);
         assert_eq!(reader.stat("absent.mp3").unwrap(), None);
+    }
+
+    #[test]
+    fn a_blob_that_no_server_has_does_not_stop_the_list() {
+        let servers = Servers::start();
+        let writer = servers.host("abc");
+        writer.write("a.mp3", b"abcd", &Expected::Absent).unwrap();
+        writer.write("b.mp3", b"xyz", &Expected::Absent).unwrap();
+        writer.finish().unwrap();
+        // A server that holds no blob replaces the servers of the first host.
+        let empty = TestBlossom::start();
+        let mut config: serde_json::Value =
+            serde_json::from_str(&servers.config("abc", "vault")).unwrap();
+        config["servers"] = serde_json::json!([empty.url()]);
+        let reader =
+            NsiteHost::from_config(&config.to_string(), Some(&secret()), Signing::default())
+                .unwrap();
+        let list = reader.list().unwrap();
+        assert_eq!(list.files.len(), 2);
+        assert!(list.files.iter().all(|file| file.size == 0));
+        assert_eq!(reader.read("a.mp3").unwrap(), None);
     }
 
     /// Do a check of the shared suite. Each connector has a new site on

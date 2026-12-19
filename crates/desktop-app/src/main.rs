@@ -568,10 +568,14 @@ fn set_file_actions(app: &AppHandle, options: &mut studio_desktop::StartOptions)
     }));
     let reveal_app = app.clone();
     options.folder_reveal = Some(std::sync::Arc::new(move |path| {
-        reveal_app
-            .opener()
-            .reveal_item_in_dir(path)
-            .map_err(|e| e.to_string())
+        // Technical choice: Open a saved folder and select a saved file.
+        let opener = reveal_app.opener();
+        if path.is_dir() {
+            opener.open_path(path.to_string_lossy(), None::<&str>)
+        } else {
+            opener.reveal_item_in_dir(path)
+        }
+        .map_err(|error| error.to_string())
     }));
 }
 

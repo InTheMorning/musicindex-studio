@@ -227,16 +227,43 @@ async fn a_public_host_refuses_a_layout_change_before_a_draft_changes() {
 }
 
 #[tokio::test]
-async fn the_host_zip_stream_has_the_folder_files() {
-    let (app, host, _) = layout_app();
-    let (status, answer) = call(
+async fn server_backup_returns_a_named_zip_and_keeps_read_errors_at_the_end() {
+    let app = app_with_rules(1_000_000);
+    let (status, host) = call(
         &app,
         "POST",
-        &format!("/api/v1/connectors/{host}/zip"),
-        None,
+        "/api/v1/connectors",
+        Some(json!({"kind":"temporary"})),
     )
     .await;
+    assert_eq!(status, StatusCode::CREATED, "{host}");
+    let host = host["id"].as_i64().unwrap();
+    let host_name = {
+        let collection =
+            studio_core::collection::Collection::open(&app.data.path().join("collection.sqlite"))
+                .unwrap();
+        collection.connector(ConnectorId(host)).unwrap().name
+    };
+    let folder = app.data.path().join(crate::workspace::TEMPORARY_FOLDER);
+    std::fs::write(folder.join("notes.txt"), b"keep").unwrap();
+    std::fs::write(folder.join("missing.txt"), b"gone").unwrap();
+    let endpoint = format!("/api/v1/connectors/{host}/backup");
+    let (status, plan) = call(&app, "GET", &endpoint, None).await;
+    assert_eq!(status, StatusCode::OK, "{plan}");
+    assert_eq!(plan["server"], true);
+    assert_eq!(plan["plan"]["file_count"], 2);
+    assert_eq!(plan["plan"]["total_bytes"], 8);
+    let (status, answer) = call(&app, "POST", &endpoint, None).await;
     assert_eq!(status, StatusCode::OK, "{answer}");
+    let name = answer["file_name"].as_str().unwrap();
+    assert!(name.starts_with(&format!("{host_name}-")), "{name}");
+    assert!(
+        std::path::Path::new(name)
+            .extension()
+            .is_some_and(|ext| ext == "zip"),
+        "{name}"
+    );
+    std::fs::remove_file(folder.join("missing.txt")).unwrap();
     let response = app
         .router
         .clone()
@@ -252,6 +279,12 @@ async fn the_host_zip_stream_has_the_folder_files() {
         .unwrap();
     assert_eq!(response.status(), StatusCode::OK);
     assert_eq!(response.headers()[header::CONTENT_TYPE], "application/zip");
+    assert_eq!(
+        response.headers()[header::CONTENT_DISPOSITION]
+            .to_str()
+            .unwrap(),
+        crate::media::attachment(name)
+    );
     let bytes = response.into_body().collect().await.unwrap().to_bytes();
     assert!(
         bytes
@@ -260,9 +293,212 @@ async fn the_host_zip_stream_has_the_folder_files() {
     );
     assert!(
         bytes
-            .windows(b"Songs/Album/Song.mp3".len())
-            .any(|part| part == b"Songs/Album/Song.mp3")
+            .windows(b"studio-backup-errors.txt".len())
+            .any(|part| part == b"studio-backup-errors.txt")
     );
+    assert!(
+        bytes
+            .windows(b"missing.txt: The file is missing.".len())
+            .any(|part| part == b"missing.txt: The file is missing.")
+    );
+}
+
+#[tokio::test]
+async fn desktop_backup_keeps_its_folder_and_records_it_for_show_in_folder() {
+    let data = tempfile::tempdir().unwrap();
+    let feeds = tempfile::tempdir().unwrap();
+    let backup = tempfile::tempdir().unwrap();
+    let selected = backup.path().canonicalize().unwrap();
+    let workspace = Workspace::open(data.path()).unwrap();
+    let host = workspace
+        .collection
+        .add_connector(
+            "local",
+            "Files",
+            &json!({"root": feeds.path()}).to_string(),
+            None,
+        )
+        .unwrap();
+    std::fs::create_dir(feeds.path().join("album")).unwrap();
+    std::fs::write(feeds.path().join("album/song.mp3"), b"song").unwrap();
+    let revealed = std::sync::Arc::new(std::sync::Mutex::new(None));
+    let opened = revealed.clone();
+    let choice = selected.clone();
+    let app = App {
+        router: crate::local_router_with_desktop_files(
+            workspace,
+            Access::with_token(TOKEN, 4100),
+            crate::DroppedFiles::default(),
+            crate::WindowClose::default(),
+            None,
+            crate::DesktopFiles {
+                folder_picker: Some(std::sync::Arc::new(move |_| {
+                    let folder = choice.clone();
+                    Box::pin(async move { Some(folder) })
+                })),
+                folder_reveal: Some(std::sync::Arc::new(move |folder| {
+                    *opened.lock().unwrap() = Some(folder);
+                    Ok(())
+                })),
+                ..crate::DesktopFiles::default()
+            },
+        ),
+        data,
+        feeds,
+    };
+    let endpoint = format!("/api/v1/connectors/{}/backup", host.0);
+    let (status, plan) = call(&app, "GET", &endpoint, None).await;
+    assert_eq!(status, StatusCode::OK, "{plan}");
+    assert_eq!(plan["server"], false);
+    assert!(plan["folder"].is_null());
+    assert_eq!(plan["plan"]["copy_count"], 1);
+    assert_eq!(plan["plan"]["files"][0]["path"], "album/song.mp3");
+    assert_eq!(
+        call(&app, "POST", &endpoint, None).await.0,
+        StatusCode::CONFLICT
+    );
+
+    let (status, folder) = call(&app, "POST", &format!("{endpoint}/folder"), None).await;
+    assert_eq!(status, StatusCode::OK, "{folder}");
+    assert_eq!(folder["folder"], json!(selected));
+    let (status, result) = call(&app, "POST", &endpoint, None).await;
+    assert_eq!(status, StatusCode::OK, "{result}");
+    assert_eq!(result["copied"], 1);
+    assert_eq!(result["errors"], json!(Vec::<String>::new()));
+    assert_eq!(
+        std::fs::read(selected.join("album/song.mp3")).unwrap(),
+        b"song"
+    );
+    let (status, plan) = call(&app, "GET", &endpoint, None).await;
+    assert_eq!(status, StatusCode::OK, "{plan}");
+    assert_eq!(plan["folder"], json!(selected));
+    assert_eq!(plan["plan"]["copy_count"], 0);
+    assert_eq!(plan["plan"]["last_backup"]["copied"], 1);
+
+    let (status, _) = call(
+        &app,
+        "POST",
+        "/api/v1/show-in-folder",
+        Some(json!({"path": selected})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(*revealed.lock().unwrap(), Some(selected));
+}
+
+fn desktop_app_without_picker(workspace: Workspace, data: tempfile::TempDir) -> App {
+    App {
+        router: crate::local_router_with_desktop_files(
+            workspace,
+            Access::with_token(TOKEN, 4100),
+            crate::DroppedFiles::default(),
+            crate::WindowClose::default(),
+            None,
+            crate::DesktopFiles::default(),
+        ),
+        data,
+        feeds: tempfile::tempdir().unwrap(),
+    }
+}
+
+#[tokio::test]
+async fn a_shell_with_no_picker_takes_a_typed_folder_and_keeps_the_earlier_one_after_a_failed_plan()
+{
+    let data = tempfile::tempdir().unwrap();
+    let feeds = tempfile::tempdir().unwrap();
+    let first = tempfile::tempdir().unwrap();
+    let second = tempfile::tempdir().unwrap();
+    let workspace = Workspace::open(data.path()).unwrap();
+    let host = workspace
+        .collection
+        .add_connector(
+            "local",
+            "Files",
+            &json!({"root": feeds.path()}).to_string(),
+            None,
+        )
+        .unwrap();
+    std::fs::write(feeds.path().join("song.mp3"), b"song").unwrap();
+    let app = desktop_app_without_picker(workspace, data);
+    let endpoint = format!("/api/v1/connectors/{}/backup", host.0);
+    let folder = format!("{endpoint}/folder");
+    let (status, _) = call(&app, "POST", &folder, None).await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+    let (status, _) = call(&app, "POST", &folder, Some(json!({"path": "relative"}))).await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+    let selected = first.path().canonicalize().unwrap();
+    let (status, view) = call(&app, "POST", &folder, Some(json!({"path": first.path()}))).await;
+    assert_eq!(status, StatusCode::OK, "{view}");
+    assert_eq!(view["folder"], json!(selected));
+    assert_eq!(view["plan"]["copy_count"], 1);
+    let (status, result) = call(&app, "POST", &endpoint, None).await;
+    assert_eq!(status, StatusCode::OK, "{result}");
+    assert_eq!(result["copied"], 1);
+
+    // The old ZIP route also works in this shell.
+    let (status, answer) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/connectors/{}/zip", host.0),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{answer}");
+    assert!(answer["ticket"].is_string());
+
+    // A plan that does not read keeps the folder in the collection.
+    std::fs::remove_dir_all(feeds.path()).unwrap();
+    let (status, error) = call(&app, "POST", &folder, Some(json!({"path": second.path()}))).await;
+    assert_ne!(status, StatusCode::OK, "{error}");
+    let (status, view) = call(&app, "GET", &endpoint, None).await;
+    assert_ne!(status, StatusCode::OK, "{view}");
+    let collection =
+        studio_core::collection::Collection::open(&app.data.path().join("collection.sqlite"))
+            .unwrap();
+    assert_eq!(collection.host_backup_folder(host).unwrap(), Some(selected));
+}
+
+#[tokio::test]
+async fn a_blossom_host_backup_lists_the_kept_blobs() {
+    let data = tempfile::tempdir().unwrap();
+    let server = studio_core::testing::blossom::TestBlossom::start();
+    let mut workspace = Workspace::open(data.path()).unwrap();
+    let host = workspace
+        .collection
+        .add_connector(
+            "blossom",
+            "Media",
+            &json!({
+                "public_key": "ab".repeat(32),
+                "servers": [server.url()],
+                "signing": "signer",
+            })
+            .to_string(),
+            None,
+        )
+        .unwrap();
+    workspace
+        .collection
+        .replace_kept_blobs(
+            host,
+            &[studio_core::connector::KeptBlob {
+                path: "album/song.mp3".to_owned(),
+                sha256: "cd".repeat(32),
+                size: 5,
+            }],
+        )
+        .unwrap();
+    let app = desktop_app_without_picker(workspace, data);
+    let (status, view) = call(
+        &app,
+        "GET",
+        &format!("/api/v1/connectors/{}/backup", host.0),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{view}");
+    assert_eq!(view["plan"]["file_count"], 1);
+    assert_eq!(view["plan"]["total_bytes"], 5);
 }
 
 #[tokio::test]

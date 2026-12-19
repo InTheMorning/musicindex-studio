@@ -595,7 +595,11 @@ fn unix_seconds() -> i64 {
 }
 
 fn rows_of(session: &ManualUploadSession) -> Result<Vec<UploadRow>, UploadError> {
-    serde_json::from_str(&session.rows_json).map_err(|error| {
+    decode_rows(&session.rows_json)
+}
+
+pub(crate) fn decode_rows(rows_json: &str) -> Result<Vec<UploadRow>, UploadError> {
+    serde_json::from_str(rows_json).map_err(|error| {
         UploadError::Pipeline(PipelineError::new(
             pipeline::PipelineErrorKind::InvalidOperation,
             format!("the rows of the upload session are not valid: {error}"),
@@ -1494,6 +1498,33 @@ pub fn package(
     Ok(files)
 }
 
+/// A stored ZIP stream shared by uploads and file host backups.
+pub(crate) struct StoredZip<W: std::io::Write>(zip::ZipWriter<zip::write::StreamWriter<W>>);
+
+impl<W: std::io::Write> StoredZip<W> {
+    pub(crate) fn new(output: W) -> Self {
+        Self(zip::ZipWriter::new_stream(output))
+    }
+
+    pub(crate) fn entry(
+        &mut self,
+        path: &str,
+        size: u64,
+    ) -> Result<&mut impl std::io::Write, PipelineError> {
+        crate::connector::relative_path(path)?;
+        let options = zip::write::SimpleFileOptions::default()
+            .compression_method(zip::CompressionMethod::Stored)
+            .large_file(size >= u64::from(u32::MAX));
+        self.0.start_file(path, options).map_err(package_error)?;
+        Ok(&mut self.0)
+    }
+
+    pub(crate) fn finish(self) -> Result<(), PipelineError> {
+        self.0.finish().map_err(package_error)?;
+        Ok(())
+    }
+}
+
 /// Write an upload package as a ZIP stream with STORE entries.
 ///
 /// # Errors
@@ -1501,15 +1532,12 @@ pub fn package(
 /// Gives a pipeline error when a source file changes or the stream fails.
 pub fn write_zip(files: &[PackageFile], output: impl std::io::Write) -> Result<(), PipelineError> {
     use sha2::Digest as _;
-    use std::io::{Read as _, Write as _};
-    let mut zip = zip::ZipWriter::new_stream(output);
-    let options =
-        zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Stored);
+    use std::io::Read as _;
+    let mut zip = StoredZip::new(output);
     for file in files {
-        crate::connector::relative_path(&file.path)?;
-        zip.start_file(&file.path, options).map_err(package_error)?;
         if let Some(source) = &file.source {
             let mut input = std::fs::File::open(source).map_err(package_error)?;
+            let entry = zip.entry(&file.path, input.metadata().map_err(package_error)?.len())?;
             let mut digest = sha2::Sha256::new();
             let mut buffer = vec![0_u8; 64 * 1024];
             loop {
@@ -1518,17 +1546,18 @@ pub fn write_zip(files: &[PackageFile], output: impl std::io::Write) -> Result<(
                     break;
                 }
                 digest.update(&buffer[..count]);
-                zip.write_all(&buffer[..count]).map_err(package_error)?;
+                std::io::Write::write_all(entry, &buffer[..count]).map_err(package_error)?;
             }
             if crate::digest::finish_hex(digest) != file.sha256 {
                 return Err(package_error("the upload file changed"));
             }
-        } else if let Some(bytes) = &file.bytes {
-            zip.write_all(bytes).map_err(package_error)?;
+        } else {
+            let bytes = file.bytes.as_deref().unwrap_or_default();
+            std::io::Write::write_all(zip.entry(&file.path, bytes.len() as u64)?, bytes)
+                .map_err(package_error)?;
         }
     }
-    zip.finish().map_err(package_error)?;
-    Ok(())
+    zip.finish()
 }
 
 /// One public file check of an upload.

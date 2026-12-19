@@ -28,6 +28,7 @@ use studio_core::download;
 use studio_core::feed::{Entry, Feed, Recipient};
 use studio_core::folder_scan;
 use studio_core::grant;
+use studio_core::host_backup;
 use studio_core::inventory::{self, Hosts, planned_path_on};
 use studio_core::keysend::{self, GuessSource, Lookup, LookupStatus};
 use studio_core::library::{self, Library};
@@ -1666,42 +1667,236 @@ pub(crate) fn expand_home(path: &str) -> String {
     }
 }
 
-/// Make a ZIP download ticket for a file host.
+/// Give the totals and the selected files for a file host backup.
+pub(crate) async fn host_backup_plan(
+    State(shared): State<Shared>,
+    Path(id): Path<i64>,
+) -> ApiResult {
+    blocking(shared, move |w| {
+        let host = w.collection.connector(ConnectorId(id))?;
+        let folder = if w.rules.is_none() {
+            w.collection.host_backup_folder(host.id)?
+        } else {
+            None
+        };
+        Ok(Json(backup_view(w, &host, folder.as_deref())?))
+    })
+    .await
+}
+
+/// The plan of a backup with its folder, as the sheet shows it.
+fn backup_view(
+    w: &Workspace,
+    host: &ConnectorRow,
+    folder: Option<&std::path::Path>,
+) -> Result<Value, ApiError> {
+    let manifest = folder
+        .map(|path| backup_manifest(w, host, path))
+        .transpose()?;
+    let plan = backup_plan(w, host, manifest.as_ref().zip(folder))?;
+    Ok(json!({ "plan": plan, "folder": folder, "server": w.rules.is_some() }))
+}
+
+/// Copy a host on the desktop or make a server ZIP ticket.
+pub(crate) async fn host_backup_save(
+    State(shared): State<Shared>,
+    saved: Option<Extension<crate::SavedExports>>,
+    Path(id): Path<i64>,
+) -> ApiResult {
+    blocking(shared, move |w| {
+        let host = w.collection.connector(ConnectorId(id))?;
+        let date = host_backup::date(crate::announcer::now());
+        if w.rules.is_some() {
+            return backup_ticket(w, &host, &date);
+        }
+        let folder = w.collection.host_backup_folder(host.id)?.ok_or_else(|| {
+            ApiError::new(
+                StatusCode::CONFLICT,
+                "backup_folder_missing",
+                "Select a backup folder.",
+            )
+        })?;
+        let folder = checked_backup_folder(w, &folder)?;
+        let mut manifest = backup_manifest(w, &host, &folder)?;
+        let result = if host.kind == connector::MANUAL_KIND {
+            let manual = host_backup::ManualBackup::open(&w.collection, &w.hosts()?, &host)?;
+            let plan = manual.plan(Some((&manifest, &folder)))?;
+            host_backup::copy_to_folder(
+                |file| manual.read(file, |id| host_backup::session_bytes(&w.collection, id)),
+                &plan,
+                &folder,
+                &mut manifest,
+                &date,
+            )?
+        } else {
+            let connector = w.connector_of(&host)?;
+            let root = w.host_folder(&host);
+            let plan = host_backup::plan(connector.as_ref(), Some((&manifest, &folder)))?;
+            host_backup::copy_to_folder(
+                |file| file.read_in(connector.as_ref(), root.as_deref()),
+                &plan,
+                &folder,
+                &mut manifest,
+                &date,
+            )?
+        };
+        if let Some(Extension(saved)) = saved {
+            saved.record(folder.clone()).map_err(ApiError::internal)?;
+        }
+        Ok(Json(
+            json!({ "folder": folder, "copied": result.copied, "errors": result.errors }),
+        ))
+    })
+    .await
+}
+
+fn backup_plan(
+    w: &Workspace,
+    host: &ConnectorRow,
+    manifest: Option<(&host_backup::Manifest, &std::path::Path)>,
+) -> Result<host_backup::BackupPlan, ApiError> {
+    if host.kind == connector::MANUAL_KIND {
+        let manual = host_backup::ManualBackup::open(&w.collection, &w.hosts()?, host)?;
+        Ok(manual.plan(manifest)?)
+    } else {
+        Ok(host_backup::plan(w.connector_of(host)?.as_ref(), manifest)?)
+    }
+}
+
+fn backup_manifest(
+    w: &Workspace,
+    host: &ConnectorRow,
+    folder: &std::path::Path,
+) -> Result<host_backup::Manifest, ApiError> {
+    let folder = checked_backup_folder(w, folder)?;
+    // Technical choice: Use the collection and host ID to identify the owner of a backup folder.
+    let collection = w
+        .data_dir
+        .canonicalize()
+        .map_err(|error| ApiError::internal(error.to_string()))?;
+    let owner = manual_upload::sha256(format!("{}:{}", collection.display(), host.id.0).as_bytes());
+    Ok(host_backup::Manifest::load(&folder, &owner)?)
+}
+
+fn checked_backup_folder(
+    w: &Workspace,
+    path: &std::path::Path,
+) -> Result<std::path::PathBuf, ApiError> {
+    let error = |message| {
+        ApiError::new(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "invalid_backup_folder",
+            message,
+        )
+    };
+    let folder = path
+        .canonicalize()
+        .map_err(|_| error("Studio cannot find the backup folder."))?;
+    if !folder.is_dir() {
+        return Err(error("Select a folder for the backup."));
+    }
+    // Technical choice: Keep the backup outside the collection, library and each file host folder.
+    let mut protected = vec![w.data_dir.clone()];
+    protected.extend(w.collection.library_root()?);
+    for row in w.collection.connectors()? {
+        if matches!(
+            row.kind.as_str(),
+            LocalFolder::KIND | connector::MANUAL_KIND
+        ) {
+            let config: Value = serde_json::from_str(&row.config)
+                .map_err(|error| ApiError::internal(error.to_string()))?;
+            protected.extend(config["root"].as_str().map(std::path::PathBuf::from));
+        }
+    }
+    if protected
+        .iter()
+        .filter_map(|root| root.canonicalize().ok())
+        .any(|root| folder.starts_with(&root) || root.starts_with(&folder))
+    {
+        return Err(error(
+            "Select a folder outside the collection, library and file host folders.",
+        ));
+    }
+    Ok(folder)
+}
+
+/// Make a backup ZIP ticket at the earlier download route.
+// Technical choice: Keep the earlier URL. It works in each shell.
 pub(crate) async fn host_zip(State(shared): State<Shared>, Path(id): Path<i64>) -> ApiResult {
     blocking(shared, move |w| {
         let host = w.collection.connector(ConnectorId(id))?;
-        let now = std::time::Instant::now();
-        let ticket = if host.kind == "manual" {
-            let feed = w
-                .collection
-                .feeds()?
-                .into_iter()
-                .find(|feed| {
-                    feed.connector_id == Some(host.id)
-                        && w.collection
-                            .manual_upload_session(feed.id)
-                            .ok()
-                            .flatten()
-                            .is_some()
-                })
-                .ok_or_else(|| {
-                    ApiError::new(
-                        StatusCode::NOT_FOUND,
-                        "not_found",
-                        "This file host has no open upload session.",
-                    )
-                })?;
-            w.tickets.issue_upload(feed.id.0, now)?
-        } else if ["local", "temporary"].contains(&host.kind.as_str()) {
-            w.tickets.issue_host_folder(id, now)?
-        } else {
-            return Err(ApiError::new(
-                StatusCode::UNPROCESSABLE_ENTITY,
-                "invalid_config",
-                "This file host has no folder for a ZIP download.",
-            ));
+        backup_ticket(w, &host, &host_backup::date(crate::announcer::now()))
+    })
+    .await
+}
+
+fn backup_ticket(w: &mut Workspace, host: &ConnectorRow, date: &str) -> ApiResult {
+    let plan = backup_plan(w, host, None)?;
+    let file_name = host_backup::zip_name(&host.name, date);
+    let ticket = w.tickets.issue_host_backup(
+        host.id.0,
+        plan,
+        file_name.clone(),
+        std::time::Instant::now(),
+    )?;
+    Ok(Json(json!({ "ticket": ticket, "file_name": file_name })))
+}
+
+/// The body of the request that selects a backup folder.
+#[derive(Deserialize)]
+pub(crate) struct BackupFolder {
+    path: Option<String>,
+}
+
+/// Select and keep a backup folder. A typed path or the system folder picker gives the folder.
+// Technical choice: A shell with no picker, such as `studio-desktop`, gets the folder as a typed path.
+pub(crate) async fn host_backup_folder(
+    Extension(shared): Extension<Shared>,
+    Extension(picker): Extension<Option<crate::FolderPicker>>,
+    Path(id): Path<i64>,
+    body: Option<Json<BackupFolder>>,
+) -> ApiResult {
+    let typed = body
+        .and_then(|Json(body)| body.path)
+        .map(|path| path.trim().to_owned())
+        .filter(|path| !path.is_empty());
+    let start = blocking(shared.clone(), move |w| {
+        if w.rules.is_some() {
+            return Err(not_on_server("The desktop folder picker is not available."));
+        }
+        Ok(w.collection
+            .host_backup_folder(ConnectorId(id))?
+            .or_else(|| directories::BaseDirs::new().map(|dirs| dirs.home_dir().to_path_buf()))
+            .unwrap_or_default())
+    })
+    .await?;
+    let invalid = |message| {
+        ApiError::new(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "invalid_backup_folder",
+            message,
+        )
+    };
+    let folder = if let Some(text) = typed {
+        let path = std::path::PathBuf::from(text);
+        if !path.is_absolute() {
+            return Err(invalid("Type the full path of the folder."));
+        }
+        path
+    } else {
+        let picker = picker.ok_or_else(|| invalid("Type the full path of the folder."))?;
+        let Some(folder) = picker(start).await else {
+            return Ok(Json(json!({ "folder": null })));
         };
-        Ok(Json(json!({ "ticket": ticket })))
+        folder
+    };
+    blocking(shared, move |w| {
+        let host = w.collection.connector(ConnectorId(id))?;
+        let folder = checked_backup_folder(w, &folder)?;
+        // Read the plan first. A failed read keeps the earlier folder.
+        let view = backup_view(w, &host, Some(&folder))?;
+        w.collection.set_host_backup_folder(host.id, &folder)?;
+        Ok(Json(view))
     })
     .await
 }

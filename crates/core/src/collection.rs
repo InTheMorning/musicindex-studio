@@ -932,6 +932,7 @@ CREATE TABLE outgoing_links (
          SELECT id, feed_id, name, size, replace, received, updated_at, replaces FROM uploads_before_host_target;
      DROP TABLE uploads_before_host_target;",
     "ALTER TABLE connectors ADD COLUMN last_test TEXT;",
+    "ALTER TABLE connectors ADD COLUMN backup_folder TEXT;",
 
 ];
 
@@ -3978,6 +3979,40 @@ impl Collection {
         Ok(())
     }
 
+    /// Read the saved backup folder of a file host.
+    ///
+    /// # Errors
+    ///
+    /// Gives a collection error when SQLite cannot read the folder.
+    pub fn host_backup_folder(&self, id: ConnectorId) -> Result<Option<PathBuf>, CollectionError> {
+        let path: Option<String> = self.db.query_row(
+            "SELECT backup_folder FROM connectors WHERE id = ?1",
+            [id.0],
+            |row| row.get(0),
+        )?;
+        Ok(path.map(PathBuf::from))
+    }
+
+    /// Save the backup folder of a file host.
+    ///
+    /// # Errors
+    ///
+    /// Gives a collection error when SQLite cannot save the folder.
+    pub fn set_host_backup_folder(
+        &self,
+        id: ConnectorId,
+        path: &Path,
+    ) -> Result<(), CollectionError> {
+        let path = path.to_str().ok_or_else(|| {
+            CollectionError::invalid("Studio cannot use the characters in the folder path.")
+        })?;
+        self.db.execute(
+            "UPDATE connectors SET backup_folder = ?2 WHERE id = ?1",
+            params![id.0, path],
+        )?;
+        Ok(())
+    }
+
     /// Give a connector a new name.
     ///
     /// # Errors
@@ -6690,6 +6725,7 @@ mod tests {
              DROP TABLE connector_layout_feeds; ALTER TABLE connectors DROP COLUMN folder_layout;
              ALTER TABLE connectors DROP COLUMN found_layout;
              ALTER TABLE connectors DROP COLUMN last_test;
+             ALTER TABLE connectors DROP COLUMN backup_folder;
              PRAGMA user_version = 56;",
             )
             .unwrap();
@@ -6751,7 +6787,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("collection.sqlite");
         let collection = Collection::open(&path).unwrap();
-        assert_eq!(SCHEMA_VERSION, 74);
+        assert_eq!(SCHEMA_VERSION, 75);
         assert_eq!(collection.schema_version().unwrap(), SCHEMA_VERSION);
         collection
             .add_connector("local", "Home", "{}", None)
@@ -6826,6 +6862,7 @@ mod tests {
              DROP TABLE connector_layout_feeds; ALTER TABLE connectors DROP COLUMN folder_layout;
              ALTER TABLE connectors DROP COLUMN found_layout;
              ALTER TABLE connectors DROP COLUMN last_test;
+             ALTER TABLE connectors DROP COLUMN backup_folder;
              PRAGMA user_version = 52;",
             )
             .unwrap();
@@ -9483,6 +9520,7 @@ mod host_layout_migration_tests {
                  ALTER TABLE connectors DROP COLUMN folder_layout;
                  ALTER TABLE connectors DROP COLUMN found_layout;
                  ALTER TABLE connectors DROP COLUMN last_test;
+                 ALTER TABLE connectors DROP COLUMN backup_folder;
                  ALTER TABLE outside_checks DROP COLUMN seen_date;
                  ALTER TABLE outside_checks DROP COLUMN public_date;
                  ALTER TABLE outside_checks DROP COLUMN studio_date;

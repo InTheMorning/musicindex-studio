@@ -265,7 +265,8 @@ pub fn local_router_with_desktop_files(
         Some(routes) => local.merge(routes),
         None => local,
     };
-    let routes = if let Some(picker) = files.folder_picker {
+    let picker = files.folder_picker;
+    let routes = if let Some(picker) = picker.clone() {
         routes.route(
             "/api/v1/choose-folder",
             post(routes::choose_folder)
@@ -275,6 +276,13 @@ pub fn local_router_with_desktop_files(
     } else {
         routes
     };
+    // Technical choice: A shell with no picker still takes a typed backup folder.
+    let routes = routes.route(
+        "/api/v1/connectors/{id}/backup/folder",
+        post(routes::host_backup_folder)
+            .layer::<_, std::convert::Infallible>(axum::Extension(picker))
+            .layer::<_, std::convert::Infallible>(axum::Extension(shared.clone())),
+    );
     let saved = files.saved_paths;
     let routes = if let Some(saver) = files.file_saver {
         routes.route(
@@ -414,6 +422,10 @@ fn workspace_router_with_shared(
             post(routes::show_host_folder),
         )
         .route("/connectors/{id}/zip", post(routes::host_zip))
+        .route(
+            "/connectors/{id}/backup",
+            get(routes::host_backup_plan).post(routes::host_backup_save),
+        )
         .route("/connectors/{id}/picker", get(routes::connector_picker))
         .route("/connectors/{id}/site", get(routes::connector_site))
         .route("/connectors/{id}/match", post(routes::match_connector))

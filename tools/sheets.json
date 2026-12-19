@@ -90,6 +90,16 @@
       ]
     },
     {
+      "name": "Back Up a File Host",
+      "source": "app.js HostBackupSheet",
+      "open": [
+        { "js": "$go('File hosts')" },
+        { "wait": 800, "js": "document.querySelector('.host > .host-head .icon-button').click()" },
+        { "wait": 200, "js": "$click('Back Up All Files…')" },
+        { "wait": 800 }
+      ]
+    },
+    {
       "name": "Test of a File Host",
       "source": "app.js HostTestSheet",
       "open": [

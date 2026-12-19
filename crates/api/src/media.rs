@@ -21,7 +21,8 @@ use axum::response::{IntoResponse, Response};
 use futures_util::stream::unfold;
 use serde::Deserialize;
 use serde_json::json;
-use studio_core::collection::LibraryFileId;
+use studio_core::collection::{ConnectorId, LibraryFileId};
+use studio_core::host_backup::{self, BackupPlan};
 use studio_core::inventory;
 use tokio::io::{AsyncReadExt, AsyncSeekExt};
 
@@ -42,7 +43,11 @@ const BLOCK_BYTES: usize = 64 * 1024;
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum Target {
     Upload(i64),
-    HostFolder(i64),
+    HostBackup {
+        host: i64,
+        plan: Arc<BackupPlan>,
+        name: String,
+    },
     HostFile {
         host: i64,
         path: String,
@@ -89,13 +94,23 @@ impl Tickets {
         }
     }
 
-    /// Make a ticket for the ZIP of a desktop folder or temporary area.
-    pub(crate) fn issue_host_folder(
+    /// Make a ticket for the ZIP of a file host.
+    pub(crate) fn issue_host_backup(
         &mut self,
         host: i64,
+        plan: BackupPlan,
+        name: String,
         now: Instant,
     ) -> Result<String, ApiError> {
-        self.insert(Target::HostFolder(host), now)
+        // Technical choice: Keep the file list and ZIP name from the request for the ticket.
+        self.insert(
+            Target::HostBackup {
+                host,
+                plan: Arc::new(plan),
+                name,
+            },
+            now,
+        )
     }
 
     /// Make a ticket for one file host path, with no address.
@@ -549,34 +564,34 @@ pub(crate) async fn download(
         )
             .into_response());
     }
+    let backup = {
+        let shared = Arc::clone(&shared);
+        let ticket = query.ticket.clone();
+        crate::routes::blocking_unlocked(move || {
+            let w = lock_workspace(&shared)?;
+            let Some((Target::HostBackup { host, plan, name }, expires)) =
+                w.tickets.tickets.get(&ticket)
+            else {
+                return Ok(None);
+            };
+            if Instant::now() >= *expires {
+                return Err(ticket_not_valid());
+            }
+            Ok(Some((ConnectorId(*host), Arc::clone(plan), name.clone())))
+        })
+        .await?
+    };
+    if let Some((host, plan, name)) = backup {
+        return Ok(zip_response(&name, move |output| {
+            write_host_backup(&shared, host, &plan, output)
+                .map_err(|error| std::io::Error::other(error.coded()))
+        }));
+    }
     let upload = {
         let shared = Arc::clone(&shared);
         let ticket = query.ticket.clone();
         tokio::task::spawn_blocking(move || {
             let w = lock_workspace(&shared)?;
-            if let Some((Target::HostFolder(host), expires)) = w.tickets.tickets.get(&ticket) {
-                if Instant::now() >= *expires {
-                    return Err(ticket_not_valid());
-                }
-                let host = studio_core::collection::ConnectorId(*host);
-                let row = w.collection.connector(host)?;
-                let root = if row.kind == "temporary" {
-                    w.temporary_root()
-                } else {
-                    let config: serde_json::Value = serde_json::from_str(&row.config)
-                        .map_err(|error| ApiError::internal(error.to_string()))?;
-                    config["root"].as_str().map(std::path::PathBuf::from)
-                }
-                .ok_or_else(ticket_not_valid)?;
-                return studio_core::host_layout::folder_package(
-                    &w.collection,
-                    &w.hosts()?,
-                    host,
-                    &root,
-                )
-                .map(Some)
-                .map_err(Into::into);
-            }
             let Some((Target::Upload(feed), expires)) = w.tickets.tickets.get(&ticket) else {
                 return Ok::<_, ApiError>(None);
             };
@@ -852,11 +867,13 @@ impl ChannelWriter {
 
 impl Write for ChannelWriter {
     fn write(&mut self, data: &[u8]) -> std::io::Result<usize> {
-        self.block.extend_from_slice(data);
-        if self.block.len() >= BLOCK_BYTES {
+        // Technical choice: Keep each queued block small, also for a large ZIP entry.
+        let count = data.len().min(BLOCK_BYTES - self.block.len());
+        self.block.extend_from_slice(&data[..count]);
+        if self.block.len() == BLOCK_BYTES {
             self.send_block()?;
         }
-        Ok(data.len())
+        Ok(count)
     }
 
     fn flush(&mut self) -> std::io::Result<()> {
@@ -899,17 +916,65 @@ fn archive_response(job: ArchiveJob) -> Response {
     response
 }
 
+fn write_host_backup(
+    shared: &Shared,
+    host: ConnectorId,
+    plan: &BackupPlan,
+    output: impl Write,
+) -> Result<(), ApiError> {
+    let w = lock_workspace(shared)?;
+    let row = w.collection.connector(host)?;
+    if row.kind == studio_core::connector::MANUAL_KIND {
+        let manual = host_backup::ManualBackup::sources(&w.collection, &row)?;
+        // Technical choice: Release the workspace lock before the ZIP sends any bytes.
+        drop(w);
+        host_backup::write_zip(
+            |file| {
+                manual.read(file, |id| {
+                    let workspace = lock_workspace(shared).map_err(|error| {
+                        studio_core::connector::ConnectorError::new(
+                            studio_core::connector::ConnectorErrorKind::Io,
+                            error.coded(),
+                        )
+                    })?;
+                    host_backup::session_bytes(&workspace.collection, id)
+                })
+            },
+            plan,
+            output,
+        )?;
+    } else {
+        let connector = w.connector_of(&row)?;
+        let root = w.host_folder(&row);
+        drop(w);
+        host_backup::write_zip(
+            |file| file.read_in(connector.as_ref(), root.as_deref()),
+            plan,
+            output,
+        )?;
+    }
+    Ok(())
+}
+
 /// Send an upload ZIP without a temporary archive file.
 fn upload_response(files: Vec<studio_core::manual_upload::PackageFile>) -> Response {
+    zip_response("upload.zip", move |output| {
+        studio_core::manual_upload::write_zip(&files, output)
+            .map_err(|error| std::io::Error::other(error.to_string()))
+    })
+}
+
+fn zip_response(
+    name: &str,
+    write: impl FnOnce(&mut ChannelWriter) -> std::io::Result<()> + Send + 'static,
+) -> Response {
     let (sender, receiver) = tokio::sync::mpsc::channel::<std::io::Result<Bytes>>(4);
     tokio::task::spawn_blocking(move || {
         let mut writer = ChannelWriter {
             sender: sender.clone(),
             block: Vec::with_capacity(BLOCK_BYTES),
         };
-        let result = studio_core::manual_upload::write_zip(&files, &mut writer)
-            .map_err(|error| std::io::Error::other(error.to_string()))
-            .and_then(|()| writer.flush());
+        let result = write(&mut writer).and_then(|()| writer.flush());
         if let Err(error) = result {
             let _ = sender.blocking_send(Err(error));
         }
@@ -926,7 +991,7 @@ fn upload_response(files: Vec<studio_core::manual_upload::PackageFile>) -> Respo
     set_header(
         response.headers_mut(),
         header::CONTENT_DISPOSITION,
-        &attachment("upload.zip"),
+        &attachment(name),
     );
     set_header(response.headers_mut(), header::CACHE_CONTROL, "no-store");
     response

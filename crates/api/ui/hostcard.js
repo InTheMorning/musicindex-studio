@@ -30,7 +30,7 @@ export function hostTestModel(test, formatDate = (date) => date.toLocaleDateStri
   };
 }
 
-export function hostCardModel(connector, { desktop = false, server = false, canMove = false } = {}) {
+export function hostCardModel(connector, { desktop = false, canMove = false } = {}) {
   const config = typeof connector.config === 'string' ? JSON.parse(connector.config) : connector.config || {};
   const temporary = connector.kind === 'temporary';
   const manual = connector.kind === 'manual';
@@ -45,13 +45,13 @@ export function hostCardModel(connector, { desktop = false, server = false, canM
   const items = [
     { id: 'edit', label: 'Edit' },
     { id: 'files', label: 'Show All Files…' },
+    ...(!manual || session ? [{ id: 'backup', label: 'Back Up All Files…' }] : []),
     // Technical choice: Keep the manifest check of ADR 0044 in the nsite menu.
     ...(connector.kind === 'nsite' ? [{ id: 'relays', label: 'Check the Relays' }] : []),
     // Technical choice: Keep the upload button on the card. Put the connection test in the menu.
     ...((upload && (!manual || config.root) || connector.key_missing && !upload && !temporary)
       ? [{ id: 'connection', label: 'Check the Connection' }] : []),
     ...(desktop && config.root ? [{ id: 'folder', label: 'Show in Folder' }] : []),
-    ...(server && (temporary || connector.kind === 'local' || manual && session) ? [{ id: 'zip', label: 'Download as .zip' }] : []),
     ...(!renames && !temporary ? [{ id: 'find', label: 'Find Other Feeds' }] : []),
     ...(canMove ? [{ id: 'move', label: 'Move All Releases…' }] : []),
     { separator: true },

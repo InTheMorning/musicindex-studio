@@ -21,12 +21,26 @@ test('the host card gives its primary button from its condition', () => {
 test('the host menu has the fixed sequence and only applicable items', () => {
   const host = connector('manual', { root: '/files', keeps_names: true }, { upload_feed_id: 3 });
   assert.deepEqual(hostCardModel(host, { desktop: true, canMove: true }).items.map((item) => item.id || 'separator'),
-    ['edit', 'files', 'connection', 'folder', 'find', 'move', 'separator', 'remove']);
-  assert.deepEqual(hostCardModel(host, { server: true, canMove: true }).items.map((item) => item.id || 'separator'),
-    ['edit', 'files', 'connection', 'zip', 'find', 'move', 'separator', 'remove']);
-  const renames = hostCardModel(connector('manual', {}, { upload_feed_id: 3 }), { server: true });
+    ['edit', 'files', 'backup', 'connection', 'folder', 'find', 'move', 'separator', 'remove']);
+  assert.deepEqual(hostCardModel(host, { canMove: true }).items.map((item) => item.id || 'separator'),
+    ['edit', 'files', 'backup', 'connection', 'find', 'move', 'separator', 'remove']);
+  const renames = hostCardModel(connector('manual', {}, { upload_feed_id: 3 }));
   assert(!renames.items.some((item) => item.id === 'find'));
   assert(!renames.items.some((item) => item.id === 'folder'));
+});
+
+test('each eligible file host offers a full backup after its Files item', () => {
+  const hosts = ['local', 's3', 'sftp', 'blossom', 'nsite', 'temporary'].map((kind) => connector(kind));
+  hosts.push(connector('manual', {}, { upload_feed_id: 3 }));
+  for (const host of hosts) {
+    const { items } = hostCardModel(host);
+    const files = items.findIndex((item) => item.id === 'files');
+    assert.deepEqual(items[files + 1], { id: 'backup', label: 'Back Up All Files…' });
+    assert.equal(items.some((item) => item.label === 'Download as .zip'), false);
+  }
+  for (const config of [{}, { root: '/files' }]) {
+    assert.equal(hostCardModel(connector('manual', config)).items.some((item) => item.id === 'backup'), false);
+  }
 });
 
 test('the test sheet uses the order and fix controls from the core', () => {

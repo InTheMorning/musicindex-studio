@@ -33,6 +33,7 @@ pub mod grant_vault;
 pub mod guid;
 pub mod host_files;
 pub mod host_layout;
+pub mod host_test;
 pub mod inbox;
 pub mod inventory;
 pub mod keysend;

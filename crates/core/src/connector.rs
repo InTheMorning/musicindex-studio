@@ -367,6 +367,17 @@ impl ManualHost {
 }
 
 impl Connector for ManualHost {
+    fn test_host(
+        &self,
+        test: &mut crate::host_test::HostTest,
+        web: &crate::web::Web,
+        input: crate::host_test::TestInput<'_>,
+    ) {
+        if let Some(root) = &self.config.root {
+            test.folder(self, root, false, web, input.file);
+        }
+    }
+
     /// A verified write gives its snapshot. Each other read reads the known
     /// public address of the path. A path with no known address has no file
     /// yet, because Studio knows each address that the person pasted
@@ -499,6 +510,15 @@ pub struct ManualReads {
 /// The functions block. The server calls them from a blocking task
 /// (ADR 0015).
 pub trait Connector {
+    /// Add the checks for this file host to the test list.
+    fn test_host(
+        &self,
+        _test: &mut crate::host_test::HostTest,
+        _web: &crate::web::Web,
+        _input: crate::host_test::TestInput<'_>,
+    ) {
+    }
+
     /// True when the host keeps the folder and file names.
     fn keeps_file_names(&self) -> bool {
         true

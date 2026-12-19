@@ -90,6 +90,16 @@
       ]
     },
     {
+      "name": "Test of a File Host",
+      "source": "app.js HostTestSheet",
+      "open": [
+        { "js": "$go('File hosts')" },
+        { "wait": 800, "js": "document.querySelector('.host > .host-head .icon-button').click()" },
+        { "wait": 300, "js": "$go('Check the Connection', '[role=menu]')" },
+        { "wait": 800 }
+      ]
+    },
+    {
       "name": "New File Host Folder",
       "source": "app.js HostFileActionSheet",
       "open": [

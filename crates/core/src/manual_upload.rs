@@ -1550,16 +1550,24 @@ pub fn check_package(web: &Web, files: &[PackageFile]) -> Vec<UploadCheck> {
         .map(|file| UploadCheck {
             path: file.path.clone(),
             address: file.address.clone(),
-            matches: file.address.as_deref().is_some_and(|address| {
-                if let Some(url) = file.pointer_url.as_deref() {
-                    crate::discover::read_feed(web, address)
-                        .is_ok_and(|public| public.feed.new_feed_url.as_deref() == Some(url))
-                } else {
-                    check_address(web, address, &file.sha256).status == RowStatus::Checked
-                }
-            }),
+            matches: file
+                .address
+                .as_deref()
+                .is_some_and(|address| read_package_file(web, file, address).unwrap_or(false)),
         })
         .collect()
+}
+
+pub(crate) fn read_package_file(
+    web: &Web,
+    file: &PackageFile,
+    address: &str,
+) -> Result<bool, crate::web::WebError> {
+    if let Some(url) = &file.pointer_url {
+        return Ok(crate::discover::read_feed(web, address)
+            .is_ok_and(|public| public.feed.new_feed_url.as_deref() == Some(url)));
+    }
+    Ok(web.hash_file(address, MAX_FILE_BYTES)?.sha256 == file.sha256)
 }
 
 /// The feed file of a folder host with a public address.

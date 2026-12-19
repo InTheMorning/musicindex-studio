@@ -1144,6 +1144,8 @@ dialog.sheet > *, .sheet .body > * { min-width: 0; }
 .sheet .group.upload-row p { margin: 0; }
 .upload-row-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
 .upload-row-done { color: var(--success); }
+.host-test-rows { list-style: none; }
+.host-test-rows .summary { overflow-wrap: anywhere; }
 .icon-button { width: var(--target); padding: 0; }
 
 /* In a narrow window, a sheet is a bottom sheet that spans the window. Its

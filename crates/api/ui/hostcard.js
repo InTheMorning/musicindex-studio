@@ -16,6 +16,20 @@ export function layoutOptions(connector) {
   ];
 }
 
+const testLevels = { pass: 'Pass', warning: 'Warning', fail: 'Fail' };
+const testControls = { edit: 'Edit', enter_key: 'Enter the Key', accept_host_key: 'Accept the New Key' };
+
+export function hostTestModel(test, formatDate = (date) => date.toLocaleDateString()) {
+  if (!test?.rows?.length) return null;
+  const date = formatDate(new Date(test.tested_at * 1000));
+  const summary = test.fixes === 0 ? 'each check passed'
+    : test.fixes === 1 ? '1 check needs a fix' : `${test.fixes} checks need a fix`;
+  return {
+    line: `Tested ${date}: ${summary}`,
+    rows: test.rows.map((row) => ({ ...row, status: testLevels[row.level], button: testControls[row.control] })),
+  };
+}
+
 export function hostCardModel(connector, { desktop = false, server = false, canMove = false } = {}) {
   const config = typeof connector.config === 'string' ? JSON.parse(connector.config) : connector.config || {};
   const temporary = connector.kind === 'temporary';
@@ -31,6 +45,11 @@ export function hostCardModel(connector, { desktop = false, server = false, canM
   const items = [
     { id: 'edit', label: 'Edit' },
     { id: 'files', label: 'Show All Files…' },
+    // Technical choice: Keep the manifest check of ADR 0044 in the nsite menu.
+    ...(connector.kind === 'nsite' ? [{ id: 'relays', label: 'Check the Relays' }] : []),
+    // Technical choice: Keep the upload button on the card. Put the connection test in the menu.
+    ...((upload && (!manual || config.root) || connector.key_missing && !upload && !temporary)
+      ? [{ id: 'connection', label: 'Check the Connection' }] : []),
     ...(desktop && config.root ? [{ id: 'folder', label: 'Show in Folder' }] : []),
     ...(server && (temporary || connector.kind === 'local' || manual && session) ? [{ id: 'zip', label: 'Download as .zip' }] : []),
     ...(!renames && !temporary ? [{ id: 'find', label: 'Find Other Feeds' }] : []),
@@ -38,7 +57,7 @@ export function hostCardModel(connector, { desktop = false, server = false, canM
     { separator: true },
     { id: 'remove', label: 'Remove', destructive: true },
   ];
-  return { primary, items, warning: connector.key_missing ? 'Studio does not have the key of this host.' : null };
+  return { primary, items, test: hostTestModel(connector.last_test), warning: connector.key_missing ? 'Studio does not have the key of this host.' : null };
 }
 
 export function hostFileGroups(groups, filter) {

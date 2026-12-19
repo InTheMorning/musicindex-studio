@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { hostCardModel, hostFileGroups, layoutOptions, foundListPlace } from '../ui/hostcard.js';
+import { hostCardModel, hostTestModel, hostFileGroups, layoutOptions, foundListPlace } from '../ui/hostcard.js';
 import { hostPickerGroups } from '../ui/hostpicker.js';
 
 const connector = (kind, config = {}, more = {}) => ({ id: 1, name: 'Files', kind, config: JSON.stringify(config), ...more });
@@ -21,12 +21,44 @@ test('the host card gives its primary button from its condition', () => {
 test('the host menu has the fixed sequence and only applicable items', () => {
   const host = connector('manual', { root: '/files', keeps_names: true }, { upload_feed_id: 3 });
   assert.deepEqual(hostCardModel(host, { desktop: true, canMove: true }).items.map((item) => item.id || 'separator'),
-    ['edit', 'files', 'folder', 'find', 'move', 'separator', 'remove']);
+    ['edit', 'files', 'connection', 'folder', 'find', 'move', 'separator', 'remove']);
   assert.deepEqual(hostCardModel(host, { server: true, canMove: true }).items.map((item) => item.id || 'separator'),
-    ['edit', 'files', 'zip', 'find', 'move', 'separator', 'remove']);
+    ['edit', 'files', 'connection', 'zip', 'find', 'move', 'separator', 'remove']);
   const renames = hostCardModel(connector('manual', {}, { upload_feed_id: 3 }), { server: true });
   assert(!renames.items.some((item) => item.id === 'find'));
   assert(!renames.items.some((item) => item.id === 'folder'));
+});
+
+test('the test sheet uses the order and fix controls from the core', () => {
+  const rows = [
+    { check: 'Connect', level: 'pass', result: 'Connected.' },
+    { check: 'Host key', level: 'fail', fix: 'Compare the fingerprint.', control: 'accept_host_key' },
+    { check: 'Login', level: 'fail', fix: 'Enter the key.', control: 'enter_key' },
+    { check: 'Public address', level: 'fail', fix: 'Make the folder public.', control: 'edit' },
+    { check: 'Delete', level: 'warning', fix: 'Give the login permission.' },
+  ];
+  const test = hostTestModel({ tested_at: 1, fixes: 4, rows }, (date) => date.toISOString().slice(0, 10));
+  assert.deepEqual(test.rows.map((row) => [row.check, row.status, row.button]), [
+    ['Connect', 'Pass', undefined],
+    ['Host key', 'Fail', 'Accept the New Key'],
+    ['Login', 'Fail', 'Enter the Key'],
+    ['Public address', 'Fail', 'Edit'],
+    ['Delete', 'Warning', undefined],
+  ]);
+  assert.equal(test.rows[3].fix, 'Make the folder public.');
+  assert.equal(test.line, 'Tested 1970-01-01: 4 checks need a fix');
+});
+
+test('the card line uses the date and the number of fixes of the last test', () => {
+  const rows = [{ check: 'Login', level: 'pass' }];
+  const card = (fixes) => hostCardModel(connector('s3', {}, {
+    last_test: { tested_at: 1770000000, fixes, rows },
+  }));
+  const date = new Date(1770000000000).toLocaleDateString();
+  assert.equal(card(0).test.line, `Tested ${date}: each check passed`);
+  assert.equal(card(1).test.line, `Tested ${date}: 1 check needs a fix`);
+  assert.equal(card(2).test.line, `Tested ${date}: 2 checks need a fix`);
+  assert.equal(hostCardModel(connector('temporary')).test, null);
 });
 
 test('the card and the picker use one type name', () => {

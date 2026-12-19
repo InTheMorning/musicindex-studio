@@ -227,39 +227,65 @@ impl S3Bucket {
     /// when the host refuses the credentials, and
     /// [`ConnectorErrorKind::Unavailable`] when Studio cannot connect.
     pub fn test_provider(&self) -> Result<(), ConnectorError> {
-        let path = format!(".studio-probe-{}", uuid::Uuid::new_v4());
-        let result = self.probe(&path);
-        // The delete has its own condition. A failed delete does not hide
-        // the result of the steps.
-        let cleanup = self
-            .stat(&path)
-            .and_then(|found| found.map_or(Ok(()), |file| self.delete(&path, &file.stamp)));
+        let path = crate::host_test::probe_name();
+        let write = self.put(&path, crate::host_test::PROBE, &Expected::Absent);
+        if matches!(&write, Err(error) if error.kind() == ConnectorErrorKind::Conflict) {
+            return write.map(|_| ());
+        }
+        let result = write.and_then(|_| self.check_conditions(&path));
+        let cleanup = self.delete_probe(&path);
         result?;
         cleanup
     }
 
-    /// The three writes of the provider test.
-    fn probe(&self, path: &str) -> Result<(), ConnectorError> {
+    fn check_login(&self, path: &str) -> Result<(), ConnectorError> {
+        // Technical choice: Use a list with a limit of one object. The result shows if the key has access.
+        let key = self.key_of(path)?;
+        let mut action = ListObjectsV2::new(&self.bucket, Some(&self.credentials));
+        action.with_prefix(key.as_str());
+        action.with_max_keys(1);
+        let url = Self::sign(action, &[]);
+        let response = self.send("GET", &url, &[], ())?;
+        if response.status().is_success() {
+            Ok(())
+        } else {
+            Err(Self::failure("the login", response))
+        }
+    }
+
+    fn delete_probe(&self, path: &str) -> Result<(), ConnectorError> {
+        // Technical choice: Remove the unique probe key if the read fails.
+        let key = self.key_of(path)?;
+        let url = Self::sign(
+            self.bucket.delete_object(Some(&self.credentials), &key),
+            &[],
+        );
+        let response = self.send("DELETE", &url, &[], ())?;
+        if response.status().is_success() || response.status().as_u16() == 404 {
+            Ok(())
+        } else {
+            Err(Self::failure(path, response))
+        }
+    }
+
+    /// The conditional writes that the provider must refuse.
+    fn check_conditions(&self, path: &str) -> Result<(), ConnectorError> {
         let no_conditions = || {
             ConnectorError::new(
                 ConnectorErrorKind::NoConditions,
                 "the provider does not refuse a conditional write, so Studio cannot write to it safely",
             )
         };
-        self.put(path, b"studio probe", &Expected::Absent)?;
-        // A second write with `If-None-Match` must give 412.
-        match self.put(path, b"studio probe", &Expected::Absent) {
-            Err(e) if e.kind == ConnectorErrorKind::Conflict => {}
-            Ok(_) => return Err(no_conditions()),
-            Err(e) => return Err(e),
+        let wrong = Expected::Version(Version::new(r#""00000000000000000000000000000000""#));
+        for condition in [Expected::Absent, wrong] {
+            let response = self.put_response(path, crate::host_test::PROBE, &condition)?;
+            match response.status().as_u16() {
+                412 => {}
+                200..=299 => return Err(no_conditions()),
+                _ => return Err(Self::failure(path, response)),
+            }
         }
-        // A write with an `If-Match` that is not correct must give 412.
-        let wrong = Expected::Version(Version::new("\"00000000000000000000000000000000\""));
-        match self.put(path, b"studio probe", &wrong) {
-            Err(e) if e.kind == ConnectorErrorKind::Conflict => Ok(()),
-            Ok(_) => Err(no_conditions()),
-            Err(e) => Err(e),
-        }
+        Ok(())
     }
 
     /// The key of a path: the prefix and the path.
@@ -378,6 +404,21 @@ impl S3Bucket {
         bytes: &[u8],
         expected: &Expected,
     ) -> Result<Version, ConnectorError> {
+        let response = self.put_response(path, bytes, expected)?;
+        if !response.status().is_success() {
+            return Err(Self::write_failure(path, expected, response));
+        }
+        etag_of(&response)
+            .map(Version::new)
+            .ok_or_else(|| missing_etag(path))
+    }
+
+    fn put_response(
+        &self,
+        path: &str,
+        bytes: &[u8],
+        expected: &Expected,
+    ) -> Result<ureq::http::Response<ureq::Body>, ConnectorError> {
         let key = self.key_of(path)?;
         let content_type = Self::content_type_of(path);
         let (name, value) = Self::condition(expected);
@@ -386,13 +427,7 @@ impl S3Bucket {
             self.bucket.put_object(Some(&self.credentials), &key),
             &headers,
         );
-        let response = self.send("PUT", &url, &headers, bytes)?;
-        if !response.status().is_success() {
-            return Err(Self::write_failure(path, expected, response));
-        }
-        etag_of(&response)
-            .map(Version::new)
-            .ok_or_else(|| missing_etag(path))
+        self.send("PUT", &url, &headers, bytes)
     }
 
     /// A multipart upload of `length` bytes of `reader`.
@@ -531,6 +566,69 @@ impl S3Bucket {
 }
 
 impl Connector for S3Bucket {
+    fn test_host(
+        &self,
+        test: &mut crate::host_test::HostTest,
+        web: &crate::web::Web,
+        _input: crate::host_test::TestInput<'_>,
+    ) {
+        use crate::host_test::{FixControl, PROBE, probe_name};
+
+        let path = probe_name();
+        if test
+            .step(
+                "Login",
+                self.check_login(&path),
+                "The bucket accepted the key.",
+                "Check the bucket address and enter its access key.",
+                FixControl::EnterKey,
+                true,
+            )
+            .is_none()
+        {
+            return;
+        }
+        let write = self.put(&path, PROBE, &Expected::Absent);
+        let can_delete =
+            !matches!(&write, Err(error) if error.kind() == ConnectorErrorKind::Conflict);
+        let written = test
+            .step(
+                "Write",
+                write,
+                "Studio wrote the probe file.",
+                "Give the key permission to write to the bucket.",
+                FixControl::EnterKey,
+                true,
+            )
+            .is_some();
+        if !written
+            || test
+                .step(
+                    "Conditional write",
+                    self.check_conditions(&path),
+                    "The bucket refused both incorrect conditions.",
+                    "Use a bucket that supports conditional writes.",
+                    None,
+                    true,
+                )
+                .is_none()
+        {
+            if can_delete {
+                test.cleanup_after_failure(self.delete_probe(&path));
+            }
+            return;
+        }
+        test.public_probe(web, self.public_url(&path).as_deref());
+        let _ = test.step(
+            "Delete",
+            self.delete_probe(&path),
+            "Studio deleted the probe file.",
+            "Give the key permission to delete files from the bucket.",
+            FixControl::EnterKey,
+            false,
+        );
+    }
+
     fn read(&self, path: &str) -> Result<Option<FileRead>, ConnectorError> {
         let key = self.key_of(path)?;
         let url = Self::sign(
@@ -1447,6 +1545,61 @@ mod tests {
                 .map_err(kind),
             Err(ConnectorErrorKind::Unauthorized)
         );
+    }
+
+    #[test]
+    fn the_host_test_reports_the_public_result_and_always_removes_its_probe() {
+        use crate::host_test::{Level, run};
+        let server = FakeS3::start("bk");
+        server.allow_public_reads();
+        let web = crate::web::Web::new();
+        let cases = [
+            (Some(format!("{}/bk/feeds", server.url())), Level::Pass),
+            (Some(format!("{}/bk/wrong", server.url())), Level::Fail),
+            (None, Level::Warning),
+        ];
+        for (base_url, level) in cases {
+            let mut config = config(&server, "feeds/");
+            config.base_url = base_url;
+            let host = S3Bucket::new(config, credentials()).unwrap();
+            let test = run(&host, S3Bucket::KIND, &web);
+            assert_eq!(
+                test.rows
+                    .iter()
+                    .map(|row| (row.check.as_str(), row.level))
+                    .collect::<Vec<_>>(),
+                [
+                    ("Login", Level::Pass),
+                    ("Write", Level::Pass),
+                    ("Conditional write", Level::Pass),
+                    ("Public address", level),
+                    ("Delete", Level::Pass),
+                ],
+            );
+            if level == Level::Fail {
+                assert_eq!(test.rows[3].result, "The public address returned HTTP 404.");
+                assert_eq!(
+                    test.rows[3].fix.as_deref(),
+                    Some("Make the bucket or folder public, or connect the custom domain to it.")
+                );
+            }
+            assert_eq!(server.keys(), Vec::<String>::new());
+        }
+
+        let host = connector(&server, "feeds/");
+        server.ignore_put_conditions(true);
+        let test = run(&host, S3Bucket::KIND, &web);
+        assert_eq!(test.rows.len(), 3);
+        assert_eq!(test.rows[2].level, Level::Fail);
+        assert_eq!(test.rows[2].control, None);
+        assert_eq!(server.keys(), Vec::<String>::new());
+
+        server.refuse_all(true);
+        let test = run(&host, S3Bucket::KIND, &web);
+        assert_eq!(test.rows.len(), 1);
+        assert_eq!(test.rows[0].check, "Login");
+        assert_eq!(test.rows[0].level, Level::Fail);
+        assert_eq!(server.keys(), Vec::<String>::new());
     }
 
     #[test]

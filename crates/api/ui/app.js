@@ -29,7 +29,7 @@ import {
 import { addMenuEntries, addSearchRows, addPageSearchGroups, pageSearchPickStep, makePageStep, foundReleaseStep, addRowIsArtist, addSheetRows, addResultMark, addFoundValues, foundPageValues, foundPages, foundIndexPage, findLabel, MAKE_TYPES, RELEASE_KINDS, makeFields, makeTitle, feedFileStart, freeFeedFile, parentCard, shouldAddTracksAfterNewRelease, makeTypeVisible, folderMatchReport, deepFolderReport, skippedFolderReport, startSelection as startFeedSelection, toggleSelection, copyValueLabel, sourceHostValueIds, sourceHostLine, sourceHostTitle, copyLine, bringFilesLabel, missingRecipientLine } from './addfeeds.js';
 import { HostPicker, hostPickerGroups } from './hostpicker.js';
 import { dropResult, sources } from './picker.js';
-import { hostCardModel, layoutOptions, hostFilesTree, hostFolderFiles, hostFileMenu, hostNamedPath, hostRenamePath, hostMovePath, hostFolderPaths, hostFolderLine, foundListPlace } from './hostcard.js';
+import { hostCardModel, hostTestModel, layoutOptions, hostFilesTree, hostFolderFiles, hostFileMenu, hostNamedPath, hostRenamePath, hostMovePath, hostFolderPaths, hostFolderLine, foundListPlace } from './hostcard.js';
 import { WELCOME, HOST_STEP, showWelcome, welcomeSteps, pathTexts, hostStepModel, hostTypeOptions, HOST_ROWS, uploadHostModel, firstPageModel, makeWelcomePages, releaseAdd, releaseArtistChoices, libraryResult } from './welcome.js';
 import { isLiveItem } from './live.js';
 import { appRowLines, pairingPhase, pairingNotice, doneRemovesApp, PAIRING_NEXT } from './apps.js';
@@ -3875,7 +3875,73 @@ function HostFilesSheet({ connector, open, onClose, onOpen, onOpenChanges }) {
   </dialog>`;
 }
 
-function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, onChanged, onMoved, edit = false, foundList = false }) {
+function HostTestSheet({ connector, initial, onResult, onClose, onEdit }) {
+  const ref = useSheet(true);
+  const action = useAction();
+  const [result, setResult] = useState(initial);
+  const [enterKey, setEnterKey] = useState(false);
+  const test = hostTestModel(result);
+  const read = async () => {
+    const config = typeof connector.config === 'string' ? JSON.parse(connector.config) : connector.config;
+    const options = { method: 'POST' };
+    if (connector.kind === 'nsite' && config.signing === 'signer') {
+      let signerKey = null;
+      try {
+        signerKey = window.nostr ? await window.nostr.getPublicKey() : (await api('/signer')).pubkey;
+      } catch {
+        // The core reports when the signer key is not available.
+      }
+      options.body = { signer_key: signerKey || null };
+    }
+    const answer = await api(`/connectors/${connector.id}/test`, options);
+    setResult(answer);
+    await onResult?.();
+  };
+  const run = () => action.run(read);
+  useEffect(() => {
+    if (!initial) run();
+  }, []);
+  const fix = (row) => {
+    if (row.control === 'edit') onEdit();
+    if (row.control === 'enter_key') setEnterKey(true);
+    if (row.control === 'accept_host_key') action.run(async () => {
+      // Technical choice: Use the host key confirmation from the file host card.
+      await api(`/connectors/${connector.id}`, { method: 'PUT', body: { host_key: result.host_key } });
+      await read();
+    });
+  };
+  return html`<dialog ref=${ref} class="sheet small" aria-labelledby="host-test-title"
+    onClose=${onClose} onCancel=${(event) => { if (action.busy) event.preventDefault(); }}>
+    <header><h2 id="host-test-title" data-fit-allow-break>Test of ${connector.name}</h2></header>
+    <div class="body">
+      ${action.busy && html`<p role="status">Studio is testing the file host.</p>`}
+      ${test && html`<ol class="group rows host-test-rows">${test.rows.map((row, index) => html`<li class="link-row static" key=${index}>
+        <span class="text">
+          <span class="label">${row.check} · ${row.status}</span>
+          <span class="summary" data-fit-allow-break>${row.result}</span>
+          ${row.fix && html`<span class="summary">${row.fix}</span>`}
+        </span>
+        ${row.button && html`<span class="actions"><button class="button" type="button" disabled=${action.busy}
+          onClick=${() => fix(row)}>${row.button}</button></span>`}
+      </li>`)}</ol>`}
+      <${ErrorNotice} error=${action.error} />
+    </div>
+    <footer>
+      <button class="button" type="button" disabled=${action.busy} onClick=${() => ref.current.close()}>Close</button>
+      <button class="button primary" type="button" disabled=${action.busy} onClick=${run}>Test Again</button>
+    </footer>
+    ${enterKey && html`<${HostKeySheet} connector=${connector} onSaved=${run} onClose=${() => setEnterKey(false)} />`}
+  </dialog>`;
+}
+
+function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, onChanged, onMoved, edit = false, foundList = false, addedTest, onTestShown }) {
+  const [test, setTest] = useState(null);
+  useEffect(() => {
+    if (addedTest) {
+      setTest({ initial: addedTest });
+      onTestShown();
+    }
+  }, [addedTest]);
   const [enterKey, setEnterKey] = useState(false);
   const [showFiles, setShowFiles] = useState(false);
   const [uploadFeed, setUploadFeed] = useState(null);
@@ -3970,7 +4036,8 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
     if (id === 'remove') onRemove();
     if (id === 'move') setMovingAll(true);
     if (id === 'find') setFind(find + 1);
-    if (id === 'connection') isNsite ? checkRelays() : checkHost();
+    if (id === 'connection') setTest({});
+    if (id === 'relays') checkRelays();
     if (id === 'upload') setUploadFeed(connector.upload_feed_id);
     if (id === 'zip') run(async () => {
       const answer = await api(`/connectors/${connector.id}/zip`, { method: 'POST' });
@@ -3991,11 +4058,6 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
     });
   };
   const noun = isS3 ? 'bucket' : 'folder';
-  // A check of an SFTP host lists its folder. A changed host key gives
-  // host_unauthorized with the new fingerprint in the message. The card
-  // then offers to accept the new key.
-  const check = useAction();
-  const accept = useAction();
   // Each click of "Find Other Feeds" mounts a new list, which reads the
   // folder again.
   const [find, setFind] = useState(0);
@@ -4003,27 +4065,9 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
   useEffect(() => {
     if (foundList) cardRef.current?.scrollIntoView({ block: 'start' });
   }, [foundList]);
-  const [newKey, setNewKey] = useState(null);
-  const checkHost = () => {
-    setNewKey(null);
-    check.run(async () => {
-      try {
-        await api(`/connectors/${connector.id}/feeds`);
-      } catch (e) {
-        const found = e.code === 'host_unauthorized' && /host key changed/.test(e.message)
-          ? /SHA256:[A-Za-z0-9+/=]+/.exec(e.message) : null;
-        if (!found) throw e;
-        setNewKey(found[0]);
-      }
-    });
-  };
-  const acceptKey = () => accept.run(async () => {
-    await api(`/connectors/${connector.id}`, { method: 'PUT', body: { host_key: newKey } });
-    setNewKey(null);
-    onChanged();
-  });
-  const mismatch = accept.error && accept.error.code === 'host_key_mismatch';
   return html`<article class="panel host" ref=${cardRef}>
+    ${test && html`<${HostTestSheet} connector=${connector} initial=${test.initial} onResult=${onChanged}
+      onEdit=${() => { setTest(null); startEdit(); }} onClose=${() => setTest(null)} />`}
     ${enterKey && html`<${HostKeySheet} connector=${connector} onSaved=${onChanged} onClose=${() => setEnterKey(false)} />`}
     <${MoveAllSheet} open=${movingAll} connector=${connector} connectors=${connectors} onMoved=${onMoved} onClose=${() => setMovingAll(false)} />
     <${HostFilesSheet} connector=${connector} open=${showFiles} onOpen=${onOpen} onOpenChanges=${onMoved} onClose=${() => setShowFiles(false)} />
@@ -4032,7 +4076,7 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
     <header class="host-head">
       <span class="eyebrow">${typeName}</span>
       ${!editing && html`<${MenuControl} Icon=${Icon} accessibleName=${`File host: ${connector.name}`} menuLabel="File host"
-        buttonContent="⋯" buttonClassName="button quiet icon-button" items=${card.items} disabled=${removeBusy || busy}
+        buttonContent="⋯" buttonClassName="button quiet icon-button" items=${card.items} disabled=${removeBusy || busy || site.busy}
         onSelect=${(entry) => cardAction(entry.id)} />`}
 
     </header>
@@ -4127,27 +4171,21 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
             && html`<p class="hint">Studio found a different layout on this host: <span class="mono" data-fit-allow-break>${connector.found_layout?.kind === 'mixed' ? 'Mixed: each release stays where it is' : connector.found_layout?.media}</span></p>`}
           <p class="hint">Example paths:</p>
           <ul class="address-list mono">${(connector.layout_example || ['artist/release/release.xml', 'artist/release/Song.mp3']).map((path) => html`<li data-fit-allow-break>${path}</li>`)}</ul>
-          ${card.primary && html`<div class="actions"><button class="button primary" type="button" disabled=${busy || check.busy || site.busy}
+          ${card.test && html`<div class="actions"><span>${card.test.line}</span>
+            <button class="button" type="button" onClick=${() => setTest({ initial: connector.last_test })}>Show</button></div>`}
+          ${card.primary && html`<div class="actions"><button class="button primary" type="button" disabled=${busy}
             onClick=${() => cardAction(card.primary[0])}>${card.primary[1]}</button></div>`}
           ${uploadResult && html`<p role="status">${uploadResult.matched} of ${uploadResult.count} match</p>
             ${uploadResult.rows.filter((row) => !row.matches).map((row) => html`<p class="hint" data-fit-allow-break>${row.path} · Not at its address yet</p>`)}`}
           <${ErrorNotice} error=${error} />
           ${(foundList || find > 0) && html`<${FolderFeeds} key=${find} connector=${connector} onAdded=${onChanged} asked=${find > 0} />`}
-          ${isSftp && newKey && html`<div class="notice error" role="alert">
-            <strong>The server gives a new host key.</strong>
-            <p>Make sure that this is the fingerprint of the server before you accept it:</p>
-            <p class="mono" data-fit-allow-break>${newKey}</p>
-            <div class="actions"><button class="button action" type="button" disabled=${accept.busy} onClick=${acceptKey}>
-              ${accept.busy ? 'Accepting…' : 'Accept the New Key'}</button></div>
-          </div>`}
-          ${mismatch && html`<div class="notice error" role="alert"><strong>The server gives a different key now.</strong>Connect again to see it.</div>`}
-          ${!mismatch && html`<${ErrorNotice} error=${accept.error} />`}
-          ${isSftp && html`<${ErrorNotice} error=${check.error} />`}`}
+          `}
   </article>`;
 }
 
 function Hosts({ connectors, feeds, onChanged, onOpen, onMoved, view }) {
   const { busy, error, run } = useAction();
+  const [addedTest, setAddedTest] = useState(null);
   const [linked, setLinked] = useState(null);
   const [adding, setAdding] = useState(view.add === true);
   useEffect(() => { if (view.add === true) setAdding(true); }, [view.add]);
@@ -4163,10 +4201,14 @@ function Hosts({ connectors, feeds, onChanged, onOpen, onMoved, view }) {
   // The add form waits for this, so that its button stays busy until the
   // new host card shows. A second click then cannot add the host again.
   const added = (connector) => run(async () => {
-    const result = await api(`/connectors/${connector.id}/match`, { method: 'POST' });
-    setLinked({ connector, feeds: result.linked, folder: result.folder_address, report: folderMatchReport(result) });
-    await onChanged();
-    setAdding(false);
+    if (connector.last_test) setAddedTest(connector);
+    try {
+      const result = await api(`/connectors/${connector.id}/match`, { method: 'POST' });
+      setLinked({ connector, feeds: result.linked, folder: result.folder_address, report: folderMatchReport(result) });
+    } finally {
+      await onChanged();
+      setAdding(false);
+    }
   });
   const showForm = adding || connectors.length === 0;
   // The button of the report opens the add form at the end of the page. The
@@ -4178,6 +4220,7 @@ function Hosts({ connectors, feeds, onChanged, onOpen, onMoved, view }) {
   // The sections of the page come from `pageSequence('hosts')` (ADR 0071).
   const sections = {
     cards: () => html`${connectors.map((c) => html`<${HostCard} key=${c.id} connector=${c} connectors=${connectors} onMoved=${onMoved} feeds=${feeds} removeBusy=${busy} edit=${Number(view.edit) === c.id} foundList=${foundPlace.cardId === c.id}
+        addedTest=${addedTest?.id === c.id ? addedTest.last_test : null} onTestShown=${() => setAddedTest(null)}
         onRemove=${() => remove(c)} onOpen=${onOpen} onChanged=${onChanged} />`)}`,
     add: () => (showForm
       ? html`<div class="panel" ref=${addRef}><h2>${connectors.length === 0 ? 'Connect your first file host' : 'Add a file host'}</h2>
@@ -5185,13 +5228,13 @@ function GroupPage({ feeds, connectors, marked, group, changedFeeds, onOpen, cat
 // tiles (`overviewModel`). The filter and the search are part of the view, and
 // `onChange` replaces them. A collection with no feed starts at the Welcome
 // page (ADR 0260 item 1, ADR 0263 item 1).
-function OverviewPage({ feeds, connectors, marked, filter, query, changedFeeds, onChange, onOpen, onAddedFeed, onConnect, catalogSet, catalogUndo, onListChanged }) {
+function OverviewPage({ feeds, connectors, marked, filter, query, changedFeeds, onChange, onOpen, onAddedFeed, onEditHost, onConnect, catalogSet, catalogUndo, onListChanged }) {
   const { results: outside, takes = {} } = useContext(OutsideContext);
   const [outsideList, setOutsideList] = useState(false);
   const [sameGuidList, setSameGuidList] = useState(false);
   const notice = startNotice(feeds, takes);
   const [adding, setAdding] = useState(null);
-  if (showWelcome(feeds)) return html`<${WelcomePage} connectors=${connectors} feeds=${feeds} onAdded=${onAddedFeed} />`;
+  if (showWelcome(feeds)) return html`<${WelcomePage} connectors=${connectors} feeds=${feeds} onAdded=${onAddedFeed} onEditHost=${onEditHost} />`;
   const model = overviewModel({ feeds, filter, query, marked });
   const unwrittenCount = notWrittenFeeds(feeds).length;
   const more = releaseAdd(null, null);
@@ -5316,7 +5359,7 @@ function AddMenu({ release, head, from, onOpenForm }) {
 
 // The Welcome page of a collection with no feed (ADR 0260 items 1 to 3). Each
 // row opens a sheet. The page writes nothing.
-function WelcomePage({ connectors, feeds, onAdded }) {
+function WelcomePage({ connectors, feeds, onAdded, onEditHost }) {
   const [sheet, setSheet] = useState(null);
   const [importing, setImporting] = useState(false);
   // The import is offered where the shell permits it (ADR 0260 item 3).
@@ -5341,7 +5384,7 @@ function WelcomePage({ connectors, feeds, onAdded }) {
         <p class="hint">${DESKTOP_IMPORT_HINT}</p>`}
     </section>
     ${(sheet === 'music' || sheet === 'label' || sheet === 'hosting') && html`<${StartSheet} key=${sheet} path=${sheet}
-      connectors=${connectors} feeds=${feeds} onAdded=${onAdded} onClose=${() => setSheet(null)} />`}
+      connectors=${connectors} feeds=${feeds} onAdded=${onAdded} onEditHost=${onEditHost} onClose=${() => setSheet(null)} />`}
     ${(sheet === 'find' || sheet === 'msp') && html`<${AddFeedRowSheet} open=${sheet} connectors=${connectors} feeds=${feeds}
       onAdded=${onAdded} onClose=${() => setSheet(null)} />`}
     ${importing && html`<${ImportFlow} onBack=${() => setImporting(false)} />`}
@@ -5362,12 +5405,13 @@ function WelcomeRow({ row, primary = false, selected = null, onClick }) {
 // Step 1 asks the name. Step 2 uses the file host dropdown of ADR 0337.
 // Then the draft of the publisher feed is made. Studio writes nothing (ADR 0007).
 // The sheet mounts for each open, so each open starts at step 1.
-function StartSheet({ path, connectors, feeds, onAdded, onClose }) {
+function StartSheet({ path, connectors, feeds, onAdded, onClose, onEditHost }) {
   const ref = useSheet(true);
   const text = pathTexts(path);
   const names = welcomeSteps(path);
   const [newHosts, setNewHosts] = useState([]);
   const [hostReport, setHostReport] = useState(null);
+  const [testedHost, setTestedHost] = useState(null);
   const step2 = hostStepModel([...connectors, ...newHosts], serverMode, path);
   const [step, setStep] = useState(0);
   const [connecting, setConnecting] = useState(false);
@@ -5455,7 +5499,15 @@ function StartSheet({ path, connectors, feeds, onAdded, onClose }) {
             if (connector.kind === 'local') {
               const list = await api(`/connectors/${connector.id}/feeds`).catch(() => null);
               const report = list && skippedFolderReport(list);
-              if (report) { setHostReport({ connector, report }); return; }
+              if (report) {
+                setHostReport({ connector, report });
+                if (connector.last_test) setTestedHost(connector);
+                return;
+              }
+            }
+            if (connector.last_test) {
+              setTestedHost(connector);
+              return;
             }
             return continueHost(connector.id);
           }} />`
@@ -5475,6 +5527,11 @@ function StartSheet({ path, connectors, feeds, onAdded, onClose }) {
           <${SubmitButton} busy=${busy} off=${child.disabled}>${parent ? 'Try Again' : 'Make the Pages'}<//></div></form>`}
       <${ErrorNotice} error=${error} action="Studio could not make the page." />
     </div>
+    ${testedHost && html`<${HostTestSheet} connector=${testedHost} initial=${testedHost.last_test}
+      onEdit=${() => onEditHost(testedHost.id)} onClose=${() => {
+        setTestedHost(null);
+        if (!hostReport) continueHost(testedHost.id);
+      }} />`}
   </dialog>`;
 }
 
@@ -6023,7 +6080,7 @@ function Shell({ vault, onLock, version }) {
       filter=${overviewFilter(view)} query=${typeof view.query === 'string' ? view.query : ''}
       changedFeeds=${changedFeeds} onChange=${changeOverview}
       onOpen=${(target) => go(target)}
-      onAddedFeed=${addedFeed} onListChanged=${() => load()} onConnect=${() => go({ name: 'hosts' })} />`;
+      onAddedFeed=${addedFeed} onEditHost=${(id) => { load(); go({ name: 'hosts', edit: id }); }} onListChanged=${() => load()} onConnect=${() => go({ name: 'hosts' })} />`;
   }
 
   const navValue = { coarse, canBack: canBack(nav), canForward: canForward(nav), back, forward, setLeaveGuard,

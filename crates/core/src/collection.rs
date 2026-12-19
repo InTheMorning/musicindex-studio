@@ -931,6 +931,7 @@ CREATE TABLE outgoing_links (
      INSERT INTO uploads (id, feed_id, name, size, replace, received, updated_at, replaces)
          SELECT id, feed_id, name, size, replace, received, updated_at, replaces FROM uploads_before_host_target;
      DROP TABLE uploads_before_host_target;",
+    "ALTER TABLE connectors ADD COLUMN last_test TEXT;",
 
 ];
 
@@ -2212,13 +2213,70 @@ impl Collection {
         config: &str,
         secret_ref: Option<&str>,
     ) -> Result<ConnectorId, CollectionError> {
-        self.db.execute(
-            "INSERT INTO connectors (kind, name, config, secret_ref, created_at) VALUES (?1, ?2, ?3, ?4, ?5)",
-            params![kind, name, config, secret_ref, now()],
+        self.add_connector_with_test(kind, name, config, secret_ref, None)
+    }
+
+    /// Add the host and the test result in one insert.
+    ///
+    /// # Errors
+    ///
+    /// Gives a collection error when SQLite fails.
+    pub fn add_connector_with_test(
+        &self,
+        kind: &str,
+        name: &str,
+        config: &str,
+        secret_ref: Option<&str>,
+        test: Option<&crate::host_test::HostTest>,
+    ) -> Result<ConnectorId, CollectionError> {
+        let last_test = test.map(encode_host_test).transpose()?;
+        self.feed_creation_transaction(|| {
+            self.db.execute(
+                "INSERT INTO connectors (kind, name, config, secret_ref, created_at, last_test)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+                params![kind, name, config, secret_ref, now(), last_test],
+            )?;
+            let id = ConnectorId(self.db.last_insert_rowid());
+            crate::host_layout::detect(self, id)?;
+            Ok(id)
+        })
+    }
+
+    /// Give the date and results of the last test.
+    ///
+    /// # Errors
+    ///
+    /// Gives a collection error when the record cannot be read.
+    pub fn connector_test(
+        &self,
+        id: ConnectorId,
+    ) -> Result<Option<crate::host_test::HostTest>, CollectionError> {
+        let text: Option<String> = self.db.query_row(
+            "SELECT last_test FROM connectors WHERE id = ?1",
+            [id.0],
+            |row| row.get(0),
         )?;
-        let id = ConnectorId(self.db.last_insert_rowid());
-        crate::host_layout::detect(self, id)?;
-        Ok(id)
+        text.map(|text| {
+            serde_json::from_str(&text).map_err(|error| CollectionError::new(error.to_string()))
+        })
+        .transpose()
+    }
+
+    /// Replace the last test of a host.
+    ///
+    /// # Errors
+    ///
+    /// Gives a collection error when the record cannot be written.
+    pub fn set_connector_test(
+        &self,
+        id: ConnectorId,
+        test: &crate::host_test::HostTest,
+    ) -> Result<(), CollectionError> {
+        self.db.execute(
+            "UPDATE connectors SET last_test = ?2 WHERE id = ?1",
+            params![id.0, encode_host_test(test)?],
+        )?;
+        Ok(())
     }
 
     /// A different library file holds the host path
@@ -6452,6 +6510,11 @@ fn choose_address(db: &Connection, id: FeedId) -> Result<(), CollectionError> {
     Ok(())
 }
 
+// Technical choice: Keep the rows with the date and count so Show can open the last test.
+fn encode_host_test(test: &crate::host_test::HostTest) -> Result<String, CollectionError> {
+    serde_json::to_string(test).map_err(|error| CollectionError::new(error.to_string()))
+}
+
 fn connector_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<ConnectorRow> {
     Ok(ConnectorRow {
         id: ConnectorId(r.get(0)?),
@@ -6626,6 +6689,7 @@ mod tests {
              DROP TABLE outgoing_links;
              DROP TABLE connector_layout_feeds; ALTER TABLE connectors DROP COLUMN folder_layout;
              ALTER TABLE connectors DROP COLUMN found_layout;
+             ALTER TABLE connectors DROP COLUMN last_test;
              PRAGMA user_version = 56;",
             )
             .unwrap();
@@ -6687,7 +6751,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("collection.sqlite");
         let collection = Collection::open(&path).unwrap();
-        assert_eq!(SCHEMA_VERSION, 73);
+        assert_eq!(SCHEMA_VERSION, 74);
         assert_eq!(collection.schema_version().unwrap(), SCHEMA_VERSION);
         collection
             .add_connector("local", "Home", "{}", None)
@@ -6761,6 +6825,7 @@ mod tests {
              DROP TABLE outgoing_links;
              DROP TABLE connector_layout_feeds; ALTER TABLE connectors DROP COLUMN folder_layout;
              ALTER TABLE connectors DROP COLUMN found_layout;
+             ALTER TABLE connectors DROP COLUMN last_test;
              PRAGMA user_version = 52;",
             )
             .unwrap();
@@ -9410,7 +9475,20 @@ mod host_layout_migration_tests {
         collection.record_written_xml(feed, xml).unwrap();
         let file = data.path().join("keep.txt");
         std::fs::write(&file, b"keep").unwrap();
-        collection.db.execute_batch("DROP TABLE audio_replacements; DROP TABLE connector_layout_feeds; ALTER TABLE connectors DROP COLUMN folder_layout; ALTER TABLE connectors DROP COLUMN found_layout; ALTER TABLE outside_checks DROP COLUMN seen_date; ALTER TABLE outside_checks DROP COLUMN public_date; ALTER TABLE outside_checks DROP COLUMN studio_date; PRAGMA user_version = 69;").unwrap();
+        collection
+            .db
+            .execute_batch(
+                "DROP TABLE audio_replacements;
+                 DROP TABLE connector_layout_feeds;
+                 ALTER TABLE connectors DROP COLUMN folder_layout;
+                 ALTER TABLE connectors DROP COLUMN found_layout;
+                 ALTER TABLE connectors DROP COLUMN last_test;
+                 ALTER TABLE outside_checks DROP COLUMN seen_date;
+                 ALTER TABLE outside_checks DROP COLUMN public_date;
+                 ALTER TABLE outside_checks DROP COLUMN studio_date;
+                 PRAGMA user_version = 69;",
+            )
+            .unwrap();
         drop(collection);
         let collection = Collection::open(&path).unwrap();
         assert_eq!(
@@ -9437,16 +9515,18 @@ mod host_upload_tests {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("collection.sqlite");
         let db = Connection::open(&path).unwrap();
-        for migration in &MIGRATIONS[..MIGRATIONS.len() - 1] {
+        let previous = MIGRATIONS
+            .iter()
+            .position(|sql| {
+                sql.contains("ALTER TABLE uploads RENAME TO uploads_before_host_target")
+            })
+            .unwrap();
+        for migration in &MIGRATIONS[..previous] {
             db.execute_batch(migration).unwrap();
         }
         db.execute("INSERT INTO uploads (id, feed_id, name, size, received, updated_at, replaces) VALUES ('old', 7, 'song.mp3', 5, '[0]', 12, 'https://files.example/old.mp3')", []).unwrap();
-        db.pragma_update(
-            None,
-            "user_version",
-            i64::try_from(MIGRATIONS.len() - 1).unwrap(),
-        )
-        .unwrap();
+        db.pragma_update(None, "user_version", i64::try_from(previous).unwrap())
+            .unwrap();
         drop(db);
         let collection = Collection::open(&path).unwrap();
         let old = collection.upload("old").unwrap();

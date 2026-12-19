@@ -162,6 +162,15 @@ fn version_of(bytes: &[u8]) -> Version {
 }
 
 impl Connector for LocalFolder {
+    fn test_host(
+        &self,
+        test: &mut crate::host_test::HostTest,
+        web: &crate::web::Web,
+        input: crate::host_test::TestInput<'_>,
+    ) {
+        test.folder(self, &self.root, true, web, input.file);
+    }
+
     fn read(&self, path: &str) -> Result<Option<FileRead>, ConnectorError> {
         let full = self.full_path(path)?;
         match fs::read(&full) {

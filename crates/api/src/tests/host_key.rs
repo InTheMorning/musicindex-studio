@@ -79,7 +79,7 @@ async fn a_missing_host_key_is_isolated_and_a_tested_key_restores_the_host() {
     server.ignore_put_conditions(false);
     let (status, restored) = call(&app, "PUT", &path, Some(fields.clone())).await;
     assert_eq!(status, StatusCode::OK, "{restored}");
-    assert_eq!(restored, host);
+    assert_eq!(restored, stored_row(&host));
     let (_, list) = call(&app, "GET", "/api/v1/connectors", None).await;
     assert!(
         list.as_array()
@@ -135,8 +135,17 @@ async fn a_stored_nostr_key_must_match_before_the_host_is_restored() {
         )
         .await;
         assert_eq!(status, StatusCode::OK, "{restored}");
-        assert_eq!(restored, host);
+        assert_eq!(restored, stored_row(&host));
     }
+}
+
+/// The host row as the key route gives it: with no test result and no feed count.
+fn stored_row(host: &Value) -> Value {
+    let mut row = host.clone();
+    let fields = row.as_object_mut().unwrap();
+    fields.remove("last_test");
+    fields.remove("written_feed_count");
+    row
 }
 
 fn assert_saved_key(app: &App, host: &Value, fields: &Value) {

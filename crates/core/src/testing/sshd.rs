@@ -51,6 +51,7 @@ pub struct TestSshd {
     port: u16,
     child: Option<Child>,
     roots: usize,
+    posix_rename: bool,
 }
 
 impl TestSshd {
@@ -62,6 +63,20 @@ impl TestSshd {
     /// fails, or when `sshd` does not accept connections in 10 seconds.
     #[must_use]
     pub fn start() -> Self {
+        Self::start_with_posix_rename(true)
+    }
+
+    /// Start the test server without the posix-rename operation.
+    ///
+    /// # Panics
+    ///
+    /// Panics when the server cannot start.
+    #[must_use]
+    pub fn start_without_posix_rename() -> Self {
+        Self::start_with_posix_rename(false)
+    }
+
+    fn start_with_posix_rename(posix_rename: bool) -> Self {
         let sshd = SSHD_PATHS
             .iter()
             .map(PathBuf::from)
@@ -87,6 +102,7 @@ impl TestSshd {
             port: 0,
             child: None,
             roots: 0,
+            posix_rename,
         };
         // Bind to port 0, read the port and close the listener. Another
         // process can take the port before sshd binds it. Then sshd stops,
@@ -212,8 +228,13 @@ impl TestSshd {
              UsePAM no\n\
              StrictModes no\n\
              PidFile none\n\
-             Subsystem sftp internal-sftp\n\
+             Subsystem sftp internal-sftp{restrictions}\n\
              LogLevel INFO\n",
+            restrictions = if self.posix_rename {
+                ""
+            } else {
+                " -P posix-rename"
+            },
             port = self.port,
             host = self.folder.join("host_key").display(),
             keys = self.folder.join("authorized_keys").display(),

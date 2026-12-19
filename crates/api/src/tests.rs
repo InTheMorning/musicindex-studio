@@ -1161,16 +1161,13 @@ async fn a_feed_with_a_bad_medium_shows_a_cause_and_the_draft_repair() {
 #[tokio::test]
 async fn a_folder_that_starts_with_a_tilde_is_in_the_home_folder() {
     let app = app();
-    let (status, connector) = call(
-        &app,
-        "POST",
-        "/api/v1/connectors",
-        Some(json!({ "kind": "local", "name": "Home", "root": "~" })),
-    )
-    .await;
-    assert_eq!(status, StatusCode::CREATED);
-    let config: Value = serde_json::from_str(connector["config"].as_str().unwrap()).unwrap();
-    assert_eq!(config["root"], std::env::var("HOME").unwrap());
+    // The add of a local folder writes a probe file. This test does not write in the real home.
+    let home = std::env::var("HOME").unwrap();
+    assert_eq!(crate::routes::expand_home("~"), home);
+    assert_eq!(
+        crate::routes::expand_home("~/music"),
+        format!("{}/music", home.trim_end_matches('/'))
+    );
     let (status, body) = call(
         &app,
         "POST",
@@ -1180,7 +1177,6 @@ async fn a_folder_that_starts_with_a_tilde_is_in_the_home_folder() {
     .await;
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
     assert_eq!(body["error"]["code"], "folder_not_found");
-    let home = std::env::var("HOME").unwrap();
     assert!(
         body["error"]["message"]
             .as_str()
@@ -6374,7 +6370,7 @@ fn s3_body(server: &studio_core::testing::fake_s3::FakeS3) -> Value {
         "bucket": "bk",
         "url_style": "path",
         "prefix": "feeds",
-        "base_url": "https://cdn.example.com/feeds",
+        "base_url": format!("{}/bk/feeds", server.url()),
         "access_key_id": S3_KEY_ID,
         "secret_access_key": S3_SECRET,
     })
@@ -6438,6 +6434,37 @@ async fn an_s3_host_is_added_after_the_provider_test_and_keeps_its_key_in_the_va
         secret,
         json!({ "access_key_id": S3_KEY_ID, "secret_access_key": S3_SECRET })
     );
+}
+
+#[tokio::test]
+async fn testing_a_host_returns_the_rows_and_keeps_the_last_test() {
+    let server = studio_core::testing::fake_s3::FakeS3::start("bk");
+    server.allow_public_reads();
+    let app = app();
+    make_vault(&app).await;
+    let mut body = s3_body(&server);
+    body["base_url"] = json!(format!("{}/bk/feeds", server.url()));
+    let (status, host) = call(&app, "POST", "/api/v1/connectors", Some(body)).await;
+    assert_eq!(status, StatusCode::CREATED, "{host}");
+    assert_eq!(host["last_test"]["fixes"], 0);
+    let id = host["id"].as_i64().unwrap();
+
+    server.refuse_all(true);
+    let before = studio_core::collection::now();
+    let (status, test) = call(&app, "POST", &format!("/api/v1/connectors/{id}/test"), None).await;
+    assert_eq!(status, StatusCode::OK, "{test}");
+    assert_eq!(test["fixes"], 1);
+    let time = test["tested_at"].as_i64().unwrap();
+    assert!((before..=studio_core::collection::now()).contains(&time));
+    let rows = test["rows"].as_array().unwrap();
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0]["check"], "Login");
+    assert_eq!(rows[0]["level"], "fail");
+    assert_eq!(rows[0]["control"], "enter_key");
+
+    let (_, hosts) = call(&app, "GET", "/api/v1/connectors", None).await;
+    assert_eq!(hosts[0]["last_test"], test);
+    assert_eq!(server.keys(), Vec::<String>::new());
 }
 
 #[tokio::test]
@@ -11134,7 +11161,7 @@ fn sftp_body(server: &mut studio_core::testing::sshd::TestSshd) -> Value {
         "port": server.port(),
         "user": server.user(),
         "root": server.root().to_str().unwrap(),
-        "base_url": "https://cdn.example.com/feeds",
+        "base_url": null,
         "login": "key",
         "private_key": std::fs::read_to_string(server.key_path()).unwrap(),
         "host_key": server.host_key_fingerprint(),
@@ -11940,25 +11967,25 @@ async fn a_secret_key_of_another_public_key_gives_422_key_mismatch_and_changes_n
 }
 
 #[tokio::test]
-async fn an_nsite_host_with_a_relay_that_has_no_server_gives_503_and_changes_nothing() {
+async fn an_nsite_host_with_an_unavailable_relay_or_server_has_a_failed_row() {
     let servers = nsite_servers();
     let app = app();
     make_vault(&app).await;
-    let before = std::fs::read_to_string(app.data.path().join("vault.json")).unwrap();
+
     let mut body = servers.body("vault");
     body["relays"] = json!([dead_relay()]);
     let (status, answer) = call(&app, "POST", "/api/v1/connectors", Some(body)).await;
-    assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE, "{answer}");
-    assert_eq!(answer["error"]["code"], "host_unavailable");
-    assert_no_host(&app, Some(&before)).await;
+    assert_eq!(status, StatusCode::CREATED, "{answer}");
+    assert_eq!(answer["last_test"]["rows"][1]["check"], "Relay");
+    assert_eq!(answer["last_test"]["rows"][1]["level"], "fail");
 
-    // A Blossom server with no answer gives the same result.
     let mut body = servers.body("vault");
     body["servers"] = json!([format!("http://{}", studio_core::testing::dead_address())]);
     let (status, answer) = call(&app, "POST", "/api/v1/connectors", Some(body)).await;
-    assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE, "{answer}");
-    assert_eq!(answer["error"]["code"], "host_unavailable");
-    assert_no_host(&app, Some(&before)).await;
+    assert_eq!(status, StatusCode::CREATED, "{answer}");
+    let rows = answer["last_test"]["rows"].as_array().unwrap();
+    assert_eq!(rows.last().unwrap()["check"], "Blossom server");
+    assert_eq!(rows.last().unwrap()["level"], "fail");
 }
 
 #[tokio::test]
@@ -20577,14 +20604,16 @@ async fn the_sweep_keeps_the_drafts_and_expires_the_area_after_7_days() {
 #[tokio::test]
 async fn a_feed_of_an_expired_area_moves_to_a_public_host_and_gets_its_real_guid() {
     let (app, handle) = server_app_with_handle();
+    let bucket = studio_core::testing::fake_s3::FakeS3::start("bk");
+    bucket.allow_public_reads();
     // The bucket serves the draft at its new address (ADR 0126 item 15).
-    let new_url = "https://cdn.example.com/feeds/artist/album/album.xml";
+    let new_url = format!("{}/bk/feeds/artist/album/album.xml", bucket.url());
     let reader = studio_core::move_link::ScriptedReader::empty().with_feed(
-        new_url,
-        new_url,
-        Some(&studio_core::guid::podcast_guid_for_url(new_url)),
-        Some(new_url),
-        Some(new_url),
+        &new_url,
+        &new_url,
+        Some(&studio_core::guid::podcast_guid_for_url(&new_url)),
+        Some(&new_url),
+        Some(&new_url),
     );
     handle
         .with_workspace(move |w| {
@@ -20625,7 +20654,6 @@ async fn a_feed_of_an_expired_area_moves_to_a_public_host_and_gets_its_real_guid
 
     // A server has no local folder host (ADR 0204 item 46), so the file
     // host with the public address is a bucket.
-    let bucket = studio_core::testing::fake_s3::FakeS3::start("bk");
     make_vault(&app).await;
     let (status, host) = call(&app, "POST", "/api/v1/connectors", Some(s3_body(&bucket))).await;
     assert_eq!(status, StatusCode::CREATED, "{host}");
@@ -20648,9 +20676,7 @@ async fn a_feed_of_an_expired_area_moves_to_a_public_host_and_gets_its_real_guid
     let (_, draft) = call(&app, "GET", &format!("/api/v1/feeds/{id}/draft"), None).await;
     assert_eq!(
         draft["model"]["podcast_guid"],
-        studio_core::guid::podcast_guid_for_url(
-            "https://cdn.example.com/feeds/artist/album/album.xml"
-        )
+        studio_core::guid::podcast_guid_for_url(&new_url)
     );
 }
 

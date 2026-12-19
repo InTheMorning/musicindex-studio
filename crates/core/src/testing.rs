@@ -80,6 +80,20 @@ impl TestServer {
     /// Panics when the server cannot listen on a loopback port.
     #[must_use]
     pub fn start(routes: Vec<Route>) -> Self {
+        Self::start_with_probe_folder(routes, None)
+    }
+
+    /// Serve probe files from the SFTP test server folder.
+    ///
+    /// # Panics
+    ///
+    /// Panics when the server cannot listen on the loopback interface.
+    #[must_use]
+    pub fn serve_probe_folder(root: std::path::PathBuf) -> Self {
+        Self::start_with_probe_folder(Vec::new(), Some(root))
+    }
+
+    fn start_with_probe_folder(routes: Vec<Route>, root: Option<std::path::PathBuf>) -> Self {
         let listener = TcpListener::bind("127.0.0.1:0").expect("a loopback port");
         let port = listener.local_addr().expect("a local address").port();
         let routes: HashMap<String, Response> = routes
@@ -126,6 +140,20 @@ impl TestServer {
                     .lock()
                     .ok()
                     .and_then(|r| r.get(&target).or_else(|| r.get(&path)).cloned())
+                    .or_else(|| {
+                        let file = path.strip_prefix('/')?;
+                        if !file.starts_with(".studio-probe-") || file.contains(['/', '\\']) {
+                            return None;
+                        }
+                        let body = std::fs::read(root.as_ref()?.join(file)).ok()?;
+                        Some(Response {
+                            status: 200,
+                            body,
+                            content_type: None,
+                            head_length: true,
+                            delay: std::time::Duration::ZERO,
+                        })
+                    })
                     .unwrap_or(Response {
                         status: 404,
                         body: b"not found".to_vec(),

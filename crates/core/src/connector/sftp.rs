@@ -288,6 +288,10 @@ impl SftpHost {
     /// or is not a folder. The connection errors are those of the other
     /// requests.
     pub fn check_root(&self) -> Result<(), ConnectorError> {
+        self.with_wire(|wire| self.check_root_on(wire))
+    }
+
+    fn check_root_on(&self, wire: &mut SftpWire) -> Result<(), ConnectorError> {
         let root = self.full_path(&[]);
         let not_a_folder = || {
             ConnectorError::new(
@@ -295,7 +299,7 @@ impl SftpHost {
                 format!("{} is not a folder on the host", self.config.root),
             )
         };
-        self.with_wire(|wire| match wire.stat(&root)?.map(|attrs| attrs.kind) {
+        match wire.stat(&root)?.map(|attrs| attrs.kind) {
             Some(FileKind::Folder) => Ok(()),
             // Only a folder opens as a folder.
             Some(FileKind::SymbolicLink) => match wire.read_dir(&root) {
@@ -304,33 +308,131 @@ impl SftpHost {
                 Err(_) => Err(not_a_folder()),
             },
             _ => Err(not_a_folder()),
-        })
+        }
     }
 
     /// Connect, check the host key, log in and open the SFTP requests.
-    fn connect(&self) -> Result<Connection, ConnectorError> {
+    fn open_connection(&self) -> Result<Connection, ConnectorError> {
         let session = handshake(&self.config.host, self.config.port, &self.policy)?;
-        let seen = fingerprint(&session)?;
-        if seen != self.config.host_key {
-            return Err(ConnectorError::new(
-                ConnectorErrorKind::Unauthorized,
-                format!("the host key changed: {seen}"),
-            ));
-        }
+        self.check_host_key(&fingerprint(&session)?)?;
         self.log_in(&session)?;
         let wire = SftpWire::open(&session)?;
-        if !wire.has(POSIX_RENAME) {
-            return Err(ConnectorError::new(
-                ConnectorErrorKind::NoConditions,
-                "the server has no posix-rename, so Studio cannot write to it safely",
-            ));
-        }
         Ok(Connection {
             wire,
             _session: session,
         })
     }
 
+    fn connect(&self) -> Result<Connection, ConnectorError> {
+        let connection = self.open_connection()?;
+        if !connection.wire.has(POSIX_RENAME) {
+            return Err(ConnectorError::new(
+                ConnectorErrorKind::NoConditions,
+                "the server has no posix-rename, so Studio cannot write to it safely",
+            ));
+        }
+        Ok(connection)
+    }
+
+    fn check_host_key(&self, seen: &str) -> Result<(), ConnectorError> {
+        if seen == self.config.host_key {
+            Ok(())
+        } else {
+            Err(ConnectorError::new(
+                ConnectorErrorKind::Unauthorized,
+                format!("the host key changed: {seen}"),
+            ))
+        }
+    }
+
+    fn remove_probe(wire: &mut SftpWire, path: &str) -> Result<(), ConnectorError> {
+        match wire.remove(path) {
+            Err(error) if error.kind() == ConnectorErrorKind::NotFound => Ok(()),
+            result => result,
+        }
+    }
+
+    fn cleanup_probe(&self, wire: &mut SftpWire, path: &str) -> Result<(), ConnectorError> {
+        // Open a new SSH connection if the probe channel fails.
+        match Self::remove_probe(wire, path) {
+            Err(error)
+                if matches!(
+                    error.kind(),
+                    ConnectorErrorKind::Io | ConnectorErrorKind::Unavailable
+                ) =>
+            {
+                let mut connection = self.open_connection()?;
+                Self::remove_probe(&mut connection.wire, path)
+            }
+            result => result,
+        }
+    }
+
+    fn test_probe(
+        &self,
+        wire: &mut SftpWire,
+        test: &mut crate::host_test::HostTest,
+        web: &crate::web::Web,
+    ) {
+        use crate::host_test::{PROBE, probe_name};
+
+        let path = probe_name();
+        let source = self.full_path(&[&path]);
+        let mut bytes = PROBE;
+        let write = upload(wire, &source, &mut bytes, PROBE.len() as u64, &path);
+        let can_delete =
+            !matches!(&write, Err(error) if error.kind() == ConnectorErrorKind::Conflict);
+        if test
+            .step(
+                "Write",
+                write,
+                "Studio wrote the probe file.",
+                "Give the login permission to write to the folder.",
+                None,
+                true,
+            )
+            .is_none()
+        {
+            if can_delete {
+                test.cleanup_after_failure(self.cleanup_probe(wire, &source));
+            }
+            return;
+        }
+        let renamed = format!("{path}-renamed");
+        let target = self.full_path(&[&renamed]);
+        let rename = if wire.has(POSIX_RENAME) {
+            wire.posix_rename(&source, &target)
+        } else {
+            Err(ConnectorError::new(
+                ConnectorErrorKind::NoConditions,
+                "The server has no posix-rename.",
+            ))
+        };
+        if test
+            .step(
+                "Rename",
+                rename,
+                "The server renamed the probe file.",
+                "Use an SFTP server that supports posix-rename.",
+                None,
+                true,
+            )
+            .is_none()
+        {
+            test.cleanup_after_failure(self.cleanup_probe(wire, &source));
+            test.cleanup_after_failure(self.cleanup_probe(wire, &target));
+            return;
+        }
+        test.public_probe(web, self.public_url(&renamed).as_deref());
+        let _ = test.step(
+            "Delete",
+            self.cleanup_probe(wire, &target),
+            "Studio deleted the probe file.",
+            "Give the login permission to delete files from the folder.",
+            None,
+            false,
+        );
+    }
     /// The login of the SSH session.
     fn log_in(&self, session: &ssh2::Session) -> Result<(), ConnectorError> {
         let user = self.config.user.as_str();
@@ -725,6 +827,77 @@ fn listed(path: String, attrs: &Attrs) -> ListedFile {
 }
 
 impl Connector for SftpHost {
+    fn test_host(
+        &self,
+        test: &mut crate::host_test::HostTest,
+        web: &crate::web::Web,
+        _input: crate::host_test::TestInput<'_>,
+    ) {
+        use crate::host_test::FixControl;
+
+        let Some(session) = test.step(
+            "Connect",
+            handshake(&self.config.host, self.config.port, &self.policy),
+            "Studio connected to the server.",
+            "Check the server address and port.",
+            None,
+            true,
+        ) else {
+            return;
+        };
+        let key = fingerprint(&session).and_then(|seen| {
+            let checked = self.check_host_key(&seen);
+            if checked.is_err() {
+                test.host_key = Some(seen);
+            }
+            checked
+        });
+        let control = test.host_key.as_ref().map(|_| FixControl::AcceptHostKey);
+        if test
+            .step(
+                "Host key",
+                key,
+                "The host key matches.",
+                "Compare the fingerprint with the fingerprint from your provider.",
+                control,
+                true,
+            )
+            .is_none()
+        {
+            return;
+        }
+        let control =
+            (self.credentials.login() != SftpLogin::Agent).then_some(FixControl::EnterKey);
+        if test
+            .step(
+                "Login",
+                self.log_in(&session),
+                "The server accepted the login.",
+                "Check the login method and its credentials.",
+                control,
+                true,
+            )
+            .is_none()
+        {
+            return;
+        }
+        let folder = SftpWire::open(&session).and_then(|mut wire| {
+            self.check_root_on(&mut wire)?;
+            Ok(wire)
+        });
+        let Some(mut wire) = test.step(
+            "Folder",
+            folder,
+            "The folder exists.",
+            "Check the folder path and its permissions.",
+            None,
+            true,
+        ) else {
+            return;
+        };
+        self.test_probe(&mut wire, test, web);
+    }
+
     fn read(&self, path: &str) -> Result<Option<FileRead>, ConnectorError> {
         let segments = segments_of(path)?;
         self.with_wire(|wire| {
@@ -925,6 +1098,101 @@ mod tests {
             .filter(|n| n.ends_with(".studio-tmp"))
             .count();
         assert_eq!(found, 0, "a temporary file stays in {}", root.display());
+    }
+
+    #[test]
+    fn the_host_test_reports_the_public_result_and_always_removes_its_probe() {
+        use crate::host_test::{Level, run};
+        use crate::testing::TestServer;
+
+        let mut server = TestSshd::start();
+        let root = server.root();
+        let public = TestServer::serve_probe_folder(root.clone());
+        let web = crate::web::Web::new();
+        let cases = [
+            (Some(public.url("")), Level::Pass),
+            (Some(public.url("/wrong")), Level::Fail),
+            (None, Level::Warning),
+        ];
+        for (base_url, level) in cases {
+            let mut config = config(&server, &root, SftpLogin::Key);
+            config.base_url = base_url;
+            let host = SftpHost::new(config, key_credentials(&server.key_path(), None)).unwrap();
+            let test = run(&host, SftpHost::KIND, &web);
+            assert_eq!(
+                test.rows
+                    .iter()
+                    .map(|row| (row.check.as_str(), row.level))
+                    .collect::<Vec<_>>(),
+                [
+                    ("Connect", Level::Pass),
+                    ("Host key", Level::Pass),
+                    ("Login", Level::Pass),
+                    ("Folder", Level::Pass),
+                    ("Write", Level::Pass),
+                    ("Rename", Level::Pass),
+                    ("Public address", level),
+                    ("Delete", Level::Pass),
+                ],
+            );
+            if level == Level::Fail {
+                assert_eq!(test.rows[6].result, "The public address returned HTTP 404.");
+                assert_eq!(
+                    test.rows[6].fix.as_deref(),
+                    Some("Make the bucket or folder public, or connect the custom domain to it.")
+                );
+            }
+            assert_eq!(names_in(&root), Vec::<String>::new());
+        }
+
+        let other = tempfile::tempdir().unwrap();
+        let key = other.path().join("other_key");
+        let status = Command::new("ssh-keygen")
+            .args(["-t", "ed25519", "-N", KEY_PASSPHRASE, "-q", "-f"])
+            .arg(&key)
+            .status()
+            .expect("ssh-keygen");
+        assert!(status.success());
+        let refused = SftpHost::new(
+            config(&server, &root, SftpLogin::Key),
+            key_credentials(&key, Some(KEY_PASSPHRASE)),
+        )
+        .unwrap();
+        let test = run(&refused, SftpHost::KIND, &web);
+        assert_eq!(test.rows.len(), 3);
+        assert_eq!(test.rows[2].check, "Login");
+        assert_eq!(test.rows[2].level, Level::Fail);
+        assert_eq!(names_in(&root), Vec::<String>::new());
+    }
+
+    #[test]
+    fn probe_cleanup_reconnects_after_the_session_closes() {
+        let mut server = TestSshd::start();
+        let (host, root) = host(&mut server);
+        let probe = crate::host_test::probe_name();
+        fs::write(root.join(&probe), crate::host_test::PROBE).unwrap();
+        let Connection {
+            mut wire,
+            _session: session,
+        } = host.open_connection().unwrap();
+        session.disconnect(None, "test", None).unwrap();
+        let path = host.full_path(&[&probe]);
+        host.cleanup_probe(&mut wire, &path).unwrap();
+        drop(wire);
+        assert_eq!(names_in(&root), Vec::<String>::new());
+    }
+
+    #[test]
+    fn the_host_test_fails_the_rename_row_when_posix_rename_is_disabled() {
+        use crate::host_test::{Level, run};
+        let mut server = TestSshd::start_without_posix_rename();
+        let (host, root) = host(&mut server);
+        let test = run(&host, SftpHost::KIND, &crate::web::Web::new());
+        assert_eq!(test.rows.len(), 6);
+        assert_eq!(test.rows[4].level, Level::Pass);
+        assert_eq!(test.rows[5].check, "Rename");
+        assert_eq!(test.rows[5].level, Level::Fail);
+        assert_eq!(names_in(&root), Vec::<String>::new());
     }
 
     #[test]

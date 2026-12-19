@@ -598,6 +598,50 @@ impl NsiteHost {
 }
 
 impl Connector for NsiteHost {
+    fn test_host(
+        &self,
+        test: &mut crate::host_test::HostTest,
+        _web: &crate::web::Web,
+        input: crate::host_test::TestInput<'_>,
+    ) {
+        // Technical choice: Compare the public key of the signer with the public key of the site.
+        if self.keys.is_some() {
+            test.pass("Signer", "The vault key matches the site key.");
+        } else if input
+            .signer_key
+            .is_some_and(|key| key.eq_ignore_ascii_case(&self.public_key.to_hex()))
+        {
+            test.pass("Signer", "The signer key matches the site key.");
+        } else {
+            let error = ConnectorError::new(
+                ConnectorErrorKind::Unauthorized,
+                "Studio could not verify the signer key for this site.",
+            );
+            let _ = test.step::<()>(
+                "Signer",
+                Err(error),
+                "",
+                "Connect the signer for this site, then test again.",
+                None,
+                true,
+            );
+            return;
+        }
+        for relay in self.read_relays().results {
+            let _ = test.step(
+                "Relay",
+                relay
+                    .result
+                    .map_err(|error| crate::host_test::name_address(&relay.relay, error)),
+                &format!("{} answered.", relay.relay),
+                "Check the relay address.",
+                crate::host_test::FixControl::Edit,
+                false,
+            );
+        }
+        test.blossom(&self.servers, &self.policy);
+    }
+
     fn read(&self, path: &str) -> Result<Option<FileRead>, ConnectorError> {
         let Some(sha256) = self.sha_of(path)? else {
             return Ok(None);

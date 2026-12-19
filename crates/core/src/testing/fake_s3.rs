@@ -180,7 +180,12 @@ enum ReadFailure {
 
 /// What the server keeps and the switches of a test.
 #[derive(Debug, Default)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "Each flag is an independent switch of a test."
+)]
 struct State {
+    public_reads: bool,
     objects: BTreeMap<String, Object>,
     uploads: HashMap<String, Upload>,
     next_upload: u32,
@@ -238,6 +243,11 @@ impl FakeS3 {
     #[must_use]
     pub fn url(&self) -> String {
         format!("http://127.0.0.1:{}", self.port)
+    }
+
+    /// Let unsigned GET requests read files in the bucket.
+    pub fn allow_public_reads(&self) {
+        self.with(|state| state.public_reads = true);
     }
 
     /// When true, each request gets 403 `AccessDenied`.
@@ -474,11 +484,12 @@ fn serve(shared: &Shared, mut stream: TcpStream) {
 fn route(bucket: &str, state: &mut State, request: &Request) -> Reply {
     let signed =
         request.param("X-Amz-Signature").is_some() || request.header("authorization").is_some();
-    if state.refuse_all || !signed {
-        return Reply::error(403, "AccessDenied", "Access Denied");
-    }
     let path = request.path.trim_start_matches('/');
     let (name, key) = path.split_once('/').unwrap_or((path, ""));
+    let public_read = state.public_reads && request.method == "GET" && !key.is_empty();
+    if state.refuse_all || !(signed || public_read) {
+        return Reply::error(403, "AccessDenied", "Access Denied");
+    }
     if name != bucket {
         return Reply::error(404, "NoSuchBucket", "The specified bucket does not exist");
     }

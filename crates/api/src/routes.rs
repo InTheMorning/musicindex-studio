@@ -526,9 +526,35 @@ pub(crate) async fn list_connectors(State(shared): State<Shared>) -> ApiResult {
     .await
 }
 
+fn tested_connector(w: &Workspace, id: ConnectorId) -> Result<(StatusCode, Json<Value>), ApiError> {
+    Ok((
+        StatusCode::CREATED,
+        Json(connector_row_json(w, &w.collection.connector(id)?)?),
+    ))
+}
+
+fn check_add_test(test: &studio_core::host_test::HostTest, kind: &str) -> Result<(), ApiError> {
+    if let Some(error) = &test.blocking_error {
+        if kind == SftpHost::KIND && error.kind() == ConnectorErrorKind::NotFound {
+            return Err(ApiError::new(
+                StatusCode::UNPROCESSABLE_ENTITY,
+                "folder_not_found",
+                error.to_string(),
+            ));
+        }
+        return Err(error.clone().into());
+    }
+    // Technical choice: Keep the policy refusal for private connector endpoints.
+    if let Some(error) = &test.refused_address {
+        return Err(error.clone().into());
+    }
+    Ok(())
+}
+
 fn connector_row_json(w: &Workspace, row: &ConnectorRow) -> Result<Value, ApiError> {
     let mut value =
         serde_json::to_value(row).map_err(|error| ApiError::internal(error.to_string()))?;
+    value["last_test"] = to_json(w.collection.connector_test(row.id)?)?.0;
     value["written_feed_count"] =
         json!(studio_core::address::written_host_feeds(&w.collection, row.id)?.len());
     Ok(value)
@@ -711,7 +737,8 @@ fn add_sftp_connector(
         host_key,
     };
     let host = SftpHost::new(config, credentials)?.with_policy(&w.net_policy);
-    test_sftp(&host)?;
+    let test = studio_core::host_test::run(&host, SftpHost::KIND, &w.web);
+    check_add_test(&test, SftpHost::KIND)?;
     let secret_ref = secret
         .as_ref()
         .map(|_| format!("connector-{}", uuid::Uuid::new_v4()));
@@ -724,11 +751,12 @@ fn add_sftp_connector(
     }
     let added = w.save_vault().and_then(|()| {
         w.collection
-            .add_connector(
+            .add_connector_with_test(
                 SftpHost::KIND,
                 &body.name,
                 &host.config(),
                 secret_ref.as_deref(),
+                Some(&test),
             )
             .map_err(ApiError::from)
     });
@@ -743,7 +771,7 @@ fn add_sftp_connector(
             return Err(error);
         }
     };
-    Ok((StatusCode::CREATED, to_json(w.collection.connector(id)?)?))
+    tested_connector(w, id)
 }
 
 fn test_sftp(host: &SftpHost) -> Result<(), ApiError> {
@@ -853,7 +881,8 @@ fn add_s3_connector(
         S3Credentials::new(body.access_key_id.trim(), body.secret_access_key.as_str()),
     )?
     .with_policy(&w.net_policy);
-    host.test_provider()?;
+    let test = studio_core::host_test::run(&host, S3Bucket::KIND, &w.web);
+    check_add_test(&test, S3Bucket::KIND)?;
     let secret_ref = format!("connector-{}", uuid::Uuid::new_v4());
     let vault = w
         .vault
@@ -862,11 +891,12 @@ fn add_s3_connector(
     vault.put(&secret_ref, secret.as_bytes())?;
     let added = w.save_vault().and_then(|()| {
         w.collection
-            .add_connector(
+            .add_connector_with_test(
                 S3Bucket::KIND,
                 &body.name,
                 &host.config(),
                 Some(&secret_ref),
+                Some(&test),
             )
             .map_err(ApiError::from)
     });
@@ -881,7 +911,7 @@ fn add_s3_connector(
             return Err(error);
         }
     };
-    Ok((StatusCode::CREATED, to_json(w.collection.connector(id)?)?))
+    tested_connector(w, id)
 }
 
 fn s3_secret(access_key_id: &str, secret_access_key: &str) -> Result<String, ApiError> {
@@ -1199,7 +1229,7 @@ fn add_nsite_connector(
         .map(str::trim)
         .filter(|t| !t.is_empty());
     let config = json!({
-        "public_key": key.public_key,
+        "public_key": &key.public_key,
         "d": d,
         "relays": relays,
         "servers": host.servers,
@@ -1219,14 +1249,23 @@ fn add_nsite_connector(
         Signing::default(),
     )?
     .with_policy(&w.net_policy);
-    test_nsite(&made)?;
-    connector::check_blossom_servers(&host.servers, &w.net_policy)?;
+    let test = studio_core::host_test::run_with_input(
+        &made,
+        connector::NsiteHost::KIND,
+        &w.web,
+        studio_core::host_test::TestInput {
+            file: None,
+            signer_key: Some(&key.public_key),
+        },
+    );
+    check_add_test(&test, connector::NsiteHost::KIND)?;
     add_nostr_row(
         w,
         studio_core::connector::NsiteHost::KIND,
         host.name,
         &config,
         secret.as_deref().map(String::as_bytes),
+        &test,
     )
 }
 
@@ -1276,19 +1315,22 @@ fn add_blossom_connector(
         .parts
         .as_ref()
         .map(studio_core::nostr_events::SecretKeyParts::vault_json);
-    studio_core::connector::BlossomHost::from_config(
+    let made = connector::BlossomHost::from_config(
         &config,
         secret.as_deref().map(String::as_bytes),
         Vec::new(),
         Signing::default(),
-    )?;
-    connector::check_blossom_servers(&host.servers, &w.net_policy)?;
+    )?
+    .with_policy(&w.net_policy);
+    let test = studio_core::host_test::run(&made, connector::BlossomHost::KIND, &w.web);
+    check_add_test(&test, connector::BlossomHost::KIND)?;
     add_nostr_row(
         w,
         studio_core::connector::BlossomHost::KIND,
         host.name,
         &config,
         secret.as_deref().map(String::as_bytes),
+        &test,
     )
 }
 
@@ -1320,6 +1362,7 @@ fn add_nostr_row(
     name: &str,
     config: &str,
     secret: Option<&[u8]>,
+    test: &studio_core::host_test::HostTest,
 ) -> Result<(StatusCode, Json<Value>), ApiError> {
     let secret_ref = secret.map(|_| format!("connector-{}", uuid::Uuid::new_v4()));
     if let (Some(secret), Some(secret_ref)) = (secret, &secret_ref) {
@@ -1331,7 +1374,7 @@ fn add_nostr_row(
     }
     let added = w.save_vault().and_then(|()| {
         w.collection
-            .add_connector(kind, name, config, secret_ref.as_deref())
+            .add_connector_with_test(kind, name, config, secret_ref.as_deref(), Some(test))
             .map_err(ApiError::from)
     });
     let id = match added {
@@ -1345,7 +1388,7 @@ fn add_nostr_row(
             return Err(error);
         }
     };
-    Ok((StatusCode::CREATED, to_json(w.collection.connector(id)?)?))
+    tested_connector(w, id)
 }
 
 /// Give the state of each relay of an nsite site (ADR 0044 item 6). The
@@ -1492,14 +1535,17 @@ pub(crate) async fn add_connector(
                     base_url: if keeps_names { base_url } else { None },
                     root: root.map(std::path::PathBuf::from),
                 };
-                let id = w.collection.add_connector(
+                let host = connector::ManualHost::new(config);
+                let test = studio_core::host_test::run(&host, connector::MANUAL_KIND, &w.web);
+                check_add_test(&test, connector::MANUAL_KIND)?;
+                let id = w.collection.add_connector_with_test(
                     connector::MANUAL_KIND,
                     &name,
-                    &serde_json::to_string(&config)
-                        .map_err(|error| ApiError::internal(error.to_string()))?,
+                    &host.config(),
                     None,
+                    (!test.rows.is_empty()).then_some(&test),
                 )?;
-                return Ok((StatusCode::CREATED, to_json(w.collection.connector(id)?)?));
+                return tested_connector(w, id);
             }
         };
         let root = expand_home(root.trim());
@@ -1521,10 +1567,16 @@ pub(crate) async fn add_connector(
         check_folder_readable(&root)?;
         let base_url = base_url.filter(|u| !u.trim().is_empty());
         let folder = LocalFolder::new(root, base_url);
-        let id = w
-            .collection
-            .add_connector(LocalFolder::KIND, &name, &folder.config(), None)?;
-        Ok((StatusCode::CREATED, to_json(w.collection.connector(id)?)?))
+        let test = studio_core::host_test::run(&folder, LocalFolder::KIND, &w.web);
+        check_add_test(&test, LocalFolder::KIND)?;
+        let id = w.collection.add_connector_with_test(
+            LocalFolder::KIND,
+            &name,
+            &folder.config(),
+            None,
+            Some(&test),
+        )?;
+        tested_connector(w, id)
     })
     .await
 }
@@ -1605,7 +1657,7 @@ fn not_on_server(message: &str) -> ApiError {
 }
 
 /// Replace a leading `~` with the home folder of the user that runs Studio.
-fn expand_home(path: &str) -> String {
+pub(crate) fn expand_home(path: &str) -> String {
     let home = directories::BaseDirs::new().map(|dirs| dirs.home_dir().to_path_buf());
     match (path, home) {
         ("~", Some(home)) => home.to_string_lossy().into_owned(),
@@ -3868,6 +3920,110 @@ pub(crate) async fn delete_connector(
         Ok(StatusCode::NO_CONTENT)
     })
     .await
+}
+
+#[derive(Deserialize)]
+pub(crate) struct HostTestRequest {
+    signer_key: Option<String>,
+}
+
+/// Do the file host test and keep its results.
+pub(crate) async fn connector_test(
+    State(shared): State<Shared>,
+    Path(id): Path<i64>,
+    request: Option<Json<HostTestRequest>>,
+) -> ApiResult {
+    blocking(shared, move |w| {
+        let row = w.collection.connector(ConnectorId(id))?;
+        let test = if row.kind == connector::BlossomHost::KIND {
+            connector::BlossomHost::test_config(&row.config, &w.net_policy)?
+        } else {
+            if row.secret_ref.is_some() && w.vault.is_none() {
+                w.require_open_vault()?;
+            }
+            match w.connector_of(&row) {
+                Ok(host) => {
+                    let file = if ["local", "manual"].contains(&row.kind.as_str()) {
+                        host_test_file(w, &row, host.as_ref())?
+                    } else {
+                        None
+                    };
+                    studio_core::host_test::run_with_input(
+                        host.as_ref(),
+                        &row.kind,
+                        &w.web,
+                        studio_core::host_test::TestInput {
+                            file: file.as_ref(),
+                            signer_key: request
+                                .as_ref()
+                                .and_then(|request| request.signer_key.as_deref()),
+                        },
+                    )
+                }
+                Err(error) if error.kind() == ConnectorErrorKind::HostKeyMissing => {
+                    studio_core::host_test::missing_key(&row.kind, &error)
+                }
+                Err(error) => return Err(error.into()),
+            }
+        };
+        if !test.rows.is_empty() {
+            w.collection.set_connector_test(row.id, &test)?;
+        }
+        to_json(test)
+    })
+    .await
+}
+
+fn host_test_file(
+    w: &Workspace,
+    row: &ConnectorRow,
+    host: &dyn connector::Connector,
+) -> Result<Option<studio_core::manual_upload::PackageFile>, ApiError> {
+    use studio_core::manual_upload::{PackageFile, saved_folder_package, sha256};
+
+    // Technical choice: Use the first written feed with a saved copy and a public address.
+    let mut sample = None;
+    for id in studio_core::address::written_host_feeds(&w.collection, row.id)? {
+        let feed = w.collection.feed(id)?;
+        let Some(path) = feed.path.filter(|_| !feed.host_deleted) else {
+            continue;
+        };
+        let address = host.public_url(&path).or_else(|| {
+            if row.kind == connector::MANUAL_KIND {
+                feed.public_url
+            } else {
+                None
+            }
+        });
+        let mut written = w.collection.written_xml(id)?;
+        if written.is_none() && row.kind == LocalFolder::KIND {
+            // Technical choice: Read the local file if Studio has no saved copy.
+            written = host.read(&path).ok().flatten().map(|file| file.bytes);
+        }
+        let file = if let Some(bytes) = written {
+            PackageFile {
+                path,
+                source: None,
+                bytes: None,
+                sha256: sha256(&bytes),
+                address,
+                pointer_url: None,
+            }
+        } else if let Some(mut file) = saved_folder_package(&w.collection, id)?
+            .into_iter()
+            .find(|file| file.path == path && file.pointer_url.is_none())
+        {
+            file.address = address;
+            file
+        } else {
+            continue;
+        };
+        if file.address.is_some() {
+            return Ok(Some(file));
+        }
+        sample = Some(file);
+    }
+    Ok(sample)
 }
 
 /// The feed files on the host of a connector (ADR 0019). Each candidate

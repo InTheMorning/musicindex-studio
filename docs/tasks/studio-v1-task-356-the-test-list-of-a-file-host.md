@@ -52,3 +52,27 @@ Visual (the main session, with screenshots at 1280 px and 390 px, dark and light
 
 1. The sheet after a failed public read shows the fail row, its fix line and **Edit**.
 2. The card line after a test.
+
+## Result, 2026-12-19
+
+Built by ChatGPT Sol in three runs. An independent review by ChatGPT Astra found 14 points. The main session confirmed 7 and Sol corrected them. A Claude subagent corrected 5 test failures. The main session corrected the clippy findings.
+
+Technical choices:
+
+- The menu of an nsite host keeps the relay check of ADR 0044 under "Check the Relays". **Check the Connection** opens the test list for each type.
+- The card keeps its upload button. The test is in the card menu.
+- **Show** on the card is a secondary button. A link on the card had the contrast 4.36:1 in the dark theme.
+- The public address read has a limit of one byte more than the probe file, because the web reader refuses a body at its limit.
+- An nsite or Blossom row puts the address before an error. A refusal of the network policy keeps its own text, because it already names the address.
+
+Not corrected, with the reason:
+
+- Review points 1 and 2: another client must make the same random probe name during the test.
+- Review point 7: it needs a proxy that gives 404 for a delete.
+- Review point 8: the signer must disconnect between the key read and the add.
+- Review point 11: the write check after the login catches a wrong endpoint.
+- Review point 14: "1 check needs a fix" is the singular form of the ADR text.
+
+Open: review point 9. When the vault has no SFTP login key and the server also has a new host key, the key sheet refuses the new key, and the test list cannot offer **Accept the New Key**.
+
+Checks: `tools/gate.sh` passed (core 1088 tests, API 712 tests, Node 1404 tests). Walk screenshots at 1280 px and 390 px in dark and light: the sheet "Test of Local Host" and the card line "Tested {date}". Fit at 390 px and 761 px gave no finding, and the UI checks gave no new finding.

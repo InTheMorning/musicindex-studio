@@ -388,6 +388,7 @@ fn workspace_router_with_shared(
             put(routes::update_connector).delete(routes::delete_connector),
         )
         .route("/connectors/{id}/secret", put(routes::set_connector_secret))
+        .route("/connectors/{id}/test", post(routes::connector_test))
         .route("/connectors/{id}/feeds", get(routes::connector_feeds))
         .route(
             "/connectors/{id}/files",

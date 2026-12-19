@@ -174,24 +174,7 @@ impl BlossomHost {
             ));
         }
         let public_key = nostr_events::parse_public_key(&config.public_key)?;
-        if config.servers.is_empty() {
-            return Err(invalid("the Blossom connector needs one server"));
-        }
-        let servers = config
-            .servers
-            .iter()
-            .map(|server| {
-                let server = server.trim().trim_end_matches('/');
-                let host_ok = server.split_once("://").is_some_and(|(scheme, rest)| {
-                    matches!(scheme, "http" | "https") && !rest.is_empty()
-                });
-                if host_ok && nostr_events::server_domain(server).is_ok() {
-                    Ok(server.to_owned())
-                } else {
-                    Err(invalid("a server address must be an http or https address"))
-                }
-            })
-            .collect::<Result<Vec<_>, _>>()?;
+        let servers = Self::server_addresses(&config.servers)?;
         let keys = match config.signing {
             SigningMode::Signer => None,
             SigningMode::Vault => {
@@ -220,6 +203,43 @@ impl BlossomHost {
                 ..State::default()
             }),
         })
+    }
+
+    fn server_addresses(servers: &[String]) -> Result<Vec<String>, ConnectorError> {
+        if servers.is_empty() {
+            return Err(invalid("the Blossom connector needs one server"));
+        }
+        servers
+            .iter()
+            .map(|server| {
+                let server = server.trim().trim_end_matches('/');
+                let host_ok = server.split_once("://").is_some_and(|(scheme, rest)| {
+                    matches!(scheme, "http" | "https") && !rest.is_empty()
+                });
+                if host_ok && nostr_events::server_domain(server).is_ok() {
+                    Ok(server.to_owned())
+                } else {
+                    Err(invalid("a server address must be an http or https address"))
+                }
+            })
+            .collect()
+    }
+
+    /// Give the results for the Blossom servers. This procedure needs no vault or signer.
+    ///
+    /// # Errors
+    ///
+    /// Gives a connector error when the configuration is invalid.
+    pub fn test_config(
+        config: &str,
+        policy: &NetPolicy,
+    ) -> Result<crate::host_test::HostTest, ConnectorError> {
+        let config: BlossomConfig = serde_json::from_str(config)
+            .map_err(|_| invalid("the Blossom configuration is not valid"))?;
+        let mut test = crate::host_test::HostTest::default();
+        test.blossom(&Self::server_addresses(&config.servers)?, policy);
+        test.tested_at = crate::collection::now();
+        Ok(test)
     }
 
     fn state(&self) -> MutexGuard<'_, State> {
@@ -363,6 +383,15 @@ impl BlossomHost {
 }
 
 impl Connector for BlossomHost {
+    fn test_host(
+        &self,
+        test: &mut crate::host_test::HostTest,
+        _web: &crate::web::Web,
+        _input: crate::host_test::TestInput<'_>,
+    ) {
+        test.blossom(&self.servers, &self.policy);
+    }
+
     fn read(&self, path: &str) -> Result<Option<FileRead>, ConnectorError> {
         let Some(record) = self.record_of(path)? else {
             return Ok(None);

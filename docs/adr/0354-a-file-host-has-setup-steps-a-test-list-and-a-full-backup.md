@@ -48,14 +48,14 @@ The next candidate is for the tests of file hosts with real providers. The searc
 ### The Full Backup
 
 13. The ⋯ menu of each host card, except `manual` without an upload session, has "Back Up All Files…" after "Show All Files…". It replaces the item "Download as .zip".
-14. A backup copies each file of the host. It is not limited to the files of a feed. Hidden folders and `.studio-probe-` files stay out, as in a list.
+14. A backup copies each file of the host. It is not limited to the files of a feed. Hidden folders and `.studio-probe-` files stay out, as in a list. Technical choice, 2026-12-19: a `manual` host has no list of the site. Its backup has each file of each open upload session of the host, at the path of the upload. When the host has a folder, the backup also has each file of the folder, as for `local`.
 15. The sheet "Back up {name}" shows the count of files and the total size of the host before the copy.
 16. Desktop app: the sheet has the field "Folder" with **Change…**. The first backup asks for the folder. Studio keeps the folder of each host in the collection. Studio copies each file to the same path under the folder.
 17. Desktop app: the next backup copies only a file that is new, or that has a different size or stamp. The sheet shows "Last backup {date}: {n} files" and the button "Back Up {n} Files". A backup never deletes a file in the backup folder. A file that the host no longer has stays.
 18. Technical choice: the backup folder has the file `.studio-backup.json` with the path, size, stamp and SHA-256 of each copied file, and the date of the backup. Studio writes each file to `{name}.studio-tmp` and renames it after the copy, as `people::save_export` does.
 19. Server: the button is "Download as .zip". The zip is a stored stream with no temporary archive (ADR 0339 item 21). Its name is `{host name}-{date}.zip`.
 20. The backup reads one file at a time. Thus the memory use is not more than the largest file.
-21. When the list of the host stops at a limit of ADR 0019, the sheet gives the Warning "Studio found more than {n} files. The backup has only the first {n}." before the copy. A file that does not read gives one row in the result, and the backup continues.
+21. When the list of the host stops at a limit of ADR 0019, the sheet gives the Warning "Studio found more than {n} files. The backup has only the first {n}." before the copy. A file that does not read gives one row in the result, and the backup continues. Technical choice, 2026-12-19: the server zip starts before Studio reads each file, so the sheet cannot show these rows. The zip gets the file `studio-backup-errors.txt` at its end, with one line for each file that did not read and the reason. The sheet says before the download: "When a file does not read, the zip has a list of it in studio-backup-errors.txt."
 22. After the copy, the desktop notice is "Studio copied {n} files." with **Show in Folder** (ADR 0339 items 10 to 13).
 
 ## Alternatives

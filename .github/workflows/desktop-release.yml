@@ -42,6 +42,19 @@ jobs:
             exe: ''
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      # A macOS job stops before the build when an Apple secret is missing,
+      # because Studio publishes no macOS file that is not signed and
+      # notarized (ADR 0355 item 3).
+      - name: Check Apple secrets
+        if: startsWith(matrix.slug, 'macos-')
+        shell: bash
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: tools/macos_release.sh check-secrets
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: '3.12'
@@ -95,8 +108,24 @@ jobs:
       - name: Test UI models
         if: matrix.slug == 'linux-x86_64'
         run: node --test crates/api/ui-tests/*.test.mjs
+      - name: Import signing identity
+        if: startsWith(matrix.slug, 'macos-')
+        shell: bash
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: tools/macos_release.sh import-identity
       - name: Build desktop
         run: cargo build --locked --release -p studio-desktop
+      - name: Sign and notarize desktop shell
+        if: startsWith(matrix.slug, 'macos-')
+        shell: bash
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: tools/macos_release.sh sign-shell target/release/studio-desktop
       - name: Package and smoke test
         shell: bash
         run: |
@@ -120,7 +149,22 @@ jobs:
         if: startsWith(matrix.slug, 'macos-')
         shell: bash
         working-directory: crates/desktop-app
-        run: cargo tauri build --ci --bundles dmg -- --locked
+        # Tauri signs with APPLE_SIGNING_IDENTITY from the keychain of the
+        # import step, then notarizes and staples the app (ADR 0355 items 1
+        # and 2). APPLE_CERTIFICATE is not given here, so Tauri imports no
+        # second copy. With only dmg, Tauri deletes the app after the DMG,
+        # and the verify step needs the app.
+        env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: cargo tauri build --ci --bundles app,dmg -- --locked
+      - name: Notarize and verify macOS installer
+        if: startsWith(matrix.slug, 'macos-')
+        shell: bash
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: tools/macos_release.sh finish-dmg target/release/bundle
       - name: Build Windows installer
         if: matrix.slug == 'windows-x86_64'
         shell: bash
@@ -139,6 +183,10 @@ jobs:
           path: .studio-dev/release/*
           if-no-files-found: error
           retention-days: 14
+      - name: Remove signing keychain
+        if: always() && startsWith(matrix.slug, 'macos-')
+        shell: bash
+        run: tools/macos_release.sh remove-keychain
 
   draft:
     name: Draft GitHub Release
@@ -176,9 +224,9 @@ jobs:
               sed "s#](\.\./#](https://github.com/$GITHUB_REPOSITORY/blob/$tag/docs/#g" "docs/releases/$version.md"
               echo
             fi
-            echo "Desktop archives and installers. These files are unsigned. The server image is ghcr.io/inthemorning/studio-server:$version."
+            echo "Desktop archives and installers. The macOS files are signed and notarized. The Windows and Linux files are unsigned. The server image is ghcr.io/inthemorning/studio-server:$version."
             echo
-            echo "On macOS, open the DMG and move Music Index Studio to Applications. At the first start, macOS stops the app. Open System Settings, then Privacy & Security, then select Open Anyway."
+            echo "On macOS, open the DMG and move Music Index Studio to Applications."
             echo
             echo 'On Windows, open the MSI. If SmartScreen shows "Windows protected your PC", select More info, then Run anyway. Smart App Control can block an unsigned app. You cannot allow only this app in Smart App Control.'
           } > .studio-dev/notes.md

@@ -11,7 +11,7 @@ You keep your albums, your artist page and your label page in Studio. You see ea
 
 ## Try it
 
-1. Download the installer for your computer from the newest release on the [GitHub Releases](https://github.com/InTheMorning/musicindex-studio/releases) page, and open it. On Linux, use the AppImage: make it executable (`chmod +x` and the file name), then open it. On macOS and Windows, the installers have no code signature: [Start Music Index Studio](docs/runbooks/install-desktop.md) tells you how to open the app the first time.
+1. Download the installer for your computer from the newest release on the [GitHub Releases](https://github.com/InTheMorning/musicindex-studio/releases) page, and open it. On Linux, use the AppImage: make it executable (`chmod +x` and the file name), then open it. The macOS installer is signed and notarized. The Windows installer has no code signature: [Start Music Index Studio](docs/runbooks/install-desktop.md) tells you how to open the app the first time.
 2. On the page "Where Studio keeps your releases", select **Use This Folder**, then **Continue**.
 3. Select **I make music**. Type your artist name, then select **Continue**.
 4. Select **Folder on this computer**, then **Make the Page**. Studio makes your artist page.

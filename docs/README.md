@@ -225,6 +225,7 @@ This is the index of the project documents. The user guide is in [docs/user-guid
 - [ADR 0352: Studio shows a missing file, asks before an address change, and the Files sheet changes files](adr/0352-studio-shows-a-missing-file-asks-before-an-address-change-and-the-files-sheet-changes-files.md)
 - [ADR 0353: A live item has an alternate enclosure for its stream](adr/0353-a-live-item-has-an-alternate-enclosure-for-its-stream.md)
 - [ADR 0354: A file host has setup steps, a test list and a full backup](adr/0354-a-file-host-has-setup-steps-a-test-list-and-a-full-backup.md)
+- [ADR 0355: Studio signs and notarizes each macOS file, and fails closed](adr/0355-studio-signs-and-notarizes-each-macos-file-and-fails-closed.md)
 - [ADR 0299: Feed moves and retirement](adr/0299-feed-moves-and-retirement.md)
 - [ADR 0300: The retire rows, the section "Retire and remove" and the file list of a delete](adr/0300-the-retire-rows-the-section-retire-and-remove-and-the-file-list-of-a-delete.md)
 - [ADR 0285: A release that was never written is discarded](adr/0285-a-release-that-was-never-written-is-discarded.md)

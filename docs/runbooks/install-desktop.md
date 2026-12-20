@@ -9,9 +9,9 @@ It does not open a desktop window. The GitHub Release also has installers for th
 4. Open the printed address in a browser on the same computer. Studio uses port 42069, else a free port.
 5. Keep Studio running while you use the browser.
 
-The GitHub Release has an installer for each system. These are an AppImage, a DEB and an RPM on Linux, a DMG on macOS and an MSI on Windows. These installers have no code signature.
+The GitHub Release has an installer for each system. These are an AppImage, a DEB and an RPM on Linux, a DMG on macOS and an MSI on Windows. The DMG and the app in it are signed and notarized by Apple. The Windows and Linux installers have no code signature.
 
-On macOS, open the DMG and move Music Index Studio to Applications. At the first start, macOS stops the app. Open System Settings, then Privacy & Security, then select Open Anyway.
+On macOS, open the DMG and move Music Index Studio to Applications.
 
 On Windows, open the MSI. If SmartScreen shows "Windows protected your PC", select More info, then Run anyway. Smart App Control can block an unsigned app. You cannot allow only this app in Smart App Control.
 
@@ -32,7 +32,7 @@ To use a different folder as one collection, start Studio with `--data-dir PATH`
 To see the version, run `./studio-desktop --version`, or `studio-desktop.exe --version` on Windows.
 To stop Studio, close its terminal or press Ctrl+C.
 
-These archives have no code signature. Windows or macOS can show a trust warning.
+On macOS, `studio-desktop` is signed and notarized. At the first start, macOS asks Apple for its notary ticket, so the computer must be online. The Windows and Linux archives have no code signature. Windows can show a trust warning.
 Check the `SHA256SUMS.txt` file from the same GitHub Release before you run a download.
 Only download from the Music Index Studio GitHub Releases page.
 

@@ -15,7 +15,7 @@
     "shortDescription": "Edit your hosted Podcasting 2.0 music feeds",
     "longDescription": "Music Index Studio edits the Podcasting 2.0 music feeds on your file hosts. It keeps your collection and your secret vault on this computer.",
     "macOS": {
-      "signingIdentity": "-"
+      "hardenedRuntime": true
     },
     "linux": {
       "appimage": {

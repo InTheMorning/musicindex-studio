@@ -16,6 +16,8 @@ use crate::collection::{
 };
 use crate::discover;
 use crate::feed::{Feed, RemoteItem};
+use crate::feed_check::same_but_spelling;
+use crate::guid::podcast_guid_for_url;
 use crate::library::Library;
 use crate::link_state::LinkStateWords;
 use crate::musicindex::{LinkDirection, MusicIndex};
@@ -159,6 +161,8 @@ impl WaitingLink {
 pub struct Snapshot {
     /// The candidates from the last complete read.
     pub links: Vec<WaitingLink>,
+    /// The held GUIDs that the hosted feeds confirmed.
+    pub held_guids: Vec<HeldGuid>,
     /// The read time in Unix seconds.
     pub checked_at: Option<u64>,
 }
@@ -170,6 +174,12 @@ pub struct Inbox {
     pub to_confirm: Vec<WaitingLink>,
     /// The hidden links and their causes.
     pub not_shown: Vec<WaitingLink>,
+    /// The held GUIDs that wait for the user.
+    pub to_repair: Vec<HeldGuid>,
+    /// The held GUIDs that the user chose to keep.
+    pub not_shown_guids: Vec<HeldGuid>,
+    /// The total number of rows in `to_confirm` and `to_repair`.
+    pub count: usize,
     /// The links that wait for the other feed.
     pub waiting_for_them: Vec<OutgoingLink>,
     /// The links confirmed in the last 30 days.
@@ -178,6 +188,21 @@ pub struct Inbox {
     pub checked_at: Option<u64>,
     /// The error from the last index read.
     pub error: Option<String>,
+}
+
+/// One held GUID and its proof (ADR 0357 item 5)
+#[derive(Debug, Clone, Serialize)]
+pub struct HeldGuid {
+    /// The feed that gives the GUID at its public address.
+    pub feed: LinkFeed,
+    /// The address that Music Index holds for the GUID.
+    pub held_address: String,
+    /// The host of the held address.
+    pub held_host: String,
+    /// The time of the proof in Unix seconds.
+    pub checked_at: i64,
+    /// The cause when the row is in "Not shown".
+    pub cause: Option<&'static str>,
 }
 
 /// An error from an Inbox operation.
@@ -338,6 +363,7 @@ pub fn refresh(
     refresh_outgoing(collection, library, index, web)?;
     Ok(Snapshot {
         links,
+        held_guids: refresh_held_guids(index, web, &feeds),
         checked_at: Some(
             SystemTime::now()
                 .duration_since(UNIX_EPOCH)
@@ -345,6 +371,28 @@ pub fn refresh(
                 .as_secs(),
         ),
     })
+}
+
+fn refresh_held_guids(
+    index: &MusicIndex,
+    web: &Web,
+    feeds: &[(FeedRow, Option<Feed>)],
+) -> Vec<HeldGuid> {
+    let addresses = feeds
+        .iter()
+        .filter_map(|(row, _)| row.public_url.as_deref())
+        .collect::<Vec<_>>();
+    feeds
+        .iter()
+        .filter(|(row, _)| !row.host_deleted)
+        .filter_map(|(row, _)| {
+            let address = row.public_url.as_deref()?;
+            verify_held_guid(index, web, &addresses, address, || {
+                let hosted = discover::read_feed(web, address).ok()?;
+                link_feed(row, Some(&hosted.feed))
+            })
+        })
+        .collect()
 }
 
 fn collection_feeds(
@@ -379,6 +427,94 @@ fn link_feed(row: &FeedRow, model: Option<&Feed>) -> Option<LinkFeed> {
             .unwrap_or_else(|| "Untitled feed".into()),
         medium: model.map_or_else(|| row.medium.clone(), |feed| feed.medium.clone()),
     })
+}
+
+/// Find a held GUID for a file on a file host (ADR 0357 item 4)
+///
+/// Give the public addresses of the collection in `addresses`.
+/// If a read fails, this function gives no proof.
+#[must_use]
+pub fn found_held_guid(
+    index: &MusicIndex,
+    web: &Web,
+    addresses: &[&str],
+    address: &str,
+    candidate: &discover::Candidate,
+) -> Option<HeldGuid> {
+    verify_held_guid(index, web, addresses, address, || {
+        Some(LinkFeed {
+            id: None,
+            guid: candidate.podcast_guid.clone()?,
+            url: Some(address.to_owned()),
+            title: candidate
+                .title
+                .clone()
+                .unwrap_or_else(|| "Untitled feed".into()),
+            medium: candidate.medium.clone(),
+        })
+    })
+}
+
+fn verify_held_guid(
+    index: &MusicIndex,
+    web: &Web,
+    addresses: &[&str],
+    address: &str,
+    read_own: impl FnOnce() -> Option<LinkFeed>,
+) -> Option<HeldGuid> {
+    let matched = index.feed_url_match(address).ok()??;
+    if matched.match_kind != "copy" || matched.feed_guid.is_empty() {
+        return None;
+    }
+    let feed = read_own()?;
+    if matched.feed_guid != feed.guid {
+        return None;
+    }
+    if feed
+        .guid
+        .eq_ignore_ascii_case(&podcast_guid_for_url(address))
+    {
+        return None;
+    }
+    let held_address = index.feed_url(&feed.guid).ok()??;
+    if same_feed_address(address, &held_address) || collection_has_address(addresses, &held_address)
+    {
+        return None;
+    }
+    let held = discover::read_feed(web, &held_address).ok()?;
+    if held.feed.podcast_guid.as_deref() != Some(feed.guid.as_str()) {
+        return None;
+    }
+    if same_feed_address(address, &held.url)
+        || held
+            .feed
+            .new_feed_url
+            .as_deref()
+            .is_some_and(|target| same_feed_address(address, target))
+    {
+        return None;
+    }
+    if collection_has_address(addresses, &held.url) {
+        return None;
+    }
+    let held_host = feed_host(Some(&held_address))?;
+    Some(HeldGuid {
+        feed,
+        held_address,
+        held_host,
+        checked_at: now(),
+        cause: None,
+    })
+}
+
+fn same_feed_address(first: &str, second: &str) -> bool {
+    first == second || same_but_spelling(first, second)
+}
+
+fn collection_has_address(addresses: &[&str], address: &str) -> bool {
+    addresses
+        .iter()
+        .any(|known| same_feed_address(known, address))
 }
 
 fn verify_candidate(
@@ -763,7 +899,54 @@ pub fn view(
             result.waiting_for_them.push(link);
         }
     }
+    for proof in &snapshot.held_guids {
+        let Some(id) = proof.feed.id.map(FeedId) else {
+            continue;
+        };
+        if !feeds
+            .iter()
+            .any(|(row, _)| row.id == id && !row.host_deleted && row.public_url == proof.feed.url)
+            || feeds.iter().any(|(row, _)| {
+                row.public_url
+                    .as_deref()
+                    .is_some_and(|url| same_feed_address(url, &proof.held_address))
+            })
+        {
+            continue;
+        }
+        if collection.keeps_guid(id, &proof.feed.guid, &proof.held_address)? {
+            let mut proof = proof.clone();
+            proof.cause = Some("You keep the GUID");
+            result.not_shown_guids.push(proof);
+        } else {
+            result.to_repair.push(proof.clone());
+        }
+    }
+    result.count = result.to_confirm.len() + result.to_repair.len();
     Ok(result)
+}
+
+/// Keep or show a held GUID without changing a feed
+///
+/// # Errors
+///
+/// Gives an [`InboxError`] when the selection is stale or SQLite fails.
+pub fn keep_guid(
+    collection: &Collection,
+    snapshot: &Snapshot,
+    id: FeedId,
+    guid: &str,
+    held_address: &str,
+    keep: bool,
+) -> Result<(), InboxError> {
+    if !snapshot.held_guids.iter().any(|row| {
+        row.feed.id == Some(id.0) && row.feed.guid == guid && row.held_address == held_address
+    }) {
+        return Err(InboxError::Invalid(
+            "Refresh the Inbox and select the feed again.".into(),
+        ));
+    }
+    Ok(collection.set_keep_guid(id, guid, held_address, keep)?)
 }
 
 /// Decline a link, or show it again. No feed changes.

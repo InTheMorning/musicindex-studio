@@ -1,9 +1,11 @@
 //! Checks of the Inbox core (ADR 0356).
 
 use serde_json::json;
+use studio_core::address::AddressSource;
 use studio_core::collection::{Collection, ConnectorId, FeedId, PublisherRole};
 use studio_core::connector::{LocalFolder, Version};
 use studio_core::feed::{Entry, Feed, Publisher, RemoteItem};
+use studio_core::guid::podcast_guid_for_url;
 use studio_core::inbox::{self, Acceptance, LinkKind, Relation};
 use studio_core::library::Library;
 use studio_core::musicindex::MusicIndex;
@@ -153,6 +155,158 @@ impl Setup {
 
     fn snapshot(&self) -> inbox::Snapshot {
         inbox::refresh(&self.collection, None, &self.index, &self.web).unwrap()
+    }
+
+    fn copy(&self, id: FeedId, guid: &str) {
+        let address = self.server.url("/copy");
+        self.collection
+            .set_address(id, AddressSource::Read, Some(&address))
+            .unwrap();
+        self.hosted(id, guid, "/copy", "artist", false);
+        self.hosted(id, guid, "/held", "artist", false);
+        self.server.set(
+            "/v1/feeds/by-url",
+            200,
+            serde_json::to_vec(&json!({
+                "data": { "feed_guid": guid, "match": "copy", "matched_url": address }
+            }))
+            .unwrap(),
+        );
+        self.server.set(
+            &format!("/v1/feeds/{guid}"),
+            200,
+            serde_json::to_vec(&json!({ "data": { "feed_url": self.server.url("/held") } }))
+                .unwrap(),
+        );
+    }
+}
+
+const HELD_GUID: &str = "11111111-1111-4111-8111-111111111111";
+
+#[test]
+fn inbox_proves_a_held_guid_and_counts_it_with_waiting_links() {
+    let mut s = Setup::new();
+    let id = s.feed("release.xml", "music");
+    s.candidate(id, "outside-page", "/outside-page", "artist");
+    s.copy(id, HELD_GUID);
+    let before = s.model(id);
+    let result = inbox::view(&s.collection, None, &s.snapshot()).unwrap();
+    assert_eq!(s.server.requests("/held"), 1);
+    assert_eq!(result.to_confirm.len(), 1);
+    assert_eq!(result.to_repair.len(), 1);
+    assert_eq!(result.count, 2);
+    let proof = &result.to_repair[0];
+    assert_eq!(proof.feed.id, Some(id.0));
+    assert_eq!(proof.feed.guid, HELD_GUID);
+    assert_eq!(proof.feed.title, "Other");
+    assert_eq!(
+        proof.feed.url.as_deref(),
+        Some(s.server.url("/copy").as_str())
+    );
+    assert_eq!(proof.held_address, s.server.url("/held"));
+    assert_eq!(proof.held_host, "127.0.0.1");
+    assert!(proof.checked_at > 0);
+    assert_eq!(s.model(id), before);
+}
+
+#[test]
+fn inbox_needs_the_same_guid_at_the_held_address() {
+    let mut s = Setup::new();
+    let id = s.feed("release.xml", "music");
+    s.copy(id, HELD_GUID);
+    s.server.set("/held", 404, Vec::new());
+    assert!(s.snapshot().held_guids.is_empty());
+    s.hosted(id, "different-guid", "/held", "artist", false);
+    assert!(s.snapshot().held_guids.is_empty());
+}
+
+#[test]
+fn inbox_excludes_a_redirect_or_move_tag_to_the_collection_feed() {
+    let mut s = Setup::new();
+    let id = s.feed("release.xml", "music");
+    s.copy(id, HELD_GUID);
+    let address = s.server.url("/copy");
+    s.server.set("/held", 301, address.as_bytes().to_vec());
+    assert!(s.snapshot().held_guids.is_empty());
+    s.server.set("/held", 200, format!(
+        "<rss xmlns:podcast=\"https://podcastindex.org/namespace/1.0\" xmlns:itunes=\"http://www.itunes.com/dtds/podcast-1.0.dtd\"><channel><title>Other</title><podcast:guid>{HELD_GUID}</podcast:guid><itunes:new-feed-url>{address}</itunes:new-feed-url></channel></rss>"
+    ).into_bytes());
+    assert!(s.snapshot().held_guids.is_empty());
+}
+
+#[test]
+fn inbox_excludes_a_held_address_in_the_collection() {
+    let mut s = Setup::new();
+    let id = s.feed("release.xml", "music");
+    s.copy(id, HELD_GUID);
+    s.collection
+        .add_feed(Some(&s.server.url("/held")), None)
+        .unwrap();
+    assert!(s.snapshot().held_guids.is_empty());
+}
+
+#[test]
+fn inbox_excludes_the_guid_of_the_collection_feed_address() {
+    let mut s = Setup::new();
+    let id = s.feed("release.xml", "music");
+    s.copy(id, &podcast_guid_for_url(&s.server.url("/copy")));
+    assert!(s.snapshot().held_guids.is_empty());
+}
+
+#[test]
+fn inbox_keeps_and_shows_a_held_guid() {
+    let mut s = Setup::new();
+    let id = s.feed("release.xml", "music");
+    s.copy(id, HELD_GUID);
+    let set_kept = |keep| {
+        inbox::keep_guid(
+            &s.collection,
+            &s.snapshot(),
+            id,
+            HELD_GUID,
+            &s.server.url("/held"),
+            keep,
+        )
+        .unwrap();
+    };
+    set_kept(true);
+    let reopened = Collection::open(&s.dir.path().join("collection.sqlite")).unwrap();
+    let kept = inbox::view(&reopened, None, &s.snapshot()).unwrap();
+    assert!(kept.to_repair.is_empty());
+    assert_eq!(kept.not_shown_guids[0].cause, Some("You keep the GUID"));
+    assert_eq!(kept.count, 0);
+    set_kept(false);
+    let shown = inbox::view(&reopened, None, &s.snapshot()).unwrap();
+    assert_eq!(shown.to_repair.len(), 1);
+    assert!(shown.not_shown_guids.is_empty());
+    assert_eq!(shown.count, 1);
+}
+
+#[test]
+fn inbox_refresh_removes_the_row_when_the_hosted_guid_changes() {
+    let mut s = Setup::new();
+    let id = s.feed("release.xml", "music");
+    s.copy(id, HELD_GUID);
+    assert_eq!(s.snapshot().held_guids.len(), 1);
+    s.hosted(id, "different-guid", "/copy", "artist", false);
+    assert!(s.snapshot().held_guids.is_empty());
+}
+
+#[test]
+fn inbox_keeps_waiting_links_when_the_guid_lookup_fails() {
+    let mut s = Setup::new();
+    let id = s.feed("release.xml", "music");
+    s.candidate(id, "outside-page", "/outside-page", "artist");
+    s.copy(id, HELD_GUID);
+    for path in ["/v1/feeds/by-url", &format!("/v1/feeds/{HELD_GUID}")] {
+        let first = s.snapshot();
+        assert_eq!(first.held_guids.len(), 1);
+        s.server.set(path, 503, Vec::new());
+        let result = inbox::view(&s.collection, None, &s.snapshot()).unwrap();
+        assert_eq!(result.to_confirm.len(), 1);
+        assert!(result.to_repair.is_empty());
+        assert!(result.error.is_none());
+        s.copy(id, HELD_GUID);
     }
 }
 

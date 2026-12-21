@@ -4241,7 +4241,8 @@ pub(crate) async fn connector_feeds(
             .filter(|f| f.connector_id == Some(row.id))
             .filter_map(|f| f.path)
             .collect();
-        let (_, known_guids) = collection_keys(w)?;
+        let (known_urls, known_guids) = collection_keys(w)?;
+        let addresses = known_urls.iter().map(String::as_str).collect::<Vec<_>>();
         let mut feeds: Vec<Value> = candidates
             .feeds
             .iter()
@@ -4253,6 +4254,13 @@ pub(crate) async fn connector_feeds(
                             .as_deref()
                             .is_some_and(|guid| known_guids.contains(&guid.to_ascii_lowercase())),
                 );
+                if let Some(address) = made.public_url(&c.path)
+                    && let Some(proof) = studio_core::inbox::found_held_guid(
+                        &w.index, &w.web, &addresses, &address, c,
+                    )
+                {
+                    value["held_guid"] = json!(proof);
+                }
                 value
             })
             .collect();

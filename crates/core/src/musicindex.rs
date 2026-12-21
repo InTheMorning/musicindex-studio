@@ -499,13 +499,16 @@ struct FeedData {
     last_build_date: Option<i64>,
 }
 
-#[derive(Deserialize)]
-struct FeedByUrlData {
-    feed_guid: String,
-    matched_url: String,
-    /// `feed_url`, `copy` or `observed_url` (Stophammer ADR 0088 §3).
+/// A Music Index match for a feed address
+#[derive(Debug, Deserialize)]
+pub struct FeedUrlMatch {
+    /// The GUID of the indexed feed.
+    pub feed_guid: String,
+    /// The address that matched.
+    pub matched_url: String,
+    /// The match type is `feed_url`, `copy` or `observed_url`.
     #[serde(rename = "match")]
-    match_kind: String,
+    pub match_kind: String,
 }
 
 /// The return wait that Music Index reports (ADR 0190 item 1).
@@ -981,6 +984,24 @@ impl MusicIndex {
     ///
     /// Gives a [`WebError`] when the request fails or its answer is invalid.
     pub fn feeds_by_url(&self, url: &str) -> Result<Vec<(String, String)>, WebError> {
+        // Only the address of a feed counts. A copy or an earlier address
+        // is not the feed at this address (ADR 0249 item 9).
+        Ok(self
+            .feed_url_match(url)?
+            .filter(|row| row.match_kind == "feed_url")
+            .map(|row| (row.feed_guid, row.matched_url))
+            .into_iter()
+            .collect())
+    }
+
+    /// Read the Music Index match for an address (ADR 0357 item 1)
+    ///
+    /// Music Index returns its first match. A 404 gives `None`.
+    ///
+    /// # Errors
+    ///
+    /// Gives a [`WebError`] when the index read fails or its answer is invalid.
+    pub fn feed_url_match(&self, url: &str) -> Result<Option<FeedUrlMatch>, WebError> {
         let answer = match self
             .web
             .get_with_query(
@@ -992,17 +1013,11 @@ impl MusicIndex {
         {
             Ok(answer) => answer,
             Err(error) if error.kind() == WebErrorKind::Status && error.status() == Some(404) => {
-                return Ok(Vec::new());
+                return Ok(None);
             }
             Err(error) => return Err(error),
         };
-        let row = decode_search::<FeedByUrlData>(&answer.bytes)?;
-        // Only the address of a feed counts. A copy or an earlier address
-        // is not the feed at this address (ADR 0249 item 9).
-        if row.match_kind != "feed_url" {
-            return Ok(Vec::new());
-        }
-        Ok(vec![(row.feed_guid, row.matched_url)])
+        decode_search(&answer.bytes).map(Some)
     }
 
     /// Read the return wait for a feed (ADR 0190 item 1).
@@ -1505,6 +1520,12 @@ mod tests {
             br#"{"data":{"feed_guid":"g-2","href":"/v1/feeds/g-2","match":"copy","matched_url":"https://example.com/b.xml"}}"#.to_vec(),
         )]);
         let index = MusicIndex::new(Web::new(), &server.url(""));
+        let copy = index
+            .feed_url_match("https://example.com/b.xml")
+            .unwrap()
+            .unwrap();
+        assert_eq!(copy.match_kind, "copy");
+        assert_eq!(copy.feed_guid, "g-2");
         assert_eq!(
             index.feeds_by_url("https://example.com/a.xml").unwrap(),
             [("g-1".to_owned(), "https://example.com/a.xml".to_owned())],

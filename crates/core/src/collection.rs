@@ -933,6 +933,12 @@ CREATE TABLE outgoing_links (
      DROP TABLE uploads_before_host_target;",
     "ALTER TABLE connectors ADD COLUMN last_test TEXT;",
     "ALTER TABLE connectors ADD COLUMN backup_folder TEXT;",
+    "CREATE TABLE kept_guids (
+         feed_id INTEGER NOT NULL REFERENCES feeds(id) ON DELETE CASCADE,
+         guid TEXT NOT NULL,
+         held_address TEXT NOT NULL,
+         PRIMARY KEY (feed_id, guid, held_address)
+     );",
 
 ];
 
@@ -2117,6 +2123,40 @@ impl Collection {
         kind: &str,
     ) -> Result<bool, CollectionError> {
         Ok(self.db.query_row("SELECT EXISTS(SELECT 1 FROM declined_links WHERE page_guid=?1 AND release_guid=?2 AND kind=?3)", params![page, release, kind], |row| row.get(0))?)
+    }
+
+    pub(crate) fn set_keep_guid(
+        &self,
+        id: FeedId,
+        guid: &str,
+        held_address: &str,
+        keep: bool,
+    ) -> Result<(), CollectionError> {
+        if keep {
+            self.db.execute(
+                "INSERT OR IGNORE INTO kept_guids (feed_id, guid, held_address) VALUES (?1, ?2, ?3)",
+                params![id.0, guid, held_address],
+            )?;
+        } else {
+            self.db.execute(
+                "DELETE FROM kept_guids WHERE feed_id=?1 AND guid=?2 AND held_address=?3",
+                params![id.0, guid, held_address],
+            )?;
+        }
+        Ok(())
+    }
+
+    pub(crate) fn keeps_guid(
+        &self,
+        id: FeedId,
+        guid: &str,
+        held_address: &str,
+    ) -> Result<bool, CollectionError> {
+        Ok(self.db.query_row(
+            "SELECT EXISTS(SELECT 1 FROM kept_guids WHERE feed_id=?1 AND guid=?2 AND held_address=?3)",
+            params![id.0, guid, held_address],
+            |row| row.get(0),
+        )?)
     }
 
     pub(crate) fn outgoing_links(
@@ -6726,6 +6766,7 @@ mod tests {
              ALTER TABLE connectors DROP COLUMN found_layout;
              ALTER TABLE connectors DROP COLUMN last_test;
              ALTER TABLE connectors DROP COLUMN backup_folder;
+             DROP TABLE kept_guids;
              PRAGMA user_version = 56;",
             )
             .unwrap();
@@ -6787,7 +6828,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("collection.sqlite");
         let collection = Collection::open(&path).unwrap();
-        assert_eq!(SCHEMA_VERSION, 75);
+        assert_eq!(SCHEMA_VERSION, 76);
         assert_eq!(collection.schema_version().unwrap(), SCHEMA_VERSION);
         collection
             .add_connector("local", "Home", "{}", None)
@@ -6863,6 +6904,7 @@ mod tests {
              ALTER TABLE connectors DROP COLUMN found_layout;
              ALTER TABLE connectors DROP COLUMN last_test;
              ALTER TABLE connectors DROP COLUMN backup_folder;
+             DROP TABLE kept_guids;
              PRAGMA user_version = 52;",
             )
             .unwrap();
@@ -9524,6 +9566,7 @@ mod host_layout_migration_tests {
                  ALTER TABLE outside_checks DROP COLUMN seen_date;
                  ALTER TABLE outside_checks DROP COLUMN public_date;
                  ALTER TABLE outside_checks DROP COLUMN studio_date;
+                 DROP TABLE kept_guids;
                  PRAGMA user_version = 69;",
             )
             .unwrap();

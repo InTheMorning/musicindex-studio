@@ -32,6 +32,7 @@ The accepted mockups are `.studio-dev/guid-repair/site/a.html` (the found list) 
 
 ## Work
 
+0. The count of the row Inbox comes from the field `count` of the Inbox answer (item 9). `app.js` near line 6037 uses the length of `to_confirm` today. The answer has the rows in `to_repair` and `not_shown_guids`, and the route `POST /api/v1/inbox/keep-guid` does **Keep the GUID** and **Show Again**.
 1. The section "To repair" at the top of the Inbox page, with its heading, its hint and **Give All N a New GUID…** (item 10).
 2. The row of item 11, with **Keep the GUID** and **Give a New GUID**. Below 520 px the buttons go to their own line.
 3. The fold "Not shown" with the cause "You keep the GUID" and **Show Again** (item 12).

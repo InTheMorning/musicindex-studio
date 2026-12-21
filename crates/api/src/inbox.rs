@@ -4,7 +4,7 @@ use axum::{Json, extract::State, http::StatusCode};
 use serde::Deserialize;
 use serde_json::json;
 use studio_core::{
-    collection::PublisherRole,
+    collection::{FeedId, PublisherRole},
     inbox::{self, InboxError, LinkKey},
 };
 
@@ -67,6 +67,32 @@ pub(crate) async fn show_again(
 async fn set_declined(shared: Shared, key: LinkKey, declined: bool) -> ApiResult {
     blocking(shared, move |w| {
         inbox::decline(&w.collection, &key, declined)?;
+        response(w)
+    })
+    .await
+}
+
+#[derive(Deserialize)]
+pub(crate) struct KeepGuidBody {
+    feed_id: i64,
+    guid: String,
+    held_address: String,
+    keep: bool,
+}
+
+pub(crate) async fn keep_guid(
+    State(shared): State<Shared>,
+    Json(body): Json<KeepGuidBody>,
+) -> ApiResult {
+    blocking(shared, move |w| {
+        inbox::keep_guid(
+            &w.collection,
+            &w.inbox,
+            FeedId(body.feed_id),
+            &body.guid,
+            &body.held_address,
+            body.keep,
+        )?;
         response(w)
     })
     .await

@@ -558,6 +558,7 @@ fn workspace_router_with_shared(
         .route("/inbox/refresh", post(inbox::refresh))
         .route("/inbox/decline", post(inbox::decline))
         .route("/inbox/show-again", post(inbox::show_again))
+        .route("/inbox/keep-guid", post(inbox::keep_guid))
         .route("/inbox/accept", post(inbox::accept))
         .route("/inbox/contact", post(inbox::contact))
         .route("/inbox/send", post(inbox::send))

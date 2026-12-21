@@ -4146,6 +4146,7 @@ const FEED_DELETE_TABLES: &[(&str, &str)] = &[
     ("drafts", "feed_id"),
     ("snapshots", "feed_id"),
     ("feed_addresses", "feed_id"),
+    ("kept_guids", "feed_id"),
     ("feed_recipients", "feed_id"),
     ("library_files", "feed_id"),
     ("audio_replacements", "feed_id"),

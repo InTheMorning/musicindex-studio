@@ -25600,6 +25600,60 @@ async fn inbox_setup(app: &App) -> i64 {
 }
 
 #[tokio::test]
+async fn the_file_host_found_list_gives_the_held_guid_proof() {
+    let guid = "11111111-1111-4111-8111-111111111111";
+    let feed = FEED.replace(
+        "<podcast:guid>g-1</podcast:guid>",
+        &format!("<podcast:guid>{guid}</podcast:guid>"),
+    );
+    let (index, _) = musicindex_lookup_server();
+    let hosted = web_feeds();
+    let held_address = hosted.url("/held.xml");
+    hosted.set("/held.xml", 200, feed.as_bytes().to_vec());
+    index.set(
+        "/v1/feeds/by-url?url=https%3A%2F%2Fmusic.example%2Falbum.xml",
+        200,
+        serde_json::to_vec(&json!({ "data": {
+            "feed_guid": guid, "match": "copy", "matched_url": "https://music.example/album.xml"
+        } }))
+        .unwrap(),
+    );
+    index.set(
+        &format!("/v1/feeds/{guid}"),
+        200,
+        serde_json::to_vec(&json!({ "data": { "feed_url": held_address } })).unwrap(),
+    );
+    let app = app_with_index(&index.url(""));
+    std::fs::write(app.feeds.path().join("album.xml"), feed).unwrap();
+    make_vault(&app).await;
+    let (status, connector) = call(
+        &app,
+        "POST",
+        "/api/v1/connectors",
+        Some(json!({ "kind": "local", "name": "Home", "root": app.feeds.path(), "base_url": "https://music.example" })),
+    ).await;
+    assert_eq!(status, StatusCode::CREATED, "{connector}");
+    let (status, found) = call(
+        &app,
+        "GET",
+        &format!("/api/v1/connectors/{}/feeds", connector["id"]),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{found}");
+    let row = &found["feeds"][0];
+    assert_eq!(row["in_collection"], false);
+    assert_eq!(row["held_guid"]["held_address"], held_address);
+    assert_eq!(row["held_guid"]["held_host"], "127.0.0.1");
+    assert_eq!(
+        row["held_guid"]["feed"]["url"],
+        "https://music.example/album.xml"
+    );
+    assert_eq!(row["held_guid"]["feed"]["guid"], guid);
+    assert!(row["held_guid"]["checked_at"].as_u64().unwrap() > 0);
+}
+
+#[tokio::test]
 async fn inbox_decline_and_show_again_change_no_draft() {
     let (index, _hosted) = inbox_servers();
     let app = app_with_index(&index.url(""));

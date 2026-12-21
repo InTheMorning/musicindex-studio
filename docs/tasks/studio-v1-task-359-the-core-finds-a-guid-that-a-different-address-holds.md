@@ -6,7 +6,7 @@ Decision: [ADR 0357](../adr/0357-the-inbox-offers-a-new-guid-for-a-feed-whose-gu
 
 Priority: first of three. [Task 360](studio-v1-task-360-the-core-plans-and-guards-the-guid-repair.md) and [task 361](studio-v1-task-361-the-inbox-and-the-found-list-show-the-guid-repair.md) follow it. The main session reviews and commits the task.
 
-Status: open.
+Status: done. The run of ChatGPT Sol built each part, and the main session read the diff and ran the gate. The collection schema is 76 (the table `kept_guids`). Open: the found list makes its reads one feed after the other, and the time for a host with many feeds is not measured.
 
 Rules for the run: do not commit. Use no file in /tmp. Use $TMPDIR, and delete your temporary files at the end. Build with CARGO_BUILD_JOBS=4. Change no file in a different repository. Write comments in Simplified Technical English (/home/citizen/.agents/skills/asd-ste100/SKILL.md). This task changes no UI file. If a rule of ADR 0357 cannot be built as written, stop and report. Do not make a design decision.
 

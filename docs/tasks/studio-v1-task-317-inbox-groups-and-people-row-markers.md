@@ -1,6 +1,6 @@
 # Studio v1 Task 317: Inbox Groups And People Row Markers
 
-Decision: [ADR 0334](../adr/0334-an-inbox-row-tells-who-sent-the-claim-and-people-rows-show-their-pages.md). Read it first. It owns each rule of this task. Also read [ADR 0330](../adr/0330-an-inbox-lists-the-links-that-wait-for-your-side.md), [ADR 0333](../adr/0333-studio-shows-the-four-link-states-of-musicindex-adr-0143.md) item 7 and [ADR 0332](../adr/0332-people.md) items 19, 37, 44 and 70. [ADR 0335](../adr/0335-studio-makes-a-person-feed-from-the-page-of-a-person.md) changes ADR 0334 items 11, 13 and 14, but this task builds no person feed marker (ADR 0334 item 13).
+Decision: [ADR 0334](../adr/0334-an-inbox-row-tells-who-sent-the-claim-and-people-rows-show-their-pages.md). Read it first. It owns each rule of this task. Also read [ADR 0330](../archive/adr/0330-an-inbox-lists-the-links-that-wait-for-your-side.md), [ADR 0333](../adr/0333-studio-shows-the-four-link-states-of-musicindex-adr-0143.md) item 7 and [ADR 0332](../adr/0332-people.md) items 19, 37, 44 and 70. [ADR 0335](../adr/0335-studio-makes-a-person-feed-from-the-page-of-a-person.md) changes ADR 0334 items 11, 13 and 14, but this task builds no person feed marker (ADR 0334 item 13).
 
 Status: parts a, b and c are built.
 

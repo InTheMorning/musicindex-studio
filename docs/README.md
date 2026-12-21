@@ -202,7 +202,6 @@ This is the index of the project documents. The user guide is in [docs/user-guid
 - [ADR 0327: Publisher feeds, announcements and show grants](adr/0327-publisher-feeds-announcements-and-show-grants.md)
 - [ADR 0328: A feed grant lets an app manage the live items of a feed](adr/0328-a-feed-grant-lets-an-app-manage-the-live-items-of-a-feed.md)
 - [ADR 0329: Each page fits the window, and a candidate needs a page walk](adr/0329-each-page-fits-the-window-and-a-candidate-needs-a-page-walk.md)
-- [ADR 0330: An inbox lists the links that wait for your side](adr/0330-an-inbox-lists-the-links-that-wait-for-your-side.md)
 - [ADR 0331: A request to confirm a link uses the contact ways of the other feed](adr/0331-a-request-to-confirm-a-link-uses-the-contact-ways-of-the-other-feed.md)
 - [ADR 0332: People](adr/0332-people.md)
 - [ADR 0333: Studio shows the four link states of musicindex ADR 0143](adr/0333-studio-shows-the-four-link-states-of-musicindex-adr-0143.md)
@@ -226,6 +225,8 @@ This is the index of the project documents. The user guide is in [docs/user-guid
 - [ADR 0353: A live item has an alternate enclosure for its stream](adr/0353-a-live-item-has-an-alternate-enclosure-for-its-stream.md)
 - [ADR 0354: A file host has setup steps, a test list and a full backup](adr/0354-a-file-host-has-setup-steps-a-test-list-and-a-full-backup.md)
 - [ADR 0355: Studio signs and notarizes each macOS file, and fails closed](adr/0355-studio-signs-and-notarizes-each-macos-file-and-fails-closed.md)
+- [ADR 0356: The Inbox](adr/0356-the-inbox.md)
+- [ADR 0357: The Inbox offers a new GUID for a feed whose GUID another address holds](adr/0357-the-inbox-offers-a-new-guid-for-a-feed-whose-guid-another-address-holds.md)
 - [ADR 0299: Feed moves and retirement](adr/0299-feed-moves-and-retirement.md)
 - [ADR 0300: The retire rows, the section "Retire and remove" and the file list of a delete](adr/0300-the-retire-rows-the-section-retire-and-remove-and-the-file-list-of-a-delete.md)
 - [ADR 0285: A release that was never written is discarded](adr/0285-a-release-that-was-never-written-is-discarded.md)
@@ -900,6 +901,7 @@ Superseded decisions. Read them for research only. They bind no change.
 - [ADR 0229: The media host after a follow, a podping again, and empty folders](archive/adr/0229-the-media-host-after-a-follow-a-podping-again-and-empty-folders.md), superseded by ADR 0283
 - [ADR 0259: Studio checks each feed and the left panel marks its state](archive/adr/0259-studio-checks-each-feed-and-the-left-panel-marks-its-state.md), superseded by ADR 0343
 - [ADR 0269: A change from outside gives choices by case and names its writer](archive/adr/0269-a-change-from-outside-gives-choices-by-case-and-names-its-writer.md), superseded by ADR 0343
+- [ADR 0330: An inbox lists the links that wait for your side](archive/adr/0330-an-inbox-lists-the-links-that-wait-for-your-side.md), superseded by ADR 0356
 - [ADR 0321: Catalog and Overview](archive/adr/0321-catalog-and-overview.md), superseded by ADR 0345
 - [ADR 0295: Catalog and Overview](archive/adr/0295-catalog-and-overview.md), superseded by ADR 0321
 - [ADR 0282: Catalog and Overview](archive/adr/0282-catalog-and-overview.md), superseded by ADR 0295

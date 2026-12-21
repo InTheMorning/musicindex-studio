@@ -1,4 +1,4 @@
-//! Collection routes for the Inbox (ADR 0330).
+//! Collection routes for the Inbox (ADR 0356).
 
 use axum::{Json, extract::State, http::StatusCode};
 use serde::Deserialize;

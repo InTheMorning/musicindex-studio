@@ -1,4 +1,4 @@
-//! Checks of the Inbox core (ADR 0330).
+//! Checks of the Inbox core (ADR 0356).
 
 use serde_json::json;
 use studio_core::collection::{Collection, ConnectorId, FeedId, PublisherRole};
@@ -203,7 +203,7 @@ fn inbox_finds_both_kinds_from_outside() {
     assert!(result.checked_at.is_some());
 }
 
-/// ADR 0330 item 2: a link between two feeds of the collection is a waiting
+/// ADR 0356 item 2: a link between two feeds of the collection is a waiting
 /// link while one side is missing and Studio has no pending change of it.
 #[test]
 fn inbox_shows_an_inside_half_link_with_no_pending_change() {

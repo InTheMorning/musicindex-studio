@@ -1,4 +1,4 @@
-//! Waiting publisher links, verified against their public feeds (ADR 0330).
+//! Waiting publisher links, verified against their public feeds (ADR 0356).
 //!
 //! Reads use the supplied network policy. The accept operation changes drafts only.
 
@@ -274,7 +274,7 @@ pub fn refresh(
             if !agrees || candidate.feed_guid.is_empty() {
                 continue;
             }
-            // ADR 0330 item 2: a feed of the collection can be the other
+            // ADR 0356 item 2: a feed of the collection can be the other
             // feed. It gets its id. The hosted check below stays.
             let inside = feeds.iter().find_map(|(row, model)| {
                 link_feed(row, model.as_ref()).filter(|feed| feed.guid == candidate.feed_guid)
@@ -708,7 +708,7 @@ pub fn view(
         let Some(own) = link_feed(row, model.as_ref()).filter(|feed| &feed.guid == own_guid) else {
             continue;
         };
-        // ADR 0330 item 2: an inside link shows only while the model of the
+        // ADR 0356 item 2: an inside link shows only while the model of the
         // other feed still has its side. With no side there, Studio has a
         // pending change that removes the link.
         if let Some((other_row, other_model)) = feeds.iter().find(|(row, model)| {
@@ -1099,7 +1099,7 @@ fn outgoing_candidates(
     (candidates, read_feeds)
 }
 
-/// The kind word of the other feed of a link (ADR 0330 item 8).
+/// The kind word of the other feed of a link (ADR 0356 item 8).
 fn kind_word(other: &LinkFeed) -> &'static str {
     match other.medium.as_deref() {
         Some("music") => "Release",

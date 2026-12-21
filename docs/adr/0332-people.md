@@ -4,7 +4,7 @@
 - Date: 2026-12-12
 - Owner: operator
 - Accepted: 2026-12-12. The operator accepted the consolidation rule of each changed decision (global decision of 2026-11-14, musicindex-research `df7b823`). On 2026-12-12 the orchestrator session asked for this consolidation before the acceptance of ADR 0330, which changes item 36. This ADR makes no new decision. It restates each live rule of ADR 0278, with each change from a subsequent ADR.
-- Changed by: [ADR 0330](0330-an-inbox-lists-the-links-that-wait-for-your-side.md) item 6, on 2026-12-12. Item 36: the bottom group starts with **Inbox**, then People.
+- Changed by: [ADR 0356](0356-the-inbox.md) item 6, on 2026-12-21. It restates the change of the archived [ADR 0330](../archive/adr/0330-an-inbox-lists-the-links-that-wait-for-your-side.md) item 6 of 2026-12-12. Item 36: the bottom group starts with **Inbox**, then People.
 - Changed by: [ADR 0334](0334-an-inbox-row-tells-who-sent-the-claim-and-people-rows-show-their-pages.md) items 11 to 15, on 2026-12-12. Item 37: a row of "People" shows markers for its pages in place of "Linked to {feed}".
 - Supersedes: [ADR 0278](../archive/adr/0278-people.md), People.
 - Uses: [ADR 0091](../archive/adr/0091-a-change-set-edits-one-recipient-in-many-feeds.md) for the change sets. [ADR 0095](../archive/adr/0095-a-lightning-address-and-its-node-key-are-one-recipient.md) for the wallets. [ADR 0065](0065-the-core-applies-each-feed-rule.md) for the feed rules. [ADR 0057](0057-the-private-network-guard-of-the-server.md) for the network policy. [ADR 0028](0028-summary-lines-and-one-open-entry.md) for the entries. [ADR 0143](0143-a-feed-row-names-the-tracks-of-a-person.md) for the places.
@@ -19,7 +19,7 @@
 
 - People exists so that a user can join the scattered identities of one person: the payees, the credits, the Nostr keys and the support links of the feeds. The [People module design note](../research/2026-11-01-people-module-design-note.md) gives the jobs J1 to J11 and the answers of the operator of 2026-11-01.
 - ADR 0278 consolidated ADR 0270 on 2026-11-29. ADR 0279, ADR 0281 and ADR 0294 then changed it. Thus ADR 0278 had three "Changed by" lines.
-- The proposed [ADR 0330](0330-an-inbox-lists-the-links-that-wait-for-your-side.md) changes item 36, and that change needs a fourth "Changed by" line on ADR 0278. The global decision of 2026-11-14 permits three. This ADR is the one current ADR for People, and ADR 0330 changes this ADR.
+- The proposed [ADR 0330](../archive/adr/0330-an-inbox-lists-the-links-that-wait-for-your-side.md) changes item 36, and that change needs a fourth "Changed by" line on ADR 0278. The global decision of 2026-11-14 permits three. This ADR is the one current ADR for People, and ADR 0330 changes this ADR.
 - Each item keeps its number of ADR 0278. Thus items 1 to 97 keep the numbers of ADR 0270, and items 1 to 88 keep the numbers of ADR 0203. A code comment that cites "ADR 0203 item N", "ADR 0270 item N" or "ADR 0278 item N" cites item N of this ADR.
 - ADR 0274 items 1, 4 and 8 give the words of items 61, 68 and 69: "Release" for the channel of a music feed, and "release" as the release word. Items 61, 68 and 69 use these words, as `releaseWord` in `crates/api/ui/people.js` does.
 - ADR 0305 keeps the item numbers of the archived ADR 0277. Thus each citation of "ADR 0277 item N" in ADR 0278 is "ADR 0305 item N" here.

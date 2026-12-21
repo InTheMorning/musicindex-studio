@@ -137,7 +137,7 @@ pub enum LinkDirection {
     Unknown,
 }
 
-/// One channel link that waits for this feed (ADR 0330).
+/// One channel link that waits for this feed (ADR 0356).
 #[derive(Debug, Clone, Deserialize)]
 pub struct WaitingLink {
     /// The direction of the indexed link.

@@ -11,16 +11,16 @@
 - Orchestrator choice: 2026-12-12, for questions 2 and 3. The operator did not get these questions. The request object is one JSON object with a version field, with addresses only and no free text (item 10). A request goes to the relays of the kind 10050 list of the receiver, as NIP-17 gives (item 9).
 - Revised: 2026-12-12 by orchestrator choice, with task 316 part d. Item 9 names the tag `link_request` and item 10 names the fields of the request object. No other repository read a request before this revision, so Studio sets the names. A sent message cannot change, so a change of these names needs a new version number.
 - Changes: none.
-- Uses: [ADR 0330](0330-an-inbox-lists-the-links-that-wait-for-your-side.md) for the Inbox page. ADR 0330 item 15 names the section and the sheet that this ADR adds to it.
+- Uses: [ADR 0356](0356-the-inbox.md) for the Inbox page. ADR 0356 item 15 names the section and the sheet that this ADR adds to it.
 - Uses: [ADR 0074](0074-nostr-keys-for-artists-labels-and-contributors.md) item 2 for the feed key in `<podcast:txt purpose="npub">`, and item 1 for the `npub` of `podcast:person`. [ADR 0276](0276-a-person-has-one-list-of-nostr-keys.md) for the keys of a person. [ADR 0051](0051-the-core-signs-nostr-events-with-secp256k1.md) for the signature of an event. [ADR 0057](0057-the-private-network-guard-of-the-server.md) for each read and each send on a server.
 - Uses: Stophammer ADR 0103 for the scheme `nostr_npub` in `source_entity_ids` of `include=source_ids`. Stophammer ADR 0049 §4 for the two sides of a publisher link.
 - Bar: crosses repositories (the request reaches the tool of another user), and a sent message is difficult to change later. Without this record, an agent can send from a new random key, or send free text in a request.
-- Changed by: [ADR 0333](0333-studio-shows-the-four-link-states-of-musicindex-adr-0143.md), on 2026-12-12. Item 2: the row gives the role word and "· claim", as ADR 0330 item 8 does.
+- Changed by: [ADR 0333](0333-studio-shows-the-four-link-states-of-musicindex-adr-0143.md), on 2026-12-12. Item 2: the row gives the role word and "· claim", as ADR 0356 item 8 does.
 - Changed by: [ADR 0335](0335-studio-makes-a-person-feed-from-the-page-of-a-person.md), on 2026-12-12. Item 6: the Nostr key of a person feed is a contact item of that feed. Musicindex ADR 0144 replaces #800 as the source of person links.
 
 ## Context
 
-ADR 0330 lists the links that wait for the side of the user. In the other direction, the feed of the user has the first side. A feed outside the collection does not have the other side. Music Index already shows that link in the Inbox of the other user, if that user has an inbox. The other user can have no inbox, or can read it rarely. Thus the user needs a way to ask the owner of the other feed.
+ADR 0356 lists the links that wait for the side of the user. In the other direction, the feed of the user has the first side. A feed outside the collection does not have the other side. Music Index already shows that link in the Inbox of the other user, if that user has an inbox. The other user can have no inbox, or can read it rarely. Thus the user needs a way to ask the owner of the other feed.
 
 On 2026-12-12 the operator decided that Studio takes each contact item from the other feed. Studio offers only the ways that the feed supports. A Nostr message uses the key that the master publisher feed of the user declares. Music Index stays the anonymous path.
 
@@ -36,7 +36,7 @@ Terms:
 
 ### The Section "Waiting For The Other Side"
 
-1. The core finds each outgoing waiting link from the same index rows as ADR 0330 item 1, in the other direction. A release of the collection names a page outside it, and that page does not list the release. Or a page of the collection lists a release outside it, and that release does not name the page.
+1. The core finds each outgoing waiting link from the same index rows as ADR 0356 item 1, in the other direction. A release of the collection names a page outside it, and that page does not list the release. Or a page of the collection lists a release outside it, and that release does not name the page.
 2. The Inbox page gets the section "Waiting for the other side" after "To confirm". Each row gives a sentence, for example "Salt Flats names Harbor Records as label", and the time of the last request, if one was sent. The row has **Ask to Confirm…**.
 3. A link leaves the section when the index or the hosted file of the other feed gives its side. Then the row moves to the fold "Confirmed" for 30 days, with the date.
 
@@ -60,7 +60,7 @@ Terms:
 9. The message is a NIP-17 direct message to the feed key. Studio sends it to the relays of the kind 10050 list of the receiver. When the receiver has no such list, the Nostr way is not available. Its text is fixed, and the user does not edit it: "{sender page} links to {other feed} as {roles}. Studio, or each tool with an Inbox, can confirm it." The rumor (kind 14) has the tag `["link_request", "{request object of item 10 as JSON}"]`. A Nostr app with no Inbox shows only the text.
 10. The request object holds only addresses and no free text. Its fields are `version` (the number 1), `feedGuid` and `feedUrl` of the feed with the first side, and `otherFeedGuid` of the other feed. It has `itemGuid` only when the link has an item. An example: `{"version":1,"feedGuid":"…","feedUrl":"https://…","otherFeedGuid":"…"}`. A tool that receives it reads the public feed before it shows a request.
 11. **Send the Request** is the primary button. The core records the time and the way of each sent request, and the row of item 2 shows them. **Send Again** is available after 7 days.
-12. Studio reads no relay to receive a request. The Inbox stays index-only (ADR 0330 items 4 and 15). The receiver reads the alert in a Nostr app.
+12. Studio reads no relay to receive a request. The Inbox stays index-only (ADR 0356 items 4 and 15). The receiver reads the alert in a Nostr app.
 
 ## Acceptance Criteria
 

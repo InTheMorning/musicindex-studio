@@ -6,7 +6,7 @@
 - Accepted: 2026-12-12. The operator accepted musicindex ADR 0143 on 2026-12-12 (musicindex `1c10054`), and its R-LINKSTATE-4 item 1 binds Studio. The orchestrator session asked Studio to use the words and the marker in each place that shows a link state. It also asked Studio to decide if Studio needs an ADR. This ADR makes the Studio choices of items 2 to 9.
 - Main agent choice: 2026-12-12. The search sheet keeps its three levels, with the headings of item 4. The line of a release below a page that does not list it stays (item 8). Questions To The Operator gives the open point.
 - Orchestrator choice: 2026-12-12, for the question on item 8. The line "⚠ {page} does not list it yet" stays as it is. It does not become "{Role} · claim · {page} does not list it yet".
-- Changes: [ADR 0117](0117-the-page-of-a-person-finds-values-on-musicindex.md) items 4 and 6 (the headings, the notes and the type lines of the search levels). [ADR 0330](0330-an-inbox-lists-the-links-that-wait-for-your-side.md) item 8 (the summary line of a row in "To confirm"). [ADR 0331](0331-a-request-to-confirm-a-link-uses-the-contact-ways-of-the-other-feed.md) item 2 (the row of "Waiting for the other side").
+- Changes: [ADR 0117](0117-the-page-of-a-person-finds-values-on-musicindex.md) items 4 and 6 (the headings, the notes and the type lines of the search levels). [ADR 0330](../archive/adr/0330-an-inbox-lists-the-links-that-wait-for-your-side.md) item 8 (the summary line of a row in "To confirm"). [ADR 0331](0331-a-request-to-confirm-a-link-uses-the-contact-ways-of-the-other-feed.md) item 2 (the row of "Waiting for the other side").
 - Uses: musicindex ADR 0143 R-LINKSTATE-1 to R-LINKSTATE-3 for the states, the labels, the help texts, the row text and the marker. musicindex-lib `musicindex-publisher` module `link_state` for the one copy of these words. [ADR 0345](0345-catalog-and-overview.md) items 11 and 19 to 21 for the dot of a feed. [ADR 0234](0234-a-new-release-is-written-with-its-pages-and-a-one-sided-link-is-reported.md) item 8 for the line of a one-sided link.
 - Bar: crosses repositories, because the words come from musicindex-lib and bind five apps. It also crosses modules: the core, the search sheet and the Inbox. Without this record, an agent can write the words a second time in the UI, or change the dot of a feed into a link state.
 
@@ -55,7 +55,7 @@
 ### The Help Text And The Marker
 
 6. A type line with a link state has the help text of its state as its tooltip, and as the accessible description of its row. The dot stays hidden from a screen reader, because the words tell the state (musicindex ADR 0068 R-STATUS-1 item 4).
-7. A claim row with a role word shows the hollow dot in the entity color of the role, the role word, then "· claim" in the muted text color. An example is "Label · claim". The Inbox rows of ADR 0330 item 8 and the rows of ADR 0331 item 2 use this form. Each of these rows has the label "Claim" in its view model.
+7. A claim row with a role word shows the hollow dot in the entity color of the role, the role word, then "· claim" in the muted text color. An example is "Label · claim". The Inbox rows of ADR 0356 item 8 and the rows of ADR 0331 item 2 use this form. Each of these rows has the label "Claim" in its view model.
 
 ### Not Changed
 

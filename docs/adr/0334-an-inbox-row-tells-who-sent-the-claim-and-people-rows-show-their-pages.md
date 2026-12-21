@@ -7,8 +7,8 @@
 - Proposed: 2026-12-12 by the main agent session, from UI finding 159 (the Inbox rows) and UI finding 162 (the People list) in [the UI findings](../reviews/2026-11-23-ui-findings.md). The mockups are in `.studio-dev/mockup-inbox-claims/` (not in Git). The review page of the mockups is the private artifact "Inbox claim mockups".
 - Operator choice: 2026-12-12, from drawings in the questionnaire. The Inbox uses layout B: three groups by the relation of the other feed. **Accept All** is only in the group of your own feeds.
 - Operator choice: 2026-12-12, from drawings in the questionnaire. A People row shows a marker for each page and each person feed, and an outline marker for each one that is missing. It shows **Link It** for a page with the same name and no link.
-- Changes: [ADR 0330](0330-an-inbox-lists-the-links-that-wait-for-your-side.md) item 8 (the sections of the page and the place of **Accept All N…**). [ADR 0332](0332-people.md) item 37 (the row of the section "People").
-- Uses: [ADR 0333](0333-studio-shows-the-four-link-states-of-musicindex-adr-0143.md) item 7 for the summary line "{Role} · claim". [ADR 0330](0330-an-inbox-lists-the-links-that-wait-for-your-side.md) items 3, 10 and 13 for the proof read, **Decline** and the blocked row. [ADR 0332](0332-people.md) items 19, 20 and 70 for no link without the user and no calculation in the UI. [ADR 0132](0132-a-person-can-be-part-of-many-artists-and-labels.md) and ADR 0332 item 44 ("Linked artist and label pages") for the link of a person to a page. [ADR 0028](0028-summary-lines-and-one-open-entry.md) for a fold.
+- Changes: [ADR 0330](../archive/adr/0330-an-inbox-lists-the-links-that-wait-for-your-side.md) item 8 (the sections of the page and the place of **Accept All N…**). [ADR 0332](0332-people.md) item 37 (the row of the section "People").
+- Uses: [ADR 0333](0333-studio-shows-the-four-link-states-of-musicindex-adr-0143.md) item 7 for the summary line "{Role} · claim". [ADR 0356](0356-the-inbox.md) items 3, 10 and 13 for the proof read, **Decline** and the blocked row. [ADR 0332](0332-people.md) items 19, 20 and 70 for no link without the user and no calculation in the UI. [ADR 0132](0132-a-person-can-be-part-of-many-artists-and-labels.md) and ADR 0332 item 44 ("Linked artist and label pages") for the link of a person to a page. [ADR 0028](0028-summary-lines-and-one-open-entry.md) for a fold.
 - Bar: crosses modules (the core Inbox, the core People list and two pages of the UI). Without this record, an agent can put **Accept All** above a claim from a stranger. An agent can also calculate the relation of a feed in the UI.
 - Changed by: [ADR 0335](0335-studio-makes-a-person-feed-from-the-page-of-a-person.md), on 2026-12-12. Item 11: "No person feed" shows only for a person with no person feed and no linked page (operator choice of 2026-12-12). Item 13: the person feed markers show when ADR 0335 is built. Item 14: the hint gets a third sentence.
 
@@ -36,7 +36,7 @@ Terms:
         - a person of the collection in its credits
         - an address of a person of the collection in its value block.
     - Stranger: each other row.
-2. The core finds the relation from two sources: the hosted file that it reads for ADR 0330 item 3, and the catalog and People of the collection. It makes no other network read. The UI calculates no relation (ADR 0332 item 70).
+2. The core finds the relation from two sources: the hosted file that it reads for ADR 0356 item 3, and the catalog and People of the collection. It makes no other network read. The UI calculates no relation (ADR 0332 item 70).
 3. The core gives each row its facts as text lines, from the same data:
     - The host: "Feed on {host}, the host of N of your feeds", or "Feed on {host}. You have no feed on that host."
     - The people: "Credits {name} from your People list", or "No website, no Nostr key, no person in common with you".
@@ -49,8 +49,8 @@ Terms:
     - "From feeds you do not know · N": "Someone you do not know says that a feed of yours is part of their feed. **Check each fact before you accept.**"
     - "From feeds you know · N": "These feeds share a host, a person or a payee with you."
     - "Between your own feeds · N": "One of your feeds lists another of your feeds, but the second feed does not link back. **Accept** writes the link back after Review. **Decline** writes nothing. No payment changes."
-5. A group with no row does not show. When "To confirm" is empty, ADR 0330 item 9 applies.
-6. **Accept All N…** is only in the heading of "Between your own feeds", when that group has two rows or more. It opens the sheet "Accept N Links" of ADR 0330 item 11 with the rows of that group. The other groups have no **Accept All**.
+5. A group with no row does not show. When "To confirm" is empty, ADR 0356 item 9 applies.
+6. **Accept All N…** is only in the heading of "Between your own feeds", when that group has two rows or more. It opens the sheet "Accept N Links" of ADR 0356 item 11 with the rows of that group. The other groups have no **Accept All**.
 
 ### The Row
 
@@ -58,7 +58,7 @@ Terms:
     - The sentence and the summary line of ADR 0333 item 7, then **Decline** and **Accept** (primary).
     - The proof line: "Its hosted file names your page. Studio read it at {time}." and **Open Their Feed**, which opens the feed URL in the browser. The icon is a check in the success color for the relations "own" and "known", and a warning in the warning color for "stranger".
     - The facts of item 3, as a list.
-    - The blocked line of ADR 0330 item 13, when the row has one.
+    - The blocked line of ADR 0356 item 13, when the row has one.
     - The fold "What Accept and Decline do", with the two texts of item 8 side by side. Below 760 px, the two texts are in one column.
 8. The core gives the two texts of the fold from the role and the kind of the link. For example, for an artist claim on a release: Accept: "Middle Season lists this release, and apps show Middle Season as its artist. Accept only if Middle Season made it. No payment changes." Decline: "Studio writes nothing. The release still names Middle Season, but apps show it only as a claim."
 9. The fold is open in the group "From feeds you do not know". It is closed in the two other groups.

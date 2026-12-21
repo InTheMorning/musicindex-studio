@@ -2,7 +2,7 @@
 
 - Date: 2026-12-12
 - Status: Advisory. This note makes no rule. The owner of a decision is the operator, through the orchestrator session.
-- Source: Studio [ADR 0330](../adr/0330-an-inbox-lists-the-links-that-wait-for-your-side.md) (Proposed), the People in RSS mockups 7 and 8, and the advisory draft "People In RSS" (musicindex-research `abe175e`).
+- Source: Studio [ADR 0330](../archive/adr/0330-an-inbox-lists-the-links-that-wait-for-your-side.md) (Proposed), the People in RSS mockups 7 and 8, and the advisory draft "People In RSS" (musicindex-research `abe175e`).
 
 ## The Problem
 

@@ -69,7 +69,7 @@ export function reviewFeedCount(links) {
   return new Set(links.map((link) => link.page.id ?? link.release.id)).size;
 }
 
-// The primary button of the sheet (ADR 0330 item 12).
+// The primary button of the sheet (ADR 0356 item 12).
 export function reviewLabel(count) {
   return count === 1 ? 'Review in 1 Feed' : `Review in ${count} Feeds`;
 }

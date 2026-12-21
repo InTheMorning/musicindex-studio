@@ -11,6 +11,7 @@
 - Source: the request of the operator on 2026-11-22 that Studio strongly discourages a GUID change. The search of the code paths by ChatGPT, examined by the main session.
 - Bar: crosses modules (collection, pipeline, check, move, add, UI). Without this record, an agent can add a path that writes a different GUID with only an ordinary line in Review.
 - Changed by: [ADR 0326](0326-feed-check.md) item 73, on 2026-12-07. It restates the change of the archived [ADR 0302](../archive/adr/0302-feed-check.md) item 73 of 2026-12-04, which restates the change of the archived [ADR 0275](../archive/adr/0275-a-page-has-one-feed-check-row-and-the-findings-open-in-a-sheet.md) item 8 of 2026-11-29. Item 6: the finding shows in the sheet "Feed Check".
+- Changed by: [ADR 0357](0357-the-inbox-offers-a-new-guid-for-a-feed-whose-guid-another-address-holds.md) items 18 and 19, on 2026-12-21. Items 3 and 4: a GUID change that the repair of ADR 0357 makes needs no typed title.
 
 ## Context
 

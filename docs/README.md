@@ -720,6 +720,9 @@ This is the index of the project documents. The user guide is in [docs/user-guid
 - [Studio v1 task 356: The test list of a file host](tasks/studio-v1-task-356-the-test-list-of-a-file-host.md)
 - [Studio v1 task 357: The full backup of a file host](tasks/studio-v1-task-357-the-full-backup-of-a-file-host.md)
 - [Studio v1 task 358: The setup steps of a file host](tasks/studio-v1-task-358-the-setup-steps-of-a-file-host.md)
+- [Studio v1 task 359: The core finds a GUID that a different address holds](tasks/studio-v1-task-359-the-core-finds-a-guid-that-a-different-address-holds.md)
+- [Studio v1 task 360: The core plans and guards the GUID repair](tasks/studio-v1-task-360-the-core-plans-and-guards-the-guid-repair.md)
+- [Studio v1 task 361: The Inbox and the found list show the GUID repair](tasks/studio-v1-task-361-the-inbox-and-the-found-list-show-the-guid-repair.md)
 
 ## Reviews
 

@@ -10,6 +10,7 @@
 - Uses: [ADR 0325](0325-feed-types-and-feed-identity.md) for the GUID of a feed from its address. [ADR 0207](0207-recipients-change-sets-and-wallets.md) items 24 to 33 for a change set. [ADR 0251](0251-review-writes-the-two-sides-of-a-changed-link.md) for the two sides of a link. [ADR 0322](0322-deep-folders-same-guid-feeds-releases-for-an-artist-page-and-a-closed-node.md) items 5 to 12 for two files of the collection with the same GUID.
 - Uses: [ADR 0326](0326-feed-check.md) for the Notice "Music Index has another address". [ADR 0299](0299-feed-moves-and-retirement.md) for a move. [ADR 0057](0057-the-private-network-guard-of-the-server.md) for each read on a server. [ADR 0293](0293-a-file-host-for-an-upload-by-hand.md) for a `manual` file host.
 - Uses: Stophammer ADR 0088 for `GET /v1/feeds/by-url`, and Stophammer ADR 0058 for a copy.
+- Revised: 2026-12-21. The section "Open Points" has the answers of the Stophammer session. No item changed.
 - Bar: crosses modules (the Music Index client, the Inbox core, the write guard and the found list), and opposite choice by mistake. ADR 0249 stops each GUID change at the write. Without this record, an agent keeps the typed title for the repair, or changes a GUID with no check of the public feed.
 
 ## Context
@@ -110,8 +111,14 @@ Terms:
 
 ## Open Points
 
-- Stophammer has no route that lists the copies of a host. A host route can replace the read for each feed of item 1. The proposal goes to the orchestrator session. This record does not wait for it.
-- The behavior of Music Index after a copy address gives a new GUID is an inference from Stophammer ADR 0058 and ADR 0106: the address becomes a new feed. The first task examines it with a test node before the UI work.
+- Stophammer has no route that lists the copies of a host. Studio reads `GET /v1/feeds/by-url` for each feed.
+- The behavior of Music Index after a copy address gives a new GUID, from the Stophammer session on 2026-12-21 (Stophammer `81cda44`, through the orchestrator session):
+    - The node indexes the address as a new feed when no record holds the new GUID (`classify_submission` in Stophammer `src/db.rs`). The admission rules of a new feed apply.
+    - `GET /v1/feeds/by-url` then gives the new GUID with a `feed_url` match, so the detection of item 1 stops and item 13 applies.
+    - The node does not remove the copy row of the old GUID. This is a Stophammer defect that is not corrected. No rule of this record uses that row after the repair.
+    - The node reads the address again only after a podping that arrives through gossip. A podping that goes only to Hive possibly does not arrive. The Stophammer session did not examine this caution again.
+    - No committed test proves the full sequence. The first task examines it with a test node before the UI work.
+- Stophammer adds no host read now. If the start step is slow with a large collection, the main session sends the measurement to the orchestrator session.
 - The first report of this fault came from a page on `headstarts.uk` that the main session could not read (HTTP 403). The real feeds of that publisher are not examined.
 
 ## Checks

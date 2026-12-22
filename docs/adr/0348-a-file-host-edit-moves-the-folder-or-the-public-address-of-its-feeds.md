@@ -5,7 +5,7 @@
 - Owner: operator
 - Accepted: 2026-12-13 and 2026-12-15 by the operator, through the questionnaires with drawings of finding 167 in [the UI findings](../reviews/2026-11-23-ui-findings.md). On 2026-12-13 the operator selected "Count + Show list" for the folder and "Build the move now" for the public address. On 2026-12-15 the operator selected "Pointer file + all hosts".
 - Technical choices: items 3, 4, 9, 11 and 12 are choices of the main session. The operator did not receive them as a question. The operator can change each of them.
-- Uses: [ADR 0299](0299-feed-moves-and-retirement.md) item 7 for the address of a feed on a folder file host. ADR 0299 items 64 and 68 for `itunes:new-feed-url` and the pointer file, and item 168 for a redirect. [ADR 0336](0336-a-read-only-feed-keeps-link-changes-in-its-draft.md) items 15 and 19 to 21 for the path of a feed in a folder, **Write to the Folder** and **Check the Addresses**. [ADR 0339](0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) items 7 and 29 for **Choose Folder…** and **Edit**. [ADR 0122](0122-a-new-user-starts-with-a-default-file-host.md) item 8 for a first public address.
+- Uses: [ADR 0299](0299-feed-moves-and-retirement.md) item 7 for the address of a feed on a folder file host. ADR 0299 items 64 and 68 for `itunes:new-feed-url` and the pointer file, and item 168 for a redirect. [ADR 0336](0336-a-read-only-feed-keeps-link-changes-in-its-draft.md) items 15 and 19 to 21 for the path of a feed in a folder, **Write to the Folder** and **Check the Addresses**. [ADR 0339](../archive/adr/0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) items 7 and 29 for **Choose Folder…** and **Edit**. [ADR 0122](0122-a-new-user-starts-with-a-default-file-host.md) item 8 for a first public address.
 - Bar: crosses modules (the connector routes in `studio-api`, the move plan in `studio-core`, and the File hosts UI). An agent can also make the opposite choice by mistake. Without this record, an agent keeps the save of a new public address with no move, as the route does now.
 
 ## Context
@@ -18,7 +18,7 @@ The folder is the copy on this computer that the user uploads. The public addres
 
 ### A new folder
 
-1. On the desktop, **Edit** of a folder file host has the field Folder with **Choose Folder…**. The form of a new folder file host has the same field ([ADR 0339](0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) item 7). On a server, the field is a text field.
+1. On the desktop, **Edit** of a folder file host has the field Folder with **Choose Folder…**. The form of a new folder file host has the same field ([ADR 0339](../archive/adr/0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) item 7). On a server, the field is a text field.
 2. The user can select a different folder when the file host has files. Then the field shows "Studio moves {n} files to this folder. The public addresses stay the same." Below the line, the closed row "Show the {n} files" opens the list of the paths. With no files, the line is "The folder has no files. Nothing moves."
 3. **Save** moves each file to the same path below the new folder. Studio copies each file, compares the copy, and then deletes the file in the earlier folder. When a copy fails, Studio deletes no file, and the file host keeps the earlier folder.
 4. When the new folder has a different file at one of the paths, **Save** moves nothing. The sheet names that file.

@@ -1,6 +1,6 @@
 # Studio v1 Task 324: One Upload Sheet And Show In Folder
 
-Decision: [ADR 0339](../adr/0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) items 10 to 21. They come from UI findings 181 and 182 of the [UI findings](../reviews/2026-11-23-ui-findings.md).
+Decision: [ADR 0339](../archive/adr/0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) items 10 to 21. They come from UI findings 181 and 182 of the [UI findings](../reviews/2026-11-23-ui-findings.md).
 
 The mockup canvas "Welcome and file host mockups" (a private claude.ai artifact, version 19) shows the upload sheets. The main session gives the screenshots of the canvas to the delegate when it asks.
 

@@ -1,6 +1,6 @@
 # Studio v1 Task 323: The Start Sheet And One File Host Picker
 
-Decision: [ADR 0338](../adr/0338-the-welcome-page-and-the-first-steps.md) items 4 to 14, and [ADR 0339](../adr/0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) items 1 to 9. They come from UI findings 178 to 180 of the [UI findings](../reviews/2026-11-23-ui-findings.md).
+Decision: [ADR 0338](../adr/0338-the-welcome-page-and-the-first-steps.md) items 4 to 14, and [ADR 0339](../archive/adr/0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) items 1 to 9. They come from UI findings 178 to 180 of the [UI findings](../reviews/2026-11-23-ui-findings.md).
 
 The mockup canvas "Welcome and file host mockups" (a private claude.ai artifact, version 19) shows rows 1 and 2. The main session gives the screenshots of the canvas to the delegate when it asks.
 

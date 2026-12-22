@@ -1826,7 +1826,7 @@ Assessment of a change of the full tree on a host:
 
 Operator choice, 2026-12-13: first, a select menu "Folder layout" for each file host, with "By artist" (the current layout) as the start value. It applies only to new releases. A change of the full tree of published releases is for later, and only for a real need, such as a change to a new file host. It then adds the plan, the one Review and the continue step to the existing move. Mockups come before the decision record.
 
-Decided on 2026-12-13 in [ADR 0339](../adr/0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) items 22 to 26, after finding 183. Finding 183 replaces the choice "for new releases only": a change of the layout moves each file of a host with no public file. The operator selected "Label, artist and release folders" as the value at the start of a new file host. Each existing file host keeps "One folder for each release", the current layout on a host. The words "By artist (the current layout)" above were not correct. [task 325](../tasks/studio-v1-task-325-the-file-hosts-page-and-the-folder-layout.md) builds it.
+Decided on 2026-12-13 in [ADR 0339](../archive/adr/0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) items 22 to 26, after finding 183. Finding 183 replaces the choice "for new releases only": a change of the layout moves each file of a host with no public file. The operator selected "Label, artist and release folders" as the value at the start of a new file host. Each existing file host keeps "One folder for each release", the current layout on a host. The words "By artist (the current layout)" above were not correct. [task 325](../tasks/studio-v1-task-325-the-file-hosts-page-and-the-folder-layout.md) builds it.
 
 ### Finding 169: the form of a folder file host has no folder picker
 
@@ -1841,7 +1841,7 @@ From the code:
 
 Operator choice, 2026-12-13: add **Choose Folder…** to the Folder field of the form of a new folder file host, in the desktop app only. The server keeps the text field. The work is queued: first a decision record that changes ADR 0287 item 55, then a task. The task also examines the other forms that ask for a path on this computer. **Edit** of a folder file host stays as it is, because a new folder there is a move (finding 167). No mockup, because the control exists on two sheets.
 
-Decided on 2026-12-13 in [ADR 0339](../adr/0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) item 7: the form of a new folder file host, in "Upload it yourself", has **Choose Folder…**. [task 323](../tasks/studio-v1-task-323-the-start-sheet-and-one-file-host-picker.md) builds it. The other forms that ask for a path on this computer are not examined yet.
+Decided on 2026-12-13 in [ADR 0339](../archive/adr/0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) item 7: the form of a new folder file host, in "Upload it yourself", has **Choose Folder…**. [task 323](../tasks/studio-v1-task-323-the-start-sheet-and-one-file-host-picker.md) builds it. The other forms that ask for a path on this computer are not examined yet.
 
 ### Finding 170: "Changed outside Studio" names a cause that Studio does not know
 
@@ -2052,7 +2052,7 @@ Operator choices in the questionnaire with drawings, 2026-12-13:
 
 The work is queued. It changes ADR 0337 items 1 to 6, ADR 0122 item 2 and ADR 0260 item 6. A change of ADR 0337 items 1 to 6 needs a decision record. Open: the row height in pixels, and if the two other apps of musicindex ADR 0131 need the same picker.
 
-Decided on 2026-12-13 in [ADR 0338](../adr/0338-the-welcome-page-and-the-first-steps.md) items 6 to 10 and [ADR 0339](../adr/0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) items 1 to 4. [task 323](../tasks/studio-v1-task-323-the-start-sheet-and-one-file-host-picker.md) builds it.
+Decided on 2026-12-13 in [ADR 0338](../adr/0338-the-welcome-page-and-the-first-steps.md) items 6 to 10 and [ADR 0339](../archive/adr/0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) items 1 to 4. [task 323](../tasks/studio-v1-task-323-the-start-sheet-and-one-file-host-picker.md) builds it.
 
 ### Finding 180: two types of file host for an upload by hand, repeated icons, and an optional public address
 
@@ -2092,7 +2092,7 @@ The name replaces "Upload by hand" in each text of the type: the row, the sheet 
 
 Open: on the desktop, the path for a site that renames the files puts its files in the Downloads folder. The desktop line names a local folder, so that path can put its files in a folder that the person selects. The decision record gives this.
 
-Decided on 2026-12-13 in [ADR 0339](../adr/0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) items 5 to 9. On the desktop, "No, it renames them" has a Folder field, and the files of each upload go into that folder. [task 323](../tasks/studio-v1-task-323-the-start-sheet-and-one-file-host-picker.md) builds it.
+Decided on 2026-12-13 in [ADR 0339](../archive/adr/0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) items 5 to 9. On the desktop, "No, it renames them" has a Folder field, and the files of each upload go into that folder. [task 323](../tasks/studio-v1-task-323-the-start-sheet-and-one-file-host-picker.md) builds it.
 
 ### Finding 181: after a save, the desktop shows a message with only OK
 
@@ -2110,7 +2110,7 @@ Recommendation: after a download, the desktop shows the notice of the People exp
 
 Make no change until the operator asks.
 
-Decided on 2026-12-13 in [ADR 0339](../adr/0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) items 10 to 13. [task 324](../tasks/studio-v1-task-324-one-upload-sheet-and-show-in-folder.md) builds it.
+Decided on 2026-12-13 in [ADR 0339](../archive/adr/0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) items 10 to 13. [task 324](../tasks/studio-v1-task-324-one-upload-sheet-and-show-in-folder.md) builds it.
 
 ### Finding 182: the folder flow has no check of the upload, and the flow for an upload by hand takes one file at a time
 
@@ -2136,7 +2136,7 @@ Operator choice in a second questionnaire with drawings, 2026-12-13: "One .zip d
 
 From the code: no crate of Studio writes a .zip file at this time. ADR 0204 item 43 gives a storage limit for each user, and the decision record must say if a .zip file counts against it. A .zip file of many songs can be large.
 
-Decided on 2026-12-13 in [ADR 0339](../adr/0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) items 14 to 21. The .zip file is a stream, and Studio does not keep it, so it does not count against the storage limit of ADR 0204 item 43. [task 324](../tasks/studio-v1-task-324-one-upload-sheet-and-show-in-folder.md) builds it.
+Decided on 2026-12-13 in [ADR 0339](../archive/adr/0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) items 14 to 21. The .zip file is a stream, and Studio does not keep it, so it does not count against the storage limit of ADR 0204 item 43. [task 324](../tasks/studio-v1-task-324-one-upload-sheet-and-show-in-folder.md) builds it.
 
 ### Finding 183: the File hosts page has no mockup for the changes of findings 179 to 182
 
@@ -2159,7 +2159,7 @@ Recommendations that the operator did not select:
 
 The work is queued with findings 178 to 182. It needs a decision record, because each type of file host gets the folder layout.
 
-Decided on 2026-12-13 in [ADR 0339](../adr/0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) items 22 to 30. The temporary area has no address of the server, so a feed with no final public address keeps its placeholders. [task 325](../tasks/studio-v1-task-325-the-file-hosts-page-and-the-folder-layout.md) builds it.
+Decided on 2026-12-13 in [ADR 0339](../archive/adr/0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) items 22 to 30. The temporary area has no address of the server, so a feed with no final public address keeps its placeholders. [task 325](../tasks/studio-v1-task-325-the-file-hosts-page-and-the-folder-layout.md) builds it.
 
 ### Finding 184: a replaced file goes into a new folder, not into the folder of the file that it replaces
 
@@ -2179,7 +2179,7 @@ Effect on ADR 0339: item 22 gives each existing file host "One folder for each r
 
 Proposal, with no decision: a changed file goes into the folder of the file that it replaces. A new file of a release that has files on the host goes into the folder where most of those files are. The folder layout of the host applies only to a release with no file on the host. This needs a change of ADR 0339 items 22 to 26 and ADR 0287 items 20 and 22.
 
-Decided on 2026-12-13 in [ADR 0339](../adr/0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) items 22 to 25. Studio finds the layout of each file host from its files. A changed file goes into the folder of the file that it replaces. Part a of [task 325](../tasks/studio-v1-task-325-the-file-hosts-page-and-the-folder-layout.md) builds item 24 first. The new file of this finding stays in its subfolder until then.
+Decided on 2026-12-13 in [ADR 0339](../archive/adr/0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) items 22 to 25. Studio finds the layout of each file host from its files. A changed file goes into the folder of the file that it replaces. Part a of [task 325](../tasks/studio-v1-task-325-the-file-hosts-page-and-the-folder-layout.md) builds item 24 first. The new file of this finding stays in its subfolder until then.
 
 ### Finding 185: after a window resize from narrow to wide, an open sheet stays open but is not modal
 
@@ -2398,7 +2398,7 @@ From the code and the ADRs at `1bc115c`:
 
 - [ADR 0326](../adr/0326-feed-check.md) items 16 and 17 read an audio address only for an `http` address and for a missing size. No finding of the feed check names a file that the host does not have. The check after a write examines only the files of its own operations (finding 197).
 - No decision moves a file when the person changes its address in a field. ADR 0299 moves the files of a release to a different file host, and items 167 and 168 are open questions about moves.
-- [ADR 0339](../adr/0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) gives the File hosts page with the folder layout and the list of the files of a host. It gives no file action.
+- [ADR 0339](../archive/adr/0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) gives the File hosts page with the folder layout and the list of the files of a host. It gives no file action.
 - No current decision covers the three points. Each one crosses the core, the API and the UI. Thus they need a decision record and mockups first.
 
 Operator choices, 2026-12-17, through a questionnaire with drawings:
@@ -2427,7 +2427,7 @@ these files did not pass the check, and Studio deleted nothing: https://phafe.co
 
 The agent read that address on 2026-12-21, and the site gave 404 Not Found.
 
-- **201a**. The temporary area has a final public address ([ADR 0339](../adr/0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) item 28). The write puts the feed file into the temporary area, and then it requests the feed at the final address. The file is not there yet, so each write fails, and **Try Again** fails also.
+- **201a**. The temporary area has a final public address ([ADR 0339](../archive/adr/0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) item 28). The write puts the feed file into the temporary area, and then it requests the feed at the final address. The file is not there yet, so each write fails, and **Try Again** fails also.
 - **201b**. The step "Check the internet connection, then try again." is incorrect for an address that answers 404. The connection works, and the file is absent.
 
 From the code at `08b43fa`, which the agent read:
@@ -2454,20 +2454,20 @@ Operator direction, 2026-12-21, for 201c and 201d. It is a direction and not a d
 - Studio examines what exists below a base address. The person can write there with a method of their own.
 - When the person adds a feed whose address is below a base address, Studio uses the names and the folder structure of the files that exist there.
 
-From the code at `b9672b5`: no function links a feed to a file host by its address. [ADR 0339](../adr/0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) item 23 finds a layout only from files that the file host lists. A web server gives no file list, so Studio can know only the addresses in the feeds of the collection and in the feeds of Music Index. The direction crosses the core, the API and the UI, so it needs mockups and a decision record.
+From the code at `b9672b5`: no function links a feed to a file host by its address. [ADR 0339](../archive/adr/0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) item 23 finds a layout only from files that the file host lists. A web server gives no file list, so Studio can know only the addresses in the feeds of the collection and in the feeds of Music Index. The direction crosses the core, the API and the UI, so it needs mockups and a decision record.
 
 Added on 2026-12-21, after the operator asked what a person tests in the temporary area:
 
-- **201e**. The field "Final public address" of the temporary area ([ADR 0339](../adr/0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) item 28) stops the write that the area is for (201a). Its job can move to **Move All Releases…**, where the real address is known.
+- **201e**. The field "Final public address" of the temporary area ([ADR 0339](../archive/adr/0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) item 28) stops the write that the area is for (201a). Its job can move to **Move All Releases…**, where the real address is known.
 - **201f**. On a server, the temporary area is the first type and the selected type, also for a person who adds existing feeds from Music Index. The area has no use for that person.
 - **201g**. The words "Try it here (temporary)" do not say what the person can try, or that no file there is public.
 
-Operator answers, 2026-12-21, after the mockups in `.studio-dev/mockup-201/`. The text below is the reading of the agent, and the operator did not confirm it yet:
+Operator answers, 2026-12-21, after the mockups in `.studio-dev/mockup-201/`. The text below is the reading of the agent. The operator confirmed it on 2026-12-21:
 
 - The temporary area must change into a file host of "Upload it yourself" with little work. The important point is that the person can get the files.
 - The field "Final public address" stays. Studio treats the temporary area as the final place. The check of a write must show that the feeds are correct after the person replaces the files of the site with the files of the area.
 - The operator gave no answer about the name of the area and about the place of a new artist page. These two points stay open.
 
-From [ADR 0339](../adr/0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) items 8 and 15: on a server, "Upload it yourself" for a site that keeps the names is a `manual` file host with a public folder address. Studio writes the files in the folder layout, gives **Download as .zip**, and **Check** compares each file at its public address. Thus a temporary area with a final address needs the same steps.
+From [ADR 0339](../archive/adr/0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) items 8 and 15: on a server, "Upload it yourself" for a site that keeps the names is a `manual` file host with a public folder address. Studio writes the files in the folder layout, gives **Download as .zip**, and **Check** compares each file at its public address. Thus a temporary area with a final address needs the same steps.
 
-Open, with no decision: 201a needs a rule for the check and for the announcement of a feed in the temporary area with a final address. ADR 0122 item 7 announces nothing for a feed with no public address, and ADR 0339 item 28 does not say what a write announces.
+Decision, 2026-12-21: [ADR 0360](../adr/0360-a-temporary-area-with-a-final-address-and-the-feeds-below-a-public-address.md) decides 201a to 201e. [ADR 0359](../adr/0359-the-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) consolidates ADR 0339 for it. 201f, 201g and the place of a new artist page stay open, in the section "Open Points" of ADR 0360. No code is built.

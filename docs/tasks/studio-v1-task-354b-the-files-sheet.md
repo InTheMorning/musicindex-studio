@@ -2,7 +2,7 @@
 
 Source: [UI finding 200](../reviews/2026-11-23-ui-findings.md) of 2026-12-17.
 
-Decisions: [ADR 0352](../adr/0352-studio-shows-a-missing-file-asks-before-an-address-change-and-the-files-sheet-changes-files.md) items 13 to 24 and 28, in the UI. [ADR 0339](../adr/0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) for the Files sheet and **Show in Folder**, [ADR 0207](../adr/0207-recipients-change-sets-and-wallets.md) items 24 to 33 for a change set, [ADR 0065](../adr/0065-the-core-applies-each-feed-rule.md), [ADR 0109](../adr/0109-images-and-audio-load-from-their-hosts.md) item 5 for a media ticket, musicindex ADR 0085 R-CONFIRM-1 and musicindex ADR 0065 for the fit.
+Decisions: [ADR 0352](../adr/0352-studio-shows-a-missing-file-asks-before-an-address-change-and-the-files-sheet-changes-files.md) items 13 to 24 and 28, in the UI. [ADR 0339](../archive/adr/0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) for the Files sheet and **Show in Folder**, [ADR 0207](../adr/0207-recipients-change-sets-and-wallets.md) items 24 to 33 for a change set, [ADR 0065](../adr/0065-the-core-applies-each-feed-rule.md), [ADR 0109](../adr/0109-images-and-audio-load-from-their-hosts.md) item 5 for a media ticket, musicindex ADR 0085 R-CONFIRM-1 and musicindex ADR 0065 for the fit.
 
 Priority: after task 354a (be49038). The main session reviews, walks and commits the task.
 

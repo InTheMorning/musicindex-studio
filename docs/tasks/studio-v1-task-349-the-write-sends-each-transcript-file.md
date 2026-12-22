@@ -2,7 +2,7 @@
 
 Source: [UI finding 197](../reviews/2026-11-23-ui-findings.md) of 2026-12-17. A transcript file showed as uploaded, but the write put only its address into the feed. The file host gave 404 for that address.
 
-Decisions: this is a defect correction. [ADR 0287](../adr/0287-library-and-file-operations.md) and [ADR 0339](../adr/0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) item 24 give the path of a library file on a host. [ADR 0342](../adr/0342-the-feed-file-is-in-the-release-folder-and-an-imported-file-gets-a-short-name.md) item 23 makes the layout detection read only the audio files.
+Decisions: this is a defect correction. [ADR 0287](../adr/0287-library-and-file-operations.md) and [ADR 0339](../archive/adr/0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) item 24 give the path of a library file on a host. [ADR 0342](../adr/0342-the-feed-file-is-in-the-release-folder-and-an-imported-file-gets-a-short-name.md) item 23 makes the layout detection read only the audio files.
 
 Technical choice, 2026-12-17, by the main session: a `podcast:transcript` address is a library file, as an image is (the lines of that date in ADR 0204 for item 1 and ADR 0287 for item 17). Thus `remote::record_remote_files` also records a remote transcript file.
 

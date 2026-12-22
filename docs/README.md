@@ -210,7 +210,6 @@ This is the index of the project documents. The user guide is in [docs/user-guid
 - [ADR 0336: A read-only feed keeps link changes in its draft](adr/0336-a-read-only-feed-keeps-link-changes-in-its-draft.md). Its status is Proposed. Its items 15 and 19 to 21 are accepted.
 - [ADR 0337: One file host dropdown in the start sheet and arrow keys in each menu](adr/0337-one-file-host-dropdown-in-the-start-sheet-and-arrow-keys-in-each-menu.md)
 - [ADR 0338: The Welcome page and the first steps](adr/0338-the-welcome-page-and-the-first-steps.md)
-- [ADR 0339: One file host picker, Upload it yourself, and the File hosts page](adr/0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md)
 - [ADR 0340: The desktop keyring is enough, and a lost passphrase has a way forward](adr/0340-the-desktop-keyring-is-enough-and-a-lost-passphrase-has-a-way-forward.md)
 - [ADR 0341: The artist folder layout at the start, no lock box, and a log line for a failed sign-in](adr/0341-the-artist-folder-layout-at-the-start-no-lock-box-and-a-log-line-for-a-failed-sign-in.md)
 - [ADR 0342: The feed file is in the release folder, and an imported file gets a short name](adr/0342-the-feed-file-is-in-the-release-folder-and-an-imported-file-gets-a-short-name.md)
@@ -228,6 +227,8 @@ This is the index of the project documents. The user guide is in [docs/user-guid
 - [ADR 0355: Studio signs and notarizes each macOS file, and fails closed](adr/0355-studio-signs-and-notarizes-each-macos-file-and-fails-closed.md)
 - [ADR 0356: The Inbox](adr/0356-the-inbox.md)
 - [ADR 0357: The Inbox offers a new GUID for a feed whose GUID another address holds](adr/0357-the-inbox-offers-a-new-guid-for-a-feed-whose-guid-another-address-holds.md)
+- [ADR 0359: The file host picker, Upload it yourself and the File hosts page](adr/0359-the-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md)
+- [ADR 0360: A temporary area with a final address, and the feeds below a public address](adr/0360-a-temporary-area-with-a-final-address-and-the-feeds-below-a-public-address.md)
 - [ADR 0299: Feed moves and retirement](adr/0299-feed-moves-and-retirement.md)
 - [ADR 0300: The retire rows, the section "Retire and remove" and the file list of a delete](adr/0300-the-retire-rows-the-section-retire-and-remove-and-the-file-list-of-a-delete.md)
 - [ADR 0285: A release that was never written is discarded](adr/0285-a-release-that-was-never-written-is-discarded.md)
@@ -937,6 +938,7 @@ Superseded decisions. Read them for research only. They bind no change.
 - [ADR 0259: Studio checks each feed and the left panel marks its state](archive/adr/0259-studio-checks-each-feed-and-the-left-panel-marks-its-state.md), superseded by ADR 0343
 - [ADR 0269: A change from outside gives choices by case and names its writer](archive/adr/0269-a-change-from-outside-gives-choices-by-case-and-names-its-writer.md), superseded by ADR 0343
 - [ADR 0330: An inbox lists the links that wait for your side](archive/adr/0330-an-inbox-lists-the-links-that-wait-for-your-side.md), superseded by ADR 0356
+- [ADR 0339: One file host picker, Upload it yourself, and the File hosts page](archive/adr/0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md), superseded by ADR 0359
 - [ADR 0321: Catalog and Overview](archive/adr/0321-catalog-and-overview.md), superseded by ADR 0345
 - [ADR 0295: Catalog and Overview](archive/adr/0295-catalog-and-overview.md), superseded by ADR 0321
 - [ADR 0282: Catalog and Overview](archive/adr/0282-catalog-and-overview.md), superseded by ADR 0295

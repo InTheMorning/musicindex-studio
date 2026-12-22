@@ -1,6 +1,6 @@
 # Studio v1 Task 325: The File Hosts Page And The Folder Layout
 
-Decision: [ADR 0339](../adr/0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) items 22 to 30. They come from UI findings 183 and 184 of the [UI findings](../reviews/2026-11-23-ui-findings.md).
+Decision: [ADR 0339](../archive/adr/0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) items 22 to 30. They come from UI findings 183 and 184 of the [UI findings](../reviews/2026-11-23-ui-findings.md).
 
 The mockup canvas "Welcome and file host mockups" (a private claude.ai artifact, version 19) shows the File hosts page. The mockup text "use the address of this server" for the temporary area is not correct. ADR 0339 item 28 gives the text.
 

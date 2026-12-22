@@ -2,7 +2,7 @@
 
 Source: [UI finding 200](../reviews/2026-11-23-ui-findings.md) of 2026-12-17.
 
-Decisions: [ADR 0352](../adr/0352-studio-shows-a-missing-file-asks-before-an-address-change-and-the-files-sheet-changes-files.md) items 15, 16 and 19 to 24 and 28, in the core and the API. [ADR 0043](../adr/0043-phase-9-connectors-and-the-interface-change.md) for the check of a new file before a delete, [ADR 0207](../adr/0207-recipients-change-sets-and-wallets.md) items 24 to 33 for a change set, [ADR 0339](../adr/0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) for the Files sheet, and [ADR 0003](../adr/0003-user-unlocked-secret-vault.md) and [ADR 0006](../adr/0006-connectors-and-the-v1-set.md) for the secrets of a connector.
+Decisions: [ADR 0352](../adr/0352-studio-shows-a-missing-file-asks-before-an-address-change-and-the-files-sheet-changes-files.md) items 15, 16 and 19 to 24 and 28, in the core and the API. [ADR 0043](../adr/0043-phase-9-connectors-and-the-interface-change.md) for the check of a new file before a delete, [ADR 0207](../adr/0207-recipients-change-sets-and-wallets.md) items 24 to 33 for a change set, [ADR 0339](../archive/adr/0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) for the Files sheet, and [ADR 0003](../adr/0003-user-unlocked-secret-vault.md) and [ADR 0006](../adr/0006-connectors-and-the-v1-set.md) for the secrets of a connector.
 
 Priority: after task 353. The main session reviews and commits the task. Task 354b adds the UI of the Files sheet.
 

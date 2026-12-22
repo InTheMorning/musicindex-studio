@@ -2,7 +2,7 @@
 
 Source: the operator request of 2026-12-19 for the file host tests of the next candidate.
 
-Decisions: [ADR 0354](../adr/0354-a-file-host-has-setup-steps-a-test-list-and-a-full-backup.md) items 13 to 22. [ADR 0339](../adr/0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) items 10 to 13 for the save notice and item 21 for the stored .zip stream. [ADR 0019](../adr/0019-select-a-feed-from-the-host.md) for the list limits.
+Decisions: [ADR 0354](../adr/0354-a-file-host-has-setup-steps-a-test-list-and-a-full-backup.md) items 13 to 22. [ADR 0339](../archive/adr/0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) items 10 to 13 for the save notice and item 21 for the stored .zip stream. [ADR 0019](../adr/0019-select-a-feed-from-the-host.md) for the list limits.
 
 Priority: after task 356. The main session reviews and commits the task.
 

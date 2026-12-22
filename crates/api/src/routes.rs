@@ -6897,7 +6897,7 @@ async fn diff_after<P>(shared: Shared, id: FeedId, prepare: P) -> ApiResult
 where
     P: FnOnce(&mut Workspace) -> Result<(), ApiError> + Send + 'static,
 {
-    let (checked, urls) = with_checked_time(
+    let (checked, urls, revision, temporary, mut missing, files, streams) = with_checked_time(
         shared.clone(),
         move |w| {
             prepare(w)?;
@@ -6913,30 +6913,53 @@ where
         },
         move |w, checked| {
             pipeline::set_build_date(&w.collection, id, checked)?;
+            let hosts = w.hosts()?;
+            let inputs = pipeline::check_inputs(&w.collection, &hosts, id)?;
+            let temporary = studio_core::feed_reads::TemporaryFiles::for_feed(
+                &w.collection,
+                &hosts,
+                id,
+                &inputs.links.feed,
+            )?;
+            let missing = crate::feed_check::stored(w, id, &inputs.base_key)
+                .map(|net| net.missing_files.clone())
+                .unwrap_or_default();
             Ok((
                 checked,
                 pipeline::changed_live_stream_urls(&w.collection, id)?,
+                inputs.revision,
+                temporary,
+                missing,
+                w.file_reader.clone(),
+                w.stream_checker(),
             ))
         },
     )
     .await?;
-    let streams = blocking(shared.clone(), |w| Ok(w.stream_checker())).await?;
-    let answers = blocking_unlocked(move || {
-        Ok(urls
+    let (answers, missing) = blocking_unlocked(move || {
+        temporary.update_missing(files.0.as_ref(), &mut missing);
+        let answers = urls
             .into_iter()
             .map(|url| (url.clone(), streams.check_stream(&url)))
-            .collect())
+            .collect();
+        Ok((answers, missing))
     })
     .await?;
     blocking(shared, move |w| {
-        diff_json_with_streams(w, id, checked, &AnsweredStreams(answers))
+        diff_json_with_streams(
+            w,
+            id,
+            checked,
+            &AnsweredStreams(answers),
+            Some((&revision, &missing)),
+        )
     })
     .await
 }
 
 pub(crate) fn diff_json(w: &Workspace, id: FeedId, checked: Option<CheckedTime>) -> ApiResult {
     let streams = w.stream_checker();
-    diff_json_with_streams(w, id, checked, streams.as_ref())
+    diff_json_with_streams(w, id, checked, streams.as_ref(), None)
 }
 
 struct AnsweredStreams(HashMap<String, studio_core::stream::StreamStatus>);
@@ -6959,6 +6982,7 @@ fn diff_json_with_streams(
     id: FeedId,
     checked: Option<CheckedTime>,
     streams: &dyn studio_core::stream::StreamCheck,
+    missing: Option<(&str, &HashMap<String, u16>)>,
 ) -> ApiResult {
     let hosts = w.hosts()?;
     let library = w.library()?;
@@ -6985,11 +7009,16 @@ fn diff_json_with_streams(
     let guid_change = pipeline::guid_change_at(&w.collection, id, &index_at_address)?;
     let also_write = linked_feeds_to_write(w, &library, id)?;
     let check_inputs = pipeline::check_inputs(&w.collection, &hosts, id)?;
-    let missing_files = crate::feed_check::stored(w, id, &check_inputs.base_key)
-        .map(|net| {
+    let missing_files = missing
+        .filter(|(revision, _)| *revision == check_inputs.revision)
+        .map(|(_, missing)| missing)
+        .or_else(|| {
+            crate::feed_check::stored(w, id, &check_inputs.base_key).map(|net| &net.missing_files)
+        })
+        .map(|missing| {
             studio_core::review::missing_file_rows(
                 &check_inputs.links.feed,
-                &net.missing_files,
+                missing,
                 &diff.operations,
             )
         })
@@ -7000,12 +7029,6 @@ fn diff_json_with_streams(
         id,
         crate::feed_check::stored(w, id, &check_inputs.base_key),
     )?;
-    // Review opens the folder upload sheet only for a local file host.
-    let folder_upload = if let Some(folder) = diff.folder_upload {
-        (w.collection.connector(folder.connector_id)?.kind == LocalFolder::KIND).then_some(folder)
-    } else {
-        None
-    };
     let grant_apps = serde_json::Map::<String, Value>::new();
     let mut response = json!({
         "id": diff.id.as_str(),
@@ -7025,7 +7048,7 @@ fn diff_json_with_streams(
         "feed_move": diff.feed_move,
         "announcements": diff.announcements,
         "announce_skip": diff.announce_skip,
-        "folder_upload": folder_upload,
+        "folder_upload": diff.folder_upload,
         "host_address_move": diff.host_address_move.as_ref().map(|movement| json!({
             "from_url": movement.from_url, "url": movement.url, "pointer": movement.pointer,
         })),
@@ -7265,13 +7288,77 @@ pub(crate) async fn start_manual_upload_session(
     .await
 }
 
-/// Give the rows of the upload session with a save ticket for each row
-/// (ADR 0293 items 14, 15 and 19).
+fn folder_upload_row(file: &manual_upload::PackageFile) -> serde_json::Value {
+    json!({
+        "path": file.path,
+        "address": file.address,
+        "kind": if file.pointer_url.is_some() { "pointer_file" } else { "written_file" },
+    })
+}
+
+#[derive(Deserialize)]
+pub(crate) struct UploadSessionQuery {
+    with: Option<String>,
+}
+
+fn temporary_upload_session(
+    w: &mut Workspace,
+    feed: &FeedRow,
+    host: &studio_core::collection::ConnectorRow,
+    base: &str,
+    also: Option<&str>,
+) -> ApiResult {
+    let id = feed.id;
+    let host_id = host.id;
+    let files = manual_upload::saved_folder_package(&w.collection, id)?;
+    let mut feeds = vec![id.0];
+    if let Some(ids) = also {
+        for other in ids.split(',') {
+            let other = other.parse::<i64>().map_err(|_| {
+                ApiError::new(
+                    StatusCode::BAD_REQUEST,
+                    "invalid_feed_id",
+                    "Use a feed ID in the upload list.",
+                )
+            })?;
+            if w.collection.feed(FeedId(other))?.connector_id != Some(host_id) {
+                return Err(ApiError::new(
+                    StatusCode::BAD_REQUEST,
+                    "different_file_host",
+                    "Select feeds from the same file host.",
+                ));
+            }
+            if !feeds.contains(&other) {
+                feeds.push(other);
+            }
+        }
+    }
+    let mut has_files = !files.is_empty();
+    for other in feeds.iter().skip(1) {
+        if has_files {
+            break;
+        }
+        has_files = !manual_upload::saved_folder_package(&w.collection, FeedId(*other))?.is_empty();
+    }
+    let zip_ticket = has_files
+        .then(|| w.tickets.issue_upload(feeds, std::time::Instant::now()))
+        .transpose()?;
+    Ok(Json(json!({
+        "keeps_names": true, "temporary": true, "folder_upload": true,
+        "public_address": base, "connector_id": host_id, "host_name": host.name,
+        "zip_ticket": zip_ticket,
+        "rows": files.iter().map(folder_upload_row).collect::<Vec<_>>(),
+        "feed": { "path": feed.path },
+    })))
+}
+
+/// Give the rows of the upload session and the download tickets.
 pub(crate) async fn get_manual_upload_session(
     State(shared): State<Shared>,
     saved: Option<axum::Extension<crate::SavedExports>>,
     reveal: Option<axum::Extension<crate::FolderReveal>>,
     Path(id): Path<i64>,
+    Query(query): Query<UploadSessionQuery>,
 ) -> ApiResult {
     blocking(shared, move |w| {
         let id = FeedId(id);
@@ -7280,6 +7367,9 @@ pub(crate) async fn get_manual_upload_session(
         let feed = w.collection.feed(id)?;
         if let Some(host_id) = feed.connector_id {
             let host = w.collection.connector(host_id)?;
+            if let Some(base) = manual_upload::temporary_base(&host) {
+                return temporary_upload_session(w, &feed, &host, &base, query.with.as_deref());
+            }
             if host.kind == "local" {
                 let config: serde_json::Value = serde_json::from_str(&host.config).map_err(|error| ApiError::internal(error.to_string()))?;
                 let files = manual_upload::saved_folder_package(&w.collection, id)?;
@@ -7296,7 +7386,7 @@ pub(crate) async fn get_manual_upload_session(
                     "public_address": config.get("base_url"), "connector_id": host_id,
                     "folder_upload": manual_upload::folder_destination(&w.collection, &hosts, id)?.is_some(),
                     "host_name": host.name,
-                    "rows": files.iter().map(|file| json!({ "path": file.path, "address": file.address, "kind": if file.pointer_url.is_some() { "pointer_file" } else { "written_file" } })).collect::<Vec<_>>(),
+                    "rows": files.iter().map(folder_upload_row).collect::<Vec<_>>(),
                     "feed": { "path": feed.path } })));
             }
         }
@@ -7342,7 +7432,7 @@ pub(crate) async fn get_manual_upload_session(
         };
         let (_, host) = manual_upload::manual_host(&w.collection, id).map_err(upload_error)?;
         let config: connector::ManualHostConfig = serde_json::from_str(&host.config).map_err(|error| ApiError::internal(error.to_string()))?;
-        let zip_ticket = w.tickets.issue_upload(id.0, now)?;
+        let zip_ticket = w.tickets.issue_upload(vec![id.0], now)?;
         Ok(Json(json!({
             "feed_id": id.0,
             "keeps_names": config.keeps_names,

@@ -4039,6 +4039,7 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
   const [backingUp, setBackingUp] = useState(false);
   const [backupResult, setBackupResult] = useState(null);
   const [uploadFeed, setUploadFeed] = useState(null);
+  const [areaUpload, setAreaUpload] = useState(null);
   const [uploadResult, setUploadResult] = useState(null);
   const [movingAll, setMovingAll] = useState(false);
   const config = JSON.parse(connector.config);
@@ -4135,6 +4136,20 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
     if (id === 'upload') setUploadFeed(connector.upload_feed_id);
     if (id === 'backup') setBackingUp(true);
     if (id === 'folder') run(async () => { await api(`/connectors/${connector.id}/show-folder`, { method: 'POST' }); });
+    // A temporary area opens its upload sheet, which has the .zip and the
+    // rows. The sheet makes the check at once.
+    if (id === 'check-upload' && isTemporary && config.base_url) {
+      run(async () => {
+        const ids = [];
+        for (const feed of written) {
+          const view = await api(`/feeds/${feed.id}/upload-session`);
+          if ((view.rows || []).length > 0) ids.push(feed.id);
+        }
+        if (ids.length > 0) setAreaUpload(ids);
+        else setUploadResult({ matched: 0, count: 0, rows: [] });
+      });
+      return;
+    }
     if (id === 'check-upload') run(async () => {
       if (!config.base_url) { startEdit(); return; }
       let matched = 0; let count = 0;
@@ -4166,6 +4181,8 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
     <${HostFilesSheet} connector=${connector} open=${showFiles} onOpen=${onOpen} onOpenChanges=${onMoved} onClose=${() => setShowFiles(false)} />
     ${uploadFeed && html`<${ManualUploadSheet} feedId=${uploadFeed} hostName=${connector.name} open afterWrite
       onReview=${() => onOpen(uploadFeed)} onWritten=${onChanged} onClose=${() => setUploadFeed(null)} />`}
+    ${areaUpload && html`<${ManualUploadSheet} key=${areaUpload.join(',')} feedId=${areaUpload[0]} feedIds=${areaUpload} hostName=${connector.name}
+      open afterWrite checkAtOpen onWritten=${() => { setAreaUpload(null); onChanged(); }} onClose=${() => setAreaUpload(null)} />`}
     <header class="host-head">
       <span class="eyebrow">${typeName}</span>
       ${!editing && html`<${MenuControl} Icon=${Icon} accessibleName=${`File host: ${connector.name}`} menuLabel="File host"
@@ -4195,7 +4212,7 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
             ${nostrErrors.notice}`}
           ${!isNostr && (!isManual || manualNames) && html`<${Field} id=${`host-${connector.id}-url`}
             label=${isTemporary ? 'Final public address' : manualNames ? 'Public address of the folder (recommended)' : `Public address of the ${noun}`} type="url"
-            hint=${isTemporary ? 'A feed works only at the address in it. Give the address where your files will be at the end.' : manualNames ? uploadHostModel(true, true).hint : null}
+            hint=${card.finalAddressHint || (manualNames ? uploadHostModel(true, true).hint : null)}
             placeholder="https://music.example.com/feeds" error=${addressError.field}
             value=${baseUrl} onInput=${(e) => setBaseUrl(e.target.value)} />`}
           ${config.base_url && baseUrl.trim() && baseUrl.trim().replace(/\/+$/, '') !== config.base_url.replace(/\/+$/, '') && connector.written_feed_count > 0
@@ -4209,6 +4226,8 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
       : html`<h2>${connector.name}</h2>
           ${card.warning && html`<p class="notice error" role="status">${card.warning}</p>`}
           ${isTemporary && html`<p class="hint">${HOST_STEP.temporary}</p>`}
+          ${card.uploadAddressHint && html`<div class="actions"><p class="hint">${card.uploadAddressHint}</p>
+            <button class="button" type="button" onClick=${startEdit}>Edit</button></div>`}
           ${isManual && html`<p class="hint">${HOST_STEP.manual}</p>`}
           <dl class="facts">
             ${isS3
@@ -4229,7 +4248,8 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
                     <dt>Signing</dt><dd>${signingText}</dd>`
                   : isManual
                     ? html`<dt>A replaced file</dt><dd>${config.keeps_address_on_replace ? 'Keeps its address' : 'Gets a new address'}</dd>`
-                  : isTemporary ? null : html`<dt>Folder</dt><dd class="mono" data-fit-allow-break>${config.root}</dd>`}
+                  : isTemporary ? (config.base_url ? html`<dt>Final public address</dt><dd class="mono" data-fit-allow-break>${config.base_url}</dd>` : null)
+                  : html`<dt>Folder</dt><dd class="mono" data-fit-allow-break>${config.root}</dd>`}
             ${!isNostr && !isTemporary && !isManual && html`<dt>Public address</dt><dd><span class="mono" data-fit-allow-break>${config.base_url || '—'}</span>
               ${config.base_url && config.base_url_inferred && html`<span class="sub"> · Studio found it from the feeds</span>`}</dd>`}
             <dt>Feeds</dt><dd>${written.length === 0 ? 'None yet' : html`<details class="disclosure host-feeds">
@@ -4276,7 +4296,7 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
                   <span class="summary" data-fit-allow-break>${reason}</span></span>
               </li>`)}
             </ul>`}`}
-          ${uploadResult && html`<p role="status">${uploadResult.matched} of ${uploadResult.count} match</p>
+          ${uploadResult && html`<p role="status">${uploadResult.count === 0 ? 'Studio has no file to check here yet.' : `${uploadResult.matched} of ${uploadResult.count} match`}</p>
             ${uploadResult.rows.filter((row) => !row.matches).map((row) => html`<p class="hint" data-fit-allow-break>${row.path} · Not at its address yet</p>`)}`}
           <${ErrorNotice} error=${error} />
           ${(foundList || find > 0) && html`<${FolderFeeds} key=${find} connector=${connector} onAdded=${onChanged} asked=${find > 0} />`}

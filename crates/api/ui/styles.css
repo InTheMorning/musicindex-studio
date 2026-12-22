@@ -2618,7 +2618,9 @@ button.outline-feed {
 .change-row .sub { color: var(--muted); font-size: var(--text-callout); }
 .group > .change-row + .change-row { border-top: 1px solid var(--sep); }
 /* The instruction and the buttons of the upload sheet are one row. */
-.group > .upload-intro { display: grid; gap: 8px; }
+/* The result of the check is in the block of its button, with no rule
+   between them. */
+.group > .upload-intro { display: grid; gap: 8px; padding: 8px 0; }
 .group > .upload-intro > p, .group > .upload-intro > .actions { margin: 0; padding: 0; }
 
 /* The feed move (task 023h, ADR 0204 items 16 to 21). */

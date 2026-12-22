@@ -1438,6 +1438,21 @@ pub fn package(
     verify_live: bool,
 ) -> Result<Vec<PackageFile>, UploadError> {
     let row = collection.feed(feed)?;
+    if let Some(id) = row.connector_id
+        && temporary_base(&collection.connector(id)?).is_some()
+    {
+        let mut files = saved_folder_package(collection, feed)?;
+        for file in &mut files {
+            if file.source.is_some() {
+                file.source = Some(
+                    hosts
+                        .temporary_file_path(&file.path)
+                        .map_err(PipelineError::from)?,
+                );
+            }
+        }
+        return Ok(files);
+    }
     let (_, connector) = manual_host(collection, feed)?;
     let config: crate::connector::ManualHostConfig =
         serde_json::from_str(&connector.config).map_err(package_error)?;
@@ -1610,7 +1625,9 @@ pub struct FolderUpload {
     pub address: String,
 }
 
-pub(crate) fn temporary_base(host: &ConnectorRow) -> Option<String> {
+/// Give the final public address of a temporary area.
+#[must_use]
+pub fn temporary_base(host: &ConnectorRow) -> Option<String> {
     if host.kind == TEMPORARY_KIND {
         return crate::address::folder_url(host);
     }
@@ -1888,9 +1905,11 @@ pub fn record_folder_package(
     let Some(connector) = row.connector_id else {
         return Ok(());
     };
-    if !is_folder_upload_host(&collection.connector(connector)?) {
+    let host = collection.connector(connector)?;
+    if !is_folder_upload_host(&host) {
         return Ok(());
     }
+    let destination = hosts.get(connector)?;
     let path = row
         .path
         .ok_or_else(|| package_error("the feed has no file path"))?;
@@ -1905,12 +1924,43 @@ pub fn record_folder_package(
                     && row.public_url.as_deref() == Some(movement.url.as_str())
             })
             .map(|movement| movement.url)
-            .or(hosts.get(connector)?.public_url(&path)),
+            .or(destination.public_url(&path)),
         path,
         source: None,
         sha256: sha256(&bytes),
         bytes: Some(bytes),
     });
+    if temporary_base(&host).is_some() {
+        let key = format!("host_checks_{}", connector.0);
+        let mut checks = collection.setting(&key)?.unwrap_or_default();
+        if let Some(recorded) = checks.as_object_mut() {
+            // A new write requires a new check for each file it writes.
+            for file in files.iter().filter(|file| file.pointer_url.is_none()) {
+                recorded.remove(&file.path);
+                if let Some(address) = &file.address {
+                    recorded.remove(address);
+                }
+            }
+            collection.set_setting(&key, &checks)?;
+        }
+        let temporary = temporary_base(&host).is_some();
+        for mut file in saved_folder_package(collection, feed)? {
+            // The feed file is on the host now. Thus an error of this read
+            // does not stop the write. Only a file that the area does not
+            // have leaves the package.
+            if file.pointer_url.is_none()
+                && checks[&file.path].as_bool() != Some(true)
+                && !files.iter().any(|new| new.path == file.path)
+                && !matches!(destination.stat(&file.path), Ok(None))
+            {
+                // A file of the area moves with a changed final address.
+                if temporary {
+                    file.address = destination.public_url(&file.path);
+                }
+                files.push(file);
+            }
+        }
+    }
     collection.set_setting(
         &format!("folder_upload_{}", feed.0),
         &serde_json::to_value(files).map_err(package_error)?,

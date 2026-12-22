@@ -184,13 +184,16 @@ pub(crate) async fn get_check(State(shared): State<Shared>, Path(id): Path<i64>)
 /// findings. The page calls this route when it opens and at **Check
 /// Again** (ADR 0174 item 16).
 pub(crate) async fn run_reads(State(shared): State<Shared>, Path(id): Path<i64>) -> ApiResult {
-    let (inputs, feeds, files, index) = blocking(shared.clone(), move |w| {
+    let (inputs, temporary, feeds, files, index) = blocking(shared.clone(), move |w| {
         let id = FeedId(id);
         ensure_draft(w, id)?;
         let hosts = w.hosts()?;
         let inputs = pipeline::check_inputs(&w.collection, &hosts, id)?;
+        let temporary =
+            feed_reads::TemporaryFiles::for_feed(&w.collection, &hosts, id, &inputs.links.feed)?;
         Ok((
             inputs,
+            temporary,
             w.link_reader.clone(),
             w.file_reader.clone(),
             w.index.clone(),
@@ -199,7 +202,12 @@ pub(crate) async fn run_reads(State(shared): State<Shared>, Path(id): Path<i64>)
     .await?;
     let key = inputs.base_key.clone();
     let net = blocking_unlocked(move || {
-        let mut net = feed_reads::gather(&inputs.links, feeds.0.as_ref(), files.0.as_ref());
+        let mut net = feed_reads::gather_with_temporary(
+            &inputs.links,
+            feeds.0.as_ref(),
+            files.0.as_ref(),
+            &temporary,
+        );
         // The reads of the index go out with the other reads (ADR 0175
         // item 1).
         feed_reads::gather_index(&inputs.links, &index, &mut net);

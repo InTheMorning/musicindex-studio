@@ -90,6 +90,8 @@ When a check passes, record the result in its owner and remove the item here in 
     - Owner: [the checks of rc.41](../reviews/2026-12-15-rc41-checks.md).
 17. rc.43 step 1: sign in to the server and open Overview. The collection opens with no error, and each release is there.
     - Owner: [the checks of rc.43](../reviews/2026-12-19-rc43-checks.md).
+18. ADR 0360 (tasks 363 and 364, after the deploy): on the server, give the temporary area the final public address of a folder of your site. Write a release with one audio file. In the sheet "Upload it yourself", select **Download as .zip**, unzip the file and upload the folder to the site. Then select **Check**. Each row shows "✓ Uploaded", and a podcast app plays the feed at its address.
+    - Owner: [task 364](../tasks/studio-v1-task-364-review-the-upload-sheet-and-the-card-of-a-temporary-area.md).
 
 ## Outside Services
 

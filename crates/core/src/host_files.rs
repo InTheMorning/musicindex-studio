@@ -242,6 +242,7 @@ pub fn vacant(host: &dyn Connector, path: &str) -> Result<(), PipelineError> {
 /// # Errors
 /// Gives an error when the host refuses the file or its check fails.
 pub fn add(
+    row: &crate::collection::ConnectorRow,
     host: &dyn Connector,
     addresses: &dyn AddressCheck,
     path: &str,
@@ -251,13 +252,11 @@ pub fn add(
     vacant(host, path)?;
     host.write_from(path, reader, size, &Expected::Absent)?;
     host.finish()?;
-    pipeline::confirm_new_file(
-        host,
-        addresses,
-        path,
-        size,
-        host.public_url(path).as_deref(),
-    )
+    let address = crate::manual_upload::temporary_base(row)
+        .is_none()
+        .then(|| host.public_url(path))
+        .flatten();
+    pipeline::confirm_new_file(host, addresses, path, size, address.as_deref())
 }
 
 /// One planned file move
@@ -361,6 +360,7 @@ pub fn plan(
 /// # Errors
 /// Gives an error when a path exists, a file is missing or a check fails.
 pub fn move_unused(
+    row: &crate::collection::ConnectorRow,
     host: &dyn Connector,
     addresses: &dyn AddressCheck,
     moves: &[Move],
@@ -383,6 +383,7 @@ pub fn move_unused(
             )
         })?;
         add(
+            row,
             host,
             addresses,
             &movement.to,
@@ -612,7 +613,13 @@ mod tests {
             &[("old/song.mp3".to_owned(), "new/song.mp3".to_owned())],
         )
         .unwrap();
-        move_unused(host, &Check(true), &moves).unwrap();
+        move_unused(
+            &setup.collection.connector(setup.host).unwrap(),
+            host,
+            &Check(true),
+            &moves,
+        )
+        .unwrap();
         assert!(host.read("old/song.mp3").unwrap().is_none());
         assert_eq!(host.read("new/song.mp3").unwrap().unwrap().bytes, b"music");
     }
@@ -631,7 +638,14 @@ mod tests {
         )
         .unwrap();
         assert_eq!(
-            move_unused(host, &Check(false), &moves).unwrap_err().kind(),
+            move_unused(
+                &setup.collection.connector(setup.host).unwrap(),
+                host,
+                &Check(false),
+                &moves
+            )
+            .unwrap_err()
+            .kind(),
             PipelineErrorKind::NotReachable
         );
         assert_eq!(host.read("old/song.mp3").unwrap().unwrap().bytes, b"music");
@@ -663,7 +677,13 @@ mod tests {
         .unwrap()
         .unwrap();
         assert_eq!(set.feeds.len(), 2);
-        move_unused(host, &Check(true), &moves).unwrap();
+        move_unused(
+            &setup.collection.connector(setup.host).unwrap(),
+            host,
+            &Check(true),
+            &moves,
+        )
+        .unwrap();
         for id in [first, second] {
             let (model, _) = pipeline::draft_model(&setup.collection, id).unwrap();
             assert!(
@@ -907,7 +927,13 @@ mod tests {
         .unwrap()
         .unwrap();
         assert_eq!(set.feeds[0].feed_id, id);
-        move_unused(host, &Check(true), &moves).unwrap();
+        move_unused(
+            &setup.collection.connector(setup.host).unwrap(),
+            host,
+            &Check(true),
+            &moves,
+        )
+        .unwrap();
         assert!(host.stat("old/nested/notes.txt").unwrap().is_none());
         assert_eq!(
             host.read("new/nested/notes.txt").unwrap().unwrap().bytes,

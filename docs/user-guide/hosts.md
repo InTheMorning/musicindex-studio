@@ -28,6 +28,19 @@ Under **Type of file host**, select one of these:
 A public address identifies where the site publishes the files.
 If your site renames files, Studio asks for the address of each file.
 
+## Upload from a temporary area
+
+1. On **File hosts**, select **Edit** on the temporary area.
+2. In **Final public address**, enter the public address of the folder where your site will publish the files.
+3. Select **Save**.
+4. Write your feed. Studio opens the upload sheet.
+5. Select **Download as .zip**.
+6. Unzip the file.
+7. Upload the files to your site. Keep the folder and file names.
+8. Select **Check**. Studio compares the files on your site with the files it wrote.
+
+If you closed the upload sheet, select **Check the Upload** on the card of the temporary area. The sheet opens again and shows which files are on your site.
+
 ## Upload it yourself
 
 1. Open your site’s file manager. Find the folder that the site publishes.

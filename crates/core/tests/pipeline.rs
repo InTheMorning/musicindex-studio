@@ -4140,7 +4140,7 @@ fn temporary_area(base_url: Option<String>) -> Setup {
         .unwrap();
     let root = dir.path().join("temporary");
     let connector: Box<dyn Connector> = Box::new(LocalFolder::new(&root, base_url.clone()));
-    let mut hosts = Hosts::new();
+    let mut hosts = Hosts::new().with_temporary_root(Some(root.clone()));
     hosts.insert(connector_id, Box::new(LocalFolder::new(root, base_url)));
     let feed = pipeline::new_feed(
         &mut collection,
@@ -4162,6 +4162,298 @@ fn temporary_area(base_url: Option<String>) -> Setup {
         library,
         feed,
     }
+}
+
+#[test]
+fn temporary_area_review_reads_the_site_only_for_files_absent_from_the_area() {
+    use studio_core::feed_reads::{TemporaryFiles, WebFileReads};
+    use studio_core::review;
+
+    let server = TestServer::start(vec![("/music/site.jpg", 200, b"art".to_vec())]);
+    let s = temporary_area(Some(server.url("/music")));
+    s.connector
+        .write("album/local art.jpg", b"art", &Expected::Absent)
+        .unwrap();
+    let local = server.url("/music/album/local%20art.jpg");
+    let missing_url = server.url("/music/missing.jpg");
+    let public = server.url("/music/site.jpg");
+    pipeline::edit_draft(&s.collection, s.feed, |feed| {
+        feed.image = Some(local.clone());
+        feed.rss_image = Some(RssImage {
+            url: Some(public.clone()),
+            ..RssImage::default()
+        });
+        feed.items.push(Entry::new(Item {
+            enclosure: Some(Enclosure {
+                url: Some(missing_url.clone()),
+                ..Enclosure::default()
+            }),
+            ..Item::default()
+        }));
+    })
+    .unwrap();
+    let (feed, _) = pipeline::draft_model(&s.collection, s.feed).unwrap();
+    let temporary = TemporaryFiles::for_feed(&s.collection, &s.hosts, s.feed, &feed).unwrap();
+    let reads = WebFileReads::with_web(Web::new());
+    let mut missing = [(local.clone(), 404), (public.clone(), 404)]
+        .into_iter()
+        .collect();
+    temporary.update_missing(&reads, &mut missing);
+
+    let warnings = review::missing_file_rows(&feed, &missing, &[]);
+    assert_eq!(warnings.len(), 1);
+    assert_eq!(
+        warnings[0].level,
+        studio_core::feed_check::FindingLevel::Warning
+    );
+    assert_eq!(
+        warnings[0].finding.url.as_deref(),
+        Some(missing_url.as_str())
+    );
+    assert_eq!(server.requests("/music/album/local%20art.jpg"), 0);
+    assert!(server.requests("/music/missing.jpg") > 0);
+    assert!(server.requests("/music/site.jpg") > 0);
+}
+
+#[test]
+fn temporary_area_review_reads_an_address_with_an_encoded_slash() {
+    use studio_core::feed_reads::{TemporaryFiles, WebFileReads};
+
+    let server = TestServer::start(Vec::new());
+    let s = temporary_area(Some(server.url("/music")));
+    s.connector
+        .write("album/track.mp3", b"audio", &Expected::Absent)
+        .unwrap();
+    let path = "/music/album%2Ftrack.mp3";
+    let address = server.url(path);
+    pipeline::edit_draft(&s.collection, s.feed, |feed| {
+        feed.items.push(Entry::new(Item {
+            enclosure: Some(Enclosure {
+                url: Some(address.clone()),
+                ..Enclosure::default()
+            }),
+            ..Item::default()
+        }));
+    })
+    .unwrap();
+    let (feed, _) = pipeline::draft_model(&s.collection, s.feed).unwrap();
+    let temporary = TemporaryFiles::for_feed(&s.collection, &s.hosts, s.feed, &feed).unwrap();
+    let mut missing = std::collections::HashMap::new();
+    temporary.update_missing(&WebFileReads::with_web(Web::new()), &mut missing);
+
+    assert!(server.requests(path) > 0);
+    assert_eq!(missing.get(&address), Some(&404));
+    let warnings = studio_core::review::missing_file_rows(&feed, &missing, &[]);
+    assert_eq!(warnings.len(), 1);
+    assert_eq!(
+        warnings[0].level,
+        studio_core::feed_check::FindingLevel::Warning
+    );
+    assert_eq!(warnings[0].finding.url.as_deref(), Some(address.as_str()));
+}
+
+#[test]
+fn a_temporary_area_keeps_unchecked_audio_across_writes_until_it_matches() {
+    use studio_core::manual_upload;
+
+    let server = TestServer::start(Vec::new());
+    let mut s = temporary_area(Some(server.url("/music")));
+    let audio = import_file(&s, "track.mp3", b"audio");
+    let planned = reference_planned(&s, audio.library_file_id);
+    let feed_path = "album/album.xml";
+    let audio_path = "album/track.mp3";
+    let web = Web::new();
+    let reader = WebFeedReader::with_web(web.clone());
+    let write = |s: &mut Setup| {
+        let diff = pipeline::diff(&s.collection, &s.hosts, &s.library, s.feed).unwrap();
+        pipeline::write_draft(
+            &mut s.collection,
+            &s.hosts,
+            &s.library,
+            &web,
+            &reader,
+            s.feed,
+            &diff.id,
+        )
+        .unwrap();
+        let mut paths = manual_upload::saved_folder_package(&s.collection, s.feed)
+            .unwrap()
+            .into_iter()
+            .map(|file| file.path)
+            .collect::<Vec<_>>();
+        paths.sort();
+        paths
+    };
+
+    assert_eq!(planned.path, audio_path);
+    assert_eq!(write(&mut s), [feed_path, audio_path]);
+    pipeline::start_draft(&s.collection, s.connector.as_ref(), s.feed).unwrap();
+    pipeline::edit_draft(&s.collection, s.feed, |feed| {
+        feed.title = Some("Second title".into());
+    })
+    .unwrap();
+    assert_eq!(write(&mut s), [feed_path, audio_path]);
+
+    server.set(&format!("/music/{audio_path}"), 200, b"audio".to_vec());
+    let result = manual_upload::check_upload(
+        &mut s.collection,
+        Hosts::new(),
+        &s.library,
+        &web,
+        &reader,
+        s.feed,
+    )
+    .unwrap();
+    assert!(
+        result
+            .rows
+            .iter()
+            .any(|row| row.path == audio_path && row.matches)
+    );
+
+    pipeline::start_draft(&s.collection, s.connector.as_ref(), s.feed).unwrap();
+    pipeline::edit_draft(&s.collection, s.feed, |feed| {
+        feed.title = Some("Third title".into());
+    })
+    .unwrap();
+    assert_eq!(write(&mut s), [feed_path]);
+}
+
+#[test]
+fn a_kept_file_of_a_temporary_area_follows_a_changed_final_address() {
+    use studio_core::manual_upload;
+
+    let server = TestServer::start(Vec::new());
+    let mut s = temporary_area(Some(server.url("/music/old")));
+    let audio = import_file(&s, "track.mp3", b"audio");
+    reference_planned(&s, audio.library_file_id);
+    let web = Web::new();
+    let reader = WebFeedReader::with_web(web.clone());
+    let write = |s: &mut Setup| {
+        let diff = pipeline::diff(&s.collection, &s.hosts, &s.library, s.feed).unwrap();
+        pipeline::write_draft(
+            &mut s.collection,
+            &s.hosts,
+            &s.library,
+            &web,
+            &reader,
+            s.feed,
+            &diff.id,
+        )
+        .unwrap();
+        manual_upload::saved_folder_package(&s.collection, s.feed)
+            .unwrap()
+            .into_iter()
+            .find(|file| file.path == "album/track.mp3")
+            .and_then(|file| file.address)
+    };
+    assert_eq!(
+        write(&mut s),
+        Some(server.url("/music/old/album/track.mp3"))
+    );
+
+    // The new address is a parent of the first address.
+    let second = server.url("/music");
+    let area = s.collection.feed(s.feed).unwrap().connector_id.unwrap();
+    s.collection
+        .set_connector_config(area, &serde_json::json!({ "base_url": second }).to_string())
+        .unwrap();
+    let root = s.dir.path().join("temporary");
+    s.connector = Box::new(LocalFolder::new(&root, Some(second.clone())));
+    s.hosts = Hosts::new().with_temporary_root(Some(root.clone()));
+    s.hosts
+        .insert(area, Box::new(LocalFolder::new(root, Some(second))));
+    pipeline::start_draft(&s.collection, s.connector.as_ref(), s.feed).unwrap();
+    pipeline::edit_draft(&s.collection, s.feed, |feed| {
+        feed.title = Some("Second title".into());
+    })
+    .unwrap();
+    assert_eq!(write(&mut s), Some(server.url("/music/album/track.mp3")));
+}
+
+#[test]
+fn a_new_feed_with_the_id_of_a_removed_feed_has_no_upload_package() {
+    use studio_core::manual_upload;
+
+    let server = TestServer::start(Vec::new());
+    let mut s = temporary_area(Some(server.url("/music")));
+    let web = Web::new();
+    let reader = WebFeedReader::with_web(web.clone());
+    let diff = pipeline::diff(&s.collection, &s.hosts, &s.library, s.feed).unwrap();
+    pipeline::write_draft(
+        &mut s.collection,
+        &s.hosts,
+        &s.library,
+        &web,
+        &reader,
+        s.feed,
+        &diff.id,
+    )
+    .unwrap();
+    assert!(
+        !manual_upload::saved_folder_package(&s.collection, s.feed)
+            .unwrap()
+            .is_empty()
+    );
+    let held = format!("folder_announcement_{}", s.feed.0);
+    assert!(s.collection.setting(&held).unwrap().is_some());
+    let area = s.collection.feed(s.feed).unwrap().connector_id.unwrap();
+    s.collection.delete_feed(s.feed).unwrap();
+
+    let next = pipeline::new_feed(
+        &mut s.collection,
+        s.connector.as_ref(),
+        area,
+        "other.xml",
+        "Other",
+        "Artist",
+        "music",
+    )
+    .unwrap();
+    assert_eq!(next, s.feed);
+    assert!(
+        manual_upload::saved_folder_package(&s.collection, next)
+            .unwrap()
+            .is_empty()
+    );
+    assert!(s.collection.setting(&held).unwrap().is_none());
+}
+
+#[test]
+fn adding_and_renaming_files_in_a_temporary_area_do_not_request_the_final_address() {
+    use studio_core::host_files::{self, Move};
+
+    let server = TestServer::start(Vec::new());
+    let s = temporary_area(Some(server.url("/music")));
+    let id = s.collection.feed(s.feed).unwrap().connector_id.unwrap();
+    let row = s.collection.connector(id).unwrap();
+    let web = Web::new();
+    host_files::add(
+        &row,
+        s.connector.as_ref(),
+        &web,
+        "song.mp3",
+        &mut b"audio".as_slice(),
+        5,
+    )
+    .unwrap();
+    host_files::move_unused(
+        &row,
+        s.connector.as_ref(),
+        &web,
+        &[Move {
+            from: "song.mp3".into(),
+            to: "album/track.mp3".into(),
+            feeds: vec![],
+        }],
+    )
+    .unwrap();
+    assert_eq!(
+        s.connector.stat("album/track.mp3").unwrap().unwrap().size,
+        5
+    );
+    assert!(s.connector.stat("song.mp3").unwrap().is_none());
+    assert_eq!(server.total_requests(), 0);
 }
 
 #[test]
@@ -4201,6 +4493,24 @@ fn a_temporary_area_with_a_final_address_writes_locally_and_announces_after_chec
     assert_eq!(written, s.collection.written_xml(s.feed).unwrap().unwrap());
     assert_eq!(fs::read(root.join("album/track.mp3")).unwrap(), b"audio");
     assert_eq!(queued(&s.collection, s.feed), 0);
+
+    let package =
+        manual_upload::package(&s.collection, &s.hosts, &s.library, &web, s.feed, true).unwrap();
+    let mut bytes = Vec::new();
+    manual_upload::write_zip(&package, &mut bytes).unwrap();
+    let mut zip = zip::ZipArchive::new(std::io::Cursor::new(bytes)).unwrap();
+    assert_eq!(zip.len(), 2);
+    for (path, expected) in [
+        ("album/album.xml", written.as_slice()),
+        ("album/track.mp3", b"audio"),
+    ] {
+        let mut entry = zip.by_name(path).unwrap();
+        assert_eq!(entry.compression(), zip::CompressionMethod::Stored);
+        let mut actual = Vec::new();
+        entry.read_to_end(&mut actual).unwrap();
+        assert_eq!(actual, expected);
+    }
+    assert_eq!(server.total_requests(), before);
 
     // The held announcement waits for the check, also when the area has no
     // final address any more.

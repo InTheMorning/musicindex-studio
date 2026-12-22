@@ -6,7 +6,7 @@ Decision: [ADR 0360](../adr/0360-a-temporary-area-with-a-final-address-and-the-f
 
 Priority: second of four, after [task 363](studio-v1-task-363-a-write-to-a-temporary-area-with-a-final-address.md). The main session reviews and commits the task.
 
-Status: open.
+Status: built. The check on a real site is open, in the [operator human checks](../runbooks/operator-human-checks.md).
 
 Rules for the run: do not commit. Use no file in /tmp. Use $TMPDIR, and delete your temporary files at the end. Build with CARGO_BUILD_JOBS=4. Change no file in a different repository. Write UI text, comments and the user guide in Simplified Technical English (/home/citizen/.agents/skills/asd-ste100/SKILL.md). Use each UI text of ADR 0360 as written. Add no new color, dimension or marker: use the classes of the host card and of the upload sheet. No feed rule in the UI (ADR 0065). `node --check` does not find a template error in `crates/api/ui/*.js`. Examine a `.mjs` copy in $TMPDIR. If a rule of ADR 0360 cannot be built as written, stop and report. Do not make a design decision.
 
@@ -71,6 +71,54 @@ Visual:
 3. The fit check at 390 px and 761 px, and `$edges()` of `tools/drive-ui.mjs`, pass for the card and the sheet.
 
 The main session does the visual checks. A run that cannot do them reports them as open.
+
+## Corrections After The Review
+
+The independent review of 2026-12-22 gave these defects. The main session confirmed each one in the code. Correct only these four. Keep each other part of the working tree diff.
+
+1. The .zip of an area reads a removed file. On a server with `--hold-assets off`, `pipeline::remove_sent_assets` removes the library file after the write. `manual_upload::package` gives the saved package, and each media entry has a `source` path in the library. Correction: for a temporary area with a final public address, each entry with a `source` reads the file in the area at the path of the entry. Examine the path with `connector::relative_path`, and do not use the stored `source` path. Do not hold a full audio file in memory. The SHA-256 comparison stays.
+2. A second write drops the files that the person did not upload. `manual_upload::record_folder_package` replaces the saved package. Correction: the new package keeps an entry of the saved package when all of these conditions are true: the new package has no entry with that path, the setting `host_checks_{connector}` does not record `true` for that path, the entry has no `pointer_url`, and the file host still has a file at that path. This applies only to a temporary area with a final public address. A folder file host keeps the rule of its test `a_folder_upload_check_keeps_only_the_files_of_its_last_write`, because its folder holds each file and the person uploads the folder. Technical choice of the main session, 2026-12-22.
+3. Review skips an address below the final address that gives no safe path in the area, for example a segment with `%2F`. Correction: `feed_reads::TemporaryFiles::for_feed` keeps such an address as a file that the area does not have, so that Studio reads the site for it.
+4. The upload session of an area gives a ticket for an empty .zip when no feed of the session has a saved package. Correction: the session gives `"zip_ticket": null` then, and the sheet model gives no enabled **Download as .zip** with no ticket.
+
+Mechanical criteria of the corrections:
+
+1. A server test with `hold_assets: false`: import `tagged.mp3` and an image into a release on an area with a final public address, and write. The library file is removed. The .zip route gives status 200. Read the answer with the `zip` crate, and compare the name and the bytes of each entry with the files of the area.
+2. A server test: the session with `?with=` of two written feeds of the area gives one ticket, and its .zip has the files of the two feeds.
+3. A core test for an area with a final public address: after a first write with an audio file and a second write that changes only the title, the saved package has the feed file and the audio file. After a check that finds the audio file at its address, a third write gives a package with no audio file.
+4. A core test: an address below the final address with the segment `album%2Ftrack.mp3` gets a request to the site, and a 404 gives the Warning.
+5. A server test: the session of a feed of the area with no write gives `zip_ticket` null. A Node test: the sheet model with no ticket gives no enabled download.
+6. The tests of the two crates that this task changes pass: `cargo test -p studio-core --test pipeline temporary` and `cargo test -p studio-api temporary`. The Node tests pass. Do not run the full gate.
+
+## Corrections After The Second Review And The Walk
+
+The second independent review of 2026-12-22 examined the four corrections. The main session then walked each screen with `tools/drive-ui.mjs`. A third review examined the corrections below.
+
+Corrected defects:
+
+1. A new feed got the upload package of a removed feed, because SQLite can give the ID of a removed feed again. `Collection::add_feed_in_creation` now removes the package, the held announcement and the address move of its new ID. The test is `a_new_feed_with_the_id_of_a_removed_feed_has_no_upload_package`.
+2. An entry that the area keeps from an earlier write kept its old address after a change of the final public address. `manual_upload::record_folder_package` now gives each kept entry the address below the current final address. The test changes the address to a parent folder. The test is `a_kept_file_of_a_temporary_area_follows_a_changed_final_address`.
+3. An error of the file read for a kept entry stopped the write after the draft was removed. The write now continues and keeps the entry. Only a file that the area does not have leaves the package. No test: a test cannot make a file permission fault in a safe way.
+4. The card of an area with a final address had no way back to the upload sheet and the .zip. **Check the Upload** now opens the sheet "Upload it yourself · {host}" for each feed of the area that has files of a write, and the sheet makes the check at once.
+5. The card of an area did not show its final public address. It now has the line "Final public address".
+6. In the upload sheet, the result line "{n} of {m} match" had no space, and a rule divided it from its button. The line is now in the block of the button. This applies to each mode of the sheet.
+7. A check on a card with no file to check showed "0 of 0 match". The card now shows "Studio has no file to check here yet." This applies also to a folder file host.
+
+Not corrected, with the reason:
+
+- A symbolic link in the area can point to a file outside the area. Only Studio writes the folder of the area, and no API makes a link there. The folder connector has the same behavior.
+- A public address can hold a password. This existed before the task.
+- The open menu **⋯** of a card gives two axe findings of the shared menu control. `tools/ui-baseline.json` has the same findings for the other menus.
+
+Choices of the main session, 2026-12-22. Each one is open for the operator:
+
+- Review of an area keeps the words of a folder file host: "Studio writes {count} feeds to a folder" and **Write to the Folder** (ADR 0336 item 19). The person does not see a folder. Recommended: the words of "Upload it yourself".
+- The card of an area with a final address keeps the line "Kept for 7 days. Pick a real file host to keep your pages." The 7 days of such an area are an open point of ADR 0360.
+- The announcement goes out when the feed file is at its address, also when a media file is not there yet (task 363).
+
+The example `crates/desktop/examples/walk_server_rules.rs` runs the API with the rules of a server and a file reader with no network policy, for a walk with a site on a loopback address. It uses the feature `testing` of `studio-api` and `studio-core` as a dev-dependency of `studio-desktop`.
+
+Screens of the walk, each at 1280 px and at 390 px: the card with no final address and its Edit form, the card with a final address, its open menu **⋯**, Review with the Warning of a missing file, the dialogs after the write, the sheet from the card before and after the upload. `$edges()` gave no finding. The fit check at 390 px and 761 px gave no finding for the page, the Review sheet and the upload sheet.
 
 ## Report
 

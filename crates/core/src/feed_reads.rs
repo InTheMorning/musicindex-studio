@@ -366,6 +366,96 @@ enum Found {
     },
 }
 
+/// File addresses below the final address, with their sizes if present in the area.
+#[derive(Default)]
+pub struct TemporaryFiles(HashMap<String, Option<u64>>);
+
+impl TemporaryFiles {
+    /// Find the files in the area before Studio reads the public site.
+    ///
+    /// # Errors
+    ///
+    /// Gives an error when Studio cannot read the feed or its file host.
+    pub fn for_feed(
+        collection: &crate::collection::Collection,
+        hosts: &crate::inventory::Hosts,
+        id: crate::collection::FeedId,
+        feed: &Feed,
+    ) -> Result<Self, crate::pipeline::PipelineError> {
+        let row = collection.feed(id)?;
+        let target = collection
+            .draft_feed_move(id)?
+            .map(|movement| movement.connector_id)
+            .or(row.connector_id);
+        let Some(target) = target else {
+            return Ok(Self::default());
+        };
+        let Some(base) = crate::manual_upload::temporary_base(&collection.connector(target)?)
+        else {
+            return Ok(Self::default());
+        };
+        let base = crate::address::pending_host_address_move(collection, id)?
+            .filter(|movement| movement.connector_id == target.0)
+            .map_or(base, |movement| movement.base_url);
+        let Ok(base) = url::Url::parse(&base) else {
+            return Ok(Self::default());
+        };
+        let host = hosts.get(target)?;
+        let mut local = HashMap::new();
+        for url in crate::pipeline::feed_addresses(feed) {
+            let Ok(address) = url::Url::parse(&url) else {
+                continue;
+            };
+            if address.origin() != base.origin() {
+                continue;
+            }
+            let Some(path) = address
+                .path()
+                .strip_prefix(base.path().trim_end_matches('/'))
+                .and_then(|path| path.strip_prefix('/'))
+            else {
+                continue;
+            };
+            if !local.contains_key(url.as_ref()) {
+                let size = temporary_path(path)
+                    .and_then(|path| host.stat(&path).ok().flatten())
+                    .map(|file| file.size);
+                local.insert(url.into_owned(), size);
+            }
+        }
+        Ok(Self(local))
+    }
+
+    /// Read each file that the area does not have. Update the missing file facts of Review.
+    pub fn update_missing(&self, files: &dyn FileReads, missing: &mut HashMap<String, u16>) {
+        let jobs = self
+            .0
+            .iter()
+            .filter(|(_, size)| size.is_none())
+            .map(|(url, _)| Job::File(url.clone(), false))
+            .collect::<Vec<_>>();
+        missing.retain(|url, _| !self.0.contains_key(url));
+        for found in run_jobs(&jobs, files, self) {
+            if let Found::File(url, Some(status @ (404 | 410)), _) = found {
+                missing.insert(url, status);
+            }
+        }
+    }
+}
+
+fn temporary_path(path: &str) -> Option<String> {
+    path.split('/')
+        .map(|segment| {
+            let name = crate::remote::percent_decode(segment)?;
+            (!name.is_empty()
+                && !matches!(name.as_str(), "." | "..")
+                && !name.contains(['/', '\\', '\0']))
+            .then_some(name)
+        })
+        .collect::<Option<Vec<_>>>()
+        .map(|parts| parts.join("/"))
+}
+
 /// Gather the network facts of the draft in `links`. Each failed read gives
 /// no fact and one address in [`NetworkFacts::unreadable`].
 #[must_use]
@@ -374,13 +464,24 @@ pub fn gather(
     feeds: &dyn FeedReader,
     files: &dyn FileReads,
 ) -> NetworkFacts {
+    gather_with_temporary(links, feeds, files, &TemporaryFiles::default())
+}
+
+/// Gather the facts with file reads from the temporary area first.
+#[must_use]
+pub fn gather_with_temporary(
+    links: &OwnedDraftLinks,
+    feeds: &dyn FeedReader,
+    files: &dyn FileReads,
+    temporary: &TemporaryFiles,
+) -> NetworkFacts {
     let mut net = NetworkFacts::default();
     let reader = Remembering {
         inner: feeds,
         kept: Mutex::default(),
     };
     gather_links(links, &reader, &mut net);
-    let found = run_jobs(&jobs_of(&links.feed), files);
+    let found = run_jobs(&jobs_of(&links.feed), files, temporary);
     for result in found {
         match result {
             Found::File(url, status, size) => {
@@ -509,7 +610,7 @@ fn jobs_of(feed: &Feed) -> Vec<Job> {
 
 /// Run the jobs with at most [`WORKERS`] reads at the same time. The
 /// results keep the sequence of the jobs.
-fn run_jobs(jobs: &[Job], files: &dyn FileReads) -> Vec<Found> {
+fn run_jobs(jobs: &[Job], files: &dyn FileReads, temporary: &TemporaryFiles) -> Vec<Found> {
     let next = AtomicUsize::new(0);
     let done: Mutex<Vec<(usize, Found)>> = Mutex::default();
     std::thread::scope(|scope| {
@@ -520,8 +621,15 @@ fn run_jobs(jobs: &[Job], files: &dyn FileReads) -> Vec<Found> {
                     let Some(job) = jobs.get(index) else { break };
                     let found = match job {
                         Job::File(url, size) => {
-                            let (status, length) = files.facts(url);
+                            let (status, length) =
+                                temporary.0.get(url).copied().flatten().map_or_else(
+                                    || files.facts(url),
+                                    |length| (Some(200), Ok(Some(length))),
+                                );
                             Found::File(url.clone(), status, size.then_some(length))
+                        }
+                        Job::SameFile(url) if temporary.0.get(url).is_some_and(Option::is_some) => {
+                            continue;
                         }
                         Job::SameFile(url) => same_file(url, files),
                     };

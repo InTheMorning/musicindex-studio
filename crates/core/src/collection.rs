@@ -2539,6 +2539,19 @@ impl Collection {
             ],
         )?;
         let id = FeedId(self.db.last_insert_rowid());
+        // SQLite can give the ID of a removed feed again. The new feed does
+        // not get the upload package, the held announcement or the address
+        // move of that feed.
+        for key in [
+            "folder_upload_",
+            "folder_announcement_",
+            "host_address_move_",
+        ] {
+            self.db.execute(
+                "DELETE FROM settings WHERE key = ?1",
+                [format!("{key}{}", id.0)],
+            )?;
+        }
         self.set_address(id, AddressSource::Read, read_url)?;
         Ok(id)
     }

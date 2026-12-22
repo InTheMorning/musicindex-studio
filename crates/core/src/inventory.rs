@@ -10,7 +10,7 @@ use std::collections::{HashMap, HashSet};
 use std::fmt;
 
 use crate::collection::{Collection, CollectionError, ConnectorId, FeedRow, LibraryFile};
-use crate::connector::{Connector, ConnectorError, Stamp};
+use crate::connector::{Connector, ConnectorError, ConnectorErrorKind, Stamp};
 use crate::digest::sha256_hex;
 use crate::media::plain_address;
 #[cfg(test)]
@@ -97,6 +97,7 @@ pub struct Hosts {
     by_id: HashMap<ConnectorId, Box<dyn Connector>>,
     locked: HashSet<ConnectorId>,
     missing_keys: HashMap<ConnectorId, ConnectorError>,
+    temporary_root: Option<std::path::PathBuf>,
 }
 
 impl fmt::Debug for Hosts {
@@ -113,7 +114,29 @@ impl Hosts {
             by_id: HashMap::new(),
             locked: HashSet::new(),
             missing_keys: HashMap::new(),
+            temporary_root: None,
         }
+    }
+
+    /// Give this set the server folder of its temporary area.
+    #[must_use]
+    pub fn with_temporary_root(mut self, root: Option<std::path::PathBuf>) -> Self {
+        self.temporary_root = root;
+        self
+    }
+
+    pub(crate) fn temporary_file_path(
+        &self,
+        path: &str,
+    ) -> Result<std::path::PathBuf, ConnectorError> {
+        let path = crate::connector::relative_path(path)?;
+        let root = self.temporary_root.as_ref().ok_or_else(|| {
+            ConnectorError::new(
+                ConnectorErrorKind::InvalidConfig,
+                "The temporary area has no folder.",
+            )
+        })?;
+        Ok(root.join(path))
     }
 
     /// Add the connector of a host to the set.

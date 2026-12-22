@@ -33,12 +33,13 @@ export function hostTestModel(test, formatDate = (date) => date.toLocaleDateStri
 export function hostCardModel(connector, { desktop = false, canMove = false } = {}) {
   const config = typeof connector.config === 'string' ? JSON.parse(connector.config) : connector.config || {};
   const temporary = connector.kind === 'temporary';
+  const finalAddress = temporary && config.base_url;
   const manual = connector.kind === 'manual';
   const renames = manual && !config.keeps_names;
   const upload = connector.kind === 'local' || manual;
   const session = connector.upload_feed_id;
   const primary = connector.key_missing ? ['enter-key', 'Enter the Key']
-    : temporary ? ['move', 'Move All Releases…']
+    : temporary ? (finalAddress ? ['check-upload', 'Check the Upload'] : ['move', 'Move All Releases…'])
     : session ? ['upload', 'Upload It Yourself…']
       : upload && !renames ? ['check-upload', 'Check the Upload']
         : !upload ? ['connection', 'Check the Connection'] : null;
@@ -57,7 +58,10 @@ export function hostCardModel(connector, { desktop = false, canMove = false } = 
     { separator: true },
     { id: 'remove', label: 'Remove', destructive: true },
   ];
-  return { primary, items, test: hostTestModel(connector.last_test), warning: connector.key_missing ? 'Studio does not have the key of this host.' : null };
+  return { primary, items, test: hostTestModel(connector.last_test),
+    finalAddressHint: temporary ? 'A feed works only at the address in it. Give the address where your files will be at the end. Studio writes no file to that address. You upload the files.' : null,
+    uploadAddressHint: temporary && !finalAddress ? 'Add the final public address to get your files for an upload.' : null,
+    warning: connector.key_missing ? 'Studio does not have the key of this host.' : null };
 }
 
 export function hostFileGroups(groups, filter) {

@@ -8,6 +8,7 @@ const connector = (kind, config = {}, more = {}) => ({ id: 1, name: 'Files', kin
 test('the host card gives its primary button from its condition', () => {
   for (const [host, primary] of [
     [connector('temporary'), 'Move All Releases…'],
+    [connector('temporary', { base_url: 'https://example.com/music' }), 'Check the Upload'],
     [connector('local'), 'Check the Upload'],
     [connector('manual', { keeps_names: true }), 'Check the Upload'],
     [connector('s3'), 'Check the Connection'],
@@ -16,6 +17,14 @@ test('the host card gives its primary button from its condition', () => {
     [connector('manual', {}, { upload_feed_id: 3 }), 'Upload It Yourself…'],
     [connector('manual', { keeps_names: true }, { upload_feed_id: 3 }), 'Upload It Yourself…'],
   ]) assert.equal(hostCardModel(host).primary[1], primary);
+});
+
+test('the temporary area asks for its final address when the address is empty', () => {
+  assert.equal(hostCardModel(connector('temporary')).uploadAddressHint,
+    'Add the final public address to get your files for an upload.');
+  const card = hostCardModel(connector('temporary', { base_url: 'https://example.com/music' }));
+  assert.equal(card.uploadAddressHint, null);
+  assert.equal(card.finalAddressHint, 'A feed works only at the address in it. Give the address where your files will be at the end. Studio writes no file to that address. You upload the files.');
 });
 
 test('the host menu has the fixed sequence and only applicable items', () => {

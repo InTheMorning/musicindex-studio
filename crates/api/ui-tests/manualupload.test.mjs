@@ -146,3 +146,24 @@ test('pointer checks keep the old address and show the new address result', () =
   const view = folderUploadView([{ folder_upload: true, connector_id: 1, rows: model.rows }]);
   assert.equal(view.rows.length, 2);
 });
+
+test('the temporary area gives the server upload steps and waits for Check', () => {
+  const model = uploadSheetModel({
+    temporary: true, keeps_names: true, folder_upload: true, public_address: 'https://example.com/music', zip_ticket: 'ticket',
+  });
+  assert.equal(model.title, null);
+  assert.equal(model.save, 'Download as .zip');
+  assert.equal(model.download, true);
+  assert.equal(model.instruction, 'Unzip it and upload the folder to your site.');
+  assert.equal(model.check, true);
+  assert.equal(model.checkLabel, 'Check');
+  assert.equal(model.autoCheck, false);
+  assert.equal(model.showCheckCount, true);
+});
+
+test('the temporary upload sheet disables the download without a ticket', () => {
+  const model = uploadSheetModel({
+    temporary: true, keeps_names: true, folder_upload: true, public_address: 'https://example.com/music', zip_ticket: null,
+  });
+  assert.equal(model.download, false);
+});

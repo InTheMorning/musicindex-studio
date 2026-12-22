@@ -2659,5 +2659,15 @@ From the block heights of the drawings, the first release of the artist page the
 
 Open before the build:
 
-- The tabs are a segmented control (ADR 0157). musicindex ADR 0051 R-SEG-1 items 4, 5 and 8 give one width for each segment and a maximum of 5 segments on a phone, and a release page has 6 tabs. musicindex ADR 0149 and ADR 0151 replace these items only for the phone search scopes and for the Library segments. Thus the row needs a line in musicindex ADR 0051 for the page tabs of Studio. The orchestrator session gets this request.
+- The tabs are a segmented control (ADR 0157). musicindex ADR 0051 R-SEG-1 items 4, 5 and 8 give one width for each segment and a maximum of 5 segments on a phone, and a release page has 6 tabs. musicindex ADR 0149 and ADR 0151 replace these items only for the phone search scopes and for the Library segments. musicindex ADR 0051 R-SEG-1 item 9 (musicindex `a5e3e3c`) now permits one row that scrolls sideways for the page tabs of a Studio feed page. It replaces items 4, 5 and 8 for these tabs only, and R-SELECT-1 item 6 does not apply to them.
 - The build task changes the text of ADR 0305 item 50, ADR 0157 item 3, ADR 0197 items 1 to 4, ADR 0319 items 5 to 9 and ADR 0326 items 47 to 51, 69 and 79 in place, in the commit of its code. It has no task file yet.
+
+### Finding 207: Review shows a missing file only for the feed of the page
+
+Found on 2026-12-22 by the independent review of task 364, and confirmed in the code by the main session. The defect existed before task 364.
+
+Review shows the Warning of ADR 0352 item 6 from the list `missing_files` of the feed that the page shows (`crates/api/ui/editor.js`, the rows of `missingFileRows`). The answer of `GET /api/v1/feeds/{id}/diff` has the same list for each linked feed that Review also writes. The rows of the linked feeds show the index warning and the changes, but they do not show that list. Thus a picture that an artist page or a label page names, and that its file host does not have, gets no Warning when the write starts from a release.
+
+Not examined: Review of a change set.
+
+Opinion of the main session: correct it. A row of a linked feed shows the same Warning below its changes, with no new design. This is a defect correction with a Node test, and it needs no decision record.

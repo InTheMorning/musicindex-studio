@@ -90,13 +90,15 @@ where
 {
     blocking_unlocked(move || {
         let w = lock_workspace(&shared)?;
-        host_files::require(host_files::actions(&w.collection.connector(id)?.kind).add)?;
+        let row = w.collection.connector(id)?;
+        host_files::require(host_files::actions(&row.kind).add)?;
         let hosts = w.hosts()?;
         let web = w.web.clone();
         let check = w.address_check.as_ref().map(|check| Arc::clone(&check.0));
         drop(w);
         let (mut reader, size) = source()?;
         let result = host_files::add(
+            &row,
             hosts.get(id)?,
             check
                 .as_deref()
@@ -262,8 +264,10 @@ async fn move_paths(shared: Shared, id: ConnectorId, body: Move, folder: bool) -
             None
         };
         let result = move_response(&w, &moves, change_set.as_ref())?;
+        let row = w.collection.connector(id)?;
         drop(w);
         let outcome = host_files::move_unused(
+            &row,
             hosts.get(id)?,
             check
                 .as_deref()

@@ -42,7 +42,7 @@ const BLOCK_BYTES: usize = 64 * 1024;
 /// ID of the file and no address (ADR 0109 item 5, ADR 0105 item 15).
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum Target {
-    Upload(i64),
+    Upload(Vec<i64>),
     HostBackup {
         host: i64,
         plan: Arc<BackupPlan>,
@@ -124,8 +124,12 @@ impl Tickets {
     }
 
     /// Make a ticket for an upload ZIP stream.
-    pub(crate) fn issue_upload(&mut self, feed: i64, now: Instant) -> Result<String, ApiError> {
-        self.insert(Target::Upload(feed), now)
+    pub(crate) fn issue_upload(
+        &mut self,
+        feeds: Vec<i64>,
+        now: Instant,
+    ) -> Result<String, ApiError> {
+        self.insert(Target::Upload(feeds), now)
     }
 
     /// Make a ticket for one library file (ADR 0109 item 5). The ticket
@@ -592,22 +596,33 @@ pub(crate) async fn download(
         let ticket = query.ticket.clone();
         tokio::task::spawn_blocking(move || {
             let w = lock_workspace(&shared)?;
-            let Some((Target::Upload(feed), expires)) = w.tickets.tickets.get(&ticket) else {
+            let Some((Target::Upload(feeds), expires)) = w.tickets.tickets.get(&ticket) else {
                 return Ok::<_, ApiError>(None);
             };
             if Instant::now() >= *expires {
                 return Err(ticket_not_valid());
             }
-            studio_core::manual_upload::package(
-                &w.collection,
-                &w.hosts()?,
-                &w.library()?,
-                &w.web,
-                studio_core::collection::FeedId(*feed),
-                true,
-            )
-            .map(Some)
-            .map_err(crate::routes::upload_error)
+            let hosts = w.hosts()?.with_temporary_root(w.temporary_root());
+            let library = w.library()?;
+            let mut files = Vec::new();
+            let mut paths = std::collections::HashSet::new();
+            for feed in feeds {
+                let package = studio_core::manual_upload::package(
+                    &w.collection,
+                    &hosts,
+                    &library,
+                    &w.web,
+                    studio_core::collection::FeedId(*feed),
+                    true,
+                )
+                .map_err(crate::routes::upload_error)?;
+                files.extend(
+                    package
+                        .into_iter()
+                        .filter(|file| feeds.len() == 1 || paths.insert(file.path.clone())),
+                );
+            }
+            Ok(Some(files))
         })
         .await
         .map_err(|error| ApiError::internal(error.to_string()))??

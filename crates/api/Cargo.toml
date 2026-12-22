@@ -37,6 +37,8 @@ rusqlite = { version = "0.40", features = ["bundled"] }
 tar.workspace = true
 tempfile = "3"
 tower = { version = "0.5", features = ["util"] }
+# The tests read the .zip of an upload (ADR 0359 item 21).
+zip = { version = "4", default-features = false }
 
 [lints]
 workspace = true

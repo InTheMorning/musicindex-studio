@@ -38,7 +38,8 @@ export function manualUploadRows(rows = [], feed = {}, host = '') {
       text: `If ${host} can replace the file, upload the new file to that address. Paste its address.`,
     } : null,
     text: row.kind === 'pointer_file' ? (row.matches === true ? '✓ Points to the new address' : 'Old file at this address')
-      : row.kind === 'written_file' ? (row.matches === true ? '✓ Uploaded' : 'Old file at this address')
+      : row.kind === 'written_file' ? (row.matches === true ? '✓ Uploaded'
+        : row.temporary ? (row.matches === false ? 'Not at its address yet' : null) : 'Old file at this address')
       : row.status === 'wrong_address' ? MANUAL_UPLOAD_TEXT.plannedAddress(row.planned_address)
       : row.status === 'open' && row.planned_address ? MANUAL_UPLOAD_TEXT.plannedAddress(row.planned_address)
       : row.status === 'different' ? MANUAL_UPLOAD_TEXT.different(host)
@@ -61,15 +62,19 @@ export function manualUploadRows(rows = [], feed = {}, host = '') {
 export function uploadSheetModel(view = {}, desktop = false) {
   const keepsNames = Boolean(view.keeps_names);
   const folderUpload = Boolean(view.folder_upload);
+  const localUpload = folderUpload && !view.temporary;
   const count = (view.rows || []).filter((row) => row.needed || row.applied_address).length;
   return {
     keepsNames,
     folderUpload,
-    title: folderUpload ? `Upload ${(view.rows || []).length} ${(view.rows || []).length === 1 ? 'file' : 'files'} to ${view.host_name}` : null,
-    checkLabel: folderUpload ? 'Check the Addresses' : 'Check',
+    autoCheck: localUpload,
+    showCheckCount: !localUpload,
+    title: localUpload ? `Upload ${(view.rows || []).length} ${(view.rows || []).length === 1 ? 'file' : 'files'} to ${view.host_name}` : null,
+    checkLabel: localUpload ? 'Check the Addresses' : 'Check',
     folderLabel: folderUpload ? 'Show the Folder' : 'Show in Folder',
     save: desktop ? (keepsNames && view.show_folder ? 'Show in Folder' : `Save ${count} ${count === 1 ? 'File' : 'Files'}`) : 'Download as .zip',
     saveFolder: desktop,
+    download: !desktop && Boolean(view.zip_ticket),
     showFolder: desktop && Boolean(view.show_folder),
     // A folder file host already has each file in its folder, so its rows
     // need no save.

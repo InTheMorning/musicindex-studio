@@ -20641,19 +20641,24 @@ async fn a_new_album_on_the_temporary_area_has_a_placeholder_and_writes_its_file
     );
 }
 
-#[tokio::test]
-async fn a_temporary_area_with_a_final_address_can_check_its_written_feed() {
-    let app = app_with_rules(1 << 30);
-    let connector = make_temporary_area(&app).await;
-    let server = studio_core::testing::TestServer::start(Vec::new());
+async fn make_temporary_area_with_address(app: &App, base: &str) -> i64 {
+    let connector = make_temporary_area(app).await;
     let (status, body) = call(
-        &app,
+        app,
         "PUT",
         &format!("/api/v1/connectors/{connector}"),
-        Some(json!({"base_url": server.url("/music")})),
+        Some(json!({"base_url": base})),
     )
     .await;
     assert_eq!(status, StatusCode::OK, "{body}");
+    connector
+}
+
+#[tokio::test]
+async fn a_temporary_area_with_a_final_address_can_check_its_written_feed() {
+    let app = app_with_rules(1 << 30);
+    let server = studio_core::testing::TestServer::start(Vec::new());
+    let connector = make_temporary_area_with_address(&app, &server.url("/music")).await;
     let artist = make_feed(
         &app,
         new_feed_body(
@@ -20668,13 +20673,40 @@ async fn a_temporary_area_with_a_final_address_can_check_its_written_feed() {
     let id = artist["id"].as_i64().unwrap();
     let (status, diff) = call(&app, "GET", &format!("/api/v1/feeds/{id}/diff"), None).await;
     assert_eq!(status, StatusCode::OK, "{diff}");
-    assert!(diff["folder_upload"].is_null());
+    assert_eq!(diff["folder_upload"]["connector_id"], connector);
     let (status, body) = write_with_own_diff(&app, id).await;
     assert_eq!(status, StatusCode::OK, "{body}");
     let path = body["path"].as_str().unwrap();
     let public_path = format!("/music/{path}");
     assert_eq!(body["public_url"], server.url(&public_path));
     assert_eq!(server.requests(&public_path), 0);
+    let session = format!("/api/v1/feeds/{id}/upload-session");
+    let (status, view) = call(&app, "GET", &session, None).await;
+    assert_eq!(status, StatusCode::OK, "{view}");
+    assert_eq!(view["keeps_names"], true);
+    assert_eq!(view["folder_upload"], true);
+    assert_eq!(view["temporary"], true);
+    assert!(view["save_folder"].is_null());
+    assert_eq!(view["rows"][0]["path"], path);
+    assert_eq!(view["rows"][0]["address"], server.url(&public_path));
+    let ticket = view["zip_ticket"].as_str().unwrap();
+    let response = app
+        .router
+        .clone()
+        .oneshot(download_request(ticket))
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::OK);
+    assert_eq!(response.headers()["content-type"], "application/zip");
+    let zip = axum::body::to_bytes(response.into_body(), usize::MAX)
+        .await
+        .unwrap();
+    let written = std::fs::read(app.data.path().join("temporary").join(path)).unwrap();
+    assert!(zip.starts_with(b"PK\x03\x04"));
+    assert!(zip.windows(path.len()).any(|part| part == path.as_bytes()));
+    assert!(zip.windows(written.len()).any(|part| part == written));
+    assert_eq!(server.requests(&public_path), 0);
+
     let announcements = format!("/api/v1/feeds/{id}/announcements");
     let (status, body) = call(&app, "POST", &announcements, None).await;
     assert_eq!(status, StatusCode::CONFLICT, "{body}");
@@ -20691,6 +20723,179 @@ async fn a_temporary_area_with_a_final_address_can_check_its_written_feed() {
     assert_eq!(body["matched"], 1);
     let (status, body) = call(&app, "POST", &announcements, None).await;
     assert_eq!(status, StatusCode::OK, "{body}");
+}
+
+async fn assert_temporary_zip(app: &App, view: &Value, paths: &[&str]) {
+    use std::io::Read as _;
+    use zip::ZipArchive;
+
+    let ticket = view["zip_ticket"].as_str().unwrap();
+    let (status, headers, bytes) = send_raw(app, download_request(ticket)).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(headers[header::CONTENT_TYPE], "application/zip");
+    let mut zip = ZipArchive::new(std::io::Cursor::new(bytes)).unwrap();
+    assert_eq!(zip.len(), paths.len());
+    let area = app.data.path().join("temporary");
+    for path in paths {
+        let mut entry = zip.by_name(path).unwrap();
+        let mut bytes = Vec::new();
+        entry.read_to_end(&mut bytes).unwrap();
+        assert_eq!(bytes, std::fs::read(area.join(path)).unwrap(), "{path}");
+    }
+}
+
+#[tokio::test]
+async fn a_temporary_zip_reads_media_after_the_server_removes_the_library_files() {
+    let (app, _) = app_assets(false, None);
+    let server = studio_core::testing::TestServer::start(Vec::new());
+    let connector = make_temporary_area_with_address(&app, &server.url("/music")).await;
+    let release = make_release_with_artist(
+        &app,
+        connector,
+        "album.xml",
+        "Album",
+        "Artist",
+        "artist.xml",
+        "Artist",
+    )
+    .await;
+    let id = release["id"].as_i64().unwrap();
+    let mut files = Vec::new();
+    for name in ["tagged.mp3", "image.png"] {
+        let bytes = std::fs::read(media_path(name)).unwrap();
+        let (status, file) = upload(&app, id, name, bytes).await;
+        assert_eq!(status, StatusCode::CREATED, "{file}");
+        files.push(file);
+    }
+    let [audio, image] = files.as_slice() else {
+        unreachable!()
+    };
+    let draft_path = format!("/api/v1/feeds/{id}/draft");
+    let (status, draft) = call(&app, "GET", &draft_path, None).await;
+    assert_eq!(status, StatusCode::OK, "{draft}");
+    let mut model = draft["model"].clone();
+    model["image"] = image["url"].clone();
+    model["items"] = json!([studio_core::feed::Item {
+        title: Some("Track".to_owned()),
+        enclosure: Some(studio_core::feed::Enclosure {
+            url: Some(audio["url"].as_str().unwrap().to_owned()),
+            length: Some(audio["size"].to_string()),
+            media_type: Some("audio/mpeg".to_owned()),
+        }),
+        ..studio_core::feed::Item::default()
+    }]);
+    let (status, draft) = call(
+        &app,
+        "PUT",
+        &draft_path,
+        Some(json!({ "revision": draft["revision"], "model": model })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{draft}");
+
+    let library_files = {
+        use studio_core::collection::{Collection, FeedId, LibraryFileId};
+        let collection = Collection::open(&app.data.path().join("collection.sqlite")).unwrap();
+        let folder = collection.feed(FeedId(id)).unwrap().folder.unwrap();
+        files
+            .iter()
+            .map(|file| {
+                let file_id = LibraryFileId(file["library_file_id"].as_i64().unwrap());
+                let file = collection.library_file(file_id).unwrap();
+                app.data
+                    .path()
+                    .join("library")
+                    .join(&folder)
+                    .join(file.path)
+            })
+            .collect::<Vec<_>>()
+    };
+    assert!(library_files.iter().all(|path| path.is_file()));
+    let (status, written) = write_with_own_diff(&app, id).await;
+    assert_eq!(status, StatusCode::OK, "{written}");
+    assert!(library_files.iter().all(|path| !path.exists()));
+
+    let (status, view) = call(
+        &app,
+        "GET",
+        &format!("/api/v1/feeds/{id}/upload-session"),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{view}");
+    let path = written["path"].as_str().unwrap();
+    let (dir, _) = path.rsplit_once('/').unwrap();
+    assert_temporary_zip(
+        &app,
+        &view,
+        &[
+            path,
+            &format!("{dir}/tagged.mp3"),
+            &format!("{dir}/image.png"),
+        ],
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn a_temporary_upload_session_gives_one_zip_for_two_written_feeds() {
+    let app = app_with_rules(1 << 30);
+    let server = studio_core::testing::TestServer::start(Vec::new());
+    let connector = make_temporary_area_with_address(&app, &server.url("/music")).await;
+    let first = make_artist_page(&app, connector, "first.xml", "First").await["id"]
+        .as_i64()
+        .unwrap();
+    let second = make_artist_page(&app, connector, "second.xml", "Second").await["id"]
+        .as_i64()
+        .unwrap();
+    let (status, first_written) = write_with_own_diff(&app, first).await;
+    assert_eq!(status, StatusCode::OK, "{first_written}");
+    let (status, second_written) = write_with_own_diff(&app, second).await;
+    assert_eq!(status, StatusCode::OK, "{second_written}");
+
+    let (status, view) = call(
+        &app,
+        "GET",
+        &format!("/api/v1/feeds/{first}/upload-session?with={second}"),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{view}");
+    assert_temporary_zip(
+        &app,
+        &view,
+        &[
+            first_written["path"].as_str().unwrap(),
+            second_written["path"].as_str().unwrap(),
+        ],
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn a_temporary_upload_session_with_no_written_feed_has_no_zip_ticket() {
+    let app = app_with_rules(1 << 30);
+    let server = studio_core::testing::TestServer::start(Vec::new());
+    let connector = make_temporary_area_with_address(&app, &server.url("/music")).await;
+    let first = make_artist_page(&app, connector, "first.xml", "First").await["id"]
+        .as_i64()
+        .unwrap();
+    let second = make_artist_page(&app, connector, "second.xml", "Second").await["id"]
+        .as_i64()
+        .unwrap();
+    let session = format!("/api/v1/feeds/{first}/upload-session");
+    let combined = format!("{session}?with={second}");
+    for path in [&session, &combined] {
+        let (status, view) = call(&app, "GET", path, None).await;
+        assert_eq!(status, StatusCode::OK, "{view}");
+        assert_eq!(view.get("zip_ticket"), Some(&Value::Null));
+    }
+
+    let (status, written) = write_with_own_diff(&app, second).await;
+    assert_eq!(status, StatusCode::OK, "{written}");
+    let (status, view) = call(&app, "GET", &combined, None).await;
+    assert_eq!(status, StatusCode::OK, "{view}");
+    assert_temporary_zip(&app, &view, &[written["path"].as_str().unwrap()]).await;
 }
 
 #[tokio::test]

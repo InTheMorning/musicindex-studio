@@ -2936,7 +2936,7 @@ function ReviewSheet({ feed, feedId, feedConnectorId, draft, open, mergeRequest 
 
 // Show each file and keep its session.
 // The tickets let the person keep each file (ADR 0293 items 14 to 22).
-export function ManualUploadSheet({ feedId, hostName, diff, open, onClose, onReview, onWritten, afterWrite = false, feedIds = [] }) {
+export function ManualUploadSheet({ feedId, hostName, diff, open, onClose, onReview, onWritten, afterWrite = false, checkAtOpen = false, feedIds = [] }) {
   const ref = useSheet(open);
   const [view, setView] = useState(null);
   const [addresses, setAddresses] = useState({});
@@ -2956,6 +2956,11 @@ export function ManualUploadSheet({ feedId, hostName, diff, open, onClose, onRev
   const load = async () => {
     const views = await Promise.all(sessionIds.map(async (id) => ({ ...await api(`/feeds/${id}/upload-session`), feed_id: id })));
     const next = folderUploadView(views);
+    if (next.temporary && views.length > 1) {
+      const withFeeds = views.slice(1).map((view) => view.feed_id).join(',');
+      const { zip_ticket } = await api(`/feeds/${next.feed_id}/upload-session?with=${withFeeds}`);
+      next.zip_ticket = zip_ticket;
+    }
     setView(next);
     return next;
   };
@@ -2976,7 +2981,7 @@ export function ManualUploadSheet({ feedId, hostName, diff, open, onClose, onRev
   };
   useEffect(() => {
     if (!open) { startedDiff.current = null; return; }
-    if (afterWrite) { load().then((view) => { if (view.folder_upload) checkUpload(); }).catch(setError); return; }
+    if (afterWrite) { load().then((view) => { if (uploadSheetModel(view).autoCheck || checkAtOpen) checkUpload(); }).catch(setError); return; }
     if (diff?.id && startedDiff.current !== diff.id) {
       startedDiff.current = diff.id;
       setView(null);
@@ -3057,12 +3062,12 @@ export function ManualUploadSheet({ feedId, hostName, diff, open, onClose, onRev
     : api('/show-in-folder', { method: 'POST', body: { path: savedPath?.path || view.folder_path } }));
   const sheet = uploadSheetModel(view || {}, Boolean(view?.save_folder));
   const available = (view?.rows || []).filter((row) => !['checked', 'accepted'].includes(row.status));
-  const model = manualUploadRows(view?.folder_upload ? view.rows.map((row) => ({ ...row,
+  const model = manualUploadRows(view?.folder_upload ? view.rows.map((row) => ({ ...row, temporary: view.temporary,
     matches: checked?.rows.find((check) => check.feed_id === row.feed_id && check.path === row.path && check.address === row.address)?.matches,
   })) : view?.rows, view?.feed, hostName);
   const addressWarning = manualNewAddressWarning(error?.code === 'new_address' ? error.details : null, hostName);
   return html`<dialog ref=${ref} class="sheet" aria-labelledby="manual-upload-title" onClose=${() => checked?.written ? onWritten(checked.feed) : onClose()}>
-    <header><h2 id="manual-upload-title">${sheet.title || MANUAL_UPLOAD_TEXT.title(hostName)}</h2>
+    <header><h2 id="manual-upload-title">${sheet.title || MANUAL_UPLOAD_TEXT.title(view?.host_name || hostName)}</h2>
       <button class="button quiet icon-button" type="button" aria-label="Close" onClick=${() => ref.current.close()}>✕</button></header>
     <div class="body"><p class="hint" role="status">${sheet.keepsNames ? '' : model.progress}</p><${ErrorNotice} error=${error?.code === 'new_address' ? null : error} />
       <${SaveNotice} saved=${savedPath} showFolder=${view?.show_folder} />
@@ -3071,12 +3076,13 @@ export function ManualUploadSheet({ feedId, hostName, diff, open, onClose, onRev
         <div class="actions">
           ${sheet.saveFolder ? html`${sheet.saveFiles && html`<button class="button" type="button" disabled=${busy} onClick=${saveAll}>${sheet.save}</button>`}
             ${sheet.showFolder && html`<button class="button" type="button" disabled=${busy || !(savedPath?.path || view.folder_path)} onClick=${showFolder}>${sheet.folderLabel}</button>`}`
-            : html`<button class="button" type="button" disabled=${busy || checked?.written || !view.zip_ticket} onClick=${() => saveTicket(view.zip_ticket, 'upload.zip')}>${sheet.save}</button>`}
+            : html`<button class="button" type="button" disabled=${busy || checked?.written || !sheet.download} onClick=${() => saveTicket(view.zip_ticket, 'upload.zip')}>${sheet.save}</button>`}
           ${sheet.check && html`<button class="button primary" type="button" disabled=${busy || checked?.written} onClick=${checkUpload}>${sheet.checkLabel}</button>`}
-        </div></div>
+        </div>
+        ${checked && sheet.showCheckCount && html`<p role="status">${checked.matched} of ${checked.count} match</p>
+          ${!sheet.folderUpload && checked.rows.filter((row) => !row.matches).map((row) => html`<p key=${row.path}>${breakableText(row.path)} · ${sheet.notAtAddress}</p>`)}`}
+        </div>
         ${sheet.needsAddress && html`<p>${sheet.addressHint}</p><button class="button" type="button" onClick=${() => { ref.current.close(); nav?.go({ name: 'hosts', edit: view.connector_id }); }}>Edit</button>`}
-        ${checked && !sheet.folderUpload && html`<p role="status">${checked.matched} of ${checked.count} match</p>
-          ${checked.rows.filter((row) => !row.matches).map((row) => html`<p key=${row.path}>${breakableText(row.path)} · ${sheet.notAtAddress}</p>`)}`}
         ${!sheet.keepsNames && html`<${AreaField} id="manual-addresses" label="Addresses" value=${addressText} onInput=${(event) => setAddressText(event.target.value)} />
           <button class="button action" type="button" disabled=${busy || !addressText.trim()} onClick=${matchAddresses}>Check Addresses</button>
           ${unmatched.map((entry) => html`<div key=${entry.address} class="notice">
@@ -3090,7 +3096,7 @@ export function ManualUploadSheet({ feedId, hostName, diff, open, onClose, onRev
       </section>`}
       ${sheet.folderUpload && model.rows.map((row) => html`<section class="group upload-row" key=${`${row.feed_id}:${row.kind}:${row.path}`}>
         <strong>${breakableText(row.label)}</strong><p class="upload-address" data-fit-allow-break>${breakableText(row.address)}</p>
-        <p role="status">${row.text}</p>
+        ${row.text && html`<p role="status">${row.text}</p>`}
         ${row.kind === 'pointer_file' && html`<button class="button action" type="button" disabled=${busy} onClick=${() => runUpload(async () => {
           const answer = await api(`/feeds/${row.feed_id || feedId}/pointer-file-ticket`, { method: 'POST' });
           saveTicket(answer.ticket);

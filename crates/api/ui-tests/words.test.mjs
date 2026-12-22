@@ -2,8 +2,9 @@
 // Each test examines the UI modules or the type label of a publisher role.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
-import { mediumKind, relLabel, feedKind, kindGlow, roleWord, FIRST_CLASS_ROLES } from '../ui/shell.js';
+import { mediumKind, relLabel, relRoles, feedKind, kindGlow, roleWord, FIRST_CLASS_ROLES } from '../ui/shell.js';
 import { foundPageValues, foundReleaseStep, addPageSearchGroups } from '../ui/addfeeds.js';
 
 const MESSAGE = `musicindex ADR 0102 R-WORD-3 and R-WORD-7: the type label of a feed lists the screen word of each role, and the role hosting is "Publisher". Fix mediumKind or roleWord in crates/api/ui/shell.js.`;
@@ -210,5 +211,32 @@ test('the Payments page text does not use the old tab name', () => {
     for (const segment of textSegments(source, false)) {
       assert.doesNotMatch(segment.text, /value routes/i, `${owner} Found in ${name}.`);
     }
+  }
+});
+
+// The shared publisher cases of musicindex-lib (musicindex ADR 0158
+// R-AGREED-5). The UI has only the division of a raw rel, so this file runs
+// the section "rel_roles". The Rust tests of musicindex-lib run each other
+// section against the functions that the core uses.
+const PUBLISHER_CASES = new URL('./vectors/publisher-cases.json', import.meta.url);
+const PUBLISHER_CASES_COMMIT = '7b5fef91ca4d1f5a8ff75188a8c55628646441aa';
+const PUBLISHER_CASES_SHA256 = '5c5cdf666004a1401d16b253de5128e5688c379d76245f4c54788fcf2d905515';
+const casesFix = `musicindex ADR 0158 R-AGREED-5: crates/api/ui-tests/vectors/publisher-cases.json must have the bytes of publisher/cases/publisher-cases.json at musicindex-lib commit ${PUBLISHER_CASES_COMMIT}.\n`
+  + 'Do not change the copy. Copy the file again from the commit that crates/core/Cargo.toml pins, and record that commit and the new hash in this test.';
+
+test('the publisher cases copy is the file of the pinned musicindex-lib commit', () => {
+  const cargo = readFileSync(new URL('../../core/Cargo.toml', import.meta.url), 'utf8');
+  const pin = cargo.match(/^musicindex-publisher = .*rev = "([0-9a-f]+)"/m)?.[1];
+  assert.equal(pin, PUBLISHER_CASES_COMMIT, casesFix);
+  const hash = createHash('sha256').update(readFileSync(PUBLISHER_CASES)).digest('hex');
+  assert.equal(hash, PUBLISHER_CASES_SHA256, casesFix);
+});
+
+test('relRoles gives each expected list of the shared rel_roles cases', () => {
+  const cases = JSON.parse(readFileSync(PUBLISHER_CASES, 'utf8')).rel_roles;
+  assert.ok(cases.length > 0, casesFix);
+  for (const { name, owner, rel, expected } of cases) {
+    assert.deepEqual(relRoles(rel), expected,
+      `${owner}, case "${name}": relRoles(${JSON.stringify(rel)}) must give ${JSON.stringify(expected)}. Change relRoles in crates/api/ui/shell.js to the rule of rel_roles in musicindex-lib.`);
   }
 });

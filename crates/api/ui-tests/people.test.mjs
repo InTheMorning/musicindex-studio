@@ -1372,9 +1372,11 @@ const WORDS = {
 };
 
 test('the dot, the type line and the help text of each kind of row (ADR 0333 items 3, 5 and 6)', () => {
-  assert.deepEqual(lookupKind(ROW({ type: 'role', roles: ['artist'] }, { link: WORDS.artist })), { dot: 'artist', text: 'Artist · 3 releases', help: WORDS.artist.help_text });
-  assert.deepEqual(lookupKind(ROW({ type: 'role', roles: ['label'] }, { releases: 1, link: WORDS.label })), { dot: 'label', text: 'Label · 1 release', help: WORDS.label.help_text });
-  assert.deepEqual(lookupKind(ROW({ type: 'role', roles: ['label'] }, { releases: 2, link: WORDS.label })), { dot: 'label', text: 'Label · 2 releases', help: WORDS.label.help_text });
+  assert.deepEqual(lookupKind(ROW({ type: 'role', roles: ['artist'], dot: 'artist' }, { link: WORDS.artist })), { dot: 'artist', text: 'Artist · 3 releases', help: WORDS.artist.help_text });
+  assert.deepEqual(lookupKind(ROW({ type: 'role', roles: ['label'], dot: 'label' }, { releases: 1, link: WORDS.label })), { dot: 'label', text: 'Label · 1 release', help: WORDS.label.help_text });
+  assert.deepEqual(lookupKind(ROW({ type: 'role', roles: ['label'], dot: 'label' }, { releases: 2, link: WORDS.label })), { dot: 'label', text: 'Label · 2 releases', help: WORDS.label.help_text });
+  assert.deepEqual(lookupKind(ROW({ type: 'role', roles: ['record label'], dot: 'neutral' }, { link: { row_text: 'Record label', help_text: 'h' } })), { dot: 'neutral', text: 'Record label · 3 releases', help: 'h' },
+    'musicindex ADR 0158 R-AGREED-2 items 3 and 5: the core gives the color name of the dot, and an RSS word is never a class name. Use kind.dot in lookupKind of crates/api/ui/people.js.');
   assert.deepEqual(lookupKind(ROW({ type: 'inferred_artist' }, { releases: 1, link: WORDS.inferred })), { dot: 'artist hollow', text: 'Artist · role from the release · 1 release', help: WORDS.inferred.help_text });
   assert.deepEqual(lookupKind(ROW({ type: 'no_role' }, { level: 'two_way', releases: 2, link: null })), { dot: 'feed hollow', text: 'Feed · two-way links, no role', help: null });
   assert.deepEqual(lookupKind(ROW({ type: 'unverified' }, { level: 'name_only', releases: null, link: WORDS.claim })), { dot: 'feed hollow', text: 'Claim', help: WORDS.claim.help_text });

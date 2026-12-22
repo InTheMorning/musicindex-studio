@@ -6,7 +6,7 @@
 //! UI with each row that has a link state.
 
 use musicindex_publisher::link_state::{LinkMarker, LinkState};
-use musicindex_publisher::roles::KnownRole;
+use musicindex_publisher::roles::agreed_values_label;
 use serde::Serialize;
 
 /// The marker of a link state, as the UI shows it (ADR 0333 item 7).
@@ -78,20 +78,14 @@ impl LinkStateWords {
     }
 }
 
-/// The screen words of the roles, joined with " · ". A word that is not a
-/// known role stays as it is.
+/// The role label of the roles (musicindex ADR 0158 R-AGREED-2 items 1
+/// and 2). `agreed_values_label` of the shared library owns the sequence and
+/// the screen words. A row with no role gives an empty text.
 fn role_text<S: AsRef<str>>(roles: &[S]) -> String {
-    roles
-        .iter()
-        .map(|role| {
-            let role = role.as_ref();
-            match KnownRole::from_word(role) {
-                Some(known) => known.screen_word(),
-                None => role,
-            }
-        })
-        .collect::<Vec<_>>()
-        .join(" · ")
+    if roles.iter().all(|role| role.as_ref().trim().is_empty()) {
+        return String::new();
+    }
+    agreed_values_label(roles).text
 }
 
 #[cfg(test)]
@@ -114,9 +108,20 @@ mod tests {
     fn an_agreed_value_with_a_space_is_one_role() {
         let message = "musicindex ADR 0158 R-AGREED-1: each agreed value is one role. \
                        Do not divide a role value in role_text.";
-        let words = LinkStateWords::new(LinkState::Confirmed, &["artist", "record label"]);
-        assert_eq!(words.role_text, "Artist · record label", "{message}");
-        assert_eq!(words.row_text, "Artist · record label", "{message}");
+        let words = LinkStateWords::new(LinkState::Confirmed, &["record label", "artist"]);
+        assert_eq!(words.role_text, "Artist · Record label", "{message}");
+        assert_eq!(words.row_text, "Artist · Record label", "{message}");
+    }
+
+    #[test]
+    fn the_role_label_follows_the_shared_sequence() {
+        let message = "musicindex ADR 0158 R-AGREED-2 items 1 and 2: the known roles come first \
+                       in the sequence of the shared library, then each other role from A to Z \
+                       with a capital first letter. Use agreed_values_label in role_text.";
+        let words = LinkStateWords::new(LinkState::Confirmed, &["studio", "host", "label"]);
+        assert_eq!(words.role_text, "Label · Host · Studio", "{message}");
+        let words = LinkStateWords::new(LinkState::Confirmed, &["curator", "hosting"]);
+        assert_eq!(words.role_text, "Publisher · Curator", "{message}");
     }
 
     #[test]

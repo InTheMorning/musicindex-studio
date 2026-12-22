@@ -65,14 +65,21 @@ export function mediumKind(medium, roles = [], confirmed = false) {
   }
 }
 
-// The values of a `rel` in lowercase, for a display only. The core owns the
-// rule (`roles_from_rel`, Stophammer ADR 0049 §6): a comma divides a comma
-// list, and white space divides each other value.
-function relWords(rel) {
-  const text = String(rel || '').toLowerCase();
-  return text.includes(',')
+// The roles of a raw `rel`, for a display only. The core owns the rule
+// (`roles_from_rel`, Stophammer ADR 0049 §6): a comma divides a comma list,
+// and white space divides each other value. The list keeps the letter case
+// and the sequence of the feed, and each role one time. The shared cases of
+// musicindex-lib examine this copy (musicindex ADR 0158 R-AGREED-5).
+export function relRoles(rel) {
+  const text = String(rel || '');
+  const roles = text.includes(',')
     ? text.split(',').map((part) => part.trim().split(/\s+/).join(' '))
-    : text.split(/\s+/);
+    : text.trim().split(/\s+/);
+  return roles.filter((role, index) => role !== '' && roles.indexOf(role) === index);
+}
+
+function relWords(rel) {
+  return relRoles(rel).map((role) => role.toLowerCase());
 }
 
 // The words of the roles in the `rel` of a link, joined as a type label

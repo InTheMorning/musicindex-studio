@@ -18565,7 +18565,7 @@ async fn the_musicindex_lookup_gives_the_levels_and_the_states_of_a_feed() {
     assert_eq!(rows[0]["level"], "role");
     assert_eq!(
         rows[0]["kind"],
-        json!({"type": "role", "roles": ["artist"]})
+        json!({"type": "role", "roles": ["artist"], "dot": "artist"})
     );
     assert_eq!(rows[0]["releases"], 2);
     assert_eq!(rows[0]["host"], "feed.example");

@@ -626,6 +626,8 @@ input[type="checkbox"]:disabled { opacity: .5; cursor: default; }
   background: var(--dot, var(--c-feed));
 }
 .dot.feed { --dot: var(--c-feed); }
+/* A label with no known role (musicindex ADR 0158 R-AGREED-2 item 3). */
+.dot.neutral { --dot: var(--muted); }
 .dot.track { --dot: var(--c-track); }
 .dot.playlist { --dot: var(--c-playlist); }
 .dot.live { --dot: var(--c-live); }

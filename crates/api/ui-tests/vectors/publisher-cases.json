@@ -1,0 +1,3410 @@
+{
+  "curators": [
+    {
+      "expected": [
+        {
+          "count_text": "4 playlists",
+          "feed_guid": "n",
+          "label": "Curator",
+          "role": "curator",
+          "dot": "curator",
+          "roles": [
+            "curator"
+          ]
+        },
+        {
+          "count_text": "1 playlist",
+          "feed_guid": "o",
+          "label": "Feed",
+          "role": null,
+          "dot": "feed",
+          "roles": []
+        },
+        {
+          "count_text": "2 playlists",
+          "feed_guid": "u",
+          "label": "Label",
+          "role": "label",
+          "dot": "label",
+          "roles": [
+            "label"
+          ]
+        }
+      ],
+      "links": [],
+      "name": "one row for each route row, newest first",
+      "order": "newest",
+      "owner": "musicindex ADR 0119 R-CURATOR-7 and musicindex ADR 0119 R-CURATOR-9",
+      "reversed": false,
+      "route": [
+        {
+          "agreed_roles": [
+            "curator"
+          ],
+          "feed_guid": "n",
+          "newest_playlist_at": 300,
+          "title": "Night Mixes",
+          "two_way_playlist_link_count": 4
+        },
+        {
+          "feed_guid": "o",
+          "newest_playlist_at": 100,
+          "title": "Old Tapes",
+          "two_way_playlist_link_count": 1
+        },
+        {
+          "agreed_roles": [
+            "label"
+          ],
+          "feed_guid": "u",
+          "title": "Undated",
+          "two_way_playlist_link_count": 2
+        }
+      ]
+    },
+    {
+      "expected": [
+        {
+          "count_text": "1 playlist",
+          "feed_guid": "o",
+          "label": "Feed",
+          "role": null,
+          "dot": "feed",
+          "roles": []
+        },
+        {
+          "count_text": "4 playlists",
+          "feed_guid": "n",
+          "label": "Curator",
+          "role": "curator",
+          "dot": "curator",
+          "roles": [
+            "curator"
+          ]
+        },
+        {
+          "count_text": "2 playlists",
+          "feed_guid": "u",
+          "label": "Label",
+          "role": "label",
+          "dot": "label",
+          "roles": [
+            "label"
+          ]
+        }
+      ],
+      "links": [],
+      "name": "newest reversed keeps the row with no date last",
+      "order": "newest",
+      "owner": "musicindex ADR 0119 R-CURATOR-9 item 3",
+      "reversed": true,
+      "route": [
+        {
+          "agreed_roles": [
+            "curator"
+          ],
+          "feed_guid": "n",
+          "newest_playlist_at": 300,
+          "title": "Night Mixes",
+          "two_way_playlist_link_count": 4
+        },
+        {
+          "feed_guid": "o",
+          "newest_playlist_at": 100,
+          "title": "Old Tapes",
+          "two_way_playlist_link_count": 1
+        },
+        {
+          "agreed_roles": [
+            "label"
+          ],
+          "feed_guid": "u",
+          "title": "Undated",
+          "two_way_playlist_link_count": 2
+        }
+      ]
+    },
+    {
+      "expected": [
+        {
+          "count_text": "1 playlist",
+          "feed_guid": "c",
+          "label": "Feed",
+          "role": null,
+          "dot": "feed",
+          "roles": []
+        },
+        {
+          "count_text": "1 playlist",
+          "feed_guid": "a",
+          "label": "Feed",
+          "role": null,
+          "dot": "feed",
+          "roles": []
+        },
+        {
+          "count_text": "1 playlist",
+          "feed_guid": "b",
+          "label": "Feed",
+          "role": null,
+          "dot": "feed",
+          "roles": []
+        },
+        {
+          "count_text": "1 playlist",
+          "feed_guid": "y",
+          "label": "Feed",
+          "role": null,
+          "dot": "feed",
+          "roles": []
+        },
+        {
+          "count_text": "1 playlist",
+          "feed_guid": "z",
+          "label": "Feed",
+          "role": null,
+          "dot": "feed",
+          "roles": []
+        }
+      ],
+      "links": [],
+      "name": "newest sorts the route rows by date, then by the GUID",
+      "order": "newest",
+      "owner": "musicindex ADR 0119 R-CURATOR-9 item 3, orchestrator choice of 2026-12-05",
+      "reversed": false,
+      "route": [
+        {
+          "feed_guid": "b",
+          "newest_playlist_at": 100,
+          "title": "B",
+          "two_way_playlist_link_count": 1
+        },
+        {
+          "feed_guid": "z",
+          "title": "Z",
+          "two_way_playlist_link_count": 1
+        },
+        {
+          "feed_guid": "c",
+          "newest_playlist_at": 200,
+          "title": "C",
+          "two_way_playlist_link_count": 1
+        },
+        {
+          "feed_guid": "a",
+          "newest_playlist_at": 100,
+          "title": "A",
+          "two_way_playlist_link_count": 1
+        },
+        {
+          "feed_guid": "y",
+          "title": "Y",
+          "two_way_playlist_link_count": 1
+        }
+      ]
+    },
+    {
+      "expected": [
+        {
+          "count_text": null,
+          "feed_guid": "s",
+          "label": "Feed",
+          "role": null,
+          "dot": "feed",
+          "roles": []
+        },
+        {
+          "count_text": null,
+          "feed_guid": "a",
+          "label": "Feed",
+          "role": null,
+          "dot": "feed",
+          "roles": []
+        },
+        {
+          "count_text": null,
+          "feed_guid": "z",
+          "label": "Feed",
+          "role": null,
+          "dot": "feed",
+          "roles": []
+        },
+        {
+          "count_text": null,
+          "feed_guid": "r",
+          "label": "Feed",
+          "role": null,
+          "dot": "feed",
+          "roles": []
+        },
+        {
+          "count_text": null,
+          "feed_guid": "t",
+          "label": "Feed",
+          "role": null,
+          "dot": "feed",
+          "roles": []
+        }
+      ],
+      "links": [],
+      "name": "a to z uses the order key, then the GUID",
+      "order": "title",
+      "owner": "musicindex ADR 0119 R-CURATOR-9 item 3, orchestrator choice of 2026-12-05",
+      "reversed": false,
+      "route": [
+        {
+          "feed_guid": "z",
+          "title": "Same"
+        },
+        {
+          "feed_guid": "t",
+          "title": "track 10"
+        },
+        {
+          "feed_guid": "a",
+          "title": "Same"
+        },
+        {
+          "feed_guid": "s",
+          "title": "Øystein"
+        },
+        {
+          "feed_guid": "r",
+          "title": "track 2"
+        }
+      ]
+    },
+    {
+      "expected": [
+        {
+          "count_text": "1 playlist",
+          "feed_guid": "b",
+          "label": "Feed",
+          "role": null,
+          "dot": "feed",
+          "roles": []
+        },
+        {
+          "count_text": "2 playlists",
+          "feed_guid": "a",
+          "label": "Feed",
+          "role": null,
+          "dot": "feed",
+          "roles": []
+        }
+      ],
+      "links": [],
+      "name": "a to z reversed reverses the full list",
+      "order": "title",
+      "owner": "musicindex ADR 0119 R-CURATOR-9 item 3",
+      "reversed": true,
+      "route": [
+        {
+          "feed_guid": "b",
+          "newest_playlist_at": 100,
+          "title": "Beta",
+          "two_way_playlist_link_count": 1
+        },
+        {
+          "feed_guid": "a",
+          "title": "Alpha",
+          "two_way_playlist_link_count": 2
+        }
+      ]
+    },
+    {
+      "expected": [
+        {
+          "count_text": "2 playlists",
+          "feed_guid": "g",
+          "label": "Artist · Curator",
+          "role": "artist",
+          "dot": "artist",
+          "roles": [
+            "artist",
+            "curator"
+          ]
+        }
+      ],
+      "links": [
+        {
+          "feed_guid": "g",
+          "role": "curator",
+          "role_agreement": "both"
+        },
+        {
+          "feed_guid": "g",
+          "role": "label",
+          "role_agreement": "one_side"
+        },
+        {
+          "feed_guid": "x",
+          "role": "sponsor",
+          "role_agreement": "both"
+        }
+      ],
+      "name": "a confirmed playlist link with the agreement both adds its roles",
+      "order": "newest",
+      "owner": "musicindex ADR 0081 R-CURATOR-3 items 2 and 5 and musicindex ADR 0119 R-CURATOR-8 item 2",
+      "reversed": false,
+      "route": [
+        {
+          "agreed_roles": [
+            "artist"
+          ],
+          "feed_guid": "g",
+          "newest_playlist_at": 100,
+          "title": "Kiza G",
+          "two_way_playlist_link_count": 2
+        }
+      ]
+    },
+    {
+      "expected": [
+        {
+          "count_text": "1 playlist",
+          "feed_guid": "g",
+          "label": "Curator label",
+          "role": null,
+          "dot": "neutral",
+          "roles": []
+        }
+      ],
+      "links": [
+        {
+          "feed_guid": "g",
+          "role": "curator label",
+          "role_agreement": "both"
+        }
+      ],
+      "name": "a link role with two words gives one role",
+      "order": "newest",
+      "owner": "Stophammer ADR 0049 §6 and Stophammer ADR 0126 item 14",
+      "reversed": false,
+      "route": [
+        {
+          "feed_guid": "g",
+          "newest_playlist_at": 100,
+          "title": "G",
+          "two_way_playlist_link_count": 1
+        }
+      ]
+    },
+    {
+      "expected": [
+        {
+          "count_text": "1 playlist",
+          "feed_guid": "g",
+          "label": "Record label",
+          "role": null,
+          "dot": "neutral",
+          "roles": []
+        }
+      ],
+      "links": [
+        {
+          "feed_guid": "g",
+          "role": "record label",
+          "role_agreement": "both"
+        }
+      ],
+      "name": "an agreed link role gives the label Record label",
+      "order": "newest",
+      "owner": "Stophammer ADR 0049 §6 and Stophammer ADR 0126 item 14",
+      "reversed": false,
+      "route": [
+        {
+          "feed_guid": "g",
+          "newest_playlist_at": 100,
+          "title": "G",
+          "two_way_playlist_link_count": 1
+        }
+      ]
+    },
+    {
+      "expected": [
+        {
+          "count_text": "1 playlist",
+          "feed_guid": "g",
+          "label": "Artist · Label",
+          "role": "artist",
+          "dot": "artist",
+          "roles": [
+            "artist",
+            "label"
+          ]
+        }
+      ],
+      "links": [
+        {
+          "feed_guid": "g",
+          "role": "artist, label",
+          "role_agreement": "both"
+        }
+      ],
+      "name": "a link role with a comma and a space gives two roles",
+      "order": "newest",
+      "owner": "musicindex ADR 0081 R-CURATOR-3 items 2 and 5 and musicindex ADR 0097 R-ROLE-3 and Stophammer ADR 0049 §6",
+      "reversed": false,
+      "route": [
+        {
+          "feed_guid": "g",
+          "newest_playlist_at": 100,
+          "title": "G",
+          "two_way_playlist_link_count": 1
+        }
+      ]
+    },
+    {
+      "expected": [
+        {
+          "count_text": "2 playlists",
+          "feed_guid": "g",
+          "label": "Publisher · Network",
+          "role": "hosting",
+          "dot": "hosting",
+          "roles": [
+            "hosting",
+            "network"
+          ]
+        }
+      ],
+      "links": [],
+      "name": "the role hosting has the word Publisher",
+      "order": "newest",
+      "owner": "musicindex ADR 0102 R-WORD-3, R-WORD-4 and R-WORD-7",
+      "reversed": false,
+      "route": [
+        {
+          "agreed_roles": [
+            "hosting",
+            "network"
+          ],
+          "feed_guid": "g",
+          "newest_playlist_at": 100,
+          "title": "G",
+          "two_way_playlist_link_count": 2
+        }
+      ]
+    },
+    {
+      "expected": [
+        {
+          "count_text": "1 playlist",
+          "feed_guid": "g",
+          "label": "Feed",
+          "role": null,
+          "dot": "feed",
+          "roles": []
+        }
+      ],
+      "links": [
+        {
+          "feed_guid": "new",
+          "role": "curator",
+          "role_agreement": "both"
+        }
+      ],
+      "name": "a loaded playlist adds no curator row",
+      "order": "newest",
+      "owner": "musicindex ADR 0119 R-CURATOR-7, orchestrator choice of 2026-12-05",
+      "reversed": false,
+      "route": [
+        {
+          "feed_guid": "g",
+          "newest_playlist_at": 100,
+          "title": "G",
+          "two_way_playlist_link_count": 1
+        }
+      ]
+    },
+    {
+      "expected": [
+        {
+          "count_text": null,
+          "feed_guid": "g",
+          "label": "Curator",
+          "role": "curator",
+          "dot": "curator",
+          "roles": [
+            "curator"
+          ]
+        }
+      ],
+      "links": [],
+      "name": "a null count gives no count words",
+      "order": "newest",
+      "owner": "musicindex ADR 0119 R-CURATOR-8 item 3, proposal of 2026-12-05",
+      "reversed": false,
+      "route": [
+        {
+          "agreed_roles": [
+            "curator"
+          ],
+          "feed_guid": "g",
+          "title": "G"
+        }
+      ]
+    },
+    {
+      "expected": [
+        {
+          "count_text": "1 playlist",
+          "feed_guid": "g",
+          "label": "Feed",
+          "role": null,
+          "dot": "feed",
+          "roles": []
+        }
+      ],
+      "links": [],
+      "name": "a second route row with one GUID and a blank GUID give no row",
+      "order": "newest",
+      "owner": "musicindex ADR 0119 R-CURATOR-7, proposal of 2026-12-05",
+      "reversed": false,
+      "route": [
+        {
+          "feed_guid": "g",
+          "newest_playlist_at": 100,
+          "title": "First",
+          "two_way_playlist_link_count": 1
+        },
+        {
+          "feed_guid": "g",
+          "newest_playlist_at": 200,
+          "title": "Second",
+          "two_way_playlist_link_count": 1
+        },
+        {
+          "feed_guid": "  ",
+          "newest_playlist_at": 300,
+          "title": "Blank",
+          "two_way_playlist_link_count": 1
+        }
+      ]
+    },
+    {
+      "name": "a curator row lists other agreed roles",
+      "owner": "musicindex ADR 0158 R-AGREED-2",
+      "order": "title",
+      "reversed": false,
+      "route": [
+        {
+          "feed_guid": "g",
+          "title": "G",
+          "agreed_roles": [
+            "studio"
+          ],
+          "two_way_playlist_link_count": 1
+        }
+      ],
+      "links": [
+        {
+          "feed_guid": "g",
+          "role": "zine",
+          "role_agreement": "both"
+        },
+        {
+          "feed_guid": "g",
+          "role": "artist",
+          "role_agreement": "one_side"
+        }
+      ],
+      "expected": [
+        {
+          "feed_guid": "g",
+          "label": "Studio · Zine",
+          "role": null,
+          "dot": "neutral",
+          "count_text": "1 playlist",
+          "roles": []
+        }
+      ]
+    }
+  ],
+  "kinds": [
+    {
+      "expected": {
+        "group": "names",
+        "inferred": false,
+        "kind": null,
+        "roles": []
+      },
+      "name": "a name row is in the names group",
+      "owner": "musicindex ADR 0057 R-SITE-15",
+      "playlist_links": true,
+      "row": {
+        "title": "Kiza G"
+      },
+      "row_kind": "name"
+    },
+    {
+      "expected": {
+        "group": null,
+        "inferred": false,
+        "kind": null,
+        "roles": []
+      },
+      "name": "a row of an unknown kind is in no group",
+      "owner": "musicindex ADR 0057 R-SITE-15",
+      "playlist_links": true,
+      "row": {
+        "agreed_roles": [
+          "artist"
+        ],
+        "title": "Kiza G",
+        "two_way_link_count": 3
+      },
+      "row_kind": "other"
+    },
+    {
+      "expected": {
+        "backstage": false,
+        "group": "stated",
+        "inferred": false,
+        "kind": "artist",
+        "roles": [
+          "artist"
+        ]
+      },
+      "name": "the agreed role artist is stated",
+      "owner": "musicindex ADR 0057 R-SITE-15",
+      "playlist_links": true,
+      "row": {
+        "agreed_roles": [
+          "artist"
+        ],
+        "title": "Kiza G",
+        "two_way_link_count": 3
+      },
+      "row_kind": "publisher"
+    },
+    {
+      "expected": {
+        "backstage": true,
+        "group": "stated",
+        "inferred": false,
+        "kind": "artist",
+        "roles": [
+          "artist",
+          "label"
+        ]
+      },
+      "name": "artist and label are stated",
+      "owner": "musicindex ADR 0057 R-SITE-15",
+      "playlist_links": true,
+      "row": {
+        "agreed_roles": [
+          "label",
+          "artist"
+        ],
+        "title": "Kiza G",
+        "two_way_link_count": 3
+      },
+      "row_kind": "publisher"
+    },
+    {
+      "expected": {
+        "backstage": true,
+        "group": null,
+        "inferred": false,
+        "kind": "label",
+        "roles": [
+          "label"
+        ]
+      },
+      "name": "the agreed role label is no artist",
+      "owner": "musicindex ADR 0057 R-SITE-15",
+      "playlist_links": true,
+      "row": {
+        "agreed_roles": [
+          "label"
+        ],
+        "confirmed_release_artists": [
+          "Kiza Records"
+        ],
+        "title": "Kiza Records",
+        "two_way_link_count": 3
+      },
+      "row_kind": "publisher"
+    },
+    {
+      "expected": {
+        "backstage": true,
+        "group": null,
+        "inferred": false,
+        "kind": "feed",
+        "roles": [
+          "hosting"
+        ]
+      },
+      "name": "another known role is a feed and stops the name match",
+      "owner": "musicindex ADR 0067 item 79",
+      "playlist_links": true,
+      "row": {
+        "agreed_roles": [
+          "hosting"
+        ],
+        "confirmed_release_artists": [
+          "Kiza G"
+        ],
+        "title": "Kiza G",
+        "two_way_link_count": 3
+      },
+      "row_kind": "publisher"
+    },
+    {
+      "expected": {
+        "backstage": true,
+        "group": null,
+        "inferred": false,
+        "kind": "feed",
+        "roles": [],
+        "other_roles": [
+          "band"
+        ]
+      },
+      "name": "an other role stops the name match",
+      "owner": "musicindex ADR 0158 R-AGREED-1, ADR 0156 item 79 and Stophammer ADR 0049 §6",
+      "playlist_links": true,
+      "row": {
+        "agreed_roles": [
+          "band"
+        ],
+        "confirmed_release_artists": [
+          "Kiza G"
+        ],
+        "title": "Kiza G",
+        "two_way_link_count": 3
+      },
+      "row_kind": "publisher"
+    },
+    {
+      "expected": {
+        "backstage": true,
+        "group": null,
+        "inferred": false,
+        "kind": "feed",
+        "roles": [],
+        "other_roles": [
+          "studio"
+        ]
+      },
+      "name": "a studio role stops the name match",
+      "owner": "musicindex ADR 0156 item 79",
+      "playlist_links": true,
+      "row": {
+        "agreed_roles": ["studio"],
+        "confirmed_release_artists": ["Other", "Kiza G"],
+        "title": "Kiza G",
+        "two_way_link_count": 1
+      },
+      "row_kind": "publisher"
+    },
+    {
+      "expected": {
+        "backstage": true,
+        "group": null,
+        "inferred": false,
+        "kind": "feed",
+        "roles": ["hosting"],
+        "other_roles": [
+          "studio"
+        ]
+      },
+      "name": "studio and hosting roles stop the name match",
+      "owner": "musicindex ADR 0156 item 79",
+      "playlist_links": true,
+      "row": {
+        "agreed_roles": ["Studio", "hosting"],
+        "confirmed_release_artists": ["Other", "Kiza G"],
+        "title": "Kiza G",
+        "two_way_link_count": 1
+      },
+      "row_kind": "publisher"
+    },
+    {
+      "expected": {
+        "backstage": false,
+        "group": "inferred",
+        "inferred": true,
+        "kind": "artist",
+        "roles": []
+      },
+      "name": "empty agreed role values permit the name match",
+      "owner": "Stophammer ADR 0126 item 14, Stophammer ADR 0049 §6 and musicindex ADR 0158 R-AGREED-1",
+      "playlist_links": true,
+      "row": {
+        "agreed_roles": ["", "  "],
+        "confirmed_release_artists": ["Kiza G"],
+        "title": "Kiza G",
+        "two_way_link_count": 1
+      },
+      "row_kind": "publisher"
+    },
+    {
+      "expected": {
+        "backstage": true,
+        "group": null,
+        "inferred": false,
+        "kind": "feed",
+        "roles": [],
+        "other_roles": [
+          "artist label"
+        ]
+      },
+      "name": "a role value with two words gives one other role",
+      "owner": "Stophammer ADR 0126 item 14, Stophammer ADR 0049 §6 and musicindex ADR 0158 R-AGREED-1",
+      "playlist_links": true,
+      "row": {
+        "agreed_roles": [
+          " Artist label "
+        ],
+        "title": "Kiza G",
+        "two_way_link_count": 3
+      },
+      "row_kind": "publisher"
+    },
+    {
+      "expected": {
+        "backstage": true,
+        "group": null,
+        "inferred": false,
+        "kind": "feed",
+        "roles": [],
+        "other_roles": [
+          "record label",
+          "zine"
+        ]
+      },
+      "name": "record label and zine give a feed with two other roles",
+      "owner": "Stophammer ADR 0126 item 14, Stophammer ADR 0049 §6 and musicindex ADR 0158 R-AGREED-1",
+      "playlist_links": true,
+      "row": {
+        "agreed_roles": [
+          "record label",
+          "zine"
+        ],
+        "title": "Kiza G",
+        "two_way_link_count": 3
+      },
+      "row_kind": "publisher"
+    },
+    {
+      "expected": {
+        "backstage": true,
+        "group": null,
+        "inferred": false,
+        "kind": "label",
+        "roles": [
+          "label"
+        ]
+      },
+      "name": "a role word with capitals is a role",
+      "owner": "musicindex ADR 0097 R-ROLE-3 and Stophammer ADR 0049 §6",
+      "playlist_links": true,
+      "row": {
+        "agreed_roles": [
+          "Label"
+        ],
+        "title": "Kiza G",
+        "two_way_link_count": 3
+      },
+      "row_kind": "publisher"
+    },
+    {
+      "expected": {
+        "backstage": false,
+        "group": "inferred",
+        "inferred": true,
+        "kind": "artist",
+        "roles": []
+      },
+      "name": "a confirmed release artist with the title is inferred",
+      "owner": "musicindex ADR 0067 items 79 and 80",
+      "playlist_links": true,
+      "row": {
+        "confirmed_release_artists": [
+          "Other",
+          "Kiza G"
+        ],
+        "title": "Kiza G",
+        "two_way_link_count": 3
+      },
+      "row_kind": "publisher"
+    },
+    {
+      "expected": {
+        "backstage": false,
+        "group": "inferred",
+        "inferred": true,
+        "kind": "artist",
+        "roles": []
+      },
+      "name": "a credit that holds the title is inferred",
+      "owner": "musicindex ADR 0067 items 79 and 80",
+      "playlist_links": true,
+      "row": {
+        "confirmed_release_artists": [
+          "Shinobi Kush & Kiza G"
+        ],
+        "title": "Kiza G",
+        "two_way_link_count": 3
+      },
+      "row_kind": "publisher"
+    },
+    {
+      "expected": {
+        "backstage": false,
+        "group": "inferred",
+        "inferred": true,
+        "kind": "artist",
+        "roles": []
+      },
+      "name": "a confirmed release artist with the own author is inferred",
+      "owner": "musicindex ADR 0067 items 79 and 80",
+      "playlist_links": true,
+      "row": {
+        "confirmed_release_artists": [
+          "Kiza G"
+        ],
+        "release_artist": "Kiza G",
+        "release_artist_source": "feed",
+        "title": "Kiza Records",
+        "two_way_link_count": 3
+      },
+      "row_kind": "publisher"
+    },
+    {
+      "expected": {
+        "backstage": false,
+        "group": null,
+        "inferred": false,
+        "kind": "feed",
+        "roles": []
+      },
+      "name": "a placeholder author gives no inferred artist",
+      "owner": "musicindex ADR 0067 items 79 and 80",
+      "playlist_links": true,
+      "row": {
+        "confirmed_release_artists": [
+          "Kiza G"
+        ],
+        "first_named_count": 2,
+        "release_artist": "Kiza G",
+        "release_artist_source": "placeholder",
+        "title": "Kiza Records",
+        "two_way_link_count": 3
+      },
+      "row_kind": "publisher"
+    },
+    {
+      "expected": {
+        "backstage": false,
+        "group": null,
+        "inferred": false,
+        "kind": "feed",
+        "roles": []
+      },
+      "name": "no name match is a feed, and first_named_count is not read",
+      "owner": "Stophammer ADR 0099 item 15, orchestrator choice of 2026-12-05",
+      "playlist_links": true,
+      "row": {
+        "confirmed_release_artists": [
+          "Other Band"
+        ],
+        "first_named_count": 2,
+        "title": "My Band",
+        "two_way_link_count": 3
+      },
+      "row_kind": "publisher"
+    },
+    {
+      "expected": {
+        "backstage": false,
+        "group": null,
+        "inferred": false,
+        "kind": "feed",
+        "roles": []
+      },
+      "name": "an empty list of release artists is no match",
+      "owner": "Stophammer ADR 0099 item 15, orchestrator choice of 2026-12-05",
+      "playlist_links": true,
+      "row": {
+        "confirmed_release_artists": [],
+        "first_named_count": 2,
+        "title": "My Band",
+        "two_way_link_count": 3
+      },
+      "row_kind": "publisher"
+    },
+    {
+      "expected": {
+        "backstage": false,
+        "group": "inferred",
+        "inferred": true,
+        "kind": "artist",
+        "roles": []
+      },
+      "name": "with no release artist field, first_named_count gives the inferred artist",
+      "owner": "Stophammer ADR 0099 item 15, orchestrator choice of 2026-12-05",
+      "playlist_links": true,
+      "row": {
+        "first_named_count": 2,
+        "title": "My Band",
+        "two_way_link_count": 3
+      },
+      "row_kind": "publisher"
+    },
+    {
+      "expected": {
+        "backstage": false,
+        "group": null,
+        "inferred": false,
+        "kind": "feed",
+        "roles": []
+      },
+      "name": "with no release artist field and no first_named_count, the feed is no artist",
+      "owner": "Stophammer ADR 0099 item 15, orchestrator choice of 2026-12-05",
+      "playlist_links": true,
+      "row": {
+        "title": "My Band",
+        "two_way_link_count": 3
+      },
+      "row_kind": "publisher"
+    },
+    {
+      "expected": {
+        "backstage": false,
+        "group": null,
+        "inferred": false,
+        "kind": null,
+        "roles": []
+      },
+      "name": "a null link count gives no kind",
+      "owner": "musicindex ADR 0067 item 79, orchestrator choice of 2026-12-05",
+      "playlist_links": true,
+      "row": {
+        "agreed_roles": [
+          "artist"
+        ],
+        "confirmed_release_artists": [
+          "Kiza G"
+        ],
+        "title": "Kiza G"
+      },
+      "row_kind": "publisher"
+    },
+    {
+      "expected": {
+        "backstage": false,
+        "group": null,
+        "inferred": false,
+        "kind": "unverified",
+        "roles": []
+      },
+      "name": "a link count of 0 is unverified before the roles",
+      "owner": "musicindex ADR 0067 item 79",
+      "playlist_links": true,
+      "row": {
+        "agreed_roles": [
+          "artist"
+        ],
+        "first_named_count": 2,
+        "title": "Kiza G",
+        "two_way_link_count": 0
+      },
+      "row_kind": "publisher"
+    },
+    {
+      "expected": {
+        "backstage": false,
+        "group": null,
+        "inferred": false,
+        "kind": "feed",
+        "roles": []
+      },
+      "name": "a link count of 0 with confirmed playlists is a feed",
+      "owner": "musicindex ADR 0081 R-CURATOR-3 item 1",
+      "playlist_links": true,
+      "row": {
+        "title": "Mix Tapes",
+        "two_way_link_count": 0,
+        "two_way_playlist_link_count": 4
+      },
+      "row_kind": "publisher"
+    },
+    {
+      "expected": {
+        "backstage": false,
+        "group": null,
+        "inferred": false,
+        "kind": "unverified",
+        "roles": []
+      },
+      "name": "without playlist_links the playlist count is not read",
+      "owner": "musicindex ADR 0081 R-CURATOR-3 item 1, orchestrator choice of 2026-12-05",
+      "playlist_links": false,
+      "row": {
+        "title": "Mix Tapes",
+        "two_way_link_count": 0,
+        "two_way_playlist_link_count": 4
+      },
+      "row_kind": "publisher"
+    },
+    {
+      "expected": {
+        "backstage": false,
+        "group": "stated",
+        "inferred": false,
+        "kind": "artist",
+        "roles": [
+          "artist"
+        ]
+      },
+      "name": "playlists do not change the kind of a feed with releases",
+      "owner": "musicindex ADR 0057 R-SITE-15",
+      "playlist_links": true,
+      "row": {
+        "agreed_roles": [
+          "artist"
+        ],
+        "title": "Kiza G",
+        "two_way_link_count": 2,
+        "two_way_playlist_link_count": 4
+      },
+      "row_kind": "publisher"
+    },
+    {
+      "name": "the kind keeps both known and other roles",
+      "owner": "musicindex ADR 0158 R-AGREED-2",
+      "playlist_links": true,
+      "row_kind": "publisher",
+      "row": {
+        "title": "A",
+        "two_way_link_count": 1,
+        "agreed_roles": [
+          "label",
+          "studio",
+          "host"
+        ]
+      },
+      "expected": {
+        "backstage": true,
+        "kind": "label",
+        "roles": [
+          "label",
+          "host"
+        ],
+        "other_roles": [
+          "studio"
+        ],
+        "inferred": false,
+        "group": null
+      }
+    },
+    {
+      "name": "artist and producer are known roles",
+      "owner": "musicindex ADR 0158 R-AGREED-2",
+      "playlist_links": true,
+      "row_kind": "publisher",
+      "row": {
+        "title": "A",
+        "two_way_link_count": 1,
+        "agreed_roles": [
+          "artist",
+          "producer"
+        ]
+      },
+      "expected": {
+        "backstage": true,
+        "kind": "artist",
+        "roles": [
+          "artist",
+          "producer"
+        ],
+        "other_roles": [],
+        "inferred": false,
+        "group": "stated"
+      }
+    },
+    {
+      "name": "other roles in the kind are sorted and unique",
+      "owner": "Stophammer ADR 0126 item 14, Stophammer ADR 0049 §6 and musicindex ADR 0158 R-AGREED-1",
+      "playlist_links": true,
+      "row_kind": "publisher",
+      "row": {
+        "title": "A",
+        "two_way_link_count": 1,
+        "agreed_roles": [
+          "Zine studio",
+          "Studio",
+          "band",
+          "zine studio"
+        ]
+      },
+      "expected": {
+        "backstage": true,
+        "kind": "feed",
+        "roles": [],
+        "other_roles": [
+          "band",
+          "studio",
+          "zine studio"
+        ],
+        "inferred": false,
+        "group": null
+      }
+    }
+  ],
+  "names": [
+    {
+      "credit": "Kiza G",
+      "expected": "same",
+      "name": "the same name",
+      "owner": "musicindex ADR 0067 items 79 and 80",
+      "title": "Kiza G"
+    },
+    {
+      "credit": "KIZA-G",
+      "expected": "same",
+      "name": "capitals and punctuation are not part of the name",
+      "owner": "musicindex ADR 0067 items 79 and 80",
+      "title": "Kiza G."
+    },
+    {
+      "credit": "Salt and Pepper",
+      "expected": "same",
+      "name": "& is and",
+      "owner": "musicindex ADR 0067 items 79 and 80",
+      "title": "Salt & Pepper"
+    },
+    {
+      "credit": "Shinobi Kush & Kiza G",
+      "expected": "with",
+      "name": "a credit with the name as full words",
+      "owner": "musicindex ADR 0067 items 79 and 80",
+      "title": "Kiza G"
+    },
+    {
+      "credit": "Kizaro",
+      "expected": null,
+      "name": "part of a word is no match",
+      "owner": "musicindex ADR 0067 items 79 and 80",
+      "title": "Kiza"
+    },
+    {
+      "credit": "Kiza G",
+      "expected": "same",
+      "name": "the own itunes:author of the feed is a name",
+      "owner": "musicindex ADR 0067 items 79 and 80",
+      "release_artist": "Kiza G",
+      "release_artist_source": "feed",
+      "title": "Kiza Records"
+    },
+    {
+      "credit": "Kiza G",
+      "expected": null,
+      "name": "a placeholder author is not a name",
+      "owner": "musicindex ADR 0067 items 79 and 80",
+      "release_artist": "Kiza G",
+      "release_artist_source": "placeholder",
+      "title": "Kiza Records"
+    },
+    {
+      "credit": "Kiza G",
+      "expected": "same",
+      "name": "an author with no source is a name",
+      "owner": "musicindex ADR 0067 items 79 and 80",
+      "release_artist": "Kiza G",
+      "title": "Kiza Records"
+    },
+    {
+      "credit": " - ",
+      "expected": null,
+      "name": "an empty credit is no match",
+      "owner": "musicindex ADR 0067 items 79 and 80",
+      "title": "Kiza G"
+    },
+    {
+      "credit": "",
+      "expected": null,
+      "name": "an empty title gives no name",
+      "owner": "musicindex ADR 0067 items 79 and 80",
+      "title": ""
+    },
+    {
+      "credit": "東京 band",
+      "expected": "same",
+      "name": "letters of other scripts stay",
+      "owner": "musicindex ADR 0067 items 79 and 80",
+      "title": "東京 Band"
+    }
+  ],
+  "note": "The case file of the publisher subject (musicindex ADR 0117 R-CORE-5). The crate musicindex-publisher and each binding give each expected value. Each case names the record that owns its rule. Change a case only with that record. A case with no medium field gives the medium null, which uses the music words. Each client implementation runs this file (musicindex ADR 0158 R-AGREED-5 item 1). A missing field is the same as null, and a missing expected.other_roles is an empty list. A case of kinds with a row_kind that is not publisher checks only expected.group.",
+  "release_artists": [
+    {
+      "expected": {
+        "publishers": [
+          "a"
+        ]
+      },
+      "name": "a stated artist row gives its feed",
+      "owner": "musicindex ADR 0057 R-ARTIST-2 and musicindex ADR 0067 items 79 to 84",
+      "release_artist": "Kiza G",
+      "release_artist_source": "feed",
+      "rows": [
+        {
+          "feed_guid": "a",
+          "music_rel": "artist",
+          "publisher_rel": "artist",
+          "remote_feed_title": "Kiza G",
+          "role_agreement": "both",
+          "two_way_validated": true
+        }
+      ]
+    },
+    {
+      "expected": {
+        "publishers": [
+          "b",
+          "a"
+        ]
+      },
+      "name": "item 1: each stated artist row gives its feed, in the row sequence",
+      "owner": "musicindex ADR 0057 R-ARTIST-2 items 1 and 3, operator choice of 2026-12-06",
+      "release_artist": "Band A & Band B",
+      "release_artist_source": "feed",
+      "rows": [
+        {
+          "feed_guid": "b",
+          "music_rel": "artist",
+          "publisher_rel": "artist",
+          "remote_feed_title": "Band B",
+          "role_agreement": "both",
+          "two_way_validated": true
+        },
+        {
+          "feed_guid": "l",
+          "music_rel": "label",
+          "publisher_rel": "label",
+          "remote_feed_title": "Label",
+          "role_agreement": "both",
+          "two_way_validated": true
+        },
+        {
+          "feed_guid": "a",
+          "music_rel": "artist",
+          "publisher_rel": "artist",
+          "remote_feed_title": "Band A",
+          "role_agreement": "both",
+          "two_way_validated": true
+        }
+      ]
+    },
+    {
+      "expected": {
+        "publishers": [
+          "k",
+          "s"
+        ]
+      },
+      "name": "a stated and an inferred artist page give both, in the row sequence",
+      "owner": "musicindex ADR 0057 R-ARTIST-2 items 1 and 3",
+      "release_artist": "Shinobi Kush & Kiza G",
+      "release_artist_source": "feed",
+      "rows": [
+        {
+          "feed_guid": "k",
+          "remote_feed_title": "Kiza G",
+          "role_agreement": "none",
+          "two_way_validated": true
+        },
+        {
+          "feed_guid": "s",
+          "music_rel": "artist",
+          "publisher_rel": "artist",
+          "remote_feed_title": "Shinobi Kush",
+          "role_agreement": "both",
+          "two_way_validated": true
+        }
+      ]
+    },
+    {
+      "expected": {
+        "no_artist": true
+      },
+      "name": "item 2: a two-way row with no agreed role and no name match gives no artist",
+      "owner": "musicindex ADR 0067 item 79, orchestrator choice of 2026-12-06",
+      "release_artist": "Kiza G",
+      "release_artist_source": "feed",
+      "rows": [
+        {
+          "feed_guid": "o",
+          "remote_feed_title": "Other Band",
+          "role_agreement": "none",
+          "two_way_validated": true
+        }
+      ]
+    },
+    {
+      "expected": {
+        "publishers": [
+          "k"
+        ]
+      },
+      "name": "item 3: a two-way row with no agreed role and a name match is the inferred artist",
+      "owner": "musicindex ADR 0067 item 79",
+      "release_artist": "Kiza G",
+      "release_artist_source": "feed",
+      "rows": [
+        {
+          "feed_guid": "k",
+          "remote_feed_title": "Kiza G",
+          "role_agreement": "none",
+          "two_way_validated": true
+        }
+      ]
+    },
+    {
+      "expected": {
+        "publishers": [
+          "k"
+        ]
+      },
+      "name": "an own author of the feed gives the name match",
+      "owner": "musicindex ADR 0067 item 80",
+      "release_artist": "Kiza G",
+      "release_artist_source": "feed",
+      "rows": [
+        {
+          "feed_guid": "k",
+          "remote_feed_title": "Kiza Records",
+          "remote_release_artist": "Kiza G",
+          "remote_release_artist_source": "feed",
+          "role_agreement": "one_side",
+          "two_way_validated": true
+        }
+      ]
+    },
+    {
+      "expected": {
+        "name": {
+          "key": "kiza g",
+          "text": "Kiza  G "
+        }
+      },
+      "name": "item 4: a label row with the agreement both gives the name level",
+      "owner": "musicindex ADR 0067 item 101 and Stophammer ADR 0070 §4",
+      "release_artist": "Kiza  G ",
+      "release_artist_source": "feed",
+      "rows": [
+        {
+          "feed_guid": "l",
+          "music_rel": "label",
+          "publisher_rel": "label",
+          "remote_feed_title": "Kiza Records",
+          "role_agreement": "both",
+          "two_way_validated": true
+        }
+      ]
+    },
+    {
+      "expected": {
+        "no_artist": true
+      },
+      "name": "item 5: an indexed one-way row with no agreed role gives no artist",
+      "owner": "musicindex ADR 0067 item 101 and Stophammer ADR 0070 §4, orchestrator choice of 2026-12-06",
+      "release_artist": "Kiza G",
+      "release_artist_source": "feed",
+      "rows": [
+        {
+          "feed_guid": "k",
+          "remote_feed_title": "Kiza G",
+          "role_agreement": "none",
+          "two_way_validated": false
+        }
+      ]
+    },
+    {
+      "expected": {
+        "no_artist": true
+      },
+      "name": "item 6: a placeholder text gives no name and no name match",
+      "owner": "musicindex ADR 0057 R-ARTIST-2, orchestrator choice of 2026-12-06",
+      "release_artist": "Kiza G",
+      "release_artist_source": "placeholder",
+      "rows": [
+        {
+          "feed_guid": "k",
+          "remote_feed_title": "Kiza G",
+          "role_agreement": "none",
+          "two_way_validated": true
+        }
+      ]
+    },
+    {
+      "expected": {
+        "publishers": [
+          "a"
+        ]
+      },
+      "name": "item 6: a placeholder text keeps a stated artist row",
+      "owner": "musicindex ADR 0057 R-ARTIST-2, orchestrator choice of 2026-12-06",
+      "release_artist": "Kiza G",
+      "release_artist_source": "placeholder",
+      "rows": [
+        {
+          "feed_guid": "a",
+          "music_rel": "artist",
+          "publisher_rel": "artist",
+          "remote_feed_title": "Kiza G",
+          "role_agreement": "both",
+          "two_way_validated": true
+        }
+      ]
+    },
+    {
+      "expected": {
+        "no_artist": true
+      },
+      "name": "item 7: no artist text and no row gives no artist",
+      "owner": "musicindex ADR 0057 R-ARTIST-2, orchestrator choice of 2026-12-06",
+      "rows": []
+    },
+    {
+      "expected": {
+        "name": {
+          "key": "kiza g",
+          "text": "Kiza G"
+        }
+      },
+      "name": "no row and an artist text gives the name level",
+      "owner": "musicindex ADR 0067 item 101 and Stophammer ADR 0070 §4",
+      "release_artist": "Kiza G",
+      "release_artist_source": "feed",
+      "rows": []
+    },
+    {
+      "expected": {
+        "name": {
+          "key": "kiza g",
+          "text": "Kiza G"
+        }
+      },
+      "name": "a row of a feed that the node does not hold does not stop the name level",
+      "owner": "musicindex ADR 0067 item 101 and Stophammer ADR 0070 §4",
+      "release_artist": "Kiza G",
+      "release_artist_source": "feed",
+      "rows": [
+        {
+          "feed_guid": "x",
+          "role_agreement": "none",
+          "two_way_validated": false
+        }
+      ]
+    },
+    {
+      "expected": {
+        "publishers": [
+          "k"
+        ]
+      },
+      "name": "item 8: each music_to_publisher row counts, with no other filter",
+      "owner": "musicindex ADR 0067 item 93, orchestrator choice of 2026-12-06",
+      "release_artist": "Kiza G",
+      "release_artist_source": "feed",
+      "rows": [
+        {
+          "feed_guid": "o",
+          "remote_feed_title": "Other Band",
+          "role_agreement": "none",
+          "two_way_validated": true
+        },
+        {
+          "feed_guid": "k",
+          "music_rel": "artist",
+          "publisher_rel": "artist",
+          "remote_feed_title": "Kiza G",
+          "role_agreement": "both",
+          "two_way_validated": true
+        }
+      ]
+    },
+    {
+      "expected": {
+        "publishers": [
+          "a"
+        ]
+      },
+      "name": "item 9: with no role_agreement, equal rel values give the agreed roles",
+      "owner": "musicindex ADR 0067 item 83, orchestrator choice of 2026-12-06",
+      "release_artist": "Kiza G",
+      "release_artist_source": "feed",
+      "rows": [
+        {
+          "feed_guid": "a",
+          "music_rel": "label artist",
+          "publisher_rel": "artist, label",
+          "remote_feed_title": "Band",
+          "two_way_validated": true
+        }
+      ]
+    },
+    {
+      "expected": {
+        "no_artist": true
+      },
+      "name": "item 9: with no role_agreement, different rel values are a conflict",
+      "owner": "musicindex ADR 0067 item 83, orchestrator choice of 2026-12-06",
+      "release_artist": "Kiza G",
+      "release_artist_source": "feed",
+      "rows": [
+        {
+          "feed_guid": "k",
+          "music_rel": "label",
+          "publisher_rel": "artist",
+          "remote_feed_title": "Kiza G",
+          "two_way_validated": true
+        }
+      ]
+    },
+    {
+      "expected": {
+        "no_artist": true
+      },
+      "name": "a conflict row gives no name match",
+      "owner": "musicindex ADR 0067 items 79 to 84",
+      "release_artist": "Kiza G",
+      "release_artist_source": "feed",
+      "rows": [
+        {
+          "feed_guid": "k",
+          "music_rel": "label",
+          "publisher_rel": "artist",
+          "remote_feed_title": "Kiza G",
+          "role_agreement": "conflict",
+          "two_way_validated": true
+        }
+      ]
+    },
+    {
+      "expected": {
+        "publishers": [
+          "a"
+        ]
+      },
+      "name": "one feed in two rows gives one item",
+      "owner": "musicindex ADR 0057 R-ARTIST-2, orchestrator choice of 2026-12-06",
+      "release_artist": "Kiza G",
+      "release_artist_source": "feed",
+      "rows": [
+        {
+          "feed_guid": "a",
+          "music_rel": "artist",
+          "publisher_rel": "artist",
+          "remote_feed_title": "Kiza G",
+          "role_agreement": "both",
+          "two_way_validated": true
+        },
+        {
+          "feed_guid": "a",
+          "remote_feed_title": "Kiza G",
+          "role_agreement": "none",
+          "two_way_validated": true
+        }
+      ]
+    }
+  ],
+  "release_credit_lines": [
+    {
+      "expected": {
+        "fallback": false,
+        "text": "Kiza G"
+      },
+      "name": "a release artist of the feed is the credit line",
+      "owner": "musicindex ADR 0122 R-CLIENT-3 item 2 and musicindex ADR 0067 item 78",
+      "release_artist": "Kiza G",
+      "release_artist_source": "feed",
+      "source": "musicindex search.html at 026782b artistText"
+    },
+    {
+      "expected": {
+        "fallback": false,
+        "text": "Kiza G"
+      },
+      "name": "a release artist with no source is the credit line",
+      "owner": "musicindex ADR 0122 R-CLIENT-3 item 2 and musicindex ADR 0067 item 78",
+      "release_artist": "Kiza G",
+      "release_artist_source": null,
+      "source": "musicindex search.html at 026782b artistText"
+    },
+    {
+      "expected": {
+        "fallback": true,
+        "text": "Unknown artist"
+      },
+      "name": "a release with no release artist is Unknown artist",
+      "owner": "musicindex ADR 0122 R-CLIENT-3 item 2 and musicindex ADR 0067 item 78",
+      "release_artist": null,
+      "release_artist_source": null,
+      "source": "musicindex search.html at 026782b artistText"
+    },
+    {
+      "expected": {
+        "fallback": true,
+        "text": "Unknown artist"
+      },
+      "name": "an empty release artist is Unknown artist",
+      "owner": "musicindex ADR 0122 R-CLIENT-3 item 2 and musicindex ADR 0067 item 78",
+      "release_artist": "",
+      "release_artist_source": "feed",
+      "source": "musicindex search.html at 026782b artistText"
+    },
+    {
+      "expected": {
+        "fallback": true,
+        "text": "Unknown artist"
+      },
+      "name": "a placeholder release artist is Unknown artist",
+      "owner": "musicindex ADR 0122 R-CLIENT-3 item 2 and musicindex ADR 0067 item 78",
+      "release_artist": "Untitled Artist",
+      "release_artist_source": "placeholder",
+      "source": "musicindex search.html at 026782b artistText"
+    },
+    {
+      "name": "a private music feed keeps the release artist",
+      "owner": "musicindex ADR 0124 R-PRIVATE-4 items 2 and 3",
+      "source": "musicindex ADR 0124 R-PRIVATE-4 and ADR 0087 R-WORD-11 item 3",
+      "medium": "music",
+      "release_artist": "Kiza G",
+      "release_artist_source": "feed",
+      "expected": {
+        "text": "Kiza G",
+        "fallback": false
+      }
+    },
+    {
+      "name": "a private music feed with no release artist is Unknown artist",
+      "owner": "musicindex ADR 0124 R-PRIVATE-4 items 2 and 3",
+      "source": "musicindex ADR 0124 R-PRIVATE-4 and ADR 0087 R-WORD-11 item 3",
+      "medium": "music",
+      "release_artist": null,
+      "release_artist_source": null,
+      "expected": {
+        "text": "Unknown artist",
+        "fallback": true
+      }
+    },
+    {
+      "name": "a show of a podcast feed gives the channel itunes:author",
+      "owner": "musicindex ADR 0124 R-PRIVATE-4 items 2 and 3 and feed task 001",
+      "source": "musicindex ADR 0124 R-PRIVATE-4 and ADR 0087 R-WORD-11 item 3",
+      "medium": "podcast",
+      "release_artist": "Host name",
+      "release_artist_source": "feed",
+      "expected": {
+        "text": "Host name",
+        "fallback": false
+      }
+    },
+    {
+      "name": "a show with no itunes:author has no credit line",
+      "owner": "musicindex ADR 0124 R-PRIVATE-4 items 2 and 3 and feed task 001",
+      "source": "musicindex ADR 0124 R-PRIVATE-4 and ADR 0087 R-WORD-11 item 3",
+      "medium": "podcast",
+      "release_artist": null,
+      "release_artist_source": null,
+      "expected": null
+    },
+    {
+      "name": "a show with a placeholder artist has no credit line",
+      "owner": "musicindex ADR 0124 R-PRIVATE-4 items 2 and 3 and feed task 001",
+      "source": "musicindex ADR 0124 R-PRIVATE-4 and ADR 0087 R-WORD-11 item 3",
+      "medium": "podcast",
+      "release_artist": "Untitled Artist",
+      "release_artist_source": "placeholder",
+      "expected": null
+    }
+  ],
+  "rel_roles": [
+    {
+      "name": "white space divides roles",
+      "owner": "Stophammer ADR 0049 §6",
+      "rel": "artist label",
+      "expected": ["artist", "label"]
+    },
+    {
+      "name": "commas divide roles with more than one word",
+      "owner": "Stophammer ADR 0049 §6",
+      "rel": "record label, zine",
+      "expected": ["record label", "zine"]
+    },
+    {
+      "name": "white space preserves letter case",
+      "owner": "Stophammer ADR 0049 §6",
+      "rel": "Record Label",
+      "expected": ["Record", "Label"]
+    },
+    {
+      "name": "the first role with the same spelling and letter case stays",
+      "owner": "Stophammer ADR 0049 §6",
+      "rel": "Label artist label Label",
+      "expected": ["Label", "artist", "label"]
+    },
+    {
+      "name": "a comma list omits empty roles and uses one space between words",
+      "owner": "Stophammer ADR 0049 §6",
+      "rel": " , Record  Label ,,",
+      "expected": ["Record Label"]
+    }
+  ],
+  "role_labels": [
+    {
+      "name": "no role gives Feed",
+      "owner": "musicindex ADR 0102 R-WORD-3, R-WORD-4 and R-WORD-7",
+      "role": null,
+      "roles": [],
+      "text": "Feed",
+      "dot": "feed"
+    },
+    {
+      "name": "the roles follow the sequence of ADR 0081 R-CURATOR-1",
+      "owner": "musicindex ADR 0102 R-WORD-3, R-WORD-4 and R-WORD-7",
+      "role": "artist",
+      "roles": [
+        "sponsor",
+        "label",
+        "artist"
+      ],
+      "text": "Artist · Label · Sponsor",
+      "dot": "artist"
+    },
+    {
+      "name": "studio gives Studio and a neutral dot",
+      "owner": "musicindex ADR 0158 R-AGREED-2",
+      "roles": [
+        "studio"
+      ],
+      "text": "Studio",
+      "role": null,
+      "dot": "neutral"
+    },
+    {
+      "name": "known roles come before studio",
+      "owner": "musicindex ADR 0158 R-AGREED-2",
+      "roles": [
+        "label",
+        "studio",
+        "host"
+      ],
+      "text": "Label · Host · Studio",
+      "role": "label",
+      "dot": "label"
+    },
+    {
+      "name": "hosting keeps the word Publisher before Studio",
+      "owner": "musicindex ADR 0158 R-AGREED-2",
+      "roles": [
+        "Studio",
+        "hosting"
+      ],
+      "text": "Publisher · Studio",
+      "role": "hosting",
+      "dot": "hosting"
+    },
+    {
+      "name": "artist and producer give the artist dot",
+      "owner": "musicindex ADR 0158 R-AGREED-2",
+      "roles": [
+        "artist",
+        "producer"
+      ],
+      "text": "Artist · Producer",
+      "role": "artist",
+      "dot": "artist"
+    },
+    {
+      "name": "other roles are sorted and each appears once",
+      "owner": "Stophammer ADR 0126 item 14, Stophammer ADR 0049 §6 and musicindex ADR 0158 R-AGREED-1",
+      "roles": [
+        "Studio",
+        "record label",
+        "studio",
+        "zine"
+      ],
+      "text": "Record label · Studio · Zine",
+      "role": null,
+      "dot": "neutral"
+    },
+    {
+      "name": "record label and zine give a neutral dot",
+      "owner": "Stophammer ADR 0126 item 14, Stophammer ADR 0049 §6 and musicindex ADR 0158 R-AGREED-1",
+      "roles": [
+        "record label",
+        "zine"
+      ],
+      "text": "Record label · Zine",
+      "role": null,
+      "dot": "neutral"
+    }
+  ],
+  "search_row_type_words": [
+    {
+      "entity": "feed",
+      "episode_count": null,
+      "expected": {
+        "dot": "feed",
+        "hollow": false,
+        "state": null,
+        "word": "Album"
+      },
+      "medium": null,
+      "name": "a stated album is Album",
+      "owner": "musicindex ADR 0122 R-CLIENT-4 item 2 and musicindex ADR 0080 R-WORD-1",
+      "playlist_links": true,
+      "release_kind": "album",
+      "row": {},
+      "source": "musicindex search.html at 026782b releaseKind; Rainbrook BrowserSearchTests at 979d8f0 testListSortsAndReleaseTypeWords"
+    },
+    {
+      "entity": "feed",
+      "episode_count": null,
+      "expected": {
+        "dot": "feed",
+        "hollow": false,
+        "state": null,
+        "word": "EP"
+      },
+      "medium": null,
+      "name": "a stated ep is EP",
+      "owner": "musicindex ADR 0122 R-CLIENT-4 item 2 and musicindex ADR 0080 R-WORD-1",
+      "playlist_links": true,
+      "release_kind": "ep",
+      "row": {},
+      "source": "musicindex search.html at 026782b releaseKind; Rainbrook BrowserSearchTests at 979d8f0 testListSortsAndReleaseTypeWords"
+    },
+    {
+      "entity": "feed",
+      "episode_count": null,
+      "expected": {
+        "dot": "feed",
+        "hollow": false,
+        "state": null,
+        "word": "Single"
+      },
+      "medium": null,
+      "name": "a stated single is Single",
+      "owner": "musicindex ADR 0122 R-CLIENT-4 item 2 and musicindex ADR 0080 R-WORD-1",
+      "playlist_links": true,
+      "release_kind": "single",
+      "row": {},
+      "source": "musicindex search.html at 026782b releaseKind; Rainbrook BrowserSearchTests at 979d8f0 testListSortsAndReleaseTypeWords"
+    },
+    {
+      "entity": "feed",
+      "episode_count": null,
+      "expected": {
+        "dot": "feed",
+        "hollow": false,
+        "state": null,
+        "word": "Album"
+      },
+      "medium": null,
+      "name": "a stated kind is read with no case",
+      "owner": "musicindex ADR 0122 R-CLIENT-4 item 2 and musicindex ADR 0080 R-WORD-1",
+      "playlist_links": true,
+      "release_kind": "ALBUM",
+      "row": {},
+      "source": "musicindex search.html at 026782b resultLines and releaseKind"
+    },
+    {
+      "entity": "feed",
+      "episode_count": 1,
+      "expected": {
+        "dot": "feed",
+        "hollow": false,
+        "state": null,
+        "word": "Album"
+      },
+      "medium": null,
+      "name": "a stated kind wins over the track count",
+      "owner": "musicindex ADR 0122 R-CLIENT-4 item 2 and musicindex ADR 0080 R-WORD-1",
+      "playlist_links": true,
+      "release_kind": "album",
+      "row": {},
+      "source": "musicindex search.html at 026782b resultLines and releaseKind"
+    },
+    {
+      "entity": "feed",
+      "episode_count": null,
+      "expected": {
+        "dot": "feed",
+        "hollow": false,
+        "state": null,
+        "word": null
+      },
+      "medium": null,
+      "name": "unknown with no count has no type word",
+      "owner": "musicindex ADR 0122 R-CLIENT-4 item 2 and musicindex ADR 0080 R-WORD-1 item 7",
+      "playlist_links": true,
+      "release_kind": "unknown",
+      "row": {},
+      "source": "musicindex search.html at 026782b releaseKind; Rainbrook BrowserSearchTests at 979d8f0 testListSortsAndReleaseTypeWords"
+    },
+    {
+      "entity": "feed",
+      "episode_count": null,
+      "expected": {
+        "dot": "feed",
+        "hollow": false,
+        "state": null,
+        "word": null
+      },
+      "medium": null,
+      "name": "no stated kind and no count has no type word",
+      "owner": "musicindex ADR 0122 R-CLIENT-4 item 2 and musicindex ADR 0080 R-WORD-1 item 7",
+      "playlist_links": true,
+      "release_kind": null,
+      "row": {},
+      "source": "musicindex search.html at 026782b releaseKind; Rainbrook BrowserSearchTests at 979d8f0 testListSortsAndReleaseTypeWords"
+    },
+    {
+      "entity": "feed",
+      "episode_count": 1,
+      "expected": {
+        "dot": "feed",
+        "hollow": false,
+        "state": null,
+        "word": "Single"
+      },
+      "medium": null,
+      "name": "unknown with one track is Single",
+      "owner": "musicindex ADR 0122 R-CLIENT-4 item 2 and musicindex ADR 0080 R-WORD-1",
+      "playlist_links": true,
+      "release_kind": "unknown",
+      "row": {},
+      "source": "musicindex search.html at 026782b resultLines and releaseKind"
+    },
+    {
+      "entity": "feed",
+      "episode_count": 2,
+      "expected": {
+        "dot": "feed",
+        "hollow": false,
+        "state": null,
+        "word": "Album"
+      },
+      "medium": null,
+      "name": "no stated kind with two tracks is Album",
+      "owner": "musicindex ADR 0122 R-CLIENT-4 item 2 and musicindex ADR 0080 R-WORD-1",
+      "playlist_links": true,
+      "release_kind": null,
+      "row": {},
+      "source": "musicindex search.html at 026782b resultLines and releaseKind"
+    },
+    {
+      "entity": "feed",
+      "episode_count": 0,
+      "expected": {
+        "dot": "feed",
+        "hollow": false,
+        "state": null,
+        "word": "Album"
+      },
+      "medium": null,
+      "name": "no stated kind with no tracks is Album",
+      "owner": "musicindex ADR 0122 R-CLIENT-4 item 2 and musicindex ADR 0080 R-WORD-1",
+      "playlist_links": true,
+      "release_kind": null,
+      "row": {},
+      "source": "musicindex search.html at 026782b resultLines and releaseKind"
+    },
+    {
+      "entity": "feed",
+      "episode_count": 1,
+      "expected": {
+        "dot": "feed",
+        "hollow": false,
+        "state": null,
+        "word": "Single"
+      },
+      "medium": null,
+      "name": "no medium is music",
+      "owner": "musicindex ADR 0122 R-CLIENT-4 item 2 and musicindex ADR 0080 R-WORD-1",
+      "playlist_links": true,
+      "release_kind": null,
+      "row": {},
+      "source": "musicindex search.html at 026782b resultLines, feed"
+    },
+    {
+      "entity": "feed",
+      "episode_count": 1,
+      "expected": {
+        "dot": "feed",
+        "hollow": false,
+        "state": null,
+        "word": "Single"
+      },
+      "medium": "Music",
+      "name": "the medium music is read with no case",
+      "owner": "musicindex ADR 0122 R-CLIENT-4 item 2 and musicindex ADR 0080 R-WORD-1",
+      "playlist_links": true,
+      "release_kind": null,
+      "row": {},
+      "source": "musicindex search.html at 026782b resultLines and releaseKind"
+    },
+    {
+      "entity": "feed",
+      "episode_count": 1,
+      "expected": {
+        "dot": "feed",
+        "hollow": false,
+        "state": null,
+        "word": null
+      },
+      "medium": "podcast",
+      "name": "a podcast feed has no type word",
+      "owner": "musicindex ADR 0122 R-CLIENT-4 item 2 and musicindex ADR 0080 R-WORD-1",
+      "playlist_links": true,
+      "release_kind": "album",
+      "row": {},
+      "source": "musicindex search.html at 026782b resultLines and releaseKind"
+    },
+    {
+      "entity": "feed",
+      "episode_count": null,
+      "expected": {
+        "dot": "playlist",
+        "hollow": false,
+        "state": null,
+        "word": "Playlist"
+      },
+      "medium": "musicL",
+      "name": "a musicL feed is Playlist",
+      "owner": "musicindex ADR 0122 R-CLIENT-4 item 2 and musicindex ADR 0080 R-WORD-1",
+      "playlist_links": true,
+      "release_kind": null,
+      "row": {},
+      "source": "musicindex search.html at 026782b resultLines and feedRowKind; Rainbrook BrowserSearchTests at 979d8f0 testListSortsAndReleaseTypeWords"
+    },
+    {
+      "entity": "track",
+      "episode_count": null,
+      "expected": {
+        "dot": "track",
+        "hollow": false,
+        "state": null,
+        "word": "Track"
+      },
+      "medium": null,
+      "name": "a track row is Track",
+      "owner": "musicindex ADR 0122 R-CLIENT-4 item 2",
+      "playlist_links": true,
+      "release_kind": null,
+      "row": {},
+      "source": "musicindex search.html at 026782b resultLines, track; Rainbrook BrowserSearchTests at 979d8f0 testScopesAndRoleCountsUseOnePage"
+    },
+    {
+      "entity": "publisher",
+      "episode_count": null,
+      "expected": {
+        "dot": "feed",
+        "hollow": true,
+        "state": null,
+        "word": "Feed"
+      },
+      "medium": null,
+      "name": "a publisher row with no link facts is Feed with a ring, whatever its roles",
+      "owner": "musicindex ADR 0122 R-CLIENT-4 items 3 and 4 and musicindex ADR 0102 R-WORD-3 and R-WORD-7",
+      "playlist_links": true,
+      "release_kind": null,
+      "row": {
+        "agreed_roles": [
+          "artist"
+        ],
+        "title": "Title 0"
+      },
+      "source": "musicindex search.html at 026782b publisherRowKind; Rainbrook BrowserSearchTests at 979d8f0 testScopesAndRoleCountsUseOnePage"
+    },
+    {
+      "entity": "publisher",
+      "episode_count": null,
+      "expected": {
+        "dot": "artist",
+        "hollow": false,
+        "state": "confirmed",
+        "word": "Artist"
+      },
+      "medium": null,
+      "name": "an agreed artist role is Artist",
+      "owner": "musicindex ADR 0122 R-CLIENT-4 items 3 and 4 and musicindex ADR 0102 R-WORD-3 and R-WORD-7 and musicindex ADR 0143 R-LINKSTATE-2 item 2",
+      "playlist_links": true,
+      "release_kind": null,
+      "row": {
+        "agreed_roles": [
+          "artist"
+        ],
+        "title": "A",
+        "two_way_link_count": 3
+      },
+      "source": "musicindex search.html at 026782b publisherRowKind; Rainbrook BrowserSearchTests at 979d8f0 testScopesAndRoleCountsUseOnePage"
+    },
+    {
+      "entity": "publisher",
+      "episode_count": null,
+      "expected": {
+        "dot": "label",
+        "hollow": false,
+        "state": "confirmed",
+        "word": "Label"
+      },
+      "medium": null,
+      "name": "an agreed label role is Label",
+      "owner": "musicindex ADR 0122 R-CLIENT-4 items 3 and 4 and musicindex ADR 0102 R-WORD-3 and R-WORD-7 and musicindex ADR 0143 R-LINKSTATE-2 item 2",
+      "playlist_links": true,
+      "release_kind": null,
+      "row": {
+        "agreed_roles": [
+          "label"
+        ],
+        "title": "A",
+        "two_way_link_count": 3
+      },
+      "source": "musicindex search.html at 026782b publisherRowKind; Rainbrook BrowserSearchTests at 979d8f0 testScopesAndRoleCountsUseOnePage"
+    },
+    {
+      "entity": "publisher",
+      "episode_count": null,
+      "expected": {
+        "dot": "curator",
+        "hollow": false,
+        "state": "confirmed",
+        "word": "Curator"
+      },
+      "medium": null,
+      "name": "an agreed curator role is Curator",
+      "owner": "musicindex ADR 0122 R-CLIENT-4 items 3 and 4 and musicindex ADR 0102 R-WORD-3 and R-WORD-7 and musicindex ADR 0143 R-LINKSTATE-2 item 2",
+      "playlist_links": true,
+      "release_kind": null,
+      "row": {
+        "agreed_roles": [
+          "curator"
+        ],
+        "title": "A",
+        "two_way_link_count": 1
+      },
+      "source": "musicindex search.html at 026782b publisherRowKind; Rainbrook BrowserSearchTests at 979d8f0 testEmptyRolePageWithMoreHasNoCount"
+    },
+    {
+      "entity": "publisher",
+      "episode_count": null,
+      "expected": {
+        "dot": "label",
+        "hollow": false,
+        "state": "confirmed",
+        "word": "Label · Publisher"
+      },
+      "medium": null,
+      "name": "the role label joins the roles in the role sequence and the first role gives the dot",
+      "owner": "musicindex ADR 0122 R-CLIENT-4 items 3 and 4 and musicindex ADR 0102 R-WORD-3 and R-WORD-7 and musicindex ADR 0143 R-LINKSTATE-2 item 2",
+      "playlist_links": true,
+      "release_kind": null,
+      "row": {
+        "agreed_roles": [
+          "hosting",
+          "label"
+        ],
+        "title": "A",
+        "two_way_link_count": 2
+      },
+      "source": "musicindex search.html at 026782b publisherKindFromRow and publisherRowKind"
+    },
+    {
+      "entity": "publisher",
+      "episode_count": null,
+      "expected": {
+        "word": "Record label · Zine",
+        "dot": "neutral",
+        "hollow": false,
+        "state": "confirmed"
+      },
+      "medium": null,
+      "name": "record label and zine give one label with a neutral dot",
+      "owner": "Stophammer ADR 0126 item 14, Stophammer ADR 0049 §6 and musicindex ADR 0158 R-AGREED-1",
+      "playlist_links": true,
+      "release_kind": null,
+      "row": {
+        "agreed_roles": [
+          "record label",
+          "zine"
+        ],
+        "title": "A",
+        "two_way_link_count": 1
+      }
+    },
+    {
+      "entity": "publisher",
+      "episode_count": null,
+      "expected": {
+        "dot": "artist",
+        "hollow": false,
+        "state": "confirmed",
+        "word": "Artist · Label"
+      },
+      "medium": null,
+      "name": "the roles label and artist give the word \"Artist · Label\" and the artist dot",
+      "owner": "musicindex ADR 0122 R-CLIENT-4 items 3 and 4 and musicindex ADR 0102 R-WORD-3 and R-WORD-7 and musicindex ADR 0143 R-LINKSTATE-2 item 2",
+      "playlist_links": true,
+      "release_kind": null,
+      "row": {
+        "agreed_roles": [
+          "label",
+          "artist"
+        ],
+        "title": "A",
+        "two_way_link_count": 2
+      },
+      "source": "musicindex.org search.html roleLabel line 4244 and ROLE_COLORS line 4223, orchestrator 2026-12-12"
+    },
+    {
+      "entity": "publisher",
+      "episode_count": null,
+      "expected": {
+        "dot": "hosting",
+        "hollow": false,
+        "state": "confirmed",
+        "word": "Publisher"
+      },
+      "medium": null,
+      "name": "the role hosting is Publisher",
+      "owner": "musicindex ADR 0122 R-CLIENT-4 items 3 and 4 and musicindex ADR 0102 R-WORD-3 and R-WORD-7 and musicindex ADR 0143 R-LINKSTATE-2 item 2",
+      "playlist_links": true,
+      "release_kind": null,
+      "row": {
+        "agreed_roles": [
+          "hosting"
+        ],
+        "title": "A",
+        "two_way_link_count": 2
+      },
+      "source": "musicindex search.html at 026782b publisherKindFromRow and publisherRowKind"
+    },
+    {
+      "entity": "publisher",
+      "episode_count": null,
+      "expected": {
+        "dot": "artist",
+        "hollow": true,
+        "state": "role_from_release",
+        "word": "Artist · role from the release"
+      },
+      "medium": null,
+      "name": "an inferred artist is Artist with a ring",
+      "owner": "musicindex ADR 0122 R-CLIENT-4 items 3 and 4 and musicindex ADR 0102 R-WORD-3 and R-WORD-7 and musicindex ADR 0143 R-LINKSTATE-2 item 2",
+      "playlist_links": true,
+      "release_kind": null,
+      "row": {
+        "agreed_roles": [],
+        "confirmed_release_artists": [
+          "Kiza G"
+        ],
+        "title": "Kiza G",
+        "two_way_link_count": 2
+      },
+      "source": "musicindex search.html at 026782b publisherKindFromRow and publisherRowKind"
+    },
+    {
+      "entity": "publisher",
+      "episode_count": null,
+      "expected": {
+        "dot": "feed",
+        "hollow": true,
+        "state": "role_from_release",
+        "word": "Feed · role from the release"
+      },
+      "medium": null,
+      "name": "two-way links with no role are Feed with a ring",
+      "owner": "musicindex ADR 0122 R-CLIENT-4 items 3 and 4 and musicindex ADR 0102 R-WORD-3 and R-WORD-7 and musicindex ADR 0143 R-LINKSTATE-2 item 2",
+      "playlist_links": true,
+      "release_kind": null,
+      "row": {
+        "agreed_roles": [],
+        "confirmed_release_artists": [
+          "Other"
+        ],
+        "title": "Kiza G",
+        "two_way_link_count": 2
+      },
+      "source": "musicindex search.html at 026782b publisherRowKind; Rainbrook BrowserSearchTests at 979d8f0 testScopesAndRoleCountsUseOnePage"
+    },
+    {
+      "entity": "publisher",
+      "episode_count": null,
+      "expected": {
+        "word": "Friend",
+        "dot": "neutral",
+        "hollow": false,
+        "state": "confirmed"
+      },
+      "medium": null,
+      "name": "an agreed friend role gives Friend with a filled neutral dot",
+      "owner": "musicindex ADR 0158 R-AGREED-2",
+      "playlist_links": true,
+      "release_kind": null,
+      "row": {
+        "agreed_roles": [
+          "friend"
+        ],
+        "confirmed_release_artists": [],
+        "title": "A",
+        "two_way_link_count": 1
+      },
+      "source": "musicindex search.html at 026782b publisherKindFromRow and publisherRowKind"
+    },
+    {
+      "entity": "publisher",
+      "episode_count": null,
+      "expected": {
+        "dot": "feed",
+        "hollow": true,
+        "state": null,
+        "word": "Feed"
+      },
+      "medium": null,
+      "name": "a feed with no confirmed link from a node with no one_way_link_count is Feed with a ring",
+      "owner": "musicindex ADR 0122 R-CLIENT-4 items 3 and 4 and musicindex ADR 0102 R-WORD-3 and R-WORD-7 and musicindex ADR 0143 R-LINKSTATE-2 item 2",
+      "playlist_links": true,
+      "release_kind": null,
+      "row": {
+        "agreed_roles": [],
+        "title": "A",
+        "two_way_link_count": 0
+      },
+      "source": "musicindex search.html at 026782b publisherKindFromRow and publisherRowKind"
+    },
+    {
+      "entity": "publisher",
+      "episode_count": null,
+      "expected": {
+        "dot": "feed",
+        "hollow": true,
+        "state": "claim",
+        "word": "Claim"
+      },
+      "medium": null,
+      "name": "a feed with no confirmed link and one one-way link is a claim",
+      "owner": "musicindex ADR 0122 R-CLIENT-4 items 3 and 4 and musicindex ADR 0102 R-WORD-3 and R-WORD-7 and musicindex ADR 0143 R-LINKSTATE-4 item 2 and Stophammer ADR 0126 item 14",
+      "playlist_links": true,
+      "release_kind": null,
+      "row": {
+        "agreed_roles": [],
+        "title": "A",
+        "two_way_link_count": 0,
+        "one_way_link_count": 1
+      },
+      "source": "musicindex search.html at 81d8231 line 4381 (kind unverified gives the text Claim)"
+    },
+    {
+      "entity": "publisher",
+      "episode_count": null,
+      "expected": {
+        "dot": "feed",
+        "hollow": true,
+        "state": null,
+        "word": "Feed"
+      },
+      "medium": null,
+      "name": "a feed with no confirmed link and no one-way link has no state",
+      "owner": "musicindex ADR 0122 R-CLIENT-4 items 3 and 4 and musicindex ADR 0102 R-WORD-3 and R-WORD-7 and musicindex ADR 0143 R-LINKSTATE-2 item 2 and Stophammer ADR 0126 item 14",
+      "playlist_links": true,
+      "release_kind": null,
+      "row": {
+        "agreed_roles": [],
+        "title": "A",
+        "two_way_link_count": 0,
+        "one_way_link_count": 0
+      },
+      "source": "musicindex search.html at 026782b publisherKindFromRow and publisherRowKind"
+    },
+    {
+      "entity": "publisher",
+      "episode_count": null,
+      "expected": {
+        "dot": "feed",
+        "hollow": true,
+        "state": null,
+        "word": "Feed"
+      },
+      "medium": null,
+      "name": "a feed whose links all conflict has no confirmed link and no state",
+      "owner": "musicindex ADR 0122 R-CLIENT-4 items 3 and 4 and musicindex ADR 0102 R-WORD-3 and R-WORD-7 and musicindex ADR 0143 R-LINKSTATE-2 item 2",
+      "playlist_links": true,
+      "release_kind": null,
+      "row": {
+        "agreed_roles": [],
+        "title": "A",
+        "two_way_link_count": 0
+      },
+      "source": "Stophammer ADR 0068 §1: two_way_link_count counts no row with the role agreement conflict"
+    },
+    {
+      "entity": "publisher",
+      "episode_count": null,
+      "expected": {
+        "dot": "feed",
+        "hollow": true,
+        "state": "role_from_release",
+        "word": "Feed · role from the release"
+      },
+      "medium": null,
+      "name": "a feed with only confirmed playlist links is Feed with a ring",
+      "owner": "musicindex ADR 0122 R-CLIENT-4 items 3 and 4 and musicindex ADR 0102 R-WORD-3 and R-WORD-7 and musicindex ADR 0143 R-LINKSTATE-2 item 2",
+      "playlist_links": true,
+      "release_kind": null,
+      "row": {
+        "agreed_roles": [],
+        "title": "A",
+        "two_way_link_count": 0,
+        "two_way_playlist_link_count": 3
+      },
+      "source": "musicindex search.html at 026782b publisherKindFromRow and publisherRowKind"
+    },
+    {
+      "name": "studio gives Studio and a neutral dot",
+      "owner": "musicindex ADR 0158 R-AGREED-2",
+      "entity": "publisher",
+      "playlist_links": true,
+      "row": {
+        "title": "A",
+        "agreed_roles": [
+          "studio"
+        ],
+        "two_way_link_count": 1
+      },
+      "expected": {
+        "word": "Studio",
+        "dot": "neutral",
+        "hollow": false,
+        "state": "confirmed"
+      }
+    },
+    {
+      "name": "known roles come before studio",
+      "owner": "musicindex ADR 0158 R-AGREED-2",
+      "entity": "publisher",
+      "playlist_links": true,
+      "row": {
+        "title": "A",
+        "agreed_roles": [
+          "label",
+          "studio",
+          "host"
+        ],
+        "two_way_link_count": 1
+      },
+      "expected": {
+        "word": "Label · Host · Studio",
+        "dot": "label",
+        "hollow": false,
+        "state": "confirmed"
+      }
+    },
+    {
+      "name": "hosting keeps the word Publisher before Studio",
+      "owner": "musicindex ADR 0158 R-AGREED-2",
+      "entity": "publisher",
+      "playlist_links": true,
+      "row": {
+        "title": "A",
+        "agreed_roles": [
+          "Studio",
+          "hosting"
+        ],
+        "two_way_link_count": 1
+      },
+      "expected": {
+        "word": "Publisher · Studio",
+        "dot": "hosting",
+        "hollow": false,
+        "state": "confirmed"
+      }
+    },
+    {
+      "name": "artist and producer give the artist dot",
+      "owner": "musicindex ADR 0158 R-AGREED-2",
+      "entity": "publisher",
+      "playlist_links": true,
+      "row": {
+        "title": "A",
+        "agreed_roles": [
+          "artist",
+          "producer"
+        ],
+        "two_way_link_count": 1
+      },
+      "expected": {
+        "word": "Artist · Producer",
+        "dot": "artist",
+        "hollow": false,
+        "state": "confirmed"
+      }
+    },
+    {
+      "name": "a publisher row with no link facts gives Feed",
+      "owner": "musicindex ADR 0102 R-WORD-3",
+      "entity": "publisher",
+      "playlist_links": true,
+      "row": {
+        "title": "A"
+      },
+      "expected": {
+        "word": "Feed",
+        "dot": "feed",
+        "hollow": true,
+        "state": null
+      }
+    }
+  ],
+  "track_credit_lines": [
+    {
+      "expected": {
+        "fallback": false,
+        "text": "Track artist"
+      },
+      "name": "a track artist is the credit line",
+      "owner": "musicindex ADR 0122 R-CLIENT-3 item 1",
+      "source": "musicindex search.html at 026782b resultLines, track; Rainbrook BrowserSearchTests at 979d8f0 hit",
+      "track_artist": "Track artist"
+    },
+    {
+      "expected": {
+        "fallback": true,
+        "text": "Unknown artist"
+      },
+      "name": "a track with no track artist is Unknown artist, not the release artist",
+      "owner": "musicindex ADR 0122 R-CLIENT-3 item 1",
+      "source": "musicindex search.html at 026782b resultLines, track",
+      "track_artist": null
+    },
+    {
+      "expected": {
+        "fallback": true,
+        "text": "Unknown artist"
+      },
+      "name": "an empty track artist is Unknown artist",
+      "owner": "musicindex ADR 0122 R-CLIENT-3 item 1",
+      "source": "musicindex search.html at 026782b resultLines, track",
+      "track_artist": ""
+    },
+    {
+      "expected": {
+        "fallback": false,
+        "text": " "
+      },
+      "name": "a track artist of white space is not empty",
+      "owner": "musicindex ADR 0122 R-CLIENT-3 item 1",
+      "source": "musicindex search.html at 026782b resultLines, track",
+      "track_artist": " "
+    },
+    {
+      "name": "a private music feed keeps the track artist",
+      "owner": "musicindex ADR 0124 R-PRIVATE-4 items 2 and 3",
+      "source": "musicindex ADR 0124 R-PRIVATE-4 and ADR 0087 R-WORD-11 item 3",
+      "medium": "music",
+      "track_artist": "Track artist",
+      "expected": {
+        "text": "Track artist",
+        "fallback": false
+      }
+    },
+    {
+      "name": "a private music feed with no track artist is Unknown artist",
+      "owner": "musicindex ADR 0124 R-PRIVATE-4 items 2 and 3",
+      "source": "musicindex ADR 0124 R-PRIVATE-4 and ADR 0087 R-WORD-11 item 3",
+      "medium": "music",
+      "track_artist": null,
+      "expected": {
+        "text": "Unknown artist",
+        "fallback": true
+      }
+    },
+    {
+      "name": "the medium musicL uses the music words",
+      "owner": "musicindex ADR 0124 R-PRIVATE-4 items 2 and 3",
+      "source": "musicindex ADR 0124 R-PRIVATE-4 and ADR 0087 R-WORD-11 item 3",
+      "medium": "musicL",
+      "track_artist": null,
+      "expected": {
+        "text": "Unknown artist",
+        "fallback": true
+      }
+    },
+    {
+      "name": "an episode of a podcast feed gives its itunes:author",
+      "owner": "musicindex ADR 0124 R-PRIVATE-4 items 2 and 3",
+      "source": "musicindex ADR 0124 R-PRIVATE-4 and ADR 0087 R-WORD-11 item 3",
+      "medium": "podcast",
+      "track_artist": "Host name",
+      "expected": {
+        "text": "Host name",
+        "fallback": false
+      }
+    },
+    {
+      "name": "an episode with no itunes:author has no credit line",
+      "owner": "musicindex ADR 0124 R-PRIVATE-4 items 2 and 3",
+      "source": "musicindex ADR 0124 R-PRIVATE-4 and ADR 0087 R-WORD-11 item 3",
+      "medium": "podcast",
+      "track_artist": null,
+      "expected": null
+    },
+    {
+      "name": "an episode with an empty itunes:author has no credit line",
+      "owner": "musicindex ADR 0124 R-PRIVATE-4 items 2 and 3",
+      "source": "musicindex ADR 0124 R-PRIVATE-4 and ADR 0087 R-WORD-11 item 3",
+      "medium": "podcast",
+      "track_artist": "",
+      "expected": null
+    },
+    {
+      "name": "the medium audiobook uses the podcast words",
+      "owner": "musicindex ADR 0124 R-PRIVATE-4 items 2 and 3",
+      "source": "musicindex ADR 0124 R-PRIVATE-4 and ADR 0087 R-WORD-11 item 3",
+      "medium": "audiobook",
+      "track_artist": null,
+      "expected": null
+    },
+    {
+      "name": "an empty medium uses the music words",
+      "owner": "musicindex ADR 0087 R-WORD-11 item 5",
+      "source": "musicindex ADR 0124 R-PRIVATE-4 and ADR 0087 R-WORD-11 item 3",
+      "medium": "",
+      "track_artist": null,
+      "expected": {
+        "text": "Unknown artist",
+        "fallback": true
+      }
+    }
+  ],
+  "release_type_words": [
+    {
+      "name": "a stated album is Album",
+      "owner": "musicindex ADR 0122 R-CLIENT-2",
+      "source": "Rainbrook PageHeader.swift ReleaseTypeWord and BrowserContext.swift at the orchestrator brief of 2026-12-07; musicindex search.html at 026782b releaseKind",
+      "release_kind": "album",
+      "track_count": 1,
+      "expected": "Album"
+    },
+    {
+      "name": "a stated ep is EP",
+      "owner": "musicindex ADR 0122 R-CLIENT-2",
+      "source": "Rainbrook PageHeader.swift ReleaseTypeWord and BrowserContext.swift at the orchestrator brief of 2026-12-07; musicindex search.html at 026782b releaseKind",
+      "release_kind": "ep",
+      "track_count": 12,
+      "expected": "EP"
+    },
+    {
+      "name": "a stated single is Single",
+      "owner": "musicindex ADR 0122 R-CLIENT-2",
+      "source": "Rainbrook PageHeader.swift ReleaseTypeWord and BrowserContext.swift at the orchestrator brief of 2026-12-07; musicindex search.html at 026782b releaseKind",
+      "release_kind": "single",
+      "track_count": 9,
+      "expected": "Single"
+    },
+    {
+      "name": "a stated kind is read with no case and no end spaces",
+      "owner": "musicindex ADR 0122 R-CLIENT-2",
+      "source": "Rainbrook PageHeader.swift ReleaseTypeWord and BrowserContext.swift at the orchestrator brief of 2026-12-07; musicindex search.html at 026782b releaseKind",
+      "release_kind": " ALBUM ",
+      "track_count": null,
+      "expected": "Album"
+    },
+    {
+      "name": "a stated kind with no count keeps its word",
+      "owner": "musicindex ADR 0122 R-CLIENT-2",
+      "source": "Rainbrook PageHeader.swift ReleaseTypeWord and BrowserContext.swift at the orchestrator brief of 2026-12-07; musicindex search.html at 026782b releaseKind",
+      "release_kind": "ep",
+      "track_count": null,
+      "expected": "EP"
+    },
+    {
+      "name": "no stated kind with one track is Single",
+      "owner": "musicindex ADR 0122 R-CLIENT-2",
+      "source": "Rainbrook PageHeader.swift ReleaseTypeWord and BrowserContext.swift at the orchestrator brief of 2026-12-07; musicindex search.html at 026782b releaseKind",
+      "release_kind": null,
+      "track_count": 1,
+      "expected": "Single"
+    },
+    {
+      "name": "no stated kind with two tracks is Album",
+      "owner": "musicindex ADR 0122 R-CLIENT-2",
+      "source": "Rainbrook PageHeader.swift ReleaseTypeWord and BrowserContext.swift at the orchestrator brief of 2026-12-07; musicindex search.html at 026782b releaseKind",
+      "release_kind": null,
+      "track_count": 2,
+      "expected": "Album"
+    },
+    {
+      "name": "no stated kind with no tracks is Album",
+      "owner": "musicindex ADR 0122 R-CLIENT-2",
+      "source": "Rainbrook PageHeader.swift ReleaseTypeWord and BrowserContext.swift at the orchestrator brief of 2026-12-07; musicindex search.html at 026782b releaseKind",
+      "release_kind": null,
+      "track_count": 0,
+      "expected": "Album"
+    },
+    {
+      "name": "a count below zero is Album",
+      "owner": "musicindex ADR 0122 R-CLIENT-2",
+      "source": "Rainbrook PageHeader.swift ReleaseTypeWord and BrowserContext.swift at the orchestrator brief of 2026-12-07; musicindex search.html at 026782b releaseKind",
+      "release_kind": null,
+      "track_count": -1,
+      "expected": "Album"
+    },
+    {
+      "name": "unknown with one track is Single",
+      "owner": "musicindex ADR 0122 R-CLIENT-2",
+      "source": "Rainbrook PageHeader.swift ReleaseTypeWord and BrowserContext.swift at the orchestrator brief of 2026-12-07; musicindex search.html at 026782b releaseKind",
+      "release_kind": "unknown",
+      "track_count": 1,
+      "expected": "Single"
+    },
+    {
+      "name": "an empty kind with three tracks is Album",
+      "owner": "musicindex ADR 0122 R-CLIENT-2",
+      "source": "Rainbrook PageHeader.swift ReleaseTypeWord and BrowserContext.swift at the orchestrator brief of 2026-12-07; musicindex search.html at 026782b releaseKind",
+      "release_kind": "",
+      "track_count": 3,
+      "expected": "Album"
+    },
+    {
+      "name": "no stated kind and no count has no type word",
+      "owner": "musicindex ADR 0122 R-CLIENT-2, ADR 0080 R-WORD-1 items 2 and 7",
+      "source": "Rainbrook PageHeader.swift ReleaseTypeWord and BrowserContext.swift at the orchestrator brief of 2026-12-07; musicindex search.html at 026782b releaseKind",
+      "release_kind": null,
+      "track_count": null,
+      "expected": null
+    },
+    {
+      "name": "unknown with no count has no type word",
+      "owner": "musicindex ADR 0122 R-CLIENT-2, ADR 0080 R-WORD-1 items 2 and 7",
+      "source": "Rainbrook PageHeader.swift ReleaseTypeWord and BrowserContext.swift at the orchestrator brief of 2026-12-07; musicindex search.html at 026782b releaseKind",
+      "release_kind": "unknown",
+      "track_count": null,
+      "expected": null
+    },
+    {
+      "name": "a private music feed keeps the release word",
+      "owner": "musicindex ADR 0124 R-PRIVATE-4 items 2 and 3",
+      "source": "musicindex ADR 0124 R-PRIVATE-4 and ADR 0087 R-WORD-11 item 3",
+      "medium": "music",
+      "release_kind": null,
+      "track_count": 12,
+      "expected": "Album"
+    },
+    {
+      "name": "the medium musicL keeps the release word",
+      "owner": "musicindex ADR 0124 R-PRIVATE-4 items 2 and 3",
+      "source": "musicindex ADR 0124 R-PRIVATE-4 and ADR 0087 R-WORD-11 item 3",
+      "medium": "musicL",
+      "release_kind": "single",
+      "track_count": null,
+      "expected": "Single"
+    },
+    {
+      "name": "a podcast feed is Show",
+      "owner": "musicindex ADR 0124 R-PRIVATE-4 items 2 and 3",
+      "source": "musicindex ADR 0124 R-PRIVATE-4 and ADR 0087 R-WORD-11 item 3",
+      "medium": "podcast",
+      "release_kind": "album",
+      "track_count": 40,
+      "expected": "Show"
+    },
+    {
+      "name": "a podcast feed with no kind and no count is Show",
+      "owner": "musicindex ADR 0124 R-PRIVATE-4 items 2 and 3",
+      "source": "musicindex ADR 0124 R-PRIVATE-4 and ADR 0087 R-WORD-11 item 3",
+      "medium": "podcast",
+      "release_kind": null,
+      "track_count": null,
+      "expected": "Show"
+    },
+    {
+      "name": "the medium is read with no case and no end spaces",
+      "owner": "musicindex ADR 0124 R-PRIVATE-4 items 2 and 3",
+      "source": "musicindex ADR 0124 R-PRIVATE-4 and ADR 0087 R-WORD-11 item 3",
+      "medium": " Music ",
+      "release_kind": null,
+      "track_count": 1,
+      "expected": "Single"
+    }
+  ],
+  "item_type_words": [
+    {
+      "name": "no medium is Track",
+      "owner": "musicindex ADR 0087 R-WORD-11 item 5",
+      "source": "musicindex ADR 0124 R-PRIVATE-4 and ADR 0087 R-WORD-11 item 3",
+      "medium": null,
+      "expected": "Track"
+    },
+    {
+      "name": "an empty medium is Track",
+      "owner": "musicindex ADR 0087 R-WORD-11 item 5",
+      "source": "musicindex ADR 0124 R-PRIVATE-4 and ADR 0087 R-WORD-11 item 3",
+      "medium": "",
+      "expected": "Track"
+    },
+    {
+      "name": "the medium music is Track",
+      "owner": "musicindex ADR 0124 R-PRIVATE-4 items 2 and 3",
+      "source": "musicindex ADR 0124 R-PRIVATE-4 and ADR 0087 R-WORD-11 item 3",
+      "medium": "music",
+      "expected": "Track"
+    },
+    {
+      "name": "the medium musicL is Track",
+      "owner": "musicindex ADR 0124 R-PRIVATE-4 items 2 and 3",
+      "source": "musicindex ADR 0124 R-PRIVATE-4 and ADR 0087 R-WORD-11 item 3",
+      "medium": "MUSICL",
+      "expected": "Track"
+    },
+    {
+      "name": "the medium podcast is Episode",
+      "owner": "musicindex ADR 0124 R-PRIVATE-4 items 2 and 3",
+      "source": "musicindex ADR 0124 R-PRIVATE-4 and ADR 0087 R-WORD-11 item 3",
+      "medium": "podcast",
+      "expected": "Episode"
+    },
+    {
+      "name": "the medium video is Episode",
+      "owner": "musicindex ADR 0124 R-PRIVATE-4 items 2 and 3",
+      "source": "musicindex ADR 0124 R-PRIVATE-4 and ADR 0087 R-WORD-11 item 3",
+      "medium": "video",
+      "expected": "Episode"
+    }
+  ],
+  "link_states": [
+    {
+      "name": "two sides and the same role are confirmed",
+      "owner": "musicindex ADR 0143 R-LINKSTATE-1 and R-LINKSTATE-2",
+      "source": "musicindex commit 1c10054, orchestrator 2026-12-12",
+      "link": {
+        "feed_guid": "a",
+        "remote_feed_title": "Kiza G",
+        "remote_release_artist": null,
+        "remote_release_artist_source": null,
+        "two_way_validated": true,
+        "role_agreement": "both",
+        "publisher_rel": "artist",
+        "music_rel": "artist"
+      },
+      "link_name": "Kiza G",
+      "role_word": "Artist",
+      "expected": {
+        "state": "confirmed",
+        "label": "Confirmed",
+        "help_text": "The two feeds name each other and give this role.",
+        "marker": "filled",
+        "row_text": "Artist",
+        "on_entity_page": true,
+        "tap": {
+          "entity_page": "a"
+        }
+      }
+    },
+    {
+      "name": "two sides and no stated role give the role from the release",
+      "owner": "musicindex ADR 0143 R-LINKSTATE-1 and R-LINKSTATE-2",
+      "source": "musicindex commit 1c10054, orchestrator 2026-12-12",
+      "link": {
+        "feed_guid": "a",
+        "remote_feed_title": "Kiza G",
+        "remote_release_artist": null,
+        "remote_release_artist_source": null,
+        "two_way_validated": true,
+        "role_agreement": "none",
+        "publisher_rel": null,
+        "music_rel": null
+      },
+      "link_name": "Kiza G",
+      "role_word": "Artist",
+      "expected": {
+        "state": "role_from_release",
+        "label": "Role from the release",
+        "help_text": "The two feeds name each other. The role comes from the release.",
+        "marker": "hollow",
+        "row_text": "Artist · role from the release",
+        "on_entity_page": true,
+        "tap": {
+          "entity_page": "a"
+        }
+      }
+    },
+    {
+      "name": "two sides and a role of one side give the role from the release",
+      "owner": "musicindex ADR 0143 R-LINKSTATE-1 and R-LINKSTATE-2",
+      "source": "musicindex commit 1c10054, orchestrator 2026-12-12",
+      "link": {
+        "feed_guid": "a",
+        "remote_feed_title": "Kiza G",
+        "remote_release_artist": null,
+        "remote_release_artist_source": null,
+        "two_way_validated": true,
+        "role_agreement": "one_side",
+        "publisher_rel": null,
+        "music_rel": "artist"
+      },
+      "link_name": "Kiza G",
+      "role_word": "Artist",
+      "expected": {
+        "state": "role_from_release",
+        "label": "Role from the release",
+        "help_text": "The two feeds name each other. The role comes from the release.",
+        "marker": "hollow",
+        "row_text": "Artist · role from the release",
+        "on_entity_page": true,
+        "tap": {
+          "entity_page": "a"
+        }
+      }
+    },
+    {
+      "name": "two sides with no agreement field compare the rel values",
+      "owner": "musicindex ADR 0143 R-LINKSTATE-1 and R-LINKSTATE-2",
+      "source": "musicindex commit 1c10054, orchestrator 2026-12-12",
+      "link": {
+        "feed_guid": "a",
+        "remote_feed_title": "Kiza G",
+        "remote_release_artist": null,
+        "remote_release_artist_source": null,
+        "two_way_validated": true,
+        "role_agreement": null,
+        "publisher_rel": "artist",
+        "music_rel": "artist"
+      },
+      "link_name": "Kiza G",
+      "role_word": "Artist",
+      "expected": {
+        "state": "confirmed",
+        "label": "Confirmed",
+        "help_text": "The two feeds name each other and give this role.",
+        "marker": "filled",
+        "row_text": "Artist",
+        "on_entity_page": true,
+        "tap": {
+          "entity_page": "a"
+        }
+      }
+    },
+    {
+      "name": "one side is a claim",
+      "owner": "musicindex ADR 0143 R-LINKSTATE-1 and R-LINKSTATE-2",
+      "source": "musicindex commit 1c10054, orchestrator 2026-12-12",
+      "link": {
+        "feed_guid": "a",
+        "remote_feed_title": "Kiza G",
+        "remote_release_artist": null,
+        "remote_release_artist_source": null,
+        "two_way_validated": false,
+        "role_agreement": "one_side",
+        "publisher_rel": null,
+        "music_rel": "artist"
+      },
+      "link_name": "Kiza G",
+      "role_word": "Artist",
+      "expected": {
+        "state": "claim",
+        "label": "Claim",
+        "help_text": "Only one feed names the other. The link waits for the other feed.",
+        "marker": "hollow_with_claim",
+        "row_text": "Artist · claim",
+        "on_entity_page": false,
+        "tap": {
+          "entity_page": "a"
+        }
+      }
+    },
+    {
+      "name": "one side with the same role is a claim",
+      "owner": "musicindex ADR 0143 R-LINKSTATE-1 and R-LINKSTATE-2",
+      "source": "musicindex commit 1c10054, orchestrator 2026-12-12",
+      "link": {
+        "feed_guid": "a",
+        "remote_feed_title": "Kiza G",
+        "remote_release_artist": null,
+        "remote_release_artist_source": null,
+        "two_way_validated": false,
+        "role_agreement": "both",
+        "publisher_rel": "artist",
+        "music_rel": "artist"
+      },
+      "link_name": "Kiza G",
+      "role_word": "Artist",
+      "expected": {
+        "state": "claim",
+        "label": "Claim",
+        "help_text": "Only one feed names the other. The link waits for the other feed.",
+        "marker": "hollow_with_claim",
+        "row_text": "Artist · claim",
+        "on_entity_page": false,
+        "tap": {
+          "entity_page": "a"
+        }
+      }
+    },
+    {
+      "name": "no feed is a name, and a tap starts a search",
+      "owner": "musicindex ADR 0143 R-LINKSTATE-1 and R-LINKSTATE-2 item 4",
+      "source": "musicindex commit 1c10054, orchestrator 2026-12-12",
+      "link": null,
+      "link_name": "Kiza G",
+      "role_word": "Artist",
+      "expected": {
+        "state": "name",
+        "label": "Name",
+        "help_text": "Only a name. No feed is linked.",
+        "marker": "none",
+        "row_text": "Artist · name",
+        "on_entity_page": false,
+        "tap": {
+          "search": "Kiza G"
+        }
+      }
+    },
+    {
+      "name": "an empty role word gives the state only",
+      "owner": "musicindex ADR 0143 R-LINKSTATE-1 and R-LINKSTATE-2",
+      "source": "musicindex commit 1c10054, orchestrator 2026-12-12",
+      "link": {
+        "feed_guid": "a",
+        "remote_feed_title": "Kiza G",
+        "remote_release_artist": null,
+        "remote_release_artist_source": null,
+        "two_way_validated": false,
+        "role_agreement": "both",
+        "publisher_rel": "artist",
+        "music_rel": "artist"
+      },
+      "link_name": "Kiza G",
+      "role_word": "",
+      "expected": {
+        "state": "claim",
+        "label": "Claim",
+        "help_text": "Only one feed names the other. The link waits for the other feed.",
+        "marker": "hollow_with_claim",
+        "row_text": "claim",
+        "on_entity_page": false,
+        "tap": {
+          "entity_page": "a"
+        }
+      }
+    },
+    {
+      "name": "two sides with different roles give no state",
+      "owner": "musicindex ADR 0143 R-LINKSTATE-1 and R-LINKSTATE-2",
+      "source": "musicindex commit 1c10054, orchestrator 2026-12-12",
+      "link": {
+        "feed_guid": "a",
+        "remote_feed_title": "Kiza G",
+        "remote_release_artist": null,
+        "remote_release_artist_source": null,
+        "two_way_validated": true,
+        "role_agreement": "conflict",
+        "publisher_rel": "label",
+        "music_rel": "artist"
+      },
+      "link_name": "Kiza G",
+      "role_word": "Artist",
+      "expected": {
+        "state": null,
+        "tap": {
+          "entity_page": "a"
+        }
+      }
+    }
+  ],
+  "entity_page_works": [
+    {
+      "name": "confirmed and role from the release are listed, and a claim is separate",
+      "owner": "musicindex ADR 0143 R-LINKSTATE-1 item 2",
+      "source": "musicindex commit 1c10054, orchestrator 2026-12-12",
+      "rows": [
+        {
+          "feed_guid": "r1",
+          "remote_feed_title": "Kiza G",
+          "remote_release_artist": null,
+          "remote_release_artist_source": null,
+          "two_way_validated": true,
+          "role_agreement": "both",
+          "publisher_rel": "artist",
+          "music_rel": "artist"
+        },
+        {
+          "feed_guid": "r2",
+          "remote_feed_title": "Kiza G",
+          "remote_release_artist": null,
+          "remote_release_artist_source": null,
+          "two_way_validated": true,
+          "role_agreement": "none",
+          "publisher_rel": null,
+          "music_rel": null
+        },
+        {
+          "feed_guid": "r3",
+          "remote_feed_title": "Kiza G",
+          "remote_release_artist": null,
+          "remote_release_artist_source": null,
+          "two_way_validated": false,
+          "role_agreement": "both",
+          "publisher_rel": "artist",
+          "music_rel": "artist"
+        }
+      ],
+      "expected": {
+        "listed": [
+          "r1",
+          "r2"
+        ],
+        "claims": [
+          "r3"
+        ]
+      }
+    },
+    {
+      "name": "a link with different roles is in no list",
+      "owner": "musicindex ADR 0143 R-LINKSTATE-1 item 2 and musicindex ADR 0132 item 84",
+      "source": "musicindex commit 1c10054, orchestrator 2026-12-12",
+      "rows": [
+        {
+          "feed_guid": "r1",
+          "remote_feed_title": "Kiza G",
+          "remote_release_artist": null,
+          "remote_release_artist_source": null,
+          "two_way_validated": true,
+          "role_agreement": "conflict",
+          "publisher_rel": "label",
+          "music_rel": "artist"
+        },
+        {
+          "feed_guid": "r2",
+          "remote_feed_title": "Kiza G",
+          "remote_release_artist": null,
+          "remote_release_artist_source": null,
+          "two_way_validated": true,
+          "role_agreement": "both",
+          "publisher_rel": "artist",
+          "music_rel": "artist"
+        }
+      ],
+      "expected": {
+        "listed": [
+          "r2"
+        ],
+        "claims": []
+      }
+    },
+    {
+      "name": "a work is in a list one time, and a listed work is not a claim",
+      "owner": "musicindex ADR 0143 R-LINKSTATE-1 item 2",
+      "source": "musicindex commit 1c10054, orchestrator 2026-12-12",
+      "rows": [
+        {
+          "feed_guid": "r1",
+          "remote_feed_title": "Kiza G",
+          "remote_release_artist": null,
+          "remote_release_artist_source": null,
+          "two_way_validated": true,
+          "role_agreement": "both",
+          "publisher_rel": "artist",
+          "music_rel": "artist"
+        },
+        {
+          "feed_guid": "r1",
+          "remote_feed_title": "Kiza G",
+          "remote_release_artist": null,
+          "remote_release_artist_source": null,
+          "two_way_validated": true,
+          "role_agreement": "both",
+          "publisher_rel": "artist",
+          "music_rel": "artist"
+        },
+        {
+          "feed_guid": "r1",
+          "remote_feed_title": "Kiza G",
+          "remote_release_artist": null,
+          "remote_release_artist_source": null,
+          "two_way_validated": false,
+          "role_agreement": "both",
+          "publisher_rel": "artist",
+          "music_rel": "artist"
+        },
+        {
+          "feed_guid": "r2",
+          "remote_feed_title": "Kiza G",
+          "remote_release_artist": null,
+          "remote_release_artist_source": null,
+          "two_way_validated": false,
+          "role_agreement": "both",
+          "publisher_rel": "artist",
+          "music_rel": "artist"
+        },
+        {
+          "feed_guid": "r2",
+          "remote_feed_title": "Kiza G",
+          "remote_release_artist": null,
+          "remote_release_artist_source": null,
+          "two_way_validated": false,
+          "role_agreement": "both",
+          "publisher_rel": "artist",
+          "music_rel": "artist"
+        },
+        {
+          "feed_guid": "",
+          "remote_feed_title": "Kiza G",
+          "remote_release_artist": null,
+          "remote_release_artist_source": null,
+          "two_way_validated": false,
+          "role_agreement": "both",
+          "publisher_rel": "artist",
+          "music_rel": "artist"
+        }
+      ],
+      "expected": {
+        "listed": [
+          "r1"
+        ],
+        "claims": [
+          "r2"
+        ]
+      }
+    },
+    {
+      "name": "no rows give no works",
+      "owner": "musicindex ADR 0143 R-LINKSTATE-1 item 2",
+      "source": "musicindex commit 1c10054, orchestrator 2026-12-12",
+      "rows": [],
+      "expected": {
+        "listed": [],
+        "claims": []
+      }
+    },
+    {
+      "name": "a work with the agreed role studio is listed",
+      "owner": "musicindex ADR 0158 R-AGREED-2",
+      "rows": [
+        {
+          "feed_guid": "r1",
+          "two_way_validated": true,
+          "role_agreement": "both",
+          "publisher_rel": "studio",
+          "music_rel": "studio"
+        }
+      ],
+      "expected": {
+        "listed": [
+          "r1"
+        ],
+        "claims": []
+      }
+    }
+  ]
+}

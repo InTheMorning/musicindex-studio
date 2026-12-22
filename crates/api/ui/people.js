@@ -2654,7 +2654,7 @@ export function lookupKind(row) {
   const link = row.link || null;
   const count = row.releases == null ? '' : ` · ${plural(row.releases, 'release', 'releases')}`;
   switch (kind.type) {
-    case 'role': return { dot: (kind.roles || [])[0] || 'feed', text: `${link?.row_text ?? ''}${count}`, help: link?.help_text ?? null };
+    case 'role': return { dot: kind.dot || 'feed', text: `${link?.row_text ?? ''}${count}`, help: link?.help_text ?? null };
     case 'inferred_artist': return { dot: 'artist hollow', text: `${link?.row_text ?? ''}${count}`, help: link?.help_text ?? null };
     case 'no_role': return { dot: 'feed hollow', text: 'Feed · two-way links, no role', help: null };
     default: return { dot: 'feed hollow', text: link?.row_text ?? '', help: link?.help_text ?? null };

@@ -13,6 +13,7 @@
 use std::collections::HashMap;
 
 use musicindex_publisher::link_state::LinkState;
+use musicindex_publisher::roles::{KnownRole, agreed_values_label, known_roles};
 use serde::Serialize;
 
 use crate::change_set::RecipientKey;
@@ -43,10 +44,16 @@ pub enum Level {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum Kind {
-    /// The confirmed links agree on these roles, in A to Z.
+    /// The confirmed links agree on these roles.
     Role {
-        /// The roles, in A to Z.
+        /// The roles in lowercase, in the sequence of the role label: the
+        /// known roles first, then each other role from A to Z (musicindex
+        /// ADR 0158 R-AGREED-2 item 1).
         roles: Vec<String>,
+        /// The color name of the dot: the first known role, or `neutral`
+        /// when the row has no known role (musicindex ADR 0158 R-AGREED-2
+        /// item 3). An RSS word is never a color name (item 5).
+        dot: &'static str,
     },
     /// Two-way links, and a release artist that matches the name.
     InferredArtist,
@@ -185,9 +192,27 @@ pub struct LookupValues {
 #[must_use]
 pub fn classify(hit: &PublisherHit) -> (Level, Kind) {
     if !hit.agreed_roles.is_empty() {
-        let mut roles = hit.agreed_roles.clone();
-        roles.sort();
-        return (Level::Role, Kind::Role { roles });
+        let label = agreed_values_label(&hit.agreed_roles);
+        let mut roles: Vec<String> = known_roles(&hit.agreed_roles)
+            .into_iter()
+            .map(|role| role.word().to_owned())
+            .collect();
+        let mut other: Vec<String> = hit
+            .agreed_roles
+            .iter()
+            .map(|role| role.trim().to_lowercase())
+            .filter(|role| !role.is_empty() && KnownRole::from_word(role).is_none())
+            .collect();
+        other.sort_unstable();
+        other.dedup();
+        roles.extend(other);
+        return (
+            Level::Role,
+            Kind::Role {
+                roles,
+                dot: label.dot.token(),
+            },
+        );
     }
     match hit.two_way_link_count {
         Some(count) if count > 0 => {
@@ -295,7 +320,7 @@ fn row_of(hit: &PublisherHit) -> LookupRow {
 /// The link state of a row from its kind (ADR 0333 item 3).
 fn link_state_of(kind: &Kind) -> Option<LinkStateWords> {
     match kind {
-        Kind::Role { roles } => Some(LinkStateWords::new(LinkState::Confirmed, roles)),
+        Kind::Role { roles, .. } => Some(LinkStateWords::new(LinkState::Confirmed, roles)),
         Kind::InferredArtist => Some(LinkStateWords::new(LinkState::RoleFromRelease, &["artist"])),
         Kind::NoRole => None,
         Kind::Unverified => Some(LinkStateWords::new::<&str>(LinkState::Claim, &[])),
@@ -615,12 +640,42 @@ mod tests {
         assert_eq!(
             kind,
             Kind::Role {
-                roles: vec!["record label".to_owned()]
+                roles: vec!["record label".to_owned()],
+                dot: "neutral",
             },
             "musicindex ADR 0158 R-AGREED-1: each agreed value is one role. Do not divide it."
         );
         let words = link_state_of(&kind).unwrap();
-        assert_eq!(words.role_text, "record label");
+        assert_eq!(words.role_text, "Record label");
+    }
+
+    #[test]
+    fn the_roles_of_a_row_follow_the_label_sequence() {
+        let row = PublisherHit {
+            two_way_link_count: Some(1),
+            agreed_roles: vec![
+                "Studio".to_owned(),
+                "curator".to_owned(),
+                "hosting".to_owned(),
+            ],
+            ..hit("g8")
+        };
+        let (_, kind) = classify(&row);
+        assert_eq!(
+            kind,
+            Kind::Role {
+                roles: vec![
+                    "hosting".to_owned(),
+                    "curator".to_owned(),
+                    "studio".to_owned()
+                ],
+                dot: "hosting",
+            },
+            "musicindex ADR 0158 R-AGREED-2 items 1 and 3: the known roles come first, \
+             and the dot has the color of the first role. Use the shared library in classify."
+        );
+        let words = link_state_of(&kind).unwrap();
+        assert_eq!(words.role_text, "Publisher · Curator · Studio");
     }
 
     #[test]
@@ -635,7 +690,8 @@ mod tests {
             (
                 Level::Role,
                 Kind::Role {
-                    roles: vec!["artist".to_owned(), "label".to_owned()]
+                    roles: vec!["artist".to_owned(), "label".to_owned()],
+                    dot: "artist",
                 }
             )
         );

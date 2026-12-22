@@ -2471,3 +2471,164 @@ Operator answers, 2026-12-21, after the mockups in `.studio-dev/mockup-201/`. Th
 From [ADR 0339](../archive/adr/0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) items 8 and 15: on a server, "Upload it yourself" for a site that keeps the names is a `manual` file host with a public folder address. Studio writes the files in the folder layout, gives **Download as .zip**, and **Check** compares each file at its public address. Thus a temporary area with a final address needs the same steps.
 
 Decision, 2026-12-21: [ADR 0360](../adr/0360-a-temporary-area-with-a-final-address-and-the-feeds-below-a-public-address.md) decides 201a to 201e. [ADR 0359](../adr/0359-the-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) consolidates ADR 0339 for it. 201f, 201g and the place of a new artist page stay open, in the section "Open Points" of ADR 0360. No code is built.
+
+### Finding 202: the Inbox shows links that need nothing from the user
+
+Reported on 2026-12-22 by the operator, with a phone screenshot of the server (rc.43). "To confirm" was empty and said "No link waits for your side." The fold "Not shown: 2" had the rows "Betty Jones lists Kulture Collection." and "test lists Kulture Collection.", each with "Feed · claim" and the cause "The feed of {name} does not have this link." The operator also sees a row when a different person adds a song of the operator to a playlist. The operator does not know why these rows show, and they need no step.
+
+What the code does:
+
+- `refresh` in `crates/core/src/inbox.rs` (near line 273) asks Music Index for the `waiting_link` rows of each release and each page of the collection (`waiting_links` in `crates/core/src/musicindex.rs`, the route `/v1/feed-problems`).
+- For a release, each row with the direction `publisher_to_music` or `publisher_to_playlist` is a candidate: the index says that a different feed lists the release.
+- `verify_side` (near line 766) then reads the public file of that feed. It gives no link when the file has a different GUID, when its medium is not `publisher`, or when it has no `podcast:remoteItem` for the release.
+- `verify_candidate` (near line 522) then gives the cause "The feed of {name} does not have this link." The row goes into the fold "Not shown". [ADR 0356](../adr/0356-the-inbox.md) item 8 gives this fold: it holds each declined link and each link that the index gives and that the hosted file does not have.
+- The kind word is "Feed" when the index gives no known medium for the other feed (`kind_word`, near line 1286).
+
+Thus the two rows mean: the index has a record that "Betty Jones" and "test" list "Kulture Collection", and the public files of these two feeds do not agree with it. Studio correctly asks nothing. But it shows the record, and the fold is the only content of the page.
+
+Not examined: the answer of the index for these two feeds, and why their public files do not have the link. Possible causes are an old index record, a page that was not written to its public address (finding 201 has such a page), and a feed with a medium that is not `publisher`. Inference: a playlist of a different person gets the same result, because its medium is `musicL` and the medium check refuses it. No test or index answer confirms this inference.
+
+The faults for the user:
+
+- **202a**. A row that needs no step and that the user cannot remove shows on the page. The fold is closed at the start, but its count "Not shown: 2" makes the user open it.
+- **202b**. The cause "The feed of Betty Jones does not have this link." does not tell what the row is, why Studio shows it and that nothing is necessary.
+- **202c**. One fold holds two different things: a link that the user declined (the user can select **Show Again**) and a record of the index that Studio could not confirm (the user can do nothing).
+- **202d**. A feed that is not a page, such as a playlist of a different person, can become a row.
+
+Proposal, with no decision:
+
+1. The Inbox shows no row for a record that the public file does not confirm. The fold holds only the declined links, with the name "Declined: N". This changes ADR 0356 item 8.
+2. The core ignores a candidate whose feed is not a page (medium `publisher`), before the read of its file.
+3. For the search of a fault, the unconfirmed records stay available in the server log or in a closed fold of Settings, not on the Inbox page.
+
+Operator choice, 2026-12-22: proposals 1 to 3. The Inbox shows no row for a record that Studio cannot confirm, the fold holds only the declined links with the name "Declined: N", a feed that is not a page becomes no row, and the records go to the server log. This changes ADR 0356 item 8 and needs a record. No code is built.
+
+### Finding 203: Studio changes file names, and a kept name shows escapes in its address
+
+Reported on 2026-12-22 by the operator, from testers. The testers say that Studio does not keep their file names. They do not want `%` escapes, and they prefer hyphens and underscores. The operator asked for an independent review. ChatGPT Astra made it against `8fef009`, and the main session examined the code of each fact below.
+
+What the code does:
+
+- An imported track file gets the name `NN-title.ext`. `slug_track_title` in `crates/core/src/media.rs` makes the letters lowercase and replaces each group of other characters with one hyphen. The title comes from the title tag of the audio file first, then from the file name. Thus `My_Song (Final Mix) #2.mp3` gives `01-my-song-final-mix-2.mp3` ([ADR 0342](../adr/0342-the-feed-file-is-in-the-release-folder-and-an-imported-file-gets-a-short-name.md) item 8).
+- `ImportPlace::file_name` applies the same function to the name that the person types in the field "Name" of the import sheet ([ADR 0352](../adr/0352-studio-shows-a-missing-file-asks-before-an-address-change-and-the-files-sheet-changes-files.md) items 25 to 30). A typed `My_Song` gives `my-song`. The field has no way to keep an underscore, a capital letter or the source name.
+- The suggestion for a feed file (`feedFileStart` in `crates/api/ui/addfeeds.js`) keeps only `a` to `z` and `0` to `9`. A title with only other letters, such as Japanese, gives an empty suggestion.
+- **Add Files** and **Rename** in the Files sheet keep the name as it is (`hostNamedPath` in `crates/api/ui/hostcard.js`). An existing file of a host also keeps its name.
+- `url_path` in `crates/core/src/web.rs` makes the public address of a kept name. It escapes each byte that is not a letter, a digit, `-`, `.`, `_` or `~`. Thus `My Song.mp3` gives `My%20Song.mp3`. This is correct by RFC 3986: the file on the host keeps the space, and only its address has the escape.
+
+The faults for the user:
+
+- **203a**. The field "Name" of the import sheet changes what the person types, and the person has no choice to keep the source name.
+- **203b**. Two paths give two results for the same file: **Add Tracks** gives a short name, and **Add Files** keeps the name.
+- **203c**. A summary line shows an address part with escapes where a name is sufficient. `addressName` in `crates/api/ui/editor.js` gives the lyrics summary `My%20Song.txt`.
+- **203d**. The file names of a new release do not follow the style of the site. [ADR 0360](../adr/0360-a-temporary-area-with-a-final-address-and-the-feeds-below-a-public-address.md) item 13 gives this rule for folders and feed files only, and task 366 is not built.
+
+Defects that the review found in the same area, examined in code and not reproduced:
+
+- **203e**. `public_url` in `crates/core/src/connector/nsite.rs` puts the path into the address with no escape. A name with a space, `#` or `?` gives a wrong address on an nsite.
+- **203f**. `feed_file_name` in `crates/core/src/library.rs` and `public_file_name` in `crates/core/src/pipeline.rs` take the last part of an address as a file name and do not decode it. Inference: a feed at `My%20Album.xml` can become a library file with `%20` in its name, and a subsequent move can give `%2520`.
+- **203g**. `uses` in `crates/core/src/host_files.rs` compares address text. Inference: a feed that names `Song(Live).mp3` does not match the address `Song%28Live%29.mp3` that Studio makes for the same file. Then the use mark and the guard of a delete can miss the file.
+
+Not examined by the main session: the claims of the review about name length limits, Unicode forms and hidden names. The full review is not in the repository.
+
+Proposal, with no decision:
+
+1. Generated names keep the hyphen style, and each existing public address stays as it is.
+2. The import sheet offers the choice "Keep the name of my file", and the field "Name" keeps what the person types when the name is safe.
+3. The file names of a new release follow the style of the site, as item 13 of ADR 0360 does for folders.
+4. A summary line shows the decoded name. An address field, Review and a copy keep the full address.
+5. 203e to 203g get a correction each, with a test. They do not depend on the style choice.
+
+Operator choice, 2026-12-22: option B with D of the review, which is proposals 1 to 5. Studio suggests a hyphen name, the person can keep the name of the file or type a name, and a list shows the plain name. The mockups of the import sheet come before the decision record. No code is built.
+
+### Finding 204: the field list of a search field covers the sheet on a phone
+
+Reported on 2026-12-22 by the operator, with two phone screenshots of the server (rc.43). The sheet "Add from Music Index" has the field "Or search Music Index by name" with the placeholder "Artist or release name". A tap on the empty field opens the field list. With the keyboard open, the list covers the sheet title, the field "Addresses" and its help text. Its rows are `artist:`, `title:`, `release:` and `kind:`, each with a summary and a quoted example such as `artist:"artist name"`. The operator finds the result too full.
+
+What the code does:
+
+- `useFieldList` in `crates/api/ui/pickers.js` opens the list at each tap on the field, also when the field is empty. The rows come from the route `/musicindex/fields` ([ADR 0151](../adr/0151-the-search-fields-read-the-shared-query-text.md), [ADR 0154](../adr/0154-the-search-fields-have-a-field-list.md), [ADR 0160](../adr/0160-the-field-list-shows-the-placeholder-of-a-text-field.md)).
+- The style `.field-list ul` in `crates/api/ui/styles.css` permits a height of 280 px. Each row has two or three lines at 390 px, because the summary and the example wrap.
+- Seven places use the same list: the two search fields of the Add pages, the playlist search, the page search of a person, the sheet that finds one feed and the value picker.
+
+The faults for the user:
+
+- **204a**. The field asks for a name, and the list offers a query language before the person types one letter. A new artist on the Welcome page needs only the name.
+- **204b**. On a phone with the keyboard open, the list covers most of the sheet, and the last row is cut.
+- **204c**. Each row gives the same field three times: the label `artist:`, the summary "an artist name" and the example `artist:"artist name"`.
+
+The owner of the open rule is shared: musicindex ADR 0052 R-QUERY-7 item 4 opens the list on a click in the field or a typed key, and [ADR 0154](../adr/0154-the-search-fields-have-a-field-list.md) item 6 restates it. A change of that rule needs a record in `../musicindex`, through the orchestrator. Not examined: how the same list looks at phone width in musicindex.org and HitIt.
+
+Proposal, with no decision:
+
+1. The list does not open for an empty field. It opens after the person types a field name with `:`, or from a small button "Search fields" in the field.
+2. At narrow width, each row is one line: the label and a short summary, with no example.
+3. At narrow width, the list has a maximum of three rows of height and does not cover the title of its sheet.
+
+Operator choice, 2026-12-22: the list stays closed on a tap. It opens only when the typed text can be a field name, with one line for each row that matches. This changes musicindex ADR 0052 R-QUERY-7 item 4 and needs a record in `../musicindex`, through the orchestrator. No code is built.
+
+### Finding 205: the found list of "Add from Music Index" has no way to select all rows
+
+Reported on 2026-12-22 by the operator, with a phone screenshot of the server (rc.43). A search for the name of one artist in the sheet "Add from Music Index" gave more than seven releases below "Select the ones to add". Each row has a checkbox, and the person must tap each one.
+
+What the code does:
+
+- `FindFeeds` in `crates/api/ui/app.js` shows each hit of `/search` as one checkbox row. The list starts with no row selected, and it has no control for all rows.
+- The subsequent list `FoundFeeds` starts with each feed selected that is not in the collection. It also has no control for all rows.
+- The Files step of a delete has **Select All** and **Deselect All** (`selectAllLabel` in `crates/api/ui/feeddelete.js`), so Studio has the words and the pattern.
+- The hint of the field "Addresses" says that an artist feed or a label feed brings all of its releases. The found list of a name search shows no mark for such a feed.
+
+The faults for the user:
+
+- **205a**. An artist who adds a full catalog taps one checkbox for each release.
+- **205b**. The list has no count of its rows and no count of the selected rows before the button **Find Them** at the end of the sheet.
+
+Proposal, with no decision:
+
+1. The row of the heading "Select the ones to add" gets **Select All**, which changes to **Deselect All** when each row is selected. `FoundFeeds` gets the same control for each group.
+2. The heading shows the count, for example "3 of 12 selected".
+
+Operator answer, 2026-12-22: no choice of proposals 1 and 2. The operator asked what the person must select here, and for a design that tells the person what Studio looks for and that agrees with the subsequent screen.
+
+What the flow does ([ADR 0020](../adr/0020-first-run-asks-one-question.md) items 3 to 12):
+
+- `search` in `crates/api/src/routes.rs` asks Music Index for rows of the type `feed` only, with a limit of 25. Thus the list has releases and no artist page or label page. `search_publishers` in `crates/core/src/musicindex.rs` exists for pages, and this sheet does not use it.
+- **Find Them** sends the selected GUIDs to `/discover`. `links` in `crates/core/src/discover.rs` follows one level. A release with `podcast:publisher` brings its page and each release of that page. A page brings each of its releases.
+- The subsequent list `FoundFeeds` shows each found feed below the host name of its address, with each feed selected at the start.
+
+Thus the first list asks a question that the flow does not need. One selected release of an artist with a page brings the full catalog. The person cannot know this, so the person selects each release. The sheet then shows a second list with a different set and each row selected.
+
+- **205c**. The heading "Select the ones to add" does not say that Studio looks for the artist or the label of the person, and that one release is sufficient.
+- **205d**. Two lists follow each other with different rules: the first starts empty and has releases only, and the second starts full and has pages and releases.
+- **205e**. An artist with more than 25 releases cannot see each release in the first list.
+
+Proposal, with no decision and with mockups first:
+
+1. The search gives a group "Artists and labels" first, from the page search. A row shows the name, the role and the number of releases, for example "Artist · 12 releases". One tap on a row brings the page with each release.
+2. The releases with no page show below, in one group for each artist name. The heading of a group has **Select All**.
+3. The heading says what Studio looks for: "Which of these is you?" for the first group and "Releases with no artist page" for the second.
+4. The subsequent list stays the place of the full selection, as ADR 0020 item 11 gives.
+
+Operator choice, 2026-12-22, after the drawings 205-1 and 205-2: proposals 1 to 4. The search shows the group "Which of these is you?" with page rows first, and the releases with no page below it in groups with **Select All**. The subsequent list keeps the full selection. This changes ADR 0020 items 3 to 12 and needs a record. Before the record, a test must show that the page search of Music Index finds a page by the name of its artist. No code is built.
+
+Test of the page search, 2026-12-22, with two requests to `/v1/search` of the public Music Index for each name. The text "Sara Jade" gave one row of the type `publisher` with that title and 19 rows of the type `feed`. The text "Thunder Road Media" gave no row of the type `publisher` and one row of the type `feed`. Thus the page search finds a page when the title of the page has the typed name. It does not find a page with a different title, and it does not tell if such a page exists.
+
+Thus the design also needs the page of a found release from its `podcast:publisher` link, as `links` in `crates/core/src/discover.rs` gives it. Not examined: whether the search answer of a release gives its page.
+
+### Finding 206: at phone width, the page head fills the first screen, and the tab menu looks like a button
+
+Reported on 2026-12-22, with a screenshot of an artist page on a phone (0.1.0-rc.43). The operator asks for a design of the full page head, not for a correction of one part.
+
+What the screenshot shows, at a width of 390 px and a height of 655 px:
+
+- The first release starts at about 620 px. Thus the first screen shows almost no content of the page.
+- Above the first release, the page has these rows: two rows of the top bar, the line "Top level", six lines of the page head, the block "Feed check", the tab row, a row with only **Add** and the heading "Releases".
+- The tabs are one select menu, between the button "‹ Catalog" and the menu button **⋯**. The select menu has the shape and the color of the two buttons. It shows only the name of the open tab, "Artist". The other four tabs (Payments, Credits, Files and Settings) do not show.
+
+Parts:
+
+- **206a, the block "Feed check".** On an artist or label page the block has one row, with a padding of 14 px and a row height of 44 px (`.release-checklist` in `crates/api/ui/styles.css`). On a release page the block has a heading and six rows at all times (ADR 0326 items 47 to 51 and 79). From the style values, that block is about 350 px high. The main session did not measure it in a screenshot.
+- **206b, the tabs.** At 760 px or less, the tabs are a select menu (ADR 0305 item 50, ADR 0157 item 3, ADR 0197 items 1 to 4). ADR 0319 items 5 to 9 put the button "‹ Catalog" and the menu **⋯** in the same row. A person does not see that the control in the middle changes the page.
+- **206c, the lines of the page head.** The place, the draft state, the address and the link to Music Index each have their own line.
+- **206d, the row of Add.** The button **Add** has a row for itself, between the tab row and the heading of the list.
+
+No decision. Drawings come first. A change touches ADR 0305 item 50, ADR 0157 item 3, ADR 0197, ADR 0319 items 5 to 9 and ADR 0326 items 47 to 51, 69 and 79. The segmented control is a shared rule (musicindex ADR 0051), so the design must be compared with musicindex.org and HitIt at phone width.

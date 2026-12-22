@@ -7,6 +7,7 @@ Select **File hosts** at the bottom of the left panel.
 The page lists the file hosts that you connected.
 If you have no file host, the page shows the form "Connect your first file host".
 Otherwise select **＋ Add a File Host**.
+The form shows setup steps for the selected file host or provider.
 
 On a server, the **Upload it yourself** form has no **Folder** field.
 The server also does not connect to an address in a private network, such as `192.168.1.10` or `localhost`.
@@ -27,7 +28,7 @@ Under **Type of file host**, select one of these:
 A public address identifies where the site publishes the files.
 If your site renames files, Studio asks for the address of each file.
 
-## Upload by hand
+## Upload it yourself
 
 1. Open your site’s file manager. Find the folder that the site publishes.
 2. In cPanel, open **File Manager**. In **Settings**, use **Document Root for:** to find the folder for your domain.
@@ -46,16 +47,18 @@ If your site renames files, Studio asks for the address of each file.
 5. If your site renames files, Studio asks if a replacement keeps the same address. Select **This site keeps the address when I replace a file** if the address stays the same.
 6. Select **Add the File Host**.
 
-Select **Save File** for each file, upload it, and paste its address into Studio.
+On the desktop, save the files and upload them to your site. On a server, download the .zip file and upload its files.
+For a site that changes file names, paste the public addresses into "Addresses". Select **Check Addresses**.
 Studio reads the file at that address and compares it with the saved file.
-If a media file is different, Studio offers **Use It Anyway** or **Paste Again**.
-After the media files pass their checks, select **Review the Feed** and upload the feed.
+
+If Studio reads a different media file, select **Paste Again** or choose the matching file and select **Use It Anyway**.
+After you check or accept the media files, select **Review the Feed**. Then save and upload the feed.
 Studio checks that the feed at the pasted address matches the approved feed.
 
 ### Folder on this computer
 
 On the desktop, **Upload it yourself** uses a folder on this computer.
-You can type a path in **Folder** or select **Choose Folder…**.
+Type a path in **Folder**. In the desktop app, you can also select **Choose Folder…**.
 
 If the folder does not exist, Studio shows "Studio did not find this folder on this computer."
 
@@ -82,7 +85,7 @@ Studio can show these errors:
 
 - "The provider refused the access key."
 - "Studio cannot connect to the endpoint."
-- "Studio cannot write to this provider safely." Studio needs a provider that supports safe writes.
+- "Studio cannot write to this provider safely". Studio needs a provider that supports safe writes.
 
 ### Cloudflare R2
 
@@ -177,7 +180,7 @@ This form has two steps.
 6. Select **Accept and Add the Server**. To change a field, select **Back**.
 
 Studio checks the host key each time that it connects.
-If the server gives a different key, the host card shows "The server gives a new host key."
+If the server gives a different key, **Check the Connection** reports the changed host key.
 Check the fingerprint. Then select **Accept the New Key**.
 
 ## nsite site
@@ -198,7 +201,7 @@ An nsite site needs a Nostr key.
 
 1. Select **Nostr site (nsite)**.
 2. Under **Signing**, select how Studio gets the signature:
-   - **My signer**. Select **Use My Signer**. Studio asks the signer for your public key. Studio uses the NIP-07 signer extension of the browser. If the browser has none, Studio shows a QR code to connect a remote signer, such as Amber. See [Sign in to a Studio server](sign-in.md#connect-a-remote-signer).
+   - **My signer**. Select **Use My Signer**. Studio asks the signer for your public key. Studio uses the NIP-07 signer extension of the browser. If the browser has none, Studio uses a connected remote signer. If none is connected, Studio shows a QR code. See [Sign in to a Studio server](sign-in.md#connect-a-remote-signer).
    - **Key in the vault**. Paste the private key (the nsec) in **Private key of the site**. Studio keeps it in your vault.
 3. Studio shows your public key (the npub). It also fills **Relays** and **Blossom servers** from the lists of your key. If the key has no lists, type the addresses.
 4. Fill in the other fields:
@@ -225,7 +228,7 @@ A Blossom file host keeps media only. The feed XML needs a different file host.
 ## After you add a file host
 
 If you added feeds by address before, Studio matches them with the new file host.
-Studio then shows "Studio can now write N feeds through" the file host.
+Studio then shows the number of feeds it can write through the file host.
 Those feeds are no longer read-only.
 
 Studio can also list feed files in the folder that are not in your collection.
@@ -234,13 +237,26 @@ Select the feeds, then select **Add N to Studio**, where N is the number selecte
 ## Change or remove a file host
 
 Each file host has a card on the File hosts page. The card lists the settings of the file host and the feeds that use it.
-The line **Different addresses** shows when the address of a feed does not agree with the public address of the folder. Select the feed to open it.
+The line "Different addresses" shows when the address of a feed does not agree with the public address of the folder. Select the feed to open it.
+
+The "Folder layout" select gives the folder structure for files on the file host.
+A new file host starts with "A folder for each artist".
+You can also select "One folder for each release" or "All files in one folder".
+When Studio finds one different layout on the file host, the select also has "Found on this host" with the layout details.
 
 - Select **Edit** to change the name and the public address. For an nsite site, you can also change the relays, the Blossom servers and the gateway. Then select **Save**.
-- Select **Check the Connection** on an SFTP card to test the login.
-- Select **Check the Relays** on an nsite card. Studio tells you if each relay has the newest manifest.
+- Select **Show All Files…** in the card menu to open the Files sheet.
+  When the file host supports folders, the sheet shows a folder tree.
+  The available actions can include adding, downloading, renaming, moving and deleting files.
+- Select **Check the Connection** to open the test list. Each result gives a fix when a check fails.
+- Open the card menu and select **Back Up All Files…** to copy the files on the file host. On a server, Studio makes a .zip file.
+- Open the card menu on an nsite card. Select **Check the Relays**. Studio tells you if each relay has the newest manifest.
 - Select **Move All Releases…** to leave this file host. Select the new file host and the time that Studio keeps the old files. The next page shows the changes of each release, and **Write** sends them. See [Move a release](release-files.md#move-a-release).
 - Select **Remove** to remove the file host. Studio asks you to confirm. The files in the file host do not change.
+
+For a folder on this computer, **Edit** can change the folder.
+Studio shows the files that will move before you select **Save**.
+When you change a public address, Studio shows how many written feeds get a new address.
 
 You cannot remove a file host while feeds use it.
 Studio shows "Feeds use this file host." Move those feeds to a different file host, or remove them from your collection.

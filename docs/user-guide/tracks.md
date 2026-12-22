@@ -16,8 +16,8 @@ Studio puts the files in the release folder. It sends them to the file host when
 5. For an image, use **Use for** to select **Cover image**, a track, or **Not used**.
 6. Select **＋ Add N Tracks**. If you only chose a cover image, select **＋ Add the Cover Image**.
 
-Studio sends each file in parts of 8 MiB. The row shows the percent that Studio sent.
-If a part fails, Studio tries it again 3 times. The row then shows "A part failed. Trying again…".
+Studio sends each file in parts with a maximum size of 8 MiB. The row shows the percent that Studio sent.
+If a part fails and a retry can help, Studio makes a maximum of three retries. During the retries, the row shows "A part failed. Trying again…".
 If the page closes during a send, open **Add tracks** again and select the same file.
 Studio continues from the first part that it does not have.
 
@@ -46,7 +46,7 @@ Use this method when the audio file is already on a web server.
 Studio does not keep the file.
 
 1. Select **Add tracks** in the outline or on the release page.
-2. Select **The Audio Is Already Online**. The sheet **Add a track from an address** opens.
+2. Select **The Audio Is Already Online**. The sheet "Add a track from an address" opens.
 3. Type a **Title** if you want.
 4. Type the web address of the audio file in **Audio file address**. Studio asks the file host for the size and the type.
 5. Examine the row **Properties**. Its summary shows the size and the type. If Studio could not find them, the row opens. Select **Advanced**, read the warning and select **Edit Values**. Then type **Audio file size in bytes** and **Audio file type**.
@@ -82,39 +82,42 @@ The two arrow buttons in the header open the track before and the track after th
 3. Select a source in the sheet: **This Release**, **File Hosts** or **This Computer**.
 4. Select the new audio file.
 
+You can also open **More** on the track row and select **Replace the Audio File…**.
 You can also drop one audio file on the field.
-The track keeps its GUID and its other values.
+
+The track keeps its GUID. Studio changes the audio properties and can replace alternative audio files.
 A file from **This Computer** goes in the release folder.
 A file from **This Release** or **File Hosts** is not copied. Studio uses its public address.
 
 Studio reads the duration from a file that you select from **This Release** or **File Hosts**.
 If Studio cannot read it, **Properties** opens and tells you. To type it, select **Advanced**.
 
-When you write, Studio deletes the file from before on the file host.
-The review lists that deletion.
-Studio does not delete a file that another feed uses.
-Select **Undo** in the review to keep the file.
+When the file host keeps file names, the replacement can keep the address of the file from before.
+Review shows a warning before Studio replaces the file at that address.
+For a deletion, Review lists the file. Studio does not delete a file that a different feed uses.
+Select **Undo** in Review to keep a file that Studio would delete.
 See [Review and write your changes](review-and-write.md).
 
 ### The audio section
 
 The audio section shows the address with **Choose…**, then a player, then the disclosure **Properties**.
 The player plays the file when you press play.
-**Properties** is closed. Its summary shows the size, the type and the duration.
+**Properties** starts closed when the size and type are correct. Its summary shows the known size, type and duration.
 Open it to read each value. Studio reads these values from the audio file, so you usually do not change them.
 
 To change a value by hand, select **Advanced**, read the warning and select **Edit Values**. A wrong value stays in your feed, and apps can show the wrong length or fail to play the file. To change the values safely, select a new audio file.
 
 Select **Lock Values** to show the values as text again. Your edits stay in the draft.
 
-**Properties** opens by itself when a value is missing or not correct. It says which value. The boxes also show only after **Advanced**.
+**Properties** opens if the size or type is missing or has an error. It also opens if a duration read fails.
+The notice names the values that Studio could not read. Select **Advanced**, then **Edit Values**, to show the fields.
 
 ## Change the order or remove a track
 
-Each track has a position menu. Select a number, and the track moves to that position. The tracks between the two positions move one position. Studio then sets the track numbers again.
-
-- On the release page, the menu is at the start of each row in **Tracks**.
-- On the track page, the menu **Position** is at the bottom, adjacent to **Remove the Track**.
+On the release page, drag the handle of a track row to move the track.
+You can also open **More** and select a move.
+On the track page, select a number in **Position** at the bottom, adjacent to **Remove the Track**.
+Studio then sets the track numbers again.
 
 **Remove the Track** does not ask you to confirm.
 It removes the track from the draft.

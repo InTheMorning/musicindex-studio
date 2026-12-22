@@ -7,7 +7,7 @@ Studio keeps both links correct when you add or remove a link.
 In RSS, the two types of feed have the medium `publisher`. Studio shows each role of the feed, for example **Artist** or **Artist · Label**. The dot has the color of the first role.
 
 A feed can have more than one role. The sequence is artist, label, hosting, curator, producer, host, author, network and sponsor. A curator makes playlists.
-When Studio finds the roles in the feed, the dot is hollow until you select the roles in the field **Role**. A feed with no role shows **Feed** with a hollow dot.
+With no links, the dot is hollow until you select the roles in **Role**. With links, the dot is solid when the two feeds give the same role. A feed with no role shows **Feed** with a hollow dot.
 
 ## Make an artist feed or a label feed
 
@@ -19,10 +19,10 @@ You need a file host. Without a public address, Studio gives the feed a placehol
 4. Under **Role**, select **Artist**, **Label** or **Publisher**.
 5. Select **Make the Page**.
 
-Studio gives the feed file from the name. To change it, open the row **Feed file**.
+Studio uses the name to set the feed file path. To change it, open the row **Feed file**.
 
 Studio opens the new feed as a draft.
-Select **Review** and **Write to the File Host** to make the file. See [Review and write your changes](review-and-write.md).
+Select **Review**. Follow the steps to write the feed file. See [Review and write your changes](review-and-write.md).
 
 ## The pages of the feed
 
@@ -50,9 +50,9 @@ Studio does not put these recipients into the releases of the feed.
 ## Make a new release for an artist feed or a label feed
 
 1. Open an artist page.
-2. At the end of **Releases**, select **＋ Add release**.
+2. In **Releases**, select **＋ Add release**. On a new artist page, select **Add a Release** at the top.
 3. If the sheet opens, select **＋ Make a new release**.
-4. Type the title. **Artist** starts with the name of the artist.
+4. Type the title. **Artist name** starts with the name of the artist.
 5. Select **Make the Release**.
 
 A new label page with no release shows the row **Add a release**. Select it to make a release that the label puts out.
@@ -72,7 +72,7 @@ This change also changes two drafts. Write both feeds through Review.
 The sheet opens for a writable artist page when releases have no artist page.
 It also lists other releases with no artist page below "In your collection".
 When no release is available, Studio opens the sheet for a new release.
-To change an existing artist, change the **Artist** field of the release.
+To change the artist page of a release, open **Artist and label** on the release.
 
 On a label page, select **＋ Link a Release**. Select a release in **Release**, then select **Add the Release**.
 

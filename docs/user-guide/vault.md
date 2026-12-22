@@ -39,7 +39,7 @@ If you chose a recovery key, Studio shows it one time only.
 3. Select **Continue**.
 
 On the desktop, the Unlock page accepts your passphrase or recovery key.
-With **Unlock on this computer**, Studio uses the computer keyring at startup and after a lock.
+With **Unlock on this computer**, Studio uses the computer keyring at startup and after a timed lock.
 On a server, sign-in with a recovery key opens the vault.
 See [Sign in to a Studio server](sign-in.md).
 
@@ -153,7 +153,7 @@ A step that needs a secret, such as a write to a file host, needs an open vault.
 
 The server locks the vault in these cases:
 
-- After the last use of a secret, when the time at **Settings**, **Lock Studio after** is over. The start value is 10 minutes. The operator of the server sets the longest time.
+- After the last use of a secret, when the time at **Settings**, **Lock Studio after** is over. The default is 10 minutes. The server operator can set the initial time and the longest time.
 - When you select **Lock Studio**.
 - When the last session of your account ends, also after **Sign Out**.
 - When the server stops.

@@ -3,7 +3,7 @@
 Open a release to edit it. Studio saves each change in the draft as you type.
 The hosted file changes when you write. See [Review and write your changes](review-and-write.md).
 
-The page header shows the public address of the feed. Select it to open the feed in a new tab.
+If the feed has a public address, the page header shows it. Select the address to open the feed in a new tab.
 Select the copy button to copy the address. Put the pointer on a shortened address to see it in full.
 
 ## Release
@@ -26,13 +26,13 @@ You can type or paste an address, or choose a file.
 1. Open **Artwork**, then select **Choose…** adjacent to **Cover image address**.
 2. Select a source in the sheet:
    - **This Release**: the image files of this release.
-   - **File Hosts**: image files on connected file hosts that have a public address.
+   - **File Hosts**: image files on connected file hosts. You can select an image that has a public address.
    - **This Computer**: an image file from your computer.
 3. Select the image file.
 
 You can also drop one image file on the field.
 A file of the incorrect type, or more than one file, shows an error and changes nothing.
-When you replace the cover, the review lists a deletion of the file from before.
+When you replace the cover, Review lists a deletion if Studio can remove the previous file.
 Studio does not delete a file that another feed uses. Select **Undo** in the review to keep the file.
 
 ### Which cover image Studio shows
@@ -57,9 +57,9 @@ See [Add, import and change tracks](tracks.md).
 The section **Feed** has Nostr profile, Hide from apps and Feed facts, in that sequence.
 The Nostr profile belongs to the release feed. See [Nostr keys](nostr-keys.md).
 
-Set **Hide from apps** to hide the album from apps and directories. The feed stays at its address.
+Set **Hide from apps** to ask apps and directories to hide the album. The feed stays at its address.
 Studio writes `<itunes:block>Yes</itunes:block>` and `<podcast:block>yes</podcast:block>`.
-Clear **Hide from apps** to show the album again. Studio then writes `No` and `no` in these tags.
+Clear **Hide from apps** to remove that request. Studio then writes `No` and `no` in these tags.
 The release list shows **Hidden from apps** for a hidden feed.
 
 Some feeds also have a block for one platform, such as `spotify`.
@@ -67,16 +67,15 @@ Then **Advanced** shows below the switch, with one check box for each platform.
 The switch does not change these blocks.
 
 Open **Feed facts** to see the address source, feed GUID, file, version and announcement.
-The feed GUID is the identity of the feed. Studio keeps it the same.
+The feed GUID is the identity of the feed. Studio keeps it the same during routine edits.
 See [Announcements](announcements.md) for the announcement state.
 
 If other sources give a different address, Studio shows a notice.
 Studio uses the public address and does not change the feed file.
-**Feed facts** also has **Remove from Collection** for a written release. A new release has **Discard the Release…**.
 
 ### Retire and remove
 
-This section has the controls to retire or remove the feed.
+This section is at the end of **Settings**. It has **Remove from Collection** for a written release and **Discard the Release…** for a new release.
 See [Delete a feed file](delete-from-host.md).
 
 ## Payments
@@ -84,7 +83,7 @@ See [Delete a feed file](delete-from-host.md).
 The tab **Payments** has the recipients and support links.
 See [Value routes](value-routes.md) for recipients.
 
-1. Select **Add a support link** to open the sheet **Add a Support Link**.
+1. Select **Add a support link** to open the sheet "Add a Support Link".
 2. Type the link text in **Text** and the web address in **Address**.
 3. Select **Add the Support Link**.
 
@@ -96,7 +95,7 @@ Select a support link to open it. Use **Move Up**, **Move Down** or **Remove** i
 The tab **Credits** has the people credited on the release.
 Each summary shows the picture, name and role. A credit with no picture shows initials.
 
-1. Select **Add a credit** to open the sheet **Add a Credit**.
+1. Select **Add a credit** to open the sheet "Add a Credit".
 2. Type a name, select a row of **Your people**, or select **Fill From a Feed**.
 3. If necessary, fill in **Role**, **Picture address**, **Website** and **Nostr**.
 4. Select **Add the Credit**.
@@ -127,15 +126,16 @@ Type the owner name and email in **Owner name** and **Owner email**.
 
 ### Lock against import
 
-Set **Lock against import** to ask podcast platforms not to import the feed.
-Turn it off before a move to a platform that imports the feed. A platform can ignore the request.
-The optional **Lock owner email** is public and can help a platform confirm ownership.
+If the feed has an import lock, the section shows its status. It shows the owner email when the feed gives one.
+Select **Remove the Lock** to remove it from the draft.
+Write the feed to publish the change.
 
 ### OP3 statistics
 
-Set **OP3 statistics** to count track downloads and add `https://op3.dev/e,pg=GUID/` to each audio address.
+Set **OP3 statistics** to count track downloads. Studio adds `https://op3.dev/e,pg=GUID/` to each track's primary audio address when it has a public address.
 Clear it to remove that address. The review shows each changed address. Alternative files, images and live items do not change.
-A new track gets the address while the setting is on, and **OP3 Statistics** opens the album page on OP3.
+
+A new track with a public audio address gets the OP3 prefix while the setting is on. If the feed has a GUID, **OP3 Statistics** opens its page on OP3.
 
 The setting is off when only some tracks use OP3. A hint gives the count.
 Studio changes no address until you set the control.

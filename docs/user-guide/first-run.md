@@ -1,7 +1,7 @@
 # Set up Studio for the first time
 
-The first time that you open Studio on the desktop, it asks for the library folder.
-Then it shows the page "Welcome to Studio".
+On the desktop, Studio asks for the library folder when the collection has none.
+Then Studio shows "Welcome to Studio" if the collection is empty.
 
 On a server, you first make an account. See [Sign in to a Studio server](sign-in.md).
 The server sets the library folder of your account, so Studio does not ask for it.
@@ -16,21 +16,23 @@ The folder holds the feed file, the images and the audio files of each release.
 2. Select **Use This Folder**.
 
 Studio then shows "Studio set up your library".
-The page lists the number of release folders, the number of feed files and the number of files that Studio moved.
+The page lists the counts for release folders, feed files and moved files when those counts are greater than zero.
+An empty library shows "The folder has no releases yet."
 Select **Continue**.
 
-Studio asks for this folder one time only.
-The Settings page shows the folder. You cannot move the library to a different folder in this version.
+Studio asks for this folder only when a collection has no library folder.
+In Settings, select **Data** to see the folder in the "Library" section.
+You cannot move the library to a different folder in this version.
 This step is for the desktop only.
 
 See [Start your artist page or label page](first-steps.md) for the Welcome page.
 
 ## Open Studio later
 
-On the next start, Studio opens **Overview**.
-While your collection is empty, Studio shows the Welcome page again.
+Studio opens Overview when it has no saved page for the browser session.
+If your collection is empty, Overview shows the Welcome page.
 A new desktop vault selects **Unlock on this computer**.
-The computer keyring opens the vault at startup and after a lock.
+With **Unlock on this computer** selected, Studio uses the computer keyring at startup and after a timed lock.
 The setting applies to each collection on this computer.
 If the keyring cannot open the vault, Studio asks for the passphrase.
 

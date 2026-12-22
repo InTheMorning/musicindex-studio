@@ -20,11 +20,11 @@ Examine the draft before you write it.
 ## What a person holds
 
 - The name, the usual role, the picture address and the information address.
-- The wallets. A wallet is a payment address, with its node key.
+- The wallets. A wallet can have a node address or an LNURL address.
 - The Nostr keys, the credit names and the support links.
 - The artist or label that the person is in.
 
-The usual role is the start value of a new credit. The default address is the address that the pickers use.
+The usual role is the start value of a new credit. The payment pickers use the default payment address.
 
 ## A suggestion
 
@@ -44,7 +44,7 @@ Select **Hide This Suggestion** to hide a suggestion. Studio changes no person a
 ## The page of a person
 
 A person has **Profile**, **Credits**, **Payment** and **Settings** tabs. The **Profile** tab holds pictures, websites and Nostr keys.
-The page keeps each change until you select **Save**. The toolbar shows how many changes are not saved.
+A mark shows a field with a change. Select **Save** or **Discard** for these changes. The toolbar shows how many changes are not saved.
 A control with a change has a mark at its start edge.
 
 - Select **Save** to keep all the changes together. Save changes no feed.
@@ -57,25 +57,25 @@ A control with a change has a mark at its start edge.
 - **Suggestions for the picture** and **Suggestions for the information address** show below their groups. Studio takes values from the person's Nostr profile, feed credits and artist or label feeds. Select **Add** to keep a suggested picture or website. Select **Make Default** to change the default, then select **Save**. Other values show in a closed list when a group has a value.
 - **Add a Nostr Key** opens the sheet **Find a Nostr profile**. Type a name, an `npub` key or a NIP-05 address in the field. Then select **Search**, and select a result to add the key.
 - **Linked artist and label pages** lists each artist or label page that this person links to. Each link stays in Studio. Select **Link to Their Artist or Label Page** to add a link. It opens "Link {name} to a page". Select **Find a Page for {name}** to open "Find a page for {name}". Its fold lists the artist and label pages of your feeds. A page that is not in your feeds is a read-only link, with the line "Read only". When you open the person, Studio reads each read-only page. A new picture, website, Nostr key or wallet of that page shows at its field with **Add**. Select **Remove** to remove a link. **Save** keeps the changes.
-  - After **Save**, one sheet opens for each new link. It asks to add this person to the credits of that feed, with a role for that feed. Select **Review in 1 Feed** to make a change set. Studio writes the feed only after you review it.
+  - After **Save**, a sheet opens for each new link to a writable page that does not credit this person. It asks to add this person to the credits of that feed, with a role for that feed. Select **Review in 1 Feed** to make a change set. Studio writes the feed only after you review it.
   - Select **Not Now** to keep the link in Studio only. No feed changes.
-  - When you remove a link, a sheet asks to remove the credit.
+  - When you remove a link to a page that credits this person, a sheet asks to remove the credit.
   - After the last sheet, one change set opens its review. Two or more show in **Changes to write** on the People page.
 
 ### Credits
 
 - **Credits** has the field **Name**, the usual role and the fold **Credited as**. Open the fold to see each credit name, its feeds and its roles. A credit with one of these names, or with a Nostr key of the tab **Profile**, counts as this person.
 - In **Credited as**, brackets mark the usual role. **Remove** on a row removes only that name from the person. It changes no feed. The website of a person is in **Websites**, not on a credit name.
-- **More from your feeds** lists items that can belong to this person. Select **Add** for an item. A row can tell you that the name of a Nostr profile is not the name of this person. Select **Correct the Feeds** to open **Check your feeds** and replace that key. Select **Add Anyway** when the key is correct, for example for a band or a label.
+- **More from your feeds** lists items that can belong to this person. Select **Add to {name}** for an item. A row can tell you that the name of a Nostr profile is not the name of this person. Select **Correct the Feeds** to open **Check your feeds**. Examine the proposed corrections there. Select **Add Anyway** when the key is correct, for example for a band or a label.
 - The row **Nostr key** of **Add a Credit Name** opens the sheet **Find a Nostr profile**.
 - Select **Edit** on a credit name to change its saved values.
 
 ### Payment
 
-- **Payment** shows the wallets. The default address is first, and has the tag **Default**. To change it, open **Actions** on a wallet address, then select **Make Default** or **Edit**. The sheet names each other address that the change removes. A change of a wallet changes no feed.
+- **Payment** shows the wallets. The default address is first, and has the tag **Default**. To change it, open **Actions** on a wallet address, then select **Make Default** or **Edit**. When you select **Edit**, the sheet names the other addresses that the edit removes. A change of a wallet changes no feed.
 - Select **Add a Wallet** to add one. Select **Remove Wallet** below a wallet to remove it from the person.
 - An LNURL address from the Nostr profile of a key of the person shows below the wallets. Select **Add to Wallet** to keep it, or **Dismiss** to hide it for this person. Open **Profile** to change the Nostr keys.
-- Select **Edit** on a support link to change its saved values. **Save** changes no feed.
+- Select **Edit** on a support link to change its values. Select **Save the Link** to keep them.
 
 ### Settings
 
@@ -105,11 +105,11 @@ Select a feed to see its values. The sheet has two sections:
 - **Link**: the check box **Link this page** starts selected. A page that is not in your feeds becomes a read-only link. A page that the person has shows "Already linked".
 - **Fill**: select the check box of each value that you want.
 
-The button tells what it does: **Link and Fill 2 Fields**, **Link** or **Fill 1 Field**. Select it. Studio puts each value in its field and the page in the links. The field shows the feed that gave the value. Select **Save** to keep the values. Select **Discard** to remove them.
+The button shows **Link and Fill 2 Fields**, **Link** or **Fill 1 Field**, for example. Select it. Studio adds the values or the link that you select. The picture and website fields show the feed that gave their values. Select **Save** to keep the values. Select **Discard** to remove them.
 
 - A picture and an information address start selected when the field is empty.
-- A wallet and a Nostr key start not selected. Make sure that the artist of a wallet is this person.
-- A value that the person has has no check box. A wallet of a different person has no check box.
+- A new wallet and a new Nostr key start clear. Make sure that the artist of a wallet is this person.
+- The sheet has no check box for a value that the person has. It also omits the check box for a wallet or key of a different person.
 
 ## Check your feeds
 

@@ -59,6 +59,8 @@ For example, an address that ends in `.m3u8` needs `application/x-mpegURL`, and 
 Select **Other…** to type a different type.
 A type that is not in the menu shows as **Other…** with its text.
 Studio fills the type from the extension of the address, until you select a type yourself.
+
+When a save changes a live show, Studio also writes its stream as an alternate enclosure of the show. Apps that read alternate enclosures find the stream there. You do not edit this value.
 A type that is in the draft when you open the page counts as selected.
 
 ## Check the stream
@@ -67,8 +69,8 @@ A type that is in the draft when you open the page counts as selected.
 2. Select **Check** adjacent to **Check Stream**.
 3. Read the line below the button.
 
-Studio reads the stream for at most 8 seconds. It writes nothing.
-When the stream is live, the line shows "Live", the type that the stream server sends, and the time of the check.
+Studio reads the stream for at most 8 seconds. This check makes no write to the file host.
+For a live stream, the line shows "Live", the type or "type not given", and the check time.
 The check also fills the type, until you select one yourself.
 When you selected a type, and the stream server sends a different type, the line also shows a warning in orange. Select **Use** and the name of the type to use the type of the server.
 
@@ -76,17 +78,18 @@ When the stream is not live, the line shows the cause in orange.
 A recording is not live. For example, an HLS playlist with an end marker, a DASH file that is not dynamic, or an audio file with a known length.
 A server on the internet cannot read a stream in a private network.
 
-The status section tells you what is missing, for example "This show has no start time." or "This show has no stream address."
+Studio shows "This show has no start time." in "Show". It shows "This show has no stream address." in "Stream".
 
 A content link is recommended. It gives a page for a person, for example a web player or a chat room.
-When the show has no content link, the status section shows the warning "This show has no content link.", and Studio writes the show.
+When the show has no content link, Studio shows "This show has no content link." in "Content links".
+This warning permits a write.
 
 ## Go live and end the show
 
 1. Open the page of the show.
 2. Select **Go Live**.
 3. Studio checks the stream. Then it changes the draft and opens the review sheet.
-4. Select **Write to the File Host**.
+4. Follow the steps in **Review** to write the feed.
 
 When the stream is not live, Studio refuses **Go Live** and the draft does not change.
 The status section shows "Studio cannot go live, because the stream is not live", and the cause.
@@ -105,7 +108,7 @@ See [Give a feed grant](connected-apps.md#give-a-feed-grant).
 Studio refuses a granted change while the feed has a draft with changes.
 
 1. Before the show, write or discard each draft of the feed.
-2. Select **Review** and **Write to the File Host** to write. Select **Discard the Draft** to discard.
+2. Open **Review**. Write the feed, or select **Discard the Draft** to discard.
 
 While a grant is in effect and the feed has a draft with changes, each page of the feed shows a notice.
 It names the app, for example "The feed grant of {app} cannot be used while this draft has changes".

@@ -5,7 +5,7 @@
 The desktop workflow builds five archives and nine installers from a version tag.
 It tests each archive on a native GitHub runner and creates a draft GitHub Release.
 The installers are the AppImage, DEB and RPM of each Linux system, the DMG of each macOS system and the MSI of Windows ([ADR 0124](../archive/adr/0124-the-desktop-app-is-a-tauri-window-on-the-local-api.md)).
-The release has no server binary. The server shell is not ready for public use.
+The desktop release has no server binary. The server image is published separately.
 
 ## Before a release
 
@@ -26,7 +26,8 @@ The two macOS jobs need the five secrets of [Sign and notarize the macOS files](
 5. Publish the draft only after the remaining release checks pass.
 
 The workflow refuses a tag that does not match `Cargo.toml`.
-For a release candidate, run `tools/release-candidate.sh 0.1.0-rc.10`. It stops when `docs/releases/0.1.0-rc.10.md` is not committed. Then it sets the version, pushes `main`, waits for CI and pushes the tag `v0.1.0-rc.10`.
+For a release candidate, run `tools/release-candidate.sh VERSION`. It checks the committed notes and the required fit walk. It sets the version, pushes `main`, waits for CI and pushes the tag. It then waits for the server image and deploys it unless you give `--no-deploy`.
+
 The workflow marks a draft from a tag with a hyphen as a pre-release.
 It keeps the Release as a draft. It does not publish it.
 If a draft already exists, a new run replaces its assets and its notes after all five jobs pass.
@@ -125,8 +126,7 @@ For Windows, select a certificate or Azure Artifact Signing account before you d
 The credential names depend on that choice. A new signature can still show a SmartScreen warning.
 See the [Tauri Windows signing guide](https://v2.tauri.app/distribute/sign/windows/).
 
-Choose a stable application ID and publisher name before native installers are made.
-Tauri signing and its signed updater belong to the later native desktop shell.
+The native desktop shell has installers. Its signed updater is not configured.
 The updater needs a private signing key in CI, its public key in the app, and an update endpoint.
 Keep `TAURI_SIGNING_PRIVATE_KEY` and its optional password secret. See the [Tauri updater guide](https://v2.tauri.app/plugin/updater/).
 Test installation, removal, and update recovery before enabling automatic updates.

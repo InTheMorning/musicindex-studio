@@ -1,7 +1,7 @@
 # Start Studio on your computer
 
-This page is for the desktop app only.
-The desktop app opens Studio in its own window. The program `studio-desktop` opens Studio in your web browser.
+This page is for Studio on your computer.
+The desktop app opens Studio in its own window. The program `studio-desktop` gives you an address to open in your web browser.
 
 On a server, you do not start Studio. You open the address of the server and sign in.
 See [Sign in to a Studio server](sign-in.md).
@@ -9,7 +9,7 @@ See [Sign in to a Studio server](sign-in.md).
 ## Start the app window
 
 The desktop app opens Studio in its own window. It does not use your web browser.
-The GitHub Release has an installer for each system. These installers have no code signature. See [Start Music Index Studio](../runbooks/install-desktop.md) for the steps on macOS and Windows.
+The GitHub Release has an installer for each system. The Windows and Linux installers have no code signature. The macOS files of 0.1.0-rc.43 and of each earlier release also have no signature. Each subsequent release has macOS files only when they are signed and notarized. See [Start Music Index Studio](../runbooks/install-desktop.md) for the steps on macOS and Windows.
 
 - Linux: install the DEB or the RPM, or run the AppImage.
 - macOS: open the DMG and move Music Index Studio to Applications.
@@ -21,11 +21,13 @@ You can also start the app from the source code:
 cargo run -p studio-desktop-app
 ```
 
-The app uses the same data folder as `studio-desktop`, and it needs no token from you.
+By default, the app uses the same collection as `studio-desktop`. The app opens its window without asking you for a token.
 Links to other web sites open in your web browser.
 A download goes to your Downloads folder, and the app shows the name of the file.
 
-The first time that you close the window, Studio asks what to do. Select **Keep in Tray** or **Quit on Close**. To change this later, open **Settings**, then **General**. Change **When I close the window**, then select **Save**.
+If your desktop has a tray, Studio asks what to do the first time you close the window. Select **Keep in Tray** or **Quit on Close**.
+
+To change this selection, open **Settings**, then **General**. Change "When I close the window", then select **Save**.
 A connected app can only write while Studio runs.
 If your desktop has no tray, closing the window quits Studio. On i3, run a tray bridge such as `snixembed` to show the icon.
 
@@ -38,7 +40,7 @@ This also applies to `studio-desktop`. Only one Studio can use a data folder at 
 
 ## Start the program in a browser
 
-The archive starts Studio in your web browser.
+The archive contains the program that gives you the address to open in your web browser.
 A GitHub Release can give an archive for Windows, macOS or Linux.
 The archive has the file `START-HERE.md`. It gives the steps to start Studio from the archive.
 See [Start Music Index Studio](../runbooks/install-desktop.md).
@@ -67,13 +69,13 @@ Studio shows the Studio page. Keep the terminal open while you use Studio.
 ## Why the address has a token
 
 The token is a long secret code.
-Studio accepts only the full address with the token.
-If you open the address without the token, Studio shows "Open Studio from its address".
+Open the full address with the token in a new browser session. Studio keeps the token for that browser session.
+If the browser session has no token, Studio shows "Open Studio from its address".
 Copy the full address from the terminal again.
 
-Studio tries port 42069 at each start. The same port lets the browser keep the settings of Studio, such as the theme.
+By default, Studio tries port 42069 at each start. The same port lets the browser keep the settings of Studio, such as the theme.
 If a different program uses port 42069, Studio prints a line and uses a free port for that start.
-The settings of Studio are then the default settings for that start.
+The browser uses its settings for that port. If it has none, Studio uses the default settings.
 
 Studio makes a new token each time that it starts.
 After you stop and start Studio, copy the new address.
@@ -98,7 +100,7 @@ You can also use these options.
 
 | Option | What it does |
 | --- | --- |
-| `--port N` | Sets the port. The default is 42069. When a different program uses it, Studio uses a free port. |
+| `--port N` | Sets the port. Use `0` for a free port. Without this option, Studio tries port 42069 first. |
 | `--musicindex URL` | Uses a different Music Index address. The default is `https://api.musicindex.org`. |
 | `--podcastindex-hub URL` | Sets the hub that gets the announcements after a write. |
 | `--version` | Prints the version of Studio and stops. |
@@ -107,7 +109,7 @@ You can also use these options.
 ## Use the computer keyring
 
 A new vault selects **Unlock on this computer**.
-The keyring opens the vault at startup and after a lock.
+With **Unlock on this computer** selected, Studio uses the computer keyring at startup and after a timed lock.
 The setting applies to each collection on this computer.
 An export and a new recovery key need no passphrase question with the computer key.
 A new passphrase and the removal of an unlock method need a recent passphrase or recovery unlock.
@@ -141,7 +143,7 @@ A person who has this file can read your feeds, drafts, versions and People list
 
 1. Open **Settings**, then **Data**.
 2. In **Collections**, select **Actions** for the collection, then **Export…**.
-3. Read the facts. Clear **Include the audio and images** to make a smaller file.
+3. Read the facts. If "Include the audio and images" shows, clear it to export without those files.
 4. Select **Export Collection**, and keep the file that Studio downloads.
 
 With `studio-desktop`, open **Settings**, then **Data**. In **Move Studio**, select **Export Studio**.
@@ -149,7 +151,7 @@ With `studio-desktop`, open **Settings**, then **Data**. In **Move Studio**, sel
 ### Import into the desktop app
 
 1. Open **Settings**, then **Data**, then **Collections**.
-2. Select **Import an Account File…**. Studio makes a new collection and opens it.
+2. Select **Import an Account File…**. Give the collection a name and select **Make and Open**. Studio opens the new collection.
 3. Select **Import an Account** on the Welcome page.
 4. Select **Select the File**, and select the exported file.
 5. Read the facts. Open the vault with its passphrase or recovery key.
@@ -167,16 +169,16 @@ Use `--data-dir` with a new folder. Import is possible only while the collection
 
 Studio then has your feeds, drafts, versions, people, vault and connected apps.
 The import changes no feed and writes nothing to your file hosts.
-If the data folder has a vault, Studio asks you to unlock it first.
+If the data folder has a vault, Studio can ask you to unlock it again before the import.
 If the collection has a feed, Studio shows "This collection has feeds. Import into a new collection or a new data folder."
 
 ## Collections
 
 The desktop app can keep many collections. Open **Settings**, then **Data**, then **Collections**.
 
-- **New Collection…** makes an empty collection, with its own vault and its own passphrase.
+- **New Collection…** starts an empty collection. Set up its vault and passphrase when Studio first needs a secret.
 - **Copy…** makes a copy with the same file hosts and the same passphrase. Select **Actions** for the open collection, then **Copy…**. A write from the copy changes the real feed. Use a copy with care.
-- **Import an Account File…** makes a new collection and opens it. Select **Import an Account** on its first page.
+- **Import an Account File…** opens the sheet to name and make a new collection. Select **Import an Account** on the new collection's Welcome page.
 - **Open** restarts Studio on that collection. If a write runs, Studio asks first, as **Quit** does. The computer keyring opens its vault when the collection has the computer device wrapper.
 - **Delete…** removes the local files of a collection. Nothing changes on a file host. You cannot remove the open collection. You can remove the main collection when a different collection is open.
 
@@ -187,8 +189,8 @@ Only the open collection runs. A connected app can write only to it, and its que
 For the app window, select **Quit** in the tray menu.
 You can also close the window when **Quit on Close** is selected.
 For `studio-desktop`, press Ctrl+C in the terminal.
-Studio does not change a feed when you stop it.
-Your drafts stay in the collection.
+If Studio asks about a write that runs, you can wait for it to complete before you stop the app.
+Your saved drafts stay in the collection.
 
 ## Next step
 

@@ -7,17 +7,17 @@ Open the address of the server in the browser of the phone, and sign in. See [Si
 
 These methods are easy on a phone:
 
-- **Sign In with a Passkey**. Add the passkey before, in the Account panel. See [Your account on a server](account.md).
-- **Sign In with Amber or a Bunker**. Select **Open in the Signer App** to open your signer app on the same phone.
+- **Passkey**. Add the passkey before, in the Account panel. See [Your account on a server](account.md).
+- **Amber or a bunker**. Select **Open in the Signer App** to open your signer app on the same phone.
 
 ## One page at a time
 
-On a phone, Studio shows one page at a time. It opens on **Overview**.
+In the narrow layout, Studio shows one page at a time. Studio opens Overview when it has no saved page for the browser session.
 Select the back button to go back. Select it more times to go to the first page.
-The first page lists **Overview**, the top artists and labels, **People**, **File hosts**, and **Settings**.
+The first page lists **Overview**, the Catalog, **Inbox**, **People**, **File hosts**, **Settings** and **Sign Out**.
 It also shows **Lock Studio** or **Unlock Studio** when a vault exists.
 
-Select a release to open its page. To see the outline of the release, open **⋯** in the tab row. Select **Tracks and Sections**.
+Select a release to open its page. To see its outline, open **⋯** in the tab row. Select **Tracks and Sections** for an album or **Sections** for a playlist.
 See [Find and open a release](find-your-way.md).
 
 ## Unlock the vault
@@ -30,15 +30,15 @@ See [Passphrase, unlock and lock](vault.md).
 ## Send music files
 
 Studio sends each music file in parts.
-If the connection stops, Studio tries each failed part again.
-If the page closes, select the same file again. Studio continues the upload.
+Studio tries a part again a maximum of three times if a new try can correct the error.
+If the page closes, select the same file again. Studio continues the upload if it has not expired.
 See [Add, import and change tracks](tracks.md).
 
 ## Sign with the signer on your phone
 
 A file host with **My signer** needs a signature for each write.
 If the browser has no signer extension and no remote signer is connected, Review shows **Connect a Signer**.
-If the connected signer has a different key, Review shows **Connect a Different Signer**.
+If your browser uses a remote signer with a different key, Review shows **Connect a Different Signer**.
 Connect Amber or a bunker as for a sign-in. Then select **Write to the File Host**.
 See [Review and write your changes](review-and-write.md).
 

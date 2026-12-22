@@ -1,7 +1,7 @@
 # Studio user guide
 
 Music Index Studio helps you edit your Podcasting 2.0 music feeds.
-You change a feed in Studio. Studio then writes the new feed file to the file host.
+You change a feed in Studio. Use **Review** to examine your changes and write the new feed file.
 
 This guide has one page for each task.
 It describes the desktop app and Studio on a server.

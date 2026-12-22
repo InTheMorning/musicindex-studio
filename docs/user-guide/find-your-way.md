@@ -13,7 +13,7 @@ Studio has a left panel with these entries:
 - **Lock Studio** (at the bottom, when the vault is open)
 - **Unlock Studio** (at the bottom, on a server with a locked vault)
 
-Studio starts on **Overview**.
+Studio starts on **Overview** in a new session. After a reload, Studio can show the page that was open.
 
 ## Inbox
 
@@ -22,7 +22,7 @@ The count shows the links in **To confirm**.
 Select **Refresh** to read the links again. The page shows the time of the last read.
 
 Select **Accept** to examine the two sides of a link.
-Keep the roles that you want. Then select **Review in N Feeds**.
+Keep the roles that you want. Then select **Review in 1 Feed** or **Review in N Feeds**.
 Studio adds your side to each draft and opens Review for each changed feed.
 Review shows each change before you write it.
 
@@ -35,7 +35,7 @@ Each link waits for the other feed to confirm it.
 A request shows its way and date below the link.
 The closed fold **Confirmed** keeps confirmed links and their dates for 30 days.
 
-Select **Ask to Confirm…** to open **Ask {name} to Confirm**.
+Select **Ask to Confirm…** to open the sheet "Ask {name} to Confirm".
 The menu **Way** shows the contact ways of the other feed.
 With **Email**, select **Open an Email** to open your mail app with the request text.
 With **Website**, select **Copy**. Select **Open the Website** to open the website.
@@ -48,7 +48,7 @@ For a page, Studio uses that page's key.
 The vault or a connected signer must hold its secret.
 When Nostr is not available, the sheet gives the cause if the other feed has a key.
 
-After a send, the row shows **Asked by Nostr** and the date.
+After a send, the row shows "Asked by Nostr" and the date.
 You can select **Send Again** after 7 days.
 Before that date, the sheet shows when you can send again.
 Studio reads no Nostr message for the Inbox.
@@ -59,8 +59,8 @@ Select **Close**.
 ## The Overview page
 
 The page shows each album and each playlist in your collection as a tile.
-The tiles are in groups below the name of their label or artist page. Select the name to open that page.
-Each tile shows the cover, the title and the date. To open a release, select its tile.
+The tiles can appear under a label, artist or curator page name. Select the name to open that page.
+Each tile shows the cover and title. If a date is available, the tile shows it. To open a release, select its tile.
 
 Above the groups, a line gives the counts. Notices tell you, for example, that a release has no artist page or that pages are not written. Select a notice to open its list.
 
@@ -71,7 +71,7 @@ Select **Remove from Collection** for the other files and confirm each removal. 
 ### Find a release
 
 Type in **Search the collection** to find a release by its title or by the name of its artist, label or curator page.
-Select **All**, **Releases** or **Playlists** to show only those tiles.
+Select **Releases** or **Playlists** to limit the tiles. Select **All** to include podcasts.
 
 ### An empty collection
 
@@ -79,37 +79,31 @@ A collection with no feeds opens the Welcome page.
 
 ## The levels of your artists and labels
 
-Studio puts each feed with roles on a level. Publisher is first, then a label, then an artist.
+Studio uses "Publishers", "Labels", "Curators" and "Artists" as Catalog headings.
 A label shows below a publisher feed when the two feeds share a release.
 An artist shows below a label for the same cause. An artist on two labels shows below each label.
 The first role of a feed gives its level. Thus an artist feed that also has the role label is on the level of an artist.
-A curator, a producer, a host, an author, a network or a sponsor is on the level of an artist.
+Studio uses "No role" for a page without a role that has a Catalog heading.
 
 Each feed in the left panel shows its cover. A feed with no cover shows the covers of its releases in the shape of the logo. The dot on the corner of the cover gives the type of the feed.
 
-Select a feed in the left panel. The panel then shows its level:
+Select a publisher, label or artist page in the Catalog to open it. Use the arrow on a Catalog row to show its child pages or playlists.
 
-- **‹** and the name of the level above. Select it to go up one level.
-- The feed. Select it to edit the feed.
-- The feeds below it, in the headings **Labels**, **Artists**, **Producers** and so on.
-- Its releases.
-
-When you open a release from a level, the first row of its outline names that level. Select it to go back.
+In the wide layout, select **Catalog** in the release outline to go back to the page that opened the release.
 
 ## The releases of an artist or a label
 
 The page on the right shows the releases of the feed that you selected.
 The line below the title shows each role of the feed.
 
-The releases follow the sequence of the page. Open the menu of a release to move it.
+The releases follow the sequence of the page. To move an entry, use its menu on a writable page with two or more entries.
 
 A release of two feeds shows on the page of each feed. The row names the other feed, for example "Also on Some Label". The row does not name a feed above or below the feed of the page.
 Select **Artist Page** or **Label Page** to edit that page.
 
 **No artist yet** lists the releases that have no artist page.
 The list groups releases by artist name. The search limits the releases that each group step changes.
-Select **Make an Artist Page** to make a page and add the releases of a group.
-If a matching page exists, select the button that names it. You can also select a page in **Use an artist page**.
+Open **Add to an Artist Page** for the group. Select **Make an Artist Page** to make a page and add the releases. To use an existing page, select its name in the menu.
 
 **Podcasts** lists podcast feeds. See [Podcasts](podcasts.md).
 **Other feeds** lists feeds that Studio does not edit. Their page shows only the facts of the feed.
@@ -145,7 +139,7 @@ It shows the draft state, the buttons **Undo** and **Redo**, the button **Versio
 | Loading… | Studio loads the draft. |
 | Saving… | Studio saves your changes. |
 | Saved, not written | The draft has changes that you did not write. |
-| No changes | The draft is the same as the hosted file. |
+| No edits in Studio | The draft has no edits in Studio. |
 | Not saved | Studio could not save the draft. |
 
 See [Review and write your changes](review-and-write.md).
@@ -155,24 +149,24 @@ They move through the pages that you opened.
 
 ## A narrow window
 
-When the window is 760 pixels wide or less, Studio shows one page at a time. It opens on **Overview**.
+When the window is 760 pixels wide or less, Studio shows one page at a time. In a new session, it opens on **Overview**.
 Select the back button to go to the first page.
 The first page lists **Overview** and the top artists and labels.
 It also lists **Inbox**, **People**, **File hosts**, **Settings** and **Lock Studio**. On a server with a locked vault, it shows **Unlock Studio**, not **Lock Studio**.
-On a phone, select a release to open its page directly. Open **⋯** in the tab row and select **Tracks and Sections** to open its outline.
+On a phone, select a release to open its page directly. Open **⋯** in the tab row. Select **Tracks and Sections** for an album or **Sections** for a playlist or podcast.
 Use the back button to go back.
 
 ## Changes in the library folder
 
 Studio can find a difference between the library folder and its records.
 For example, you change an image file with a different tool.
-Studio then shows "Studio found N changes in the library folder."
+Studio then shows the number of changes in the library folder.
 Select **Show** to open the **Files** page of the first release. See [Manage the files of a release](release-files.md).
 A small mark on a release shows that its folder changed.
 
 ## UI scale
 
-Select **Settings**, then find **UI scale**, to make Studio smaller or larger on this computer. With touch, Studio follows the size of your device.
+Select **Settings**, then find "UI scale", to make Studio smaller or larger on this computer. With touch, Studio follows the size of your device.
 
 ## Light and dark theme
 

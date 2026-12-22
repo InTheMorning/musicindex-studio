@@ -14,7 +14,7 @@ Without a grant, Studio writes only changes that you reviewed.
 
 1. In **Settings**, select **Apps**, then select **Connect an App** in **Connected apps**.
 2. Type a name in **Name of the app**. Use a name for this computer or this copy of the app. For example: "Live Publisher (studio PC)".
-3. Select **Make Pairing Text**. Studio asks you to unlock the vault if it is locked.
+3. Select **Make Pairing Text**. Studio can require a new unlock.
 4. Select **Copy**. Studio shows the pairing text as dots. Studio shows "Copied" when the text is on the clipboard.
 5. Paste the pairing text into the app in 15 minutes. For example, run `musicindex-live-publisher studio connect` on your own computer.
 6. Wait for the app to say that it is connected. The notice in Studio then shows "is connected".
@@ -55,8 +55,8 @@ Each app has a line in the panel **Connected apps**.
 
 - The name of the app.
 - **Key**. The short form of the public key of the app. A waiting app shows "No key yet".
-- The number of feed grants, and **Last used**. **Last used** shows the time of the last request, and its address when Studio knows it.
-- **Live value address**. The address where the listeners of the app get the live value.
+- The number of feed grants for an active app. After a request from the app, "Last used" shows its time and address when available.
+- "Live value address" shows the allowed origin for live value addresses that the app sends.
 
 Each app also lists its feed grants with the feed title and **Remove**.
 
@@ -111,7 +111,7 @@ It can change the title, description, image, times, stream, content link, live v
 It can also clear an optional field of a live show.
 
 It cannot change the channel, its payment recipients, the tracks or a different feed.
-A live value must use the live value address shown at approval.
+A live value address must use the origin that Studio shows at approval.
 Without payment recipients of its own, a live show uses the payment recipients of the feed.
 Studio permits at most 20 planned live shows in a feed from all apps.
 
@@ -131,8 +131,8 @@ A granted change is refused in these cases:
 - The grant vault lacks a needed secret.
 
 A granted write works while your vault is locked.
-Each feed grant on a host with a secret has a small grant vault.
-It holds only the secrets of the host of the feed XML.
+Each feed grant on a file host with a secret has a grant vault.
+It holds only the secrets of the file host that holds the feed file.
 If the grant vault lacks a needed secret, open your vault in Studio one time.
 Each granted write announces the feed.
 

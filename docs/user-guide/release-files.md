@@ -29,14 +29,14 @@ Each difference is one row. Select a button to decide:
 | Difference | Buttons |
 | --- | --- |
 | New file | **Add to the Library** |
-| Missing file | **Download Again** (when Studio has a source), **Forget the File**. Studio asks first when it has no source, because it cannot put the entry back. |
-| Changed file | **Use the New File**, **Restore the Hosted Copy…** (when a file host holds a copy) |
+| Missing file | **Download Again** and **Forget the File** when Studio has a source. Without a source, select **Forget the File…** and confirm. |
+| Changed file | **Use the New File**, **Restore the Hosted Copy…** (available when a file host holds a copy) |
 
 ## Choose the file hosts
 
-- **Feed file** and **Media files** show the current file hosts. Select **Move This Release…** to change them.
+- **Feed file** and **Media files** show the current file hosts. If you connected more than one file host, select **Move This Release…** to change them.
 
-A feed file can name a new feed address in the tag `itunes:new-feed-url`. This page and **Feed facts** show that address. If it is a different address, the top of each page of the feed also shows a notice. An app or an index can follow the tag to that address.
+A feed file can name a new feed address in the tag `itunes:new-feed-url`. This page shows the new address when it differs from the current address. **Feed facts** can show the address even when it is the same. If it is a different address, the top of each page of the feed also shows a notice. An app or an index can follow the tag to that address.
 
 To undo a move before you write, use **Undo** in the review sheet. See [Review and write your changes](review-and-write.md).
 
@@ -45,16 +45,16 @@ To undo a move before you write, use **Undo** in the review sheet. See [Review a
 Select **Move This Release…** to move the feed file and all the files of the release in one action.
 
 1. Select what moves: **Feed and media files**, **Feed file only** or **Media files only**. Then select the file host. The sheet shows the plan.
-2. Select the time that Studio keeps the old files: 7, 30 or 90 days. To keep the old files with no later question, clear **Delete the files … when the move is complete**.
+2. Select the time that Studio keeps the old files: 7, 30 or 90 days. To keep the old files, clear the check box that names the file host and says when Studio deletes the files.
 3. Select **Add to the Draft**. Nothing changes on a file host until you write. Review shows each change.
 
-A move can include files that are not in the library. Studio downloads them first. A Blossom host cannot keep a feed file, so the feed file stays on its file host.
+A move can include files that are not in the library. Studio downloads them first. A Blossom file host cannot keep a feed file, so the feed file stays on its file host.
 
 If only the feed file moves, a notice gives the count of the files that stay. Select **Move the Files Too** to open the same sheet.
 
 ### After the write
 
-Select **Follow the Move** to use the new feed address in this collection. The old files stay on the file host from before, because an app can still use their addresses. **Moves that wait** shows each move, with these lines:
+Select **Follow the Move** to use the new feed address in this collection. The old files stay on the file host from before, because an app can continue to use their addresses. "Old files to delete" lists the moves that have files to delete. A move that waits shows these lines:
 
 - **New files**. The new copies passed the check of the write.
 - **Music Index**. Whether Music Index follows the new feed address. Studio cannot examine each other app.
@@ -69,7 +69,7 @@ The pointer file of the feed always stays.
 
 ## Library files
 
-Each file is one line with its format, its path, "In use" or "Not in use", and the number of copies.
+Each file row shows its format, path and use status. It also shows the file status or the number of copies.
 Select a line to open it.
 
 - **Copy to** a file host. Studio sends a spare copy when you write.
@@ -86,7 +86,7 @@ These actions go into the draft. Studio does them when you write.
 
 ## Files that are not in the library
 
-These files are in the list **Library files**. Each one shows "Not in the library".
+These files are in the list **Library files**. In a library that keeps audio and images, a file with no local copy shows "Not in the library" before you start a download.
 The top of the list tells you the number of these files and the space that they use.
 
 Select **Download** to get it. The page shows the progress.
@@ -106,8 +106,8 @@ Remove files that you do not use, or get a larger limit from the operator.
 
 A server has one of two modes. The operator of the server sets the mode.
 
-- **Keeps your files.** The server keeps your audio files and images in your account. This page works as this guide describes above.
-- **Keeps no audio and no images.** The server keeps a file only until the write that sends it to a file host. This is the default mode.
+- The server keeps your audio files and images in your account. This page works as this guide describes above.
+- The server removes its copy of a new audio or image file after the write sends it to a file host. This is the default mode.
 
 In the second mode, the page starts with the notice "This server keeps no audio and no images."
 The server also keeps the feed XML, the drafts and the versions.
@@ -115,7 +115,7 @@ Your file hosts and your own computer keep your files. Keep your own copy of eac
 Settings has the section **Files on this server**. It shows the rule and the space that your account uses.
 
 In this mode, the page has no **Download All**, no **Download** and no **Scan the Library Folder**.
-The server has no library folder.
+The Files tab hides the release folder in this mode.
 
 ### The status of a file
 
@@ -137,7 +137,7 @@ Studio sends a file to a file host only after you read the changes and write.
 If you do not write in 7 days from the import, Studio removes the file from the server.
 The draft keeps the address of the file.
 
-When Studio removes a file that the draft uses, the page shows "1 file of this draft is missing."
+When Studio removes one file that the draft uses, the page shows "1 file of this draft is missing." It shows a count if more files are missing.
 Studio cannot write the draft until you add the file again. Studio does not change the draft by itself.
 
 1. Open the file on the page **Files**. It shows "Removed from this server".
@@ -156,7 +156,7 @@ The sheet **Add tracks** tells you the same rule before you send the files.
 Open a file on a server and select **Download to This Device**.
 Your browser saves the file on your computer.
 The server reads the file from its own storage or from the file host that has a copy. It does not keep a new copy.
-This button shows on a server in the two modes. It does not show in the desktop app.
+In both server modes, this button requires a copy on the server or a file host.
 
 To keep a full library of your files, use Studio on your computer.
 See [Keep a full library on your computer](start-on-desktop.md#keep-a-full-library-on-your-computer).

@@ -3,7 +3,7 @@
 A Nostr key links an artist, a label or a contributor to a Nostr profile.
 Studio writes the key in the feed. Apps can then show the profile of the person.
 
-Studio writes a key only when you select a result or type the key.
+To set a key, select a result, use a key from a feed or select **Use My Key**.
 
 ## Where a key goes
 
@@ -11,12 +11,12 @@ Studio writes a key only when you select a result or type the key.
 - A release has **Nostr profile** in the section **Feed**, above **Hide from apps**. The key belongs to the release feed.
 - An artist feed, a label feed, a playlist or an album that is not a release keeps **Nostr profile** in its first section.
 
-When a page opens, a row with a key asks the Nostr relays for the profile of that key. The row then shows the picture and the name. If no relay answers, the row shows only the first and the last characters of the key.
+When a page opens, a row with a key asks the Nostr relays for the profile of that key. The row shows the profile picture when available. It also shows the name and a short key. Studio uses the name from the feed first.
 
 ## Find a key
 
 1. Select the row **Nostr** or **Nostr profile**. The sheet **Find a Nostr profile** opens.
-2. The sheet shows **Your people**: each person with a Nostr key. To use one of these keys, select the person. Type in the field to make the list shorter.
+2. If People has other keys, the sheet lists them in "Your people". To use one of these keys, select the person. Type in the field to make the list shorter.
 3. To find a different key, type an `npub` key, a NIP-05 address or a name in the field. Then select **Search**.
 4. Select a result. Studio sets the key and closes the sheet.
 
@@ -26,14 +26,15 @@ On the page of a person, the sheet does not show **Your people**.
 
 On a server where you signed in with a Nostr key, the button **Use My Key** sets that key.
 
-For a person with no name or no picture, the sheet shows two check boxes: **Use the profile name** and **Use the profile picture**.
-Select a box to write that value from the profile into the person.
+When you edit a credit, the sheet shows **Use the profile name** and **Use the profile picture**.
+Each box starts selected when the person has no value for that field.
+Select a box to use that value from the profile in the credit.
 
 ## The evidence on each result
 
 Each result shows these facts:
 
-- The picture, the name and the NIP-05 address. A check mark after the address means that the domain of the address confirms the key.
+- The picture, the name and the NIP-05 address when the result has them. A check mark after the address means that the domain of the address confirms the key.
 - The first and the last characters of the key.
 - The sources. **In your feeds** means that a feed of yours has the key. **In 3 Music Index feeds** means that three feeds in Music Index have the key. **Nostr search** means that the search relay gave the result.
 - **Confirmed at** and a domain. The domain of the NIP-05 address is also the domain of the website of the feed.
@@ -52,4 +53,4 @@ If a key is not correct, the row shows "Not a Nostr key". Select the row and ent
 
 Studio sends the text of a name search to a Nostr search relay.
 To change the relay, go to **Settings** and open **Nostr**. Change the field **Nostr search relay**.
-If the field is empty, Studio searches only your feeds and Music Index.
+If the field is empty, a name search finds keys only in your feeds and Music Index.

@@ -11,10 +11,10 @@ You keep your albums, your artist page and your label page in Studio. You see ea
 
 ## Try it
 
-1. Download the installer for your computer from the newest release on the [GitHub Releases](https://github.com/InTheMorning/musicindex-studio/releases) page, and open it. On Linux, use the AppImage: make it executable (`chmod +x` and the file name), then open it. The macOS installer is signed and notarized. The Windows installer has no code signature: [Start Music Index Studio](docs/runbooks/install-desktop.md) tells you how to open the app the first time.
+1. Download the installer for your computer from the newest release on the [GitHub Releases](https://github.com/InTheMorning/musicindex-studio/releases) page, and open it. On Linux, use the AppImage: make it executable (`chmod +x` and the file name), then open it. The Windows and Linux installers have no code signature. The macOS files of 0.1.0-rc.43 and of each earlier release also have no signature. [Start Music Index Studio](docs/runbooks/install-desktop.md) tells you how to open the app the first time.
 2. On the page "Where Studio keeps your releases", select **Use This Folder**, then **Continue**.
 3. Select **I make music**. Type your artist name, then select **Continue**.
-4. Select **Folder on this computer**, then **Make the Page**. Studio makes your artist page.
+4. Select "Upload it yourself". Type a name for the file host. Keep "Yes, my site keeps them" and the default folder. Select **Make the Page**. Studio makes your artist page.
 5. Select **Review**, then **Write to the File Host**. Studio writes your artist page as a feed file in the folder `~/musicindex/pages` on your computer.
 
 This folder is not on the web. To publish your pages, select **Put It Online…** in the notice after the write, or see [Connect a file host](docs/user-guide/hosts.md).
@@ -46,6 +46,8 @@ The tab **Payments** tells podcast apps where to send the payments of listeners:
 - Edits the value routes (the Lightning payments) and the credits of your feeds, and keeps a list of the persons that you pay or credit.
 - Moves a release to a different file host, and keeps the files on the first file host until you remove them.
 - Checks a feed for problems, and gives a repair.
+- Shows link confirmation requests in the Inbox.
+- Tests the connection of a file host, and makes a backup of its files.
 - Runs live shows, and lets a connected app change a live show while you stay in control.
 - Sends a podping after a write, so that podcast apps show the change in minutes.
 
@@ -68,7 +70,7 @@ For a developer or a host operator: [the project documents](docs/README.md).
 | Music Index (musicindex.org) | Studio searches it to find artists, labels and persons. |
 | Stophammer | The index behind Music Index. It reads the feeds that Studio writes. |
 | HitIt | A player for listeners and show hosts. It plays the feeds that Studio writes. |
-| musicindex-live-publisher | A connected app. It changes a live show in Studio with a show grant. |
+| musicindex-live-publisher | A connected app. It changes a live show in Studio with a grant. |
 
 ## Status
 

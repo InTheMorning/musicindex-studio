@@ -6,9 +6,10 @@ This runbook makes no rule. Each check names its owner: a task file, a review fi
 
 When a check passes, record the result in its owner and remove the item here in the same change. When a task adds a human check, add the item here in the same change.
 
-## State On 2026-12-11
+## State On 2026-12-21
 
-- The tag `v0.1.0-rc.39` is on `f422c44`, and the operator deployed it on the server ([ADR 0329](../adr/0329-each-page-fits-the-window-and-a-candidate-needs-a-page-walk.md), "Context"). Thus each server check below can run now.
+- The tag `v0.1.0-rc.43` is on `f415404`, and the operator deployed it on the server on 2026-12-20. Thus each server check below can run now.
+- On 2026-12-21, a review of the documents added the open checks of tasks 318, 323 to 325, 333, 335, 336, 357 and 358 and of the candidates rc.41 and rc.43. Their owners gave these checks as open, and this list did not have them.
 - On 2026-12-11, the agent compared the older human tests with the current UI and the later records. The section "Older Checks" gives the result. Eight of the older steps needed no person. The agent did them on the same day, and each one passed ([agent checks of the older steps](../reviews/2026-12-11-agent-checks-of-older-steps.md)).
 - On the same day, the agent closed the check of task 308 and the Blossom part of task 310 ([agent checks of tasks 308 and 310](../reviews/2026-12-11-agent-checks-of-tasks-308-and-310.md)). The agent also tried Server items 6 to 9 in an iOS simulator. The simulator could not connect to the test server, so these items stay open for the iPhone.
 - On 2026-12-05, the operator asked the agent to do the desktop checks of tasks 252, 253, 254, 256, 258, 261 and 289. The agent used the release binary of `91a687f` on Xvfb. Each owner has the result. The checks found findings 104 to 110 in [the UI findings](../reviews/2026-11-23-ui-findings.md). The agent corrected findings 104 to 110 on 2026-12-05, and the second **Undo** of task 252 then passed in the agent check.
@@ -31,6 +32,25 @@ When a check passes, record the result in its owner and remove the item here in 
    - Then open the audio file address of that track in a browser: the new audio plays, and the address did not change.
    - The agent checks used a local folder host with no write.
    - Owner: [task 348](../tasks/studio-v1-task-348-a-replaced-audio-file-keeps-its-address.md) and [ADR 0351](../adr/0351-a-replaced-audio-file-keeps-its-address-and-the-track-menu-offers-the-replacement.md).
+7. Task 333: lock the vault. Open it with the recovery key, and select **Keep the Old Passphrase**.
+   - Owner: [task 333](../tasks/studio-v1-task-333-the-desktop-unlock-takes-the-recovery-key-and-makes-a-new-vault.md), "Acceptance Criteria".
+8. Task 335: make a new recovery key. Then change the passphrase with it.
+   - Owner: [task 335](../tasks/studio-v1-task-335-settings-lock-changes-the-passphrase-and-makes-a-recovery-key.md), "Acceptance Criteria".
+9. Task 336, with the keyring of your computer: start the app, export a collection, lock it and use it again. No passphrase question shows. Open a second collection: no question shows.
+   - Then select **Lock Studio**. The Unlock page stays until you type the passphrase.
+   - Owner: [task 336](../tasks/studio-v1-task-336-one-keyring-key-for-the-computer-and-fewer-questions.md), "Acceptance Criteria" and "Main Session Review, 2026-12-15".
+10. Task 324: in the app, examine **Show in Folder** and the download notice. Then do an upload to a real file host.
+    - Owner: [task 324](../tasks/studio-v1-task-324-one-upload-sheet-and-show-in-folder.md), "Status".
+11. Task 325: change the folder layout of a real file host, with the move of its files.
+    - Owner: [task 325](../tasks/studio-v1-task-325-the-file-hosts-page-and-the-folder-layout.md), "Status".
+12. Task 357: save a backup of a file host to a folder from the system dialog. **Show in Folder** opens the folder.
+    - Owner: [task 357](../tasks/studio-v1-task-357-the-full-backup-of-a-file-host.md), "Result, 2026-12-19".
+13. Task 358: do the setup steps of the form on a real Cloudflare R2 account and a real Amazon S3 account. Compare each control name with the console of the provider.
+    - Owner: [task 358](../tasks/studio-v1-task-358-the-setup-steps-of-a-file-host.md), "Result, 2026-12-19".
+14. rc.41 step 3: with a copy of your collection, open **File hosts**. Each file host shows a folder layout that agrees with its files.
+    - Owner: [the checks of rc.41](../reviews/2026-12-15-rc41-checks.md).
+15. rc.43 steps 2 to 4, on a release with an S3, R2, SFTP or folder file host: write a transcript file, rename a file in "Show All Files…", and move an audio file with **Move the File**.
+    - Owner: [the checks of rc.43](../reviews/2026-12-19-rc43-checks.md). That file gives the result that each step must show.
 
 ## Server
 
@@ -58,6 +78,18 @@ When a check passes, record the result in its owner and remove the item here in 
     - Owner: [task 313](../tasks/studio-v1-task-313-a-feed-grant-for-the-live-items-of-a-feed.md), "Acceptance Criteria".
 11. Finding 157 (after the deploy of `11d1f36` or later): on the iPhone, open "HeyCitizen's Test Album" and its tab **Live Shows**. The page does not move to the side, and the bar title ends with "…".
     - Owner: finding 157 of [the UI findings](../reviews/2026-11-23-ui-findings.md).
+12. Task 318: open the sign-in page, select the QR code, and wait. The code stays open for the scan.
+    - Owner: [task 318](../tasks/studio-v1-task-318-a-relay-that-does-not-answer-does-not-hold-a-nip46-wait.md), "Acceptance Criteria".
+13. ADR 0338 (task 323): sign up as a new user, and select "I run a label". Connect a file host, and give an artist name in step 3. Then write the two pages through Review.
+    - Owner: [ADR 0338](../adr/0338-the-welcome-page-and-the-first-steps.md) and [task 323](../tasks/studio-v1-task-323-the-start-sheet-and-one-file-host-picker.md).
+14. rc.41 step 2: sign in with an incorrect passphrase one time. The server log has one line that starts with `studio-server: sign-in failed:`, and the line has no email address.
+    - Owner: [the checks of rc.41](../reviews/2026-12-15-rc41-checks.md).
+15. rc.41 step 4 (task 343): sign in to account 10 with the signer extension. The vault opens with the sign-in, and no second unlock step shows.
+    - Owner: [the checks of rc.41](../reviews/2026-12-15-rc41-checks.md).
+16. rc.41 step 5 (task 344 part b): change the public address of a file host that has a written feed. Upload the pointer file to the earlier address. Then select **Check the Addresses**. The row shows "✓ Points to the new address".
+    - Owner: [the checks of rc.41](../reviews/2026-12-15-rc41-checks.md).
+17. rc.43 step 1: sign in to the server and open Overview. The collection opens with no error, and each release is there.
+    - Owner: [the checks of rc.43](../reviews/2026-12-19-rc43-checks.md).
 
 ## Outside Services
 
@@ -123,6 +155,6 @@ This check needs a write path that the owners of two feeds must give:
 | A GitHub login, or the operator, for each push and release | The agent environment has no GitHub login and no SSH access. | Each release candidate |
 | The network to outside picture hosts and relays | The sandbox of the agents stops these requests. It can reach the public Music Index. | Check E, and the older check B4 |
 | A sign-in on the server | `GET /api/status` needs a session and its CSRF header, so the agent cannot read the version of the server. | Each check on the server |
-| A real file host and a real podping | The test servers of the agents are local. | Tasks 284 and 287, rc.30 steps 9 and 10 |
+| A real file host and a real podping | The test servers of the agents are local. | Tasks 284, 287, 324, 325 and 348, rc.30 steps 9 and 10, rc.43 steps 2 to 4 |
 | The four apps of the research note on a device | The agents have no device with these apps. | Task 285 |
 | A macOS or Windows computer | Only a tester with those systems can examine their installers. | None. These tests are blocked. |

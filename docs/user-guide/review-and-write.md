@@ -30,8 +30,8 @@ The review has two views. Select **Simplified** or **Detailed** in the **View** 
 - **Detailed** shows the changed lines of the feed file. Below a changed line with a time, a second line gives your local time.
 
 When many entries get the same new value, **What changes** gives one line, for example "6 credits get the Nostr key City Radio".
-It shows two of the changes. Select the line "4 more credits" to see the others.
-A Nostr key shows the profile name and the short key. If the profile name is not the name of the credit, Studio shows a warning. Check the key.
+When the old values differ, the list can show two changes and a row such as "4 more credits". Open that row to see the other changes.
+A Nostr key shows in short form. If Studio finds a profile name, it also shows the name. If the profile name is not the name of the credit, Studio shows a warning. Check the key.
 
 A change can be in the file, but not in the list. Then the list ends with a row, for example "1 more change in the XML".
 Select **Detailed** to see each changed line.
@@ -41,6 +41,8 @@ In **Detailed**, a line that starts with `+` is new. A line that starts with `�
 Studio shows three lines around each change. Select "Show N more lines" to open a run of hidden lines.
 In **Detailed**, select **Show the Whole File** to see each line. Then select **Show Only the Changes** to go back.
 When the draft has nothing to write, Studio says that it matches the hosted file.
+
+When the file host does not have a file that the feed uses, Review shows a Warning with the address of the file. Select **Choose a File…** on the Warning to open the release and select the file again. You can also write the feed with the Warning.
 
 Open **File operations** below the changes to examine uploads, copies, deletions and moves. The review can list these actions:
 
@@ -56,12 +58,12 @@ Select **Undo** on a file host operation row to remove it from the draft.
 Upload rows have no **Undo** button.
 Studio does not delete a file when a feed in your library refers to it. The row tells you.
 
-Select **Examine the Changes** to look at the draft again.
+If Review shows **Examine the Changes**, select it to examine the draft again.
 
 ## Write to the file host
 
 1. Select **Write to the File Host**.
-   For a file host of the kind **Upload by hand**, the button is **Upload by Hand…**. See [Upload by hand](hosts.md#upload-by-hand).
+   For a file host of the type "Upload it yourself", the button is **Upload It Yourself…**. See [Upload it yourself](hosts.md#upload-it-yourself).
 2. Studio writes the feed. Review stays open and shows the result and the public address.
 
 For a new release, Review also shows the changes to its artist page or label page. Studio writes them together. Examine these changes before you write.
@@ -79,7 +81,7 @@ Studio uses the NIP-07 signer extension of the browser.
 If the browser has none, Studio uses a remote signer, such as Amber, through NIP-46.
 If no remote signer is connected, select **Connect a Signer**. Then scan the QR code or paste a bunker address. See [Sign in to a Studio server](sign-in.md#connect-a-remote-signer).
 If the connected signer has a different key than the file host, select **Connect a Different Signer**.
-If you have no signer, Studio writes nothing.
+If the write needs a signer, connect it before you write.
 
 Before each write, Studio keeps the file that the write replaces.
 
@@ -88,7 +90,7 @@ The button **Write to the File Host** is not on the sheet in these cases:
 - The draft has nothing to write.
 - An address in the draft is not correct. Studio lists the fields. Correct them.
 
-Pending file operations and grants can show the button when the feed XML has no change.
+Pending file operations can make the button appear when the feed XML has no change.
 
 If an action waits for a download, the button is disabled. Studio shows "Wait for each download, then write."
 
@@ -128,7 +130,7 @@ Studio can write the feed. Select **Use the Public Address** to make the self li
 
 ## The tag in a moved feed
 
-Each move adds the tag `itunes:new-feed-url` to the feed, with the new address of the feed. The diff shows this change.
+A move adds `itunes:new-feed-url` to the feed when Studio knows the new address. The diff shows this change.
 Do not remove this tag. The index can need it if you move the feed back later.
 A feed that you do not move gets no such tag.
 
@@ -137,8 +139,8 @@ A feed that you do not move gets no such tag.
 You can move a feed back to a file host that it used before.
 That file host has a pointer file at the earlier path. The move row says "The pointer file at the new address becomes the feed."
 Studio replaces the pointer file with the feed only when the file has the same `podcast:guid` as the feed.
-If the file has a different `podcast:guid`, Studio writes nothing and shows an error.
-The file host that the feed leaves gets a pointer file with the new address.
+If the destination has a different feed, Studio stops the move. The move sheet can offer **Replace the File**.
+The previous file host can get a pointer file or a redirect to the new address.
 
 The sheet also shows "This is a return to an earlier address." This is a warning, not a refusal, and you can write the feed.
 The index can wait before it follows a return, and the wait grows with each return. During a wait, the index keeps the address from before the return.
@@ -157,7 +159,7 @@ Studio can show these notices. None of them stops the write:
 ## When the hosted file changed
 
 If the hosted file changed after you started the draft, Studio shows "The hosted file changed after your draft started. Studio did not write."
-The notice gives the time that your draft started and the time that the file changed.
+When available, the notice gives the draft start time and the hosted file change time.
 The change can come from a different collection, a different Studio version, a different tool or a different person. Compare the times with your writes from other places.
 Select **Apply My Edits to the New File**. Studio shows what stays and what comes from the hosted file:
 
@@ -173,12 +175,12 @@ When Studio starts and each time **Overview** opens, Studio checks the public ad
 
 A row of the left panel shows one mark for its feed and its releases. A row with no mark has the current file. Hold the pointer on a mark to see its name.
 
-- A warning cloud marks an outside change.
+- A warning cloud marks an outside change. Its name is "Public feed is newer", "Public feed is older", "Public feed differs" or "Moved to a new address".
 - A blue pencil marks changes that are not written.
-- A spinner means **Checking**. A dashed circle means **Not checked**.
+- A spinner means "Checking". A dashed circle means "Not checked".
 
-- **Changed outside Studio** means that the hosted file has different bytes. At the start, Studio takes a newer file when the draft has no edits. Studio merges a draft with edits when no field changed in the draft and the hosted file. These changes give no notice. When the draft and the hosted file changed the same field, **Overview** shows a notice. Select **Show the List**, open the feed, and select the values to keep.
-- **Moved outside Studio** means that the hosted file names a new address. A write from Studio can put the feed back on the old file host. **Show the Difference** opens the merge in Review. **Keep This File Host** hides the notice until the hosted file changes again.
+- A public feed can be newer, older or different from the copy in Studio. At the start, Studio takes the hosted file when the draft has no edits. Studio merges a draft with edits when no field changed on the two sides. These changes give no notice. When the two sides changed the same field, **Overview** shows a notice. Select **Show the List**, open the feed, and select the values to keep.
+- "Moved to a new address" means that the hosted file names a new address. A write from Studio can put the feed back on the old file host. If you connected the new file host, **Show the Difference** opens the merge in Review. **Keep This File Host** hides the notice until the hosted file changes again.
 - The feed page also asks Music Index for the address of the feed. If it reads the feed from a different address, a notice gives both addresses. A different collection or a different tool can hold this feed.
 
 The check writes nothing to the file host. During a session, a check does not change the draft. If a read fails, the page shows nothing new. A feed with no public address has no check. To stop these requests, open **Settings**, then **Outside changes**, and clear **Check for outside changes**.

@@ -2,7 +2,7 @@
 
 Studio edits a podcast on a file host that Studio can write.
 Open **Podcasts** in the Catalog to find your podcasts.
-Overview also shows **Podcasts** after the playlists.
+In Overview, select **All** to see **Podcasts**. If there are playlists, **Podcasts** comes after them.
 
 ## Edit the podcast
 
@@ -17,16 +17,16 @@ The tab **Live Shows** lists the live shows of the podcast.
 You can add a live show, change its fields, and start or end it.
 A connected app can make, change, start, end and delete permitted live shows with your feed grant.
 Approve or remove the feed grant in **Connected apps** on the tab **Live Shows**.
-The show has a Socket.IO live value and a Music Index live value.
+The show has fields for a Socket.IO address and a Music Index address.
 See [Live shows](live-shows.md) and [Connected apps and feed grants](connected-apps.md).
 
 ## Episodes
 
-The section **Episodes** lists the title and date of each episode, newest first.
+The section **Episodes** lists the episodes, newest first. Each row shows the title and the date if the feed has them.
 In this phase, you cannot change an episode or add a new episode in Studio.
 You cannot change chapters, chapter images, or value time splits.
 Studio keeps the episodes and their GUIDs when you edit the podcast fields.
-A podcast episode is not a track that a playlist can use.
+Studio omits podcast episodes from **My Releases** in the playlist track picker.
 
 ## Use a file host
 

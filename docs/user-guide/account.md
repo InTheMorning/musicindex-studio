@@ -22,13 +22,13 @@ Use iCloud Keychain or Google Password Manager. Some other passkey managers cann
 2. Select **Add a Passkey**.
 3. Confirm the passkey on your device.
 
-If the vault is locked, Studio asks you to unlock it first.
+Studio asks you to unlock a locked vault. It also asks if 5 minutes or more have passed since the last unlock.
 Each passkey shows in the list with its name and the date when you added it.
 
 ## Remove a passkey
 
 Select **Remove** on the line of the passkey.
-If the vault is locked, Studio asks you to unlock it first.
+Studio asks you to unlock a locked vault. It also asks if 5 minutes or more have passed since the last unlock.
 
 You cannot remove the last sign-in method of your account.
 Studio then shows "This is the last way to sign in to the account. Add a different method first."
@@ -48,9 +48,9 @@ Use the file to move to a different server, or to Studio on your computer.
 The export removes nothing. Your account stays on this server until you remove it.
 
 1. Select **Export Account** in **Move this account**.
-2. If the vault is locked, or if you did not unlock it in the last 5 minutes, Studio asks you to unlock it.
-3. Read the facts in the sheet. The sizes are estimates.
-4. Select **Export Account**.
+2. Read the facts in the sheet. The sizes are estimates.
+3. Select **Export Account**.
+4. Unlock the vault again if Studio asks.
 5. Keep the file that your browser downloads.
 
 A person who has this file can read your feeds, drafts, versions and People list. Your passwords and keys stay locked in your vault. Keep this file private.
@@ -97,7 +97,7 @@ Your drafts stay on the server.
 1. Select **Delete the Account**.
 2. Type your email address or your npub in the field.
 3. Select **Yes, Delete the Account**.
-4. If the vault is locked, unlock it.
+4. Unlock the vault again if Studio asks.
 
 Studio removes your feeds, your vault and your library files from the server. You cannot get them back.
 Studio does not change the feed files on your file hosts.

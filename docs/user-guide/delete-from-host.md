@@ -5,7 +5,7 @@ Studio cannot examine Podcast Index. The entry can keep its last payment recipie
 
 ## Open the options
 
-1. Open the feed. Go to the section **Retire and remove**.
+1. Open the feed. Select **Settings**, then go to the section "Retire and remove".
 2. Select **Delete from File Host…**. A sheet opens.
    - Select **Move the feed to a different file host** to move it.
    - Select **Take the feed out of the apps** to retire it.
@@ -13,12 +13,12 @@ Studio cannot examine Podcast Index. The entry can keep its last payment recipie
 
 ## Retire the feed
 
-Studio shows three steps in the section **Retire and remove**. Each step has its action button.
-Studio reads Music Index when this page opens and when you select **Check Again** on step 2.
+Studio shows three steps in the section "Retire and remove". The available actions appear on their steps.
+While retirement is in progress, Studio checks Music Index when this page opens. To check again, select **Check Again** on step 2.
 Keep the feed address after you delete the file. A different address does not restore the entry.
 
 1. Select **Review** and write the change that hides the feed from apps. Until the write, step 1 says "Not written yet." Step 2 waits for step 1.
-2. After the write, step 1 shows the write time and if a podping went out. While the page is open, Studio checks Music Index again for 10 minutes after the write. Select **Check Again** to read the current answer after that time. Studio cannot check Podcast Index.
+2. After the write, step 1 shows the write time if available. If the write sent a podping, step 1 also says "with a podping". While the page is open, Studio checks Music Index for up to 10 minutes after the write. Select **Check Again** to read the current answer. Studio cannot check Podcast Index.
 3. When Music Index removes the entry, select **Delete the Feed**.
 
 Wait until Music Index confirms removal before you select **Delete the Feed** on step 3.
@@ -29,14 +29,16 @@ Review and write that change through the usual write flow.
 
 The delete sheet names the file host and path. It lists the files that Studio deletes and keeps.
 Select **Also delete the audio and image files** to include those files in the draft.
-Open "Show the files" to select individual files. Use **Select All** or **Deselect All** to change the full selection.
+Studio cannot delete a file on a server file host of the type "Upload it yourself", or on a site that renames files. For such a file host, the option is **Also include the audio and image files**.
+
+If you include the audio and image files, open "Show the files" to select individual files. Use **Select All** or **Deselect All** to change the full selection.
 Studio lists the files that stay. These files include pointer files and files that a different feed uses.
 
 Type the feed title in the field. Type the same text as the title.
 If the feed has no title, type its file name.
 Select **Delete the Feed** to open Review. Examine the diff and write it to remove the file.
 
-For a manual file host, delete the listed files and select **I Deleted These Files**.
+If Studio asks you to delete the files yourself, delete the listed files on your site. Then select **I Deleted These Files**.
 Select **Cancel**, close the sheet, or press Escape to discard the delete draft.
 
 After the write, Studio keeps the feed in the collection as read-only.

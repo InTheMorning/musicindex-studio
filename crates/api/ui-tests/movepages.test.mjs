@@ -8,7 +8,14 @@ import {
   pageDropRows, pageDropDecision, topDropChanges, leaveAllBody,
 } from '../ui/movepages.js';
 
-const page = (id, title, roles, extra = {}) => ({ id, title, medium: 'publisher', publisher_roles: roles, connector_id: 'c', ...extra });
+const roleKinds = {
+  artist: { label: 'Artist', dot: 'artist' },
+  label: { label: 'Label', dot: 'label' },
+  hosting: { label: 'Publisher', dot: 'hosting' },
+};
+const page = (id, title, roles, extra = {}) => ({
+  id, title, medium: 'publisher', publisher_roles: roles, role_kind: roleKinds[roles[0]], connector_id: 'c', ...extra,
+});
 const feeds = [
   page(1, 'Zed', ['artist'], { parent_ids: [10] }),
   page(2, 'Amy', ['artist']),
@@ -361,9 +368,9 @@ test('ADR 0254 item 36: the Catalog count uses API values', () => {
 test('ADR 0290 items 17 to 19: What changes groups releases below artist rows and names each type', () => {
   const message = 'ADR 0290 items 17 to 19: group releases under their listed artist and name each row type. Fix catalogReview.';
   const view = catalogReview({ operation: { kind: 'catalog' }, catalog_changes: [
-    { feed_id: 1, title: 'Artist', medium: 'publisher', publisher_roles: ['artist'], now: 'On Old, self-published', after: 'On New, published by Publisher', place_changes: [{ part: 'label', now: ['Old'], after: ['New'] }, { part: 'publisher', now: [], after: ['Publisher'] }] },
+    { feed_id: 1, title: 'Artist', medium: 'publisher', publisher_roles: ['artist'], role_kind: roleKinds.artist, now: 'On Old, self-published', after: 'On New, published by Publisher', place_changes: [{ part: 'label', now: ['Old'], after: ['New'] }, { part: 'publisher', now: [], after: ['Publisher'] }] },
     { feed_id: 2, title: 'Release', medium: 'music', artist_page_id: 1, now: 'On Old, self-published', after: 'On New, published by Publisher', place_changes: [{ part: 'publisher', now: [], after: ['Publisher'] }] },
-    { feed_id: 3, title: 'Publisher', medium: 'publisher', publisher_roles: ['hosting'], now: null, after: null, place_changes: [] },
+    { feed_id: 3, title: 'Publisher', medium: 'publisher', publisher_roles: ['hosting'], role_kind: roleKinds.hosting, now: null, after: null, place_changes: [] },
     { feed_id: 4, title: 'Other Release', medium: 'music', artist_page_id: null, now: 'Independent, self-published', after: 'Independent, self-published' },
   ] });
   assert.equal(view.title, 'What changes');

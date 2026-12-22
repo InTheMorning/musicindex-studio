@@ -135,6 +135,7 @@ export function useDraft(feedId) {
   const [hidden, setHidden] = useState(false);
   // The count of the tracks with the OP3 prefix (ADR 0076 item 7).
   const [op3Tracks, setOp3Tracks] = useState(null);
+  const [linkRoleValues, setLinkRoleValues] = useState({});
   // The state `grant_blocked_by_draft` of the feed, or null (ADR 0110 item
   // 42). The core gives it with each draft.
   const [grantBlocked, setGrantBlocked] = useState(null);
@@ -188,6 +189,7 @@ export function useDraft(feedId) {
     setChanged(draft.changed);
     setHidden(draft.hidden);
     setOp3Tracks(draft.op3_tracks || null);
+    setLinkRoleValues(draft.link_role_values || {});
     setGrantBlocked(draft.grant_blocked_by_draft || null);
     setLiveProblems(draft.live_problems || []);
     setStreamTypes(draft.stream_types || []);
@@ -236,6 +238,7 @@ export function useDraft(feedId) {
     setChanged(false);
     setHidden(false);
     setOp3Tracks(null);
+    setLinkRoleValues({});
     setGrantBlocked(null);
     setLiveProblems([]);
     setDraftState(null);
@@ -269,6 +272,7 @@ export function useDraft(feedId) {
     setChanged(saved.changed);
     setHidden(saved.hidden);
     setOp3Tracks(saved.op3_tracks || null);
+    setLinkRoleValues(saved.link_role_values || {});
     setGrantBlocked(saved.grant_blocked_by_draft || null);
     setLiveProblems(saved.live_problems || []);
     if (saved.stream_types) setStreamTypes(saved.stream_types);
@@ -441,5 +445,5 @@ export function useDraft(feedId) {
     timer.current = setTimeout(flush, SAVE_DELAY);
   }, [feedId, flush, history, runStep]);
 
-  return { model, changed, hidden, op3Tracks, grantBlocked, liveProblems, streamTypes, hasHost, draftState, bad, proposals, changedPlaces, status, error, edits, update, putBack, flush, load, show, undo, redo, canUndo, canRedo, recordOperation, forgetOperation, stepError, changeSaved };
+  return { model, changed, hidden, op3Tracks, linkRoleValues, grantBlocked, liveProblems, streamTypes, hasHost, draftState, bad, proposals, changedPlaces, status, error, edits, update, putBack, flush, load, show, undo, redo, canUndo, canRedo, recordOperation, forgetOperation, stepError, changeSaved };
 }

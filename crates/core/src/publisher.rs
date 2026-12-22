@@ -7,13 +7,14 @@
 //! drafts through [`pipeline::edit_draft`]. They never start a draft. The
 //! caller starts each draft before the call.
 
+use musicindex_publisher::roles::{agreed_values_label, rel_set};
 use serde::Serialize;
 use std::collections::HashMap;
 use std::fmt;
 
 use crate::collection::{
-    Collection, CollectionError, FeedId, FeedRow, PublisherRole, inferred_roles_with, rel_of,
-    roles_from_rel,
+    Collection, CollectionError, FeedId, FeedRow, PublisherRole, PublisherRoles,
+    inferred_roles_with, rel_of, roles_from_rel,
 };
 use crate::feed::{Entry, Feed, Publisher, RemoteItem};
 use crate::library::Library;
@@ -261,15 +262,20 @@ pub fn roles(
     collection: &Collection,
     publisher: FeedId,
 ) -> Result<Vec<PublisherRole>, PublisherError> {
+    Ok(role_set(collection, publisher)?.known)
+}
+
+fn role_set(collection: &Collection, publisher: FeedId) -> Result<PublisherRoles, PublisherError> {
     let row = check_publisher(collection, publisher)?;
-    if row.roles_confirmed && !row.publisher_roles.is_empty() {
-        return Ok(row.publisher_roles);
+    let stored = row.role_set();
+    if row.roles_confirmed && !stored.is_empty() {
+        return Ok(stored);
     }
     let (feed, _) = pipeline::draft_model(collection, publisher)?;
     let releases = release_parties(collection)?;
     let mut roles = inferred_roles_with(&feed, |item| release_medium(item, &releases).is_some());
     if roles.is_empty() {
-        roles = row.publisher_roles;
+        roles = stored;
     }
     if roles.is_empty() {
         return Err(PublisherError::new(
@@ -280,8 +286,58 @@ pub fn roles(
             ),
         ));
     }
-    collection.set_publisher_roles(publisher, &roles, true)?;
+    collection.set_publisher_role_set(publisher, &roles.known, &roles.other, true)?;
     Ok(roles)
+}
+
+/// Normalize a typed role set (ADR 0358).
+///
+/// # Errors
+/// Gives `NoRole` for an empty set or a role that contains a comma.
+pub fn typed_roles(
+    known: &[PublisherRole],
+    other: &[String],
+) -> Result<PublisherRoles, PublisherError> {
+    if other.iter().any(|role| role.contains(',')) {
+        return Err(PublisherError::new(
+            PublisherErrorKind::NoRole,
+            "Put each role in a separate list entry.",
+        ));
+    }
+    let roles =
+        PublisherRoles::from_words(known.iter().map(|role| role.as_str().to_owned()).chain(
+            other.iter().filter_map(|role| {
+                let word = role
+                    .split_whitespace()
+                    .collect::<Vec<_>>()
+                    .join(" ")
+                    .to_lowercase();
+                (!word.is_empty()).then_some(word)
+            }),
+        ));
+    if roles.is_empty() {
+        return Err(PublisherError::new(
+            PublisherErrorKind::NoRole,
+            "Select one or more roles.",
+        ));
+    }
+    Ok(roles)
+}
+
+/// Give the label and dot of a role set.
+#[must_use]
+pub fn role_kind(roles: &PublisherRoles) -> Option<(&'static str, String)> {
+    if roles.is_empty() {
+        return None;
+    }
+    let label = agreed_values_label(&roles.words().collect::<Vec<_>>());
+    Some((label.dot.token(), label.text))
+}
+
+/// Give the screen word of one role.
+#[must_use]
+pub fn role_label(role: &str) -> String {
+    agreed_values_label(&[role]).text
 }
 
 /// The albums and the playlists that the draft of a publisher feed links
@@ -673,17 +729,13 @@ pub fn unlink(
 pub fn set_roles(
     collection: &Collection,
     publisher: FeedId,
-    roles: &[PublisherRole],
+    known: &[PublisherRole],
+    other: Option<&[String]>,
 ) -> Result<Vec<(PublisherRole, FeedId)>, PublisherError> {
     let row = check_publisher(collection, publisher)?;
-    if roles.is_empty() {
-        return Err(PublisherError::new(
-            PublisherErrorKind::NoRole,
-            "select one or more roles",
-        ));
-    }
+    let old = row.role_set();
+    let new = typed_roles(known, other.unwrap_or(&old.other))?;
     let publisher_party = party(collection, &row)?;
-    let old_roles = row.publisher_roles.clone();
     let releases = release_parties(collection)?;
     let linked = linked_releases(collection, publisher)?;
     let mut kept = Vec::new();
@@ -697,20 +749,21 @@ pub fn set_roles(
             PublisherRole::Label,
             PublisherRole::Hosting,
         ] {
-            if old_roles.contains(&role)
-                || !roles.contains(&role)
-                || !links.remote_items.iter().any(|item| {
+            if !old.known.contains(&role)
+                && new.known.contains(&role)
+                && links.remote_items.iter().any(|item| {
                     !names(&item.value, &publisher_party)
                         && roles_from_rel(item.value.rel.as_deref().unwrap_or_default())
                             .contains(&role)
                 })
             {
-                continue;
+                kept.push((role, *release));
             }
-            kept.push((role, *release));
         }
     }
-    collection.set_publisher_roles(publisher, roles, true)?;
+    collection.set_publisher_role_set(publisher, &new.known, &new.other, true)?;
+    // Each side of a link keeps its own values and gets the same change
+    // (ADR 0358 item 10, ADR 0257 item 10a).
     pipeline::edit_draft(collection, publisher, |feed| {
         for item in &mut feed.remote_items {
             if let Some(medium) = release_medium(&item.value, &releases) {
@@ -723,7 +776,8 @@ pub fn set_roles(
                     .filter(|(_, id)| Some(*id) == release)
                     .map(|(role, _)| *role)
                     .collect();
-                item.rel = change_rel_roles(item.rel.as_deref(), &old_roles, roles, &kept_roles);
+                let words = rel_set(item.rel.as_deref().unwrap_or_default());
+                item.rel = change_rel_roles(words, &old, &new, &kept_roles);
                 if item.medium.is_none() {
                     item.medium = Some(medium);
                 }
@@ -740,8 +794,8 @@ pub fn set_roles(
                             .filter(|(_, id)| *id == release)
                             .map(|(role, _)| *role)
                             .collect();
-                        item.rel =
-                            change_rel_roles(item.rel.as_deref(), &old_roles, roles, &kept_roles);
+                        let words = rel_set(item.rel.as_deref().unwrap_or_default());
+                        item.rel = change_rel_roles(words, &old, &new, &kept_roles);
                     }
                 }
                 sort_publisher_links(links);
@@ -855,40 +909,43 @@ fn sort_publisher_links(publisher: &mut Publisher) {
     });
 }
 
-/// Update role words and keep other `rel` words.
+/// Apply the change of the set to the roles of a link.
 fn change_rel_roles(
-    current: Option<&str>,
-    old_roles: &[PublisherRole],
-    new_roles: &[PublisherRole],
-    kept_roles: &[PublisherRole],
+    mut words: Vec<String>,
+    old: &PublisherRoles,
+    new: &PublisherRoles,
+    kept: &[PublisherRole],
 ) -> Option<String> {
-    let words = current.unwrap_or_default();
-    let mut result = roles_from_rel(words);
-    result.retain(|role| !old_roles.contains(role) || new_roles.contains(role));
-    result.extend(
-        new_roles
-            .iter()
-            .copied()
-            .filter(|role| !old_roles.contains(role) && !kept_roles.contains(role)),
+    words.retain(|word| !old.words().any(|old| old == word) || new.words().any(|new| new == word));
+    words.extend(
+        new.words()
+            .filter(|word| {
+                !old.words().any(|old| old == *word)
+                    && !kept.iter().any(|role| role.as_str() == *word)
+            })
+            .map(str::to_owned),
     );
-    nonempty_rel(rel_with_other_words(words, &result))
+    let roles = PublisherRoles::from_words(words);
+    nonempty_rel(rel_with_other_words(&roles.known, &roles.other))
 }
 
-/// Give the roles and the other values of a `rel` value.
-/// `musicindex_publisher::roles::rel_roles` divides the value (Stophammer ADR 0049 §6).
-/// An other value with a space stays one value. Then the result is a comma list.
-fn rel_with_other_words(current: &str, roles: &[PublisherRole]) -> String {
-    let other_values: Vec<String> = musicindex_publisher::roles::rel_roles(current)
+/// Write the known roles first, then the other roles in alphabetical sequence.
+pub(crate) fn rel_with_other_words(known: &[PublisherRole], other: &[String]) -> String {
+    let mut values: Vec<_> = PublisherRole::ALL
         .into_iter()
-        .filter(|value| PublisherRole::parse(&value.to_lowercase()).is_none())
+        .filter(|role| known.contains(role))
+        .map(PublisherRole::as_str)
         .collect();
-    let mut sorted = roles.to_vec();
-    sorted.sort_unstable();
-    sorted.dedup();
-    let mut values: Vec<&str> = sorted.iter().map(|role| role.as_str()).collect();
-    values.extend(other_values.iter().map(String::as_str));
-    if other_values.iter().any(|value| value.contains(' ')) {
-        values.join(", ")
+    let mut other: Vec<_> = other.iter().map(String::as_str).collect();
+    other.sort_unstable();
+    other.dedup();
+    values.extend(other);
+    if values.iter().any(|value| value.contains(' ')) {
+        let mut rel = values.join(", ");
+        if values.len() == 1 {
+            rel.push(',');
+        }
+        rel
     } else {
         values.join(" ")
     }
@@ -905,74 +962,91 @@ pub fn set_link_roles(
     collection: &Collection,
     publisher: FeedId,
     release: FeedId,
-    link_roles: &[PublisherRole],
+    known: &[PublisherRole],
+    other: Option<&[String]>,
 ) -> Result<(), PublisherError> {
-    if link_roles.is_empty() {
-        return Err(PublisherError::new(
-            PublisherErrorKind::NoRole,
-            "select one or more roles",
-        ));
-    }
-    let publisher_roles = roles(collection, publisher)?;
-    let selected = selected_link_roles(Some(link_roles), &publisher_roles)?;
+    let page = role_set(collection, publisher)?;
     let publisher_party = party(collection, &collection.feed(publisher)?)?;
     let release_party = party(collection, &collection.feed(release)?)?;
     let (publisher_feed, _) = pipeline::draft_model(collection, publisher)?;
     let (release_feed, _) = pipeline::draft_model(collection, release)?;
-    let publisher_has_link = publisher_feed
+    let publisher_link = publisher_feed
         .remote_items
         .iter()
-        .any(|item| names(&item.value, &release_party));
-    let release_has_link = release_feed.publisher.as_ref().is_some_and(|links| {
+        .find(|item| names(&item.value, &release_party));
+    let release_link = release_feed.publisher.as_ref().and_then(|links| {
         links
             .remote_items
             .iter()
-            .any(|item| names(&item.value, &publisher_party))
+            .find(|item| names(&item.value, &publisher_party))
     });
-    if !publisher_has_link || !release_has_link {
+    let (Some(publisher_link), Some(release_link)) = (publisher_link, release_link) else {
         return Err(PublisherError::new(
             PublisherErrorKind::NotLinked,
             "the publisher and release drafts do not contain this link",
         ));
+    };
+    let previous = PublisherRoles::from_words(
+        [publisher_link, release_link]
+            .into_iter()
+            .filter_map(|item| item.rel.as_deref())
+            .flat_map(rel_set),
+    );
+    let selected = typed_roles(known, other.unwrap_or(&previous.other))?;
+    if selected.known.iter().any(|role| !page.known.contains(role))
+        || (other.is_some() && selected.other.iter().any(|role| !page.other.contains(role)))
+    {
+        return Err(PublisherError::new(
+            PublisherErrorKind::NoRole,
+            "a link role is not in the roles of the publisher feed",
+        ));
     }
-    check_role_available(collection, release, Some(publisher), &selected)?;
-    write_link_roles(collection, publisher, release, &selected)
+    check_role_available(collection, release, Some(publisher), &selected.known)?;
+    let mut other_roles = selected.other;
+    other_roles.extend(
+        previous
+            .other
+            .into_iter()
+            .filter(|role| !page.other.contains(role)),
+    );
+    write_link_roles(
+        collection,
+        publisher,
+        release,
+        &selected.known,
+        &other_roles,
+    )
 }
 
-/// Update existing link roles without adding a role to a different page.
+/// Write the same role values to both sides of a link.
 fn write_link_roles(
     collection: &Collection,
     publisher: FeedId,
     release: FeedId,
-    selected: &[PublisherRole],
+    known: &[PublisherRole],
+    other: &[String],
 ) -> Result<(), PublisherError> {
     let publisher_party = party(collection, &collection.feed(publisher)?)?;
     let release_party = party(collection, &collection.feed(release)?)?;
+    let rel = nonempty_rel(rel_with_other_words(known, other));
     pipeline::edit_draft(collection, publisher, |feed| {
         if let Some(item) = feed
             .remote_items
             .iter_mut()
             .find(|item| names(&item.value, &release_party))
         {
-            item.rel = nonempty_rel(rel_with_other_words(
-                item.rel.as_deref().unwrap_or_default(),
-                selected,
-            ));
+            item.rel.clone_from(&rel);
         }
     })?;
     pipeline::edit_draft(collection, release, |feed| {
-        if let Some(links) = feed.publisher.as_mut()
-            && let Some(item) = links
+        if let Some(links) = feed.publisher.as_mut() {
+            if let Some(item) = links
                 .remote_items
                 .iter_mut()
                 .find(|item| names(&item.value, &publisher_party))
-        {
-            item.rel = nonempty_rel(rel_with_other_words(
-                item.rel.as_deref().unwrap_or_default(),
-                selected,
-            ));
-        }
-        if let Some(links) = feed.publisher.as_mut() {
+            {
+                item.rel.clone_from(&rel);
+            }
             sort_publisher_links(links);
         }
     })?;
@@ -1187,19 +1261,27 @@ pub fn catalogs_with_kept(
                 let Some(publisher) = find(&item.value, &is_publisher) else {
                     continue;
                 };
-                let first = feeds[publisher].0.publisher_roles.iter().min();
-                let given = item.value.rel.as_deref().map(roles_from_rel);
-                let channel_gives = |role: &PublisherRole| {
+                let page = &feeds[publisher].0;
+                let first = page
+                    .publisher_roles
+                    .iter()
+                    .min()
+                    .map(|role| role.as_str())
+                    .or_else(|| page.other_roles.first().map(String::as_str));
+                let given = item.value.rel.as_deref().map(rel_set);
+                let channel_gives = |role: &str| {
                     feeds[publisher].1.as_ref().is_some_and(|feed| {
                         feed.remote_items.iter().any(|item| {
                             names(&item.value, &parties[release])
-                                && roles_from_rel(item.rel.as_deref().unwrap_or_default())
-                                    .contains(role)
+                                && rel_set(item.rel.as_deref().unwrap_or_default())
+                                    .iter()
+                                    .any(|word| word == role)
                         })
                     })
                 };
                 if first.is_some_and(|role| {
-                    given.is_some_and(|roles| roles.contains(role)) && channel_gives(role)
+                    given.is_some_and(|roles| roles.iter().any(|word| word == role))
+                        && channel_gives(role)
                 }) {
                     result[publisher].roles_linked = true;
                 }
@@ -1568,8 +1650,8 @@ fn upsert(
     // keeps the other words of its old `rel` (ADR 0253 item 21).
     let mut restored = base[base_index].clone();
     restored.value.rel = nonempty_rel(rel_with_other_words(
-        restored.value.rel.as_deref().unwrap_or_default(),
         &[],
+        &PublisherRoles::from_rel(restored.value.rel.as_deref().unwrap_or_default()).other,
     ));
     update_link(&mut restored.value, &link);
     let insertion = base[..base_index]
@@ -1602,16 +1684,13 @@ fn update_link(current: &mut RemoteItem, link: &RemoteItem) {
     if current.medium != link.medium {
         current.medium.clone_from(&link.medium);
     }
-    let mut merged = current
-        .rel
-        .as_deref()
-        .map(roles_from_rel)
-        .unwrap_or_default();
-    merged.extend(link.rel.as_deref().map(roles_from_rel).unwrap_or_default());
-    let rel = nonempty_rel(rel_with_other_words(
-        current.rel.as_deref().unwrap_or_default(),
-        &merged,
-    ));
+    let merged = PublisherRoles::from_words(
+        [current.rel.as_deref(), link.rel.as_deref()]
+            .into_iter()
+            .flatten()
+            .flat_map(rel_set),
+    );
+    let rel = nonempty_rel(rel_with_other_words(&merged.known, &merged.other));
     if current.rel != rel {
         current.rel = rel;
     }
@@ -1680,30 +1759,29 @@ fn check_named(feed: &Party, name: &str) -> Result<(), PublisherError> {
 
 #[cfg(test)]
 mod rel_tests {
-    use super::{PublisherRole, rel_with_other_words};
+    use super::*;
 
     #[test]
-    fn an_other_value_of_a_rel_stays_one_value() {
-        let message = "Stophammer ADR 0049 §6: a comma list is divided only at commas. \
-                       Use musicindex_publisher::roles::rel_roles in rel_with_other_words.";
-        assert_eq!(
-            rel_with_other_words("record label, artist", &[PublisherRole::Artist]),
-            "artist, record label",
-            "{message}"
-        );
-        assert_eq!(
-            rel_with_other_words(
-                "Studio, artist",
-                &[PublisherRole::Producer, PublisherRole::Artist]
-            ),
-            "artist producer Studio",
-            "{message}"
-        );
-        assert_eq!(
-            rel_with_other_words("studio label", &[PublisherRole::Artist]),
-            "artist studio",
-            "{message}"
-        );
-        assert_eq!(rel_with_other_words("", &[]), "", "{message}");
+    fn other_roles_round_trip_in_rel() {
+        for expected in ["label studio", "label, record label", "record label,"] {
+            let roles = PublisherRoles::from_rel(expected);
+            let written = rel_with_other_words(&roles.known, &roles.other);
+            assert_eq!(written, expected);
+            assert_eq!(
+                musicindex_publisher::roles::rel_roles(&written),
+                roles.words().collect::<Vec<_>>(),
+            );
+        }
+    }
+
+    #[test]
+    fn typed_roles_normalize_each_entry() {
+        let input = " Studio ,record   Label, artist, STUDIO";
+        let input: Vec<_> = input.split(',').map(str::to_owned).collect();
+        let roles = typed_roles(&[], &input).unwrap();
+        assert_eq!(roles.known, [PublisherRole::Artist]);
+        assert_eq!(roles.other, ["record label", "studio"]);
+        assert!(typed_roles(&[], &["  ".into()]).is_err());
+        assert!(typed_roles(&[], &["studio, artist".into()]).is_err());
     }
 }

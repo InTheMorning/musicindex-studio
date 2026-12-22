@@ -689,7 +689,7 @@ test('the lines of each finding and the group of each state (ADR 0203 items 64 t
 });
 
 test('the operation menu labels each feed with its first role (ADR 0203 item 46)', () => {
-  assert.deepEqual(memberChoices([{ id: 2, medium: 'publisher', title: 'HeyCitizen', publisher_roles: ['artist', 'label'] }]), [['2', 'HeyCitizen · Artist']]);
+  assert.deepEqual(memberChoices([{ id: 2, medium: 'publisher', title: 'HeyCitizen', publisher_roles: ['artist', 'label'], role_kind: { label: 'Artist · Label', dot: 'artist' } }]), [['2', 'HeyCitizen · Artist']]);
 });
 
 test('the feed rows give the type first, each selected', () => {
@@ -770,7 +770,7 @@ test('no link form has a plain field for a Nostr key (ADR 0123)', () => {
 
 test('the usual role line and the membership of a person', () => {
   assert.deepEqual(profileLine(MK, { 3: 'The Ultras' }), { role: 'Vocals', members: [{ id: 3, title: 'The Ultras' }] });
-  assert.deepEqual(profileLine(MK, { 3: 'The Ultras' }, [{ id: 3, medium: 'publisher', publisher_roles: ['artist'], roles_confirmed: true }]),
+  assert.deepEqual(profileLine(MK, { 3: 'The Ultras' }, [{ id: 3, medium: 'publisher', publisher_roles: ['artist'], role_kind: { label: 'Artist', dot: 'artist' }, roles_confirmed: true }]),
     { role: 'Vocals', members: [{ id: 3, title: 'The Ultras', dot: 'artist', role: 'Artist' }] });
 });
 
@@ -1317,7 +1317,7 @@ test('ADR 0113: the list of suggestions is open, collapsed or none', async () =>
 test('ADR 0113: the source lines name each source and join with a dot', async () => {
   const { detailSourceLine, profileMap } = await import('../ui/people.js');
   const titles = new Map([[1, 'Night Signals'], [2, 'Low Tide'], [9, 'HeyCitizen']]);
-  const feeds = [{ id: 9, title: 'HeyCitizen', medium: 'publisher', publisher_roles: ['artist'] }];
+  const feeds = [{ id: 9, title: 'HeyCitizen', medium: 'publisher', publisher_roles: ['artist'], role_kind: { label: 'Artist', dot: 'artist' } }];
   const profiles = profileMap([{ npub: 'npub1named', name: 'Hey Citizen' }]);
   assert.equal(detailSourceLine([{ kind: 'profile', npub: 'npub1named' }], 'img', profiles, titles, feeds), 'From the Nostr profile Hey Citizen');
   assert.match(detailSourceLine([{ kind: 'profile', npub: 'npub1abcdefghijklmnopqrstuvwxyz' }], 'img', null, titles, feeds), /^From the Nostr profile npub1/);
@@ -1615,7 +1615,7 @@ test('the operations of a credit and its removal', () => {
 });
 
 test('feedWord and memberRowLine give the words of the members list', () => {
-  assert.equal(feedWord(LABEL), 'artist');
+  assert.equal(feedWord({ ...LABEL, role_kind: { label: 'Artist', dot: 'artist' } }), 'artist');
   assert.equal(feedWord({ medium: 'publisher', publisher_roles: [] }), 'feed');
   assert.equal(memberRowLine({ usual_role: 'Fiddle', in_credits: true }), 'Fiddle · In the credits of this feed');
   assert.equal(memberRowLine({ usual_role: '', in_credits: false }), 'Only in Studio');
@@ -1716,10 +1716,10 @@ test('the blocks of a payment: the address of the feed and the default address (
 // ---- ADR 0132: a person can be part of many artists and labels ----
 
 const LINK_FEEDS = [
-  { id: 1, medium: 'publisher', title: 'Moss Choir', publisher_roles: ['artist'], connector_id: 1 },
-  { id: 2, medium: 'publisher', title: 'Aurora Lane', publisher_roles: ['artist'], connector_id: 1 },
+  { id: 1, medium: 'publisher', title: 'Moss Choir', publisher_roles: ['artist'], role_kind: { label: 'Artist', dot: 'artist' }, connector_id: 1 },
+  { id: 2, medium: 'publisher', title: 'Aurora Lane', publisher_roles: ['artist'], role_kind: { label: 'Artist', dot: 'artist' }, connector_id: 1 },
   { id: 3, medium: 'publisher', title: 'Cloud Host', publisher_roles: ['hosting'], connector_id: 1 },
-  { id: 4, medium: 'publisher', title: 'Night Owl', publisher_roles: ['label', 'hosting'], connector_id: 1 },
+  { id: 4, medium: 'publisher', title: 'Night Owl', publisher_roles: ['label', 'hosting'], role_kind: { label: 'Label · Publisher', dot: 'label' }, connector_id: 1 },
   { id: 5, medium: 'publisher', title: 'Untagged', publisher_roles: [], connector_id: 1 },
   { id: 6, medium: 'music', title: 'An Album', connector_id: 1 },
 ];

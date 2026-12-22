@@ -4,9 +4,10 @@ use serde::{Deserialize, Serialize};
 
 use super::{
     Catalog, Collection, Feed, FeedId, FeedRow, Library, PublisherError, PublisherErrorKind,
-    PublisherRole, catalogs, catalogs_with_kept, check_connector, check_publisher, check_release,
-    link, names, nonempty_rel, party, party_of, pipeline, rank, rel_with_other_words,
-    replaced_kept_levels, roles, roles_from_rel, sort_publisher_links, unlink, write_link_roles,
+    PublisherRole, PublisherRoles, catalogs, catalogs_with_kept, check_connector, check_publisher,
+    check_release, link, names, nonempty_rel, party, party_of, pipeline, rank,
+    rel_with_other_words, replaced_kept_levels, roles, roles_from_rel, sort_publisher_links,
+    unlink, write_link_roles,
 };
 
 /// A change of a page in the Catalog (ADR 0254 items 23 and 39).
@@ -437,32 +438,34 @@ pub(super) fn remove_page_roles(
             .iter()
             .flat_map(|links| &links.remote_items)
             .find(|item| names(&item.value, &page_party));
-        let current: Vec<_> = channel
-            .into_iter()
-            .chain(reverse)
-            .flat_map(|item| roles_from_rel(item.rel.as_deref().unwrap_or_default()))
-            .collect();
+        let current = PublisherRoles::from_words(
+            channel
+                .into_iter()
+                .chain(reverse)
+                .filter_map(|item| item.rel.as_deref())
+                .flat_map(musicindex_publisher::roles::rel_set),
+        );
         let removed: Vec<_> = removed
             .iter()
             .copied()
             .filter(|role| !additions.contains(&(row.id, *role)) && own_role != Some(*role))
             .collect();
-        if !current.iter().any(|role| removed.contains(role)) {
+        if !current.known.iter().any(|role| removed.contains(role)) {
             continue;
         }
         check_connector(row)?;
         let remaining: Vec<_> = PublisherRole::ALL
             .into_iter()
-            .filter(|role| current.contains(role) && !removed.contains(role))
+            .filter(|role| current.known.contains(role) && !removed.contains(role))
             .collect();
-        if remaining.is_empty() {
+        if remaining.is_empty() && current.other.is_empty() {
             unlink(collection, row.id, release)?;
         } else {
             // Make the missing side of a link that has one side only (ADR 0251).
             if channel.is_none() || reverse.is_none() {
                 link(collection, row.id, release, Some(&remaining))?;
             }
-            write_link_roles(collection, row.id, release, &remaining)?;
+            write_link_roles(collection, row.id, release, &remaining, &current.other)?;
         }
         changed = true;
     }
@@ -506,21 +509,19 @@ fn remove_outside_roles(
                     {
                         return true;
                     }
-                    let current = roles_from_rel(item.rel.as_deref().unwrap_or_default());
-                    if !current.iter().any(|role| removed.contains(role)) {
+                    let current = PublisherRoles::from_rel(item.rel.as_deref().unwrap_or_default());
+                    if !current.known.iter().any(|role| removed.contains(role)) {
                         return true;
                     }
                     let remaining: Vec<_> = current
+                        .known
                         .into_iter()
                         .filter(|role| !removed.contains(role))
                         .collect();
-                    if remaining.is_empty() {
+                    if remaining.is_empty() && current.other.is_empty() {
                         return false;
                     }
-                    item.rel = nonempty_rel(rel_with_other_words(
-                        item.rel.as_deref().unwrap_or_default(),
-                        &remaining,
-                    ));
+                    item.rel = nonempty_rel(rel_with_other_words(&remaining, &current.other));
                     true
                 });
                 sort_publisher_links(links);
@@ -965,7 +966,7 @@ where
         for &page in pages.iter().filter(|page| seen.insert(**page)) {
             let row = check_publisher(collection, page).map_err(E::from)?;
             check_connector(&row).map_err(E::from)?;
-            if !row.publisher_roles.is_empty() && !row.publisher_roles.contains(&role) {
+            if !row.role_set().is_empty() && !row.publisher_roles.contains(&role) {
                 return Err(E::from(invalid("a selected page has a different role")));
             }
             if collection.draft(page)?.is_none() {
@@ -1007,7 +1008,7 @@ where
                 }
             }
             if row.publisher_roles.is_empty() {
-                super::set_roles(collection, page, &[role]).map_err(E::from)?;
+                super::set_roles(collection, page, &[role], None).map_err(E::from)?;
             }
             change_page_inner(collection, library, page, action, Some(parent), &releases)
                 .map_err(E::from)?;

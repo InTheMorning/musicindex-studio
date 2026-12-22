@@ -18,7 +18,7 @@ import { onListKey, onTreeKey } from './listkeys.js';
 import { creditPickRows, supportPickRows, creditChoices, creditFillRows, creditFillValue, creditFillNote, creditFillNoteText, CREDIT_FIELD_LABELS, fundingChoices, nostrChoices, withPersonValues, filterRows, nostrPickRows, feedWord, memberRowLine, memberSectionNote, applyProposals, proposalAt, proposalUnder, flatProposals, fromPeopleSummary, isChangedField, isChangedEntry, isChangedList, changeSetView, nostrPictureProposal } from './people.js';
 import { withCids, STATUS, clearHistories } from './draft.js';
 import { roleSummary } from './roles.js';
-import { feedKind, mediumKind, toolbarStatus, statusInHead, showsChangeSet, ROLES, FIRST_CLASS_ROLES, roleWord, roleHint, keptRoleFolds, relLabel, linkRoleChoices, roleChoice, toggleRole, trackKey, isTrack, isPublisher, isPlaylist, isPodcast, podcastSections, podcastEpisodes, isReadOnly, reviewHost, moveNote, byName, newFeedView, pageLevel, pagePath, publisherGroups, entryFeed, isReleaseEntry, moveRelease, moveTarget, pageStateView, unlinkedReleases, addReleasesSheet } from './shell.js';
+import { feedKind, mediumKind, toolbarStatus, statusInHead, showsChangeSet, ROLES, FIRST_CLASS_ROLES, roleWord, roleHint, keptRoleFolds, linkRoleChoices, roleChoice, toggleRole, trackKey, isTrack, isPublisher, isPlaylist, isPodcast, podcastSections, podcastEpisodes, isReadOnly, reviewHost, moveNote, byName, newFeedView, pageLevel, pagePath, publisherGroups, entryFeed, isReleaseEntry, moveRelease, moveTarget, pageStateView, unlinkedReleases, addReleasesSheet } from './shell.js';
 import { HostPicker, hostPickerGroups } from './hostpicker.js';
 import { MenuControl } from './menu.js';
 import { isLiveItem, liveKey, liveDot, nextAction, showSummary, statusLabel, grantHistory, grantBoxState, hostUsesSigner, OTHER_TYPE, typeIsSelected, typeMenuState, filledType, checkLine, checkTypeWarning, hasBadAddress, problemGroup, setLiveStreamType, viewAfterLiveGone, withoutLive, liveValueView } from './live.js';
@@ -96,7 +96,7 @@ export function TextField({ id, label, value, onChange, required = false, mark =
     const old = filePick?.addressOld();
     await repairOnBlur(event, (repair) => { next = repair; onChange(repair, null); });
     if (filePick?.addressCurrent(ticket)) filePick.addressBlur(next, ticket, old);
-  } : undefined;
+  } : rest.onBlur;
   // A People proposal shows as grey text in the empty field, with **Use**
   // below it (ADR 0280 item 2). The value is not in the draft. The children
   // of the caller, such as Choose… of a file field, come after it.
@@ -3770,7 +3770,7 @@ function ArtistsAndLabels({ feed, feeds, model, update, draft, go, onListChanged
       ${rows.length === 0 && html`<p class="hint">Not linked to an artist or label page yet.</p>`}
       ${rows.map((row) => html`<div class="release-row" key=${row.entry._cid}>
         <span class="title">${row.entry.title || row.entry.feed_url}</span>
-        <span class="sub">${publisherLine(row.entry, row.match, row.index)}</span>
+        <span class="sub">${publisherLine(draft.linkRoleValues[row.entry.rel]?.label, row.match, row.index)}</span>
         <div class="actions">
           <button class="button destructive" type="button" disabled=${linkAction.busy}
             aria-label=${`Remove ${row.entry.title || 'this feed'}`} onClick=${() => removeRow(row)}>Remove</button>
@@ -3816,8 +3816,8 @@ async function linkPublisherPage(pageId, releaseId) {
 // (task 014c step 3).
 // The second line of a publisher row on the album page: the role, the link
 // state and the primary mark (ADR 0303 items 6 and 9).
-function publisherLine(entry, match, index) {
-  const parts = [relLabel(entry.rel)];
+function publisherLine(label, match, index) {
+  const parts = [label || 'No role'];
   if (!match) parts.push('Not in the collection');
   if (index === 0) parts.push('Primary');
   return parts.join(' · ');
@@ -5374,15 +5374,18 @@ function ChangedNotices({ changed, go, onClose }) {
 const PUBLISHER_ROLE_TEXT = 'Select the role of this feed first.';
 
 // The sheet changes the roles of one release link (ADR 0253 item 21).
-function LinkRolesSheet({ row, pageRoles, onSave, onClose }) {
+function LinkRolesSheet({ row, pageRoles, otherRoles, linkRoles, onSave, onClose }) {
   const ref = useSheet(true);
   const action = useAction();
-  const [choices, setChoices] = useState(() => linkRoleChoices(pageRoles, row.entry.rel));
-  const selected = choices.filter((choice) => choice.checked).map((choice) => choice.role);
+  const [choices, setChoices] = useState(() => linkRoleChoices(pageRoles, otherRoles, linkRoles));
+  const selected = choices.filter((choice) => choice.checked);
   const title = row.entry.title || row.match.title || 'Untitled release';
   const save = async () => {
     if (action.busy || selected.length === 0) return;
-    const done = await onSave(action, selected);
+    const done = await onSave(action, {
+      roles: selected.filter((choice) => !choice.other).map((choice) => choice.role),
+      other_roles: selected.filter((choice) => choice.other).map((choice) => choice.role),
+    });
     if (done && ref.current) ref.current.close();
   };
   return html`<dialog ref=${ref} class="sheet small" aria-labelledby="link-roles-title" onClose=${onClose}
@@ -5550,10 +5553,14 @@ function PublisherPage({ feed, feeds, model, update, bad, draft, go, from, view,
   // A release is an album or a playlist (ADR 0086 item 1).
   const candidates = feeds.filter((f) => f.connector_id && ['music', 'musicL'].includes(mediumOf(f)) && !linkedIds.has(f.id));
   const roles = feed.publisher_roles || [];
+  const otherRoles = (feed.other_roles || []).map(({ role }) => role);
+  const savedOtherText = otherRoles.join(', ');
+  const [otherText, setOtherText] = useState(null);
+  useEffect(() => setOtherText(null), [feed.id, savedOtherText]);
   // "Custom" shows the check boxes also before the first change (ADR 0082
   // item 7).
   const [custom, setCustom] = useState(false);
-  const choice = custom ? 'custom' : roleChoice(roles);
+  const choice = custom ? 'custom' : roleChoice(roles, otherRoles);
   // A role change writes the links, so it needs the host of the feed, as a
   // link does (ADR 0303 item 5).
   const readOnly = !feed.connector_id;
@@ -5603,8 +5610,8 @@ function PublisherPage({ feed, feeds, model, update, bad, draft, go, from, view,
   // The releases that keep a page of a role (ADR 0257 item 10a).
   const [keptFolds, setKeptFolds] = useState([]);
   const [roleMove, setRoleMove] = useState(null);
-  const putRoles = async (list) => {
-    const response = await api(`/feeds/${feed.id}/role`, { method: 'PUT', body: { roles: list } });
+  const putRoles = async (body) => {
+    const response = await api(`/feeds/${feed.id}/role`, { method: 'PUT', body });
     setKeptFolds(keptRoleFolds(response.kept_role_releases));
     return response.changed;
   };
@@ -5620,25 +5627,29 @@ function PublisherPage({ feed, feeds, model, update, bad, draft, go, from, view,
     setRoleChanged(named);
   };
   const applyRoleSet = async (next) => {
-    if (next.length === 0) return false;
-    const before = roles;
+    const before = { roles, other_roles: otherRoles };
     setKeptFolds([]);
     const done = await changeTwoDrafts(roleAction, { feedId: feed.id, draft, onListChanged, setChanged: setRoleChanged, call: () => putRoles(next) });
-    if (done) draft.recordOperation({ undo: () => applyRoles(before), redo: () => applyRoles(next) });
+    setOtherText(null);
+    if (done) {
+      if (roles.length || otherRoles.length) {
+        draft.recordOperation({ undo: () => applyRoles(before), redo: () => applyRoles(next) });
+      }
+    }
     return done;
   };
   const setRoles = async (next, customChange = false) => {
-    if (next.length === 0) return;
-    const result = await roleAction.run(() => api(`/feeds/${feed.id}/role/moves`, { method: 'POST', body: { roles: next } }));
-    if (result === undefined) return;
-    const sheet = roleMovesModel(result, feeds, feed, next, customChange);
+    if (roleAction.busy) return;
+    const result = await roleAction.run(() => api(`/feeds/${feed.id}/role/moves`, { method: 'POST', body: next }));
+    if (result === undefined) { setOtherText(null); return; }
+    const sheet = roleMovesModel(result, feeds, feed, next.roles, customChange);
     if (sheet) setRoleMove({ sheet, next });
     else await applyRoleSet(next);
   };
   const choose = (value) => {
     if (value === 'custom') { setCustom(true); return; }
     setCustom(false);
-    if (FIRST_CLASS_ROLES.includes(value)) setRoles([value]);
+    if (FIRST_CLASS_ROLES.includes(value)) setRoles({ roles: [value], other_roles: [] });
   };
   const addRelease = async () => {
     const done = await twoDrafts(linkAction, async () => (await api(`/feeds/${feed.id}/links`, {
@@ -5694,12 +5705,21 @@ function PublisherPage({ feed, feeds, model, update, bad, draft, go, from, view,
             ${roleHintText && html`<span class="hint">${roleHintText}</span>`}
             ${choice === 'custom' && html`<div class="role-choices" role="group" aria-label="Roles">
               ${ROLES.map((role) => html`<label class="check"><input type="checkbox" id=${`pub-role-${role}`}
-                checked=${roles.includes(role)} disabled=${roleAction.busy || readOnly || (roles.length === 1 && roles[0] === role)}
-                onChange=${(e) => setRoles(toggleRole(roles, role, e.target.checked), true)} /> ${roleWord(role)}</label>`)}
+                checked=${roles.includes(role)} disabled=${roleAction.busy || readOnly || (otherRoles.length === 0 && roles.length === 1 && roles[0] === role)}
+                onChange=${(e) => setRoles({ roles: toggleRole(roles, role, e.target.checked, otherRoles), other_roles: otherRoles }, true)} /> ${roleWord(role)}</label>`)}
             </div>
-            <span class="hint">The first role in this list gives the type of the feed. A feed has one or more roles.</span>`}
+            <span class="hint">A feed has one or more roles.</span>`}
           </div>
         </div>
+        ${choice === 'custom' && html`<${TextField} id="pub-role-other" label="Other roles"
+          hint="A role that is not in the list, for example studio. Put a comma between two roles."
+          value=${otherText ?? savedOtherText} disabled=${roleAction.busy || readOnly}
+          onChange=${(value) => setOtherText(value ?? '')} onBlur=${(event) => {
+            const text = event.currentTarget.value;
+            if (text !== savedOtherText) {
+              setRoles({ roles, other_roles: text.split(',') }, true);
+            }
+          }} />`}
         ${keptFolds.map((fold, i) => html`<details class="disclosure" key=${`k${i}`}><summary class="link-row"><span class="summary">${fold.summary}</span></summary>
           <div class="form">${fold.names.map((name, j) => html`<div class="link-row static" key=${j}><span class="text">${name}</span></div>`)}</div></details>`)}
         <${ChangedNotices} changed=${roleChanged} go=${go} onClose=${(id) => setRoleChanged((list) => list.filter((c) => c.id !== id))} />
@@ -5737,9 +5757,10 @@ function PublisherPage({ feed, feeds, model, update, bad, draft, go, from, view,
     go(f ? newFeedView(f.id, from) : { name: 'overview' });
   };
   return html`<${ChangedNotices} changed=${changed} go=${go} onClose=${(id) => setChanged((list) => list.filter((c) => c.id !== id))} />
-    ${linkRolesRow && html`<${LinkRolesSheet} row=${linkRolesRow} pageRoles=${roles}
+    ${linkRolesRow && html`<${LinkRolesSheet} row=${linkRolesRow} pageRoles=${roles} otherRoles=${feed.other_roles}
+      linkRoles=${draft.linkRoleValues[linkRolesRow.entry.rel]?.roles}
       onSave=${(action, selected) => twoDrafts(action, async () => (await api(`/feeds/${feed.id}/links/${linkRolesRow.match.id}`, {
-        method: 'PUT', body: { roles: selected },
+        method: 'PUT', body: selected,
       })).changed)} onClose=${() => setLinkRolesRow(null)} />`}
     ${first === 'album' && html`<div class="group first-step">
       <div class="link-row static first-step-row">
@@ -5770,7 +5791,7 @@ function PublisherPage({ feed, feeds, model, update, bad, draft, go, from, view,
       onAddPage=${(add) => nav.addCatalogPage({ id: feed.id, role: add.id === 'publish-label' ? 'label' : 'artist' })} />`)}
     ${showSections(pageSequence('publisher'), shown)}
     <${RoleMoveSheet} move=${roleMove} busy=${roleAction.busy} error=${roleAction.error}
-      onApply=${() => applyRoleSet(roleMove.next)} onClose=${() => { setRoleMove(null); setCustom(roleChoice(roles) === 'custom'); }} />`;
+      onApply=${() => applyRoleSet(roleMove.next)} onClose=${() => { setRoleMove(null); setCustom(false); setOtherText(null); }} />`;
 }
 
 // ---- The Files page (task 021g, ADR 0036 items 4, 7 to 14) ----

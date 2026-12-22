@@ -1732,6 +1732,96 @@ async fn make_feed(app: &App, body: Value) -> Value {
     feed
 }
 
+#[tokio::test]
+async fn publisher_role_routes_store_other_roles_and_list_their_labels() {
+    let (app, connector) = publisher_app().await;
+    let page = make_feed(
+        &app,
+        new_feed_body(
+            connector,
+            "studio.xml",
+            "Studio",
+            Some("publisher"),
+            Some("label"),
+        ),
+    )
+    .await;
+    let id = page["id"].as_i64().unwrap();
+    let role_path = format!("/api/v1/feeds/{id}/role");
+    let release = make_feed(
+        &app,
+        new_feed_body(connector, "music.xml", "Music", None, None),
+    )
+    .await;
+    let release_id = release["id"].as_i64().unwrap();
+    let link_path = format!("/api/v1/feeds/{id}/links/{release_id}");
+    let (status, body) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/feeds/{id}/links"),
+        Some(json!({
+            "release": release_id
+        })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+
+    for (known, label, dot) in [
+        (vec![], "Studio", "neutral"),
+        (vec!["label", "host"], "Label · Host · Studio", "label"),
+    ] {
+        let (status, body) = call(
+            &app,
+            "PUT",
+            &role_path,
+            Some(json!({
+                "roles": known, "other_roles": [" Studio "],
+            })),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let (status, rows) = call(&app, "GET", "/api/v1/feeds", None).await;
+        assert_eq!(status, StatusCode::OK, "{rows}");
+        let feed = rows
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|row| row["id"] == id)
+            .unwrap();
+        assert_eq!(feed["role_kind"], json!({ "label": label, "dot": dot }));
+        assert_eq!(
+            feed["other_roles"],
+            json!([{ "role": "studio", "label": "Studio" }])
+        );
+        assert_eq!(feed["publisher_roles"], json!(known));
+        assert_eq!(feed["roles_linked"], true);
+    }
+
+    for (known, other, expected) in [
+        (vec![], vec!["studio"], "studio"),
+        (vec!["label"], vec![], "label"),
+    ] {
+        let (status, body) = call(
+            &app,
+            "PUT",
+            &link_path,
+            Some(json!({
+                "roles": known, "other_roles": other,
+            })),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(
+            draft_model(&app, id).await["remote_items"][0]["rel"],
+            expected
+        );
+        assert_eq!(
+            draft_model(&app, release_id).await["publisher"]["remote_items"][0]["rel"],
+            expected
+        );
+    }
+}
+
 async fn make_artist_page(app: &App, connector: i64, path: &str, title: &str) -> Value {
     make_feed(
         app,

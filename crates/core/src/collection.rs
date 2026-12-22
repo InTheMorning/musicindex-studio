@@ -1262,61 +1262,96 @@ impl PublisherRole {
     }
 }
 
-/// The roles of a `rel` value, in their sequence, each one time (ADR 0082
-/// item 3, musicindex ADR 0067 item 82). `musicindex_publisher::roles::rel_set`
-/// divides the value (Stophammer ADR 0049 §6). A value that is not a role
-/// is not in the result.
-#[must_use]
-pub fn roles_from_rel(text: &str) -> Vec<PublisherRole> {
-    let mut roles: Vec<PublisherRole> = musicindex_publisher::roles::rel_set(text)
-        .iter()
-        .filter_map(|word| PublisherRole::parse(word))
-        .collect();
-    roles.sort_unstable();
-    roles.dedup();
-    roles
+/// The known and other roles of a publisher feed (ADR 0358).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct PublisherRoles {
+    /// The known roles in their specified sequence.
+    pub known: Vec<PublisherRole>,
+    /// The other roles in alphabetical sequence.
+    pub other: Vec<String>,
 }
 
-/// The roles that the channel `remoteItem` elements with `medium="music"`
-/// or `medium="musicL"` of a publisher feed give: each role of each `rel`,
-/// in their sequence (ADR 0082 item 4, ADR 0086 item 3).
+impl PublisherRoles {
+    pub(crate) fn from_words(words: impl IntoIterator<Item = String>) -> Self {
+        let mut roles = Self::default();
+        for word in words {
+            if let Some(role) = PublisherRole::parse(&word) {
+                roles.known.push(role);
+            } else {
+                roles.other.push(word);
+            }
+        }
+        roles.known.sort_unstable();
+        roles.known.dedup();
+        roles.other.sort_unstable();
+        roles.other.dedup();
+        roles
+    }
+
+    /// Read a stored set or a link attribute.
+    #[must_use]
+    pub fn from_rel(text: &str) -> Self {
+        Self::from_words(musicindex_publisher::roles::rel_set(text))
+    }
+
+    /// Give the known roles first and the other roles in alphabetical sequence.
+    pub fn words(&self) -> impl Iterator<Item = &str> {
+        self.known
+            .iter()
+            .map(|role| role.as_str())
+            .chain(self.other.iter().map(String::as_str))
+    }
+
+    /// True when the set has no role.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.known.is_empty() && self.other.is_empty()
+    }
+}
+
+/// Give only the known roles of a link.
+#[must_use]
+pub fn roles_from_rel(text: &str) -> Vec<PublisherRole> {
+    PublisherRoles::from_rel(text).known
+}
+
+/// Give only the known roles of a publisher feed.
 #[must_use]
 pub fn inferred_roles(feed: &Feed) -> Vec<PublisherRole> {
     inferred_roles_with(feed, |item| {
         matches!(item.medium.as_deref(), Some("music" | "musicL"))
     })
+    .known
 }
 
-/// Infer roles from links selected by the caller (ADR 0246 item 2).
+/// Give the known and other roles that the release links of a publisher
+/// feed give (ADR 0358 item 6).
+#[must_use]
+pub fn inferred_role_set(feed: &Feed) -> PublisherRoles {
+    inferred_roles_with(feed, |item| {
+        matches!(item.medium.as_deref(), Some("music" | "musicL"))
+    })
+}
+
+/// Infer the set from links selected by the caller (ADR 0246 item 2).
 #[must_use]
 pub(crate) fn inferred_roles_with(
     feed: &Feed,
     is_release_link: impl Fn(&crate::feed::RemoteItem) -> bool,
-) -> Vec<PublisherRole> {
-    let mut roles: Vec<PublisherRole> = feed
-        .remote_items
-        .iter()
-        .filter(|item| is_release_link(item))
-        .filter_map(|item| item.rel.as_deref())
-        .flat_map(roles_from_rel)
-        .collect();
-    roles.sort_unstable();
-    roles.dedup();
-    roles
+) -> PublisherRoles {
+    PublisherRoles::from_words(
+        feed.remote_items
+            .iter()
+            .filter(|item| is_release_link(item))
+            .filter_map(|item| item.rel.as_deref())
+            .flat_map(musicindex_publisher::roles::rel_set),
+    )
 }
 
-/// The `rel` value of a set of roles: the roles in their sequence, with
-/// one space between two roles (ADR 0082 item 8).
+/// Write the known roles in their sequence.
 #[must_use]
 pub fn rel_of(roles: &[PublisherRole]) -> String {
-    let mut sorted = roles.to_vec();
-    sorted.sort_unstable();
-    sorted.dedup();
-    sorted
-        .iter()
-        .map(|role| role.as_str())
-        .collect::<Vec<_>>()
-        .join(" ")
+    crate::publisher::rel_with_other_words(roles, &[])
 }
 
 /// The record of the check for a change from outside (ADR 0259). The module
@@ -1414,12 +1449,26 @@ pub struct FeedRow {
     /// The roles of a publisher feed, in their sequence (ADR 0082 item 1).
     /// Empty for a feed that has no recorded role.
     pub publisher_roles: Vec<PublisherRole>,
+    /// The other roles of a publisher feed, in alphabetical sequence.
+    #[serde(skip)]
+    pub other_roles: Vec<String>,
     /// True when the user or a link confirmed the roles. False when Studio
     /// inferred them from the feed (ADR 0082 items 4 and 5).
     pub roles_confirmed: bool,
     /// The time that the feed joined the collection, in seconds since the
     /// Unix epoch. A feed that joins later has a greater or equal value.
     pub added_at: i64,
+}
+
+impl FeedRow {
+    /// Give the full role set of the feed.
+    #[must_use]
+    pub fn role_set(&self) -> PublisherRoles {
+        PublisherRoles {
+            known: self.publisher_roles.clone(),
+            other: self.other_roles.clone(),
+        }
+    }
 }
 
 /// The move of the feed XML to a different host, in the draft of a feed
@@ -2539,10 +2588,26 @@ impl Collection {
         roles: &[PublisherRole],
         confirmed: bool,
     ) -> Result<(), CollectionError> {
-        let text = (!roles.is_empty()).then(|| rel_of(roles));
+        let other = self.feed(id)?.other_roles;
+        self.set_publisher_role_set(id, roles, &other, confirmed)
+    }
+
+    /// Save the full role set and its confirmation state.
+    ///
+    /// # Errors
+    /// Gives a collection error when SQLite fails.
+    pub(crate) fn set_publisher_role_set(
+        &self,
+        id: FeedId,
+        known: &[PublisherRole],
+        other: &[String],
+        confirmed: bool,
+    ) -> Result<(), CollectionError> {
+        let text = crate::publisher::rel_with_other_words(known, other);
+        let text = (!text.is_empty()).then_some(text);
         self.db.execute(
             "UPDATE feeds SET publisher_roles = ?2, roles_confirmed = ?3 WHERE id = ?1",
-            params![id.0, text, confirmed && !roles.is_empty()],
+            params![id.0, text, confirmed && text.is_some()],
         )?;
         Ok(())
     }
@@ -2913,7 +2978,10 @@ impl Collection {
         // A publisher feed with no confirmed roles gets the roles that its
         // links give (ADR 0082 item 4).
         if feed.medium.as_deref() == Some("publisher") {
-            let roles = rel_of(&inferred_roles(feed));
+            let roles = inferred_roles_with(feed, |item| {
+                matches!(item.medium.as_deref(), Some("music" | "musicL"))
+            });
+            let roles = crate::publisher::rel_with_other_words(&roles.known, &roles.other);
             tx.execute(
                 "UPDATE feeds SET publisher_roles = NULLIF(?2, '') WHERE id = ?1 AND roles_confirmed = 0",
                 params![id.0, roles],
@@ -6606,6 +6674,7 @@ fn draft_file_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<DraftFile> {
 }
 
 fn feed_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<FeedRow> {
+    let roles = PublisherRoles::from_rel(&r.get::<_, Option<String>>(11)?.unwrap_or_default());
     Ok(FeedRow {
         id: FeedId(r.get(0)?),
         public_url: r.get(1)?,
@@ -6627,11 +6696,8 @@ fn feed_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<FeedRow> {
         new_feed_url: None,
         folder: r.get(9)?,
         files_connector_id: r.get::<_, Option<i64>>(10)?.map(ConnectorId),
-        publisher_roles: r
-            .get::<_, Option<String>>(11)?
-            .as_deref()
-            .map(roles_from_rel)
-            .unwrap_or_default(),
+        publisher_roles: roles.known,
+        other_roles: roles.other,
         roles_confirmed: r.get(12)?,
         added_at: r.get(13)?,
     })
@@ -8450,6 +8516,55 @@ mod tests {
             Vec::new()
         );
         assert!(!collection.feed(FeedId(2)).unwrap().roles_confirmed);
+    }
+
+    #[test]
+    fn publisher_roles_round_trip_in_the_existing_column() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("collection.sqlite");
+        let id = FeedId(1);
+        let collection = Collection::open(&path).unwrap();
+        collection
+            .db
+            .execute(
+                "INSERT INTO feeds (id, public_url, publisher_roles, created_at)
+             VALUES (1, 'https://example.com/a.xml', 'artist label', 0)",
+                [],
+            )
+            .unwrap();
+        let old = collection.feed(id).unwrap();
+        assert_eq!(
+            old.publisher_roles,
+            [PublisherRole::Artist, PublisherRole::Label]
+        );
+        assert_eq!(old.other_roles, [] as [String; 0]);
+        collection
+            .set_publisher_role_set(
+                id,
+                &[PublisherRole::Label],
+                &["studio".into(), "record label".into()],
+                true,
+            )
+            .unwrap();
+        collection
+            .set_publisher_roles(id, &[PublisherRole::Artist], true)
+            .unwrap();
+        drop(collection);
+
+        let collection = Collection::open(&path).unwrap();
+        let row = collection.feed(id).unwrap();
+        assert_eq!(row.publisher_roles, [PublisherRole::Artist]);
+        assert_eq!(row.other_roles, ["record label", "studio"]);
+        assert!(row.roles_confirmed);
+        let stored: String = collection
+            .db
+            .query_row(
+                "SELECT publisher_roles FROM feeds WHERE id = 1",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(stored, "artist, record label, studio");
     }
 
     /// ADR 0105 item 8: the migration gives each row from before it an

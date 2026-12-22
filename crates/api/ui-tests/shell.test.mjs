@@ -24,29 +24,46 @@ const model = {
 const labels = (items) => items.map((item) => item.label);
 
 test('link role choices show only page roles in the sequence of ROLES', () => {
-  assert.deepEqual(linkRoleChoices(['hosting', 'artist', 'label'], 'hosting artist curator'), [
+  assert.deepEqual(linkRoleChoices(['hosting', 'artist', 'label'], [
+    { role: 'record label', label: 'Record label' }, { role: 'studio', label: 'Studio' },
+  ], ['hosting', 'artist', 'curator', 'studio']), [
     { role: 'artist', label: 'Artist', checked: true },
     { role: 'label', label: 'Label', checked: false },
     { role: 'hosting', label: 'Publisher', checked: true },
+    { role: 'record label', label: 'Record label', checked: false, other: true },
+    { role: 'studio', label: 'Studio', checked: true, other: true },
   ]);
 });
 
 test('link role choices allow no selected role and no page roles', () => {
-  assert.deepEqual(linkRoleChoices(['hosting'], 'artist'), [
+  assert.deepEqual(linkRoleChoices(['hosting'], [], ['artist']), [
     { role: 'hosting', label: 'Publisher', checked: false },
   ]);
   assert.deepEqual(linkRoleChoices(['artist'], null), [
     { role: 'artist', label: 'Artist', checked: false },
   ]);
-  assert.deepEqual(linkRoleChoices([], 'artist'), []);
+  assert.deepEqual(linkRoleChoices([], [], ['artist']), []);
   assert.deepEqual(linkRoleChoices(undefined, undefined), []);
 });
 
 test('the medium kind gives the dot and the label', () => {
-  assert.deepEqual(mediumKind('publisher', ['label'], true), { dot: 'label', label: 'Label' });
+  assert.deepEqual(mediumKind('publisher'), { dot: 'feed hollow', label: 'Feed' });
   assert.deepEqual(mediumKind('MUSIC'), { dot: 'feed', label: 'Album' });
   assert.deepEqual(mediumKind('musicL'), { dot: 'playlist', label: 'Playlist' });
   assert.deepEqual(mediumKind(undefined), { dot: 'feed', label: 'Feed' });
+});
+
+test('feedKind uses the core label and dot for other roles', () => {
+  const feed = { medium: 'publisher', publisher_roles: [], other_roles: [{ role: 'studio', label: 'Studio' }],
+    role_kind: { label: 'Studio', dot: 'neutral' } };
+  assert.deepEqual(feedKind(feed), { label: 'Studio', dot: 'neutral hollow' });
+  assert.deepEqual(feedKind({ ...feed, roles_confirmed: true }), { label: 'Studio', dot: 'neutral' });
+  assert.deepEqual(feedKind({ ...feed, roles_confirmed: true, release_ids: [1] }), { label: 'Studio', dot: 'neutral hollow' });
+  assert.deepEqual(feedKind({ ...feed, roles_linked: true, release_ids: [1] }), { label: 'Studio', dot: 'neutral' });
+  assert.equal(roleChoice([], feed.other_roles), 'custom');
+  assert.equal(roleChoice(['label'], feed.other_roles), 'custom');
+  assert.deepEqual(toggleRole(['label'], 'label', false, feed.other_roles), []);
+  assert.equal(roleHint(feed), 'Studio found this role in the feed: Studio. Select the roles to confirm them.');
 });
 
 test('feedKind gives the release kind and defaults to Album', () => {
@@ -73,7 +90,7 @@ test('the Role hint shows agreement for linked roles, including confirmed roles'
   const owner = 'ADR 0253 item 18: linked roles show agreement. Fix roleHint in crates/api/ui/shell.js.';
   for (const roles_confirmed of [false, true]) {
     for (const readOnly of [false, true]) {
-      assert.equal(roleHint({ publisher_roles: ['hosting'], roles_linked: true, roles_confirmed }, readOnly),
+      assert.equal(roleHint({ publisher_roles: ['hosting'], role_kind: { label: 'Publisher', dot: 'hosting' }, roles_linked: true, roles_confirmed }, readOnly),
         'The feed and its releases give the same role.', owner);
       assert.equal(roleHint({ publisher_roles: [], roles_linked: true, roles_confirmed }, readOnly), null, owner);
     }
@@ -81,10 +98,10 @@ test('the Role hint shows agreement for linked roles, including confirmed roles'
 });
 
 test('the Role hint shows inferred roles only when they are unconfirmed and unlinked', () => {
-  const feed = { publisher_roles: ['hosting'], roles_linked: false, roles_confirmed: false };
+  const feed = { publisher_roles: ['hosting'], role_kind: { label: 'Publisher', dot: 'hosting' }, roles_linked: false, roles_confirmed: false };
   assert.equal(roleHint(feed), 'Studio found this role in the feed: Publisher. Select the roles to confirm them.');
-  assert.equal(roleHint({ ...feed, publisher_roles: ['label', 'hosting'] }, true),
-    'Studio found these roles in the feed: Label, Publisher.');
+  assert.equal(roleHint({ ...feed, publisher_roles: ['label', 'hosting'], role_kind: { label: 'Label · Publisher', dot: 'label' } }, true),
+    'Studio found these roles in the feed: Label · Publisher.');
   assert.equal(roleHint({ ...feed, roles_confirmed: true }), null);
   assert.equal(roleHint({ ...feed, publisher_roles: [] }), null);
   assert.equal(roleHint({}), null);
@@ -456,7 +473,7 @@ test('the page of a feed gives the tabs of its type', () => {
   const owner = 'ADR 0306 item 1: label the recipients tab Payments in pageTabs of crates/api/ui/shell.js.';
   assert.deepEqual(tabs(album), ['Release', 'Live Shows', 'Payments', 'Credits', 'Files', 'Settings'], 'ADR 0302 item 19: pageTabs must give no tab check. Remove the tab from the lists in shell.js.');
   assert.equal(tabs({ ...album, kind_shown: 'single' })[0], 'Release', 'ADR 0225 item 1: the first tab does not show the kind. Check pageTabs in shell.js.');
-  const artist = { ...publisher, publisher_roles: ['artist'], roles_confirmed: true };
+  const artist = { ...publisher, publisher_roles: ['artist'], role_kind: { label: 'Artist', dot: 'artist' }, roles_confirmed: true };
   assert.deepEqual(tabs(artist), ['Artist', 'Payments', 'Credits', 'Files', 'Settings'], owner);
   assert.deepEqual(tabs({ ...album, medium: 'musicL' }), ['Playlist', 'Tracks', 'Payments', 'Files', 'Settings'], owner);
   assert.deepEqual(tabs({ ...readOnly, medium: 'podcast' }), [], owner);
@@ -610,15 +627,17 @@ test('the Role menu gives Artist, Label, Publisher or Custom for a set of roles'
   assert.equal(roleChoice(['hosting', 'producer']), 'custom');
 });
 
-test('the role headings are Publishers, Labels, Curators, Artists and No role', () => {
-  const owner = 'ADR 0253 item 16: use four role headings before No role. Fix HEADINGS in crates/api/ui/shell.js.';
+test('the Catalog puts pages with no level role below Other roles', () => {
   const feeds = ['artist', 'curator', 'label', 'hosting', null, 'producer'].map((role, i) => ({
     id: i + 1, medium: 'publisher', title: role || 'Bare', publisher_roles: role ? [role] : [],
   }));
+  feeds.push({ id: 7, medium: 'publisher', title: 'Studio',
+    other_roles: [{ role: 'studio', label: 'Studio' }], role_kind: { label: 'Studio', dot: 'neutral' } });
   const panel = leftPanel({ view: { name: 'overview' }, feeds, model: null, vaultOpen: true });
   assert.deepEqual(panel.top.filter((row) => row.heading).map((row) => row.heading),
-    ['Publishers', 'Labels', 'Curators', 'Artists', 'No role'], owner);
-  assert.deepEqual(panel.top.slice(-2).map((row) => row.label), ['Bare', 'producer'], owner);
+    ['Publishers', 'Labels', 'Curators', 'Artists', 'Other roles', 'No role']);
+  assert.deepEqual(panel.top.slice(-3).map((row) => row.label), ['producer', 'Studio', 'Bare']);
+  assert.equal(panel.top.find((row) => row.label === 'Studio').dot, 'neutral hollow');
 });
 
 test('a check box adds or removes a role, and keeps one or more roles', () => {
@@ -630,8 +649,8 @@ test('a check box adds or removes a role, and keeps one or more roles', () => {
 
 // ---- Destinations below Releases (ADR 0085) ----
 
-const artist = { id: 20, title: 'Zed', medium: 'publisher', publisher_roles: ['artist'], roles_confirmed: true, release_ids: [22, 21], added_at: 1 };
-const label = { id: 30, title: 'Acme', medium: 'publisher', publisher_roles: ['label'], roles_confirmed: false, release_ids: [22], added_at: 2 };
+const artist = { role_kind: { label: 'Artist', dot: 'artist' }, id: 20, title: 'Zed', medium: 'publisher', publisher_roles: ['artist'], roles_confirmed: true, release_ids: [22, 21], added_at: 1 };
+const label = { role_kind: { label: 'Label', dot: 'label' }, id: 30, title: 'Acme', medium: 'publisher', publisher_roles: ['label'], roles_confirmed: false, release_ids: [22], added_at: 2 };
 const first = { id: 21, title: 'First', medium: 'music', no_artist: true, publisher_ids: [20], no_artist: false, added_at: 30, draft_state: 'none' };
 const shared = { id: 22, title: 'Shared', medium: 'music', no_artist: true, publisher_ids: [20, 30], no_artist: false, added_at: 10, draft_state: 'none' };
 const mixtape = { id: 23, title: 'Mixtape', medium: 'musicL', publisher_ids: [], added_at: 20, draft_state: 'none' };
@@ -678,7 +697,7 @@ test('a destination below Releases is a page of the root at narrow width', () =>
 const host = { id: 40, title: 'Some Host', medium: 'publisher', publisher_roles: ['hosting'], roles_confirmed: true, release_ids: [51, 52], child_ids: [41, 42], parent_ids: [] };
 const labelA = { id: 41, title: 'Label A', medium: 'publisher', publisher_roles: ['label'], roles_confirmed: true, release_ids: [51], child_ids: [43, 44], parent_ids: [40] };
 const labelB = { id: 42, title: 'Label B', medium: 'publisher', publisher_roles: ['label'], roles_confirmed: true, release_ids: [52], child_ids: [], parent_ids: [40] };
-const artistX = { id: 43, title: 'Artist X', medium: 'publisher', publisher_roles: ['artist'], roles_confirmed: true, release_ids: [51], child_ids: [], parent_ids: [41] };
+const artistX = { role_kind: { label: 'Artist', dot: 'artist' }, id: 43, title: 'Artist X', medium: 'publisher', publisher_roles: ['artist'], roles_confirmed: true, release_ids: [51], child_ids: [], parent_ids: [41] };
 const beatLab = { id: 44, title: 'Beat Lab', medium: 'publisher', publisher_roles: ['producer'], roles_confirmed: true, release_ids: [51], child_ids: [], parent_ids: [41] };
 const album1 = { id: 51, title: 'Album 1', medium: 'music', no_artist: true, publisher_ids: [40, 41, 43, 44], added_at: 1, draft_state: 'none' };
 const album2 = { id: 52, title: 'Album 2', medium: 'music', no_artist: true, publisher_ids: [40, 42], added_at: 2, draft_state: 'none' };
@@ -1038,7 +1057,7 @@ test('a publisher page gives the groups of its level roles, from the highest ran
   assert.deepEqual(label.map((g) => [g.heading, g.add.map((a) => a.label), g.rows.map((r) => r.title)]), [
     ['Artists on this label', ['＋ Sign an artist'], ['Artist X']],
     ['Releases', [], ['Album 1']],
-    ['No role', [], ['Beat Lab']],
+    ['Other roles', [], ['Beat Lab']],
   ], message);
   const curator = { ...artistX, id: 70, publisher_roles: ['curator'], release_ids: [51] };
   assert.deepEqual(publisherGroups(curator, [...tree, curator]).map((g) => [g.id, g.add.length]), [['releases', 0]], message);

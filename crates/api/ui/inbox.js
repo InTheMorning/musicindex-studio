@@ -57,7 +57,7 @@ export function inboxView(data) {
 export function acceptSheet(links, all = false) {
   return {
     title: all ? `Accept ${links.length} Links` : 'Accept the Link',
-    links: links.map((link) => ({ ...link, choices: linkRoleChoices(link.roles, link.roles.join(' ')) })),
+    links: links.map((link) => ({ ...link, choices: linkRoleChoices(link.roles, [], link.roles) })),
   };
 }
 

@@ -82,7 +82,7 @@ test('Review removes a new release and discards other drafts', () => {
   assert.equal(neverWritten(fresh), true, 'ADR 0285 item 1: read draft_state to identify a feed with no written version. Fix neverWritten in crates/api/ui/writeresult.js.');
   assert.equal(removeLabel(fresh), 'Discard the Release…', 'ADR 0285 item 3: name the type of a new release. Fix removeLabel in crates/api/ui/writeresult.js.');
   assert.equal(removeLabel({ draft_state: 'new', medium: 'musicL' }), 'Discard the Playlist…');
-  assert.equal(removeLabel({ draft_state: 'new', medium: 'publisher', publisher_roles: ['artist'] }), 'Discard the Artist…');
+  assert.equal(removeLabel({ draft_state: 'new', medium: 'publisher', publisher_roles: ['artist'], role_kind: { label: 'Artist', dot: 'artist' } }), 'Discard the Artist…');
   assert.equal(removeLabel({ draft_state: 'new', medium: 'other' }), 'Discard the Feed…');
   assert.equal(removeLabel({ draft_state: 'changed', medium: 'music' }), 'Remove from Collection', 'ADR 0285 item 6: keep the collection label after a write. Fix removeLabel in crates/api/ui/writeresult.js.');
   assert.equal(reviewRemoveLabel(fresh), 'Discard the Release…');

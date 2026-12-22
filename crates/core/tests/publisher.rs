@@ -473,6 +473,7 @@ fn set_roles_keeps_a_release_role_on_another_page() {
         &s.collection,
         label_b,
         &[PublisherRole::Label, PublisherRole::Artist],
+        None,
     )
     .unwrap();
 
@@ -509,7 +510,7 @@ fn set_roles_removes_the_last_link_role_without_an_empty_rel() {
     )
     .unwrap();
 
-    publisher::set_roles(&s.collection, publisher, &[PublisherRole::Producer]).unwrap();
+    publisher::set_roles(&s.collection, publisher, &[PublisherRole::Producer], None).unwrap();
 
     assert_eq!(model(&s, publisher).remote_items[0].value.rel, None);
     assert_eq!(
@@ -518,6 +519,79 @@ fn set_roles_removes_the_last_link_role_without_an_empty_rel() {
             .rel,
         None
     );
+}
+
+#[test]
+fn a_set_change_adds_and_removes_other_roles_on_both_sides() {
+    let mut s = setup();
+    let (page, release) = pair(&mut s);
+    s.collection
+        .set_publisher_roles(page, &[PublisherRole::Label], true)
+        .unwrap();
+    publisher::link(&s.collection, page, release, None).unwrap();
+    pipeline::edit_draft(&s.collection, release, |feed| {
+        feed.publisher.as_mut().unwrap().remote_items[0].rel = Some("label, archive copy".into());
+    })
+    .unwrap();
+
+    // The value "archive copy" is on one side only. It stays there, and
+    // the other side does not get it (ADR 0358 items 9 and 10).
+    for (roles, own, expected) in [
+        (
+            vec!["studio".to_owned()],
+            "label studio",
+            "label, archive copy, studio",
+        ),
+        (vec![], "label", "label, archive copy"),
+    ] {
+        publisher::set_roles(&s.collection, page, &[PublisherRole::Label], Some(&roles)).unwrap();
+        assert_eq!(model(&s, page).remote_items[0].rel.as_deref(), Some(own));
+        assert_eq!(
+            model(&s, release).publisher.unwrap().remote_items[0]
+                .rel
+                .as_deref(),
+            Some(expected)
+        );
+    }
+}
+
+#[test]
+fn an_inferred_other_role_can_agree_on_both_sides() {
+    let mut s = setup();
+    let (page, release) = pair(&mut s);
+    s.collection
+        .set_publisher_roles(page, &[PublisherRole::Label], true)
+        .unwrap();
+    publisher::link(&s.collection, page, release, None).unwrap();
+    pipeline::edit_draft(&s.collection, page, |feed| {
+        feed.remote_items[0].rel = Some("studio".into());
+    })
+    .unwrap();
+    pipeline::edit_draft(&s.collection, release, |feed| {
+        feed.publisher.as_mut().unwrap().remote_items[0].rel = Some("studio".into());
+    })
+    .unwrap();
+    let page_model = model(&s, page);
+    s.collection.set_publisher_roles(page, &[], false).unwrap();
+    s.collection
+        .record_state(
+            page,
+            &page_model,
+            &studio_core::connector::Version::new("studio"),
+        )
+        .unwrap();
+    let row = s.collection.feed(page).unwrap();
+    assert_eq!(row.other_roles, ["studio"]);
+    assert_eq!(row.publisher_roles, [] as [PublisherRole; 0]);
+    assert!(!row.roles_confirmed);
+    let feeds = [
+        (row, Some(page_model)),
+        (
+            s.collection.feed(release).unwrap(),
+            Some(model(&s, release)),
+        ),
+    ];
+    assert!(publisher::catalogs(&feeds)[0].roles_linked);
 }
 
 #[test]
@@ -538,6 +612,7 @@ fn set_link_roles_requires_the_link_on_both_drafts() {
         publisher,
         release,
         &[PublisherRole::Producer],
+        None,
     )
     .unwrap_err();
     assert_eq!(error.kind(), PublisherErrorKind::NotLinked);
@@ -549,6 +624,7 @@ fn set_link_roles_requires_the_link_on_both_drafts() {
         publisher,
         release,
         &[PublisherRole::Producer],
+        None,
     )
     .unwrap_err();
     assert_eq!(error.kind(), PublisherErrorKind::NotLinked);
@@ -585,6 +661,7 @@ fn set_link_roles_changes_only_the_selected_link() {
         publisher,
         release,
         &[PublisherRole::Producer],
+        None,
     )
     .unwrap();
     // ADR 0263 item 15: the newer link `other` is first.
@@ -624,6 +701,7 @@ fn changed_links_reports_a_role_change_on_both_sides() {
         publisher,
         release,
         &[PublisherRole::Producer],
+        None,
     )
     .unwrap();
 
@@ -718,6 +796,7 @@ fn set_roles_sorts_a_new_hosting_role_before_the_artist_link() {
         &s.collection,
         artist,
         &[PublisherRole::Artist, PublisherRole::Hosting],
+        None,
     )
     .unwrap();
 
@@ -948,6 +1027,7 @@ fn set_roles_changes_the_rel_in_the_publisher_draft_and_in_each_linked_release()
             PublisherRole::Hosting,
             PublisherRole::Producer,
         ],
+        None,
     )
     .unwrap();
     assert_eq!(kept, Vec::new());
@@ -1202,7 +1282,7 @@ fn a_playlist_links_to_a_publisher_feed_as_an_album_does() {
     );
     // A role change reaches the playlist item, and the read of the roles
     // takes its rel.
-    publisher::set_roles(&s.collection, publisher, &[PublisherRole::Label]).unwrap();
+    publisher::set_roles(&s.collection, publisher, &[PublisherRole::Label], None).unwrap();
     assert_eq!(
         model(&s, publisher).remote_items[0].value.rel.as_deref(),
         Some("label")
@@ -1247,7 +1327,7 @@ fn links_without_a_medium_use_the_named_release_medium_and_role() {
         "ADR 0246 item 2: fix release_medium"
     );
 
-    publisher::set_roles(&s.collection, publisher, &[PublisherRole::Artist]).unwrap();
+    publisher::set_roles(&s.collection, publisher, &[PublisherRole::Artist], None).unwrap();
     let links = model(&s, publisher).remote_items;
     assert_eq!(
         links[0].value.rel.as_deref(),
@@ -1789,7 +1869,14 @@ fn a_link_with_hosting_sets_the_publisher_level_and_a_credit_sets_no_level() {
         publisher::catalogs(&feeds)[index].clone()
     };
     assert_eq!(catalogs().children, vec![label]);
-    publisher::set_link_roles(&s.collection, page, release, &[PublisherRole::Producer]).unwrap();
+    publisher::set_link_roles(
+        &s.collection,
+        page,
+        release,
+        &[PublisherRole::Producer],
+        None,
+    )
+    .unwrap();
     assert_eq!(catalogs().children, Vec::new());
 }
 
@@ -1918,7 +2005,8 @@ fn a_kept_link_goes_only_when_a_shared_release_gives_the_level() {
         "{message}"
     );
 
-    publisher::set_link_roles(&s.collection, label, release, &[PublisherRole::Label]).unwrap();
+    publisher::set_link_roles(&s.collection, label, release, &[PublisherRole::Label], None)
+        .unwrap();
     let (feeds, _) = all_catalogs(&s);
     assert_eq!(
         publisher::replaced_kept_levels(&feeds, &kept),

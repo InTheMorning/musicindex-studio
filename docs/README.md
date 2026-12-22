@@ -227,6 +227,7 @@ This is the index of the project documents. The user guide is in [docs/user-guid
 - [ADR 0355: Studio signs and notarizes each macOS file, and fails closed](adr/0355-studio-signs-and-notarizes-each-macos-file-and-fails-closed.md)
 - [ADR 0356: The Inbox](adr/0356-the-inbox.md)
 - [ADR 0357: The Inbox offers a new GUID for a feed whose GUID another address holds](adr/0357-the-inbox-offers-a-new-guid-for-a-feed-whose-guid-another-address-holds.md)
+- [ADR 0358: A feed of the collection stores its other roles](adr/0358-a-feed-of-the-collection-stores-its-other-roles.md)
 - [ADR 0359: The file host picker, Upload it yourself and the File hosts page](adr/0359-the-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md)
 - [ADR 0360: A temporary area with a final address, and the feeds below a public address](adr/0360-a-temporary-area-with-a-final-address-and-the-feeds-below-a-public-address.md)
 - [ADR 0299: Feed moves and retirement](adr/0299-feed-moves-and-retirement.md)
@@ -748,6 +749,7 @@ This is the index of the project documents. The user guide is in [docs/user-guid
 - [Studio v1 task 359: The core finds a GUID that a different address holds](tasks/studio-v1-task-359-the-core-finds-a-guid-that-a-different-address-holds.md)
 - [Studio v1 task 360: The core plans and guards the GUID repair](tasks/studio-v1-task-360-the-core-plans-and-guards-the-guid-repair.md)
 - [Studio v1 task 361: The Inbox and the found list show the GUID repair](tasks/studio-v1-task-361-the-inbox-and-the-found-list-show-the-guid-repair.md)
+- [Studio v1 task 362: A feed of the collection stores its other roles](tasks/studio-v1-task-362-a-feed-of-the-collection-stores-its-other-roles.md)
 
 ## Reviews
 

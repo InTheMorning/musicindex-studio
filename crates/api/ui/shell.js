@@ -23,13 +23,17 @@ export const FIRST_CLASS_ROLES = ['artist', 'label', 'hosting'];
 // The word of a role, for example "Artist".
 export const roleWord = (role) => role === 'hosting' ? 'Publisher' : role.charAt(0).toUpperCase() + role.slice(1);
 
-// The Role hint uses the states from the feed list (ADR 0253 item 18).
+export function hasRole(feed) {
+  return (feed.publisher_roles || []).length > 0 || (feed.other_roles || []).length > 0;
+}
+
+// The Role hint uses the states and label from the feed list.
 export function roleHint(feed, readOnly = false) {
-  const roles = feed.publisher_roles || [];
-  if (roles.length === 0) return null;
+  const count = (feed.publisher_roles || []).length + (feed.other_roles || []).length;
+  if (!feed.role_kind || count === 0) return null;
   if (feed.roles_linked) return 'The feed and its releases give the same role.';
   if (feed.roles_confirmed) return null;
-  return `Studio found ${roles.length === 1 ? 'this role' : 'these roles'} in the feed: ${roles.map(roleWord).join(', ')}.${readOnly ? '' : ' Select the roles to confirm them.'}`;
+  return `Studio found ${count === 1 ? 'this role' : 'these roles'} in the feed: ${feed.role_kind.label}.${readOnly ? '' : ' Select the roles to confirm them.'}`;
 }
 
 // The folds after a change of the Role field: each role that some releases
@@ -46,18 +50,10 @@ export function keptRoleFolds(kept) {
   });
 }
 
-// The kind of a medium: its dot class and its label. A publisher feed lists
-// each of its roles, and its dot has the color of the first one (musicindex
-// ADR 0037 R-WORD-7, ADR 0084). The dot is hollow while nothing confirms the
-// roles (musicindex ADR 0102 R-WORD-3 item 3, ADR 0082 item 6). A feed with
-// no role shows "Feed" with a hollow dot.
-export function mediumKind(medium, roles = [], confirmed = false) {
+// The label and dot of a medium without a role set.
+export function mediumKind(medium) {
   switch ((medium || '').toLowerCase()) {
-    case 'publisher': {
-      const own = ROLES.filter((role) => (roles || []).includes(role));
-      if (own.length === 0) return { dot: 'feed hollow', label: 'Feed' };
-      return { dot: confirmed ? own[0] : `${own[0]} hollow`, label: own.map(roleWord).join(' · ') };
-    }
+    case 'publisher': return { dot: 'feed hollow', label: 'Feed' };
     case 'musicl': return { dot: 'playlist', label: 'Playlist' };
     case 'music': return { dot: 'feed', label: 'Album' };
     case 'podcast': return { dot: 'feed hollow', label: 'Podcast' };
@@ -65,36 +61,14 @@ export function mediumKind(medium, roles = [], confirmed = false) {
   }
 }
 
-// The roles of a raw `rel`, for a display only. The core owns the rule
-// (`roles_from_rel`, Stophammer ADR 0049 §6): a comma divides a comma list,
-// and white space divides each other value. The list keeps the letter case
-// and the sequence of the feed, and each role one time. The shared cases of
-// musicindex-lib examine this copy (musicindex ADR 0158 R-AGREED-5).
-export function relRoles(rel) {
-  const text = String(rel || '');
-  const roles = text.includes(',')
-    ? text.split(',').map((part) => part.trim().split(/\s+/).join(' '))
-    : text.trim().split(/\s+/);
-  return roles.filter((role, index) => role !== '' && roles.indexOf(role) === index);
-}
-
-function relWords(rel) {
-  return relRoles(rel).map((role) => role.toLowerCase());
-}
-
-// The words of the roles in the `rel` of a link, joined as a type label
-// (musicindex ADR 0102 R-WORD-7). A `rel` with no known role gives "No role".
-export function relLabel(rel) {
-  const words = relWords(rel);
-  const own = ROLES.filter((role) => words.includes(role));
-  return own.length > 0 ? own.map(roleWord).join(' · ') : 'No role';
-}
-
-// The check boxes show the roles of the page in the sequence of ROLES.
-export function linkRoleChoices(pageRoles, rel) {
-  const words = relWords(rel);
-  return ROLES.filter((role) => (pageRoles || []).includes(role))
-    .map((role) => ({ role, label: roleWord(role), checked: words.includes(role) }));
+// The check boxes show the known roles first.
+export function linkRoleChoices(pageRoles, otherRoles, linkRoles = []) {
+  const known = ROLES.filter((role) => (pageRoles || []).includes(role))
+    .map((role) => ({ role, label: roleWord(role) }));
+  return [
+    ...known.map((entry) => ({ ...entry, checked: linkRoles.includes(entry.role) })),
+    ...(otherRoles || []).map((entry) => ({ ...entry, checked: linkRoles.includes(entry.role), other: true })),
+  ];
 }
 
 // The kind of a feed of the collection or of a discovery. The user confirms
@@ -103,7 +77,11 @@ export function linkRoleChoices(pageRoles, rel) {
 export function feedKind(feed) {
   const hasLinks = ['release_ids', 'parent_ids', 'child_ids'].some((key) => (feed[key] || []).length > 0);
   const confirmed = feed.roles_linked === true || (feed.roles_confirmed === true && !hasLinks);
-  const kind = mediumKind(feed.medium, feed.publisher_roles, confirmed);
+  if (isPublisher(feed) && feed.role_kind) {
+    const { dot, label } = feed.role_kind;
+    return { dot: confirmed ? dot : `${dot} hollow`, label };
+  }
+  const kind = mediumKind(feed.medium);
   if ((feed.medium || '').toLowerCase() !== 'music') return kind;
   const labels = { release: 'Release', album: 'Album', ep: 'EP', single: 'Single' };
   return { ...kind, label: labels[feed.kind_shown] || 'Album' };
@@ -116,7 +94,8 @@ export function trackCountText(count) {
 
 // The choice of the Role menu for a set of roles: "artist", "label",
 // "hosting", "custom", or "" for no role (ADR 0083 item 2).
-export function roleChoice(roles) {
+export function roleChoice(roles, otherRoles = []) {
+  if (otherRoles.length > 0) return 'custom';
   const set = roles || [];
   if (set.length === 0) return '';
   if (set.length === 1 && FIRST_CLASS_ROLES.includes(set[0])) return set[0];
@@ -125,9 +104,9 @@ export function roleChoice(roles) {
 
 // The set after a change of one check box. The set keeps one or more
 // roles, so a change that clears the last role gives the set as it is.
-export function toggleRole(roles, role, checked) {
+export function toggleRole(roles, role, checked, otherRoles = []) {
   const next = ROLES.filter((r) => (r === role ? checked : (roles || []).includes(r)));
-  return next.length > 0 ? next : roles;
+  return next.length > 0 || otherRoles.length > 0 ? next : roles;
 }
 
 // The color of the logo shape of a feed with no cover: the entity color of
@@ -466,27 +445,22 @@ export function leftPanel({ view, feeds, model, vaultOpen, vaultLocked = false, 
 
 // ---- The Catalog tree (ADR 0254) ----
 
-// The four role headings follow ADR 0253 item 16. A feed with no level role
-// goes below "No role" (ADR 0254 item 3).
+// The level headings follow ADR 0345.
 export const HEADINGS = [
   ['hosting', 'Publishers'], ['label', 'Labels'], ['curator', 'Curators'], ['artist', 'Artists'],
 ];
 
-// The rank of a feed in the headings: 0 is the highest. A feed with no level
-// role has the rank after the last heading (ADR 0253 item 15).
+const CATALOG_HEADINGS = [...HEADINGS.map(([, label]) => label), 'Other roles', 'No role'];
+
+// The level roles give the rank. The other two headings follow the level headings.
 export function headingIndex(feed) {
   const roles = feed.publisher_roles || [];
   const first = ROLES.find((role) => roles.includes(role));
   const index = HEADINGS.findIndex(([role]) => role === first);
-  return index < 0 ? HEADINGS.length : index;
+  return index >= 0 ? index : HEADINGS.length + (hasRole(feed) ? 0 : 1);
 }
 
-// The heading of a feed. A feed with no role is in "No role" (ADR 0090 item
-// 2).
-const headingOf = (feed) => {
-  const index = headingIndex(feed);
-  return index < HEADINGS.length ? HEADINGS[index][1] : 'No role';
-};
+export const headingOf = (feed) => CATALOG_HEADINGS[headingIndex(feed)];
 
 // A copy of `list` in the rank of the headings, then A to Z (ADR 0254 items 3
 // and 5). The function sorts rows for display. It does not decide which feed
@@ -862,10 +836,10 @@ export function publisherGroups(feed, feeds, { items = undefined, from = undefin
   }
   // A child of a different role heading shows only when it has rows.
   const rest = kids.filter((kid) => !claimed.has(kid.id));
-  for (let rank = 0; rank <= HEADINGS.length; rank += 1) {
+  for (let rank = 0; rank < CATALOG_HEADINGS.length; rank += 1) {
     const rows = rest.filter((kid) => headingIndex(kid) === rank).map(pageRow);
     if (rows.length > 0) {
-      groups.push({ id: `other-${rank}`, heading: rank < HEADINGS.length ? HEADINGS[rank][1] : 'No role', empty: '', add: [], rows });
+      groups.push({ id: `other-${rank}`, heading: CATALOG_HEADINGS[rank], empty: '', add: [], rows });
     }
   }
   return groups;
@@ -1144,7 +1118,7 @@ export function artistNameGroups(rows, feeds) {
       match: group.key ? pages.find((page) => artistNameKey(page.title) === group.key) || null : null,
       pages,
       needsStep: byName(list.filter((feed) => isPublisher(feed)
-        && (!(feed.publisher_roles || []).length || (feed.publisher_roles || []).includes('artist'))
+        && (!hasRole(feed) || (feed.publisher_roles || []).includes('artist'))
         && pageStepState(feed)), displayTitle),
     }));
 }
@@ -1155,7 +1129,7 @@ export function pageHasHost(feed) {
 
 // Missing parts of a page are display values (ADR 0350 items 8 and 13).
 export function pageStepState(feed) {
-  return [!(feed.publisher_roles || []).length && 'No role', !pageHasHost(feed) && 'No file host'].filter(Boolean).join(' · ');
+  return [!hasRole(feed) && 'No role', !pageHasHost(feed) && 'No file host'].filter(Boolean).join(' · ');
 }
 
 // One menu gives each artist page one time (ADR 0344 items 2 to 6).

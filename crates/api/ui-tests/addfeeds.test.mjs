@@ -23,7 +23,7 @@ test('the search sheet gives the two import rows and hides the folder row withou
   assert.deepEqual(addSheetRows(false).map((row) => row.title), ['Add from MSP 2.0 Backups…']);
 });
 
-const artistPage = { id: 9, medium: 'publisher', connector_id: 1, publisher_roles: ['artist'] };
+const artistPage = { id: 9, medium: 'publisher', connector_id: 1, publisher_roles: ['artist'], role_kind: { dot: 'artist', label: 'Artist' } };
 
 test('the add menu of Releases has the values of ADR 0240 item 1 in their sequence', () => {
   const owner = 'ADR 0254 item 44: the add menu has Release, Artist, Label, Publisher, Show and Playlist. Fix addMenuEntries in crates/api/ui/addfeeds.js.';
@@ -42,7 +42,7 @@ test('the add menu of a label page and a publisher page has no Release and no ro
   assert.deepEqual(onHosting.map((e) => e.label), ['Artist', 'Label', 'Show', 'Playlist'], owner);
   assert.deepEqual(onHosting[0].start, { role: 'artist', below_id: 5 }, owner);
   assert.deepEqual(onHosting[1].start, { role: 'label', below_id: 5 }, owner);
-  const label = { ...hosting, id: 6, publisher_roles: ['label'] };
+  const label = { ...hosting, id: 6, publisher_roles: ['label'], role_kind: { dot: 'label', label: 'Label' } };
   const onLabel = addMenuEntries(releaseAdd(label, 'Label'), label);
   assert.deepEqual(onLabel.map((e) => e.label), ['Artist', 'Show', 'Playlist'], owner);
   assert.deepEqual(onLabel[0].start, { role: 'artist', below_id: 6 }, owner);
@@ -61,7 +61,7 @@ test('the add menu of an artist page gives that artist as the start parent of Re
   assert.equal(onArtist[0].start.publisher_id, 9, owner);
   assert.equal(onArtist[0].start.author, 'Pixel Palace', owner);
   assert.deepEqual(addMenuEntries(releaseAdd(null, '')) [0].start, {}, owner);
-  const label = { ...artistPage, publisher_roles: ['label'] };
+  const label = { ...artistPage, publisher_roles: ['label'], role_kind: { dot: 'label', label: 'Label' } };
   assert.deepEqual(addMenuEntries(releaseAdd(label, 'Label'))[0].start, {}, owner);
 });
 
@@ -135,7 +135,7 @@ test('the sheet title names the parent, or has no parent (ADR 0261 item 8)', () 
 
 test('the parent card shows the page, and no card when there is no parent (ADR 0261 items 9 and 10)', () => {
   const owner = 'ADR 0261 items 9 and 10: the parent card gives the name and the type of the page, or null with no parent. Fix parentCard in crates/api/ui/addfeeds.js.';
-  const feeds = [{ id: 9, medium: 'publisher', connector_id: 1, publisher_roles: ['artist'], roles_confirmed: true, title: 'Pixel Palace' }];
+  const feeds = [{ id: 9, medium: 'publisher', connector_id: 1, publisher_roles: ['artist'], role_kind: { dot: 'artist', label: 'Artist' }, roles_confirmed: true, title: 'Pixel Palace' }];
   const card = parentCard(feeds, 9);
   assert.equal(card.title, 'Pixel Palace', owner);
   assert.equal(card.typeLabel, 'Artist', owner);
@@ -181,19 +181,19 @@ test('each add form shows the role rows of its kind and each row with no role (A
 test('page search groups collection pages, publisher feeds, and releases (ADR 0298 items 1 to 6)', () => {
   const owner = (item, fix) => `ADR 0298 item ${item}: ${fix} Fix addPageSearchGroups in crates/api/ui/addfeeds.js.`;
   const rows = [
-    { feed_guid: 'own', title: 'Music Index copy of My Label', in_studio_id: 1, writable: true, kind: { roles: ['label'] } },
-    { feed_guid: 'locked', title: 'Locked Label', in_studio_id: 2, writable: false, kind: { roles: ['label'] } },
-    { feed_guid: 'unrelated', title: 'Artist Page', in_studio_id: 3, writable: true, kind: { roles: ['artist'] } },
-    { feed_guid: 'outside', title: 'Their Label', kind: { roles: ['label'] } },
-    { feed_guid: 'yours', title: 'My Own Feed', yours: true, kind: { roles: ['artist'] } },
+    { feed_guid: 'own', title: 'Music Index copy of My Label', in_studio_id: 1, writable: true, kind: { roles: ['label'] }, link: { role_text: 'Label' } },
+    { feed_guid: 'locked', title: 'Locked Label', in_studio_id: 2, writable: false, kind: { roles: ['label'] }, link: { role_text: 'Label' } },
+    { feed_guid: 'unrelated', title: 'Artist Page', in_studio_id: 3, writable: true, kind: { roles: ['artist'] }, link: { role_text: 'Artist' } },
+    { feed_guid: 'outside', title: 'Their Label', kind: { roles: ['label'] }, link: { role_text: 'Label' } },
+    { feed_guid: 'yours', title: 'My Own Feed', yours: true, kind: { roles: ['artist'] }, link: { role_text: 'Artist' } },
   ];
   const collectionFeeds = [
-    { id: 1, medium: 'publisher', title: 'My Label', connector_id: 1, publisher_roles: ['label'] },
-    { id: 2, medium: 'publisher', title: 'Locked Label', connector_id: null, publisher_roles: ['label'] },
-    { id: 3, medium: 'publisher', title: 'Artist Page', connector_id: 1, publisher_roles: ['artist'] },
+    { id: 1, medium: 'publisher', title: 'My Label', connector_id: 1, publisher_roles: ['label'], role_kind: { dot: 'label', label: 'Label' } },
+    { id: 2, medium: 'publisher', title: 'Locked Label', connector_id: null, publisher_roles: ['label'], role_kind: { dot: 'label', label: 'Label' } },
+    { id: 3, medium: 'publisher', title: 'Artist Page', connector_id: 1, publisher_roles: ['artist'], role_kind: { dot: 'artist', label: 'Artist' } },
     { id: 4, medium: 'publisher', title: 'Label Page with no role', connector_id: 1, publisher_roles: [] },
     { id: 5, medium: 'publisher', title: 'No Host Page', connector_id: null, publisher_roles: [] },
-    { id: 6, medium: 'publisher', title: 'Label-only collection page', connector_id: 1, publisher_roles: ['label'] },
+    { id: 6, medium: 'publisher', title: 'Label-only collection page', connector_id: 1, publisher_roles: ['label'], role_kind: { dot: 'label', label: 'Label' } },
   ];
   const groups = addPageSearchGroups(rows, [
     { feed_guid: 'album', title: 'Album', artist: 'Ann', track_count: 4, kind_shown: 'ep' },
@@ -227,10 +227,10 @@ test('page search selects the step for each result group', () => {
 test('the found release step gives a line, card, or name action (ADR 0298 items 7 to 12)', () => {
   const owner = (item, fix) => `ADR 0298 item ${item}: ${fix} Fix foundReleaseStep in crates/api/ui/addfeeds.js.`;
   const named = foundReleaseStep('label', { title: 'Album B' }, [
-    { feed_guid: 'page', title: 'North Label', rel: 'label', host: 'label.example' },
+    { feed_guid: 'page', title: 'North Label', rel: 'label', role_label: 'Label', host: 'label.example' },
   ]);
   assert.match(named.line, /Album B names this publisher feed/, owner(8, 'Explain the named page.'));
-  assert.deepEqual(named.card, { feed_guid: 'page', title: 'North Label', rel: 'label', host: 'label.example', roleLabel: 'Label' }, owner(8, 'Give the named page card and role words.'));
+  assert.deepEqual(named.card, { feed_guid: 'page', title: 'North Label', rel: 'label', role_label: 'Label', host: 'label.example', roleLabel: 'Label' }, owner(8, 'Give the named page card and role words.'));
   assert.equal(named.makeNew, true, owner(10, 'Offer a new page when a name start value exists.'));
   assert.equal(named.button, 'Make a New Label Page', owner(10, 'Name the new page button.'));
   assert.deepEqual(named.back, { label: '‹ Results', summary: 'Album B' }, owner(7, 'Give the row that returns to results.'));
@@ -303,8 +303,8 @@ test('a found release gives the hosting form no value and asks for the host', ()
 test('the page of Music Index is an artist page when its title is the artist', () => {
   const owner = 'ADR 0297 item 17: the page that Music Index gives for a found feed. Fix foundIndexPage in crates/api/ui/addfeeds.js.';
   const values = { publisher_feed_guid: 'p1', publisher_feed_title: 'Brandon James Seyferth' };
-  assert.deepEqual(foundIndexPage(values, 'brandon james  seyferth'), { feed_guid: 'p1', feed_url: null, title: 'Brandon James Seyferth', rel: 'artist' }, owner);
-  assert.equal(foundIndexPage(values, 'Someone Else').rel, null, owner);
+  assert.deepEqual(foundIndexPage(values, 'brandon james  seyferth'), { feed_guid: 'p1', feed_url: null, title: 'Brandon James Seyferth', roles: ['artist'], role_label: 'Artist' }, owner);
+  assert.equal(foundIndexPage(values, 'Someone Else').role_label, null, owner);
   assert.equal(foundIndexPage({}, 'Ann'), null, owner);
   assert.equal(foundIndexPage(null, 'Ann'), null, owner);
 });
@@ -323,11 +323,11 @@ test('an unread feed gives only the artist name to the artist form', () => {
 test('the page list keeps the pages of the role and the pages with no role', () => {
   const owner = 'ADR 0297 item 17: keep the pages with the role or with no rel. Fix foundPages in crates/api/ui/addfeeds.js.';
   const pages = [
-    { feed_guid: 'a', rel: 'artist' },
-    { feed_guid: 'b', rel: 'label' },
+    { feed_guid: 'a', roles: ['artist'] },
+    { feed_guid: 'b', roles: ['label'] },
     { feed_guid: 'c' },
-    { feed_guid: 'd', rel: 'artist label' },
-    { rel: 'artist' },
+    { feed_guid: 'd', roles: ['artist', 'label'] },
+    { roles: ['artist'] },
   ];
   assert.deepEqual(foundPages(pages, 'artist').map((p) => p.feed_guid), ['a', 'c', 'd'], owner);
   assert.deepEqual(foundPages(pages, 'hosting').map((p) => p.feed_guid), ['c'], owner);
@@ -349,9 +349,9 @@ test('finding 62: a new feed gets a feed file name that its file host does not h
 
 test('a card and a publisher feed row give the role words (ADR 0298 items 3 and 8)', () => {
   const message = 'ADR 0298 items 3 and 8: give the screen words of each role of the feed. Fix addPageSearchGroups and foundReleaseStep in crates/api/ui/addfeeds.js.';
-  const step = foundReleaseStep('label', { title: 'Album' }, [{ feed_guid: 'g-1', title: 'Nathan Abbott', rel: 'label hosting' }], []);
+  const step = foundReleaseStep('label', { title: 'Album' }, [{ feed_guid: 'g-1', title: 'Nathan Abbott', role_label: 'Label · Publisher' }], []);
   assert.equal(step.card.roleLabel, 'Label · Publisher', message);
-  const groups = addPageSearchGroups([{ feed_guid: 'g-2', title: 'Inferred', kind: { type: 'inferred_artist' }, in_studio_id: null }], [], [], 'artist');
+  const groups = addPageSearchGroups([{ feed_guid: 'g-2', title: 'Inferred', kind: { type: 'inferred_artist' }, link: { role_text: 'Artist' }, in_studio_id: null }], [], [], 'artist');
   assert.equal(groups[0].rows[0].roleLabel, 'Artist', message);
 });
 
@@ -415,7 +415,7 @@ test('skippedFolderReport gives the paths and the remaining count', () => {
 test('the collection search includes pages that need a step (ADR 0350)', () => {
   const feed = { id: 8, title: 'Elijah Lied', medium: 'publisher', connector_id: null, publisher_roles: [] };
   const groups = addPageSearchGroups([{ feed_guid: 'same', in_studio_id: 8 }], [], [feed,
-    { ...feed, id: 9, publisher_roles: ['label'] }], 'artist', 'elija');
+    { ...feed, id: 9, publisher_roles: ['label'], role_kind: { dot: 'label', label: 'Label' } }], 'artist', 'elija');
   assert.equal(groups.length, 1);
   assert.equal(groups[0].title, 'In your collection');
   assert.equal(groups[0].rows.length, 1);
@@ -428,12 +428,12 @@ test('the collection search includes pages that need a step (ADR 0350)', () => {
   assert.equal(step.hostPicker, true);
   assert.equal(step.hostGroups.at(-1).rows.at(-1).label, 'Connect the File Host of This File');
   assert.equal(step.button, 'Make It an Artist Page');
-  assert.equal(makePageStep({ ...feed, publisher_roles: ['artist'] }, 'artist').roleLine, null);
+  assert.equal(makePageStep({ ...feed, publisher_roles: ['artist'], role_kind: { dot: 'artist', label: 'Artist' } }, 'artist').roleLine, null);
   assert.equal(makePageStep({ ...feed, connector_id: 1 }, 'artist').hostPicker, false);
-  const ready = addPageSearchGroups([], [], [{ ...feed, connector_id: 1, publisher_roles: ['artist'] }], 'artist');
+  const ready = addPageSearchGroups([], [], [{ ...feed, connector_id: 1, publisher_roles: ['artist'], role_kind: { dot: 'artist', label: 'Artist' } }], 'artist');
   assert.equal(ready[0].rows[0].action, 'open');
   assert.equal(ready[0].rows[0].button, null);
-  const pending = { ...feed, has_host: true, publisher_roles: ['artist'] };
+  const pending = { ...feed, has_host: true, publisher_roles: ['artist'], role_kind: { dot: 'artist', label: 'Artist' } };
   assert.equal(makePageStep(pending, 'artist').hostPicker, false);
   assert.equal(addPageSearchGroups([], [], [pending], 'artist')[0].rows[0].action, 'open');
 });

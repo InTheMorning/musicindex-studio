@@ -2,7 +2,7 @@
 // gather sheet and of the release credit fields. The functions have no Preact
 // and no browser state. `editor.js` shows the sheets.
 import { writableIds } from './recipients.js';
-import { isPublisher, isPlaylist, isPodcast, roleWord, headingIndex, placeText, feedKind } from './shell.js';
+import { isPublisher, isPlaylist, isPodcast, roleWord, headingIndex, placeText, feedKind, hasRole as hasAnyRole } from './shell.js';
 
 // The prefix of the value that opens the form of a new page (ADR 0240 item
 // 14). The rest of the value is the role of the new page.
@@ -277,17 +277,17 @@ export function gatherPagesModel(feeds, level, role, selected = [], query = '') 
   const signing = headingIndex(level) === LABEL_RANK;
   const text = query.trim();
   const rows = (feeds || []).filter((feed) => isPublisher(feed) && feed.connector_id
-    && ((feed.publisher_roles || []).length === 0 || (feed.publisher_roles || []).includes(role))
+    && (!hasAnyRole(feed) || (feed.publisher_roles || []).includes(role))
     && !ancestors(feeds, feed).has(level.id) && !(level.child_ids || []).includes(feed.id) && feed.id !== level.id)
     .sort((a, b) => pageTitle(a).localeCompare(pageTitle(b)))
     .map((feed) => ({
       id: feed.id,
       title: pageTitle(feed),
       releases: (feed.release_ids || []).length,
-      role: (feed.publisher_roles || []).length ? feedKind(feed).label : 'No role',
+      role: hasAnyRole(feed) ? feedKind(feed).label : 'No role',
       place: pageNow(feed, feeds),
       checked: (selected || []).includes(feed.id),
-      noRole: (feed.publisher_roles || []).length === 0,
+      noRole: !hasAnyRole(feed),
     }));
   const count = rows.filter((row) => row.checked).length;
   return {

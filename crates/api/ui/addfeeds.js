@@ -1,6 +1,6 @@
 // The model of the add forms (ADR 0297, ADR 0042). These functions have no
 // Preact and no browser state. `app.js` shows their rows and forms.
-import { feedKind, kindGlow, publisherArt, headingIndex, roleWord, pageStepState, pageHasHost } from './shell.js';
+import { feedKind, kindGlow, publisherArt, headingIndex, roleWord, pageStepState, pageHasHost, hasRole } from './shell.js';
 
 // The entries of the add menu of Releases and of a page head (ADR 0261 items
 // 1 to 3, ADR 0240 items 1 and 4). `release` is the add action of the artist
@@ -60,7 +60,7 @@ export function addPageSearchGroups(indexRows, indexFeeds, collectionFeeds, role
   for (const feed of pages) {
     const feedRoles = feed.publisher_roles || [];
     if (feed.medium !== 'publisher' || !matches(feed.title)) continue;
-    if (feedRoles.length > 0 && !feedRoles.includes(role)) continue;
+    if (hasRole(feed) && !feedRoles.includes(role)) continue;
     const stateLine = pageStepState(feed);
     collectionPages.push({ ...feed, typeLabel: feedKind(feed).label, stateLine,
       action: stateLine ? 'make-page-step' : 'open',
@@ -68,11 +68,9 @@ export function addPageSearchGroups(indexRows, indexFeeds, collectionFeeds, role
   }
   for (const row of indexRows || []) {
     if (row.in_studio_id != null) continue;
-    // An inferred artist has no role list, but its role is artist (ADR 0117 item 4).
-    const words = row.kind?.type === 'inferred_artist' ? ['artist'] : (row.kind?.roles || []);
     publisherFeeds.push({
       ...row,
-      roleLabel: words.length ? words.map(roleWord).join(' · ') : 'No role',
+      roleLabel: row.link?.role_text || 'No role',
       action: row.yours === true ? 'add' : 'make-page',
       line: row.yours === true ? null : `Makes a new ${roleWord(role).toLocaleLowerCase()} page from it`,
     });
@@ -98,7 +96,7 @@ export function makePageStep(feed, role, hostGroups = []) {
   const connect = { id: 'connect', label: 'Connect the File Host of This File', icon: 'plus' };
   return {
     title: `Make ${feed.title} ${role === 'artist' ? 'an' : 'a'} ${lower} page`,
-    roleLine: !(feed.publisher_roles || []).length ? `Studio gives this feed the role ${lower}.` : null,
+    roleLine: !hasRole(feed) ? `Studio gives this feed the role ${lower}.` : null,
     hostPicker: !pageHasHost(feed),
     connect,
     hostGroups: [...hostGroups, { rows: [connect] }],
@@ -128,7 +126,7 @@ export function foundReleaseStep(role, found = {}, pages = [], feeds = []) {
   };
   if (page) return {
     line: `${title} names this publisher feed. Use it as the ${lowerRole} page, or make a new ${lowerRole} page.`,
-    card: { ...page, roleLabel: String(page.rel || '').split(/[\s,]+/).filter(Boolean).map(roleWord).join(' · ') },
+    card: { ...page, roleLabel: page.role_label },
     makeNew: Boolean(page.title),
     button: page.title ? makeButton : null,
     typeName: false,
@@ -251,7 +249,7 @@ export function foundIndexPage(values, artist) {
   const words = (text) => String(text || '').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean).join(' ');
   const title = values.publisher_feed_title || '';
   const same = title !== '' && words(title) === words(artist);
-  return { feed_guid: values.publisher_feed_guid, feed_url: null, title, rel: same ? 'artist' : null };
+  return { feed_guid: values.publisher_feed_guid, feed_url: null, title, roles: same ? ['artist'] : [], role_label: same ? 'Artist' : null };
 }
 
 // The pages that a found feed names in `podcast:publisher` and that a page form
@@ -260,7 +258,7 @@ export function foundIndexPage(values, artist) {
 export function foundPages(pages, role) {
   return (pages || []).filter((page) => {
     if (!page.feed_guid && !page.feed_url) return false;
-    const words = String(page.rel || '').split(/[\s,]+/).filter(Boolean).map((word) => word.toLowerCase());
+    const words = page.roles || [];
     return words.length === 0 || words.includes(role);
   });
 }

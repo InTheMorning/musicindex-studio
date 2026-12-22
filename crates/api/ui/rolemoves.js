@@ -1,9 +1,8 @@
-import { roleWord, HEADINGS } from './shell.js';
+import { roleWord, HEADINGS, headingOf } from './shell.js';
 
 const HEADING_OF = Object.fromEntries(HEADINGS);
 
 const titleOf = (feed) => feed?.title || feed?.path || 'Untitled feed';
-const heading = (role) => HEADING_OF[role] || 'No role';
 const article = (word) => /^[aeiou]/i.test(word) ? 'an' : 'a';
 
 // The sheet text joins the route result with feed names. It does not compare feeds (ADR 0345 item 128).
@@ -16,7 +15,7 @@ export function roleMovesModel(result, feeds, page, roles, custom = false) {
   const word = menuRole ? roleWord(selected[0]).toLowerCase() : null;
   const lines = [];
   if (result.role_before !== result.role_after) {
-    lines.push(`In the Catalog, ${name} moves from “${heading(result.role_before)}” to “${heading(result.role_after)}”.`);
+    lines.push(`In the Catalog, ${name} moves from “${HEADING_OF[result.role_before] || headingOf(page)}” to “${HEADING_OF[result.role_after] || 'Other roles'}”.`);
   }
   for (const parent of result.parents || []) {
     const feed = titleOf(byId.get(Number(parent.feed)));

@@ -28,8 +28,8 @@ test('ADR 0345 item 127 names a first-class role change and its Catalog moves', 
 
 test('ADR 0345 item 127 gives headings for a page with no level role', () => {
   const model = roleMovesModel({ role_before: 'artist', role_after: null, parents: [] }, feeds, page, ['producer']);
-  assert.equal(model.lines[0], 'In the Catalog, TestLabel moves from “Artists” to “No role”.',
-    'ADR 0345 item 127: use No role when a set has no level role. Fix roleMovesModel in crates/api/ui/rolemoves.js.');
+  assert.equal(model.lines[0], 'In the Catalog, TestLabel moves from “Artists” to “Other roles”.',
+    'ADR 0345 item 127: use Other roles for a set with a credit role. Fix roleMovesModel in crates/api/ui/rolemoves.js.');
 });
 
 test('ADR 0345 item 127 uses Change Roles for a set from Custom', () => {

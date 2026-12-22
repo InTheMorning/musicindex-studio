@@ -2609,6 +2609,15 @@ pub(crate) async fn list_feeds(State(shared): State<Shared>) -> ApiResult {
             );
             // The two sides of a link give the first role (ADR 0087).
             value["roles_linked"] = json!(catalog.roles_linked);
+            if row.medium.as_deref() == Some("publisher") {
+                value["role_kind"] = role_kind_json(row);
+                value["other_roles"] = json!(
+                    row.other_roles
+                        .iter()
+                        .map(|role| json!({ "role": role, "label": publisher::role_label(role) }))
+                        .collect::<Vec<_>>()
+                );
+            }
             // The levels of the hierarchy (ADR 0215).
             value["child_ids"] = json!(catalog.children.iter().map(|id| id.0).collect::<Vec<_>>());
             value["parent_ids"] = json!(catalog.parents.iter().map(|id| id.0).collect::<Vec<_>>());
@@ -2617,6 +2626,13 @@ pub(crate) async fn list_feeds(State(shared): State<Shared>) -> ApiResult {
         to_json(rows)
     })
     .await
+}
+
+fn role_kind_json(row: &studio_core::collection::FeedRow) -> Value {
+    json!(
+        publisher::role_kind(&row.role_set())
+            .map(|(dot, label)| json!({ "label": label, "dot": dot }))
+    )
 }
 
 /// The ids of the pages that the written release names and whose written
@@ -2795,11 +2811,16 @@ fn found_pages(feed: &Feed) -> Vec<Value> {
                 .remote_items
                 .iter()
                 .map(|entry| {
+                    let roles = studio_core::collection::PublisherRoles::from_rel(
+                        entry.rel.as_deref().unwrap_or_default(),
+                    );
                     json!({
                         "feed_guid": entry.value.feed_guid,
                         "feed_url": entry.value.feed_url,
                         "title": entry.value.title,
                         "rel": entry.value.rel,
+                        "roles": roles.words().collect::<Vec<_>>(),
+                        "role_label": publisher::role_kind(&roles).map(|(_, label)| label),
                     })
                 })
                 .collect()
@@ -4356,6 +4377,13 @@ pub(crate) async fn discover(
         for f in &found.feeds {
             let mut value = serde_json::to_value(f).unwrap_or(Value::Null);
             value["in_collection"] = Value::Bool(in_collection(f, &keys));
+            if f.medium.as_deref() == Some("publisher") {
+                let roles = studio_core::collection::inferred_role_set(&f.feed);
+                value["role_kind"] = json!(
+                    publisher::role_kind(&roles)
+                        .map(|(dot, label)| json!({ "label": label, "dot": dot }))
+                );
+            }
             if let Some(notice) = collection_guid_notice(w, &f.url, f.podcast_guid.as_deref())? {
                 value["guid_notice"] = json!(notice);
             }
@@ -5066,7 +5094,9 @@ pub(crate) struct LinkBody {
 
 #[derive(Deserialize)]
 pub(crate) struct RoleBody {
+    #[serde(default)]
     roles: Vec<String>,
+    other_roles: Option<Vec<String>>,
 }
 
 /// Link a publisher feed to a release. Both drafts change (ADR 0303
@@ -5104,9 +5134,17 @@ pub(crate) async fn set_link_roles(
         ensure_draft(w, publisher_id)?;
         ensure_draft(w, release_id)?;
         let before = before_change(w, &[publisher_id, release_id])?;
-        publisher::set_link_roles(&w.collection, publisher_id, release_id, &roles)?;
-        remove_shared_kept_levels(w)?;
-        changed_json(w, &before)
+        w.collection.catalog_transaction(|| {
+            publisher::set_link_roles(
+                &w.collection,
+                publisher_id,
+                release_id,
+                &roles,
+                body.other_roles.as_deref(),
+            )?;
+            remove_shared_kept_levels(w)?;
+            changed_json(w, &before)
+        })
     })
     .await
 }
@@ -5993,7 +6031,6 @@ fn parse_role_body(body: &RoleBody) -> Result<Vec<PublisherRole>, ApiError> {
         .iter()
         .map(|text| PublisherRole::parse(text))
         .collect::<Option<Vec<_>>>()
-        .filter(|roles| !roles.is_empty())
         .ok_or_else(|| {
             ApiError::new(
                 StatusCode::UNPROCESSABLE_ENTITY,
@@ -6031,7 +6068,14 @@ pub(crate) async fn set_publisher_role(
         feeds.extend(&releases);
         feeds.sort_by_key(|feed| feed.0);
         let before = before_change(w, &feeds)?;
-        let kept = publisher::set_roles(&w.collection, publisher_id, &roles)?;
+        let kept = w.collection.catalog_transaction(|| {
+            publisher::set_roles(
+                &w.collection,
+                publisher_id,
+                &roles,
+                body.other_roles.as_deref(),
+            )
+        })?;
         let mut kept_role_releases = std::collections::BTreeMap::<_, Vec<_>>::new();
         for (role, release) in kept {
             let row = w.collection.feed(release)?;
@@ -6080,7 +6124,7 @@ pub(crate) async fn preview_publisher_role_moves(
             // The catalog before the change reads the same drafts as the
             // catalog after it. Thus only the role change gives a move.
             let (before_feeds, before_catalogs) = snapshot(w)?;
-            publisher::set_roles(&w.collection, page, &roles)?;
+            publisher::set_roles(&w.collection, page, &roles, body.other_roles.as_deref())?;
             let (after_feeds, after_catalogs) = snapshot(w)?;
             Ok::<_, ApiError>(publisher::role_moves(
                 &before_feeds,
@@ -6161,8 +6205,23 @@ pub(crate) fn draft_json(w: &Workspace, id: FeedId) -> ApiResult {
             .ok()
             .flatten()
     });
+    let link_role_values: std::collections::BTreeMap<_, _> = model
+        .remote_items
+        .iter()
+        .chain(model.publisher.iter().flat_map(|links| &links.remote_items))
+        .filter_map(|item| item.rel.as_deref())
+        .map(|rel| {
+            let roles = studio_core::collection::PublisherRoles::from_rel(rel);
+            let label = publisher::role_kind(&roles).map(|(_, label)| label);
+            (
+                rel,
+                json!({ "roles": roles.words().collect::<Vec<_>>(), "label": label }),
+            )
+        })
+        .collect();
     Ok(Json(json!({
         "revision": revision,
+        "link_role_values": link_role_values,
         "grant_blocked_by_draft": grant_blocked_by_draft,
         "op3_tracks": op3_tracks,
         "model": model,
@@ -11558,6 +11617,7 @@ fn catalog_review_json(w: &Workspace, set: &change_set::ChangeSet) -> Result<Val
         "title": model.as_ref().and_then(|feed| feed.title.clone()).or_else(|| row.title.clone()),
         "medium": row.medium,
         "publisher_roles": row.publisher_roles,
+        "role_kind": role_kind_json(row),
         "now": now[index],
         "after": after_places[index],
         "place_changes": place_changes,

@@ -565,6 +565,8 @@ fn workspace_router_with_shared(
         .route("/inbox/requested", post(inbox::requested))
         .route("/feeds/import", post(routes::import_feeds))
         .route("/import/msp", post(routes::import_msp))
+        // The feed list gives known roles in `publisher_roles`. A publisher feed
+        // also gives `other_roles` with labels and `role_kind` with its label and dot.
         .route("/feeds", get(routes::list_feeds).post(routes::add_feed))
         .route("/feeds/new", post(routes::new_album_feed))
         .route("/feeds/copy-preview", get(routes::feed_copy_preview))
@@ -576,6 +578,7 @@ fn workspace_router_with_shared(
             "/feeds/{id}/links/{release}/list",
             post(routes::list_release_on_page),
         )
+        // PUT takes known roles in `roles` and other roles in `other_roles`.
         .route(
             "/feeds/{id}/links/{release}",
             delete(routes::remove_link).put(routes::set_link_roles),
@@ -600,6 +603,8 @@ fn workspace_router_with_shared(
             get(routes::preview_page_change).post(routes::change_page),
         )
         .route("/catalog/undo", post(routes::undo_catalog))
+        // The role change and its preview take `roles` and `other_roles`.
+        // An omitted `other_roles` keeps the other roles.
         .route("/feeds/{id}/role", put(routes::set_publisher_role))
         .route(
             "/feeds/{id}/role/moves",

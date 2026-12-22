@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
-import { mediumKind, relLabel, relRoles, feedKind, kindGlow, roleWord, FIRST_CLASS_ROLES } from '../ui/shell.js';
+import { mediumKind, feedKind, kindGlow, roleWord, FIRST_CLASS_ROLES } from '../ui/shell.js';
 import { foundPageValues, foundReleaseStep, addPageSearchGroups } from '../ui/addfeeds.js';
 
 const MESSAGE = `musicindex ADR 0102 R-WORD-3 and R-WORD-7: the type label of a feed lists the screen word of each role, and the role hosting is "Publisher". Fix mediumKind or roleWord in crates/api/ui/shell.js.`;
@@ -68,61 +68,36 @@ test('page add form text uses publisher for the role hosting (ADR 0298 item 13)'
   const app = readFileSync(new URL('app.js', uiDir), 'utf8');
   const found = foundPageValues('hosting', { title: 'Album' });
   const step = foundReleaseStep('hosting', { title: 'Album' }, [], []);
-  const groups = addPageSearchGroups([{ feed_guid: 'g', title: 'Page', kind: { type: 'role', roles: ['hosting'] }, in_studio_id: null }], [], [], 'hosting');
+  const groups = addPageSearchGroups([{ feed_guid: 'g', title: 'Page', kind: { type: 'role', roles: ['hosting'] }, link: { role_text: 'Publisher' }, in_studio_id: null }], [], [], 'hosting');
+  assert.equal(groups.flatMap((group) => group.rows)[0].roleLabel, 'Publisher', owner);
   const texts = [found.line, step.line, step.button, ...groups.flatMap((group) => [group.title, ...group.rows.flatMap((row) => [row.line, row.roleLabel])])];
   for (const text of texts.filter(Boolean)) assert.doesNotMatch(text, /hosting/i, `${owner} Text: ${text}`);
   assert.match(found.line, /publisher/, owner);
   assert.doesNotMatch(app, /(?:Hosting|hosting) page/, owner);
 });
 
-test('a publisher feed lists each role and names hosting Publisher', () => {
-  // musicindex ADR 0102 R-WORD-7 and R-WORD-3 item 3, ADR 0084.
-  assert.deepEqual(mediumKind('publisher', ['artist'], true), { dot: 'artist', label: 'Artist' }, MESSAGE);
-  assert.deepEqual(mediumKind('publisher', ['label'], true), { dot: 'label', label: 'Label' }, MESSAGE);
-  // The HeyCitizen feed of 2026-10-29, with roles that Studio inferred.
-  assert.deepEqual(mediumKind('publisher', ['artist', 'label', 'host', 'author', 'producer'], false),
-    { dot: 'artist hollow', label: 'Artist · Label · Producer · Host · Author' }, MESSAGE);
-  assert.deepEqual(mediumKind('publisher', ['producer', 'label'], true), { dot: 'label', label: 'Label · Producer' }, MESSAGE);
-  assert.deepEqual(mediumKind('publisher', ['sponsor'], true), { dot: 'sponsor', label: 'Sponsor' }, MESSAGE);
-  // Curator comes after the first-class roles and before producer
-  // (musicindex ADR 0081 R-CURATOR-1 items 1, 3 and 4).
-  assert.deepEqual(mediumKind('publisher', ['curator', 'artist'], true), { dot: 'artist', label: 'Artist · Curator' }, MESSAGE);
-  assert.deepEqual(mediumKind('publisher', ['producer', 'curator'], true), { dot: 'curator', label: 'Curator · Producer' }, MESSAGE);
-  // Hosting comes before producer and host (musicindex ADR 0036 R-ROLE-1).
-  assert.deepEqual(mediumKind('publisher', ['host', 'producer', 'hosting'], true), { dot: 'hosting', label: 'Publisher · Producer · Host' }, MESSAGE);
-  assert.deepEqual(mediumKind('publisher', [], true), { dot: 'feed hollow', label: 'Feed' }, MESSAGE);
+test('a publisher feed shows the label from the core', () => {
+  const feed = { medium: 'publisher', roles_confirmed: true, role_kind: { dot: 'label', label: 'Label · Publisher' } };
+  assert.deepEqual(feedKind(feed), feed.role_kind, MESSAGE);
   assert.deepEqual(mediumKind('publisher'), { dot: 'feed hollow', label: 'Feed' }, MESSAGE);
   assert.deepEqual(FIRST_CLASS_ROLES.map(roleWord), ['Artist', 'Label', 'Publisher'], MESSAGE);
-  assert.deepEqual(mediumKind('publisher', ['label', 'hosting'], true), { dot: 'label', label: 'Label · Publisher' }, MESSAGE);
 });
 
 test('a feed with no cover shows the logo shape in the color of its kind', () => {
   // musicindex ADR 0021 R-ART-2 and ADR 0033 R-WORD-3 item 1.
   const glow = (feed) => kindGlow(feedKind(feed));
   const base = { id: 1, title: 'A', connector_id: 'c1', path: 'a', added_at: 1, draft_state: 'none', image: null };
-  assert.equal(glow({ ...base, medium: 'publisher', publisher_roles: ['artist'], roles_confirmed: true }), 'var(--c-artist)');
-  assert.equal(glow({ ...base, medium: 'publisher', publisher_roles: ['label'], roles_confirmed: false }), 'var(--c-label)');
-  assert.equal(glow({ ...base, medium: 'publisher', publisher_roles: ['host'], roles_confirmed: true }), 'var(--c-host)');
+  assert.equal(glow({ ...base, medium: 'publisher', publisher_roles: ['artist'], role_kind: { dot: 'artist', label: 'Artist' }, roles_confirmed: true }), 'var(--c-artist)');
+  assert.equal(glow({ ...base, medium: 'publisher', publisher_roles: ['label'], role_kind: { dot: 'label', label: 'Label' }, roles_confirmed: false }), 'var(--c-label)');
+  assert.equal(glow({ ...base, medium: 'publisher', publisher_roles: ['host'], role_kind: { dot: 'host', label: 'Host' }, roles_confirmed: true }), 'var(--c-host)');
   assert.equal(glow({ ...base, medium: 'publisher' }), 'var(--c-feed)');
   assert.equal(glow({ ...base, medium: 'musicL' }), 'var(--c-playlist)');
   assert.equal(glow({ ...base, medium: 'music' }), 'var(--c-feed)');
 });
 
-test('the rel of a link shows each of its roles', () => {
-  const message = 'musicindex ADR 0102 R-WORD-7: the rel of a link shows each role in the sequence of musicindex ADR 0036. Use relLabel of crates/api/ui/shell.js.';
-  assert.equal(relLabel('artist'), 'Artist', message);
-  assert.equal(relLabel('producer label artist'), 'Artist · Label · Producer', message);
-  assert.equal(relLabel('Label'), 'Label', message);
-  assert.equal(relLabel(''), 'No role', message);
-  assert.equal(relLabel(null), 'No role', message);
-  const comma = 'Stophammer ADR 0049 §6: a comma list is divided only at commas. Use relWords of crates/api/ui/shell.js.';
-  assert.equal(relLabel('producer, artist'), 'Artist · Producer', comma);
-  assert.equal(relLabel('record label, artist'), 'Artist', comma);
-});
-
 test('a role that the two sides of a link give has a filled dot', () => {
   const message = 'ADR 0253 item 8: roles_linked fills the dot. A confirmed role fills it only when no link exists. Fix feedKind in crates/api/ui/shell.js.';
-  const base = { id: 1, title: 'A', medium: 'publisher', publisher_roles: ['artist', 'label'], roles_confirmed: false };
+  const base = { id: 1, title: 'A', medium: 'publisher', publisher_roles: ['artist', 'label'], role_kind: { dot: 'artist', label: 'Artist · Label' }, roles_confirmed: false };
   assert.equal(feedKind({ ...base, roles_linked: true }).dot, 'artist', message);
   assert.equal(feedKind({ ...base, roles_linked: false }).dot, 'artist hollow', message);
   assert.equal(feedKind({ ...base, roles_confirmed: true, release_ids: [] }).dot, 'artist', message);
@@ -230,13 +205,4 @@ test('the publisher cases copy is the file of the pinned musicindex-lib commit',
   assert.equal(pin, PUBLISHER_CASES_COMMIT, casesFix);
   const hash = createHash('sha256').update(readFileSync(PUBLISHER_CASES)).digest('hex');
   assert.equal(hash, PUBLISHER_CASES_SHA256, casesFix);
-});
-
-test('relRoles gives each expected list of the shared rel_roles cases', () => {
-  const cases = JSON.parse(readFileSync(PUBLISHER_CASES, 'utf8')).rel_roles;
-  assert.ok(cases.length > 0, casesFix);
-  for (const { name, owner, rel, expected } of cases) {
-    assert.deepEqual(relRoles(rel), expected,
-      `${owner}, case "${name}": relRoles(${JSON.stringify(rel)}) must give ${JSON.stringify(expected)}. Change relRoles in crates/api/ui/shell.js to the rule of rel_roles in musicindex-lib.`);
-  }
 });

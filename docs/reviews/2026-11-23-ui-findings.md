@@ -2441,4 +2441,12 @@ From the code at `08b43fa`, which the agent read:
 - Inference: an uploaded audio file or image of such a feed fails the same check, because `confirm_new_file` requests the public address of each new file.
 - After the failure, `keep_draft_after_failed_confirmation` keeps the draft. The feed file is in the temporary area.
 
+Added on 2026-12-21, after the operator gave more facts. The tester added the existing releases from Music Index, and typed the base address `https://phafe.com/wp-content/uploads/rssfeed/music` for the file host.
+
+- Music Index has the releases of the tester below that base address, for example `matt_finlay/kulture_collection/Kulture_Collection.xml`. It has no feed at `matt-finlay.xml`. The agent read the two release feeds from `api.musicindex.org` on 2026-12-21.
+- Thus the feed of the failed write is a new artist page. Studio made its address from the base address and the file name `matt-finlay.xml`.
+- `match_connector` in `crates/api/src/routes.rs` near line 4719 links a feed to a file host only when a file on that file host has the same `podcast:guid`. The base address links no feed. The temporary area starts empty, so the releases of the tester stay with no file host.
+- **201c**. The form does not tell the person that a base address alone links no existing feed. The person can think that Studio now writes to the site of that address.
+- **201d**. The new artist page gets the name `matt-finlay.xml` at the base folder. The site of the tester uses the folder `matt_finlay`. Studio found no layout, because no file of the site is on the temporary area.
+
 Open, with no decision: 201a needs a rule for the check and for the announcement of a feed in the temporary area with a final address. ADR 0122 item 7 announces nothing for a feed with no public address, and ADR 0339 item 28 does not say what a write announces.

@@ -107,7 +107,7 @@ impl LocalFolder {
         })
     }
 
-    pub(super) fn with_first_copies(mut self, reads: PublicFeedReads) -> Self {
+    pub(crate) fn with_first_copies(mut self, reads: PublicFeedReads) -> Self {
         if !reads.feeds.is_empty() {
             self.first_copies = Some(Arc::new(Mutex::new(reads)));
         }
@@ -144,7 +144,7 @@ impl LocalFolder {
         };
         if matches!(expected, Expected::Absent) {
             return Err(ConnectorError::new(
-                ConnectorErrorKind::Conflict,
+                ConnectorErrorKind::HostPathOfFeed,
                 format!("{path} is the path of a feed on this file host"),
             ));
         }
@@ -175,7 +175,7 @@ impl LocalFolder {
 
 fn first_copy_conflict(path: &str) -> ConnectorError {
     ConnectorError::new(
-        ConnectorErrorKind::Conflict,
+        ConnectorErrorKind::HostPathHasOtherFile,
         format!("{path} is in this file host already, and Studio did not write it for this feed"),
     )
 }
@@ -273,6 +273,30 @@ impl Connector for LocalFolder {
         input: crate::host_test::TestInput<'_>,
     ) {
         test.folder(self, &self.root, true, web, input.file);
+    }
+
+    fn holds_other_file(&self, path: &str) -> bool {
+        let Ok(Some(reads)) = self.first_copies() else {
+            return false;
+        };
+        let Ok(full) = self.full_path(path) else {
+            return false;
+        };
+        // The check must not remove the feed from the list of the first copies.
+        let mut waiting = PublicFeedReads {
+            web: None,
+            feeds: reads
+                .feeds
+                .iter()
+                .filter(|feed| feed.path == path)
+                .cloned()
+                .collect(),
+        };
+        drop(reads);
+        // Only a regular file is a file that the person can delete.
+        fs::symlink_metadata(&full).is_ok_and(|meta| meta.is_file())
+            && pending_first_copy(&mut waiting, path, &full)
+                .is_err_and(|error| error.kind() == ConnectorErrorKind::HostPathHasOtherFile)
     }
 
     fn read(&self, path: &str) -> Result<Option<FileRead>, ConnectorError> {
@@ -922,7 +946,7 @@ mod tests {
             FIRST_COPY_FEED.replace("<podcast:guid>ABC-123</podcast:guid>", "<podcast:guid/>");
         fs::write(dir.path().join("feed.xml"), xml).unwrap();
         let error = folder.read("feed.xml").unwrap_err();
-        assert_eq!(error.kind(), ConnectorErrorKind::Conflict);
+        assert_eq!(error.kind(), ConnectorErrorKind::HostPathHasOtherFile);
         assert_eq!(
             error.to_string(),
             first_copy_conflict("feed.xml").to_string()
@@ -1006,7 +1030,7 @@ mod tests {
                     .write_from("feed.xml", &mut b"new".as_slice(), 3, &expected)
                     .unwrap_err(),
             ] {
-                assert_eq!(error.kind(), ConnectorErrorKind::Conflict);
+                assert_eq!(error.kind(), ConnectorErrorKind::HostPathHasOtherFile);
                 assert_eq!(
                     error.to_string(),
                     first_copy_conflict("feed.xml").to_string()
@@ -1048,7 +1072,7 @@ mod tests {
                 .write_from("feed.xml", &mut b"new".as_slice(), 3, &Expected::Absent)
                 .unwrap_err(),
         ] {
-            assert_eq!(error.kind(), ConnectorErrorKind::Conflict);
+            assert_eq!(error.kind(), ConnectorErrorKind::HostPathOfFeed);
             assert_eq!(
                 error.to_string(),
                 "feed.xml is the path of a feed on this file host"

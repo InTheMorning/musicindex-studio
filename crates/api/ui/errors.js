@@ -23,6 +23,8 @@ export const ERROR_STEPS = Object.freeze({
   folder_copy_not_uploaded: { step: 'Select Keep My Copy or Use the Hosted File.', needsUser: true },
   folder_not_read: { step: 'Read the feed again with Read Again on the page, then do the change again.', needsUser: true },
   conflict: { step: 'The page changed in a different place. Open the page again, then do the change again.', needsUser: true },
+  host_path_has_other_file: { step: 'In File hosts, select Show All Files… in the menu of the file host. Delete the file at the path of this feed, then try again.', needsUser: true },
+  host_path_of_feed: { step: 'Give the file a different name, then try again.', needsUser: true },
   read_only: { step: 'Studio cannot change this feed. It is read-only.', needsUser: true },
   in_change_set: { step: 'Write or discard the changes first.', needsUser: true },
   no_public_address: { step: 'Give this file host a public address in File hosts.', needsUser: true },
@@ -53,7 +55,7 @@ export function retryHelps(error) {
   return canTryAgain(error) && !ERROR_STEPS[error?.code]?.needsUser;
 }
 
-// The errors that stop the draft from opening (ADR 0287 item 5). Studio did
-// not try to save, so no status says that a save failed.
-export const OPEN_ERRORS = new Set(['folder_copy_not_uploaded', 'folder_not_read']);
+// The errors that stop the draft from opening (ADR 0287 item 5, ADR 0360
+// item 11). Studio did not try to save, so no status says that a save failed.
+export const OPEN_ERRORS = new Set(['folder_copy_not_uploaded', 'folder_not_read', 'host_path_has_other_file']);
 export const cannotOpen = (draft) => OPEN_ERRORS.has(draft?.error?.code);

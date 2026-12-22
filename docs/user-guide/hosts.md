@@ -41,6 +41,17 @@ If your site renames files, Studio asks for the address of each file.
 
 If you closed the upload sheet, select **Check the Upload** on the card of the temporary area. The sheet opens again and shows which files are on your site.
 
+When you edit a temporary area that has no final public address, Studio can give a start value for **Final public address**.
+Studio does this when feeds without a file host are below the same public folder.
+Studio shows “Studio found this address from your releases.” You can change the address.
+
+### Correct a file path error
+
+- “{path} is in this file host already, and Studio did not write it for this feed”
+  In File hosts, select Show All Files… in the menu of the file host. Delete the file at the path of this feed, then try again.
+- “{path} is the path of a feed on this file host”
+  Give the file a different name, then try again.
+
 ### Keep the file host
 
 1. Set the **Final public address** of the temporary area.
@@ -72,6 +83,10 @@ Each account can add one temporary area. The kept file host uses that area.
 4. On the desktop, select a **Folder** for the files that Studio saves.
 5. If your site renames files, Studio asks if a replacement keeps the same address. Select **This site keeps the address when I replace a file** if the address stays the same.
 6. Select **Add the File Host**.
+
+The field **Public address of the folder (recommended)** shows when your site keeps file names.
+When feeds without a file host are below the same public folder, the field starts with the address of that folder.
+Studio shows “Studio found this address from your releases.” You can change the address.
 
 On the desktop, save the files and upload them to your site. On a server, download the .zip file and upload its files.
 For a site that changes file names, paste the public addresses into "Addresses". Select **Check Addresses**.
@@ -253,9 +268,17 @@ A Blossom file host keeps media only. The feed XML needs a different file host.
 
 ## After you add a file host
 
-If you added feeds by address before, Studio matches them with the new file host.
-Studio then shows the number of feeds it can write through the file host.
-Those feeds are no longer read-only.
+When a file host gets its public address, Studio connects eligible releases and pages below that address to the file host.
+This applies to a temporary area, a folder file host, or **Upload it yourself** with a site that keeps names.
+Studio connects only feeds without a file host.
+The rule applies when the feed address is below the public address of only one file host.
+A folder file host must also contain the matching feed file.
+For a file host with an API, Studio matches feeds by GUID.
+
+On **File hosts**, the notice names the file host.
+It gives the number of releases and pages that this step connected.
+
+> Studio can now write 2 releases and 1 page through “Music files”.
 
 Studio can also list feed files in the folder that are not in your collection.
 Select the feeds, then select **Add N to Studio**, where N is the number selected.

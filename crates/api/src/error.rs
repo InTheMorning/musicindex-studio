@@ -177,6 +177,10 @@ impl From<ConnectorError> for ApiError {
     fn from(error: ConnectorError) -> Self {
         let (status, code) = match error.kind() {
             ConnectorErrorKind::Conflict => (StatusCode::CONFLICT, "conflict"),
+            ConnectorErrorKind::HostPathHasOtherFile => {
+                (StatusCode::CONFLICT, "host_path_has_other_file")
+            }
+            ConnectorErrorKind::HostPathOfFeed => (StatusCode::CONFLICT, "host_path_of_feed"),
             ConnectorErrorKind::InvalidPath => (StatusCode::UNPROCESSABLE_ENTITY, "invalid_path"),
             ConnectorErrorKind::InvalidConfig => {
                 (StatusCode::UNPROCESSABLE_ENTITY, "invalid_config")
@@ -310,6 +314,10 @@ fn pipeline_status(kind: PipelineErrorKind) -> (StatusCode, &'static str) {
         }
         PipelineErrorKind::FolderNotRead => (StatusCode::CONFLICT, "folder_not_read"),
         PipelineErrorKind::Conflict => (StatusCode::CONFLICT, "conflict"),
+        PipelineErrorKind::HostPathHasOtherFile => {
+            (StatusCode::CONFLICT, "host_path_has_other_file")
+        }
+        PipelineErrorKind::HostPathOfFeed => (StatusCode::CONFLICT, "host_path_of_feed"),
         PipelineErrorKind::IndexHoldsFeed => (StatusCode::CONFLICT, "index_holds_feed"),
         PipelineErrorKind::InvalidFeed => (StatusCode::UNPROCESSABLE_ENTITY, "invalid_feed"),
         PipelineErrorKind::NoPublicAddress => {

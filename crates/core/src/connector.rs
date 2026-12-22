@@ -153,6 +153,10 @@ impl FileList {
 pub enum ConnectorErrorKind {
     /// The file on the host does not have the expected version.
     Conflict,
+    /// A different file is at the path of a linked feed before its first write.
+    HostPathHasOtherFile,
+    /// A linked feed uses this path for its first write.
+    HostPathOfFeed,
     /// The file on the host does not exist.
     NotFound,
     /// The path is not a relative path in the connector.
@@ -679,6 +683,13 @@ pub trait Connector {
     /// Gives a [`ConnectorError`] when the path is not valid or the host
     /// fails.
     fn stat(&self, path: &str) -> Result<Option<ListedFile>, ConnectorError>;
+
+    /// A different file is at the path where a feed waits for its first
+    /// copy (ADR 0360 item 11). The feed does not use that file. The check
+    /// makes no request to a host outside the computer.
+    fn holds_other_file(&self, _path: &str) -> bool {
+        false
+    }
 
     /// Delete a file only when the file on the host has the expected
     /// stamp. Studio reads the stamp from its inventory, so it does not

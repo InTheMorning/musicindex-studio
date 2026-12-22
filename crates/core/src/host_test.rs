@@ -300,8 +300,12 @@ impl HostTest {
             let mut bytes = PROBE;
             let write =
                 connector.write_from(&path, &mut bytes, PROBE.len() as u64, &Expected::Absent);
-            let cleanup = if matches!(&write, Err(error) if error.kind() == ConnectorErrorKind::Conflict)
-            {
+            let cleanup = if matches!(&write, Err(error) if matches!(
+                error.kind(),
+                ConnectorErrorKind::Conflict
+                    | ConnectorErrorKind::HostPathHasOtherFile
+                    | ConnectorErrorKind::HostPathOfFeed
+            )) {
                 Ok(())
             } else {
                 connector.stat(&path).and_then(|entry| {

@@ -323,9 +323,10 @@ pub(crate) async fn delete(
             }
         }
         // A draft can name a file while the lock is free. Check again
-        // directly before the deletion.
+        // directly before the deletion, with the file hosts of this time:
+        // a link of a feed can change while the lock is free.
         let w = lock_workspace(&shared)?;
-        host_files::check_delete(&w.collection, &hosts, id, &body.paths)?;
+        host_files::check_delete(&w.collection, &w.hosts()?, id, &body.paths)?;
         drop(w);
         for (path, stamp) in files {
             host.delete(path, &stamp)?;

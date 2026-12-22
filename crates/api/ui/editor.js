@@ -6767,7 +6767,7 @@ const draftStatusText = (draft) => (cannotOpen(draft) ? null : STATUS[draft.stat
 
 function DraftErrorNotice({ feedId, draft }) {
   if (draft.error?.code === 'folder_copy_not_uploaded') return html`<${FolderCopyNotice} feedId=${feedId} draft=${draft} />`;
-  if (draft.error?.code === 'folder_not_read') {
+  if (cannotOpen(draft)) {
     return html`<${ErrorNotice} error=${draft.error} action="Studio could not open the draft." onRetry=${draft.load} />`;
   }
   return html`<${ErrorNotice} error=${draft.error} action=${draft.error?.code === 'put_back_failed' ? draft.error.message : 'Studio could not save the change.'}

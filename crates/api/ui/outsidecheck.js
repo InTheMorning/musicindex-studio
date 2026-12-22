@@ -90,9 +90,10 @@ export function newerStudioNotice(writer, version) {
 
 // The words of a set of feeds by kind, for example "2 releases and 1 page"
 // (ADR 0274: a text names a music feed "release").
-function kindsText(feeds) {
-  const releases = feeds.filter((feed) => feed.medium === 'music' || feed.type === 'release');
-  const playlists = feeds.filter((feed) => feed.medium === 'musicL' || feed.medium === 'playlist');
+export function kindsText(feeds) {
+  const medium = (feed) => (feed.medium || '').toLowerCase();
+  const releases = feeds.filter((feed) => medium(feed) === 'music' || feed.type === 'release');
+  const playlists = feeds.filter((feed) => medium(feed) === 'musicl' || medium(feed) === 'playlist');
   const podcasts = feeds.filter(isPodcast);
   const pages = feeds.length - releases.length - playlists.length - podcasts.length;
   const parts = [];

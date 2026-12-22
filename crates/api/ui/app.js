@@ -29,9 +29,9 @@ import {
 import { addMenuEntries, addSearchRows, addPageSearchGroups, pageSearchPickStep, makePageStep, foundReleaseStep, addRowIsArtist, addSheetRows, addResultMark, addFoundValues, foundPageValues, foundPages, foundIndexPage, findLabel, MAKE_TYPES, RELEASE_KINDS, makeFields, makeTitle, feedFileStart, freeFeedFile, parentCard, shouldAddTracksAfterNewRelease, makeTypeVisible, folderMatchReport, deepFolderReport, skippedFolderReport, startSelection as startFeedSelection, toggleSelection, copyValueLabel, sourceHostValueIds, sourceHostLine, sourceHostTitle, copyLine, bringFilesLabel, missingRecipientLine } from './addfeeds.js';
 import { HostPicker, hostPickerGroups } from './hostpicker.js';
 import { dropResult, sources } from './picker.js';
-import { hostCardModel, hostTestModel, layoutOptions, hostFilesTree, hostFolderFiles, hostFileMenu, hostNamedPath, hostRenamePath, hostMovePath, hostFolderPaths, hostFolderLine, foundListPlace } from './hostcard.js';
+import { hostCardModel, hostLinkNotice, hostTestModel, layoutOptions, hostFilesTree, hostFolderFiles, hostFileMenu, hostNamedPath, hostRenamePath, hostMovePath, hostFolderPaths, hostFolderLine, foundListPlace } from './hostcard.js';
 import { HOST_STEPS, S3_PROVIDERS, s3ProviderFields } from './hoststeps.js';
-import { WELCOME, HOST_STEP, showWelcome, welcomeSteps, pathTexts, hostStepModel, hostTypeOptions, HOST_ROWS, uploadHostModel, firstPageModel, makeWelcomePages, releaseAdd, releaseArtistChoices, libraryResult } from './welcome.js';
+import { WELCOME, HOST_STEP, showWelcome, welcomeSteps, pathTexts, hostStepModel, hostTypeOptions, HOST_ROWS, uploadHostModel, suggestedHostAddress, firstPageModel, makeWelcomePages, releaseAdd, releaseArtistChoices, libraryResult } from './welcome.js';
 import { isLiveItem } from './live.js';
 import { appRowLines, pairingPhase, pairingNotice, doneRemovesApp, PAIRING_NEXT } from './apps.js';
 import { CONFIRMS, confirmButtons } from './confirms.js';
@@ -984,16 +984,34 @@ function HostSetupLayout({ setup, children }) {
   </div>`;
 }
 
+function useHostAddressSuggestion(enabled, fieldValue) {
+  const [answer, setAnswer] = useState(null);
+  useEffect(() => {
+    if (!enabled) {
+      setAnswer(null);
+      return;
+    }
+    let current = true;
+    api('/connectors/suggested-address')
+      .then((suggestion) => { if (current) setAnswer(suggestion); })
+      .catch(() => {});
+    return () => { current = false; };
+  }, [enabled]);
+  return suggestedHostAddress(enabled ? answer : null, fieldValue);
+}
+
 // The upload form serves the two shells (ADR 0339 items 6 to 9).
 function ManualHostForm({ onAdded, startRoot = '', submitLabel = 'Add the File Host', busyLabel = 'Adding…', beforeSubmit, onBusy }) {
   const [name, setName] = useState('');
   const [keepsNames, setKeepsNames] = useState(true);
   const [keepsAddress, setKeepsAddress] = useState(false);
   const [root, setRoot] = useState(startRoot);
-  const [baseUrl, setBaseUrl] = useState('');
+  const [addressInput, setAddressInput] = useState();
   const action = useAction();
   useEffect(() => { onBusy?.(action.busy); return () => onBusy?.(false); }, [action.busy, onBusy]);
   const model = uploadHostModel(serverMode, keepsNames);
+  const address = useHostAddressSuggestion(model.publicAddress, addressInput);
+  const baseUrl = address.value;
   useEffect(() => { if (startRoot) setRoot((current) => current || startRoot); }, [startRoot]);
   const chooseFolder = () => action.run(async () => {
     const result = await api('/choose-folder', { method: 'POST', body: { start: root } });
@@ -1001,6 +1019,8 @@ function ManualHostForm({ onAdded, startRoot = '', submitLabel = 'Add the File H
   });
   const submit = (event) => {
     event.preventDefault();
+    // An answer that arrives after the submit does not change the field.
+    setAddressInput(baseUrl);
     action.run(async () => onAdded(await api('/connectors', { method: 'POST', body: {
       kind: model.kind, name: name.trim(),
       ...(model.kind === 'local' ? { root, base_url: baseUrl.trim() || null }
@@ -1016,8 +1036,9 @@ function ManualHostForm({ onAdded, startRoot = '', submitLabel = 'Add the File H
       options=${[['yes', 'Yes, my site keeps them'], ['no', 'No, it renames them']]} onChange=${(value) => setKeepsNames(value === 'yes')} />
     ${model.folder && html`<${Field} id="manual-host-folder" label="Folder" required error=${hostError.field} value=${root} onInput=${(event) => setRoot(event.target.value)}>
       ${inDesktopApp() && html`<button class="button" type="button" disabled=${action.busy} onClick=${chooseFolder}>Choose Folder…</button>`}<//>`}
-    ${model.publicAddress && html`<${Field} id="manual-host-url" label="Public address of the folder (recommended)" type="url" hint=${model.hint}
-      value=${baseUrl} onInput=${(event) => setBaseUrl(event.target.value)} />`}
+    ${model.publicAddress && html`<${Field} id="manual-host-url" label="Public address of the folder (recommended)" type="url"
+      hint=${html`${model.hint}${address.line && html`<br />${address.line}`}`}
+      value=${baseUrl} onInput=${(event) => setAddressInput(event.target.value)} />`}
     ${model.keepsAddress && html`<label class="check"><input type="checkbox" checked=${keepsAddress} onChange=${(event) => setKeepsAddress(event.target.checked)} />
       This site keeps the address when I replace a file</label>`}
     <${ErrorNotice} error=${hostError.other} action="Studio could not add the file host." onRetry=${action.retry} />
@@ -4060,7 +4081,7 @@ function KeepHostSheet({ connector, baseUrl, onClose, onSaved }) {
   </dialog>`;
 }
 
-function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, onChanged, onMoved, edit = false, foundList = false, addedTest, onTestShown }) {
+function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, onChanged, onMoved, onLinked, edit = false, foundList = false, addedTest, onTestShown }) {
   const [test, setTest] = useState(null);
   useEffect(() => {
     if (addedTest) {
@@ -4082,7 +4103,7 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
   const disagreeing = addressDifferenceRows(connector.disagreeing_feeds);
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(connector.name);
-  const [baseUrl, setBaseUrl] = useState(config.base_url || '');
+  const [addressInput, setAddressInput] = useState(config.base_url);
   const isLocal = connector.kind === 'local';
   const [root, setRoot] = useState(config.root || '');
   const [folderPlan, setFolderPlan] = useState(null);
@@ -4105,6 +4126,8 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
   const manualNames = isManual && config.keeps_names;
   const isNostr = isNsite || isBlossom;
   const isTemporary = connector.kind === 'temporary';
+  const address = useHostAddressSuggestion(editing && isTemporary && !config.base_url, addressInput);
+  const baseUrl = address.value;
   // The fields of an nsite or Blossom host that "Edit" changes (ADR 0050).
   const [relays, setRelays] = useState(linesText(config.relays));
   const [servers, setServers] = useState(linesText(config.servers));
@@ -4113,7 +4136,7 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
   const startEdit = () => {
     setName(connector.name);
     setRoot(config.root || '');
-    setBaseUrl(config.base_url || '');
+    setAddressInput(config.base_url || undefined);
     setRelays(linesText(config.relays));
     setServers(linesText(config.servers));
     setGateway(config.gateway || 'nsite.lol');
@@ -4128,6 +4151,7 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
         : isManual && !manualNames ? { name: name.trim() } : { name: name.trim(), base_url: baseUrl };
       if (folderChanged) body.root = root;
       const made = await api(`/connectors/${connector.id}`, { method: 'PUT', body });
+      if (made.linked) onLinked(connector.id, made.linked);
       setEditing(false);
       await onChanged();
       if (made.operation) await onMoved(made.id);
@@ -4252,9 +4276,10 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
           ${!isNostr && (!isManual || manualNames) && html`<${Field} id=${`host-${connector.id}-url`}
             label=${card.addressLabel || (manualNames ? 'Public address of the folder (recommended)' : `Public address of the ${noun}`)} type="url"
             required=${card.kept}
-            hint=${card.finalAddressHint || (manualNames ? uploadHostModel(true, true).hint : null)}
+            hint=${address.line ? html`${card.finalAddressHint}<br />${address.line}`
+              : card.finalAddressHint || (manualNames ? uploadHostModel(true, true).hint : null)}
             placeholder="https://music.example.com/feeds" error=${addressError.field}
-            value=${baseUrl} onInput=${(e) => setBaseUrl(e.target.value)} />`}
+            value=${baseUrl} onInput=${(e) => setAddressInput(e.target.value)} />`}
           ${config.base_url && baseUrl.trim() && baseUrl.trim().replace(/\/+$/, '') !== config.base_url.replace(/\/+$/, '') && connector.written_feed_count > 0
             && html`<p role="status">${connector.written_feed_count === 1 ? '1 feed gets' : `${connector.written_feed_count} feeds get`} a new address.</p>`}
           ${!isNostr && (!isManual || manualNames) && html`<${ErrorNotice} error=${addressError.other} />`}
@@ -4348,9 +4373,16 @@ function Hosts({ connectors, feeds, onChanged, onOpen, onMoved, view }) {
   const { busy, error, run } = useAction();
   const [addedTest, setAddedTest] = useState(null);
   const [linked, setLinked] = useState(null);
+  const [linkNotice, setLinkNotice] = useState(null);
   const [adding, setAdding] = useState(view.add === true);
   useEffect(() => { if (view.add === true) setAdding(true); }, [view.add]);
   const foundPlace = foundListPlace(linked);
+  // The notice keeps the ID of its file host, so that it shows the name of this time.
+  const showLinks = (id, feeds) => setLinkNotice({ id, feeds });
+  const linkHost = linkNotice && connectors.find((c) => c.id === linkNotice.id);
+  const linkText = linkHost ? hostLinkNotice(linkHost.name, linkNotice.feeds) : null;
+  // A saved card replaces the report of the last add, which can name the same feeds.
+  const showCardLinks = (id, feeds) => { setLinked(null); showLinks(id, feeds); };
   const remove = async (connector) => {
     if (!await askConfirm(CONFIRMS.removeFileHost(connector.name))) return;
     run(async () => {
@@ -4362,11 +4394,16 @@ function Hosts({ connectors, feeds, onChanged, onOpen, onMoved, view }) {
   // The add form waits for this, so that its button stays busy until the
   // new host card shows. A second click then cannot add the host again.
   const added = (connector) => run(async () => {
+    setLinked(null);
+    setLinkNotice(null);
     if (connector.last_test) setAddedTest(connector);
+    const linkedFeeds = new Map((connector.linked || []).map((feed) => [feed.id, feed]));
     try {
       const result = await api(`/connectors/${connector.id}/match`, { method: 'POST' });
-      setLinked({ connector, feeds: result.linked, folder: result.folder_address, report: folderMatchReport(result) });
+      for (const feed of result.linked) linkedFeeds.set(feed.id, feed);
+      setLinked({ connector, folder: result.folder_address, report: folderMatchReport(result) });
     } finally {
+      showLinks(connector.id, [...linkedFeeds.values()]);
       await onChanged();
       setAdding(false);
     }
@@ -4382,7 +4419,7 @@ function Hosts({ connectors, feeds, onChanged, onOpen, onMoved, view }) {
   const sections = {
     cards: () => html`${connectors.map((c) => html`<${HostCard} key=${c.id} connector=${c} connectors=${connectors} onMoved=${onMoved} feeds=${feeds} removeBusy=${busy} edit=${Number(view.edit) === c.id} foundList=${foundPlace.cardId === c.id}
         addedTest=${addedTest?.id === c.id ? addedTest.last_test : null} onTestShown=${() => setAddedTest(null)}
-        onRemove=${() => remove(c)} onOpen=${onOpen} onChanged=${onChanged} />`)}`,
+        onRemove=${() => remove(c)} onOpen=${onOpen} onChanged=${onChanged} onLinked=${showCardLinks} />`)}`,
     add: () => (showForm
       ? html`<div class="panel" ref=${addRef}><h2>${connectors.length === 0 ? 'Connect your first file host' : 'Add a file host'}</h2>
           <${AddHostForm} feeds=${feeds} connectors=${connectors} onAdded=${added} />
@@ -4396,9 +4433,7 @@ function Hosts({ connectors, feeds, onChanged, onOpen, onMoved, view }) {
         ? html`<div class="notice error" role="alert"><strong>Feeds use this file host.</strong>Move those feeds to a different file host, or remove them from your collection.</div>`
         : html`<${ErrorNotice} error=${error} />`}
       ${linked && html`<div class="notice" role="status">Studio added the file host “${linked.connector.name}”.</div>`}
-      ${linked && linked.feeds.length > 0 && html`<div class="notice" role="status">
-        Studio can now write ${linked.feeds.length} feed${linked.feeds.length > 1 ? 's' : ''} through “${linked.connector.name}”.
-      </div>`}
+      ${linkText && html`<div class="notice" role="status">${linkText}</div>`}
       ${linked && linked.report && linked.report.notFound.length > 0 && html`<div class="panel form" role="status">
         <h2>${linked.report.heading}</h2>
         <ul class="address-list">${linked.report.notFound.map((feed) => html`<li class="feed-line">
@@ -4612,6 +4647,8 @@ async function writeChangeSetFeed(feedId, confirmGuidChange) {
 // The text of a failed write of one feed.
 function writeFailText(e) {
   if (e.code === 'conflict') return 'The hosted file changed after the draft started. Studio did not write this feed.';
+  // The message names the path, and the step tells how to make it free (ADR 0360 item 11).
+  if (e.code === 'host_path_has_other_file' || e.code === 'host_path_of_feed') return `${e.message}. ${errorStep(e)}`;
   return signErrorText(e.code) || e.message || 'Studio did not write this feed.';
 }
 

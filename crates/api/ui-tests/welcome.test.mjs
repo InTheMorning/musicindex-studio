@@ -3,13 +3,25 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import {
-  firstPageModel, makeWelcomePages, uploadHostModel, firstStart, releaseAdd, releaseArtistChoices, libraryResult,
+  firstPageModel, makeWelcomePages, uploadHostModel, suggestedHostAddress, firstStart, releaseAdd, releaseArtistChoices, libraryResult,
   WELCOME, HOST_STEP, showWelcome, welcomeSteps, pathTexts, hostStepModel, HOST_ROWS, hostTypeOptions, welcomeBody, nextStep, FIRST_STEPS,
 } from '../ui/welcome.js';
 import { hostPickerGroups } from '../ui/hostpicker.js';
 import { isTitleCase } from '../ui/casing.js';
 
 const FEED_WORD = /\bfeeds?\b/i;
+
+test('the address suggestion gives a start value and keeps an input from the user', () => {
+  const base = 'https://music.example/releases/';
+  const answer = { base_url: base };
+  const line = 'Studio found this address from your releases.';
+  assert.deepEqual(suggestedHostAddress(answer), { startValue: base, value: base, line });
+  assert.equal(suggestedHostAddress(answer, base).line, line);
+  for (const value of ['', 'https://other.example/']) {
+    assert.deepEqual(suggestedHostAddress(answer, value), { startValue: base, value, line: null });
+  }
+  assert.deepEqual(suggestedHostAddress({ base_url: null }), { startValue: '', value: '', line: null });
+});
 
 test('showWelcome is true for an empty feed list and false with one feed', () => {
   assert.equal(showWelcome([]), true);

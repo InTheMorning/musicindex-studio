@@ -94,6 +94,8 @@ When a check passes, record the result in its owner and remove the item here in 
     - Owner: [task 364](../tasks/studio-v1-task-364-review-the-upload-sheet-and-the-card-of-a-temporary-area.md).
 19. ADR 0360 item 8 (task 365, after item 18): select **Keep This File Host** in the menu **⋯** of the card of the area and give a name. The card shows "Upload it yourself" with no text about 7 days. Change the title of the release and write it. The sheet "Upload it yourself" gives the changed feed file, and **Check** passes after the upload.
     - Owner: [task 365](../tasks/studio-v1-task-365-keep-this-file-host.md).
+20. ADR 0360 items 14 and 15 (task 366, after the deploy): sign in to an account that has releases below one folder of a site and no file host for them. Open File hosts and select **Add a File Host**, then "Upload it yourself" with "Yes, my site keeps them". The field "Public address of the folder (recommended)" holds the folder of the releases, with the line "Studio found this address from your releases." Add the file host. The page shows the notice "Studio can now write N releases through “{name}”." No agent walk opened this form of the server.
+    - Owner: [task 366](../tasks/studio-v1-task-366-studio-links-the-feeds-below-a-public-address.md).
 
 ## Outside Services
 

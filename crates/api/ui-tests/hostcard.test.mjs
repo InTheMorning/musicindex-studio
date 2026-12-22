@@ -1,9 +1,25 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { hostCardModel, hostTestModel, hostFileGroups, layoutOptions, foundListPlace } from '../ui/hostcard.js';
+import { hostCardModel, hostLinkNotice, hostTestModel, hostFileGroups, layoutOptions, foundListPlace } from '../ui/hostcard.js';
 import { hostPickerGroups } from '../ui/hostpicker.js';
 
 const connector = (kind, config = {}, more = {}) => ({ id: 1, name: 'Files', kind, config: JSON.stringify(config), ...more });
+
+test('the file host notice counts releases and pages', () => {
+  const release = { id: 1, medium: 'music' };
+  const second = { id: 2, medium: 'music' };
+  const page = { id: 3, medium: 'publisher' };
+  assert.equal(hostLinkNotice('Files', []), null);
+  for (const [feeds, words] of [
+    [[release], '1 release'],
+    [[release, second], '2 releases'],
+    [[page], '1 page'],
+    [[release, second, page], '2 releases and 1 page'],
+    [[{ id: 4, medium: 'Music' }, { id: 5, medium: 'musicL' }], '1 release and 1 playlist'],
+  ]) {
+    assert.equal(hostLinkNotice('Files', feeds), `Studio can now write ${words} through “Files”.`);
+  }
+});
 
 test('the host card gives its primary button from its condition', () => {
   for (const [host, primary] of [

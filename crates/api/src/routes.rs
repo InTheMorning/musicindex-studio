@@ -539,14 +539,19 @@ fn added_folder_connector(
     id: ConnectorId,
 ) -> Result<(StatusCode, Json<Value>), ApiError> {
     let (status, Json(mut row)) = tested_connector(w, id)?;
-    row["linked_count"] = json!(
-        w.collection
-            .feeds()?
-            .iter()
-            .filter(|feed| { feed.connector_id == Some(id) })
-            .count()
-    );
+    let linked: Vec<_> = w
+        .collection
+        .feeds()?
+        .into_iter()
+        .filter(|feed| feed.connector_id == Some(id))
+        .collect();
+    put_linked_feeds(&mut row, &linked);
     Ok((status, Json(row)))
+}
+
+fn put_linked_feeds(answer: &mut Value, linked: &[FeedRow]) {
+    answer["linked_count"] = json!(linked.len());
+    answer["linked"] = json!(linked);
 }
 
 pub(crate) async fn suggested_connector_address(State(shared): State<Shared>) -> ApiResult {
@@ -2329,17 +2334,17 @@ pub(crate) async fn update_connector(
         if let Some(name) = &body.name {
             w.collection.set_connector_name(id, name)?;
         }
-        let mut linked_count = 0;
+        let mut linked = Vec::new();
         if let Some(base_url) = &body.base_url {
             if let Some(mut review) = connector_address_move(w, &row, base_url)? {
-                review["linked_count"] = json!(0);
+                put_linked_feeds(&mut review, &[]);
                 return Ok(Json(review));
             }
             set_connector_base_url(w, &row, base_url)?;
             // A new public address gives each feed with a placeholder GUID
             // its real GUID (ADR 0122 item 8).
             assign_real_guids_of_all(w)?;
-            linked_count = studio_core::address::link_host_feeds(&w.collection, id)?.len();
+            linked = studio_core::address::link_host_feeds(&w.collection, id)?;
             studio_core::host_layout::detect(&w.collection, id)?;
         }
         if let Some(config) = &new_config {
@@ -2359,7 +2364,7 @@ pub(crate) async fn update_connector(
         }
         let Json(mut data) = to_json(w.collection.connector(id)?)?;
         if body.base_url.is_some() {
-            data["linked_count"] = json!(linked_count);
+            put_linked_feeds(&mut data, &linked_feed_rows(&w.collection, linked)?);
         }
         Ok(Json(data))
     })
@@ -4964,15 +4969,16 @@ pub(crate) async fn match_connector(
         };
         let hosts = w.hosts()?;
         let inventory = inventory::scan(&w.collection, &hosts, row.id)?;
-        let linked = linked
-            .into_iter()
-            .map(|id| w.collection.feed(id))
-            .collect::<Result<Vec<_>, _>>()?;
+        let linked = linked_feed_rows(&w.collection, linked)?;
         Ok(Json(
             json!({ "linked": linked, "folder_address": folder_address, "inventory": inventory, "not_found": not_found, "truncated": truncated }),
         ))
     })
     .await
+}
+
+fn linked_feed_rows(collection: &Collection, ids: Vec<FeedId>) -> Result<Vec<FeedRow>, ApiError> {
+    ids.into_iter().map(|id| Ok(collection.feed(id)?)).collect()
 }
 
 /// Give a feed that a folder match linked its release folder and its feed
@@ -7970,13 +7976,13 @@ pub(crate) async fn write_feed(
         w.sync_grant_vaults();
         let Json(mut answer) = to_json(w.collection.feed(id)?)?;
         if let Some((host, unlinked)) = before_address_move {
-            let linked_count = w
+            let linked: Vec<_> = w
                 .collection
                 .feeds()?
                 .into_iter()
                 .filter(|feed| feed.connector_id == Some(host) && unlinked.contains(&feed.id))
-                .count();
-            answer["linked_count"] = json!(linked_count);
+                .collect();
+            put_linked_feeds(&mut answer, &linked);
         }
         let return_read = if is_return {
             let row = w.collection.feed(id)?;

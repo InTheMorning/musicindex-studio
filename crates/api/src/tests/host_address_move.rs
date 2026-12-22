@@ -186,9 +186,14 @@ async fn host_address_move_writes_the_folder_and_keeps_pointer_checks() {
     .await;
     assert_eq!(status, StatusCode::OK, "{answer}");
     assert_eq!(answer["linked_count"], 0);
+    assert_eq!(answer["linked"], json!([]));
     let (status, written) = write_now(&app, feed).await;
     assert_eq!(status, StatusCode::OK, "{written}");
     assert_eq!(written["linked_count"], 1);
+    assert_eq!(written["linked"].as_array().unwrap().len(), 1);
+    assert_eq!(written["linked"][0]["id"], second.0);
+    assert_eq!(written["linked"][0]["connector_id"], host);
+    assert_eq!(written["linked"][0]["path"], "second.xml");
     assert_eq!(written["public_url"], server.url("/new/artist/a.xml"));
     assert_eq!(
         collection_of(&app).feed(second).unwrap().connector_id,

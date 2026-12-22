@@ -5882,6 +5882,11 @@ async fn a_folder_match_reports_read_only_feeds_that_it_did_not_find() {
     .await;
     assert_eq!(status, StatusCode::CREATED, "{connector}");
     assert_eq!(connector["linked_count"], 1);
+    let linked = &connector["linked"][0];
+    assert_eq!(connector["linked"].as_array().unwrap().len(), 1);
+    assert_eq!(linked["connector_id"], connector["id"]);
+    assert_eq!(linked["public_url"], server.url("/album.xml"));
+    assert_eq!(linked["path"], "album.xml");
     let (status, body) = call(
         &app,
         "POST",
@@ -20807,6 +20812,7 @@ async fn a_public_address_links_feeds_and_the_server_suggests_the_common_folder(
     assert_eq!(suggestion["base_url"], web.url("/music/"));
 
     let edit = format!("/api/v1/connectors/{connector}");
+    let added = body["added"].as_array().unwrap();
     for count in [2, 0] {
         let (status, body) = call(
             &app,
@@ -20817,6 +20823,13 @@ async fn a_public_address_links_feeds_and_the_server_suggests_the_common_folder(
         .await;
         assert_eq!(status, StatusCode::OK, "{body}");
         assert_eq!(body["linked_count"], count);
+        let linked = body["linked"].as_array().unwrap();
+        assert_eq!(linked.len(), count);
+        for (feed, before) in linked.iter().zip(added) {
+            assert_eq!(feed["id"], before["id"]);
+            assert_eq!(feed["connector_id"], connector);
+            assert_eq!(feed["public_url"], before["public_url"]);
+        }
     }
     let (status, suggestion) = call(&app, "GET", route, None).await;
     assert_eq!(status, StatusCode::OK, "{suggestion}");
@@ -21155,11 +21168,13 @@ async fn a_file_in_the_area_before_the_first_write_stops_draft_start_and_write()
     )
     .await;
     assert_eq!(status, StatusCode::CONFLICT, "{body}");
+    assert_eq!(body["error"]["code"], "host_path_has_other_file");
     assert_eq!(body["error"]["message"], message);
     let (status, body) = call(&app, "DELETE", &format!("/api/v1/feeds/{id}/draft"), None).await;
     assert_eq!(status, StatusCode::NO_CONTENT, "{body}");
     let (status, body) = call(&app, "GET", &format!("/api/v1/feeds/{id}/draft"), None).await;
     assert_eq!(status, StatusCode::CONFLICT, "{body}");
+    assert_eq!(body["error"]["code"], "host_path_has_other_file");
     assert_eq!(body["error"]["message"], message);
     assert!(collection_of(&app).draft(FeedId(id)).unwrap().is_none());
     assert_eq!(std::fs::read_to_string(file).unwrap(), different);
@@ -21213,6 +21228,7 @@ async fn a_files_upload_cannot_take_the_path_of_a_public_temporary_feed() {
     let (app, _web, _, connector) = linked_temporary_feed().await;
     let (status, body) = add_host_file(&app, connector, "album.xml", b"other file".to_vec()).await;
     assert_eq!(status, StatusCode::CONFLICT, "{body}");
+    assert_eq!(body["error"]["code"], "host_path_of_feed");
     assert_eq!(
         body["error"]["message"],
         "album.xml is the path of a feed on this file host"
@@ -21239,6 +21255,7 @@ async fn a_new_temporary_base_outside_the_public_feed_removes_its_link() {
     .await;
     assert_eq!(status, StatusCode::OK, "{body}");
     assert_eq!(body["linked_count"], 0);
+    assert_eq!(body["linked"], json!([]));
     let after = collection.feed(feed).unwrap();
     assert_eq!(after.connector_id, None);
     assert_eq!(after.path, None);

@@ -2689,3 +2689,51 @@ The UI files have 93 fixed headings of a sheet or a section (`h2`). Most use sen
 musicindex ADR 0085 R-CASE-1 gives title case to a window title and sentence case to a heading. It does not say which of the two a sheet heading is. The sheet of task 365 uses sentence case, as most sheets do.
 
 Opinion of the main session: a sheet heading is a heading, so each of the 14 gets sentence case. This needs one line in musicindex ADR 0085, because the three apps share the rule. Then a Node test of the UI strings can hold it.
+
+### Finding 210: "Upload it yourself" on the desktop leaves the feeds read-only when the folder has no feed file
+
+Found on 2026-12-22 by the main session, in a walk of task 366 part b. The behavior is a technical choice of ADR 0360 item 11, and the missing step is the finding.
+
+On the desktop, "Upload it yourself" with kept names is a folder file host. Studio links a feed to it only when the folder has the feed file with the GUID of the feed. A person who adds an empty folder with the public address of the site sees "3 feeds stay read-only. Studio did not find them in this folder." (`crates/api/ui/addfeeds.js`). The page gives no step. The same person on a server gets the link, because the kind `manual` needs no file.
+
+Opinion of the main session: this needs a choice of the operator. One option gives the step "Download the feed files from your site into this folder, then select Find the Feeds." A second option lets Studio read each feed from its public address into the folder after a question. The second option changes ADR 0360 item 11.
+
+### Finding 211: each menu of Studio fails three checks of axe, and the baseline list holds only some of the menus
+
+Found on 2026-12-22 by the main session, in a walk of task 366 part b with the menu of a file host card open. The defect existed before task 366.
+
+`crates/api/ui/menu.js` puts each `menuitem` button in an `li` with no role. Thus axe reports `aria-required-children` on the list, `aria-required-parent` on each button and `listitem` on each `li`. `tools/ui-baseline.json` has 7 entries for this cause, each for one place of a menu. The card menu of a file host and a destructive menu item are not in the list, because no walk case of the baseline opened them. A walk case that opens such a menu fails the gate of musicindex ADR 0148 R-UICHECK-4.
+
+Opinion of the main session: correct it in `menu.js`. Each `li` gets `role="none"`, and the 7 entries leave the baseline list in the same commit. This is a defect correction with a walk of three menus, and it needs no decision record.
+
+### Finding 212: the File hosts page counts "feeds" where the other texts count releases and pages
+
+Found on 2026-12-22 by the main session, in the search for the same defect after task 366 part b. The texts existed before task 366.
+
+The notice of ADR 0360 item 14 counts "2 releases and 1 page". These texts of the same page count feeds: "3 feeds stay read-only. Studio did not find them in this folder." (`addfeeds.js`), the row "Feeds" of a card with "3 feeds" (`app.js`), and "1 feed gets a new address." in the edit form of a card (`app.js`). [ADR 0274](../adr/0274-a-text-names-a-music-feed-a-release.md) names a music feed "release". One more point from the review of task 366: `kindsText` counts a feed with an unknown medium as a page.
+
+Opinion of the main session: correct the three texts with `kindsText`. ADR 0274 owns the word, so this needs no decision record. The count of an unknown medium needs a word from the operator, for example "1 feed".
+
+### Finding 213: **Try Again** of a form repeats the first request after the person changed a field
+
+Found on 2026-12-22 by the independent review of task 366 part b, and confirmed in the code by the main session. The defect existed before task 366.
+
+The error notice of a form has **Try Again**. It runs the request of the failed submit again, with the values of that time. A person who corrects a field and then selects **Try Again** sends the old values. The form of a new file host shows this, and each form that uses the same action helper has the same behavior.
+
+Opinion of the main session: correct it. **Try Again** of a form submits the form with its current values. This is a defect correction with a Node test, and it needs no decision record.
+
+### Finding 214: the Review sheet closes when the window width crosses the narrow breakpoint
+
+Found by the main session in a walk of task 365. The defect existed before that task. It was not examined in the code.
+
+With the Review sheet open, a change of the window width across the narrow breakpoint closes the sheet. On a phone, a turn of the device can have the same result. No edit is lost, because the draft keeps each edit.
+
+Opinion of the main session: examine the cause first. If the two layouts mount the sheet in different places, one mount point corrects it.
+
+### Finding 215: the Files sheet names a feed for a different file at the path of that feed
+
+Found on 2026-12-22 by the main session, in a walk of task 366 part b. It applies only to a file of ADR 0360 item 11: a different file at the path of a linked feed, before the first write.
+
+The column "Used by" of the Files sheet shows the name of the feed for that file. The delete confirm gives no warning, and the delete is permitted (task 366 part b). A rename of the file is refused with the text "This folder holds the feed file of {name}. Use Move This Release… on the release page to move it." That text is wrong for this file.
+
+Opinion of the main session: low priority. The column can say "At the path of {name}", and the rename can be permitted as the delete is.

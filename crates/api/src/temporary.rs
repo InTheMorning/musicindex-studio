@@ -123,7 +123,7 @@ fn keep_drafts(
             };
             let matching_file = match read {
                 Ok(file) => file.is_some(),
-                Err(error) if error.kind() == ConnectorErrorKind::Conflict => false,
+                Err(error) if error.kind() == ConnectorErrorKind::HostPathHasOtherFile => false,
                 Err(error) => return Err(error.into()),
             };
             if !matching_file {
@@ -136,7 +136,9 @@ fn keep_drafts(
         }
         match pipeline::start_draft(&w.collection, made, feed.id) {
             Ok(_) => {}
-            Err(error) if from_public && error.kind() == PipelineErrorKind::Conflict => {
+            Err(error)
+                if from_public && error.kind() == PipelineErrorKind::HostPathHasOtherFile =>
+            {
                 w.collection.clear_feed_location(feed.id)?;
             }
             Err(error) if error.kind() == PipelineErrorKind::NotFound => {}

@@ -6,7 +6,7 @@ Decision: [ADR 0360](../adr/0360-a-temporary-area-with-a-final-address-and-the-f
 
 Priority: fourth of four, after [task 365](studio-v1-task-365-keep-this-file-host.md). It has two parts. Part a is the core and the API (items 11 to 13). Part b is the UI (items 14 and 15). Each part is one run and one commit. The main session reviews and commits each part.
 
-Status: part a is built. Part b is open. This run builds only the section "Part b". Do not change the core rules of part a.
+Status: built. The sections "Result of part a" and "Result of part b" give the results.
 
 Rules for the run: do not commit. Use no file in /tmp. Use $TMPDIR, and delete your temporary files at the end. Build with CARGO_BUILD_JOBS=4. Change no file in a different repository. Write UI text, comments and the user guide in Simplified Technical English (/home/citizen/.agents/skills/asd-ste100/SKILL.md). Use each UI text of ADR 0360 as written. Add no new color, dimension or marker. No feed rule in the UI (ADR 0065). `node --check` does not find a template error in `crates/api/ui/*.js`. Examine a `.mjs` copy in $TMPDIR. If a rule of ADR 0360 cannot be built as written, stop and report. Do not make a design decision.
 
@@ -137,6 +137,39 @@ Tests: criteria 8 and 9 in `crates/api/ui-tests/`. Add the cases "1 page" and "2
 Not in this run: the visual checks. The main session does them.
 
 Checks: `node --check` on a `.mjs` copy of each changed UI file in $TMPDIR, then `CARGO_BUILD_JOBS=4 timeout 3000 tools/gate.sh` passes.
+
+## Result of part b
+
+Part b is built. The API gives the rows `linked`, and the two errors of item 11 have their own codes and steps. The UI has the notice of item 14 and the start value of item 15. One run of `gpt-6.2-sol` built it. `gpt-6.3-astra` reviewed it two times. The review texts are `20261222T164912Z-13` and `20261222T170725Z-11`, in the folder of part a.
+
+The main session corrected these points after the two reviews and its own walks:
+
+- The step of the error for a different file named a control that does not exist, and the core refused the delete of that file. The step now names "Show All Files…", and `host_files::uses` does not count a different file at the path of a linked feed. The Files sheet does not rename such a file.
+- The check for a different file is `Connector::holds_other_file`. Only a temporary area gives `true`, for a regular file, with no request to a host. The second check of a delete uses the file hosts of that time.
+- A draft that got this error showed "Studio could not save the draft." The code is now an open error, and the page says "Studio could not open the draft."
+- The failed write of a change set gave no step for the two errors. It now gives the step of each.
+- The notice of an add stayed after a link in a card, and a late address answer could change the field after a submit. The notice now shows the name of its file host at that time.
+- `kindsText` counted a medium with a capital letter as a page.
+
+Walks with `tools/drive-ui.mjs`, at 1280 px and 390 px, with the fit check at 390 px and 761 px:
+
+- The form of "Upload it yourself" in the desktop app: the start value, the line, a typed value and an empty value that stay, the notice and the found layout on the card.
+- The edit form of a temporary area: the start value, the line, the notice after **Save** and the found layout.
+- The error for a different file on the release page, and the delete of that file in the Files sheet.
+- The error of an upload to the path of a feed, in the Files sheet.
+
+Not walked: the form of "Upload it yourself" on a server. The walk harness serves the UI in desktop mode. [The operator human checks](../runbooks/operator-human-checks.md) Server item 20 gives the check.
+
+The search for the same defect examined each test of the code `conflict` in `app.js` and `editor.js`. It also examined `writeFailText`, the list of open errors and each notice of the File hosts page. The notice "N feeds stay read-only" and the row "Feeds" of a card keep the word "feeds".
+
+Known limits, with no correction in this task:
+
+- The write that completes a reviewed address change shows no notice. ADR 0360 has the open point.
+- On the desktop, a folder of "Upload it yourself" can have no feed file. Each feed then stays read-only, and the page gives no step (finding 210).
+- The Files sheet shows the name of the feed in the column "Used by" for a different file at the path of the feed (finding 215).
+- A file at the path of a linked feed that Studio cannot read as a feed counts as a different file. The person can delete it.
+- An open error of a draft is known by its code only. A save that fails with the same code shows the text of a failed open.
+- With the menu of a card open, the walk reports two axe faults of the shared menu. The baseline list has the same faults for other menus. The cause is in `menu.js`, from before this task (finding 211).
 
 ## Report
 

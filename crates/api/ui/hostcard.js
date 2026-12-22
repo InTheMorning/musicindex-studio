@@ -1,5 +1,11 @@
 import { hostTree } from './picker.js';
 import { hostPickerGroups, isKeptTemporary } from './hostpicker.js';
+import { kindsText } from './outsidecheck.js';
+
+export function hostLinkNotice(name, feeds) {
+  if (!feeds?.length) return null;
+  return `Studio can now write ${kindsText(feeds)} through “${name}”.`;
+}
 
 // Display values for the file host card (ADR 0339 items 22 to 30).
 export const LAYOUT_OPTIONS = [

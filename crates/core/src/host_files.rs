@@ -98,7 +98,11 @@ pub fn uses(
     }
     let mut found = Vec::new();
     for row in collection.feeds()? {
-        let mut used = row.connector_id == Some(host) && row.path.as_deref() == Some(path);
+        let mut used = row.connector_id == Some(host)
+            && row.path.as_deref() == Some(path)
+            // A different file at the path of a first copy is not the feed file
+            // (ADR 0360 item 11).
+            && !connector.holds_other_file(path);
         let feed_addresses = addresses(collection, &row)?;
         used |= public_addresses.iter().any(|address| {
             (!inventory::is_placeholder_address(address)
@@ -524,7 +528,7 @@ mod tests {
     }
 
     struct Setup {
-        _dir: tempfile::TempDir,
+        dir: tempfile::TempDir,
         collection: Collection,
         hosts: Hosts,
         library: Library,
@@ -548,7 +552,7 @@ mod tests {
         );
         let library = Library::open(dir.path().join("library")).unwrap();
         Setup {
-            _dir: dir,
+            dir,
             collection,
             hosts,
             library,
@@ -712,6 +716,46 @@ mod tests {
                     .contains(&"https://files.example/old/song.mp3".into())
             );
         }
+    }
+
+    #[test]
+    fn a_different_file_at_a_first_copy_path_can_be_deleted() {
+        let mut setup = setup();
+        let id = feed(&mut setup, "First");
+        let root = setup.dir.path().join("host");
+        std::fs::create_dir_all(&root).unwrap();
+        let waiting = |guid: &str| {
+            Box::new(LocalFolder::new(&root, None).with_first_copies(
+                crate::connector::PublicFeedReads {
+                    web: None,
+                    feeds: vec![crate::connector::PublicFeedRead {
+                        path: "First.xml".to_owned(),
+                        address: "https://files.example/First.xml".to_owned(),
+                        guid: Some(guid.to_owned()),
+                    }],
+                },
+            ))
+        };
+        let other = r#"<rss xmlns:podcast="https://podcastindex.org/namespace/1.0"><channel><title>Other</title><podcast:guid>other</podcast:guid></channel></rss>"#;
+        std::fs::write(root.join("First.xml"), other).unwrap();
+        let paths = ["First.xml".to_owned()];
+
+        // The file has the GUID of a different feed, so the feed does not use it.
+        setup.hosts.insert(setup.host, waiting("first"));
+        check_delete(&setup.collection, &setup.hosts, setup.host, &paths).unwrap();
+
+        // The file has the GUID of the feed, so it is the feed file.
+        setup.hosts.insert(setup.host, waiting("other"));
+        let error = check_delete(&setup.collection, &setup.hosts, setup.host, &paths).unwrap_err();
+        assert_eq!(error.kind(), PipelineErrorKind::FileInUse);
+        assert_eq!(error.file_users()[0].id, id);
+        // A file host with no first copy makes no such check: the file at the
+        // path of a feed is the feed file.
+        setup
+            .hosts
+            .insert(setup.host, Box::new(LocalFolder::new(&root, None)));
+        let error = check_delete(&setup.collection, &setup.hosts, setup.host, &paths).unwrap_err();
+        assert_eq!(error.kind(), PipelineErrorKind::FileInUse);
     }
 
     #[test]

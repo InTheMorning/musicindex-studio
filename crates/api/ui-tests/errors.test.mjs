@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { ERROR_STEPS, errorStep, retryHelps } from '../ui/errors.js';
 
 test('each known code has its task step', () => {
-  assert.equal(Object.keys(ERROR_STEPS).length, 27);
+  assert.equal(Object.keys(ERROR_STEPS).length, 29);
   for (const [code, row] of Object.entries(ERROR_STEPS)) {
     assert.equal(errorStep({ code }), row.step);
   }
@@ -87,11 +87,17 @@ test('each separated error gives its cause and its next step', () => {
     network: 'Check the internet connection, then try again.',
     not_reachable: 'Check the internet connection, then try again.',
     public_address_status: 'Upload the file to that address, or correct the public address of the file host.',
+    host_path_has_other_file: 'In File hosts, select Show All Files… in the menu of the file host. Delete the file at the path of this feed, then try again.',
+    host_path_of_feed: 'Give the file a different name, then try again.',
     too_large: 'The file is too large. Use a smaller file.',
   };
   for (const [code, text] of Object.entries(expected)) assert.equal(errorStep({ code }), text);
   assert.equal(retryHelps({ code: 'host_permission_denied', status: 502 }), false);
   assert.equal(retryHelps({ code: 'public_address_status', status: 502 }), false);
+  for (const code of ['host_path_has_other_file', 'host_path_of_feed']) {
+    assert.equal(ERROR_STEPS[code].needsUser, true);
+    assert.equal(retryHelps({ code, status: 409 }), false);
+  }
   for (const code of ['index_answer_too_large', 'service_error', 'write_not_verified']) {
     assert.equal(retryHelps({ code, status: 502 }), true);
   }
@@ -105,7 +111,7 @@ test('the SFTP add form uses the permission step', async () => {
 test('release folder errors give a choice or a read step', () => {
   assert.equal(errorStep({ code: 'folder_copy_not_uploaded' }), 'Select Keep My Copy or Use the Hosted File.');
   assert.equal(errorStep({ code: 'folder_not_read' }), 'Read the feed again with Read Again on the page, then do the change again.');
-  for (const code of ['folder_copy_not_uploaded', 'folder_not_read']) {
+  for (const code of ['folder_copy_not_uploaded', 'folder_not_read', 'host_path_has_other_file']) {
     assert.doesNotMatch(errorStep({ code }), /Open the page again/);
     assert.equal(retryHelps({ code, status: 503 }), false);
   }

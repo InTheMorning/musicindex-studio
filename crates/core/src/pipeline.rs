@@ -97,6 +97,10 @@ pub enum PipelineErrorKind {
     InvalidLiveValue,
     /// The live file changed after the draft started.
     Conflict,
+    /// A different file is at the path of a linked feed before its first write.
+    HostPathHasOtherFile,
+    /// A linked feed uses this path for its first write.
+    HostPathOfFeed,
     /// The release folder holds a written copy that is not hosted.
     FolderCopyNotUploaded,
     /// The release folder does not hold the last read version.
@@ -408,6 +412,8 @@ impl From<ConnectorError> for PipelineError {
     fn from(error: ConnectorError) -> Self {
         let kind = match error.kind() {
             ConnectorErrorKind::Conflict => PipelineErrorKind::Conflict,
+            ConnectorErrorKind::HostPathHasOtherFile => PipelineErrorKind::HostPathHasOtherFile,
+            ConnectorErrorKind::HostPathOfFeed => PipelineErrorKind::HostPathOfFeed,
             ConnectorErrorKind::SignatureMissing => PipelineErrorKind::SignatureMissing,
             ConnectorErrorKind::VaultLocked => PipelineErrorKind::VaultLocked,
             ConnectorErrorKind::HostKeyMissing => PipelineErrorKind::HostKeyMissing,

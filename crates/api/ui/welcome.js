@@ -105,6 +105,13 @@ export function hostTypeOptions(serverMode, connectors) {
   return HOST_ROWS(serverMode).filter((row) => !(hasTemporary && row.type === 'temporary')).map((row) => [row.type, row.title]);
 }
 
+export function suggestedHostAddress(answer, fieldValue) {
+  const startValue = answer?.base_url ?? '';
+  const value = fieldValue ?? startValue;
+  return { startValue, value,
+    line: startValue && value === startValue ? 'Studio found this address from your releases.' : null };
+}
+
 // The form fields are display aids. The core sets the GUID and each address.
 export function uploadHostModel(serverMode, keepsNames) {
   return {

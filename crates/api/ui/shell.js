@@ -65,17 +65,27 @@ export function mediumKind(medium, roles = [], confirmed = false) {
   }
 }
 
+// The values of a `rel` in lowercase, for a display only. The core owns the
+// rule (`roles_from_rel`, Stophammer ADR 0049 §6): a comma divides a comma
+// list, and white space divides each other value.
+function relWords(rel) {
+  const text = String(rel || '').toLowerCase();
+  return text.includes(',')
+    ? text.split(',').map((part) => part.trim().split(/\s+/).join(' '))
+    : text.split(/\s+/);
+}
+
 // The words of the roles in the `rel` of a link, joined as a type label
 // (musicindex ADR 0102 R-WORD-7). A `rel` with no known role gives "No role".
 export function relLabel(rel) {
-  const words = String(rel || '').toLowerCase().split(/\s+/);
+  const words = relWords(rel);
   const own = ROLES.filter((role) => words.includes(role));
   return own.length > 0 ? own.map(roleWord).join(' · ') : 'No role';
 }
 
 // The check boxes show the roles of the page in the sequence of ROLES.
 export function linkRoleChoices(pageRoles, rel) {
-  const words = String(rel || '').toLowerCase().split(/\s+/);
+  const words = relWords(rel);
   return ROLES.filter((role) => (pageRoles || []).includes(role))
     .map((role) => ({ role, label: roleWord(role), checked: words.includes(role) }));
 }

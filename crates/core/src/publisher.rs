@@ -874,21 +874,24 @@ fn change_rel_roles(
     nonempty_rel(rel_with_other_words(words, &result))
 }
 
-/// Give role words and other words from a `rel` value.
+/// Give the roles and the other values of a `rel` value.
+/// `musicindex_publisher::roles::rel_roles` divides the value (Stophammer ADR 0049 §6).
+/// An other value with a space stays one value. Then the result is a comma list.
 fn rel_with_other_words(current: &str, roles: &[PublisherRole]) -> String {
-    let other_words: Vec<_> = current
-        .split(|character: char| character.is_whitespace() || character == ',')
-        .filter(|word| !word.is_empty())
-        .filter(|word| PublisherRole::parse(&word.to_ascii_lowercase()).is_none())
+    let other_values: Vec<String> = musicindex_publisher::roles::rel_roles(current)
+        .into_iter()
+        .filter(|value| PublisherRole::parse(&value.to_lowercase()).is_none())
         .collect();
-    let mut rel = rel_of(roles);
-    for word in other_words {
-        if !rel.is_empty() {
-            rel.push(' ');
-        }
-        rel.push_str(word);
+    let mut sorted = roles.to_vec();
+    sorted.sort_unstable();
+    sorted.dedup();
+    let mut values: Vec<&str> = sorted.iter().map(|role| role.as_str()).collect();
+    values.extend(other_values.iter().map(String::as_str));
+    if other_values.iter().any(|value| value.contains(' ')) {
+        values.join(", ")
+    } else {
+        values.join(" ")
     }
-    rel
 }
 
 /// Replace the roles of one link on both drafts.
@@ -1673,4 +1676,34 @@ fn check_named(feed: &Party, name: &str) -> Result<(), PublisherError> {
         ));
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod rel_tests {
+    use super::{PublisherRole, rel_with_other_words};
+
+    #[test]
+    fn an_other_value_of_a_rel_stays_one_value() {
+        let message = "Stophammer ADR 0049 §6: a comma list is divided only at commas. \
+                       Use musicindex_publisher::roles::rel_roles in rel_with_other_words.";
+        assert_eq!(
+            rel_with_other_words("record label, artist", &[PublisherRole::Artist]),
+            "artist, record label",
+            "{message}"
+        );
+        assert_eq!(
+            rel_with_other_words(
+                "Studio, artist",
+                &[PublisherRole::Producer, PublisherRole::Artist]
+            ),
+            "artist producer Studio",
+            "{message}"
+        );
+        assert_eq!(
+            rel_with_other_words("studio label", &[PublisherRole::Artist]),
+            "artist studio",
+            "{message}"
+        );
+        assert_eq!(rel_with_other_words("", &[]), "", "{message}");
+    }
 }

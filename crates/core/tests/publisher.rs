@@ -1132,6 +1132,13 @@ fn rel_of_writes_the_roles_in_their_sequence() {
             PublisherRole::Producer
         ]
     );
+    // A comma list is divided only at commas, so "record label" is one
+    // value and gives no role `label` (Stophammer ADR 0049 §6).
+    assert_eq!(
+        roles_from_rel("record label, Artist"),
+        [PublisherRole::Artist]
+    );
+    assert_eq!(roles_from_rel("record label"), [PublisherRole::Label]);
 }
 
 #[test]

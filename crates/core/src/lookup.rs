@@ -604,6 +604,26 @@ mod tests {
     }
 
     #[test]
+    fn an_agreed_role_with_a_space_stays_one_role() {
+        let row = PublisherHit {
+            two_way_link_count: Some(1),
+            agreed_roles: vec!["record label".to_owned()],
+            ..hit("g9")
+        };
+        let (level, kind) = classify(&row);
+        assert_eq!(level, Level::Role);
+        assert_eq!(
+            kind,
+            Kind::Role {
+                roles: vec!["record label".to_owned()]
+            },
+            "musicindex ADR 0158 R-AGREED-1: each agreed value is one role. Do not divide it."
+        );
+        let words = link_state_of(&kind).unwrap();
+        assert_eq!(words.role_text, "record label");
+    }
+
+    #[test]
     fn classify_gives_each_level_and_kind() {
         let role = PublisherHit {
             two_way_link_count: Some(3),

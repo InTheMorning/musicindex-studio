@@ -16,7 +16,7 @@ import { shortKey } from '../ui/nostrkey.js';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const copy = join(root, 'crates/api/ui-tests/vectors/short_address.json');
 const lib = join(root, '../musicindex-lib');
-const recorded = '28668fe607bd1830ea4ea7c3ebf37b212512671d';
+const recorded = '7b5fef91ca4d1f5a8ff75188a8c55628646441aa';
 const sha256 = '23e65319277b48a95c5ce5be976b328f87baf984e72fc78598407dcdc3d9e124';
 const fix = `musicindex ADR 0076 R-ADDRESS-2 item 7: crates/api/ui-tests/vectors/short_address.json must have the bytes of value/tests/short_address.json at musicindex-lib commit ${recorded}.\n`
   + 'Do not change the copy. Copy the file again from the commit that crates/core/Cargo.toml pins, and record that commit and the new hash in this test.';

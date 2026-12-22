@@ -111,6 +111,15 @@ mod tests {
     }
 
     #[test]
+    fn an_agreed_value_with_a_space_is_one_role() {
+        let message = "musicindex ADR 0158 R-AGREED-1: each agreed value is one role. \
+                       Do not divide a role value in role_text.";
+        let words = LinkStateWords::new(LinkState::Confirmed, &["artist", "record label"]);
+        assert_eq!(words.role_text, "Artist · record label", "{message}");
+        assert_eq!(words.row_text, "Artist · record label", "{message}");
+    }
+
+    #[test]
     fn each_state_gives_its_row_text() {
         let confirmed = LinkStateWords::new(LinkState::Confirmed, &["artist", "hosting"]);
         assert_eq!(confirmed.row_text, "Artist · Publisher");

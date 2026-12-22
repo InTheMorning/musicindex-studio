@@ -114,6 +114,9 @@ test('the rel of a link shows each of its roles', () => {
   assert.equal(relLabel('Label'), 'Label', message);
   assert.equal(relLabel(''), 'No role', message);
   assert.equal(relLabel(null), 'No role', message);
+  const comma = 'Stophammer ADR 0049 §6: a comma list is divided only at commas. Use relWords of crates/api/ui/shell.js.';
+  assert.equal(relLabel('producer, artist'), 'Artist · Producer', comma);
+  assert.equal(relLabel('record label, artist'), 'Artist', comma);
 });
 
 test('a role that the two sides of a link give has a filled dot', () => {

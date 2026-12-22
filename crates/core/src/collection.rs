@@ -1263,19 +1263,14 @@ impl PublisherRole {
 }
 
 /// The roles of a `rel` value, in their sequence, each one time (ADR 0082
-/// item 3, musicindex ADR 0067 item 82). A value with a comma is a comma
-/// list, and each other value is a list separated by white space. A word
-/// that is not a role is not in the result.
+/// item 3, musicindex ADR 0067 item 82). `musicindex_publisher::roles::rel_set`
+/// divides the value (Stophammer ADR 0049 §6). A value that is not a role
+/// is not in the result.
 #[must_use]
 pub fn roles_from_rel(text: &str) -> Vec<PublisherRole> {
-    let words: Vec<&str> = if text.contains(',') {
-        text.split(',').collect()
-    } else {
-        text.split_whitespace().collect()
-    };
-    let mut roles: Vec<PublisherRole> = words
+    let mut roles: Vec<PublisherRole> = musicindex_publisher::roles::rel_set(text)
         .iter()
-        .filter_map(|word| PublisherRole::parse(&word.trim().to_ascii_lowercase()))
+        .filter_map(|word| PublisherRole::parse(word))
         .collect();
     roles.sort_unstable();
     roles.dedup();

@@ -4144,6 +4144,28 @@ impl Collection {
         Ok(())
     }
 
+    /// Give a temporary area its new name and its config with the mark `kept`
+    /// in one update (ADR 0360 item 9). The layout of the file host does not
+    /// change.
+    ///
+    /// # Errors
+    ///
+    /// Gives [`CollectionErrorKind::NotFound`] when the connector does not
+    /// exist.
+    pub fn keep_temporary_connector(
+        &self,
+        id: ConnectorId,
+        name: &str,
+        config: &str,
+    ) -> Result<(), CollectionError> {
+        self.connector(id)?;
+        self.db.execute(
+            "UPDATE connectors SET name = ?2, config = ?3 WHERE id = ?1",
+            params![id.0, name, config],
+        )?;
+        Ok(())
+    }
+
     /// Remove a feed from the collection, with its item GUIDs, its draft and
     /// its snapshots. The feed file on the host does not change.
     ///

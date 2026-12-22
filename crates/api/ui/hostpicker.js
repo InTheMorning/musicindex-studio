@@ -3,14 +3,19 @@ import { html } from './vendor/htm-preact-standalone.module.js';
 import { MenuControl } from './menu.js';
 import { siteAddress } from './signing.js';
 
+export function isKeptTemporary(connector, config) {
+  return connector.kind === 'temporary' && config.kept === true;
+}
+
 export function hostPickerGroups(place, connectors = [], types = []) {
   const hosts = connectors.map((connector) => {
     const config = typeof connector.config === 'string' ? JSON.parse(connector.config) : connector.config || {};
+    const type = isKeptTemporary(connector, config) ? 'manual' : connector.kind;
     const kind = {
       local: ['upload', 'Upload it yourself'], manual: ['upload', 'Upload it yourself'],
       temporary: ['circle-dashed', 'Try it here (temporary)'], nsite: ['nostr', 'Nostr site (nsite)'],
       s3: ['cloud', 'S3 or Cloudflare R2'], sftp: ['hard-drive', 'SFTP server'], blossom: ['cloud', 'Blossom server'],
-    }[connector.kind] || ['hard-drive', connector.kind];
+    }[type] || ['hard-drive', type];
     const address = connector.kind === 'nsite' ? siteAddress(config) : config.base_url || config.root;
     return { id: String(connector.id), connectorId: connector.id, label: connector.name, icon: kind[0], typeName: kind[1], line: [kind[1], address].filter(Boolean).join(' · ') };
   });

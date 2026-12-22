@@ -41,6 +41,19 @@ If your site renames files, Studio asks for the address of each file.
 
 If you closed the upload sheet, select **Check the Upload** on the card of the temporary area. The sheet opens again and shows which files are on your site.
 
+### Keep the file host
+
+1. Set the **Final public address** of the temporary area.
+2. In the card menu, select **Keep This File Host**.
+3. Type a name for the file host.
+4. Select **Keep This File Host**.
+
+The card shows **Upload it yourself**. Studio keeps your feeds and files at the same addresses.
+The files count against your storage limit. Studio does not remove the files after 7 days.
+
+You can download the .zip file and select **Check** after you upload the files.
+Each account can add one temporary area. The kept file host uses that area.
+
 ## Upload it yourself
 
 1. Open your site’s file manager. Find the folder that the site publishes.

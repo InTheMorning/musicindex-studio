@@ -4026,6 +4026,40 @@ function HostBackupSheet({ connector, onClose, onSaved }) {
   </dialog>`;
 }
 
+function KeepHostSheet({ connector, baseUrl, onClose, onSaved }) {
+  const ref = useSheet(true);
+  const [name, setName] = useState(() => {
+    try { return new URL(baseUrl).hostname; }
+    catch { return ''; }
+  });
+  const { busy, error, run } = useAction();
+  const save = (event) => {
+    event.preventDefault();
+    run(async () => {
+      await api(`/connectors/${connector.id}/keep`, { method: 'POST', body: { name: name.trim() } });
+      await onSaved();
+      ref.current.close();
+    });
+  };
+  return html`<dialog ref=${ref} class="sheet small" aria-labelledby="keep-host-title"
+    onClose=${onClose} onCancel=${(event) => { if (busy) event.preventDefault(); }}>
+    <header><h2 id="keep-host-title">Keep this file host</h2></header>
+    <div class="body">
+      <p class="hint">This area becomes a file host of the type "Upload it yourself". Studio does not remove its files after 7 days.</p>
+      <p class="hint">Your feeds keep their addresses. You upload the files to your site as before.</p>
+      <form id="keep-host-form" class="form" onSubmit=${save}>
+        <${Field} id="keep-host-name" label="Name" required mark=${false} value=${name}
+          onInput=${(event) => setName(event.target.value)} />
+        <${ErrorNotice} error=${error} />
+      </form>
+    </div>
+    <footer>
+      <button class="button" type="button" disabled=${busy} onClick=${() => ref.current.close()}>Cancel</button>
+      <${SubmitButton} form="keep-host-form" busy=${busy} off=${!name.trim()}>Keep This File Host<//>
+    </footer>
+  </dialog>`;
+}
+
 function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, onChanged, onMoved, edit = false, foundList = false, addedTest, onTestShown }) {
   const [test, setTest] = useState(null);
   useEffect(() => {
@@ -4035,6 +4069,7 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
     }
   }, [addedTest]);
   const [enterKey, setEnterKey] = useState(false);
+  const [keeping, setKeeping] = useState(false);
   const [showFiles, setShowFiles] = useState(false);
   const [backingUp, setBackingUp] = useState(false);
   const [backupResult, setBackupResult] = useState(null);
@@ -4117,7 +4152,7 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
   const card = hostCardModel(connector, { desktop: canShowFolder(), canMove: connectors.length > 1 });
   const layoutKind = connector.folder_layout?.kind || 'artist_release';
   const layoutPattern = layoutOptions(connector).find(([kind]) => kind === layoutKind)?.[1].split(' · ').slice(1).join(' · ');
-  const typeName = hostPickerGroups('hosts', [connector])[0].rows[0].typeName;
+  const uploadIntro = card.kept ? uploadHostModel(true, true).intro : null;
   const changeLayout = (kind) => run(async () => {
     const folder_layout = kind === 'found' ? connector.found_layout : { kind };
     const made = await api(`/connectors/${connector.id}`, { method: 'PUT', body: { folder_layout } });
@@ -4127,6 +4162,7 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
   const cardAction = (id) => {
     if (id === 'enter-key') setEnterKey(true);
     if (id === 'edit') startEdit();
+    if (id === 'keep') setKeeping(true);
     if (id === 'files') setShowFiles(true);
     if (id === 'remove') onRemove();
     if (id === 'move') setMovingAll(true);
@@ -4172,6 +4208,8 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
     if (foundList) cardRef.current?.scrollIntoView({ block: 'start' });
   }, [foundList]);
   return html`<article class="panel host" ref=${cardRef}>
+    ${keeping && html`<${KeepHostSheet} connector=${connector} baseUrl=${config.base_url}
+      onSaved=${onChanged} onClose=${() => setKeeping(false)} />`}
     ${test && html`<${HostTestSheet} connector=${connector} initial=${test.initial} onResult=${onChanged}
       onEdit=${() => { setTest(null); startEdit(); }} onClose=${() => setTest(null)} />`}
     ${backingUp && html`<${HostBackupSheet} connector=${connector}
@@ -4184,7 +4222,7 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
     ${areaUpload && html`<${ManualUploadSheet} key=${areaUpload.join(',')} feedId=${areaUpload[0]} feedIds=${areaUpload} hostName=${connector.name}
       open afterWrite checkAtOpen onWritten=${() => { setAreaUpload(null); onChanged(); }} onClose=${() => setAreaUpload(null)} />`}
     <header class="host-head">
-      <span class="eyebrow">${typeName}</span>
+      <span class="eyebrow">${card.typeName}</span>
       ${!editing && html`<${MenuControl} Icon=${Icon} accessibleName=${`File host: ${connector.name}`} menuLabel="File host"
         buttonContent="⋯" buttonClassName="button quiet icon-button" items=${card.items} disabled=${removeBusy || busy || site.busy}
         onSelect=${(entry) => cardAction(entry.id)} />`}
@@ -4192,6 +4230,7 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
     </header>
     ${editing
       ? html`<form class="form" onSubmit=${save}>
+          ${uploadIntro && html`<p class="hint">${uploadIntro}</p>`}
           <${Field} id=${`host-${connector.id}-name`} label="Name" required mark=${!isManual}
             value=${name} onInput=${(e) => setName(e.target.value)} />
           ${isLocal && html`<${Field} id=${`host-${connector.id}-folder`} label="Folder" required
@@ -4211,7 +4250,8 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
               error=${nostrErrors.fields.gateway} value=${gateway} onInput=${(e) => setGateway(e.target.value)} />`}
             ${nostrErrors.notice}`}
           ${!isNostr && (!isManual || manualNames) && html`<${Field} id=${`host-${connector.id}-url`}
-            label=${isTemporary ? 'Final public address' : manualNames ? 'Public address of the folder (recommended)' : `Public address of the ${noun}`} type="url"
+            label=${card.addressLabel || (manualNames ? 'Public address of the folder (recommended)' : `Public address of the ${noun}`)} type="url"
+            required=${card.kept}
             hint=${card.finalAddressHint || (manualNames ? uploadHostModel(true, true).hint : null)}
             placeholder="https://music.example.com/feeds" error=${addressError.field}
             value=${baseUrl} onInput=${(e) => setBaseUrl(e.target.value)} />`}
@@ -4219,13 +4259,13 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
             && html`<p role="status">${connector.written_feed_count === 1 ? '1 feed gets' : `${connector.written_feed_count} feeds get`} a new address.</p>`}
           ${!isNostr && (!isManual || manualNames) && html`<${ErrorNotice} error=${addressError.other} />`}
           <div class="actions">
-            <${SubmitButton} busy=${busy} off=${!name.trim() || (isLocal && !root.trim()) || (folderChanged && folderPlan?.root !== root)}>${busy ? 'Saving…' : 'Save'}<//>
+            <${SubmitButton} busy=${busy} off=${!name.trim() || (card.kept && !baseUrl.trim()) || (isLocal && !root.trim()) || (folderChanged && folderPlan?.root !== root)}>${busy ? 'Saving…' : 'Save'}<//>
             <button class="button" type="button" disabled=${busy} onClick=${() => setEditing(false)}>Cancel</button>
           </div>
         </form>`
       : html`<h2>${connector.name}</h2>
           ${card.warning && html`<p class="notice error" role="status">${card.warning}</p>`}
-          ${isTemporary && html`<p class="hint">${HOST_STEP.temporary}</p>`}
+          ${isTemporary && html`<p class="hint">${uploadIntro || HOST_STEP.temporary}</p>`}
           ${card.uploadAddressHint && html`<div class="actions"><p class="hint">${card.uploadAddressHint}</p>
             <button class="button" type="button" onClick=${startEdit}>Edit</button></div>`}
           ${isManual && html`<p class="hint">${HOST_STEP.manual}</p>`}
@@ -4248,7 +4288,7 @@ function HostCard({ connector, connectors, feeds, removeBusy, onRemove, onOpen, 
                     <dt>Signing</dt><dd>${signingText}</dd>`
                   : isManual
                     ? html`<dt>A replaced file</dt><dd>${config.keeps_address_on_replace ? 'Keeps its address' : 'Gets a new address'}</dd>`
-                  : isTemporary ? (config.base_url ? html`<dt>Final public address</dt><dd class="mono" data-fit-allow-break>${config.base_url}</dd>` : null)
+                  : isTemporary ? (config.base_url ? html`<dt>${card.addressFact}</dt><dd class="mono" data-fit-allow-break>${config.base_url}</dd>` : null)
                   : html`<dt>Folder</dt><dd class="mono" data-fit-allow-break>${config.root}</dd>`}
             ${!isNostr && !isTemporary && !isManual && html`<dt>Public address</dt><dd><span class="mono" data-fit-allow-break>${config.base_url || '—'}</span>
               ${config.base_url && config.base_url_inferred && html`<span class="sub"> · Studio found it from the feeds</span>`}</dd>`}

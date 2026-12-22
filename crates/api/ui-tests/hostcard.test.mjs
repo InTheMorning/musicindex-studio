@@ -23,8 +23,34 @@ test('the temporary area asks for its final address when the address is empty', 
   assert.equal(hostCardModel(connector('temporary')).uploadAddressHint,
     'Add the final public address to get your files for an upload.');
   const card = hostCardModel(connector('temporary', { base_url: 'https://example.com/music' }));
+  assert.equal(card.addressLabel, 'Final public address');
+  assert.equal(card.addressFact, 'Final public address');
   assert.equal(card.uploadAddressHint, null);
   assert.equal(card.finalAddressHint, 'A feed works only at the address in it. Give the address where your files will be at the end. Studio writes no file to that address. You upload the files.');
+});
+
+test('only the temporary area with a final address offers Keep This File Host', () => {
+  const base_url = 'https://example.com/music';
+  const area = connector('temporary', { base_url });
+  assert.deepEqual(hostCardModel(area).items.slice(0, 2), [
+    { id: 'edit', label: 'Edit' },
+    { id: 'keep', label: 'Keep This File Host' },
+  ]);
+  const kept = connector('temporary', { base_url, kept: true });
+  for (const host of [connector('temporary'), kept, connector('manual', { base_url })]) {
+    assert(!hostCardModel(host).items.some(({ id }) => id === 'keep'));
+  }
+  const card = hostCardModel(kept);
+  assert.equal(card.kept, true);
+  assert.equal(card.typeName, 'Upload it yourself');
+  assert.equal(card.addressLabel, 'Public address of the folder');
+  assert.equal(card.addressFact, 'Public address');
+  assert.equal(card.finalAddressHint, null);
+  assert.equal(card.uploadAddressHint, null);
+  assert.deepEqual(card.primary, ['check-upload', 'Check the Upload']);
+  const groups = hostPickerGroups('start', [kept], [{ type: 'temporary' }]);
+  assert.equal(groups.length, 1);
+  assert.equal(groups[0].rows[0].line, `Upload it yourself · ${base_url}`);
 });
 
 test('the host menu has the fixed sequence and only applicable items', () => {

@@ -20746,19 +20746,81 @@ async fn assert_temporary_zip(app: &App, view: &Value, paths: &[&str]) {
 
 #[tokio::test]
 async fn a_temporary_zip_reads_media_after_the_server_removes_the_library_files() {
-    let (app, _) = app_assets(false, None);
-    let server = studio_core::testing::TestServer::start(Vec::new());
-    let connector = make_temporary_area_with_address(&app, &server.url("/music")).await;
-    let release = make_release_with_artist(
-        &app,
-        connector,
-        "album.xml",
-        "Album",
-        "Artist",
-        "artist.xml",
-        "Artist",
+    temporary_zip_after_write(false).await;
+}
+
+#[tokio::test]
+async fn a_kept_temporary_host_writes_and_keeps_its_upload_files() {
+    temporary_zip_after_write(true).await;
+}
+
+async fn keep_area(app: &App, connector: i64, base_url: &str) {
+    use studio_core::collection::{Collection, ConnectorId};
+
+    let collection = Collection::open(&app.data.path().join("collection.sqlite")).unwrap();
+    let feed_state = || {
+        collection
+            .feeds()
+            .unwrap()
+            .into_iter()
+            .filter(|feed| feed.connector_id == Some(ConnectorId(connector)))
+            .map(|feed| {
+                let draft = collection.draft(feed.id).unwrap();
+                let paths = collection.library_file_paths(feed.id).unwrap();
+                (feed, draft, paths)
+            })
+            .collect::<Vec<_>>()
+    };
+    let before = feed_state();
+    let (status, host) = call(
+        app,
+        "POST",
+        &format!("/api/v1/connectors/{connector}/keep"),
+        Some(json!({ "name": "Music files" })),
     )
     .await;
+    assert_eq!(status, StatusCode::OK, "{host}");
+    assert_eq!(host["name"], "Music files");
+    assert_eq!(host["kind"], "temporary");
+    let config: Value = serde_json::from_str(host["config"].as_str().unwrap()).unwrap();
+    assert_eq!(config, json!({"base_url": base_url, "kept": true}));
+    assert_eq!(feed_state(), before);
+
+    // An empty address and an address with no host name change nothing.
+    for address in [" ", "https://"] {
+        let (status, body) = call(
+            app,
+            "PUT",
+            &format!("/api/v1/connectors/{connector}"),
+            Some(json!({ "name": "New name", "base_url": address })),
+        )
+        .await;
+        assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{body}");
+        assert_eq!(body["error"]["code"], "invalid_address");
+        let row = collection.connector(ConnectorId(connector)).unwrap();
+        assert_eq!(row.name, "Music files");
+        assert_eq!(row.config, host["config"].as_str().unwrap());
+    }
+
+    let (status, body) = call(
+        app,
+        "POST",
+        "/api/v1/connectors",
+        Some(json!({ "kind": "temporary" })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CONFLICT, "{body}");
+    assert_eq!(body["error"]["code"], "temporary_exists");
+}
+
+async fn temporary_zip_after_write(keep: bool) {
+    let (app, handle) = app_assets(false, None);
+    let server = studio_core::testing::TestServer::start(Vec::new());
+    let base_url = server.url("/music");
+    let connector = make_temporary_area_with_address(&app, &base_url).await;
+    let artist = make_artist_page(&app, connector, "artist.xml", "Artist").await;
+    let artist_id = artist["id"].as_i64().unwrap();
+    let release = make_release(&app, connector, "album.xml", "Album", "Artist", artist_id).await;
     let id = release["id"].as_i64().unwrap();
     let mut files = Vec::new();
     for name in ["tagged.mp3", "image.png"] {
@@ -20793,6 +20855,12 @@ async fn a_temporary_zip_reads_media_after_the_server_removes_the_library_files(
     .await;
     assert_eq!(status, StatusCode::OK, "{draft}");
 
+    if keep {
+        let (status, written) = write_with_own_diff(&app, artist_id).await;
+        assert_eq!(status, StatusCode::OK, "{written}");
+        keep_area(&app, connector, &base_url).await;
+    }
+
     let library_files = {
         use studio_core::collection::{Collection, FeedId, LibraryFileId};
         let collection = Collection::open(&app.data.path().join("collection.sqlite")).unwrap();
@@ -20815,6 +20883,16 @@ async fn a_temporary_zip_reads_media_after_the_server_removes_the_library_files(
     assert_eq!(status, StatusCode::OK, "{written}");
     assert!(library_files.iter().all(|path| !path.exists()));
 
+    if keep {
+        handle
+            .with_workspace(|w| crate::temporary::sweep(w, now_secs() + 8 * DAY_SECS))
+            .await
+            .unwrap();
+        assert_eq!(listed(&app, id).await["temporary_expired"], false);
+        // The feed file of the write before the change is also there.
+        assert!(app.data.path().join("temporary/artist.xml").is_file());
+    }
+
     let (status, view) = call(
         &app,
         "GET",
@@ -20835,6 +20913,94 @@ async fn a_temporary_zip_reads_media_after_the_server_removes_the_library_files(
         ],
     )
     .await;
+}
+
+/// Send a file to a file host with one request. Gives the response.
+async fn add_host_file(
+    app: &App,
+    connector: i64,
+    path: &str,
+    bytes: Vec<u8>,
+) -> (StatusCode, Value) {
+    let request = Request::builder()
+        .method("PUT")
+        .uri(format!("/api/v1/connectors/{connector}/files?path={path}"))
+        .header(header::HOST, HOST)
+        .header(header::AUTHORIZATION, format!("Bearer {TOKEN}"))
+        .body(Body::from(bytes))
+        .unwrap();
+    let (status, body, _) = send(app, request).await;
+    (status, body)
+}
+
+#[tokio::test]
+async fn a_file_for_the_temporary_area_counts_against_the_storage_limit() {
+    let app = app_with_rules(1024 * 1024);
+    let connector = make_temporary_area(&app).await;
+    let (status, body) = add_host_file(&app, connector, "big.mp3", vec![7_u8; 1536 * 1024]).await;
+    assert_eq!(status, StatusCode::INSUFFICIENT_STORAGE, "{body}");
+    assert_eq!(body["error"]["code"], "storage_full");
+    assert!(!app.data.path().join("temporary/big.mp3").exists());
+
+    let app = app_with_rules(1 << 30);
+    let connector = make_temporary_area(&app).await;
+    let (status, body) = add_host_file(&app, connector, "small.mp3", vec![7_u8; 10]).await;
+    assert!(status.is_success(), "{status} {body}");
+    assert!(app.data.path().join("temporary/small.mp3").is_file());
+}
+
+#[tokio::test]
+async fn keeping_a_host_requires_a_server_and_an_unexpired_area_with_an_address_and_name() {
+    let desktop = app();
+    let (status, body) = call(
+        &desktop,
+        "POST",
+        "/api/v1/connectors/1/keep",
+        Some(json!({ "name": "Files" })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::FORBIDDEN, "{body}");
+
+    let (app, handle) = server_app_with_handle();
+    let connector = make_temporary_area(&app).await;
+    let other = handle
+        .with_workspace(|w| w.collection.add_connector("manual", "Manual", "{}", None))
+        .await
+        .unwrap();
+    for (id, name, code) in [
+        (other.0, "Files", "invalid_config"),
+        (connector, " ", "invalid_config"),
+        (connector, "Files", "invalid_address"),
+    ] {
+        let (status, body) = call(
+            &app,
+            "POST",
+            &format!("/api/v1/connectors/{id}/keep"),
+            Some(json!({ "name": name })),
+        )
+        .await;
+        assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{body}");
+        assert_eq!(body["error"]["code"], code);
+    }
+    handle
+        .with_workspace(move |w| {
+            w.collection.set_connector_config(
+                studio_core::collection::ConnectorId(connector),
+                &json!({"base_url": "https://example.com/music", "expired_at": now_secs()})
+                    .to_string(),
+            )
+        })
+        .await
+        .unwrap();
+    let (status, body) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/connectors/{connector}/keep"),
+        Some(json!({ "name": "Files" })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CONFLICT, "{body}");
+    assert_eq!(body["error"]["code"], "temporary_expired");
 }
 
 #[tokio::test]

@@ -475,6 +475,15 @@ pub fn is_expired_temporary(row: &ConnectorRow) -> bool {
             .is_ok_and(|config| config.get("expired_at").is_some())
 }
 
+/// True when a row is a temporary area that the person keeps as a file host
+/// (ADR 0360 item 9). The server then does not delete its files after 7 days.
+#[must_use]
+pub fn is_kept_temporary(row: &ConnectorRow) -> bool {
+    row.kind == TEMPORARY_KIND
+        && serde_json::from_str::<serde_json::Value>(&row.config)
+            .is_ok_and(|config| config["kept"].as_bool() == Some(true))
+}
+
 /// What a connector gets from Studio when it is made.
 #[derive(Debug, Default)]
 pub struct HostEnv<'a> {

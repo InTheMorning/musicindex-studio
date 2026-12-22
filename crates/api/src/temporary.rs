@@ -79,7 +79,7 @@ pub(crate) fn sweep(w: &Workspace, now: u64) -> Result<(), ApiError> {
         return Ok(());
     };
     for row in w.collection.connectors()? {
-        if row.kind != TEMPORARY_KIND || is_expired(&row) {
+        if row.kind != TEMPORARY_KIND || is_expired(&row) || connector::is_kept_temporary(&row) {
             continue;
         }
         let Some(last) = last_write(&root)? else {

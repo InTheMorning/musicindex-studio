@@ -235,8 +235,8 @@ test('no UI file names the practice pages or the button Publish for Real (ADR 01
 test('the File hosts row of a temporary area and the expired notice use the texts of ADR 0122 items 3 and 10', () => {
   const app = readFileSync(new URL('../ui/app.js', import.meta.url), 'utf8');
   // ADR 0339 item 28 gives the temporary area its Edit fields.
-  assert.match(app, /isTemporary && html`<p class="hint">\$\{HOST_STEP\.temporary\}<\/p>`/);
-  assert.match(app, /isTemporary \? 'Final public address'/);
+  assert.match(app, /isTemporary && html`<p class="hint">\$\{uploadIntro \|\| HOST_STEP\.temporary\}<\/p>`/);
+  assert.match(app, /label=\$\{card\.addressLabel \|\|/);
   // A feed of an expired area shows the notice of item 10 in the place of the no-file notice.
   assert.match(app, /feed\.temporary_expired\s*\? html`<div class="notice" role="status">\$\{HOST_STEP\.expired\}<\/div>`/);
   assert.equal(HOST_STEP.expired, 'The temporary area has expired. Move this feed to a real file host.');
@@ -342,9 +342,9 @@ test('the manual host form puts folder errors on the Folder field', () => {
   assert.match(form, /ErrorNotice\} error=\$\{hostError.other\}/);
 });
 
-test('Edit permits the folder address only for manual hosts that keep names', () => {
+test('Edit permits the folder address of a manual host that keeps names', () => {
   const app = readFileSync(new URL('../ui/app.js', import.meta.url), 'utf8');
-  const card = app.slice(app.indexOf('function HostCard'), app.indexOf('function HostCard') + 11000);
+  const card = app.slice(app.indexOf('function HostCard'), app.indexOf('function Hosts('));
   assert.match(card, /const manualNames = isManual && config.keeps_names/);
   assert.match(card, /isManual && !manualNames \? \{ name: name.trim\(\) \} : \{ name: name.trim\(\), base_url: baseUrl \}/);
   assert.match(card, /!isNostr && \(!isManual \|\| manualNames\) && html`<\$\{Field\}/);

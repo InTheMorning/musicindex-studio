@@ -1,4 +1,5 @@
 import { hostTree } from './picker.js';
+import { hostPickerGroups, isKeptTemporary } from './hostpicker.js';
 
 // Display values for the file host card (ADR 0339 items 22 to 30).
 export const LAYOUT_OPTIONS = [
@@ -33,7 +34,8 @@ export function hostTestModel(test, formatDate = (date) => date.toLocaleDateStri
 export function hostCardModel(connector, { desktop = false, canMove = false } = {}) {
   const config = typeof connector.config === 'string' ? JSON.parse(connector.config) : connector.config || {};
   const temporary = connector.kind === 'temporary';
-  const finalAddress = temporary && config.base_url;
+  const kept = isKeptTemporary(connector, config);
+  const finalAddress = temporary && config.base_url?.trim();
   const manual = connector.kind === 'manual';
   const renames = manual && !config.keeps_names;
   const upload = connector.kind === 'local' || manual;
@@ -45,6 +47,7 @@ export function hostCardModel(connector, { desktop = false, canMove = false } = 
         : !upload ? ['connection', 'Check the Connection'] : null;
   const items = [
     { id: 'edit', label: 'Edit' },
+    ...(finalAddress && !kept && config.expired_at == null ? [{ id: 'keep', label: 'Keep This File Host' }] : []),
     { id: 'files', label: 'Show All Files…' },
     ...(!manual || session ? [{ id: 'backup', label: 'Back Up All Files…' }] : []),
     // Technical choice: Keep the manifest check of ADR 0044 in the nsite menu.
@@ -58,9 +61,14 @@ export function hostCardModel(connector, { desktop = false, canMove = false } = 
     { separator: true },
     { id: 'remove', label: 'Remove', destructive: true },
   ];
-  return { primary, items, test: hostTestModel(connector.last_test),
-    finalAddressHint: temporary ? 'A feed works only at the address in it. Give the address where your files will be at the end. Studio writes no file to that address. You upload the files.' : null,
-    uploadAddressHint: temporary && !finalAddress ? 'Add the final public address to get your files for an upload.' : null,
+  return { primary, items, kept, test: hostTestModel(connector.last_test),
+    typeName: hostPickerGroups('hosts', [connector])[0].rows[0].typeName,
+    addressLabel: kept ? 'Public address of the folder' : temporary ? 'Final public address' : null,
+    // The card uses the short words of the other cards, because the long
+    // label leaves no room for the address at a narrow width.
+    addressFact: kept ? 'Public address' : temporary ? 'Final public address' : null,
+    finalAddressHint: temporary && !kept ? 'A feed works only at the address in it. Give the address where your files will be at the end. Studio writes no file to that address. You upload the files.' : null,
+    uploadAddressHint: temporary && !kept && !finalAddress ? 'Add the final public address to get your files for an upload.' : null,
     warning: connector.key_missing ? 'Studio does not have the key of this host.' : null };
 }
 

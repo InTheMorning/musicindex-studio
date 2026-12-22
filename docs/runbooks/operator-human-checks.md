@@ -92,6 +92,8 @@ When a check passes, record the result in its owner and remove the item here in 
     - Owner: [the checks of rc.43](../reviews/2026-12-19-rc43-checks.md).
 18. ADR 0360 (tasks 363 and 364, after the deploy): on the server, give the temporary area the final public address of a folder of your site. Write a release with one audio file. In the sheet "Upload it yourself", select **Download as .zip**, unzip the file and upload the folder to the site. Then select **Check**. Each row shows "✓ Uploaded", and a podcast app plays the feed at its address.
     - Owner: [task 364](../tasks/studio-v1-task-364-review-the-upload-sheet-and-the-card-of-a-temporary-area.md).
+19. ADR 0360 item 8 (task 365, after item 18): select **Keep This File Host** in the menu **⋯** of the card of the area and give a name. The card shows "Upload it yourself" with no text about 7 days. Change the title of the release and write it. The sheet "Upload it yourself" gives the changed feed file, and **Check** passes after the upload.
+    - Owner: [task 365](../tasks/studio-v1-task-365-keep-this-file-host.md).
 
 ## Outside Services
 

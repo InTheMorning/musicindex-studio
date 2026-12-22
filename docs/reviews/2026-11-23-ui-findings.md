@@ -2679,3 +2679,13 @@ Found on 2026-12-22 by the main session, in the search for other folds after tas
 The sheet "Link to Their Artist or Label Page" of a person has the fold "Other pages in your collection (N)" ([ADR 0294](../adr/0294-the-profile-rows-the-page-link-the-role-menu-the-key-search-and-the-correction-sheet-of-a-person.md) item 6). `crates/api/ui/peoplepages.js` shows the fold also when N is 0. The title has the count in parentheses, and the fold component `PickFold` adds the same count at the right edge of the line.
 
 Opinion of the main session: correct it. The fold does not show with no row, and the title gives the count one time. This is a defect correction with a Node test and a walk of the sheet, and it needs no decision record.
+
+### Finding 209: the headings of the sheets use two styles of capital letters
+
+Found on 2026-12-22 by the independent review of task 365, and counted in the code by the main session. The defect existed before task 365.
+
+The UI files have 93 fixed headings of a sheet or a section (`h2`). Most use sentence case, for example "Set a new passphrase" and "Earlier versions". These 14 use title case: "Add a Credit", "Add a Person", "Add a Support Link", "Changed Feeds", "Change Library Folder", "Change the Nickname", "Copy from a Feed on Music Index", "Delete the Feed", "Delete the Folders", "From Music Index", "Move Studio", "Switch Collection", "Unlock Studio" and "Update from Linked Pages". Headings that code makes from a value were not counted.
+
+musicindex ADR 0085 R-CASE-1 gives title case to a window title and sentence case to a heading. It does not say which of the two a sheet heading is. The sheet of task 365 uses sentence case, as most sheets do.
+
+Opinion of the main session: a sheet heading is a heading, so each of the 14 gets sentence case. This needs one line in musicindex ADR 0085, because the three apps share the rule. Then a Node test of the UI strings can hold it.

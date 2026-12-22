@@ -90,6 +90,17 @@
       ]
     },
     {
+      "name": "Keep This File Host",
+      "source": "app.js KeepHostSheet",
+      "data": "temporary-area",
+      "open": [
+        { "js": "$go('File hosts')" },
+        { "wait": 800, "js": "document.querySelector('.host button[aria-label=\"File host: Temporary area\"]').click()" },
+        { "wait": 200, "js": "$go('Keep This File Host', '[role=menu]')" },
+        { "wait": 300 }
+      ]
+    },
+    {
       "name": "Back Up a File Host",
       "source": "app.js HostBackupSheet",
       "open": [

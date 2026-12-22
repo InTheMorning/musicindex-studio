@@ -1,8 +1,8 @@
 //! File host actions without a workspace lock during connector requests.
 
 use crate::error::ApiError;
-use crate::routes::{ApiResult, Shared, blocking_unlocked};
-use crate::workspace::lock_workspace;
+use crate::routes::{ApiResult, Shared, blocking, blocking_unlocked};
+use crate::workspace::{lock_workspace, storage_full};
 use axum::{
     Json,
     body::Bytes,
@@ -75,6 +75,23 @@ pub(crate) async fn add(
     Query(query): Query<FilePath>,
     bytes: Bytes,
 ) -> ApiResult {
+    // ADR 0204 item 43: a file of the temporary area is in the user folder,
+    // so it counts against the storage limit. An upload in parts makes the
+    // same check at its start.
+    let size = bytes.len() as u64;
+    blocking(Arc::clone(&shared), move |w| {
+        let row = w.collection.connector(ConnectorId(id))?;
+        if row.kind == studio_core::connector::TEMPORARY_KIND
+            && let Some(rules) = &w.rules
+        {
+            let used = rules.used();
+            if used >= rules.storage_limit || used.saturating_add(size) > rules.storage_limit {
+                return Err(storage_full());
+            }
+        }
+        Ok(())
+    })
+    .await?;
     put(shared, ConnectorId(id), query.path, move || {
         Ok((
             Box::new(std::io::Cursor::new(bytes.clone())) as Box<dyn std::io::Read>,

@@ -2184,6 +2184,58 @@ pub(crate) struct UpdateConnector {
     folder_layout: Option<studio_core::host_layout::Layout>,
 }
 
+#[derive(Deserialize)]
+pub(crate) struct KeepConnector {
+    name: String,
+}
+
+/// Keep the files of an area without a time limit (ADR 0360 item 9).
+pub(crate) async fn keep_connector(
+    State(shared): State<Shared>,
+    Path(id): Path<i64>,
+    Json(body): Json<KeepConnector>,
+) -> ApiResult {
+    blocking(shared, move |w| {
+        if w.rules.is_none() {
+            return Err(ApiError::new(
+                StatusCode::FORBIDDEN,
+                "not_on_desktop",
+                "You can keep a temporary area only on a server.",
+            ));
+        }
+        let id = ConnectorId(id);
+        let row = w.collection.connector(id)?;
+        if row.kind != connector::TEMPORARY_KIND {
+            return Err(invalid_config("You can keep only a temporary area."));
+        }
+        if crate::temporary::is_expired(&row) {
+            return Err(ApiError::new(
+                StatusCode::CONFLICT,
+                "temporary_expired",
+                "The temporary area has expired.",
+            ));
+        }
+        let name = body.name.trim();
+        if name.is_empty() {
+            return Err(invalid_config("Type a name for the file host."));
+        }
+        let mut config: Value =
+            serde_json::from_str(&row.config).map_err(|e| ApiError::internal(e.to_string()))?;
+        if connector_base_url(config["base_url"].as_str().unwrap_or_default())?.is_none() {
+            return Err(ApiError::new(
+                StatusCode::UNPROCESSABLE_ENTITY,
+                "invalid_address",
+                "Type the final public address first.",
+            ));
+        }
+        config["kept"] = Value::Bool(true);
+        w.collection
+            .keep_temporary_connector(id, name, &config.to_string())?;
+        to_json(w.collection.connector(id)?)
+    })
+    .await
+}
+
 /// Change the name or the public address of a connector (ADR 0021,
 /// ADR 0036 item 11). The caller can send one field or both.
 ///
@@ -2198,6 +2250,18 @@ pub(crate) async fn update_connector(
     blocking(shared, move |w| {
         let id = ConnectorId(id);
         let row = w.collection.connector(id)?;
+        if connector::is_kept_temporary(&row)
+            && body
+                .base_url
+                .as_ref()
+                .is_some_and(|url| url.trim().is_empty())
+        {
+            return Err(ApiError::new(
+                StatusCode::UNPROCESSABLE_ENTITY,
+                "invalid_address",
+                "Type the public address of the folder.",
+            ));
+        }
         if let Some(layout) = &body.folder_layout {
             return change_host_layout(w, id, layout);
         }
@@ -2234,6 +2298,11 @@ pub(crate) async fn update_connector(
             }
         }
         let row = w.collection.connector(id)?;
+        // The new address is checked before the name, so that a refusal
+        // changes nothing.
+        if let Some(base_url) = &body.base_url {
+            connector_base_url(base_url)?;
+        }
         if let Some(name) = &body.name {
             w.collection.set_connector_name(id, name)?;
         }
@@ -2417,6 +2486,13 @@ fn connector_base_url(base_url: &str) -> Result<Option<String>, ApiError> {
             StatusCode::UNPROCESSABLE_ENTITY,
             "invalid_address",
             "the public address must start with http:// or https://",
+        ));
+    }
+    if studio_core::web::host_of(trimmed).is_none() {
+        return Err(ApiError::new(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "invalid_address",
+            "the public address must have a host name",
         ));
     }
     Ok(Some(trimmed.to_owned()))

@@ -5873,13 +5873,15 @@ async fn a_folder_match_reports_read_only_feeds_that_it_did_not_find() {
     .await;
     let root = app.feeds.path().to_str().unwrap();
     std::fs::write(app.feeds.path().join("album.xml"), FEED).unwrap();
-    let (_, connector) = call(
+    let (status, connector) = call(
         &app,
         "POST",
         "/api/v1/connectors",
         Some(json!({ "kind": "local", "name": "Home", "root": root, "base_url": server.url("") })),
     )
     .await;
+    assert_eq!(status, StatusCode::CREATED, "{connector}");
+    assert_eq!(connector["linked_count"], 1);
     let (status, body) = call(
         &app,
         "POST",
@@ -5902,6 +5904,52 @@ async fn a_folder_match_reports_read_only_feeds_that_it_did_not_find() {
         body["truncated"], false,
         "ADR 0243 item 15: fix match_connector in crates/api/src/routes.rs"
     );
+}
+
+#[tokio::test]
+async fn a_folder_match_excludes_feeds_linked_by_the_inferred_address_from_not_found() {
+    let web = web_feeds();
+    let by_guid = "/music/album.xml";
+    let by_address = "/music/album.rss";
+    let missing = "/music/missing.xml";
+    web.set(by_guid, 200, FEED.as_bytes().to_vec());
+    let other = FEED.replace("g-1", "g-2");
+    web.set(by_address, 200, other.as_bytes().to_vec());
+    web.set(missing, 200, FEED.replace("g-1", "g-3").into_bytes());
+    let app = app();
+    std::fs::write(app.feeds.path().join("album.rss"), other).unwrap();
+    let (status, body) = call(
+        &app,
+        "POST",
+        "/api/v1/feeds/import",
+        Some(json!({ "urls": [web.url(by_guid), web.url(by_address), web.url(missing)] })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{body}");
+    assert_eq!(body["added"].as_array().unwrap().len(), 3, "{body}");
+    let (status, connector) = call(
+        &app,
+        "POST",
+        "/api/v1/connectors",
+        Some(json!({ "kind": "local", "name": "Home", "root": app.feeds.path() })),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{connector}");
+    let (status, body) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/connectors/{}/match", connector["id"]),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let linked = body["linked"].as_array().unwrap();
+    assert_eq!(linked.len(), 2, "{body}");
+    assert_eq!(linked[0]["public_url"], web.url(by_guid));
+    assert_eq!(linked[1]["public_url"], web.url(by_address));
+    let not_found = body["not_found"].as_array().unwrap();
+    assert_eq!(not_found.len(), 1, "{body}");
+    assert_eq!(not_found[0]["url"], web.url(missing));
 }
 
 #[tokio::test]
@@ -20725,6 +20773,485 @@ async fn a_temporary_area_with_a_final_address_can_check_its_written_feed() {
     assert_eq!(status, StatusCode::OK, "{body}");
 }
 
+#[tokio::test]
+async fn a_public_address_links_feeds_and_the_server_suggests_the_common_folder() {
+    let app = app_with_rules(1 << 30);
+    let connector = make_temporary_area(&app).await;
+    let web = web_feeds();
+    let first = "/music/first/first.xml";
+    let second = "/music/second/second.xml";
+    let third = "/music/third/third.xml";
+    for (path, guid) in [(first, "guid1"), (second, "guid2"), (third, "guid3")] {
+        let audio = path.replace(".xml", ".mp3");
+        let bytes = format!(
+            r#"<rss xmlns:podcast="https://podcastindex.org/namespace/1.0"><channel><title>{guid}</title><podcast:guid>{guid}</podcast:guid><item><enclosure url="{}"/></item></channel></rss>"#,
+            web.url(&audio)
+        );
+        web.set(path, 200, bytes.into_bytes());
+    }
+    let route = "/api/v1/connectors/suggested-address";
+    let (status, suggestion) = call(&app, "GET", route, None).await;
+    assert_eq!(status, StatusCode::OK, "{suggestion}");
+    assert_eq!(suggestion.get("base_url"), Some(&Value::Null));
+    let (status, body) = call(
+        &app,
+        "POST",
+        "/api/v1/feeds/import",
+        Some(json!({"urls": [web.url(first), web.url(second)]})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{body}");
+    assert_eq!(body["added"].as_array().unwrap().len(), 2, "{body}");
+    let (status, suggestion) = call(&app, "GET", route, None).await;
+    assert_eq!(status, StatusCode::OK, "{suggestion}");
+    assert_eq!(suggestion["base_url"], web.url("/music/"));
+
+    let edit = format!("/api/v1/connectors/{connector}");
+    for count in [2, 0] {
+        let (status, body) = call(
+            &app,
+            "PUT",
+            &edit,
+            Some(json!({"base_url": web.url("/music")})),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["linked_count"], count);
+    }
+    let (status, suggestion) = call(&app, "GET", route, None).await;
+    assert_eq!(status, StatusCode::OK, "{suggestion}");
+    assert_eq!(suggestion.get("base_url"), Some(&Value::Null));
+    let (_, hosts) = call(&app, "GET", "/api/v1/connectors", None).await;
+    assert_eq!(
+        hosts[0]["folder_layout"],
+        json!({"kind": "found", "media": "{release}", "feed_inside": true})
+    );
+
+    let (status, body) = call(
+        &app,
+        "POST",
+        "/api/v1/feeds/import",
+        Some(json!({"urls": [web.url(third)]})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{body}");
+    assert_eq!(body["added"][0]["connector_id"], connector);
+    assert_eq!(body["added"][0]["path"], "third/third.xml");
+    assert_eq!(body["added"][0]["public_url"], web.url(third));
+    let id = body["added"][0]["id"].as_i64().unwrap();
+    let (status, host) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/connectors/{connector}/keep"),
+        Some(json!({"name": "Music files"})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{host}");
+    let config: Value = serde_json::from_str(host["config"].as_str().unwrap()).unwrap();
+    assert_eq!(config["kept"], true);
+    let draft_path = format!("/api/v1/feeds/{id}/draft");
+    let (status, draft) = call(&app, "GET", &draft_path, None).await;
+    assert_eq!(status, StatusCode::OK, "{draft}");
+    let mut edit = draft["model"].clone();
+    edit["title"] = json!("Updated title");
+    let (status, body) = call(
+        &app,
+        "PUT",
+        &draft_path,
+        Some(json!({"revision": draft["revision"], "model": edit})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let (status, body) = write_with_own_diff(&app, id).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let written =
+        std::fs::read_to_string(app.data.path().join("temporary/third/third.xml")).unwrap();
+    assert!(written.contains("<title>Updated title</title>"));
+}
+
+#[tokio::test]
+async fn a_linked_temporary_feed_uses_public_reads_until_its_first_copy() {
+    let app = app_with_rules(1 << 30);
+    set_library_root(&app);
+    let web = web_feeds();
+    let path = "/music/album.xml";
+    web.set(path, 200, FEED.as_bytes().to_vec());
+    let (status, added) = call(
+        &app,
+        "POST",
+        "/api/v1/feeds/import",
+        Some(json!({"urls": [web.url(path)]})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{added}");
+    let id = added["added"][0]["id"].as_i64().unwrap();
+    let connector = make_temporary_area_with_address(&app, &web.url("/music")).await;
+    assert!(!app.data.path().join("temporary/album.xml").exists());
+
+    let updated = FEED.replace("<title>Album</title>", "<title>Public refresh</title>");
+    assert_ne!(updated, FEED);
+    web.set(path, 200, updated.as_bytes().to_vec());
+    let (status, row) = call(&app, "POST", &format!("/api/v1/feeds/{id}/refresh"), None).await;
+    assert_eq!(status, StatusCode::OK, "{row}");
+    assert_eq!(row["title"], "Public refresh");
+    assert_eq!(row["connector_id"], connector);
+
+    let updated = updated.replace("Public refresh", "Public start step");
+    web.set(path, 200, updated.as_bytes().to_vec());
+    let (status, taken) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/feeds/{id}/outside/take"),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{taken}");
+    assert_eq!(taken["result"], "taken");
+
+    let (status, draft) = call(&app, "GET", &format!("/api/v1/feeds/{id}/draft"), None).await;
+    assert_eq!(status, StatusCode::OK, "{draft}");
+    assert_eq!(draft["model"]["title"], "Public start step");
+    let (status, merge) = call(
+        &app,
+        "GET",
+        &format!("/api/v1/feeds/{id}/draft/merge"),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{merge}");
+    let collection =
+        studio_core::collection::Collection::open(&app.data.path().join("collection.sqlite"))
+            .unwrap();
+    let row = collection
+        .feed(studio_core::collection::FeedId(id))
+        .unwrap();
+    let saved = collection.draft(row.id).unwrap().unwrap();
+    assert_eq!(saved.base_xml, updated.as_bytes());
+    assert_eq!(merge["version"], saved.base_version.unwrap().as_str());
+    let library =
+        studio_core::library::Library::open(collection.library_root().unwrap().unwrap()).unwrap();
+    assert_eq!(
+        library
+            .read_feed_xml(row.folder.as_ref().unwrap(), "album.xml")
+            .unwrap(),
+        FEED.as_bytes()
+    );
+}
+
+const TEMPORARY_PUBLIC_FEED: &str = "/music/album.xml";
+
+fn content_version_for_test(bytes: &[u8]) -> String {
+    use sha2::{Digest, Sha256};
+    use std::fmt::Write as _;
+
+    let mut version = String::from("sha256:");
+    for byte in Sha256::digest(bytes) {
+        write!(version, "{byte:02x}").unwrap();
+    }
+    version
+}
+
+async fn linked_temporary_feed() -> (App, studio_core::testing::TestServer, i64, i64) {
+    let app = app_with_rules(1 << 30);
+    let web = web_feeds();
+    let (id, connector) = import_linked_temporary_feed(&app, &web).await;
+    (app, web, id, connector)
+}
+
+async fn import_linked_temporary_feed(
+    app: &App,
+    web: &studio_core::testing::TestServer,
+) -> (i64, i64) {
+    web.set(TEMPORARY_PUBLIC_FEED, 200, FEED.as_bytes().to_vec());
+    let connector = make_temporary_area_with_address(app, &web.url("/music")).await;
+    let (status, added) = call(
+        app,
+        "POST",
+        "/api/v1/feeds/import",
+        Some(json!({"urls": [web.url(TEMPORARY_PUBLIC_FEED)]})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{added}");
+    assert_eq!(added["added"][0]["connector_id"], connector);
+    let id = added["added"][0]["id"].as_i64().unwrap();
+    (id, connector)
+}
+
+#[tokio::test]
+async fn the_temporary_start_step_merges_a_public_track_and_detects_a_title_conflict() {
+    let (app, web, id, _) = linked_temporary_feed().await;
+    rename_through_route(&app, id, "Draft title").await;
+    let added_track = FEED.replace(
+        "</channel>",
+        "<item><guid>t-2</guid><title>New track</title></item></channel>",
+    );
+    web.set(TEMPORARY_PUBLIC_FEED, 200, added_track.as_bytes().to_vec());
+    let start = format!("/api/v1/feeds/{id}/outside/take");
+    let (status, result) = call(&app, "POST", &start, None).await;
+    assert_eq!(status, StatusCode::OK, "{result}");
+    assert_eq!(result["result"], "merged");
+    let (status, draft) = call(&app, "GET", &format!("/api/v1/feeds/{id}/draft"), None).await;
+    assert_eq!(status, StatusCode::OK, "{draft}");
+    assert_eq!(draft["model"]["title"], "Draft title");
+    assert_eq!(draft["model"]["items"][1]["guid"], "t-2");
+    assert_eq!(draft["model"]["items"][1]["title"], "New track");
+    let changed_title = added_track.replace("<title>Album</title>", "<title>Public title</title>");
+    web.set(
+        TEMPORARY_PUBLIC_FEED,
+        200,
+        changed_title.as_bytes().to_vec(),
+    );
+    let (status, result) = call(&app, "POST", &start, None).await;
+    assert_eq!(status, StatusCode::OK, "{result}");
+    assert_eq!(result["result"], "choose");
+    let (status, merge) = call(
+        &app,
+        "GET",
+        &format!("/api/v1/feeds/{id}/draft/merge"),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{merge}");
+    assert_eq!(
+        merge["version"],
+        content_version_for_test(changed_title.as_bytes())
+    );
+    let conflicts = merge["plan"]["conflicts"].as_array().unwrap();
+    assert_eq!(conflicts.len(), 1, "{merge}");
+    assert_eq!(conflicts[0]["key"], "title");
+    assert_eq!(conflicts[0]["mine"], "Draft title");
+    assert_eq!(conflicts[0]["hosted"], "Public title");
+}
+
+#[tokio::test]
+async fn a_public_change_after_review_stops_the_first_temporary_write() {
+    let (app, web, id, connector) = linked_temporary_feed().await;
+    let bytes = std::fs::read(media_path("tagged.mp3")).unwrap();
+    let (status, file) = upload(&app, id, "tagged.mp3", bytes).await;
+    assert_eq!(status, StatusCode::CREATED, "{file}");
+    let draft_path = format!("/api/v1/feeds/{id}/draft");
+    let (status, draft) = call(&app, "GET", &draft_path, None).await;
+    assert_eq!(status, StatusCode::OK, "{draft}");
+    let mut model = draft["model"].clone();
+    model["title"] = json!("Draft title");
+    model["items"][0]["enclosure"] = json!({
+        "url": file["url"],
+        "length": file["size"].to_string(),
+        "media_type": "audio/mpeg",
+    });
+    let (status, saved) = call(
+        &app,
+        "PUT",
+        &draft_path,
+        Some(json!({"revision": draft["revision"], "model": model})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{saved}");
+    let (status, diff) = call(&app, "GET", &format!("/api/v1/feeds/{id}/diff"), None).await;
+    assert_eq!(status, StatusCode::OK, "{diff}");
+    assert!(
+        diff["operations"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(
+                |operation| operation["kind"] == "upload" && operation["connector_id"] == connector
+            ),
+        "{diff}"
+    );
+    let updated = FEED.replace("<title>Album</title>", "<title>Public title</title>");
+    web.set(TEMPORARY_PUBLIC_FEED, 200, updated.into_bytes());
+    let (status, body) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/feeds/{id}/write"),
+        Some(json!({"diff_id": diff["id"]})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CONFLICT, "{body}");
+    assert_eq!(
+        body["error"]["message"],
+        "album.xml changed on the file host after the draft started"
+    );
+    let area = app.data.path().join("temporary");
+    assert!(!area.exists() || std::fs::read_dir(area).unwrap().next().is_none());
+}
+
+#[tokio::test]
+async fn the_first_temporary_write_saves_the_public_version_and_refresh_reads_the_area() {
+    use studio_core::collection::{FeedId, SnapshotId};
+
+    let (app, web, id, _) = linked_temporary_feed().await;
+    let public = FEED.replace("<title>Album</title>", "<title>Before the write</title>");
+    web.set(TEMPORARY_PUBLIC_FEED, 200, public.as_bytes().to_vec());
+    rename_through_route(&app, id, "Written title").await;
+    let (status, diff) = call(&app, "GET", &format!("/api/v1/feeds/{id}/diff"), None).await;
+    assert_eq!(status, StatusCode::OK, "{diff}");
+    let before = web.requests(TEMPORARY_PUBLIC_FEED);
+    let (status, written) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/feeds/{id}/write"),
+        Some(json!({"diff_id": diff["id"]})),
+    )
+    .await;
+    let after = web.requests(TEMPORARY_PUBLIC_FEED);
+    eprintln!("Public feed requests before the write: {before}. After the write: {after}.");
+    assert_eq!(after - before, 1);
+    assert_eq!(status, StatusCode::OK, "{written}");
+    let written_xml = std::fs::read_to_string(app.data.path().join("temporary/album.xml")).unwrap();
+    assert!(written_xml.contains("<title>Written title</title>"));
+    let (status, versions) =
+        call(&app, "GET", &format!("/api/v1/feeds/{id}/snapshots"), None).await;
+    assert_eq!(status, StatusCode::OK, "{versions}");
+    let version = content_version_for_test(public.as_bytes());
+    let snapshot = versions
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|snapshot| snapshot["version"] == version)
+        .unwrap();
+    let snapshot = SnapshotId(snapshot["id"].as_i64().unwrap());
+    assert_eq!(
+        collection_of(&app)
+            .snapshot_xml(FeedId(id), snapshot)
+            .unwrap(),
+        public.as_bytes()
+    );
+    let changed = public.replace("Before the write", "After the write");
+    web.set(TEMPORARY_PUBLIC_FEED, 200, changed.into_bytes());
+    let (status, row) = call(&app, "POST", &format!("/api/v1/feeds/{id}/refresh"), None).await;
+    assert_eq!(status, StatusCode::OK, "{row}");
+    assert_eq!(row["title"], "Written title");
+    assert_eq!(
+        row["last_version"],
+        content_version_for_test(written_xml.as_bytes())
+    );
+}
+
+#[tokio::test]
+async fn a_file_in_the_area_before_the_first_write_stops_draft_start_and_write() {
+    use studio_core::collection::FeedId;
+
+    let (app, _web, id, _) = linked_temporary_feed().await;
+    rename_through_route(&app, id, "Edited title").await;
+    let (status, diff) = call(&app, "GET", &format!("/api/v1/feeds/{id}/diff"), None).await;
+    assert_eq!(status, StatusCode::OK, "{diff}");
+    let folder = app.data.path().join("temporary");
+    std::fs::create_dir_all(&folder).unwrap();
+    let file = folder.join("album.xml");
+    let different = FEED.replace(
+        "<podcast:guid>g-1</podcast:guid>",
+        "<podcast:guid>g-2</podcast:guid>",
+    );
+    std::fs::write(&file, &different).unwrap();
+    let message =
+        "album.xml is in this file host already, and Studio did not write it for this feed";
+    let (status, body) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/feeds/{id}/write"),
+        Some(json!({"diff_id": diff["id"]})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CONFLICT, "{body}");
+    assert_eq!(body["error"]["message"], message);
+    let (status, body) = call(&app, "DELETE", &format!("/api/v1/feeds/{id}/draft"), None).await;
+    assert_eq!(status, StatusCode::NO_CONTENT, "{body}");
+    let (status, body) = call(&app, "GET", &format!("/api/v1/feeds/{id}/draft"), None).await;
+    assert_eq!(status, StatusCode::CONFLICT, "{body}");
+    assert_eq!(body["error"]["message"], message);
+    assert!(collection_of(&app).draft(FeedId(id)).unwrap().is_none());
+    assert_eq!(std::fs::read_to_string(file).unwrap(), different);
+}
+
+#[tokio::test]
+async fn refresh_recovers_a_first_copy_that_has_no_write_record() {
+    use studio_core::collection::FeedId;
+
+    let (app, web, id, _) = linked_temporary_feed().await;
+    let collection = collection_of(&app);
+    let feed = FeedId(id);
+    let before = collection.feed(feed).unwrap();
+    let folder = app.data.path().join("temporary");
+    std::fs::create_dir_all(&folder).unwrap();
+    let file = folder.join("album.xml");
+    let local = FEED.replace("<title>Album</title>", "<title>Recovered copy</title>");
+    std::fs::write(&file, &local).unwrap();
+    assert!(collection.feed_write(feed).unwrap().is_none());
+    assert_eq!(
+        collection.feed(feed).unwrap().last_version,
+        before.last_version
+    );
+
+    let requests = web.requests(TEMPORARY_PUBLIC_FEED);
+    let (status, row) = call(&app, "POST", &format!("/api/v1/feeds/{id}/refresh"), None).await;
+    assert_eq!(status, StatusCode::OK, "{row}");
+    assert_eq!(row["title"], "Recovered copy");
+    assert_eq!(
+        row["last_version"],
+        content_version_for_test(local.as_bytes())
+    );
+    assert_eq!(web.requests(TEMPORARY_PUBLIC_FEED), requests);
+    assert!(collection.feed_write(feed).unwrap().is_none());
+
+    rename_through_route(&app, id, "Edited copy").await;
+    let draft = collection.draft(feed).unwrap().unwrap();
+    assert_eq!(draft.base_xml, local.as_bytes());
+    let (status, written) = write_with_own_diff(&app, id).await;
+    assert_eq!(status, StatusCode::OK, "{written}");
+    assert!(
+        std::fs::read_to_string(file)
+            .unwrap()
+            .contains("<title>Edited copy</title>")
+    );
+    assert!(collection.feed_write(feed).unwrap().is_some());
+}
+
+#[tokio::test]
+async fn a_files_upload_cannot_take_the_path_of_a_public_temporary_feed() {
+    let (app, _web, _, connector) = linked_temporary_feed().await;
+    let (status, body) = add_host_file(&app, connector, "album.xml", b"other file".to_vec()).await;
+    assert_eq!(status, StatusCode::CONFLICT, "{body}");
+    assert_eq!(
+        body["error"]["message"],
+        "album.xml is the path of a feed on this file host"
+    );
+    assert!(!app.data.path().join("temporary/album.xml").exists());
+}
+
+#[tokio::test]
+async fn a_new_temporary_base_outside_the_public_feed_removes_its_link() {
+    use studio_core::collection::FeedId;
+
+    let (app, web, id, connector) = linked_temporary_feed().await;
+    rename_through_route(&app, id, "Edited title").await;
+    let collection = collection_of(&app);
+    let feed = FeedId(id);
+    let before = collection.feed(feed).unwrap();
+    let draft = collection.draft(feed).unwrap().unwrap();
+    let (status, body) = call(
+        &app,
+        "PUT",
+        &format!("/api/v1/connectors/{connector}"),
+        Some(json!({"base_url": web.url("/other")})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(body["linked_count"], 0);
+    let after = collection.feed(feed).unwrap();
+    assert_eq!(after.connector_id, None);
+    assert_eq!(after.path, None);
+    assert_eq!(after.public_url, before.public_url);
+    assert_eq!(after.address_source, before.address_source);
+    assert_eq!(after.podcast_guid, before.podcast_guid);
+    assert_eq!(after.last_version, before.last_version);
+    let saved = collection.draft(feed).unwrap().unwrap();
+    assert_eq!(saved.base_version, draft.base_version);
+    assert_eq!(saved.base_xml, draft.base_xml);
+    assert_eq!(saved.draft_xml, draft.draft_xml);
+}
+
 async fn assert_temporary_zip(app: &App, view: &Value, paths: &[&str]) {
     use std::io::Read as _;
     use zip::ZipArchive;
@@ -21135,6 +21662,146 @@ async fn the_sweep_keeps_the_drafts_and_expires_the_area_after_7_days() {
     .await;
     assert_eq!(status, StatusCode::CONFLICT, "{body}");
     assert_eq!(body["error"]["code"], "temporary_expired");
+}
+
+#[tokio::test]
+async fn expiry_does_not_read_or_make_a_draft_of_a_public_temporary_feed() {
+    use studio_core::collection::FeedId;
+
+    let (app, handle) = server_app_with_handle();
+    let web = web_feeds();
+    let (id, connector) = import_linked_temporary_feed(&app, &web).await;
+    let feed = FeedId(id);
+    let collection = collection_of(&app);
+    let before = collection.feed(feed).unwrap();
+    let (status, body) = add_host_file(&app, connector, "old.mp3", b"old file".to_vec()).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let now = now_secs() + 8 * DAY_SECS;
+    let dead = studio_core::testing::dead_address();
+    web.set(
+        TEMPORARY_PUBLIC_FEED,
+        302,
+        format!("http://{dead}/album.xml").into_bytes(),
+    );
+    let requests = web.requests(TEMPORARY_PUBLIC_FEED);
+
+    handle
+        .with_workspace(move |w| crate::temporary::sweep(w, now))
+        .await
+        .unwrap();
+    assert_eq!(web.requests(TEMPORARY_PUBLIC_FEED), requests);
+    let folder = app.data.path().join("temporary");
+    assert!(std::fs::read_dir(folder).unwrap().next().is_none());
+    assert!(collection.draft(feed).unwrap().is_none());
+    let after = collection.feed(feed).unwrap();
+    assert_eq!(after.connector_id, None);
+    assert_eq!(after.path, None);
+    assert_eq!(after.public_url, before.public_url);
+    assert_eq!(after.podcast_guid, before.podcast_guid);
+    assert_eq!(after.last_version, before.last_version);
+
+    let changed = FEED.replace("<title>Album</title>", "<title>Public after expiry</title>");
+    web.set(TEMPORARY_PUBLIC_FEED, 200, changed.into_bytes());
+    let (status, row) = call(&app, "POST", &format!("/api/v1/feeds/{id}/refresh"), None).await;
+    assert_eq!(status, StatusCode::OK, "{row}");
+    assert_eq!(row["title"], "Public after expiry");
+    assert_eq!(web.requests(TEMPORARY_PUBLIC_FEED), requests + 1);
+}
+
+#[tokio::test]
+async fn expiry_preserves_a_matching_feed_file_without_a_write_record() {
+    use studio_core::collection::{ConnectorId, FeedId};
+
+    let (app, handle) = server_app_with_handle();
+    let web = web_feeds();
+    let (id, connector) = import_linked_temporary_feed(&app, &web).await;
+    let feed = FeedId(id);
+    let collection = collection_of(&app);
+    assert!(collection.feed_write(feed).unwrap().is_none());
+    assert!(collection.draft(feed).unwrap().is_none());
+    let file = app.data.path().join("temporary/album.xml");
+    let bytes = FEED.replace("<title>Album</title>", "<title>Local after expiry</title>");
+    std::fs::write(&file, &bytes).unwrap();
+    let requests = web.requests(TEMPORARY_PUBLIC_FEED);
+
+    handle
+        .with_workspace(|w| crate::temporary::sweep(w, now_secs() + 8 * DAY_SECS))
+        .await
+        .unwrap();
+
+    assert_eq!(web.requests(TEMPORARY_PUBLIC_FEED), requests);
+    assert!(!file.exists());
+    let draft = collection.draft(feed).unwrap().unwrap();
+    assert_eq!(draft.base_xml, bytes.as_bytes());
+    assert_eq!(draft.draft_xml, bytes.as_bytes());
+    let row = collection.feed(feed).unwrap();
+    assert_eq!(row.connector_id, Some(ConnectorId(connector)));
+    assert_eq!(row.path.as_deref(), Some("album.xml"));
+    assert_eq!(listed(&app, id).await["temporary_expired"], true);
+}
+
+#[tokio::test]
+async fn expiry_clears_the_link_to_a_different_feed_and_keeps_the_edited_draft() {
+    expiry_clears_temporary_link(true, true).await;
+}
+
+#[tokio::test]
+async fn expiry_clears_the_link_to_a_different_feed_without_starting_a_draft() {
+    expiry_clears_temporary_link(true, false).await;
+}
+
+#[tokio::test]
+async fn expiry_clears_the_link_to_a_missing_feed_and_keeps_the_edited_draft() {
+    expiry_clears_temporary_link(false, true).await;
+}
+
+async fn expiry_clears_temporary_link(has_different_file: bool, has_draft: bool) {
+    use studio_core::collection::{ConnectorId, FeedId};
+
+    let (app, handle) = server_app_with_handle();
+    let web = web_feeds();
+    let (id, connector) = import_linked_temporary_feed(&app, &web).await;
+    let feed = FeedId(id);
+    let collection = collection_of(&app);
+    if has_draft {
+        rename_through_route(&app, id, "Edited title").await;
+    }
+    let draft = collection.draft(feed).unwrap();
+    if has_draft {
+        let draft = draft.as_ref().unwrap();
+        assert_ne!(draft.base_xml, draft.draft_xml);
+    } else {
+        assert!(draft.is_none());
+    }
+    let before = collection.feed(feed).unwrap();
+    assert_eq!(before.connector_id, Some(ConnectorId(connector)));
+    assert_eq!(before.path.as_deref(), Some("album.xml"));
+    assert!(collection.feed_write(feed).unwrap().is_none());
+    let folder = app.data.path().join("temporary");
+    if has_different_file {
+        let wrong_feed = FEED.replace(before.podcast_guid.as_deref().unwrap(), "different-guid");
+        assert_ne!(wrong_feed, FEED);
+        std::fs::write(folder.join("album.xml"), wrong_feed).unwrap();
+    } else {
+        let (status, body) = add_host_file(&app, connector, "old.mp3", b"old file".to_vec()).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+    }
+    let requests = web.requests(TEMPORARY_PUBLIC_FEED);
+
+    handle
+        .with_workspace(|w| crate::temporary::sweep(w, now_secs() + 8 * DAY_SECS))
+        .await
+        .unwrap();
+
+    let after = collection.feed(feed).unwrap();
+    assert_eq!(after.connector_id, None);
+    assert_eq!(after.path, None);
+    assert_eq!(after.public_url, before.public_url);
+    assert_eq!(after.podcast_guid, before.podcast_guid);
+    assert_eq!(after.last_version, before.last_version);
+    assert_eq!(collection.draft(feed).unwrap(), draft);
+    assert_eq!(web.requests(TEMPORARY_PUBLIC_FEED), requests);
+    assert!(std::fs::read_dir(folder).unwrap().next().is_none());
 }
 
 #[tokio::test]
@@ -23205,6 +23872,113 @@ async fn the_outside_use_host_route_refuses_an_unknown_host() {
         body["error"]["code"], "no_host_for_address",
         "ADR 0211 item 16. Fix: return no_host_for_address."
     );
+}
+
+#[tokio::test]
+async fn the_outside_use_host_route_refuses_a_temporary_link_to_a_written_feed() {
+    use studio_core::collection::FeedId;
+
+    let app = app_with_rules(1 << 30);
+    let web = web_feeds();
+    let url = web.url(TEMPORARY_PUBLIC_FEED);
+    web.set(TEMPORARY_PUBLIC_FEED, 200, FEED.as_bytes().to_vec());
+    let (status, added) = call(
+        &app,
+        "POST",
+        "/api/v1/feeds/import",
+        Some(json!({"urls": [url]})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{added}");
+    let id = added["added"][0]["id"].as_i64().unwrap();
+    let feed = FeedId(id);
+    let collection = collection_of(&app);
+    collection.record_feed_write(feed, 1, None).unwrap();
+    make_temporary_area_with_address(&app, &web.url("/music")).await;
+    let before = collection.feed(feed).unwrap();
+    assert_eq!(before.connector_id, None);
+    assert_eq!(before.path, None);
+    // The row offers no button that the route refuses.
+    assert_eq!(listed(&app, id).await["host_for_address"], false);
+
+    let (status, body) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/feeds/{id}/outside/use-host"),
+        None,
+    )
+    .await;
+
+    assert_eq!(status, StatusCode::CONFLICT, "{body}");
+    assert_eq!(body["error"]["code"], "no_host_for_address");
+    let after = collection.feed(feed).unwrap();
+    assert_eq!(after.connector_id, None);
+    assert_eq!(after.path, None);
+    assert_eq!(after.public_url, before.public_url);
+    assert!(collection.feed_write(feed).unwrap().is_some());
+}
+
+#[tokio::test]
+async fn the_outside_use_host_route_links_a_temporary_feed_and_keeps_its_public_read() {
+    use studio_core::collection::{ConnectorId, FeedId};
+
+    let app = app_with_rules(1 << 30);
+    let web = web_feeds();
+    let path = "/music/first%20album.xml";
+    let url = web.url(path);
+    // The audio file is below the same public address (ADR 0299 item 141).
+    let xml = FEED.replace(
+        "<item><guid>t-1</guid></item>",
+        &format!(
+            "<item><guid>t-1</guid><enclosure url=\"{}\" length=\"1\" type=\"audio/mpeg\"/></item>",
+            web.url("/music/a.mp3")
+        ),
+    );
+    assert_ne!(xml, FEED);
+    web.set(path, 200, xml.as_bytes().to_vec());
+    let connector = make_temporary_area_with_address(&app, &web.url("/music")).await;
+    let (status, added) = call(
+        &app,
+        "POST",
+        "/api/v1/feeds/import",
+        Some(json!({"urls": [url]})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{added}");
+    let id = added["added"][0]["id"].as_i64().unwrap();
+    let feed = FeedId(id);
+    let collection = collection_of(&app);
+    let before = collection.feed(feed).unwrap();
+    assert_eq!(before.connector_id, Some(ConnectorId(connector)));
+    assert_eq!(before.path.as_deref(), Some("first album.xml"));
+    assert_eq!(before.files_connector_id, None);
+    collection.clear_feed_location(feed).unwrap();
+    assert_eq!(listed(&app, id).await["host_for_address"], true);
+
+    let (status, body) = call(
+        &app,
+        "POST",
+        &format!("/api/v1/feeds/{id}/outside/use-host"),
+        None,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let after = collection.feed(feed).unwrap();
+    assert_eq!(after.connector_id, before.connector_id);
+    assert_eq!(after.path, before.path);
+    assert_eq!(after.public_url, before.public_url);
+    assert_eq!(after.address_source, before.address_source);
+    assert_eq!(after.last_version, before.last_version);
+    assert_eq!(after.files_connector_id, Some(ConnectorId(connector)));
+
+    let updated = xml.replace(
+        "<title>Album</title>",
+        "<title>Public after the link</title>",
+    );
+    web.set(path, 200, updated.into_bytes());
+    let (status, row) = call(&app, "POST", &format!("/api/v1/feeds/{id}/refresh"), None).await;
+    assert_eq!(status, StatusCode::OK, "{row}");
+    assert_eq!(row["title"], "Public after the link");
 }
 
 #[tokio::test]

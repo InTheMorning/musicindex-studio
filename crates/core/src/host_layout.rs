@@ -63,30 +63,47 @@ pub(crate) fn model(
 ) -> Result<Option<Feed>, CollectionError> {
     let bytes = if let Some(draft) = collection.draft(row.id)? {
         Some(draft.draft_xml)
-    } else if let Some(root) = collection.library_root()? {
-        row.folder
-            .as_deref()
-            .zip(row.path.as_deref())
-            .and_then(|(folder, path)| {
-                crate::library::Library::open(&root)
-                    .and_then(|library| library.read_feed_xml(folder, name(path)))
-                    .ok()
-            })
-            .or(collection.written_xml(row.id)?)
     } else {
-        collection.written_xml(row.id)?
+        recorded_xml(collection, row)?
     };
-    let bytes = match bytes {
-        Some(bytes) => Some(bytes),
-        None => collection
-            .snapshots(row.id)?
-            .first()
-            .map(|snapshot| collection.snapshot_xml(row.id, snapshot.id))
-            .transpose()?,
-    };
-    Ok(bytes
+    Ok(read_model(bytes))
+}
+
+fn read_model(bytes: Option<Vec<u8>>) -> Option<Feed> {
+    bytes
         .and_then(|bytes| crate::xml::Document::parse_bytes(&bytes).ok())
-        .and_then(|document| Feed::read(&document).ok()))
+        .and_then(|document| Feed::read(&document).ok())
+}
+
+pub(crate) fn recorded_xml(
+    collection: &Collection,
+    row: &FeedRow,
+) -> Result<Option<Vec<u8>>, CollectionError> {
+    if let Some(root) = collection.library_root()?
+        && let Some(folder) = row.folder.as_deref()
+        && let Ok(library) = crate::library::Library::open(&root)
+    {
+        if let Some(path) = row.path.as_deref()
+            && let Ok(bytes) = library.read_feed_xml(folder, name(path))
+        {
+            return Ok(Some(bytes));
+        }
+        if let Some(host) = row.connector_id
+            && crate::address::links_by_address(&collection.connector(host)?)
+            && let Some(url) = row.public_url.as_deref()
+            && let Ok(bytes) = library.read_feed_xml(folder, name(url))
+        {
+            return Ok(Some(bytes));
+        }
+    }
+    if let Some(bytes) = collection.written_xml(row.id)? {
+        return Ok(Some(bytes));
+    }
+    collection
+        .snapshots(row.id)?
+        .first()
+        .map(|snapshot| collection.snapshot_xml(row.id, snapshot.id))
+        .transpose()
 }
 
 fn parent(path: &str) -> &str {
@@ -126,7 +143,7 @@ pub(crate) fn address_path(base: Option<&str>, address: &str) -> Option<String> 
     decode_path(path)
 }
 
-fn decode_path(path: &str) -> Option<String> {
+pub(crate) fn decode_path(path: &str) -> Option<String> {
     let mut bytes = Vec::new();
     let mut source = path.bytes();
     while let Some(byte) = source.next() {
@@ -177,6 +194,15 @@ pub(crate) fn detect_feed(
     Ok(())
 }
 
+fn layout_model(collection: &Collection, row: &FeedRow) -> Result<Option<Feed>, CollectionError> {
+    Ok(match recorded_xml(collection, row)? {
+        Some(bytes) => read_model(Some(bytes)),
+        None => collection
+            .draft(row.id)?
+            .and_then(|draft| read_model(Some(draft.base_xml))),
+    })
+}
+
 /// Find the layout after the read of a feed
 ///
 /// # Errors
@@ -210,7 +236,15 @@ fn record_pattern(
             .map(|model| -> Result<_, CollectionError> {
                 let artist = page_stem(collection, model, "artist")?;
                 let label = page_stem(collection, model, "label")?;
-                Ok(pattern_of(row, model, base.as_deref(), id, &artist, &label))
+                Ok(pattern_of(
+                    row,
+                    model,
+                    base.as_deref(),
+                    id,
+                    &artist,
+                    &label,
+                    crate::address::links_by_address(&host),
+                ))
             })
             .transpose()?
             .flatten()
@@ -234,32 +268,22 @@ fn pattern_of(
     host: ConnectorId,
     artist: &str,
     label: &str,
+    links_by_address: bool,
 ) -> Option<Layout> {
     let path = row.path.as_deref()?;
-    let folders: BTreeSet<String> = model
-        .items
-        .iter()
-        .map(|entry| &entry.value)
-        .chain(model.live_items.iter().map(|entry| &entry.value.item))
-        .flat_map(|item| {
-            item.enclosure
-                .as_ref()
-                .and_then(|enclosure| enclosure.url.as_deref())
-                .into_iter()
-                .chain(item.alternate_enclosures.iter().flat_map(|enclosure| {
-                    enclosure
-                        .sources
-                        .iter()
-                        .filter_map(|source| source.uri.as_deref())
-                }))
-        })
-        .map(crate::media::plain_address)
+    let folders = audio_addresses(model)
         .filter(|address| {
             !inventory::is_placeholder_address(address) || inventory::host_of(row) == Some(host)
         })
-        .filter_map(|address| address_path(base, &address))
+        .filter_map(|address| {
+            if links_by_address && !inventory::is_placeholder_address(&address) {
+                crate::address::path_below(base?, &address)
+            } else {
+                address_path(base, &address)
+            }
+        })
         .map(|path| parent(&path).to_owned())
-        .collect();
+        .collect::<BTreeSet<_>>();
     if folders.is_empty() {
         return None;
     }
@@ -271,14 +295,15 @@ fn pattern_of(
     if !inside && parent(path) != parent(&folder) {
         return Some(Layout::Mixed);
     }
-    let release = if inside { name(&folder) } else { stem(path) };
-    let media = if name(&folder) == release && !release.is_empty() {
+    let matches = |first, second| first == second || (links_by_address && same_stem(first, second));
+    let release = name(&folder);
+    let media = if !release.is_empty() && (inside || matches(release, stem(path))) {
         let prefix = parent(&folder)
             .split('/')
             .map(|part| {
-                if !artist.is_empty() && part == artist {
+                if !artist.is_empty() && matches(part, artist) {
                     "{artist}"
-                } else if !label.is_empty() && part == label {
+                } else if !label.is_empty() && matches(part, label) {
                     "{label}"
                 } else {
                     part
@@ -296,6 +321,38 @@ fn pattern_of(
         media,
         feed_inside: inside,
     }))
+}
+
+fn audio_addresses(model: &Feed) -> impl Iterator<Item = std::borrow::Cow<'_, str>> {
+    model
+        .items
+        .iter()
+        .map(|entry| &entry.value)
+        .chain(model.live_items.iter().map(|entry| &entry.value.item))
+        .flat_map(|item| {
+            item.enclosure
+                .as_ref()
+                .and_then(|enclosure| enclosure.url.as_deref())
+                .into_iter()
+                .chain(item.alternate_enclosures.iter().flat_map(|enclosure| {
+                    enclosure
+                        .sources
+                        .iter()
+                        .filter_map(|source| source.uri.as_deref())
+                }))
+        })
+        .map(crate::media::plain_address)
+}
+
+fn hosted_audio_folders(model: &Feed, base: Option<&str>) -> BTreeSet<String> {
+    audio_addresses(model)
+        .filter_map(|address| crate::address::path_below(base?, &address))
+        .map(|path| parent(&path).to_owned())
+        .collect()
+}
+
+fn same_stem(first: &str, second: &str) -> bool {
+    crate::media::slug_track_title(first) == crate::media::slug_track_title(second)
 }
 
 fn update_found(collection: &Collection, id: ConnectorId) -> Result<(), CollectionError> {
@@ -463,7 +520,30 @@ pub fn paths(
     layout: &Layout,
     file: &str,
 ) -> Result<(String, String), CollectionError> {
+    paths_on_host(collection, row.connector_id, row, layout, file)
+}
+
+fn paths_on_host(
+    collection: &Collection,
+    host: Option<ConnectorId>,
+    row: &FeedRow,
+    layout: &Layout,
+    file: &str,
+) -> Result<(String, String), CollectionError> {
     let path = row.path.as_deref().unwrap_or("release.xml");
+    if let Some(host) = host
+        && let connector = collection.connector(host)?
+        && crate::address::links_by_address(&connector)
+        && let Some(feed) = read_model(recorded_xml(collection, row)?)
+    {
+        let base = crate::address::folder_url(&connector);
+        let folders = hosted_audio_folders(&feed, base.as_deref());
+        if folders.len() == 1
+            && let Some(folder) = folders.first()
+        {
+            return Ok((path.to_owned(), join(&[folder, file])));
+        }
+    }
     let model = model(collection, row)?;
     let artist = model
         .as_ref()
@@ -481,9 +561,132 @@ pub fn paths(
             Some("publisher" | "person" | "podcast")
         )
     });
+    let style = match (host, layout) {
+        (Some(host), Layout::Found(pattern)) => name_style(collection, host, pattern)?,
+        _ => PathStyle::default(),
+    };
     Ok(format_paths(
-        path, &artist, &label, layout, file, is_release,
+        path, &artist, &label, layout, file, is_release, &style,
     ))
+}
+
+#[derive(Clone, Copy)]
+enum LetterCase {
+    Lower,
+    Upper,
+    Title,
+}
+
+const WORD_SEPARATORS: [char; 4] = ['-', '_', ' ', '.'];
+
+struct NameStyle {
+    separators: BTreeSet<char>,
+    cases: [bool; 3],
+}
+
+impl Default for NameStyle {
+    fn default() -> Self {
+        Self {
+            separators: BTreeSet::new(),
+            cases: [true; 3],
+        }
+    }
+}
+
+impl NameStyle {
+    fn observe(&mut self, name: &str) {
+        self.separators
+            .extend(name.chars().filter(|c| WORD_SEPARATORS.contains(c)));
+        for (possible, case) in
+            self.cases
+                .iter_mut()
+                .zip([LetterCase::Lower, LetterCase::Upper, LetterCase::Title])
+        {
+            *possible &= name
+                .split(WORD_SEPARATORS)
+                .all(|word| case.apply(word) == word);
+        }
+    }
+
+    fn apply(&self, name: &str) -> String {
+        let [case] = [LetterCase::Lower, LetterCase::Upper, LetterCase::Title]
+            .into_iter()
+            .zip(self.cases)
+            .filter_map(|(case, possible)| possible.then_some(case))
+            .collect::<Vec<_>>()[..]
+        else {
+            return name.to_owned();
+        };
+        if self.separators.len() > 1 {
+            return name.to_owned();
+        }
+        let separator = self.separators.first().copied().unwrap_or('-');
+        name.split(WORD_SEPARATORS)
+            .map(|word| case.apply(word))
+            .collect::<Vec<_>>()
+            .join(separator.encode_utf8(&mut [0; 4]))
+    }
+}
+
+impl LetterCase {
+    fn apply(self, word: &str) -> String {
+        match self {
+            Self::Lower => word.to_lowercase(),
+            Self::Upper => word.to_uppercase(),
+            Self::Title => {
+                let mut letters = word.chars();
+                letters
+                    .next()
+                    .into_iter()
+                    .flat_map(char::to_uppercase)
+                    .chain(letters.flat_map(char::to_lowercase))
+                    .collect()
+            }
+        }
+    }
+}
+
+#[derive(Default)]
+struct PathStyle {
+    folder: NameStyle,
+    feed: NameStyle,
+}
+
+fn name_style(
+    collection: &Collection,
+    host: ConnectorId,
+    pattern: &Pattern,
+) -> Result<PathStyle, CollectionError> {
+    let mut style = PathStyle::default();
+    let connector = collection.connector(host)?;
+    if !crate::address::links_by_address(&connector) {
+        return Ok(style);
+    }
+    let base = crate::address::folder_url(&connector);
+    for row in collection
+        .feeds()?
+        .into_iter()
+        .filter(|row| row.connector_id == Some(host))
+    {
+        if row.last_version.is_none() && collection.feed_write(row.id)?.is_none() {
+            continue;
+        }
+        let Some(path) = row.path.as_deref() else {
+            continue;
+        };
+        style.feed.observe(stem(path));
+        let Some(feed) = layout_model(collection, &row)? else {
+            continue;
+        };
+        for folder in hosted_audio_folders(&feed, base.as_deref()) {
+            for (part, found) in folder.split('/').zip(pattern.media.split('/')) {
+                if matches!(found, "{release}" | "{artist}" | "{label}") {
+                    style.folder.observe(part);
+                }
+            }
+        }
+    }
+    Ok(style)
 }
 
 fn format_paths(
@@ -493,19 +696,20 @@ fn format_paths(
     layout: &Layout,
     file: &str,
     is_release: bool,
+    style: &PathStyle,
 ) -> (String, String) {
-    let release = stem(path);
+    let release = style.folder.apply(stem(path));
     let media = match layout {
         Layout::Flat => String::new(),
-        Layout::Release => release.to_owned(),
-        Layout::ArtistRelease | Layout::Mixed => join(&[artist, release]),
+        Layout::Release => release.clone(),
+        Layout::ArtistRelease | Layout::Mixed => join(&[artist, &release]),
         Layout::Found(pattern) => pattern
             .media
             .split('/')
             .map(|part| {
-                part.replace("{release}", release)
-                    .replace("{artist}", artist)
-                    .replace("{label}", label)
+                part.replace("{release}", &release)
+                    .replace("{artist}", &style.folder.apply(artist))
+                    .replace("{label}", &style.folder.apply(label))
             })
             .filter(|part| !part.is_empty())
             .collect::<Vec<_>>()
@@ -516,13 +720,26 @@ fn format_paths(
         Layout::Found(pattern) if pattern.feed_inside => media.as_str(),
         _ => parent(&media),
     };
-    (join(&[feed_folder, name(path)]), join(&[&media, file]))
+    let feed_stem = style.feed.apply(stem(path));
+    let file_name = name(path).strip_prefix(stem(path)).unwrap_or_default();
+    (
+        join(&[feed_folder, &format!("{feed_stem}{file_name}")]),
+        join(&[&media, file]),
+    )
 }
 
 /// Example paths for a host with no release
 #[must_use]
 pub fn example(layout: &Layout) -> (String, String) {
-    format_paths("release.xml", "artist", "label", layout, "Song.mp3", true)
+    format_paths(
+        "release.xml",
+        "artist",
+        "label",
+        layout,
+        "Song.mp3",
+        true,
+        &PathStyle::default(),
+    )
 }
 
 /// The media path of a new release on a host
@@ -535,7 +752,7 @@ pub fn release_path(
     row: &FeedRow,
     file: &str,
 ) -> Result<String, CollectionError> {
-    Ok(paths(collection, row, &current(collection, id)?, file)?.1)
+    Ok(paths_on_host(collection, Some(id), row, &current(collection, id)?, file)?.1)
 }
 
 /// A recorded write or check proves a public file
@@ -940,6 +1157,223 @@ mod tests {
     }
 
     #[test]
+    fn public_folder_layout_and_names_come_from_linked_feed_addresses() {
+        let mut collection = Collection::open_in_memory().unwrap();
+        let add_release = |collection: &mut Collection, path: &str, enclosure: &str| {
+            let url = format!("https://files.example/music/{path}");
+            let id = collection.add_feed(Some(&url), None).unwrap();
+            let xml = format!(
+                r#"<rss xmlns:podcast="https://podcastindex.org/namespace/1.0"><channel><title>{path}</title><podcast:guid>{path}</podcast:guid><image><url>https://files.example/music/cover.jpg</url></image><item>{enclosure}</item></channel></rss>"#
+            );
+            let model = Feed::read(&crate::xml::Document::parse(&xml).unwrap()).unwrap();
+            let version = crate::digest::content_version(xml.as_bytes());
+            collection.record_state(id, &model, &version).unwrap();
+            collection
+                .add_snapshot(id, &version, xml.as_bytes())
+                .unwrap();
+            id
+        };
+        let first_path = "kulture_collection/Kulture_Collection.xml";
+        let first = add_release(
+            &mut collection,
+            first_path,
+            r#"<enclosure url="https://files.example/music/kulture_collection/song.mp3"/>"#,
+        );
+        let host = collection
+            .add_connector(
+                "temporary",
+                "Upload",
+                r#"{"base_url":"https://files.example/music","kept":true}"#,
+                None,
+            )
+            .unwrap();
+        let row = collection.feed(first).unwrap();
+        assert_eq!(row.connector_id, Some(host));
+        assert_eq!(row.path.as_deref(), Some(first_path));
+
+        let layout = current(&collection, host).unwrap();
+        assert_eq!(
+            layout,
+            Layout::Found(Pattern {
+                media: "{release}".to_owned(),
+                feed_inside: true,
+            })
+        );
+        let id = collection
+            .add_feed(None, Some((host, "matt-finlay.xml")))
+            .unwrap();
+        assert_eq!(
+            paths(
+                &collection,
+                &collection.feed(id).unwrap(),
+                &layout,
+                "song.mp3"
+            )
+            .unwrap(),
+            (
+                "matt_finlay/Matt_Finlay.xml".to_owned(),
+                "matt_finlay/song.mp3".to_owned()
+            )
+        );
+
+        let second_path = "second_release.xml";
+        let second = add_release(
+            &mut collection,
+            second_path,
+            r#"<podcast:alternateEnclosure type="audio/flac"><podcast:source uri="https://files.example/music/second_release/song.flac?source=1"/></podcast:alternateEnclosure>"#,
+        );
+        let row = collection.feed(second).unwrap();
+        assert_eq!(row.connector_id, Some(host));
+        assert_eq!(row.path.as_deref(), Some(second_path));
+        assert_eq!(current(&collection, host).unwrap(), Layout::Mixed);
+    }
+
+    #[test]
+    fn names_with_different_case_or_separators_use_studio_names() {
+        for name in ["UPPER_RELEASE", "third.release"] {
+            let mut collection = Collection::open_in_memory().unwrap();
+            let host = collection
+                .add_connector(
+                    "temporary",
+                    "Upload",
+                    r#"{"base_url":"https://files.example/music"}"#,
+                    None,
+                )
+                .unwrap();
+            feed(
+                &mut collection,
+                host,
+                "kulture_collection/kulture_collection.xml",
+                "music/kulture_collection",
+            );
+            let id = collection
+                .add_feed(None, Some((host, "matt-finlay.xml")))
+                .unwrap();
+            let row = collection.feed(id).unwrap();
+            detect(&collection, host).unwrap();
+            let layout = current(&collection, host).unwrap();
+            assert_eq!(
+                paths(&collection, &row, &layout, "song.mp3").unwrap(),
+                (
+                    "matt_finlay/matt_finlay.xml".to_owned(),
+                    "matt_finlay/song.mp3".to_owned()
+                )
+            );
+            feed(
+                &mut collection,
+                host,
+                &format!("{name}/{name}.xml"),
+                &format!("music/{name}"),
+            );
+            detect(&collection, host).unwrap();
+            assert_eq!(current(&collection, host).unwrap(), layout);
+            assert_eq!(
+                paths(&collection, &row, &layout, "song.mp3").unwrap(),
+                (
+                    "matt-finlay/matt-finlay.xml".to_owned(),
+                    "matt-finlay/song.mp3".to_owned()
+                )
+            );
+        }
+    }
+
+    #[test]
+    fn s3_layout_uses_the_written_xml_when_only_the_public_name_is_in_the_library() {
+        let mut collection = Collection::open_in_memory().unwrap();
+        let root = tempfile::tempdir().unwrap();
+        collection
+            .set_setting("library_root", &serde_json::json!(root.path()))
+            .unwrap();
+        let library = crate::library::Library::open(root.path()).unwrap();
+        let host = collection.add_connector(
+            "s3",
+            "S3",
+            r#"{"bucket":"music","region":"auto","endpoint":"https://s3.example","url_style":"path","base_url":"https://files.example/music"}"#,
+            None,
+        ).unwrap();
+        let id = collection
+            .add_feed(
+                Some("https://files.example/music/public.xml"),
+                Some((host, "album.xml")),
+            )
+            .unwrap();
+        collection.set_feed_folder(id, "Album").unwrap();
+        let written = br#"<rss><channel><title>Album</title><item><enclosure url="https://files.example/music/album/song.mp3"/></item></channel></rss>"#;
+        let cached = br#"<rss><channel><title>Album</title><item><enclosure url="https://files.example/music/song.mp3"/></item></channel></rss>"#;
+        collection.record_feed_write(id, 1, None).unwrap();
+        collection.record_written_xml(id, written).unwrap();
+        library
+            .write_feed_xml("Album", "public.xml", cached)
+            .unwrap();
+        detect(&collection, host).unwrap();
+        assert_eq!(
+            current(&collection, host).unwrap(),
+            Layout::Found(Pattern {
+                media: "{release}".to_owned(),
+                feed_inside: false
+            })
+        );
+    }
+
+    #[test]
+    fn a_host_without_a_found_layout_uses_studio_names() {
+        let mut collection = Collection::open_in_memory().unwrap();
+        let empty_host = collection
+            .add_connector(
+                "temporary",
+                "Empty",
+                r#"{"base_url":"https://empty.example/music"}"#,
+                None,
+            )
+            .unwrap();
+        let empty_layout = current(&collection, empty_host).unwrap();
+        assert_eq!(empty_layout, Layout::default());
+        let new_feed = collection
+            .add_feed(None, Some((empty_host, "matt-finlay.xml")))
+            .unwrap();
+        let new_row = collection.feed(new_feed).unwrap();
+        assert_eq!(
+            paths(&collection, &new_row, &empty_layout, "song.mp3").unwrap(),
+            (
+                "matt-finlay/matt-finlay.xml".to_owned(),
+                "matt-finlay/song.mp3".to_owned()
+            )
+        );
+    }
+
+    #[test]
+    fn a_linked_release_keeps_its_hosted_audio_folder() {
+        let mut collection = Collection::open_in_memory().unwrap();
+        let host = collection
+            .add_connector(
+                "temporary",
+                "Upload",
+                r#"{"base_url":"https://files.example/music"}"#,
+                None,
+            )
+            .unwrap();
+        let url = "https://files.example/music/kulture_collection/feed.xml";
+        let id = collection.add_feed(Some(url), None).unwrap();
+        let xml = r#"<rss xmlns:podcast="https://podcastindex.org/namespace/1.0"><channel><title>Kulture Collection</title><podcast:guid>12f178a8-ff3c-4dcc-a714-301e5576e7cb</podcast:guid><item><enclosure url="https://files.example/music/audio/kulture_collection/song.mp3"/></item></channel></rss>"#;
+        let model = Feed::read(&crate::xml::Document::parse(xml).unwrap()).unwrap();
+        let version = crate::digest::content_version(xml.as_bytes());
+        collection.record_state(id, &model, &version).unwrap();
+        collection
+            .add_snapshot(id, &version, xml.as_bytes())
+            .unwrap();
+        let row = collection.feed(id).unwrap();
+        assert_eq!(row.connector_id, Some(host));
+        assert_eq!(row.path.as_deref(), Some("kulture_collection/feed.xml"));
+        assert_eq!(
+            paths(&collection, &row, &Layout::Flat, "new.mp3").unwrap(),
+            (
+                "kulture_collection/feed.xml".to_owned(),
+                "audio/kulture_collection/new.mp3".to_owned()
+            )
+        );
+    }
+
+    #[test]
     fn detection_uses_audio_and_a_read_keeps_the_feed_path() {
         let mut collection = Collection::open_in_memory().unwrap();
         let host = host(&collection);
@@ -955,7 +1389,8 @@ mod tests {
                 Some("https://files.example/"),
                 host,
                 "",
-                ""
+                "",
+                true,
             ),
             pattern_of(
                 &row,
@@ -963,7 +1398,8 @@ mod tests {
                 Some("https://files.example/"),
                 host,
                 "",
-                ""
+                "",
+                true,
             )
         );
         let root = tempfile::tempdir_in(
@@ -1002,7 +1438,8 @@ mod tests {
                 Some("https://files.example/"),
                 host,
                 "",
-                ""
+                "",
+                true,
             ),
             None
         );

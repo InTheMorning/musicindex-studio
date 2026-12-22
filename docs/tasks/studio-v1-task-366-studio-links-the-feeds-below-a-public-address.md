@@ -6,11 +6,13 @@ Decision: [ADR 0360](../adr/0360-a-temporary-area-with-a-final-address-and-the-f
 
 Priority: fourth of four, after [task 365](studio-v1-task-365-keep-this-file-host.md). It has two parts. Part a is the core and the API (items 11 to 13). Part b is the UI (items 14 and 15). Each part is one run and one commit. The main session reviews and commits each part.
 
-Status: open.
+Status: part a is built. Part b is open. This run builds only the section "Part b". Do not change the core rules of part a.
 
 Rules for the run: do not commit. Use no file in /tmp. Use $TMPDIR, and delete your temporary files at the end. Build with CARGO_BUILD_JOBS=4. Change no file in a different repository. Write UI text, comments and the user guide in Simplified Technical English (/home/citizen/.agents/skills/asd-ste100/SKILL.md). Use each UI text of ADR 0360 as written. Add no new color, dimension or marker. No feed rule in the UI (ADR 0065). `node --check` does not find a template error in `crates/api/ui/*.js`. Examine a `.mjs` copy in $TMPDIR. If a rule of ADR 0360 cannot be built as written, stop and report. Do not make a design decision.
 
 The code search of 2026-12-22 gives more locations: `/home/citizen/.local/share/aiwrap/codex/aiwrap-gpt/runs/20261222T111530Z-9.txt`. Examine each location before you use it.
+
+From task 365 (ADR 0360 item 9): a kept file host has the stored kind `temporary` and the mark `kept` in its configuration (`connector::is_kept_temporary`). For item 11 it is a temporary area with a final public address, so the same code path applies. Its files are in the folder `temporary/` of the user folder.
 
 Open in ADR 0360: the place of a new artist page on a file host with a found layout. Until a decision, ADR 0359 item 25 applies with the name style of item 13. This task does not change that place.
 
@@ -18,13 +20,16 @@ Open in ADR 0360: the place of a new artist page on a file host with a found lay
 
 | Component | Status | Location | Reason |
 | --- | --- | --- | --- |
-| Connector match | extend | crates/api/src/routes.rs | `match_connector` near line 4744 links a feed by the GUID of a listed file. Add the link by the feed address for the three types of item 11. |
+| Connector match | extend | crates/api/src/routes.rs | `match_connector` near line 4823 links a feed by the GUID of a listed file. Add the link by the feed address for the three types of item 11. |
 | Address comparison | reuse | crates/core/src/address.rs | `folder_url` gives the public folder of a file host. The comparison of a feed address with a public address follows ADR 0299 item 8 and ADR 0291 items 19 to 22. |
 | Layout detection | extend | crates/core/src/host_layout.rs | `detect` near line 148, `record_pattern` near line 197 and `pattern_of` near line 230 use the path of a listed feed file. Add the path from the address (item 12). |
 | Path format | extend | crates/core/src/host_layout.rs | `format_paths` near line 489 and `release_path` near line 532 give the new names. Add the name style of item 13. |
-| Base address change | extend | crates/api/src/routes.rs | `set_connector_base_url` near line 2369 saves a public address. The link of item 11 runs after it. |
+| Base address change | extend | crates/api/src/routes.rs | `set_connector_base_url` near line 2438 saves a public address. The link of item 11 runs after it. |
 | Upload form | extend | crates/api/ui/app.js | `ManualHostForm` near line 988 starts the field "Public address of the folder" empty. |
-| Found list model | reuse | crates/api/ui/hostcard.js | The found list model near line 70 belongs to a card. The notice of item 14 is a different part of the page. |
+| Card models | extend | crates/api/ui/hostcard.js | The found list model near line 70 belongs to a card. Add the model of the notice of item 14. |
+| Count words | reuse | crates/api/ui/outsidecheck.js | `kindsText` gives "2 releases and 1 page". Export it. |
+| Error steps | extend | crates/api/ui/errors.js | `ERROR_STEPS` gives the step of each error code. Add the two errors of item 11. |
+| Error codes | extend | crates/api/src/error.rs | The connector errors get their API codes here. |
 | Layout tests | extend | crates/core/src/host_layout.rs | `detection_uses_audio_and_a_read_keeps_the_feed_path` near line 943 and the three tests after it. |
 | Match tests | extend | crates/api/src/tests.rs | `a_folder_match_finds_the_folder_address_from_the_feeds` near line 5944. |
 | Form model tests | extend | crates/api/ui-tests/welcome.test.mjs | The test "The upload form models cover both shells and both answers". |
@@ -79,6 +84,59 @@ Visual, part b:
 3. The fit check at 390 px and 761 px, and `$edges()` of `tools/drive-ui.mjs`, pass for the page and the form.
 
 The main session does the visual checks. A run that cannot do them reports them as open.
+
+## Result of part a
+
+Part a is built: the link of item 11, the layout of item 12, the name style of item 13 and the API of work item 4. ADR 0360 items 2, 11 and 12 hold each technical choice of the main session. Six runs of `gpt-6.2-sol` built it, and `gpt-6.3-astra` reviewed it six times. The review texts are in `/home/citizen/.local/share/aiwrap/codex/aiwrap-gpt/runs/`. Their names are `20261222T143106Z-9`, `20261222T150010Z-12`, `20261222T153324Z-11`, `20261222T155922Z-11`, `20261222T161850Z-11` and `20261222T163027Z-12`. Each High and each Medium finding has a correction and a test, but not the limits below.
+
+The design: Studio links a feed by its address to a temporary area. Before its first write, the feed reads from its public address through its connector, as a `manual` file host does. `address::is_temporary_feed_from_public` gives this state. `crates/core/src/pipeline.rs` and `crates/core/src/outside.rs` did not change.
+
+The API gives `linked_count` in the answer of `POST /api/v1/connectors`, of `PUT /api/v1/connectors/{id}` and of the write that completes a reviewed address change. `GET /api/v1/connectors/suggested-address` gives `base_url`, or `null`.
+
+Known limits, with no correction in this task:
+
+- A Files upload that started before the link and ends after the first write can replace the written feed file (the limit of ADR 0015).
+- A connected app that writes to a temporary area gets a success before **Check**, while the public feed is old.
+- After the expiry, the person can discard the draft that holds the only copy of a feed file. This also applies to a written feed, as before this task.
+- The automatic link sets no release files host. **Use This File Host** sets it (ADR 0299 item 141).
+- The link by GUID of `match_connector` applies also to a deleted feed and to a feed with a planned move.
+- The copy in the release folder after a **Refresh** through a file host, and the file move of the Files sheet with a stale read.
+- A public 404 and a network failure give the same connector error.
+- `linked_count` is 0 after a discard that completes an address change.
+- The name style does not use folder names that are not a field of the pattern. `detect` does not calculate a known pattern again after a page comes into the collection.
+- A path with an empty segment in a direct connector call, and the time that the lock of the first copies is held.
+
+## Part b
+
+This run builds work items 5 to 7 and criteria 8 and 9. ADR 0360 items 11, 14 and 15 own each text.
+
+The API:
+
+1. Each answer that has `linked_count` also gives `linked`: the rows of the linked feeds, in the form of the list `linked` of `POST /api/v1/connectors/{id}/match`. The answers are `POST /api/v1/connectors`, `PUT /api/v1/connectors/{id}` and the write that completes a reviewed address change. Extend the server tests that examine `linked_count`.
+2. The two errors of ADR 0360 item 11 get their own steps. Now they have the API code `conflict`, and its step is about a page that changed in a different place. Give each error its own kind in the core and its own code in `crates/api/src/error.rs`:
+   - "{path} is in this file host already, and Studio did not write it for this feed" gets the code `host_path_has_other_file`.
+   - "{path} is the path of a feed on this file host" gets the code `host_path_of_feed`.
+   Each place that examines `ConnectorErrorKind::Conflict` or `PipelineErrorKind::Conflict` for these two errors must continue to work. The expiry in `crates/api/src/temporary.rs` is one such place. Extend the server tests that examine these errors with the code.
+
+The UI:
+
+3. `ERROR_STEPS` of `crates/api/ui/errors.js` gets the two codes, each with `needsUser: true` and the step of item 11. Extend the Node test of the error steps.
+4. The notice of item 14. Export `kindsText` from `crates/api/ui/outsidecheck.js` and use it. Do not copy it. Add the model `hostLinkNotice(name, feeds)` to `crates/api/ui/hostcard.js`. It gives `null` for no feed. For feeds it gives the text of item 14 with the words of `kindsText`, for example "1 release", "2 releases" and "2 releases and 1 page".
+5. The File hosts page (`Hosts` in `crates/api/ui/app.js`) shows one notice. After an add, the feeds are the list `linked` of the add answer and of the match answer together, with no feed two times. After the save of a public address in a card, the feeds are the list `linked` of that answer. Replace the present line "Studio can now write N feed(s) through" with the model.
+6. The card shows the found layout. Examine if the control "Folder layout" of the card shows the found layout after a link. If it does, change nothing and report it.
+7. The start value of item 15. Add a model to `crates/api/ui/welcome.js` that takes the answer of `GET /api/v1/connectors/suggested-address` and the field value. It gives the start value and the line of item 15.
+   - The line shows only while the field value is the suggested address.
+   - With `base_url: null`, the start value is empty and the model gives no line.
+   - `ManualHostForm` uses the model for the field "Public address of the folder (recommended)".
+   - The value that the person typed must not change when the answer arrives late.
+8. The edit form of a temporary area with no final public address uses the same model for its field "Final public address" (item 15).
+9. The user guide `docs/user-guide/hosts.md` gets these parts: the link of the releases below the public address, the notice, the start value of the field, and the two errors of item 11 with the step for each.
+
+Tests: criteria 8 and 9 in `crates/api/ui-tests/`. Add the cases "1 page" and "2 releases and 1 page" to criterion 8.
+
+Not in this run: the visual checks. The main session does them.
+
+Checks: `node --check` on a `.mjs` copy of each changed UI file in $TMPDIR, then `CARGO_BUILD_JOBS=4 timeout 3000 tools/gate.sh` passes.
 
 ## Report
 

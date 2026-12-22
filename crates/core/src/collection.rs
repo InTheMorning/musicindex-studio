@@ -2322,6 +2322,7 @@ impl Collection {
                 params![kind, name, config, secret_ref, now(), last_test],
             )?;
             let id = ConnectorId(self.db.last_insert_rowid());
+            crate::address::link_host_feeds(self, id)?;
             crate::host_layout::detect(self, id)?;
             Ok(id)
         })
@@ -2522,7 +2523,7 @@ impl Collection {
         read_url: Option<&str>,
         connector: Option<(ConnectorId, &str)>,
     ) -> Result<FeedId, CollectionError> {
-        self.add_feed_in_creation(read_url, connector)
+        self.feed_creation_transaction(|| self.add_feed_in_creation(read_url, connector))
     }
 
     pub(crate) fn add_feed_in_creation(
@@ -2530,6 +2531,12 @@ impl Collection {
         read_url: Option<&str>,
         connector: Option<(ConnectorId, &str)>,
     ) -> Result<FeedId, CollectionError> {
+        let matched = match (connector, read_url) {
+            (None, Some(url)) => crate::address::feed_address_match(self, url, None, None)?,
+            _ => None,
+        };
+        let connector =
+            connector.or_else(|| matched.as_ref().map(|(id, path)| (*id, path.as_str())));
         self.db.execute(
             "INSERT INTO feeds (connector_id, path, created_at) VALUES (?1, ?2, ?3)",
             params![
@@ -2948,6 +2955,7 @@ impl Collection {
         feed: &Feed,
         version: &Version,
     ) -> Result<(), CollectionError> {
+        let before = self.feed(id)?;
         let tx = self.db.transaction()?;
         tx.execute(
             "UPDATE feeds SET podcast_guid = ?2, title = ?3, medium = ?4, last_version = ?5, last_read_at = ?6 WHERE id = ?1",
@@ -3001,6 +3009,20 @@ impl Collection {
             )?;
         }
         tx.commit()?;
+        if before.last_version.is_none()
+            && before.connector_id.is_none()
+            && !before.host_deleted
+            && self.draft_feed_move(id)?.is_none()
+            && let Some(url) = self.feed(id)?.public_url
+            && let Some((host, path)) = crate::address::feed_address_match(
+                self,
+                &url,
+                feed.podcast_guid.as_deref(),
+                Some(id),
+            )?
+        {
+            self.put_feed_connector(id, host, &path)?;
+        }
         if let Some(host) = self.feed(id)?.connector_id {
             crate::host_layout::detect_with_model(self, host, Some((id, feed)))?;
         }
@@ -3930,11 +3952,33 @@ impl Collection {
     ) -> Result<(), CollectionError> {
         self.feed(id)?;
         self.connector(connector)?;
+        self.put_feed_connector(id, connector, path)?;
+        crate::host_layout::detect_feed(self, id)?;
+        Ok(())
+    }
+
+    pub(crate) fn feed_path_in_use(
+        &self,
+        connector: ConnectorId,
+        path: &str,
+    ) -> Result<bool, CollectionError> {
+        Ok(self.db.query_row(
+            "SELECT EXISTS (SELECT 1 FROM feeds WHERE connector_id = ?1 AND path = ?2)",
+            params![connector.0, path],
+            |row| row.get(0),
+        )?)
+    }
+
+    pub(crate) fn put_feed_connector(
+        &self,
+        id: FeedId,
+        connector: ConnectorId,
+        path: &str,
+    ) -> Result<(), CollectionError> {
         self.db.execute(
             "UPDATE feeds SET connector_id = ?2, path = ?3 WHERE id = ?1",
             params![id.0, connector.0, path],
         )?;
-        crate::host_layout::detect_feed(self, id)?;
         Ok(())
     }
 
@@ -4083,16 +4127,23 @@ impl Collection {
         id: ConnectorId,
         config: &str,
     ) -> Result<(), CollectionError> {
-        self.connector(id)?;
-        self.db.execute(
-            "UPDATE connectors SET config = ?2 WHERE id = ?1",
-            params![id.0, config],
-        )?;
-        self.db.execute(
-            "DELETE FROM connector_layout_feeds WHERE connector_id = ?1",
-            [id.0],
-        )?;
-        Ok(())
+        let old = self.connector(id)?;
+        let new = ConnectorRow {
+            config: config.to_owned(),
+            ..old.clone()
+        };
+        self.feed_creation_transaction(|| {
+            crate::address::keep_temporary_feed_addresses(self, &old, &new)?;
+            self.db.execute(
+                "UPDATE connectors SET config = ?2 WHERE id = ?1",
+                params![id.0, config],
+            )?;
+            self.db.execute(
+                "DELETE FROM connector_layout_feeds WHERE connector_id = ?1",
+                [id.0],
+            )?;
+            Ok(())
+        })
     }
 
     /// Read the saved backup folder of a file host.

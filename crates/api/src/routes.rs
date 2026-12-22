@@ -534,6 +534,29 @@ fn tested_connector(w: &Workspace, id: ConnectorId) -> Result<(StatusCode, Json<
     ))
 }
 
+fn added_folder_connector(
+    w: &Workspace,
+    id: ConnectorId,
+) -> Result<(StatusCode, Json<Value>), ApiError> {
+    let (status, Json(mut row)) = tested_connector(w, id)?;
+    row["linked_count"] = json!(
+        w.collection
+            .feeds()?
+            .iter()
+            .filter(|feed| { feed.connector_id == Some(id) })
+            .count()
+    );
+    Ok((status, Json(row)))
+}
+
+pub(crate) async fn suggested_connector_address(State(shared): State<Shared>) -> ApiResult {
+    blocking(shared, |w| {
+        let base_url = studio_core::address::unlinked_public_folder(&w.collection)?;
+        Ok(Json(json!({ "base_url": base_url })))
+    })
+    .await
+}
+
 fn check_add_test(test: &studio_core::host_test::HostTest, kind: &str) -> Result<(), ApiError> {
     if let Some(error) = &test.blocking_error {
         if kind == SftpHost::KIND && error.kind() == ConnectorErrorKind::NotFound {
@@ -1546,7 +1569,7 @@ pub(crate) async fn add_connector(
                     None,
                     (!test.rows.is_empty()).then_some(&test),
                 )?;
-                return tested_connector(w, id);
+                return added_folder_connector(w, id);
             }
         };
         let root = expand_home(root.trim());
@@ -1577,7 +1600,7 @@ pub(crate) async fn add_connector(
             None,
             Some(&test),
         )?;
-        tested_connector(w, id)
+        added_folder_connector(w, id)
     })
     .await
 }
@@ -2306,14 +2329,18 @@ pub(crate) async fn update_connector(
         if let Some(name) = &body.name {
             w.collection.set_connector_name(id, name)?;
         }
+        let mut linked_count = 0;
         if let Some(base_url) = &body.base_url {
-            if let Some(review) = connector_address_move(w, &row, base_url)? {
+            if let Some(mut review) = connector_address_move(w, &row, base_url)? {
+                review["linked_count"] = json!(0);
                 return Ok(Json(review));
             }
             set_connector_base_url(w, &row, base_url)?;
             // A new public address gives each feed with a placeholder GUID
             // its real GUID (ADR 0122 item 8).
             assign_real_guids_of_all(w)?;
+            linked_count = studio_core::address::link_host_feeds(&w.collection, id)?.len();
+            studio_core::host_layout::detect(&w.collection, id)?;
         }
         if let Some(config) = &new_config {
             w.collection.set_connector_config(id, config)?;
@@ -2330,7 +2357,11 @@ pub(crate) async fn update_connector(
                 w.sync_grant_vaults();
             }
         }
-        to_json(w.collection.connector(id)?)
+        let Json(mut data) = to_json(w.collection.connector(id)?)?;
+        if body.base_url.is_some() {
+            data["linked_count"] = json!(linked_count);
+        }
+        Ok(Json(data))
     })
     .await
 }
@@ -2623,10 +2654,7 @@ pub(crate) async fn list_feeds(State(shared): State<Shared>) -> ApiResult {
             value["host_for_address"] = json!(
                 row.connector_id.is_none()
                     && !row.host_deleted
-                    && row
-                        .public_url
-                        .as_deref()
-                        .is_some_and(|url| outside::host_for_address(&connectors, url).is_some())
+                    && host_to_use(&w.collection, &connectors, row)?.is_some()
             );
             // A feed with a placeholder GUID has no public address yet
             // (ADR 0122 item 5). The GUID of a feed with a draft is in its
@@ -4099,6 +4127,30 @@ pub(crate) async fn outside_follow(State(shared): State<Shared>, Path(id): Path<
     .await
 }
 
+/// The file host and the path that **Use This File Host** gives a feed. A
+/// temporary area uses the rules of the link by address (ADR 0360 item 11),
+/// and the last value is `true` for it.
+fn host_to_use(
+    collection: &Collection,
+    connectors: &[ConnectorRow],
+    row: &studio_core::collection::FeedRow,
+) -> Result<Option<(ConnectorId, String, bool)>, ApiError> {
+    let found = row
+        .public_url
+        .as_deref()
+        .and_then(|url| outside::host_for_address(connectors, url));
+    let Some((id, path)) = found else {
+        return Ok(None);
+    };
+    let temporary = connectors
+        .iter()
+        .any(|host| host.id == id && host.kind == connector::TEMPORARY_KIND);
+    if !temporary {
+        return Ok(Some((id, path, false)));
+    }
+    Ok(studio_core::address::linkable_feed_path(collection, id, row)?.map(|path| (id, path, true)))
+}
+
 pub(crate) async fn outside_use_host(
     State(shared): State<Shared>,
     Path(id): Path<i64>,
@@ -4123,19 +4175,28 @@ pub(crate) async fn outside_use_host(
         // As `outside_keep`, the route needs only that the feed exists. It
         // changes the collection, and it writes nothing to a host.
         let connectors = w.collection.connectors()?;
-        let found = row
-            .public_url
-            .as_deref()
-            .and_then(|url| outside::host_for_address(&connectors, url));
-        let Some((connector_id, path)) = found else {
+        let Some((connector_id, path, temporary)) = host_to_use(&w.collection, &connectors, &row)?
+        else {
             return Err(ApiError::new(
                 StatusCode::CONFLICT,
                 "no_host_for_address",
                 "no connected file host gives this address",
             ));
         };
-        w.collection
-            .set_feed_location(feed_id, connector_id, &path, row.public_url.as_deref())?;
+        if temporary {
+            // The feed keeps the source of its address, so that each read
+            // before the first write uses the public address (ADR 0360
+            // item 11).
+            w.collection
+                .set_feed_connector(feed_id, connector_id, &path)?;
+        } else {
+            w.collection.set_feed_location(
+                feed_id,
+                connector_id,
+                &path,
+                row.public_url.as_deref(),
+            )?;
+        }
         if let Some(media) = read
             .as_ref()
             .and_then(|read| outside::media_host(&connectors, &read.feed))
@@ -4769,6 +4830,9 @@ fn add_read_feed(
             Err(error) => eprintln!("studio: feed {} has no release folder yet: {error:?}", id.0),
         }
     }
+    if w.collection.feed(id)?.folder.is_none() {
+        w.collection.add_snapshot(id, &read.version, &read.bytes)?;
+    }
     Ok(w.collection.feed(id)?)
 }
 
@@ -4874,6 +4938,12 @@ pub(crate) async fn match_connector(
         let folder_host = folder_url
             .and_then(|url| url.parse::<axum::http::Uri>().ok())
             .and_then(|url| url.host().map(|host| (host.to_owned(), url.port_u16())));
+        // A new host gets its inventory immediately, so that the Files
+        // page shows its copies (ADR 0036 item 6).
+        // A folder address can be new, so a feed with a placeholder GUID
+        // may get its real GUID (ADR 0122 item 8).
+        assign_real_guids_of_all(w)?;
+        linked.extend(studio_core::address::link_host_feeds(&w.collection, row.id)?);
         let not_found = if let Some(folder_host) = folder_host {
             w.collection
                 .feeds()?
@@ -4892,11 +4962,6 @@ pub(crate) async fn match_connector(
         } else {
             Vec::new()
         };
-        // A new host gets its inventory immediately, so that the Files
-        // page shows its copies (ADR 0036 item 6).
-        // A folder address can be new, so a feed with a placeholder GUID
-        // may get its real GUID (ADR 0122 item 8).
-        assign_real_guids_of_all(w)?;
         let hosts = w.hosts()?;
         let inventory = inventory::scan(&w.collection, &hosts, row.id)?;
         let linked = linked
@@ -7862,6 +7927,19 @@ pub(crate) async fn write_feed(
         let deleting = w.collection.has_draft_feed_delete(id)?;
         let folder_upload = manual_upload::folder_package(&w.collection, &hosts, &library, id)?;
         let streams = w.stream_checker();
+        let before_address_move = studio_core::address::host_address_move(&w.collection, id)?
+            .filter(|movement| !movement.completed)
+            .map(|movement| {
+                let unlinked: std::collections::HashSet<_> = w
+                    .collection
+                    .feeds()?
+                    .into_iter()
+                    .filter(|feed| feed.connector_id.is_none())
+                    .map(|feed| feed.id)
+                    .collect();
+                Ok::<_, ApiError>((ConnectorId(movement.connector_id), unlinked))
+            })
+            .transpose()?;
         pipeline::write_draft_signed_checked_confirmed_at(
             &mut w.collection,
             &hosts,
@@ -7890,7 +7968,16 @@ pub(crate) async fn write_feed(
         // the feed XML. The grant vaults of the feed are made again (ADR 0058
         // items 6 and 7).
         w.sync_grant_vaults();
-        let answer = to_json(w.collection.feed(id)?)?;
+        let Json(mut answer) = to_json(w.collection.feed(id)?)?;
+        if let Some((host, unlinked)) = before_address_move {
+            let linked_count = w
+                .collection
+                .feeds()?
+                .into_iter()
+                .filter(|feed| feed.connector_id == Some(host) && unlinked.contains(&feed.id))
+                .count();
+            answer["linked_count"] = json!(linked_count);
+        }
         let return_read = if is_return {
             let row = w.collection.feed(id)?;
             let address = outside::last_written_move(&w.collection, &row)?
@@ -7899,7 +7986,7 @@ pub(crate) async fn write_feed(
         } else {
             None
         };
-        Ok((answer, return_read))
+        Ok((Json(answer), return_read))
     })
     .await?;
     // The write is done. A failure of this step keeps the usual send time.

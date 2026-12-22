@@ -1087,7 +1087,7 @@ mod tests {
                 signing: Signing::default(),
                 policy: NetPolicy::Open,
                 temporary_root: None,
-                manual: crate::connector::ManualReads::default(),
+                public_reads: crate::connector::PublicFeedReads::default(),
             },
         )
         .expect("a connector");

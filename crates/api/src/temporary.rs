@@ -1,14 +1,15 @@
 //! The temporary area of a server (ADR 0122 items 9 and 10).
 //!
 //! The area is a folder in the user folder. Its files go 7 days after the
-//! last write. Each feed of the area keeps its content in a draft first.
+//! last write. Each written feed of the area keeps its content in a draft first.
 
 use std::path::Path;
 use std::time::{Duration, UNIX_EPOCH};
 
 use axum::http::StatusCode;
+use studio_core::address;
 use studio_core::collection::{ConnectorId, ConnectorRow, FeedId};
-use studio_core::connector::{self, TEMPORARY_KIND};
+use studio_core::connector::{self, ConnectorErrorKind, TEMPORARY_KIND};
 use studio_core::pipeline::{self, PipelineErrorKind};
 
 use crate::error::ApiError;
@@ -65,10 +66,9 @@ pub(crate) fn check_write_target(w: &Workspace, id: FeedId) -> Result<(), ApiErr
 }
 
 /// Remove the files of each temporary area with no write for 7 days (ADR
-/// 0122 item 10). First, each written feed of the area with no draft gets
-/// a draft from its file, so that the feed keeps its content. Then the
-/// area loses its files and subfolders, and its config gets the time of the
-/// expiry. The folder stays. The function reads no secret.
+/// 0122 item 10). Preserve local feed files in drafts and clear links to
+/// public feeds without a matching file. Then remove the files and subfolders
+/// and record the expiry. The folder stays.
 ///
 /// # Errors
 ///
@@ -88,7 +88,10 @@ pub(crate) fn sweep(w: &Workspace, now: u64) -> Result<(), ApiError> {
         if now.saturating_sub(last) < KEEP.as_secs() {
             continue;
         }
-        let made = w.connector_of(&row)?;
+        let mut env = w.host_env();
+        // The sweep uses the GUIDs of the feeds and reads only local files.
+        env.public_reads.feeds = address::temporary_first_copies(&w.collection, &row)?;
+        let made = connector::from_row_in(&row, &env)?;
         keep_drafts(w, &row, made.as_ref())?;
         clear_folder(&root)?;
         let config = serde_json::json!({ "expired_at": now }).to_string();
@@ -97,22 +100,45 @@ pub(crate) fn sweep(w: &Workspace, now: u64) -> Result<(), ApiError> {
     Ok(())
 }
 
-/// Give each feed of the area that has a file and no draft a draft from
-/// its file. A feed with no file on the area has no content to keep.
+/// Start a draft from each local feed file when the feed has no draft.
 fn keep_drafts(
     w: &Workspace,
     row: &ConnectorRow,
     made: &dyn connector::Connector,
 ) -> Result<(), ApiError> {
     for feed in w.collection.feeds()? {
-        if feed.connector_id != Some(row.id)
-            || feed.path.is_none()
-            || w.collection.draft(feed.id)?.is_some()
-        {
+        let Some(path) = feed
+            .path
+            .as_deref()
+            .filter(|_| feed.connector_id == Some(row.id))
+        else {
+            continue;
+        };
+        let from_public = address::is_temporary_feed_from_public(&w.collection, row, &feed)?;
+        if from_public {
+            let read = if made.stat(path)?.is_some() {
+                made.read(path)
+            } else {
+                Ok(None)
+            };
+            let matching_file = match read {
+                Ok(file) => file.is_some(),
+                Err(error) if error.kind() == ConnectorErrorKind::Conflict => false,
+                Err(error) => return Err(error.into()),
+            };
+            if !matching_file {
+                w.collection.clear_feed_location(feed.id)?;
+                continue;
+            }
+        }
+        if w.collection.draft(feed.id)?.is_some() {
             continue;
         }
         match pipeline::start_draft(&w.collection, made, feed.id) {
             Ok(_) => {}
+            Err(error) if from_public && error.kind() == PipelineErrorKind::Conflict => {
+                w.collection.clear_feed_location(feed.id)?;
+            }
             Err(error) if error.kind() == PipelineErrorKind::NotFound => {}
             Err(error) => return Err(error.into()),
         }

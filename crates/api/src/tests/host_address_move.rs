@@ -164,6 +164,19 @@ async fn host_address_move_of_an_unwritten_feed_has_no_review() {
 async fn host_address_move_writes_the_folder_and_keeps_pointer_checks() {
     let server = studio_core::testing::TestServer::start(Vec::new());
     let (app, host, feed) = address_app(true);
+    let second = FEED.replace("g-1", "g-2");
+    server.set("/new/second.xml", 200, second.as_bytes().to_vec());
+    std::fs::write(app.feeds.path().join("second.xml"), second).unwrap();
+    let (status, imported) = call(
+        &app,
+        "POST",
+        "/api/v1/feeds/import",
+        Some(json!({"urls": [server.url("/new/second.xml")]})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{imported}");
+    let second = FeedId(imported["added"][0]["id"].as_i64().unwrap());
+    assert_eq!(collection_of(&app).feed(second).unwrap().connector_id, None);
     let (status, answer) = call(
         &app,
         "PUT",
@@ -172,9 +185,15 @@ async fn host_address_move_writes_the_folder_and_keeps_pointer_checks() {
     )
     .await;
     assert_eq!(status, StatusCode::OK, "{answer}");
+    assert_eq!(answer["linked_count"], 0);
     let (status, written) = write_now(&app, feed).await;
     assert_eq!(status, StatusCode::OK, "{written}");
+    assert_eq!(written["linked_count"], 1);
     assert_eq!(written["public_url"], server.url("/new/artist/a.xml"));
+    assert_eq!(
+        collection_of(&app).feed(second).unwrap().connector_id,
+        Some(ConnectorId(host))
+    );
     let (status, session) = call(
         &app,
         "GET",

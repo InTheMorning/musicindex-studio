@@ -6,6 +6,7 @@ pub use folder_move::{CopiedFolder, FolderMovePlan};
 use std::fs;
 use std::io::{ErrorKind, Read, Write};
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex, MutexGuard};
 
 use serde::Deserialize;
 use sha2::Digest;
@@ -14,19 +15,21 @@ use crate::digest::{content_version, finish_hex, sha256_file};
 
 use super::{
     Connector, ConnectorError, ConnectorErrorKind, Expected, FileList, FileRead, LIST_MAX_DEPTH,
-    LIST_MAX_FILES, ListedFile, Stamp, Version, length_error, relative_path,
+    LIST_MAX_FILES, ListedFile, PublicFeedReads, Stamp, Version, length_error, relative_path,
 };
 
 /// A folder on the machine that runs Studio.
 ///
-/// The version marker is the SHA-256 of the file content. A write goes to a
-/// temporary file and then a rename. The connector cannot stop a change that
-/// occurs between its version check and its rename (ADR 0015).
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// The version marker is the SHA-256 of the file content.
+/// An ordinary write uses a temporary file and a rename (ADR 0015).
+/// A change can occur between the version check and the rename.
+/// The first copy of a public feed goes to its path only if the path is free (ADR 0360 item 11).
+#[derive(Debug, Clone)]
 pub struct LocalFolder {
     root: PathBuf,
     base_url: Option<String>,
     base_url_inferred: bool,
+    first_copies: Option<Arc<Mutex<PublicFeedReads>>>,
 }
 
 #[derive(Deserialize)]
@@ -50,6 +53,7 @@ impl LocalFolder {
             root: root.into(),
             base_url,
             base_url_inferred: false,
+            first_copies: None,
         }
     }
 
@@ -99,12 +103,112 @@ impl LocalFolder {
             root: config.root,
             base_url: config.base_url,
             base_url_inferred: config.base_url_inferred,
+            first_copies: None,
         })
+    }
+
+    pub(super) fn with_first_copies(mut self, reads: PublicFeedReads) -> Self {
+        if !reads.feeds.is_empty() {
+            self.first_copies = Some(Arc::new(Mutex::new(reads)));
+        }
+        self
+    }
+
+    fn first_copies(&self) -> Result<Option<MutexGuard<'_, PublicFeedReads>>, ConnectorError> {
+        self.first_copies
+            .as_ref()
+            .map(|reads| {
+                reads.lock().map_err(|_| {
+                    ConnectorError::new(
+                        ConnectorErrorKind::Io,
+                        "Studio could not access the first copies of this file host",
+                    )
+                })
+            })
+            .transpose()
+    }
+
+    fn write_first_copy(
+        &self,
+        path: &str,
+        full: &Path,
+        reader: &mut dyn Read,
+        length: u64,
+        expected: &Expected,
+    ) -> Result<Option<Version>, ConnectorError> {
+        let Some(mut reads) = self.first_copies()? else {
+            return Ok(None);
+        };
+        let Some(index) = pending_first_copy(&mut reads, path, full)? else {
+            return Ok(None);
+        };
+        if matches!(expected, Expected::Absent) {
+            return Err(ConnectorError::new(
+                ConnectorErrorKind::Conflict,
+                format!("{path} is the path of a feed on this file host"),
+            ));
+        }
+        let parent = full.parent().unwrap_or(&self.root);
+        fs::create_dir_all(parent).map_err(|error| io_error(parent, &error))?;
+        let temporary = parent.join(format!(".studio-{}.tmp", uuid::Uuid::new_v4()));
+        let result = copy_to_temporary(&temporary, reader, length, path).and_then(|hex| {
+            // A hard link puts the complete file at its path only when the path is free.
+            fs::hard_link(&temporary, full).map_err(|error| {
+                if error.kind() == ErrorKind::AlreadyExists {
+                    first_copy_conflict(path)
+                } else {
+                    io_error(full, &error)
+                }
+            })?;
+            Ok(Version::new(format!("sha256:{hex}")))
+        });
+        let _ = fs::remove_file(&temporary);
+        let version = result?;
+        reads.feeds.swap_remove(index);
+        Ok(Some(version))
     }
 
     fn full_path(&self, path: &str) -> Result<PathBuf, ConnectorError> {
         Ok(self.root.join(relative_path(path)?))
     }
+}
+
+fn first_copy_conflict(path: &str) -> ConnectorError {
+    ConnectorError::new(
+        ConnectorErrorKind::Conflict,
+        format!("{path} is in this file host already, and Studio did not write it for this feed"),
+    )
+}
+
+fn pending_first_copy(
+    reads: &mut PublicFeedReads,
+    path: &str,
+    full: &Path,
+) -> Result<Option<usize>, ConnectorError> {
+    let Some(index) = reads.feeds.iter().position(|feed| feed.path == path) else {
+        return Ok(None);
+    };
+    match fs::symlink_metadata(full) {
+        Ok(meta) if meta.is_file() => {}
+        Ok(_) => return Err(first_copy_conflict(path)),
+        Err(error) if error.kind() == ErrorKind::NotFound => return Ok(Some(index)),
+        Err(error) => return Err(io_error(full, &error)),
+    }
+    let bytes = fs::read(full).map_err(|error| io_error(full, &error))?;
+    let guid = crate::xml::Document::parse_bytes(&bytes)
+        .ok()
+        .and_then(|document| crate::feed::Feed::read(&document).ok())
+        .and_then(|feed| feed.podcast_guid);
+    if !guid
+        .zip(reads.feeds[index].guid.as_deref())
+        .is_some_and(|(found, expected)| {
+            !expected.is_empty() && found.eq_ignore_ascii_case(expected)
+        })
+    {
+        return Err(first_copy_conflict(path));
+    }
+    reads.feeds.swap_remove(index);
+    Ok(None)
 }
 
 fn io_error(path: &Path, error: &std::io::Error) -> ConnectorError {
@@ -173,6 +277,19 @@ impl Connector for LocalFolder {
 
     fn read(&self, path: &str) -> Result<Option<FileRead>, ConnectorError> {
         let full = self.full_path(path)?;
+        let public = match self.first_copies()? {
+            Some(mut reads) => pending_first_copy(&mut reads, path, &full)?
+                .map(|index| (reads.web.clone(), reads.feeds[index].address.clone())),
+            None => None,
+        };
+        if let Some((web, address)) = public {
+            let public_read = PublicFeedReads::read(web.as_ref(), &address);
+            if let Some(mut reads) = self.first_copies()?
+                && pending_first_copy(&mut reads, path, &full)?.is_some()
+            {
+                return public_read.map(Some);
+            }
+        }
         match fs::read(&full) {
             Ok(bytes) => {
                 let version = version_of(&bytes);
@@ -199,6 +316,11 @@ impl Connector for LocalFolder {
         expected: &Expected,
     ) -> Result<Version, ConnectorError> {
         let full = self.full_path(path)?;
+        if let Some(version) =
+            self.write_first_copy(path, &full, &mut { bytes }, bytes.len() as u64, expected)?
+        {
+            return Ok(version);
+        }
         let current = self.read(path)?.map(|f| f.version);
         let matches = match (expected, &current) {
             (Expected::Absent, None) => true,
@@ -234,6 +356,9 @@ impl Connector for LocalFolder {
         expected: &Expected,
     ) -> Result<Version, ConnectorError> {
         let full = self.full_path(path)?;
+        if let Some(version) = self.write_first_copy(path, &full, reader, length, expected)? {
+            return Ok(version);
+        }
         // The check reads the current file in blocks, or only asks for
         // its metadata when the write expects no file.
         let matches = match expected {
@@ -660,15 +785,23 @@ mod tests {
     #[test]
     fn the_config_text_makes_the_same_connector() {
         let folder = LocalFolder::new("/srv/feeds", Some("https://example.com".into()));
-        assert_eq!(LocalFolder::from_config(&folder.config()).unwrap(), folder);
+        assert_eq!(
+            LocalFolder::from_config(&folder.config()).unwrap().config(),
+            folder.config()
+        );
         let inferred = LocalFolder::new("/srv/feeds", None)
             .with_inferred_base_url("https://example.com".into());
         assert_eq!(
-            LocalFolder::from_config(&inferred.config()).unwrap(),
-            inferred
+            LocalFolder::from_config(&inferred.config())
+                .unwrap()
+                .config(),
+            inferred.config()
         );
         let old = r#"{"root":"/srv/feeds","base_url":"https://example.com"}"#;
-        assert_eq!(LocalFolder::from_config(old).unwrap(), folder);
+        assert_eq!(
+            LocalFolder::from_config(old).unwrap().config(),
+            folder.config()
+        );
     }
 
     /// Run a check of the shared suite on a new temporary folder.
@@ -770,5 +903,186 @@ mod tests {
     #[test]
     fn suite_finish_keeps_each_change() {
         suite_check(suite::finish_keeps_each_change);
+    }
+
+    const FIRST_COPY_FEED: &str = r#"<rss xmlns:podcast="https://podcastindex.org/namespace/1.0"><channel><title>Local</title><podcast:guid>ABC-123</podcast:guid></channel></rss>"#;
+
+    #[test]
+    fn two_empty_guids_do_not_match_at_a_first_copy_path() {
+        let dir = tempfile::tempdir().unwrap();
+        let folder = LocalFolder::new(dir.path(), None).with_first_copies(PublicFeedReads {
+            web: None,
+            feeds: vec![super::super::PublicFeedRead {
+                path: "feed.xml".to_owned(),
+                address: "https://files.example/feed.xml".to_owned(),
+                guid: Some(String::new()),
+            }],
+        });
+        let xml =
+            FIRST_COPY_FEED.replace("<podcast:guid>ABC-123</podcast:guid>", "<podcast:guid/>");
+        fs::write(dir.path().join("feed.xml"), xml).unwrap();
+        let error = folder.read("feed.xml").unwrap_err();
+        assert_eq!(error.kind(), ConnectorErrorKind::Conflict);
+        assert_eq!(
+            error.to_string(),
+            first_copy_conflict("feed.xml").to_string()
+        );
+    }
+
+    fn first_copy_folder(root: &Path, address: String) -> LocalFolder {
+        LocalFolder::new(root, None).with_first_copies(PublicFeedReads {
+            web: Some(crate::web::Web::new()),
+            feeds: vec![super::super::PublicFeedRead {
+                path: "feed.xml".to_owned(),
+                address,
+                guid: Some("abc-123".to_owned()),
+            }],
+        })
+    }
+
+    #[test]
+    fn the_same_connector_uses_the_local_file_after_its_first_copy() {
+        let dir = tempfile::tempdir().unwrap();
+        let server =
+            crate::testing::TestServer::start(vec![("/feed.xml", 200, b"public".to_vec())]);
+        let address = server.url("/feed.xml");
+        let folder = first_copy_folder(dir.path(), address.clone());
+        let public = folder.read("feed.xml").unwrap().unwrap();
+        assert_eq!(public.bytes, b"public");
+        assert!(folder.stat("feed.xml").unwrap().is_none());
+
+        let first_version = folder
+            .write(
+                "feed.xml",
+                FIRST_COPY_FEED.as_bytes(),
+                &Expected::Version(public.version.clone()),
+            )
+            .unwrap();
+        assert_eq!(
+            folder.read("feed.xml").unwrap().unwrap().bytes,
+            FIRST_COPY_FEED.as_bytes()
+        );
+        let error = folder
+            .write("feed.xml", b"second", &Expected::Version(public.version))
+            .unwrap_err();
+        assert_eq!(error.kind(), ConnectorErrorKind::Conflict);
+        let reopened = first_copy_folder(dir.path(), address.clone());
+        let recovered = reopened.read("feed.xml").unwrap().unwrap();
+        assert_eq!(recovered.bytes, FIRST_COPY_FEED.as_bytes());
+        assert_eq!(recovered.version, first_version);
+        assert_eq!(server.requests("/feed.xml"), 1);
+
+        let direct = first_copy_folder(dir.path(), address.clone());
+        let written = direct
+            .write(
+                "feed.xml",
+                FIRST_COPY_FEED.as_bytes(),
+                &Expected::Version(first_version),
+            )
+            .unwrap();
+        let streamed = first_copy_folder(dir.path(), address);
+        streamed
+            .write_from(
+                "feed.xml",
+                &mut b"second".as_slice(),
+                6,
+                &Expected::Version(written),
+            )
+            .unwrap();
+        assert_eq!(reopened.read("feed.xml").unwrap().unwrap().bytes, b"second");
+    }
+
+    #[test]
+    fn a_first_copy_path_refuses_a_different_feed_a_non_feed_a_folder_and_a_link() {
+        let dir = tempfile::tempdir().unwrap();
+        let folder = first_copy_folder(dir.path(), "http://127.0.0.1:9/feed.xml".to_owned());
+        let full = dir.path().join("feed.xml");
+        let check = || {
+            let expected = Expected::Version(Version::new("public".to_owned()));
+            for error in [
+                folder.read("feed.xml").unwrap_err(),
+                folder.write("feed.xml", b"new", &expected).unwrap_err(),
+                folder
+                    .write_from("feed.xml", &mut b"new".as_slice(), 3, &expected)
+                    .unwrap_err(),
+            ] {
+                assert_eq!(error.kind(), ConnectorErrorKind::Conflict);
+                assert_eq!(
+                    error.to_string(),
+                    first_copy_conflict("feed.xml").to_string()
+                );
+            }
+        };
+        for bytes in [
+            FIRST_COPY_FEED.replace("ABC-123", "DEF-456"),
+            "other file".to_owned(),
+        ] {
+            fs::write(&full, &bytes).unwrap();
+            check();
+            assert_eq!(fs::read_to_string(&full).unwrap(), bytes);
+        }
+        fs::remove_file(&full).unwrap();
+        fs::create_dir(&full).unwrap();
+        check();
+        assert!(full.is_dir());
+        #[cfg(unix)]
+        {
+            fs::remove_dir(&full).unwrap();
+            let target = dir.path().join("target.xml");
+            fs::write(&target, FIRST_COPY_FEED).unwrap();
+            std::os::unix::fs::symlink(&target, &full).unwrap();
+            check();
+            assert_eq!(fs::read_link(&full).unwrap(), target);
+        }
+    }
+
+    #[test]
+    fn an_absent_first_copy_path_is_reserved_for_the_feed() {
+        let dir = tempfile::tempdir().unwrap();
+        let folder = first_copy_folder(dir.path(), "http://127.0.0.1:9/feed.xml".to_owned());
+        for error in [
+            folder
+                .write("feed.xml", b"new", &Expected::Absent)
+                .unwrap_err(),
+            folder
+                .write_from("feed.xml", &mut b"new".as_slice(), 3, &Expected::Absent)
+                .unwrap_err(),
+        ] {
+            assert_eq!(error.kind(), ConnectorErrorKind::Conflict);
+            assert_eq!(
+                error.to_string(),
+                "feed.xml is the path of a feed on this file host"
+            );
+        }
+        assert!(folder.stat("feed.xml").unwrap().is_none());
+    }
+
+    #[test]
+    fn a_read_uses_the_file_that_arrives_during_the_public_request() {
+        use std::io::{BufRead as _, BufReader};
+        use std::net::TcpListener;
+
+        let dir = tempfile::tempdir().unwrap();
+        let full = dir.path().join("feed.xml");
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = format!("http://{}/feed.xml", listener.local_addr().unwrap());
+        let worker = std::thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            for line in BufReader::new(&stream).lines() {
+                if line.unwrap().is_empty() {
+                    break;
+                }
+            }
+            fs::write(full, FIRST_COPY_FEED).unwrap();
+            stream
+                .write_all(
+                    b"HTTP/1.1 200 OK\r\nContent-Length: 6\r\nConnection: close\r\n\r\npublic",
+                )
+                .unwrap();
+        });
+        let folder = first_copy_folder(dir.path(), address);
+        let read = folder.read("feed.xml").unwrap().unwrap();
+        worker.join().unwrap();
+        assert_eq!(read.bytes, FIRST_COPY_FEED.as_bytes());
     }
 }

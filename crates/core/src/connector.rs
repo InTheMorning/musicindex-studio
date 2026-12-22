@@ -289,7 +289,7 @@ pub struct ManualHostConfig {
 pub struct ManualHost {
     config: ManualHostConfig,
     verified: Option<VerifiedManualWrite>,
-    reads: ManualReads,
+    reads: PublicFeedReads,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -306,9 +306,9 @@ impl ManualHost {
         Self {
             config,
             verified: None,
-            reads: ManualReads {
+            reads: PublicFeedReads {
                 web: None,
-                addresses: Vec::new(),
+                feeds: Vec::new(),
             },
         }
     }
@@ -316,7 +316,7 @@ impl ManualHost {
     /// Give the connector the reads of `reads`: a read of a path with a
     /// known public address reads that address (ADR 0293 item 2).
     #[must_use]
-    pub fn reading(mut self, reads: ManualReads) -> Self {
+    pub fn reading(mut self, reads: PublicFeedReads) -> Self {
         self.reads = reads;
         self
     }
@@ -386,24 +386,10 @@ impl Connector for ManualHost {
         if let Some(verified) = self.verified.as_ref().filter(|v| v.path == path) {
             return Ok(verified.live.clone());
         }
-        let Some((_, address)) = self.reads.addresses.iter().find(|(known, _)| known == path)
-        else {
-            return Ok(None);
-        };
-        let Some(web) = &self.reads.web else {
-            return Err(manual_unsupported());
-        };
-        let bytes = crate::outside::read_hosted(web, address).ok_or_else(|| {
-            ConnectorError::new(
-                ConnectorErrorKind::Unavailable,
-                format!("Studio could not read {address}"),
-            )
-        })?;
-        Ok(Some(FileRead {
-            version: crate::digest::content_version(&bytes),
-            bytes,
-            last_modified: None,
-        }))
+        self.reads
+            .address(path)
+            .map(|address| PublicFeedReads::read(self.reads.web.as_ref(), address))
+            .transpose()
     }
 
     fn write(
@@ -499,19 +485,55 @@ pub struct HostEnv<'a> {
     /// The folder of the temporary area. `None` on the desktop, where the
     /// kind `temporary` is not available (ADR 0122 item 1).
     pub temporary_root: Option<PathBuf>,
-    /// The reads of a `manual` file host (ADR 0293 item 2). Empty for each
-    /// other kind.
-    pub manual: ManualReads,
+    /// Public feed reads for a manual file host or a temporary area.
+    pub public_reads: PublicFeedReads,
 }
 
-/// The reads of a `manual` file host: the web client and the public address
-/// of each feed file that Studio knows (ADR 0293 item 2).
+/// The web client and the public addresses that the connector reads.
+///
+/// A manual file host reads known feed addresses (ADR 0293 item 2).
+/// A temporary area can read a linked feed from its public address (ADR 0360 item 11).
 #[derive(Debug, Clone, Default)]
-pub struct ManualReads {
-    /// The web client. `None` gives no read.
+pub struct PublicFeedReads {
+    /// The web client.
     pub web: Option<crate::web::Web>,
-    /// The path of each feed file on the host, with its public address.
-    pub addresses: Vec<(String, String)>,
+    /// The feeds that the connector can read from public addresses.
+    pub feeds: Vec<PublicFeedRead>,
+}
+
+/// The file path, public address and known identity of one feed.
+#[derive(Debug, Clone)]
+pub struct PublicFeedRead {
+    /// The path of the feed file on the host.
+    pub path: String,
+    /// The public address of the feed.
+    pub address: String,
+    /// The GUID from the last read. Only a temporary area uses this value.
+    pub guid: Option<String>,
+}
+
+impl PublicFeedReads {
+    fn address(&self, path: &str) -> Option<&str> {
+        self.feeds
+            .iter()
+            .find(|feed| feed.path == path)
+            .map(|feed| feed.address.as_str())
+    }
+
+    fn read(web: Option<&crate::web::Web>, address: &str) -> Result<FileRead, ConnectorError> {
+        let web = web.ok_or_else(manual_unsupported)?;
+        let bytes = crate::outside::read_hosted(web, address).ok_or_else(|| {
+            ConnectorError::new(
+                ConnectorErrorKind::Unavailable,
+                format!("Studio could not read {address}"),
+            )
+        })?;
+        Ok(FileRead {
+            version: crate::digest::content_version(&bytes),
+            bytes,
+            last_modified: None,
+        })
+    }
 }
 
 /// Read and write the files of one host.
@@ -836,7 +858,7 @@ pub fn from_row(
             signing: nostr_events::Signing::default(),
             policy: policy.clone(),
             temporary_root: None,
-            manual: ManualReads::default(),
+            public_reads: PublicFeedReads::default(),
         },
     )
 }
@@ -858,7 +880,7 @@ pub fn from_row_in(
             ));
         }
         return Ok(Box::new(
-            ManualHost::from_config(&row.config)?.reading(env.manual.clone()),
+            ManualHost::from_config(&row.config)?.reading(env.public_reads.clone()),
         ));
     }
     // The local folder kind ignores the secret. A remote kind uses it.
@@ -911,7 +933,9 @@ pub fn from_row_in(
                 .as_str()
                 .filter(|url| !url.is_empty())
                 .map(str::to_owned);
-            Ok(Box::new(LocalFolder::new(root, base)))
+            Ok(Box::new(
+                LocalFolder::new(root, base).with_first_copies(env.public_reads.clone()),
+            ))
         }
         other => Err(ConnectorError::new(
             ConnectorErrorKind::InvalidConfig,

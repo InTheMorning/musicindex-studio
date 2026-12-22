@@ -10,7 +10,8 @@ use serde::Serialize;
 
 use crate::collection::{Collection, CollectionError, ConnectorId, ConnectorRow, FeedId, FeedRow};
 use crate::connector::{
-    self, ConnectorError, HostEnv, LocalFolder, NsiteHost, S3Bucket, S3Config, SftpConfig, SftpHost,
+    self, Connector, ConnectorError, HostEnv, LocalFolder, NsiteHost, PublicFeedRead, S3Bucket,
+    S3Config, SftpConfig, SftpHost,
 };
 use crate::nostr_events;
 
@@ -348,6 +349,7 @@ pub(crate) fn finish_host_address_move(
     }
     collection.set_connector_config(host.id, &config.to_string())?;
     update_unwritten_host_addresses(collection, host.id, base_url)?;
+    link_host_feeds(collection, host.id)?;
     Ok(())
 }
 
@@ -380,9 +382,11 @@ pub fn update_unwritten_host_addresses(
     host: ConnectorId,
     base: &str,
 ) -> Result<(), CollectionError> {
+    let connector = collection.connector(host)?;
     for row in collection.feeds()? {
         if row.connector_id == Some(host)
             && collection.feed_write(row.id)?.is_none()
+            && temporary_feed_from_public(collection, &connector, &row)?.is_none()
             && let Some(path) = row.path.as_deref()
         {
             let url = format!(
@@ -570,6 +574,792 @@ pub fn folder_url(row: &ConnectorRow) -> Option<String> {
             }),
         NsiteHost::KIND => nsite_url(&row.config),
         _ => None,
+    }
+}
+
+pub(crate) fn links_by_address(row: &ConnectorRow) -> bool {
+    matches!(
+        row.kind.as_str(),
+        LocalFolder::KIND | connector::TEMPORARY_KIND | connector::MANUAL_KIND
+    ) && !connector::is_expired_temporary(row)
+        && folder_url(row).is_some()
+}
+
+fn public_http_url(address: &str) -> Option<url::Url> {
+    let url = url::Url::parse(address).ok()?;
+    (matches!(url.scheme(), "http" | "https")
+        && url.host().is_some()
+        && url.username().is_empty()
+        && url.password().is_none())
+    .then_some(url)
+}
+
+pub(crate) fn path_below(base: &str, address: &str) -> Option<String> {
+    let mut base = public_http_url(base)?;
+    let address = public_http_url(address)?;
+    if base.origin() != address.origin() || base.query().is_some() || base.fragment().is_some() {
+        return None;
+    }
+    if !base.path().ends_with('/') {
+        base.path_segments_mut().ok()?.push("");
+    }
+    let suffix = address.path().strip_prefix(base.path())?;
+    let path = suffix
+        .split('/')
+        .map(|segment| {
+            let decoded = crate::host_layout::decode_path(segment)?;
+            (!decoded.is_empty()
+                && !matches!(decoded.as_str(), "." | "..")
+                && !decoded.contains(['/', '\\', '\0']))
+            .then_some(decoded)
+        })
+        .collect::<Option<Vec<_>>>()?
+        .join("/");
+    connector::relative_path(&path).ok()?;
+    Some(path)
+}
+
+fn address_hosts(collection: &Collection) -> Result<Vec<(ConnectorRow, String)>, CollectionError> {
+    Ok(collection
+        .connectors()?
+        .into_iter()
+        .filter_map(|host| {
+            let base = folder_url(&host)?;
+            Some((host, base))
+        })
+        .collect())
+}
+
+fn address_match<'a>(
+    hosts: &'a [(ConnectorRow, String)],
+    address: &str,
+) -> Option<(&'a ConnectorRow, String)> {
+    let url = public_http_url(address)?;
+    if url.query().is_some() || url.fragment().is_some() {
+        return None;
+    }
+    let mut matches = hosts
+        .iter()
+        .filter_map(|(host, base)| Some((host, base, path_below(base, address)?)));
+    let (host, base, path) = matches.next()?;
+    (matches.next().is_none()
+        && links_by_address(host)
+        && gives_exact_address(base, &path, address))
+    .then_some((host, path))
+}
+
+fn gives_exact_address(base: &str, path: &str, address: &str) -> bool {
+    address
+        == format!(
+            "{}/{}",
+            base.trim_end_matches('/'),
+            crate::web::url_path(path)
+        )
+}
+
+fn can_link_address(
+    collection: &Collection,
+    host: &ConnectorRow,
+    path: &str,
+    guid: Option<&str>,
+    feed: Option<FeedId>,
+) -> Result<bool, CollectionError> {
+    if collection.feed_path_in_use(host.id, path)? {
+        return Ok(false);
+    }
+    let guid = guid.filter(|guid| !guid.is_empty());
+    if host.kind == connector::TEMPORARY_KIND {
+        return Ok(guid.is_some()
+            && match feed {
+                Some(id) => collection.feed_write(id)?.is_none(),
+                None => true,
+            });
+    }
+    if host.kind != LocalFolder::KIND {
+        return Ok(true);
+    }
+    let Some(guid) = guid else {
+        return Ok(false);
+    };
+    let found = LocalFolder::from_config(&host.config)
+        .and_then(|folder| folder.read(path))
+        .ok()
+        .flatten()
+        .and_then(|file| crate::xml::Document::parse_bytes(&file.bytes).ok())
+        .and_then(|document| crate::feed::Feed::read(&document).ok())
+        .and_then(|feed| feed.podcast_guid);
+    Ok(found.is_some_and(|found| found.eq_ignore_ascii_case(guid)))
+}
+
+pub(crate) fn feed_address_match(
+    collection: &Collection,
+    address: &str,
+    guid: Option<&str>,
+    feed: Option<FeedId>,
+) -> Result<Option<(ConnectorId, String)>, CollectionError> {
+    let hosts = address_hosts(collection)?;
+    let Some((host, path)) = address_match(&hosts, address) else {
+        return Ok(None);
+    };
+    Ok(can_link_address(collection, host, &path, guid, feed)?.then_some((host.id, path)))
+}
+
+/// Give the file path if the feed can use this file host by its public address.
+///
+/// # Errors
+/// Gives a collection error when Studio cannot read the feed or file host data.
+pub fn linkable_feed_path(
+    collection: &Collection,
+    id: ConnectorId,
+    feed: &FeedRow,
+) -> Result<Option<String>, CollectionError> {
+    existing_feed_link_path(collection, &address_hosts(collection)?, id, feed)
+}
+
+fn existing_feed_link_path(
+    collection: &Collection,
+    hosts: &[(ConnectorRow, String)],
+    id: ConnectorId,
+    feed: &FeedRow,
+) -> Result<Option<String>, CollectionError> {
+    if feed.connector_id.is_some()
+        || feed.host_deleted
+        || collection.draft_feed_move(feed.id)?.is_some()
+    {
+        return Ok(None);
+    }
+    let Some((host, path)) = feed
+        .public_url
+        .as_deref()
+        .and_then(|address| address_match(hosts, address))
+    else {
+        return Ok(None);
+    };
+    Ok((host.id == id
+        && can_link_address(
+            collection,
+            host,
+            &path,
+            feed.podcast_guid.as_deref(),
+            Some(feed.id),
+        )?)
+    .then_some(path))
+}
+
+fn temporary_feed_from_public<'a>(
+    collection: &Collection,
+    host: &ConnectorRow,
+    feed: &'a FeedRow,
+) -> Result<Option<(&'a str, &'a str)>, CollectionError> {
+    let (Some(path), Some(url)) = (feed.path.as_deref(), feed.public_url.as_deref()) else {
+        return Ok(None);
+    };
+    Ok((host.kind == connector::TEMPORARY_KIND
+        && feed.connector_id == Some(host.id)
+        && !connector::is_expired_temporary(host)
+        && !feed.host_deleted
+        && feed.address_source.is_some_and(AddressSource::is_from_feed)
+        && feed.last_version.is_some()
+        && public_http_url(url)
+            .is_some_and(|url| url.query().is_none() && url.fragment().is_none())
+        && folder_url(host)
+            .and_then(|base| path_below(&base, url))
+            .as_deref()
+            == Some(path)
+        && collection.feed_write(feed.id)?.is_none())
+    .then_some((path, url)))
+}
+
+/// The collection expects a temporary area in this condition to read the feed from its public address.
+///
+/// # Errors
+/// Gives a collection error when Studio cannot read the write record.
+pub fn is_temporary_feed_from_public(
+    collection: &Collection,
+    host: &ConnectorRow,
+    feed: &FeedRow,
+) -> Result<bool, CollectionError> {
+    Ok(temporary_feed_from_public(collection, host, feed)?.is_some())
+}
+
+/// Give the public reads of feeds before their first temporary write.
+///
+/// # Errors
+/// Gives a collection error when Studio cannot read the feeds.
+pub fn temporary_first_copies(
+    collection: &Collection,
+    host: &ConnectorRow,
+) -> Result<Vec<PublicFeedRead>, CollectionError> {
+    let mut copies = Vec::new();
+    for feed in collection.feeds()? {
+        if let Some((path, url)) = temporary_feed_from_public(collection, host, &feed)? {
+            copies.push(PublicFeedRead {
+                path: path.to_owned(),
+                address: url.to_owned(),
+                guid: feed.podcast_guid,
+            });
+        }
+    }
+    Ok(copies)
+}
+
+pub(crate) fn keep_temporary_feed_addresses(
+    collection: &Collection,
+    old: &ConnectorRow,
+    new: &ConnectorRow,
+) -> Result<(), CollectionError> {
+    // An expired area keeps the links of its feeds for a move (ADR 0122 item 10).
+    if old.kind != connector::TEMPORARY_KIND
+        || !links_by_address(old)
+        || connector::is_expired_temporary(new)
+    {
+        return Ok(());
+    }
+    let base = folder_url(new);
+    if base == folder_url(old) {
+        return Ok(());
+    }
+    let mut first_copies = Vec::new();
+    let mut occupied = std::collections::HashSet::new();
+    for feed in collection.feeds()? {
+        if let Some((_, address)) = temporary_feed_from_public(collection, old, &feed)? {
+            first_copies.push((
+                feed.id,
+                base.as_deref().and_then(|base| {
+                    path_below(base, address)
+                        .filter(|path| gives_exact_address(base, path, address))
+                }),
+            ));
+        } else if feed.connector_id == Some(old.id)
+            && let Some(path) = feed.path
+        {
+            occupied.insert(path);
+        }
+    }
+    for (feed, path) in first_copies {
+        if let Some(path) = path {
+            if occupied.contains(&path) {
+                return Err(CollectionError::with_kind(
+                    crate::collection::CollectionErrorKind::Conflict,
+                    format!("{path} is the path of a different feed on this file host"),
+                ));
+            }
+            collection.put_feed_connector(feed, old.id, &path)?;
+            occupied.insert(path);
+        } else {
+            collection.clear_feed_location(feed)?;
+        }
+    }
+    Ok(())
+}
+
+/// Connect the feeds below the public address of this host
+///
+/// # Errors
+/// Gives a collection error when Studio cannot keep a link.
+pub fn link_host_feeds(
+    collection: &Collection,
+    id: ConnectorId,
+) -> Result<Vec<FeedId>, CollectionError> {
+    if !links_by_address(&collection.connector(id)?) {
+        return Ok(Vec::new());
+    }
+    collection.feed_creation_transaction(|| {
+        let hosts = address_hosts(collection)?;
+        let mut linked = Vec::new();
+        for feed in collection.feeds()? {
+            if let Some(path) = existing_feed_link_path(collection, &hosts, id, &feed)? {
+                collection.put_feed_connector(feed.id, id, &path)?;
+                linked.push(feed.id);
+            }
+        }
+        if !linked.is_empty() {
+            crate::host_layout::detect(collection, id)?;
+        }
+        Ok(linked)
+    })
+}
+
+/// Find the public folder that feeds with no file host share
+///
+/// # Errors
+/// Gives a collection error when Studio cannot read the feeds.
+pub fn unlinked_public_folder(collection: &Collection) -> Result<Option<String>, CollectionError> {
+    let urls = collection
+        .feeds()?
+        .into_iter()
+        .filter(|feed| feed.connector_id.is_none() && !feed.host_deleted)
+        .filter_map(|feed| public_http_url(feed.public_url.as_deref()?))
+        .collect::<Vec<_>>();
+    let Some(first) = urls.first() else {
+        return Ok(None);
+    };
+    if urls.iter().any(|url| url.origin() != first.origin()) {
+        return Ok(None);
+    }
+    let mut files = urls.into_iter().filter(|url| !url.path().ends_with('/'));
+    let Some(mut folder) = files.next() else {
+        return Ok(None);
+    };
+    folder.set_query(None);
+    folder.set_fragment(None);
+    let Ok(mut segments) = folder.path_segments_mut() else {
+        return Ok(None);
+    };
+    segments.pop().push("");
+    drop(segments);
+    for url in files {
+        while !url.path().starts_with(folder.path()) {
+            let Ok(mut segments) = folder.path_segments_mut() else {
+                return Ok(None);
+            };
+            segments.pop_if_empty().pop().push("");
+        }
+    }
+    Ok(Some(folder.to_string()))
+}
+
+#[cfg(test)]
+mod public_folder_tests {
+    use super::*;
+
+    const BASE: &str = "https://files.example/music";
+    const URL: &str = "https://files.example/music/sara-jade/first%20album.xml";
+
+    fn config() -> String {
+        serde_json::json!({
+            "root": "unused",
+            "base_url": BASE,
+            "keeps_names": true,
+            "keeps_address_on_replace": true
+        })
+        .to_string()
+    }
+
+    const PATH: &str = "sara-jade/first album.xml";
+    const FEED_XML: &str = r#"<rss xmlns:podcast="https://podcastindex.org/namespace/1.0"><channel><title>First Album</title><podcast:guid>12f178a8-ff3c-4dcc-a714-301e5576e7cb</podcast:guid></channel></rss>"#;
+
+    fn read_feed(collection: &mut Collection, url: &str) -> FeedId {
+        let id = collection.add_feed(Some(url), None).unwrap();
+        record_feed(collection, id);
+        id
+    }
+
+    fn record_feed(collection: &mut Collection, id: FeedId) {
+        record_feed_xml(collection, id, FEED_XML);
+    }
+
+    fn record_feed_xml(collection: &mut Collection, id: FeedId, xml: &str) {
+        let document = crate::xml::Document::parse(xml).unwrap();
+        let feed = crate::feed::Feed::read(&document).unwrap();
+        let version = crate::digest::content_version(xml.as_bytes());
+        collection.record_state(id, &feed, &version).unwrap();
+    }
+
+    fn check_public_folder_link(host_first: bool, kind: &str, check_draft: bool) {
+        let folder = tempfile::tempdir().unwrap();
+        std::fs::create_dir(folder.path().join("sara-jade")).unwrap();
+        std::fs::write(folder.path().join(PATH), FEED_XML).unwrap();
+        let mut config: serde_json::Value = serde_json::from_str(&config()).unwrap();
+        config["root"] = serde_json::json!(folder.path());
+        let mut collection = Collection::open_in_memory().unwrap();
+        let add_host = |collection: &Collection| {
+            collection
+                .add_connector(kind, "Files", &config.to_string(), None)
+                .unwrap()
+        };
+        let host = host_first.then(|| add_host(&collection));
+        let id = if host_first && check_draft {
+            // Give the feed a public address after its first read.
+            let id = collection.add_feed(None, None).unwrap();
+            record_feed(&mut collection, id);
+            collection
+                .set_address(id, AddressSource::Read, Some(URL))
+                .unwrap();
+            id
+        } else {
+            read_feed(&mut collection, URL)
+        };
+        let before = collection.feed(id).unwrap();
+        let draft = crate::collection::DraftRow {
+            base_version: before.last_version.clone(),
+            base_xml: FEED_XML.as_bytes().to_vec(),
+            draft_xml: FEED_XML.replace("First Album", "Edited Album").into_bytes(),
+        };
+        if check_draft {
+            assert_eq!(before.connector_id, None);
+            collection.save_draft(id, &draft).unwrap();
+            if let Some(host) = host {
+                assert_eq!(link_host_feeds(&collection, host).unwrap(), [id]);
+            }
+        }
+        let host = host.unwrap_or_else(|| add_host(&collection));
+        let feed = collection.feed(id).unwrap();
+        assert_eq!(feed.connector_id, Some(host), "{kind}, {host_first}");
+        assert_eq!(feed.path.as_deref(), Some(PATH));
+        assert_eq!(feed.public_url.as_deref(), Some(URL));
+        assert_eq!(feed.public_url, before.public_url);
+        assert_eq!(feed.address_source, Some(AddressSource::Read));
+        assert!(before.podcast_guid.is_some());
+        assert_eq!(feed.podcast_guid, before.podcast_guid);
+        assert_eq!(feed.known_guid, before.known_guid);
+        assert_eq!(feed.last_version, before.last_version);
+        if check_draft {
+            let saved = collection.draft(id).unwrap().unwrap();
+            assert_eq!(saved.draft_xml, draft.draft_xml);
+            assert_eq!(saved.base_xml, draft.base_xml);
+            assert_eq!(saved.base_version, draft.base_version);
+        }
+    }
+
+    #[test]
+    fn public_folder_links_in_both_creation_orders() {
+        for kind in [LocalFolder::KIND, "manual", "temporary"] {
+            for host_first in [false, true] {
+                check_public_folder_link(host_first, kind, false);
+                check_public_folder_link(host_first, kind, true);
+            }
+        }
+    }
+
+    #[test]
+    fn a_local_address_requires_a_file_with_the_same_guid() {
+        let folder = tempfile::tempdir().unwrap();
+        std::fs::create_dir(folder.path().join("sara-jade")).unwrap();
+        let path = folder.path().join(PATH);
+        let mut collection = Collection::open_in_memory().unwrap();
+        let config = LocalFolder::new(folder.path().to_owned(), Some(BASE.to_owned())).config();
+        let host = collection
+            .add_connector("local", "Folder", &config, None)
+            .unwrap();
+        let feed = read_feed(&mut collection, URL);
+        assert_eq!(collection.feed(feed).unwrap().connector_id, None);
+        assert_eq!(
+            link_host_feeds(&collection, host).unwrap(),
+            Vec::<FeedId>::new()
+        );
+
+        let other = FEED_XML.replace("12f178a8-ff3c-4dcc-a714-301e5576e7cb", "other-feed");
+        std::fs::write(&path, other).unwrap();
+        assert_eq!(
+            link_host_feeds(&collection, host).unwrap(),
+            Vec::<FeedId>::new()
+        );
+        assert_eq!(collection.feed(feed).unwrap().connector_id, None);
+
+        std::fs::write(&path, FEED_XML).unwrap();
+        assert_eq!(link_host_feeds(&collection, host).unwrap(), vec![feed]);
+        assert_eq!(collection.feed(feed).unwrap().connector_id, Some(host));
+    }
+
+    #[test]
+    fn two_empty_guids_do_not_match_on_a_local_host() {
+        let folder = tempfile::tempdir().unwrap();
+        let config = LocalFolder::new(folder.path().to_owned(), Some(BASE.to_owned())).config();
+        let xml = FEED_XML.replace(
+            "<podcast:guid>12f178a8-ff3c-4dcc-a714-301e5576e7cb</podcast:guid>",
+            "<podcast:guid/>",
+        );
+        std::fs::create_dir(folder.path().join("sara-jade")).unwrap();
+        std::fs::write(folder.path().join(PATH), &xml).unwrap();
+        let mut collection = Collection::open_in_memory().unwrap();
+        let host = collection
+            .add_connector("local", "Folder", &config, None)
+            .unwrap();
+        let id = collection.add_feed(Some(URL), None).unwrap();
+        record_feed_xml(&mut collection, id, &xml);
+        let feed = collection.feed(id).unwrap();
+        assert_eq!(feed.podcast_guid.as_deref(), Some(""));
+        assert_eq!(feed.connector_id, None);
+        assert_eq!(
+            link_host_feeds(&collection, host).unwrap(),
+            [] as [FeedId; 0]
+        );
+    }
+
+    #[test]
+    fn a_temporary_address_requires_a_nonempty_guid() {
+        for guid_tag in ["", "<podcast:guid/>"] {
+            let xml = FEED_XML.replace(
+                "<podcast:guid>12f178a8-ff3c-4dcc-a714-301e5576e7cb</podcast:guid>",
+                guid_tag,
+            );
+            for kind in ["temporary", "manual"] {
+                let mut collection = Collection::open_in_memory().unwrap();
+                let id = collection.add_feed(Some(URL), None).unwrap();
+                record_feed_xml(&mut collection, id, &xml);
+                let host = collection
+                    .add_connector(kind, "Files", &config(), None)
+                    .unwrap();
+                let expected_host = (kind == "manual").then_some(host);
+                assert_eq!(collection.feed(id).unwrap().connector_id, expected_host);
+
+                let url = format!("{BASE}/second.xml");
+                let id = collection.add_feed(Some(&url), None).unwrap();
+                record_feed_xml(&mut collection, id, &xml);
+                assert_eq!(collection.feed(id).unwrap().connector_id, expected_host);
+            }
+        }
+    }
+
+    #[test]
+    fn a_feed_with_a_write_record_stays_unlinked_from_a_temporary_area() {
+        let mut collection = Collection::open_in_memory().unwrap();
+        let id = read_feed(&mut collection, URL);
+        collection.record_feed_write(id, 1, None).unwrap();
+        let host = collection
+            .add_connector("temporary", "Files", &config(), None)
+            .unwrap();
+        let feed = collection.feed(id).unwrap();
+        assert_eq!(feed.connector_id, None);
+        assert_eq!(feed.path, None);
+        assert_eq!(
+            link_host_feeds(&collection, host).unwrap(),
+            [] as [FeedId; 0]
+        );
+        assert!(collection.feed_write(id).unwrap().is_some());
+
+        let url = format!("{BASE}/second.xml");
+        let id = collection.add_feed(Some(&url), None).unwrap();
+        collection.record_feed_write(id, 1, None).unwrap();
+        record_feed(&mut collection, id);
+        assert_eq!(collection.feed(id).unwrap().connector_id, None);
+    }
+
+    #[test]
+    fn a_deleted_feed_stays_unlinked_and_gives_no_folder_suggestion() {
+        let mut collection = Collection::open_in_memory().unwrap();
+        let host = collection
+            .add_connector("temporary", "Files", &config(), None)
+            .unwrap();
+        let feed = read_feed(&mut collection, URL);
+        collection
+            .record_feed_host_delete(feed, host, PATH)
+            .unwrap();
+        assert_eq!(
+            link_host_feeds(&collection, host).unwrap(),
+            Vec::<FeedId>::new()
+        );
+        assert_eq!(collection.feed(feed).unwrap().connector_id, None);
+        assert_eq!(unlinked_public_folder(&collection).unwrap(), None);
+    }
+
+    #[test]
+    fn an_address_with_a_query_or_fragment_stays_unlinked() {
+        let mut collection = Collection::open_in_memory().unwrap();
+        let queried = format!("{URL}?feed=1");
+        assert_eq!(path_below(BASE, &queried).as_deref(), Some(PATH));
+        let first = read_feed(&mut collection, &queried);
+        let host = collection
+            .add_connector("temporary", "Files", &config(), None)
+            .unwrap();
+        let second = read_feed(&mut collection, &format!("{URL}#feed"));
+        assert_eq!(
+            link_host_feeds(&collection, host).unwrap(),
+            Vec::<FeedId>::new()
+        );
+        for feed in [first, second] {
+            assert_eq!(collection.feed(feed).unwrap().connector_id, None);
+        }
+    }
+
+    #[test]
+    fn a_path_already_held_by_another_feed_stays_unlinked() {
+        let mut collection = Collection::open_in_memory().unwrap();
+        let host = collection
+            .add_connector("temporary", "Files", &config(), None)
+            .unwrap();
+        collection.add_feed(None, Some((host, PATH))).unwrap();
+        let feed = read_feed(&mut collection, URL);
+        assert_eq!(
+            link_host_feeds(&collection, host).unwrap(),
+            Vec::<FeedId>::new()
+        );
+        assert_eq!(collection.feed(feed).unwrap().connector_id, None);
+    }
+
+    #[test]
+    fn a_draft_move_prevents_a_link_by_address() {
+        let mut collection = Collection::open_in_memory().unwrap();
+        let destination = collection
+            .add_connector("temporary", "Destination", "{}", None)
+            .unwrap();
+        let feed = read_feed(&mut collection, URL);
+        collection
+            .set_draft_feed_move(feed, destination, "release.xml", None)
+            .unwrap();
+        let host = collection
+            .add_connector("temporary", "Files", &config(), None)
+            .unwrap();
+        assert_eq!(
+            link_host_feeds(&collection, host).unwrap(),
+            Vec::<FeedId>::new()
+        );
+        assert_eq!(collection.feed(feed).unwrap().connector_id, None);
+        assert_eq!(
+            collection
+                .draft_feed_move(feed)
+                .unwrap()
+                .unwrap()
+                .connector_id,
+            destination
+        );
+    }
+
+    #[test]
+    fn a_different_encoded_address_prevents_a_link_by_address() {
+        let mut collection = Collection::open_in_memory().unwrap();
+        let address = format!("{BASE}/first+album.xml");
+        assert_eq!(
+            path_below(BASE, &address).as_deref(),
+            Some("first+album.xml")
+        );
+        let before_host = read_feed(&mut collection, &address);
+        let host = collection
+            .add_connector("temporary", "Files", &config(), None)
+            .unwrap();
+        let after_host = read_feed(&mut collection, &address);
+        assert_eq!(
+            link_host_feeds(&collection, host).unwrap(),
+            Vec::<FeedId>::new()
+        );
+        for feed in [before_host, after_host] {
+            assert_eq!(collection.feed(feed).unwrap().connector_id, None);
+        }
+    }
+
+    #[test]
+    fn clearing_the_temporary_base_removes_the_link_and_keeps_the_public_feed() {
+        let mut collection = Collection::open_in_memory().unwrap();
+        let host = collection
+            .add_connector("temporary", "Files", &config(), None)
+            .unwrap();
+        let id = read_feed(&mut collection, URL);
+        let before = collection.feed(id).unwrap();
+        assert_eq!(before.connector_id, Some(host));
+        let draft = crate::collection::DraftRow {
+            base_version: before.last_version.clone(),
+            base_xml: FEED_XML.as_bytes().to_vec(),
+            draft_xml: FEED_XML.replace("First Album", "Edited Album").into_bytes(),
+        };
+        collection.save_draft(id, &draft).unwrap();
+        collection
+            .set_connector_config(host, r#"{"base_url":null}"#)
+            .unwrap();
+        let after = collection.feed(id).unwrap();
+        assert_eq!(after.connector_id, None);
+        assert_eq!(after.path, None);
+        assert_eq!(after.public_url, before.public_url);
+        assert_eq!(after.address_source, before.address_source);
+        assert_eq!(after.podcast_guid, before.podcast_guid);
+        assert_eq!(after.last_version, before.last_version);
+        let saved = collection.draft(id).unwrap().unwrap();
+        assert_eq!(saved.base_version, draft.base_version);
+        assert_eq!(saved.base_xml, draft.base_xml);
+        assert_eq!(saved.draft_xml, draft.draft_xml);
+    }
+
+    #[test]
+    fn a_changed_temporary_base_keeps_only_the_exact_public_address() {
+        let mut collection = Collection::open_in_memory().unwrap();
+        let host = collection
+            .add_connector(
+                "temporary",
+                "Files",
+                r#"{"base_url":"https://files.example/music+live"}"#,
+                None,
+            )
+            .unwrap();
+        let address = "https://files.example/music+live/album.xml";
+        let inexact = read_feed(&mut collection, address);
+        assert_eq!(collection.feed(inexact).unwrap().connector_id, Some(host));
+
+        collection
+            .set_connector_config(host, r#"{"base_url":"https://files.example/"}"#)
+            .unwrap();
+        let row = collection.feed(inexact).unwrap();
+        assert_eq!(row.connector_id, None);
+        assert_eq!(row.path, None);
+        assert_eq!(row.public_url.as_deref(), Some(address));
+
+        let exact = read_feed(&mut collection, URL);
+        assert_eq!(
+            collection.feed(exact).unwrap().path.as_deref(),
+            Some("music/sara-jade/first album.xml")
+        );
+        collection.set_connector_config(host, &config()).unwrap();
+        let row = collection.feed(exact).unwrap();
+        assert_eq!(row.connector_id, Some(host));
+        assert_eq!(row.path.as_deref(), Some(PATH));
+        assert_eq!(row.public_url.as_deref(), Some(URL));
+    }
+
+    #[test]
+    fn a_feed_on_a_second_site_prevents_the_folder_suggestion() {
+        let mut collection = Collection::open_in_memory().unwrap();
+        read_feed(&mut collection, URL);
+        assert_eq!(
+            unlinked_public_folder(&collection).unwrap().as_deref(),
+            Some("https://files.example/music/sara-jade/")
+        );
+        read_feed(&mut collection, "https://other.example/feeds/");
+        assert_eq!(unlinked_public_folder(&collection).unwrap(), None);
+    }
+
+    #[test]
+    fn public_folder_requires_a_unique_host_that_can_link_by_address() {
+        let mut collection = Collection::open_in_memory().unwrap();
+        let s3 = serde_json::json!({
+            "bucket": "test", "region": "us-east-1", "endpoint": "https://s3.example",
+            "url_style": "path", "base_url": BASE
+        });
+        let s3 = collection
+            .add_connector("s3", "S3", &s3.to_string(), None)
+            .unwrap();
+        assert_eq!(
+            folder_url(&collection.connector(s3).unwrap()).as_deref(),
+            Some(BASE)
+        );
+        let first = read_feed(&mut collection, URL);
+        assert_eq!(collection.feed(first).unwrap().connector_id, None);
+        collection
+            .add_connector("temporary", "Folder", &config(), None)
+            .unwrap();
+        assert_eq!(collection.feed(first).unwrap().connector_id, None);
+        collection.delete_connector(s3).unwrap();
+        let nested = config().replace(BASE, &format!("{BASE}/sara-jade"));
+        collection
+            .add_connector("manual", "Upload", &nested, None)
+            .unwrap();
+        let second = read_feed(&mut collection, URL);
+        assert_eq!(collection.feed(first).unwrap().connector_id, None);
+        assert_eq!(collection.feed(second).unwrap().connector_id, None);
+    }
+
+    #[test]
+    fn public_folder_uses_the_origin_and_complete_path_segments() {
+        assert_eq!(
+            path_below(BASE, URL).as_deref(),
+            Some("sara-jade/first album.xml")
+        );
+        for wrong in [
+            "https://files.example/music-old/song.xml",
+            "https://www.files.example/music/song.xml",
+            "https://files.example:444/music/song.xml",
+            "https://files.example/music/a%2fb.xml",
+            "https://files.example/music/a%5cb.xml",
+            "https://files.example/music/",
+        ] {
+            assert_eq!(path_below(BASE, wrong), None, "{wrong}");
+        }
+        assert_eq!(
+            path_below(
+                "https://files.example/Live%20Music",
+                "https://files.example/Live%20Music/feed.xml"
+            )
+            .as_deref(),
+            Some("feed.xml")
+        );
     }
 }
 

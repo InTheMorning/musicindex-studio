@@ -387,6 +387,10 @@ fn workspace_router_with_shared(
             get(routes::list_connectors).post(routes::add_connector),
         )
         .route(
+            "/connectors/suggested-address",
+            get(routes::suggested_connector_address),
+        )
+        .route(
             "/connectors/fingerprint",
             post(routes::connector_fingerprint),
         )

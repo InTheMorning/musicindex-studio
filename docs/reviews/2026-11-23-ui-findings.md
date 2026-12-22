@@ -2449,4 +2449,11 @@ Added on 2026-12-21, after the operator gave more facts. The tester added the ex
 - **201c**. The form does not tell the person that a base address alone links no existing feed. The person can think that Studio now writes to the site of that address.
 - **201d**. The new artist page gets the name `matt-finlay.xml` at the base folder. The site of the tester uses the folder `matt_finlay`. Studio found no layout, because no file of the site is on the temporary area.
 
+Operator direction, 2026-12-21, for 201c and 201d. It is a direction and not a decision record:
+
+- Studio examines what exists below a base address. The person can write there with a method of their own.
+- When the person adds a feed whose address is below a base address, Studio uses the names and the folder structure of the files that exist there.
+
+From the code at `b9672b5`: no function links a feed to a file host by its address. [ADR 0339](../adr/0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) item 23 finds a layout only from files that the file host lists. A web server gives no file list, so Studio can know only the addresses in the feeds of the collection and in the feeds of Music Index. The direction crosses the core, the API and the UI, so it needs mockups and a decision record.
+
 Open, with no decision: 201a needs a rule for the check and for the announcement of a feed in the temporary area with a final address. ADR 0122 item 7 announces nothing for a feed with no public address, and ADR 0339 item 28 does not say what a write announces.

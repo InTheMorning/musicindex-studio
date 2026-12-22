@@ -37,10 +37,13 @@ export function inboxView(data) {
       foldOpen: group.relation === 'stranger', accepted,
       acceptAll: group.own && entries.length >= 2 ? `Accept All ${accepted.length}…` : null };
   }).filter((group) => group.rows.length > 0);
+  const declined = data?.not_shown || [];
   return {
     rows,
     groups,
-    hidden: data?.not_shown || [],
+    declined,
+    // The fold shows only when it has a row (ADR 0356 item 8).
+    declinedTitle: declined.length > 0 ? `Declined: ${declined.length}` : null,
     waiting: (data?.waiting_for_them || []).map((link) => ({ ...link, line: claimLine(link),
       asked: link.requested_at ? `Asked by ${link.requested_way} on ${new Date(link.requested_at * 1000).toLocaleString()}` : null,
     })),

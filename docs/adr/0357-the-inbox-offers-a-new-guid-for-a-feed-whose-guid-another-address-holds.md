@@ -61,7 +61,7 @@ Terms:
     - The sentence "{title} has a GUID that a feed on {host} holds", and the type line of the feed.
     - **Keep the GUID** and **Give a New GUID** (primary). Below 520 px they go to their own line, as ADR 0334 item 10 says.
     - The proof line with the warning icon: "Music Index holds this GUID at {held address}. Apps play that feed and do not read your file at {address}. Studio read it at {time}."
-12. **Keep the GUID** writes no feed. It moves the row into the fold "Not shown" with the cause "You keep the GUID". The fold has **Show Again** for that row.
+12. **Keep the GUID** writes no feed. It moves the row into the fold "Declined: N" of ADR 0356 item 8 with the cause "You keep the GUID". The fold has **Show Again** for that row. Operator choice, 2026-12-22 (finding 202): the fold has the name "Declined: N".
 13. A row leaves "To repair" when the hosted file of the feed no longer gives the held GUID. It also leaves when a condition of item 3 applies.
 
 ### The Sheet

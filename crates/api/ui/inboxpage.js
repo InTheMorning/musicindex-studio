@@ -48,7 +48,7 @@ export function InboxPage({ data, error, onData, onRefresh, feeds, connectors, o
       <span class="text"><span class="label">${link.sentence}</span>${typeLine(link)}</span>
       <div class="actions">
         ${hidden
-          ? link.cause === 'Declined' && html`<button class="button" type="button" disabled=${action.busy} onClick=${() => update('show-again', link)}>Show Again</button>`
+          ? html`<button class="button" type="button" disabled=${action.busy} onClick=${() => update('show-again', link)}>Show Again</button>`
           : html`<button class="button" type="button" disabled=${action.busy} onClick=${() => update('decline', link)}>Decline</button>
             ${link.accept && html`<button class="button primary" type="button" disabled=${action.busy} onClick=${() => setAccepting(acceptSheet([link]))}>Accept</button>`}`}
       </div>
@@ -90,8 +90,8 @@ export function InboxPage({ data, error, onData, onRefresh, feeds, connectors, o
       </section>`}
       ${view.confirmed.length > 0 && html`<${PickFold} id="inbox-confirmed" title=${view.confirmedTitle} showCount=${false} startOpen=${false}
         rows=${view.confirmed.map((link) => outgoingRow(link, true))} />`}
-      <${PickFold} id="inbox-not-shown" title=${`Not shown: ${view.hidden.length}`} showCount=${false} startOpen=${false}
-        selector=":scope > .inbox-row button" rows=${view.hidden.map((link) => row(link, true))} />
+      ${view.declinedTitle && html`<${PickFold} id="inbox-declined" title=${view.declinedTitle} showCount=${false} startOpen=${false}
+        selector=":scope > .inbox-row button" rows=${view.declined.map((link) => row(link, true))} />`}
     </section>
     ${asking && html`<${AskConfirmSheet} contact=${asking} onRequested=${record} onSend=${async () => {
       onData(await api('/inbox/send', { method: 'POST', body: asking.key }));

@@ -16,7 +16,7 @@ The accepted mockups are `.studio-dev/guid-repair/site/a.html` (the found list) 
 
 | Component | Status | Location | Reason |
 | --- | --- | --- | --- |
-| Inbox page | extend | crates/api/ui/inboxpage.js | The rows `inbox-row inbox-claim`, the group heading `inbox-group-head`, the proof line `inbox-proof` and the fold "Not shown". Add the section "To repair" with the same parts. |
+| Inbox page | extend | crates/api/ui/inboxpage.js | The rows `inbox-row inbox-claim`, the group heading `inbox-group-head`, the proof line `inbox-proof` and the fold "Declined: N". Add the section "To repair" with the same parts. |
 | Inbox view model | extend | crates/api/ui/inbox.js | The view model of the Inbox and the button text of the sheet. Add the rows and the sheet of the repair. |
 | Accept sheet | reuse | crates/api/ui/inboxpage.js | The sheet "Accept N Links" gives the form of a sheet with counts, **Back** and **Review in N Feeds**. |
 | Found list | extend | crates/api/ui/app.js | `FolderFeeds` near line 3370 has the mark "Same GUID". Add the mark "GUID held elsewhere", its line and the warning of item 7. |
@@ -35,7 +35,7 @@ The accepted mockups are `.studio-dev/guid-repair/site/a.html` (the found list) 
 0. The count of the row Inbox comes from the field `count` of the Inbox answer (item 9). `app.js` near line 6037 uses the length of `to_confirm` today. The answer has the rows in `to_repair` and `not_shown_guids`, and the route `POST /api/v1/inbox/keep-guid` does **Keep the GUID** and **Show Again**.
 1. The section "To repair" at the top of the Inbox page, with its heading, its hint and **Give All N a New GUID…** (item 10).
 2. The row of item 11, with **Keep the GUID** and **Give a New GUID**. Below 520 px the buttons go to their own line.
-3. The fold "Not shown" with the cause "You keep the GUID" and **Show Again** (item 12).
+3. The fold "Declined: N" with the cause "You keep the GUID" and **Show Again** (item 12).
 4. The sheet of item 14, for one row and for the group. **Review in N Feeds** applies the plan and opens Review.
 5. The Review panel of item 19 with no field for the title.
 6. The found list: the mark, the line and the warning of items 6 and 7, with **Open the Inbox** after the add.

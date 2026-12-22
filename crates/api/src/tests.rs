@@ -26034,6 +26034,25 @@ async fn inbox_decline_and_show_again_change_no_draft() {
     assert_eq!(drafts(), before);
 }
 
+#[test]
+fn inbox_log_names_both_guids_the_address_and_the_cause() {
+    use studio_core::inbox::{LinkKey, LinkKind, UnconfirmedLink};
+
+    let record = UnconfirmedLink {
+        key: LinkKey {
+            page_guid: "page-guid".into(),
+            release_guid: "release-guid".into(),
+            kind: LinkKind::ReleaseNamesPage,
+        },
+        other_url: Some("https://example.com/page.xml".into()),
+        cause: "The public feed does not have this link.",
+    };
+    assert_eq!(
+        crate::inbox::unconfirmed_log_line(&record),
+        "studio: Inbox could not confirm the link for page \"page-guid\" and release \"release-guid\" at \"https://example.com/page.xml\". The public feed does not have this link."
+    );
+}
+
 #[tokio::test]
 async fn inbox_keeps_the_last_read_after_an_index_error() {
     let (index, hosted) = inbox_servers();

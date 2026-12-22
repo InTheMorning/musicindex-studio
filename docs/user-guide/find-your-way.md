@@ -26,8 +26,8 @@ Keep the roles that you want. Then select **Review in 1 Feed** or **Review in N 
 Studio adds your side to each draft and opens Review for each changed feed.
 Review shows each change before you write it.
 
-Select **Decline** to move a link into **Not shown**. This changes no feed.
-Select **Show Again** in **Not shown** to show a declined link in **To confirm** again.
+Select **Decline** to move a link into **Declined**. This changes no feed.
+Select **Show Again** in **Declined** to show a declined link in **To confirm** again.
 When your feed already has a page for the same role, the row has no **Accept**.
 
 The section **Waiting for the other side** lists links that your written feeds have.

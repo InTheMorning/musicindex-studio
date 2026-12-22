@@ -5,8 +5,8 @@
 mod nostr;
 pub use nostr::{ContactContext, NostrWay, contact, send};
 
-use std::fmt;
 use std::time::{SystemTime, UNIX_EPOCH};
+use std::{collections::HashSet, fmt};
 
 use musicindex_publisher::link_state::LinkState;
 use serde::{Deserialize, Serialize};
@@ -26,7 +26,7 @@ use crate::publisher::{self, PublisherError};
 use crate::web::{Web, WebError};
 
 /// The missing side of a link.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum LinkKind {
     /// The page needs a channel item for the release.
@@ -45,7 +45,7 @@ impl LinkKind {
 }
 
 /// The durable identity of a waiting link.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Deserialize, Serialize)]
 pub struct LinkKey {
     /// The GUID of the page.
     pub page_guid: String,
@@ -130,11 +130,41 @@ pub struct WaitingLink {
     pub can_accept: bool,
     /// The existing page that prevents the new link.
     pub blocked_by: Option<String>,
-    /// The cause for a hidden link.
+    /// The cause for a declined link.
     pub cause: Option<String>,
 }
 
 impl WaitingLink {
+    fn candidate(own_id: FeedId, kind: LinkKind, page: LinkFeed, release: LinkFeed) -> Self {
+        Self {
+            own_id,
+            key: LinkKey {
+                page_guid: page.guid.clone(),
+                release_guid: release.guid.clone(),
+                kind,
+            },
+            page,
+            release,
+            link: LinkStateWords::new::<&str>(LinkState::Claim, &[]),
+            roles: Vec::new(),
+            sentence: String::new(),
+            summary: String::new(),
+            relation: Relation::Stranger,
+            facts: Vec::new(),
+            proof: match kind {
+                LinkKind::ReleaseNamesPage => "Its hosted file names your page.",
+                LinkKind::PageListsRelease => "Its hosted file lists your release.",
+            }
+            .into(),
+            accept_text: String::new(),
+            decline_text: String::new(),
+            your_side: String::new(),
+            can_accept: false,
+            blocked_by: None,
+            cause: None,
+        }
+    }
+
     /// The collection feed that gets the missing side in its draft.
     #[must_use]
     pub fn feed_id(&self) -> FeedId {
@@ -159,12 +189,25 @@ impl WaitingLink {
 /// The last complete read. An index error does not replace it.
 #[derive(Debug, Clone, Default)]
 pub struct Snapshot {
-    /// The candidates from the last complete read.
+    /// The verified links from the last complete read.
     pub links: Vec<WaitingLink>,
+    /// The index records that the public feeds could not confirm.
+    pub unconfirmed: Vec<UnconfirmedLink>,
     /// The held GUIDs that the hosted feeds confirmed.
     pub held_guids: Vec<HeldGuid>,
     /// The read time in Unix seconds.
     pub checked_at: Option<u64>,
+}
+
+/// An index record for the shell log.
+#[derive(Debug, Clone)]
+pub struct UnconfirmedLink {
+    /// The GUIDs of both feeds and the missing side.
+    pub key: LinkKey,
+    /// The public address of the other feed with private parts removed.
+    pub other_url: Option<String>,
+    /// The cause of the failed confirmation.
+    pub cause: &'static str,
 }
 
 /// The sections and read status of the Inbox.
@@ -172,7 +215,7 @@ pub struct Snapshot {
 pub struct Inbox {
     /// The verified links that wait for the user.
     pub to_confirm: Vec<WaitingLink>,
-    /// The hidden links and their causes.
+    /// The declined links that the public feeds confirm.
     pub not_shown: Vec<WaitingLink>,
     /// The held GUIDs that wait for the user.
     pub to_repair: Vec<HeldGuid>,
@@ -201,7 +244,7 @@ pub struct HeldGuid {
     pub held_host: String,
     /// The time of the proof in Unix seconds.
     pub checked_at: i64,
-    /// The cause when the row is in "Not shown".
+    /// The cause when the row is in "Declined".
     pub cause: Option<&'static str>,
 }
 
@@ -279,6 +322,8 @@ pub fn refresh(
     let feeds = collection_feeds(collection, library)?;
     let people = crate::people::people(collection)?;
     let mut links = Vec::new();
+    let mut unconfirmed = Vec::new();
+    let mut seen = HashSet::new();
     for (row, model) in &feeds {
         let Some(own) = link_feed(row, model.as_ref()) else {
             continue;
@@ -297,6 +342,18 @@ pub fn refresh(
                     )
             );
             if !agrees || candidate.feed_guid.is_empty() {
+                continue;
+            }
+            // ADR 0356 item 8: a feed of the index that is not a page becomes
+            // no row. The index compares a medium with no regard to case. The
+            // public file is the proof, and an index with no medium gets the
+            // read.
+            if !page
+                && candidate
+                    .feed_medium
+                    .as_deref()
+                    .is_some_and(|medium| !medium.trim().eq_ignore_ascii_case("publisher"))
+            {
                 continue;
             }
             // ADR 0356 item 2: a feed of the collection can be the other
@@ -323,46 +380,24 @@ pub fn refresh(
                 LinkKind::ReleaseNamesPage
             };
             let (page, release) = if page { (own, other) } else { (other, own) };
-            let mut link = WaitingLink {
-                own_id: row.id,
-                key: LinkKey {
-                    page_guid: page.guid.clone(),
-                    release_guid: release.guid.clone(),
-                    kind,
-                },
-                page,
-                release,
-                link: LinkStateWords::new::<&str>(LinkState::Claim, &[]),
-                roles: Vec::new(),
-                sentence: String::new(),
-                summary: String::new(),
-                relation: Relation::Stranger,
-                facts: Vec::new(),
-                proof: match kind {
-                    LinkKind::ReleaseNamesPage => "Its hosted file names your page.",
-                    LinkKind::PageListsRelease => "Its hosted file lists your release.",
-                }
-                .into(),
-                accept_text: String::new(),
-                decline_text: String::new(),
-                your_side: String::new(),
-                can_accept: false,
-                blocked_by: None,
-                cause: None,
-            };
-            if links
-                .iter()
-                .any(|prior: &WaitingLink| prior.key == link.key)
-            {
+            let mut link = WaitingLink::candidate(row.id, kind, page, release);
+            if !seen.insert(link.key.clone()) {
                 continue;
             }
-            verify_candidate(web, &mut link, &feeds, &people);
-            links.push(link);
+            match verify_candidate(web, &mut link, &feeds, &people) {
+                Ok(()) => links.push(link),
+                Err(cause) => unconfirmed.push(UnconfirmedLink {
+                    other_url: address_for_log(link.other().url.as_deref()),
+                    key: link.key,
+                    cause,
+                }),
+            }
         }
     }
     refresh_outgoing(collection, library, index, web)?;
     Ok(Snapshot {
         links,
+        unconfirmed,
         held_guids: refresh_held_guids(index, web, &feeds),
         checked_at: Some(
             SystemTime::now()
@@ -371,6 +406,18 @@ pub fn refresh(
                 .as_secs(),
         ),
     })
+}
+
+fn address_for_log(address: Option<&str>) -> Option<String> {
+    let mut address = url::Url::parse(address?).ok()?;
+    if !matches!(address.scheme(), "http" | "https") {
+        return None;
+    }
+    address.set_password(None).ok()?;
+    address.set_username("").ok()?;
+    address.set_query(None);
+    address.set_fragment(None);
+    Some(address.into())
 }
 
 fn refresh_held_guids(
@@ -522,26 +569,18 @@ fn verify_candidate(
     link: &mut WaitingLink,
     feeds: &[(FeedRow, Option<Feed>)],
     people: &[crate::people::Person],
-) {
-    match verify(web, link) {
-        Ok(Some((feed, roles))) => {
-            relation_facts(link, &feed, feeds, people);
-            link.roles = roles;
-            let other = match link.key.kind {
-                LinkKind::PageListsRelease => &mut link.release,
-                LinkKind::ReleaseNamesPage => &mut link.page,
-            };
-            other.title = feed.title.unwrap_or_else(|| other.title.clone());
-            other.medium = feed.medium;
-        }
-        Ok(None) => {
-            link.cause = Some(format!(
-                "The feed of {} does not have this link.",
-                link.other().title
-            ));
-        }
-        Err(message) => link.cause = Some(message),
-    }
+) -> Result<(), &'static str> {
+    let (feed, roles) = match verify(web, link) {
+        Ok(Some(verified)) => verified,
+        Ok(None) => return Err("The public feed does not have this link."),
+        Err(_) if link.other().url.is_none() => return Err("The index gives no feed address."),
+        Err(_) => return Err("Studio could not read the public feed."),
+    };
+    relation_facts(link, &feed, feeds, people);
+    link.roles = roles;
+    let other = link.other_mut();
+    other.title = feed.title.unwrap_or_else(|| other.title.clone());
+    other.medium = feed.medium;
     let roles = role_words(&link.roles);
     let role_phrase = if roles.is_empty() {
         String::new()
@@ -571,6 +610,7 @@ fn verify_candidate(
             link.page.title, link.release.title
         ),
     };
+    Ok(())
 }
 
 fn feed_host(address: Option<&str>) -> Option<String> {

@@ -6,7 +6,7 @@ Decision: [ADR 0356](../adr/0356-the-inbox.md) items 3, 8 and 10, with the opera
 
 Priority: it does not depend on tasks 364 to 366. It changes different files, and it can run at the same time. The main session reviews and commits the task.
 
-Status: open.
+Status: built on 2026-12-22. The section "Result" gives the checks.
 
 Rules for the run:
 
@@ -29,7 +29,7 @@ Operator choice, 2026-12-22 (finding 202):
 
 Choices of the main session, which the operator can change:
 
-- The fold "Declined: N" also holds each row of **Keep the GUID** (ADR 0357 item 12), because the user declined the repair. Its cause stays "You keep the GUID".
+- The fold "Declined: N" also holds each row of **Keep the GUID** (ADR 0357 item 12), because the user declined the repair. Its cause stays "You keep the GUID". [Task 361](studio-v1-task-361-the-inbox-and-the-found-list-show-the-guid-repair.md) builds these rows, because the page has no section "To repair" before that task.
 - The fold does not show when it has no row.
 - A declined link that the public file does not confirm gives no row.
 
@@ -54,7 +54,7 @@ Choices of the main session, which the operator can change:
 - The core decides which link is a row. The UI calculates nothing (ADR 0332 item 70).
 - A log line holds no secret. It names a feed by its GUID and its address, which are public values.
 - **Decline**, **Show Again** and **Keep the GUID** keep their behavior.
-- The count of the row Inbox in the left panel does not change: it has the rows of "To confirm" and "To repair" (ADR 0356 item 7).
+- The count of the row Inbox in the left panel does not change in this task: `crates/api/ui/app.js` uses the number of the rows of "To confirm". Task 361 adds the rows of "To repair" (ADR 0356 item 7).
 
 ## Work
 
@@ -90,3 +90,34 @@ The main session does the visual checks. A run that cannot do them reports them 
 ## Report
 
 Give each changed file and the result of each criterion. Give the value of the index answer that gives the medium. Give each rule that you could not build as written.
+
+## Result
+
+The value of the index answer that gives the medium is `data[].waiting_link.feed_medium` of `/v1/feed-problems`.
+
+Mechanical criteria 1 to 8 pass. The tests are in `crates/core/tests/inbox.rs`, `crates/api/src/tests.rs` and `crates/api/ui-tests/inbox.test.mjs`.
+
+The independent review (ChatGPT Astra) gave five findings. The main session corrected these:
+
+- The build run changed the count of the left panel to the core count, which has the repairs that the page does not show. The count uses the rows of "To confirm" again.
+- The build run added rows of **Keep the GUID** to the fold. They are removed, and task 361 builds them.
+- The medium filter compared the letters exactly. It now ignores the case of the letters, as the index does, and a test gives a page with the medium `Publisher`.
+- A core test now examines that the address of a log line has no user name, no password and no query.
+
+Not corrected: a log line keeps the path of the feed address. The address of a feed is a public value of the index.
+
+Visual criteria 1 to 3 pass. The main session walked these screens with `tools/drive-ui.mjs` at 1280 px and at 390 px, and read each screenshot:
+
+- The Inbox with one record that the public file does not confirm and one playlist of the index: only "No link waits for your side." shows, with no fold and no count in the left panel. The shell log has the line of the record, and the playlist feed got no request.
+- The Inbox with two confirmed links: two rows, and the count 2 in the left panel.
+- After **Decline**: the fold "Declined: 1", closed and open, with **Show Again**.
+- After a second **Decline**: "No link waits for your side." with the fold "Declined: 2".
+- After **Show Again**: the row is in "To confirm" again.
+
+`$edges()` gave no finding, the fit check at 390 px and 761 px gave no finding, and `tools/ui-gate-merge.mjs` gave no fault against the baseline list. The walk found no defect to correct.
+
+Search for the same defect in other places:
+
+- The sections "Waiting for the other side" and "Confirmed: N" of the Inbox show only with a row. Each of their rows is a link of the collection, not a record of the index alone.
+- The folds of the People page (suggestions, payees and hidden suggestions) show only with a row.
+- The fold "Other pages in your collection (N)" of the link sheet of a person shows with no row. This is [finding 208](../reviews/2026-11-23-ui-findings.md), and this task does not change it.

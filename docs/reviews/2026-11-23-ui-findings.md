@@ -2501,7 +2501,7 @@ Proposal, with no decision:
 2. The core ignores a candidate whose feed is not a page (medium `publisher`), before the read of its file.
 3. For the search of a fault, the unconfirmed records stay available in the server log or in a closed fold of Settings, not on the Inbox page.
 
-Operator choice, 2026-12-22: proposals 1 to 3. The Inbox shows no row for a record that Studio cannot confirm, the fold holds only the declined links with the name "Declined: N", a feed that is not a page becomes no row, and the records go to the server log. This changes ADR 0356 item 8 and needs a record. No code is built.
+Operator choice, 2026-12-22: proposals 1 to 3. The Inbox shows no row for a record that Studio cannot confirm, the fold holds only the declined links with the name "Declined: N", a feed that is not a page becomes no row, and the records go to the server log. This changes ADR 0356 item 8, which has the change in its text. [Task 367](../tasks/studio-v1-task-367-the-inbox-shows-no-row-that-studio-cannot-confirm.md) built it on 2026-12-22.
 
 ### Finding 203: Studio changes file names, and a kept name shows escapes in its address
 
@@ -2671,3 +2671,11 @@ Review shows the Warning of ADR 0352 item 6 from the list `missing_files` of the
 Not examined: Review of a change set.
 
 Opinion of the main session: correct it. A row of a linked feed shows the same Warning below its changes, with no new design. This is a defect correction with a Node test, and it needs no decision record.
+
+### Finding 208: the fold of the other pages of a person shows with no row and gives its count two times
+
+Found on 2026-12-22 by the main session, in the search for other folds after task 367. The defect existed before task 367. No screenshot confirms it: it comes from the code.
+
+The sheet "Link to Their Artist or Label Page" of a person has the fold "Other pages in your collection (N)" ([ADR 0294](../adr/0294-the-profile-rows-the-page-link-the-role-menu-the-key-search-and-the-correction-sheet-of-a-person.md) item 6). `crates/api/ui/peoplepages.js` shows the fold also when N is 0. The title has the count in parentheses, and the fold component `PickFold` adds the same count at the right edge of the line.
+
+Opinion of the main session: correct it. The fold does not show with no row, and the title gives the count one time. This is a defect correction with a Node test and a walk of the sheet, and it needs no decision record.

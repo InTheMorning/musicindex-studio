@@ -55,6 +55,15 @@ test('the Inbox groups use the core relation and hide empty groups', () => {
   assert.deepEqual(inboxView({}).groups, []);
 });
 
+test('the fold Declined gives its count in the title and does not show with no row', () => {
+  const declined = [1, 2].map((id) => ({ ...link(id), cause: 'Declined' }));
+  const view = inboxView({ not_shown: declined });
+  assert.equal(view.declinedTitle, 'Declined: 2');
+  assert.deepEqual(view.declined, declined);
+  assert.equal(inboxView({ not_shown: [] }).declinedTitle, null);
+  assert.equal(inboxView({}).declinedTitle, null);
+});
+
 test('Accept All includes only eligible own rows, even with other groups', () => {
   const rows = [link(1), link(2), link(3, false),
     ...[4, 5].map((id) => ({ ...link(id), relation: 'known' })),

@@ -452,13 +452,95 @@ fn inbox_hides_a_link_missing_from_the_hosted_feed() {
     let mut s = Setup::new();
     let page = s.feed("page.xml", "publisher");
     s.candidate(page, "outside", "/outside", "artist");
+    let verified = s.snapshot();
+    inbox::decline(&s.collection, &verified.links[0].key, true).unwrap();
     s.hosted(page, "outside", "/outside", "artist", false);
-    let result = inbox::view(&s.collection, None, &s.snapshot()).unwrap();
+    let snapshot = s.snapshot();
+    let result = inbox::view(&s.collection, None, &snapshot).unwrap();
     assert!(result.to_confirm.is_empty());
+    assert!(result.not_shown.is_empty());
+    assert_eq!(snapshot.unconfirmed.len(), 1);
+    let record = &snapshot.unconfirmed[0];
+    assert_eq!(record.key, verified.links[0].key);
     assert_eq!(
-        result.not_shown[0].cause.as_deref(),
-        Some("The feed of Other does not have this link.")
+        record.other_url.as_deref(),
+        Some(s.server.url("/outside").as_str())
     );
+    assert_eq!(record.cause, "The public feed does not have this link.");
+    let json = serde_json::to_value(result).unwrap();
+    assert!(json.get("unconfirmed").is_none());
+    assert!(!json.to_string().contains(record.cause));
+    // The stored decline stays. The row comes back with the link.
+    s.hosted(page, "outside", "/outside", "artist", true);
+    let again = s.snapshot();
+    assert!(again.unconfirmed.is_empty());
+    let result = inbox::view(&s.collection, None, &again).unwrap();
+    assert!(result.to_confirm.is_empty());
+    assert_eq!(result.not_shown[0].cause.as_deref(), Some("Declined"));
+}
+
+#[test]
+fn inbox_reads_a_page_whose_index_medium_has_a_capital_letter() {
+    let mut s = Setup::new();
+    let release = s.feed("release.xml", "music");
+    let mut row = s.problem(release, "outside", "/outside", "publisher_to_music");
+    row["waiting_link"]["feed_medium"] = json!("Publisher");
+    s.problem_page(
+        &format!("/v1/feed-problems?guid={}", s.guid(release)),
+        &[row],
+        None,
+    );
+    s.hosted(release, "outside", "/outside", "artist", true);
+
+    let snapshot = s.snapshot();
+    assert!(snapshot.unconfirmed.is_empty());
+    let result = inbox::view(&s.collection, None, &snapshot).unwrap();
+    assert_eq!(result.to_confirm.len(), 1);
+}
+
+#[test]
+fn inbox_log_address_has_no_credentials_and_no_query() {
+    let mut s = Setup::new();
+    let release = s.feed("release.xml", "music");
+    let address =
+        s.server
+            .url("/outside?token=secret#part")
+            .replacen("http://", "http://name:password@", 1);
+    let mut row = s.problem(release, "outside", "/outside", "publisher_to_music");
+    row["waiting_link"]["feed_url"] = json!(address);
+    s.problem_page(
+        &format!("/v1/feed-problems?guid={}", s.guid(release)),
+        &[row],
+        None,
+    );
+
+    let snapshot = s.snapshot();
+    assert!(snapshot.links.is_empty());
+    assert_eq!(
+        snapshot.unconfirmed[0].other_url.as_deref(),
+        Some(s.server.url("/outside").as_str())
+    );
+}
+
+#[test]
+fn inbox_skips_an_indexed_playlist_that_claims_a_release() {
+    let mut s = Setup::new();
+    let release = s.feed("release.xml", "music");
+    let mut row = s.problem(release, "outside", "/outside", "publisher_to_music");
+    row["waiting_link"]["feed_medium"] = json!("musicL");
+    s.problem_page(
+        &format!("/v1/feed-problems?guid={}", s.guid(release)),
+        &[row],
+        None,
+    );
+    s.hosted(release, "outside", "/outside", "artist", true);
+
+    let snapshot = s.snapshot();
+    let result = inbox::view(&s.collection, None, &snapshot).unwrap();
+    assert!(result.to_confirm.is_empty());
+    assert!(result.not_shown.is_empty());
+    assert!(snapshot.unconfirmed.is_empty());
+    assert_eq!(s.server.requests("/outside"), 0);
 }
 
 #[test]
@@ -612,7 +694,12 @@ fn inbox_hosted_reads_use_the_public_network_guard() {
     .unwrap();
     let result = inbox::view(&s.collection, None, &snapshot).unwrap();
     assert!(result.to_confirm.is_empty());
-    assert!(result.not_shown[0].cause.is_some());
+    assert!(result.not_shown.is_empty());
+    assert_eq!(snapshot.unconfirmed.len(), 1);
+    assert_eq!(
+        snapshot.unconfirmed[0].cause,
+        "Studio could not read the public feed."
+    );
     assert_eq!(s.server.requests("/outside"), 0);
 }
 
@@ -1829,11 +1916,17 @@ fn inbox_stranger_facts_proof_and_artist_fold_survive_the_snapshot() {
     assert_eq!(json["facts"].as_array().unwrap().len(), 3);
     inbox::decline(&s.collection, &link.key, true).unwrap();
     let hidden = inbox::view(&s.collection, None, &snapshot).unwrap();
+    assert!(hidden.to_confirm.is_empty());
+    assert_eq!(hidden.not_shown[0].cause.as_deref(), Some("Declined"));
     assert_eq!(
         serde_json::to_value(&hidden.not_shown[0]).unwrap()["accept_text"],
         json["accept_text"]
     );
     assert_eq!(hidden.not_shown[0].facts, link.facts);
+    inbox::decline(&s.collection, &link.key, false).unwrap();
+    let shown = inbox::view(&s.collection, None, &snapshot).unwrap();
+    assert!(shown.not_shown.is_empty());
+    assert_eq!(shown.to_confirm[0].key, link.key);
     assert_eq!(s.server.requests("/claim-facts"), 1);
 }
 
@@ -1930,7 +2023,7 @@ fn inbox_known_by_wallet_has_payee_facts() {
 }
 
 #[test]
-fn inbox_failed_read_is_a_stranger_even_on_a_known_host() {
+fn inbox_failed_read_gives_no_row_even_on_a_known_host() {
     let mut s = Setup::new();
     let release = s.feed("release.xml", "music");
     s.collection
@@ -1943,8 +2036,12 @@ fn inbox_failed_read_is_a_stranger_even_on_a_known_host() {
     claim_with_facts(&s, release, "");
     s.server.set("/claim-facts", 503, vec![]);
     let snapshot = s.snapshot();
-    assert_eq!(snapshot.links[0].relation, Relation::Stranger);
-    assert_eq!(snapshot.links[0].facts, Vec::<String>::new());
+    assert!(snapshot.links.is_empty());
+    assert_eq!(snapshot.unconfirmed.len(), 1);
+    assert_eq!(
+        snapshot.unconfirmed[0].cause,
+        "Studio could not read the public feed."
+    );
 }
 
 #[test]

@@ -5,7 +5,7 @@ use serde::Deserialize;
 use serde_json::json;
 use studio_core::{
     collection::{FeedId, PublisherRole},
-    inbox::{self, InboxError, LinkKey},
+    inbox::{self, InboxError, LinkKey, UnconfirmedLink},
 };
 
 use crate::error::ApiError;
@@ -41,7 +41,10 @@ pub(crate) async fn refresh(State(shared): State<Shared>) -> ApiResult {
     blocking(shared, |w| {
         let library = w.library().ok();
         match inbox::refresh(&w.collection, library.as_ref(), &w.index, &w.web) {
-            Ok(snapshot) => {
+            Ok(mut snapshot) => {
+                for record in snapshot.unconfirmed.drain(..) {
+                    eprintln!("{}", unconfirmed_log_line(&record));
+                }
                 w.inbox = snapshot;
                 w.inbox_error = None;
             }
@@ -51,6 +54,16 @@ pub(crate) async fn refresh(State(shared): State<Shared>) -> ApiResult {
         response(w)
     })
     .await
+}
+
+pub(crate) fn unconfirmed_log_line(record: &UnconfirmedLink) -> String {
+    format!(
+        "studio: Inbox could not confirm the link for page {:?} and release {:?} at {:?}. {}",
+        record.key.page_guid,
+        record.key.release_guid,
+        record.other_url.as_deref().unwrap_or("Address unavailable"),
+        record.cause,
+    )
 }
 
 pub(crate) async fn decline(State(shared): State<Shared>, Json(key): Json<LinkKey>) -> ApiResult {

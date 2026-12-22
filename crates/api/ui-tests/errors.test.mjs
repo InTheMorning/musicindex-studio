@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { ERROR_STEPS, errorStep, retryHelps } from '../ui/errors.js';
 
 test('each known code has its task step', () => {
-  assert.equal(Object.keys(ERROR_STEPS).length, 26);
+  assert.equal(Object.keys(ERROR_STEPS).length, 27);
   for (const [code, row] of Object.entries(ERROR_STEPS)) {
     assert.equal(errorStep({ code }), row.step);
   }
@@ -86,10 +86,12 @@ test('each separated error gives its cause and its next step', () => {
     service_error: 'The other server gave an error. Try again later.',
     network: 'Check the internet connection, then try again.',
     not_reachable: 'Check the internet connection, then try again.',
+    public_address_status: 'Upload the file to that address, or correct the public address of the file host.',
     too_large: 'The file is too large. Use a smaller file.',
   };
   for (const [code, text] of Object.entries(expected)) assert.equal(errorStep({ code }), text);
   assert.equal(retryHelps({ code: 'host_permission_denied', status: 502 }), false);
+  assert.equal(retryHelps({ code: 'public_address_status', status: 502 }), false);
   for (const code of ['index_answer_too_large', 'service_error', 'write_not_verified']) {
     assert.equal(retryHelps({ code, status: 502 }), true);
   }

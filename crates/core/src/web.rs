@@ -15,6 +15,7 @@ use std::time::Duration;
 use ureq::ResponseExt;
 
 use crate::net::{self, NetPolicy};
+use crate::pipeline::{AddressCheck, PipelineError, PipelineErrorKind};
 
 /// The kind of a [`WebError`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -57,6 +58,15 @@ impl WebError {
             kind,
             status: None,
             message: message.into(),
+            body: Vec::new(),
+        }
+    }
+
+    fn http_status(url: &str, status: u16) -> Self {
+        Self {
+            kind: WebErrorKind::Status,
+            status: Some(status),
+            message: format!("{url} answered with HTTP status {status}."),
             body: Vec::new(),
         }
     }
@@ -370,11 +380,27 @@ pub struct MediaFacts {
     pub media_type: Option<String>,
 }
 
-impl crate::pipeline::AddressCheck for Web {
+impl AddressCheck for Web {
     fn check(&self, url: &str) -> Result<(), String> {
         self.media_facts(url)
             .map(|_| ())
             .map_err(|error| error.to_string())
+    }
+
+    fn check_public_address(&self, url: &str) -> Result<(), PipelineError> {
+        // ADR 0360 items 16 and 17: only an answer with an HTTP status gets
+        // the kind for a status. Each other failure keeps the kind and the
+        // text of the check from before that decision.
+        self.media_facts(url).map(|_| ()).map_err(|error| {
+            if error.kind() == WebErrorKind::Status {
+                PipelineError::new(PipelineErrorKind::PublicAddressStatus, error.to_string())
+            } else {
+                PipelineError::new(
+                    PipelineErrorKind::NotReachable,
+                    format!("{url} does not pass: {error}"),
+                )
+            }
+        })
     }
 }
 
@@ -405,12 +431,7 @@ impl Web {
             .map_err(|e| network_error(url, &e))?;
         let status = response.status().as_u16();
         if !(200..300).contains(&status) {
-            return Err(WebError {
-                kind: WebErrorKind::Status,
-                status: Some(status),
-                message: format!("{url} answered with status {status}"),
-                body: Vec::new(),
-            });
+            return Err(WebError::http_status(url, status));
         }
         let mut facts = MediaFacts {
             length: header(&response, "content-length").and_then(|v| v.parse().ok()),
@@ -425,6 +446,12 @@ impl Web {
                 .header("Range", "bytes=0-0")
                 .call()
                 .map_err(|e| network_error(url, &e))?;
+            // A host can answer `HEAD` with a success and no length, and then
+            // refuse the file. Status 416 is the answer for an empty file.
+            let status = ranged.status().as_u16();
+            if !(200..300).contains(&status) && status != 416 {
+                return Err(WebError::http_status(url, status));
+            }
             facts.length = header(&ranged, "content-range").and_then(|v| {
                 v.rsplit_once('/')
                     .and_then(|(_, total)| total.trim().parse().ok())

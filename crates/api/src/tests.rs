@@ -20642,6 +20642,58 @@ async fn a_new_album_on_the_temporary_area_has_a_placeholder_and_writes_its_file
 }
 
 #[tokio::test]
+async fn a_temporary_area_with_a_final_address_can_check_its_written_feed() {
+    let app = app_with_rules(1 << 30);
+    let connector = make_temporary_area(&app).await;
+    let server = studio_core::testing::TestServer::start(Vec::new());
+    let (status, body) = call(
+        &app,
+        "PUT",
+        &format!("/api/v1/connectors/{connector}"),
+        Some(json!({"base_url": server.url("/music")})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let artist = make_feed(
+        &app,
+        new_feed_body(
+            connector,
+            "artist.xml",
+            "Artist",
+            Some("publisher"),
+            Some("artist"),
+        ),
+    )
+    .await;
+    let id = artist["id"].as_i64().unwrap();
+    let (status, diff) = call(&app, "GET", &format!("/api/v1/feeds/{id}/diff"), None).await;
+    assert_eq!(status, StatusCode::OK, "{diff}");
+    assert!(diff["folder_upload"].is_null());
+    let (status, body) = write_with_own_diff(&app, id).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let path = body["path"].as_str().unwrap();
+    let public_path = format!("/music/{path}");
+    assert_eq!(body["public_url"], server.url(&public_path));
+    assert_eq!(server.requests(&public_path), 0);
+    let announcements = format!("/api/v1/feeds/{id}/announcements");
+    let (status, body) = call(&app, "POST", &announcements, None).await;
+    assert_eq!(status, StatusCode::CONFLICT, "{body}");
+    assert_eq!(body["error"]["code"], "files_not_checked");
+    let check = format!("/api/v1/feeds/{id}/upload-session/check");
+    let (status, body) = call(&app, "POST", &check, None).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(body["matched"], 0);
+
+    let bytes = std::fs::read(app.data.path().join("temporary").join(path)).unwrap();
+    server.set(&public_path, 200, bytes);
+    let (status, body) = call(&app, "POST", &check, None).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(body["matched"], 1);
+    let (status, body) = call(&app, "POST", &announcements, None).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+}
+
+#[tokio::test]
 async fn the_sweep_keeps_the_drafts_and_expires_the_area_after_7_days() {
     let (app, handle) = server_app_with_handle();
     let connector = make_temporary_area(&app).await;

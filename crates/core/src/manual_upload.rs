@@ -12,7 +12,7 @@ use crate::collection::{
     Collection, CollectionError, ConnectorId, ConnectorRow, FeedId, FeedRow, LibraryFile,
     LibraryFileId, ManualUploadSession,
 };
-use crate::connector::{FileRead, ManualHost, Version};
+use crate::connector::{FileRead, LocalFolder, ManualHost, TEMPORARY_KIND, Version};
 use crate::feed::Feed;
 use crate::inventory::{self, Hosts};
 use crate::library::Library;
@@ -1610,6 +1610,17 @@ pub struct FolderUpload {
     pub address: String,
 }
 
+pub(crate) fn temporary_base(host: &ConnectorRow) -> Option<String> {
+    if host.kind == TEMPORARY_KIND {
+        return crate::address::folder_url(host);
+    }
+    None
+}
+
+fn is_folder_upload_host(host: &ConnectorRow) -> bool {
+    host.kind == LocalFolder::KIND || temporary_base(host).is_some()
+}
+
 /// Find the public folder and keep each subfolder of the feed path.
 ///
 /// # Errors
@@ -1629,7 +1640,7 @@ pub fn folder_destination(
         return Ok(None);
     };
     let host = collection.connector(target)?;
-    if host.kind != "local" {
+    if !is_folder_upload_host(&host) {
         return Ok(None);
     }
     let path = movement
@@ -1778,14 +1789,24 @@ pub fn folder_package(
     let Some(connector) = target else {
         return Ok(Vec::new());
     };
-    if collection.connector(connector)?.kind != "local" {
+    if collection.connector(connector)?.kind != LocalFolder::KIND {
         return Ok(Vec::new());
     }
     let diff = pipeline::diff(collection, hosts, library, feed)?;
+    folder_package_files(collection, library, &row, connector, &diff.operations)
+}
+
+pub(crate) fn folder_package_files(
+    collection: &Collection,
+    library: &Library,
+    row: &FeedRow,
+    connector: ConnectorId,
+    operations: &[pipeline::HostOperation],
+) -> Result<Vec<PackageFile>, PipelineError> {
     let mut result = Vec::new();
-    if let Some(movement) = crate::address::pending_host_address_move(collection, feed)?
+    if let Some(movement) = crate::address::pending_host_address_move(collection, row.id)?
         && movement.pointer
-        && collection.draft_feed_move(feed)?.is_some()
+        && collection.draft_feed_move(row.id)?.is_some()
     {
         result.push(PackageFile {
             path: row.path.clone().unwrap_or_default(),
@@ -1796,7 +1817,7 @@ pub fn folder_package(
             pointer_url: Some(movement.url),
         });
     }
-    for operation in diff.operations.iter().filter(|operation| {
+    for operation in operations.iter().filter(|operation| {
         operation.connector_id == connector
             && matches!(
                 operation.kind,
@@ -1819,6 +1840,39 @@ pub fn folder_package(
     Ok(result)
 }
 
+/// Give true when a temporary area needs a check for its current feed file.
+///
+/// # Errors
+///
+/// Gives an error when Studio cannot read the host or the check records.
+pub fn temporary_upload_pending(
+    collection: &Collection,
+    row: &FeedRow,
+) -> Result<bool, PipelineError> {
+    let held = collection.setting(&format!("folder_announcement_{}", row.id.0))?;
+    // A held announcement waits for the check, also after the file host of
+    // the feed changed.
+    if held.as_ref().is_some_and(|value| !value.is_null()) {
+        return Ok(true);
+    }
+    let Some(id) = row.connector_id else {
+        return Ok(false);
+    };
+    if temporary_base(&collection.connector(id)?).is_none() {
+        return Ok(false);
+    }
+    let checked = held == Some(serde_json::Value::Null)
+        && saved_folder_package(collection, row.id)?
+            .iter()
+            .any(|file| {
+                file.pointer_url.is_none()
+                    && file.address.is_some()
+                    && row.public_url == file.address
+                    && row.path.as_deref() == Some(file.path.as_str())
+            });
+    Ok(!checked)
+}
+
 /// Record the folder upload after a completed write.
 ///
 /// # Errors
@@ -1834,7 +1888,7 @@ pub fn record_folder_package(
     let Some(connector) = row.connector_id else {
         return Ok(());
     };
-    if collection.connector(connector)?.kind != "local" {
+    if !is_folder_upload_host(&collection.connector(connector)?) {
         return Ok(());
     }
     let path = row
@@ -1925,15 +1979,15 @@ pub fn check_upload(
     let row = collection.feed(feed)?;
     let connector = row.connector_id.ok_or(UploadError::NotManualHost)?;
     let host = collection.connector(connector)?;
-    let local = host.kind == "local";
-    if !local {
+    let folder = is_folder_upload_host(&host);
+    if !folder {
         let config: crate::connector::ManualHostConfig =
             serde_json::from_str(&host.config).map_err(package_error)?;
         if !config.keeps_names || config.base_url.as_deref().is_none_or(str::is_empty) {
             return Err(UploadError::NotManualHost);
         }
     }
-    let files = if local {
+    let files = if folder {
         saved_folder_package(collection, feed)?
     } else {
         package(collection, &hosts, library, web, feed, false)?
@@ -1962,11 +2016,11 @@ pub fn check_upload(
             &serde_json::json!(true),
         )?;
     }
-    if local {
+    if folder {
         announce_checked_folder(collection, feed, &files, &checks)?;
     }
     let complete = !checks.is_empty() && matched == checks.len();
-    if complete && !local {
+    if complete && !folder {
         let session_view = view(collection, &hosts, library, feed)?;
         for upload in session_view.rows {
             let address = upload.planned_address.ok_or(UploadError::AddressMissing)?;
@@ -2003,6 +2057,6 @@ pub fn check_upload(
         count: checks.len(),
         rows: checks,
         matched,
-        written: complete && !local,
+        written: complete && !folder,
     })
 }

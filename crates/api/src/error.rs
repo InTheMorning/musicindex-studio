@@ -321,6 +321,9 @@ fn pipeline_status(kind: PipelineErrorKind) -> (StatusCode, &'static str) {
         // item 1 and item 5).
         PipelineErrorKind::NoFolder => (StatusCode::CONFLICT, "no_library"),
         PipelineErrorKind::NotReachable => (StatusCode::BAD_GATEWAY, "not_reachable"),
+        PipelineErrorKind::PublicAddressStatus => {
+            (StatusCode::BAD_GATEWAY, "public_address_status")
+        }
         PipelineErrorKind::NotVerified => (StatusCode::BAD_GATEWAY, "write_not_verified"),
         PipelineErrorKind::VaultLocked => (StatusCode::LOCKED, "vault_locked"),
         PipelineErrorKind::HostKeyMissing => (StatusCode::CONFLICT, "host_key_missing"),
@@ -575,6 +578,10 @@ mod tests {
         assert_eq!(
             pipeline_status(PipelineErrorKind::NotReachable),
             (StatusCode::BAD_GATEWAY, "not_reachable")
+        );
+        assert_eq!(
+            pipeline_status(PipelineErrorKind::PublicAddressStatus),
+            (StatusCode::BAD_GATEWAY, "public_address_status")
         );
     }
 

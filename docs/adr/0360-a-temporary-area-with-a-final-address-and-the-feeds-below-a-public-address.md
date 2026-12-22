@@ -80,6 +80,7 @@
 - The 7 days of an area with a final public address. ADR 0122 item 10 counts from the last write. A person can lose the files before the upload when the person does not select **Keep This File Host**.
 - The place of the files of the changed file host on the server (item 9). The main session did not examine how a `manual` file host that keeps the names holds its files there. The first task examines it before the code.
 - Item 13 for names with more than one style. No real site was examined other than the site of the tester.
+- A move from a file host with an API to a temporary area with a final public address. Item 2 does not give this case. The file host from before gets a pointer to the new address only after a read of that address ([ADR 0299](0299-feed-moves-and-retirement.md) items 41 and 45). Thus task 363 keeps that read, and the move is refused until the file is public. The other option holds the pointer until **Check** passes.
 
 ## Checks
 

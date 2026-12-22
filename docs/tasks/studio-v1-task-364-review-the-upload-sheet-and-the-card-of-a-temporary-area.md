@@ -28,6 +28,8 @@ The code search of 2026-12-22 gives more locations: `/home/citizen/.local/share/
 | Host card editor | extend | crates/api/ui/app.js | The field "Final public address" and its text near lines 4049 and 4197. |
 | Card model tests | extend | crates/api/ui-tests/hostcard.test.mjs | The test "the host card gives its primary button from its condition". |
 | Sheet model tests | extend | crates/api/ui-tests/manualupload.test.mjs | The tests of the sheet actions. |
+| File actions | extend | crates/core/src/host_files.rs | The add near line 254 gives the public address of the new file to `pipeline::confirm_new_file`, which requests it. An add or a move in the area must keep the size check and make no request. |
+| Folder upload | reuse | crates/core/src/manual_upload.rs | `temporary_base` gives the final public address of an area. |
 | User guide | extend | docs/user-guide/hosts.md | The text of the temporary area. |
 
 ## Rules
@@ -45,6 +47,8 @@ The code search of 2026-12-22 gives more locations: `/home/citizen/.local/share/
 3. The UI: after the write, the sheet "Upload it yourself · {host}" opens with the parts of a site that keeps the names.
 4. The UI model: the primary button of item 7, and the two texts of item 10.
 5. The user guide: the steps from the write to **Check**.
+6. The core: an add, a move or a rename of a file in an area with a final public address makes no request to that address. The size check on the area stays. Choice of the main session, from the review of task 363: the file is not public before the upload, as in ADR 0360 item 2.
+7. Examine what the mark and the notice of a change from outside show for a feed on the area between the write and **Check**. The UI asks for that check after each write (`OUTSIDE_RECHECK` in `crates/api/ui/app.js`). Change nothing there. Give the result in the report.
 
 ## Acceptance Criteria
 
@@ -57,7 +61,8 @@ Mechanical:
 5. A server test: the session of a feed on the area gives the parts of a site that keeps the names, and the .zip route gives the files.
 6. A Node test: the card model gives **Check the Upload** for a temporary area with a final public address. It gives **Move All Releases…** with the line of item 10 for an area with no address.
 7. A Node test: the sheet model gives **Download as .zip**, the upload step and **Check** for the area on a server.
-8. `CARGO_BUILD_JOBS=4 timeout 3000 tools/gate.sh` passes.
+8. A core test: an add of a file to an area with a final public address passes, and the test server of that address gets no request (`TestServer::total_requests`).
+9. `CARGO_BUILD_JOBS=4 timeout 3000 tools/gate.sh` passes.
 
 Visual:
 
@@ -69,4 +74,4 @@ The main session does the visual checks. A run that cannot do them reports them 
 
 ## Report
 
-Give each changed file, the result of each criterion, and each rule that you could not build as written.
+Give each changed file, the result of each criterion, the result of work step 7, and each rule that you could not build as written.

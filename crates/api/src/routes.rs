@@ -7000,6 +7000,12 @@ fn diff_json_with_streams(
         id,
         crate::feed_check::stored(w, id, &check_inputs.base_key),
     )?;
+    // Review opens the folder upload sheet only for a local file host.
+    let folder_upload = if let Some(folder) = diff.folder_upload {
+        (w.collection.connector(folder.connector_id)?.kind == LocalFolder::KIND).then_some(folder)
+    } else {
+        None
+    };
     let grant_apps = serde_json::Map::<String, Value>::new();
     let mut response = json!({
         "id": diff.id.as_str(),
@@ -7019,7 +7025,7 @@ fn diff_json_with_streams(
         "feed_move": diff.feed_move,
         "announcements": diff.announcements,
         "announce_skip": diff.announce_skip,
-        "folder_upload": diff.folder_upload,
+        "folder_upload": folder_upload,
         "host_address_move": diff.host_address_move.as_ref().map(|movement| json!({
             "from_url": movement.from_url, "url": movement.url, "pointer": movement.pointer,
         })),
@@ -7705,7 +7711,10 @@ pub(crate) async fn write_feed(
             body.confirm_guid_change.as_deref(),
             &index_at_address,
         )?;
-        if !deleting {
+        if !deleting
+            && let Some(host) = w.collection.feed(id)?.connector_id
+            && w.collection.connector(host)?.kind == LocalFolder::KIND
+        {
             manual_upload::record_folder_package(&w.collection, &hosts, id, folder_upload)?;
         }
         if let Some((feed, _)) = written {
@@ -7924,6 +7933,13 @@ pub(crate) async fn send_announcement(
                 "This feed has no public address to announce.",
             ));
         };
+        if manual_upload::temporary_upload_pending(&w.collection, &row)? {
+            return Err(ApiError::new(
+                StatusCode::CONFLICT,
+                "files_not_checked",
+                "Select Check after you upload the feed file.",
+            ));
+        }
         let now = crate::announcer::now();
         announce::queue(
             &w.collection,

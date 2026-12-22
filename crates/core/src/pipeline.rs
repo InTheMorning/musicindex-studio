@@ -120,9 +120,10 @@ pub enum PipelineErrorKind {
     /// The feed has no release folder yet, so Studio cannot import a file
     /// into it (ADR 0036 item 5).
     NoFolder,
-    /// Studio cannot read a public address after the uploads and copies.
-    /// The write stops before the deletions (ADR 0036 item 15).
+    /// Studio cannot get an answer from a public address.
     NotReachable,
+    /// The public address answered with an HTTP error (ADR 0360 item 16).
+    PublicAddressStatus,
     /// A written file is missing from its host or has a different size.
     NotVerified,
     /// A host operation of the draft waits for the download of a remote
@@ -680,6 +681,20 @@ pub trait AddressCheck {
     ///
     /// Gives the reason as text when the host does not give the file.
     fn check(&self, url: &str) -> Result<(), String>;
+
+    /// Check the public address for an HTTP error.
+    ///
+    /// # Errors
+    ///
+    /// Gives a pipeline error for the failed check.
+    fn check_public_address(&self, url: &str) -> Result<(), PipelineError> {
+        self.check(url).map_err(|reason| {
+            PipelineError::new(
+                PipelineErrorKind::NotReachable,
+                format!("{url} does not pass: {reason}"),
+            )
+        })
+    }
 }
 
 /// An upload, a copy, a confirmation or a deletion that the write does
@@ -5850,22 +5865,6 @@ fn link_inputs(
     })
 }
 
-/// Run stage 1 of ADR 0126 on a draft.
-///
-/// # Errors
-///
-/// Gives a [`PipelineError`] when the host set fails.
-fn link_report(
-    hosts: &Hosts,
-    reader: &dyn FeedReader,
-    row: &FeedRow,
-    draft: &DraftRow,
-    feed: &Feed,
-    feed_move: Option<&FeedMove>,
-) -> Result<LinkReport, PipelineError> {
-    Ok(link_inputs(hosts, row, draft, feed, feed_move)?.report(reader))
-}
-
 /// The facts of the draft of a feed for the check of stage 1. The function
 /// makes no network read, so a caller can hold a lock while it runs, and
 /// then release the lock before [`OwnedDraftLinks::report`] reads the
@@ -6372,6 +6371,19 @@ fn write_draft_signed_inner(
         host_operations(collection, library, hosts, &row, &feed, false)?
     };
     let feed_move = feed_move(collection, hosts, &row)?;
+    let destination_id = feed_move
+        .as_ref()
+        .map_or(connector_id, |moved| moved.connector_id);
+    let temporary_base =
+        crate::manual_upload::temporary_base(&collection.connector(destination_id)?);
+    // ADR 0360 item 2: the write makes no request to the final address of a
+    // temporary area. A move from a different file host keeps the read of
+    // stage 2, because that file host gets a pointer to the new address
+    // (ADR 0126 items 14 to 16).
+    let defer_destination = temporary_base.is_some()
+        && from_host
+            .as_ref()
+            .is_none_or(|(old, _)| *old == destination_id);
     let deleting_feed = collection.has_draft_feed_delete(id)?;
     if deleting_feed {
         // ADR 0131 item 12: a delete changes no feed XML and moves no feed.
@@ -6402,12 +6414,26 @@ fn write_draft_signed_inner(
             "the draft changed after the diff was approved; approve the new diff",
         ));
     }
+    let temporary_package = if temporary_base.is_some() && !deleting_feed {
+        Some(crate::manual_upload::folder_package_files(
+            collection,
+            library,
+            &row,
+            destination_id,
+            &operations,
+        )?)
+    } else {
+        None
+    };
     // ADR 0126 stage 1: a bad link stops the write before any file
     // changes. A granted write changes no link and makes no read
     // (ADR 0126 item 26).
     if let LinkCheck::Check(reader) = links {
-        let report = link_report(hosts, reader, &row, &draft, &feed, feed_move.as_ref())?;
-        if let Some(refusal) = report.refusal {
+        let mut inputs = link_inputs(hosts, &row, &draft, &feed, feed_move.as_ref())?;
+        if defer_destination {
+            inputs.destination = None;
+        }
+        if let Some(refusal) = inputs.report(reader).refusal {
             return Err(PipelineError::refused(refusal));
         }
     }
@@ -6568,7 +6594,17 @@ fn write_draft_signed_inner(
     } else {
         // The feed XML at the public address is the base of the draft, and
         // the new host has no file at the path (ADR 0067 items 9 and 10).
-        if let Some(web) = public {
+        if let Some(web) = public
+            && !temporary_base.as_deref().is_some_and(|base| {
+                row.public_url.as_deref().is_some_and(|url| {
+                    let base = base.trim_end_matches('/');
+                    url == base
+                        || url
+                            .strip_prefix(base)
+                            .is_some_and(|path| path.starts_with('/'))
+                })
+            })
+        {
             check_public_base(&row, web, &draft)?;
         }
         // A placed file of this feed is replaced (ADR 0126 item 19). A file
@@ -6621,7 +6657,11 @@ fn write_draft_signed_inner(
     // Each move runs stage 2 of ADR 0126 on the new file, before the
     // pointer, the snapshot and the new location of the feed (items 14
     // and 16).
-    let stage_two = StageTwo { links, feed: &feed };
+    let stage_two = StageTwo {
+        links,
+        feed: &feed,
+        defer_destination,
+    };
     let version = if from_host.is_none() {
         let target = PublicTarget {
             connector,
@@ -6898,7 +6938,23 @@ fn write_draft_signed_inner(
         } else {
             &[]
         };
-        crate::manual_upload::defer_folder_announcement(collection, id, &draft.draft_xml, planned)?;
+        let defer = || {
+            crate::manual_upload::defer_folder_announcement(
+                collection,
+                id,
+                &draft.draft_xml,
+                planned,
+            )
+        };
+        if let Some(files) = temporary_package {
+            collection.catalog_transaction(|| -> Result<(), PipelineError> {
+                defer()?;
+                crate::manual_upload::record_folder_package(collection, hosts, id, files)?;
+                Ok(())
+            })?;
+        } else {
+            defer()?;
+        }
     } else if !hidden_before || !feed.hidden() {
         announce::queue(collection, id, &announcements, &Timing::DEFAULT, now)?;
     }
@@ -7595,6 +7651,8 @@ struct StageTwo<'a> {
     links: LinkCheck<'a>,
     /// The draft as a typed feed.
     feed: &'a Feed,
+    /// Delay the read of the final address until the upload check.
+    defer_destination: bool,
 }
 
 impl StageTwo<'_> {
@@ -7610,6 +7668,9 @@ impl StageTwo<'_> {
     /// Gives [`PipelineErrorKind::BadMoveLink`] when the destination does
     /// not pass.
     fn run(&self, hosts: &Hosts, moved: &FeedMove) -> Result<(), PipelineError> {
+        if self.defer_destination {
+            return Ok(());
+        }
         let LinkCheck::Check(reader) = self.links else {
             return Ok(());
         };
@@ -8227,7 +8288,8 @@ fn written_feed_url(
 /// # Errors
 ///
 /// Gives [`PipelineErrorKind::NotVerified`] for a missing file or a different size.
-/// Gives [`PipelineErrorKind::NotReachable`] for an address that Studio cannot read.
+/// Gives [`PipelineErrorKind::PublicAddressStatus`] for an HTTP error.
+/// Gives [`PipelineErrorKind::NotReachable`] when the host gives no answer.
 fn confirm_new_addresses(
     hosts: &Hosts,
     addresses: &dyn AddressCheck,
@@ -8235,8 +8297,20 @@ fn confirm_new_addresses(
     feed_url: Option<&str>,
     deferred_folder: Option<ConnectorId>,
 ) -> Result<(), PipelineError> {
-    let mut not_verified = false;
+    let mut kind = PipelineErrorKind::NotReachable;
     let mut failed: Vec<String> = Vec::new();
+    let mut record_failure = |error: PipelineError| {
+        match error.kind() {
+            PipelineErrorKind::NotVerified => kind = PipelineErrorKind::NotVerified,
+            PipelineErrorKind::PublicAddressStatus if kind != PipelineErrorKind::NotVerified => {
+                kind = PipelineErrorKind::PublicAddressStatus;
+            }
+            PipelineErrorKind::PublicAddressStatus | PipelineErrorKind::NotReachable => {}
+            _ => return Err(error),
+        }
+        failed.push(error.to_string());
+        Ok(())
+    };
     for operation in operations {
         if !matches!(
             operation.kind,
@@ -8255,30 +8329,19 @@ fn confirm_new_addresses(
                 .as_deref()
                 .filter(|_| Some(operation.connector_id) != deferred_folder),
         ) {
-            if !matches!(
-                error.kind(),
-                PipelineErrorKind::NotVerified | PipelineErrorKind::NotReachable
-            ) {
-                return Err(error);
-            }
-            not_verified |= error.kind() == PipelineErrorKind::NotVerified;
-            failed.push(error.to_string());
+            record_failure(error)?;
         }
     }
     if let Some(url) = feed_url
-        && let Err(reason) = addresses.check(url)
+        && let Err(error) = addresses.check_public_address(url)
     {
-        failed.push(format!("{url} does not pass: {reason}"));
+        record_failure(error)?;
     }
     if failed.is_empty() {
         Ok(())
     } else {
         Err(PipelineError::new(
-            if not_verified {
-                PipelineErrorKind::NotVerified
-            } else {
-                PipelineErrorKind::NotReachable
-            },
+            kind,
             format!(
                 "these files did not pass the check, and Studio deleted nothing: {}",
                 failed.join("; ")
@@ -8317,12 +8380,7 @@ pub fn confirm_new_file(
         Some(_) => {}
     }
     if let Some(url) = url.filter(|url| !inventory::is_placeholder_address(url)) {
-        addresses.check(url).map_err(|reason| {
-            PipelineError::new(
-                PipelineErrorKind::NotReachable,
-                format!("{url} does not pass: {reason}"),
-            )
-        })?;
+        addresses.check_public_address(url)?;
     }
     Ok(())
 }

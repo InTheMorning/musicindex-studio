@@ -13,6 +13,7 @@ export const ERROR_STEPS = Object.freeze({
   offline: { step: 'Make sure that Studio is still running, then try again.', needsUser: false },
   network: { step: 'Check the internet connection, then try again.', needsUser: false },
   not_reachable: { step: 'Check the internet connection, then try again.', needsUser: false },
+  public_address_status: { step: 'Upload the file to that address, or correct the public address of the file host.', needsUser: true },
   host_unavailable: { step: 'The file host did not answer. Check the connection, then try again.', needsUser: false },
   host_unauthorized: { step: 'The file host refused the login. Check the login of the file host in File hosts.', needsUser: true },
   host_key_missing: { step: 'Open File hosts, then select Enter the Key on this file host.', needsUser: true },

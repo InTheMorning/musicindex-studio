@@ -178,6 +178,16 @@ impl TestServer {
         seen.iter().filter(|seen| seen.as_str() == path).count()
     }
 
+    /// The number of requests that this server got for all paths.
+    ///
+    /// # Panics
+    ///
+    /// Panics when the lock of the request list is poisoned.
+    #[must_use]
+    pub fn total_requests(&self) -> usize {
+        self.seen.lock().expect("the request list lock").len()
+    }
+
     /// The full address of a path on this server.
     #[must_use]
     pub fn url(&self, path: &str) -> String {

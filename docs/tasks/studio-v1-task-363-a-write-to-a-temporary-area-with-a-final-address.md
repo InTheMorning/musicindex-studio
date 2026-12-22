@@ -6,7 +6,7 @@ Decision: [ADR 0360](../adr/0360-a-temporary-area-with-a-final-address-and-the-f
 
 Priority: first of four. [Task 364](studio-v1-task-364-review-the-upload-sheet-and-the-card-of-a-temporary-area.md), [task 365](studio-v1-task-365-keep-this-file-host.md) and [task 366](studio-v1-task-366-studio-links-the-feeds-below-a-public-address.md) follow it. The main session reviews and commits the task.
 
-Status: open.
+Status: built. An independent review examined the change, and the main session corrected the defects that it confirmed. The section "After The Review" gives each correction and each open point.
 
 Rules for the run: do not commit. Use no file in /tmp. Use $TMPDIR, and delete your temporary files at the end. Build with CARGO_BUILD_JOBS=4. Change no file in a different repository. Write UI text and comments in Simplified Technical English (/home/citizen/.agents/skills/asd-ste100/SKILL.md). Use each UI text of ADR 0360 as written. No feed rule in the UI (ADR 0065). If a rule of ADR 0360 cannot be built as written, stop and report. Do not make a design decision.
 
@@ -63,3 +63,26 @@ Visual: none. The error notice uses the layout that exists, and task 364 has the
 ## Report
 
 Give each changed file, the result of each criterion, and each rule that you could not build as written.
+
+## After The Review
+
+An independent review examined the change on 2026-12-22. The main session confirmed these defects in the code and corrected them:
+
+- A move from a different file host to the area keeps stage 2 of [ADR 0299](../adr/0299-feed-moves-and-retirement.md) items 41 to 45. The first version delayed the read for each write to the area. The file host from before then got a pointer to an address with no file. The test `a_move_from_a_file_host_to_an_area_with_a_final_address_keeps_stage_2` guards it.
+- `Web::check_public_address` gives `PublicAddressStatus` only for an answer with a status. Each other failure gives `NotReachable` with the text from before this task. The first version gave `BadAddress`, which is the code of a feed field and which stopped the remaining checks.
+- `Web::media_facts` examines the status of its ranged request. Status 416 passes, because it is the answer for an empty file. Before, a host that answered `HEAD` with a success and no length passed with each status of the ranged request.
+- The guard of **Send the Podping Again** reads the held announcement. A feed with a held announcement waits for **Check**, also when the area lost its final address or the feed lost its file host. This guard now applies to a folder file host too.
+- Criterion 1 counts each request to the test server. Criterion 3 compares the GUID with the placeholder from before the write.
+
+Open points. The main session did not examine them in the code. Each one is an inference of the review:
+
+- A move from a file host with an API to an area with a final address makes one read of that address and is refused until the file is public. ADR 0360 item 2 does not give this case. Its section "Open Points" has the question.
+- A granted write requests the server time with `HEAD` at the feed address.
+- A draft with an `itunes:new-feed-url` below the final address, and a changed live stream below it, cause a request at the write.
+- A feed on a different file host that puts only its media files into the area requests the address of each file.
+- The Files sheet requests the final address after an add or a move in the area. The UI reads the public feed after a write. [Task 364](studio-v1-task-364-review-the-upload-sheet-and-the-card-of-a-temporary-area.md) examines the two.
+- The skip of `check_public_base` compares the address text. An address with a different letter case in its host name gets the request from before this task.
+- `check_public_base` gives `network` for an HTTP status (item 16).
+- After a write that fails after the feed file, the record of the last **Check** can be for different bytes.
+- A second write after a failed confirmation can give a package without the media files of the first write.
+- A new feed can get the ID of a removed feed, and with it the check records of that feed.

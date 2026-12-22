@@ -19,15 +19,17 @@ use studio_core::grant::{self, GrantChange};
 use studio_core::guid::podcast_guid_for_url;
 use studio_core::inventory::{self, Hosts};
 use studio_core::library::Library;
-use studio_core::move_link::ScriptedReader;
+use studio_core::move_link::{ScriptedReader, WebFeedReader};
 use studio_core::nostr_events::Signing;
 use studio_core::pipeline::{
     self, AddressCheck, DiffFile, DiffId, GuidChangeKind, IndexAtAddress, OperationKind,
     PipelineErrorKind,
 };
+use studio_core::testing::TestServer;
 use studio_core::testing::blossom::TestBlossom;
 use studio_core::testing::fake_s3::FakeS3;
 use studio_core::testing::relay::TestRelay;
+use studio_core::web::Web;
 use studio_core::xml::Document;
 
 const FEED: &str = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>
@@ -4125,6 +4127,131 @@ fn a_write_to_a_public_folder_keeps_one_announcement_for_the_address_check() {
     assert_eq!(planned[0]["podping"], true);
 }
 
+fn temporary_area(base_url: Option<String>) -> Setup {
+    let dir = tempfile::tempdir().unwrap();
+    let mut collection = Collection::open(&dir.path().join("collection.sqlite")).unwrap();
+    let connector_id = collection
+        .add_connector(
+            connector::TEMPORARY_KIND,
+            "Temporary area",
+            &serde_json::json!({ "base_url": base_url }).to_string(),
+            None,
+        )
+        .unwrap();
+    let root = dir.path().join("temporary");
+    let connector: Box<dyn Connector> = Box::new(LocalFolder::new(&root, base_url.clone()));
+    let mut hosts = Hosts::new();
+    hosts.insert(connector_id, Box::new(LocalFolder::new(root, base_url)));
+    let feed = pipeline::new_feed(
+        &mut collection,
+        connector.as_ref(),
+        connector_id,
+        "album.xml",
+        "Album",
+        "Artist",
+        "music",
+    )
+    .unwrap();
+    collection.set_feed_folder(feed, "album").unwrap();
+    let library = Library::open(dir.path().join("library")).unwrap();
+    Setup {
+        dir,
+        collection,
+        connector,
+        hosts,
+        library,
+        feed,
+    }
+}
+
+#[test]
+fn a_temporary_area_with_a_final_address_writes_locally_and_announces_after_check() {
+    use studio_core::manual_upload;
+
+    let server = TestServer::start(Vec::new());
+    let mut s = temporary_area(Some(server.url("/music")));
+    let imported = import_file(&s, "track.mp3", b"audio");
+    let planned = reference_planned(&s, imported.library_file_id);
+    let feed_path = "/music/album/album.xml";
+    let audio_path = "/music/album/track.mp3";
+    assert_eq!(planned.url, Some(server.url(audio_path)));
+    let diff = pipeline::diff(&s.collection, &s.hosts, &s.library, s.feed).unwrap();
+    let folder = diff.folder_upload.as_ref().unwrap();
+    assert_eq!(folder.address, server.url(feed_path));
+    let web = Web::new();
+    let reader = WebFeedReader::with_web(web.clone());
+    let before = server.total_requests();
+    pipeline::write_draft(
+        &mut s.collection,
+        &s.hosts,
+        &s.library,
+        &web,
+        &reader,
+        s.feed,
+        &diff.id,
+    )
+    .unwrap();
+    assert_eq!(
+        server.total_requests(),
+        before,
+        "ADR 0360 item 2: the write makes no request to the final address."
+    );
+    let root = s.dir.path().join("temporary");
+    let written = fs::read(root.join("album/album.xml")).unwrap();
+    assert_eq!(written, s.collection.written_xml(s.feed).unwrap().unwrap());
+    assert_eq!(fs::read(root.join("album/track.mp3")).unwrap(), b"audio");
+    assert_eq!(queued(&s.collection, s.feed), 0);
+
+    // The held announcement waits for the check, also when the area has no
+    // final address any more.
+    let row = s.collection.feed(s.feed).unwrap();
+    let area = s.collection.connector(row.connector_id.unwrap()).unwrap();
+    assert!(manual_upload::temporary_upload_pending(&s.collection, &row).unwrap());
+    s.collection.set_connector_config(area.id, "{}").unwrap();
+    assert!(manual_upload::temporary_upload_pending(&s.collection, &row).unwrap());
+    s.collection
+        .set_connector_config(area.id, &area.config)
+        .unwrap();
+
+    for (bytes, expected) in [(b"old feed".as_slice(), 0), (written.as_slice(), 1)] {
+        server.set(feed_path, 200, bytes.to_vec());
+        let result = manual_upload::check_upload(
+            &mut s.collection,
+            Hosts::new(),
+            &s.library,
+            &web,
+            &reader,
+            s.feed,
+        )
+        .unwrap();
+        assert_eq!(result.matched, expected);
+        assert_eq!(queued(&s.collection, s.feed), expected);
+    }
+    let announcements = announce::recent(&s.collection, s.feed).unwrap();
+    assert_eq!(announcements[0].url, server.url(feed_path));
+    let row = s.collection.feed(s.feed).unwrap();
+    assert!(!manual_upload::temporary_upload_pending(&s.collection, &row).unwrap());
+}
+
+#[test]
+fn a_temporary_area_without_a_final_address_keeps_its_placeholder_and_writes_locally() {
+    let mut s = temporary_area(None);
+    let draft = s.collection.draft(s.feed).unwrap().unwrap();
+    let placeholder = Feed::read(&Document::parse_bytes(&draft.draft_xml).unwrap())
+        .unwrap()
+        .podcast_guid
+        .unwrap();
+    assert!(placeholder.starts_with("pending-"));
+    let diff = pipeline::diff(&s.collection, &s.hosts, &s.library, s.feed).unwrap();
+    assert!(diff.folder_upload.is_none());
+    assert_eq!(diff.announce_skip, Some(AnnounceSkip::NoAddress));
+    write_s(&mut s, &diff.id).unwrap();
+    let bytes = fs::read(s.dir.path().join("temporary/album/album.xml")).unwrap();
+    let feed = Feed::read(&Document::parse_bytes(&bytes).unwrap()).unwrap();
+    assert_eq!(feed.podcast_guid, Some(placeholder));
+    assert_eq!(queued(&s.collection, s.feed), 0);
+}
+
 fn queued(collection: &Collection, feed: FeedId) -> usize {
     announce::recent(collection, feed).unwrap().len()
 }
@@ -4349,6 +4476,67 @@ fn a_feed_and_a_host_with_no_public_address_give_no_address_and_the_write_succee
     )
     .unwrap();
     assert_eq!(queued(&collection, feed), 0);
+}
+
+#[test]
+fn a_bucket_write_distinguishes_an_http_error_from_no_answer() {
+    let bucket = FakeS3::start("bk");
+    let public = TestServer::start(Vec::new());
+    let no_answer = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let offline = format!("http://{}", no_answer.local_addr().unwrap());
+    drop(no_answer);
+    for (base, kind) in [
+        (public.url("/music"), PipelineErrorKind::PublicAddressStatus),
+        (offline, PipelineErrorKind::NotReachable),
+    ] {
+        let dir = tempfile::tempdir().unwrap();
+        let mut collection = Collection::open(&dir.path().join("collection.sqlite")).unwrap();
+        let config = S3Config {
+            base_url: Some(base),
+            ..bucket_config(&bucket)
+        };
+        let connector_id = collection
+            .add_connector(
+                S3Bucket::KIND,
+                "Bucket",
+                &serde_json::to_string(&config).unwrap(),
+                None,
+            )
+            .unwrap();
+        let connector = S3Bucket::new(config, S3Credentials::new("AKIDEXAMPLE", "secret")).unwrap();
+        let path = format!("feed-{}.xml", uuid::Uuid::new_v4());
+        let feed = pipeline::new_feed(
+            &mut collection,
+            &connector,
+            connector_id,
+            &path,
+            "Album",
+            "Artist",
+            "music",
+        )
+        .unwrap();
+        let url = collection.feed(feed).unwrap().public_url.unwrap();
+        let mut hosts = Hosts::new();
+        hosts.insert(connector_id, Box::new(connector));
+        let library = Library::open(dir.path().join("library")).unwrap();
+        let diff = pipeline::diff(&collection, &hosts, &library, feed).unwrap();
+        let web = Web::new();
+        let error = pipeline::write_draft(
+            &mut collection,
+            &hosts,
+            &library,
+            &web,
+            &ScriptedReader::empty(),
+            feed,
+            &diff.id,
+        )
+        .unwrap_err();
+        assert_eq!(error.kind(), kind, "{error}");
+        assert!(error.to_string().contains(&url), "{error}");
+        if kind == PipelineErrorKind::PublicAddressStatus {
+            assert!(error.to_string().contains("HTTP status 404"), "{error}");
+        }
+    }
 }
 
 #[test]

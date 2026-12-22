@@ -922,6 +922,44 @@ fn a_move_with_no_tag_keeps_the_names_exact_by_text() {
 }
 
 #[test]
+fn a_move_from_a_file_host_to_an_area_with_a_final_address_keeps_stage_2() {
+    // ADR 0126 items 14 to 16: the file host from before gets no pointer
+    // before the destination passes. ADR 0360 item 2 delays the read only
+    // for a write that has no different file host from before.
+    let mut e = env(URL);
+    let a = e.collection.feed(e.feed).unwrap().connector_id.unwrap();
+    let dir_c = tempfile::tempdir().unwrap();
+    let area = LocalFolder::new(dir_c.path(), Some("https://c.example".into()));
+    let c = e
+        .collection
+        .add_connector(
+            studio_core::connector::TEMPORARY_KIND,
+            "Area",
+            &area.config(),
+            None,
+        )
+        .unwrap();
+    e.hosts.insert(c, Box::new(area));
+    pipeline::set_feed_host(&e.collection, &e.hosts, None, e.feed, c).unwrap();
+    let before = files(e.dir_a.path());
+
+    let reader = destination(vec![gone()]);
+    let error = e.write(&reader).unwrap_err();
+    assert_eq!(error.kind(), PipelineErrorKind::BadMoveLink, "{error}");
+    assert!(
+        reader
+            .reads()
+            .iter()
+            .any(|url| url.starts_with("https://c.example/")),
+        "stage 2 reads the destination: {:?}",
+        reader.reads()
+    );
+    assert_eq!(files(e.dir_a.path()), before);
+    assert_eq!(e.collection.feed(e.feed).unwrap().connector_id, Some(a));
+    assert!(!e.collection.is_feed_pointer(a, "album.xml").unwrap());
+}
+
+#[test]
 fn a_move_from_an_expired_temporary_area_runs_stage_2_and_writes_no_pointer() {
     let mut e = env_on(URL, studio_core::connector::TEMPORARY_KIND);
     let a = e.collection.feed(e.feed).unwrap().connector_id.unwrap();

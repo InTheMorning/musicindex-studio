@@ -2631,4 +2631,33 @@ Parts:
 - **206c, the lines of the page head.** The place, the draft state, the address and the link to Music Index each have their own line.
 - **206d, the row of Add.** The button **Add** has a row for itself, between the tab row and the heading of the list.
 
-No decision. Drawings come first. A change touches ADR 0305 item 50, ADR 0157 item 3, ADR 0197, ADR 0319 items 5 to 9 and ADR 0326 items 47 to 51, 69 and 79. The segmented control is a shared rule (musicindex ADR 0051), so the design must be compared with musicindex.org and HitIt at phone width.
+Measured by the main session on 2026-12-22, at 390 px by 655 px, in a screenshot of `1fe1e68` with the walk data:
+
+| Page | Part | Height | The content starts at |
+| --- | --- | --- | --- |
+| Artist | Top bar, two rows | 106 px | |
+| Artist | Path, name, place, draft state and address | 201 px | |
+| Artist | Block "Feed check" with its space | 90 px | |
+| Artist | Tab row | 56 px | |
+| Artist | Row of **Add** and the heading "Releases" | 122 px | 575 px (the first release) |
+| Release | Block "This release needs N things", six rows | 362 px | 715 px (the field "Title") |
+
+Three controls of the narrow artist page open the root page: the mark and the title of the bar (musicindex ADR 0080 R-TITLE-1 and R-TITLE-2) and the button "‹ Catalog".
+
+Operator choice, 2026-12-22, from drawings (the page "Studio mockups for finding 206"). Each part applies at the narrow width only. The wide window, the sheet of the feed check and the words do not change.
+
+- **The page head (drawing A).** The head is one block, and the top bar keeps two rows.
+  - The block has the picture, one small line with the type and the place of the page, the name, and one line with the draft state.
+  - The menu **⋯** is beside the name. The address is the menu item "Copy the Feed Address" and stays on the tab **Settings**.
+  - The narrow page has no button "‹ Catalog", because the mark and the title of the bar open the same page.
+  - **Add** is on the heading row of its list.
+- **The tabs (drawing T1).** One row of tabs that moves sideways, in the form of musicindex ADR 0149 R-PODSEARCH-1 items 7 and 8. Each tab has the width of its label. The row moves the selected tab into view, and an edge fade shows a tab out of view. The narrow page has no select menu for the tabs.
+- **The row "Feed check" (drawing F1).** One line of the target height with the count. The full line is the button, and it opens the same sheet. With no finding, the line shows "✓ Feed check" in the muted color.
+- **The list of a release page (drawing C1).** One line, for example "This release needs 3 things". The line opens the six rows of today in place, with their buttons.
+
+From the block heights of the drawings, the first release of the artist page then starts at 334 px and the first field of a release page at 326 px. These are not measured in the app.
+
+Open before the build:
+
+- The tabs are a segmented control (ADR 0157). musicindex ADR 0051 R-SEG-1 items 4, 5 and 8 give one width for each segment and a maximum of 5 segments on a phone, and a release page has 6 tabs. musicindex ADR 0149 and ADR 0151 replace these items only for the phone search scopes and for the Library segments. Thus the row needs a line in musicindex ADR 0051 for the page tabs of Studio. The orchestrator session gets this request.
+- The build task changes the text of ADR 0305 item 50, ADR 0157 item 3, ADR 0197 items 1 to 4, ADR 0319 items 5 to 9 and ADR 0326 items 47 to 51, 69 and 79 in place, in the commit of its code. It has no task file yet.

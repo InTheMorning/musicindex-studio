@@ -230,6 +230,7 @@ This is the index of the project documents. The user guide is in [docs/user-guid
 - [ADR 0358: A feed of the collection stores its other roles](adr/0358-a-feed-of-the-collection-stores-its-other-roles.md)
 - [ADR 0359: The file host picker, Upload it yourself and the File hosts page](adr/0359-the-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md)
 - [ADR 0360: A temporary area with a final address, and the feeds below a public address](adr/0360-a-temporary-area-with-a-final-address-and-the-feeds-below-a-public-address.md)
+- [ADR 0361: The working rules of a task](adr/0361-the-working-rules-of-a-task.md)
 - [ADR 0299: Feed moves and retirement](adr/0299-feed-moves-and-retirement.md)
 - [ADR 0300: The retire rows, the section "Retire and remove" and the file list of a delete](adr/0300-the-retire-rows-the-section-retire-and-remove-and-the-file-list-of-a-delete.md)
 - [ADR 0285: A release that was never written is discarded](adr/0285-a-release-that-was-never-written-is-discarded.md)

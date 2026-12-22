@@ -189,6 +189,18 @@ Situational rules:
 - Each screenshot walk checks the fit at 390 px and 761 px (musicindex ADR 0065, [ADR 0214](docs/adr/0214-each-sheet-fits-the-window-and-the-walk-opens-it.md)).
 - Do not copy code from `../mi-studio` ([ADR 0001](docs/adr/0001-one-core-with-desktop-and-server-shells.md)).
 
+Work on a task ([ADR 0361](docs/adr/0361-the-working-rules-of-a-task.md)):
+
+- A UI task is built only after the agent walks each changed screen with `tools/drive-ui.mjs`, reads each screenshot and corrects each defect.
+- Before a finding closes, the agent searches for the same defect on the other screens, sheets and menus, and corrects each occurrence.
+- Before each commit that changes code, a different model reviews the diff. The agent also reads the diff and runs the gate.
+- One task is in work at a time.
+- A walk finding, a defect correction or a choice on one field gets an "Operator choice" line, not a new ADR.
+- A task adds no history to this file or to `docs/README.md`.
+- A task file holds the base components table, the work and the acceptance criteria, and no ADR text.
+- A change of a current ADR edits its text in place.
+- A report is short: what changed, what the agent checked and what needs a person.
+
 Documentation:
 
 - `README.md` is a landing page for an artist ([ADR 0188](docs/adr/0188-the-readme-is-a-landing-page-for-an-artist.md), [ADR 0237](docs/adr/0237-the-readme-shows-a-few-screenshots-in-the-dark-theme.md)). Only `docs/user-guide/README.md` lists the guide pages.

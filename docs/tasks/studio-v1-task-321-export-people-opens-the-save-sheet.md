@@ -6,7 +6,7 @@ Operator choice: 2026-12-12, through the orchestrator session. **Export People**
 
 Main agent choice: 2026-12-12. The save sheet and **Show in Folder** use two local routes of the desktop app, as `POST /api/v1/choose-folder` does (ADR 0305 item 105). The page thus has no code for Tauri (item 104). The other downloads of the page keep item 108: the Downloads folder and the message box. The orchestrator can change this choice.
 
-Status: built. No commit was made.
+Status: built (`c29d4f7`, `1c221b5`).
 
 ## The Defect
 

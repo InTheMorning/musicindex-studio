@@ -6,7 +6,7 @@ Decisions: [ADR 0352](../adr/0352-studio-shows-a-missing-file-asks-before-an-add
 
 Priority: after task 354a (be49038). The main session reviews, walks and commits the task.
 
-Status: implemented. The visual checks and the inspection are open. The full gate has a walk harness error.
+Status: built (`0d15194`). The commit `194935f` corrects the narrow layout of the Files sheet.
 
 Main session choice, 2026-12-18: **Download** uses a media ticket, as each other download of Studio does. Task 321 showed that a page link to a blob does not save in the desktop app. A ticket download saves in the desktop app and gives **Show in Folder** (ADR 0339). Thus the route `GET /connectors/{id}/files/download` of task 354a changes to `POST /connectors/{id}/files/download` with `{ "path": ... }`, and it gives `{ "ticket": ... }`. The route `GET /media/download?ticket=` gives the bytes. The ticket holds the connector ID and the path, and no address (ADR 0109 item 5).
 

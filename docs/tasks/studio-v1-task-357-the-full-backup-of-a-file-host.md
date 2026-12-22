@@ -6,7 +6,7 @@ Decisions: [ADR 0354](../adr/0354-a-file-host-has-setup-steps-a-test-list-and-a-
 
 Priority: after task 356. The main session reviews and commits the task.
 
-Status: open.
+Status: built (`461e2e4`). The checks on a real file host are open.
 
 ## Base components
 

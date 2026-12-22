@@ -1808,7 +1808,7 @@ Open questions:
 - The same rule for the public address of an SFTP or S3 file host is not decided.
 - Step 2 of the welcome sheet: one row "I upload the files myself" with the question "Does your site keep your folder names?", or the two rows "Folder on this computer" and "Upload by hand" (ADR 0293 item 5). The operator gave no answer.
 
-The work is queued: first a decision record that changes ADR 0021 and uses ADR 0336 and ADR 0299, then a task. It is part of the full-tree move of finding 168.
+Status: built. [Task 344](../tasks/studio-v1-task-344-a-file-host-edit-moves-the-folder-or-the-public-address.md) builds it, with [ADR 0348](../adr/0348-a-file-host-edit-moves-the-folder-or-the-public-address-of-its-feeds.md). The check of the pointer upload of part b is open.
 
 Operator choice (2026-12-15): "Pointer file + all hosts". For each old feed address, Studio makes a pointer file with `itunes:new-feed-url`, as for a move (ADR 0299 items 64 and 68). The user uploads it at the old address. The same move rule applies to the public address of an SFTP or S3 file host.
 
@@ -2364,6 +2364,8 @@ Open, with no decision:
 - 196b: the name of a track image, for example `{nn}-{title}.{ext}` as the audio file of the track. This changes ADR 0342 item 8.
 - 196c: a name field for each file of the import sheet, before the add. A name change after the write moves the address of the file.
 
+Status: built. [ADR 0352](../adr/0352-studio-shows-a-missing-file-asks-before-an-address-change-and-the-files-sheet-changes-files.md) items 25 to 28 decide the three points, and [task 350](../tasks/studio-v1-task-350-the-track-and-the-name-of-an-imported-file.md) builds them.
+
 ### Finding 197: a transcript file shows as uploaded, but the write does not put it on the file host
 
 Reported on 2026-12-17 by the operator. The operator added `PeakAgenticChristmas.srt` to a track of "The Heycitizen Experience". The UI showed the file as uploaded. After the write with rc.42, the public feed has this element:
@@ -2385,6 +2387,8 @@ From the code at `98ccc85`, with a ChatGPT search that the agent examined:
 - The file keeps its source name, because `name_import` runs only with a place, and `ImportPlace` has no transcript value. ADR 0342 item 8 gives no name for a transcript.
 
 This is a defect correction: an imported file must go to the file host before the feed names its address. Open, with no decision: the name of an imported transcript, for example `{nn}-{title}.srt`.
+
+Status: corrected. [Task 349](../tasks/studio-v1-task-349-the-write-sends-each-transcript-file.md) puts each transcript file on the file host. [ADR 0352](../adr/0352-studio-shows-a-missing-file-asks-before-an-address-change-and-the-files-sheet-changes-files.md) item 30 gives the name of an imported transcript.
 
 ### Findings 198 to 200: missing files, a changed file address and file actions on a file host
 

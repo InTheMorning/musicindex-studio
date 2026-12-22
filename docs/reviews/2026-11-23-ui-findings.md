@@ -2456,4 +2456,10 @@ Operator direction, 2026-12-21, for 201c and 201d. It is a direction and not a d
 
 From the code at `b9672b5`: no function links a feed to a file host by its address. [ADR 0339](../adr/0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) item 23 finds a layout only from files that the file host lists. A web server gives no file list, so Studio can know only the addresses in the feeds of the collection and in the feeds of Music Index. The direction crosses the core, the API and the UI, so it needs mockups and a decision record.
 
+Added on 2026-12-21, after the operator asked what a person tests in the temporary area:
+
+- **201e**. The field "Final public address" of the temporary area ([ADR 0339](../adr/0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) item 28) stops the write that the area is for (201a). Its job can move to **Move All Releases…**, where the real address is known.
+- **201f**. On a server, the temporary area is the first type and the selected type, also for a person who adds existing feeds from Music Index. The area has no use for that person.
+- **201g**. The words "Try it here (temporary)" do not say what the person can try, or that no file there is public.
+
 Open, with no decision: 201a needs a rule for the check and for the announcement of a feed in the temporary area with a final address. ADR 0122 item 7 announces nothing for a feed with no public address, and ADR 0339 item 28 does not say what a write announces.

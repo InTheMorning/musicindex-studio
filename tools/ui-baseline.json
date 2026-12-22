@@ -9,24 +9,6 @@
     {
       "check": "axe",
       "rule": "aria-required-children",
-      "element": "div.link-row.static.address-row > div.sort.row-menu-wrap > ul.sort-menu",
-      "cause": "The menu of menu.js puts each menuitem button in an li with no role, so the menu has no menuitem child. Found by the first walk of 2026-12-18."
-    },
-    {
-      "check": "axe",
-      "rule": "aria-required-children",
-      "element": "div.link-row.static.collection-row > div.sort.row-menu-wrap > ul.sort-menu",
-      "cause": "The menu of menu.js puts each menuitem button in an li with no role, so the menu has no menuitem child. Found by the first walk of 2026-12-18."
-    },
-    {
-      "check": "axe",
-      "rule": "aria-required-children",
-      "element": "div.releases-tools.people-order > div.sort > ul.sort-menu",
-      "cause": "The menu of menu.js puts each menuitem button in an li with no role, so the menu has no menuitem child. Found by the first walk of 2026-12-18."
-    },
-    {
-      "check": "axe",
-      "rule": "aria-required-children",
       "element": "nav.sidebar > div.sidebar-scroll > div",
       "cause": "The outline tree of the sidebar (app.js) has treeitem rows inside elements with no role. Found by the first walk of 2026-12-18."
     },
@@ -41,18 +23,6 @@
       "rule": "aria-required-parent",
       "element": "div.sidebar-scroll > ul.tree > button.node.add",
       "cause": "The Catalog tree puts role treeitem on a button in an li of ul.tree. The li has no role, so the treeitem has no tree or group parent. Found by the first walk of 2026-12-18."
-    },
-    {
-      "check": "axe",
-      "rule": "aria-required-parent",
-      "element": "div.sort > ul.sort-menu > button",
-      "cause": "The menu of menu.js puts each menuitem button in an li with no role, so the menuitem has no menu parent. Found by the first walk of 2026-12-18."
-    },
-    {
-      "check": "axe",
-      "rule": "aria-required-parent",
-      "element": "div.sort.row-menu-wrap > ul.sort-menu > button",
-      "cause": "The menu of menu.js puts each menuitem button in an li with no role, so the menuitem has no menu parent. Found by the first walk of 2026-12-18."
     },
     {
       "check": "axe",
@@ -83,18 +53,6 @@
       "rule": "listitem",
       "element": "div.sidebar-scroll > ul.tree > li",
       "cause": "The li elements of the Catalog tree are in a ul with role group, so they are not in a list. Found by the first walk of 2026-12-18."
-    },
-    {
-      "check": "axe",
-      "rule": "listitem",
-      "element": "div.sort > ul.sort-menu > li",
-      "cause": "The li elements of the menu of menu.js are in a ul with role menu, so they are not in a list. Found by the first walk of 2026-12-18."
-    },
-    {
-      "check": "axe",
-      "rule": "listitem",
-      "element": "div.sort.row-menu-wrap > ul.sort-menu > li",
-      "cause": "The li elements of the menu of menu.js are in a ul with role menu, so they are not in a list. Found by the first walk of 2026-12-18."
     },
     {
       "check": "low-contrast",

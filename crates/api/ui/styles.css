@@ -1678,7 +1678,7 @@ select option { background: var(--level-3); color: var(--text); }
 /* The page of one tree item: a sequence of sections. */
 .page { padding: 8px 32px 32px; max-width: 880px; display: grid; gap: 28px; }
 .page-section { display: grid; gap: 8px; }
-.page-section > h2 { font-size: var(--text-footnote); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); padding: 0 4px; }
+.page-section > h2, .page-group-heading > h2 { font-size: var(--text-footnote); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); padding: 0 4px; }
 .notice.error > p { margin: 8px 0 0; }
 .move-refusal > p:first-child { margin-top: 0; }
 .audio-values { display: grid; gap: 12px; padding: 4px 0 8px; }
@@ -1905,16 +1905,28 @@ select.position:focus { background: var(--fill); }
 .page-tab-menu-box { position: relative; display: block; width: fit-content; max-width: calc(100% - 64px); margin: 0 32px 8px; }
 .page-tab-menu { display: block; width: auto; max-width: 100%; padding-inline-end: 40px; -webkit-appearance: none; appearance: none; }
 .page-tab-menu-box .chevron { position: absolute; top: 50%; right: 16px; width: 18px; height: 18px; transform: translateY(-50%); pointer-events: none; }
-/* The tab select and page menu share a row (ADR 0319 items 5 to 9). */
-.page-tab-row { display: flex; align-items: center; gap: 8px; margin: 0 32px 8px; }
-.page-tab-row .button:not(.page-tab-menu) { flex: none; }
-.page-tab-row .page-tab-menu-box { flex: 1; min-width: 0; margin: 0; max-width: none; }
-.page-tab-row .page-tab-menu { width: 100%; }
-.page-tab-row > .sort { flex: none; }
 /* At 760 px or less, the page content starts 16 px from the window edge. */
 @media (max-width: 760px) {
   .page-tab-menu-box { max-width: calc(100% - 32px); margin: 0 16px 8px; }
-  .page-tab-row { margin: 0 16px 8px; }
+  .settings-tabs:has(.page-tabs-tray) { min-width: 0; }
+  .page-tabs-tray { min-width: 0; margin: 0 16px 8px; }
+  .page-tabs-scroll {
+    --tab-fade: 32px;
+    --fade-start: 0px;
+    --fade-end: 0px;
+    margin: 0;
+    grid-auto-columns: max-content;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .page-tabs-scroll::-webkit-scrollbar { display: none; }
+  .page-tabs-scroll[data-fade-start] { --fade-start: var(--tab-fade); }
+  .page-tabs-scroll[data-fade-end] { --fade-end: var(--tab-fade); }
+  .page-tabs-scroll:is([data-fade-start], [data-fade-end]) {
+    mask-image: linear-gradient(to right, transparent, currentColor var(--fade-start), currentColor calc(100% - var(--fade-end)), transparent);
+  }
+  .page-tabs-scroll .segment { padding-inline: 12px; }
+  .page-tabs-scroll .segment:focus-visible { outline-offset: -2px; }
   .write-notice .podping-line .mono.podping-url { display: none; }
 }
 .page-tabs-probe {
@@ -1962,7 +1974,48 @@ select.position:focus { background: var(--fill); }
 .checklist-mark.check { color: var(--success); }
 .checklist-mark.cross { color: var(--error); }
 @media (max-width: 760px) {
-  .feed-head { padding: 16px 16px 20px; }
+  .feed-head { padding: 8px 16px 0; gap: 4px; }
+  /* The narrow head: the picture and the name block share a row, and the
+     state line has the full width below them (ADR 0305 item 50). */
+  .feed-head .narrow-feed-head { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 4px 8px; }
+  .narrow-feed-head .page-state { grid-column: 1 / -1; margin: 0; }
+  .narrow-feed-head .eyebrow { max-width: 100%; }
+  .narrow-feed-head .eyebrow > span:last-child, .check-line-text > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* The text of a line and its "Feed check" part. The part moves to a second
+     line when the two do not fit in one line (ADR 0326 item 47). */
+  .check-line-text { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 10px; padding: 4px 0; }
+  .check-line-text > span { min-width: 0; max-width: 100%; }
+  .check-line-detail { color: var(--muted); }
+  .feed-head-title { display: flex; align-items: center; gap: 8px; }
+  .feed-head-title h1 { flex: 1; min-width: 0; }
+  .feed-head-title .sort { flex: none; }
+  /* A line is a row, not a labeled button, so it has no button role (ADR 0037). */
+  .check-line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-height: var(--target);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--text);
+    font: inherit;
+    font-size: var(--text-callout);
+    text-align: left;
+  }
+  button.check-line { cursor: pointer; }
+  button.check-line:hover { background: var(--fill-soft); }
+  .check-line.muted { color: var(--muted); }
+  .check-line.muted .checklist-mark { color: inherit; }
+  .feed-head .check-line + .release-checklist { margin-bottom: 8px; }
+  .check-line .chevron { flex: none; width: 1em; height: 1em; }
 }
 
 /* The compact header of an editable feed, and the header of a track page
@@ -2259,6 +2312,9 @@ button.outline-feed {
   top: calc(100% + 4px);
   z-index: 3;
   min-width: 180px;
+  /* A menu has the width of its longest item. Without this, a menu that opens
+     from a small button gets the width of its longest word, and its items wrap. */
+  width: max-content;
   /* A menu is not wider than the window less the window margin on each side
      (musicindex ADR 0230 R-SHEET-1 item 1, ADR 0206 R-SPACE-1 item 2). */
   max-width: calc(var(--window-width) - 32px);
@@ -2291,6 +2347,8 @@ button.outline-feed {
 .sort-menu button.menu-destructive { color: var(--error); }
 /* The file host dropdown of the start sheet opens in the page flow (ADR 0337). */
 .menu-in-flow { position: static; margin-top: 6px; max-width: none; }
+/* These menus have the width of their field, and a long address wraps in them. */
+.menu-in-flow, .host-pick-wrap .sort-menu { width: auto; }
 .host-pick-wrap { width: 100%; min-width: 0; }
 .button.host-pick { width: 100%; min-height: 64px; padding: 10px 12px; gap: 12px; border: 1px solid var(--sep); border-radius: 12px; background: var(--level-2); text-align: left; font-weight: 400; }
 .host-pick .text, .host-pick-wrap .sort-menu .text { display: grid; gap: 2px; min-width: 0; flex: 1 1 0; }
@@ -3043,6 +3101,7 @@ span.row-preview .mark {
 .head .sub.page-place, .head .sub.page-state { white-space: normal; }
 .page-tools { display: flex; justify-content: flex-end; }
 .page-tools .add-menu .sort-menu { left: auto; right: 0; }
+.page-group-heading { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .page-group > .group { overflow: visible; }
 /* The group Releases (ADR 0263 items 12 and 16). The insertion line is an
    inset shadow in the accent color, so that no row moves during a drag

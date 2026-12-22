@@ -343,6 +343,12 @@ export function tabsFit({ available, labelWidths, gap, padding }) {
   return needed <= available;
 }
 
+export function tabEdgeFades({ scrollLeft, clientWidth, scrollWidth }) {
+  const position = Math.round(scrollLeft);
+  const end = scrollWidth - clientWidth;
+  return { start: end > 0 && position > 0, end: end > 0 && position < end };
+}
+
 // Is the view a feed, or the outline of a feed? Both open one feed.
 export function isFeedView(view) {
   return view.name === 'feed' || view.name === 'outline';
@@ -627,6 +633,19 @@ export function placeText(feed, feeds) {
   if (by) return `P${by.slice(1)}`;
   // A publisher with no publisher above it has no place line.
   return has(feed, 'hosting') ? null : 'Self-published';
+}
+
+export function narrowHeadText(feed, feeds, from, pageStatus) {
+  const type = feedKind(feed).label;
+  if (!isPublisher(feed) || !hasRole(feed)) {
+    return { small: [type, pageStatus.head].filter(Boolean).join(' · '), state: null };
+  }
+  const path = pagePath(feeds, feed.id, from);
+  const pathText = path.top ? 'top level' : path.names.map((page) => page.title).join(' › ');
+  return {
+    small: [type, pageStatus.head, pathText].filter(Boolean).join(' · '),
+    state: [placeText(feed, feeds), draftLabel(feed)].filter(Boolean).join(' · '),
+  };
 }
 
 // The text of a count: "1 release", "3 pages below".

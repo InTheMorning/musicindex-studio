@@ -9,7 +9,7 @@ import { html, useState, useEffect, useRef, createContext, useContext } from './
 import { useDeleteUndo, undoNoticeText } from './undonotice.js';
 import { CONFIRMS, fileHasSource } from './confirms.js';
 import { VIEWS, VIEW_LABELS, VIEW_HINTS, normalizeView, shownLines, codePieces, codeRuns, localTimeNote, runs, commonIndent, stripIndent, moreLabel, fieldRows, guardRow, changeKeys, MERGE_TITLE, MERGE_INTRO, MERGE_HEADINGS, mergeRows, mergeReady, showsExamine, streamProblemRows, replacedGeneratorNotice, audioReplacementRows, missingFileRows, fileMoveRows } from './review.js';
-import { addReleasesToArtist, LoadErrorNotice, FeedCheckRow, ArtWithDot, onSegmentKey, dropAreaClass, useFileDrop, api, repairOnBlur, saveTicket, useMedia, assetMode, askConfirm, CopyButton, RoleMenu, useRoleList, sendInParts, finishPartUpload, DateTimeField, DurationField, Field, AreaField, ChoiceSelect, SearchField, SearchInput, ErrorNotice, useAction, addressSource, ImageThumb, useImage, useHeldFiles, heldFilesNow, SessionContext, Icon, AddFeedRowSheet, inDesktopApp, NavContext, PageTabs, SubmitButton } from './app.js';
+import { addReleasesToArtist, LoadErrorNotice, FeedCheckRow, ArtWithDot, onSegmentKey, dropAreaClass, useFileDrop, api, repairOnBlur, saveTicket, useMedia, assetMode, askConfirm, CopyButton, RoleMenu, useRoleList, sendInParts, finishPartUpload, DateTimeField, DurationField, Field, AreaField, ChoiceSelect, SearchField, SearchInput, ErrorNotice, useAction, addressSource, ImageThumb, useImage, useHeldFiles, heldFilesNow, SessionContext, Icon, AddFeedRowSheet, inDesktopApp, NavContext, PageTabs, SubmitButton, useNarrow } from './app.js';
 import { cannotOpen } from './errors.js';
 import { AlbumPayments, TrackPayments } from './values.js';
 import { PickerLayout, PickFillRow, FindOneSheet, PickFold, TakenTag, SearchResults, useFieldList } from './pickers.js';
@@ -3323,9 +3323,10 @@ function FeedFacts({ feed }) {
   // each state (operator choice of 2026-12-01). "Remove from Collection" is a
   // row of its own below them, so that it shows with the facts closed.
   return html`<details class="disclosure">
-    <summary class="link-row"><span class="label">Feed facts</span><span class="summary">GUID, file, version and announcement</span></summary>
+    <summary class="link-row"><span class="label">Feed facts</span><span class="summary">Address, GUID, file, version and announcement</span></summary>
     <div class="form">
       <dl class="facts">
+        <dt>Feed address</dt><dd class="mono" data-fit-allow-break>${feed.public_url || '—'}</dd>
         <dt>Address source</dt><dd>${feed.public_url ? addressSource(feed.address_source) : '—'}</dd>
         ${tag && html`<dt>New feed address</dt><dd class="mono">${tag.url}</dd>`}
         ${tag && tag.note && html`<dd class="facts-note">${tag.note}</dd>`}
@@ -4930,7 +4931,7 @@ function TrackPage({ feed, model, update, bad, trackIndex, go, onArtwork, view }
     </header>
 
     <div class="settings-tabs"><${PageTabs} tabs=${trackTabs().map((entry) => ({ ...entry, count: tabCounts.get(entry.id) || 0 }))}
-      current=${tab} onSelect=${(next) => go({ ...view, tab: next })} label="Track tabs" /></div>
+      current=${tab} onSelect=${(next) => go({ ...view, tab: next })} label="Track tabs" scrollNarrow=${true} /></div>
     ${showSections(pageSequence('track').filter((section) => section.tab === tab), shown)}
 
     <div class="actions">
@@ -5455,14 +5456,15 @@ export function PublisherPath({ feeds, feed, from, go }) {
 // the channel. `onMove` gets its slots, the row position and the new position.
 // The shared hook `useRowDrag` keeps the start position of a drag in a ref,
 // because WebKit stops a drag if the page changes during `dragstart` (task 254).
-function PageGroup({ group, busy, onMove, onOpen, onAddRelease, onAddPage, onRemoveRelease, onAddToList, onChangeRoles, linkCandidates = [], chosen = '', setChosen = () => {}, onAddLinkedRelease = () => {}, spaced = 0, onCorrectSpaces = () => {}, error = null }) {
+function PageGroup({ group, busy, onMove, onOpen, onAddRelease, onAddPage, onRemoveRelease, onAddToList, onChangeRoles, linkCandidates = [], chosen = '', setChosen = () => {}, onAddLinkedRelease = () => {}, spaced = 0, onCorrectSpaces = () => {}, error = null, addMenu = null }) {
   const [linkOpen, setLinkOpen] = useState(false);
   const headingId = `page-group-${group.id}`;
   const channel = group.rows.filter((row) => row.position !== null && row.position !== undefined);
   const anyHandle = group.rows.some((row) => row.draggable);
   const rowDrag = useRowDrag({ slots: group.slots, busy, onMove });
+  const heading = html`<h2 id=${headingId}>${group.heading}</h2>`;
   return html`<section class="page-section page-group" aria-labelledby=${headingId}>
-    <h2 id=${headingId}>${group.heading}</h2>
+    ${addMenu ? html`<div class="page-group-heading">${heading}${addMenu}</div>` : heading}
     ${spaced > 0 && html`<div class="group"><div class="release-row"><span class="sub">${spaceNotice(spaced).text}</span>
       <div class="actions"><button class="button" type="button" disabled=${busy} onClick=${onCorrectSpaces}>${spaceNotice(spaced).action}</button></div></div></div>`}
     <div class="group">
@@ -5513,6 +5515,7 @@ function PageGroup({ group, busy, onMove, onOpen, onAddRelease, onAddPage, onRem
 // 3). Each link changes the draft of this feed and the draft of the release,
 // so the page loads both drafts and names each release that changed.
 function PublisherPage({ feed, feeds, model, update, bad, draft, go, from, view, onListChanged, onArtwork, onRemoved, connectors }) {
+  const narrow = useNarrow();
   const field = (name) => (value, undoField) => update((m) => set(m, name, value), undoField);
   const nav = useContext(NavContext);
   const roleAction = useAction();
@@ -5762,6 +5765,9 @@ function PublisherPage({ feed, feeds, model, update, bad, draft, go, from, view,
     if (f && nav && shouldAddTracksAfterNewRelease(makeInfo)) nav.addTracksNext(f.id);
     go(f ? newFeedView(f.id, from) : { name: 'overview' });
   };
+  const addMenu = html`<${MenuControl} className="add-menu" buttonLabel="＋ Add" accessibleName="Add" menuLabel="Add"
+    items=${headAdd} onSelect=${pickAdd} />`;
+  const addInGroup = narrow && groups.length > 0;
   return html`<${ChangedNotices} changed=${changed} go=${go} onClose=${(id) => setChanged((list) => list.filter((c) => c.id !== id))} />
     ${linkRolesRow && html`<${LinkRolesSheet} row=${linkRolesRow} pageRoles=${roles} otherRoles=${feed.other_roles}
       linkRoles=${draft.linkRoleValues[linkRolesRow.entry.rel]?.roles}
@@ -5785,9 +5791,9 @@ function PublisherPage({ feed, feeds, model, update, bad, draft, go, from, view,
       start=${addStart || {}} onAdded=${addedFeed} onClose=${closeAdd} />`}
     ${addOpen && addOpen !== 'release-form' && addOpen !== 'artist-releases' && html`<${AddFeedRowSheet} open=${addOpen} connectors=${connectors} feeds=${feeds}
       start=${addStart || firstStart(first, addOpen, model, feed.id, addRole)} onAdded=${addedFeed} onClose=${closeAdd} />`}
-    <div class="page-tools"><${MenuControl} className="add-menu" buttonLabel="＋ Add" accessibleName="Add" menuLabel="Add"
-      items=${headAdd} onSelect=${pickAdd} /></div>
-    ${groups.map((group) => html`<${PageGroup} key=${group.id} group=${group} busy=${linkAction.busy} onMove=${moveInGroup}
+    ${!addInGroup && html`<div class="page-tools">${addMenu}</div>`}
+    ${groups.map((group, index) => html`<${PageGroup} key=${group.id} group=${group} busy=${linkAction.busy} onMove=${moveInGroup}
+      addMenu=${addInGroup && index === 0 ? addMenu : null}
       spaced=${group.spaced || 0} onCorrectSpaces=${correctSpaces} error=${group.id === 'releases' ? publisherError(linkAction.error, PUBLISHER_ROLE_TEXT) : null}
       linkCandidates=${candidates} chosen=${chosen} setChosen=${setChosen} onAddLinkedRelease=${addRelease}
       onRemoveRelease=${(row) => removeRow({ entry: row.entry, match: feeds.find((f) => f.id === row.id) || null })}

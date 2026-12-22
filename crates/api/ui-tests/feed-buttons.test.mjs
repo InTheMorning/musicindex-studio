@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { statusInHead } from '../ui/shell.js';
-import { headMenuItems, tabRowMenuItems } from '../ui/movepages.js';
+import { headMenuItems, tabRowMenuItems, narrowHeadMenuItems } from '../ui/movepages.js';
 
 test('ADR 0317: only a repeated status without an error can be hidden', () => {
   assert.equal(statusInHead({ text: 'No changes' }, 'No changes'), true,
@@ -52,14 +52,33 @@ test('ADR 0317: the page head has no Read Again button, and its menu shows for e
 test('ADR 0319 items 7 and 9: the tab row menu opens the outline', () => {
   const head = [{ id: 'refresh', label: 'Refresh', separatorBefore: false }, { id: 'other', label: 'Other' }];
   for (const [medium, label] of [['music', 'Tracks and Sections'], ['musicL', 'Sections'], ['podcast', 'Sections']]) {
-    assert.deepEqual(tabRowMenuItems({ medium }, head), [
+    const feed = { medium, connector_id: 'host' };
+    assert.deepEqual(tabRowMenuItems(feed, head), [
       { id: 'outline', label }, { ...head[0], separatorBefore: true }, head[1],
     ], 'ADR 0319 item 7: put the outline first in tabRowMenuItems. Add a separator before the head items.');
-    assert.deepEqual(tabRowMenuItems({ medium }, []), [{ id: 'outline', label }],
+    assert.deepEqual(tabRowMenuItems(feed, []), [{ id: 'outline', label }],
       'ADR 0319 item 7: keep the outline item without head items in tabRowMenuItems.');
   }
   assert.strictEqual(tabRowMenuItems({ medium: 'publisher' }, head), head,
     'ADR 0319 item 9: give the publisher head menu unchanged in tabRowMenuItems.');
   assert.equal(head[0].separatorBefore, false,
     'ADR 0319 item 10: keep the wide head menu unchanged in tabRowMenuItems.');
+});
+
+test('ADR 0319: the narrow head menu gives the outline, the address and the Music Index link', () => {
+  const fix = 'ADR 0319 items 5 to 9: append only available addresses and links in narrowHeadMenuItems.';
+  const release = { medium: 'music', connector_id: 'host' };
+  const refresh = { id: 'refresh', label: 'Refresh' };
+  const link = { href: 'https://musicindex.example/feed', text: 'Open on musicindex.org' };
+  assert.deepEqual(narrowHeadMenuItems(release, [refresh], null).map((entry) => entry.id), ['outline', 'refresh'], fix);
+  assert.deepEqual(narrowHeadMenuItems(release, [], link).at(-1),
+    { id: 'music-index', label: link.text, href: link.href, separatorBefore: true }, fix);
+  const addressed = { ...release, public_url: 'https://artist.example/feed.xml' };
+  assert.deepEqual(narrowHeadMenuItems(addressed, [], null).at(-1),
+    { id: 'copy-address', label: 'Copy the Feed Address', separatorBefore: true }, fix);
+  const readOnly = { medium: 'podcast', public_url: 'https://artist.example/feed.xml', connector_id: null };
+  assert.deepEqual(narrowHeadMenuItems(readOnly, [], link).map((entry) => [entry.id, entry.separatorBefore]),
+    [['copy-address', false], ['music-index', false]], 'ADR 0319 item 7: give no separator before the first item of the menu in narrowHeadMenuItems.');
+  assert.deepEqual(narrowHeadMenuItems(addressed, [], link).slice(1).map((entry) => [entry.id, entry.separatorBefore]),
+    [['copy-address', true], ['music-index', false]], fix);
 });

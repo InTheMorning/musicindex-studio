@@ -6,7 +6,7 @@ import {
   checkCount, checkRows, unreadableRows, repairLabel, hasFeedGrant, checkTexts,
   PAGE_FINDING_TEXT, pageRefusalView, linkedRefusalView, NEW_PAGE_CHOICE, guidChangeView,
   addressPanelView, repairAddresses, peoplePanelView, proposalsPanelView, ADDRESS_WRITE_LINE,
-  releaseChecklist, wrongAddressSet, refusalPageCandidates,
+  releaseChecklist, narrowFeedCheckLine, narrowReleaseChecklistLine, wrongAddressSet, refusalPageCandidates,
   CHECK_NONE, CHECK_GRANT, CHECK_READ_ONLY, CHECK_UNREADABLE, RELEASE_KINDS, feedCheckRow,
   COPY_SHEET_TEXT, WAYS_SHEET_TEXT,
   durationRow, pubDateRow, withDurations,
@@ -14,6 +14,39 @@ import {
 
 const finding = (kind, repair, extra = {}) => ({
   kind, level: 'notice', title: `T ${kind}`, reason: `R ${kind}`, entry: null, repair, url: null, ...extra,
+});
+
+test('ADR 0326 item 69: the narrow Feed check line is a button only when the sheet has a row', () => {
+  const fix = 'ADR 0326 item 69: use the Show state and the row text in narrowFeedCheckLine.';
+  for (const [row, mark, symbol, text, button] of [
+    [feedCheckRow(check([finding('no_language', null)])), 'cross', '×', 'Feed check · 1 finding', true],
+    [feedCheckRow(null, { failed: true }), 'none', '–', 'Feed check · Not checked', true],
+    [feedCheckRow(check([])), 'check', '✓', 'Feed check', false],
+    [feedCheckRow(null), 'none', '–', 'Feed check · Checking…', false],
+  ]) {
+    assert.deepEqual(narrowFeedCheckLine(row), { mark, symbol, text, name: `Feed check · ${row.text}`, button }, fix);
+  }
+});
+
+test('ADR 0326 items 47 to 51 and 79: the narrow release checklist line gives its title and findings', () => {
+  const fix = 'ADR 0326 items 47 to 51 and 79: use the checklist title and its row marks in narrowReleaseChecklistLine.';
+  const missing = [finding('no_tracks', null), finding('no_cover', null), finding('no_recipient', null)];
+  assert.deepEqual(narrowReleaseChecklistLine(releaseChecklist(check(missing))),
+    { mark: 'cross', symbol: '×', text: 'This release needs 3 things', detail: null, name: 'This release needs 3 things' }, fix);
+  const more = check([...missing, finding('no_self_link', null), finding('no_language', null)]);
+  assert.deepEqual(narrowReleaseChecklistLine(releaseChecklist(more)),
+    { mark: 'cross', symbol: '×', text: 'This release needs 3 things', detail: 'Feed check: 2 findings', name: 'This release needs 3 things · Feed check: 2 findings' }, fix);
+  assert.equal(narrowReleaseChecklistLine(releaseChecklist(check([finding('no_language', null)]))).name,
+    'This release has each thing it needs · Feed check: 1 finding', fix);
+  assert.equal(narrowReleaseChecklistLine(releaseChecklist(check([finding('no_language', null)]))).symbol, '×', fix);
+  assert.equal(narrowReleaseChecklistLine(releaseChecklist(check([]))).symbol, '✓', fix);
+  // The mark is the worst mark of the six rows: a cross, then "–", then the check mark.
+  assert.equal(narrowReleaseChecklistLine(releaseChecklist(more, { reading: true })).symbol, '×', fix);
+  assert.equal(narrowReleaseChecklistLine(releaseChecklist(check([]), { reading: true })).symbol, '–', fix);
+  assert.equal(narrowReleaseChecklistLine(releaseChecklist(null)).symbol, '–', fix);
+  assert.deepEqual(narrowReleaseChecklistLine(releaseChecklist(null, { failed: true })),
+    { mark: 'none', symbol: '–', text: 'Checking this release…', detail: 'Feed check: Not checked', name: 'Checking this release… · Feed check: Not checked' }, fix);
+  assert.equal(narrowReleaseChecklistLine(releaseChecklist(more, { deleted: true })).symbol, '–', fix);
 });
 
 test('the release checklist uses the five finding kinds and their existing actions', () => {

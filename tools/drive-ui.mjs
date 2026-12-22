@@ -145,7 +145,7 @@ ws.addEventListener('message', (m) => {
   if (msg.id && pending.has(msg.id)) { pending.get(msg.id)(msg); pending.delete(msg.id); }
   if (msg.method === 'Runtime.exceptionThrown') logs.push('EXCEPTION ' + JSON.stringify(msg.params.exceptionDetails.exception?.description || msg.params.exceptionDetails.text));
   if (msg.method === 'Runtime.consoleAPICalled' && msg.params.type === 'error') logs.push('CONSOLE ' + msg.params.args.map((a) => a.value || a.description).join(' '));
-  if (msg.method === 'Log.entryAdded' && msg.params.entry.level === 'error') logs.push('LOG ' + msg.params.entry.text);
+  if (msg.method === 'Log.entryAdded' && msg.params.entry.level === 'error') logs.push('LOG ' + msg.params.entry.text + (msg.params.entry.url ? ' ' + msg.params.entry.url.replace(/[#?].*$/, '') : ''));
 });
 const send = (method, params = {}) => new Promise((r) => { const n = ++id; pending.set(n, r); ws.send(JSON.stringify({ id: n, method, params })); });
 await send('Runtime.enable');
@@ -177,7 +177,18 @@ const helpers = `
     return new Promise((done, fail) => { const look = () => { const e = find(); if (e) { e.click(); done(n(e).slice(0, 40)); return; }
       if (Date.now() - start >= limit) { fail(new Error('$go: no visible control "' + t + '"' + (root ? ' in ' + root : '') + ' after ' + limit / 1000 + ' s')); return; }
       setTimeout(look, 100); }; look(); }); };
-  window.$tab = (t) => { const s = document.querySelector('select.page-tab-menu'); if (s && (s.checkVisibility ? s.checkVisibility() : s.offsetParent)) { const o = [...s.options].find((x) => x.text.startsWith(t)); s.value = o.value; s.dispatchEvent(new Event('change', { bubbles: true })); return o.text; } return $go(t, '.page-tabs'); };
+  window.$tab = (t) => {
+    if (document.querySelector('.page-tabs-scroll')) return $go(t, '.page-tabs-scroll');
+    const select = document.querySelector('select.page-tab-menu');
+    if (select && (select.checkVisibility ? select.checkVisibility() : select.offsetParent)) {
+      const option = [...select.options].find((entry) => entry.text.startsWith(t));
+      if (!option) throw new Error('$tab: no tab named ' + t);
+      select.value = option.value;
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+      return option.text;
+    }
+    return $go(t, '.page-tabs');
+  };
   window.$actions = (rowText, root = 'main') => { const r = [...document.querySelector(root).querySelectorAll('.address-row, .link-row, .row, .recipient, li, .card')].find((x) => x.textContent.includes(rowText) && x.querySelector('[aria-haspopup], .menu-button, button')); if (!r) throw new Error('no row ' + rowText); (r.querySelector('[aria-haspopup]') || r.querySelector('button')).click(); return rowText; };
   window.$edges = ${edgeCuts};
   window.$overflow = ${overflows};
@@ -547,7 +558,7 @@ async function runStep(step) {
     console.log('press =>', step.press);
   }
   if (step.key) {
-    const codes = { Tab: 9, Enter: 13, Escape: 27, ArrowUp: 38, ArrowDown: 40 };
+    const codes = { Tab: 9, Enter: 13, Escape: 27, End: 35, Home: 36, ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40 };
     if (!codes[step.key]) throw new Error('no key ' + step.key);
     const k = { key: step.key, code: step.key, windowsVirtualKeyCode: codes[step.key], modifiers: step.shift ? 8 : 0 };
     // A real Enter key has the text "\r". Without it, Chromium does not click a focused button.

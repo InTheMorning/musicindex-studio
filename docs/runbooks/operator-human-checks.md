@@ -66,9 +66,9 @@ When a check passes, record the result in its owner and remove the item here in 
    - Owner: [ADR 0315](../adr/0315-only-a-conflict-from-outside-gives-a-notice.md), "Visual Checks".
 6. Task 298 (after the deploy): on the iPhone, open a release and a part of it. Back shows at the top left, then the mark, then the title. Touch the mark: the root page "Studio" shows in one action. Open a part again and touch Back: the release shows.
    - Owner: musicindex ADR 0080 R-SHELL-2 item 6, and [task 298](../tasks/studio-v1-task-298-back-before-the-mark.md).
-7. ADR 0317 (task 297, after the deploy): on the iPhone, open a release that has no notice of a change from outside. **Versions** is a round icon, **Review** has its text, and the page head has no **Read Again**. Open **⋯** in the tab row: it stays inside the screen and ends with "Refresh".
+7. ADR 0317 (task 297, after the deploy): on the iPhone, open a release that has no notice of a change from outside. **Versions** is a round icon, **Review** has its text, and the page head has no **Read Again**. Open **⋯** at the end of the name (task 368): it stays inside the screen and has the item "Refresh".
    - Owner: [ADR 0317](../adr/0317-secondary-feed-buttons-are-icons-in-the-narrow-layout.md), "Visual Checks".
-8. ADR 0319 (task 299, after the deploy): on the iPhone, open a release. One row shows the tab menu and **⋯**, and the page head has no **⋯**. Touch **⋯**, then "Tracks and Sections": the outline page shows. After a write that Music Index has not read, the notice shows **Dismiss** and **⋯**. Touch **⋯**: **Check Again** and **Send the Podping Again** show.
+8. ADR 0319 (task 299, after the deploy): on the iPhone, open a release. The page head has **⋯** at the end of the name (task 368). Touch **⋯**, then "Tracks and Sections": the outline page shows. After a write that Music Index has not read, the notice shows **Dismiss** and **⋯**. Touch **⋯**: **Check Again** and **Send the Podping Again** show.
    - Owner: [ADR 0319](../adr/0319-a-menu-holds-the-podping-actions-and-the-tab-row-holds-the-page-menu.md), and [task 299](../tasks/studio-v1-task-299-podping-menu-and-the-narrow-tab-row.md).
 9. ADR 0320 (task 300, after the deploy): on the iPhone, discard a release that was never written. The list page shows **Undo** in the top row of the bar, and the line "{title} is removed from your collection." is the first line of the page.
    - Open a different page and go back: only **Undo** shows. Touch **Undo**: the release comes back, and **Redo** shows adjacent to **Undo**.
@@ -96,6 +96,12 @@ When a check passes, record the result in its owner and remove the item here in 
     - Owner: [task 365](../tasks/studio-v1-task-365-keep-this-file-host.md).
 20. ADR 0360 items 14 and 15 (task 366, after the deploy): sign in to an account that has releases below one folder of a site and no file host for them. Open File hosts and select **Add a File Host**, then "Upload it yourself" with "Yes, my site keeps them". The field "Public address of the folder (recommended)" holds the folder of the releases, with the line "Studio found this address from your releases." Add the file host. The page shows the notice "Studio can now write N releases through “{name}”." No agent walk opened this form of the server.
     - Owner: [task 366](../tasks/studio-v1-task-366-studio-links-the-feeds-below-a-public-address.md).
+21. Task 368 (after the deploy): on the iPhone, open an artist page and a release page.
+    - Move the row of tabs sideways with a finger. Each tab shows, and a touch selects it.
+    - On a release that Music Index holds, open **⋯** at the end of the name and select "Open on musicindex.org". The page opens in a new tab.
+    - Select "Copy the Feed Address" in the same menu, and paste the address in a different app.
+    - In the desktop app with a narrow window, select "Open on musicindex.org". The page opens in the browser of the computer.
+    - Owner: [task 368](../tasks/studio-v1-task-368-the-page-head-at-phone-width.md), "Acceptance Criteria".
 
 ## Outside Services
 

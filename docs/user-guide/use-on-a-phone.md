@@ -17,8 +17,12 @@ Select the back button to go back. Select it more times to go to the first page.
 The first page lists **Overview**, the Catalog, **Inbox**, **People**, **File hosts**, **Settings** and **Sign Out**.
 It also shows **Lock Studio** or **Unlock Studio** when a vault exists.
 
-Select a release to open its page. To see its outline, open **⋯** in the tab row. Select **Tracks and Sections** for an album or **Sections** for a playlist.
+Select a release to open its page. To see its outline, open **⋯** at the end of the name of the release. Select **Tracks and Sections** for an album or **Sections** for a playlist.
 See [Find and open a release](find-your-way.md).
+
+The tabs of a page are one row. Move the row sideways to see each tab.
+The header does not show the feed address. Open **⋯** and select **Copy the Feed Address**.
+On a release page, the list above the tabs is one line, such as "This release needs 3 things". Select the line to open the list.
 
 ## Unlock the vault
 

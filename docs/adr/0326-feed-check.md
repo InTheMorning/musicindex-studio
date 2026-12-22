@@ -156,7 +156,7 @@ Three current ADRs give a finding of this area with no line that changes ADR 027
 
 ### The Release List
 
-47. The page of a release shows its list under its header and above its tabs at all times.
+47. The page of a release shows its list under its header and above its tabs at all times. Operator choice, 2026-12-22 ([finding 206](../reviews/2026-11-23-ui-findings.md)): at 760 px or less, the list is one line with a mark, the title of the list and a chevron. When the row "Feed check" has **Show**, the line also shows "Feed check: " and the text of that row, in the muted color. Technical choice of the main session: this part moves to a second line when the two parts do not fit in one line. The line opens and closes the six rows in place, and it starts closed. The mark is the worst mark of the six rows: "×" when a row has that mark, else "–" when a row has that mark, else "✓".
 48. The list has six rows in this sequence: "Tracks", "Cover image", "Audio file of each track", "Payment recipient", "Artist page" and "Feed check". The first five rows show these marks and buttons:
     - A row with no finding shows a check mark.
     - A row with a finding shows a cross and the button of item 42.
@@ -223,7 +223,7 @@ Three current ADRs give a finding of this area with no line that changes ADR 027
 
 ### The Row Feed Check
 
-69. The page of each feed that the editor opens, other than a release, shows one row "Feed check" under its header and above its tabs. These are a publisher feed of each role (an artist, a label, a publisher or a curator) and a playlist. The row shows at all times. At a narrow width, it is above the button "‹ Catalog" and the menu of the tabs.
+69. The page of each feed that the editor opens, other than a release, shows one row "Feed check" under its header and above its tabs. These are a publisher feed of each role (an artist, a label, a publisher or a curator) and a playlist. The row shows at all times. Operator choice, 2026-12-22 ([finding 206](../reviews/2026-11-23-ui-findings.md)): at 760 px or less, the row is one line above the tabs, with no box. When the row has **Show** (item 70), the full line is the button and ends with "›". With no finding, the line reads "✓ Feed check" in the muted color.
 70. The row has these conditions (ADR 0316 items 2 and 3):
     - While the reads run: the mark "–" and the text "Checking…". The row has no button.
     - With no finding and no address that a read did not reach: the mark "✓" and the text "No problem". The row has no button.
@@ -249,7 +249,7 @@ Three current ADRs give a finding of this area with no line that changes ADR 027
 
 ### The Height Of The Release List
 
-79. Each row of the list of item 48 has the same height, also with no button. The list keeps its height in each condition.
+79. Each row of the list of item 48 has the same height, also with no button. The list keeps its height in each condition. At 760 px or less, this applies to the open list of item 47.
 
 ### Read The Durations
 

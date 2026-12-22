@@ -39,19 +39,24 @@ test('ADR 0226 items 7 and 8: RootPage gives the full panel to LeftPanelFooter, 
   assert.ok(!body.includes('panel.bottom'), `ADR 0226 item 8: RootPage must not split panel.bottom. ${fix}`);
 });
 
-test('ADR 0319 items 5, 6 and 9: the narrow tab row has the page menu', () => {
+test('ADR 0197 items 1 to 4: narrow feed tabs scroll', () => {
   const start = app.indexOf('export function PageTabs');
   const tabs = app.slice(start, app.indexOf('function Crumb', start));
-  assert.ok(!tabs.includes('‹ Sections'),
-    'ADR 0319 item 6: remove the Sections button from PageTabs. Put the outline item first in tabRowMenuItems.');
-  assert.match(tabs, /<\$\{MenuControl\}[^]*items=\$\{menu.items\}/,
-    'ADR 0319 item 5: render MenuControl after the tab select in PageTabs.');
-  assert.ok(tabs.indexOf('${tabSelect}') < tabs.indexOf('<${MenuControl}'),
-    'ADR 0319 item 5: put the page menu after the tab select in PageTabs.');
-  assert.match(tabs, /isPublisher\(feed\)[^]*‹ Catalog<\/button>/,
-    'ADR 0319 item 9: keep Catalog before the tab select on a publisher page in PageTabs.');
-  assert.match(app, /!\(narrow && pageTabs\(feed, view\).length > 0\)/,
-    'ADR 0319 items 5 and 10: in EditableFeed, hide the head menu only on narrow pages with tabs.');
+  assert.match(tabs, /const scroll = narrow && \(!settings \|\| scrollNarrow\)/,
+    'ADR 0197 item 1: use the scroll row for narrow feed tabs and callers that request it.');
+  assert.match(tabs, /if \(scroll\) return [^\n]*<\$\{ScrollPageTabs\}[^\n]*\n[^]*if \(narrow \|\| !fit\)/,
+    'ADR 0197 items 1 to 4: return ScrollPageTabs before the select menu in PageTabs.');
+  assert.doesNotMatch(tabs, /‹ Catalog|MenuControl/,
+    'ADR 0319 items 5 to 9: remove the Catalog button and the page menu from PageTabs.');
+});
+
+test('ADR 0319 items 5 to 9: the narrow feed head has the page menu', () => {
+  const head = app.slice(app.indexOf('function NarrowFeedHead'), app.indexOf('function NarrowCheckLine'));
+  assert.match(head, /<h1>[^]*<\$\{MenuControl\}[^]*'ellipsis'/,
+    'ADR 0319 item 5: put the ellipsis menu after the name in NarrowFeedHead.');
+  const feed = app.slice(app.indexOf('function EditableFeed'), app.indexOf('function FeedDetail'));
+  assert.match(feed, /narrow \? html`<\$\{NarrowFeedHead\}[^]*menu=\$\{narrowHeadMenuItems\(feed, headMenu, musicIndexLink\)\}/,
+    'ADR 0319 items 5 to 9: give the narrow menu items to NarrowFeedHead in EditableFeed.');
 });
 
 test('ADR 0319 items 1 to 3: only the write notice moves podping actions to its menu', () => {

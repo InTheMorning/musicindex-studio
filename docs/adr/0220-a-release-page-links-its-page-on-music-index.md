@@ -18,7 +18,7 @@
 
 ## Decision
 
-1. The header of a release page shows the link "Open on musicindex.org" under the feed address when Music Index holds the feed.
+1. The header of a release page shows the link "Open on musicindex.org" under the feed address when Music Index holds the feed. At 760 px or less, the header shows no feed address ([ADR 0345](0345-catalog-and-overview.md) item 66), and the link is an item of the menu **⋯** of the header. Choice of the main session for finding 206, 2026-12-22. The operator can change it.
 2. The fact comes from the outside check of the release page. Its answer gets the field `held`. It is `true` when the index holds the feed, `false` when the index does not hold it, and `null` when the route did not ask the index or the read failed. The link shows only with `true`.
 3. The link address and the link text are the same as on the People page (Context). A feed with no `podcast:guid` shows no link.
 4. The link opens in the system browser (ADR 0277 item 107).

@@ -2648,7 +2648,7 @@ Operator choice, 2026-12-22, from drawings (the page "Studio mockups for finding
 
 - **The page head (drawing A).** The head is one block, and the top bar keeps two rows.
   - The block has the picture, one small line with the type and the place of the page, the name, and one line with the draft state.
-  - The menu **⋯** is beside the name. The address is the menu item "Copy the Feed Address" and stays on the tab **Settings**.
+  - The menu **⋯** is beside the name. The address is the menu item "Copy the Feed Address". The tab **Settings** did not show the address before the build, so task 368 adds the row "Feed address" to its fold "Feed facts".
   - The narrow page has no button "‹ Catalog", because the mark and the title of the bar open the same page.
   - **Add** is on the heading row of its list.
 - **The tabs (drawing T1).** One row of tabs that moves sideways, in the form of musicindex ADR 0149 R-PODSEARCH-1 items 7 and 8. Each tab has the width of its label. The row moves the selected tab into view, and an edge fade shows a tab out of view. The narrow page has no select menu for the tabs.
@@ -2660,7 +2660,31 @@ From the block heights of the drawings, the first release of the artist page the
 Open before the build:
 
 - The tabs are a segmented control (ADR 0157). musicindex ADR 0051 R-SEG-1 items 4, 5 and 8 give one width for each segment and a maximum of 5 segments on a phone, and a release page has 6 tabs. musicindex ADR 0149 and ADR 0151 replace these items only for the phone search scopes and for the Library segments. musicindex ADR 0051 R-SEG-1 item 9 (musicindex `a5e3e3c`) now permits one row that scrolls sideways for the page tabs of a Studio feed page. It replaces items 4, 5 and 8 for these tabs only, and R-SELECT-1 item 6 does not apply to them.
-- The build task changes the text of ADR 0305 item 50, ADR 0157 item 3, ADR 0197 items 1 to 4, ADR 0319 items 5 to 9 and ADR 0326 items 47 to 51, 69 and 79 in place, in the commit of its code. It has no task file yet.
+- The build task changes the text of these items in place, in the commit of its code: ADR 0305 item 50, ADR 0157 item 3, ADR 0197 items 1 to 4, ADR 0319 items 5 to 9 and ADR 0326 items 47, 69 and 79. It also changes ADR 0345 items 66, 68 and 77 and ADR 0220 item 1.
+
+Status: built in [task 368](../tasks/studio-v1-task-368-the-page-head-at-phone-width.md). The task file gives the choices of the main session, which the operator can change.
+
+Measured by the main session on 2026-12-22 at 390 px by 655 px, in Chromium with the walk data:
+
+| Page | Before | After |
+| --- | --- | --- |
+| Artist: the first release starts at | 575 px | 377 px |
+| Release: the first field starts at | 715 px | 333 px |
+
+The drawings gave 334 px for the artist page. The heading row with **Add** has the target height of 44 px, and the drawing gave it less.
+
+Seen in the walk of task 368 and not corrected:
+
+- **206e, the track page.** The head of the feed, the line of the list and the head of the track are above the tabs of a track. The buttons for the track before and the track after have their own row. The first field starts near 570 px.
+- In the open list of a release at 390 px, the label of **Add a Recipient** has two lines.
+- On a release page at 390 px, the bar text "No edits in Studio" has two lines.
+
+Corrected with task 368, in each menu of Studio:
+
+- A menu that opened from a small button had the width of its longest word, so an item such as "Move to the Bottom" had two lines. Each menu now has the width of its longest item.
+- Each item of a menu was in a list item with no role, which a screen reader reads as a fault of the menu. The list item now has the role `none`.
+
+Not checked by the agent: the row of tabs with a real touch. Also not checked: the menu item "Open on musicindex.org" in the desktop app and on an iPhone.
 
 ### Finding 207: Review shows a missing file only for the feed of the page
 
@@ -2706,6 +2730,8 @@ Found on 2026-12-22 by the main session, in a walk of task 366 part b with the m
 
 Opinion of the main session: correct it in `menu.js`. Each `li` gets `role="none"`, and the 7 entries leave the baseline list in the same commit. This is a defect correction with a walk of three menus, and it needs no decision record.
 
+Status: corrected in [task 368](../tasks/studio-v1-task-368-the-page-head-at-phone-width.md). Each `li` of a menu item has `role="none"`, and the 7 entries are not in the baseline list. No walk case of that task found one of them.
+
 ### Finding 212: the File hosts page counts "feeds" where the other texts count releases and pages
 
 Found on 2026-12-22 by the main session, in the search for the same defect after task 366 part b. The texts existed before task 366.
@@ -2737,3 +2763,13 @@ Found on 2026-12-22 by the main session, in a walk of task 366 part b. It applie
 The column "Used by" of the Files sheet shows the name of the feed for that file. The delete confirm gives no warning, and the delete is permitted (task 366 part b). A rename of the file is refused with the text "This folder holds the feed file of {name}. Use Move This Release… on the release page to move it." That text is wrong for this file.
 
 Opinion of the main session: low priority. The column can say "At the path of {name}", and the rename can be permitted as the delete is.
+
+### Finding 216: the list of collections fails when the database of a collection is locked
+
+Found on 2026-12-22 by the main session, in the full sheet walk of task 368. The defect existed before that task. That task has no server code.
+
+`GET /api/v1/collections` reads the count of the feeds of each collection through a second SQLite connection (`Collections::feed_count` in `crates/core/src/collections.rs`). When the shell writes to that database for more than the wait time of the connection, SQLite answers "database is locked", and the route answers with the status 500. The UI ignores this error. Thus the tab **Data** of Studio Settings shows no collection, no **Actions** menu and no **New Collection…** until the next read.
+
+The walk case `collections` showed it in each of three runs, on a computer with a high load. A probe that reloads the page and reads the list gave the error text. Inference, not measured: the start of a page makes many small writes. They keep the lock for longer than the default wait time of rusqlite (5 seconds).
+
+Opinion of the main session: correct it in the server code, with a test. A count that the route cannot read must not stop the list. This is a defect correction, and it needs no decision record.

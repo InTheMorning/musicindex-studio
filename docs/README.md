@@ -756,6 +756,7 @@ This is the index of the project documents. The user guide is in [docs/user-guid
 - [Studio v1 task 365: Keep this file host](tasks/studio-v1-task-365-keep-this-file-host.md)
 - [Studio v1 task 366: Studio links the feeds below a public address](tasks/studio-v1-task-366-studio-links-the-feeds-below-a-public-address.md)
 - [Studio v1 task 367: the Inbox shows no row that Studio cannot confirm](tasks/studio-v1-task-367-the-inbox-shows-no-row-that-studio-cannot-confirm.md)
+- [Studio v1 task 368: the page head at phone width](tasks/studio-v1-task-368-the-page-head-at-phone-width.md)
 
 ## Reviews
 

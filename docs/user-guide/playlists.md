@@ -28,7 +28,7 @@ A playlist has these tabs:
 - **Files**. See [Manage the files of a release](release-files.md).
 - **Settings**. This tab includes **Language**.
 
-Read the **Feed check** row above the tabs. Select **Show** when the button is available.
+Read the **Feed check** row above the tabs. Select **Show** when the button is available. In a narrow window, select the line **Feed check** when it ends with "›".
 
 ## Add tracks
 

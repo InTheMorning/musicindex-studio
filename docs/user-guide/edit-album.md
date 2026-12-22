@@ -5,6 +5,7 @@ The hosted file changes when you write. See [Review and write your changes](revi
 
 If the feed has a public address, the page header shows it. Select the address to open the feed in a new tab.
 Select the copy button to copy the address. Put the pointer on a shortened address to see it in full.
+In a narrow window, the page header does not show the address. Open **⋯** at the end of the name and select **Copy the Feed Address**.
 
 ## Release
 
@@ -66,7 +67,7 @@ Some feeds also have a block for one platform, such as `spotify`.
 Then **Advanced** shows below the switch, with one check box for each platform.
 The switch does not change these blocks.
 
-Open **Feed facts** to see the address source, feed GUID, file, version and announcement.
+Open **Feed facts** to see the feed address, the address source, feed GUID, file, version and announcement.
 The feed GUID is the identity of the feed. Studio keeps it the same during routine edits.
 See [Announcements](announcements.md) for the announcement state.
 

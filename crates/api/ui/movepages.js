@@ -2,7 +2,7 @@
 // gather sheet and of the release credit fields. The functions have no Preact
 // and no browser state. `editor.js` shows the sheets.
 import { writableIds } from './recipients.js';
-import { isPublisher, isPlaylist, isPodcast, roleWord, headingIndex, placeText, feedKind, hasRole as hasAnyRole } from './shell.js';
+import { isEditable, isPublisher, isPlaylist, isPodcast, roleWord, headingIndex, placeText, feedKind, hasRole as hasAnyRole } from './shell.js';
 
 // The prefix of the value that opens the form of a new page (ADR 0240 item
 // 14). The rest of the value is the role of the new page.
@@ -105,11 +105,20 @@ export function headMenuItems(actions, { canRefresh = false, busy = false } = {}
   return [...actions, { id: 'refresh', label: busy ? 'Refreshing…' : 'Refresh', disabled: busy, separatorBefore: actions.length > 0 }];
 }
 
-// The narrow tab row opens the outline first (ADR 0319 items 7 and 9).
+// The narrow page menu opens the outline first (ADR 0319 items 7 and 9).
 export function tabRowMenuItems(feed, headMenu) {
-  if (isPublisher(feed)) return headMenu;
+  if (isPublisher(feed) || !isEditable(feed)) return headMenu;
   return [{ id: 'outline', label: isPlaylist(feed) || isPodcast(feed) ? 'Sections' : 'Tracks and Sections' },
     ...headMenu.map((entry, index) => index === 0 ? { ...entry, separatorBefore: true } : entry)];
+}
+
+export function narrowHeadMenuItems(feed, headMenu, musicIndexLink) {
+  const items = tabRowMenuItems(feed, headMenu);
+  const addressItems = [];
+  if (feed.public_url) addressItems.push({ id: 'copy-address', label: 'Copy the Feed Address' });
+  if (musicIndexLink) addressItems.push({ id: 'music-index', label: musicIndexLink.text, href: musicIndexLink.href });
+  // The separator shows only between the two groups of items.
+  return [...items, ...addressItems.map((entry, index) => ({ ...entry, separatorBefore: index === 0 && items.length > 0 }))];
 }
 
 // The top drop area shows only when a parent label or a publisher is above the page.

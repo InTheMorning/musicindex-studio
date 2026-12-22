@@ -11,6 +11,7 @@ import {
 } from '../ui/shell.js';
 import { stateMark } from '../ui/outsidecheck.js';
 import { makeHistory } from '../ui/undohistory.js';
+import { narrowHeadText, pageStateView, tabEdgeFades } from '../ui/shell.js';
 
 const album = { id: 1, title: 'Night Songs', medium: 'music', no_artist: true, connector_id: 'c1', path: 'night', added_at: 100, draft_state: 'none', image: null };
 const publisher = { id: 2, title: 'Label', medium: 'publisher', connector_id: 'c1', path: 'label', added_at: 200, draft_state: 'none' };
@@ -22,6 +23,41 @@ const model = {
   ],
 };
 const labels = (items) => items.map((item) => item.label);
+
+test('ADR 0197: the scroll row fades only at an edge with more tabs', () => {
+  const fix = 'ADR 0197 items 1 to 4: use the visible and full widths in tabEdgeFades.';
+  assert.deepEqual(tabEdgeFades({ scrollLeft: 0, clientWidth: 360, scrollWidth: 360 }), { start: false, end: false }, fix);
+  assert.deepEqual(tabEdgeFades({ scrollLeft: 0, clientWidth: 360, scrollWidth: 420 }), { start: false, end: true }, fix);
+  assert.deepEqual(tabEdgeFades({ scrollLeft: 30, clientWidth: 360, scrollWidth: 420 }), { start: true, end: true }, fix);
+  assert.deepEqual(tabEdgeFades({ scrollLeft: 60, clientWidth: 360, scrollWidth: 420 }), { start: true, end: false }, fix);
+});
+
+test('ADR 0305: the narrow head gives the path and the state of a page with a role', () => {
+  const fix = 'ADR 0305 item 50: give the path and state of a role page in narrowHeadText.';
+  const artist = { id: 10, medium: 'publisher', connector_id: 'c1', publisher_roles: ['artist'],
+    role_kind: { label: 'Artist', dot: 'artist' }, draft_state: 'changed' };
+  assert.deepEqual(narrowHeadText(artist, [artist], undefined, pageStateView(artist)), {
+    small: 'Artist · top level', state: 'Independent, self-published · Saved, not written',
+  }, fix);
+  const host = { id: 11, title: 'Publisher One', medium: 'publisher', publisher_roles: ['hosting'] };
+  const label = { id: 12, title: 'Label Two', medium: 'publisher', publisher_roles: ['label'], parent_ids: [11] };
+  assert.deepEqual(narrowHeadText({ ...artist, parent_ids: [12] }, [host, label, { ...artist, parent_ids: [12] }],
+    { group: 12, trail: [11] }, pageStateView(artist)), {
+    small: 'Artist · Publisher One › Label Two', state: 'On Label Two, published by Publisher One · Saved, not written',
+  }, fix);
+  assert.deepEqual(narrowHeadText(readOnly, [], undefined, pageStateView(readOnly)), { small: 'Album · read-only', state: null }, fix);
+  const unassigned = { ...publisher, publisher_roles: [] };
+  assert.deepEqual(narrowHeadText(unassigned, [], undefined, pageStateView(unassigned)), { small: 'Feed', state: null }, fix);
+  const deleted = { ...album, host_deleted: true };
+  assert.deepEqual(narrowHeadText(deleted, [], undefined, pageStateView(deleted)), { small: 'Album · deleted from its file host', state: null }, fix);
+  // A page with a role keeps the state that the wide head shows after its type.
+  const goneArtist = { ...artist, host_deleted: true };
+  assert.equal(narrowHeadText(goneArtist, [goneArtist], undefined, pageStateView(goneArtist)).small,
+    'Artist · deleted from its file host · top level', fix);
+  const lockedArtist = { ...artist, connector_id: null };
+  assert.equal(narrowHeadText(lockedArtist, [lockedArtist], undefined, pageStateView(lockedArtist)).small,
+    'Artist · read-only · top level', fix);
+});
 
 test('link role choices show only page roles in the sequence of ROLES', () => {
   assert.deepEqual(linkRoleChoices(['hosting', 'artist', 'label'], [
@@ -923,7 +959,7 @@ test('a release opened from a page goes back to that page with the row "Catalog"
   assert.deepEqual(plain.items.find((i) => i.id === 'catalog'), { id: 'catalog', label: 'Catalog' }, message);
 });
 
-test('the tree is the root page of the narrow stack, and "‹ Catalog" goes back to it (ADR 0254 item 10)', () => {
+test('the tree is the root page of the narrow stack (ADR 0254 item 10)', () => {
   const message = 'ADR 0254 item 10: at 760 px or less the tree is the root page. Use narrowStack of crates/api/ui/shell.js.';
   const root = { name: 'root' };
   const from = { group: 41, trail: [40] };

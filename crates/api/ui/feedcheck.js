@@ -314,6 +314,20 @@ export function feedCheckRow(check, { failed = false, release = false, reading =
   return { mark: 'check', symbol: '✓', text: 'No problem', show: false };
 }
 
+// The line "Feed check" of a narrow page (ADR 0326 item 69). `name` is the
+// full text for a screen reader, because the line with no finding shows only
+// the mark and "Feed check".
+export function narrowFeedCheckLine(row) {
+  const name = `Feed check · ${row.text}`;
+  return {
+    mark: row.mark,
+    symbol: row.symbol,
+    text: row.mark === 'check' ? 'Feed check' : name,
+    name,
+    button: row.show,
+  };
+}
+
 // The actions that open a field, a page or a sheet of the release (ADR 0219
 // item 3). The shell does them for the release list and for the sheet.
 export const OPEN_ACTIONS = ['open-track', 'open-tracks', 'open-cover', 'open-recipient'];
@@ -353,6 +367,18 @@ export function releaseChecklist(check, { failed = false, deleted = false, readi
   const feed = deleted ? { mark: 'none', symbol: '–', text: 'Not checked', show: false }
     : feedCheckRow(check, { failed, release: true, reading });
   return { title, rows, feed };
+}
+
+// The closed line of the list of a narrow release page (ADR 0326 items 47 and 79).
+// Its mark is the worst mark of the six rows: a cross, then "–", then the check mark.
+export function narrowReleaseChecklistLine({ title, rows, feed }) {
+  const text = title.replace(/\.$/, '');
+  const detail = feed.show ? `Feed check: ${feed.text}` : null;
+  const line = { text, detail, name: detail ? `${text} · ${detail}` : text };
+  const marks = [...rows, feed].map((row) => row.mark);
+  if (marks.includes('cross')) return { mark: 'cross', symbol: '×', ...line };
+  if (marks.includes('none')) return { mark: 'none', symbol: '–', ...line };
+  return { mark: 'check', symbol: '✓', ...line };
 }
 
 const withButton = (row) => (row && row.button ? row : null);

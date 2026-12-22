@@ -1197,7 +1197,7 @@
         },
         {
           "wait": 1500,
-          "js": "[...document.querySelectorAll('main button')].find(b => b.textContent.trim() === 'Show').click(); 1"
+          "js": "if (matchMedia('(max-width: 760px)').matches) document.querySelector('main .check-line[aria-expanded=false]')?.click(); $go('Show', 'main .release-checklist')"
         },
         {
           "wait": 1000,
@@ -1222,7 +1222,7 @@
         },
         {
           "wait": 1500,
-          "js": "[...document.querySelectorAll('main button')].find(b => b.textContent.trim() === 'Show').click(); 1"
+          "js": "if (matchMedia('(max-width: 760px)').matches) document.querySelector('main .check-line[aria-expanded=false]')?.click(); $go('Show', 'main .release-checklist')"
         },
         {
           "wait": 1000,
@@ -1372,7 +1372,7 @@
         },
         {
           "wait": 1500,
-          "js": "[...document.querySelectorAll('main button')].find(b => b.textContent.trim() === 'Show').click(); 1"
+          "js": "if (matchMedia('(max-width: 760px)').matches) document.querySelector('main .check-line[aria-expanded=false]')?.click(); $go('Show', 'main .release-checklist')"
         },
         {
           "wait": 800
@@ -1490,6 +1490,25 @@
           "wait": 800
         }
       ],
+      "openAtWidth": true
+    },
+    {
+      "name": "Page menu",
+      "source": "app.js NarrowFeedHead and EditableFeed, menu.js",
+      "open": [
+        {
+          "wait": 1500,
+          "js": "$go('Album 1')"
+        },
+        {
+          "wait": 2000,
+          "js": "document.querySelector('main .feed-head [aria-haspopup=menu]').click(); 1"
+        },
+        {
+          "wait": 400
+        }
+      ],
+      "panel": ".feed-head .sort-menu",
       "openAtWidth": true
     },
     {

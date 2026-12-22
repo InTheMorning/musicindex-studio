@@ -125,7 +125,7 @@ Select the title to open the page of the release. The page has tabs:
 - A show feed has **Release**, **Live Shows**, **Payments**, **Credits**, **Files** and **Settings**.
 - A podcast has **Podcast**, **Live Shows**, **Payments**, **Files** and **Settings**.
 
-In a narrow window, use the tab row to change pages. The **⋯** menu opens the outline. A track page has five tabs: **Track**, **Credits**, **Lyrics**, **Payments** and **More**.
+In a narrow window, the tabs are one row. Move the row sideways to see each tab. The menu **⋯** at the end of the name of the feed opens the outline. A track page has five tabs: **Track**, **Credits**, **Lyrics**, **Payments** and **More**.
 
 Use the back button to go back to the list.
 
@@ -153,7 +153,7 @@ When the window is 760 pixels wide or less, Studio shows one page at a time. In 
 Select the back button to go to the first page.
 The first page lists **Overview** and the top artists and labels.
 It also lists **Inbox**, **People**, **File hosts**, **Settings** and **Lock Studio**. On a server with a locked vault, it shows **Unlock Studio**, not **Lock Studio**.
-On a phone, select a release to open its page directly. Open **⋯** in the tab row. Select **Tracks and Sections** for an album or **Sections** for a playlist or podcast.
+On a phone, select a release to open its page directly. Open **⋯** at the end of the name of the release. Select **Tracks and Sections** for an album or **Sections** for a playlist or podcast.
 Use the back button to go back.
 
 ## Changes in the library folder

@@ -1,6 +1,8 @@
 # Check a feed
 
 In the feed editor, find **Feed check**. Select **Show** when it is available.
+In a narrow window, **Feed check** is one line above the tabs. Select the line when it ends with "›".
+On a release page in a narrow window, first select the line of the list, such as "This release needs 3 things".
 
 Studio does not change the feed when it checks it. Nothing changes until you select a button.
 

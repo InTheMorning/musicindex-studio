@@ -3,7 +3,7 @@ import { DownloadNotice, SaveNotice } from './savenoticeview.js';
 import { addressAfterBlur } from './address.js';
 import { missingRequired, requiredError } from './required.js';
 import { html, render, useState, useEffect, useLayoutEffect, useCallback, useRef, useContext, createContext } from './vendor/htm-preact-standalone.module.js';
-import { requestFilePicker, releaseChecklist, feedCheckRow, repairAddresses, guidChangeView, OPEN_ACTIONS } from './feedcheck.js';
+import { requestFilePicker, releaseChecklist, feedCheckRow, narrowFeedCheckLine, narrowReleaseChecklistLine, repairAddresses, guidChangeView, OPEN_ACTIONS } from './feedcheck.js';
 import { pageSequence, settingsTabs, feedTabChangeCounts } from './pages.js';
 import { useFieldList, RowList, PickerLayout, SearchResults } from './pickers.js';
 import { UI_SCALES, SCALE_KEY, normalizeScale, measureWindowUnits } from './uiscale.js';
@@ -67,8 +67,8 @@ import {
   mediumKind, feedKind, FIRST_CLASS_ROLES, roleWord, kindGlow, isEditable, isReadOnly, isPublisher, isPlaylist, isPodcast, noFileNotice, trackKey, isTrack,
   placeText, draftLabel, toolbarStatus, leftPanel, releasesList, artistNameGroups, artistMenuItems, overviewModel, sameGuidGroups, overviewFilter, notWrittenFeeds, legacyNav, addressSearch, sortLabel, sortEntries, mosaicCells, otherFeedText, mediumProblemView, mediumProblemCause, feedCover,
   startNav, pushNav, backNav, forwardNav, overviewView, canBack, canForward, setScroll,
-  isFeedView, openFeedView, newFeedView, navAtWidth, toggleRow, revealRows, pageTabs, tabsFit, showsRootButtons, rootNav, segmentKey, isTabChange, pageStateView, makeRequestOrder } from './shell.js';
-import { pageActions, catalogRowMenu, headMenuItems, tabRowMenuItems, catalogReview,
+  isFeedView, openFeedView, newFeedView, navAtWidth, toggleRow, revealRows, pageTabs, tabsFit, tabEdgeFades, narrowHeadText, hasRole, showsRootButtons, rootNav, segmentKey, isTabChange, pageStateView, makeRequestOrder } from './shell.js';
+import { pageActions, catalogRowMenu, headMenuItems, narrowHeadMenuItems, catalogReview,
   pageDropRows, pageDropDecision, topDropChanges, leaveAllBody, previewPath, startSelection, pageChangeBody } from './movepages.js';
 import {
   eventsToSign, changeSetEventsToSign, signerChoice, signerNeed, signSummary, signErrorText,
@@ -2598,7 +2598,7 @@ export function useMedia(query) {
 }
 
 // Is the window 760 px wide or less (ADR 0029 item 15)?
-function useNarrow() {
+export function useNarrow() {
   return useMedia('(max-width: 760px)');
 }
 
@@ -2713,12 +2713,7 @@ function StateMark({ mark }) {
     ${mark.kind === 'checking' ? html`<span class="player-wait" aria-hidden="true"></span>` : html`<${Icon} name=${mark.icon} />`}</span>`;
 }
 
-// The public address of a feed in the header of its page. The link opens
-// the feed in a new tab. A truncated address shows the full address as a
-// tooltip. The button copies the address.
-// An icon button that copies `text` to the clipboard. It shows "Copied" for
-// 2 seconds (task 067d item 1).
-export function CopyButton({ text, label, onCopy }) {
+function useCopyText(text) {
   const [copied, setCopied] = useState(false);
   useEffect(() => {
     if (!copied) return undefined;
@@ -2726,13 +2721,17 @@ export function CopyButton({ text, label, onCopy }) {
     return () => clearTimeout(timer);
   }, [copied]);
   const copy = () => {
-    onCopy?.();
     if (!navigator.clipboard) return;
     navigator.clipboard.writeText(text).then(() => setCopied(true), () => {});
   };
-  return html`<button class="button quiet icon-button copy-button" type="button" aria-label=${`Copy ${label}`} onClick=${copy}>
-      <${Icon} name=${copied ? 'check' : 'copy'} /></button>
-    <span class="visually-hidden" role="status">${copied ? 'Copied' : ''}</span>`;
+  return { copy, copied, status: html`<span class="visually-hidden" role="status">${copied ? 'Copied' : ''}</span>` };
+}
+
+// An icon button that copies text to the clipboard (task 067d item 1).
+export function CopyButton({ text, label, onCopy }) {
+  const { copy, copied, status } = useCopyText(text);
+  return html`<button class="button quiet icon-button copy-button" type="button" aria-label=${`Copy ${label}`} onClick=${() => { onCopy?.(); copy(); }}>
+      <${Icon} name=${copied ? 'check' : 'copy'} /></button>${status}`;
 }
 
 function FeedAddress({ url }) {
@@ -2796,6 +2795,7 @@ export function useLeaveGuard(active, guard) {
 // A feed that the editor cannot open yet: the full hero and the facts, as
 // before ADR 0029.
 function ReadOnlyFeed({ feed, onChanged, onRemoved, onListChanged }) {
+  const narrow = useNarrow();
   const { busy, error, run } = useAction();
   const [medium, setMedium] = useState('');
   const [revision, setRevision] = useState(feed.revision || null);
@@ -2832,14 +2832,19 @@ function ReadOnlyFeed({ feed, onChanged, onRemoved, onListChanged }) {
     };
     openReview();
   });
+  const readOnlyStatus = pageStateView(feed);
+  const headStatus = readOnlyStatus.head || (feed.connector_id ? null : 'read-only');
   return html`<div>
     <${Bar}><span class="bar-title">${feed.title || 'Untitled feed'}</span><//>
-    <section class="hero" style=${{ '--glow': glow }}>
-      <${ImageThumb} url=${feedCover(feed)} glow=${glow} className="hero-cover" always />
+    ${narrow && html`<div class="feed-head"><${NarrowFeedHead} feed=${feed} kind=${kind}
+      text=${narrowHeadText(feed, [], undefined, { head: headStatus })} menu=${narrowHeadMenuItems(feed, [], null)}
+      art=${html`<${ImageThumb} url=${feedCover(feed)} glow=${glow} className="cover" always />`} /></div>`}
+    <section class=${narrow ? 'section' : 'hero'} style=${{ '--glow': glow }}>
+      ${!narrow && html`<${ImageThumb} url=${feedCover(feed)} glow=${glow} className="hero-cover" always />`}
       <div>
-        <span class="eyebrow"><span class=${`dot ${kind.dot}`}></span>${kind.label}${feed.connector_id ? '' : ' · read-only'}</span>
+        ${!narrow && html`<span class="eyebrow"><span class=${`dot ${kind.dot}`}></span>${kind.label}${feed.connector_id ? '' : ' · read-only'}</span>
         <h1>${feed.title || 'Untitled feed'}</h1>
-        <p class="summary">${feed.public_url || 'This feed has no public address yet.'}</p>
+        <p class="summary">${feed.public_url || 'This feed has no public address yet.'}</p>`}
         ${mediumView
           ? html`<div class="notice" role="status"><strong>${mediumView.title}</strong><p>${mediumView.text}</p>
             ${mediumView.menu
@@ -3024,14 +3029,57 @@ function useTabsFit(labelKey) {
   return { host, probe, fit };
 }
 
-// The tabs of the page of a feed (ADR 0239), or the `tabs` of a different
-// page with `current` and `onSelect`, such as Settings (ADR 0166 item 3). They
-// are a segmented control when each segment can hold its longest label on one
-// line. Else they are one select menu, so that no label breaks (ADR 0197).
-// At 760 px or less they are always the menu.
-export function PageTabs({ feed, view, go, changedPlaces = null, menu, tabs: suppliedTabs, current: selected, onSelect, label = 'Pages of this feed' }) {
+// The narrow row of tabs that moves sideways (ADR 0197 item 1). The selected
+// tab moves into view, and an edge with a tab out of view gets a fade.
+function ScrollPageTabs({ buttons, label, current }) {
+  const row = useRef(null);
+  const [fades, setFades] = useState({ start: false, end: false });
+  const measure = () => {
+    if (!row.current) return;
+    const next = tabEdgeFades(row.current);
+    setFades((before) => before.start === next.start && before.end === next.end ? before : next);
+  };
+  // Moves the segment that has the keyboard focus into view, else the selected
+  // segment. A press of the pointer also gives the focus, and the row must not
+  // move below the pointer before the click. Thus only `:focus-visible` counts.
+  const reveal = (behavior) => {
+    const nav = row.current;
+    const active = nav?.querySelector('.segment:focus-visible') || nav?.querySelector('[aria-current="page"]');
+    if (!active || nav.scrollWidth <= nav.clientWidth) return;
+    const { left, right } = nav.getBoundingClientRect();
+    const edge = active.getBoundingClientRect();
+    const fade = parseFloat(getComputedStyle(nav).getPropertyValue('--tab-fade'));
+    nav.scrollBy({ left: Math.min(edge.left - left - fade, 0) || Math.max(edge.right - right + fade, 0), behavior });
+  };
+  useLayoutEffect(() => {
+    const nav = row.current;
+    const observer = new ResizeObserver(() => {
+      reveal('instant');
+      measure();
+    });
+    observer.observe(nav);
+    for (const button of nav.children) observer.observe(button);
+    return () => observer.disconnect();
+  }, [buttons.length]);
+  // The row moves with no animation when the page opens and with Reduce Motion.
+  const opened = useRef(false);
+  useLayoutEffect(() => {
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    reveal(reduceMotion || !opened.current ? 'instant' : 'smooth');
+    opened.current = true;
+    measure();
+  }, [current]);
+  return html`<nav class="page-tabs segmented page-tabs-scroll" ref=${row} aria-label=${label} onKeyDown=${onSegmentKey}
+    data-fade-start=${fades.start ? '' : undefined} data-fade-end=${fades.end ? '' : undefined} onScroll=${measure}
+    onfocusin=${() => reveal('instant')}>${buttons}</nav>`;
+}
+
+// Feed tabs and track tabs scroll at narrow width (ADR 0197).
+// The other tabs use a select when their column is too narrow.
+export function PageTabs({ feed, view, go, changedPlaces = null, tabs: suppliedTabs, current: selected, onSelect, scrollNarrow = false, label = 'Pages of this feed' }) {
   const narrow = useNarrow();
   const settings = suppliedTabs !== undefined;
+  const scroll = narrow && (!settings || scrollNarrow);
   const tabs = settings
     ? suppliedTabs.map((tab) => ({ page: tab.id, label: tab.label, current: tab.id === selected, count: tab.count || 0 }))
     : (() => {
@@ -3039,11 +3087,15 @@ export function PageTabs({ feed, view, go, changedPlaces = null, menu, tabs: sup
       const counts = feedTabChangeCounts(changedPlaces, feedTabs.map((tab) => tab.page));
       return feedTabs.map((tab) => ({ ...tab, count: counts.get(tab.page) || 0 }));
     })();
-  const { host, probe, fit } = useTabsFit(tabs.map((tab) => `${tab.label}:${tab.count}`).join('|'));
+  const { host, probe, fit } = useTabsFit(scroll ? null : tabs.map((tab) => `${tab.label}:${tab.count}`).join('|'));
   if (tabs.length === 0) return null;
   const open = settings
     ? (page) => onSelect(page)
     : (page) => go({ name: 'feed', id: feed.id, page, ...(view.from ? { from: view.from } : {}) });
+  const current = tabs.find((tab) => tab.current)?.page;
+  const buttons = tabs.map((tab) => html`<button key=${tab.page} class="segment" type="button" tabIndex=${tab.current ? 0 : -1}
+    aria-label=${changeCountName(tab.label, tab.count)} aria-current=${tab.current ? 'page' : undefined} onClick=${() => open(tab.page)}>${changeCountLabel(tab.label, tab.count)}</button>`);
+  if (scroll) return html`<div class="page-tabs-tray"><${ScrollPageTabs} label=${label} current=${current} buttons=${buttons} /></div>`;
   // The labels of the probe have the weight of a selected segment, which is
   // the widest.
   const probeLabels = html`<div class="page-tabs-probe" aria-hidden="true" ref=${probe}>
@@ -3053,25 +3105,12 @@ export function PageTabs({ feed, view, go, changedPlaces = null, menu, tabs: sup
     // The app draws the menu and its chevron. WebKitGTK draws the native
     // frame of a select in Light with gaps at the round ends (UI finding 107).
     const tabSelect = html`<span class="page-tab-menu-box"><select class="button page-tab-menu" aria-label=${settings ? label : 'Page of this feed'}
-      value=${tabs.find((tab) => tab.current)?.page} onChange=${(e) => open(e.target.value)}>
+      value=${current} onChange=${(e) => open(e.target.value)}>
       ${tabs.map((tab) => html`<option key=${tab.page} value=${tab.page}>${changeCountLabel(tab.label, tab.count)}</option>`)}
     </select><${Chevron} direction="down" /></span>`;
-    // The page menu follows the tab select (ADR 0319 items 5 to 9).
-    // A publisher keeps "‹ Catalog" (ADR 0302 item 69).
-    if (narrow && !settings) {
-      return html`<div class="page-tabs-host" ref=${host}>${probeLabels}<div class="page-tab-row">
-        ${isPublisher(feed) && html`<button class="button" type="button" onClick=${() => go({ name: 'root' })}>‹ Catalog</button>`}
-        ${tabSelect}
-        ${menu?.items.length > 0 && html`<${MenuControl} buttonLabel="⋯" chevron=${false} buttonClassName="icon-button"
-          accessibleName=${menu.accessibleName} menuLabel="More" items=${menu.items} onSelect=${menu.onSelect} />`}
-      </div></div>`;
-    }
     return html`<div class="page-tabs-host" ref=${host}>${probeLabels}${tabSelect}</div>`;
   }
-  return html`<div class="page-tabs-host" ref=${host}>${probeLabels}<nav class="page-tabs segmented" aria-label=${settings ? label : 'Pages of this feed'} onKeyDown=${onSegmentKey}>
-    ${tabs.map((tab) => html`<button key=${tab.page} class="segment" type="button" tabIndex=${tab.current ? 0 : -1}
-      aria-label=${changeCountName(tab.label, tab.count)} aria-current=${tab.current ? 'page' : undefined} onClick=${() => open(tab.page)}>${changeCountLabel(tab.label, tab.count)}</button>`)}
-  </nav></div>`;
+  return html`<div class="page-tabs-host" ref=${host}>${probeLabels}<nav class="page-tabs segmented" aria-label=${label} onKeyDown=${onSegmentKey}>${buttons}</nav></div>`;
 }
 
 // The toolbar title: the feed title on the album page, or the feed title in
@@ -3091,6 +3130,49 @@ function Crumb({ feed, view, draft }) {
     label = live ? live.item.title || 'Untitled show' : 'Live show';
   }
   return html`<span class="bar-title"><span class="muted">${name}</span> › ${label}</span>`;
+}
+
+function NarrowFeedHead({ feed, text, kind, art, menu, onSelect, outside }) {
+  const { copy, copied, status } = useCopyText(feed.public_url);
+  const select = (entry) => {
+    if (entry.id === 'copy-address') copy();
+    else if (entry.id === 'music-index') window.open(entry.href, '_blank', 'noopener');
+    else onSelect(entry);
+  };
+  const name = feed.title || 'Untitled feed';
+  return html`<header class="head narrow-feed-head">
+    ${art}
+    <div class="text">
+      <span class="eyebrow"><span class=${`dot ${kind.dot}`}></span><span>${text.small}</span></span>
+      <div class="feed-head-title">
+        <h1>${name}</h1>
+        ${menu.length > 0 && html`<${MenuControl} buttonLabel="More" buttonContent=${html`<${Icon} name=${copied ? 'check' : 'ellipsis'} />`}
+          buttonClassName="icon-button" accessibleName=${`More for ${name}`} menuLabel="More" items=${menu} onSelect=${select} />`}
+      </div>
+    </div>
+    ${text.state && html`<p class="sub page-state">${text.state}${outside && html` · <span class=${`outside-mark ${outside.tone}`}><${Icon} name="alert" />${outside.text}</span>`}</p>`}
+    ${status}
+  </header>`;
+}
+
+function NarrowCheckLine({ line, onPress, expanded, children }) {
+  const content = html`<span class=${`checklist-mark ${line.mark}`} aria-hidden="true">${line.symbol}</span>
+    <span class="check-line-text"><span>${line.text}</span>${line.detail && html`<span class="visually-hidden"> · </span><span class="check-line-detail">${line.detail}</span>`}</span>`;
+  if (!onPress) {
+    return html`<p class="check-line muted"><span class=${`checklist-mark ${line.mark}`} aria-hidden="true">${line.symbol}</span>
+      <span class="check-line-text" aria-hidden="true">${line.text}</span><span class="visually-hidden">${line.name || line.text}</span></p>`;
+  }
+  return html`<button class="check-line" type="button" aria-expanded=${expanded} onClick=${onPress}>
+    ${content}${expanded === undefined ? html`<span aria-hidden="true">›</span>`
+      : html`<${Chevron} direction=${expanded ? 'down' : 'forward'} />`}
+  </button>${children}`;
+}
+
+function NarrowReleaseChecklist({ line, children }) {
+  const [open, setOpen] = useState(false);
+  return html`<${NarrowCheckLine} line=${line} expanded=${open} onPress=${() => setOpen(!open)}>
+    ${open && html`<section class="release-checklist" aria-label=${line.name}>${children}</section>`}
+  <//>`;
 }
 
 // An editable album: the compact header, not the hero (ADR 0029 item 10).
@@ -3142,6 +3224,7 @@ function EditableFeed({ feed, feeds, draft, view, go, adding, onAdding, importin
   const feedRow = release ? checklist.feed : pageStatus.checklist === 'deleted'
     ? { mark: 'none', symbol: '–', text: 'Not checked', show: false }
     : feedCheckRow(check.check, { failed: check.failed, reading: check.reading });
+  const narrowCheck = narrowFeedCheckLine(feedRow);
   const markLabel = (mark) => (mark === 'check' ? 'Done' : mark === 'cross' ? 'Not done' : 'Not checked yet');
   useEffect(() => {
     if (view.page === 'check') {
@@ -3258,13 +3341,11 @@ function EditableFeed({ feed, feeds, draft, view, go, adding, onAdding, importin
   const menuName = `More for ${feed.title || 'Untitled feed'}`;
   const onHeadMenuSelect = (entry) => (entry.id === 'refresh' ? refresh()
     : onPageAction({ id: feed.id, action: entry.id, above: view.from ? view.from.group : null }));
-  const tabMenu = {
-    items: tabRowMenuItems(feed, headMenu),
-    accessibleName: menuName,
-    onSelect: (entry) => entry.id === 'outline'
-      ? go({ name: 'outline', id: feed.id, ...(view.from ? { from: view.from } : {}) })
-      : onHeadMenuSelect(entry),
-  };
+  const onNarrowMenuSelect = (entry) => entry.id === 'outline'
+    ? go({ name: 'outline', id: feed.id, ...(view.from ? { from: view.from } : {}) })
+    : onHeadMenuSelect(entry);
+  const cover = html`<${ImageThumb} url=${draft.model && coverOf(draft.model)} glow=${glow} className="cover" always
+    onOpen=${() => setArtwork({ kind: 'feed' })} label=${`Artwork of ${feed.title || 'Untitled feed'}`} />`;
   // The row "Feed check": the last row of the release list, or the only row
   // above the tabs of each other page (ADR 0302 items 69 to 71).
   const feedCheckLi = html`<li key="feed-check">
@@ -3272,18 +3353,24 @@ function EditableFeed({ feed, feeds, draft, view, go, adding, onAdding, importin
     <span>Feed check <span class="muted">· ${feedRow.text}</span></span>
     ${feedRow.show && html`<button class="button" type="button" onClick=${() => setCheckOpen(true)}>Show</button>`}
   </li>`;
+  const releaseRows = release && html`<ul>${checklist.rows.map((row) => html`<li key=${row.label}>
+    <span class=${`checklist-mark ${row.mark}`} role="img" aria-label=${markLabel(row.mark)}>${row.symbol}</span>
+    <span>${row.label}</span>
+    ${row.open && html`<button class="button" type="button" onClick=${() => pressFinding(row.open, () => {})}>${row.open.button}</button>`}
+  </li>`)}${feedCheckLi}</ul>`;
   return html`<div>
     <${Bar}>
       <${Crumb} feed=${feed} view=${view} draft=${draft} />
-      <${DraftToolbar} key=${feed.id} feed=${feed} feedId=${feed.id} feedConnectorId=${feed.connector_id} draft=${draft} onWritten=${onChanged} connectors=${connectors} feeds=${feeds} onListChanged=${onListChanged} needsMerge=${takes[feed.id] === 'choose'} headStatus=${publisher ? draftLabel(feed) : null}
+      <${DraftToolbar} key=${feed.id} feed=${feed} feedId=${feed.id} feedConnectorId=${feed.connector_id} draft=${draft} onWritten=${onChanged} connectors=${connectors} feeds=${feeds} onListChanged=${onListChanged} needsMerge=${takes[feed.id] === 'choose'} headStatus=${publisher && (!narrow || hasRole(feed)) ? draftLabel(feed) : null}
         onOpenHosts=${() => go({ name: 'hosts' })}
         onOpsChanged=${() => { opsChanged(); reloadFiles(); }} onOpsCleared=${reloadFiles} go=${go} />
     <//>
     <div class="feed-head">
+      ${narrow ? html`<${NarrowFeedHead} feed=${feed} text=${narrowHeadText(feed, feeds, view.from, pageStatus)} kind=${kind} art=${cover}
+        menu=${narrowHeadMenuItems(feed, headMenu, musicIndexLink)} onSelect=${onNarrowMenuSelect} outside=${stateMarkOfFeed} />` : html`
       ${publisher && html`<${PublisherPath} feeds=${feeds} feed=${feed} from=${view.from} go=${go} />`}
       <header class="head">
-        <${ImageThumb} url=${draft.model && coverOf(draft.model)} glow=${glow} className="cover" always
-          onOpen=${() => setArtwork({ kind: 'feed' })} label=${`Artwork of ${feed.title || 'Untitled feed'}`} />
+        ${cover}
         <div class="text">
           <span class="eyebrow"><span class=${`dot ${kind.dot}`}></span>${kind.label}${pageStatus.head ? ` · ${pageStatus.head}` : ''}</span>
           <h1>${feed.title || 'Untitled feed'}</h1>
@@ -3295,12 +3382,12 @@ function EditableFeed({ feed, feeds, draft, view, go, adding, onAdding, importin
           ${musicIndexLink && html`<a class="button link index-link" href=${musicIndexLink.href} target="_blank" rel="noopener">${musicIndexLink.text}</a>`}
           ${musicIndexPending && html`<span class="button link index-link index-link-space" aria-hidden="true">Open on musicindex.org</span>`}
         </div>
-        ${headMenu.length > 0 && !(narrow && pageTabs(feed, view).length > 0) && html`<div class="head-actions">
+        ${headMenu.length > 0 && html`<div class="head-actions">
           <${MenuControl} buttonLabel="More" buttonContent=${html`<${Icon} name="ellipsis" />`} buttonClassName="icon-button" accessibleName=${menuName}
             menuLabel="More" items=${headMenu}
             onSelect=${onHeadMenuSelect} />
         </div>`}
-      </header>
+      </header>`}
       <${ErrorNotice} error=${error} />
       ${feed.temporary_expired
         ? html`<div class="notice" role="status">${HOST_STEP.expired}</div>`
@@ -3310,16 +3397,15 @@ function EditableFeed({ feed, feeds, draft, view, go, adding, onAdding, importin
       </div>`}
       <${AddressDifferences} feed=${feed} />
       <${OutsideNotices} feed=${feed} draft=${draft} busy=${busy} onChanged=${onChanged} onCheck=${onOutsideCheck} onListChanged=${onListChanged} />
-      ${release ? html`<section class="release-checklist" aria-labelledby="release-checklist-title">
+      ${narrow ? release ? html`<${NarrowReleaseChecklist} key=${JSON.stringify([feed.id, view.page, view.track, view.tab])}
+        line=${narrowReleaseChecklistLine(checklist)}>
+        ${releaseRows}<//>` : html`<${NarrowCheckLine} line=${narrowCheck} onPress=${narrowCheck.button ? () => setCheckOpen(true) : null} />`
+      : release ? html`<section class="release-checklist" aria-labelledby="release-checklist-title">
         <h2 id="release-checklist-title">${checklist.title}</h2>
-        <ul>${checklist.rows.map((row) => html`<li key=${row.label}>
-          <span class=${`checklist-mark ${row.mark}`} role="img" aria-label=${markLabel(row.mark)}>${row.symbol}</span>
-          <span>${row.label}</span>
-          ${row.open && html`<button class="button" type="button" onClick=${() => pressFinding(row.open, () => {})}>${row.open.button}</button>`}
-        </li>`)}${feedCheckLi}</ul>
+        ${releaseRows}
       </section>` : html`<section class="release-checklist" aria-label="Feed check"><ul>${feedCheckLi}</ul></section>`}
     </div>
-    <${PageTabs} feed=${feed} view=${view} go=${go} changedPlaces=${draft.changedPlaces} menu=${tabMenu} />
+    <${PageTabs} feed=${feed} view=${view} go=${go} changedPlaces=${draft.changedPlaces} />
     <${AlbumEditor} key=${feed.id} feed=${feed} feeds=${feeds} draft=${draft} view=${view} go=${go}
       adding=${adding} onAdding=${onAdding} importing=${importing} onImporting=${onImporting} onRemoved=${onRemoved}
       connectors=${connectors} onOpsChanged=${opsChanged} filesReloadKey=${filesReloadKey}

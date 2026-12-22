@@ -750,6 +750,10 @@ This is the index of the project documents. The user guide is in [docs/user-guid
 - [Studio v1 task 360: The core plans and guards the GUID repair](tasks/studio-v1-task-360-the-core-plans-and-guards-the-guid-repair.md)
 - [Studio v1 task 361: The Inbox and the found list show the GUID repair](tasks/studio-v1-task-361-the-inbox-and-the-found-list-show-the-guid-repair.md)
 - [Studio v1 task 362: A feed of the collection stores its other roles](tasks/studio-v1-task-362-a-feed-of-the-collection-stores-its-other-roles.md)
+- [Studio v1 task 363: A write to a temporary area with a final address](tasks/studio-v1-task-363-a-write-to-a-temporary-area-with-a-final-address.md)
+- [Studio v1 task 364: Review, the upload sheet and the card of a temporary area](tasks/studio-v1-task-364-review-the-upload-sheet-and-the-card-of-a-temporary-area.md)
+- [Studio v1 task 365: Keep this file host](tasks/studio-v1-task-365-keep-this-file-host.md)
+- [Studio v1 task 366: Studio links the feeds below a public address](tasks/studio-v1-task-366-studio-links-the-feeds-below-a-public-address.md)
 
 ## Reviews
 

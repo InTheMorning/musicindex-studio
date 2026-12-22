@@ -2462,4 +2462,12 @@ Added on 2026-12-21, after the operator asked what a person tests in the tempora
 - **201f**. On a server, the temporary area is the first type and the selected type, also for a person who adds existing feeds from Music Index. The area has no use for that person.
 - **201g**. The words "Try it here (temporary)" do not say what the person can try, or that no file there is public.
 
+Operator answers, 2026-12-21, after the mockups in `.studio-dev/mockup-201/`. The text below is the reading of the agent, and the operator did not confirm it yet:
+
+- The temporary area must change into a file host of "Upload it yourself" with little work. The important point is that the person can get the files.
+- The field "Final public address" stays. Studio treats the temporary area as the final place. The check of a write must show that the feeds are correct after the person replaces the files of the site with the files of the area.
+- The operator gave no answer about the name of the area and about the place of a new artist page. These two points stay open.
+
+From [ADR 0339](../adr/0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) items 8 and 15: on a server, "Upload it yourself" for a site that keeps the names is a `manual` file host with a public folder address. Studio writes the files in the folder layout, gives **Download as .zip**, and **Check** compares each file at its public address. Thus a temporary area with a final address needs the same steps.
+
 Open, with no decision: 201a needs a rule for the check and for the announcement of a feed in the temporary area with a final address. ADR 0122 item 7 announces nothing for a feed with no public address, and ADR 0339 item 28 does not say what a write announces.

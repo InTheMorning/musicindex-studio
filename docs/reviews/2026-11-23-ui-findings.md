@@ -2416,3 +2416,29 @@ Operator choices, 2026-12-17, for finding 196 and ADR 0352 item 6, through a sec
 - ADR 0352 item 6: "Warn, write allowed". A missing file that the write cannot upload gives a Warning in Review, and the write can continue.
 
 [ADR 0352](../adr/0352-studio-shows-a-missing-file-asks-before-an-address-change-and-the-files-sheet-changes-files.md) items 6 and 25 to 30 give them. Item 25 gives 196a as a technical choice: an image starts with the track of the audio file with the same name.
+
+### Finding 201: a write to the temporary area with a final public address always fails
+
+Reported on 2026-12-21 by the operator, with a screenshot from a tester on the server. The tester wrote an artist page to the temporary area. Review showed "Studio could not write the page." and the step "Check the internet connection, then try again." The fold "Details" had this text:
+
+```text
+these files did not pass the check, and Studio deleted nothing: https://phafe.com/wp-content/uploads/rssfeed/music/matt-finlay.xml does not pass: https://phafe.com/wp-content/uploads/rssfeed/music/matt-finlay.xml answered with status 404
+```
+
+The agent read that address on 2026-12-21, and the site gave 404 Not Found.
+
+- **201a**. The temporary area has a final public address ([ADR 0339](../adr/0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md) item 28). The write puts the feed file into the temporary area, and then it requests the feed at the final address. The file is not there yet, so each write fails, and **Try Again** fails also.
+- **201b**. The step "Check the internet connection, then try again." is incorrect for an address that answers 404. The connection works, and the file is absent.
+
+From the code at `08b43fa`, which the agent read:
+
+- `connector::open` in `crates/core/src/connector.rs` near line 891 makes the temporary area a `LocalFolder` with the `base_url` of its config. Thus `public_url` of the area gives the final address.
+- `written_feed_url` in `crates/core/src/pipeline.rs` near line 8201 gives that address, and `confirm_new_addresses` near line 8231 requests it. A 404 gives `PipelineErrorKind::NotReachable`.
+- `manual_upload::folder_destination` skips this request only for the kind `local`. The kind `temporary` gets no such skip.
+- `crates/api/ui/errors.js` line 15 gives the one step of `not_reachable` for each cause.
+- The test `a_temporary_area_uses_the_final_address_for_placeholder_guids` examines the GUID only. No test does a write to a temporary area with a final address.
+- Inference: the tester gave the final address in **Edit** of the temporary area. The agent did not see the account of the tester.
+- Inference: an uploaded audio file or image of such a feed fails the same check, because `confirm_new_file` requests the public address of each new file.
+- After the failure, `keep_draft_after_failed_confirmation` keeps the draft. The feed file is in the temporary area.
+
+Open, with no decision: 201a needs a rule for the check and for the announcement of a feed in the temporary area with a final address. ADR 0122 item 7 announces nothing for a feed with no public address, and ADR 0339 item 28 does not say what a write announces.

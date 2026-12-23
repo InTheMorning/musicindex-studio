@@ -2,7 +2,7 @@
 
 - Date: 2026-10-25
 - Reviewed: each packet of task 026
-- Decisions: [ADR 0039](../archive/adr/0039-the-shell-releases-and-the-outline.md) and [ADR 0042](../adr/0042-ui-models-with-node-tests.md)
+- Decisions: [ADR 0039](../archive/adr/0039-the-shell-releases-and-the-outline.md) and [ADR 0042](../archive/adr/0042-ui-models-with-node-tests.md)
 
 The planning model uses this list after each packet, before its commit.
 
@@ -21,7 +21,7 @@ The planning model uses this list after each packet, before its commit.
 - The left panel is one panel at any time. Hosts and Lock Studio show at its bottom (ADR 0039 items 1 and 5).
 - The draft status, "Versions" and "Review" stay in the editor bar ([ADR 0029](../archive/adr/0029-editor-pages-toolbar-and-three-levels.md) items 1 to 4).
 - Each labeled button has its role ([ADR 0037](../adr/0037-button-roles.md)). All functions work from the keyboard.
-- The UI loads nothing from other servers, and it has no build step ([ADR 0016](../adr/0016-ui-without-a-build-step.md)).
+- The UI loads nothing from other servers, and it has no build step ([ADR 0016](../archive/adr/0016-ui-without-a-build-step.md)).
 
 ## Results
 

@@ -42,7 +42,7 @@ On 2026-10-23 the operator answered three questions about the formats, the file 
 ### Images
 
 13. The core reads an image of a maximum of 10 MiB, with an `image/` media type. Studio keeps each image in memory until it stops, or until the user reads the feed again. It keeps at most 64 images.
-14. The UI gets the image bytes from the API with the access token, and shows them as a `data:` address. The page policy of [ADR 0016](0016-ui-without-a-build-step.md) does not change.
+14. The UI gets the image bytes from the API with the access token, and shows them as a `data:` address. The page policy of [ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md) does not change.
 
 ## Alternatives Considered
 

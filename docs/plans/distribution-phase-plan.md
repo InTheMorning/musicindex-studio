@@ -13,9 +13,9 @@ The release process must test each artifact on its target operating system.
 ## State before milestone 1
 
 The desktop binary runs the local API and prints a browser address.
-It has no native window or installer. [ADR 0002](../adr/0002-rust-core-json-api-browser-ui.md) assigns the native window to Tauri.
+It has no native window or installer. [ADR 0367](../adr/0367-the-core-the-feed-tree-and-the-ui-structure.md) assigns the native window to Tauri.
 [Phase 13](studio-v1-phase-plan.md) assigns desktop packaging to the Desktop Shell phase.
-The UI is in the binary, so an archive needs no separate UI files ([ADR 0016](../adr/0016-ui-without-a-build-step.md)).
+The UI is in the binary, so an archive needs no separate UI files ([ADR 0367](../adr/0367-the-core-the-feed-tree-and-the-ui-structure.md)).
 
 The desktop data path uses `HOME` or `XDG_DATA_HOME`. On Windows, `directories` gives `%LOCALAPPDATA%\musicindex-studio\data` (the Tauri research of 2026-11-03).
 The library default and `~` expansion also use `HOME`. Some tests require Unix permissions, symbolic links, or `sshd`.

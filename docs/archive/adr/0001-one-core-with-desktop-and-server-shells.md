@@ -1,6 +1,8 @@
+> Archived: superseded by [ADR 0367](../../adr/0367-the-core-the-feed-tree-and-the-ui-structure.md) on 2026-12-23. ADR 0367 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0001: One Core With A Desktop Shell And A Server Shell
 
-- Status: Accepted
+- Status: Superseded by ADR 0367
 - Date: 2026-10-22
 - Owner: operator
 
@@ -12,7 +14,7 @@ The mission of the project is to encourage self-hosting and to give artists the 
 
 MSP 2.0 keeps one draft in the browser and writes only to its own host, Blossom and nsite.
 It keeps no collection of feeds.
-The research is in [the baseline research note](../research/2026-10-22-studio-baseline-research.md).
+The research is in [the baseline research note](../../research/2026-10-22-studio-baseline-research.md).
 
 An earlier project, `../mi-studio`, had a related purpose.
 Its design forbids stored credentials and hosting automation.

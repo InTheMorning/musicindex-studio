@@ -10,7 +10,7 @@
 - Changed by: [ADR 0295](0295-catalog-and-overview.md) items 27, 28, 35, 40 and 112, on 2026-12-03. It restates the change of the archived [ADR 0282](0282-catalog-and-overview.md) items 27, 28 and 112 of 2026-11-30, which restates the archived [ADR 0263](0263-overview-is-the-start-page-and-each-page-keeps-the-sequence-of-its-feed.md) items 1 to 4, 13 and 14 of 2026-11-25. Overview replaces Releases in the panel and as the start page. Overview has no sort and no view, and item 7 gives the full row (items 1 to 8). The narrow stack starts on Overview, and the button "‹ Overview" of a feed page has the name "‹ Sections" (item 18).
 - Changed by: [ADR 0274](../../adr/0274-a-text-names-a-music-feed-a-release.md) item 2, on 2026-11-29. Item 23: "Use the release credits" replaces "Use the album credits".
 - Changed by: [ADR 0306](../../adr/0306-the-tab-payments-the-places-of-support-links-and-recommended-music-and-the-nostr-picture-of-a-credit.md) item 2, on 2026-12-04. Item 15: the page is "Payments".
-- Uses: musicindex ADR 0080 R-SHELL-1, R-NAV-2 and R-LIST-1. musicindex ADR 0028 R-PAGE-1, musicindex ADR 0080 R-SHELL-2 and musicindex ADR 0080 R-NAV-3. [ADR 0277](0277-shell-and-navigation.md) items 33 to 37 and 45 to 60 for the editor pages and the bar. [ADR 0042](../../adr/0042-ui-models-with-node-tests.md) for the model modules.
+- Uses: musicindex ADR 0080 R-SHELL-1, R-NAV-2 and R-LIST-1. musicindex ADR 0028 R-PAGE-1, musicindex ADR 0080 R-SHELL-2 and musicindex ADR 0080 R-NAV-3. [ADR 0277](0277-shell-and-navigation.md) items 33 to 37 and 45 to 60 for the editor pages and the bar. [ADR 0042](0042-ui-models-with-node-tests.md) for the model modules.
 - Uses: [ADR 0277](0277-shell-and-navigation.md) items 40 to 44 (the outline head), [ADR 0070](0070-a-cover-opens-the-artwork-sheet.md) (the Artwork sheet), [ADR 0277](0277-shell-and-navigation.md) items 16 and 61 to 70 (Settings and the tiers), [ADR 0072](../../adr/0072-add-a-feed-opens-from-releases.md) (Add a feed).
 - Uses: [ADR 0212](../../adr/0212-the-add-pages.md) (Add tracks), [ADR 0074](0074-nostr-keys-for-artists-labels-and-contributors.md) (the Nostr keys), [ADR 0076](0076-an-op3-switch-on-feed-settings.md) (OP3), [ADR 0080](../../adr/0080-the-season-of-a-track-is-an-experimental-disc-setting.md) (the disc).
 - Uses: [ADR 0085](0085-each-artist-and-label-is-a-destination.md) (the earlier publisher destinations), [ADR 0295](0295-catalog-and-overview.md) (the Catalog and Other feeds), [ADR 0277](0277-shell-and-navigation.md) items 22 to 32 (File hosts and the icons).
@@ -80,10 +80,10 @@
 ### The MSP 2.0 Fields In The Core
 
 16. The core models these elements: `itunes:explicit` of the channel and of each item, `itunes:owner` with `itunes:name` and `itunes:email`, `itunes:keywords`, `managingEditor`, `webMaster`, and `podcast:season` with its `name`. A read and a write with no edit give the same bytes.
-17. Each new element takes its hosted position ([ADR 0031](../../adr/0031-a-new-element-takes-its-hosted-position.md)).
+17. Each new element takes its hosted position ([ADR 0031](0031-a-new-element-takes-its-hosted-position.md)).
 18. Studio writes no field that the user did not set. A feed with no `itunes:explicit` gets none from Studio. A new track gets no `podcast:season`.
 19. A switch keeps the form of the feed. The UI sends `true` or `false`. At the draft save, the core compares the sent value with the draft value. It does the same for the GUIDs and the track numbers. When the draft has `yes` or `no`, the core writes `yes` or `no`, with the same capital letter. In each other condition, the core writes `true` or `false`, as Apple specifies.
-20. Studio keeps a text value as the user types it, with no space at its ends ([ADR 0061](../../adr/0061-a-text-value-has-no-space-at-its-ends.md)). Studio does not refuse a `managingEditor`, a `webMaster` or an owner email that is not an email address.
+20. Studio keeps a text value as the user types it, with no space at its ends ([ADR 0061](0061-a-text-value-has-no-space-at-its-ends.md)). Studio does not refuse a `managingEditor`, a `webMaster` or an owner email that is not an email address.
 
 ### The Channel Fields
 

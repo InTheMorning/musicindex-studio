@@ -3,12 +3,12 @@
 - Status: Accepted
 - Date: 2026-10-27
 - Owner: operator
-- Changed by: [ADR 0065](0065-the-core-applies-each-feed-rule.md) items 7 to 9 put items 2 to 5 in the core. The switch and "Advanced" call core routes, and the draft response gives `hidden`.
+- Changed by: [ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md) items 4, 16, 18, 19 and 22, on 2026-12-23. It restates items 7 to 9 of the archived [ADR 0065](../archive/adr/0065-the-core-applies-each-feed-rule.md), which put items 2 to 5 in the core. The switch and "Advanced" call core routes, and the draft response gives `hidden`.
 - Revised: 2026-10-27 by operator decision, in the human test of task 041. The switch has no text that changes with its state. The label "Hide from apps" names it, and a checked switch means hidden.
 
 ## Context
 
-On 2026-10-27, during the human tests of task 039, the operator found that the test feed `https://files.heycitizen.xyz/Songs/Albums/TestAlbum/test.xml` is blocked. Its channel has `<podcast:block>yes</podcast:block>` and `<itunes:block>yes</itunes:block>`. Studio did not show this, and the editor had no control to change it. The core did not model the two tags, so the tree kept them as the source wrote them ([ADR 0012](0012-lossless-tree-with-a-typed-model.md) item 4).
+On 2026-10-27, during the human tests of task 039, the operator found that the test feed `https://files.heycitizen.xyz/Songs/Albums/TestAlbum/test.xml` is blocked. Its channel has `<podcast:block>yes</podcast:block>` and `<itunes:block>yes</itunes:block>`. Studio did not show this, and the editor had no control to change it. The core did not model the two tags, so the tree kept them as the source wrote them ([ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md) item 25).
 
 Two tags ask apps not to show a feed:
 

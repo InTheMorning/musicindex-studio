@@ -78,7 +78,7 @@ The Studio journeys in `../musicindex-research` (`research_notes/ui-design/journ
 ## Consequences
 
 - The album page, the playlist page, the publisher page, the settings page and the track page change their sequence.
-- The page code reads its sections and fields from a model module ([ADR 0042](../../adr/0042-ui-models-with-node-tests.md)).
+- The page code reads its sections and fields from a model module ([ADR 0042](0042-ui-models-with-node-tests.md)).
 - The playlist page and the publisher page get "Language" only on "Feed settings".
 
 ## Invariants

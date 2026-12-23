@@ -1,12 +1,14 @@
+> Archived: superseded by [ADR 0367](../../adr/0367-the-core-the-feed-tree-and-the-ui-structure.md) on 2026-12-23. ADR 0367 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0022: The Editor Sends The Model With Entry Keys
 
-- Status: Accepted
+- Status: Superseded by ADR 0367
 - Date: 2026-10-22
 - Owner: operator
 
 ## Context
 
-Phase 5 makes the album editor. The UI edits the typed model of a draft ([ADR 0012](0012-lossless-tree-with-a-typed-model.md)), and the core writes the change into the draft ([ADR 0365](0365-file-host-connectors.md)).
+Phase 5 makes the album editor. The UI edits the typed model of a draft ([ADR 0012](0012-lossless-tree-with-a-typed-model.md)), and the core writes the change into the draft ([ADR 0365](../../adr/0365-file-host-connectors.md)).
 
 Each list entry of the typed model keeps the source element that it came from. The writer uses that element to keep the source bytes of the entry and each element in it that the core does not model. JSON cannot transmit the source element to the UI and back. The core must thus find the source element of each entry again when the UI sends a change.
 
@@ -32,7 +34,7 @@ ADR 0007 leaves the snapshot retention limit open. Phase 5 shows the snapshot li
 
 ### Saving And Snapshots
 
-9. The UI saves the draft a short time after each change. A save changes only the draft. The hosted file changes only through a write with an approved diff ([ADR 0007](0007-draft-diff-write-and-announce.md)).
+9. The UI saves the draft a short time after each change. A save changes only the draft. The hosted file changes only through a write with an approved diff ([ADR 0007](../../adr/0007-draft-diff-write-and-announce.md)).
 10. Studio keeps each snapshot. The retention limit of ADR 0007 stays open. A subsequent ADR sets a limit if the database becomes too large.
 
 ## Alternatives Considered
@@ -46,7 +48,7 @@ ADR 0007 leaves the snapshot retention limit open. Phase 5 shows the snapshot li
 ## Consequences
 
 - The model types of the core get JSON forms. An entry with a key carries its key, and a new entry carries none.
-- A new track in an album needs an enclosure URL that the user types, because Studio does not host files ([ADR 0299](0299-feed-moves-and-retirement.md) item 1).
+- A new track in an album needs an enclosure URL that the user types, because Studio does not host files ([ADR 0299](../../adr/0299-feed-moves-and-retirement.md) item 1).
 - The UI must wait for the response of a save before it sends the next save. Each response gives new keys and a new revision.
 - The collection database grows with each write. No limit applies.
 

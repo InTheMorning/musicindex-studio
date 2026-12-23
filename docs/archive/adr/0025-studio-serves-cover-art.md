@@ -12,7 +12,7 @@
 
 On 2026-10-22 the operator asked that the album editor show the art of the album and of each track. The art is on the host of the artist: `itunes:image` gives its address.
 
-The UI loads nothing from other servers, and a test enforces this ([ADR 0016](../../adr/0016-ui-without-a-build-step.md)). The page policy permits images only from the Studio address and from `data:` addresses.
+The UI loads nothing from other servers, and a test enforces this ([ADR 0016](0016-ui-without-a-build-step.md)). The page policy permits images only from the Studio address and from `data:` addresses.
 
 ## Decision
 

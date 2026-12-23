@@ -5,15 +5,15 @@
 - Status: Superseded by ADR 0372
 - Date: 2026-10-27
 - Owner: operator
-- Changed by: [ADR 0065](../../adr/0065-the-core-applies-each-feed-rule.md) item 6 makes items 3 to 5 a step of the draft save in the core. The UI sends the new address in `image`, or an empty text to clear the cover.
+- Changed by: [ADR 0065](0065-the-core-applies-each-feed-rule.md) item 6 makes items 3 to 5 a step of the draft save in the core. The UI sends the new address in `image`, or an empty text to clear the cover.
 - Changes: [ADR 0023](../../adr/0023-web-addresses-and-audio-file-facts.md), Web Addresses And The Facts Of An Audio File. ADR 0023 names the changed items.
 - Changes: [ADR 0025](0025-studio-serves-cover-art.md), Studio Serves Cover Art To The UI. ADR 0025 names the changed items.
 
 ## Context
 
-On 2026-10-27 the operator opened the feed `https://files.heycitizen.xyz/Songs/Albums/TestAlbum/test.xml` in the album editor. The field "Cover image address" was empty. The channel has an RSS `<image>` with a `<url>`, but no `itunes:image`. The same feed showed blank space in its description. [ADR 0061](../../adr/0061-a-text-value-has-no-space-at-its-ends.md) decides that defect.
+On 2026-10-27 the operator opened the feed `https://files.heycitizen.xyz/Songs/Albums/TestAlbum/test.xml` in the album editor. The field "Cover image address" was empty. The channel has an RSS `<image>` with a `<url>`, but no `itunes:image`. The same feed showed blank space in its description. [ADR 0061](0061-a-text-value-has-no-space-at-its-ends.md) decides that defect.
 
-[ADR 0025](0025-studio-serves-cover-art.md) item 1 shows the `itunes:image` of the album. It does not name the RSS `<image>`. The core does not model `<image>`, so the tree keeps it and the editor does not show it ([ADR 0012](../../adr/0012-lossless-tree-with-a-typed-model.md) item 4).
+[ADR 0025](0025-studio-serves-cover-art.md) item 1 shows the `itunes:image` of the album. It does not name the RSS `<image>`. The core does not model `<image>`, so the tree keeps it and the editor does not show it ([ADR 0012](0012-lossless-tree-with-a-typed-model.md) item 4).
 
 The DeMu feed template is the base form of a self-hosted music feed (`de-mu/demu-feed-template`, commit `4e2a1dc` of 2025-08-27). In its channel, the album cover is an RSS `<image>` with four children: `url`, `title`, `link` and `description`. The channel has no `itunes:image`. Each item has an `itunes:image` for the art of its track. The comment of that tag says: "If the tag below is not present, the channel level's image will be displayed instead".
 

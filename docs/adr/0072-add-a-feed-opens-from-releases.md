@@ -56,7 +56,7 @@ Situational, until a decision replaces this layout:
 
 ## Verification
 
-Mechanical, in the model modules of [ADR 0042](0042-ui-models-with-node-tests.md):
+Mechanical, in the model modules of [ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md):
 
 - With no feed open, `leftPanel` gives `top` as Releases only, and `bottom` as before.
 - `leftPanel` gives Releases as current on the view `add-feed`.

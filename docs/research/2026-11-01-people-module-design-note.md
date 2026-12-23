@@ -68,10 +68,10 @@ The module keeps three types of data. Each type has a different owner and a diff
 
 This section is a proposal for the module ADR. It is not a decision.
 
-- The core gets the module `people`. It keeps the data of type 1 in its own tables. It has no feed rule and no HTTP server code ([ADR 0002](../adr/0002-rust-core-json-api-browser-ui.md)).
+- The core gets the module `people`. It keeps the data of type 1 in its own tables. It has no feed rule and no HTTP server code ([ADR 0002](../archive/adr/0002-rust-core-json-api-browser-ui.md)).
 - `people` writes no feed. A change of a feed from a person goes through a change set ([ADR 0091](../archive/adr/0091-a-change-set-edits-one-recipient-in-many-feeds.md)), and each feed writes through `pipeline::write_draft`.
 - `people` reads the feed index. The table `feed_recipients` is an index of the recipients. Studio has no index of the credits and the keys of each feed, and J7 and J9 need it.
-- The value editor, the credits editor and the profile search read from `people`. A person is the start value of a recipient or of a credit. The feed keeps its own copy of each value, so a feed does not change when the person changes. This is an edit aid of [ADR 0065](../adr/0065-the-core-applies-each-feed-rule.md).
+- The value editor, the credits editor and the profile search read from `people`. A person is the start value of a recipient or of a credit. The feed keeps its own copy of each value, so a feed does not change when the person changes. This is an edit aid of [ADR 0065](../archive/adr/0065-the-core-applies-each-feed-rule.md).
 - The wallet of ADR 0095 stays as it is. A person holds one or more wallets. The keysend lookup links the addresses of one wallet. Only the user links two wallets to one person.
 - `saved_recipients` becomes a part of `people`. A migration moves each saved recipient into a person.
 - In the left panel, "People" replaces "Recipients". The page of a person holds its batch edits. A batch edit for a wallet with no person stays available.

@@ -1,17 +1,19 @@
+> Archived: superseded by [ADR 0367](../../adr/0367-the-core-the-feed-tree-and-the-ui-structure.md) on 2026-12-23. ADR 0367 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0065: The Core Applies Each Feed Rule
 
-- Status: Accepted
+- Status: Superseded by ADR 0367
 - Date: 2026-10-27
 - Owner: operator
 - Accepted: 2026-10-27 by the operator. Item 4 got its last sentence, and items 6 and 7 got their details, at the acceptance.
-- Changes: [ADR 0060](../archive/adr/0060-the-album-cover-keeps-the-form-of-its-feed.md), The Album Cover Keeps The Form Of Its Feed. ADR 0060 names the changed items.
-- Changes: [ADR 0063](0063-one-switch-hides-a-feed-from-apps.md), One Switch Hides A Feed From Apps. ADR 0063 names the changed items.
+- Changes: [ADR 0060](0060-the-album-cover-keeps-the-form-of-its-feed.md), The Album Cover Keeps The Form Of Its Feed. ADR 0060 names the changed items.
+- Changes: [ADR 0063](../../adr/0063-one-switch-hides-a-feed-from-apps.md), One Switch Hides A Feed From Apps. ADR 0063 names the changed items.
 
 ## Context
 
 [ADR 0002](0002-rust-core-json-api-browser-ui.md) says: "Each feed rule (identity, value blocks, round trip) is in the core, not in the UI." `AGENTS.md` gives this as a durable rule. No test enforces it.
 
-On 2026-10-27 the [UI feed rule audit](../reviews/2026-10-27-ui-feed-rule-audit.md) found four feed rules in the UI:
+On 2026-10-27 the [UI feed rule audit](../../reviews/2026-10-27-ui-feed-rule-audit.md) found four feed rules in the UI:
 
 - The cover form of ADR 0060 items 3 to 5, in `cover.js` `withCover`. Task 038 said "The core has no cover rule".
 - The listing rule of ADR 0063 items 3 to 5, in `listing.js` `withHidden` and `withPlatformBlock`. The verification of ADR 0063 names `listing.js`.

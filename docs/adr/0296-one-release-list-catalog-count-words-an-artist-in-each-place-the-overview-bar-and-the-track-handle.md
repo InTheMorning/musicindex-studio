@@ -11,7 +11,7 @@
 - Changes: [ADR 0295](../archive/adr/0295-catalog-and-overview.md) items 44 and 48. A Catalog row gives its count in words, and an artist page is a row in each place of its releases (items 10 to 21).
 - Changes: [ADR 0295](../archive/adr/0295-catalog-and-overview.md) items 29 and 96. The bar of Overview counts each draft that is not written, and the notice opens a list (items 22 to 26).
 - Changes: [ADR 0081](0081-a-position-menu-sets-the-sequence-of-a-list.md) items 1 and 3. A track row has a drag handle and a menu of moves, not a position menu (items 27 to 31).
-- Uses: [ADR 0028](0028-summary-lines-and-one-open-entry.md), [ADR 0065](0065-the-core-applies-each-feed-rule.md), [ADR 0251](0251-review-writes-the-two-sides-of-a-changed-link.md) for the write of the two sides of a link, [ADR 0375](0375-undo-and-changed-fields.md) for Undo, and [ADR 0010](0010-studio-uses-the-afterglow-direction.md) for the keyboard.
+- Uses: [ADR 0028](0028-summary-lines-and-one-open-entry.md), [ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md), [ADR 0251](0251-review-writes-the-two-sides-of-a-changed-link.md) for the write of the two sides of a link, [ADR 0375](0375-undo-and-changed-fields.md) for Undo, and [ADR 0010](0010-studio-uses-the-afterglow-direction.md) for the keyboard.
 - Uses: musicindex ADR 0085 R-WORD-9 and R-CASE-1, musicindex ADR 0064 (the destructive value of a menu), and musicindex ADR 0080 R-LIST-2 and R-LIST-3 (the drag handle and the insertion line).
 
 ## Context

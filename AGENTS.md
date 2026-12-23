@@ -6,7 +6,7 @@ musicindex-studio is a part of the musicindex.org project. It replaces MSP 2.0.
 An artist uses it to edit hosted Podcasting 2.0 music feeds directly.
 Studio keeps the full collection of feeds for each user, and the method that writes each feed.
 
-Studio has one core and two shells ([ADR 0001](docs/adr/0001-one-core-with-desktop-and-server-shells.md)):
+Studio has one core and two shells ([ADR 0367](docs/adr/0367-the-core-the-feed-tree-and-the-ui-structure.md)):
 
 - A desktop shell runs on the artist's machine.
 - A server shell lets a host operator run a public service for web users.
@@ -51,7 +51,7 @@ These documents give the open work:
 | `crates/core` | `studio-core`. The feed model is in `feed`, `xml` and `guid`, the write is in `pipeline`, and the vault is in `vault`. The first comment of each module in `crates/core/src` gives its purpose. No HTTP server code and no UI code. |
 | `crates/core/tests/corpus` | Published feeds for the round-trip tests. `manifest.json` gives the source URL, the fetch time and the SHA-256 of each file. |
 | `crates/api` | `studio-api`: the JSON API over the core, and the UI files in `crates/api/ui/` |
-| `crates/api/ui-tests` | The Node tests of the UI model modules ([ADR 0042](docs/adr/0042-ui-models-with-node-tests.md)) |
+| `crates/api/ui-tests` | The Node tests of the UI model modules ([ADR 0367](docs/adr/0367-the-core-the-feed-tree-and-the-ui-structure.md)) |
 | `crates/server` | `studio-server`: the server shell. It keeps `server.sqlite` and one user folder for each account. |
 | `crates/app-client` | `studio-app-client`: the client of a connected app ([ADR 0364](docs/adr/0364-connected-apps-and-grants.md)). It signs each request with the key of the app. It does not depend on `studio-core`. |
 | `crates/desktop` | `studio-desktop`: the desktop shell. It runs the local API and prints the UI address. Its default data folder is the local data folder of the operating system. Its library has the start of the shell, which the app also uses. |
@@ -61,7 +61,7 @@ These documents give the open work:
 | `docs/` | ADRs, plans, tasks, reviews, runbooks, release notes (`docs/releases/`) and research. The index is `docs/README.md`. |
 | `tools/drive-ui.mjs` | Drives the UI in headless Chromium for a check. Its header gives the usage. |
 | `tools/fit-check.mjs` | The fit check helpers of musicindex ADR 0065 R-FIT-5 and the UI checks of musicindex ADR 0148. It is a copy from musicindex-lib. Do not change it in this repository. |
-| `tools/vendor/axe-core` | axe-core 4.14.1 (MPL-2.0), a copy from musicindex-lib. Only `tools/drive-ui.mjs` injects it into a page, and the UI does not load it (musicindex ADR 0148 R-UICHECK-3, [ADR 0016](docs/adr/0016-ui-without-a-build-step.md)). Do not change it in this repository. |
+| `tools/vendor/axe-core` | axe-core 4.14.1 (MPL-2.0), a copy from musicindex-lib. Only `tools/drive-ui.mjs` injects it into a page, and the UI does not load it (musicindex ADR 0148 R-UICHECK-3, [ADR 0367](docs/adr/0367-the-core-the-feed-tree-and-the-ui-structure.md)). Do not change it in this repository. |
 | `tools/control-labels.json` | The term list of the control labels (musicindex ADR 0148 R-UICHECK-2). The walk fails on a control name that the list forbids, and it reports each name that the list does not have. |
 | `tools/ui-baseline.json` | The baseline list of the UI checks (musicindex ADR 0148 R-UICHECK-4 items 4 to 7). The walk fails on a critical or serious axe finding, a control with no name or a low-contrast finding that the list does not have. A fix removes its entry in the same commit. A new entry gives its cause. |
 | `tools/ui-gate-merge.mjs` | Compares the gate findings of many walk cases with the baseline list (musicindex ADR 0148 R-UICHECK-4). It reads `ui-gate.json` from each output folder. It fails on a new gate finding, and it names each entry that no case found. |
@@ -74,14 +74,14 @@ These documents give the open work:
 | `tools/deploy-server.sh` | Deploys a release candidate of `studio-server` to the VPS ([ADR 0387](docs/adr/0387-process-packages-and-releases.md)). It reads the host and the folder from the environment or from `.studio-dev/deploy.env`. |
 | `tools/pages.json`, `tools/sheets.json` | The list of each page and the list of each sheet, dialog and popover. `tools/drive-ui.mjs` opens each entry for the fit walk ([ADR 0329](docs/adr/0329-each-page-fits-the-window-and-a-candidate-needs-a-page-walk.md), [ADR 0214](docs/adr/0214-each-sheet-fits-the-window-and-the-walk-opens-it.md)). |
 | `tools/tutorial-walk` | The scripts of the tutorial walks. Its `README.md` gives the usage. |
-| `tools/node` | Runs a pinned Node.js from `.studio-dev/tools/` ([ADR 0042](docs/adr/0042-ui-models-with-node-tests.md)). |
+| `tools/node` | Runs a pinned Node.js from `.studio-dev/tools/` ([ADR 0367](docs/adr/0367-the-core-the-feed-tree-and-the-ui-structure.md)). |
 
 ## Commands
 
 `tools/gate.sh` is the commit gate. It must pass before each commit. It runs six checks:
 
 - `cargo fmt`, `cargo clippy` and the Rust tests
-- The Node tests of the UI models ([ADR 0042](docs/adr/0042-ui-models-with-node-tests.md))
+- The Node tests of the UI models ([ADR 0367](docs/adr/0367-the-core-the-feed-tree-and-the-ui-structure.md))
 - The ADR link guard of the `project-baseline` skill, which is not in this repository
 - `tools/check-doc-links.py`
 
@@ -121,13 +121,13 @@ This file does not give a rule that a test enforces.
 
 Durable rules:
 
-- The core holds each feed rule, and it has no HTTP server code and no UI code ([ADR 0002](docs/adr/0002-rust-core-json-api-browser-ui.md)).
-- The UI has no copy of a feed rule. An edit aid gives only a start value or a display value ([ADR 0065](docs/adr/0065-the-core-applies-each-feed-rule.md)). No test can tell a feed rule from an edit aid. Thus each UI task packet has the constraint "No feed rule in the UI (ADR 0065)". Its review examines each new UI function that changes the model.
+- The core holds each feed rule, and it has no HTTP server code and no UI code ([ADR 0367](docs/adr/0367-the-core-the-feed-tree-and-the-ui-structure.md)).
+- The UI has no copy of a feed rule. An edit aid gives only a start value or a display value ([ADR 0367](docs/adr/0367-the-core-the-feed-tree-and-the-ui-structure.md)). No test can tell a feed rule from an edit aid. Thus each UI task packet has the constraint "No feed rule in the UI (ADR 0367)". Its review examines each new UI function that changes the model.
 - A connector gets its secrets from the vault only. No secret goes into a log, an API answer or the collection database ([ADR 0362](docs/adr/0362-vault-and-keys.md), [ADR 0365](docs/adr/0365-file-host-connectors.md)).
 - A write to a host goes only through `pipeline::write_draft`. It needs the ID of an approved diff, or of a diff that a feed grant covers ([ADR 0007](docs/adr/0007-draft-diff-write-and-announce.md), [ADR 0365](docs/adr/0365-file-host-connectors.md), [ADR 0364](docs/adr/0364-connected-apps-and-grants.md)).
-- The writer changes only the elements that the user changed ([ADR 0368](docs/adr/0368-feed-types-and-feed-identity.md), [ADR 0012](docs/adr/0012-lossless-tree-with-a-typed-model.md), [ADR 0127](docs/adr/0127-a-changed-feed-gets-a-new-build-date.md), [ADR 0265](docs/adr/0265-a-changed-feed-names-studio-as-its-generator.md)).
-- The UI has no build step ([ADR 0016](docs/adr/0016-ui-without-a-build-step.md)).
-- UI logic that a test examines is in a model module with no Preact and no browser state ([ADR 0042](docs/adr/0042-ui-models-with-node-tests.md)).
+- The writer changes only the elements that the user changed ([ADR 0368](docs/adr/0368-feed-types-and-feed-identity.md), [ADR 0367](docs/adr/0367-the-core-the-feed-tree-and-the-ui-structure.md) items 25 and 47).
+- The UI has no build step ([ADR 0367](docs/adr/0367-the-core-the-feed-tree-and-the-ui-structure.md)).
+- UI logic that a test examines is in a model module with no Preact and no browser state ([ADR 0367](docs/adr/0367-the-core-the-feed-tree-and-the-ui-structure.md)).
 - Each local `/api/` request needs the access token and a loopback `Host`. Only `/app/v1/` takes the signed event of a connected app ([ADR 0305](docs/adr/0305-shell-and-navigation.md) items 1 to 13, [ADR 0364](docs/adr/0364-connected-apps-and-grants.md)).
 - A secret value stays hidden until the user selects its eye button ([ADR 0362](docs/adr/0362-vault-and-keys.md)).
 - Each place that edits one type of value uses the picker of that type ([ADR 0123](docs/adr/0123-one-type-of-value-has-one-picker.md)).
@@ -151,12 +151,12 @@ Situational rules. An agent can make the opposite choice by mistake for each one
 - Studio puts a People value into a feed only after a button of the user ([ADR 0375](docs/adr/0375-undo-and-changed-fields.md)). The module `people` writes no feed ([ADR 0332](docs/adr/0332-people.md) items 1 to 3).
 - A new field of a person states that it holds no secret ([ADR 0108](docs/adr/0108-people-data-at-rest-stays-plain.md)).
 - An address comparison uses the plain address, with no OP3 prefix ([ADR 0372](docs/adr/0372-artwork-and-file-fields.md)).
-- A changed value keeps the escape form of its source ([ADR 0115](docs/adr/0115-a-changed-value-keeps-the-escape-form-of-its-source.md)).
+- A changed value keeps the escape form of its source ([ADR 0367](docs/adr/0367-the-core-the-feed-tree-and-the-ui-structure.md)).
 - Studio writes a Nostr key only in the two forms of [ADR 0378](docs/adr/0378-credits-and-nostr-keys.md), after a selection by the user.
 - Undo covers the edits before Write or Save. A write, a podping and a Nostr publish have no undo ([ADR 0375](docs/adr/0375-undo-and-changed-fields.md)).
 - The desktop app gives the page no Tauri command ([ADR 0305](docs/adr/0305-shell-and-navigation.md) item 134).
 - A text says "release" for a music feed ([ADR 0274](docs/adr/0274-a-text-names-a-music-feed-a-release.md)), "Publisher" for the role `hosting` ([ADR 0345](docs/adr/0345-catalog-and-overview.md)) and "Music Index" for the product ([ADR 0152](docs/adr/0152-text-names-the-product-music-index.md)).
-- A copy of `../mi-studio` code is not permitted ([ADR 0001](docs/adr/0001-one-core-with-desktop-and-server-shells.md)).
+- A copy of `../mi-studio` code is not permitted ([ADR 0367](docs/adr/0367-the-core-the-feed-tree-and-the-ui-structure.md)).
 
 Read the owners of an area before a change in it:
 

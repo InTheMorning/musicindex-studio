@@ -49,7 +49,7 @@ The operator selected each decision of this ADR from a questionnaire.
 8. "Feed file" gets a start value from the title. Studio writes the title in lower case and removes the accents. Each sequence of characters other than `a` to `z` and `0` to `9` becomes one hyphen, with no hyphen at the two ends. Then `.xml` follows.
    - The form shows it in a closed row "Feed file", with the start value as the summary ([ADR 0028](../../adr/0028-summary-lines-and-one-open-entry.md)). The row opens to show the field. After the user changes the field, the title does not change it again.
 9. The core checks the path, as before. When the file exists, the row opens and shows the field with the error.
-10. The start value of item 8 is an edit aid of [ADR 0065](../../adr/0065-the-core-applies-each-feed-rule.md). It is not a feed rule. A model module gives it, and a Node test examines it.
+10. The start value of item 8 is an edit aid of [ADR 0065](0065-the-core-applies-each-feed-rule.md). It is not a feed rule. A model module gives it, and a Node test examines it.
 
 ### Add Tracks
 
@@ -89,7 +89,7 @@ Situational, until a decision replaces these pages:
 
 ## Verification
 
-Mechanical, in the model modules of [ADR 0042](../../adr/0042-ui-models-with-node-tests.md):
+Mechanical, in the model modules of [ADR 0042](0042-ui-models-with-node-tests.md):
 
 - The model of the Add feeds page gives the two groups of item 1, and leaves out the rows of item 4 with no host.
 - The model of the form gives the fields of item 6 for each type.

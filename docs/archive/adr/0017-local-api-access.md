@@ -8,7 +8,7 @@
 
 ## Context
 
-The desktop shell runs the API on the artist's machine ([ADR 0001](../../adr/0001-one-core-with-desktop-and-server-shells.md), [ADR 0002](../../adr/0002-rust-core-json-api-browser-ui.md)).
+The desktop shell runs the API on the artist's machine ([ADR 0001](0001-one-core-with-desktop-and-server-shells.md), [ADR 0002](0002-rust-core-json-api-browser-ui.md)).
 A web page that the artist opens in a browser can send requests to `127.0.0.1`. A DNS rebinding attack can also make a public host name point to `127.0.0.1`.
 The local API can open the vault and write feeds, so it must accept requests only from the Studio UI.
 The server shell uses sign-in sessions instead ([ADR 0004](0004-server-sign-in-with-nostr-or-email.md)). This ADR covers only the local mode.

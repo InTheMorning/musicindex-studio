@@ -2,7 +2,7 @@
 
 - Date: 2026-10-26
 - Reviewed: each packet of task 032
-- Decisions: [ADR 0053](../archive/adr/0053-playlists-are-musicl-feeds-with-remote-items.md), [ADR 0022](../adr/0022-the-editor-sends-the-model-with-entry-keys.md) and [ADR 0042](../adr/0042-ui-models-with-node-tests.md)
+- Decisions: [ADR 0053](../archive/adr/0053-playlists-are-musicl-feeds-with-remote-items.md), [ADR 0022](../archive/adr/0022-the-editor-sends-the-model-with-entry-keys.md) and [ADR 0042](../archive/adr/0042-ui-models-with-node-tests.md)
 
 The planning model uses this list after each packet, before its commit.
 
@@ -25,8 +25,8 @@ The planning model uses this list after each packet, before its commit.
 
 - A playlist has no `<item>` ([ADR 0053](../archive/adr/0053-playlists-are-musicl-feeds-with-remote-items.md)).
 - A change of a playlist does not change a different feed ([ADR 0053](../archive/adr/0053-playlists-are-musicl-feeds-with-remote-items.md)).
-- A read and a write with no edit give the same bytes ([ADR 0012](../adr/0012-lossless-tree-with-a-typed-model.md)).
-- The UI loads nothing from other servers ([ADR 0016](../adr/0016-ui-without-a-build-step.md)).
+- A read and a write with no edit give the same bytes ([ADR 0012](../archive/adr/0012-lossless-tree-with-a-typed-model.md)).
+- The UI loads nothing from other servers ([ADR 0016](../archive/adr/0016-ui-without-a-build-step.md)).
 
 ## Results
 

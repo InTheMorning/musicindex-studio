@@ -1,9 +1,11 @@
+> Archived: superseded by [ADR 0367](../../adr/0367-the-core-the-feed-tree-and-the-ui-structure.md) on 2026-12-23. ADR 0367 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0031: A New Element Takes Its Hosted Position
 
-- Status: Accepted
+- Status: Superseded by ADR 0367
 - Date: 2026-10-23
 - Owner: operator
-- Revised: 2026-11-30 by operator decision ([finding 31](../reviews/2026-11-23-ui-findings.md)). Item 7: a new channel `link` with no hosted position goes directly after `title`, not at the end of the channel.
+- Revised: 2026-11-30 by operator decision ([finding 31](../../reviews/2026-11-23-ui-findings.md)). Item 7: a new channel `link` with no hosted position goes directly after `title`, not at the end of the channel.
 
 ## Context
 

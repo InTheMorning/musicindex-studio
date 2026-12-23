@@ -4,7 +4,7 @@
 - Date: 2026-11-07
 - Owner: operator
 - Accepted: 2026-11-07 by the operator, through the orchestrator session.
-- Uses: musicindex ADR 0118 R-QUERY-7 and R-QUERY-8, musicindex ADR 0049, [ADR 0151](0151-the-search-fields-read-the-shared-query-text.md), [ADR 0016](0016-ui-without-a-build-step.md).
+- Uses: musicindex ADR 0118 R-QUERY-7 and R-QUERY-8, musicindex ADR 0049, [ADR 0151](0151-the-search-fields-read-the-shared-query-text.md), [ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md).
 
 ## Context
 

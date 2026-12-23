@@ -25,11 +25,11 @@ A feed can give the public Nostr key of its channel and of each contributor. Stu
 2. The channel `podcast:txt` with `purpose="npub"` holds the feed key. The release, publisher and playlist pages can edit it. A track has no feed key of its own.
 3. Studio preserves the key forms that a feed has. It writes a Nostr key only as the attribute in item 1 or the channel text in item 2. It sets a key only after an entry or selection by the user.
 4. At draft save, the core converts changed keys to `npub`. It accepts `npub1…`, `nprofile1…`, 64 hexadecimal characters and a `nostr:` URI (NIP-21). A key that the user did not change keeps its form.
-5. A changed key that NIP-19 cannot decode gives the field error "Not a Nostr key". The draft keeps the typed value and reports it in `bad_keys`. A new bad key stops the write with HTTP 422 and `bad_key`. An unchanged bad key from the hosted feed does not stop the write. The UI shows the error and leaves conversion to the core. See [ADR 0065](0065-the-core-applies-each-feed-rule.md) items 1 and 3.
+5. A changed key that NIP-19 cannot decode gives the field error "Not a Nostr key". The draft keeps the typed value and reports it in `bad_keys`. A new bad key stops the write with HTTP 422 and `bad_key`. An unchanged bad key from the hosted feed does not stop the write. The UI shows the error and leaves conversion to the core. See [ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md) item 13.
 6. **Credits for this track** copies each release credit with its Nostr key.
 7. The sheet "Add a Credit" requires a name. The field "Name" of an open credit refuses an empty value. The field shows "A credit needs a name." and keeps the name it had before.
 8. The write omits each credit with no name and no Nostr key. This also applies to an existing draft. Review shows an omitted hosted credit as a removed line. `Feed::credit_places` does not count the entry as a credit.
-9. When all values of an entry match the hosted tag, the write gives the same tag bytes. Review shows no change for that tag. A draft with no changed value gets no new `lastBuildDate`. See [ADR 0127](0127-a-changed-feed-gets-a-new-build-date.md) item 2.
+9. When all values of an entry match the hosted tag, the write gives the same tag bytes. Review shows no change for that tag. A draft with no changed value gets no new `lastBuildDate`. See [ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md) item 47.
 10. A changed attribute keeps its position in the hosted tag. This also applies when the user clears and restores the attribute. Only an attribute that the hosted tag does not have goes at the end.
 
 ### Publisher Payments And Credits

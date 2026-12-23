@@ -6,7 +6,7 @@
 - Accepted: 2026-12-21. Operator choice, 2026-12-21, as the orchestrator session relayed: option A. Studio stores an other role of a collection feed as text, and the Role menu accepts a typed word (musicindex ADR 0158 R-AGREED-1 items 1 and 4).
 - Technical choices: items 3 to 6, 9, 12 to 14, 16 and 18 to 20 are choices of the main session. The operator did not receive them as a question. The operator can change each of them.
 - Changes: [ADR 0345](0345-catalog-and-overview.md) items 5, 7, 10, 11, 13, 16, 18, 19 and 24. The set of a feed of the collection also holds other roles.
-- Uses: musicindex ADR 0158 R-AGREED-1 and R-AGREED-2 for the role label and the dot. Stophammer ADR 0049 §6 for the form of a role and of a `rel`. [ADR 0065](0065-the-core-applies-each-feed-rule.md) for the place of each rule.
+- Uses: musicindex ADR 0158 R-AGREED-1 and R-AGREED-2 for the role label and the dot. Stophammer ADR 0049 §6 for the form of a role and of a `rel`. [ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md) for the place of each rule.
 - Bar: crosses modules (the collection, the publisher core, the API feed list and the UI), and opposite choice by mistake. ADR 0345 item 5 said that the set of a collection feed holds only known roles. Without this record, an agent drops a typed role at the save, or writes a copy of the label rule in the UI.
 
 ## Context

@@ -74,7 +74,7 @@ A playlist holds references to tracks in other feeds. A music podcast has episod
 
     The refusal text is “The stream type TYPE does not agree with the stream address, which ends in .EXT.” A change of the table needs a change of this ADR.
 27. A missing content link gives the warning “This show has no content link.” The core gives each problem its level, `refusal` or `warning`. Only a refusal stops a write. It stops the write before a change on a host.
-28. The draft response gives `live_problems`. The live show page shows its problems from the core. It uses Danger (`--error`) for refusals and Warning (`--warning`) for warnings. See musicindex ADR 0068 R-STATUS-1 and [ADR 0065](0065-the-core-applies-each-feed-rule.md) items 1 to 3.
+28. The draft response gives `live_problems`. The live show page shows its problems from the core. It uses Danger (`--error`) for refusals and Warning (`--warning`) for warnings. See musicindex ADR 0068 R-STATUS-1 and [ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md) items 13 and 14.
 29. The page shows each problem below its field, so a new line does not move a field above it. The Show group puts `start` problems at its end. It puts `end` warnings below “End time”. See [ADR 0304](0304-each-track-has-a-date-the-feed-check-examines-dates-and-the-end-of-a-show-sets-its-end-time.md) item 16.
 
     The Stream group puts `stream` problems below **Check Stream** for each status. The Content links group puts `contentLink` problems at its end. The Status section shows the status, `status` problems and problems with no other position.

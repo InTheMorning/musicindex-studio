@@ -12,7 +12,7 @@
 - Changes: [ADR 0280](0280-a-people-value-is-a-proposal-and-a-changed-field-shows-its-change.md) items 12, 13 and 15. The pencil of a changed field, entry, list and tab goes (items 1 to 8).
 - Changes: [ADR 0277](0277-shell-and-navigation.md) item 80. A changed tab gives a count, not a pencil (item 7).
 - Changes: [ADR 0116](../../adr/0116-the-page-of-a-person-has-save-and-discard.md) item 4. A control with a pending change also has the Undo button (item 9).
-- Uses: musicindex ADR 0113 R-UNDO-1 to R-UNDO-3, musicindex ADR 0105 R-CHANGED-2 and R-CHANGED-3, [ADR 0065](../../adr/0065-the-core-applies-each-feed-rule.md), [ADR 0227](0227-undo-and-redo.md) and [ADR 0259](0259-studio-checks-each-feed-and-the-left-panel-marks-its-state.md) item 15.
+- Uses: musicindex ADR 0113 R-UNDO-1 to R-UNDO-3, musicindex ADR 0105 R-CHANGED-2 and R-CHANGED-3, [ADR 0065](0065-the-core-applies-each-feed-rule.md), [ADR 0227](0227-undo-and-redo.md) and [ADR 0259](0259-studio-checks-each-feed-and-the-left-panel-marks-its-state.md) item 15.
 
 ## Context
 

@@ -10,7 +10,7 @@
 - Changes: [ADR 0054](0054-live-items-connected-apps-and-show-grants.md) item 4 and its mechanical check of the content link.
 - Changed by: [ADR 0173](0173-a-live-show-problem-shows-at-its-field.md), A Live Show Problem Shows At Its Field.
 - Changed by: [ADR 0353](0353-a-live-item-has-an-alternate-enclosure-for-its-stream.md), A Live Item Has An Alternate Enclosure For Its Stream.
-- Uses: the [research request on the live stream](../../plans/research-live-item-stream-request.md), musicindex ADR 0068 R-STATUS-1, [ADR 0065](../../adr/0065-the-core-applies-each-feed-rule.md).
+- Uses: the [research request on the live stream](../../plans/research-live-item-stream-request.md), musicindex ADR 0068 R-STATUS-1, [ADR 0065](0065-the-core-applies-each-feed-rule.md).
 
 ## Context
 

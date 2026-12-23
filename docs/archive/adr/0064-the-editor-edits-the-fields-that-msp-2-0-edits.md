@@ -14,7 +14,7 @@
 
 ## Context
 
-Studio replaces MSP 2.0. On 2026-10-27, Claude compared MSP 2.0 (`../MSP-2.0`, branch `publisher-parties`, commit `09f3cf9`) with Studio. MSP 2.0 edits some fields that the Studio editor does not show. The tree keeps each of these fields with no change ([ADR 0012](../../adr/0012-lossless-tree-with-a-typed-model.md) item 4), but the user cannot change them.
+Studio replaces MSP 2.0. On 2026-10-27, Claude compared MSP 2.0 (`../MSP-2.0`, branch `publisher-parties`, commit `09f3cf9`) with Studio. MSP 2.0 edits some fields that the Studio editor does not show. The tree keeps each of these fields with no change ([ADR 0012](0012-lossless-tree-with-a-typed-model.md) item 4), but the user cannot change them.
 
 The operator decided on 2026-10-27 that `itunes:category` waits for a subsequent decision. The operator also made three decisions on that date. The core keeps the form of the explicit value (item 4). A lyrics file has its own kind in the picker (item 9). The page of item 7 has the name "Feed settings".
 
@@ -50,10 +50,10 @@ The corpus is `crates/core/tests/corpus`. A count gives the number of feeds with
 ### The Core
 
 1. The core models these elements: `itunes:explicit` of the channel and of each item, `itunes:owner` with `itunes:name` and `itunes:email`, `itunes:keywords`, `managingEditor`, `webMaster`, and `podcast:season` with its `name`. A read and a write with no edit give the same bytes.
-2. Each new element takes its hosted position ([ADR 0031](../../adr/0031-a-new-element-takes-its-hosted-position.md)).
+2. Each new element takes its hosted position ([ADR 0031](0031-a-new-element-takes-its-hosted-position.md)).
 3. Studio writes no field that the user did not set. A feed with no `itunes:explicit` gets none from Studio. A new track gets no `podcast:season`.
 4. A switch keeps the form of the feed. The UI sends `true` or `false`. At the draft save, the core compares the sent value with the draft value. It does the same for the GUIDs and the track numbers. When the draft has `yes` or `no`, the core writes `yes` or `no`, with the same capital letter. In each other case, the core writes `true` or `false`, as Apple specifies.
-5. Studio keeps a text value as the user types it, with no space at its ends ([ADR 0061](../../adr/0061-a-text-value-has-no-space-at-its-ends.md)). Studio does not refuse a `managingEditor`, a `webMaster` or an owner email that is not an email address.
+5. Studio keeps a text value as the user types it, with no space at its ends ([ADR 0061](0061-a-text-value-has-no-space-at-its-ends.md)). Studio does not refuse a `managingEditor`, a `webMaster` or an owner email that is not an email address.
 
 ### The Channel Fields
 
@@ -92,7 +92,7 @@ The corpus is `crates/core/tests/corpus`. A count gives the number of feeds with
 - Refuse a `managingEditor` that is not an email address. Rejected: the corpus has such values, and the RSS readers accept them.
 - Put all the channel fields in the first section. Not chosen: the first section then gets fields that the user sets one time.
 - Edit one lyrics file for each track, as MSP 2.0 does. Rejected: the specification permits more than one, and Studio keeps more than one.
-- Apply the form rule of item 4 in the UI, as ADR 0063 does for its switch. Rejected: another client of the API can then write `true` into a feed that uses `yes` and `no`. Each feed rule is in the core ([ADR 0002](../../adr/0002-rust-core-json-api-browser-ui.md)).
+- Apply the form rule of item 4 in the UI, as ADR 0063 does for its switch. Rejected: another client of the API can then write `true` into a feed that uses `yes` and `no`. Each feed rule is in the core ([ADR 0002](0002-rust-core-json-api-browser-ui.md)).
 - Send a flag for the switch through the API. Rejected: the model then has two ways to change one value.
 - A text field with no picker for the lyrics address. Not chosen: each other file field has the picker.
 

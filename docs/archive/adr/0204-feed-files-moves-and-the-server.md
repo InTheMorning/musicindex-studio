@@ -110,7 +110,7 @@
 
 40. The server listens on an address that the operator gives. The default is `127.0.0.1:8080`, behind a reverse proxy with TLS. The operator gives the public origin, such as `https://studio.musicindex.org`. The origin must use `https`. Only a loopback origin can use `http`, for development and checks.
 41. The server refuses each request with a `Host` that is not the host of the public origin, with 403. A request that changes data must also have an `Origin` header equal to the public origin.
-42. The UI and its security headers are the same in the two shells ([ADR 0016](../../adr/0016-ui-without-a-build-step.md)). The UI asks `GET /auth/v1/session` first. The desktop answers `{"mode": "local"}`. The server answers with the mode `server` and the state of the session. The UI shows the sign-in page when the server has no session.
+42. The UI and its security headers are the same in the two shells ([ADR 0016](0016-ui-without-a-build-step.md)). The UI asks `GET /auth/v1/session` first. The desktop answers `{"mode": "local"}`. The server answers with the mode `server` and the state of the session. The UI shows the sign-in page when the server has no session.
 
 ### Limits
 

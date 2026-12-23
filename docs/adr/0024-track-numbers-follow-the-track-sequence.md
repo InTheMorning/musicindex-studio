@@ -7,7 +7,7 @@
 
 ## Context
 
-On 2026-10-22 the operator moved a track in the album editor (task 011). The move changed only the sequence of the `item` elements. Each track kept its own `podcast:episode` and its own `pubDate`, because the writer keeps each element with its track ([ADR 0022](0022-the-editor-sends-the-model-with-entry-keys.md)).
+On 2026-10-22 the operator moved a track in the album editor (task 011). The move changed only the sequence of the `item` elements. Each track kept its own `podcast:episode` and its own `pubDate`, because the writer keeps each element with its track ([ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md)).
 
 MSP 2.0 writes the track number in `podcast:episode`. An app that sorts by `podcast:episode` thus showed the sequence from before the move.
 

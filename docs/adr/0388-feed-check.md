@@ -23,7 +23,7 @@ Studio checks the draft, reads public addresses and asks Music Index what it hol
 
 4. The check changes no feed. A repair changes only the draft, after the user selects its button. The user reviews the diff before the write. See [ADR 0007](0007-draft-diff-write-and-announce.md) items 1 to 3.
 
-    The check preserves the source bytes. A read and a write with no edit keep the source bytes. See [ADR 0127](0127-a-changed-feed-gets-a-new-build-date.md) item 2.
+    The check preserves the source bytes. A read and a write with no edit keep the source bytes. See [ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md) item 47.
 
 5. These conditions give no finding:
     - A split sum other than 100. `split` is "The number of shares".
@@ -126,7 +126,7 @@ Studio checks the draft, reads public addresses and asks Music Index what it hol
 
 33. **Show What to Do** and **Show the Ways** are the two exceptions to item 22. They change no feed.
 
-34. The check compares the index `last_build_date` with the `lastBuildDate` of the last Studio write. If the index date is earlier, the line under the rows says "Music Index has not read your last write yet." See [ADR 0127](0127-a-changed-feed-gets-a-new-build-date.md) item 1. The line does not count as a finding.
+34. The check compares the index `last_build_date` with the `lastBuildDate` of the last Studio write. If the index date is earlier, the line under the rows says "Music Index has not read your last write yet." See [ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md) item 47. The line does not count as a finding.
 
 35. A copy with the same recipients, a closed copy and a pending GUID change give no finding.
 
@@ -314,7 +314,7 @@ Studio checks the draft, reads public addresses and asks Music Index what it hol
 
 83. If a file fails to load or gives no finite duration, the track keeps its finding. The row says "Studio read {n} durations." or "Studio read 1 duration." When files fail, it also says "{m} files did not load." or "1 file did not load."
 
-84. Studio rounds the duration down to whole seconds, as for new audio in the editor. The UI gives seconds to the core. The core writes `itunes:duration`. See [ADR 0065](0065-the-core-applies-each-feed-rule.md) item 3.
+84. Studio rounds the duration down to whole seconds, as for new audio in the editor. The UI gives seconds to the core. The core writes `itunes:duration`. See [ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md) item 13.
 
 85. Studio reads durations only after the user selects **Read the Durations**. The button is disabled during the read.
 

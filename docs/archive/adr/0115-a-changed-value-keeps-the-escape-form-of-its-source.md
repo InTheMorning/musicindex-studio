@@ -1,10 +1,12 @@
+> Archived: superseded by [ADR 0367](../../adr/0367-the-core-the-feed-tree-and-the-ui-structure.md) on 2026-12-23. ADR 0367 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0115: A Changed Value Keeps The Escape Form Of Its Source
 
-- Status: Accepted
+- Status: Superseded by ADR 0367
 - Date: 2026-11-02
 - Owner: operator
 - Accepted: 2026-11-02 by the operator. The operator asked the planning model to collect the facts and to make the correct choice. This record gives the facts and the choice.
-- Uses: [ADR 0368](0368-feed-types-and-feed-identity.md) and [ADR 0012](0012-lossless-tree-with-a-typed-model.md) for the bytes that the writer keeps. [ADR 0114](0114-the-review-shows-the-changes-in-words-and-marks-the-changed-part-of-a-line.md) for the marks of the review.
+- Uses: [ADR 0368](../../adr/0368-feed-types-and-feed-identity.md) and [ADR 0012](0012-lossless-tree-with-a-typed-model.md) for the bytes that the writer keeps. [ADR 0114](../../adr/0114-the-review-shows-the-changes-in-words-and-marks-the-changed-part-of-a-line.md) for the marks of the review.
 
 ## Context
 

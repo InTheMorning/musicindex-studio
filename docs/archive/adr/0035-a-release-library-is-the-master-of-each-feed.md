@@ -36,7 +36,7 @@ The operator answered twelve questions in three rounds. This ADR records the ans
 
 ### The Feed XML
 
-9. The library XML holds the public address of each file. The library XML and the published feed file have the same bytes. [ADR 0012](../../adr/0012-lossless-tree-with-a-typed-model.md) does not change.
+9. The library XML holds the public address of each file. The library XML and the published feed file have the same bytes. [ADR 0012](0012-lossless-tree-with-a-typed-model.md) does not change.
 10. When a file goes to a different host, Studio changes its address in the library XML through the draft and the diff.
 
 ### Hosts And Placement

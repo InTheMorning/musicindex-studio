@@ -52,7 +52,7 @@
 13. Add to a level sets the split of the new recipient to the percentage p. The core then scales the other non-fee splits of the block, so that their total is 100 − p. Each recipient keeps its relative share. The core rounds each split to an integer, and gives the remainder to the largest split.
 14. Remove scales the other non-fee splits of the block, so that their total is the non-fee total before the change. Each recipient keeps its relative share. A block with a non-fee total of 100 keeps a total of 100. The core rounds as item 13 says.
 15. A fee split does not change.
-16. These calculations are feed rules. They are in the core ([ADR 0065](../../adr/0065-the-core-applies-each-feed-rule.md)).
+16. These calculations are feed rules. They are in the core ([ADR 0065](0065-the-core-applies-each-feed-rule.md)).
 
 ### The Change Set
 

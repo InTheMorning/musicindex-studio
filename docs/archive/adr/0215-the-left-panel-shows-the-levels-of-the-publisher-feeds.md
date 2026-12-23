@@ -61,5 +61,5 @@
 
 ## Invariants
 
-- The UI has no copy of the rules of items 1 and 2. It shows `child_ids` and `parent_ids` ([ADR 0065](../../adr/0065-the-core-applies-each-feed-rule.md)).
+- The UI has no copy of the rules of items 1 and 2. It shows `child_ids` and `parent_ids` ([ADR 0065](0065-the-core-applies-each-feed-rule.md)).
 - `crates/core/tests/publisher.rs` has the test `the_levels_follow_the_rank_and_the_shared_releases`. `crates/api/ui-tests/shell.test.mjs` tests items 3 to 8, and the heading "Curators" of item 4.

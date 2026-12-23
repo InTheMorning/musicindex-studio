@@ -26,9 +26,9 @@ A feed GUID identifies the feed when its address changes. Other music feeds use 
 
 3. The core models `podcast:value` at channel and item level. It models `customKey`, `customValue` and `fee` on each recipient. It also models `podcast:valueTimeSplit`.
 
-4. A read and a write with no edit keep the meaning of the source. The reader keeps each element that the core does not model. The writer writes it unchanged. Pass-through applies only to elements that the core does not model. See [ADR 0012](0012-lossless-tree-with-a-typed-model.md) items 2 to 4.
+4. A read and a write with no edit keep the meaning of the source. The reader keeps each element that the core does not model. The writer writes it unchanged. Pass-through applies only to elements that the core does not model. See [ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md) items 23, 25 to 29 and 47.
 
-   The writer changes the elements that the user changed. For a changed feed, only the core sets `lastBuildDate` and the channel `generator`. The user cannot edit these two elements. All other elements stay unchanged. See [ADR 0127](0127-a-changed-feed-gets-a-new-build-date.md) item 1 and [ADR 0265](0265-a-changed-feed-names-studio-as-its-generator.md) item 1.
+   The writer changes the elements that the user changed. For a changed feed, only the core sets `lastBuildDate` and the channel `generator`. The user cannot edit these two elements. All other elements stay unchanged. See [ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md) item 47.
 
 ### Feed And Item Identity
 
@@ -40,7 +40,7 @@ A feed GUID identifies the feed when its address changes. Other music feeds use 
 
 7. The collection keeps each item GUID. A rebuild or an import does not give an existing item a new GUID. The typed editor keeps each existing item GUID. An item GUID does not change without a user action.
 
-8. A host move writes `itunes:new-feed-url` as [ADR 0299](0299-feed-moves-and-retirement.md) items 64 and 68 give. Stophammer follows a move only through that element, `atom:link rel="self"` or a redirect. Studio does not add `podcast:previousUrl` because the pinned namespace source and Stophammer do not have it. Studio keeps a source `podcast:previousUrl` as [ADR 0012](0012-lossless-tree-with-a-typed-model.md) item 4 gives.
+8. A host move writes `itunes:new-feed-url` as [ADR 0299](0299-feed-moves-and-retirement.md) items 64 and 68 give. Stophammer follows a move only through that element, `atom:link rel="self"` or a redirect. Studio does not add `podcast:previousUrl` because the pinned namespace source and Stophammer do not have it. Studio keeps a source `podcast:previousUrl` as [ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md) item 25 gives.
 
 ### The Known GUID And Review
 

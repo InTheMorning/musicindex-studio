@@ -337,9 +337,9 @@ Cause: `DiffView` (`crates/api/ui/editor.js` line 1627) puts the mark in the XML
 
 Also: the core puts the new `<link>` at the end of the channel, after the credits. The XML is correct, but other feeds put `<link>` near `<title>`.
 
-Recommendation: defect of task 267c. Show the mark on its own line below the XML line, as the note "Local time" does. Examine the place of a new `<link>` with the writer rule of [ADR 0012](../adr/0012-lossless-tree-with-a-typed-model.md). Status: corrected on 2026-11-29 for the mark. The mark and the note "Local time" have the class `line-note` and their own line in the muted color. The diff also has `data-fit-allow-break`, because an XML line must break at 390 px. Before this change, the fit check gave 122 findings for the Detailed view at 390 px. [ADR 0280](../archive/adr/0280-a-people-value-is-a-proposal-and-a-changed-field-shows-its-change.md) item 7 removes the mark in task 268.
+Recommendation: defect of task 267c. Show the mark on its own line below the XML line, as the note "Local time" does. Examine the place of a new `<link>` with the writer rule of [ADR 0012](../archive/adr/0012-lossless-tree-with-a-typed-model.md). Status: corrected on 2026-11-29 for the mark. The mark and the note "Local time" have the class `line-note` and their own line in the muted color. The diff also has `data-fit-allow-break`, because an XML line must break at 390 px. Before this change, the fit check gave 122 findings for the Detailed view at 390 px. [ADR 0280](../archive/adr/0280-a-people-value-is-a-proposal-and-a-changed-field-shows-its-change.md) item 7 removes the mark in task 268.
 
-The position of a new `<link>` is as decided. When the hosted file has no `link`, the channel `link` has no hosted position. Then [ADR 0031](../adr/0031-a-new-element-takes-its-hosted-position.md) item 3 puts it at the end of the channel, before the first `item`. A position near `<title>` needs a decision that changes ADR 0031 item 3. Status of the position: open, not a defect.
+The position of a new `<link>` is as decided. When the hosted file has no `link`, the channel `link` has no hosted position. Then [ADR 0031](../archive/adr/0031-a-new-element-takes-its-hosted-position.md) item 3 puts it at the end of the channel, before the first `item`. A position near `<title>` needs a decision that changes ADR 0031 item 3. Status of the position: open, not a defect.
 
 Operator choice (2026-11-30): a new channel `link` goes directly after `title`. ADR 0031 item 7 gives the rule. The test `a_new_channel_link_goes_directly_after_the_title` examines it. Status of the position: corrected.
 
@@ -533,7 +533,7 @@ On the tab **Release** of an album with no artist page, **Artist** > **New Artis
 
 Recommendation: improvement. The sheet starts with the author of the release in **Name**.
 
-Status: corrected on 2026-12-02. **New Artist Page…** of the release fields starts the sheet with the author of the release as a start value ([ADR 0065](../adr/0065-the-core-applies-each-feed-rule.md)). A walk with a release build opened the sheet on "Overboard", and **Name** showed "Sara Jade".
+Status: corrected on 2026-12-02. **New Artist Page…** of the release fields starts the sheet with the author of the release as a start value ([ADR 0065](../archive/adr/0065-the-core-applies-each-feed-rule.md)). A walk with a release build opened the sheet on "Overboard", and **Name** showed "Sara Jade".
 
 ### Finding 49: the page "Changes in the Catalog" gives rows that change nothing, and the same row two times
 
@@ -622,7 +622,7 @@ Status of the fit fault: corrected on 2026-12-02. Each address of the card has `
 
 ### Finding 58: a write replaces the generator text with no note
 
-The White Triangles feed had the generator "Handcrafted by Tjunta from Demu Open Source Template v0.1.1". The TJ feeds had "Sovereign Feeds". Each write puts "Music Index Studio 0.1.0-rc.35" ([ADR 0265](../adr/0265-a-changed-feed-names-studio-as-its-generator.md)). Review shows it as one of the changes. An artist who made the feed by hand can remove a credit by accident. Observed.
+The White Triangles feed had the generator "Handcrafted by Tjunta from Demu Open Source Template v0.1.1". The TJ feeds had "Sovereign Feeds". Each write puts "Music Index Studio 0.1.0-rc.35" ([ADR 0265](../archive/adr/0265-a-changed-feed-names-studio-as-its-generator.md)). Review shows it as one of the changes. An artist who made the feed by hand can remove a credit by accident. Observed.
 
 Recommendation: improvement. Review names the old generator one time, for example "Studio replaces the generator Handcrafted by Tjunta…". This needs an operator decision, because ADR 0265 owns the tag.
 
@@ -971,7 +971,7 @@ Observed on 2026-12-03 in the operator check of task 271, in "Delete the Feed Fi
 
 Operator choice (2026-12-03): when the person opens the row, it shows a list of the files, each with its own checkbox.
 
-Recommendation: show a drawing first. The core gives the list of the files, and the UI calculates no rule ([ADR 0065](../adr/0065-the-core-applies-each-feed-rule.md)).
+Recommendation: show a drawing first. The core gives the list of the files, and the UI calculates no rule ([ADR 0065](../archive/adr/0065-the-core-applies-each-feed-rule.md)).
 
 Operator choice (2026-12-03, drawing note): the list of the files has **Select All** and **Deselect All**. The operator selected no layout. Main session choice: the recommended drawing, a fold "Show the files ({n})" below the row, each file with its checkbox, its type and its size, then the files that stay with their reason.
 

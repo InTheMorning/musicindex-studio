@@ -6,7 +6,7 @@
 
 ## Context
 
-The server shell lets a host operator run a public service ([ADR 0001](0001-one-core-with-desktop-and-server-shells.md)).
+The server shell lets a host operator run a public service ([ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md)).
 The mission of the project is self-hosting.
 
 ## Decision

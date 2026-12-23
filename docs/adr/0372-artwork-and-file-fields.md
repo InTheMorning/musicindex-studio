@@ -24,12 +24,12 @@ Studio shows and edits artwork and file addresses in feed drafts. A file field a
 
 1. The core models the channel RSS `<image>` with the children `url`, `title`, `link` and `description`. The editor changes only `url`, and the writer preserves the other children. The `url` is an address field under [ADR 0023](0023-web-addresses-and-audio-file-facts.md) item 1. Host operations change it as they change `itunes:image`. See [ADR 0287](0287-library-and-file-operations.md) item 17.
 2. Each channel has one field, "Cover image address". It shows the `href` of `itunes:image` first, or the RSS `<image><url>` if the channel has no `itunes:image`. The same rules apply to release, publisher and playlist channels.
-3. An edit, a file selection or an upload preserves the cover tags in use. The UI sends the address in `image`. The core applies `keep_cover_form` at draft save. The step makes a change only when the sent `image` differs from the draft `image`. See [ADR 0065](0065-the-core-applies-each-feed-rule.md) item 6.
+3. An edit, a file selection or an upload preserves the cover tags in use. The UI sends the address in `image`. The core applies `keep_cover_form` at draft save. The step makes a change only when the sent `image` differs from the draft `image`. See [ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md) items 15, 17 and 22.
    - A channel with only RSS `<image>` changes only its `url`. This preserves the DeMu form.
    - A channel with only `itunes:image` changes only its `href`.
    - A channel with the two tags gets the address in each. The diff shows each changed element.
    - A channel without a cover tag gets `itunes:image`.
-   - After the save, the UI shows the cover that the core returned. If the user changed the cover during the save, the UI keeps that edit. See [ADR 0065](0065-the-core-applies-each-feed-rule.md) item 4.
+   - After the save, the UI shows the cover that the core returned. If the user changed the cover during the save, the UI keeps that edit. See [ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md) item 15.
 4. To remove the cover, the UI sends empty text in `image`. When this changes `image` under item 3, the core removes each cover tag. It removes the full RSS `<image>`, because that element requires a `url`.
 5. When the two tags have different addresses, the editor shows the RSS address below the field. The note reads "The RSS image tag has a different address: {address}. A write gives it the address of this field." **Use This Address** sets each tag to the RSS address. An edit sets each tag to the new address. Until then, the draft keeps the two addresses.
 6. For a write through Review, the diff and the write give the RSS `<url>` the `itunes:image` address if the addresses differ. The diff shows the change before the write. For a granted write, the scope of [ADR 0364](0364-connected-apps-and-grants.md) items 47 and 48 applies.
@@ -116,7 +116,7 @@ Studio shows and edits artwork and file addresses in feed drafts. A file field a
     - A ticket holds one library file ID for one user. It consists of 16 random bytes in hexadecimal. Studio keeps it only in memory for one hour.
     - The player sends `GET /media/audio?ticket=TICKET` without the API access header. The server requires the user's session. See [ADR 0305](0305-shell-and-navigation.md) item 10 for local access.
 52. The audio route streams only held audio. The player uses byte ranges to seek. One valid `Range` gives HTTP 206 and `Content-Range`. No range gives HTTP 200. An invalid or unsatisfiable range gives HTTP 416.
-53. The page uses this Content Security Policy. Scripts, styles, fonts and frames can load only from Studio. See [ADR 0016](0016-ui-without-a-build-step.md) item 4.
+53. The page uses this Content Security Policy. Scripts, styles, fonts and frames can load only from Studio. See [ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md) item 9.
 
     ```text
     default-src 'self'; img-src 'self' data: https:; media-src 'self' https:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
@@ -132,7 +132,7 @@ Studio shows and edits artwork and file addresses in feed drafts. A file field a
 58. Each comparison of a feed address with a file address uses the plain address. This includes confirmation, inventory, file moves and deletion checks.
 59. Studio uses the plain address for each read of an enclosure. This includes audio facts, playback, metadata and downloads. These reads do not count as OP3 downloads. A file move changes the plain part and keeps the prefix.
 60. "Feed settings" has the "OP3 statistics" switch for a release. The core starts it on only if the release has one or more tracks and every track enclosure has an OP3 prefix. For a mixed set, the switch is off and shows the count, for example "2 of 9 tracks use OP3".
-61. The UI sends only the switch value. At draft save, the core compares it with the draft value. See [ADR 0065](0065-the-core-applies-each-feed-rule.md) item 4.
+61. The UI sends only the switch value. At draft save, the core compares it with the draft value. See [ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md) item 15.
     - A sent `true` adds a prefix to each track enclosure that lacks one. This includes a track that the user adds while the switch is on.
     - A sent `false` over `true` removes each track enclosure prefix.
     - A sent `false` over `false` changes no address.

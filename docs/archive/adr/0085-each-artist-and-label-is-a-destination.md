@@ -43,5 +43,5 @@
 
 ## Invariants
 
-- The UI has no copy of the link rule of item 2. It shows the fields `release_ids` and `publisher_ids` of the feed list ([ADR 0065](../../adr/0065-the-core-applies-each-feed-rule.md)).
+- The UI has no copy of the link rule of item 2. It shows the fields `release_ids` and `publisher_ids` of the feed list ([ADR 0065](0065-the-core-applies-each-feed-rule.md)).
 - `crates/core/tests/publisher.rs` tests item 2. `crates/api/ui-tests/shell.test.mjs` tests items 1 and 3 to 7.

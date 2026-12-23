@@ -15,7 +15,7 @@
 
 ## Context
 
-[ADR 0001](../../adr/0001-one-core-with-desktop-and-server-shells.md) gives Studio a server shell. A host operator runs it as a public service, or an artist runs it as a personal server. `studio-server` prints its version only.
+[ADR 0001](0001-one-core-with-desktop-and-server-shells.md) gives Studio a server shell. A host operator runs it as a public service, or an artist runs it as a personal server. `studio-server` prints its version only.
 
 The goal of the operator for Phase 12: an artist changes a feed from a phone, away from home.
 
@@ -67,7 +67,7 @@ On 2026-10-26 the operator selected the decisions below.
 
 18. The server listens on an address that the operator gives. The default is `127.0.0.1:8080`, behind a reverse proxy with TLS. The operator gives the public origin, such as `https://studio.musicindex.org`. The origin must use `https`. Only a loopback origin can use `http`, for development and checks.
 19. The server refuses each request with a `Host` that is not the host of the public origin, with 403. A request that changes data must also have an `Origin` header equal to the public origin.
-20. The UI and its security headers are the same in both shells ([ADR 0016](../../adr/0016-ui-without-a-build-step.md)). The UI asks `GET /auth/v1/session` first. The desktop answers `{"mode": "local"}`. The server answers with the mode `server` and the state of the session. The UI shows the sign-in page when the server has no session.
+20. The UI and its security headers are the same in both shells ([ADR 0016](0016-ui-without-a-build-step.md)). The UI asks `GET /auth/v1/session` first. The desktop answers `{"mode": "local"}`. The server answers with the mode `server` and the state of the session. The UI shows the sign-in page when the server has no session.
 
 ### Limits
 

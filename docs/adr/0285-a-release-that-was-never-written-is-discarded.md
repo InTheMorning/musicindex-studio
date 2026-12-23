@@ -21,7 +21,7 @@ The operator added a new release and did not write it. Then the operator tried t
 
 ## Decision
 
-1. A feed is "never written" when its `draft_state` is "new". The UI reads this value from the API and adds no feed rule ([ADR 0065](0065-the-core-applies-each-feed-rule.md)).
+1. A feed is "never written" when its `draft_state` is "new". The UI reads this value from the API and adds no feed rule ([ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md)).
 2. A feed that was never written does not show **Delete from File Host…**.
 3. For a feed that was never written, the remove action has the label **Discard the {Type}…** on the page, in **Feed facts** and in Review. The type word is:
    - "Release" for a feed with the medium `music`.

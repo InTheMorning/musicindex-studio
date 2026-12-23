@@ -10,7 +10,7 @@
 - Changes: [ADR 0297](0297-find-on-music-index-in-an-add-form.md) items 2, 17, 18, 20 and 25. A page form shows three groups, a found release opens a step with a line and a card, and the open point of the Publisher form closes (items 1 to 14).
 - Changes: [ADR 0295](../archive/adr/0295-catalog-and-overview.md) item 80. The group "On Music Index" of the Add sheet of a page has the groups of items 5 and 6 (item 15).
 - Changed by: [ADR 0350](0350-one-found-list-in-the-card-and-a-feed-that-needs-a-step-in-the-page-search-and-the-menu.md) items 5 to 11, on 2026-12-15. Group 2 has the name "In your collection" and holds a publisher feed of the collection with no file host. Such a row shows its state and **Make It a {Role} Page…**.
-- Uses: [ADR 0065](0065-the-core-applies-each-feed-rule.md), [ADR 0123](0123-one-type-of-value-has-one-picker.md) and the guard of finding 89 for the result row, musicindex ADR 0080 R-WORD-1 for the kind words, musicindex ADR 0102 R-WORD-3 for the role words, musicindex ADR 0111 R-REQUIRED-6 for a required field, and musicindex ADR 0085 R-CASE-1.
+- Uses: [ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md), [ADR 0123](0123-one-type-of-value-has-one-picker.md) and the guard of finding 89 for the result row, musicindex ADR 0080 R-WORD-1 for the kind words, musicindex ADR 0102 R-WORD-3 for the role words, musicindex ADR 0111 R-REQUIRED-6 for a required field, and musicindex ADR 0085 R-CASE-1.
 
 ## Context
 

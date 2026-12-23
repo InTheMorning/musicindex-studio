@@ -1,14 +1,16 @@
+> Archived: superseded by [ADR 0367](../../adr/0367-the-core-the-feed-tree-and-the-ui-structure.md) on 2026-12-23. ADR 0367 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0042: UI Models With Node Tests
 
-- Status: Accepted
+- Status: Superseded by ADR 0367
 - Date: 2026-10-25
 - Owner: operator, with the technical choices of the planning model
 
 ## Context
 
-The UI has no build step ([ADR 0016](0016-ui-without-a-build-step.md)). Its tests are Rust tests that read the UI files as text, for example the test of the `details` elements ([ADR 0028](0028-summary-lines-and-one-open-entry.md)). A text test cannot examine the result of UI logic.
+The UI has no build step ([ADR 0016](0016-ui-without-a-build-step.md)). Its tests are Rust tests that read the UI files as text, for example the test of the `details` elements ([ADR 0028](../../adr/0028-summary-lines-and-one-open-entry.md)). A text test cannot examine the result of UI logic.
 
-[ADR 0039](../archive/adr/0039-the-shell-releases-and-the-outline.md) asks for mechanical criteria at the owning layer. These are the destinations of the left panel, the sequence of the outline, and the marked row after "Releases". musicindex ADR 0080 asks for the same type of criteria for the back control. Each one is UI logic.
+[ADR 0039](0039-the-shell-releases-and-the-outline.md) asks for mechanical criteria at the owning layer. These are the destinations of the left panel, the sequence of the outline, and the marked row after "Releases". musicindex ADR 0080 asks for the same type of criteria for the back control. Each one is UI logic.
 
 On 2026-10-25 the operator selected a plain JavaScript model with the test runner of Node.js. The operator then asked for no system installation of Node.js or Bun. `tools/node` gets a pinned Node.js into a folder that Git ignores.
 

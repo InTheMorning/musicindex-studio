@@ -8,7 +8,7 @@
 
 ## Context
 
-Studio keeps the full collection of feeds for each user ([ADR 0001](../../adr/0001-one-core-with-desktop-and-server-shells.md)).
+Studio keeps the full collection of feeds for each user ([ADR 0001](0001-one-core-with-desktop-and-server-shells.md)).
 A new user has feeds on one or more hosts.
 Stophammer has no route that finds feeds by owner, npub or feed URL.
 

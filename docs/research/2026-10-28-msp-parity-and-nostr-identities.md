@@ -113,8 +113,8 @@ This proposal follows "By address or name" on the Add feeds page. That page acce
 
 ### The Core And The API
 
-- A new route `GET /api/nostr/profiles?q=` gives the results. The UI connects to no relay and to no other server ([ADR 0016](../adr/0016-ui-without-a-build-step.md)).
-- The core parses each key form and gives the `npub` form. Each conversion of a key is in the core, because a conversion changes a feed value ([ADR 0065](../adr/0065-the-core-applies-each-feed-rule.md)).
+- A new route `GET /api/nostr/profiles?q=` gives the results. The UI connects to no relay and to no other server ([ADR 0016](../archive/adr/0016-ui-without-a-build-step.md)).
+- The core parses each key form and gives the `npub` form. Each conversion of a key is in the core, because a conversion changes a feed value ([ADR 0065](../archive/adr/0065-the-core-applies-each-feed-rule.md)).
 - The core refuses an `npub` that NIP-19 does not decode, at the draft save.
 - A name search runs the three sources in parallel, in this sequence of results: the collection, musicindex, then the search relay. Each source has a time limit, and a slow source does not stop the others.
 - A NIP-05 request goes through the network policy. On the server, the private-network guard applies ([ADR 0057](../archive/adr/0057-the-private-network-guard-of-the-server.md)).

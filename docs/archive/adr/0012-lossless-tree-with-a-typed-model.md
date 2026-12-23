@@ -1,6 +1,8 @@
+> Archived: superseded by [ADR 0367](../../adr/0367-the-core-the-feed-tree-and-the-ui-structure.md) on 2026-12-23. ADR 0367 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0012: A Lossless XML Tree With A Typed Model
 
-- Status: Accepted
+- Status: Superseded by ADR 0367
 - Date: 2026-10-22
 - Owner: operator
 - Changed by: [ADR 0127](0127-a-changed-feed-gets-a-new-build-date.md). A change of a feed also sets `lastBuildDate`.
@@ -8,9 +10,9 @@
 
 ## Context
 
-[ADR 0368](0368-feed-types-and-feed-identity.md) requires that a read and a write with no edit keep the meaning of a feed.
+[ADR 0368](../../adr/0368-feed-types-and-feed-identity.md) requires that a read and a write with no edit keep the meaning of a feed.
 It also requires that the core does not both model an element and pass it through.
-[ADR 0007](0007-draft-diff-write-and-announce.md) shows a diff before each write. A diff of a full feed that the writer put in a new sequence is not easy to examine.
+[ADR 0007](../../adr/0007-draft-diff-write-and-announce.md) shows a diff before each write. A diff of a full feed that the writer put in a new sequence is not easy to examine.
 
 ## Decision
 

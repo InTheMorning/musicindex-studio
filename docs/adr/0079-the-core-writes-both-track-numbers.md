@@ -11,7 +11,7 @@
 - The human test of task 028 on 2026-10-29 used a feed from Podtunes. Each track had `itunes:episode` 1, 2 and 3, and no `podcast:episode` ([human test record](../reviews/2026-10-29-task-028-human-test.md), section "Two Track Numbers For Each Track After A Removal").
 - The operator removed the first track. The core gave the other two tracks `podcast:episode` 1 and 2, as ADR 0024 item 2 requires. Their `itunes:episode` stayed 2 and 3.
 - Thus the feed gave two different numbers for one track. An app that reads `itunes:episode` showed a different number from an app that reads `podcast:episode`.
-- The core models `podcast:episode` (`crates/core/src/feed.rs`). It does not model `itunes:episode`. The lossless tree keeps that element with no change ([ADR 0012](0012-lossless-tree-with-a-typed-model.md)).
+- The core models `podcast:episode` (`crates/core/src/feed.rs`). It does not model `itunes:episode`. The lossless tree keeps that element with no change ([ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md)).
 - MSP 2.0 writes only `podcast:episode` (`src/utils/xmlGenerator.ts:493` in `../MSP-2.0`).
 
 ## Decision

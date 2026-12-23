@@ -40,7 +40,7 @@ The operator selected the scope of the switch from a questionnaire on 2026-10-28
 9. A new prefix is `https://op3.dev/e,pg=GUID/`, with the `podcast:guid` of the feed. The core does not change a prefix that the feed has.
 10. The switch changes only the enclosure of each track. It does not change an alternate enclosure, an image or a live item.
 11. When the switch is on, the page shows the link "OP3 statistics" to `https://op3.dev/show/GUID`.
-12. These rules are feed rules of [ADR 0065](../../adr/0065-the-core-applies-each-feed-rule.md). The UI sends only the value of the switch.
+12. These rules are feed rules of [ADR 0065](0065-the-core-applies-each-feed-rule.md). The UI sends only the value of the switch.
 
 ## Alternatives Considered
 

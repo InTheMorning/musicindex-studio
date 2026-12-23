@@ -10,7 +10,7 @@
 ## Context
 
 Studio keeps the collection of each user ([ADR 0005](0005-collection-and-first-run-discovery.md)): the feeds, the connectors, the drafts and the snapshots ([ADR 0007](../../adr/0007-draft-diff-write-and-announce.md)).
-The desktop shell and the server shell use the same core ([ADR 0001](../../adr/0001-one-core-with-desktop-and-server-shells.md)).
+The desktop shell and the server shell use the same core ([ADR 0001](0001-one-core-with-desktop-and-server-shells.md)).
 Stophammer uses SQLite.
 
 ## Decision

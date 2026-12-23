@@ -8,7 +8,7 @@
 - Accepted: 2026-11-02 by the operator, from the mockups in `.studio-dev/mockup-people-2/site/`.
 - Changes: [ADR 0098](0098-the-people-module.md) item 5, the usual role of a person.
 - Changes: [ADR 0064](0064-the-editor-edits-the-fields-that-msp-2-0-edits.md), the role field of a credit.
-- Uses: [ADR 0065](../../adr/0065-the-core-applies-each-feed-rule.md) for the group of a role, and [ADR 0012](../../adr/0012-lossless-tree-with-a-typed-model.md) for the bytes of a credit that the user does not change.
+- Uses: [ADR 0065](0065-the-core-applies-each-feed-rule.md) for the group of a role, and [ADR 0012](0012-lossless-tree-with-a-typed-model.md) for the bytes of a credit that the user does not change.
 - Changed by: [ADR 0294](../../adr/0294-the-profile-rows-the-page-link-the-role-menu-the-key-search-and-the-correction-sheet-of-a-person.md), on 2026-12-03. Item 7: the menu "Usual role" starts with the group "In your feeds".
 
 ## Context

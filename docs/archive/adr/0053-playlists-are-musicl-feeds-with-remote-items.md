@@ -18,7 +18,7 @@ The research of 2026-10-26 gives these observations:
 - In `podcast:remoteItem`, `feedGuid` is required. `feedUrl`, `itemGuid`, `medium` and `title` are optional (`docs/tags/remote-item.md`).
 - Stophammer keeps `itemGuid` and `title` of each remote item and the value block of a playlist. It does not list `musicL` feeds in public listings (stophammer ADR 0038, archived ADR 0060).
 - MSP 2.0 does not edit `musicL` feeds.
-- The Studio core already models `remote_items` of the channel. The editor sends the model with entry keys ([ADR 0022](../../adr/0022-the-editor-sends-the-model-with-entry-keys.md)). Thus an add, a removal or a new sequence of remote items is a change of the model.
+- The Studio core already models `remote_items` of the channel. The editor sends the model with entry keys ([ADR 0022](0022-the-editor-sends-the-model-with-entry-keys.md)). Thus an add, a removal or a new sequence of remote items is a change of the model.
 - The collection keeps the GUID and the title of each item of each feed (`feed_items`). The musicindex client gives the tracks and the address of an indexed feed.
 
 On 2026-10-26 the operator selected the scope and the track sources below.

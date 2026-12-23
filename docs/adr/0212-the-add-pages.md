@@ -5,7 +5,7 @@
 - Owner: operator
 - Accepted: 2026-11-14. The operator accepted the consolidation of each changed decision (musicindex-research `df7b823`), and selected the consolidation of ADR 0073 through the questionnaire. This ADR makes no new decision. It restates each live rule of the ADR that it supersedes, with each change from a subsequent ADR.
 - Supersedes: [ADR 0073](../archive/adr/0073-the-add-pages-ask-one-question-at-a-time.md), The Add Pages Ask One Question At A Time.
-- Uses: [ADR 0023](0023-web-addresses-and-audio-file-facts.md) for the facts of an audio address. [ADR 0028](0028-summary-lines-and-one-open-entry.md) for a closed row with a summary. [ADR 0277](../archive/adr/0277-shell-and-navigation.md) items 55 to 60 for the groups and the rows. [ADR 0042](0042-ui-models-with-node-tests.md) for the model modules. [ADR 0065](0065-the-core-applies-each-feed-rule.md) for the feed rules.
+- Uses: [ADR 0023](0023-web-addresses-and-audio-file-facts.md) for the facts of an audio address. [ADR 0028](0028-summary-lines-and-one-open-entry.md) for a closed row with a summary. [ADR 0277](../archive/adr/0277-shell-and-navigation.md) items 55 to 60 for the groups and the rows. [ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md) for the model modules and the feed rules.
 - Uses: these current ADRs own a part of this area. This ADR names each one at its item. [ADR 0077](../archive/adr/0077-a-new-album-can-start-from-an-album.md) (the menu "Start from"), [ADR 0277](../archive/adr/0277-shell-and-navigation.md) item 23 (the words "file host"), [ADR 0260](../archive/adr/0260-the-welcome-page-and-the-first-steps.md) (the Welcome page and the first steps), [ADR 0130](0130-the-facts-of-an-audio-file-stay-locked.md) (the row "Properties") and [ADR 0164](0164-the-releases-of-a-publisher-feed-have-an-add-row.md) (the add row of a publisher feed and the title of the sheet).
 - Changed by: [ADR 0213](../archive/adr/0213-a-release-starts-on-the-page-of-its-artist.md) items 2 and 3: the page "Add a Feed" and the menu "Type" have no album.
 - Changed by: [ADR 0230](../archive/adr/0230-one-add-menu-the-parent-of-a-new-release-and-the-check-after-rc29.md) items 1 to 13, on 2026-11-20. Items 1, 5, 6 and 8: one menu **＋ Add**, no word "feed" in an add control, and no "Start from".
@@ -44,7 +44,7 @@
 10. "Feed file" gets a start value from the title. Studio writes the title in lower case and removes the accents. Each sequence of characters other than `a` to `z` and `0` to `9` becomes one hyphen, with no hyphen at the two ends. Then `.xml` follows.
 11. The form shows "Feed file" as a closed row, with the start value as the summary ([ADR 0028](0028-summary-lines-and-one-open-entry.md)). The row opens to show the field. After the user changes the field, the title does not change it again.
 12. The core checks the path. When the file exists, the row opens and shows the field with the error.
-13. The start value of item 10 is an edit aid of [ADR 0065](0065-the-core-applies-each-feed-rule.md). It is not a feed rule. A model module gives it, and a Node test examines it.
+13. The start value of item 10 is an edit aid of [ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md). It is not a feed rule. A model module gives it, and a Node test examines it.
 14. The title of the sheet names the page that the form makes, and the add row of a publisher feed opens the same form ([ADR 0164](0164-the-releases-of-a-publisher-feed-have-an-add-row.md) items 1 to 3 and 7). ADR 0164 owns these rules.
 
 ### Add Tracks
@@ -100,7 +100,7 @@ Situational, until a decision replaces these pages:
 
 ## How This Decision Is Checked
 
-Mechanical, in the model modules of [ADR 0042](0042-ui-models-with-node-tests.md):
+Mechanical, in the model modules of [ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md):
 
 - The model of the Add feeds page gives the two groups of item 1. With no file host, it leaves out the rows of item 4.
 - The model of the form gives the fields of item 7 for each type.

@@ -30,7 +30,7 @@ Studio can see a different file at the public address of a feed. It can also fin
 6. The check reads only public addresses and needs no vault. Studio skips feeds without a public address. It also reads the folder address when it differs from the public address. Each read has a time limit. A maximum of 4 feed checks can run at the same time. The server follows [ADR 0363](0363-the-server-sign-in-and-sessions.md) items 60 to 63.
 7. Settings has the check box "Check for outside changes". It starts on. With the box off, a page sends no request for this check.
 8. A page opens without waiting for the check. If the read fails, no new notice shows and the last result stays. Before the page has an answer, its notice uses the result from the shared store. In `GET /feeds/{id}/outside`, `read` is true only when this request read the public file successfully.
-9. The check writes nothing to a host and changes no draft. For a public change, only the start step or a button in item 22 or 23 can change the draft. The core compares the files, dates and versions and selects the case. The UI shows the result under [ADR 0065](0065-the-core-applies-each-feed-rule.md) item 1.
+9. The check writes nothing to a host and changes no draft. For a public change, only the start step or a button in item 22 or 23 can change the draft. The core compares the files, dates and versions and selects the case. The UI shows the result under [ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md) item 13.
 10. When the feed page opens, the check sends one request to Music Index with the feed GUID. A different address gives the notice "Music Index reads this feed from a different address." with the two addresses. This gives no state mark. If Music Index gives no answer or has no entry, the notice does not show.
 11. If Music Index gives the source address of the last move this collection wrote, use the move notice with its podping state. See [ADR 0184](0184-after-a-move-studio-shows-the-podping-of-the-move.md) items 3 to 9, [ADR 0189](0189-a-move-sends-one-podping-of-the-old-address.md) items 3 to 7, [ADR 0191](0191-a-return-warning-has-the-warning-color-and-a-sent-podping-can-go-again.md) item 4 and [ADR 0299](0299-feed-moves-and-retirement.md) item 146.
 
@@ -111,7 +111,7 @@ Studio can see a different file at the public address of a feed. It can also fin
 44. The plan identifies its hosted version. If the file changes again, the core refuses the merge and Review shows the conflict again.
 45. The merge changes only the draft. The hosted file becomes its base and supplies its build date. Entries from the hosted file retain the bytes of the parts that the merge does not edit. A feed move and a host operation in the draft stay. Review shows a new diff before a write.
 
-    See [ADR 0127](0127-a-changed-feed-gets-a-new-build-date.md) items 3 to 11 for the date and [ADR 0265](0265-a-changed-feed-names-studio-as-its-generator.md) item 13 for the generator. The GUID guard follows [ADR 0368](0368-feed-types-and-feed-identity.md) items 9 to 15. **Discard the Draft** removes all edits. See [ADR 0375](0375-undo-and-changed-fields.md) items 7 and 8.
+    See [ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md) items 40, 48 to 51, 54 to 56 and 66 for the date and the generator. The GUID guard follows [ADR 0368](0368-feed-types-and-feed-identity.md) items 9 to 15. **Discard the Draft** removes all edits. See [ADR 0375](0375-undo-and-changed-fields.md) items 7 and 8.
 
 ### Show And Update State Marks
 

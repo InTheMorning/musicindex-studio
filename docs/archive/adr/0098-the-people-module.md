@@ -11,7 +11,7 @@
 - Changes: [ADR 0095](0095-a-lightning-address-and-its-node-key-are-one-recipient.md), its non-goal "A link of two addresses by hand", for the wallets of one person.
 - Changes: [ADR 0091](0091-a-change-set-edits-one-recipient-in-many-feeds.md), A Change Set Edits One Recipient In Many Feeds. ADR 0091 names the changed items.
 - Changed by: [ADR 0103](0103-one-person-collects-the-items-of-many-suggestions.md). Item 12: a suggestion groups the items of one name. Item 14: the items of a suggestion can go to a person that exists, and two people can merge.
-- Uses: [ADR 0091](0091-a-change-set-edits-one-recipient-in-many-feeds.md) for the change sets, [ADR 0065](../../adr/0065-the-core-applies-each-feed-rule.md) for the feed rules, [ADR 0057](0057-the-private-network-guard-of-the-server.md) for the network policy, and [ADR 0014](0014-collection-in-sqlite.md) for the collection.
+- Uses: [ADR 0091](0091-a-change-set-edits-one-recipient-in-many-feeds.md) for the change sets, [ADR 0065](0065-the-core-applies-each-feed-rule.md) for the feed rules, [ADR 0057](0057-the-private-network-guard-of-the-server.md) for the network policy, and [ADR 0014](0014-collection-in-sqlite.md) for the collection.
 - Screens: [ADR 0099](0099-the-people-destination-and-the-page-of-a-person.md).
 - Revised: 2026-11-02 by operator decision. Item 18: "Dismiss" hides the Lightning address of a profile for one person. The human test of `0.1.0-rc.10` found an address of the wrong account with no way to hide it.
 - Changed by: [ADR 0111](0111-the-page-of-a-person-checks-the-feeds.md). Item 20: the operation "Correct".
@@ -32,7 +32,7 @@
 
 ### The Module
 
-1. The core gets the module `people`. It keeps the people of the collection of one user. It has no feed rule and no HTTP server code ([ADR 0002](../../adr/0002-rust-core-json-api-browser-ui.md)).
+1. The core gets the module `people`. It keeps the people of the collection of one user. It has no feed rule and no HTTP server code ([ADR 0002](0002-rust-core-json-api-browser-ui.md)).
 2. `people` writes no feed. A change of a feed from a person is a change set of ADR 0091. Each feed writes through `pipeline::write_draft` with the ID of its own diff.
 3. A value from a person is a start value in a feed. The feed keeps its own copy, so a change of a person does not change a feed. This is an edit aid (ADR 0065).
 4. The module serves the desktop shell and the server shell. On the server, each user folder has its own collection, and thus its own people ([ADR 0055](0055-the-server-shell-user-folders-sessions-and-the-vault-window.md)).

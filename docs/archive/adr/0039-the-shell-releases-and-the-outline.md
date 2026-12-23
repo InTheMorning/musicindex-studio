@@ -9,7 +9,7 @@
 - Changes: [ADR 0029](0029-editor-pages-toolbar-and-three-levels.md) items 5, 6 and 15, and its situational invariant "The sidebar tree has two levels".
 - Revised: 2026-10-25 by operator decision. Item 1 pins Hosts and Lock Studio to the bottom of the left panel. They always show, also with the outline of item 5 (musicindex ADR 0027 R-SHELL-1 item 4).
 - Revised: 2026-10-25 by operator decision. Items 10 and 11 put the left panel behind a menu button at narrow width. The menu button is at the top left and always visible. No tab bar shows.
-- Revised: 2026-10-25 by operator decision. Item 2a gives the sort and the view of Releases, as musicindex ADR 0027 R-LIST-1 item 6 asks. [ADR 0042](../../adr/0042-ui-models-with-node-tests.md) gives the method of the mechanical criteria.
+- Revised: 2026-10-25 by operator decision. Item 2a gives the sort and the view of Releases, as musicindex ADR 0027 R-LIST-1 item 6 asks. [ADR 0042](0042-ui-models-with-node-tests.md) gives the method of the mechanical criteria.
 - Revised: 2026-10-25 by operator decision, after the check of the touch back control in Firefox. Item 10a gives the bar of a feed two rows at narrow width.
 - Revised: 2026-10-25 by operator decision. musicindex ADR 0030 replaces the menu button and the drawer. Items 10, 10a, 11 and 11a now make Studio one stack at narrow width, with the root page and the outline page.
 - Revised: 2026-10-26 by operator decision, after the visual check of task 034f. On a server with a locked vault, "Unlock Studio" takes the place of "Lock Studio" in item 1. It opens the unlock sheet of [ADR 0056](0056-server-sign-in-methods-and-vault-wrappers.md).
@@ -89,7 +89,7 @@ The operator checked the Studio mockup of the research repository (`research_not
 
 ## Verification
 
-Mechanical, at the owning layer, in the model modules of [ADR 0042](../../adr/0042-ui-models-with-node-tests.md):
+Mechanical, at the owning layer, in the model modules of [ADR 0042](0042-ui-models-with-node-tests.md):
 
 - With no feed open, the UI model of the left panel gives the destinations of item 1, and no text "Select a feed".
 - With a feed open, the outline model gives its items in the sequence of item 6.

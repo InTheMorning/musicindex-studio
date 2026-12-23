@@ -91,7 +91,7 @@ On 2026-10-26 the operator selected the decisions below.
 ## Alternatives Considered
 
 - NIP-07 now and NIP-46 later. Not chosen by the operator. Nostr users then cannot sign in from a phone.
-- A NIP-46 client in the browser. Not chosen by the operator. The UI then needs NIP-44 code and connections to relays, which [ADR 0016](../../adr/0016-ui-without-a-build-step.md) does not permit.
+- A NIP-46 client in the browser. Not chosen by the operator. The UI then needs NIP-44 code and connections to relays, which [ADR 0016](0016-ui-without-a-build-step.md) does not permit.
 - A passkey as the only method, or a passkey with no PRF. Not chosen. A passkey manager with no PRF cannot open the vault.
 - The `webauthn-rs` crate. Not chosen: Studio needs one algorithm and one assertion check. Its own verifier with `p256` is small and adds no OpenSSL path.
 - Argon2id for the recovery key. Not chosen by the operator. It costs 64 MiB for each recovery and adds no protection to 128 random bits.

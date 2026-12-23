@@ -21,7 +21,7 @@ The server shell lets users work on their collections from a browser. Each user 
 
 1. The server listens on the address that the operator sets. The default is `127.0.0.1:8080`, behind a reverse proxy with TLS. The operator sets the public origin, for example `https://studio.musicindex.org`. The origin uses `https`. A loopback origin can use `http` for development and checks.
 2. A request with a `Host` different from the host of the public origin gets 403 `host_not_allowed`. Each request that changes data needs an `Origin` header equal to the public origin. A missing or different `Origin` gives 403 `origin_not_allowed`. The exception for `/app/v1/` follows [ADR 0364](0364-connected-apps-and-grants.md) item 12.
-3. The two shells serve the same UI and send the same security headers. The UI first sends `GET /auth/v1/session`. The desktop gives `{"mode": "local"}`. The server gives mode `server` and the session state. The UI shows Sign in when the server has no session. For the UI files, see [ADR 0016](0016-ui-without-a-build-step.md) item 3.
+3. The two shells serve the same UI and send the same security headers. The UI first sends `GET /auth/v1/session`. The desktop gives `{"mode": "local"}`. The server gives mode `server` and the session state. The UI shows Sign in when the server has no session. For the UI files, see [ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md) item 8.
 4. Each user has one folder at `<data>/users/<user folder>/`. The folder name is 16 random bytes in hexadecimal. The folder contains `collection.sqlite`, `vault.json`, `incoming/` and `library/`. The folder holds the parts of the account that can move to a different server. The server stores no user collection in a shared database.
 
     Each user has one vault file. See [ADR 0362](0362-vault-and-keys.md) item 3.
@@ -202,7 +202,7 @@ The server shell lets users work on their collections from a browser. Each user 
 - New proof for each change adds steps and gives the same protection as a recent unlock.
 - A limit for each account alone lets a third party block the account from one address.
 - With NIP-07 alone, a user with no signer extension on a phone cannot sign in with Nostr.
-- NIP-46 in the browser needs relay connections and NIP-44 code. See [ADR 0016](0016-ui-without-a-build-step.md) for the UI constraints.
+- NIP-46 in the browser needs relay connections and NIP-44 code. See [ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md) for the UI constraints.
 - A passkey as the first or only method can leave the vault locked if the manager has no PRF.
 - A passkey without PRF cannot open the vault.
 - `webauthn-rs` adds a dependency for one assertion check. The `p256` verifier uses one algorithm and adds no OpenSSL path.

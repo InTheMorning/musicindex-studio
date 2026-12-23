@@ -10,7 +10,7 @@
 - Bar: crosses modules (the feed editor, the person page, Settings, the desktop app and the core). An agent can also add an undo to an operation that reaches an outside service by mistake.
 - Changes: [ADR 0124](0124-the-desktop-app-is-a-tauri-window-on-the-local-api.md) item 25. On a page with an undo history, the undo keys go to the history of the page. This also applies in a text field (item 9).
 - Uses:
-  - [ADR 0022](../../adr/0022-the-editor-sends-the-model-with-entry-keys.md) item 9: the automatic save of the draft.
+  - [ADR 0022](0022-the-editor-sends-the-model-with-entry-keys.md) item 9: the automatic save of the draft.
   - [ADR 0277](0277-shell-and-navigation.md) items 33 to 35: the toolbar of the editor.
   - [ADR 0116](../../adr/0116-the-page-of-a-person-has-save-and-discard.md): Save and Discard of the person page.
   - [ADR 0277](0277-shell-and-navigation.md) items 78 to 84: the draft and the bar of Settings.

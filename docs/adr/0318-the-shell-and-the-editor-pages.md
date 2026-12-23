@@ -8,7 +8,7 @@
 - Restates: [ADR 0375](0375-undo-and-changed-fields.md) item 46, with the name of [ADR 0345](0345-catalog-and-overview.md) item 112 (item 14). This ADR owns that rule. ADR 0228 has three "Changed by" lines, so a change of item 14 changes this ADR and not ADR 0228.
 - Changed by: [ADR 0319](0319-a-menu-holds-the-podping-actions-and-the-tab-row-holds-the-page-menu.md) items 5 to 8, on 2026-12-05. Item 14: at narrow width, a release or a playlist has no button "‹ Sections". The first item of the menu **⋯** in the tab row opens the outline page.
 - Changed by: [ADR 0363](0363-the-server-sign-in-and-sessions.md) items 92 to 94, on 2026-12-23. It restates the change of the archived [ADR 0341](../archive/adr/0341-the-artist-folder-layout-at-the-start-no-lock-box-and-a-log-line-for-a-failed-sign-in.md) items 6 to 9, on 2026-12-15. Item 21: the page "Feed settings" has no switch "Lock against import". A feed with `podcast:locked` shows **Remove the Lock**.
-- Uses: musicindex ADR 0080 R-SHELL-1, R-NAV-2 and R-LIST-1. musicindex ADR 0028 R-PAGE-1, musicindex ADR 0080 R-SHELL-2 and musicindex ADR 0080 R-NAV-3. [ADR 0305](0305-shell-and-navigation.md) items 33 to 37 and 45 to 60 for the editor pages and the bar. [ADR 0042](0042-ui-models-with-node-tests.md) for the model modules.
+- Uses: musicindex ADR 0080 R-SHELL-1, R-NAV-2 and R-LIST-1. musicindex ADR 0028 R-PAGE-1, musicindex ADR 0080 R-SHELL-2 and musicindex ADR 0080 R-NAV-3. [ADR 0305](0305-shell-and-navigation.md) items 33 to 37 and 45 to 60 for the editor pages and the bar. [ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md) for the model modules.
 - Uses: [ADR 0305](0305-shell-and-navigation.md) items 40 to 44 (the outline head), [ADR 0372](0372-artwork-and-file-fields.md) (the Artwork sheet), [ADR 0305](0305-shell-and-navigation.md) items 16 and 61 to 70 (Settings and the tiers), [ADR 0072](0072-add-a-feed-opens-from-releases.md) (Add a feed).
 - Uses: [ADR 0212](0212-the-add-pages.md) (Add tracks), [ADR 0378](0378-credits-and-nostr-keys.md) (the Nostr keys), [ADR 0372](0372-artwork-and-file-fields.md) (OP3), [ADR 0080](0080-the-season-of-a-track-is-an-experimental-disc-setting.md) (the disc).
 - Uses: [ADR 0085](../archive/adr/0085-each-artist-and-label-is-a-destination.md) (the earlier publisher destinations), [ADR 0345](0345-catalog-and-overview.md) (Overview, the Catalog and Other feeds), [ADR 0305](0305-shell-and-navigation.md) items 22 to 32 (File hosts and the icons).
@@ -83,10 +83,10 @@ The earlier context stays correct:
 ### The MSP 2.0 Fields In The Core
 
 16. The core models these elements: `itunes:explicit` of the channel and of each item, `itunes:owner` with `itunes:name` and `itunes:email`, `itunes:keywords`, `managingEditor`, `webMaster`, and `podcast:season` with its `name`. A read and a write with no edit give the same bytes.
-17. Each new element takes its hosted position ([ADR 0031](0031-a-new-element-takes-its-hosted-position.md)).
+17. Each new element takes its hosted position ([ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md)).
 18. Studio writes no field that the user did not set. A feed with no `itunes:explicit` gets none from Studio. A new track gets no `podcast:season`.
 19. A switch keeps the form of the feed. The UI sends `true` or `false`. At the draft save, the core compares the sent value with the draft value. It does the same for the GUIDs and the track numbers. When the draft has `yes` or `no`, the core writes `yes` or `no`, with the same capital letter. In each other condition, the core writes `true` or `false`, as Apple specifies.
-20. Studio keeps a text value as the user types it, with no space at its ends ([ADR 0061](0061-a-text-value-has-no-space-at-its-ends.md)). Studio does not refuse a `managingEditor`, a `webMaster` or an owner email that is not an email address.
+20. Studio keeps a text value as the user types it, with no space at its ends ([ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md)). Studio does not refuse a `managingEditor`, a `webMaster` or an owner email that is not an email address.
 
 ### The Channel Fields
 

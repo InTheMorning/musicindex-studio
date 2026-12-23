@@ -6,30 +6,21 @@ A document that is complete is not in this index. Its folder keeps it.
 
 ## Current Decisions
 
-- [ADR 0001: One core with a desktop shell and a server shell](adr/0001-one-core-with-desktop-and-server-shells.md)
-- [ADR 0002: Rust core, JSON API and one browser UI](adr/0002-rust-core-json-api-browser-ui.md)
 - [ADR 0007: Draft, diff, write and announce](adr/0007-draft-diff-write-and-announce.md)
 - [ADR 0010: Studio uses the Afterglow visual direction](adr/0010-studio-uses-the-afterglow-direction.md)
 - [ADR 0011: AGPL-3.0 license](adr/0011-agpl-license.md)
-- [ADR 0012: A lossless XML tree with a typed model](adr/0012-lossless-tree-with-a-typed-model.md)
-- [ADR 0016: The UI has no build step](adr/0016-ui-without-a-build-step.md)
 - [ADR 0020: The first run asks one question](adr/0020-first-run-asks-one-question.md)
-- [ADR 0022: The editor sends the model with entry keys](adr/0022-the-editor-sends-the-model-with-entry-keys.md)
 - [ADR 0023: Web addresses and the facts of an audio file](adr/0023-web-addresses-and-audio-file-facts.md)
 - [ADR 0024: Track numbers follow the track sequence](adr/0024-track-numbers-follow-the-track-sequence.md)
 - [ADR 0026: Import music files through the draft](adr/0026-import-music-files-through-the-draft.md)
 - [ADR 0028: Summary lines and one open entry](adr/0028-summary-lines-and-one-open-entry.md)
-- [ADR 0031: A new element takes its hosted position](adr/0031-a-new-element-takes-its-hosted-position.md)
 - [ADR 0032: New releases: formats, file paths and new feeds](adr/0032-new-releases-formats-paths-and-new-feeds.md)
 - [ADR 0033: A lossless import gives an MP3 enclosure](adr/0033-a-lossless-import-gives-an-mp3-enclosure.md)
 - [ADR 0034: An import reuses the same file on the host](adr/0034-an-import-reuses-the-same-file-on-the-host.md)
 - [ADR 0037: Button roles](adr/0037-button-roles.md)
 - [ADR 0040: Replace the audio of a track](adr/0040-replace-the-audio-of-a-track.md)
-- [ADR 0042: UI models with Node tests](adr/0042-ui-models-with-node-tests.md)
 - [ADR 0059: Uploads in parts and the home screen app](adr/0059-uploads-in-parts-and-the-home-screen-app.md)
-- [ADR 0061: A text value has no space at its ends](adr/0061-a-text-value-has-no-space-at-its-ends.md)
 - [ADR 0063: One switch hides a feed from apps](adr/0063-one-switch-hides-a-feed-from-apps.md)
-- [ADR 0065: The core applies each feed rule](adr/0065-the-core-applies-each-feed-rule.md)
 - [ADR 0072: Add a feed opens from Releases](adr/0072-add-a-feed-opens-from-releases.md)
 - [ADR 0079: The core writes both track numbers](adr/0079-the-core-writes-both-track-numbers.md)
 - [ADR 0080: The season of a track is an experimental disc setting](adr/0080-the-season-of-a-track-is-an-experimental-disc-setting.md)
@@ -40,13 +31,11 @@ A document that is complete is not in this index. Its folder keeps it.
 - [ADR 0108: People data at rest stays plain](adr/0108-people-data-at-rest-stays-plain.md)
 - [ADR 0113: The page of a person suggests a picture and an information address](adr/0113-the-page-of-a-person-suggests-a-picture-and-an-information-address.md)
 - [ADR 0114: The review shows the changes in words and marks the changed part of a line](adr/0114-the-review-shows-the-changes-in-words-and-marks-the-changed-part-of-a-line.md)
-- [ADR 0115: A changed value keeps the escape form of its source](adr/0115-a-changed-value-keeps-the-escape-form-of-its-source.md)
 - [ADR 0116: The page of a person has Save and Discard](adr/0116-the-page-of-a-person-has-save-and-discard.md)
 - [ADR 0117: The page of a person finds values on musicindex](adr/0117-the-page-of-a-person-finds-values-on-musicindex.md)
 - [ADR 0118: "Member of" offers a credit on the artist feed](adr/0118-member-of-offers-a-credit-on-the-artist-feed.md)
 - [ADR 0122: A new user starts with a default file host](adr/0122-a-new-user-starts-with-a-default-file-host.md)
 - [ADR 0123: One type of value has one picker](adr/0123-one-type-of-value-has-one-picker.md)
-- [ADR 0127: A changed feed gets a new build date](adr/0127-a-changed-feed-gets-a-new-build-date.md)
 - [ADR 0130: The facts of an audio file stay locked behind Advanced](adr/0130-the-facts-of-an-audio-file-stay-locked.md)
 - [ADR 0132: A person can be part of many artists and labels](adr/0132-a-person-can-be-part-of-many-artists-and-labels.md)
 - [ADR 0133: The share bar shows the divisions of a payment](adr/0133-the-share-bar-shows-the-divisions-of-a-payment.md)
@@ -99,7 +88,6 @@ A document that is complete is not in this index. Its folder keeps it.
 - [ADR 0256: A release starts on the page of its artist](adr/0256-a-release-starts-on-the-page-of-its-artist.md)
 - [ADR 0257: A release has one artist, one label and one publisher in its fields](adr/0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md)
 - [ADR 0261: One Add menu, the parent of a new release, and the check after rc.29](adr/0261-one-add-menu-the-parent-of-a-new-release-and-the-check-after-rc29.md)
-- [ADR 0265: A changed feed names Studio as its generator](adr/0265-a-changed-feed-names-studio-as-its-generator.md)
 - [ADR 0268: A track has its own support links, and a feed has recommended music](adr/0268-a-track-has-its-own-support-links-and-a-feed-has-recommended-music.md)
 - [ADR 0271: A page link in Review](adr/0271-a-page-link-in-review.md)
 - [ADR 0272: Add to a person, write the key, and start with what Studio found](adr/0272-add-to-a-person-write-the-key-and-start-with-what-studio-found.md)
@@ -154,6 +142,7 @@ A document that is complete is not in this index. Its folder keeps it.
 - [ADR 0363: The Server, Sign-In And Sessions](adr/0363-the-server-sign-in-and-sessions.md)
 - [ADR 0364: Connected Apps And Grants](adr/0364-connected-apps-and-grants.md)
 - [ADR 0365: File Host Connectors](adr/0365-file-host-connectors.md)
+- [ADR 0367: The Core, The Feed Tree And The UI Structure](adr/0367-the-core-the-feed-tree-and-the-ui-structure.md)
 - [ADR 0368: Feed Types And Feed Identity](adr/0368-feed-types-and-feed-identity.md)
 - [ADR 0370: Changes From Outside And Merges](adr/0370-changes-from-outside-and-merges.md)
 - [ADR 0372: Artwork And File Fields](adr/0372-artwork-and-file-fields.md)
@@ -231,28 +220,35 @@ The folder `docs/releases/` holds one notes file for each release candidate ([AD
 
 Replaced decisions. Read them for research only. They bind no change.
 
+- [ADR 0001: One core with a desktop shell and a server shell](archive/adr/0001-one-core-with-desktop-and-server-shells.md), superseded by ADR 0367
+- [ADR 0002: Rust core, JSON API and one browser UI](archive/adr/0002-rust-core-json-api-browser-ui.md), superseded by ADR 0367
 - [ADR 0003: Each user unlocks a secret vault](archive/adr/0003-user-unlocked-secret-vault.md), superseded by ADR 0362
 - [ADR 0004: Server sign-in with a Nostr signer or email and passphrase](archive/adr/0004-server-sign-in-with-nostr-or-email.md), superseded by ADR 0056
 - [ADR 0005: The collection and first-run discovery](archive/adr/0005-collection-and-first-run-discovery.md), superseded by ADR 0385
 - [ADR 0006: Connectors and the v1 set](archive/adr/0006-connectors-and-the-v1-set.md), superseded by ADR 0365
 - [ADR 0008: Feed types and feed identity](archive/adr/0008-feed-types-and-feed-identity.md), superseded by ADR 0325
 - [ADR 0009: Studio connects to hosts and moves files between them](archive/adr/0009-studio-connects-to-hosts-and-moves-files.md), superseded by ADR 0283
+- [ADR 0012: A lossless XML tree with a typed model](archive/adr/0012-lossless-tree-with-a-typed-model.md), superseded by ADR 0367
 - [ADR 0013: Vault format and cryptography](archive/adr/0013-vault-format-and-cryptography.md), superseded by ADR 0362
 - [ADR 0014: The collection is in SQLite](archive/adr/0014-collection-in-sqlite.md), superseded by ADR 0385
 - [ADR 0015: The connector interface and the write pipeline](archive/adr/0015-connector-interface-and-write-pipeline.md), superseded by ADR 0365
+- [ADR 0016: The UI has no build step](archive/adr/0016-ui-without-a-build-step.md), superseded by ADR 0367
 - [ADR 0017: Access to the local API](archive/adr/0017-local-api-access.md), superseded by ADR 0277
 - [ADR 0018: Passphrase strength and the error color](archive/adr/0018-passphrase-strength-and-error-color.md), superseded by ADR 0362
 - [ADR 0019: Select a feed from the files of a host](archive/adr/0019-select-a-feed-from-the-host.md), superseded by ADR 0365
 - [ADR 0021: The public address of a feed](archive/adr/0021-public-address-of-a-feed.md), superseded by ADR 0283
+- [ADR 0022: The editor sends the model with entry keys](archive/adr/0022-the-editor-sends-the-model-with-entry-keys.md), superseded by ADR 0367
 - [ADR 0025: Studio serves cover art to the UI](archive/adr/0025-studio-serves-cover-art.md), superseded by ADR 0372
 - [ADR 0027: The recipient picker](archive/adr/0027-the-recipient-picker.md), superseded by ADR 0207
 - [ADR 0029: Editor pages, the toolbar and three background levels](archive/adr/0029-editor-pages-toolbar-and-three-levels.md), superseded by ADR 0277
 - [ADR 0030: An added recipient gets no split](archive/adr/0030-an-added-recipient-gets-no-split.md), superseded by ADR 0207
+- [ADR 0031: A new element takes its hosted position](archive/adr/0031-a-new-element-takes-its-hosted-position.md), superseded by ADR 0367
 - [ADR 0035: A release library is the master of each feed](archive/adr/0035-a-release-library-is-the-master-of-each-feed.md), superseded by ADR 0287
 - [ADR 0036: Library records, the host inventory and host operations](archive/adr/0036-library-records-host-inventory-and-host-operations.md), superseded by ADR 0287
 - [ADR 0038: Published feeds, downloads, the folder scan and feed moves](archive/adr/0038-published-feeds-downloads-folder-scan-and-feed-moves.md), superseded by ADR 0204
 - [ADR 0039: The shell, Releases and the outline of a feed](archive/adr/0039-the-shell-releases-and-the-outline.md), superseded by ADR 0206
 - [ADR 0041: Publisher feeds and two-way links](archive/adr/0041-publisher-feeds-and-two-way-links.md), superseded by ADR 0255
+- [ADR 0042: UI models with Node tests](archive/adr/0042-ui-models-with-node-tests.md), superseded by ADR 0367
 - [ADR 0043: The Phase 9 connectors and the interface change](archive/adr/0043-phase-9-connectors-and-the-interface-change.md), superseded by ADR 0365
 - [ADR 0044: The nsite signer](archive/adr/0044-the-nsite-signer.md), superseded by ADR 0365
 - [ADR 0045: The Phase 9 crates, test servers and host forms](archive/adr/0045-phase-9-crates-test-servers-and-host-forms.md), superseded by ADR 0365
@@ -270,8 +266,10 @@ Replaced decisions. Read them for research only. They bind no change.
 - [ADR 0057: The private-network guard of the server](archive/adr/0057-the-private-network-guard-of-the-server.md), superseded by ADR 0363
 - [ADR 0058: Grant vaults and connected apps on the server](archive/adr/0058-grant-vaults-and-connected-apps-on-the-server.md), superseded by ADR 0364
 - [ADR 0060: The album cover keeps the form of its feed](archive/adr/0060-the-album-cover-keeps-the-form-of-its-feed.md), superseded by ADR 0372
+- [ADR 0061: A text value has no space at its ends](archive/adr/0061-a-text-value-has-no-space-at-its-ends.md), superseded by ADR 0367
 - [ADR 0062: A file picker for each file field](archive/adr/0062-a-file-picker-for-each-file-field.md), superseded by ADR 0372
 - [ADR 0064: The editor edits the fields that MSP 2.0 edits](archive/adr/0064-the-editor-edits-the-fields-that-msp-2-0-edits.md), superseded by ADR 0206
+- [ADR 0065: The core applies each feed rule](archive/adr/0065-the-core-applies-each-feed-rule.md), superseded by ADR 0367
 - [ADR 0066: The server ships as a container image](archive/adr/0066-the-server-ships-as-a-container-image.md), superseded by ADR 0387
 - [ADR 0067: A read-only feed opens in the editor](archive/adr/0067-a-read-only-feed-opens-in-the-editor.md), superseded by ADR 0283
 - [ADR 0068: The sequence of the sections and fields of an editor page](archive/adr/0068-the-sequence-of-the-sections-and-fields-of-an-editor-page.md), superseded by ADR 0206
@@ -311,12 +309,14 @@ Replaced decisions. Read them for research only. They bind no change.
 - [ADR 0110: A connected app signs each request with its own key](archive/adr/0110-a-connected-app-signs-each-request-with-its-own-key.md), superseded by ADR 0364
 - [ADR 0111: The page of a person checks the feeds](archive/adr/0111-the-page-of-a-person-checks-the-feeds.md), superseded by ADR 0203
 - [ADR 0112: A credit role comes from a list](archive/adr/0112-a-credit-role-comes-from-a-list.md), superseded by ADR 0378
+- [ADR 0115: A changed value keeps the escape form of its source](archive/adr/0115-a-changed-value-keeps-the-escape-form-of-its-source.md), superseded by ADR 0367
 - [ADR 0119: A new user starts as a musician or a label](archive/adr/0119-a-new-user-starts-as-a-musician-or-a-label.md), superseded by ADR 0221
 - [ADR 0120: The check of a person shows each difference](archive/adr/0120-the-check-of-a-person-shows-each-difference.md), superseded by ADR 0203
 - [ADR 0121: A folder with no public address holds practice pages](archive/adr/0121-a-folder-with-no-public-address-holds-practice-pages.md), superseded by ADR 0122
 - [ADR 0124: The desktop app is a Tauri window on the local API](archive/adr/0124-the-desktop-app-is-a-tauri-window-on-the-local-api.md), superseded by ADR 0277
 - [ADR 0125: Each file target shows that it takes a drop](archive/adr/0125-each-file-target-shows-that-it-takes-a-drop.md), superseded by ADR 0372
 - [ADR 0126: Studio refuses a bad move link](archive/adr/0126-studio-refuses-a-bad-move-link.md), superseded by ADR 0283
+- [ADR 0127: A changed feed gets a new build date](archive/adr/0127-a-changed-feed-gets-a-new-build-date.md), superseded by ADR 0367
 - [ADR 0128: A moved feed names its own address](archive/adr/0128-a-moved-feed-names-its-own-address.md), superseded by ADR 0283
 - [ADR 0129: A draft takes a change of the hosted file and keeps its edits](archive/adr/0129-a-draft-takes-a-change-of-the-hosted-file.md), superseded by ADR 0370
 - [ADR 0131: Delete a feed from its file host](archive/adr/0131-delete-a-feed-from-its-file-host.md), superseded by ADR 0283
@@ -399,6 +399,7 @@ Replaced decisions. Read them for research only. They bind no change.
 - [ADR 0262: A user can export and import an account](archive/adr/0262-a-user-can-export-and-import-an-account.md), superseded by ADR 0385
 - [ADR 0263: Overview is the start page, and each page keeps the sequence of its feed](archive/adr/0263-overview-is-the-start-page-and-each-page-keeps-the-sequence-of-its-feed.md), superseded by ADR 0282
 - [ADR 0264: Overview groups the releases below label, artist and curator headings](archive/adr/0264-overview-groups-the-releases-below-label-artist-and-curator-headings.md), superseded by ADR 0282
+- [ADR 0265: A changed feed names Studio as its generator](archive/adr/0265-a-changed-feed-names-studio-as-its-generator.md), superseded by ADR 0367
 - [ADR 0266: A playlist shows below each page that its curator link names](archive/adr/0266-a-playlist-shows-below-each-page-that-its-curator-link-names.md), superseded by ADR 0282
 - [ADR 0267: A page sheet can make a new page, and Review has one button](archive/adr/0267-a-page-sheet-can-make-a-new-page-and-review-has-one-button.md), superseded by ADR 0282
 - [ADR 0269: A change from outside gives choices by case and names its writer](archive/adr/0269-a-change-from-outside-gives-choices-by-case-and-names-its-writer.md), superseded by ADR 0343

@@ -12,7 +12,7 @@
 - Changed by: musicindex ADR 0080 R-SHELL-2 item 6, R-TITLE-1 and R-TITLE-2, at musicindex `72b4e4a`, for items 10 to 12. It supersedes musicindex ADR 0069, ADR 0071 and ADR 0079.
 - Changed by: [ADR 0254](0254-the-catalog-is-a-tree-and-each-change-uses-music-words.md) item 7, on 2026-11-24. Items 6 to 8: a publisher feed has no outline. The first row of the outline of a release or a playlist is "‹ Catalog", and it shows the tree with the same open rows. The back link to a level goes.
 - Changed by: [ADR 0223](../../adr/0223-a-split-in-shares-or-percent-a-release-search-and-one-tap-on-a-phone.md) items 7 and 8, on 2026-11-19. Items 13 and 14: the fixed destinations come first on the root page, and a release opens its feed page in one tap.
-- Uses: musicindex ADR 0080 R-SHELL-1, R-NAV-2 and R-LIST-1, musicindex ADR 0028 R-PAGE-1, musicindex ADR 0080 R-SHELL-2 and musicindex ADR 0080 R-NAV-3. [ADR 0029](0029-editor-pages-toolbar-and-three-levels.md) for the editor pages and the bar. [ADR 0042](../../adr/0042-ui-models-with-node-tests.md) for the model modules.
+- Uses: musicindex ADR 0080 R-SHELL-1, R-NAV-2 and R-LIST-1, musicindex ADR 0028 R-PAGE-1, musicindex ADR 0080 R-SHELL-2 and musicindex ADR 0080 R-NAV-3. [ADR 0029](0029-editor-pages-toolbar-and-three-levels.md) for the editor pages and the bar. [ADR 0042](0042-ui-models-with-node-tests.md) for the model modules.
 - Uses: these current ADRs own a part of this area. This ADR names each one at its item. [ADR 0069](0069-the-outline-head-opens-the-feed-page.md) (the outline head), [ADR 0070](0070-a-cover-opens-the-artwork-sheet.md) (the Artwork sheet), [ADR 0071](0071-settings-is-a-destination-and-each-page-orders-its-sections-by-tier.md) (Settings and the tiers), [ADR 0072](../../adr/0072-add-a-feed-opens-from-releases.md) (Add a feed), [ADR 0212](../../adr/0212-the-add-pages.md) (Add tracks), [ADR 0074](0074-nostr-keys-for-artists-labels-and-contributors.md) (the Nostr keys), [ADR 0076](0076-an-op3-switch-on-feed-settings.md) (OP3), [ADR 0080](../../adr/0080-the-season-of-a-track-is-an-experimental-disc-setting.md) (the disc), [ADR 0085](0085-each-artist-and-label-is-a-destination.md) and [ADR 0254](0254-the-catalog-is-a-tree-and-each-change-uses-music-words.md) (the destinations of the publisher feeds), [ADR 0090](0090-studio-names-the-feeds-that-it-does-not-edit.md) (Other feeds), [ADR 0092](0092-file-hosts-and-the-destination-icons.md) (File hosts and the icons), [ADR 0112](0112-a-credit-role-comes-from-a-list.md) (the credit roles), [ADR 0221](0221-the-welcome-page-and-the-first-steps.md) (the Welcome page), [ADR 0130](../../adr/0130-the-facts-of-an-audio-file-stay-locked.md) (the audio facts), [ADR 0239](0239-the-panel-holds-the-content-and-the-page-has-tabs.md) (the tabs), [ADR 0155](../../adr/0155-the-sort-menu-names-both-directions.md) (the sort directions), [ADR 0203](0203-people.md) (People).
 
 ## Context
@@ -66,10 +66,10 @@
 ### The MSP 2.0 Fields In The Core
 
 16. The core models these elements: `itunes:explicit` of the channel and of each item, `itunes:owner` with `itunes:name` and `itunes:email`, `itunes:keywords`, `managingEditor`, `webMaster`, and `podcast:season` with its `name`. A read and a write with no edit give the same bytes.
-17. Each new element takes its hosted position ([ADR 0031](../../adr/0031-a-new-element-takes-its-hosted-position.md)).
+17. Each new element takes its hosted position ([ADR 0031](0031-a-new-element-takes-its-hosted-position.md)).
 18. Studio writes no field that the user did not set. A feed with no `itunes:explicit` gets none from Studio. A new track gets no `podcast:season`.
 19. A switch keeps the form of the feed. The UI sends `true` or `false`. At the draft save, the core compares the sent value with the draft value. It does the same for the GUIDs and the track numbers. When the draft has `yes` or `no`, the core writes `yes` or `no`, with the same capital letter. In each other case, the core writes `true` or `false`, as Apple specifies.
-20. Studio keeps a text value as the user types it, with no space at its ends ([ADR 0061](../../adr/0061-a-text-value-has-no-space-at-its-ends.md)). Studio does not refuse a `managingEditor`, a `webMaster` or an owner email that is not an email address.
+20. Studio keeps a text value as the user types it, with no space at its ends ([ADR 0061](0061-a-text-value-has-no-space-at-its-ends.md)). Studio does not refuse a `managingEditor`, a `webMaster` or an owner email that is not an email address.
 
 ### The Channel Fields
 
@@ -146,7 +146,7 @@
 - Refuse a `managingEditor` that is not an email address. Rejected: the corpus has such values, and the RSS readers accept them.
 - Put all the channel fields in the first section. Not chosen: the first section then gets fields that the user sets one time.
 - Edit one lyrics file for each track, as MSP 2.0 does. Rejected: the specification permits more than one, and Studio keeps more than one.
-- Apply the form rule of item 19 in the UI, as ADR 0063 does for its switch. Rejected: another client of the API can then write `true` into a feed that uses `yes` and `no`. Each feed rule is in the core ([ADR 0002](../../adr/0002-rust-core-json-api-browser-ui.md)).
+- Apply the form rule of item 19 in the UI, as ADR 0063 does for its switch. Rejected: another client of the API can then write `true` into a feed that uses `yes` and `no`. Each feed rule is in the core ([ADR 0002](0002-rust-core-json-api-browser-ui.md)).
 - Send a flag for the switch through the API. Rejected: the model then has two ways to change one value.
 - A text field with no picker for the lyrics address. Not chosen: each other file field has the picker.
 - The tracks first on the album page, as R-PAGE-1 gives for an item page. Not chosen by the operator: the fields that identify the release come first in an editor.

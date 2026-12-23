@@ -38,11 +38,11 @@ The operator selected each decision of this ADR from a questionnaire on 2026-10-
 
 4. At the draft save, the core examines each key that the user changed. It accepts `npub1…`, `nprofile1…`, 64 hexadecimal characters and a `nostr:` URI (NIP-21). It writes the `npub` form.
 5. The core refuses a changed key that NIP-19 does not decode. The error is on the field. A key that the user did not change stays as it is.
-6. These rules are feed rules of [ADR 0065](../../adr/0065-the-core-applies-each-feed-rule.md). The UI does not change the form of a key.
+6. These rules are feed rules of [ADR 0065](0065-the-core-applies-each-feed-rule.md). The UI does not change the form of a key.
 
 ### The Profile Route
 
-7. The new route `GET /api/nostr/profiles?q=TEXT&feed=ID` gives the profiles that match the text. The UI connects to no relay and to no other server ([ADR 0016](../../adr/0016-ui-without-a-build-step.md)).
+7. The new route `GET /api/nostr/profiles?q=TEXT&feed=ID` gives the profiles that match the text. The UI connects to no relay and to no other server ([ADR 0016](0016-ui-without-a-build-step.md)).
 8. The core reads the text as one of these forms, in this sequence:
    - A key of item 4.
    - A web address that contains an `npub` or an `nprofile`, such as `https://njump.me/npub1…`.
@@ -87,7 +87,7 @@ The operator selected each decision of this ADR from a questionnaire on 2026-10-
 - A person search in musicindex. Not selected now: it needs a musicindex ADR and a Stophammer change. It can replace item 9 later with no change to the UI.
 - No musicindex source. Not selected: the keys that feed authors wrote are the strongest evidence for a name.
 - A fixed search relay. Not selected: no other relay passed the test on 2026-10-28, and a relay can stop.
-- The UI connects to the relays. Rejected: [ADR 0016](../../adr/0016-ui-without-a-build-step.md).
+- The UI connects to the relays. Rejected: [ADR 0016](0016-ui-without-a-build-step.md).
 
 ## Consequences
 

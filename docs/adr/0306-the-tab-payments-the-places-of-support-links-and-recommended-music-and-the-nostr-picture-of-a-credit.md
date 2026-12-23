@@ -12,7 +12,7 @@
 - Uses: musicindex ADR 0085 R-WORD-2 (`../musicindex` commit 562689e): the section or tab of `podcast:value` is "Payments" on a release and on a track. Studio follows it and makes no word rule.
 - Uses: the glossary row "Website (of a person)" of `../musicindex/docs/glossary.md` (commit 8591fb2, musicindex ADR 0087): the field of the `href` of `podcast:person` is "Website". Studio follows it and makes no word rule (item 10).
 - Uses: musicindex ADR 0111 R-REQUIRED-1 to R-REQUIRED-4 and R-REQUIRED-6 (`../musicindex` commits a4c082a and eaadc30) for finding 81. The shared record owns each rule of the required mark, and this ADR adds none. The task of this ADR builds it in each form of Studio with a required field.
-- Uses: [ADR 0375](0375-undo-and-changed-fields.md) items 26, 28, 29 for the form of a proposal. [ADR 0372](0372-artwork-and-file-fields.md) items 17 and 18 for the profile of a key. [ADR 0375](0375-undo-and-changed-fields.md) item 39 for the counts of the tabs. [ADR 0065](0065-the-core-applies-each-feed-rule.md).
+- Uses: [ADR 0375](0375-undo-and-changed-fields.md) items 26, 28, 29 for the form of a proposal. [ADR 0372](0372-artwork-and-file-fields.md) items 17 and 18 for the profile of a key. [ADR 0375](0375-undo-and-changed-fields.md) item 39 for the counts of the tabs. [ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md).
 
 ## Context
 

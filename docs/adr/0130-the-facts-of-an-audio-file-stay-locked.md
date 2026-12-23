@@ -8,7 +8,7 @@
 - Changes: [ADR 0068](../archive/adr/0068-the-sequence-of-the-sections-and-fields-of-an-editor-page.md), The Sequence Of The Sections And Fields Of An Editor Page. ADR 0068 names the changed items.
 - Changes: [ADR 0073](../archive/adr/0073-the-add-pages-ask-one-question-at-a-time.md), The Add Pages Ask One Question At A Time. ADR 0073 names the changed items.
 - Changes: [ADR 0094](0094-a-duration-is-edited-as-minutes-and-seconds.md), A Duration Is Edited As Minutes And Seconds. ADR 0094 names the changed items.
-- Uses: musicindex ADR 0085 R-CONFIRM-1 for the sheet. [ADR 0065](0065-the-core-applies-each-feed-rule.md): the lock is an edit aid, and the core keeps each feed rule.
+- Uses: musicindex ADR 0085 R-CONFIRM-1 for the sheet. [ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md): the lock is an edit aid, and the core keeps each feed rule.
 - Changed by: [ADR 0380](0380-live-shows-playlists-and-podcasts.md) item 24, on 2026-12-23. It restates the change of the archived [ADR 0308](../archive/adr/0308-a-live-show-has-no-recording.md) item 6, on 2026-12-04. Item 6: the page of a live show has no recording, and thus does not use this component.
 
 ## Context

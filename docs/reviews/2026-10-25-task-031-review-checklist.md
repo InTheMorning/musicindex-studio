@@ -30,7 +30,7 @@ The planning model uses this list after each packet, before its commit.
 - An announcement never changes or stops a write ([ADR 0052](../archive/adr/0052-announcements-through-the-podcast-index-hub.md)).
 - A write to a host occurs only through `pipeline::write_draft` ([ADR 0007](../adr/0007-draft-diff-write-and-announce.md)).
 - No test sends a request to a host outside the computer ([ADR 0045](../archive/adr/0045-phase-9-crates-test-servers-and-host-forms.md)).
-- The core has no async runtime and no HTTP server code outside `testing` ([ADR 0002](../adr/0002-rust-core-json-api-browser-ui.md), [ADR 0015](../archive/adr/0015-connector-interface-and-write-pipeline.md)).
+- The core has no async runtime and no HTTP server code outside `testing` ([ADR 0002](../archive/adr/0002-rust-core-json-api-browser-ui.md), [ADR 0015](../archive/adr/0015-connector-interface-and-write-pipeline.md)).
 
 ## Results
 

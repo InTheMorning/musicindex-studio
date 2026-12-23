@@ -8,7 +8,7 @@
 - Changes: [ADR 0273](../archive/adr/0273-feed-check-and-issues.md), the row `no_duration` of its table of findings. The group of these findings gets **Read the Durations** (items 1 to 6).
 - Changes: [ADR 0282](../archive/adr/0282-catalog-and-overview.md) item 95. A change of the Catalog shows no notice (items 7 to 10). Item 97: the list "What changes" (items 15 to 20).
 - Changes: [ADR 0207](0207-recipients-change-sets-and-wallets.md) item 40. The lines of a wallet start with the addresses that the feeds pay (items 11 to 14).
-- Uses: [ADR 0065](0065-the-core-applies-each-feed-rule.md), [ADR 0372](0372-artwork-and-file-fields.md) item 59, [ADR 0130](0130-the-facts-of-an-audio-file-stay-locked.md), [ADR 0375](0375-undo-and-changed-fields.md), musicindex ADR 0026 (no toast).
+- Uses: [ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md), [ADR 0372](0372-artwork-and-file-fields.md) item 59, [ADR 0130](0130-the-facts-of-an-audio-file-stay-locked.md), [ADR 0375](0375-undo-and-changed-fields.md), musicindex ADR 0026 (no toast).
 - Source: [UI findings](../reviews/2026-11-23-ui-findings.md), findings 49, 54, 56 and 59.
 - Bar: crosses modules (the feed check of the core, the editor, the Catalog shell and the People pages). An agent can also put back the notice of ADR 0282 item 95 or the line sequence of ADR 0207 item 40 by mistake.
 

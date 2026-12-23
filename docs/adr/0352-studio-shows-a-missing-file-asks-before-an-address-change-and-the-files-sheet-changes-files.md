@@ -67,7 +67,7 @@ The connector interface has `read`, `write`, `write_from`, `list`, `stat` and `d
 26. An image of a track gets the name of the track: `{nn}-{title}.{ext}`, as the audio file of ADR 0342 item 8. The cover keeps `cover.{ext}`. An image of no track keeps `image-{n}.{ext}`.
 27. Each file row of the sheet "Add Tracks" has the field Name, with the extension after it. The field starts with the name of item 26 or of ADR 0342 item 8. The person can change the name before the add.
 28. "Rename…" of the Files sheet (item 16) changes the name of a file on a file host, with item 19 or item 20.
-29. A rename of a file or a move of item 9 gives a Warning when Music Index has a feed that names the old address. The text is "Music Index has this file at the old address. Apps can get an error until Music Index reads the changed feed." The outside check of [ADR 0343](0343-studio-checks-each-feed-compares-the-public-feed-by-date-and-names-its-writer.md) gives this fact. The rename can continue.
+29. A rename of a file or a move of item 9 gives a Warning when Music Index has a feed that names the old address. The text is "Music Index has this file at the old address. Apps can get an error until Music Index reads the changed feed." The outside check of [ADR 0370](0370-changes-from-outside-and-merges.md) gives this fact. The rename can continue.
 30. Technical choice: a transcript file that the person adds to a track gets the name of the track: `{nn}-{title}.{ext}`.
 
 ## Alternatives

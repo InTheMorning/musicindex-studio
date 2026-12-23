@@ -1,12 +1,14 @@
+> Archived: superseded by [ADR 0370](../../adr/0370-changes-from-outside-and-merges.md) on 2026-12-23. ADR 0370 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0129: A Draft Takes A Change Of The Hosted File
 
-- Status: Accepted
+- Status: Superseded by ADR 0370
 - Date: 2026-11-05
 - Owner: operator, with the technical choices of the planning model
 - Accepted: 2026-11-05 by the operator, through the questionnaire. The operator selected the merge over a warning.
 - Changed by: [ADR 0288](0288-studio-takes-each-change-from-outside-at-the-start.md) item 3, on 2026-12-02. At the start, a merge with no field that both sides changed applies with no plan shown first (item 2).
-- Source: finding 8 of the [human test of `0.1.0-rc.17`](../reviews/2026-11-05-rc17-human-test-findings.md).
-- Uses: [ADR 0007](0007-draft-diff-write-and-announce.md) for the conflict check and the diff. [ADR 0012](0012-lossless-tree-with-a-typed-model.md) for the writer. [ADR 0022](0022-the-editor-sends-the-model-with-entry-keys.md) for the entry keys. [ADR 0065](0065-the-core-applies-each-feed-rule.md) for the merge in the core.
+- Source: finding 8 of the [human test of `0.1.0-rc.17`](../../reviews/2026-11-05-rc17-human-test-findings.md).
+- Uses: [ADR 0007](../../adr/0007-draft-diff-write-and-announce.md) for the conflict check and the diff. [ADR 0012](../../adr/0012-lossless-tree-with-a-typed-model.md) for the writer. [ADR 0022](../../adr/0022-the-editor-sends-the-model-with-entry-keys.md) for the entry keys. [ADR 0065](../../adr/0065-the-core-applies-each-feed-rule.md) for the merge in the core.
 
 ## Context
 

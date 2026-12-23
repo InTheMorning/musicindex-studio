@@ -1416,7 +1416,7 @@ The person can do nothing about a change that Studio took with no conflict. The 
 
 Operator choice, 2026-12-05: do not show information that the person cannot act on, or a button that does nothing. Show a warning only when a conflict needs a choice.
 
-Recommendation: a change from outside that Studio took or merged gives no notice. Only the notice of the feeds that wait for a choice stays. The sheet "What changed outside Studio" and the records and copies that it needs go. [ADR 0315](../adr/0315-only-a-conflict-from-outside-gives-a-notice.md) gives the change, and task 295 built it in c39c00a. Status: done.
+Recommendation: a change from outside that Studio took or merged gives no notice. Only the notice of the feeds that wait for a choice stays. The sheet "What changed outside Studio" and the records and copies that it needs go. [ADR 0315](../archive/adr/0315-only-a-conflict-from-outside-gives-a-notice.md) gives the change, and task 295 built it in c39c00a. Status: done.
 
 ### Finding 120: "Show" on a feed check with no problem opens an empty sheet
 
@@ -1857,7 +1857,7 @@ Cause, from the code:
 
 Proposal, with no decision: the words state only what Studio knows. When the two files have a `lastBuildDate`, the mark tells which file is newer: "Public feed is newer" or "Public feed is older". With no date on one side, the mark is "Public feed differs". The notice on the release page gives the two dates and the writer of the public file. The line "No changes" becomes "No edits in Studio". A change needs a decision record that changes ADR 0259 and ADR 0269.
 
-Operator choice in the questionnaire, 2026-12-13: "Compare by date", the proposal above. The mark is "Public feed is newer" or "Public feed is older" from the `lastBuildDate` of the two files. With no date on one side, or with the same date and different bytes, the mark is "Public feed differs". The notice on the release page gives the two dates and the writer of the public file. "No changes" becomes "No edits in Studio". "Moved outside Studio" becomes "Moved to a new address". [ADR 0343](../adr/0343-studio-checks-each-feed-compares-the-public-feed-by-date-and-names-its-writer.md) records the decision and supersedes ADR 0259 and ADR 0269. Status: built in task 340.
+Operator choice in the questionnaire, 2026-12-13: "Compare by date", the proposal above. The mark is "Public feed is newer" or "Public feed is older" from the `lastBuildDate` of the two files. With no date on one side, or with the same date and different bytes, the mark is "Public feed differs". The notice on the release page gives the two dates and the writer of the public file. "No changes" becomes "No edits in Studio". "Moved outside Studio" becomes "Moved to a new address". [ADR 0343](../archive/adr/0343-studio-checks-each-feed-compares-the-public-feed-by-date-and-names-its-writer.md) records the decision and supersedes ADR 0259 and ADR 0269. Status: built in task 340.
 
 ### Finding 171: two controls in a group of "No artist yet" offer the same artist page
 

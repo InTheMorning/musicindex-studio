@@ -1,12 +1,14 @@
+> Archived: superseded by [ADR 0370](../../adr/0370-changes-from-outside-and-merges.md) on 2026-12-23. ADR 0370 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0186: The Merge Notice Gives The Times Of The Change
 
-- Status: Accepted
+- Status: Superseded by ADR 0370
 - Date: 2026-11-12
 - Owner: operator
 - Accepted: 2026-11-12 by the operator, through the questionnaire. The operator selected the drawing of a neutral text with two times.
 - Technical choices: items 2 and 3 are choices of the planning model.
 - Uses: [ADR 0129](0129-a-draft-takes-a-change-of-the-hosted-file.md) for the merge.
-- Source: finding 7 of the [human checks of 2026-11-11](../reviews/2026-11-11-local-human-test-findings.md).
+- Source: finding 7 of the [human checks of 2026-11-11](../../reviews/2026-11-11-local-human-test-findings.md).
 
 ## Context
 

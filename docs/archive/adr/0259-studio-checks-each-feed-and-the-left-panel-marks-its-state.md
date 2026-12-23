@@ -1,4 +1,4 @@
-> Archived: superseded by [ADR 0343](../../adr/0343-studio-checks-each-feed-compares-the-public-feed-by-date-and-names-its-writer.md) on 2026-12-15. ADR 0343 restates each live rule of this ADR, with the change of finding 170. Its Item Map gives the new number of each item.
+> Archived: superseded by [ADR 0343](0343-studio-checks-each-feed-compares-the-public-feed-by-date-and-names-its-writer.md) on 2026-12-15. ADR 0343 restates each live rule of this ADR, with the change of finding 170. Its Item Map gives the new number of each item.
 
 # ADR 0259: Studio Checks Each Feed And The Left Panel Marks Its State
 

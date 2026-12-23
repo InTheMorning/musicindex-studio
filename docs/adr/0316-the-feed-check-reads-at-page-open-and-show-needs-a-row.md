@@ -6,7 +6,7 @@
 - Accepted: 2026-12-05 by the operator. The operator asked to hide **Show** when the sheet has nothing to show (finding 120 of the [UI findings](../reviews/2026-11-23-ui-findings.md)). In the questionnaire, the operator selected "Read at page open".
 - Technical choices: items 3 and 5 are choices of the main session. The operator can change each of them.
 - Changes: [ADR 0302](../archive/adr/0302-feed-check.md) items 18, 24, 70 and 72. The reads run when the page opens, and the row has **Show** only when the sheet has a row.
-- Uses: [ADR 0315](0315-only-a-conflict-from-outside-gives-a-notice.md) for the rule that Studio shows no information that the person cannot act on.
+- Uses: [ADR 0370](0370-changes-from-outside-and-merges.md) for the rule that Studio shows no information that the person cannot act on.
 - Bar: opposite choice by mistake. Without this record, an agent keeps **Show** on each condition of ADR 0326 item 70.
 
 ## Context

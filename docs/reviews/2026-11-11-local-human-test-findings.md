@@ -113,9 +113,9 @@ The operator selected this design in the questionnaire, as a drawing:
 
 ### Finding 7: The Merge Of The Artist Feed
 
-Decision: [ADR 0186](../adr/0186-the-merge-notice-gives-the-times-of-the-change.md).
+Decision: [ADR 0186](../archive/adr/0186-the-merge-notice-gives-the-times-of-the-change.md).
 
-Owner: [ADR 0129](../adr/0129-a-draft-takes-a-change-of-the-hosted-file.md).
+Owner: [ADR 0129](../archive/adr/0129-a-draft-takes-a-change-of-the-hosted-file.md).
 
 Review of the artist feed "HeyCitizen" showed "The hosted file changed after the draft started." The operator uses **Read Again** before each write, and did not remember a change with a different tool.
 
@@ -239,7 +239,7 @@ The sheet "Update from Linked Pages" showed the rows "Picture" and "Website" wit
 
 Decision: [ADR 0185](../archive/adr/0185-a-write-gives-only-real-changes-of-a-credit.md).
 
-Owner: [ADR 0129](../adr/0129-a-draft-takes-a-change-of-the-hosted-file.md) for the merge panel. The owner of the empty credit is not known.
+Owner: [ADR 0129](../archive/adr/0129-a-draft-takes-a-change-of-the-hosted-file.md) for the merge panel. The owner of the empty credit is not known.
 
 The draft of the artist feed "HeyCitizen" had two credits: an empty credit and HeyCitizen (musician). The empty credit had no name, no role, no group, no picture, no address and no npub. The hosted file had only HeyCitizen (musician). The cause of the empty credit is not known.
 

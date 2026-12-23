@@ -1,14 +1,16 @@
+> Archived: superseded by [ADR 0370](../../adr/0370-changes-from-outside-and-merges.md) on 2026-12-23. ADR 0370 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0343: Studio Checks Each Feed, Compares The Public Feed By Date, And Names Its Writer
 
-- Status: Accepted
+- Status: Superseded by ADR 0370
 - Date: 2026-12-15
 - Owner: operator, with the technical choices of the main session
-- Accepted: 2026-12-13 by the operator, through the questionnaire of finding 170 of the [UI findings](../reviews/2026-11-23-ui-findings.md). The operator selected "Compare by date". This record makes that change, and it restates each live rule of the two records that it supersedes.
-- Supersedes: [ADR 0259](../archive/adr/0259-studio-checks-each-feed-and-the-left-panel-marks-its-state.md), Studio Checks Each Feed And The Left Panel Marks Its State. ADR 0259 had three "Changed by" lines.
-- Supersedes: [ADR 0269](../archive/adr/0269-a-change-from-outside-gives-choices-by-case-and-names-its-writer.md), A Change From Outside Gives Choices By Case And Names Its Writer.
-- Changes: [ADR 0321](../archive/adr/0321-catalog-and-overview.md) item 67. The text "No changes" becomes "No edits in Studio" (item 24).
+- Accepted: 2026-12-13 by the operator, through the questionnaire of finding 170 of the [UI findings](../../reviews/2026-11-23-ui-findings.md). The operator selected "Compare by date". This record makes that change, and it restates each live rule of the two records that it supersedes.
+- Supersedes: [ADR 0259](0259-studio-checks-each-feed-and-the-left-panel-marks-its-state.md), Studio Checks Each Feed And The Left Panel Marks Its State. ADR 0259 had three "Changed by" lines.
+- Supersedes: [ADR 0269](0269-a-change-from-outside-gives-choices-by-case-and-names-its-writer.md), A Change From Outside Gives Choices By Case And Names Its Writer.
+- Changes: [ADR 0321](0321-catalog-and-overview.md) item 67. The text "No changes" becomes "No edits in Studio" (item 24).
 - Technical choices: items 3, 25 and 26 are choices of the main session. The operator did not receive them as a question.
-- Uses: [ADR 0288](0288-studio-takes-each-change-from-outside-at-the-start.md) and [ADR 0315](0315-only-a-conflict-from-outside-gives-a-notice.md) for the start step and its notice. They stay current. [ADR 0211](0211-studio-follows-a-move-that-a-different-studio-made.md) for the moved result and the Warning color. [ADR 0184](0184-after-a-move-studio-shows-the-podping-of-the-move.md) for the notice after a move by Studio. [ADR 0129](0129-a-draft-takes-a-change-of-the-hosted-file.md) for the merge. [ADR 0007](0007-draft-diff-write-and-announce.md) item 3 for the conflict check and item 6 for a draft with no edits. [ADR 0065](0065-the-core-applies-each-feed-rule.md), no feed rule in the UI. [ADR 0345](0345-catalog-and-overview.md) items 28 and 49 for the Overview rows and the Catalog rows.
+- Uses: [ADR 0288](0288-studio-takes-each-change-from-outside-at-the-start.md) and [ADR 0315](0315-only-a-conflict-from-outside-gives-a-notice.md) for the start step and its notice. They stay current. [ADR 0211](0211-studio-follows-a-move-that-a-different-studio-made.md) for the moved result and the Warning color. [ADR 0184](../../adr/0184-after-a-move-studio-shows-the-podping-of-the-move.md) for the notice after a move by Studio. [ADR 0129](0129-a-draft-takes-a-change-of-the-hosted-file.md) for the merge. [ADR 0007](../../adr/0007-draft-diff-write-and-announce.md) item 3 for the conflict check and item 6 for a draft with no edits. [ADR 0065](../../adr/0065-the-core-applies-each-feed-rule.md), no feed rule in the UI. [ADR 0345](../../adr/0345-catalog-and-overview.md) items 28 and 49 for the Overview rows and the Catalog rows.
 - Bar: crosses modules (core, API and UI). An agent can also make the opposite choice by mistake: without this record, the mark names a cause that Studio does not know.
 
 ## Context

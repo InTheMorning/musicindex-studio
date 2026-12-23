@@ -7,7 +7,7 @@
 - Owner: operator
 - Accepted: 2026-11-12 by the operator, through the questionnaire. The operator selected a refusal at the field and a write that leaves out a credit with no name.
 - Technical choices: items 4 to 6 are choices of the planning model. The operator saw them in the explanation before the questionnaire.
-- Uses: [ADR 0129](../../adr/0129-a-draft-takes-a-change-of-the-hosted-file.md) for the merge panel. [ADR 0169](0169-an-open-credit-can-find-on-music-index.md) item 5 for the fill.
+- Uses: [ADR 0129](0129-a-draft-takes-a-change-of-the-hosted-file.md) for the merge panel. [ADR 0169](0169-an-open-credit-can-find-on-music-index.md) item 5 for the fill.
 - Source: findings 16 and 20 of the [human checks of 2026-11-11](../../reviews/2026-11-11-local-human-test-findings.md).
 
 ## Context

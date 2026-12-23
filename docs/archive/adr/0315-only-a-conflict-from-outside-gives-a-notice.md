@@ -1,13 +1,15 @@
+> Archived: superseded by [ADR 0370](../../adr/0370-changes-from-outside-and-merges.md) on 2026-12-23. ADR 0370 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0315: Only A Conflict From Outside Gives A Notice
 
-- Status: Accepted
+- Status: Superseded by ADR 0370
 - Date: 2026-12-05
 - Owner: operator
-- Accepted: 2026-12-05 by the operator, in words, from a screenshot of the start notice on the server (finding 119 of the [UI findings](../reviews/2026-11-23-ui-findings.md)).
+- Accepted: 2026-12-05 by the operator, in words, from a screenshot of the start notice on the server (finding 119 of the [UI findings](../../reviews/2026-11-23-ui-findings.md)).
 - Technical choices: items 4 to 7 are choices of the main session. The operator can change each of them.
-- Supersedes: [ADR 0307](../archive/adr/0307-the-start-notice-names-the-changes-from-outside-and-a-sheet-shows-them.md). No rule of ADR 0307 stays live.
+- Supersedes: [ADR 0307](0307-the-start-notice-names-the-changes-from-outside-and-a-sheet-shows-them.md). No rule of ADR 0307 stays live.
 - Changes: [ADR 0288](0288-studio-takes-each-change-from-outside-at-the-start.md) items 9 and 10. Only the notice of the feeds that wait for a choice stays.
-- Uses: [ADR 0343](0343-studio-checks-each-feed-compares-the-public-feed-by-date-and-names-its-writer.md) item 33 for the list sheet. [ADR 0274](0274-a-text-names-a-music-feed-a-release.md) and `kindsText` for the count words.
+- Uses: [ADR 0343](0343-studio-checks-each-feed-compares-the-public-feed-by-date-and-names-its-writer.md) item 33 for the list sheet. [ADR 0274](../../adr/0274-a-text-names-a-music-feed-a-release.md) and `kindsText` for the count words.
 - Bar: crosses modules (the collection, the start step of the pipeline, the API and Overview). It also prevents an opposite choice by mistake: without this record, an agent can add a notice again for each change that Studio took.
 
 ## Context

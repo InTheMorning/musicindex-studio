@@ -1,16 +1,18 @@
+> Archived: superseded by [ADR 0370](../../adr/0370-changes-from-outside-and-merges.md) on 2026-12-23. ADR 0370 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0211: Studio Follows A Move That A Different Studio Made
 
-- Status: Accepted
+- Status: Superseded by ADR 0370
 - Date: 2026-11-14
 - Owner: operator, with the technical choices of the planning model
 - Accepted: 2026-11-14 by the operator, through the questionnaire, from drawings. The operator selected "One warning with 'Follow the Move'" for the feed page. The operator selected "Follow as read-only, and offer to connect" for a move to a file host with no connection. The operator selected "Warning for a change and for a move" for the colors.
 - Technical choices: the planning model selected items 2 to 5, 8 to 12, 14, 16 to 19 and 21 to 23.
-- Changes: [ADR 0150](../archive/adr/0150-studio-shows-a-change-from-outside-when-a-page-opens.md) items 2 to 4: the color of each result, and the notice of a move.
-- Changes: [ADR 0165](../archive/adr/0165-the-left-panel-marks-the-state-of-each-feed.md) item 2: the color of the mark of an outside change.
-- Uses: [ADR 0299](0299-feed-moves-and-retirement.md) items 5 to 14 for the sources of a feed address, and items 15 to 27 for a read-only feed. [ADR 0129](0129-a-draft-takes-a-change-of-the-hosted-file.md) for the comparison. [ADR 0299](0299-feed-moves-and-retirement.md) items 64 to 75 and [ADR 0190](0190-review-gives-the-return-wait-of-music-index.md) for a return. [ADR 0191](0191-a-return-warning-has-the-warning-color-and-a-sent-podping-can-go-again.md) item 1 and musicindex ADR 0068 R-STATUS-1 for the style of a warning.
-- Changed by: [ADR 0299](0299-feed-moves-and-retirement.md) items 141 to 143, on 2026-12-03. It restates the change of the archived [ADR 0283](../archive/adr/0283-feed-moves-and-retirement.md) items 141 to 143 of 2026-12-01, which restates the archived [ADR 0229](../archive/adr/0229-the-media-host-after-a-follow-a-podping-again-and-empty-folders.md) items 1 to 3 of 2026-11-20. Items 11 and 16: the release files host follows when one connected file host gives each media address.
+- Changes: [ADR 0150](0150-studio-shows-a-change-from-outside-when-a-page-opens.md) items 2 to 4: the color of each result, and the notice of a move.
+- Changes: [ADR 0165](0165-the-left-panel-marks-the-state-of-each-feed.md) item 2: the color of the mark of an outside change.
+- Uses: [ADR 0299](../../adr/0299-feed-moves-and-retirement.md) items 5 to 14 for the sources of a feed address, and items 15 to 27 for a read-only feed. [ADR 0129](0129-a-draft-takes-a-change-of-the-hosted-file.md) for the comparison. [ADR 0299](../../adr/0299-feed-moves-and-retirement.md) items 64 to 75 and [ADR 0190](../../adr/0190-review-gives-the-return-wait-of-music-index.md) for a return. [ADR 0191](../../adr/0191-a-return-warning-has-the-warning-color-and-a-sent-podping-can-go-again.md) item 1 and musicindex ADR 0068 R-STATUS-1 for the style of a warning.
+- Changed by: [ADR 0299](../../adr/0299-feed-moves-and-retirement.md) items 141 to 143, on 2026-12-03. It restates the change of the archived [ADR 0283](0283-feed-moves-and-retirement.md) items 141 to 143 of 2026-12-01, which restates the archived [ADR 0229](0229-the-media-host-after-a-follow-a-podping-again-and-empty-folders.md) items 1 to 3 of 2026-11-20. Items 11 and 16: the release files host follows when one connected file host gives each media address.
 - Changed: 2026-11-14 by the operator, after the build. The operator selected "Build the return function" for **Move It Back…**. Items 7, 17 and 18 give its form, which is a technical choice of the planning model. Item 16 has its own text.
-- Source: defects 3 and 4, missing function 1 and design item 8 of the [human check walk of 2026-11-14](../reviews/2026-11-14-human-check-walk.md).
+- Source: defects 3 and 4, missing function 1 and design item 8 of the [human check walk of 2026-11-14](../../reviews/2026-11-14-human-check-walk.md).
 
 ## Context
 

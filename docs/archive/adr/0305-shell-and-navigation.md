@@ -15,9 +15,9 @@
 - Changes: [ADR 0002](0002-rust-core-json-api-browser-ui.md) item 4, the form of the Tauri shell. The desktop shell is a Tauri window on the local API (items 103 to 131).
 - Changes: [ADR 0010](0010-studio-uses-the-afterglow-direction.md) item 1, for the editor page. The editor page of a feed has a compact header, not the detail hero (item 54).
 - Changes: [ADR 0216](0216-the-linux-packages-of-the-desktop-app.md) item 1 and its consequence on the binary name. The installed program is `musicindex-studio-desktop` (items 101 and 102).
-- Uses: [ADR 0318](0318-the-shell-and-the-editor-pages.md) for the destinations, the narrow stack, the bar of a narrow window and the start values of the page sequences. [ADR 0345](../../adr/0345-catalog-and-overview.md) item 51 for "‹ Catalog". [ADR 0345](../../adr/0345-catalog-and-overview.md) items 27, 28 and 42 for Overview and the panel sequence.
+- Uses: [ADR 0318](0318-the-shell-and-the-editor-pages.md) for the destinations, the narrow stack, the bar of a narrow window and the start values of the page sequences. [ADR 0345](0345-catalog-and-overview.md) item 51 for "‹ Catalog". [ADR 0345](0345-catalog-and-overview.md) items 27, 28 and 42 for Overview and the panel sequence.
 - Uses: [ADR 0332](../../adr/0332-people.md) items 36 and 44 for the bottom group and the sections of a person. [ADR 0272](0272-add-to-a-person-write-the-key-and-start-with-what-studio-found.md) items 10 and 11 for the tab Profile. [ADR 0242](0242-the-collection-row-of-the-footer-opens-switch-collection.md) for the collection row and its sheet.
-- Uses: [ADR 0157](0157-the-page-tabs-are-a-segmented-control.md) items 1 and 2 and [ADR 0197](0197-the-tabs-and-the-field-rows-follow-the-editor-column.md) for the look of the tabs and the field rows. [ADR 0388](../../adr/0388-feed-check.md) item 19 for the tab sequences. [ADR 0375](../../adr/0375-undo-and-changed-fields.md) items 2, 3, 22 for Undo and Redo. [ADR 0345](../../adr/0345-catalog-and-overview.md) item 96 for the bar of a change set.
+- Uses: [ADR 0157](0157-the-page-tabs-are-a-segmented-control.md) items 1 and 2 and [ADR 0197](0197-the-tabs-and-the-field-rows-follow-the-editor-column.md) for the look of the tabs and the field rows. [ADR 0388](../../adr/0388-feed-check.md) item 19 for the tab sequences. [ADR 0375](../../adr/0375-undo-and-changed-fields.md) items 2, 3, 22 for Undo and Redo. [ADR 0345](0345-catalog-and-overview.md) item 96 for the bar of a change set.
 - Uses: [ADR 0364](../../adr/0364-connected-apps-and-grants.md) items 12 to 16 and 57 for the `/app/v1/` routes. [ADR 0384](../../adr/0384-library-and-file-operations.md) item 55 for the folder dialog. [ADR 0385](../../adr/0385-collections-and-account-transfer.md) for the collections of the desktop app.
 - Uses: [ADR 0367](../../adr/0367-the-core-the-feed-tree-and-the-ui-structure.md), [ADR 0364](../../adr/0364-connected-apps-and-grants.md), [ADR 0371](../../adr/0371-tracks-audio-files-and-dates.md), [ADR 0372](../../adr/0372-artwork-and-file-fields.md), [ADR 0116](0116-the-page-of-a-person-has-save-and-discard.md) items 8 and 10, and [ADR 0259](0259-studio-checks-each-feed-and-the-left-panel-marks-its-state.md) item 15.
 - Uses: musicindex ADR 0022 (the shared Lucide icons), musicindex ADR 0032 R-DOT-1 (the type dot) and musicindex ADR 0059 R-SET-1 to R-SET-5 (the layout of Settings).
@@ -90,7 +90,7 @@ Items 1 to 13 apply to the local mode. The server shell uses sign-in sessions ([
     | Unlock Studio | `lock-open` |
 
     ADR 0345 item 27 gives Overview the icon of Releases. ADR 0332 item 36 gives People the icon `users`. Item 17 gives the icon of "Sign Out". ADR 0242 item 1 gives the icons of the collection row.
-27. A row of a publisher feed shows its art, not an icon ([ADR 0345](../../adr/0345-catalog-and-overview.md)).
+27. A row of a publisher feed shows its art, not an icon ([ADR 0345](0345-catalog-and-overview.md)).
 28. Studio draws each icon inline, with the path of its Lucide icon and `currentColor`. The icon has the line height of the row text (musicindex ADR 0068 R-ICON-1 item 1) and a stroke of 2 (item 3). The icon has `aria-hidden="true"`, and the label gives the accessible name.
 29. The icon of the current destination has the accent color. Its label keeps the text color, because accent text on the gloss fill has less than 4.5:1. The icon of each other destination has the color of its label.
 30. No destination row shows a type dot.
@@ -129,7 +129,7 @@ Items 1 to 13 apply to the local mode. The server shell uses sign-in sessions ([
 
 46. The page of a feed has tabs below its head. A feed that the editor does not open has no tabs. The tabs are, in this sequence (ADR 0326 item 19):
     - A release (medium `music`): Release, Live Shows, Value Routes, Credits, Files and Settings.
-    - A publisher feed (an artist, a label or a publisher, [ADR 0345](../../adr/0345-catalog-and-overview.md)): its type word, Value Routes, Credits, Files and Settings.
+    - A publisher feed (an artist, a label or a publisher, [ADR 0345](0345-catalog-and-overview.md)): its type word, Value Routes, Credits, Files and Settings.
     - A playlist: Playlist, Tracks, Value Routes, Files and Settings.
 47. The first tab of a feed with the medium `music` is "Release" for each kind. The first tab of an artist, a label and a playlist does not change.
 48. The page head gives the kind that Studio shows: "Album", "EP" or "Single" (`feedKind` in `shell.js`). A release with no known kind has no type label (musicindex ADR 0080 R-WORD-1). The first tab has no heading for the kind (ADR 0314 item 2).

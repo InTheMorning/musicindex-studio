@@ -1,17 +1,19 @@
+> Archived: superseded by [ADR 0383](../../adr/0383-catalog-and-overview.md) on 2026-12-23. ADR 0383 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0296: One Release List, Catalog Count Words, An Artist In Each Place, The Overview Bar And The Track Handle
 
-- Status: Accepted
+- Status: Superseded by ADR 0383
 - Date: 2026-12-03
 - Owner: operator, with the technical choices of the main session
 - Accepted: 2026-12-03 by the operator, through two questionnaires. The operator selected the recommended drawing of five questions. They are one release list on a page (finding 65) and the words of a Catalog count (finding 75). They are also the track rows (finding 76), an artist below a label and below "Artists" (finding 91), and the bar of Overview (finding 97).
-- Source: findings 65, 75, 76, 91 and 97 of the [UI findings](../reviews/2026-11-23-ui-findings.md), with their operator choices.
+- Source: findings 65, 75, 76, 91 and 97 of the [UI findings](../../reviews/2026-11-23-ui-findings.md), with their operator choices.
 - Technical choices: each item that the drawings do not give is a choice of the main session. Items 6, 9, 16, 22 and 30 are such choices.
 - Bar: crosses modules. They are the core feed list, the Catalog tree, the page of a publisher feed, the bar of Overview and the album page. It also prevents an opposite choice by mistake. Without this record, an agent keeps the section "Linked releases" by ADR 0295 item 118. An agent also keeps the position menu of the tracks by ADR 0081 item 3.
-- Changes: [ADR 0295](../archive/adr/0295-catalog-and-overview.md) items 72 to 76 and 118. A page has one release list, the group **Releases** (items 1 to 9).
-- Changes: [ADR 0295](../archive/adr/0295-catalog-and-overview.md) items 44 and 48. A Catalog row gives its count in words, and an artist page is a row in each place of its releases (items 10 to 21).
-- Changes: [ADR 0295](../archive/adr/0295-catalog-and-overview.md) items 29 and 96. The bar of Overview counts each draft that is not written, and the notice opens a list (items 22 to 26).
-- Changes: [ADR 0081](../archive/adr/0081-a-position-menu-sets-the-sequence-of-a-list.md) items 1 and 3. A track row has a drag handle and a menu of moves, not a position menu (items 27 to 31).
-- Uses: [ADR 0373](0373-editor-pages-and-fields.md), [ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md), [ADR 0369](0369-review-and-write.md) for the write of the two sides of a link, [ADR 0375](0375-undo-and-changed-fields.md) for Undo, and [ADR 0374](0374-interface-components.md) for the keyboard.
+- Changes: [ADR 0295](0295-catalog-and-overview.md) items 72 to 76 and 118. A page has one release list, the group **Releases** (items 1 to 9).
+- Changes: [ADR 0295](0295-catalog-and-overview.md) items 44 and 48. A Catalog row gives its count in words, and an artist page is a row in each place of its releases (items 10 to 21).
+- Changes: [ADR 0295](0295-catalog-and-overview.md) items 29 and 96. The bar of Overview counts each draft that is not written, and the notice opens a list (items 22 to 26).
+- Changes: [ADR 0081](0081-a-position-menu-sets-the-sequence-of-a-list.md) items 1 and 3. A track row has a drag handle and a menu of moves, not a position menu (items 27 to 31).
+- Uses: [ADR 0373](../../adr/0373-editor-pages-and-fields.md), [ADR 0367](../../adr/0367-the-core-the-feed-tree-and-the-ui-structure.md), [ADR 0369](../../adr/0369-review-and-write.md) for the write of the two sides of a link, [ADR 0375](../../adr/0375-undo-and-changed-fields.md) for Undo, and [ADR 0374](../../adr/0374-interface-components.md) for the keyboard.
 - Uses: musicindex ADR 0085 R-WORD-9 and R-CASE-1, musicindex ADR 0064 (the destructive value of a menu), and musicindex ADR 0080 R-LIST-2 and R-LIST-3 (the drag handle and the insertion line).
 
 ## Context

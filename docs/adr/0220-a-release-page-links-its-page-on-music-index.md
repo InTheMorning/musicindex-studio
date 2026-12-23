@@ -19,7 +19,7 @@
 
 ## Decision
 
-1. The header of a release page shows the link "Open on musicindex.org" under the feed address when Music Index holds the feed. When Music Index does not hold the feed, the text "Not in the index yet" shows in place of the link. At 760 px or less, the header shows no feed address ([ADR 0345](0345-catalog-and-overview.md) item 66). The link is then an item of the menu **⋯** of the header, and the text is a disabled item. Choice of the main session for finding 206, 2026-12-22. The operator can change it.
+1. The header of a release page shows the link "Open on musicindex.org" under the feed address when Music Index holds the feed. When Music Index does not hold the feed, the text "Not in the index yet" shows in place of the link. At 760 px or less, the header shows no feed address ([ADR 0383](0383-catalog-and-overview.md) items 66 and 84). The link is then an item of the menu **⋯** of the header, and the text is a disabled item. Choice of the main session for finding 206, 2026-12-22. The operator can change it.
 2. The fact comes from the outside check of the release page. Its answer gets the field `held`:
    - `true`: the index holds the feed. The header shows the link.
    - `false`: the index does not hold the feed. The header shows the text.

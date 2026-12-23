@@ -15,7 +15,7 @@
 - Bar: crosses modules (the feed check of the core, the editor, the Catalog shell and the People pages). An agent can also put back the notice of ADR 0282 item 95 or the line sequence of ADR 0207 item 40 by mistake.
 
 - Changed by: [ADR 0375](../../adr/0375-undo-and-changed-fields.md) item 22, on 2026-12-23. It restates the change of the archived [ADR 0320](0320-the-undo-of-a-delete-is-in-the-top-row-of-the-bar.md) item 4, on 2026-12-05. The bar shows no **Redo** for a Catalog step.
-- Changed by: [ADR 0322](../../adr/0322-deep-folders-same-guid-feeds-releases-for-an-artist-page-and-a-closed-node.md) item 22, on 2026-12-06. It changes item 15: a change of the artist of a release is a change of its place.
+- Changed by: [ADR 0322](0322-deep-folders-same-guid-feeds-releases-for-an-artist-page-and-a-closed-node.md) item 22, on 2026-12-06. It changes item 15: a change of the artist of a release is a change of its place.
 ## Context
 
 The walks of the White Triangles and TJ tutorials of 2026-12-02 found four problems:
@@ -56,7 +56,7 @@ The walks of the White Triangles and TJ tutorials of 2026-12-02 found four probl
 16. Each feed that the change set writes stays in the group "Feeds that Studio writes".
 17. A release row goes below the row of its artist page when that page is also in "What changes". The release rows of one artist page go into one closed fold with the title "{n} releases of {artist}", or "1 release of {artist}".
 18. A release with no artist page in "What changes" stays a row of its own.
-19. Each row of a page names its type after the title, for example "The Doerfels · Artist". The type words are the screen words of the role ([ADR 0345](../../adr/0345-catalog-and-overview.md) items 5 to 26). The row of a release names its type label from `kind_shown`, for example "Neon Diner · Single" (musicindex ADR 0080 R-WORD-1). A release with no `kind_shown` shows only its title.
+19. Each row of a page names its type after the title, for example "The Doerfels · Artist". The type words are the screen words of the role ([ADR 0345](0345-catalog-and-overview.md) items 5 to 26). The row of a release names its type label from `kind_shown`, for example "Neon Diner · Single" (musicindex ADR 0080 R-WORD-1). A release with no `kind_shown` shows only its title.
 20. The core gives each row of `catalog_changes` its type and the ID of its artist page. The UI makes the groups from these fields and adds no feed rule.
 
 ## Alternatives Considered

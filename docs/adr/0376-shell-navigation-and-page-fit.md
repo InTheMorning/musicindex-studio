@@ -43,7 +43,7 @@ Items 1 to 13 apply to the local mode. The server shell uses sign-in sessions ([
 
 ### The Left Panel And The Root Page
 
-14. On the narrow root page, Overview comes first. Then come the heading "Catalog" and its tree. The rows "No artist yet", "No curator yet", "Other feeds" and "Podcasts" follow in that sequence when applicable. The "Other feeds" group excludes podcasts. See [ADR 0345](0345-catalog-and-overview.md) items 27, 42 and 43 and [ADR 0380](0380-live-shows-playlists-and-podcasts.md) item 16.
+14. On the narrow root page, Overview comes first. Then come the heading "Catalog" and its tree. The rows "No artist yet", "No curator yet", "Other feeds" and "Podcasts" follow in that sequence when applicable. The "Other feeds" group excludes podcasts. See [ADR 0383](0383-catalog-and-overview.md) items 27, 42, 43 and 148 to 150 and [ADR 0380](0380-live-shows-playlists-and-podcasts.md) item 16.
 
     The bottom group starts with Inbox, then People, File hosts and Settings. See [ADR 0386](0386-the-inbox-and-link-requests.md) items 7 and 8. The footer shows the collection row when it applies (item 19), then "Lock Studio" or "Unlock Studio". On a server, "Sign Out" follows the lock row.
 15. The wide left panel has the same sequence as item 14.
@@ -76,8 +76,8 @@ Items 1 to 13 apply to the local mode. The server shell uses sign-in sessions ([
     | Lock Studio | `lock` |
     | Unlock Studio | `lock-open` |
 
-    [ADR 0345](0345-catalog-and-overview.md) item 27 gives Overview the icon of Releases. [ADR 0332](0332-people.md) item 36 gives People the icon `users`. Item 17 gives the icon of "Sign Out". Item 19 gives the icons of the collection row.
-27. A row of a publisher feed shows its art, not an icon ([ADR 0345](0345-catalog-and-overview.md)).
+    [ADR 0383](0383-catalog-and-overview.md) item 27 gives Overview the icon of Releases. [ADR 0332](0332-people.md) item 36 gives People the icon `users`. Item 17 gives the icon of "Sign Out". Item 19 gives the icons of the collection row.
+27. A row of a publisher feed shows its art, not an icon ([ADR 0383](0383-catalog-and-overview.md)).
 28. Studio draws each icon inline, with the path of its Lucide icon and `currentColor`. The icon has the line height of the row text (musicindex ADR 0068 R-ICON-1 item 1) and a stroke of 2 (item 3). The icon has `aria-hidden="true"`, and the label gives the accessible name.
 29. The icon of the current destination has the accent color. Its label uses the text color because accent text on the gloss fill has a contrast ratio below 4.5:1. The icon of each other destination has the color of its label.
 30. No destination row shows a type dot.
@@ -88,7 +88,7 @@ Items 1 to 13 apply to the local mode. The server shell uses sign-in sessions ([
 
 33. The editor bar stays in view during scroll. **Undo** and **Redo** precede the draft status. **Versions** and **Review** follow it. See [ADR 0375](0375-undo-and-changed-fields.md) item 2.
 
-    The bar shows "{N} changes not written" when the open change set writes the feed or the draft has no changes. **Review** then opens the Review of the change set. If the change set does not write a changed draft, the page keeps its draft status and **Review**. See [ADR 0345](0345-catalog-and-overview.md) items 96 and 97.
+    The bar shows "{N} changes not written" when the open change set writes the feed or the draft has no changes. **Review** then opens the Review of the change set. If the change set does not write a changed draft, the page keeps its draft status and **Review**. See [ADR 0383](0383-catalog-and-overview.md) items 96, 97, 120 and 153.
 
     While a change set is open, Overview shows its count and **Review**.
 
@@ -113,8 +113,8 @@ Items 1 to 13 apply to the local mode. The server shell uses sign-in sessions ([
 
 ### The Outline
 
-38. The outline of an album holds its head, its tracks and "Add tracks". Its first row is "‹ Catalog" ([ADR 0345](0345-catalog-and-overview.md) item 51).
-39. A publisher feed has no outline ([ADR 0345](0345-catalog-and-overview.md) item 51). At 760 px or less its page has no "‹ Catalog". The bar mark and title open the root page (musicindex ADR 0080 R-TITLE-1 and R-TITLE-2). A playlist outline has only its head after "‹ Catalog", because it has no track pages.
+38. The outline of an album holds its head, its tracks and "Add tracks". Its first row is "‹ Catalog" ([ADR 0383](0383-catalog-and-overview.md) items 51 and 112).
+39. A publisher feed has no outline ([ADR 0383](0383-catalog-and-overview.md) items 51 and 112). At 760 px or less its page has no "‹ Catalog". The bar mark and title open the root page (musicindex ADR 0080 R-TITLE-1 and R-TITLE-2). A playlist outline has only its head after "‹ Catalog", because it has no track pages.
 40. The head of the outline is one button: the cover, the title and the type label of the feed. It opens the first tab of the feed: the release page, the playlist page, or the page of a read-only feed.
 
     The outline head shows the state mark of the open release above the track list. See [ADR 0370](0370-changes-from-outside-and-merges.md) items 46 and 47.
@@ -141,13 +141,13 @@ Items 1 to 13 apply to the local mode. The server shell uses sign-in sessions ([
     At 760 px or less, a feed or track page has one row of segments with horizontal scroll. The row holds only the tabs. It has no select menu or "‹ Sections".
 
     Each tab has the width of its label plus padding. The selected tab moves into view. Each edge with a tab out of view has a fade. See [ADR 0373](0373-editor-pages-and-fields.md) items 11 and 12 and musicindex ADR 0051 R-SEG-1 item 9.
-51. The first feed page has no row for Payments, Credits or Settings. "Feed facts" is a fold that starts closed. On a publisher page, it is in Settings. On other feed pages, it is on the first page. See [ADR 0345](0345-catalog-and-overview.md) item 66.
+51. The first feed page has no row for Payments, Credits or Settings. "Feed facts" is a fold that starts closed. On a publisher page, it is in Settings. On other feed pages, it is on the first page. See [ADR 0383](0383-catalog-and-overview.md) items 66 and 84.
 52. The tabs of a feed page are in `pageTabs` of `crates/api/ui/shell.js`. `pages.js` gives the tabs of a track page from its sections, as for the person page and Settings (item 95, [ADR 0373](0373-editor-pages-and-fields.md) item 35).
 
 ### The Editor Pages
 
 53. The value routes of a track are a section of the track page. They are not in a disclosure group.
-54. The feed editor has a compact head with the art, type and title. At more than 760 px it also shows the feed address. At 760 px or less it shows the art, type line and name row. See [ADR 0345](0345-catalog-and-overview.md) items 66 to 68 for the publisher head. See [ADR 0382](0382-feed-moves-retirement-and-copies.md) item 15 for the read-only hero.
+54. The feed editor has a compact head with the art, type and title. At more than 760 px it also shows the feed address. At 760 px or less it shows the art, type line and name row. See [ADR 0383](0383-catalog-and-overview.md) items 66 to 68 and 84 for the publisher head. See [ADR 0382](0382-feed-moves-retirement-and-copies.md) item 15 for the read-only hero.
 
     The menu **⋯** is in the page head at each width, also on pages without a tab row. At 760 px or less it is beside the name. The button shows only when the menu has an item.
 
@@ -159,7 +159,7 @@ Items 1 to 13 apply to the local mode. The server shell uses sign-in sessions ([
 
     The refresh group follows a separator when there are earlier items. With the trial of item 37 on, "Versions" starts this group and goes directly before "Refresh" when available. The refresh action is last in this group.
 
-    On a narrow page, the last group has "Copy the Feed Address" when the feed has a public address. The Music Index item of [ADR 0220](0220-a-release-page-links-its-page-on-music-index.md) item 1 follows when applicable. A separator precedes this group when the menu has earlier items. The copy uses the copy control and its confirmation. [ADR 0345](0345-catalog-and-overview.md) item 66 gives the "Feed address" row.
+    On a narrow page, the last group has "Copy the Feed Address" when the feed has a public address. The Music Index item of [ADR 0220](0220-a-release-page-links-its-page-on-music-index.md) item 1 follows when applicable. A separator precedes this group when the menu has earlier items. The copy uses the copy control and its confirmation. [ADR 0383](0383-catalog-and-overview.md) items 66 and 84 gives the "Feed address" row.
 
 ### Background Levels
 

@@ -155,7 +155,7 @@ Situational rules. An agent can make the opposite choice by mistake for each one
 - Studio writes a Nostr key only in the two forms of [ADR 0378](docs/adr/0378-credits-and-nostr-keys.md), after a selection by the user.
 - Undo covers the edits before Write or Save. A write, a podping and a Nostr publish have no undo ([ADR 0375](docs/adr/0375-undo-and-changed-fields.md)).
 - The desktop app gives the page no Tauri command ([ADR 0376](docs/adr/0376-shell-navigation-and-page-fit.md) item 134).
-- A text says "release" for a music feed and "Music Index" for the product ([ADR 0374](docs/adr/0374-interface-components.md)). It says "Publisher" for the role `hosting` ([ADR 0345](docs/adr/0345-catalog-and-overview.md)).
+- A text says "release" for a music feed and "Music Index" for the product ([ADR 0374](docs/adr/0374-interface-components.md)). It says "Publisher" for the role `hosting` ([ADR 0383](docs/adr/0383-catalog-and-overview.md)).
 - A copy of `../mi-studio` code is not permitted ([ADR 0367](docs/adr/0367-the-core-the-feed-tree-and-the-ui-structure.md)).
 
 Read the owners of an area before a change in it:
@@ -176,7 +176,7 @@ Read the owners of an area before a change in it:
 | Undo and changed fields | [ADR 0375](docs/adr/0375-undo-and-changed-fields.md) |
 | Shell, navigation and narrow layout | [ADR 0376](docs/adr/0376-shell-navigation-and-page-fit.md), [ADR 0373](docs/adr/0373-editor-pages-and-fields.md) |
 | Editor pages, tabs and fields | [ADR 0373](docs/adr/0373-editor-pages-and-fields.md) |
-| Catalog, Overview and publisher links | [ADR 0164](docs/adr/0164-the-releases-of-a-publisher-feed-have-an-add-row.md), [ADR 0256](docs/adr/0256-a-release-starts-on-the-page-of-its-artist.md), [ADR 0257](docs/adr/0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md), [ADR 0296](docs/adr/0296-one-release-list-catalog-count-words-an-artist-in-each-place-the-overview-bar-and-the-track-handle.md), [ADR 0386](docs/adr/0386-the-inbox-and-link-requests.md), [ADR 0344](docs/adr/0344-one-menu-adds-a-group-of-releases-to-an-artist-page.md), [ADR 0345](docs/adr/0345-catalog-and-overview.md), [ADR 0358](docs/adr/0358-a-feed-of-the-collection-stores-its-other-roles.md) |
+| Catalog, Overview and publisher links | [ADR 0164](docs/adr/0164-the-releases-of-a-publisher-feed-have-an-add-row.md), [ADR 0256](docs/adr/0256-a-release-starts-on-the-page-of-its-artist.md), [ADR 0257](docs/adr/0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md), [ADR 0383](docs/adr/0383-catalog-and-overview.md), [ADR 0386](docs/adr/0386-the-inbox-and-link-requests.md) |
 | Start, Welcome and Add pages | [ADR 0072](docs/adr/0072-add-a-feed-opens-from-releases.md), [ADR 0122](docs/adr/0122-a-new-user-starts-with-a-default-file-host.md), [ADR 0212](docs/adr/0212-the-add-pages.md), [ADR 0338](docs/adr/0338-the-welcome-page-and-the-first-steps.md), [ADR 0350](docs/adr/0350-one-found-list-in-the-card-and-a-feed-that-needs-a-step-in-the-page-search-and-the-menu.md), [ADR 0366](docs/adr/0366-file-hosts-and-uploads-by-hand.md) |
 | Inbox | [ADR 0386](docs/adr/0386-the-inbox-and-link-requests.md), [ADR 0357](docs/adr/0357-the-inbox-offers-a-new-guid-for-a-feed-whose-guid-another-address-holds.md) |
 | People | [ADR 0379](docs/adr/0379-the-page-of-a-person.md), [ADR 0374](docs/adr/0374-interface-components.md), [ADR 0378](docs/adr/0378-credits-and-nostr-keys.md), [ADR 0375](docs/adr/0375-undo-and-changed-fields.md), [ADR 0332](docs/adr/0332-people.md) |

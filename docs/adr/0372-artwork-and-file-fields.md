@@ -33,7 +33,7 @@ Studio shows and edits artwork and file addresses in feed drafts. A file field a
 4. To remove the cover, the UI sends empty text in `image`. When this changes `image` under item 3, the core removes each cover tag. It removes the full RSS `<image>`, because that element requires a `url`.
 5. When the two tags have different addresses, the editor shows the RSS address below the field. The note reads "The RSS image tag has a different address: {address}. A write gives it the address of this field." **Use This Address** sets each tag to the RSS address. An edit sets each tag to the new address. Until then, the draft keeps the two addresses.
 6. For a write through Review, the diff and the write give the RSS `<url>` the `itunes:image` address if the addresses differ. The diff shows the change before the write. For a granted write, the scope of [ADR 0364](0364-connected-apps-and-grants.md) items 47 and 48 applies.
-7. The editor shows the track's `itunes:image` when it has one. An item without one shows the channel cover. This fallback is for display. The writer does not copy the channel cover into the item. In the track list, the release cover has the opacity of a disabled control. See [ADR 0296](0296-one-release-list-catalog-count-words-an-artist-in-each-place-the-overview-bar-and-the-track-handle.md) item 30.
+7. The editor shows the track's `itunes:image` when it has one. An item without one shows the channel cover. This fallback is for display. The writer does not copy the channel cover into the item. In the track list, the release cover has the opacity of a disabled control. See [ADR 0383](0383-catalog-and-overview.md) item 138.
 
 ### Artwork Sheet And Row Previews
 

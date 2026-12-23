@@ -42,7 +42,7 @@ Studio uses the library records and the host inventory to plan writes, moves and
 
 ### The Release Folder
 
-6. A new release folder gets a path from the Catalog levels. See [ADR 0345](0345-catalog-and-overview.md) item 41.
+6. A new release folder gets a path from the Catalog levels. See [ADR 0383](0383-catalog-and-overview.md) item 41.
 
     - For a release of an artist, use `<library>/<artist>/<release title>/`.
     - For a release of an artist on a label, use `<library>/<label>/<artist>/<release title>/`.
@@ -76,7 +76,7 @@ Studio uses the library records and the host inventory to plan writes, moves and
 
     For the list limits and the refusal to add an unreadable root, see [ADR 0365](0365-file-host-connectors.md) items 12 and 15.
 
-    The refusal code for the unreadable root is `folder_unreadable`. After an add, the sheet says that Studio added the host. It names the skipped folders and says that Studio does not look in them. **Find Other Feeds** gives the same report. The route gives the count and applies the same path limit as for deep folders. See [ADR 0322](0322-deep-folders-same-guid-feeds-releases-for-an-artist-page-and-a-closed-node.md) items 1 to 4.
+    The refusal code for the unreadable root is `folder_unreadable`. After an add, the sheet says that Studio added the host. It names the skipped folders and says that Studio does not look in them. **Find Other Feeds** gives the same report. The route gives the count and applies the same path limit as for deep folders. See [ADR 0383](0383-catalog-and-overview.md) items 116 and 141 to 143.
 
 17. A feed uses a host file when it names the public address of that file in an enclosure, a `podcast:source`, an image or a `podcast:transcript`. See [ADR 0363](0363-the-server-sign-in-and-sessions.md) item 67 for the remote library record.
 
@@ -298,7 +298,7 @@ Studio uses the library records and the host inventory to plan writes, moves and
 
 ### Page Order
 
-100. The sort names are "Page Order" and "Page Order, Reversed". The accessible menu name uses the same words. The group Releases has no sort menu. See [ADR 0345](0345-catalog-and-overview.md) item 72.
+100. The sort names are "Page Order" and "Page Order, Reversed". The accessible menu name uses the same words. The group Releases has no sort menu. See [ADR 0383](0383-catalog-and-overview.md) item 72.
 
 101. The shared sort names follow musicindex ADR 0054 R-LIST-13 item 2 and R-LIST-14 item 3. The shared rule gives "Track Order" to the Reverse toggle of the release tracks. Studio has no such toggle.
 

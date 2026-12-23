@@ -30,7 +30,7 @@ The two sides of a publisher link use the same `rel`. [ADR 0327](0327-publisher-
 4. The core does these reads at startup after the checks for external changes, and when the user selects **Refresh**. At startup, it makes one index read for each page and release of the collection. It makes one read for each hosted file of a waiting link. See [ADR 0370](0370-changes-from-outside-and-merges.md) items 31 to 33.
 
     Studio makes no request to a Nostr relay during the Inbox read. Each server read and send follows the network policy. The Inbox shows the time of the last read. If the index read fails, the Inbox keeps the last result and shows the error. With no earlier result, it is empty. See [ADR 0363](0363-the-server-sign-in-and-sessions.md) items 60 to 63.
-5. The core supplies the two feeds, the link state, the sentences, the roles from the `rel` of the first side, and the read time. The UI displays these values and formats the time. The UI calculates no waiting link. An Inbox link keeps only known roles. Studio shows and accepts only these roles in a claim. [ADR 0345](0345-catalog-and-overview.md) items 7, 22 and 23 and [ADR 0358](0358-a-feed-of-the-collection-stores-its-other-roles.md) item 21.
+5. The core supplies the two feeds, the link state, the sentences, the roles from the `rel` of the first side, and the read time. The UI displays these values and formats the time. The UI calculates no waiting link. An Inbox link keeps only known roles. Studio shows and accepts only these roles in a claim. [ADR 0383](0383-catalog-and-overview.md) items 7, 22 to 25, 73, 88 and 140.
 6. An external person feed can make a claim on a collection release. The person-feed rules give the conditions, the row text, the effect of **Accept**, and the requirement for Stophammer indexing. [ADR 0335](0335-studio-makes-a-person-feed-from-the-page-of-a-person.md) items 13, 14 and 19. Musicindex ADR 0144 owns the format.
 
 ### Inbox Navigation And Sections
@@ -64,7 +64,7 @@ The two sides of a publisher link use the same `rel`. [ADR 0327](0327-publisher-
 
 ### Accept A Link
 
-19. **Accept** opens "Accept the Link". **Accept All N…** opens "Accept N Links" with the same content for each link. The sheet shows the side in the other feed and the side that the collection feed gets. It shows the roles as check boxes that the user can clear. [ADR 0345](0345-catalog-and-overview.md) item 23.
+19. **Accept** opens "Accept the Link". **Accept All N…** opens "Accept N Links" with the same content for each link. The sheet shows the side in the other feed and the side that the collection feed gets. It shows the roles as check boxes that the user can clear. [ADR 0383](0383-catalog-and-overview.md) items 23, 73 and 88.
 20. The primary button is **Review in N Feeds**, or **Review in 1 Feed** for one feed. It adds the missing side with only the selected roles to each applicable draft and opens Review. Each feed write from the Inbox goes through Review. Review writes the feed and sends the podping. Accept changes no value block or split. [ADR 0369](0369-review-and-write.md).
 21. For a page that lists a release, Accept adds a `podcast:remoteItem` in `podcast:publisher` of the release. If the release has a different page for a role of the link, the row names that page. It offers **Decline** only. [ADR 0257](0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md).
 
@@ -118,12 +118,12 @@ The two sides of a publisher link use the same `rel`. [ADR 0327](0327-publisher-
     - A level 2 row without a match has "Feed · two-way links, no role". A claim has "Claim" and a hollow feed dot.
 39. A type line with a link state uses the state's help text as its tooltip and as the accessible description of its row. Hide the dot from screen readers because the words give the state. Musicindex ADR 0068 R-STATUS-1 item 4.
 40. Incoming and outgoing claim rows have "Claim" as the view model label. A claim with a role shows the hollow dot in the role color, the role word, and "· claim" in the muted text color. Example: "Label · claim". A row in the "Confirmed: N" fold shows its date and has no claim state.
-41. The line "⚠ {page} does not list it yet" identifies the page that must list the release. [ADR 0369](0369-review-and-write.md) item 36. The Catalog and page-head feed dot shows the feed role. [ADR 0345](0345-catalog-and-overview.md) items 11 and 19 to 21. The People labels "In the credits of this feed", "Only in Studio" and "Already linked" describe a person in Studio.
+41. The line "⚠ {page} does not list it yet" identifies the page that must list the release. [ADR 0369](0369-review-and-write.md) item 36. The Catalog and page-head feed dot shows the feed role. [ADR 0383](0383-catalog-and-overview.md) items 11 and 19 to 21. The People labels "In the credits of this feed", "Only in Studio" and "Already linked" describe a person in Studio.
 
 ### People Markers
 
 42. The core supplies the People row markers and compares names. The UI calculates no name match. The UI displays the markers on a line below the role line. The markers replace the line "Linked to {feed}, {feed}". [ADR 0332](0332-people.md) item 37.
-    - "Artist page: {title}" or "Label page: {title}" for each linked publisher feed, with its role dot. [ADR 0345](0345-catalog-and-overview.md) item 11.
+    - "Artist page: {title}" or "Label page: {title}" for each linked publisher feed, with its role dot. [ADR 0383](0383-catalog-and-overview.md) item 11.
     - "{title} has an artist page. Link It" or "{title} has a label page. Link It" as an action button for an unlinked collection publisher feed. Its normal title must match the normal nickname or name of the person.
     - "No page" in outline when the person has no linked page and no **Link It**.
 43. **Link It** opens **Profile** with the same pending change as an add in "Linked artist and label pages". **Save** uses the same credit offers as the other link actions. Each feed write goes through Review. The user is the evidence of each link. [ADR 0332](0332-people.md) items 19 and 44, [ADR 0379](0379-the-page-of-a-person.md).

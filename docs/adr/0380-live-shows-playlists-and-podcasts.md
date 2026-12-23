@@ -35,14 +35,14 @@ A playlist holds references to tracks in other feeds. A music podcast has episod
 ### Music podcasts
 
 10. Studio recognizes `podcast:medium` `podcast` in uppercase or lowercase letters. The screen word is “Podcast”. Musicindex ADR 0032 R-DOT-1 gives the rule for the type dot. Studio uses the dot of a feed with no role until musicindex gives the podcast type dot and word for the apps.
-11. Studio edits a podcast only on a file host that Studio can write. For a move to a writable host, see [ADR 0382](0382-feed-moves-retirement-and-copies.md) items 1 to 4. For the read-only page and its text, see [ADR 0345](0345-catalog-and-overview.md) item 64.
+11. Studio edits a podcast only on a file host that Studio can write. For a move to a writable host, see [ADR 0382](0382-feed-moves-retirement-and-copies.md) items 1 to 4. For the read-only page and its text, see [ADR 0383](0383-catalog-and-overview.md) item 64.
 12. Each `<item>` of a podcast is an episode. Phase 1 preserves each episode. A read and a write with no edit keep its meaning and GUID. The collection keeps each episode GUID.
 13. Phase 1 keeps podcasts outside the release workflow. A podcast has no new link to an artist, label or publisher page. Studio preserves an existing `podcast:publisher`. A playlist picker excludes podcast episodes.
 14. The feed check applies the live item checks to a podcast. It gives no release findings. The file check of [ADR 0384](0384-library-and-file-operations.md) items 17 and 124 to 127 applies to episode files.
 
     Studio reads the status of the episode file. It does not read the file size or compare the HTTPS address. An episode has no file picker. Its missing file finding has no **Choose a File…** button. Phase 1 gives no other episode findings.
 15. The podcast page edits the channel title, description, artwork, website, payments and support links. Payments edit the channel value block. The page has the tab **Live Shows** and its own **Episodes** section. The section lists episode titles and dates with no edit controls in phase 1.
-16. For “Podcasts” after “Other feeds” in the Catalog and after playlists on Overview, see [ADR 0345](0345-catalog-and-overview.md) items 32, 42 and 43. “Other feeds” excludes podcasts.
+16. For “Podcasts” after “Other feeds” in the Catalog and after playlists on Overview, see [ADR 0383](0383-catalog-and-overview.md) items 32 to 34, 42, 43 and 148 to 150. “Other feeds” excludes podcasts.
 17. In phase 1, “Add feeds” cannot make a new podcast. Studio edits a podcast that it finds on a connected file host or that the user moves there.
 18. “Type of this feed” has “Podcast (podcast)” as its fourth value. Code that selects a medium must include `podcast` or exclude it for a reason.
 
@@ -107,7 +107,7 @@ A playlist holds references to tracks in other feeds. A music podcast has episod
 39. If the stream is live and the type disagrees, Review shows “The feed gives {label}, but the stream server sends {server label}. Apps cannot play this stream.” The error shows at the item and stops the write. **Use {server label}** sets the type in the draft and gives a new diff.
 40. When the stream is not live, or the check gets no answer, Review shows a warning at that item. The text is “Studio could not check the stream: {cause}.” The warning permits the write. A live stream with matching types gives no line. Review uses the same label and type agreement rules as the stream check.
 41. The core applies the same stream check and refusal to a direct write and to a granted write. A connected app can correct the stream type through its grant.
-42. The Music Index warning in [ADR 0345](0345-catalog-and-overview.md) item 100 applies only to a `music` feed. A live item does not count as an `<item>` for this warning.
+42. The Music Index warning in [ADR 0383](0383-catalog-and-overview.md) item 100 applies only to a `music` feed. A live item does not count as an `<item>` for this warning.
 43. In “Simplified” Review, the row of an added or removed live item shows its status, start and end. The times follow [ADR 0369](0369-review-and-write.md) item 15. The current text is “Added: {status}, {start} to {end}” or “Removed: {status}, {start} to {end}”. The row omits missing parts and uses “ to ” only between two times. A time that Studio cannot read keeps its source text. With no parts to show, the row says only “Added” or “Removed”.
 
 ### Live values and grants

@@ -585,7 +585,7 @@ Studio connects a collection to file hosts. A user can move a feed or its media 
 
 ### Review Of A Catalog Change Or A Generator Replacement
 
-183. For the changed parts of "What changes", the names and before-and-after lines, see [ADR 0345](0345-catalog-and-overview.md) item 97.
+183. For the changed parts of "What changes", the names and before-and-after lines, see [ADR 0383](0383-catalog-and-overview.md) items 97 and 153.
      For the line "After:" and for the place lines that keep their music words, see items 87 and 97 of that ADR.
 
 184. When the diff replaces a generator that does not name Studio, Review shows one information notice above the changes of that feed.
@@ -608,7 +608,7 @@ Studio connects a collection to file hosts. A user can move a feed or its media 
      It ends with **Remove from Collection** or **Discard the {Type}…** under [ADR 0369](0369-review-and-write.md) item 50.
      A destructive button is first in its row. See musicindex ADR 0064 R-ACT-8 to R-ACT-12 and musicindex ADR 0085 R-CONFIRM-1.
 
-186. The **⋯** menu of a Catalog row starts with **Open**. Then it shows the page actions in [ADR 0345](0345-catalog-and-overview.md) item 86 in their sequence.
+186. The **⋯** menu of a Catalog row starts with **Open**. Then it shows the page actions in [ADR 0383](0383-catalog-and-overview.md) item 86 in their sequence.
      After a separator, the last item is **Retire or Remove…** in the destructive style.
      The item opens Settings, scrolls to "Retire and remove" and puts the focus on its heading.
      The user sees the choices and the domain line before starting either operation.

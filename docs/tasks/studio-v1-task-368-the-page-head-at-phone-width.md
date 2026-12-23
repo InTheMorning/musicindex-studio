@@ -9,7 +9,7 @@ Decision:
 - [ADR 0373](../adr/0373-editor-pages-and-fields.md) items 11 to 13.
 - [ADR 0376](../adr/0376-shell-navigation-and-page-fit.md) items 39, 44, 50 and 54.
 - [ADR 0388](../adr/0388-feed-check.md) items 47, 69 and 79.
-- [ADR 0345](../adr/0345-catalog-and-overview.md) items 66, 68 and 77.
+- [ADR 0383](../adr/0383-catalog-and-overview.md) items 66, 68, 77 and 84.
 - [ADR 0220](../adr/0220-a-release-page-links-its-page-on-music-index.md) item 1.
 
 The main session changes their text in place and commits it with this task. The shared rule is musicindex ADR 0051 R-SEG-1 item 9, with the row form of musicindex ADR 0149 R-PODSEARCH-1 items 7 and 8.

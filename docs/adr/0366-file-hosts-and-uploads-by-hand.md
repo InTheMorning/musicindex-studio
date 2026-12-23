@@ -205,7 +205,7 @@ Studio connects feeds to file hosts. Some hosts let Studio write directly. On ot
 
 ### Feeds Below A Public Address
 
-69. Studio links an unlinked feed by address when its address is below the public address of exactly one host. That host is a folder file host, "Upload it yourself" that keeps names, or a temporary area with a final address, including a kept area. Studio checks on arrival of a feed and when a host gets its public address. A folder file host also needs a file at that path with the same GUID. See [ADR 0345](0345-catalog-and-overview.md) item 114 for the list of feeds that stay read-only.
+69. Studio links an unlinked feed by address when its address is below the public address of exactly one host. That host is a folder file host, "Upload it yourself" that keeps names, or a temporary area with a final address, including a kept area. Studio checks on arrival of a feed and when a host gets its public address. A folder file host also needs a file at that path with the same GUID. See [ADR 0383](0383-catalog-and-overview.md) item 114 for the list of feeds that stay read-only.
 
     A host with an API uses the GUID of a listed file. Its layout detection still uses its files.
 70. Studio skips the address link in these cases:

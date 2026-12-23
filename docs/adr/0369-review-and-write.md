@@ -89,7 +89,7 @@ Studio holds feed edits in a draft. Review shows the effect of a write before th
 
     The UI uses `side` for the write order. It uses `artist` and `change` for the notes.
 
-    The feed diff, each `also_write` entry and each change-set feed row give `index_warning`. Its value is `no_tracks_or_payment_split` for medium `music` with no item and no channel `podcast:value`. Live items do not count. Otherwise the value is `null`. See [ADR 0345](0345-catalog-and-overview.md) item 100 for the warning text and write permission.
+    The feed diff, each `also_write` entry and each change-set feed row give `index_warning`. Its value is `no_tracks_or_payment_split` for medium `music` with no item and no channel `podcast:value`. Live items do not count. Otherwise the value is `null`. See [ADR 0383](0383-catalog-and-overview.md) item 100 for the warning text and write permission.
 25. In Review of a page, each linked release with a refusal gets a Stop panel above the changes. The panel disables **Write to the File Host** and shows "Link a page to {release} first." above it. A linked page row in Review of a release has no page refusal.
 
     | Refusal | Title | Explanation | Menu |
@@ -135,7 +135,7 @@ Studio holds feed edits in a draft. Review shows the effect of a write before th
 35. A written release that names a collection page in `podcast:publisher` gets a finding when the written page omits the release. The finding is the Notice `unlisted_by_page`. The title is "{page} does not list this release." The reason is "Apps show the release below {page} only after a write of {page}."
 
     **Write {page}…** closes "Feed Check". Studio starts a page draft if necessary. It adds the remote item of the release only when the draft does not have it. The release stays unchanged. Studio then opens the page and its Review. See [ADR 0388](0388-feed-check.md) items 22, 73 and 75 for action availability.
-36. The comparison uses the page's library copy from its last write or read. If a feed made in Studio has no library copy, Studio uses its last written bytes in the collection. A matching link in the page draft does not clear the finding. The release row's "⚠ {page} does not list it yet" follows [ADR 0345](0345-catalog-and-overview.md) item 73.
+36. The comparison uses the page's library copy from its last write or read. If a feed made in Studio has no library copy, Studio uses its last written bytes in the collection. A matching link in the page draft does not clear the finding. The release row's "⚠ {page} does not list it yet" follows [ADR 0383](0383-catalog-and-overview.md) item 73.
 
     The feed list gives `unlisted_by`. It contains the IDs of the collection pages that the written release names and that do not list it.
 37. The feed list gives `author` from the release's draft `itunes:author`. With no draft value, it uses the written copy. Below an artist page, the release row shows "Artist: {name}" only when the nonempty artist name differs from the page title. Studio removes spaces at both ends of each name for this comparison. It preserves letter case.
@@ -240,8 +240,8 @@ Studio holds feed edits in a draft. Review shows the effect of a write before th
 ### Change-set Review
 
 62. For the signer controls in Review of one feed or a change set, see [ADR 0365](0365-file-host-connectors.md) item 44. It gives the event count, the loading state, the different-key state and the case with no event to sign.
-63. A page with its own changed draft keeps its draft status and **Review** when the open change set does not write it. Otherwise the top bar shows the count and **Review** for the open change set. Overview shows the count and **Review** while the change set is open. See [ADR 0345](0345-catalog-and-overview.md) item 96.
-64. The operation title for a Catalog change set is "Changes in the Catalog". Its Review groups follow [ADR 0345](0345-catalog-and-overview.md) item 97.
+63. A page with its own changed draft keeps its draft status and **Review** when the open change set does not write it. Otherwise the top bar shows the count and **Review** for the open change set. Overview shows the count and **Review** while the change set is open. See [ADR 0383](0383-catalog-and-overview.md) items 96 and 120.
+64. The operation title for a Catalog change set is "Changes in the Catalog". Its Review groups follow [ADR 0383](0383-catalog-and-overview.md) items 97 and 153.
 65. When an add or removal of a recipient needs shares to be recalculated, a value block can give a "Not changed" cause. If the other recipients include a non-fee recipient and their non-fee splits total zero, the cause is `splits_zero`. Its text is "Each split of the value block is 0." If there are no other non-fee recipients, the cause is `only_fees`. Its text is "Each split of the value block is a fee." See [ADR 0377](0377-recipients-wallets-and-splits.md) item 67.
 
 ## Rejected Options

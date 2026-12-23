@@ -1,12 +1,14 @@
+> Archived: superseded by [ADR 0383](../../adr/0383-catalog-and-overview.md) on 2026-12-23. ADR 0383 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0358: A Feed Of The Collection Stores Its Other Roles
 
-- Status: Accepted
+- Status: Superseded by ADR 0383
 - Date: 2026-12-21
 - Owner: operator
 - Accepted: 2026-12-21. Operator choice, 2026-12-21, as the orchestrator session relayed: option A. Studio stores an other role of a collection feed as text, and the Role menu accepts a typed word (musicindex ADR 0158 R-AGREED-1 items 1 and 4).
 - Technical choices: items 3 to 6, 9, 12 to 14, 16 and 18 to 20 are choices of the main session. The operator did not receive them as a question. The operator can change each of them.
 - Changes: [ADR 0345](0345-catalog-and-overview.md) items 5, 7, 10, 11, 13, 16, 18, 19 and 24. The set of a feed of the collection also holds other roles.
-- Uses: musicindex ADR 0158 R-AGREED-1 and R-AGREED-2 for the role label and the dot. Stophammer ADR 0049 §6 for the form of a role and of a `rel`. [ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md) for the place of each rule.
+- Uses: musicindex ADR 0158 R-AGREED-1 and R-AGREED-2 for the role label and the dot. Stophammer ADR 0049 §6 for the form of a role and of a `rel`. [ADR 0367](../../adr/0367-the-core-the-feed-tree-and-the-ui-structure.md) for the place of each rule.
 - Bar: crosses modules (the collection, the publisher core, the API feed list and the UI), and opposite choice by mistake. ADR 0345 item 5 said that the set of a collection feed holds only known roles. Without this record, an agent drops a typed role at the save, or writes a copy of the label rule in the UI.
 
 ## Context
@@ -31,7 +33,7 @@
 7. A written `rel` lists the known roles of the link first, then its other roles in alphabetical sequence.
 8. When no value has a space, one space is between two values. When a value has a space, the `rel` is a comma list with ", " between two values. A list of one value with a space ends with a comma, for example `record label,`. Without the comma, a reader divides the value into two roles.
 9. A change of the set of a feed adds a new other role to each link of the feed. It removes a removed other role from each link (ADR 0345 item 24). A `rel` value that is not in the old set and not in the new set stays.
-10. Review writes the two sides of each changed link (ADR 0251). Each side keeps its own values and gets the same change. Studio does not copy a role from one side to the other side, because a release has one label ([ADR 0257](0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md) item 10a).
+10. Review writes the two sides of each changed link (ADR 0251). Each side keeps its own values and gets the same change. Studio does not copy a role from one side to the other side, because a release has one label ([ADR 0257](../../adr/0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md) item 10a).
 
 ### The Label, The Dot And The First Role
 

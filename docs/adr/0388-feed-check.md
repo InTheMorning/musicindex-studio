@@ -147,7 +147,7 @@ Studio checks the draft, reads public addresses and asks Music Index what it hol
 
 40. `link_guid_old` is a Warning. Its title is "A link to {title} has an old GUID". Its reason gives both GUIDs. **Use the GUID of {title}** sets `feedGuid` on each such link in this draft that names that feed. The repair changes no other draft.
 
-41. A Catalog change corrects the links in item 39 in the affected drafts before it sets roles. See [ADR 0345](0345-catalog-and-overview.md) items 82 and 88. The match in [ADR 0327](0327-publisher-feeds-announcements-and-show-grants.md) item 12 then finds the release and the release gets its role.
+41. A Catalog change corrects the links in item 39 in the affected drafts before it sets roles. See [ADR 0383](0383-catalog-and-overview.md) items 82 and 88. The match in [ADR 0327](0327-publisher-feeds-announcements-and-show-grants.md) item 12 then finds the release and the release gets its role.
 
 ### The Findings Of A Release
 
@@ -228,9 +228,9 @@ Studio checks the draft, reads public addresses and asks Music Index what it hol
 
 59. A medium problem gives its condition, the full source tag when present and its line number when available. A bad tag with an editable value gives that value as the suggestion. With no tag, the core suggests `podcast` if no item has `podcast:valueTimeSplit` and the feed has no `podcast:remoteItem` with `medium="music"`. See [ADR 0380](0380-live-shows-playlists-and-podcasts.md) item 18. Otherwise the problem has no suggested value.
 
-60. A known `podcast:medium` value, including `podcast`, gives no medium problem. For a known type that the editor cannot open, see [ADR 0345](0345-catalog-and-overview.md) item 64.
+60. A known `podcast:medium` value, including `podcast`, gives no medium problem. For a known type that the editor cannot open, see [ADR 0383](0383-catalog-and-overview.md) item 64.
 
-61. The medium problem notice has the title "Studio does not know the type of this feed". It replaces the cause from [ADR 0345](0345-catalog-and-overview.md) item 64.
+61. The medium problem notice has the title "Studio does not know the type of this feed". It replaces the cause from [ADR 0383](0383-catalog-and-overview.md) item 64.
 
     - For a misspelled tag, another namespace or a misspelled value, it says "Line {n} has {tag}. Studio reads only `<podcast:medium>`." With no line number it starts with "This feed has {tag}."
     - For no tag it says "This feed has no `<podcast:medium>` tag."
@@ -252,7 +252,7 @@ Studio checks the draft, reads public addresses and asks Music Index what it hol
     - For a misspelled value, it changes only the value.
     - For no tag, it uses the writer’s position for a new `podcast:medium`.
 
-65. The feed list uses the editable medium of the draft so the editor can open Review. Review shows the draft change. The user writes the change with the write button of Review or discards it. After the write, Studio reads the feed again and opens it in the editor with its type. Overview and the left panel show it with that type. See [ADR 0345](0345-catalog-and-overview.md) items 28 and 42.
+65. The feed list uses the editable medium of the draft so the editor can open Review. Review shows the draft change. The user writes the change with the write button of Review or discards it. After the write, Studio reads the feed again and opens it in the editor with its type. Overview and the left panel show it with that type. See [ADR 0383](0383-catalog-and-overview.md) items 28, 42 and 148.
 
 66. A feed with a medium problem and no file host shows the notice of item 61 with no menu. The notice ends with "Connect the folder that holds this file in File hosts to correct it."
 67. A found feed candidate from [ADR 0019](../archive/adr/0019-select-a-feed-from-the-host.md) item 4 also gives the medium problem. Its result row shows the cause after the type. It says "misspelled tag {tag}" for a misspelled tag, another namespace or a misspelled value. With no tag it says "no medium tag". The user can add the feed and correct it on its page.

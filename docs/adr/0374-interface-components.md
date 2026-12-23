@@ -177,7 +177,7 @@ Studio uses the same interface components in its desktop and server shells. User
 
     In a Catalog row, the drag handle follows the toggle column and comes directly before the art. The indentation moves the toggle, the handle and the row together.
 53. Each applicable list and tree is one Tab stop. Musicindex ADR 0061 R-LISTKEY-1 gives the keys, and R-LISTKEY-2 gives the roles. This applies to the trees and expandable rows of item 52. The shared keys and roles also apply to `ListRow` lists on People and person pages. They apply to `PickFold` lists, the Add feeds list, `SearchResults` and release lists.
-54. Each release tile grid that acts as a list uses the keys of musicindex ADR 0078 R-GRIDKEY-1. The key module reads the lines of tiles from the layout on each key press. Up on the first line and Down on the last line do not move. For the view of Overview, see [ADR 0345](0345-catalog-and-overview.md) items 29 and 35.
+54. Each release tile grid that acts as a list uses the keys of musicindex ADR 0078 R-GRIDKEY-1. The key module reads the lines of tiles from the layout on each key press. Up on the first line and Down on the last line do not move. For the view of Overview, see [ADR 0383](0383-catalog-and-overview.md) items 29, 35, 146 and 148.
 55. Fold headers, segmented controls, select menus and search field lists keep their own keys. See [ADR 0373](0373-editor-pages-and-fields.md) item 10 for the segmented control.
 56. The shared module `crates/api/ui/listkeys.js` gives the keys of the lists and trees. A list remembers its current row. When Tab returns to the list, focus goes to that row.
 
@@ -190,11 +190,11 @@ Studio uses the same interface components in its desktop and server shells. User
     A click or tap outside an open `MenuControl` closes its menu. The focus does not return to the menu button. For menu keys, see [ADR 0376](0376-shell-navigation-and-page-fit.md) item 139.
 60. Each name sort in the UI and core uses the order key of musicindex-lib (Stophammer ADR 0090 and musicindex ADR 0117 R-CORE-1). It ignores diacritics and compares numbers by numeric value. After normalization, a name that starts with a character outside A to Z goes in "#". That group is first in "A to Z" and last in "Z to A". It applies to release lists, the left panel and people and feed menus. It also applies to the release menu for a new release, the file picker and Files lists.
 61. Payees with no person sort by name. Payees with no name follow the named payees and sort by the address that the row shows. "Add a Wallet" uses the same order.
-62. Tracks, releases that a page lists, recipients, credits, suggestions and picker results keep their specified order and have no sort control. The same rule applies to person page lists, file hosts, collections, change sets and versions. For Overview and the Releases group of a page, see [ADR 0345](0345-catalog-and-overview.md) items 35, 72 and 78.
+62. Tracks, releases that a page lists, recipients, credits, suggestions and picker results keep their specified order and have no sort control. The same rule applies to person page lists, file hosts, collections, change sets and versions. For Overview and the Releases group of a page, see [ADR 0383](0383-catalog-and-overview.md) items 35, 72 and 78.
 63. Each row on the Tracks page of a playlist has a position menu. See [ADR 0380](0380-live-shows-playlists-and-podcasts.md) item 6 for playlist tracks. A track page has the same menu in the field "Position". It is a select menu for positions 1 to N, with the accessible name "Position of TITLE". One selection moves the entry and shifts intervening entries one position. The menu changes only the sequence.
 
     Each row of "Recommended music" uses the position menu and **Remove**. The position menu serves each move direction.
-64. For a track row of a release, see [ADR 0296](0296-one-release-list-catalog-count-words-an-artist-in-each-place-the-overview-bar-and-the-track-handle.md) items 27 to 31. For release moves on a publisher page and the positions of other entries, see [ADR 0345](0345-catalog-and-overview.md) items 72 to 74. The list "Linked artist and label pages" of a playlist or a show feed keeps **Move Up** and **Move Down**. A release uses **Artist**, **Label** and **Publisher**. See [ADR 0257](0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md) items 17 and 20. These move buttons also stay on the expandable entry lists that permit reordering (see [ADR 0373](0373-editor-pages-and-fields.md)).
+64. For a track row of a release, see [ADR 0383](0383-catalog-and-overview.md) items 135 to 139. For release moves on a publisher page and the positions of other entries, see [ADR 0383](0383-catalog-and-overview.md) items 72 to 74. The list "Linked artist and label pages" of a playlist or a show feed keeps **Move Up** and **Move Down**. A release uses **Artist**, **Label** and **Publisher**. See [ADR 0257](0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md) items 17 and 20. These move buttons also stay on the expandable entry lists that permit reordering (see [ADR 0373](0373-editor-pages-and-fields.md)).
 65. `crates/api/ui/order.js` gives the move model without Preact (see [ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md)). The position menu sets no track number. The core sets both track numbers after a change of sequence, as specified in [ADR 0371](0371-tracks-audio-files-and-dates.md).
 
 ### Words in the interface
@@ -207,7 +207,7 @@ Studio uses the same interface components in its desktop and server shells. User
 71. A person page uses **Open the Release**, "In the release" and, for example, "Credited as vocalist on the release". For the Profile rows, see [ADR 0379](0379-the-page-of-a-person.md) item 6. Its where line uses "Release" for the channel, for example "Paid on the release and 12 tracks". See [ADR 0332](0332-people.md) items 61, 68 and 69.
 72. File import uses "Cover image", the first term of its glossary row, in "Use for". When the user selects only a cover, the action is **＋ Add the Cover Image**. The menu "Type of this feed" uses "Release (music)".
 73. Welcome and the first steps use "Your releases go on it.", "Find your artist or releases, and bring them into Studio.", "Their releases go on it.", "Add your first release" and "makes the release page". See [ADR 0338](0338-the-welcome-page-and-the-first-steps.md) for the current steps.
-74. The notice on a feed that Studio does not edit follows [ADR 0345](0345-catalog-and-overview.md) item 64.
+74. The notice on a feed that Studio does not edit follows [ADR 0383](0383-catalog-and-overview.md) item 64.
 
 ## Rejected Options
 
@@ -234,7 +234,7 @@ Studio uses the same interface components in its desktop and server shells. User
 
 ## Open Points
 
-- The notice for a feed that Studio does not edit still says "Studio edits albums, playlists, and artist and label feeds". A change needs a decision on [ADR 0345](0345-catalog-and-overview.md) item 64.
+- The notice for a feed that Studio does not edit still says "Studio edits albums, playlists, and artist and label feeds". A change needs a decision on [ADR 0383](0383-catalog-and-overview.md) item 64.
 - Host suggestions and stale field rows during a fast selection remain open in [UI finding 225](../reviews/2026-11-23-ui-findings.md#finding-225-four-older-defects-of-the-field-list).
 - The shared rule does not say whether a sheet heading is a heading or a window title. See [UI finding 209](../reviews/2026-11-23-ui-findings.md#finding-209-the-headings-of-the-sheets-use-two-styles-of-capital-letters).
 - The operator can reverse the destructive tint choices in items 12 and 13. The operator also decides whether a tinted control can lose its visible shape over a matching highlight. See [UI findings 224 and 226](../reviews/2026-11-23-ui-findings.md).

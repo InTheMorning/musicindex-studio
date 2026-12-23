@@ -34,7 +34,7 @@ A feed can give the public Nostr key of its channel and of each contributor. Stu
 
 ### Publisher Payments And Credits
 
-11. The role section comes first on a publisher page, in the tier `identity`, because the role tells what the page is. The page uses the release editors for credits and recipients. For the tabs, see [ADR 0373](0373-editor-pages-and-fields.md) items 44, 46 and 51. For the release list, see [ADR 0296](0296-one-release-list-catalog-count-words-an-artist-in-each-place-the-overview-bar-and-the-track-handle.md) item 1.
+11. The role section comes first on a publisher page, in the tier `identity`, because the role tells what the page is. The page uses the release editors for credits and recipients. For the tabs, see [ADR 0373](0373-editor-pages-and-fields.md) items 44, 46 and 51. For the release list, see [ADR 0383](0383-catalog-and-overview.md) item 72.
 12. The publisher page edits the feed's value block, support links, people and license. The recipient picker offers the same recipients as for a release. When the user selects a person, the recipient form gets that person's default payment address. See [ADR 0332](0332-people.md) item 86. Studio copies no publisher recipients into its releases and no release recipients into the publisher feed.
 13. A publisher feed can edit `podcast:podroll` under "Recommended music". See [ADR 0373](0373-editor-pages-and-fields.md) item 51. The publisher editor has no `feedImg` or value time split control. See [ADR 0327](0327-publisher-feeds-announcements-and-show-grants.md), Non-Goals, and [ADR 0368](0368-feed-types-and-feed-identity.md) item 3.
 

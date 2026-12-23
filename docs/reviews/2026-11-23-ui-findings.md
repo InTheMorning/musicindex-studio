@@ -705,7 +705,7 @@ Show mockups first. An ADR then closes ADR 0282 item 118.
 
 Operator choice (2026-12-03): the recommendation.
 
-Status: built. Task 281 builds it, with [ADR 0296](../adr/0296-one-release-list-catalog-count-words-an-artist-in-each-place-the-overview-bar-and-the-track-handle.md).
+Status: built. Task 281 builds it, with [ADR 0296](../archive/adr/0296-one-release-list-catalog-count-words-an-artist-in-each-place-the-overview-bar-and-the-track-handle.md).
 
 ### Finding 66: two rows of the tab Profile of a person repeat a tab
 
@@ -847,7 +847,7 @@ Operator choice (2026-12-03): short words, and no zero count. Examples: "3 relea
 
 Operator choice (2026-12-03, drawing): the count is a second line below the title, in small text, for example "6 releases", "2 artists · 4 releases" and "no pages". The rows "No artist yet" and "Other feeds" give their count in words too, for example "9 releases" and "1 feed".
 
-Status: built. Task 281 builds it, with [ADR 0296](../adr/0296-one-release-list-catalog-count-words-an-artist-in-each-place-the-overview-bar-and-the-track-handle.md).
+Status: built. Task 281 builds it, with [ADR 0296](../archive/adr/0296-one-release-list-catalog-count-words-an-artist-in-each-place-the-overview-bar-and-the-track-handle.md).
 
 ### Finding 76: the track list of a release uses a position menu, and has no track art
 
@@ -859,7 +859,7 @@ Recommendation: improvement. Show drawings first. Each function works from the k
 
 Operator choice (2026-12-03, drawing): a track row has a drag handle, the track number as plain text, a small art, the title and the duration. Its **⋯** menu has the four moves. A track with no art of its own shows the release cover, faded.
 
-Status: built. Task 281 builds it, with [ADR 0296](../adr/0296-one-release-list-catalog-count-words-an-artist-in-each-place-the-overview-bar-and-the-track-handle.md).
+Status: built. Task 281 builds it, with [ADR 0296](../archive/adr/0296-one-release-list-catalog-count-words-an-artist-in-each-place-the-overview-bar-and-the-track-handle.md).
 
 ### Finding 77: "Information address" of a credit, and a picture address with no help
 
@@ -1055,7 +1055,7 @@ Recommendation: show a drawing first. An ADR then changes ADR 0282 item 44. The 
 
 Operator choice (2026-12-03, drawing): two rows. The artist row below the label counts the releases on that label. The artist row below "Artists" counts the independent releases. The two rows open the same page.
 
-Status: built. Task 281 builds it, with [ADR 0296](../adr/0296-one-release-list-catalog-count-words-an-artist-in-each-place-the-overview-bar-and-the-track-handle.md).
+Status: built. Task 281 builds it, with [ADR 0296](../archive/adr/0296-one-release-list-catalog-count-words-an-artist-in-each-place-the-overview-bar-and-the-track-handle.md).
 
 ### Finding 92: Discard in Review opened People, and the label page stays after the discard
 
@@ -1138,7 +1138,7 @@ Recommendation: show a drawing first. An ADR changes [ADR 0290](../archive/adr/0
 
 Operator choice (2026-12-03, drawing): the bar of Overview gives "N not written" and **Review**. **Review** and the notice open the list page "Not written (N)". Each row of the list opens its page.
 
-Status: built. Task 281 builds it, with [ADR 0296](../adr/0296-one-release-list-catalog-count-words-an-artist-in-each-place-the-overview-bar-and-the-track-handle.md).
+Status: built. Task 281 builds it, with [ADR 0296](../archive/adr/0296-one-release-list-catalog-count-words-an-artist-in-each-place-the-overview-bar-and-the-track-handle.md).
 
 ### Finding 98: the row "Check your feeds" says "7 feeds need a correction" and "0 feeds"
 
@@ -1158,7 +1158,7 @@ Found on 2026-12-03 in the review of ADR 0295. [ADR 0290](../archive/adr/0290-du
 
 Recommendation: defect. Give **Redo** after an **Undo** of a Catalog step, and change the test.
 
-Status: built. Task 281 builds it, with [ADR 0296](../adr/0296-one-release-list-catalog-count-words-an-artist-in-each-place-the-overview-bar-and-the-track-handle.md).
+Status: built. Task 281 builds it, with [ADR 0296](../archive/adr/0296-one-release-list-catalog-count-words-an-artist-in-each-place-the-overview-bar-and-the-track-handle.md).
 
 ### Finding 100: two texts of the Add forms say "hosting"
 
@@ -1514,7 +1514,7 @@ Recommendation: improvement. A larger depth, or a notice that names the folders 
 
 Operator choice in the questionnaire with drawings, 2026-12-06: "Depth 6 and a notice". Studio keeps the depth of 6 and names each folder that it did not open.
 
-Decision: [ADR 0322](../adr/0322-deep-folders-same-guid-feeds-releases-for-an-artist-page-and-a-closed-node.md) items 1 to 4. Built in task 302.
+Decision: [ADR 0322](../archive/adr/0322-deep-folders-same-guid-feeds-releases-for-an-artist-page-and-a-closed-node.md) items 1 to 4. Built in task 302.
 
 ### Finding 131: Studio has no step that gives many releases one artist page
 
@@ -1524,7 +1524,7 @@ Recommendation: improvement. A step that selects many releases, for example all 
 
 Operator choice in the questionnaire with drawings, 2026-12-06: "Both". "No artist yet" on Overview groups the releases by artist name, and the artist page gets a sheet that adds releases from the collection (finding 132).
 
-Decision: [ADR 0322](../adr/0322-deep-folders-same-guid-feeds-releases-for-an-artist-page-and-a-closed-node.md) items 13 to 16, 20 and 21. Built in tasks 305, 305a and 306.
+Decision: [ADR 0322](../archive/adr/0322-deep-folders-same-guid-feeds-releases-for-an-artist-page-and-a-closed-node.md) items 13 to 16, 20 and 21. Built in tasks 305, 305a and 306.
 
 ### Finding 132: "＋ Add release" on an artist page makes only a new release
 
@@ -1534,7 +1534,7 @@ Recommendation: improvement. The action can also offer the releases in the colle
 
 Operator choice in the questionnaire with drawings, 2026-12-06: "Both" (see finding 131). **＋ Add release** opens a sheet with the releases of the collection, with the same artist name first, and **＋ Make a new release**.
 
-Decision: [ADR 0322](../adr/0322-deep-folders-same-guid-feeds-releases-for-an-artist-page-and-a-closed-node.md) items 17 to 22. Built in tasks 305, 305a and 306.
+Decision: [ADR 0322](../archive/adr/0322-deep-folders-same-guid-feeds-releases-for-an-artist-page-and-a-closed-node.md) items 17 to 22. Built in tasks 305, 305a and 306.
 
 ### Finding 133: Studio does not tell about two files with the same feed GUID
 
@@ -1544,7 +1544,7 @@ Recommendation: defect. Studio must tell the user when two feeds have the same G
 
 Operator choice in the questionnaire with drawings, 2026-12-06: "When adding, and Overview". The found list marks the pair and selects one file. Overview shows a notice for a pair in the collection.
 
-Decision: [ADR 0322](../adr/0322-deep-folders-same-guid-feeds-releases-for-an-artist-page-and-a-closed-node.md) items 5 to 12. Built in task 304.
+Decision: [ADR 0322](../archive/adr/0322-deep-folders-same-guid-feeds-releases-for-an-artist-page-and-a-closed-node.md) items 5 to 12. Built in task 304.
 
 ### Finding 134: the accounts on the getalby.com node give no address
 
@@ -1556,7 +1556,7 @@ Recommendation: improvement. Studio can tell the user that the provider no longe
 
 Operator choice, 2026-12-06: the words must be more direct. The operator states that this getalby.com node is no longer available, and that the artist needs a wallet to get the payments.
 
-Decision: [ADR 0322](../adr/0322-deep-folders-same-guid-feeds-releases-for-an-artist-page-and-a-closed-node.md) items 23 to 25. Built in task 303.
+Decision: [ADR 0322](../archive/adr/0322-deep-folders-same-guid-feeds-releases-for-an-artist-page-and-a-closed-node.md) items 23 to 25. Built in task 303.
 
 ### Finding 135: after Connect, Find Other Feeds shows a second found list
 
@@ -1865,9 +1865,9 @@ Observed on 2026-12-13 by the operator, in the [screenshot of finding 170](asset
 
 - **171**. The heading of the group "HeyCitizen · 1 release" has the button **Use HeyCitizen** and the select menu "Use an artist page". The select menu has only one page, HeyCitizen. The two controls thus give one choice. Also, when a page has the name of the group, the button replaces **Make an Artist Page**, and the heading then has no way to make a new page.
 
-Cause, from the code: [ADR 0322](../adr/0322-deep-folders-same-guid-feeds-releases-for-an-artist-page-and-a-closed-node.md) item 16 gives the two actions. The select menu lists each writable artist page, and this includes the page of the button (`artistGroup.pages` in `app.js`).
+Cause, from the code: [ADR 0322](../archive/adr/0322-deep-folders-same-guid-feeds-releases-for-an-artist-page-and-a-closed-node.md) item 16 gives the two actions. The select menu lists each writable artist page, and this includes the page of the button (`artistGroup.pages` in `app.js`).
 
-Operator choice, 2026-12-13: one dropdown, as the file host dropdown of [ADR 0337](../archive/adr/0337-one-file-host-dropdown-in-the-start-sheet-and-arrow-keys-in-each-menu.md). The button **Add to an Artist Page** opens one menu. The page with the name of the group is the first item, with the line "Same name as these releases". The other writable artist pages follow. After a separator, the last item is **Make an Artist Page**. The group "No artist name" has the same menu with no first item. [ADR 0344](../adr/0344-one-menu-adds-a-group-of-releases-to-an-artist-page.md) records the decision and changes ADR 0322 item 16. The menu uses `MenuControl`. Status: built in task 341.
+Operator choice, 2026-12-13: one dropdown, as the file host dropdown of [ADR 0337](../archive/adr/0337-one-file-host-dropdown-in-the-start-sheet-and-arrow-keys-in-each-menu.md). The button **Add to an Artist Page** opens one menu. The page with the name of the group is the first item, with the line "Same name as these releases". The other writable artist pages follow. After a separator, the last item is **Make an Artist Page**. The group "No artist name" has the same menu with no first item. [ADR 0344](../archive/adr/0344-one-menu-adds-a-group-of-releases-to-an-artist-page.md) records the decision and changes ADR 0322 item 16. The menu uses `MenuControl`. Status: built in task 341.
 
 ### Finding 172: the section "Retire and remove" is at the end of a long page
 

@@ -63,7 +63,7 @@ The local folder and the SFTP connector write a temporary file and then rename i
 
 ## Invariants
 
-- A replacement does not change the item GUID ([ADR 0325](0325-feed-types-and-feed-identity.md)).
+- A replacement does not change the item GUID ([ADR 0368](0368-feed-types-and-feed-identity.md)).
 - A write over a file on a host is conditional on the stamp of the inventory, and the feed write follows the confirmation of the new bytes.
 - The release folder keeps the old master until the write.
 

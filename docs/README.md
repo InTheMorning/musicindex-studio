@@ -156,8 +156,6 @@ A document that is complete is not in this index. Its folder keeps it.
 - [ADR 0244: Studio reads the fee value of musicindex ADR 0101](adr/0244-studio-reads-the-fee-value-of-musicindex-adr-0088.md)
 - [ADR 0245: Review repairs short addresses and offers the People values](adr/0245-review-repairs-short-addresses-and-offers-the-people-values.md)
 - [ADR 0246: A link with no medium, equal changes in review and the People button](adr/0246-a-link-with-no-medium-equal-changes-in-review-and-the-people-button.md)
-- [ADR 0248: Music Index changes a feed GUID in place, and Studio restores no GUID](adr/0248-music-index-changes-a-feed-guid-in-place-and-studio-restores-no-guid.md)
-- [ADR 0249: Studio strongly discourages a feed GUID change](adr/0249-studio-strongly-discourages-a-feed-guid-change.md)
 - [ADR 0251: Review writes the two sides of a changed link](adr/0251-review-writes-the-two-sides-of-a-changed-link.md)
 - [ADR 0256: A release starts on the page of its artist](adr/0256-a-release-starts-on-the-page-of-its-artist.md)
 - [ADR 0257: A release has one artist, one label and one publisher in its fields](adr/0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md)
@@ -204,7 +202,6 @@ A document that is complete is not in this index. Its folder keeps it.
 - [ADR 0322: Deep folders, feeds with the same GUID, releases for an artist page and a closed node](adr/0322-deep-folders-same-guid-feeds-releases-for-an-artist-page-and-a-closed-node.md)
 - [ADR 0323: A live item has a Socket.IO and a Music Index live value](adr/0323-a-live-item-has-a-socket-io-and-a-music-index-live-value.md)
 - [ADR 0324: A music podcast feed and the grant of its live shows](adr/0324-a-music-podcast-feed-and-the-grant-of-its-live-shows.md)
-- [ADR 0325: Feed types and feed identity](adr/0325-feed-types-and-feed-identity.md)
 - [ADR 0326: Feed check](adr/0326-feed-check.md)
 - [ADR 0327: Publisher feeds, announcements and show grants](adr/0327-publisher-feeds-announcements-and-show-grants.md)
 - [ADR 0328: A feed grant lets an app manage the live items of a feed](adr/0328-a-feed-grant-lets-an-app-manage-the-live-items-of-a-feed.md)
@@ -239,6 +236,7 @@ A document that is complete is not in this index. Its folder keeps it.
 - [ADR 0359: The file host picker, Upload it yourself and the File hosts page](adr/0359-the-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md)
 - [ADR 0360: A temporary area with a final address, and the feeds below a public address](adr/0360-a-temporary-area-with-a-final-address-and-the-feeds-below-a-public-address.md)
 - [ADR 0361: The working rules of a task](adr/0361-the-working-rules-of-a-task.md)
+- [ADR 0368: Feed Types And Feed Identity](adr/0368-feed-types-and-feed-identity.md)
 
 ## Plans
 
@@ -400,6 +398,8 @@ Replaced decisions. Read them for research only. They bind no change.
 - [ADR 0241: Sign Out and Switch Collection are rows of the panel footer](archive/adr/0241-sign-out-and-switch-collection-are-rows-of-the-panel-footer.md), superseded by ADR 0277
 - [ADR 0243: A move is a change set, and a level gathers its pages](archive/adr/0243-a-move-is-a-change-set-and-a-level-gathers-its-pages.md), superseded by ADR 0282
 - [ADR 0247: Studio restores a changed feed GUID and corrects a link with an old GUID](archive/adr/0247-studio-restores-a-changed-feed-guid-and-corrects-a-link-with-an-old-guid.md), superseded by ADR 0273
+- [ADR 0248: Music Index changes a feed GUID in place, and Studio restores no GUID](archive/adr/0248-music-index-changes-a-feed-guid-in-place-and-studio-restores-no-guid.md), superseded by ADR 0368
+- [ADR 0249: Studio strongly discourages a feed GUID change](archive/adr/0249-studio-strongly-discourages-a-feed-guid-change.md), superseded by ADR 0368
 - [ADR 0250: Studio corrects the type of a feed with a bad or missing medium tag](archive/adr/0250-studio-corrects-the-type-of-a-feed-with-a-bad-or-missing-medium-tag.md), superseded by ADR 0273
 - [ADR 0252: A publisher link with no role gets a repair](archive/adr/0252-a-publisher-link-with-no-role-gets-a-repair.md), superseded by ADR 0273 and ADR 0271
 - [ADR 0253: The roles of a feed and of each link](archive/adr/0253-the-roles-of-a-feed-and-of-each-link.md), superseded by ADR 0282
@@ -429,5 +429,6 @@ Replaced decisions. Read them for research only. They bind no change.
 - [ADR 0307: The start notice names the changes from outside, and a sheet shows them](archive/adr/0307-the-start-notice-names-the-changes-from-outside-and-a-sheet-shows-them.md), superseded by ADR 0315
 - [ADR 0311: The shell and the editor pages](archive/adr/0311-the-shell-and-the-editor-pages.md), superseded by ADR 0318
 - [ADR 0321: Catalog and Overview](archive/adr/0321-catalog-and-overview.md), superseded by ADR 0345
+- [ADR 0325: Feed types and feed identity](archive/adr/0325-feed-types-and-feed-identity.md), superseded by ADR 0368
 - [ADR 0330: An inbox lists the links that wait for your side](archive/adr/0330-an-inbox-lists-the-links-that-wait-for-your-side.md), superseded by ADR 0356
 - [ADR 0339: One file host picker, Upload it yourself, and the File hosts page](archive/adr/0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md), superseded by ADR 0359

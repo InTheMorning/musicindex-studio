@@ -1,4 +1,4 @@
-> Archived: superseded by [ADR 0325](../../adr/0325-feed-types-and-feed-identity.md) on 2026-12-07. ADR 0325 restates each live rule of this ADR, with the changes of ADR 0127, ADR 0265 and ADR 0293. Item N of ADR 0325 is item N of this ADR.
+> Archived: superseded by [ADR 0325](0325-feed-types-and-feed-identity.md) on 2026-12-07. ADR 0325 restates each live rule of this ADR, with the changes of ADR 0127, ADR 0265 and ADR 0293. Item N of ADR 0325 is item N of this ADR.
 
 # ADR 0008: Feed Types And Feed Identity
 

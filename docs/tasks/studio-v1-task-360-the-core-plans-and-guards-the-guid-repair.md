@@ -2,7 +2,7 @@
 
 Source: the operator request of 2026-12-21 for the detection and the repair of a GUID that a different address holds.
 
-Decision: [ADR 0357](../adr/0357-the-inbox-offers-a-new-guid-for-a-feed-whose-guid-another-address-holds.md) items 14 to 21. Read it first. It owns each rule of this task. [ADR 0249](../adr/0249-studio-strongly-discourages-a-feed-guid-change.md) owns the guard of a GUID change.
+Decision: [ADR 0357](../adr/0357-the-inbox-offers-a-new-guid-for-a-feed-whose-guid-another-address-holds.md) items 14 to 21. Read it first. It owns each rule of this task. [ADR 0368](../adr/0368-feed-types-and-feed-identity.md) owns the guard of a GUID change.
 
 Priority: after task 359. [Task 361](studio-v1-task-361-the-inbox-and-the-found-list-show-the-guid-repair.md) follows it. The main session reviews and commits the task.
 
@@ -29,7 +29,7 @@ The code search of 2026-12-21 gives more locations: `/home/citizen/.local/share/
 
 - An item GUID does not change. The `feedUrl` and the `itemGuid` of a link do not change (item 17).
 - The sheet counts and the applied changes come from one plan (item 15).
-- The core accepts a write with no typed title only when the draft has the mark of the repair and the GUID of the draft is the GUID of that mark. Each other GUID change keeps ADR 0249 items 3 and 4. A grant write keeps ADR 0249 item 5.
+- The core accepts a write with no typed title only when the draft has the mark of the repair and the GUID of the draft is the GUID of that mark. Each other GUID change keeps ADR 0368 items 11 and 12. A grant write keeps ADR 0368 item 13.
 - The plan writes no feed. Review writes.
 
 ## Work

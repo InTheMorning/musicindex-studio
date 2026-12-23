@@ -1,17 +1,19 @@
+> Archived: superseded by [ADR 0368](../../adr/0368-feed-types-and-feed-identity.md) on 2026-12-23. ADR 0368 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0249: Studio Strongly Discourages A Feed GUID Change
 
-- Status: Accepted
+- Status: Superseded by ADR 0368
 - Date: 2026-11-22
 - Owner: operator
 - Accepted: 2026-11-22 by the operator, from drawings in the questionnaire. The write stops until the user types the title. An outside change gets a Warning with **Put Back** and **Keep the New GUID**. The move with **Replace the File**, a new feed at a used address, the add by address and the answer `superseded_by` also tell the user.
 - Technical choices: the main session selected the known GUID of item 1 and the position of the guard in the write. It also selected the refusal of a grant write, the texts, and the behavior when the read of item 9 fails.
 - Changes: [ADR 0248](0248-music-index-changes-a-feed-guid-in-place-and-studio-restores-no-guid.md) item 2. Studio puts back an earlier GUID when the user selects **Put Back** for an outside change (item 6). Studio makes no restore on its own.
-- Changes: [ADR 0175](../archive/adr/0175-the-check-shows-what-music-index-holds.md) item 4. An answer 404 with `superseded_by` gives the finding of item 11, not the line "Music Index does not hold this feed yet."
-- Uses: [ADR 0325](0325-feed-types-and-feed-identity.md) item 2, [ADR 0122](0122-a-new-user-starts-with-a-default-file-host.md) item 8, [ADR 0326](0326-feed-check.md), [ADR 0327](0327-publisher-feeds-announcements-and-show-grants.md), [ADR 0326](0326-feed-check.md) items 39 to 41. Stophammer ADR 0106 owns the behavior of the index for a GUID change, and Stophammer ADR 0088 owns `GET /v1/feeds/by-url`. This record cites them and does not restate them as rules of Studio.
+- Changes: [ADR 0175](0175-the-check-shows-what-music-index-holds.md) item 4. An answer 404 with `superseded_by` gives the finding of item 11, not the line "Music Index does not hold this feed yet."
+- Uses: [ADR 0325](0325-feed-types-and-feed-identity.md) item 2, [ADR 0122](../../adr/0122-a-new-user-starts-with-a-default-file-host.md) item 8, [ADR 0326](../../adr/0326-feed-check.md), [ADR 0327](../../adr/0327-publisher-feeds-announcements-and-show-grants.md), [ADR 0326](../../adr/0326-feed-check.md) items 39 to 41. Stophammer ADR 0106 owns the behavior of the index for a GUID change, and Stophammer ADR 0088 owns `GET /v1/feeds/by-url`. This record cites them and does not restate them as rules of Studio.
 - Source: the request of the operator on 2026-11-22 that Studio strongly discourages a GUID change. The search of the code paths by ChatGPT, examined by the main session.
 - Bar: crosses modules (collection, pipeline, check, move, add, UI). Without this record, an agent can add a path that writes a different GUID with only an ordinary line in Review.
-- Changed by: [ADR 0326](0326-feed-check.md) item 73, on 2026-12-07. It restates the change of the archived [ADR 0302](../archive/adr/0302-feed-check.md) item 73 of 2026-12-04, which restates the change of the archived [ADR 0275](../archive/adr/0275-a-page-has-one-feed-check-row-and-the-findings-open-in-a-sheet.md) item 8 of 2026-11-29. Item 6: the finding shows in the sheet "Feed Check".
-- Changed by: [ADR 0357](0357-the-inbox-offers-a-new-guid-for-a-feed-whose-guid-another-address-holds.md) items 18 and 19, on 2026-12-21. Items 3 and 4: a GUID change that the repair of ADR 0357 makes needs no typed title.
+- Changed by: [ADR 0326](../../adr/0326-feed-check.md) item 73, on 2026-12-07. It restates the change of the archived [ADR 0302](0302-feed-check.md) item 73 of 2026-12-04, which restates the change of the archived [ADR 0275](0275-a-page-has-one-feed-check-row-and-the-findings-open-in-a-sheet.md) item 8 of 2026-11-29. Item 6: the finding shows in the sheet "Feed Check".
+- Changed by: [ADR 0357](../../adr/0357-the-inbox-offers-a-new-guid-for-a-feed-whose-guid-another-address-holds.md) items 18 and 19, on 2026-12-21. Items 3 and 4: a GUID change that the repair of ADR 0357 makes needs no typed title.
 
 ## Context
 

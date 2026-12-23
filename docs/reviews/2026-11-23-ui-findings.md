@@ -546,7 +546,7 @@ Observed in the TJ walk, after **＋ Publish an artist** with three artists: the
 
 Recommendation: improvement. Do not show a row with the same Now and After. Put the rows of the releases below the row of their artist, in a closed fold with a count, for example "21 releases of The Doerfels". Give each row its type in the title line.
 
-Operator choice (2026-12-02): the recommendation, from a drawing. Status: decided in [ADR 0290](../adr/0290-durations-from-the-files-undo-in-the-bar-paid-addresses-first-and-a-shorter-catalog-review.md). Built in task 275d on 2026-12-02. The core gives each row of `catalog_changes` its `medium` and its `artist_page_id`, and the list has only the rows whose place changes. A walk with a release build on the TJ data opened the Review after **＋ Publish an artist** with three artists. "What changes" showed four rows: "The Doerfels · Artist", "Elijah Lied · Artist", "Middle Season · Artist" and "Doerfel-Verse · Publisher". Each artist row had a closed fold, for example "22 releases of The Doerfels". The fit check at 390 px and at 761 px gave no finding.
+Operator choice (2026-12-02): the recommendation, from a drawing. Status: decided in [ADR 0290](../archive/adr/0290-durations-from-the-files-undo-in-the-bar-paid-addresses-first-and-a-shorter-catalog-review.md). Built in task 275d on 2026-12-02. The core gives each row of `catalog_changes` its `medium` and its `artist_page_id`, and the list has only the rows whose place changes. A walk with a release build on the TJ data opened the Review after **＋ Publish an artist** with three artists. "What changes" showed four rows: "The Doerfels · Artist", "Elijah Lied · Artist", "Middle Season · Artist" and "Doerfel-Verse · Publisher". Each artist row had a closed fold, for example "22 releases of The Doerfels". The fit check at 390 px and at 761 px gave no finding.
 
 ### Finding 50: the left panel marks People while "Changes in the Catalog" shows
 
@@ -576,7 +576,7 @@ After **Add the Recipient** on a new release, the row of the recipient shows "Gi
 
 Recommendation: improvement. When a release has one recipient, the sheet "Add a Recipient" puts the split 100. Then the row, the bar and Review agree.
 
-Operator choice (2026-12-02): "Start at 100", from a drawing. [ADR 0289](../adr/0289-the-only-recipient-of-a-block-starts-with-the-split-100.md) owns it. Status: corrected on 2026-12-02. `startSplits` in `crates/api/ui/recipients.js` gives the split 100 to the one recipient of an add to an empty block, and a test in `recipients.test.mjs` examines it. A walk with a release build removed the recipient of "First Light" and added it again. The row showed 100, "One recipient gets each payment." and 100.0 %, and the fit check at 390 px and at 761 px gave no finding.
+Operator choice (2026-12-02): "Start at 100", from a drawing. [ADR 0289](../archive/adr/0289-the-only-recipient-of-a-block-starts-with-the-split-100.md) owns it. Status: corrected on 2026-12-02. `startSplits` in `crates/api/ui/recipients.js` gives the split 100 to the one recipient of an add to an empty block, and a test in `recipients.test.mjs` examines it. A walk with a release build removed the recipient of "First Light" and added it again. The row showed 100, "One recipient gets each payment." and 100.0 %, and the fit check at 390 px and at 761 px gave no finding.
 
 ### Finding 53: imported track files lose their number and get the same title
 
@@ -592,7 +592,7 @@ After **Sign** and after **Publish**, the notice with **Undo** shows above the t
 
 Recommendation: improvement. The notice shows below the top bar or at the bottom of the window, and it does not move the page. A notice for many changes gives one short sentence, for example "3 artists are now published by Doerfel-Verse".
 
-Operator choice (2026-12-02): the recommendation, from a drawing. It changes ADR 0228 and ADR 0282 item 95, so it needed a decision. Status: decided in [ADR 0290](../adr/0290-durations-from-the-files-undo-in-the-bar-paid-addresses-first-and-a-shorter-catalog-review.md). Built in task 275c on 2026-12-02. A walk with a release build signed "New Shapes" to "Tjukebox Records" from Overview. No notice showed, the page did not move, and the bar showed **Undo** with **Redo** off. **Undo** put the artist back. A change of **Label** on the tab **Release** showed no notice, and the Undo of the page put back "Independent (no label)".
+Operator choice (2026-12-02): the recommendation, from a drawing. It changes ADR 0228 and ADR 0282 item 95, so it needed a decision. Status: decided in [ADR 0290](../archive/adr/0290-durations-from-the-files-undo-in-the-bar-paid-addresses-first-and-a-shorter-catalog-review.md). Built in task 275c on 2026-12-02. A walk with a release build signed "New Shapes" to "Tjukebox Records" from Overview. No notice showed, the page did not move, and the bar showed **Undo** with **Redo** off. **Undo** put the artist back. A change of **Label** on the tab **Release** showed no notice, and the Undo of the page put back "Independent (no label)".
 
 ### Finding 55: "Independent, published by" is not clear
 
@@ -608,7 +608,7 @@ On the TJ data, the row "Middle Season(mixing and mastering)" of **Payees with n
 
 Recommendation: improvement. The first line shows the address that the feeds pay. The found address shows as a proposal, for example "Can use middleseasonmusic@fountain.fm", near **Use the LNURL Address**.
 
-Operator choice (2026-12-02): the recommendation, from a drawing. It changes ADR 0207 item 40, so it needed a decision. Status: decided in [ADR 0290](../adr/0290-durations-from-the-files-undo-in-the-bar-paid-addresses-first-and-a-shorter-catalog-review.md). Built in task 275a on 2026-12-02. Correction of the cause: in the TJ data, 2 feeds pay `middleseasonmusic@fountain.fm` and 7 feeds pay the node, so the row has 9 feeds. Each address of this wallet is paid, so the LNURL line stays first under ADR 0290, and a walk with a release build showed it so. The case of a wallet with an unpaid address has Node tests in `recipients.test.mjs`. The walk data has no such wallet, because Studio builds the recipient table again from the feeds at each start. The visual check of that case is open.
+Operator choice (2026-12-02): the recommendation, from a drawing. It changes ADR 0207 item 40, so it needed a decision. Status: decided in [ADR 0290](../archive/adr/0290-durations-from-the-files-undo-in-the-bar-paid-addresses-first-and-a-shorter-catalog-review.md). Built in task 275a on 2026-12-02. Correction of the cause: in the TJ data, 2 feeds pay `middleseasonmusic@fountain.fm` and 7 feeds pay the node, so the row has 9 feeds. Each address of this wallet is paid, so the LNURL line stays first under ADR 0290, and a walk with a release build showed it so. The case of a wallet with an unpaid address has Node tests in `recipients.test.mjs`. The walk data has no such wallet, because Studio builds the recipient table again from the feeds at each start. The visual check of that case is open.
 
 ### Finding 57: "Different addresses" does not tell the user what to do
 
@@ -634,7 +634,7 @@ The White Triangles feed has no `itunes:duration` on its five tracks. The feed c
 
 Recommendation: improvement. The finding gives one button, for example **Read the Durations**, that reads each audio file and puts the durations in the draft.
 
-Operator choice (2026-12-02): the recommendation, from a drawing. It is a new action of the feed check, so it needed a drawing. Status: decided in [ADR 0290](../adr/0290-durations-from-the-files-undo-in-the-bar-paid-addresses-first-and-a-shorter-catalog-review.md). Built in task 275b on 2026-12-02. A walk with a release build opened the feed check of "White Triangles". It showed "5 tracks have no duration" with **Read the Durations**. The walk browser has no internet in the sandbox, so the first read gave "Studio read 0 durations. 5 files did not load." The walk then served the files over local https. The read gave "Studio read 5 durations.", the five rows went away, and Review showed "Duration: none → 00:00:25" for each track. The sheet check and the fit check gave no finding in the sheet.
+Operator choice (2026-12-02): the recommendation, from a drawing. It is a new action of the feed check, so it needed a drawing. Status: decided in [ADR 0290](../archive/adr/0290-durations-from-the-files-undo-in-the-bar-paid-addresses-first-and-a-shorter-catalog-review.md). Built in task 275b on 2026-12-02. A walk with a release build opened the feed check of "White Triangles". It showed "5 tracks have no duration" with **Read the Durations**. The walk browser has no internet in the sandbox, so the first read gave "Studio read 0 durations. 5 files did not load." The walk then served the files over local https. The read gave "Studio read 5 durations.", the five rows went away, and Review showed "Duration: none → 00:00:25" for each track. The sheet check and the fit check gave no finding in the sheet.
 
 ### Finding 60: a changed file address in Review breaks inside a word
 
@@ -1134,7 +1134,7 @@ Observed on 2026-12-03 in the operator check of rc.33 step 4. After **Undo** of 
 
 Operator choice (2026-12-03): the top bar of Overview counts each draft that is not written, and **Review** opens the list of the drafts. The bar and the notice always agree.
 
-Recommendation: show a drawing first. An ADR changes [ADR 0290](../adr/0290-durations-from-the-files-undo-in-the-bar-paid-addresses-first-and-a-shorter-catalog-review.md) items 8 and 9, which give the bar of Overview.
+Recommendation: show a drawing first. An ADR changes [ADR 0290](../archive/adr/0290-durations-from-the-files-undo-in-the-bar-paid-addresses-first-and-a-shorter-catalog-review.md) items 8 and 9, which give the bar of Overview.
 
 Operator choice (2026-12-03, drawing): the bar of Overview gives "N not written" and **Review**. **Review** and the notice open the list page "Not written (N)". Each row of the list opens its page.
 
@@ -1154,7 +1154,7 @@ Status: built. Task 281 packet 281a corrects it.
 
 ### Finding 99: a Catalog step has no Redo in the bar
 
-Found on 2026-12-03 in the review of ADR 0295. [ADR 0290](../adr/0290-durations-from-the-files-undo-in-the-bar-paid-addresses-first-and-a-shorter-catalog-review.md) item 8, now [ADR 0295](../archive/adr/0295-catalog-and-overview.md) item 99, gives the buttons **Undo** and **Redo** in the bar for a Catalog step. The model `catalogUndoButtons` in `crates/api/ui/undohistory.js` gives `canRedo: false` at all times, and its test asks for no **Redo**.
+Found on 2026-12-03 in the review of ADR 0295. [ADR 0290](../archive/adr/0290-durations-from-the-files-undo-in-the-bar-paid-addresses-first-and-a-shorter-catalog-review.md) item 8, now [ADR 0295](../archive/adr/0295-catalog-and-overview.md) item 99, gives the buttons **Undo** and **Redo** in the bar for a Catalog step. The model `catalogUndoButtons` in `crates/api/ui/undohistory.js` gives `canRedo: false` at all times, and its test asks for no **Redo**.
 
 Recommendation: defect. Give **Redo** after an **Undo** of a Catalog step, and change the test.
 

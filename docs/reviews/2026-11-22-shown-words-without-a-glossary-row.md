@@ -1,7 +1,7 @@
 # Shown Words Without A Glossary Row
 
 - Date: 2026-11-22
-- Owner: [ADR 0244](../adr/0244-studio-reads-the-fee-value-of-musicindex-adr-0088.md) item 4
+- Owner: [ADR 0244](../archive/adr/0244-studio-reads-the-fee-value-of-musicindex-adr-0088.md) item 4
 - Source: a ChatGPT search of `crates/api/ui/` against `../musicindex/docs/glossary.md`. The main session examined six rows of the list, and each was correct.
 
 ## Result

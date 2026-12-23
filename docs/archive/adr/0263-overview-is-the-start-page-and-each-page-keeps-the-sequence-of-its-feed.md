@@ -24,7 +24,7 @@
 - Changes: [ADR 0155](0155-the-sort-menu-names-both-directions.md) items 1, 3, 4 and 5. Overview and the group Releases of a page have no sort menu, no reversed sequence and no view icons (items 5 and 17). The sort "Feed Order" is not in a menu.
 - Changes: [ADR 0153](0153-the-people-list-has-a-sort-and-names-sort-with-numbers.md) items 3 and 7. The page of an artist or a label has no sort. Its one sequence is the sequence of the feed (items 12 and 17).
 - Changes: [ADR 0231](0231-a-new-release-writes-its-artist-page-and-the-files-of-a-restored-release.md) item 4. The group Releases has no sort menu, so the name "Page Order" does not show (item 12).
-- Changes: [ADR 0223](../../adr/0223-a-split-in-shares-or-percent-a-release-search-and-one-tap-on-a-phone.md) items 5, 6 and 8. The search is on Overview, with the text of item 4. The narrow stack starts on Overview.
+- Changes: [ADR 0223](0223-a-split-in-shares-or-percent-a-release-search-and-one-tap-on-a-phone.md) items 5, 6 and 8. The search is on Overview, with the text of item 4. The narrow stack starts on Overview.
 - Changes: [ADR 0226](0226-the-typed-start-folder-the-program-name-the-root-order-and-person-tabs.md) item 7. Overview comes first on the root page of a narrow window (item 1).
 - Changes: [ADR 0072](../../adr/0072-add-a-feed-opens-from-releases.md) items 1, 2 and 5. Overview is the top row of the panel, and the Add feeds page is a page of Overview (items 1 and 2).
 - Changes: [ADR 0256](../../adr/0256-a-release-starts-on-the-page-of-its-artist.md) item 1. A release starts from **＋ Add** on Overview or on an artist page (item 2).
@@ -35,7 +35,7 @@
 - Changes: [ADR 0253](0253-the-roles-of-a-feed-and-of-each-link.md) item 9. The type label shows in the list of Overview (item 7).
 - Changes: [ADR 0228](0228-undo-in-the-bar-a-notice-that-stays-and-the-rc28-check-findings.md) items 5 and 11. Studio opens Overview after Remove from Collection (item 2). The button that opens the outline page has the name "‹ Sections" (item 18).
 - Changes: [ADR 0157](../../adr/0157-the-page-tabs-are-a-segmented-control.md) item 4. Releases has no view icons now. The filters of Overview are a segmented control (item 3).
-- Uses: musicindex ADR 0080 R-LIST-2 and R-LIST-3 for the drag handle and the insertion line of item 12. musicindex ADR 0098 R-LIST-15, R-LIST-16 and R-LIST-17 for the lists with no sort and the filters with no count. [ADR 0227](0227-undo-and-redo.md) for Undo. [ADR 0207](../../adr/0207-recipients-change-sets-and-wallets.md) for a change set.
+- Uses: musicindex ADR 0080 R-LIST-2 and R-LIST-3 for the drag handle and the insertion line of item 12. musicindex ADR 0098 R-LIST-15, R-LIST-16 and R-LIST-17 for the lists with no sort and the filters with no count. [ADR 0227](0227-undo-and-redo.md) for Undo. [ADR 0207](0207-recipients-change-sets-and-wallets.md) for a change set.
 
 ## Context
 

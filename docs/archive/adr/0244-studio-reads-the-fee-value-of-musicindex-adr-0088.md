@@ -1,13 +1,15 @@
+> Archived: superseded by [ADR 0377](../../adr/0377-recipients-wallets-and-splits.md) on 2026-12-23. ADR 0377 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0244: Studio Reads The Fee Value Of musicindex ADR 0101
 
-- Status: Accepted
+- Status: Superseded by ADR 0377
 - Date: 2026-11-22
 - Owner: operator
 - Accepted: 2026-11-22. The operator decided that Studio keeps its own feed reader (musicindex ADR 0093). The orchestrator session relayed the decision and the task. The task let the Studio session select where the warning shows.
 - Technical choices: the main session selected a finding of the feed check for the warning (item 2), its level and its texts.
 - Bar: crosses repositories. musicindex ADR 0101 R-FEED-6 gives the rule, and this record gives the location of each part in Studio. Without this record, an agent can put the warning only in the log, where a desktop user does not see it.
-- Changes: [ADR 0219](../archive/adr/0219-a-release-checklist-and-a-check-of-the-address-type.md) item 1. The feed check gets the finding kind `unknown_fee`, with the level Warning.
-- Uses: musicindex ADR 0101 R-FEED-6 item 3, musicindex ADR 0101 R-FEED-3 and R-FEED-4 item 5, musicindex ADR 0087 R-WORD-12. [ADR 0388](0388-feed-check.md) for the levels and the Check tab.
+- Changes: [ADR 0219](0219-a-release-checklist-and-a-check-of-the-address-type.md) item 1. The feed check gets the finding kind `unknown_fee`, with the level Warning.
+- Uses: musicindex ADR 0101 R-FEED-6 item 3, musicindex ADR 0101 R-FEED-3 and R-FEED-4 item 5, musicindex ADR 0087 R-WORD-12. [ADR 0388](../../adr/0388-feed-check.md) for the levels and the Check tab.
 
 ## Context
 
@@ -47,4 +49,4 @@ Manual, by the session that reviews a change:
 
 - A feed with `fee="1"` or `fee="yes"` now gives a fee in the review, the wallet sheets and the sort of the recipients.
 - The Check tab shows a warning for a `fee` value that is not known. The user can correct the fee on the payment page.
-- [The list of shown words with no glossary row](../reviews/2026-11-22-shown-words-without-a-glossary-row.md) goes to the musicindex session for rows.
+- [The list of shown words with no glossary row](../../reviews/2026-11-22-shown-words-without-a-glossary-row.md) goes to the musicindex session for rows.

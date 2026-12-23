@@ -7,7 +7,7 @@
 - Technical choices: items 2 to 5, 7, 12 to 17 and 20 are choices of the main session. The operator did not receive them as a question. The operator can change each of them.
 - Changes: [ADR 0356](../archive/adr/0356-the-inbox.md) items 7 and 8. The count of the row Inbox also has the rows of "To repair" (item 9). The Inbox page starts with the section "To repair" (item 10).
 - Changes: [ADR 0249](../archive/adr/0249-studio-strongly-discourages-a-feed-guid-change.md) items 3 and 4. A GUID change of this repair needs no typed title (items 18 and 19).
-- Uses: [ADR 0368](0368-feed-types-and-feed-identity.md) for the GUID of a feed from its address. [ADR 0207](0207-recipients-change-sets-and-wallets.md) items 24 to 33 for a change set. [ADR 0251](0251-review-writes-the-two-sides-of-a-changed-link.md) for the two sides of a link. [ADR 0322](0322-deep-folders-same-guid-feeds-releases-for-an-artist-page-and-a-closed-node.md) items 5 to 12 for two files of the collection with the same GUID.
+- Uses: [ADR 0368](0368-feed-types-and-feed-identity.md) for the GUID of a feed from its address. [ADR 0377](0377-recipients-wallets-and-splits.md) items 67 to 77 for a change set. [ADR 0251](0251-review-writes-the-two-sides-of-a-changed-link.md) for the two sides of a link. [ADR 0322](0322-deep-folders-same-guid-feeds-releases-for-an-artist-page-and-a-closed-node.md) items 5 to 12 for two files of the collection with the same GUID.
 - Uses: [ADR 0388](0388-feed-check.md) for the Notice "Music Index has another address". [ADR 0299](0299-feed-moves-and-retirement.md) for a move. [ADR 0363](0363-the-server-sign-in-and-sessions.md) for each read on a server. [ADR 0293](0293-a-file-host-for-an-upload-by-hand.md) for a `manual` file host.
 - Uses: Stophammer ADR 0088 for `GET /v1/feeds/by-url`, and Stophammer ADR 0058 for a copy.
 - Revised: 2026-12-21. The section "Open Points" has the answers of the Stophammer session. No item changed.
@@ -83,7 +83,7 @@ Terms:
     - A link with a different `feedUrl` does not change, and the sheet names it in a line "Not changed: {count} links with a different address".
     - The `feedUrl` and the `itemGuid` of a link do not change.
     - The two sides of a link between two feeds of the collection change together (ADR 0251).
-18. **Review in N Feeds** puts the new GUID and the changed links into the drafts as one change set (ADR 0207 items 24 to 33) and opens Review. Discard of the change set puts each value back.
+18. **Review in N Feeds** puts the new GUID and the changed links into the drafts as one change set ([ADR 0377](0377-recipients-wallets-and-splits.md) items 67 to 77) and opens Review. Discard of the change set puts each value back.
 19. Review of a feed with a GUID change of this repair shows the panel "This write changes the GUID" of [ADR 0368](0368-feed-types-and-feed-identity.md) item 11. The panel has the two GUIDs, the consequences and **Keep the Old GUID**. The panel has no field for the title, and the write button is on. The draft keeps a mark of the repair with the new GUID. The core accepts the write with no typed title only when the GUID of the draft is the GUID of that mark. Each other GUID change keeps ADR 0368 items 11 and 12, and a grant write keeps ADR 0368 item 13.
 20. **Keep the Old GUID** in that panel puts back the GUID of that feed and each link that item 17 changed for it.
 21. After the write, the known GUID of the feed is the new GUID ([ADR 0368](0368-feed-types-and-feed-identity.md) item 9). The write sends the podping as each other write.

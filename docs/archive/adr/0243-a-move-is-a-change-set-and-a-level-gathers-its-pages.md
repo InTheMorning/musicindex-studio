@@ -9,7 +9,7 @@
 - Technical choices: the main session selected the texts and the start values of item 9. It also selected the depth of 6 and the limit of 5000 files in item 13, and items 6, 7 and 16.
 - Bar: crosses modules. It changes the move route, the change set of the core, the panel add rows, the File hosts page and the wallet sheets. Without this record, an agent can keep a move as many separate drafts.
 - Changes: [ADR 0240](0240-hosting-is-a-first-role-and-a-stray-release-moves-to-its-pages.md) items 18 and 19. A move refuses with the names of the feeds, and it makes a change set.
-- Changes: [ADR 0207](../../adr/0207-recipients-change-sets-and-wallets.md) items 10 and 27. The sheet of Use the LNURL Address lists only the feeds that change, and Discard of a move puts back the kept links.
+- Changes: [ADR 0207](0207-recipients-change-sets-and-wallets.md) items 10 and 27. The sheet of Use the LNURL Address lists only the feeds that change, and Discard of a move puts back the kept links.
 - Changes: [ADR 0232](0232-each-group-below-an-open-feed-has-an-add-row.md) item 5. On a hosting level and on a label level, an add row opens a menu.
 - Changes: [ADR 0019](0019-select-a-feed-from-the-host.md) item 3. The depth and the file limit of a list.
 - Changed by: [ADR 0254](0254-the-catalog-is-a-tree-and-each-change-uses-music-words.md) items 18 to 21 and 34 to 36, on 2026-11-24. Items 1 and 3: the changes of the Catalog go into one change set, and Review does not open after each change. Item 5: it applies only to a different open change set (ADR 0254 item 34a). Items 7 to 12: the Add sheet replaces the menus of the add rows.

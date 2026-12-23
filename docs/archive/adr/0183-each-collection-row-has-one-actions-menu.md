@@ -21,7 +21,7 @@ The tag "Open now" of the open collection was blue text. It looked like an actio
 
 ## Decision
 
-1. Each row of the section "Collections" has one menu button. The menu has the actions of that collection only. The button is the row menu control of [ADR 0207](../../adr/0207-recipients-change-sets-and-wallets.md) items 55 to 57: the ellipsis icon button in the narrow layout, and the text button **Actions** in the wide layout.
+1. Each row of the section "Collections" has one menu button. The menu has the actions of that collection only. The button is the row menu control of [ADR 0207](0207-recipients-change-sets-and-wallets.md) items 55 to 57: the ellipsis icon button in the narrow layout, and the text button **Actions** in the wide layout.
 2. The menu of the open collection has **Rename…**, **Copy…** and **Export…**.
 3. The menu of a collection that is not open has **Open**, **Rename…**, **Export…** and **Replace with a File…**. A separator then comes before **Delete…**, which has the destructive role.
 4. **Export…** of a collection that is not open makes the account file of ADR 0176 item 7. It does not open the collection.

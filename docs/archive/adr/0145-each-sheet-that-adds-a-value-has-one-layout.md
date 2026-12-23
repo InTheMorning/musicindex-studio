@@ -7,7 +7,7 @@
 - Owner: operator
 - Accepted: 2026-11-06 by the operator, through the questionnaire and from the mockup in `.studio-dev/mockup-pickers/`. The operator selected one selection that fills the form, a row with a heading after the form, lists that fold, and all four sheets. The operator accepted items 9 to 13 from a list of proposed changes, and asked for the share on each row and for the name of a large node. The operator selected one search in all sheets, from a recommendation. The operator asked for the row in the credit picker and the Nostr picker.
 - Technical choices: the limit of 6 rows in item 2 and the two routes of item 3 are choices of the planning model.
-- Changes: [ADR 0144](../../adr/0144-recipients-use-one-picker-and-sort-by-split.md) item 2, the position of the row of musicindex.
+- Changes: [ADR 0144](0144-recipients-use-one-picker-and-sort-by-split.md) item 2, the position of the row of musicindex.
 - Changes: [ADR 0099](0099-the-people-destination-and-the-page-of-a-person.md) items 20 and 21, "Pick From Your People".
 - Changes: [ADR 0137](0137-the-people-list-fills-nostr-keys-and-open-entries.md) items 4 to 9, "Fill from a Person".
 - Changed by: [ADR 0378](../../adr/0378-credits-and-nostr-keys.md), on 2026-12-23. It restates the change of the archived [ADR 0169](0169-an-open-credit-can-find-on-music-index.md), An Open Credit Can Find On Music Index.

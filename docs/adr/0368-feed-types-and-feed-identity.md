@@ -110,7 +110,7 @@ A feed GUID identifies the feed when its address changes. Other music feeds use 
 
 ## Open Points
 
-- Payment routes, track routes, publisher values and feed links do not follow `superseded_by`. A stored old GUID gives "not in Music Index". Examples include a person page and a link to a feed outside the collection. A change needs a new ADR that changes [ADR 0207](0207-recipients-change-sets-and-wallets.md) item 6 and [ADR 0159](0159-a-person-can-link-to-a-page-on-music-index.md) item 3.
+- Payment routes, track routes, publisher values and feed links do not follow `superseded_by`. A stored old GUID gives "not in Music Index". Examples include a person page and a link to a feed outside the collection. A change needs a new ADR that changes [ADR 0377](0377-recipients-wallets-and-splits.md) items 2 and 4 and [ADR 0159](0159-a-person-can-link-to-a-page-on-music-index.md) item 3.
 - Examine the data of the operator and of the tutorial hosting user. Look for drafts or links with the four old Elijah Lied GUIDs. [ADR 0247 Context](../archive/adr/0247-studio-restores-a-changed-feed-guid-and-corrects-a-link-with-an-old-guid.md#context) lists them.
 - Item GUIDs have no write Stop. A merge or a restored version can change them.
 - A merge, a restored version and Discard of a change set need core write tests. For each path, use a draft with a different GUID. Make sure that the core refuses the write without confirmation. Make sure that the write succeeds with confirmation. Make sure that the new GUID becomes the known GUID.

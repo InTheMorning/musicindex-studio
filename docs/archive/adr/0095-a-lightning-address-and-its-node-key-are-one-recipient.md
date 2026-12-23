@@ -1,4 +1,4 @@
-> Archived: superseded by [ADR 0207](../../adr/0207-recipients-change-sets-and-wallets.md) on 2026-11-14. ADR 0207 restates each live rule of this ADR. Its item map gives the new item of each item.
+> Archived: superseded by [ADR 0207](0207-recipients-change-sets-and-wallets.md) on 2026-11-14. ADR 0207 restates each live rule of this ADR. Its item map gives the new item of each item.
 
 # ADR 0095: A Lightning Address And Its Node Key Are One Recipient
 
@@ -8,9 +8,9 @@
 - Accepted: 2026-10-31 by the operator.
 - Changed by: [ADR 0099](0099-the-people-destination-and-the-page-of-a-person.md). Items 6 to 8, 10 to 12, 14 and 15: the words of the rows, the menus and the hint, and the pages of People.
 - Changed by: [ADR 0098](0098-the-people-module.md): a person holds more than one wallet.
-- Changed by: [ADR 0201](../../adr/0201-people-opens-before-the-lightning-address-lookups.md) item 3: the list of the recipients sends no lookup, and a separate route sends the lookups with no lock.
+- Changed by: [ADR 0201](0201-people-opens-before-the-lightning-address-lookups.md) item 3: the list of the recipients sends no lookup, and a separate route sends the lookups with no lock.
 - Changes: [ADR 0091](0091-a-change-set-edits-one-recipient-in-many-feeds.md) items 2 to 8 and 12. An operation acts on each address of one wallet, and the page of a recipient has a fifth operation.
-- Changed by: [ADR 0097](../../adr/0097-studio-suggests-the-lightning-address-of-a-wallet.md), Studio Suggests The Lightning Address Of A Wallet.
+- Changed by: [ADR 0097](0097-studio-suggests-the-lightning-address-of-a-wallet.md), Studio Suggests The Lightning Address Of A Wallet.
 - Uses: [ADR 0027](0027-the-recipient-picker.md) for the identity of a recipient, and [ADR 0057](0057-the-private-network-guard-of-the-server.md) for the network policy. Also [ADR 0065](0065-the-core-applies-each-feed-rule.md) for the feed rules, and [ADR 0045](0045-phase-9-crates-test-servers-and-host-forms.md) for the test servers.
 - Changed by: [ADR 0138](0138-the-names-of-a-wallet-address-and-the-correction-of-a-wrong-key.md), The Names Of A Wallet Address And The Correction Of A Wrong Key.
 

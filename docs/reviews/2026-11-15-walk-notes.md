@@ -238,7 +238,7 @@ Operator choice, from the questionnaire of 2026-11-15, from drawings: "Menu, Rem
 
 Correction: the drawing showed "Save to People". The button in the code has the label **Add to People**, and the menu entry keeps that label.
 
-Open: task 153 is not started. [ADR 0207](../adr/0207-recipients-change-sets-and-wallets.md) item 60 gives the rule. A recipient of a feed has no default address, so the menu has no **Make Default**.
+Open: task 153 is not started. [ADR 0207](../archive/adr/0207-recipients-change-sets-and-wallets.md) item 60 gives the rule. A recipient of a feed has no default address, so the menu has no **Make Default**.
 
 ## Results Of The Steps
 

@@ -216,11 +216,11 @@ Corrected ([ADR 0143](../adr/0143-a-feed-row-names-the-tracks-of-a-person.md)). 
 
 ### 27. An Open Recipient Has Too Many Controls
 
-Corrected ([ADR 0144](../adr/0144-recipients-use-one-picker-and-sort-by-split.md)). An open recipient had three rows of buttons, three ways to add or fill a recipient, and move buttons. The operator selected one sheet and a short row from a mockup, and asked that the rows sort by split.
+Corrected ([ADR 0144](../archive/adr/0144-recipients-use-one-picker-and-sort-by-split.md)). An open recipient had three rows of buttons, three ways to add or fill a recipient, and move buttons. The operator selected one sheet and a short row from a mockup, and asked that the rows sort by split.
 
 ### 28. The Bar, The Focus Ring And The Copy Row
 
-Corrected ([ADR 0144](../adr/0144-recipients-use-one-picker-and-sort-by-split.md)). The share bar kept the sequence of the file when the rows had the sequence of the splits. A group clipped the sides of the focus ring of a row. The row "Copy from a Feed" was at the end of the sheet, far from the top. The ring now is inside the row, the bar has the sequence of the rows, and the row is after the form ([ADR 0145](../archive/adr/0145-each-sheet-that-adds-a-value-has-one-layout.md)).
+Corrected ([ADR 0144](../archive/adr/0144-recipients-use-one-picker-and-sort-by-split.md)). The share bar kept the sequence of the file when the rows had the sequence of the splits. A group clipped the sides of the focus ring of a row. The row "Copy from a Feed" was at the end of the sheet, far from the top. The ring now is inside the row, the bar has the sequence of the rows, and the row is after the form ([ADR 0145](../archive/adr/0145-each-sheet-that-adds-a-value-has-one-layout.md)).
 
 ### 29. The Sheets That Add A Value Are Different
 

@@ -1,4 +1,4 @@
-> Archived: superseded by [ADR 0207](../../adr/0207-recipients-change-sets-and-wallets.md) on 2026-11-14. ADR 0207 restates each live rule of this ADR. Its item map gives the new item of each item.
+> Archived: superseded by [ADR 0207](0207-recipients-change-sets-and-wallets.md) on 2026-11-14. ADR 0207 restates each live rule of this ADR. Its item map gives the new item of each item.
 
 # ADR 0091: A Change Set Edits One Recipient In Many Feeds
 

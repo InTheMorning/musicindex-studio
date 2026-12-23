@@ -51,7 +51,7 @@ Studio checks the draft, reads public addresses and asks Music Index what it hol
 11. These finding kinds apply to each feed. A new finding kind needs a decision record that changes this item. Items 27, 30, 40 and 42 give more kinds. Other owners give these findings:
 
     - For `unlisted_by_page`, see [ADR 0234](0234-a-new-release-is-written-with-its-pages-and-a-one-sided-link-is-reported.md) items 5 and 6.
-    - For `unknown_fee`, see [ADR 0244](0244-studio-reads-the-fee-value-of-musicindex-adr-0088.md) item 2.
+    - For `unknown_fee`, see [ADR 0377](0377-recipients-wallets-and-splits.md) item 24.
     - For `short_address`, see [ADR 0245](0245-review-repairs-short-addresses-and-offers-the-people-values.md) items 1 to 4. The repair requires a dot in the host and identifies the finding by its field path.
     - For `guid_changed_outside` and `index_guid_changed`, see [ADR 0368](0368-feed-types-and-feed-identity.md) items 14, 15 and 20.
     - For page-link findings, see [ADR 0256](0256-a-release-starts-on-the-page-of-its-artist.md) items 17 to 19 and [ADR 0271](0271-a-page-link-in-review.md) item 8.

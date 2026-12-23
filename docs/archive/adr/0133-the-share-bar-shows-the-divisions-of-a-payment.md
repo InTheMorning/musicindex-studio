@@ -1,9 +1,11 @@
+> Archived: superseded by [ADR 0377](../../adr/0377-recipients-wallets-and-splits.md) on 2026-12-23. ADR 0377 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0133: The Share Bar Shows The Divisions Of A Payment
 
-- Status: Accepted
+- Status: Superseded by ADR 0377
 - Date: 2026-11-06
 - Owner: operator
-- Source: [findings of local use, finding 10](../reviews/2026-11-06-local-use-findings.md)
+- Source: [findings of local use, finding 10](../../reviews/2026-11-06-local-use-findings.md)
 
 ## Context
 

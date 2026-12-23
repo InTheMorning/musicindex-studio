@@ -1,21 +1,23 @@
+> Archived: superseded by [ADR 0377](../../adr/0377-recipients-wallets-and-splits.md) on 2026-12-23. ADR 0377 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0223: A Split In Shares Or Percent, A Release Search, And One Tap On A Phone
 
-- Status: Accepted
+- Status: Superseded by ADR 0377
 - Date: 2026-11-19
 - Owner: operator
 - Accepted: 2026-11-19 by the operator, through the questionnaire, from drawings. The operator selected "Shares or % menu", "Search field", "At the top" and "Open the page, Sections button".
 - Technical choices: the main session selected items 4, 6, 9 and 10 to 12, and the texts of the task files. Items 10 to 12 are the recommended fixes of O10 and O12, which the operator did not get as a question.
 - Bar: opposite choice by mistake. Items 1 to 4 change the recipient form of ADR 0144, and items 7 and 8 change the narrow stack of ADR 0206.
 - Changes: [ADR 0144](0144-recipients-use-one-picker-and-sort-by-split.md) item 1. The split has the label "Split" and a mode menu (items 1 to 4).
-- Changes: [ADR 0206](../archive/adr/0206-the-shell-and-the-editor-pages.md) items 13 and 14. The fixed destinations come first on the root page, and a release opens in one tap (items 7 and 8).
-- Changes: [ADR 0213](../archive/adr/0213-a-release-starts-on-the-page-of-its-artist.md) item 12. The option "From the tracks" adds its kind (item 12).
-- Changes: [ADR 0180](../archive/adr/0180-the-files-page-has-a-folder-picker-and-one-step-for-each-copy.md) item 8. The folder dialog also opens from the first-run library sheet (item 10).
-- Uses: musicindex ADR 0075 R-VALUE-5 for the percentage of a recipient. [ADR 0091](../archive/adr/0091-a-change-set-edits-one-recipient-in-many-feeds.md) item 13 and the core function `scale` for the scale of the other splits. [ADR 0222](0222-errors-give-a-step-terms-get-a-hint-and-the-first-run-has-two-stages.md) item 7 for the split hint. [ADR 0287](0287-library-and-file-operations.md) item 4 for the library folder.
-- Source: [observations of the user journeys](../research/2026-11-18-user-journeys/observations.md) O10, O12, O13, O14, O15 and O16.
+- Changes: [ADR 0206](0206-the-shell-and-the-editor-pages.md) items 13 and 14. The fixed destinations come first on the root page, and a release opens in one tap (items 7 and 8).
+- Changes: [ADR 0213](0213-a-release-starts-on-the-page-of-its-artist.md) item 12. The option "From the tracks" adds its kind (item 12).
+- Changes: [ADR 0180](0180-the-files-page-has-a-folder-picker-and-one-step-for-each-copy.md) item 8. The folder dialog also opens from the first-run library sheet (item 10).
+- Uses: musicindex ADR 0075 R-VALUE-5 for the percentage of a recipient. [ADR 0091](0091-a-change-set-edits-one-recipient-in-many-feeds.md) item 13 and the core function `scale` for the scale of the other splits. [ADR 0222](../../adr/0222-errors-give-a-step-terms-get-a-hint-and-the-first-run-has-two-stages.md) item 7 for the split hint. [ADR 0287](../../adr/0287-library-and-file-operations.md) item 4 for the library folder.
+- Source: [observations of the user journeys](../../research/2026-11-18-user-journeys/observations.md) O10, O12, O13, O14, O15 and O16.
 - Correction: 2026-12-23, technical choice, for item 11. The label "Release" for a release with no track did not agree with musicindex ADR 0080 R-WORD-1. ADR 0256 item 11 gives the rule.
-- Changed by: [ADR 0226](../archive/adr/0226-the-typed-start-folder-the-program-name-the-root-order-and-person-tabs.md) items 1 to 4, 7 and 8, on 2026-11-19. Item 7: People, File hosts and Settings are at the bottom in both layouts. Item 10: the folder dialog starts at the typed folder.
-- Changed by: [ADR 0375](0375-undo-and-changed-fields.md) item 46, on 2026-12-23. It restates the change of the archived [ADR 0228](../archive/adr/0228-undo-in-the-bar-a-notice-that-stays-and-the-rc28-check-findings.md) items 11 and 12, on 2026-11-20. Item 8: the button is "‹ Overview", at the left of the select menu of the tabs.
-- Changed by: [ADR 0345](0345-catalog-and-overview.md) item 30, on 2026-12-15. It restates the change of the archived [ADR 0321](../archive/adr/0321-catalog-and-overview.md) item 30 of 2026-12-06, which restates the archived [ADR 0295](../archive/adr/0295-catalog-and-overview.md) item 30 of 2026-12-03, which restates the archived [ADR 0282](../archive/adr/0282-catalog-and-overview.md) item 30 of 2026-11-30, which restates the archived [ADR 0263](../archive/adr/0263-overview-is-the-start-page-and-each-page-keeps-the-sequence-of-its-feed.md) items 5, 6 and 8 of 2026-11-25. The search is on Overview, with the text of item 4. The narrow stack starts on Overview.
+- Changed by: [ADR 0226](0226-the-typed-start-folder-the-program-name-the-root-order-and-person-tabs.md) items 1 to 4, 7 and 8, on 2026-11-19. Item 7: People, File hosts and Settings are at the bottom in both layouts. Item 10: the folder dialog starts at the typed folder.
+- Changed by: [ADR 0375](../../adr/0375-undo-and-changed-fields.md) item 46, on 2026-12-23. It restates the change of the archived [ADR 0228](0228-undo-in-the-bar-a-notice-that-stays-and-the-rc28-check-findings.md) items 11 and 12, on 2026-11-20. Item 8: the button is "‹ Overview", at the left of the select menu of the tabs.
+- Changed by: [ADR 0345](../../adr/0345-catalog-and-overview.md) item 30, on 2026-12-15. It restates the change of the archived [ADR 0321](0321-catalog-and-overview.md) item 30 of 2026-12-06, which restates the archived [ADR 0295](0295-catalog-and-overview.md) item 30 of 2026-12-03, which restates the archived [ADR 0282](0282-catalog-and-overview.md) item 30 of 2026-11-30, which restates the archived [ADR 0263](0263-overview-is-the-start-page-and-each-page-keeps-the-sequence-of-its-feed.md) items 5, 6 and 8 of 2026-11-25. The search is on Overview, with the text of item 4. The narrow stack starts on Overview.
 
 ## Context
 
@@ -54,7 +56,7 @@
 
 ### The Kind Of A New Release
 
-11. The kind of a release follows [ADR 0256](0256-a-release-starts-on-the-page-of-its-artist.md) item 11. A release with no track has the label "Album".
+11. The kind of a release follows [ADR 0256](../../adr/0256-a-release-starts-on-the-page-of-its-artist.md) item 11. A release with no track has the label "Album".
 12. The option "From the tracks" of the menu "Kind" adds the kind that it gives, for example "From the tracks (Single)". With no track, it is "From the tracks (no tracks yet)".
 
 ## Alternatives Considered

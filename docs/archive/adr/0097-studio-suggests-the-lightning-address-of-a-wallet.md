@@ -1,11 +1,13 @@
+> Archived: superseded by [ADR 0377](../../adr/0377-recipients-wallets-and-splits.md) on 2026-12-23. ADR 0377 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0097: Studio Suggests The Lightning Address Of A Wallet
 
-- Status: Accepted
+- Status: Superseded by ADR 0377
 - Date: 2026-10-31
 - Owner: operator
 - Accepted: 2026-10-31 by the operator.
-- Changes: [ADR 0095](../archive/adr/0095-a-lightning-address-and-its-node-key-are-one-recipient.md) item 12, for a wallet with no Lightning address in the collection.
-- Uses: [ADR 0378](0378-credits-and-nostr-keys.md) for the Nostr keys of a feed and the lookup relays, [ADR 0363](0363-the-server-sign-in-and-sessions.md) for the network policy, and [ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md).
+- Changes: [ADR 0095](0095-a-lightning-address-and-its-node-key-are-one-recipient.md) item 12, for a wallet with no Lightning address in the collection.
+- Uses: [ADR 0378](../../adr/0378-credits-and-nostr-keys.md) for the Nostr keys of a feed and the lookup relays, [ADR 0363](../../adr/0363-the-server-sign-in-and-sessions.md) for the network policy, and [ADR 0367](../../adr/0367-the-core-the-feed-tree-and-the-ui-structure.md).
 
 ## Context
 

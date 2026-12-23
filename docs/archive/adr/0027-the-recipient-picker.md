@@ -1,4 +1,4 @@
-> Archived: superseded by [ADR 0207](../../adr/0207-recipients-change-sets-and-wallets.md) on 2026-11-14. ADR 0207 restates each live rule of this ADR. Its item map gives the new item of each item.
+> Archived: superseded by [ADR 0207](0207-recipients-change-sets-and-wallets.md) on 2026-11-14. ADR 0207 restates each live rule of this ADR. Its item map gives the new item of each item.
 
 # ADR 0027: The Recipient Picker
 
@@ -8,7 +8,7 @@
 - Changed by: [ADR 0030](0030-an-added-recipient-gets-no-split.md). Item 7: an added recipient gets no split.
 - Changed by: [ADR 0098](0098-the-people-module.md). Items 2 and 5: the saved recipients become people.
 - Changed by: [ADR 0099](0099-the-people-destination-and-the-page-of-a-person.md). Items 1 to 3 and 7: the picker shows people first.
-- Changed by: [ADR 0144](../../adr/0144-recipients-use-one-picker-and-sort-by-split.md), Recipients Use One Picker And Sort By Split.
+- Changed by: [ADR 0144](0144-recipients-use-one-picker-and-sort-by-split.md), Recipients Use One Picker And Sort By Split.
 
 ## Context
 

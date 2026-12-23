@@ -1,4 +1,4 @@
-> Archived: superseded by [ADR 0207](../../adr/0207-recipients-change-sets-and-wallets.md) on 2026-12-22. Items 16 to 22 restate items 3 and 4. ADR 0332 items 26 and 77 give the name and the menu.
+> Archived: superseded by [ADR 0207](0207-recipients-change-sets-and-wallets.md) on 2026-12-22. Items 16 to 22 restate items 3 and 4. ADR 0332 items 26 and 77 give the name and the menu.
 
 # ADR 0096: Add To An Artist Or Label
 

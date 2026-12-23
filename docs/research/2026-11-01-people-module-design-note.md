@@ -51,7 +51,7 @@ Each job has an example from the operator, or from the review of 2026-11-01. "Pe
 | J5. Credit a person with a role | "Vocals" on one track | People | The credits editor |
 | J6. Give a person a Nostr key | Find the npub of a guest | People | The credits editor, at the save |
 | J7. See where a person is used | Which feeds pay Mary Kate, and through which address | People, from the feed index | None |
-| J8. Find a missing address | The Lightning address of a wallet ([ADR 0097](../adr/0097-studio-suggests-the-lightning-address-of-a-wallet.md)) | People, from data that Studio finds | None |
+| J8. Find a missing address | The Lightning address of a wallet ([ADR 0097](../archive/adr/0097-studio-suggests-the-lightning-address-of-a-wallet.md)) | People, from data that Studio finds | None |
 | J9. Start the address book from the feeds | The first visit after the update | People, from the feed index | None |
 | J10. Add a support link to many feeds | A label puts its donation page into each release | People | Feed edits (change set) |
 | J11. Add a person to selected tracks of one album | A guest plays on tracks 3 and 7 | People | The credits editor |

@@ -39,7 +39,7 @@ Studio connects feeds to file hosts. Some hosts let Studio write directly. On ot
 7. "No" makes a `manual` file host for a site that renames files. It has "This site keeps the address when I replace a file", off at the start. The desktop form has Folder with **Choose Folder…**. Studio saves each upload there and replaces a file at the same path. The host has no public folder address because the site gives each file its address. The form omits the "Public address" field.
 8. A `manual` host has no secret or list of the site. Studio reads the site's files at their known public addresses. Only the user can write or delete files on the site. The core uses the verified address, length, media type and hosted SHA-256 as its file record. The library keeps its own bytes. See [ADR 0365](0365-file-host-connectors.md) item 18 for how an accepted file stays accepted.
 9. For a site that renames files, a new release, page or copy gets a random version 4 UUID as `podcast:guid`. A move to or from the host keeps an existing GUID other than a placeholder. A move to that host replaces a placeholder GUID with a random GUID and updates the draft links. See [ADR 0122](0122-a-new-user-starts-with-a-default-file-host.md) item 8. A host that keeps names uses the UUIDv5 of the public address or, without a public address, the placeholder rule. See [ADR 0368](0368-feed-types-and-feed-identity.md) items 5 and 6.
-10. A host that keeps names gives the feed its known self link and gives links to it its known `feedUrl`. For a site that renames files, a known address can give a self link. The core sets it on the next upload only with the check box in item 7 on. With the check box off, the feed has no self link or `itunes:new-feed-url` that names its own address. Apply this exception to [ADR 0384](0384-library-and-file-operations.md) item 59 and [ADR 0299](0299-feed-moves-and-retirement.md) items 64 and 162.
+10. A host that keeps names gives the feed its known self link and gives links to it its known `feedUrl`. For a site that renames files, a known address can give a self link. The core sets it on the next upload only with the check box in item 7 on. With the check box off, the feed has no self link or `itunes:new-feed-url` that names its own address. Apply this exception to [ADR 0384](0384-library-and-file-operations.md) item 59 and [ADR 0382](0382-feed-moves-retirement-and-copies.md) items 64 and 162.
 
 ### Saves And Uploads
 
@@ -74,14 +74,14 @@ Studio connects feeds to file hosts. Some hosts let Studio write directly. On ot
 24. Studio reads the pasted feed address and compares its SHA-256 with the approved bytes. A match records the write through `pipeline::write_draft` with the approved diff ID. The connector writes no bytes. A mismatch records no write. The row says "The file at this address is not the file that Studio saved. Upload the saved file again."
 25. A draft edit cancels the approval and returns the feed row to **Review the Feed**. A checked file row stays checked while the library file stays the same. The collection keeps the session, rows, addresses and checks across a closed sheet or a restart. With `--hold-assets off`, Studio keeps files of an open session until it ends. See [ADR 0384](0384-library-and-file-operations.md) items 69 to 78. When the draft bytes already match the hosted feed, Review offers no upload.
 26. A feed with no known address has no outside check. Its verified write supplies the base for the first check. See [ADR 0370](0370-changes-from-outside-and-merges.md) items 3 and 6. If the address is unknown before the upload, Review says "Studio announces the address that you paste." See [ADR 0327](0327-publisher-feeds-announcements-and-show-grants.md) item 22.
-27. When the pasted feed address differs from the known address, the feed row shows a warning. The warning shows "Before: {address}" and "Now: {address}". It says "If {host} can replace the earlier upload, do that and paste its address." The buttons are **Paste Again** and **Use the New Address**. The second button records a move and announces the verified new address. Studio puts no pointer at the old address. See [ADR 0299](0299-feed-moves-and-retirement.md) items 22 and 23.
+27. When the pasted feed address differs from the known address, the feed row shows a warning. The warning shows "Before: {address}" and "Now: {address}". It says "If {host} can replace the earlier upload, do that and paste its address." The buttons are **Paste Again** and **Use the New Address**. The second button records a move and announces the verified new address. Studio puts no pointer at the old address. See [ADR 0382](0382-feed-moves-retirement-and-copies.md) items 22 and 23.
 28. A `manual` feed can be one side of a link. Each feed keeps its own diff and write. Review offers **Upload It Yourself…** for the `manual` feed. Studio writes each release before its pages. See [ADR 0327](0327-publisher-feeds-announcements-and-show-grants.md) items 5 to 8 and 12 and [ADR 0369](0369-review-and-write.md) item 22.
 
     On a site that renames files, the link keeps its `feedGuid`, medium, title and roles. It has a `feedUrl` only when Studio knows the address and the check box in item 7 is on. This prevents repeated uploads on sites that change the address on each replacement. Music Index and Podcast Index can find the linked feed by `feedGuid`.
 
     With the check box on, a verified new address updates the `feedUrl` in each link draft. Each draft needs its own Review and write. With the check box off, Studio leaves the link drafts as they are.
-29. A move to a `manual` host uses the upload sheet. For a move from it, see [ADR 0299](0299-feed-moves-and-retirement.md) items 68 and 80 for the old files and pointer upload. Review says "The old files stay on {host}."
-30. A hide update during retirement uses the upload sheet. After the user selects **I Deleted These Files**, Studio reads each address and keeps each row that still answers. See [ADR 0299](0299-feed-moves-and-retirement.md) items 108 to 116 for the manual deletion list and its text.
+29. A move to a `manual` host uses the upload sheet. For a move from it, see [ADR 0382](0382-feed-moves-retirement-and-copies.md) items 68 and 80 for the old files and pointer upload. Review says "The old files stay on {host}."
+30. A hide update during retirement uses the upload sheet. After the user selects **I Deleted These Files**, Studio reads each address and keeps each row that still answers. See [ADR 0382](0382-feed-moves-retirement-and-copies.md) items 108 to 116, 140 and 187 for the manual deletion list and its text.
 31. The OP3 rules also apply to a pasted enclosure address. Each comparison uses the plain address. The OP3 switch changes only the main track enclosures. See [ADR 0372](0372-artwork-and-file-fields.md) items 57 to 62.
 
 ### Folder Layout
@@ -138,7 +138,7 @@ Studio connects feeds to file hosts. Some hosts let Studio write directly. On ot
 
     The check sheet lists the pointer at the old address and shows "✓ Points to the new address" when it names the destination.
 46. The public address move also applies to SFTP and S3 file hosts, with the same pointer steps when the addresses give separate files. If the two addresses give the same stored file, Studio writes the new self link and `itunes:new-feed-url` at the existing path. It needs no separate pointer file. Review says "Apps that use the old address find the new address only while the old address gives these files." See [ADR 0365](0365-file-host-connectors.md) items 22 to 24 for collisions, rollback and retry.
-47. A folder or public address edit does not provide an HTTP redirect. See [ADR 0299](0299-feed-moves-and-retirement.md) item 168.
+47. A folder or public address edit does not provide an HTTP redirect. See [ADR 0382](0382-feed-moves-retirement-and-copies.md) item 168.
 
 ### Setup And Connection Test
 
@@ -188,7 +188,7 @@ Studio connects feeds to file hosts. Some hosts let Studio write directly. On ot
 61. **Edit** has "Final public address" with "A feed works only at the address in it. Give the address where your files will be at the end. Studio writes no file to that address. You upload the files." With no address, the card says "Add the final public address to get your files for an upload." with **Edit**. Without a final address, the feeds keep their placeholders and have no announcement. When the user gives the area a final address, the core replaces each placeholder GUID and each placeholder file address. See [ADR 0122](0122-a-new-user-starts-with-a-default-file-host.md) items 5 to 10 and 12 to 15 for the replacements, the limit and the expiry. Do not use the Studio server address as the final address.
 62. The temporary area is a private copy of the final place. Studio writes files at the paths that their final addresses give. Studio records the write and its version when the files are in the area. Studio sends no file to the final address. It makes no public confirmation request after the local write. File adds, moves and renames in the area also check the local copy.
 
-    Before the first write of a feed linked by address, Studio reads the public feed one time to detect an outside change. A move from another host still needs the public check in [ADR 0299](0299-feed-moves-and-retirement.md) items 41 to 45.
+    Before the first write of a feed linked by address, Studio reads the public feed one time to detect an outside change. A move from another host still needs the public check in [ADR 0382](0382-feed-moves-retirement-and-copies.md) items 41 to 45.
 63. Review checks the file addresses in the feed below the final public address. The write puts only changed files into the area or folder. Review sends one request to the site for each address with no local file planned or present. This includes an address that has no valid local path. Review gives the missing-file Warning if neither place has the file. See [ADR 0384](0384-library-and-file-operations.md) items 126 and 128 and [ADR 0363](0363-the-server-sign-in-and-sessions.md) items 60 to 65.
 64. After the write, "Upload it yourself · {host}" gives **Download as .zip**, the upload step and **Check**. **Check the Upload** on the card opens that sheet and checks the written feeds at once. A package can cover several feeds. It reads media from the area so it still works with `--hold-assets off`. With no saved package, there is no enabled .zip download. A later write keeps an earlier package entry when all of these conditions apply:
 
@@ -210,7 +210,7 @@ Studio connects feeds to file hosts. Some hosts let Studio write directly. On ot
     A host with an API uses the GUID of a listed file. Its layout detection still uses its files.
 70. Studio skips the address link in these cases:
 
-    - Studio deleted the feed on its host. See [ADR 0299](0299-feed-moves-and-retirement.md) item 117.
+    - Studio deleted the feed on its host. See [ADR 0382](0382-feed-moves-retirement-and-copies.md) item 117.
     - The address has a query or fragment.
     - The draft has a host move.
     - Another feed of the same host holds the path.
@@ -261,7 +261,7 @@ Studio connects feeds to file hosts. Some hosts let Studio write directly. On ot
 - Check name styles on more sites. Studio reads the style only from names that are fields of the detected layout. A fixed folder such as `music` does not count.
 - A move from an API host still requires the new file to be public before the old host can get a pointer. One option holds the pointer until **Check** passes.
 - Decide whether a known hosting service such as Wavlake should supply the suggested address. The user can lack upload access there.
-- Decide whether to link addresses that differ only by `www.` while keeping the feed address. See [ADR 0291](0291-a-copy-brings-its-files-and-names-the-values-of-its-source-host.md) items 19 to 22 for the copy reads.
+- Decide whether to link addresses that differ only by `www.` while keeping the feed address. See [ADR 0382](0382-feed-moves-retirement-and-copies.md) item 12 for the copy reads.
 - A reviewed address change links feeds when the write finishes. The File hosts page is closed and there is no notice. One option shows the notice on the open page.
 - Review of an area uses "Studio writes {count} feeds to a folder" and **Write to the Folder**. Task 364 recommends the words of "Upload it yourself".
 - The SFTP key sheet cannot offer **Accept the New Key** when the vault lacks the login key and the host key also changed. Task 356 leaves this case open.

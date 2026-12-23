@@ -1,6 +1,8 @@
+> Archived: superseded by [ADR 0287](0287-library-and-file-operations.md). Its item map gives the new item of each old item.
+
 # ADR 0231: A New Release Writes Its Artist Page, And The Files Of A Restored Release
 
-- Status: Accepted
+- Status: Superseded by ADR 0287
 - Date: 2026-11-20
 - Owner: operator
 - Accepted: 2026-11-20 by the operator, after the desktop check of tasks 205 to 209 (`docs/reviews/2026-11-20-rc29-human-check.md`, section "Desktop Check Of Tasks 205 To 209", findings 2, 3, 4, 7 and 8). The operator selected items 1 to 10 from drawings in the questionnaire.

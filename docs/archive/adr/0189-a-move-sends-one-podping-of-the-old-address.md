@@ -1,12 +1,14 @@
+> Archived: superseded by [ADR 0382](../../adr/0382-feed-moves-retirement-and-copies.md) on 2026-12-23. ADR 0382 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0189: A Move Sends One Podping Of The Old Address
 
-- Status: Accepted
+- Status: Superseded by ADR 0382
 - Date: 2026-11-12
 - Owner: operator
 - Accepted: 2026-11-12 by the operator, through the questionnaire, in the human check of ADR 0184. The operator selected one podping of the address before the move.
 - Technical choices: items 2, 5 and 6 are choices of the planning model. Item 6 corrects a defect of the human check of 2026-11-12.
 - Revised: 2026-11-12 by the operator, through the questionnaire, in the human check of this record. Item 7 adds a status tag to the line. The operator selected the tag with a ring. The planning model selected the Success color of musicindex ADR 0068 R-STATUS-1 for the sent tag.
-- Changes: [ADR 0052](../archive/adr/0052-announcements-through-the-podcast-index-hub.md) item 8, the two addresses of a move write.
+- Changes: [ADR 0052](0052-announcements-through-the-podcast-index-hub.md) item 8, the two addresses of a move write.
 - Changes: [ADR 0184](0184-after-a-move-studio-shows-the-podping-of-the-move.md) item 6, one line for each address, and item 10, the address that the button sends.
 - Uses: [ADR 0299](0299-feed-moves-and-retirement.md) items 64 to 70 for the tag `itunes:new-feed-url`. Stophammer ADR 0052 for the move of a record in Music Index.
 

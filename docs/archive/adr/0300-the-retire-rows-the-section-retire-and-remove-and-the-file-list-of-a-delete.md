@@ -1,15 +1,17 @@
+> Archived: superseded by [ADR 0382](../../adr/0382-feed-moves-retirement-and-copies.md) on 2026-12-23. ADR 0382 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0300: The Retire Rows, The Section "Retire And Remove" And The File List Of A Delete
 
-- Status: Accepted
+- Status: Superseded by ADR 0382
 - Date: 2026-12-03
 - Owner: operator, with the technical choices of the main session
 - Accepted: 2026-12-03 by the operator, through the questionnaire and its drawings for findings 79, 80 and 83 to 85.
-- Source: findings 79, 80 and 83 to 85 of the [UI findings](../reviews/2026-11-23-ui-findings.md), with their operator choices.
+- Source: findings 79, 80 and 83 to 85 of the [UI findings](../../reviews/2026-11-23-ui-findings.md), with their operator choices.
 - Technical choices: items 4, 11, 13, 15, 17, 18, 22 and 24 are choices of the main session. The operator can change each of them.
 - Bar: crosses modules (the retire state of the core, the delete draft route, the Retire block, the first sheet, the final sheet and `pages.js`). It also prevents an opposite choice by mistake: without this record, an agent keeps the done mark of step 1 for a draft that no app has seen.
 - Changes: [ADR 0299](0299-feed-moves-and-retirement.md) items 96 to 98, 109, 110, 112 to 114 and 140. The rows of the first sheet, the steps and the head line of the Retire block, the file list of the final sheet and the place of the domain line change (items 1 to 25).
 - Changed by: [ADR 0349](0349-retire-and-remove-is-the-last-section-of-settings-and-the-row-menu-opens-it.md) items 1 to 3, on 2026-12-15. "Retire and remove" is the last section of the Settings page of the feed, not of the feed page.
-- Uses: [ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md), [ADR 0277](../archive/adr/0277-shell-and-navigation.md) items 61 to 70 for the tiers of the sections, [ADR 0369](0369-review-and-write.md), musicindex ADR 0085 R-CONFIRM-1 item 2, R-MSG-1 and R-CASE-1, and musicindex ADR 0064 R-ACT-8 to R-ACT-12.
+- Uses: [ADR 0367](../../adr/0367-the-core-the-feed-tree-and-the-ui-structure.md), [ADR 0277](0277-shell-and-navigation.md) items 61 to 70 for the tiers of the sections, [ADR 0369](../../adr/0369-review-and-write.md), musicindex ADR 0085 R-CONFIRM-1 item 2, R-MSG-1 and R-CASE-1, and musicindex ADR 0064 R-ACT-8 to R-ACT-12.
 
 ## Context
 

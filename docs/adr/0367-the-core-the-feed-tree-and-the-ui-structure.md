@@ -70,7 +70,7 @@ Studio edits hosted Podcasting 2.0 music feeds. One browser editor uses the same
     - Match an existing hosted item by GUID. For a new item, use the last hosted `item` as its sequence model.
     - With no existing alternate enclosure and no hosted position, put the new `podcast:alternateEnclosure` elements directly after `enclosure`. See [ADR 0371](0371-tracks-audio-files-and-dates.md) item 32.
     - Use item 26 when there is no hosted position and no applicable position after `enclosure`. See item 29 for channel `link` and `itunes:new-feed-url`.
-29. A new channel `link` goes directly after `title` when the draft channel and the hosted channel have no `link`. If there is no `title`, use item 26. When the two channels have no `itunes:new-feed-url`, put the new `itunes:new-feed-url` first in `<channel>`. See [ADR 0299](0299-feed-moves-and-retirement.md) item 70.
+29. A new channel `link` goes directly after `title` when the draft channel and the hosted channel have no `link`. If there is no `title`, use item 26. When the two channels have no `itunes:new-feed-url`, put the new `itunes:new-feed-url` first in `<channel>`. See [ADR 0382](0382-feed-moves-retirement-and-copies.md) item 70.
 30. When the user adds a removed publisher link again, restore the matching written entry on each side. On the publisher page, put it after the nearest preceding base entry that remains. If no preceding base entry remains, put it first. See [ADR 0327](0327-publisher-feeds-announcements-and-show-grants.md) item 9 for the sequence on the release and item 10 for a new link on the publisher page.
 
     Preserve unchanged attributes. Studio adds no `title` to an existing or restored link without one. An edit through `edit_draft` restores the base bytes when the model equals the base apart from entry identity, `lastBuildDate` and `generator`.
@@ -102,7 +102,7 @@ Studio edits hosted Podcasting 2.0 music feeds. One browser editor uses the same
 43. The editor shows the feed and existing item GUIDs as read-only. The core refuses a sent change to a feed `podcast:guid` or keyed item GUID that the draft already has. [ADR 0368](0368-feed-types-and-feed-identity.md) items 5 to 7 and 10 to 16 give identity changes outside the typed editor.
 44. The UI schedules the draft save 700 ms after the last edit. Each new edit starts the timer again. An operation that needs pending edits can start the save earlier. The UI waits for the current save response before it sends the next save. A save changes only the draft. Approved writes and granted writes follow [ADR 0369](0369-review-and-write.md) items 1 to 4 and [ADR 0364](0364-connected-apps-and-grants.md) items 47 and 48.
 45. Studio keeps each snapshot with no retention limit. The collection database grows as it keeps snapshots. See [ADR 0369](0369-review-and-write.md) item 4 and [ADR 0385](0385-collections-and-account-transfer.md) item 5.
-46. A new track needs an enclosure URL. The user can supply its address. For files supplied through Studio, see [ADR 0372](0372-artwork-and-file-fields.md) items 29 to 31. Studio connects to file hosts under [ADR 0299](0299-feed-moves-and-retirement.md) item 1.
+46. A new track needs an enclosure URL. The user can supply its address. For files supplied through Studio, see [ADR 0372](0372-artwork-and-file-fields.md) items 29 to 31. Studio connects to file hosts under [ADR 0382](0382-feed-moves-retirement-and-copies.md) item 1.
 
 ### Build Date And Generator
 
@@ -129,17 +129,17 @@ Studio edits hosted Podcasting 2.0 music feeds. One browser editor uses the same
 59. A rollback that changes the feed gets a new date and generator under items 49 and 54 to 56. The snapshot keeps its own bytes.
 60. A new feed and a copy get both fields at the first diff. A copy keeps no build date from its source.
 61. A repair and a change set follow the same rule as any other change. Discard of a change set restores each draft from before the change.
-62. A move that changes the feed XML gets both fields. The pointer file keeps the date of its draft. A later write on the new host gives the feed a later date than the pointer under the checked-time rules. See [ADR 0299](0299-feed-moves-and-retirement.md) item 68 for the pointer.
+62. A move that changes the feed XML gets both fields. The pointer file keeps the date of its draft. A later write on the new host gives the feed a later date than the pointer under the checked-time rules. See [ADR 0382](0382-feed-moves-retirement-and-copies.md) item 68 for the pointer.
 63. A granted write applies the date and the generator in step 3. It uses each current time difference. It requests time from a server only when that server has no current difference. Each request has the limit of item 58. A failed request does not stop the write. With no usable time, item 55 applies.
 
     The grant check ignores both fields. See [ADR 0364](0364-connected-apps-and-grants.md) items 47 and 48 for the scope of the grant.
-64. An edit of a read-only feed draft follows the same rules for both fields. A write needs a file host under [ADR 0299](0299-feed-moves-and-retirement.md) items 19 to 22.
+64. An edit of a read-only feed draft follows the same rules for both fields. A write needs a file host under [ADR 0382](0382-feed-moves-retirement-and-copies.md) items 19 to 22.
 65. Review shows both fields in the diff when they change. The field names are "Build date" and "Generator". Neither field has a Review control. Discard removes the changes with the rest of the draft. See [ADR 0369](0369-review-and-write.md) for the field view.
 66. The core supplies the build date notice state. The UI shows the notices without a clock calculation.
     - With no server answer, show "The build date does not change." and "Studio could not check the time with a server. A later write sets the date."
     - With a later base date, show "The build date of this feed is in the future." and "An index refuses an earlier date, so Studio keeps this date. The date is:" with the date.
     - If the computer clock is ahead under item 57, show "The clock of this computer is ahead." and "Studio uses the time of a server for the build date."
-67. Review names the replaced generator of a different tool under [ADR 0291](0291-a-copy-brings-its-files-and-names-the-values-of-its-source-host.md) items 16 to 18. The outside check reads the hosted generator and compares Studio versions under [ADR 0370](0370-changes-from-outside-and-merges.md) items 25 and 27 to 29.
+67. Review names the replaced generator of a different tool under [ADR 0382](0382-feed-moves-retirement-and-copies.md) item 184. The outside check reads the hosted generator and compares Studio versions under [ADR 0370](0370-changes-from-outside-and-merges.md) items 25 and 27 to 29.
 
 ## Rejected Options
 

@@ -1,6 +1,8 @@
+> Archived: superseded by [ADR 0287](0287-library-and-file-operations.md). Its item map gives the new item of each old item.
+
 # ADR 0177: The Files Page Has One Way To Move
 
-- Status: Accepted
+- Status: Superseded by ADR 0287
 - Date: 2026-11-11
 - Owner: operator
 - Accepted: 2026-11-11 by the operator, from the drawings of two questionnaires.

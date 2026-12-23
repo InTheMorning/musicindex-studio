@@ -1,4 +1,4 @@
-> Archived: superseded by [ADR 0299](../../adr/0299-feed-moves-and-retirement.md) on 2026-12-03. ADR 0299 restates each live rule of this ADR in the items that it changed. Its item map gives the new item of each item.
+> Archived: superseded by [ADR 0299](0299-feed-moves-and-retirement.md) on 2026-12-03. ADR 0299 restates each live rule of this ADR in the items that it changed. Its item map gives the new item of each item.
 
 # ADR 0284: The Buttons Of The Retire Block Are On Their Steps
 

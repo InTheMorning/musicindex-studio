@@ -19,7 +19,7 @@
 - Changed by: [ADR 0342](0342-the-feed-file-is-in-the-release-folder-and-an-imported-file-gets-a-short-name.md) items 1 to 7, on 2026-12-15. Item 25: in the fixed values, the feed file of a release is in its release folder, with the folder name and `.xml`. Item 23: the detection reads only the audio files of a release.
 - Changed by: [ADR 0354](0354-a-file-host-has-setup-steps-a-test-list-and-a-full-backup.md) items 6, 12, 13 and 19, on 2026-12-19. Items 27 to 29: "Check the Connection" opens the test list, and the menu item "Download as .zip" becomes "Back Up All Files…" for each type of host.
 - Uses: [ADR 0337](0337-one-file-host-dropdown-in-the-start-sheet-and-arrow-keys-in-each-menu.md) items 7 and 8 for the menu control and the arrow keys. [ADR 0338](../../adr/0338-the-welcome-page-and-the-first-steps.md) items 6 to 10 for step 2 of the start sheet. [ADR 0045](0045-phase-9-crates-test-servers-and-host-forms.md) for the forms of S3, SFTP and the Nostr site.
-- Uses: [ADR 0325](0325-feed-types-and-feed-identity.md) for the feed GUID. [ADR 0299](../../adr/0299-feed-moves-and-retirement.md) for **Move All Releases…** and each move. [ADR 0259](0259-studio-checks-each-feed-and-the-left-panel-marks-its-state.md) for the outside check. [ADR 0204](0204-feed-files-moves-and-the-server.md) item 43 for the storage limit.
+- Uses: [ADR 0325](0325-feed-types-and-feed-identity.md) for the feed GUID. [ADR 0299](0299-feed-moves-and-retirement.md) for **Move All Releases…** and each move. [ADR 0259](0259-studio-checks-each-feed-and-the-left-panel-marks-its-state.md) for the outside check. [ADR 0204](0204-feed-files-moves-and-the-server.md) item 43 for the storage limit.
 
 ## Context
 

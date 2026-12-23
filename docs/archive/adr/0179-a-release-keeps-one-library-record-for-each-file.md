@@ -1,6 +1,8 @@
+> Archived: superseded by [ADR 0287](0287-library-and-file-operations.md). Its item map gives the new item of each old item.
+
 # ADR 0179: A Release Keeps One Library Record For Each File
 
-- Status: Accepted
+- Status: Superseded by ADR 0287
 - Date: 2026-11-12
 - Owner: operator
 - Accepted: 2026-11-12 by the operator, through the questionnaire of the human checks.

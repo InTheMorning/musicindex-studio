@@ -60,7 +60,7 @@ Two risks are conclusions from these facts, and no test has shown them. The next
 
 15. The domain line is one warning with these words: "Keep the domain {host}. If it expires, its new owner can take over this feed and its payments." `{host}` is the host of the public address of the feed.
 16. For a feed with a done delete, the words are: "Keep the domain {host}. If it expires, its new owner can publish a feed with the same GUID and collect the payments that apps still send to it." The user has no feed at the address then, so the words of item 15 do not give the danger.
-17. The domain line has the style of a warning: the triangle icon and the Warning color ([ADR 0191](../../adr/0191-a-return-warning-has-the-warning-color-and-a-sent-podping-can-go-again.md) item 1, musicindex ADR 0068 R-STATUS-1).
+17. The domain line has the style of a warning: the triangle icon and the Warning color ([ADR 0191](0191-a-return-warning-has-the-warning-color-and-a-sent-podping-can-go-again.md) item 1, musicindex ADR 0068 R-STATUS-1).
 18. The core gives the host as `address_host` on the feed row of the API. The UI does not get a host from an address. A feed with no public address, or with a placeholder address, has no `address_host`, and the line does not show.
 19. The domain line shows in four places: the first sheet, the final sheet, the Retire block and the move sheet. The sheet "Move This Release…" ([ADR 0148](0148-a-move-keeps-the-old-files-until-the-user-reviews-the-deletion.md)) shows it below the plan when the plan moves the feed file (`plan.feed.moves`). The host there is the host of the address before the move.
 

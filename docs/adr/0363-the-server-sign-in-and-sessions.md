@@ -136,7 +136,7 @@ The server shell lets users work on their collections from a browser. Each user 
 
 ### The Network Policy
 
-60. The core network policy is `Open` or `Public`. The desktop uses `Open` so users can connect to file hosts on their own network. The server uses `Public`. The server runbook states that a user cannot connect a file host on a private network. For named feed URLs that also need `Public` on the desktop, see [ADR 0299](0299-feed-moves-and-retirement.md) item 34.
+60. The core network policy is `Open` or `Public`. The desktop uses `Open` so users can connect to file hosts on their own network. The server uses `Public`. The server runbook states that a user cannot connect a file host on a private network. For named feed URLs that also need `Public` on the desktop, see [ADR 0382](0382-feed-moves-retirement-and-copies.md) item 34.
 61. With `Public`, Studio connects only to global unicast addresses, subject to item 66. Studio refuses the ranges below.
     - IPv4: `0.0.0.0/8`, `10.0.0.0/8`, `100.64.0.0/10`, `127.0.0.0/8`, `169.254.0.0/16`, `172.16.0.0/12`, `192.0.0.0/24`, `192.0.2.0/24`, `192.168.0.0/16`, `198.18.0.0/15`, `198.51.100.0/24`, `203.0.113.0/24`, `224.0.0.0/4`, `240.0.0.0/4` and `255.255.255.255`.
     - IPv6: `::/128`, `::1/128`, `fc00::/7`, `fe80::/10`, `ff00::/8` and `2001:db8::/32`. Apply the IPv4 rule also to the IPv4 part of an IPv4-mapped address or a `64:ff9b::/96` address.
@@ -174,7 +174,7 @@ The server shell lets users work on their collections from a browser. Each user 
     - **Changed** means a file with a stamp and SHA-256 that differ from the record.
 83. For a new file, **Add to the Library** records it without a change to the feed. For a missing file, **Download Again** is available if Studio knows a copy or `source_url`. For **Forget the File** and **Forget the File…**, see [ADR 0384](0384-library-and-file-operations.md) item 95.
 84. For a changed file, **Use the New File** records the new size, stamp and SHA-256. In the draft, Studio changes each address of the file to its planned address. It queues a deletion for each old copy that the draft referred to. After confirmation, **Restore the Hosted Copy** downloads the recorded bytes from a hosted copy into the release folder. For a hash name when the clean path is occupied, see [ADR 0384](0384-library-and-file-operations.md) items 32, 120, 121 and 123. For **Restore the Hosted Copy…**, see items 92 to 94 of that ADR.
-85. A change of XML host adds a feed move to the draft. A feed with an existing host path keeps that path on the new host. The release file paths stay the same. For the path and file addresses of a read-only feed, see [ADR 0299](0299-feed-moves-and-retirement.md) items 21 to 25. For the host path rule and **Move This Release…**, see [ADR 0384](0384-library-and-file-operations.md) items 20, 43 and 44.
+85. A change of XML host adds a feed move to the draft. A feed with an existing host path keeps that path on the new host. The release file paths stay the same. For the path and file addresses of a read-only feed, see [ADR 0382](0382-feed-moves-retirement-and-copies.md) items 21 to 25. For the host path rule and **Move This Release…**, see [ADR 0384](0384-library-and-file-operations.md) items 20, 43 and 44.
 86. `Connector` has `can_redirect()` and `set_redirect(path, to_url)`. A connector that cannot make an HTTP 301 redirect gives false from `can_redirect()`. The local folder connector gives false.
 87. The diff gives the new address and the method at the earlier address. When Studio can write to the earlier address, the method is a redirect or a pointer file with `itunes:new-feed-url`, subject to the exception below. At step 5 of the write sequence, Studio records the new host, path and address of the feed in the collection.
 
@@ -184,8 +184,8 @@ The server shell lets users work on their collections from a browser. Each user 
 
     If the earlier address of a written feed equals the new address of a feed on that host, Studio gives 409 `conflict`. The message identifies the two feeds. The refusal creates no draft or change set.
 
-    For the write sequence, destination checks and tag, see [ADR 0299](0299-feed-moves-and-retirement.md) items 40 to 43 and 64 to 75. For the new self link, see [ADR 0384](0384-library-and-file-operations.md) item 59. For a `manual` file host, see [ADR 0366](0366-file-hosts-and-uploads-by-hand.md) item 10. For the case of one stored file at two addresses, see item 46 of that ADR.
-88. The collection records each pointer file, and Studio refuses its deletion. The return of a feed to its pointer path follows [ADR 0299](0299-feed-moves-and-retirement.md) items 48 and 49.
+    For the write sequence, destination checks and tag, see [ADR 0382](0382-feed-moves-retirement-and-copies.md) items 40 to 43, 64 to 75, 138 and 175. For the new self link, see [ADR 0384](0384-library-and-file-operations.md) item 59. For a `manual` file host, see [ADR 0366](0366-file-hosts-and-uploads-by-hand.md) item 10. For the case of one stored file at two addresses, see item 46 of that ADR.
+88. The collection records each pointer file, and Studio refuses its deletion. The return of a feed to its pointer path follows [ADR 0382](0382-feed-moves-retirement-and-copies.md) items 48 and 49.
 89. After **Use the New Address** on a `manual` file host, the write announces the new address. See [ADR 0366](0366-file-hosts-and-uploads-by-hand.md) item 27. For the single address that other moves announce, see [ADR 0327](0327-publisher-feeds-announcements-and-show-grants.md) item 22. For the announcement through Stophammer, see item 18 of that ADR.
 90. The user must see the diff before each upload, copy, redirect, pointer file write or deletion. A change that the user's feed grant covers is the exception. See [ADR 0364](0364-connected-apps-and-grants.md) item 48.
 91. The "Folder layout" choices, default, detection and old stored value follow [ADR 0366](0366-file-hosts-and-uploads-by-hand.md) items 32 to 36. On a file host with mixed patterns, each existing release keeps its own paths. A new release uses `artist/release/`.
@@ -227,7 +227,7 @@ The server shell lets users work on their collections from a browser. Each user 
 - On the iPhone, wait for the selected idle lock time. The vault locks and the session stays open. The next write asks for an unlock.
 - On the hosted server, try one incorrect passphrase. The log has one line that starts with `studio-server: sign-in failed:` and contains no email address.
 - In the desktop app with a copy of the operator's collection, check that each host's "Folder layout" agrees with its files.
-- The other move and asset checks are in the [operator human checks](../runbooks/operator-human-checks.md). For file host types that can redirect an earlier URL, see [ADR 0299](0299-feed-moves-and-retirement.md) item 168.
+- The other move and asset checks are in the [operator human checks](../runbooks/operator-human-checks.md). For file host types that can redirect an earlier URL, see [ADR 0382](0382-feed-moves-retirement-and-copies.md) item 168.
 - The shared token values of the sign-in card and controls need a comparison with the two other apps. See finding 176 in [UI findings](../reviews/2026-11-23-ui-findings.md) and musicindex ADR 0131.
 
 ## How This Decision Is Checked

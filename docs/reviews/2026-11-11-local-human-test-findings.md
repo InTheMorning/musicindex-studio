@@ -50,7 +50,7 @@ The planning model keeps ADR 0167 item 6: the core refuses a folder that is not 
 
 ### Finding 2: The Line Of The Feed Address
 
-Decision: [ADR 0184](../adr/0184-after-a-move-studio-shows-the-podping-of-the-move.md).
+Decision: [ADR 0184](../archive/adr/0184-after-a-move-studio-shows-the-podping-of-the-move.md).
 
 Owner: [ADR 0128](../archive/adr/0128-a-moved-feed-names-its-own-address.md).
 
@@ -127,7 +127,7 @@ In **Examine the Changes**, the field "Credits" was in "Both changed. Select one
 
 ### Finding 8: The Notice After A Move
 
-Decision: [ADR 0184](../adr/0184-after-a-move-studio-shows-the-podping-of-the-move.md).
+Decision: [ADR 0184](../archive/adr/0184-after-a-move-studio-shows-the-podping-of-the-move.md).
 
 Owner: [ADR 0150](../archive/adr/0150-studio-shows-a-change-from-outside-when-a-page-opens.md) item 5.
 

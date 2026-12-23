@@ -177,7 +177,7 @@ Facts:
 - [ADR 0175](../archive/adr/0175-the-check-shows-what-music-index-holds.md) item 10 gives the one line about this subject. The tab **Check** says "Music Index has not read your last write yet." when the build date of the index is earlier than the date of the last write.
 - The line shows only the negative state. The requests go out only when the user opens the check or selects **Check Again** (ADR 0175 item 1).
 - ADR 0175 lists two alternatives that the operator did not select on that date: a request some minutes after each write, and a row for a last write that the index has not read.
-- [ADR 0184](../adr/0184-after-a-move-studio-shows-the-podping-of-the-move.md) gives a notice with the podping state after a move only. The notice goes when Music Index gives the new address.
+- [ADR 0184](../archive/adr/0184-after-a-move-studio-shows-the-podping-of-the-move.md) gives a notice with the podping state after a move only. The notice goes when Music Index gives the new address.
 
 Operator choice, from the questionnaire of 2026-11-15, from drawings: "Notice on the feed page". After a write with a podping, the feed page shows a notice with the state of the podping. Studio asks Music Index at intervals for some minutes. The notice changes to a confirmation, then goes. With no reply, the notice says so and has **Check Again**. The notice has the form of the notice of ADR 0184.
 

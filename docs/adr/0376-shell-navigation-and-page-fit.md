@@ -147,7 +147,7 @@ Items 1 to 13 apply to the local mode. The server shell uses sign-in sessions ([
 ### The Editor Pages
 
 53. The value routes of a track are a section of the track page. They are not in a disclosure group.
-54. The feed editor has a compact head with the art, type and title. At more than 760 px it also shows the feed address. At 760 px or less it shows the art, type line and name row. See [ADR 0345](0345-catalog-and-overview.md) items 66 to 68 for the publisher head. See [ADR 0299](0299-feed-moves-and-retirement.md) item 15 for the read-only hero.
+54. The feed editor has a compact head with the art, type and title. At more than 760 px it also shows the feed address. At 760 px or less it shows the art, type line and name row. See [ADR 0345](0345-catalog-and-overview.md) items 66 to 68 for the publisher head. See [ADR 0382](0382-feed-moves-retirement-and-copies.md) item 15 for the read-only hero.
 
     The menu **⋯** is in the page head at each width, also on pages without a tab row. At 760 px or less it is beside the name. The button shows only when the menu has an item.
 
@@ -201,7 +201,7 @@ Items 1 to 13 apply to the local mode. The server shell uses sign-in sessions ([
     - **Apps**: Connected apps.
     - **Data**: Collections or Move Studio on the desktop, as [ADR 0385](0385-collections-and-account-transfer.md) items 13 and 26 specify. The tab also has Library, or "Files on this server" when the server holds no assets.
 
-      After Library, the tab can show "{n} folders in the library belong to no feed." A server that holds no assets omits this section. See [ADR 0346](0346-a-copy-finds-the-fee-of-the-source-host-a-hidden-feed-waits-for-no-read-and-a-removed-feed-leaves-no-folder.md) item 11.
+      After Library, the tab can show "{n} folders in the library belong to no feed." A server that holds no assets omits this section. See [ADR 0382](0382-feed-moves-retirement-and-copies.md) item 190.
 
     `pages.js` gives the current sections of each tab (item 76).
 73. The desktop app has four tabs, and a server has five.
@@ -308,7 +308,7 @@ Items 1 to 13 apply to the local mode. The server shell uses sign-in sessions ([
 
 ### The Notice After A Write
 
-135. A podping line in the write notice has no button. The actions row has **Dismiss**, then **⋯** to its right. The menu has **Check Again** when applicable ([ADR 0388](0388-feed-check.md) items 24 and 25). It then has **Send the Podping Again** or **Send the Podping** when applicable ([ADR 0299](0299-feed-moves-and-retirement.md) items 144 and 145).
+135. A podping line in the write notice has no button. The actions row has **Dismiss**, then **⋯** to its right. The menu has **Check Again** when applicable ([ADR 0388](0388-feed-check.md) items 24 and 25). It then has **Send the Podping Again** or **Send the Podping** when applicable ([ADR 0382](0382-feed-moves-retirement-and-copies.md) items 144 and 145).
 136. The menu button shows only when it has an item. Its accessible name is "More for the podping". The actions row stays so the notice keeps its height ([ADR 0375](0375-undo-and-changed-fields.md) item 45).
 137. At 760 px or less the podping line shows the state and time without the feed address. At larger widths it also shows the address.
 

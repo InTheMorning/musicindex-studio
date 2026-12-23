@@ -68,7 +68,7 @@ Give each changed file, the result of each criterion, and each rule that you cou
 
 An independent review examined the change on 2026-12-22. The main session confirmed these defects in the code and corrected them:
 
-- A move from a different file host to the area keeps stage 2 of [ADR 0299](../adr/0299-feed-moves-and-retirement.md) items 41 to 45. The first version delayed the read for each write to the area. The file host from before then got a pointer to an address with no file. The test `a_move_from_a_file_host_to_an_area_with_a_final_address_keeps_stage_2` guards it.
+- A move from a different file host to the area keeps stage 2 of [ADR 0382](../adr/0382-feed-moves-retirement-and-copies.md) items 41 to 45. The first version delayed the read for each write to the area. The file host from before then got a pointer to an address with no file. The test `a_move_from_a_file_host_to_an_area_with_a_final_address_keeps_stage_2` guards it.
 - `Web::check_public_address` gives `PublicAddressStatus` only for an answer with a status. Each other failure gives `NotReachable` with the text from before this task. The first version gave `BadAddress`, which is the code of a feed field and which stopped the remaining checks.
 - `Web::media_facts` examines the status of its ranged request. Status 416 passes, because it is the answer for an empty file. Before, a host that answered `HEAD` with a success and no length passed with each status of the ranged request.
 - The guard of **Send the Podping Again** reads the held announcement. A feed with a held announcement waits for **Check**, also when the area lost its final address or the feed lost its file host. This guard now applies to a folder file host too.

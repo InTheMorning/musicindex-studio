@@ -8,7 +8,7 @@
 - Changed by: [ADR 0386](0386-the-inbox-and-link-requests.md) items 42 to 44, on 2026-12-23. It restates the change of the archived [ADR 0334](../archive/adr/0334-an-inbox-row-tells-who-sent-the-claim-and-people-rows-show-their-pages.md) items 11 to 15, on 2026-12-12. Item 37: a row of "People" shows markers for its pages in place of "Linked to {feed}".
 - Supersedes: [ADR 0138](../archive/adr/0138-the-names-of-a-wallet-address-and-the-correction-of-a-wrong-key.md), The Names Of A Wallet Address And The Correction Of A Wrong Key. Items 55, 82, 83 and 85 restate its live rules.
 - Supersedes: [ADR 0278](../archive/adr/0278-people.md), People.
-- Uses: [ADR 0091](../archive/adr/0091-a-change-set-edits-one-recipient-in-many-feeds.md) for the change sets. [ADR 0095](../archive/adr/0095-a-lightning-address-and-its-node-key-are-one-recipient.md) for the wallets. [ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md) for the feed rules. [ADR 0363](0363-the-server-sign-in-and-sessions.md) for the network policy. [ADR 0373](0373-editor-pages-and-fields.md) for the entries. [ADR 0379](0379-the-page-of-a-person.md) for the places and the data at rest.
+- Uses: [ADR 0377](0377-recipients-wallets-and-splits.md) for the change sets and the wallets. [ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md) for the feed rules. [ADR 0363](0363-the-server-sign-in-and-sessions.md) for the network policy. [ADR 0373](0373-editor-pages-and-fields.md) for the entries. [ADR 0379](0379-the-page-of-a-person.md) for the places and the data at rest.
 - Uses: musicindex ADR 0075 R-VALUE-5 (musicindex `bf58554`) for the shares method of item 62.
 - Uses: these current ADRs own a part of the People area. This ADR names each one at its item. [ADR 0378](0378-credits-and-nostr-keys.md) (the usual role), [ADR 0374](0374-interface-components.md) (the pickers), [ADR 0374](0374-interface-components.md) (the sheet layout), [ADR 0374](0374-interface-components.md) (the button order), [ADR 0377](0377-recipients-wallets-and-splits.md) (the lookups), [ADR 0379](0379-the-page-of-a-person.md) (the page of a person, its links and its sheets).
 - Uses: [ADR 0376](0376-shell-navigation-and-page-fit.md) items 93 to 96 (the tabs of the page of a person) and items 17 to 21 (the rows of the panel footer).
@@ -31,7 +31,7 @@
 ### The Module
 
 1. The core has the module `people`. It keeps the people of the collection of one user. It has no feed rule and no HTTP server code ([ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md)).
-2. `people` writes no feed. A change of a feed from a person is a change set of ADR 0091. Each feed writes through `pipeline::write_draft` with the ID of its own diff.
+2. `people` writes no feed. A change of a feed from a person is a change set of [ADR 0377](0377-recipients-wallets-and-splits.md). Each feed writes through `pipeline::write_draft` with the ID of its own diff.
 3. A value from a person is a start value in a feed. The feed keeps its own copy, so a change of a person does not change a feed. This is an edit aid ([ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md)).
 4. The module serves the desktop shell and the server shell. On the server, each user folder has its own collection, and thus its own people ([ADR 0055](../archive/adr/0055-the-server-shell-user-folders-sessions-and-the-vault-window.md)).
 5. The collection keeps the people and their links in tables of their own. The tables hold no secret.
@@ -42,7 +42,7 @@
 
 8. A person has a name, a nickname, a usual role with a usual group ([ADR 0378](0378-credits-and-nostr-keys.md) item 19), a list of pictures and a list of websites. Each list has one default value ([ADR 0379](0379-the-page-of-a-person.md)). The nickname is empty at the start. Items 31, 34, 45, 92 and 93 give its rules.
 9. A person has these links. The user makes each link:
-    - Wallets. A wallet keeps the identity of ADR 0095 item 1, and the keysend lookup links its addresses. A wallet is in a maximum of one person.
+    - Wallets. A wallet keeps the identity of [ADR 0377](0377-recipients-wallets-and-splits.md) item 28, and the keysend lookup links its addresses. A wallet is in a maximum of one person.
     - Nostr keys, in the `npub` form. Each person has one list of Nostr keys, in `person_keys`. Each key of a person is in that list and only in that list. A credit with a key of the list is a credit of the person (item 53, [ADR 0378](0378-credits-and-nostr-keys.md) item 39).
     - Credit names. A credit name is a name, with no website and no key. Its identity is the normal name. A credit of a feed with that normal name is a credit of the person ([ADR 0378](0378-credits-and-nostr-keys.md) item 39).
     - Support links, each with a label and a URL.
@@ -67,19 +67,19 @@
 
 ### The Lightning Address Of A Nostr Profile
 
-23. For each Nostr key of a person, the core reads the `lud16` of the newest kind 0. It uses the lookup relays of [ADR 0378](0378-credits-and-nostr-keys.md) item 28. It then makes the keysend lookup of ADR 0095 item 2.
+23. For each Nostr key of a person, the core reads the `lud16` of the newest kind 0. It uses the lookup relays of [ADR 0378](0378-credits-and-nostr-keys.md) item 28. It then makes the keysend lookup of [ADR 0377](0377-recipients-wallets-and-splits.md) item 29.
 24. The address is a suggestion on the page of the person, with the result of the lookup. The user adds it to a wallet, or hides it with **Dismiss**. The collection keeps each dismissed address for that person, and the address does not come back. The collection keeps no lookup of a suggestion that the user did not add, as [ADR 0377](0377-recipients-wallets-and-splits.md) item 44 says for a guess.
 25. Each request follows the network policy of the shell ([ADR 0363](0363-the-server-sign-in-and-sessions.md)).
 
 ### The Operations Of A Person
 
-26. The change set of ADR 0091 has the operations of a person. The core applies each one to the selected feeds:
+26. The change set of [ADR 0377](0377-recipients-wallets-and-splits.md) has the operations of a person. The core applies each one to the selected feeds:
     - **Use This Address**: each recipient of each wallet of the person becomes the selected address. The `name`, the `split` and `fee` stay. Two recipients of the person in one block then merge into one recipient, with the sum of the two splits. A fee recipient and a recipient with no fee do not merge.
     - **Rename**: the new name replaces the `name` of each recipient of the person, the name of each credit of the person, or both. The user selects them.
     - **Add to All Releases**: the core adds items to each release of a publisher feed. An item is the default address with a percentage, a credit with the usual role and the usual group, or a support link. The user selects one or more items. A release that has the item already is "Not changed" for that item.
-    - **Remove from Feeds**: the core removes each recipient of the person, each credit of the person, or both. The splits follow ADR 0091 item 14.
+    - **Remove from Feeds**: the core removes each recipient of the person, each credit of the person, or both. The splits follow [ADR 0377](0377-recipients-wallets-and-splits.md) item 63.
     - **Correct**: the changes of item 71.
-27. When an operation puts an `lnaddress` recipient into a block, the core writes the method of ADR 0095 item 13.
+27. When an operation puts an `lnaddress` recipient into a block, the core writes the method of [ADR 0377](0377-recipients-wallets-and-splits.md) item 66.
 28. These operations are feed rules. They are in the core ([ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md)).
 29. A change set does not change a person. Discard does not change a person. When the change set of **Rename** changes a feed, the core also changes the name of the person. **Rename** does not change the nickname.
 
@@ -106,7 +106,7 @@
     - "Changes to write", with each change set that is not closed. A row shows the operation, the person or the wallet, and "N feeds to write".
     - The fold "Suggestions from your feeds". A row shows the name, the counts, for example "Credit in 3 feeds · Payee in 6 feeds", and one line with the evidence. With no person, this fold comes before "People". Else it comes after "People". The note of the fold is "Each name is a credit in your feeds. Add it to a person that you have. Make a new person only for a person that is not in the list."
     - "People". A row shows the picture, the nickname or the name, the usual role, "Linked to {feed}, {feed}" ([ADR 0379](0379-the-page-of-a-person.md) item 36) and the default address. The number of feeds is at the right. With no person, the section shows "No people yet. Check a suggestion above, or add a person."
-    - The fold "Payees with no person". A row is a wallet of ADR 0095, with the address line of item 83.
+    - The fold "Payees with no person". A row is a wallet of [ADR 0377](0377-recipients-wallets-and-splits.md) item 28, with the address line of item 83.
     - The fold "Hidden suggestions", with its count. It starts closed. Each row shows the suggestion as the list of suggestions shows it, with the normal button **Show Again**.
 
 ### The Sheet "Check: {name}"
@@ -232,9 +232,9 @@
 ### The Words
 
 81. A UI text says "changes" for a change set. Examples are "Changes to write", "Discard These Changes?" and "Discard the Changes".
-82. A type menu has the items "LNURL Address" and "Node Address" (ADR 0138 item 3). A field that edits the custom value of a node is "Account". The custom key keeps its name "Custom key", with a hint.
+82. A type menu has the items "LNURL Address" and "Node Address". A field that edits the custom value of a node is "Account". The custom key keeps its name "Custom key", with a hint.
 83. A line of an address reads "LNURL address {address}", "{provider} node · account {value}", or "Node address {key}".
-84. The hint of ADR 0095 item 15 reads: "Studio found no payment details for this address at {domain}. Some apps cannot pay it."
+84. The hint of [ADR 0377](0377-recipients-wallets-and-splits.md) item 36 reads: "Studio found no payment details for this address at {domain}. Some apps cannot pay it."
 85. No UI text shows an XML attribute, such as `method="lnaddress"`. The feed values do not change: a feed keeps `type="node"`, `type="lnaddress"` and `method="lnaddress"`.
 
 ### The Pickers

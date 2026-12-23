@@ -1,17 +1,19 @@
+> Archived: superseded by [ADR 0382](../../adr/0382-feed-moves-retirement-and-copies.md) on 2026-12-23. ADR 0382 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0184: After A Move Studio Shows The Podping Of The Move
 
-- Status: Accepted
+- Status: Superseded by ADR 0382
 - Date: 2026-11-12
 - Owner: operator
 - Accepted: 2026-11-12 by the operator, through the questionnaire. The operator asked for a notice that tells the user to examine the podping. The operator selected the drawing with the podping state and a send button. The button of a podping that was not sent has no word "Again".
 - Technical choices: items 1, 2, 4, 6 and 9 are choices of the planning model.
-- Changes: [ADR 0150](../archive/adr/0150-studio-shows-a-change-from-outside-when-a-page-opens.md) item 5, the notice after a move by Studio.
-- Changes: [ADR 0052](../archive/adr/0052-announcements-through-the-podcast-index-hub.md) item 21, a send with no write.
-- Uses: [ADR 0299](0299-feed-moves-and-retirement.md) items 64 to 70 for the tag `itunes:new-feed-url`. [ADR 0052](../archive/adr/0052-announcements-through-the-podcast-index-hub.md) items 8 and 13 to 20 for the queue. [ADR 0327](0327-publisher-feeds-announcements-and-show-grants.md) items 19 and 20 for the choice at the write.
+- Changes: [ADR 0150](0150-studio-shows-a-change-from-outside-when-a-page-opens.md) item 5, the notice after a move by Studio.
+- Changes: [ADR 0052](0052-announcements-through-the-podcast-index-hub.md) item 21, a send with no write.
+- Uses: [ADR 0299](0299-feed-moves-and-retirement.md) items 64 to 70 for the tag `itunes:new-feed-url`. [ADR 0052](0052-announcements-through-the-podcast-index-hub.md) items 8 and 13 to 20 for the queue. [ADR 0327](../../adr/0327-publisher-feeds-announcements-and-show-grants.md) items 19 and 20 for the choice at the write.
 - Changed by: [ADR 0189](0189-a-move-sends-one-podping-of-the-old-address.md). Item 6: the notice gives one line, for the address before the move. Item 10: the button sends that address.
 - Changed by: [ADR 0191](0191-a-return-warning-has-the-warning-color-and-a-sent-podping-can-go-again.md) item 4: a sent line has the button **Send the Podping Again**.
-- Changed by: [ADR 0299](0299-feed-moves-and-retirement.md) item 146, on 2026-12-03. It restates the change of the archived [ADR 0283](../archive/adr/0283-feed-moves-and-retirement.md) item 146 of 2026-12-01, which restates the archived [ADR 0229](../archive/adr/0229-the-media-host-after-a-follow-a-podping-again-and-empty-folders.md) item 6 of 2026-11-20. Item 7: a sent line gets the button after the wait of the write notice.
-- Source: findings 2 and 8 of the [human checks of 2026-11-11](../reviews/2026-11-11-local-human-test-findings.md).
+- Changed by: [ADR 0299](0299-feed-moves-and-retirement.md) item 146, on 2026-12-03. It restates the change of the archived [ADR 0283](0283-feed-moves-and-retirement.md) item 146 of 2026-12-01, which restates the archived [ADR 0229](0229-the-media-host-after-a-follow-a-podping-again-and-empty-folders.md) item 6 of 2026-11-20. Item 7: a sent line gets the button after the wait of the write notice.
+- Source: findings 2 and 8 of the [human checks of 2026-11-11](../../reviews/2026-11-11-local-human-test-findings.md).
 
 ## Context
 

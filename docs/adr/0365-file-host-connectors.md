@@ -24,7 +24,7 @@ Studio uses connectors to read and write feed XML, audio and art on file hosts. 
 
 ### Hosts, credentials and the connector interface
 
-1. A connector is a core module for one host type. The v1 set includes a local folder, SFTP, S3 and R2, nsite and Blossom. See [ADR 0299](0299-feed-moves-and-retirement.md) items 1 to 4 for the optional self-hosted file host and [ADR 0366](0366-file-hosts-and-uploads-by-hand.md) items 3 to 5, 7, 8 and 13 for `manual`. See [ADR 0122](0122-a-new-user-starts-with-a-default-file-host.md) item 9 and ADR 0366 items 61 to 73 for the temporary area.
+1. A connector is a core module for one host type. The v1 set includes a local folder, SFTP, S3 and R2, nsite and Blossom. See [ADR 0382](0382-feed-moves-retirement-and-copies.md) items 1 to 4 for the optional self-hosted file host and [ADR 0366](0366-file-hosts-and-uploads-by-hand.md) items 3 to 5, 7, 8 and 13 for `manual`. See [ADR 0122](0122-a-new-user-starts-with-a-default-file-host.md) item 9 and ADR 0366 items 61 to 73 for the temporary area.
 2. Each v1 host can hold audio. Blossom holds media only. A connector for Git-based pages comes after v1 and holds feed XML and art only. In v1, Studio reads feeds on GitHub Pages and Codeberg Pages. These feeds are read-only. The v1 set excludes MSP 2.0 hosting.
 
    Research the write path before you specify a connector. A host with no researched write path has no connector. Studio treats its feeds as read-only.
@@ -80,7 +80,7 @@ Studio uses connectors to read and write feed XML, audio and art on file hosts. 
     An HTTP error at a public address gives `public_address_status`. No answer gives `not_reachable`. See [ADR 0366](0366-file-hosts-and-uploads-by-hand.md) item 76 for the messages.
 21. When confirmation fails, Studio leaves the written XML and new files on the host. The inventory shows the files, and Studio does no deletion. The draft starts from the written XML and keeps each deletion. It keeps a `confirm` operation for each new file. The operation keeps the host, the path and the library file reference of the upload or copy.
 
-    The next write requires new approval. It compares the size on the host with the library file size and repeats the public check before deletions. See [ADR 0299](0299-feed-moves-and-retirement.md) item 45 for a refused move that stays in the draft. Item 23 gives the restoration rule for a write at the same path.
+    The next write requires new approval. It compares the size on the host with the library file size and repeats the public check before deletions. See [ADR 0382](0382-feed-moves-retirement-and-copies.md) item 45 for a refused move that stays in the draft. Item 23 gives the restoration rule for a write at the same path.
 
 ### File host address moves
 
@@ -185,7 +185,7 @@ Studio uses connectors to read and write feed XML, audio and art on file hosts. 
 - Git pages in v1 would exclude audio or depend on file, site and publication limits.
 - Omitting the S3 provider test can let a write overwrite a concurrent change without an error.
 - S3 SHA-256 metadata would require two reads in `write_from`. The pipeline already records the uploaded content hash.
-- AWS website redirects and Apache `.htaccess` depend on the provider. See [ADR 0299](0299-feed-moves-and-retirement.md) items 64 and 68 for pointer files.
+- AWS website redirects and Apache `.htaccess` depend on the provider. See [ADR 0382](0382-feed-moves-retirement-and-copies.md) items 64 and 68 for pointer files.
 - SFTP delete before rename leaves the feed temporarily absent. The user's `known_hosts` file is unavailable in the server shell.
 - `s3s-fs` ignores `If-Match` on DeleteObject. A Docker SFTP test server requires Docker on each test computer and in CI.
 - `route96` has no license file. A custom SSH transport adds risk and a patch of the C bindings adds maintenance without a libssh2 `posix-rename` call.

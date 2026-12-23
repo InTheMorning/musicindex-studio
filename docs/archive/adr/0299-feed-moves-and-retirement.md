@@ -1,29 +1,31 @@
+> Archived: superseded by [ADR 0382](../../adr/0382-feed-moves-retirement-and-copies.md) on 2026-12-23. ADR 0382 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0299: Feed Moves And Retirement
 
-- Status: Accepted
+- Status: Superseded by ADR 0382
 - Date: 2026-12-03
 - Owner: operator
-- Accepted: 2026-12-03. The operator accepted the consolidation rule of each changed decision (global decision of 2026-11-14, musicindex-research `df7b823`). ADR 0283 had three "Changed by" lines, and the next change of the Retire block changes ADR 0283 and ADR 0284 again. Thus the rule applies to area 4, "Feed moves and retirement", of the [ADR consolidation plan](../plans/adr-consolidation-plan.md). This ADR makes no new decision, and it restates each live rule of the ADRs that it supersedes, with their changes.
-- Supersedes: [ADR 0283](../archive/adr/0283-feed-moves-and-retirement.md), Feed Moves And Retirement.
-- Supersedes: [ADR 0284](../archive/adr/0284-the-buttons-of-the-retire-block-are-on-their-steps.md), The Buttons Of The Retire Block Are On Their Steps.
+- Accepted: 2026-12-03. The operator accepted the consolidation rule of each changed decision (global decision of 2026-11-14, musicindex-research `df7b823`). ADR 0283 had three "Changed by" lines, and the next change of the Retire block changes ADR 0283 and ADR 0284 again. Thus the rule applies to area 4, "Feed moves and retirement", of the [ADR consolidation plan](../../plans/adr-consolidation-plan.md). This ADR makes no new decision, and it restates each live rule of the ADRs that it supersedes, with their changes.
+- Supersedes: [ADR 0283](0283-feed-moves-and-retirement.md), Feed Moves And Retirement.
+- Supersedes: [ADR 0284](0284-the-buttons-of-the-retire-block-are-on-their-steps.md), The Buttons Of The Retire Block Are On Their Steps.
 - Changed by: [ADR 0300](0300-the-retire-rows-the-section-retire-and-remove-and-the-file-list-of-a-delete.md) items 1 to 22, on 2026-12-03. Items 96 to 98: the rows of the first sheet. Items 109, 110 and 112: the steps and the head line before and after the write, and the check for 10 minutes. Items 113 and 114: the final sheet "Delete the Feed" and its file list. Item 140: the domain line is in the section "Retire and remove".
-- Changed by: [ADR 0376](0376-shell-navigation-and-page-fit.md) items 135 and 136, on 2026-12-23. It restates the change of the archived [ADR 0319](../archive/adr/0319-a-menu-holds-the-podping-actions-and-the-tab-row-holds-the-page-menu.md) items 1 to 3, on 2026-12-05. Items 145 and 147, for the notice after a write: **Send the Podping Again** is an item of the menu **⋯** of the actions row, not a button in the podping line. The notice after a move does not change.
-- Changes: [ADR 0043](../archive/adr/0043-phase-9-connectors-and-the-interface-change.md) item 9, for a move that stage 2 refuses (item 45).
-- Changes: [ADR 0057](../archive/adr/0057-the-private-network-guard-of-the-server.md) item 1. The read of a followed URL uses `Public` on the desktop too (item 34).
-- Changes: [ADR 0211](../archive/adr/0211-studio-follows-a-move-that-a-different-studio-made.md) items 11 and 16, the host of the media files after a follow (items 141 to 143).
+- Changed by: [ADR 0376](../../adr/0376-shell-navigation-and-page-fit.md) items 135 and 136, on 2026-12-23. It restates the change of the archived [ADR 0319](0319-a-menu-holds-the-podping-actions-and-the-tab-row-holds-the-page-menu.md) items 1 to 3, on 2026-12-05. Items 145 and 147, for the notice after a write: **Send the Podping Again** is an item of the menu **⋯** of the actions row, not a button in the podping line. The notice after a move does not change.
+- Changes: [ADR 0043](0043-phase-9-connectors-and-the-interface-change.md) item 9, for a move that stage 2 refuses (item 45).
+- Changes: [ADR 0057](0057-the-private-network-guard-of-the-server.md) item 1. The read of a followed URL uses `Public` on the desktop too (item 34).
+- Changes: [ADR 0211](0211-studio-follows-a-move-that-a-different-studio-made.md) items 11 and 16, the host of the media files after a follow (items 141 to 143).
 - Changes: [ADR 0191](0191-a-return-warning-has-the-warning-color-and-a-sent-podping-can-go-again.md) item 4, the button of a sent podping line (items 144 to 147).
-- Changes: [ADR 0228](../archive/adr/0228-undo-in-the-bar-a-notice-that-stays-and-the-rc28-check-findings.md) item 9, the button of a sent podping line (items 144 to 147).
+- Changes: [ADR 0228](0228-undo-in-the-bar-a-notice-that-stays-and-the-rc28-check-findings.md) item 9, the button of a sent podping line (items 144 to 147).
 - Changes: [ADR 0184](0184-after-a-move-studio-shows-the-podping-of-the-move.md) item 7, the button of a sent line of the move notice (item 146).
-- Changes: [ADR 0261](0261-one-add-menu-the-parent-of-a-new-release-and-the-check-after-rc29.md) item 27. A feed with a done delete does not show the Retire block, and its notice has only **Put the File Back** (items 123, 124 and 127).
-- Uses: [ADR 0369](0369-review-and-write.md) for the draft, the diff and the write. [ADR 0368](0368-feed-types-and-feed-identity.md) for the feed identity. [ADR 0365](0365-file-host-connectors.md) for the write pipeline. [ADR 0384](0384-library-and-file-operations.md) items 1 to 3 for the library.
-- Uses: [ADR 0384](0384-library-and-file-operations.md) items 30 to 38, 120, 121 and 123 for the host operations. [ADR 0373](0373-editor-pages-and-fields.md) for "Hide from apps". [ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md) for the rules in the core.
-- Uses: [ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md) for the time request. [ADR 0384](0384-library-and-file-operations.md) items 43 to 58 for the Files page. [ADR 0184](0184-after-a-move-studio-shows-the-podping-of-the-move.md), [ADR 0189](0189-a-move-sends-one-podping-of-the-old-address.md), [ADR 0190](0190-review-gives-the-return-wait-of-music-index.md) and [ADR 0191](0191-a-return-warning-has-the-warning-color-and-a-sent-podping-can-go-again.md) for the podping of a move and the return warning. [ADR 0374](0374-interface-components.md) for a destructive button.
-- Uses: [ADR 0363](0363-the-server-sign-in-and-sessions.md) items 85 to 89 for a feed move and its pointer file. [ADR 0377](0377-recipients-wallets-and-splits.md) items 67 to 77 for a change set. [ADR 0370](0370-changes-from-outside-and-merges.md) for a follow. [ADR 0375](0375-undo-and-changed-fields.md) item 45 for the height of the notice. [ADR 0384](0384-library-and-file-operations.md) items 97 and 98 for the notice of a deleted feed.
-- Uses: [ADR 0327](0327-publisher-feeds-announcements-and-show-grants.md) for links, announcements and grants. [ADR 0261](0261-one-add-menu-the-parent-of-a-new-release-and-the-check-after-rc29.md) items 23, 24 and 28 to 30. They give the hold of a move plan, the first delete sheet and the remote records of a deleted feed. [ADR 0277](../archive/adr/0277-shell-and-navigation.md) items 22 to 25 for the words "file host".
-- Uses: [ADR 0291](0291-a-copy-brings-its-files-and-names-the-values-of-its-source-host.md) items 19 to 22 and [ADR 0366](0366-file-hosts-and-uploads-by-hand.md) items 10, 27, 29 and 30. Items 12, 22, 24, 64, 68, 76, 80, 108, 112 and 162 restate their changes of this area. These two ADRs stay current for their other areas.
-- Uses: [ADR 0369](0369-review-and-write.md) item 50 for a feed that was never written (item 95). [ADR 0259](../archive/adr/0259-studio-checks-each-feed-and-the-left-panel-marks-its-state.md) for the outside check (item 12).
+- Changes: [ADR 0261](../../adr/0261-one-add-menu-the-parent-of-a-new-release-and-the-check-after-rc29.md) item 27. A feed with a done delete does not show the Retire block, and its notice has only **Put the File Back** (items 123, 124 and 127).
+- Uses: [ADR 0369](../../adr/0369-review-and-write.md) for the draft, the diff and the write. [ADR 0368](../../adr/0368-feed-types-and-feed-identity.md) for the feed identity. [ADR 0365](../../adr/0365-file-host-connectors.md) for the write pipeline. [ADR 0384](../../adr/0384-library-and-file-operations.md) items 1 to 3 for the library.
+- Uses: [ADR 0384](../../adr/0384-library-and-file-operations.md) items 30 to 38, 120, 121 and 123 for the host operations. [ADR 0373](../../adr/0373-editor-pages-and-fields.md) for "Hide from apps". [ADR 0367](../../adr/0367-the-core-the-feed-tree-and-the-ui-structure.md) for the rules in the core.
+- Uses: [ADR 0367](../../adr/0367-the-core-the-feed-tree-and-the-ui-structure.md) for the time request. [ADR 0384](../../adr/0384-library-and-file-operations.md) items 43 to 58 for the Files page. [ADR 0184](0184-after-a-move-studio-shows-the-podping-of-the-move.md), [ADR 0189](0189-a-move-sends-one-podping-of-the-old-address.md), [ADR 0190](0190-review-gives-the-return-wait-of-music-index.md) and [ADR 0191](0191-a-return-warning-has-the-warning-color-and-a-sent-podping-can-go-again.md) for the podping of a move and the return warning. [ADR 0374](../../adr/0374-interface-components.md) for a destructive button.
+- Uses: [ADR 0363](../../adr/0363-the-server-sign-in-and-sessions.md) items 85 to 89 for a feed move and its pointer file. [ADR 0377](../../adr/0377-recipients-wallets-and-splits.md) items 67 to 77 for a change set. [ADR 0370](../../adr/0370-changes-from-outside-and-merges.md) for a follow. [ADR 0375](../../adr/0375-undo-and-changed-fields.md) item 45 for the height of the notice. [ADR 0384](../../adr/0384-library-and-file-operations.md) items 97 and 98 for the notice of a deleted feed.
+- Uses: [ADR 0327](../../adr/0327-publisher-feeds-announcements-and-show-grants.md) for links, announcements and grants. [ADR 0261](../../adr/0261-one-add-menu-the-parent-of-a-new-release-and-the-check-after-rc29.md) items 23, 24 and 28 to 30. They give the hold of a move plan, the first delete sheet and the remote records of a deleted feed. [ADR 0277](0277-shell-and-navigation.md) items 22 to 25 for the words "file host".
+- Uses: [ADR 0291](0291-a-copy-brings-its-files-and-names-the-values-of-its-source-host.md) items 19 to 22 and [ADR 0366](../../adr/0366-file-hosts-and-uploads-by-hand.md) items 10, 27, 29 and 30. Items 12, 22, 24, 64, 68, 76, 80, 108, 112 and 162 restate their changes of this area. These two ADRs stay current for their other areas.
+- Uses: [ADR 0369](../../adr/0369-review-and-write.md) item 50 for a feed that was never written (item 95). [ADR 0259](0259-studio-checks-each-feed-and-the-left-panel-marks-its-state.md) for the outside check (item 12).
 - Uses: Stophammer ADR 0052, ADR 0056, ADR 0057, ADR 0067, ADR 0079, ADR 0083 and ADR 0097 own the rules of the index. This ADR cites them and does not restate them as rules of Studio. musicindex ADR 0068 R-STATUS-1 for the warning style.
-- Source: the archived ADRs keep their context, their sources, their alternatives and the operator selection of each rule. ADR 0284 keeps the source of its changes: finding 41 of the [UI findings](../reviews/2026-11-23-ui-findings.md).
+- Source: the archived ADRs keep their context, their sources, their alternatives and the operator selection of each rule. ADR 0284 keeps the source of its changes: finding 41 of the [UI findings](../../reviews/2026-11-23-ui-findings.md).
 
 ## Context
 
@@ -51,7 +53,7 @@ This ADR keeps each "Changes" line of ADR 0283 and ADR 0284 that names a current
 
 ### Studio Connects To File Hosts
 
-1. Studio does not host files, and it does not give files to the public. It keeps a library on the computer of the user ([ADR 0384](0384-library-and-file-operations.md) item 1), and it connects to file hosts through connectors. A server with `--hold-assets off` keeps an asset only until its write ([ADR 0384](0384-library-and-file-operations.md) items 66 to 83).
+1. Studio does not host files, and it does not give files to the public. It keeps a library on the computer of the user ([ADR 0384](../../adr/0384-library-and-file-operations.md) item 1), and it connects to file hosts through connectors. A server with `--hold-assets off` keeps an asset only until its write ([ADR 0384](../../adr/0384-library-and-file-operations.md) items 66 to 83).
 2. One optional connector is a basic self-hosted file host. Studio sets it up and configures it for the user. It is a convenience. The user can select a different file host.
 3. Each file host is a module. No part of Studio depends on one file host.
 4. The user can move some or all files from one file host to a different file host. This includes feed files, audio and art. A move of a file is a change of its placement in the library (ADR 0287 items 18 to 23).
@@ -72,7 +74,7 @@ This ADR keeps each "Changes" line of ADR 0283 and ADR 0284 that names a current
 10. After a folder match, Studio examines each linked feed with a public address. When the address ends with the file path of the feed, the start of the address is a candidate. The candidate is a possible folder address.
 11. When all candidates are the same, and the folder has no public address, Studio sets the folder address to that candidate. The UI tells the user that Studio found the address from the feeds.
 12. When the candidates are different, Studio sets no folder address. The file host card lists each feed with an address that does not agree with the folder. These rules apply to that list ([ADR 0291](0291-a-copy-brings-its-files-and-names-the-values-of-its-source-host.md) items 19 to 22):
-    - A feed address and the folder address can be different only in the start `www.` of the host name. Then the outside check reads the feed at the two addresses ([ADR 0259](../archive/adr/0259-studio-checks-each-feed-and-the-left-panel-marks-its-state.md)).
+    - A feed address and the folder address can be different only in the start `www.` of the host name. Then the outside check reads the feed at the two addresses ([ADR 0259](0259-studio-checks-each-feed-and-the-left-panel-marks-its-state.md)).
     - When the two reads give the same bytes, the core records that the addresses agree. The file host card shows no row for that feed, and the feed has no mark of a difference.
     - When the bytes are different, or a read fails, the row stays. Each feed of the row gives the lines "Feed: {address}" and "Folder: {address}", and the text "The two addresses give different files. Open the release and examine its address." A failed read gives "Studio could not read {address}." in place of the first sentence.
     - A difference of more than `www.` gives the same two lines and the text "Open the release and examine its address."
@@ -89,12 +91,12 @@ This ADR keeps each "Changes" line of ADR 0283 and ADR 0284 that names a current
 
 ### The Write Of A Read-Only Feed
 
-19. The draft of a read-only feed has no file host. Review shows the diff, and the write needs a file host first. Review gives two choices: **Connect the File Host of This File** and "Move to a file host" ([ADR 0277](../archive/adr/0277-shell-and-navigation.md) item 23).
-20. **Connect the File Host of This File** opens File hosts. When a connector links the feed by its `podcast:guid` ([ADR 0020](0020-first-run-asks-one-question.md)), the feed gets that connector and keeps its address. The draft stays. When the SHA-256 of the file on the file host is not the base of the draft, the write shows a conflict.
+19. The draft of a read-only feed has no file host. Review shows the diff, and the write needs a file host first. Review gives two choices: **Connect the File Host of This File** and "Move to a file host" ([ADR 0277](0277-shell-and-navigation.md) item 23).
+20. **Connect the File Host of This File** opens File hosts. When a connector links the feed by its `podcast:guid` ([ADR 0020](../../adr/0020-first-run-asks-one-question.md)), the feed gets that connector and keeps its address. The draft stays. When the SHA-256 of the file on the file host is not the base of the draft, the write shows a conflict.
 21. "Move to a file host" selects a connected file host. That file host becomes the host of the feed XML and the default host of new files (ADR 0287 item 19). A read-only feed has no path. On the new file host, the path of the feed XML is the release folder, then the file name of the public address (ADR 0287 item 20). The feed keeps its `podcast:guid` and each item GUID (ADR 0325).
-22. A move from a read-only feed sets no redirect and writes no pointer file, because Studio cannot write the first file host. This changes the archived ADR 0035 items 19 and 20 only for a move from a read-only feed. ADR 0287 items 60 and 61 restate them with this change. **Use the New Address** on a `manual` file host records a move to the new address in the same way. Studio cannot change the file at the address before that move, so that file gets no `itunes:new-feed-url` ([ADR 0366](0366-file-hosts-and-uploads-by-hand.md) item 27).
+22. A move from a read-only feed sets no redirect and writes no pointer file, because Studio cannot write the first file host. This changes the archived ADR 0035 items 19 and 20 only for a move from a read-only feed. ADR 0287 items 60 and 61 restate them with this change. **Use the New Address** on a `manual` file host records a move to the new address in the same way. Studio cannot change the file at the address before that move, so that file gets no `itunes:new-feed-url` ([ADR 0366](../../adr/0366-file-hosts-and-uploads-by-hand.md) item 27).
 23. Before the write of such a move, Review tells the user that the file at the address before the move stays and does not change. An app that reads that address continues to receive the feed from before the move.
-24. The write announces the address before the move. A move with no address before the move announces the new address ([ADR 0327](0327-publisher-feeds-announcements-and-show-grants.md) item 22, from [ADR 0189](0189-a-move-sends-one-podping-of-the-old-address.md) items 1 and 2). After **Use the New Address** on a `manual` file host, the write announces the new address (ADR 0293 item 29).
+24. The write announces the address before the move. A move with no address before the move announces the new address ([ADR 0327](../../adr/0327-publisher-feeds-announcements-and-show-grants.md) item 22, from [ADR 0189](0189-a-move-sends-one-podping-of-the-old-address.md) items 1 and 2). After **Use the New Address** on a `manual` file host, the write announces the new address (ADR 0293 item 29).
 25. Each file of the feed keeps its address after the move. The user can move the files on the Files page (items 76 to 90, ADR 0287 items 38 to 42).
 
 ### What Does Not Change For A Read-Only Feed
@@ -199,7 +201,7 @@ This ADR keeps each "Changes" line of ADR 0283 and ADR 0284 that names a current
 
 ### The Position Of The Tag
 
-70. When Studio adds the tag, the tag goes directly after `<channel>`. A tag that the feed already has stays in its position, and a tag of the hosted file gets its hosted position ([ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md) items 28 and 29).
+70. When Studio adds the tag, the tag goes directly after `<channel>`. A tag that the feed already has stays in its position, and a tag of the hosted file gets its hosted position ([ADR 0367](../../adr/0367-the-core-the-feed-tree-and-the-ui-structure.md) items 28 and 29).
 
 ### The Return Warning
 
@@ -249,7 +251,7 @@ This ADR keeps each "Changes" line of ADR 0283 and ADR 0284 that names a current
 
 ### The First Sheet Of A Delete
 
-95. The action "Delete from File Host" is on the page of a feed with a connector. It does not show for a feed that was never written ([ADR 0369](0369-review-and-write.md) item 50). It also does not show while the Retire block shows (item 109). Step 3 of the Retire block is then the only way to the delete, and **Move This Release…** does not change (ADR 0284 item 6).
+95. The action "Delete from File Host" is on the page of a feed with a connector. It does not show for a feed that was never written ([ADR 0369](../../adr/0369-review-and-write.md) item 50). It also does not show while the Retire block shows (item 109). Step 3 of the Retire block is then the only way to the delete, and **Move This Release…** does not change (ADR 0284 item 6).
 
     The action opens a sheet with the title "What do you want to do?". The sheet has no paragraph before its rows. Each row is a goal with one line of text. Only the last row is destructive. No row has the tag "Recommended".
 96. The first row is "Put the feed on a different file host", with "Apps and Music Index follow. Nothing is lost." It opens the sheet "Move This Release…" (item 76).
@@ -311,7 +313,7 @@ This ADR keeps each "Changes" line of ADR 0283 and ADR 0284 that names a current
 
 122. `retire_facts` gives `Written` when the feed has a done delete and its draft hides the feed. The snapshot of the delete is the last write. Step 1 thus shows the existing text "Hide from apps is on in the last write." The UI keeps no copy of this rule. Item 170 gives an open point about this item.
 123. A feed with a done delete does not show the Retire block, also when its draft hides the feed. It thus does not show **Stop Retiring** (ADR 0284 item 1). The notice of item 124 gives its action, and the section "Feed" shows the domain line in the place of the Retire block (item 140). This changes ADR 0261 item 27.
-124. A notice below the page head of a feed with a done delete shows on each tab (the archived [ADR 0231](../archive/adr/0231-a-new-release-writes-its-artist-page-and-the-files-of-a-restored-release.md) items 1 and 2). It says "The feed file of this release is deleted from its file host." It has only **Put the File Back** (items 127 to 129). It has no **Check Again**, because no step shows the answer of a check after the delete (ADR 0284 items 8 and 9).
+124. A notice below the page head of a feed with a done delete shows on each tab (the archived [ADR 0231](0231-a-new-release-writes-its-artist-page-and-the-files-of-a-restored-release.md) items 1 and 2). It says "The feed file of this release is deleted from its file host." It has only **Put the File Back** (items 127 to 129). It has no **Check Again**, because no step shows the answer of a check after the delete (ADR 0284 items 8 and 9).
 125. A feed with a done delete does not show the select menu "Link to an artist or label page" and **Link to This Page**. The rows of the linked pages stay. The API gives the done delete on the feed row, so that the section does not need the retire state.
 126. A different read-only feed (items 15 to 27) keeps these controls. Item 125 applies only to a done delete.
 
@@ -347,7 +349,7 @@ This ADR keeps each "Changes" line of ADR 0283 and ADR 0284 that names a current
 ### Send The Podping Again
 
 144. A podping line with the state "Sent" has no button while Music Index has not answered.
-145. In the notice after a write, a line with the state "Failed" has **Send the Podping Again**. A sent line gets it in the state "no reply" of [ADR 0388](0388-feed-check.md) items 24 and 25.
+145. In the notice after a write, a line with the state "Failed" has **Send the Podping Again**. A sent line gets it in the state "no reply" of [ADR 0388](../../adr/0388-feed-check.md) items 24 and 25.
 146. In the notice after a move, a failed line always has **Send the Podping Again**. A sent line gets it after the wait of the write notice (`WRITE_NOTICE_AGE`, 5 minutes) from the time of the podping.
 147. The button is in the podping line, at its right. The address in the line becomes shorter to give the button its space. The button does not add a row, so the notice keeps its height when the button comes or goes (ADR 0228 item 10).
 
@@ -422,7 +424,7 @@ The archived ADRs give the alternatives of each rule. These are the important al
 - A connector writes media files and feed files. The self-hosted file host obeys the same connector interface as each other file host.
 - A move of a media file changes its URL. Studio updates each feed that refers to that file, through the write pipeline (ADR 0007).
 - A move of a feed file writes `itunes:new-feed-url` (ADR 0325). Studio gives a redirect from the previous URL when the previous file host can do it (ADR 0204 items 17 and 18).
-- The collection schema has the address source and the recorded difference ([ADR 0385](0385-collections-and-account-transfer.md)). A feed without `atom:link rel="self"` depends on discovery or on the folder address.
+- The collection schema has the address source and the recorded difference ([ADR 0385](../../adr/0385-collections-and-account-transfer.md)). A feed without `atom:link rel="self"` depends on discovery or on the folder address.
 - `isEditable` opens the editor with a draft with no file host. The core starts a draft with no connector, and the write refuses that draft until it has a file host.
 - The large hero stays only in the read-only view of the other feed types. The task of ADR 0067 corrects its cover and its "File" text.
 - After a move from a read-only feed, the address before the move continues to give the feed from before the move. Studio cannot stop that.
@@ -463,7 +465,7 @@ The archived ADRs give the alternatives of each rule. These are the important al
 
 ## Non-goals
 
-- The feed check, the build date and the index view: items F1 to F6 of the [research request on a feed check with repairs](../plans/research-feed-check-request.md). The display of the stored source URL is F3.
+- The feed check, the build date and the index view: items F1 to F6 of the [research request on a feed check with repairs](../../plans/research-feed-check-request.md). The display of the stored source URL is F3.
 - An update of an older pointer after a second move.
 - A lookup route in Stophammer (condition 5 of item 36).
 - The form of the refusal in Review. A mockup comes before its UI packet.
@@ -551,7 +553,7 @@ Visual (the agent session with screenshots, then the operator):
 - The page of a deleted feed. The notice has only **Put the File Back**. The section "Feed" has the domain line and no Retire block. **Stop Retiring** and **Link to This Page** are not on the page (items 123 to 127 and 140).
 - Walk screenshots of the notice after a write in the waiting and no reply states, at 1280 px and 390 px. The notice keeps one height.
 
-Human, by the operator. The review files and the [operator human checks](../runbooks/operator-human-checks.md) give the state of each gate:
+Human, by the operator. The review files and the [operator human checks](../../runbooks/operator-human-checks.md) give the state of each gate:
 
 - A move between two real file hosts, and a return. A second app reads the feed at the new address after each move.
 - After a release of Stophammer holds ADR 0083: a move and a return between two real file hosts. After each step, `GET /v1/feeds/{guid}` of the index gives the new address.
@@ -559,7 +561,7 @@ Human, by the operator. The review files and the [operator human checks](../runb
 - Retire and delete a test feed on a real file host. Read the index before and after each step.
 - Retire a test feed on a real file host, and examine the Retire block at each step.
 - In the desktop app, open **Delete from File Host…** of a feed that Music Index holds. The sheet has only the rows of items 96 and 97. This gate passed on 2026-11-14, with the row names of that date.
-- In the desktop app, start a delete of a test feed on a file host. The review shows the red **Delete N Files** first. **Cancel the Delete** stops the delete. This gate passed on 2026-11-14 in the [human check walk of 2026-11-14](../reviews/2026-11-14-human-check-walk.md), check 1. The examination of the deleted test feed on that date also passed.
+- In the desktop app, start a delete of a test feed on a file host. The review shows the red **Delete N Files** first. **Cancel the Delete** stops the delete. This gate passed on 2026-11-14 in the [human check walk of 2026-11-14](../../reviews/2026-11-14-human-check-walk.md), check 1. The examination of the deleted test feed on that date also passed.
 - Delete a test file on the real SFTP host, and make sure that its empty folder goes (items 148 to 150).
 
 ## Item Map

@@ -1,13 +1,15 @@
+> Archived: superseded by [ADR 0382](../../adr/0382-feed-moves-retirement-and-copies.md) on 2026-12-23. ADR 0382 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0349: "Retire And Remove" Is The Last Section Of Settings, And The Row Menu Opens It
 
-- Status: Accepted
+- Status: Superseded by ADR 0382
 - Date: 2026-12-15
 - Owner: operator
-- Accepted: 2026-12-13 by the operator, through the questionnaire of finding 172 in [the UI findings](../reviews/2026-11-23-ui-findings.md). The record was written on 2026-12-15, after the consolidation of [ADR 0345](0345-catalog-and-overview.md).
+- Accepted: 2026-12-13 by the operator, through the questionnaire of finding 172 in [the UI findings](../../reviews/2026-11-23-ui-findings.md). The record was written on 2026-12-15, after the consolidation of [ADR 0345](../../adr/0345-catalog-and-overview.md).
 - Technical choices: items 3, 6 and 7 are choices of the main session. The operator did not receive them as a question. The operator can change each of them.
 - Changes: [ADR 0300](0300-the-retire-rows-the-section-retire-and-remove-and-the-file-list-of-a-delete.md) item 6. Items 1 to 3 of this record move the section to the Settings page of the feed.
-- Changes: [ADR 0345](0345-catalog-and-overview.md) item 86. Items 4 to 7 of this record give the sequence of the row menu and add **Retire or Remove…**.
-- Uses: [ADR 0300](0300-the-retire-rows-the-section-retire-and-remove-and-the-file-list-of-a-delete.md) items 1 to 5 and 7 to 25 for the content of the section. [ADR 0345](0345-catalog-and-overview.md) items 87 to 89 for the sheets of the page actions. musicindex ADR 0085 R-CONFIRM-1 for a destructive item.
+- Changes: [ADR 0345](../../adr/0345-catalog-and-overview.md) item 86. Items 4 to 7 of this record give the sequence of the row menu and add **Retire or Remove…**.
+- Uses: [ADR 0300](0300-the-retire-rows-the-section-retire-and-remove-and-the-file-list-of-a-delete.md) items 1 to 5 and 7 to 25 for the content of the section. [ADR 0345](../../adr/0345-catalog-and-overview.md) items 87 to 89 for the sheets of the page actions. musicindex ADR 0085 R-CONFIRM-1 for a destructive item.
 - Bar: opposite choice by mistake. Without this record, an agent keeps the section at the end of the feed page. The agent also keeps **Open** as the last item of the row menu.
 
 ## Context

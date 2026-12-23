@@ -1,6 +1,8 @@
+> Archived: superseded by [ADR 0305](0305-shell-and-navigation.md). Its item map gives the new item of each old item.
+
 # ADR 0277: Shell And Navigation
 
-- Status: Accepted
+- Status: Superseded by ADR 0305
 - Date: 2026-11-29
 - Owner: operator
 - Accepted: 2026-11-29. The operator accepted the consolidation rule of each changed decision (global decision of 2026-11-14, musicindex-research `d6836ee`). On 2026-11-29 the operator selected the consolidation of area 11 before the change of a person tab. This ADR makes no new decision. It restates each live rule of the ADRs that it supersedes, with each change from a subsequent ADR.
@@ -136,7 +138,7 @@ Items 1 to 13 apply to the local mode. The server shell uses sign-in sessions ([
 ### The Editor Pages
 
 53. The value routes of a track are a section of the track page. They are not in a disclosure group.
-54. The editor page of a feed has a compact header: the cover, the type, the title, the feed address and **Read Again**. The feed facts are a collapsed row. The read-only view keeps the large hero ([ADR 0299](../../adr/0299-feed-moves-and-retirement.md) item 15).
+54. The editor page of a feed has a compact header: the cover, the type, the title, the feed address and **Read Again**. The feed facts are a collapsed row. The read-only view keeps the large hero ([ADR 0299](0299-feed-moves-and-retirement.md) item 15).
 
 ### Background Levels
 

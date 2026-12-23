@@ -1,6 +1,8 @@
+> Archived: superseded by [ADR 0287](0287-library-and-file-operations.md). Its item map gives the new item of each old item.
+
 # ADR 0167: Each Release Has An Editable Library Folder
 
-- Status: Accepted
+- Status: Superseded by ADR 0287
 - Date: 2026-11-10
 - Owner: operator
 - Accepted: 2026-11-10 by the operator, through the questionnaire of the rc.21 human test. The operator selected the local library folder, the layout by artist and label, a move only on request, and folders that stay after a rename.

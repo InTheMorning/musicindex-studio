@@ -1,6 +1,8 @@
+> Archived: superseded by [ADR 0215](0215-the-left-panel-shows-the-levels-of-the-publisher-feeds.md). Its item map gives the new item of each old item.
+
 # ADR 0088: The Left Panel Shows The Levels Of The Publisher Feeds
 
-- Status: Accepted
+- Status: Superseded by ADR 0215
 - Date: 2026-10-30
 - Owner: operator
 - Accepted: 2026-10-30 by the operator.

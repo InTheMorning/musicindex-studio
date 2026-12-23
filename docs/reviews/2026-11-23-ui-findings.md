@@ -501,7 +501,7 @@ For an artist who leaves a host such as Wavlake, the files are the primary part 
 
 Recommendation: improvement. A copy offers the download of ADR 0287 item 26. A subsequent move can then send the files to the file host of the release. This needs an operator decision, because it changes ADR 0233 item 11.
 
-Operator choice (2026-12-02): the recommendation, from a drawing. Status: decided in [ADR 0291](../adr/0291-a-copy-brings-its-files-and-names-the-values-of-its-source-host.md). Built in task 276e on 2026-12-03. A walk with a release build copied "Sink or Swim (EP)" from Music Index with "Bring the 5 audio files and the cover to my file host" selected. Studio downloaded the six files (19.6 MB) from their plain addresses. The draft then had six file operations, and each enclosure and the cover named the file host of the release, with the OP3 prefix of the new release. An API test examines the write to a local file host. Open: the new file names keep the file name of the source, for example `02-b9471140-0674-4884-bbb5-39ce9c4a000f.mp3`. ADR 0291 gives no rule for the names.
+Operator choice (2026-12-02): the recommendation, from a drawing. Status: decided in [ADR 0291](../archive/adr/0291-a-copy-brings-its-files-and-names-the-values-of-its-source-host.md). Built in task 276e on 2026-12-03. A walk with a release build copied "Sink or Swim (EP)" from Music Index with "Bring the 5 audio files and the cover to my file host" selected. Studio downloaded the six files (19.6 MB) from their plain addresses. The draft then had six file operations, and each enclosure and the cover named the file host of the release, with the OP3 prefix of the new release. An API test examines the write to a local file host. Open: the new file names keep the file name of the source, for example `02-b9471140-0674-4884-bbb5-39ce9c4a000f.mp3`. ADR 0291 gives no rule for the names.
 
 ### Finding 46: a copy keeps the OP3 prefix, the website and the recipients of the source
 
@@ -513,7 +513,7 @@ The copy keeps each value of the found feed (ADR 0233 item 9). For a feed from W
 
 Review shows these values as added values, with no note. Recommendation: improvement. The sheet of a copy names the values that point to the host of the source. A possible rule: the copy puts the new GUID in an OP3 prefix. This needs an operator decision.
 
-Operator choice (2026-12-02): the recommendation, from a drawing. Status: decided in [ADR 0291](../adr/0291-a-copy-brings-its-files-and-names-the-values-of-its-source-host.md). Built in task 276d on 2026-12-03. A walk with a release build copied "Sink or Swim (EP)" (5 tracks) from Music Index. The form showed "2 values point to wavlake.com" with "Leave out the website https://wavlake.com/sara-jade" and "Leave out the recipient Sara Jade via Wavlake in 5 tracks", each selected. The draft had the new GUID in each OP3 prefix, no website and no Wavlake node. The sheet check at 390 px and at 761 px gave no finding. A release with one track lists only the website, because one track cannot show a different `customValue` in each track.
+Operator choice (2026-12-02): the recommendation, from a drawing. Status: decided in [ADR 0291](../archive/adr/0291-a-copy-brings-its-files-and-names-the-values-of-its-source-host.md). Built in task 276d on 2026-12-03. A walk with a release build copied "Sink or Swim (EP)" (5 tracks) from Music Index. The form showed "2 values point to wavlake.com" with "Leave out the website https://wavlake.com/sara-jade" and "Leave out the recipient Sara Jade via Wavlake in 5 tracks", each selected. The draft had the new GUID in each OP3 prefix, no website and no Wavlake node. The sheet check at 390 px and at 761 px gave no finding. A release with one track lists only the website, because one track cannot show a different `customValue` in each track.
 
 ### Finding 47: the tab Payments of a track does not fit at 761 px
 
@@ -600,7 +600,7 @@ The notice and Review use "Independent, published by Doerfel-Verse" after **Publ
 
 Recommendation: improvement. Use "No label · published by Doerfel-Verse", or show only the part that changes. This needs an operator decision, because ADR 0282 gives the words.
 
-Operator choice (2026-12-02): the recommendation, from a drawing. Status: decided in [ADR 0291](../adr/0291-a-copy-brings-its-files-and-names-the-values-of-its-source-host.md). Built in task 276b on 2026-12-03. A walk with a release build on the TJ data opened the Review after **＋ Publish an artist** with three artists. Each artist row and each release row said "Publisher: self-published → Doerfel-Verse". The fit check at 390 px and at 761 px gave no finding.
+Operator choice (2026-12-02): the recommendation, from a drawing. Status: decided in [ADR 0291](../archive/adr/0291-a-copy-brings-its-files-and-names-the-values-of-its-source-host.md). Built in task 276b on 2026-12-03. A walk with a release build on the TJ data opened the Review after **＋ Publish an artist** with three artists. Each artist row and each release row said "Publisher: self-published → Doerfel-Verse". The fit check at 390 px and at 761 px gave no finding.
 
 ### Finding 56: a payee row names an LNURL address that the feeds do not pay
 
@@ -618,7 +618,7 @@ The address in this row breaks inside a word at 390 px and at 761 px (musicindex
 
 Recommendation: defect for the fit fault. Improvement for the text: say that the two addresses name the same folder when only `www` is different, and give one step. This needs an operator decision, because [ADR 0283](../archive/adr/0283-feed-moves-and-retirement.md) item 8 gives the rule that compares the public addresses.
 
-Status of the fit fault: corrected on 2026-12-02. Each address of the card has `data-fit-allow-break`, also the address, the relays and the Blossom servers of an nsite card. A walk with a release build on the TJ data showed the row, and the fit check at 390 px and at 761 px gave no finding. Status of the text: Operator choice (2026-12-02): the recommendation, from a drawing. Status: decided in [ADR 0291](../adr/0291-a-copy-brings-its-files-and-names-the-values-of-its-source-host.md). Built in task 276c on 2026-12-03. A walk with a release build on the TJ data read the two doerfelverse.com addresses of "Come Back To Me". They gave the same file, and the card showed no row. With a recorded result "different_files", the row showed the feed address, the folder address and the step. The fit check at 390 px and at 761 px gave no finding.
+Status of the fit fault: corrected on 2026-12-02. Each address of the card has `data-fit-allow-break`, also the address, the relays and the Blossom servers of an nsite card. A walk with a release build on the TJ data showed the row, and the fit check at 390 px and at 761 px gave no finding. Status of the text: Operator choice (2026-12-02): the recommendation, from a drawing. Status: decided in [ADR 0291](../archive/adr/0291-a-copy-brings-its-files-and-names-the-values-of-its-source-host.md). Built in task 276c on 2026-12-03. A walk with a release build on the TJ data read the two doerfelverse.com addresses of "Come Back To Me". They gave the same file, and the card showed no row. With a recorded result "different_files", the row showed the feed address, the folder address and the step. The fit check at 390 px and at 761 px gave no finding.
 
 ### Finding 58: a write replaces the generator text with no note
 
@@ -626,7 +626,7 @@ The White Triangles feed had the generator "Handcrafted by Tjunta from Demu Open
 
 Recommendation: improvement. Review names the old generator one time, for example "Studio replaces the generator Handcrafted by Tjunta…". This needs an operator decision, because ADR 0265 owns the tag.
 
-Operator choice (2026-12-02): the recommendation, from a drawing. Status: decided in [ADR 0291](../adr/0291-a-copy-brings-its-files-and-names-the-values-of-its-source-host.md). Built in task 276a on 2026-12-03. A walk with a release build opened the Review of "White Triangles". The notice named "Handcrafted by Tjunta from Demu Open Source Template v0.1.1" above the changes, at 1280 px and at 390 px.
+Operator choice (2026-12-02): the recommendation, from a drawing. Status: decided in [ADR 0291](../archive/adr/0291-a-copy-brings-its-files-and-names-the-values-of-its-source-host.md). Built in task 276a on 2026-12-03. A walk with a release build opened the Review of "White Triangles". The notice named "Handcrafted by Tjunta from Demu Open Source Template v0.1.1" above the changes, at 1280 px and at 390 px.
 
 ### Finding 59: the feed check of an imported release asks for durations that Studio can read
 
@@ -897,7 +897,7 @@ Operator choice (2026-12-03): the short text. The delete row says "The feed stop
 
 Operator choice (2026-12-03, after the explanation of the rows): the third row is "Delete the feed", to match the other rows. The row "Take the feed out of the apps" does not show when "Hide from apps" is already on in the hosted feed.
 
-Status: built. [Task 284](../tasks/studio-v1-task-284-the-retire-findings-of-the-rc35-check.md) builds it, with [ADR 0300](../adr/0300-the-retire-rows-the-section-retire-and-remove-and-the-file-list-of-a-delete.md).
+Status: built. [Task 284](../tasks/studio-v1-task-284-the-retire-findings-of-the-rc35-check.md) builds it, with [ADR 0300](../archive/adr/0300-the-retire-rows-the-section-retire-and-remove-and-the-file-list-of-a-delete.md).
 
 ### Finding 80: "Feed facts" holds the domain warning and Remove from Collection
 
@@ -907,7 +907,7 @@ Operator choice (2026-12-03): the recommendation. Recommendation: "Feed facts" k
 
 Operator choice (2026-12-03, drawing): "Feed facts" keeps only the facts. The last section of the page has the heading "Retire and remove". It holds the domain warning, the Retire block of a feed with a file host and **Remove from Collection**.
 
-Status: built. [Task 284](../tasks/studio-v1-task-284-the-retire-findings-of-the-rc35-check.md) builds it, with [ADR 0300](../adr/0300-the-retire-rows-the-section-retire-and-remove-and-the-file-list-of-a-delete.md).
+Status: built. [Task 284](../tasks/studio-v1-task-284-the-retire-findings-of-the-rc35-check.md) builds it, with [ADR 0300](../archive/adr/0300-the-retire-rows-the-section-retire-and-remove-and-the-file-list-of-a-delete.md).
 
 ### Finding 81: a required field has no mark
 
@@ -947,7 +947,7 @@ Operator choice (2026-12-03) for the text: the head line says "Review and write 
 
 Operator choice (2026-12-03, drawing): before the write, the head line says "Review and write to start.", step 1 has **Review** and "Not written yet.", and step 2 says "Waits for step 1.". After the write, step 1 has the done mark and "Written at {time}, with a podping.". The third step is "Delete the feed".
 
-Status: built. [Task 284](../tasks/studio-v1-task-284-the-retire-findings-of-the-rc35-check.md) builds it, with [ADR 0300](../adr/0300-the-retire-rows-the-section-retire-and-remove-and-the-file-list-of-a-delete.md).
+Status: built. [Task 284](../tasks/studio-v1-task-284-the-retire-findings-of-the-rc35-check.md) builds it, with [ADR 0300](../archive/adr/0300-the-retire-rows-the-section-retire-and-remove-and-the-file-list-of-a-delete.md).
 
 ### Finding 84: step 2 of the retire asks for a check that the person cannot judge
 
@@ -963,7 +963,7 @@ Operator choice (2026-12-03): the recommendation. After the write of a retire, S
 
 Operator choice (2026-12-03, drawing): after the write, step 2 says "Music Index reads the feed after the podping. Studio checks again by itself for 10 minutes.", then "Checked at {time}" with **Check Again**, then "Studio cannot check Podcast Index.". It shows no countdown.
 
-Status: built. [Task 284](../tasks/studio-v1-task-284-the-retire-findings-of-the-rc35-check.md) builds it, with [ADR 0300](../adr/0300-the-retire-rows-the-section-retire-and-remove-and-the-file-list-of-a-delete.md).
+Status: built. [Task 284](../tasks/studio-v1-task-284-the-retire-findings-of-the-rc35-check.md) builds it, with [ADR 0300](../archive/adr/0300-the-retire-rows-the-section-retire-and-remove-and-the-file-list-of-a-delete.md).
 
 ### Finding 85: "Also delete the audio and image files" gives only a count
 
@@ -975,7 +975,7 @@ Recommendation: show a drawing first. The core gives the list of the files, and 
 
 Operator choice (2026-12-03, drawing note): the list of the files has **Select All** and **Deselect All**. The operator selected no layout. Main session choice: the recommended drawing, a fold "Show the files ({n})" below the row, each file with its checkbox, its type and its size, then the files that stay with their reason.
 
-Status: built. [Task 284](../tasks/studio-v1-task-284-the-retire-findings-of-the-rc35-check.md) builds it, with [ADR 0300](../adr/0300-the-retire-rows-the-section-retire-and-remove-and-the-file-list-of-a-delete.md).
+Status: built. [Task 284](../tasks/studio-v1-task-284-the-retire-findings-of-the-rc35-check.md) builds it, with [ADR 0300](../archive/adr/0300-the-retire-rows-the-section-retire-and-remove-and-the-file-list-of-a-delete.md).
 
 ### Finding 86: Review of a deleted feed says "The draft is the same as the hosted file" and offers a file host
 
@@ -1490,7 +1490,7 @@ Operator choice (2026-12-14): the recommendation. Task 330 builds it, and it is 
 
 Observed on 2026-12-06 by the agent, in the walk of the Sara Jade tutorial at `96cf2b2` (shot `.studio-dev/sj-bz4/ot1/t07b-copy-form-end.png`). The public Wavlake feed of "Sink or Swim (EP)" pays on 2026-12-06 "Artist" `sarajademusic@strike.me` 90 % and a fee "Wavlake" `wavlake@wavlake.com` 10 %. The form says "Copies 5 tracks and 2 payment recipients". The group "1 value points to feeds.wavlake.com" shows only "Leave out the website". The copy keeps the Wavlake fee, and the artist must remove it on the tab **Payments**.
 
-Evidence: [ADR 0291](../adr/0291-a-copy-brings-its-files-and-names-the-values-of-its-source-host.md) item 7 finds three patterns: an OP3 prefix, a website on the host name of the source, and a recipient with one `customValue` for each track. A fee with an LNURL address on the domain of the source host has none of these patterns.
+Evidence: [ADR 0291](../archive/adr/0291-a-copy-brings-its-files-and-names-the-values-of-its-source-host.md) item 7 finds three patterns: an OP3 prefix, a website on the host name of the source, and a recipient with one `customValue` for each track. A fee with an LNURL address on the domain of the source host has none of these patterns.
 
 Recommendation: improvement. Item 7 can also find a recipient with an address on the domain of the source host. That is a change of ADR 0291, so it needs the operator's decision. The agent makes no change until the operator decides.
 
@@ -1729,7 +1729,7 @@ Cause, from the code and a walk on a copy of the collection "test":
 - The two feeds have no connector. The select has `disabled` when the release has no connector (`editor.js`, the menus of the release credits). The Label select, the Publisher select and the Release alias have the same rule. Near the select, the page does not tell why. The walk gave `disabled: true` with the options "Select an artist page" and "New Artist Page…".
 - [ADR 0327](../adr/0327-publisher-feeds-announcements-and-show-grants.md) item 5 decides this: each feed of a link is on a connected host, and Studio does not offer a release that is read-only. The core `link` function in `publisher.rs` refuses a feed with no connector.
 - The Role field of the page "Matt Finlay" is also disabled. It has the hint "To change the roles, connect the folder that holds this feed in File hosts." The release page has no such hint.
-- [ADR 0299](../adr/0299-feed-moves-and-retirement.md) item 16 gives a read-only feed the same fields as a connected feed. Item 19 gives Review the choice **Connect the File Host of This File**. The other fields of the release thus accept edits, but the link fields do not. The user cannot see why.
+- [ADR 0299](../archive/adr/0299-feed-moves-and-retirement.md) item 16 gives a read-only feed the same fields as a connected feed. Item 19 gives Review the choice **Connect the File Host of This File**. The other fields of the release thus accept edits, but the link fields do not. The user cannot see why.
 - [ADR 0256](../adr/0256-a-release-starts-on-the-page-of-its-artist.md) item 23 and ADR 0174 give a finding of a read-only feed no button. The row "Artist page" thus gives no step.
 
 A connected release has three ways to an artist page. They are the Role field on the page (ADR 0321 item 13), **Find an Artist Page** after **New Artist Page…**, and **＋ Add → Artist** on Overview. A read-only release reaches none of them.
@@ -1820,7 +1820,7 @@ Raised on 2026-12-13 by the operator, in the main session. This is an improvemen
 
 Assessment of a change of the full tree on a host:
 
-- The parts for one release exist. A move puts the feed XML in the release folder on the target host ([ADR 0299](../adr/0299-feed-moves-and-retirement.md) item 21). The old file gets the pointer of ADR 0287 items 60 and 61, and the write announces the old address (ADR 0299 item 24). The old files wait 7, 30 or 90 days before Review offers their deletion (ADR 0299 items 80 to 85).
+- The parts for one release exist. A move puts the feed XML in the release folder on the target host ([ADR 0299](../archive/adr/0299-feed-moves-and-retirement.md) item 21). The old file gets the pointer of ADR 0287 items 60 and 61, and the write announces the old address (ADR 0299 item 24). The old files wait 7, 30 or 90 days before Review offers their deletion (ADR 0299 items 80 to 85).
 - A change of the full tree needs three more parts: a plan with each path before and after, one Review for all feeds, and a step that continues after a write fails part way.
 - The cost is outside Studio. Apps and indexes find a new feed address only through the pointer in the old file. A folder host or a bucket cannot send an HTTP redirect. A direct link to an old media file breaks when its copy goes. The old copies thus stay for the waiting time.
 
@@ -1877,7 +1877,7 @@ Observed on 2026-12-13 by the operator, in the desktop app. The [first screensho
 
 From the code:
 
-- [ADR 0300](../adr/0300-the-retire-rows-the-section-retire-and-remove-and-the-file-list-of-a-delete.md) item 6 makes "Retire and remove" the last section of a release page, a publisher page and a playlist page (`pages.js`).
+- [ADR 0300](../archive/adr/0300-the-retire-rows-the-section-retire-and-remove-and-the-file-list-of-a-delete.md) item 6 makes "Retire and remove" the last section of a release page, a publisher page and a playlist page (`pages.js`).
 - Each feed page already has a Settings page, with the sections of `pageSequence('settings')`. The person page already puts its Delete section on its tab Settings (`pages.js`, `tab: 'settings'`).
 - `movepages.js` gives the items of the row menu.
 

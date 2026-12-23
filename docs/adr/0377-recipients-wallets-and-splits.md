@@ -153,12 +153,12 @@ A payment block lists the recipients of a feed, track or live item. A recipient 
 69. The collection keeps the change set and each feed's draft from before the change. It keeps them until all changed feeds are written or the user discards the set. The write of the last changed feed deletes the change set. A set with no unwritten changed feeds is closed. Starting a change set deletes closed sets.
 70. **Discard** restores each draft from before the change byte for byte and removes each draft that the change set made. It skips a feed that the user has since written or whose draft the user has since discarded. For kept links in Catalog moves, see [ADR 0345](0345-catalog-and-overview.md) item 92.
 71. Review lists the outcome for each feed. A changed feed opens its diff, and the first changed feed starts open. The diff also shows edits from an earlier draft. The primary button of each sheet reads **Review in N Feeds**. The Review bar keeps **Write N Feeds** and **Discard** in view at each scroll position. See [ADR 0332](0332-people.md) item 79.
-72. Review shows each changed feed that Studio cannot write and gives the cause. For example, a feed has no file host or the vault is locked. See [ADR 0299](0299-feed-moves-and-retirement.md) item 19 for a read-only feed and [ADR 0365](0365-file-host-connectors.md) item 44 for the signer controls.
+72. Review shows each changed feed that Studio cannot write and gives the cause. For example, a feed has no file host or the vault is locked. See [ADR 0382](0382-feed-moves-retirement-and-copies.md) item 19 for a read-only feed and [ADR 0365](0365-file-host-connectors.md) item 44 for the signer controls.
 73. **Write** sends each writable feed in sequence through `pipeline::write_draft`. Each write uses the ID of the feed's diff shown in Review. Review shows each feed's status during the write. A release comes before its linked pages. For a `manual` file host, the user uploads the files. See [ADR 0366](0366-file-hosts-and-uploads-by-hand.md) items 13 and 28.
 74. A failed write or conflict stops only that feed. Each unwritten draft remains and the change set stays open. See [ADR 0369](0369-review-and-write.md) items 2 to 4 for the conflict rule.
 75. Each write uses the feed announcement rules in [ADR 0327](0327-publisher-feeds-announcements-and-show-grants.md) items 15 to 26.
 76. A change set requires the user's vault. The scope of a feed grant follows [ADR 0364](0364-connected-apps-and-grants.md) item 34.
-77. A change set can also hold a file host move. See [ADR 0299](0299-feed-moves-and-retirement.md) items 91 to 94 for its host operations and their removal on discard.
+77. A change set can also hold a file host move. See [ADR 0382](0382-feed-moves-retirement-and-copies.md) items 91 to 94 for its host operations and their removal on discard.
 
 ### Collection pages and feed checks
 

@@ -1,13 +1,15 @@
+> Archived: superseded by [ADR 0382](../../adr/0382-feed-moves-retirement-and-copies.md) on 2026-12-23. ADR 0382 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0346: A Copy Finds The Fee Of The Source Host, A Hidden Feed Waits For No Read, And A Removed Feed Leaves No Folder
 
-- Status: Accepted
+- Status: Superseded by ADR 0382
 - Date: 2026-12-15
 - Owner: operator
-- Accepted: 2026-12-15 by the operator, through the questionnaire with drawings of findings 128, 188 and 192 in [the UI findings](../reviews/2026-11-23-ui-findings.md). The operator selected the proposal of each finding.
+- Accepted: 2026-12-15 by the operator, through the questionnaire with drawings of findings 128, 188 and 192 in [the UI findings](../../reviews/2026-11-23-ui-findings.md). The operator selected the proposal of each finding.
 - Technical choices: items 2, 6, 7, 10 and 11 are choices of the main session. The operator did not receive them as a question. The operator can change each of them.
 - Changes: [ADR 0291](0291-a-copy-brings-its-files-and-names-the-values-of-its-source-host.md) item 7. Item 1 of this record adds a fourth value to its list.
-- Changes: [ADR 0326](../archive/adr/0326-feed-check.md) item 25. Items 4 to 7 of this record give the notice after a write of a hidden feed.
-- Uses: [ADR 0291](0291-a-copy-brings-its-files-and-names-the-values-of-its-source-host.md) items 9 and 10 for the check boxes of the copy form. [ADR 0373](0373-editor-pages-and-fields.md) item 31 for a hidden feed. [ADR 0375](0375-undo-and-changed-fields.md) items 12 to 14 and [ADR 0375](0375-undo-and-changed-fields.md) items 15, 18 and 20 for the undo of a removal. [ADR 0385](0385-collections-and-account-transfer.md) items 26 to 30 for the export. [ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md) for the split of the core and the UI.
+- Changes: [ADR 0326](0326-feed-check.md) item 25. Items 4 to 7 of this record give the notice after a write of a hidden feed.
+- Uses: [ADR 0291](0291-a-copy-brings-its-files-and-names-the-values-of-its-source-host.md) items 9 and 10 for the check boxes of the copy form. [ADR 0373](../../adr/0373-editor-pages-and-fields.md) item 31 for a hidden feed. [ADR 0375](../../adr/0375-undo-and-changed-fields.md) items 12 to 14 and [ADR 0375](../../adr/0375-undo-and-changed-fields.md) items 15, 18 and 20 for the undo of a removal. [ADR 0385](../../adr/0385-collections-and-account-transfer.md) items 26 to 30 for the export. [ADR 0367](../../adr/0367-the-core-the-feed-tree-and-the-ui-structure.md) for the split of the core and the UI.
 - Bar: crosses modules. The copy values, the announcement and the library are in `studio-core`, and the routes are in `studio-api`. The UI also changes.
 - Bar: opposite choice by mistake. An agent can make the opposite choice by mistake. Without this record, an agent keeps the fee of the source host and sends a podping for each hidden feed. It also keeps the folder of a removed feed.
 
@@ -29,7 +31,7 @@ Three findings of the walks of 2026-12-06 and 2026-12-14 have one cause. Studio 
 
 ### A hidden feed (finding 192)
 
-4. A write of a hidden feed ([ADR 0373](0373-editor-pages-and-fields.md) item 31) sends no podping and starts no read requests to Music Index. The feed page shows no notice "Music Index has not read your write" for it.
+4. A write of a hidden feed ([ADR 0373](../../adr/0373-editor-pages-and-fields.md) item 31) sends no podping and starts no read requests to Music Index. The feed page shows no notice "Music Index has not read your write" for it.
 5. The Review of a hidden feed shows the line "This feed is hidden. Music Index and the apps do not list it."
 6. One write is an exception: the write that changes a feed from not hidden to hidden sends the podping, so that Music Index reads the block. That write also shows no notice.
 7. A stored write of a feed that is now hidden gives no notice. The notice of an earlier write of that feed goes away.
@@ -37,7 +39,7 @@ Three findings of the walks of 2026-12-06 and 2026-12-14 have one cause. Studio 
 
 ### The folder of a removed feed (finding 188)
 
-9. The undo record of a removal from the collection ends as [ADR 0375](0375-undo-and-changed-fields.md) item 13 and [ADR 0375](0375-undo-and-changed-fields.md) items 15, 18 and 20 give. Then the core deletes the release folder of that feed in the library. A removal with no undo ([ADR 0375](0375-undo-and-changed-fields.md) items 12 and 14) deletes the folder at the removal.
+9. The undo record of a removal from the collection ends as [ADR 0375](../../adr/0375-undo-and-changed-fields.md) item 13 and [ADR 0375](../../adr/0375-undo-and-changed-fields.md) items 15, 18 and 20 give. Then the core deletes the release folder of that feed in the library. A removal with no undo ([ADR 0375](../../adr/0375-undo-and-changed-fields.md) items 12 and 14) deletes the folder at the removal.
 10. A file in that folder that a feed of the collection still uses stays. The core then deletes only the other files.
 11. Studio offers one time to delete the folders of the library that no feed of the collection uses. The tab **Data** of Studio Settings shows the line "{n} folders in the library belong to no feed." with **Delete Them…**. The sheet lists each folder with its size, and **Delete the Folders** deletes them. **Not Now** closes the sheet. The line then stays until a delete or **Dismiss**, and Studio does not show it again.
 12. The delete of items 9 to 11 changes only the library on this computer or on the server. It does not change a file on a file host.

@@ -40,7 +40,7 @@ A feed GUID identifies the feed when its address changes. Other music feeds use 
 
 7. The collection keeps each item GUID. A rebuild or an import does not give an existing item a new GUID. The typed editor keeps each existing item GUID. An item GUID does not change without a user action.
 
-8. A host move writes `itunes:new-feed-url` as [ADR 0299](0299-feed-moves-and-retirement.md) items 64 and 68 give. Stophammer follows a move only through that element, `atom:link rel="self"` or a redirect. Studio does not add `podcast:previousUrl` because the pinned namespace source and Stophammer do not have it. Studio keeps a source `podcast:previousUrl` as [ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md) item 25 gives.
+8. A host move writes `itunes:new-feed-url` as [ADR 0382](0382-feed-moves-retirement-and-copies.md) items 64 and 68 give. Stophammer follows a move only through that element, `atom:link rel="self"` or a redirect. Studio does not add `podcast:previousUrl` because the pinned namespace source and Stophammer do not have it. Studio keeps a source `podcast:previousUrl` as [ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md) item 25 gives.
 
 ### The Known GUID And Review
 

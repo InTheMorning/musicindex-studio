@@ -105,7 +105,7 @@ Keep development and check data in `.studio-dev/` at the repository root. Git ig
 
 ## Design Philosophy
 
-- Studio connects to hosts. It does not host files. The user can move files between hosts at any time ([ADR 0299](docs/adr/0299-feed-moves-and-retirement.md) items 1 to 4).
+- Studio connects to hosts. It does not host files. The user can move files between hosts at any time ([ADR 0382](docs/adr/0382-feed-moves-retirement-and-copies.md) items 1 to 4).
 - The user controls the secrets. Only the user can open the vault. Under a feed grant, the key of a connected app that the grant names opens a grant vault with one host secret ([ADR 0362](docs/adr/0362-vault-and-keys.md), [ADR 0364](docs/adr/0364-connected-apps-and-grants.md)).
 - Feed identity does not change. Studio keeps the feed GUID and each item GUID ([ADR 0368](docs/adr/0368-feed-types-and-feed-identity.md)). Studio changes a feed GUID on its own at one time only: a placeholder GUID gets the real GUID ([ADR 0122](docs/adr/0122-a-new-user-starts-with-a-default-file-host.md) item 8). Each other GUID change stops at the write until the user types the feed title. The one exception is a GUID change of the Inbox repair, which is not built yet ([ADR 0357](docs/adr/0357-the-inbox-offers-a-new-guid-for-a-feed-whose-guid-another-address-holds.md) items 18 and 19). An outside GUID change gives a Warning with **Put Back** and **Keep the New GUID** ([ADR 0368](docs/adr/0368-feed-types-and-feed-identity.md)).
 - No write occurs without a diff that the user has seen, or a change that a feed grant of the user covers ([ADR 0369](docs/adr/0369-review-and-write.md), [ADR 0364](docs/adr/0364-connected-apps-and-grants.md)).
@@ -146,8 +146,8 @@ Situational rules. An agent can make the opposite choice by mistake for each one
 - The network guard: with the network policy `Public`, no connection goes to a private, loopback or reserved address ([ADR 0363](docs/adr/0363-the-server-sign-in-and-sessions.md)).
 - No test sends a request to a host outside the computer ([ADR 0365](docs/adr/0365-file-host-connectors.md)).
 - A `manual` file host writes nothing. The person uploads, and Studio verifies the bytes at each address ([ADR 0366](docs/adr/0366-file-hosts-and-uploads-by-hand.md)).
-- Studio deletes nothing on a host before each new file passes the confirmation ([ADR 0365](docs/adr/0365-file-host-connectors.md)). A move keeps each old copy until the user reviews its deletion ([ADR 0299](docs/adr/0299-feed-moves-and-retirement.md) items 76 to 94).
-- The core refuses a write with a bad move link, and the user has no override ([ADR 0299](docs/adr/0299-feed-moves-and-retirement.md) items 28 to 55).
+- Studio deletes nothing on a host before each new file passes the confirmation ([ADR 0365](docs/adr/0365-file-host-connectors.md)). A move keeps each old copy until the user reviews its deletion ([ADR 0382](docs/adr/0382-feed-moves-retirement-and-copies.md) items 76 to 94).
+- The core refuses a write with a bad move link, and the user has no override ([ADR 0382](docs/adr/0382-feed-moves-retirement-and-copies.md) items 28 to 55).
 - Studio puts a People value into a feed only after a button of the user ([ADR 0375](docs/adr/0375-undo-and-changed-fields.md)). The module `people` writes no feed ([ADR 0332](docs/adr/0332-people.md) items 1 to 3).
 - A new field of a person states that it holds no secret ([ADR 0379](docs/adr/0379-the-page-of-a-person.md)).
 - An address comparison uses the plain address, with no OP3 prefix ([ADR 0372](docs/adr/0372-artwork-and-file-fields.md)).
@@ -168,11 +168,11 @@ Read the owners of an area before a change in it:
 | File hosts and connectors | [ADR 0365](docs/adr/0365-file-host-connectors.md), [ADR 0366](docs/adr/0366-file-hosts-and-uploads-by-hand.md), [ADR 0384](docs/adr/0384-library-and-file-operations.md) |
 | Library, files and imports | [ADR 0371](docs/adr/0371-tracks-audio-files-and-dates.md), [ADR 0384](docs/adr/0384-library-and-file-operations.md) |
 | Write, Review and results | [ADR 0369](docs/adr/0369-review-and-write.md), [ADR 0365](docs/adr/0365-file-host-connectors.md) |
-| Announcements | [ADR 0189](docs/adr/0189-a-move-sends-one-podping-of-the-old-address.md), [ADR 0327](docs/adr/0327-publisher-feeds-announcements-and-show-grants.md) |
+| Announcements | [ADR 0382](docs/adr/0382-feed-moves-retirement-and-copies.md), [ADR 0327](docs/adr/0327-publisher-feeds-announcements-and-show-grants.md) |
 | Changes from outside and merges | [ADR 0370](docs/adr/0370-changes-from-outside-and-merges.md) |
 | Feed check | [ADR 0373](docs/adr/0373-editor-pages-and-fields.md), [ADR 0388](docs/adr/0388-feed-check.md) |
 | Feed identity and GUIDs | [ADR 0122](docs/adr/0122-a-new-user-starts-with-a-default-file-host.md), [ADR 0368](docs/adr/0368-feed-types-and-feed-identity.md), [ADR 0357](docs/adr/0357-the-inbox-offers-a-new-guid-for-a-feed-whose-guid-another-address-holds.md) |
-| Move, copy, retire and delete | [ADR 0369](docs/adr/0369-review-and-write.md), [ADR 0291](docs/adr/0291-a-copy-brings-its-files-and-names-the-values-of-its-source-host.md), [ADR 0299](docs/adr/0299-feed-moves-and-retirement.md), [ADR 0300](docs/adr/0300-the-retire-rows-the-section-retire-and-remove-and-the-file-list-of-a-delete.md), [ADR 0346](docs/adr/0346-a-copy-finds-the-fee-of-the-source-host-a-hidden-feed-waits-for-no-read-and-a-removed-feed-leaves-no-folder.md), [ADR 0349](docs/adr/0349-retire-and-remove-is-the-last-section-of-settings-and-the-row-menu-opens-it.md) |
+| Move, copy, retire and delete | [ADR 0369](docs/adr/0369-review-and-write.md), [ADR 0382](docs/adr/0382-feed-moves-retirement-and-copies.md) |
 | Undo and changed fields | [ADR 0375](docs/adr/0375-undo-and-changed-fields.md) |
 | Shell, navigation and narrow layout | [ADR 0376](docs/adr/0376-shell-navigation-and-page-fit.md), [ADR 0373](docs/adr/0373-editor-pages-and-fields.md) |
 | Editor pages, tabs and fields | [ADR 0373](docs/adr/0373-editor-pages-and-fields.md) |

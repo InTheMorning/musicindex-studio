@@ -11,10 +11,10 @@
 - Supersedes: [ADR 0136](../archive/adr/0136-one-announcement-choice-at-the-write.md), One Announcement Choice At The Write. Items 15, 19, 20, 25, 26 and 50 restate its live rules.
 - Uses: [ADR 0371](0371-tracks-audio-files-and-dates.md) item 71 for the end time of an ended show. [ADR 0380](0380-live-shows-playlists-and-podcasts.md) item 22 for a live show with no recording, and items 44 to 47 for the live values. Items 38, 40, 41, 45 and 48 restate their changes. [ADR 0371](0371-tracks-audio-files-and-dates.md) and ADR 0380 stay current for their other items.
 - Uses: [ADR 0369](0369-review-and-write.md) for the draft, the diff and the write. [ADR 0368](0368-feed-types-and-feed-identity.md) for the feed types and the GUIDs. [ADR 0384](0384-library-and-file-operations.md) items 6 to 13 for the release folder. [ADR 0365](0365-file-host-connectors.md) for the test servers.
-- Uses: these current ADRs own a part of this area. This ADR names each one at its item. [ADR 0364](0364-connected-apps-and-grants.md) (the connected apps, the grants and the grant vaults), [ADR 0378](0378-credits-and-nostr-keys.md) (the payments and the credits of a publisher feed), [ADR 0345](0345-catalog-and-overview.md) (the roles of a publisher feed, of each link and of the form, and a playlist as a release), [ADR 0122](0122-a-new-user-starts-with-a-default-file-host.md) (the placeholder GUID), [ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md) (the build date), [ADR 0277](../archive/adr/0277-shell-and-navigation.md) items 38 to 52 (the tabs and the outline).
-- Uses: these current ADRs also own a part of this area. [ADR 0380](0380-live-shows-playlists-and-podcasts.md) (the checks of a live item), [ADR 0184](0184-after-a-move-studio-shows-the-podping-of-the-move.md) (the podping of a move), [ADR 0189](0189-a-move-sends-one-podping-of-the-old-address.md) (the address of a move), [ADR 0190](0190-review-gives-the-return-wait-of-music-index.md) (the send time of a return), [ADR 0191](0191-a-return-warning-has-the-warning-color-and-a-sent-podping-can-go-again.md) (the podping that goes again), [ADR 0369](0369-review-and-write.md) (the write of the two sides of a link).
+- Uses: these current ADRs own a part of this area. This ADR names each one at its item. [ADR 0364](0364-connected-apps-and-grants.md) (the connected apps, the grants and the grant vaults), [ADR 0378](0378-credits-and-nostr-keys.md) (the payments and the credits of a publisher feed), [ADR 0345](0345-catalog-and-overview.md) (the roles of a publisher feed, of each link and of the form, and a playlist as a release), [ADR 0122](0122-a-new-user-starts-with-a-default-file-host.md) (the placeholder GUID), [ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md) (the build date), [ADR 0376](0376-shell-navigation-and-page-fit.md) items 38 to 52 (the tabs and the outline).
+- Uses: these current ADRs also own a part of this area. [ADR 0380](0380-live-shows-playlists-and-podcasts.md) (the checks of a live item), [ADR 0382](0382-feed-moves-retirement-and-copies.md) (the podping of a move, its address, its send time and the podping that goes again), [ADR 0369](0369-review-and-write.md) (the write of the two sides of a link).
 - Uses: [ADR 0257](0257-a-release-has-one-artist-one-label-and-one-publisher-in-its-fields.md) items 3, 9, 10 and 12, [ADR 0345](0345-catalog-and-overview.md) item 75 and [ADR 0366](0366-file-hosts-and-uploads-by-hand.md) items 9, 26 and 28. Items 2, 5, 8, 9, 10, 12, 14 and 22 restate their changes of this area. These three ADRs stay current for their other areas.
-- Uses: [ADR 0299](0299-feed-moves-and-retirement.md) items 134 and 135 (a write of only deletions sends no podping) and items 144 to 147 (the button of a podping line). Items 19 and 35 name these changes.
+- Uses: [ADR 0382](0382-feed-moves-retirement-and-copies.md) items 134 and 135 (a write of only deletions sends no podping) and items 144 to 147 (the button of a podping line). Items 19 and 35 name these changes.
 - Source: the archived ADRs keep their context, their sources, their alternatives and the operator selection of each rule.
 
 ## Context
@@ -27,7 +27,7 @@
 - ADR 0255 then had three "Changed by" lines, the limit of the global decision of 2026-11-14. Thus this ADR restates ADR 0255 in one document.
 - Item N of this ADR is item N of ADR 0255, with each change in it. A citation "ADR 0255 item N" in an earlier record thus finds its rule at item N of this ADR. Item N of ADR 0255 restated item N of ADR 0205. Thus a citation "ADR 0205 item N" also finds its rule at item N of this ADR.
 - ADR 0257, ADR 0295 (now ADR 0345) and [ADR 0366](0366-file-hosts-and-uploads-by-hand.md) stay current, because they have items in other areas.
-- ADR 0299 changed items 19 and 35 with no "Changed by" line. Items 134 and 135 of ADR 0299 add a write of only deletions to the writes with no check box. Items 144 to 147 of ADR 0299 give the button of a podping line. They apply to the notice after a write and to the notice after a move. Items 19 and 35 name these changes. ADR 0299 stays current and owns them.
+- [ADR 0299](../archive/adr/0299-feed-moves-and-retirement.md) changed items 19 and 35 with no "Changed by" line. Items 134 and 135 of it add a write of only deletions to the writes with no check box. Items 144 to 147 of it give the button of a podping line. They apply to the notice after a write and to the notice after a move. Items 19 and 35 name these changes. [ADR 0382](0382-feed-moves-retirement-and-copies.md) now owns them, with the same item numbers.
 - Some text of the superseded ADRs was true only before a later phase. ADR 0255 left it out, and this ADR also leaves it out:
     - ADR 0041 said that Studio did not have the shell of ADR 0039. It also said that the announcement of a new publisher feed waits for Phase 10. Item 24 gives that announcement.
     - ADR 0054 said that the Server Shell phase must decide the connected apps of a server user. [ADR 0364](0364-connected-apps-and-grants.md) decided it.
@@ -38,7 +38,7 @@
 
 1. A publisher feed has `podcast:medium` `publisher`. It has a set of roles from the nine roles of musicindex ADR 0097 R-ROLE-1. The collection keeps the set of each publisher feed, inferred or confirmed (ADR 0345 items 5, 6 and 9).
 2. The user makes a new publisher feed in "Add feeds", with a host, a file name, a name and a role. The feed GUID is the UUIDv5 of its address ([ADR 0368](0368-feed-types-and-feed-identity.md) item 5). On a `manual` file host, the new feed gets a random UUID (version 4) in place of it ([ADR 0366](0366-file-hosts-and-uploads-by-hand.md) item 9). The draft gives the name to `title` and to `itunes:author`. The feed gets a release folder ([ADR 0384](0384-library-and-file-operations.md) item 1). The form has the roles "Artist", "Label" and "Publisher" (ADR 0345 item 13).
-3. A publisher feed on a connected host is editable. Its page has the title, the name, the description, the image, the website, the roles and the list of releases. The publisher page also edits the value block, the support links, the people and the license ([ADR 0378](0378-credits-and-nostr-keys.md)). The pages of a publisher feed are tabs (ADR 0277 item 46). A publisher feed has no outline (ADR 0345 item 51). It has a Files page, as a release has.
+3. A publisher feed on a connected host is editable. Its page has the title, the name, the description, the image, the website, the roles and the list of releases. The publisher page also edits the value block, the support links, the people and the license ([ADR 0378](0378-credits-and-nostr-keys.md)). The pages of a publisher feed are tabs ([ADR 0376](0376-shell-navigation-and-page-fit.md) item 46). A publisher feed has no outline (ADR 0345 item 51). It has a Files page, as a release has.
 4. A publisher feed from a host can have no confirmed set of roles. Then Studio records an inferred set from the `rel` of its channel `remoteItem` elements (ADR 0345 items 3 and 7). A set becomes confirmed when the user selects it, or when Studio records it for a change of a link (ADR 0345 item 8). A feed with no recorded set and no inferred set needs a set that the user selects before the first change of a link.
 
 ### The Link
@@ -70,37 +70,37 @@
 
 ### The Method Of An Announcement
 
-15. Studio announces a feed with one request: `GET <hub>?url=<feed address>&podping=1`. A request always has `podping=1` (ADR 0136 item 3). The hub is `https://hub.podcastindex.org/pubnotify`. A shell can select a different hub, for example a local test server.
+15. Studio announces a feed with one request: `GET <hub>?url=<feed address>&podping=1`. A request always has `podping=1`. The hub is `https://hub.podcastindex.org/pubnotify`. A shell can select a different hub, for example a local test server.
 16. The request uses no key, no Hive account and no secret.
 17. A response with the status 200 is a success. A response with the JSON `status` `false` or `"false"` is a refusal. Each other status, each refusal and each network failure is a failure.
 18. Studio does not send a separate notice to the musicindex API. Stophammer reads the podping and crawls the feed. This changes the archived ADR 0035 item 21: "the musicindex API" is reached through the podping. With this change, [ADR 0384](0384-library-and-file-operations.md) item 62 is in force, and [ADR 0363](0363-the-server-sign-in-and-sessions.md) item 89 gives the announcement of a move.
 
 ### The Announcement Choice
 
-19. One check box gives the announcement choice of a write. One check box applies to each feed of a change set (ADR 0136 items 1 and 7). This item owns its position and its label:
+19. One check box gives the announcement choice of a write. One check box applies to each feed of a change set. This item owns its position and its label:
     - The XML changes come before the file operations. The file operations are in a fold that is closed when the sheet opens. The fold head is "File operations ({n})".
     - In the review sheet, the check box is in the footer, at the right side, directly above the write button. It is in view at each scroll position. Its label is "Send a podping". A write error shows in the footer directly above the check box and the write button.
     - The review sheet has no row **Announce**. It does not show the address of the podping or the time of the send.
-    - When the feed has no public address, or when the write deletes the feed file, the sheet has no check box. A line with the cause is in the position of the check box. A write of only deletions also sends no podping, and its line is "No podping: this write does not change the feed." (ADR 0299 items 134 and 135).
+    - When the feed has no public address, or when the write deletes the feed file, the sheet has no check box. A line with the cause is in the position of the check box. A write of only deletions also sends no podping, and its line is "No podping: this write does not change the feed." ([ADR 0382](0382-feed-moves-retirement-and-copies.md) items 134 and 135).
     - On the review page of a change set, the check box has the label "Tell Podcast Index and send a podping", directly above the write button.
-20. Studio remembers the last choice for the next write. It starts on. The Settings page has no announcement section (ADR 0136 item 2).
+20. Studio remembers the last choice for the next write. It starts on. The Settings page has no announcement section.
 
 ### The Addresses
 
-21. Studio announces the public address of the feed ([ADR 0299](0299-feed-moves-and-retirement.md) items 5 to 14).
-22. A write with a move of the feed XML announces one address: the address before the move. A move with no address before the move announces the new address (ADR 0189 items 1 and 2). On a `manual` file host, Review can be unable to know the address of the feed before the upload. Then Review says "Studio announces the address that you paste.", and the write announces the address that the upload verified ([ADR 0366](0366-file-hosts-and-uploads-by-hand.md) item 26).
+21. Studio announces the public address of the feed ([ADR 0382](0382-feed-moves-retirement-and-copies.md) items 5 to 14).
+22. A write with a move of the feed XML announces one address: the address before the move. A move with no address before the move announces the new address ([ADR 0382](0382-feed-moves-retirement-and-copies.md) item 24). On a `manual` file host, Review can be unable to know the address of the feed before the upload. Then Review says "Studio announces the address that you paste.", and the write announces the address that the upload verified ([ADR 0366](0366-file-hosts-and-uploads-by-hand.md) item 26).
 23. A feed with no public address gets no announcement. A write is not blocked for this reason.
 24. The first write of a new release or a new publisher feed gets an announcement, as each other write does.
 
 ### The Diff
 
-25. The diff lists each planned announcement with its address. The check box does not show when the feed has no public address. The sheet then gives that reason (ADR 0136 item 5).
-26. The planned announcements are a part of the diff ID. A change of the check box saves the choice and gets the diff again, so the user does not approve a second time (ADR 0136 item 4).
+25. The diff lists each planned announcement with its address. The check box does not show when the feed has no public address. The sheet then gives that reason.
+26. The planned announcements are a part of the diff ID. A change of the check box saves the choice and gets the diff again, so the user does not approve a second time.
 
 ### The Queue
 
 27. A write that completes with no error puts each planned announcement into a queue in the collection. A write that stops with an error puts nothing into the queue.
-28. Studio sends an announcement 30 seconds after the write, so that the host or its CDN serves the new file. The write of a return can send its podping at a later time (ADR 0190 items 6 and 7).
+28. Studio sends an announcement 30 seconds after the write, so that the host or its CDN serves the new file. The write of a return can send its podping at a later time ([ADR 0382](0382-feed-moves-retirement-and-copies.md) items 71 and 175).
 29. After a failure, Studio tries again at 1, 2, 4 and 8 minutes after the failure. After the fifth failure, the announcement is failed.
 30. A new announcement for an address that waits in the queue replaces the waiting one. Its 30 seconds start again. An announcement that Studio sends at that time is not replaced.
 31. The write does not wait for the announcement. A failed announcement does not change the write.
@@ -110,9 +110,9 @@
 ### The Status
 
 34. The page of a feed shows the last announcement: waiting with its send time, sent with its time, or failed with its time and its error text.
-35. Studio has no button that announces a feed with no write, with one exception. The notice of a move by Studio has **Send the Podping** or **Send the Podping Again**, which puts one announcement into the queue (ADR 0184 items 3 to 10, ADR 0189 items 3 to 7). A failed line and a sent line have the button (ADR 0184 item 7, ADR 0191 item 4). A feed with no public address has no button (ADR 0184 item 11). The click of the user is the approval of that announcement.
+35. Studio has no button that announces a feed with no write, with one exception. The notice of a move by Studio has **Send the Podping** or **Send the Podping Again**, which puts one announcement into the queue ([ADR 0382](0382-feed-moves-retirement-and-copies.md) items 24, 144 to 146 and 171 to 174). A failed line and a sent line have the button ([ADR 0382](0382-feed-moves-retirement-and-copies.md) items 144 to 147 and 174). A feed with no public address has no button ([ADR 0382](0382-feed-moves-retirement-and-copies.md) item 146). The click of the user is the approval of that announcement.
 
-    ADR 0299 items 144 to 147 give the current rule of the button of a podping line. In the notice after a write, a failed line has **Send the Podping Again**, and a sent line gets it in the state "no reply". In the notice after a move, a failed line always has the button, and a sent line gets it after the wait of the write notice. Item 60 gives an open point about this item.
+    [ADR 0382](0382-feed-moves-retirement-and-copies.md) items 144 to 147 give the current rule of the button of a podping line. In the notice after a write, a failed line has **Send the Podping Again**, and a sent line gets it in the state "no reply". In the notice after a move, a failed line always has the button, and a sent line gets it after the wait of the write notice. Item 60 gives an open point about this item.
 
 ### The Live Item Editor
 
@@ -144,7 +144,7 @@
 ### Points That Stay Open
 
 59. Closed. ADR 0257 items 1, 12 and 20 replaced the display sentence of ADR 0255 item 9, and item 9 restates the rule of ADR 0257.
-60. Item 35 keeps the text of ADR 0255 item 35: "with one exception. The notice of a move by Studio". ADR 0299 items 144 to 147 also give **Send the Podping Again** to a line of the notice after a write. The archived [ADR 0228](../archive/adr/0228-undo-in-the-bar-a-notice-that-stays-and-the-rc28-check-findings.md) item 9 and the archived ADR 0229 item 5 gave that button before ADR 0255, and ADR 0255 did not restate it. This consolidation keeps the two texts. A subsequent decision can state the exceptions of item 35 in one sentence.
+60. Item 35 keeps the text of ADR 0255 item 35: "with one exception. The notice of a move by Studio". [ADR 0382](0382-feed-moves-retirement-and-copies.md) items 144 to 147 also give **Send the Podping Again** to a line of the notice after a write. The archived [ADR 0228](../archive/adr/0228-undo-in-the-bar-a-notice-that-stays-and-the-rc28-check-findings.md) item 9 and the archived ADR 0229 item 5 gave that button before ADR 0255, and ADR 0255 did not restate it. This consolidation keeps the two texts. A subsequent decision can state the exceptions of item 35 in one sentence.
 
 ## Alternatives Considered
 

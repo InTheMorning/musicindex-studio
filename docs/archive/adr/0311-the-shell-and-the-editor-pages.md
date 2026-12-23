@@ -1,3 +1,5 @@
+> Archived: superseded by [ADR 0318](0318-the-shell-and-the-editor-pages.md). Its item map gives the new item of each old item.
+
 # ADR 0311: The Shell And The Editor Pages
 
 - Status: Superseded by ADR 0318

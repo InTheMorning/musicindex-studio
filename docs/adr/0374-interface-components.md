@@ -59,7 +59,7 @@ Studio uses the same interface components in its desktop and server shells. User
 
     In a page header with a glow, the primary button uses `color.text` for the fill and `color.background` for the label (musicindex ADR 0045 R-ACT-7).
 
-    For normal removal buttons on a person page, see [ADR 0379](0379-the-page-of-a-person.md) items 33, 34 and 89. For **Cancel the Delete** and **Discard the Draft** in deletion reviews, see [ADR 0299](0299-feed-moves-and-retirement.md) items 120 and 131.
+    For normal removal buttons on a person page, see [ADR 0379](0379-the-page-of-a-person.md) items 33, 34 and 89. For **Cancel the Delete** and **Discard the Draft** in deletion reviews, see [ADR 0382](0382-feed-moves-retirement-and-copies.md) items 120 and 131.
 
     Text in the accent color uses `--accent-on-tint`. This includes text links, add rows, the collection row, the Review control "more" and the write state.
 11. A destructive button cannot have the primary role. A button fill differs from the surface fill at each background level, subject to item 12. See [ADR 0376](0376-shell-navigation-and-page-fit.md) items 55 to 60. Only an icon button can use the fill-free class `button quiet`. The class `button link` is for a link in text.

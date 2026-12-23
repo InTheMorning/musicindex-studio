@@ -1,6 +1,8 @@
+> Archived: superseded by [ADR 0287](0287-library-and-file-operations.md). Its item map gives the new item of each old item.
+
 # ADR 0105: A Public Server Holds No Assets
 
-- Status: Accepted
+- Status: Superseded by ADR 0287
 - Date: 2026-11-01
 - Owner: operator
 - Accepted: 2026-11-01 by the operator, with items 10, 15, 17 and 18 as written.

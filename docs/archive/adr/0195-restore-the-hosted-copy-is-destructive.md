@@ -1,6 +1,8 @@
+> Archived: superseded by [ADR 0287](0287-library-and-file-operations.md). Its item map gives the new item of each old item.
+
 # ADR 0195: Restore The Hosted Copy Is Destructive
 
-- Status: Accepted
+- Status: Superseded by ADR 0287
 - Date: 2026-11-12
 - Owner: operator, through musicindex ADR 0080 R-ACT-3, with the technical choices of the planning model
 - Accepted: 2026-11-12. The orchestrator session gave the request, and cited musicindex ADR 0069 R-ACT-3 and ADR 0064 R-ACT-8.

@@ -114,7 +114,7 @@ Studio uses the library records and the host inventory to plan writes, moves and
 
 30. Review lists the uploads, replacements and deletions that a feed write needs. Studio applies them only with the approved write. See [ADR 0369](0369-review-and-write.md) items 1 to 4 and item 111 of this ADR.
 
-31. For the order of uploads, copies, XML, confirmation and deletion, see [ADR 0365](0365-file-host-connectors.md) items 19 to 21. For old copies from a move, see [ADR 0299](0299-feed-moves-and-retirement.md) items 80 to 94 and 152.
+31. For the order of uploads, copies, XML, confirmation and deletion, see [ADR 0365](0365-file-host-connectors.md) items 19 to 21. For old copies from a move, see [ADR 0382](0382-feed-moves-retirement-and-copies.md) items 80 to 94 and 152.
 
 32. A changed library file gets a new name on its host, subject to item 112. Studio adds the first 8 hexadecimal characters of the SHA-256 before the extension, for example `01 Song.3f9a2c1d.mp3`. Studio changes the address in the feed. A first upload uses the imported name from items 120 to 123.
 
@@ -127,7 +127,7 @@ Studio uses the library records and the host inventory to plan writes, moves and
     - For a file that feeds use, the text is "Studio does not delete this file. These feeds use it: {titles}".
     - **Undo** removes the refused deletion from the draft.
 
-    See [ADR 0191](0191-a-return-warning-has-the-warning-color-and-a-sent-podping-can-go-again.md) item 1 and musicindex ADR 0068 R-STATUS-1.
+    See [ADR 0382](0382-feed-moves-retirement-and-copies.md) item 138 and musicindex ADR 0068 R-STATUS-1.
 
 35. The diff lists the XML change, the host and size of each upload or copy, and the host of each deletion. A value uses the usual text color. A value is an address, a path or a host name. Labels and notes use the muted color. A feed move shows "From" and "To" with their addresses.
 
@@ -144,28 +144,28 @@ Studio uses the library records and the host inventory to plan writes, moves and
     - **Copy to {host}**: put a library file on a different host, with no change of the feed.
     - **Delete**: remove a copy from a host.
 
-    A move of a release keeps the old files until the user reviews their deletion ([ADR 0299](0299-feed-moves-and-retirement.md) items 80 to 89).
+    A move of a release keeps the old files until the user reviews their deletion ([ADR 0382](0382-feed-moves-retirement-and-copies.md) items 80 to 89).
 
 ### The Copies Of One File
 
 39. The copy that the feed uses shows "Used by the feed". It has no button.
-40. Each other copy has **Use This Copy** and **Delete**. **Use This Copy** replaces the current address in the feed with the address of that copy. [ADR 0299](0299-feed-moves-and-retirement.md) item 82 gives the move of one file in two steps: **Copy to {host}**, then **Use This Copy**.
+40. Each other copy has **Use This Copy** and **Delete**. **Use This Copy** replaces the current address in the feed with the address of that copy. [ADR 0382](0382-feed-moves-retirement-and-copies.md) item 82 gives the move of one file in two steps: **Copy to {host}**, then **Use This Copy**.
 41. A file row has no select menu "File host of this file" (item 21).
 42. The Files page has no entry point for the operation "Move" on one file. A user who wants one file on a different host makes the two steps of item 40, and Review shows each step.
 
 ### The Files Page
 
 43. The Files page starts with the section "File hosts". The row "Feed file" gives the name of the file host and the feed address. The row "Media files" gives the name of the default file host of the release. These rows show text, and they have no select menu.
-44. **Move This Release…** is the only move control on the release Files page. The section also has **Scan the File Hosts**. See [ADR 0299](0299-feed-moves-and-retirement.md) item 76 for "What moves". The Files sheet of a file host has its own controls (items 136 to 147).
+44. **Move This Release…** is the only move control on the release Files page. The section also has **Scan the File Hosts**. See [ADR 0382](0382-feed-moves-retirement-and-copies.md) item 76 for "What moves". The Files sheet of a file host has its own controls (items 136 to 147).
 
-45. A move of the media files also changes the default file host of the release (item 21, [ADR 0299](0299-feed-moves-and-retirement.md) item 79). It also moves a file that had its own host before the migration of item 21.
+45. A move of the media files also changes the default file host of the release (item 21, [ADR 0382](0382-feed-moves-retirement-and-copies.md) item 79). It also moves a file that had its own host before the migration of item 21.
 46. To change only the file host of new files, the user moves the media files. A release with no file on the earlier file host moves no file, and only the default changes.
 47. Below "File hosts", the section "On this computer" has one row, "Release folder". It shows the path of the release folder and **Change…**. The same row shows for the standard path and a different path. It omits "Not in the standard folder" and "Move to Standard Folder".
 48. The section "On this computer" also has **Scan the Library Folder**.
 49. A server with `--hold-assets off` gives the user no library folder control. The release Files page omits "On this computer" and "Release folder". The folder can hold XML and pending files under items 68 and 73.
 
 50. At a narrow width, the buttons of a row go below the text of the row. A button does not cover text.
-51. The section "Old files to delete" is below "On this computer". See [ADR 0299](0299-feed-moves-and-retirement.md) item 83.
+51. The section "Old files to delete" is below "On this computer". See [ADR 0382](0382-feed-moves-retirement-and-copies.md) item 83.
 
 ### The Folder Sheet
 
@@ -185,9 +185,9 @@ Studio uses the library records and the host inventory to plan writes, moves and
 
     Studio writes the new self link when the destination has a stable feed address. For a `manual` host, see [ADR 0366](0366-file-hosts-and-uploads-by-hand.md) items 6, 9 and 10. A hosted file keeps its own record. See items 8, 21 and 25 of that ADR.
 
-60. If the source host can set an HTTP 301 redirect, Studio redirects the earlier address to the new address. A read-only source gets no redirect. For the connectors and the write sequence, see [ADR 0363](0363-the-server-sign-in-and-sessions.md) items 86 and 87 and [ADR 0299](0299-feed-moves-and-retirement.md) items 22, 41 and 50.
+60. If the source host can set an HTTP 301 redirect, Studio redirects the earlier address to the new address. A read-only source gets no redirect. For the connectors and the write sequence, see [ADR 0363](0363-the-server-sign-in-and-sessions.md) items 86 and 87 and [ADR 0382](0382-feed-moves-retirement-and-copies.md) items 22, 41 and 50.
 
-61. If the source host cannot redirect and Studio can write to the earlier address, Studio writes the last feed there with `itunes:new-feed-url`. For pointer file protection, see [ADR 0363](0363-the-server-sign-in-and-sessions.md) items 87 and 88. For a read-only, expired temporary or `manual` source, see [ADR 0299](0299-feed-moves-and-retirement.md) items 22, 41 and 68.
+61. If the source host cannot redirect and Studio can write to the earlier address, Studio writes the last feed there with `itunes:new-feed-url`. For pointer file protection, see [ADR 0363](0363-the-server-sign-in-and-sessions.md) items 87 and 88. For a read-only, expired temporary or `manual` source, see [ADR 0382](0382-feed-moves-retirement-and-copies.md) items 22, 41 and 68.
 
 62. The move uses one diff. For the announcement and the use of podping by Stophammer, see [ADR 0327](0327-publisher-feeds-announcements-and-show-grants.md) items 18 and 22 and [ADR 0363](0363-the-server-sign-in-and-sessions.md) item 89.
 
@@ -253,13 +253,13 @@ Studio uses the library records and the host inventory to plan writes, moves and
 
 86. Studio joins the rows at each record time, including startup. See [ADR 0363](0363-the-server-sign-in-and-sessions.md) item 70. When a draft operation names the newer duplicate or the remote row, Studio keeps both rows. The Files page shows them.
 
-87. If the target host has a copy, the move uses its address and sends no upload of that file. See [ADR 0299](0299-feed-moves-and-retirement.md) item 80 for the old copies.
+87. If the target host has a copy, the move uses its address and sends no upload of that file. See [ADR 0382](0382-feed-moves-retirement-and-copies.md) item 80 for the old copies.
 
 88. Review shows this file in the row of the files that are on the new host.
 
 ### A Move Plan And A File That Is Gone
 
-89. A remote file with an address on a connected host and no copy there has no download source. `download::source_of` returns none. The plan says "Not on {host}. Studio cannot download it." The move skips the file. See [ADR 0299](0299-feed-moves-and-retirement.md) item 78.
+89. A remote file with an address on a connected host and no copy there has no download source. `download::source_of` returns none. The plan says "Not on {host}. Studio cannot download it." The move skips the file. See [ADR 0382](0382-feed-moves-retirement-and-copies.md) item 78.
 
 90. A file that item 85 joins to a local row moves from "The library". The plan says "Not on a file host. Studio sends it from the library."
 
@@ -288,9 +288,9 @@ Studio uses the library records and the host inventory to plan writes, moves and
 
 ### Retirement And The Deleted Release Notice
 
-97. The notice after feed deletion follows [ADR 0299](0299-feed-moves-and-retirement.md) items 124 and 127.
+97. The notice after feed deletion follows [ADR 0382](0382-feed-moves-retirement-and-copies.md) items 124 and 127.
 
-98. The Retire block is in "Retire and remove", the last section of Settings. After a completed deletion, Studio hides the block. See [ADR 0300](0300-the-retire-rows-the-section-retire-and-remove-and-the-file-list-of-a-delete.md) items 7 and 8, [ADR 0349](0349-retire-and-remove-is-the-last-section-of-settings-and-the-row-menu-opens-it.md) items 1 to 3 and [ADR 0299](0299-feed-moves-and-retirement.md) items 109 and 123.
+98. The Retire block is in "Retire and remove", the last section of Settings. After a completed deletion, Studio hides the block. See [ADR 0382](0382-feed-moves-retirement-and-copies.md) items 109, 110, 112, 123, 140, 185 and 187.
 
 ### The Copy Search Sheet
 
@@ -383,7 +383,7 @@ Studio uses the library records and the host inventory to plan writes, moves and
 130. Each line below the field starts with "Was: {old address}". Equal addresses or unread facts give no line. If the draft has a move to that address, the line shows the notice of item 135. With no planned move, a missing file gives the Warning of item 132.
 
      When item 129 applies and the line has no Notice or Warning, Studio asks "Move the file to the new address?" The question has **Keep It There** and **Move the File**. **Keep It There** closes the line and keeps the edited address.
-131. **Move the File** adds a copy and a hold to the draft. Studio changes no file on the host before the write. The write puts the new file at its new path and checks it. Review then lists the deletion of the old copy. See [ADR 0365](0365-file-host-connectors.md) item 20 and [ADR 0299](0299-feed-moves-and-retirement.md) items 80 to 94.
+131. **Move the File** adds a copy and a hold to the draft. Studio changes no file on the host before the write. The write puts the new file at its new path and checks it. Review then lists the deletion of the old copy. See [ADR 0365](0365-file-host-connectors.md) item 20 and [ADR 0382](0382-feed-moves-retirement-and-copies.md) items 80 to 94.
 132. When the user leaves the changed field, Studio reads the new address. A 404 or 410 gives "No file at this address. Apps get an error." if no draft move will put the file there. The line gives **Undo** and shows **Move the File** only if item 129 applies.
 133. **Undo** under the address puts back the old address, cancels the planned move and closes the line. See [ADR 0375](0375-undo-and-changed-fields.md) item 9 for toolbar undo and redo.
 134. A new address outside the file hosts of the feed gets no move question. The warning in item 132 applies.
@@ -406,7 +406,7 @@ Studio uses the library records and the host inventory to plan writes, moves and
 
      Before the first write of a linked feed in a temporary area, Studio reserves its feed path. The Files sheet permits deletion of a different file at that path and refuses its rename. An upload of a different file to that path gives 409 `host_path_of_feed`. See [ADR 0366](0366-file-hosts-and-uploads-by-hand.md) item 72.
 
-144. "Delete…" opens a confirmation sheet with the list of files. Studio refuses a delete of a file that a feed uses, including feed XML, with `file_in_use`. The sheet names each feed and offers **Open** for each. The same protection applies to a folder that contains a used file. See musicindex ADR 0085 R-CONFIRM-1. See [ADR 0299](0299-feed-moves-and-retirement.md) items 80 to 94 for held old copies.
+144. "Delete…" opens a confirmation sheet with the list of files. Studio refuses a delete of a file that a feed uses, including feed XML, with `file_in_use`. The sheet names each feed and offers **Open** for each. The same protection applies to a folder that contains a used file. See musicindex ADR 0085 R-CONFIRM-1. See [ADR 0382](0382-feed-moves-retirement-and-copies.md) items 80 to 94 for held old copies.
 
      The Files sheet refuses a delete, rename or move of an old copy that `old_copies` holds. The error is `file_in_use`. The answer names each affected feed.
 

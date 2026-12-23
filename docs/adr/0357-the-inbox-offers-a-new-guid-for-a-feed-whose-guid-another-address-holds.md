@@ -8,7 +8,7 @@
 - Changes: [ADR 0356](../archive/adr/0356-the-inbox.md) items 7 and 8. The count of the row Inbox also has the rows of "To repair" (item 9). The Inbox page starts with the section "To repair" (item 10).
 - Changes: [ADR 0249](../archive/adr/0249-studio-strongly-discourages-a-feed-guid-change.md) items 3 and 4. A GUID change of this repair needs no typed title (items 18 and 19).
 - Uses: [ADR 0368](0368-feed-types-and-feed-identity.md) for the GUID of a feed from its address. [ADR 0377](0377-recipients-wallets-and-splits.md) items 67 to 77 for a change set. [ADR 0369](0369-review-and-write.md) for the two sides of a link. [ADR 0322](0322-deep-folders-same-guid-feeds-releases-for-an-artist-page-and-a-closed-node.md) items 5 to 12 for two files of the collection with the same GUID.
-- Uses: [ADR 0388](0388-feed-check.md) for the Notice "Music Index has another address". [ADR 0299](0299-feed-moves-and-retirement.md) for a move. [ADR 0363](0363-the-server-sign-in-and-sessions.md) for each read on a server. [ADR 0366](0366-file-hosts-and-uploads-by-hand.md) for a `manual` file host.
+- Uses: [ADR 0388](0388-feed-check.md) for the Notice "Music Index has another address". [ADR 0382](0382-feed-moves-retirement-and-copies.md) for a move. [ADR 0363](0363-the-server-sign-in-and-sessions.md) for each read on a server. [ADR 0366](0366-file-hosts-and-uploads-by-hand.md) for a `manual` file host.
 - Uses: Stophammer ADR 0088 for `GET /v1/feeds/by-url`, and Stophammer ADR 0058 for a copy.
 - Revised: 2026-12-21. The section "Open Points" has the answers of the Stophammer session. No item changed.
 - Bar: crosses modules (the Music Index client, the Inbox core, the write guard and the found list), and opposite choice by mistake. [ADR 0368](0368-feed-types-and-feed-identity.md) stops each GUID change at the write. Without this record, an agent keeps the typed title for the repair, or changes a GUID with no check of the public feed.
@@ -38,7 +38,7 @@ Terms:
 2. Before the core gives a held GUID, it reads the feed at the held address. The candidate is a held GUID only when that feed gives the same `podcast:guid`. The proof is the public feed, not the index, as [ADR 0386](0386-the-inbox-and-link-requests.md) item 3 says for a link.
 3. A candidate is not a held GUID in each of these conditions. The Notice of [ADR 0388](0388-feed-check.md) stays for them.
     - The held address gives no feed, or it gives a different GUID.
-    - The held address redirects to the address of the collection feed, or its feed names that address in `itunes:new-feed-url`. This is a move (ADR 0299).
+    - The held address redirects to the address of the collection feed, or its feed names that address in `itunes:new-feed-url`. This is a move ([ADR 0382](0382-feed-moves-retirement-and-copies.md)).
     - The held address is the address of a feed of the collection. ADR 0322 items 8 to 12 give that condition.
     - The GUID is the UUID v5 of the address of the collection feed. The collection feed is then the source of the GUID, and a new GUID from the address is the same GUID.
 4. The core does these reads at the start step and at **Refresh** of the Inbox, with the reads of [ADR 0386](0386-the-inbox-and-link-requests.md) item 4. It also does them for each found file of a file host search that has a public address. Each read on a server follows [ADR 0363](0363-the-server-sign-in-and-sessions.md).

@@ -1,18 +1,20 @@
+> Archived: superseded by [ADR 0382](../../adr/0382-feed-moves-retirement-and-copies.md) on 2026-12-23. ADR 0382 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0291: A Copy Brings Its Files And Names The Values Of Its Source Host, Review Names The Changed Parts And The Old Generator, And Studio Checks A www Difference
 
-- Status: Accepted
+- Status: Superseded by ADR 0382
 - Date: 2026-12-02
 - Owner: operator, with the technical choices of the main session
 - Accepted: 2026-12-02 by the operator, in the conversation. The operator selected the recommended drawing of each of findings 45, 46, 55, 57 and 58.
 - Technical choices: items 3, 7, 10, 13, 17 and 20 are choices of the main session.
-- Changes: [ADR 0233](../archive/adr/0233-each-add-form-finds-on-music-index-and-copies-the-found-feed.md) items 9 and 11. A copy can bring its files, and it names the values that point to the host of the source (items 1 to 11).
-- Changes: [ADR 0282](../archive/adr/0282-catalog-and-overview.md) item 97, after [ADR 0290](../archive/adr/0290-durations-from-the-files-undo-in-the-bar-paid-addresses-first-and-a-shorter-catalog-review.md) items 15 to 20. A row of "What changes" shows only the parts of the place that change (items 12 to 15).
-- Changes: [ADR 0265](../archive/adr/0265-a-changed-feed-names-studio-as-its-generator.md) item 12. Review names the generator of a different tool before Studio replaces it (items 16 to 18).
-- Changes: [ADR 0283](../archive/adr/0283-feed-moves-and-retirement.md) item 12. Studio reads a feed at the two addresses when only `www.` is different (items 19 to 22).
-- Uses: [ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md), [ADR 0372](0372-artwork-and-file-fields.md), [ADR 0259](../archive/adr/0259-studio-checks-each-feed-and-the-left-panel-marks-its-state.md), [ADR 0384](0384-library-and-file-operations.md) items 26 to 28, [ADR 0365](0365-file-host-connectors.md) (no deletion before each new file passes the confirmation).
-- Source: [UI findings](../reviews/2026-11-23-ui-findings.md), findings 45, 46, 55, 57 and 58.
+- Changes: [ADR 0233](0233-each-add-form-finds-on-music-index-and-copies-the-found-feed.md) items 9 and 11. A copy can bring its files, and it names the values that point to the host of the source (items 1 to 11).
+- Changes: [ADR 0282](0282-catalog-and-overview.md) item 97, after [ADR 0290](0290-durations-from-the-files-undo-in-the-bar-paid-addresses-first-and-a-shorter-catalog-review.md) items 15 to 20. A row of "What changes" shows only the parts of the place that change (items 12 to 15).
+- Changes: [ADR 0265](0265-a-changed-feed-names-studio-as-its-generator.md) item 12. Review names the generator of a different tool before Studio replaces it (items 16 to 18).
+- Changes: [ADR 0283](0283-feed-moves-and-retirement.md) item 12. Studio reads a feed at the two addresses when only `www.` is different (items 19 to 22).
+- Uses: [ADR 0367](../../adr/0367-the-core-the-feed-tree-and-the-ui-structure.md), [ADR 0372](../../adr/0372-artwork-and-file-fields.md), [ADR 0259](0259-studio-checks-each-feed-and-the-left-panel-marks-its-state.md), [ADR 0384](../../adr/0384-library-and-file-operations.md) items 26 to 28, [ADR 0365](../../adr/0365-file-host-connectors.md) (no deletion before each new file passes the confirmation).
+- Source: [UI findings](../../reviews/2026-11-23-ui-findings.md), findings 45, 46, 55, 57 and 58.
 - Bar: crosses modules (the copy in the core, the downloads, the file operations, the Catalog Review, the diff of a feed and the outside check). An agent can also follow ADR 0233 item 11 or ADR 0282 item 97 by mistake without this record.
-- Changed by: [ADR 0292](../archive/adr/0292-a-copy-names-a-missing-recipient-brought-files-get-track-names-and-the-sheet-line-names-the-change.md) items 4 to 10, on 2026-12-03. Item 2: brought files get names from their tracks. Item 15 and the open question: the line "After:" of a Catalog sheet names only the parts that change.
+- Changed by: [ADR 0292](0292-a-copy-names-a-missing-recipient-brought-files-get-track-names-and-the-sheet-line-names-the-change.md) items 4 to 10, on 2026-12-03. Item 2: brought files get names from their tracks. Item 15 and the open question: the line "After:" of a Catalog sheet names only the parts that change.
 - Changed by: [ADR 0346](0346-a-copy-finds-the-fee-of-the-source-host-a-hidden-feed-waits-for-no-read-and-a-removed-feed-leaves-no-folder.md) items 1 to 3, on 2026-12-15. Item 7 also finds a recipient with an address on the domain of the source host.
 
 ## Context
@@ -39,12 +41,12 @@ The tutorial walks of 2026-12-02 found five problems:
 ### The Values Of The Source Host (Finding 46)
 
 7. The core finds each value of the found feed that points to the host of the source:
-   - An OP3 prefix with the GUID of the source feed ([ADR 0372](0372-artwork-and-file-fields.md)).
+   - An OP3 prefix with the GUID of the source feed ([ADR 0372](../../adr/0372-artwork-and-file-fields.md)).
    - A website whose host name is the host name of the source feed address.
    - A recipient that has the same address and the same `customKey` in each track, with a different `customValue` in each track. A host that holds one account for each track gives this pattern. An account of the artist has one `customValue` in each track, and it is not in this group.
 8. The copy always puts the GUID of the new feed in each OP3 prefix. The form shows the line "Play counter: OP3 counts the plays of the new release."
 9. The form shows the group "{n} values point to {host}" with one checkbox for each website and each recipient of item 7. Each checkbox says "Leave out …" and is selected at the start. `{host}` is the host name of the source feed address, with no `www.`.
-10. The UI sends the selection only. The core leaves out each selected value when it makes the feed ([ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md)). The splits of the other recipients do not change.
+10. The UI sends the selection only. The core leaves out each selected value when it makes the feed ([ADR 0367](../../adr/0367-the-core-the-feed-tree-and-the-ui-structure.md)). The splits of the other recipients do not change.
 11. A value that the user keeps shows in Review as each other copied value.
 
 ### The Parts Of A Place That Change (Finding 55)
@@ -58,11 +60,11 @@ The tutorial walks of 2026-12-02 found five problems:
 
 16. When the base of a draft has a `generator` that does not name Studio, and the diff replaces it, Review shows one notice above the changes of that feed: "Studio replaces the generator "{old text}". Copy it into the description if you want to keep the credit." The notice is information, not a warning.
 17. The core gives the old text with the diff of the feed. The core decides if the text names Studio, as ADR 0269 does when it reads the tag.
-18. The write does not change ([ADR 0367](0367-the-core-the-feed-tree-and-the-ui-structure.md) items 47 and 53). The "Generator" line of the changes stays.
+18. The write does not change ([ADR 0367](../../adr/0367-the-core-the-feed-tree-and-the-ui-structure.md) items 47 and 53). The "Generator" line of the changes stays.
 
 ### A www Difference Is Checked (Finding 57)
 
-19. When a feed address and the folder address are different only in the start `www.` of the host name, the outside check reads the feed at the two addresses ([ADR 0259](../archive/adr/0259-studio-checks-each-feed-and-the-left-panel-marks-its-state.md)).
+19. When a feed address and the folder address are different only in the start `www.` of the host name, the outside check reads the feed at the two addresses ([ADR 0259](0259-studio-checks-each-feed-and-the-left-panel-marks-its-state.md)).
 20. When the two reads give the same bytes, the core records that the addresses agree. The file host card shows no row for that feed, and the feed has no mark of a difference.
 21. When the bytes are different, or a read fails, the row stays. Each feed of the row gives the lines "Feed: {address}" and "Folder: {address}", and the text "The two addresses give different files. Open the release and examine its address." A failed read gives "Studio could not read {address}." in place of the first sentence. A difference of more than `www.` gives the same two lines and the text "Open the release and examine its address."
 22. The check writes nothing and needs no vault (ADR 0259). The core makes the comparison.

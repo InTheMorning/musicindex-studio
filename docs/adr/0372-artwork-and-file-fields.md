@@ -140,7 +140,7 @@ Studio shows and edits artwork and file addresses in feed drafts. A file field a
     - Placeholder addresses follow [ADR 0122](0122-a-new-user-starts-with-a-default-file-host.md) item 13.
 62. The new prefix is `https://op3.dev/e,pg=GUID/`, with the feed's `podcast:guid`. The address after the prefix keeps `http://` for HTTP and omits `https://` for HTTPS. When the switch adds prefixes, the core keeps each existing prefix.
 
-    The switch changes only the main track enclosures. Alternate enclosures, images and live items keep their addresses. The diff shows each address that the switch changes. A feed copy uses the new feed GUID in each OP3 prefix. See [ADR 0291](0291-a-copy-brings-its-files-and-names-the-values-of-its-source-host.md) item 8.
+    The switch changes only the main track enclosures. Alternate enclosures, images and live items keep their addresses. The diff shows each address that the switch changes. A feed copy uses the new feed GUID in each OP3 prefix. See [ADR 0382](0382-feed-moves-retirement-and-copies.md) item 180.
 63. When the switch is on, the page gives the **OP3 Statistics** link to `https://op3.dev/show/GUID`. Statistics stay on the OP3 page. The switch supports OP3 only.
 
 ## Rejected Options

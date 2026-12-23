@@ -15,7 +15,7 @@ Studio checks the draft, reads public addresses and asks Music Index what it hol
 
 ### The Check
 
-1. The core module `feed_check` has one check function. It takes a feed, its public address and the facts of its reads. It gives a list of findings and sends no network request. The check applies to each feed that Studio opens in the editor. It also applies to read-only feeds. See [ADR 0299](0299-feed-moves-and-retirement.md) items 15 to 27.
+1. The core module `feed_check` has one check function. It takes a feed, its public address and the facts of its reads. It gives a list of findings and sends no network request. The check applies to each feed that Studio opens in the editor. It also applies to read-only feeds. See [ADR 0382](0382-feed-moves-retirement-and-copies.md) items 15 to 27.
 
 2. Each finding has a kind, a level, a title, a reason and the entry that it is about. It has a repair when one exists.
 
@@ -31,7 +31,7 @@ Studio checks the draft, reads public addresses and asks Music Index what it hol
     - A track with no image.
     - A missing optional element, such as `podcast:locked`. A missing item `pubDate` is outside this exception. See [ADR 0371](0371-tracks-audio-files-and-dates.md) items 64 to 66.
 
-6. A difference between the local feed GUID and the index GUID gives no finding in item 11. To compare these GUIDs, Studio needs a lookup by URL in Stophammer. See [ADR 0299](0299-feed-moves-and-retirement.md) item 36 condition 5. Items 24 to 38 give the index checks.
+6. A difference between the local feed GUID and the index GUID gives no finding in item 11. To compare these GUIDs, Studio needs a lookup by URL in Stophammer. See [ADR 0382](0382-feed-moves-retirement-and-copies.md) item 36 condition 5. Items 24 to 38 give the index checks.
 
 ### The Levels
 
@@ -40,7 +40,7 @@ Studio checks the draft, reads public addresses and asks Music Index what it hol
     - A Notice gives a repair or a button that opens the applicable field. Item 11 lists findings with no action, and item 22 covers read-only feeds.
     - A Question needs a value from the user and has no repair.
 
-8. Review stops the write for a Stop finding only. The check gives each condition one level and stops no write. When [ADR 0299](0299-feed-moves-and-retirement.md) items 36 to 39 require a link refusal, Review shows the refusal and the check gives no link finding.
+8. Review stops the write for a Stop finding only. The check gives each condition one level and stops no write. When [ADR 0382](0382-feed-moves-retirement-and-copies.md) items 36 to 39 require a link refusal, Review shows the refusal and the check gives no link finding.
 
 9. The sheet "Feed Check" shows Stop findings first, then Warning, Notice and Question findings. The Stop label is "Stops the write". The Stop and Warning labels use the error color of the theme. Item 20 gives the count.
 
@@ -64,7 +64,7 @@ Studio checks the draft, reads public addresses and asks Music Index what it hol
     |---|---|---|---|
     | `no_self_link` | Notice | The feed has a public address and no self link. | **Add the Link** (item 12) |
     | `self_link_differs` | Notice | The self link differs from the public address, and the draft does not change it. | **Use the Public Address** (item 12) |
-    | `self_link_spelling` | Notice | The self link or the tag differs from the public address only in its spelling (item 14). | **Use the Public Address** (item 12). The repair keeps the tag, as [ADR 0299](0299-feed-moves-and-retirement.md) item 64 requires. |
+    | `self_link_spelling` | Notice | The self link or the tag differs from the public address only in its spelling (item 14). | **Use the Public Address** (item 12). The repair keeps the tag, as [ADR 0382](0382-feed-moves-retirement-and-copies.md) item 64 requires. |
     | `http_file` | Notice | An enclosure or an image has an `http` address, and the `https` address gives the same file (item 16). | **Use the https Address** |
     | `no_file_size` | Notice | An enclosure has no `length`, or `length` is 0. | **Read the Size** (item 17) |
     | `wrong_file_size` | Notice | The host gives a `Content-Length` that differs from `length`. | **Read the Size** (item 17) |
@@ -78,11 +78,11 @@ Studio checks the draft, reads public addresses and asks Music Index what it hol
 
 13. `pipeline::new_feed` gives a new feed a self link with the exact text of its public address, when it has one. For a placeholder GUID, see [ADR 0122](0122-a-new-user-starts-with-a-default-file-host.md) item 8. A copy follows `copy_feed`.
 
-14. The self link uses the exact text of the public address. For exact comparison, see [ADR 0299](0299-feed-moves-and-retirement.md) item 29. To compare spelling, use lower case for the scheme and host. Remove the default port. Replace an empty path with `/`.
+14. The self link uses the exact text of the public address. For exact comparison, see [ADR 0382](0382-feed-moves-retirement-and-copies.md) item 29. To compare spelling, use lower case for the scheme and host. Remove the default port. Replace an empty path with `/`.
 
 ### The Reads
 
-15. `move_not_confirmed` uses the chain reader from [ADR 0299](0299-feed-moves-and-retirement.md) items 28 to 36, with a limit of 10 hops. The finding shows when the chain ends at a URL that differs from the URL in `itunes:new-feed-url`.
+15. `move_not_confirmed` uses the chain reader from [ADR 0382](0382-feed-moves-retirement-and-copies.md) items 28 to 36, with a limit of 10 hops. The finding shows when the chain ends at a URL that differs from the URL in `itunes:new-feed-url`.
 
 16. `http_file` compares the HTTP and HTTPS addresses. A match requires equal `Content-Length` values and equal first 64 KiB. If a server does not answer a range request, the check gives no finding for that file.
 
@@ -106,9 +106,9 @@ Studio checks the draft, reads public addresses and asks Music Index what it hol
 
 24. The reads in item 18 use two requests to the Music Index API: `GET /v1/feeds/{guid}` and `GET /v1/feeds/{guid}/copies`. A failed request gives a "Not read" row with its request address.
 
-25. After a write with a podping, the feed page shows the podping state, subject to the exceptions below. For this notice, Studio polls `GET /v1/feeds/{guid}` until Music Index has read the write or the request limit applies. **Check Again** starts the wait again. See [ADR 0375](0375-undo-and-changed-fields.md) items 42 to 45 for the notice, polling and move exception. See [ADR 0299](0299-feed-moves-and-retirement.md) items 144 and 145 for the podping action. The menu for the notice actions follows [ADR 0376](0376-shell-navigation-and-page-fit.md) items 135 and 136.
+25. After a write with a podping, the feed page shows the podping state, subject to the exceptions below. For this notice, Studio polls `GET /v1/feeds/{guid}` until Music Index has read the write or the request limit applies. **Check Again** starts the wait again. See [ADR 0375](0375-undo-and-changed-fields.md) items 42 to 45 for the notice, polling and move exception. See [ADR 0382](0382-feed-moves-retirement-and-copies.md) items 144 and 145 for the podping action. The menu for the notice actions follows [ADR 0376](0376-shell-navigation-and-page-fit.md) items 135 and 136.
 
-    A write of a hidden feed starts no polling for the notice and shows no notice. It sends a podping only if the write hides the feed. A stored write of a hidden feed gives no notice. The notice of an earlier write goes away when the feed becomes hidden. A write that clears "Hide from apps" sends a podping and shows the usual notice. See [ADR 0346](0346-a-copy-finds-the-fee-of-the-source-host-a-hidden-feed-waits-for-no-read-and-a-removed-feed-leaves-no-folder.md) items 4 to 8.
+    A write of a hidden feed starts no polling for the notice and shows no notice. It sends a podping only if the write hides the feed. A stored write of a hidden feed gives no notice. The notice of an earlier write goes away when the feed becomes hidden. A write that clears "Hide from apps" sends a podping and shows the usual notice. See [ADR 0382](0382-feed-moves-retirement-and-copies.md) items 108 and 188.
 
 26. The index facts stay in memory with the facts in item 20. A feed with no `podcast:guid` sends no index check request.
 

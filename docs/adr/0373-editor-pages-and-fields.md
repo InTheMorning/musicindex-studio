@@ -138,7 +138,7 @@ The core applies the rules for feed data. The editor shows the current values an
 
 ### Recommended Music
 
-51. Each editable feed has "Recommended music" on **Settings**. This section edits channel `podcast:podroll`. It follows the other feed settings and comes before "License". "Retire and remove" follows "License" as [ADR 0349](0349-retire-and-remove-is-the-last-section-of-settings-and-the-row-menu-opens-it.md) items 1 to 3 specify. Review uses "Recommended music (podroll)". The shared term follows musicindex ADR 0087.
+51. Each editable feed has "Recommended music" on **Settings**. This section edits channel `podcast:podroll`. It follows the other feed settings and comes before "License". "Retire and remove" follows "License" as [ADR 0382](0382-feed-moves-retirement-and-copies.md) item 185 specify. Review uses "Recommended music (podroll)". The shared term follows musicindex ADR 0087.
 52. The section shows each `podcast:remoteItem` in podroll order. Each row has a position menu and **Remove**. A row has no text editor for the entry. It shows `title`, then `feedUrl` if the title is missing, then `feedGuid` if the address is missing. The row shows the type word when the medium gives one, for example "Playlist". For releases with no known track count, see musicindex ADR 0080 R-WORD-1 item 7.
 53. **＋ Find Music to Recommend** opens "Find music to recommend". The sheet reuses the playlist picker in whole-feed mode ([ADR 0380](0380-live-shows-playlists-and-podcasts.md) item 5). The search uses `SearchResults` ([ADR 0298](0298-a-page-search-has-three-groups-and-a-found-release-says-what-it-gives.md) item 16).
 

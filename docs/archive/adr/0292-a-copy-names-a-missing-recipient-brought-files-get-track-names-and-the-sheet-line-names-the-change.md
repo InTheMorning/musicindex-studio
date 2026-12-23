@@ -7,7 +7,7 @@
 - Owner: operator, with the technical choices of the main session
 - Accepted: 2026-12-03 by the operator, in the conversation. The operator selected the recommended drawing of finding 61, of the names of brought files and of the line "After:" of a Catalog sheet.
 - Technical choices: items 2, 5 and 9 are choices of the main session.
-- Changes: [ADR 0291](../../adr/0291-a-copy-brings-its-files-and-names-the-values-of-its-source-host.md) items 2 and 15, and its open question. Brought files get names from their tracks (items 4 to 7). The line "After:" of a Catalog sheet names only the parts that change (items 8 to 10).
+- Changes: [ADR 0291](0291-a-copy-brings-its-files-and-names-the-values-of-its-source-host.md) items 2 and 15, and its open question. Brought files get names from their tracks (items 4 to 7). The line "After:" of a Catalog sheet names only the parts that change (items 8 to 10).
 - Uses: [ADR 0065](0065-the-core-applies-each-feed-rule.md), [ADR 0287](0287-library-and-file-operations.md) items 6 to 9 and 32.
 - Source: [UI findings](../../reviews/2026-11-23-ui-findings.md), finding 61, and the walk of task 276 on 2026-12-03.
 - Bar: opposite choice by mistake. Without this record, an agent keeps the file name of the source host or the place sentence of ADR 0254 item 25 in the sheet.

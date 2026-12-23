@@ -1,6 +1,8 @@
+> Archived: superseded by [ADR 0287](0287-library-and-file-operations.md). Its item map gives the new item of each old item.
+
 # ADR 0180: The Files Page Has A Folder Picker And One Step For Each Copy
 
-- Status: Accepted
+- Status: Superseded by ADR 0287
 - Date: 2026-11-12
 - Owner: operator
 - Accepted: 2026-11-12 by the operator, through the questionnaires of the human checks. The operator selected the names, the row with only the path, and the sheet of **Change…** with **Choose Folder…** and **Default**. The operator also selected **Use This Copy**, no **Move to {host}**, and no select menu "File host of this file".

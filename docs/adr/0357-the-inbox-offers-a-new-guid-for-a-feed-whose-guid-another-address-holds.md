@@ -5,7 +5,7 @@
 - Owner: operator
 - Accepted: 2026-12-21 by the operator, from mockups a to d in `.studio-dev/guid-repair/` (not in Git) and two questionnaires. The operator selected the Inbox as the place, "Give a new GUID" as the first action and no typed title for a GUID that the repair changes.
 - Technical choices: items 2 to 5, 7, 12 to 17 and 20 are choices of the main session. The operator did not receive them as a question. The operator can change each of them.
-- Changes: [ADR 0356](0356-the-inbox.md) items 7 and 8. The count of the row Inbox also has the rows of "To repair" (item 9). The Inbox page starts with the section "To repair" (item 10).
+- Changes: [ADR 0356](../archive/adr/0356-the-inbox.md) items 7 and 8. The count of the row Inbox also has the rows of "To repair" (item 9). The Inbox page starts with the section "To repair" (item 10).
 - Changes: [ADR 0249](../archive/adr/0249-studio-strongly-discourages-a-feed-guid-change.md) items 3 and 4. A GUID change of this repair needs no typed title (items 18 and 19).
 - Uses: [ADR 0368](0368-feed-types-and-feed-identity.md) for the GUID of a feed from its address. [ADR 0207](0207-recipients-change-sets-and-wallets.md) items 24 to 33 for a change set. [ADR 0251](0251-review-writes-the-two-sides-of-a-changed-link.md) for the two sides of a link. [ADR 0322](0322-deep-folders-same-guid-feeds-releases-for-an-artist-page-and-a-closed-node.md) items 5 to 12 for two files of the collection with the same GUID.
 - Uses: [ADR 0326](0326-feed-check.md) for the Notice "Music Index has another address". [ADR 0299](0299-feed-moves-and-retirement.md) for a move. [ADR 0057](0057-the-private-network-guard-of-the-server.md) for each read on a server. [ADR 0293](0293-a-file-host-for-an-upload-by-hand.md) for a `manual` file host.
@@ -35,13 +35,13 @@ Terms:
 ### The Detection
 
 1. The core reads `GET /v1/feeds/by-url` with the public address of a feed. A `copy` match with the GUID of the hosted file is a candidate. The core then reads the held address from `GET /v1/feeds/{guid}`.
-2. Before the core gives a held GUID, it reads the feed at the held address. The candidate is a held GUID only when that feed gives the same `podcast:guid`. The proof is the public feed, not the index, as ADR 0356 item 3 says for a link.
+2. Before the core gives a held GUID, it reads the feed at the held address. The candidate is a held GUID only when that feed gives the same `podcast:guid`. The proof is the public feed, not the index, as [ADR 0386](0386-the-inbox-and-link-requests.md) item 3 says for a link.
 3. A candidate is not a held GUID in each of these conditions. The Notice of ADR 0326 stays for them.
     - The held address gives no feed, or it gives a different GUID.
     - The held address redirects to the address of the collection feed, or its feed names that address in `itunes:new-feed-url`. This is a move (ADR 0299).
     - The held address is the address of a feed of the collection. ADR 0322 items 8 to 12 give that condition.
     - The GUID is the UUID v5 of the address of the collection feed. The collection feed is then the source of the GUID, and a new GUID from the address is the same GUID.
-4. The core does these reads at the start step and at **Refresh** of the Inbox, with the reads of ADR 0356 item 4. It also does them for each found file of a file host search that has a public address. Each read on a server follows ADR 0057.
+4. The core does these reads at the start step and at **Refresh** of the Inbox, with the reads of [ADR 0386](0386-the-inbox-and-link-requests.md) item 4. It also does them for each found file of a file host search that has a public address. Each read on a server follows ADR 0057.
 5. The core gives each held GUID with its feed and the address of that feed. It also gives the held address, the host of the held address and the time of the read. The UI calculates nothing.
 
 ### The Found List Of A File Host
@@ -59,9 +59,9 @@ Terms:
 10. The Inbox page starts with the section "To repair" when that section has a row. The section has one group with the heading "A GUID that another address holds" and this hint: "One GUID names one release. **Give a New GUID** makes your file a separate release and corrects the links in your pages after Review. **Keep the GUID** writes nothing. Use it when you remove the release at the other address." When the group has two rows or more, its heading has **Give All N a New GUID…**.
 11. A row has these parts in this sequence:
     - The sentence "{title} has a GUID that a feed on {host} holds", and the type line of the feed.
-    - **Keep the GUID** and **Give a New GUID** (primary). Below 520 px they go to their own line, as ADR 0334 item 10 says.
+    - **Keep the GUID** and **Give a New GUID** (primary). Below 520 px they go to their own line, as [ADR 0386](0386-the-inbox-and-link-requests.md) item 18 says.
     - The proof line with the warning icon: "Music Index holds this GUID at {held address}. Apps play that feed and do not read your file at {address}. Studio read it at {time}."
-12. **Keep the GUID** writes no feed. It moves the row into the fold "Declined: N" of ADR 0356 item 8 with the cause "You keep the GUID". The fold has **Show Again** for that row. Operator choice, 2026-12-22 (finding 202): the fold has the name "Declined: N".
+12. **Keep the GUID** writes no feed. It moves the row into the fold "Declined: N" of [ADR 0386](0386-the-inbox-and-link-requests.md) item 10 with the cause "You keep the GUID". The fold has **Show Again** for that row. Operator choice, 2026-12-22 (finding 202): the fold has the name "Declined: N".
 13. A row leaves "To repair" when the hosted file of the feed no longer gives the held GUID. It also leaves when a condition of item 3 applies.
 
 ### The Sheet
@@ -70,7 +70,7 @@ Terms:
     - "What changes": the count of feeds that get a new GUID, with the line "Studio makes each GUID from the address of the file. The tracks keep their GUIDs." Then the count of links that follow. Each feed of the collection that has such a link gets one line with its count.
     - "What Studio cannot change": "Links in pages of other people. A playlist or a split of a different person continues to name the feed at the other address." and "The feed at the other address. It stays with the old GUID. Apps show the two feeds until you remove one."
     - The line "Nothing is written now. Review shows each change before the write."
-    - **Back** and the primary button **Review in N Feeds**, as ADR 0356 item 12 names it. N is the count of feeds with a change.
+    - **Back** and the primary button **Review in N Feeds**, as [ADR 0386](0386-the-inbox-and-link-requests.md) item 20 names it. N is the count of feeds with a change.
 15. The core gives the counts and the lines of the sheet from the same plan that item 17 applies. The UI calculates nothing.
 
 ### The New GUID And The Links

@@ -1686,7 +1686,7 @@ Observed on 2026-12-12 by the operator, in the desktop app at `7db8fbf` on a cop
 
 Recommendation: an improvement that needs mockups and a decision. Each row tells the relation of the other feed to the user (a feed of the collection, a known feed, or a feed that the user does not know), the proof (the feed that lists the link, and when Studio read it), and the effect of each button. The agent makes mockups first. No code changes before the operator selects a layout.
 
-Decision: on 2026-12-12 the operator selected layout B of the mockups (three groups by the relation of the other feed). [ADR 0334](../adr/0334-an-inbox-row-tells-who-sent-the-claim-and-people-rows-show-their-pages.md) gives it. Task 317 built it in parts a to c (3a0b20f, 9e9b8a1, 8f26392).
+Decision: on 2026-12-12 the operator selected layout B of the mockups (three groups by the relation of the other feed). [ADR 0334](../archive/adr/0334-an-inbox-row-tells-who-sent-the-claim-and-people-rows-show-their-pages.md) gives it. Task 317 built it in parts a to c (3a0b20f, 9e9b8a1, 8f26392).
 
 ### Finding 160: the tab menu at narrow widths loses the selected look of the tabs
 
@@ -1711,7 +1711,7 @@ Recommendation:
 - **161**: a feature that crosses the repositories of the suite. The format and the time before #800 are a suite decision for the orchestrator. Studio then needs mockups and an ADR.
 - **162**: an improvement that needs mockups. Each row shows a marker for an artist or label page and for a person feed. A row with no page shows how to make one.
 
-Decision for 162: on 2026-12-12 the operator selected the markers of the mockups, with an outline marker for each missing page or person feed. [ADR 0334](../adr/0334-an-inbox-row-tells-who-sent-the-claim-and-people-rows-show-their-pages.md) items 11 to 15 give them. The person feed markers wait for finding 161.
+Decision for 162: on 2026-12-12 the operator selected the markers of the mockups, with an outline marker for each missing page or person feed. [ADR 0334](../archive/adr/0334-an-inbox-row-tells-who-sent-the-claim-and-people-rows-show-their-pages.md) items 11 to 15 give them. The person feed markers wait for finding 161.
 
 Decision for 161: on 2026-12-12 the operator decided, through the orchestrator session, that the suite uses person feeds now in the format of musicindex ADR 0144. A person feed can be for the user or for a person who asked the user, with a confirmation box. "No person feed" shows only for a person with no page. [ADR 0335](../adr/0335-studio-makes-a-person-feed-from-the-page-of-a-person.md) gives the person feed, and it changes ADR 0334 items 11, 13 and 14.
 - **163**: a defect. **Export People** opens the system save sheet. The sheet starts with the name and the Downloads folder. After the save, the page shows a short notice with **Show in Folder**, and no message box stops the work. ADR 0305 item 108 then needs a change for an export that the user starts.
@@ -2485,7 +2485,7 @@ What the code does:
 - `refresh` in `crates/core/src/inbox.rs` (near line 273) asks Music Index for the `waiting_link` rows of each release and each page of the collection (`waiting_links` in `crates/core/src/musicindex.rs`, the route `/v1/feed-problems`).
 - For a release, each row with the direction `publisher_to_music` or `publisher_to_playlist` is a candidate: the index says that a different feed lists the release.
 - `verify_side` (near line 766) then reads the public file of that feed. It gives no link when the file has a different GUID, when its medium is not `publisher`, or when it has no `podcast:remoteItem` for the release.
-- `verify_candidate` (near line 522) then gives the cause "The feed of {name} does not have this link." The row goes into the fold "Not shown". [ADR 0356](../adr/0356-the-inbox.md) item 8 gives this fold: it holds each declined link and each link that the index gives and that the hosted file does not have.
+- `verify_candidate` (near line 522) then gives the cause "The feed of {name} does not have this link." The row goes into the fold "Not shown". [ADR 0356](../archive/adr/0356-the-inbox.md) item 8 gives this fold: it holds each declined link and each link that the index gives and that the hosted file does not have.
 - The kind word is "Feed" when the index gives no known medium for the other feed (`kind_word`, near line 1286).
 
 Thus the two rows mean: the index has a record that "Betty Jones" and "test" list "Kulture Collection", and the public files of these two feeds do not agree with it. Studio correctly asks nothing. But it shows the record, and the fold is the only content of the page.

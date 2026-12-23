@@ -193,10 +193,7 @@ A document that is complete is not in this index. Its folder keeps it.
 - [ADR 0327: Publisher feeds, announcements and show grants](adr/0327-publisher-feeds-announcements-and-show-grants.md)
 - [ADR 0328: A feed grant lets an app manage the live items of a feed](adr/0328-a-feed-grant-lets-an-app-manage-the-live-items-of-a-feed.md)
 - [ADR 0329: Each page fits the window, and a candidate needs a page walk](adr/0329-each-page-fits-the-window-and-a-candidate-needs-a-page-walk.md)
-- [ADR 0331: A request to confirm a link uses the contact ways of the other feed](adr/0331-a-request-to-confirm-a-link-uses-the-contact-ways-of-the-other-feed.md)
 - [ADR 0332: People](adr/0332-people.md)
-- [ADR 0333: Studio shows the four link states of musicindex ADR 0143](adr/0333-studio-shows-the-four-link-states-of-musicindex-adr-0143.md)
-- [ADR 0334: An Inbox row tells who sent the claim, and People rows show their pages](adr/0334-an-inbox-row-tells-who-sent-the-claim-and-people-rows-show-their-pages.md)
 - [ADR 0335: Studio makes a person feed from the page of a person](adr/0335-studio-makes-a-person-feed-from-the-page-of-a-person.md)
 - [ADR 0336: A read-only feed keeps link changes in its draft](adr/0336-a-read-only-feed-keeps-link-changes-in-its-draft.md). Its status is Proposed. Its items 15 and 19 to 21 are accepted.
 - [ADR 0337: One file host dropdown in the start sheet and arrow keys in each menu](adr/0337-one-file-host-dropdown-in-the-start-sheet-and-arrow-keys-in-each-menu.md)
@@ -216,13 +213,13 @@ A document that is complete is not in this index. Its folder keeps it.
 - [ADR 0352: Studio shows a missing file, asks before an address change, and the Files sheet changes files](adr/0352-studio-shows-a-missing-file-asks-before-an-address-change-and-the-files-sheet-changes-files.md)
 - [ADR 0353: A live item has an alternate enclosure for its stream](adr/0353-a-live-item-has-an-alternate-enclosure-for-its-stream.md)
 - [ADR 0354: A file host has setup steps, a test list and a full backup](adr/0354-a-file-host-has-setup-steps-a-test-list-and-a-full-backup.md)
-- [ADR 0356: The Inbox](adr/0356-the-inbox.md)
 - [ADR 0357: The Inbox offers a new GUID for a feed whose GUID another address holds](adr/0357-the-inbox-offers-a-new-guid-for-a-feed-whose-guid-another-address-holds.md)
 - [ADR 0358: A feed of the collection stores its other roles](adr/0358-a-feed-of-the-collection-stores-its-other-roles.md)
 - [ADR 0359: The file host picker, Upload it yourself and the File hosts page](adr/0359-the-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md)
 - [ADR 0360: A temporary area with a final address, and the feeds below a public address](adr/0360-a-temporary-area-with-a-final-address-and-the-feeds-below-a-public-address.md)
 - [ADR 0368: Feed Types And Feed Identity](adr/0368-feed-types-and-feed-identity.md)
 - [ADR 0385: Collections And Account Transfer](adr/0385-collections-and-account-transfer.md)
+- [ADR 0386: The Inbox And Link Requests](adr/0386-the-inbox-and-link-requests.md)
 - [ADR 0387: Process, Packages And Releases](adr/0387-process-packages-and-releases.md)
 
 ## Plans
@@ -431,6 +428,10 @@ Replaced decisions. Read them for research only. They bind no change.
 - [ADR 0321: Catalog and Overview](archive/adr/0321-catalog-and-overview.md), superseded by ADR 0345
 - [ADR 0325: Feed types and feed identity](archive/adr/0325-feed-types-and-feed-identity.md), superseded by ADR 0368
 - [ADR 0330: An inbox lists the links that wait for your side](archive/adr/0330-an-inbox-lists-the-links-that-wait-for-your-side.md), superseded by ADR 0356
+- [ADR 0331: A request to confirm a link uses the contact ways of the other feed](archive/adr/0331-a-request-to-confirm-a-link-uses-the-contact-ways-of-the-other-feed.md), superseded by ADR 0386
+- [ADR 0333: Studio shows the four link states of musicindex ADR 0143](archive/adr/0333-studio-shows-the-four-link-states-of-musicindex-adr-0143.md), superseded by ADR 0386
+- [ADR 0334: An Inbox row tells who sent the claim, and People rows show their pages](archive/adr/0334-an-inbox-row-tells-who-sent-the-claim-and-people-rows-show-their-pages.md), superseded by ADR 0386
 - [ADR 0339: One file host picker, Upload it yourself, and the File hosts page](archive/adr/0339-one-file-host-picker-upload-it-yourself-and-the-file-hosts-page.md), superseded by ADR 0359
 - [ADR 0355: Studio signs and notarizes each macOS file, and fails closed](archive/adr/0355-studio-signs-and-notarizes-each-macos-file-and-fails-closed.md), superseded by ADR 0387
+- [ADR 0356: The Inbox](archive/adr/0356-the-inbox.md), superseded by ADR 0386
 - [ADR 0361: The working rules of a task](archive/adr/0361-the-working-rules-of-a-task.md), superseded by ADR 0387

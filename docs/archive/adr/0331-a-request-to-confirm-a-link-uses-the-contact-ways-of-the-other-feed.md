@@ -1,10 +1,12 @@
+> Archived: superseded by [ADR 0386](../../adr/0386-the-inbox-and-link-requests.md) on 2026-12-23. ADR 0386 restates each live rule of this ADR, and its item map gives the new item of each old item.
+
 # ADR 0331: A Request To Confirm A Link Uses The Contact Ways Of The Other Feed
 
-- Status: Accepted
+- Status: Superseded by ADR 0386
 - Date: 2026-12-12
 - Owner: operator
 - Accepted: 2026-12-12 by the operator, through the orchestrator session, with ADR 0330 and ADR 0332 in commit `b626eb3`.
-- Proposed: 2026-12-12 by the main agent session, on the request of the orchestrator session after question 1 of the [suite note](../notes/2026-12-12-link-requests-advice-for-the-suite.md).
+- Proposed: 2026-12-12 by the main agent session, on the request of the orchestrator session after question 1 of the [suite note](../../notes/2026-12-12-link-requests-advice-for-the-suite.md).
 - Operator choice: 2026-12-12, through the orchestrator session, quoted: "we extract any information we can from the target, then provide ways to contact based on that. nostr uses the declared key in the user's master publisher feed to send. musicindex remains anonymous".
 - Orchestrator reading, 2026-12-12: Studio reads each contact item that the other feed gives, and shows only the contact ways that the other feed supports. A Nostr message is signed with the key that the master publisher feed of the user declares, not with a new random key. The anonymous path is the Music Index path.
 - Operator choice: 2026-12-12, through the orchestrator session, for questions 1 and 4. The master publisher feed is the publisher page (`podcast:publisher`, the role `hosting`) of the feed with the first side. A user with two publisher pages sends with two keys (item 7). Studio sends only, and reads no relay to receive a request (item 12).
@@ -12,11 +14,11 @@
 - Revised: 2026-12-12 by orchestrator choice, with task 316 part d. Item 9 names the tag `link_request` and item 10 names the fields of the request object. No other repository read a request before this revision, so Studio sets the names. A sent message cannot change, so a change of these names needs a new version number.
 - Changes: none.
 - Uses: [ADR 0356](0356-the-inbox.md) for the Inbox page. ADR 0356 item 15 names the section and the sheet that this ADR adds to it.
-- Uses: [ADR 0074](0074-nostr-keys-for-artists-labels-and-contributors.md) item 2 for the feed key in `<podcast:txt purpose="npub">`, and item 1 for the `npub` of `podcast:person`. [ADR 0276](0276-a-person-has-one-list-of-nostr-keys.md) for the keys of a person. [ADR 0051](0051-the-core-signs-nostr-events-with-secp256k1.md) for the signature of an event. [ADR 0057](0057-the-private-network-guard-of-the-server.md) for each read and each send on a server.
+- Uses: [ADR 0074](../../adr/0074-nostr-keys-for-artists-labels-and-contributors.md) item 2 for the feed key in `<podcast:txt purpose="npub">`, and item 1 for the `npub` of `podcast:person`. [ADR 0276](../../adr/0276-a-person-has-one-list-of-nostr-keys.md) for the keys of a person. [ADR 0051](../../adr/0051-the-core-signs-nostr-events-with-secp256k1.md) for the signature of an event. [ADR 0057](../../adr/0057-the-private-network-guard-of-the-server.md) for each read and each send on a server.
 - Uses: Stophammer ADR 0103 for the scheme `nostr_npub` in `source_entity_ids` of `include=source_ids`. Stophammer ADR 0049 §4 for the two sides of a publisher link.
 - Bar: crosses repositories (the request reaches the tool of another user), and a sent message is difficult to change later. Without this record, an agent can send from a new random key, or send free text in a request.
 - Changed by: [ADR 0333](0333-studio-shows-the-four-link-states-of-musicindex-adr-0143.md), on 2026-12-12. Item 2: the row gives the role word and "· claim", as ADR 0356 item 8 does.
-- Changed by: [ADR 0335](0335-studio-makes-a-person-feed-from-the-page-of-a-person.md), on 2026-12-12. Item 6: the Nostr key of a person feed is a contact item of that feed. Musicindex ADR 0144 replaces #800 as the source of person links.
+- Changed by: [ADR 0335](../../adr/0335-studio-makes-a-person-feed-from-the-page-of-a-person.md), on 2026-12-12. Item 6: the Nostr key of a person feed is a contact item of that feed. Musicindex ADR 0144 replaces #800 as the source of person links.
 
 ## Context
 

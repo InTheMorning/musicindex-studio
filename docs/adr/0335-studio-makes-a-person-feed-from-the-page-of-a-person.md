@@ -12,9 +12,9 @@
 - Operator choice: 2026-12-12, through the orchestrator session, for open question 1 of the draft. The index can know a person feed with the same Nostr key or website. Then the sheet warns and offers to link that feed in place of a new one (item 20).
 - Orchestrator choice: 2026-12-12. The person feed writes each Nostr key as `<podcast:txt purpose="npub">` with the npub form, and the default website as the channel `<link>` (item 5). Musicindex ADR 0144 R-PEOPLE-9 gets the same rule.
 - Main agent choice: 2026-12-12. Each other website of the person is an `atom:link rel="alternate"`, as ADR 0279 item 10 writes the websites of a publisher feed (item 5). The orchestrator can change this choice.
-- Changes: [ADR 0330](../archive/adr/0330-an-inbox-lists-the-links-that-wait-for-your-side.md) item 16 (a link to a person no longer waits for #800). [ADR 0331](0331-a-request-to-confirm-a-link-uses-the-contact-ways-of-the-other-feed.md) item 6 (the key of a person feed is a contact item). [ADR 0334](0334-an-inbox-row-tells-who-sent-the-claim-and-people-rows-show-their-pages.md) items 11, 13 and 14 (the person feed markers and the hint). [ADR 0305](0305-shell-and-navigation.md) item 93 (the tab **Credits** starts with the section "Person feed").
-- Uses: musicindex ADR 0144 (`../musicindex/docs/adr/0144-person-feeds-and-the-link-grammar-of-people-in-rss.md`) R-PEOPLE-1 to R-PEOPLE-12 for the format, the scope, the roles, the money and the sequence of the work. Musicindex ADR 0143 and [ADR 0333](0333-studio-shows-the-four-link-states-of-musicindex-adr-0143.md) item 1 for the state words.
-- Uses: [ADR 0032](0032-new-releases-formats-paths-and-new-feeds.md) items 8 and 9 and [ADR 0007](0007-draft-diff-write-and-announce.md) for a new feed file. [ADR 0327](0327-publisher-feeds-announcements-and-show-grants.md) items 6, 7 and 55 for the two sides of a link with the same `rel`. [ADR 0332](0332-people.md) items 6, 19, 70 and 93 for the credit index, no link without the user, no calculation in the UI, and the official name. [ADR 0356](0356-the-inbox.md) items 10 to 12 for **Decline**, **Accept** and Review.
+- Changes: [ADR 0330](../archive/adr/0330-an-inbox-lists-the-links-that-wait-for-your-side.md) item 16 (a link to a person no longer waits for #800). [ADR 0331](../archive/adr/0331-a-request-to-confirm-a-link-uses-the-contact-ways-of-the-other-feed.md) item 6 (the key of a person feed is a contact item). [ADR 0334](../archive/adr/0334-an-inbox-row-tells-who-sent-the-claim-and-people-rows-show-their-pages.md) items 11, 13 and 14 (the person feed markers and the hint). [ADR 0305](0305-shell-and-navigation.md) item 93 (the tab **Credits** starts with the section "Person feed").
+- Uses: musicindex ADR 0144 (`../musicindex/docs/adr/0144-person-feeds-and-the-link-grammar-of-people-in-rss.md`) R-PEOPLE-1 to R-PEOPLE-12 for the format, the scope, the roles, the money and the sequence of the work. Musicindex ADR 0143 and [ADR 0386](0386-the-inbox-and-link-requests.md) item 36 for the state words.
+- Uses: [ADR 0032](0032-new-releases-formats-paths-and-new-feeds.md) items 8 and 9 and [ADR 0007](0007-draft-diff-write-and-announce.md) for a new feed file. [ADR 0327](0327-publisher-feeds-announcements-and-show-grants.md) items 6, 7 and 55 for the two sides of a link with the same `rel`. [ADR 0332](0332-people.md) items 6, 19, 70 and 93 for the credit index, no link without the user, no calculation in the UI, and the official name. [ADR 0386](0386-the-inbox-and-link-requests.md) items 10, 19, 20 for **Decline**, **Accept** and Review.
 - Bar: crosses repositories (Stophammer indexes person feeds first) and modules (the core writer, the collection, People, the Inbox and two pages of the UI). It is difficult to change after Studio writes person feeds to public hosts. Without this record, an agent can write a person feed with no confirmation, or change a split from a person feed.
 
 ## Context
@@ -63,16 +63,16 @@ Terms:
 
 10. The section "New credits to add · N" follows "Person feed" when a release of the collection credits the person and the person feed does not list it. The hint is "A release credits {name}, but the person feed does not list it." Each row has the sentence "{release} credits {name} as {role}", **Not This Person** and **Add to the Person Feed** (primary). This is the offer of R-PEOPLE-10 item 4.
 11. **Add to the Person Feed** writes the two halves of item 6 for that release through Review. **Not This Person** writes no feed. The collection keeps the decline, and the row does not come back after a refresh. The core gives the rows. The UI calculates no match.
-12. Each credit row in the section "Credits" shows the label of its link state from `musicindex_publisher::LinkState` (ADR 0333 item 1). It also shows the source of the other half, for example "Confirmed · person feed" or "Name".
+12. Each credit row in the section "Credits" shows the label of its link state from `musicindex_publisher::LinkState` ([ADR 0386](0386-the-inbox-and-link-requests.md) item 36). It also shows the source of the other half, for example "Confirmed · person feed" or "Name".
 
 ### A Person Feed Of Another Person
 
-13. A person feed outside the collection that lists a release of the collection is a claim in the Inbox. The release has a credit with the same name and with no `feedGuid`. The row uses the groups and the relation of ADR 0334 items 1 to 10. The sentence is "The person feed of {name} lists {release}", and the summary line is "Person feed → your release · credit".
-14. **Accept** writes half A: the `feedGuid` and the `feedUrl` of that person feed on the credit, through Review (ADR 0356 items 11 and 12). **Decline** follows ADR 0356 item 10. The core gets these rows from the index read of Stophammer that indexes person feeds. Until that read exists, the Inbox has no such row.
+13. A person feed outside the collection that lists a release of the collection is a claim in the Inbox. The release has a credit with the same name and with no `feedGuid`. The row uses the groups and the relation of [ADR 0386](0386-the-inbox-and-link-requests.md) items 9, 11 to 19 and 21. The sentence is "The person feed of {name} lists {release}", and the summary line is "Person feed → your release · credit".
+14. **Accept** writes half A: the `feedGuid` and the `feedUrl` of that person feed on the credit, through Review ([ADR 0386](0386-the-inbox-and-link-requests.md) items 19 and 20). **Decline** follows [ADR 0386](0386-the-inbox-and-link-requests.md) item 10. The core gets these rows from the index read of Stophammer that indexes person feeds. Until that read exists, the Inbox has no such row.
 
 ### People Markers
 
-15. A People row (ADR 0334 item 11) shows "Person feed", with the person dot of item 17, when the person has a person feed. It shows "No person feed" in outline only when the person has no person feed, no linked artist page and no linked label page. A credit can point to a page, so a person with a page needs no person feed (R-PEOPLE-3 item 2).
+15. A People row ([ADR 0386](0386-the-inbox-and-link-requests.md) items 42 and 44) shows "Person feed", with the person dot of item 17, when the person has a person feed. It shows "No person feed" in outline only when the person has no person feed, no linked artist page and no linked label page. A credit can point to a page, so a person with a page needs no person feed (R-PEOPLE-3 item 2).
 16. The hint below the People list is "An artist or label page is a feed of releases. A person feed is the feed of one person, with links to each feed that credits that person. A person with an artist page needs no person feed: credits can point to the page."
 
 ### The Color Of A Person Feed
@@ -81,7 +81,7 @@ Terms:
 
 ### The Key Of A Person Feed
 
-18. A Nostr key in a person feed is a contact item of that feed for the request sheet of ADR 0331 items 4 and 5. The key is in `podcast:txt purpose="npub"` or in `podcast:person`.
+18. A Nostr key in a person feed is a contact item of that feed for the request sheet of [ADR 0386](0386-the-inbox-and-link-requests.md) items 25, 26, 28 to 30. The key is in `podcast:txt purpose="npub"` or in `podcast:person`.
 
 ### The Sequence
 

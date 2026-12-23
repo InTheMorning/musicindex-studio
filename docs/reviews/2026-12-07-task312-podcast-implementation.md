@@ -1,6 +1,6 @@
 # Task 312 implementation
 
-The implementation follows [task 312](../tasks/studio-v1-task-312-a-podcast-and-its-live-shows.md) and ADR 0324 phase 1.
+The implementation follows task 312 and ADR 0324 phase 1.
 The agent did not stage or commit files.
 
 ## Components

@@ -65,7 +65,7 @@ Operator choices for the other findings, 2026-12-13:
 
 - **Save File** replaces a file at the same path in the upload folder of the host. That folder belongs to the file host. No change.
 - The text "Studio saved PATH." in the upload sheet stays until task 324 replaces it with the shared notice and **Show in Folder**.
-- ADR 0338 item 5 (an optional picture in step 1) is not built, before or after this task. It is not in this task. [Task 326](studio-v1-task-326-the-picture-of-step-1.md) builds it.
+- ADR 0338 item 5 (an optional picture in step 1) is not built, before or after this task. It is not in this task. Task 326 builds it.
 
 ## Constraints
 

@@ -9,7 +9,7 @@
 
 [ADR 0026](0026-import-music-files-through-the-draft.md) does not let an import replace a file on the host. The upload route gives 409 `file_exists` when a file is at the release path.
 
-On 2026-10-23 the operator did the check of [task 019](../tasks/studio-v1-task-019-lossless-import.md). The operator wrote a lossless track, and then imported the same FLAC file again. Studio refused the import, because the MP3 file and the FLAC file were on the host. The files on the host had the same bytes as the files of the import. The user could not add the track again with its alternative enclosures.
+On 2026-10-23 the operator did the check of task 019. The operator wrote a lossless track, and then imported the same FLAC file again. Studio refused the import, because the MP3 file and the FLAC file were on the host. The files on the host had the same bytes as the files of the import. The user could not add the track again with its alternative enclosures.
 
 ## Decision
 

@@ -10,7 +10,7 @@
 
 ## Context
 
-- On 2026-11-01, a security audit found four gaps. The [task 069](../tasks/studio-v1-task-069-account-protection.md) file gives the code of each gap.
+- On 2026-11-01, a security audit found four gaps. The task 069 file gives the code of each gap.
 - A stolen session can ask for the vault key (`POST /api/v1/vault/signer-key`), replace the passphrase, and add or remove a passkey. No new proof is needed.
 - After such a change, the other sessions of the account continue for a maximum of 30 days.
 - The routes `POST /auth/v1/challenge` and `POST /auth/v1/passkey/options` need no session. One client address can fill the table of challenges. No user can then start a Nostr sign-in or a passkey sign-in for 5 minutes.

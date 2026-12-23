@@ -22,7 +22,7 @@ Recommendation:
 
 Items 2 and 3 change ADR 0234 item 1. The operator asked for a note only. A mockup and an ADR are open.
 
-Operator choice (2026-12-01): the recommendation, items 1 to 4. [ADR 0285](../adr/0285-a-release-that-was-never-written-is-discarded.md) owns finding 1. Status: decided. [Task 272](../tasks/studio-v1-task-272-discard-a-release-that-was-never-written.md) builds it.
+Operator choice (2026-12-01): the recommendation, items 1 to 4. [ADR 0285](../adr/0285-a-release-that-was-never-written-is-discarded.md) owns finding 1. Status: decided. Task 272 builds it.
 
 ## Findings 2 to 10: the White Triangles tutorial walk
 
@@ -156,7 +156,7 @@ Recommendation: defect. A person has one list of Nostr keys. A key from each for
 
 Operator choice (2026-11-29): one list of Nostr keys for each person. A key from each form goes into that list. The fold shows a name row and a key row separately. A key row tells how many credits with a name of the person have no key.
 
-Decision: [ADR 0276](../adr/0276-a-person-has-one-list-of-nostr-keys.md). [Task 265](../tasks/studio-v1-task-265-one-list-of-nostr-keys.md) built it. The human check with a copy of the real collection passed on 2026-11-29.
+Decision: [ADR 0276](../adr/0276-a-person-has-one-list-of-nostr-keys.md). Task 265 built it. The human check with a copy of the real collection passed on 2026-11-29.
 
 ## Finding 13: the credit row says "No feed yet" while two feeds credit her
 
@@ -168,7 +168,7 @@ What the code does:
 
 Recommendation: defect in the words. "Used in" counts only linked credits, and the row must say so. Example: "No linked credit yet. 2 credits in your feeds have this name." "Where this person is" can add a line "Also credited by name on 2 tracks · not added yet" that opens the row of "More from your feeds".
 
-Status (2026-12-01): no defect remains. [Task 267](../tasks/studio-v1-task-267-a-credit-name-is-a-name-and-review-fills-people-values.md) (95c1c22, [ADR 0279](../adr/0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md)) removed the cause. A credit name is only a name, and the core matches each credit by name:
+Status (2026-12-01): no defect remains. Task 267 (95c1c22, [ADR 0279](../adr/0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md)) removed the cause. A credit name is only a name, and the core matches each credit by name:
 
 - "Used in" counts each credit with the same name, also a credit with no key (`credit_name_uses` in `crates/core/src/people.rs`). "No feed yet" thus shows only when no credit in the feeds has the name.
 - "Where this person is" includes each credit with the name, with its role (`uses`).
@@ -193,7 +193,7 @@ The hint `CREDIT_FOLD_HINT` (`people.js`) says "Brackets mark the usual role". A
 
 Recommendation: improvement. Use one sentence: "Studio counts a credit in your feeds as this person when it has one of these names or keys. This changes no feed." Show the brackets sentence only when a row has brackets.
 
-Operator choice (2026-12-01): the hint keeps its current text and shows "Brackets mark the usual role." only when a row has brackets. Status: decided. [Task 272](../tasks/studio-v1-task-272-discard-a-release-that-was-never-written.md) item 7 builds it.
+Operator choice (2026-12-01): the hint keeps its current text and shows "Brackets mark the usual role." only when a row has brackets. Status: decided. Task 272 item 7 builds it.
 
 ## Finding 16: the website shows in two places
 
@@ -205,7 +205,7 @@ Code check (2026-11-29): **Add a Credit Name** does not copy its website into "W
 
 Operator choice (2026-11-29): a name row gives its website on its title line, "{name} · {website}", and it has no line "Website". "Websites" does not change.
 
-Decision: [ADR 0276](../adr/0276-a-person-has-one-list-of-nostr-keys.md) item 10. [Task 265](../tasks/studio-v1-task-265-one-list-of-nostr-keys.md) built it. The human check with a copy of the real collection passed on 2026-11-29.
+Decision: [ADR 0276](../adr/0276-a-person-has-one-list-of-nostr-keys.md) item 10. Task 265 built it. The human check with a copy of the real collection passed on 2026-11-29.
 
 ## Finding 17: "1 other value in your feeds and profiles" does not name the value
 
@@ -249,7 +249,7 @@ The sheet "Edit a Credit Name" labels the `href` of a credit "Information addres
 
 Recommendation: defect. Use one word for the `href` of a credit in each place. A change of the glossary word needs a record in `../musicindex`. A change of only the fold text needs no record there.
 
-Operator choice (2026-11-29): Studio puts the keys and the websites of a person into the feeds where it can, and the match ignores the website of a credit. A short address gets `https://` in the field, with no button. [ADR 0279](../adr/0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md) owns findings 21, 22, 24 and 25. Status: built in [task 267](../tasks/studio-v1-task-267-a-credit-name-is-a-name-and-review-fills-people-values.md), and its human check passed on 2026-11-29. [ADR 0280](../adr/0280-a-people-value-is-a-proposal-and-a-changed-field-shows-its-change.md) then changed the fill of Review into a proposal, and task 268 built that change.
+Operator choice (2026-11-29): Studio puts the keys and the websites of a person into the feeds where it can, and the match ignores the website of a credit. A short address gets `https://` in the field, with no button. [ADR 0279](../adr/0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md) owns findings 21, 22, 24 and 25. Status: built in task 267, and its human check passed on 2026-11-29. [ADR 0280](../adr/0280-a-people-value-is-a-proposal-and-a-changed-field-shows-its-change.md) then changed the fill of Review into a proposal, and task 268 built that change.
 
 ## Finding 22: the information address gets no help with `https://`
 
@@ -257,7 +257,7 @@ The field "Information address" of the sheet "Edit a Credit Name" takes a web ad
 
 Recommendation: improvement. Give the credit name sheet the same repair, or a button **Add https://** next to a short address before the save. Studio must not add `https://` without a button of the user (ADR 0245 item 14).
 
-Operator choice (2026-11-29): Studio puts the keys and the websites of a person into the feeds where it can, and the match ignores the website of a credit. A short address gets `https://` in the field, with no button. [ADR 0279](../adr/0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md) owns findings 21, 22, 24 and 25. Status: built in [task 267](../tasks/studio-v1-task-267-a-credit-name-is-a-name-and-review-fills-people-values.md), and its human check passed on 2026-11-29. [ADR 0280](../adr/0280-a-people-value-is-a-proposal-and-a-changed-field-shows-its-change.md) then changed the fill of Review into a proposal, and task 268 built that change.
+Operator choice (2026-11-29): Studio puts the keys and the websites of a person into the feeds where it can, and the match ignores the website of a credit. A short address gets `https://` in the field, with no button. [ADR 0279](../adr/0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md) owns findings 21, 22, 24 and 25. Status: built in task 267, and its human check passed on 2026-11-29. [ADR 0280](../adr/0280-a-people-value-is-a-proposal-and-a-changed-field-shows-its-change.md) then changed the fill of Review into a proposal, and task 268 built that change.
 
 ## Finding 23: a name row with a website shows the wrong initials
 
@@ -273,7 +273,7 @@ In the human check of task 265, the credit name "MaryKateUltra" had no website a
 
 Recommendation: defect. The rule of the match does not change. Before the save, the sheet tells the user how many credits the change removes from the person, for example "2 credits have this name and a different website. They stop counting as this person." This needs a decision, because the core must give the count (ADR 0270 item 70).
 
-Operator choice (2026-11-29): Studio puts the keys and the websites of a person into the feeds where it can, and the match ignores the website of a credit. A short address gets `https://` in the field, with no button. [ADR 0279](../adr/0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md) owns findings 21, 22, 24 and 25. Status: built in [task 267](../tasks/studio-v1-task-267-a-credit-name-is-a-name-and-review-fills-people-values.md), and its human check passed on 2026-11-29. [ADR 0280](../adr/0280-a-people-value-is-a-proposal-and-a-changed-field-shows-its-change.md) then changed the fill of Review into a proposal, and task 268 built that change.
+Operator choice (2026-11-29): Studio puts the keys and the websites of a person into the feeds where it can, and the match ignores the website of a credit. A short address gets `https://` in the field, with no button. [ADR 0279](../adr/0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md) owns findings 21, 22, 24 and 25. Status: built in task 267, and its human check passed on 2026-11-29. [ADR 0280](../adr/0280-a-people-value-is-a-proposal-and-a-changed-field-shows-its-change.md) then changed the fill of Review into a proposal, and task 268 built that change.
 
 ## Finding 25: one website shows in three places, for three jobs
 
@@ -287,7 +287,7 @@ The operator asked to fill the address from the Nostr profile when the user adds
 
 Recommendation: improvement, with findings 21 and 24. Make mockups of one design that shows the difference between "the values that Studio writes" and "the values that find the credits", or that removes the website from a credit name. Mockups come before a decision.
 
-Operator choice (2026-11-29): Studio puts the keys and the websites of a person into the feeds where it can, and the match ignores the website of a credit. A short address gets `https://` in the field, with no button. [ADR 0279](../adr/0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md) owns findings 21, 22, 24 and 25. Status: built in [task 267](../tasks/studio-v1-task-267-a-credit-name-is-a-name-and-review-fills-people-values.md), and its human check passed on 2026-11-29. [ADR 0280](../adr/0280-a-people-value-is-a-proposal-and-a-changed-field-shows-its-change.md) then changed the fill of Review into a proposal, and task 268 built that change.
+Operator choice (2026-11-29): Studio puts the keys and the websites of a person into the feeds where it can, and the match ignores the website of a credit. A short address gets `https://` in the field, with no button. [ADR 0279](../adr/0279-a-credit-name-is-a-name-and-studio-fills-the-key-and-the-website-of-a-credit.md) owns findings 21, 22, 24 and 25. Status: built in task 267, and its human check passed on 2026-11-29. [ADR 0280](../adr/0280-a-people-value-is-a-proposal-and-a-changed-field-shows-its-change.md) then changed the fill of Review into a proposal, and task 268 built that change.
 
 ## Finding 26: the addresses of "Linked releases" break inside a word
 
@@ -319,7 +319,7 @@ Inference, not proved: the page shows the notice only after the answer of `GET /
 
 Recommendation: defect. Measure the time with `$load()` of `tools/drive-ui.mjs`. Then show the notice from the stored write before the answer, or keep its space, as the Music Index link of the header does (`index-link-space`).
 
-Operator choice (2026-11-30): keep the space of the notice while the page waits for the answer of Music Index. The space shows a short text and a wait animation that tell why the notice comes later. Status: corrected on 2026-11-30 in [task 269](../tasks/studio-v1-task-269-the-write-notice-keeps-its-space.md). The human check after a real write is open.
+Operator choice (2026-11-30): keep the space of the notice while the page waits for the answer of Music Index. The space shows a short text and a wait animation that tell why the notice comes later. Status: corrected on 2026-11-30 in task 269. The human check after a real write is open.
 
 ## Finding 30: the publisher page has two controls that open the feed file
 
@@ -445,7 +445,7 @@ Operator choices of 2026-11-30, from mockups:
 - Item 4: during a retire, **Delete from File Host…** does not show. Only step 3 opens the delete, and **Move This Release…** stays. The row "Remove the file" of the sheet "What do you want to do?" becomes "Delete the file". The last sheet keeps the title "Delete the Feed File".
   - Status: built in task 271 (1b58e42). The operator check is open.
 
-[ADR 0284](../archive/adr/0284-the-buttons-of-the-retire-block-are-on-their-steps.md) records items 1 to 4 and item 6. [Task 271](../tasks/studio-v1-task-271-the-buttons-of-the-retire-block-are-on-their-steps.md) built them.
+[ADR 0284](../archive/adr/0284-the-buttons-of-the-retire-block-are-on-their-steps.md) records items 1 to 4 and item 6. Task 271 built them.
 
 ## Finding 42: TestLabel left TestPublisher in the Catalog after its role changed
 
@@ -469,7 +469,7 @@ The operator also said that the operator removed TestLabel and TestPublisher fro
 
 Status: not a defect.
 
-Operator choice (2026-12-01): option 1, "Ask first", from a drawing. [ADR 0286](../archive/adr/0286-a-role-change-that-moves-a-page-asks-first.md) owns the improvement. Status: decided. [Task 273](../tasks/studio-v1-task-273-a-role-change-that-moves-a-page-asks-first.md) builds it.
+Operator choice (2026-12-01): option 1, "Ask first", from a drawing. [ADR 0286](../archive/adr/0286-a-role-change-that-moves-a-page-asks-first.md) owns the improvement. Status: decided. Task 273 builds it.
 
 ## Findings 43 to 47: the Sara Jade tutorial walk
 
@@ -650,7 +650,7 @@ Observed on 2026-12-03 in the walk of task 276d. In "Sink or Swim (EP)" on Wavla
 
 Recommendation: improvement. When the selection leaves no recipient, the form says so and names the next step, for example "The release then has no payment recipient. Add one on Value Routes." This needs a drawing, because ADR 0291 does not give the text.
 
-Operator choice (2026-12-03): the recommendation, from a drawing. Status: decided in [ADR 0292](../archive/adr/0292-a-copy-names-a-missing-recipient-brought-files-get-track-names-and-the-sheet-line-names-the-change.md) items 1 to 3. [Task 277](../tasks/studio-v1-task-277-missing-recipient-track-file-names-and-the-sheet-line.md) builds it.
+Operator choice (2026-12-03): the recommendation, from a drawing. Status: decided in [ADR 0292](../archive/adr/0292-a-copy-names-a-missing-recipient-brought-files-get-track-names-and-the-sheet-line-names-the-change.md) items 1 to 3. Task 277 builds it.
 
 ### Finding 62: a new release can get the file name of a different feed on the same file host
 
@@ -679,7 +679,7 @@ Shared words (orchestrator, 2026-12-03): the text follows musicindex ADR 0085 R-
 
 Operator choice (2026-12-03): the notice names the feeds in music words and says that the person must do nothing. The button opens the changes of finding 64. Example without edits: "1 release and 1 page changed outside Studio. Studio now shows the new versions." with **What Changed**. Example with edits: "1 release changed outside Studio. Studio added the changes to your edits." The count words come from `kindsText`.
 
-Status: built. [Task 287](../tasks/studio-v1-task-287-the-start-notice-and-what-changed-outside-studio.md) builds it, with [ADR 0307](../archive/adr/0307-the-start-notice-names-the-changes-from-outside-and-a-sheet-shows-them.md).
+Status: built. Task 287 builds it, with [ADR 0307](../archive/adr/0307-the-start-notice-names-the-changes-from-outside-and-a-sheet-shows-them.md).
 
 ### Finding 64: the list of the start notice names the feeds, but not their changes
 
@@ -691,7 +691,7 @@ Operator choice (2026-12-03): the recommendation. Each row of the list names the
 
 Operator choice (2026-12-04, drawing): as drawn. The notice gives **What Changed**. The sheet "What changed outside Studio" has one row for each feed, with the count of changes and the writer. A row opens a read-only sheet with the lines of a Review, before and after, and **Close**. It has no **Write**.
 
-Status: built. [Task 287](../tasks/studio-v1-task-287-the-start-notice-and-what-changed-outside-studio.md) builds it, with [ADR 0307](../archive/adr/0307-the-start-notice-names-the-changes-from-outside-and-a-sheet-shows-them.md).
+Status: built. Task 287 builds it, with [ADR 0307](../archive/adr/0307-the-start-notice-names-the-changes-from-outside-and-a-sheet-shows-them.md).
 
 ### Finding 65: a page shows its release links in two places
 
@@ -705,7 +705,7 @@ Show mockups first. An ADR then closes ADR 0282 item 118.
 
 Operator choice (2026-12-03): the recommendation.
 
-Status: built. [Task 281](../tasks/studio-v1-task-281-the-catalog-findings-of-the-rc35-check.md) builds it, with [ADR 0296](../adr/0296-one-release-list-catalog-count-words-an-artist-in-each-place-the-overview-bar-and-the-track-handle.md).
+Status: built. Task 281 builds it, with [ADR 0296](../adr/0296-one-release-list-catalog-count-words-an-artist-in-each-place-the-overview-bar-and-the-track-handle.md).
 
 ### Finding 66: two rows of the tab Profile of a person repeat a tab
 
@@ -719,7 +719,7 @@ Operator choice (2026-12-03, drawing): the tab **Profile** keeps "Check your fee
 
 Operator choice (2026-12-03, drawing): one list, the group **Releases**. A listed row keeps its drag handle. Its **⋯** menu has the four moves, **Change Roles…** and **Remove from This Page**. A row with "does not list it yet" has **Add to the List** in its menu. A link to a release that is not in the collection has its own row with its address and "Not in your collection". **Add a Release** is the last row. The section "Linked releases" is removed.
 
-Status: built. [Task 280](../tasks/studio-v1-task-280-the-people-findings-of-the-rc35-check.md) builds it, with [ADR 0294](../adr/0294-the-profile-rows-the-page-link-the-role-menu-the-key-search-and-the-correction-sheet-of-a-person.md).
+Status: built. Task 280 builds it, with [ADR 0294](../adr/0294-the-profile-rows-the-page-link-the-role-menu-the-key-search-and-the-correction-sheet-of-a-person.md).
 
 ### Finding 67: "Link to an Artist or Label Page" does not say which page, and a person links to an unrelated page with one click
 
@@ -741,7 +741,7 @@ Operator choice (2026-12-03) for the text: "Link to Their Artist or Label Page".
 
 Operator choice (2026-12-03, drawing): the sheet "Link {name} to a page" has the group "Pages with this name" open and the fold "Other pages in your collection (N)" closed, then **Find on Music Index**. A page with a different name opens the confirmation "Link to a page with another name?" with the two names and **Cancel** and **Link Anyway**.
 
-Status: built. [Task 280](../tasks/studio-v1-task-280-the-people-findings-of-the-rc35-check.md) builds it, with [ADR 0294](../adr/0294-the-profile-rows-the-page-link-the-role-menu-the-key-search-and-the-correction-sheet-of-a-person.md).
+Status: built. Task 280 builds it, with [ADR 0294](../adr/0294-the-profile-rows-the-page-link-the-role-menu-the-key-search-and-the-correction-sheet-of-a-person.md).
 
 ### Finding 68: the menu "Usual role" does not put the roles of the person first
 
@@ -751,7 +751,7 @@ Recommendation: improvement. The menu shows first the roles that the feeds give 
 
 Operator choice (2026-12-03, drawing): the menu starts with the group "In your feeds": the roles that the feeds give the person. Then the group Music and the other groups follow as now.
 
-Status: built. [Task 280](../tasks/studio-v1-task-280-the-people-findings-of-the-rc35-check.md) builds it, with [ADR 0294](../adr/0294-the-profile-rows-the-page-link-the-role-menu-the-key-search-and-the-correction-sheet-of-a-person.md).
+Status: built. Task 280 builds it, with [ADR 0294](../adr/0294-the-profile-rows-the-page-link-the-role-menu-the-key-search-and-the-correction-sheet-of-a-person.md).
 
 ### Finding 69: the sheet "Find a Nostr profile" starts with an empty field
 
@@ -761,7 +761,7 @@ Recommendation: improvement. The field starts with the name of the person.
 
 Operator choice (2026-12-03, drawing): the field starts with the name of the person, and Studio searches at once.
 
-Status: built. [Task 280](../tasks/studio-v1-task-280-the-people-findings-of-the-rc35-check.md) builds it, with [ADR 0294](../adr/0294-the-profile-rows-the-page-link-the-role-menu-the-key-search-and-the-correction-sheet-of-a-person.md).
+Status: built. Task 280 builds it, with [ADR 0294](../adr/0294-the-profile-rows-the-page-link-the-role-menu-the-key-search-and-the-correction-sheet-of-a-person.md).
 
 ### Finding 70: a search for the name of a Nostr profile does not find it
 
@@ -781,7 +781,7 @@ Recommendation: defect. Options from the note, for a decision of Studio:
 - A longer limit for the relay source.
 - A mark "the relay did not answer" when the deadline comes before EOSE.
 
-Status: built. [Task 279](../tasks/studio-v1-task-279-defects-of-the-rc35-check.md) corrects it, and the other options stay open.
+Status: built. Task 279 corrects it, and the other options stay open.
 
 ### Finding 71: one pencil icon has two meanings
 
@@ -795,7 +795,7 @@ Orchestrator note (2026-12-03): in musicindex ADR 0105 R-CHANGED-2 item 4, the p
 
 Research (orchestrator, 2026-12-03, `../musicindex-research` commit 1f08ef1): no design system gives a standard icon for one changed field. The pattern with the most examples is a bar at the left of the field (VS Code Settings, Sanity Studio, Unity Inspector). A return arrow (Unreal, Godot) is also the action that removes the change. A text "Not saved" takes space in each row. The orchestrator recommends a teal bar of 3 px at the left of the field in the token `changed`, with the accessible name "Not saved". A changed tab can show a count, for example "General (2)". After the rc.35 check, the main session makes one drawing with the bar, the return arrow and the text, in the two themes, with a changed tab, for the operator.
 
-Status: built. [Task 283](../tasks/studio-v1-task-283-a-changed-field-has-an-undo-button.md) builds it, with [ADR 0301](../adr/0301-a-changed-field-has-an-undo-button.md).
+Status: built. Task 283 builds it, with [ADR 0301](../adr/0301-a-changed-field-has-an-undo-button.md).
 
 ### Finding 72: the lines of the sheet "Correct the Feeds" state a result, not an action
 
@@ -807,7 +807,7 @@ Recommendation: show a drawing with an action line for each change and an action
 
 Operator choice (2026-12-03, drawing): action lines with no count, for example "Put their Nostr key into each credit". Each feed row names each track and its action, for example 'Track 4 "Lies": put their Nostr key'.
 
-Status: built. [Task 280](../tasks/studio-v1-task-280-the-people-findings-of-the-rc35-check.md) builds it, with [ADR 0294](../adr/0294-the-profile-rows-the-page-link-the-role-menu-the-key-search-and-the-correction-sheet-of-a-person.md).
+Status: built. Task 280 builds it, with [ADR 0294](../adr/0294-the-profile-rows-the-page-link-the-role-menu-the-key-search-and-the-correction-sheet-of-a-person.md).
 
 ### Finding 73: the sheet "Correct the Feeds" shows changes that change nothing
 
@@ -821,7 +821,7 @@ Operator choice (2026-12-03): the recommendation. A row shows only when the core
 
 Operator choice (2026-12-03, drawing): a sheet with no row "Role" when each credit has a role, and no row "Picture" when the person has no picture.
 
-Status: built. [Task 280](../tasks/studio-v1-task-280-the-people-findings-of-the-rc35-check.md) builds it, with [ADR 0294](../adr/0294-the-profile-rows-the-page-link-the-role-menu-the-key-search-and-the-correction-sheet-of-a-person.md).
+Status: built. Task 280 builds it, with [ADR 0294](../adr/0294-the-profile-rows-the-page-link-the-role-menu-the-key-search-and-the-correction-sheet-of-a-person.md).
 
 ### Finding 74: a removed website of a person has no mark in its group, and one remove counts as 2 changes
 
@@ -833,7 +833,7 @@ Inference, not examined in the code: the remove of the default website also chan
 
 Recommendation: defect to examine. The group of a list with a removed value shows the mark, and the count of the top bar agrees with the actions of the person. Examine the count in the code first.
 
-Status: built. [Task 279](../tasks/studio-v1-task-279-defects-of-the-rc35-check.md) corrects it.
+Status: built. Task 279 corrects it.
 
 ### Finding 75: the counts of a Catalog row have no words
 
@@ -847,7 +847,7 @@ Operator choice (2026-12-03): short words, and no zero count. Examples: "3 relea
 
 Operator choice (2026-12-03, drawing): the count is a second line below the title, in small text, for example "6 releases", "2 artists · 4 releases" and "no pages". The rows "No artist yet" and "Other feeds" give their count in words too, for example "9 releases" and "1 feed".
 
-Status: built. [Task 281](../tasks/studio-v1-task-281-the-catalog-findings-of-the-rc35-check.md) builds it, with [ADR 0296](../adr/0296-one-release-list-catalog-count-words-an-artist-in-each-place-the-overview-bar-and-the-track-handle.md).
+Status: built. Task 281 builds it, with [ADR 0296](../adr/0296-one-release-list-catalog-count-words-an-artist-in-each-place-the-overview-bar-and-the-track-handle.md).
 
 ### Finding 76: the track list of a release uses a position menu, and has no track art
 
@@ -859,7 +859,7 @@ Recommendation: improvement. Show drawings first. Each function works from the k
 
 Operator choice (2026-12-03, drawing): a track row has a drag handle, the track number as plain text, a small art, the title and the duration. Its **⋯** menu has the four moves. A track with no art of its own shows the release cover, faded.
 
-Status: built. [Task 281](../tasks/studio-v1-task-281-the-catalog-findings-of-the-rc35-check.md) builds it, with [ADR 0296](../adr/0296-one-release-list-catalog-count-words-an-artist-in-each-place-the-overview-bar-and-the-track-handle.md).
+Status: built. Task 281 builds it, with [ADR 0296](../adr/0296-one-release-list-catalog-count-words-an-artist-in-each-place-the-overview-bar-and-the-track-handle.md).
 
 ### Finding 77: "Information address" of a credit, and a picture address with no help
 
@@ -873,7 +873,7 @@ Shared record: the glossary row "Website (of a person)" for the `href` of `podca
 
 Operator choice (2026-12-04, drawing): a proposal with **Use**, as a People proposal of ADR 0280. Below the empty field, a small picture and the address in the muted color, with the line "From the Nostr profile:". Nothing goes into the draft before **Use**.
 
-Status: built. [Task 286](../tasks/studio-v1-task-286-payments-tab-places-website-nostr-picture-and-required-marks.md) builds it, with [ADR 0306](../adr/0306-the-tab-payments-the-places-of-support-links-and-recommended-music-and-the-nostr-picture-of-a-credit.md).
+Status: built. Task 286 builds it, with [ADR 0306](../adr/0306-the-tab-payments-the-places-of-support-links-and-recommended-music-and-the-nostr-picture-of-a-credit.md).
 
 ### Finding 78: a picture from the credits says "Added in Studio"
 
@@ -881,7 +881,7 @@ Observed on 2026-12-03 in the operator check of task 270. The person "Richard M 
 
 Recommendation: defect to examine. The picture gets the source line of the credits, as the website does. Examine also why the sheet lists the website but not the picture.
 
-Status: built. [Task 279](../tasks/studio-v1-task-279-defects-of-the-rc35-check.md) corrects it. The sheet "Check: {name}" offers no picture yet, and that stays open.
+Status: built. Task 279 corrects it. The sheet "Check: {name}" offers no picture yet, and that stays open.
 
 ### Finding 79: the delete sheet "What do you want to do?" looks like it contradicts itself
 
@@ -919,17 +919,17 @@ Recommendation: improvement for the three apps. The rule is shared, so a record 
 
 Shared record: musicindex ADR 0111 (`../musicindex` commits a4c082a and eaadc30, not pushed). The task after the check builds R-REQUIRED-1 to R-REQUIRED-4 and R-REQUIRED-6 in "New release" and in each other form of Studio with a required field. R-REQUIRED-6 gives a missing field a red edge and a red error line, and the submit button stays off. ADR 0111 open point 1 gives the time when the red shows, and the task builds the recommended time.
 
-Status: built. [Task 286](../tasks/studio-v1-task-286-payments-tab-places-website-nostr-picture-and-required-marks.md) builds it, with [ADR 0306](../adr/0306-the-tab-payments-the-places-of-support-links-and-recommended-music-and-the-nostr-picture-of-a-credit.md).
+Status: built. Task 286 builds it, with [ADR 0306](../adr/0306-the-tab-payments-the-places-of-support-links-and-recommended-music-and-the-nostr-picture-of-a-credit.md).
 
 ### Finding 82: the success notice of a write has no check mark, and its box changes height
 
 Observed on 2026-12-03 in the operator check of rc.35, after the first write of the release "Retire Check" with a podping. The notice said "Music Index has your write of 12/3/2026, 3:19:53 PM." with **Dismiss**. The success line has no green check mark. The step "Sent" of the earlier state had one. The box kept an empty space below **Dismiss**. The operator saw the box become smaller when the state changed, so the content below it moved.
 
-[Task 269](../tasks/studio-v1-task-269-the-write-notice-keeps-its-space.md) keeps a space for the notice when the page opens. It does not give the height of the box when the state changes from "not read yet" to "has your write".
+Task 269 keeps a space for the notice when the page opens. It does not give the height of the box when the state changes from "not read yet" to "has your write".
 
 Recommendation: defect to examine. The success line gets the check mark of the other success states. The box does not change height when the state changes, and it has no empty space. Examine first which state gives which height.
 
-Status: built. [Task 279](../tasks/studio-v1-task-279-defects-of-the-rc35-check.md) corrects it.
+Status: built. Task 279 corrects it.
 
 ### Finding 83: the words of the retire, and step 1 is marked done before the write
 
@@ -991,7 +991,7 @@ The notice "The feed file of this release is deleted from its file host." with *
 
 Recommendation: defect. After a delete, Review says that the file is deleted, and it offers **Put the File Back** ([ADR 0283](../archive/adr/0283-feed-moves-and-retirement.md) items 122, 123 and 127). Examine first which state of the API gives the panel of a read-only feed.
 
-Status: built. [Task 279](../tasks/studio-v1-task-279-defects-of-the-rc35-check.md) corrects it.
+Status: built. Task 279 corrects it.
 
 ### Finding 87: "Support links for this track" goes back to the release support links
 
@@ -1001,7 +1001,7 @@ Cause, read in the code: `useTrackFundings` in `crates/api/ui/editor.js` copies 
 
 Recommendation: defect. The track gets an open empty support link when the release has none, as the credits do. A Node test examines the case of a release with no support links.
 
-Status: built. [Task 279](../tasks/studio-v1-task-279-defects-of-the-rc35-check.md) corrects it. The operator check passed on 2026-12-03.
+Status: built. Task 279 corrects it. The operator check passed on 2026-12-03.
 
 ### Finding 88: the payment tab is "Payments" on a track and "Value Routes" on a release
 
@@ -1011,7 +1011,7 @@ Operator choice (2026-12-03): "Payments" on both pages.
 
 Shared record: musicindex ADR 0085 R-WORD-2 (`../musicindex` commit 562689e, not pushed). The section or tab of `podcast:value` is "Payments" on a release and on a track. The Studio page "Recipients" also becomes "Payments". The frame name `TXXX:Podcast Value Routes` does not change.
 
-Status: built. [Task 286](../tasks/studio-v1-task-286-payments-tab-places-website-nostr-picture-and-required-marks.md) builds it, with [ADR 0306](../adr/0306-the-tab-payments-the-places-of-support-links-and-recommended-music-and-the-nostr-picture-of-a-credit.md).
+Status: built. Task 286 builds it, with [ADR 0306](../adr/0306-the-tab-payments-the-places-of-support-links-and-recommended-music-and-the-nostr-picture-of-a-credit.md).
 
 ### Finding 89: the results of "Recommend music" show no cover and no artist
 
@@ -1021,7 +1021,7 @@ Cause, read in the code: `SearchHit` in `crates/core/src/musicindex.rs` gives `a
 
 Recommendation: defect. Each result row shows the cover and the artist, as the other search rows of Studio do. The cover loads from its host ([ADR 0109](../adr/0109-images-and-audio-load-from-their-hosts.md)).
 
-Status: built. [Task 279](../tasks/studio-v1-task-279-defects-of-the-rc35-check.md) corrects it.
+Status: built. Task 279 corrects it.
 
 ### Finding 90: the support links of a release are in Credits
 
@@ -1041,7 +1041,7 @@ Operator choice (2026-12-03) for the track menu: "Same as the release" and "Supp
 
 Operator choice (2026-12-04, drawing): on the tab **Payments** of a release, the section "Support links" is below the payments. On the tab **Settings** of a release, "Recommended music" and "License" are at the end, after the settings of each feed.
 
-Status: built. [Task 286](../tasks/studio-v1-task-286-payments-tab-places-website-nostr-picture-and-required-marks.md) builds it, with [ADR 0306](../adr/0306-the-tab-payments-the-places-of-support-links-and-recommended-music-and-the-nostr-picture-of-a-credit.md).
+Status: built. Task 286 builds it, with [ADR 0306](../adr/0306-the-tab-payments-the-places-of-support-links-and-recommended-music-and-the-nostr-picture-of-a-credit.md).
 
 ### Finding 91: an artist with releases on a label and independent releases shows only below the label in the Catalog
 
@@ -1055,7 +1055,7 @@ Recommendation: show a drawing first. An ADR then changes ADR 0282 item 44. The 
 
 Operator choice (2026-12-03, drawing): two rows. The artist row below the label counts the releases on that label. The artist row below "Artists" counts the independent releases. The two rows open the same page.
 
-Status: built. [Task 281](../tasks/studio-v1-task-281-the-catalog-findings-of-the-rc35-check.md) builds it, with [ADR 0296](../adr/0296-one-release-list-catalog-count-words-an-artist-in-each-place-the-overview-bar-and-the-track-handle.md).
+Status: built. Task 281 builds it, with [ADR 0296](../adr/0296-one-release-list-catalog-count-words-an-artist-in-each-place-the-overview-bar-and-the-track-handle.md).
 
 ### Finding 92: Discard in Review opened People, and the label page stays after the discard
 
@@ -1067,7 +1067,7 @@ The operator answered two questions. "Nathan Abbott" is a page that exists on Mu
 
 Recommendation: defect to examine. A discard keeps the page of the person, or opens the page above. Examine why "Nathan Abbott" keeps a pencil after its discard.
 
-Status: built. [Task 279](../tasks/studio-v1-task-279-defects-of-the-rc35-check.md) corrects it.
+Status: built. Task 279 corrects it.
 
 ### Finding 93: "Find on Music Index" for a label page shows releases, and no publisher feed first
 
@@ -1081,7 +1081,7 @@ Shared words (orchestrator, 2026-12-03): a music feed uses the kind words of mus
 
 Operator choice (2026-12-03, drawing): the results of a page search have three groups. "Your label pages" gives the pages of the collection that Studio can write. "Publisher feeds on Music Index" follows: a feed with "Yours" is added, and each other feed makes a new label page with its values. "Releases on Music Index" is last, with the kind words, for example "Album · Nathan Abbott". A page of the collection that Studio cannot write does not show.
 
-Status: built. [Task 282](../tasks/studio-v1-task-282-the-find-sheet-findings-of-the-rc35-check.md) builds it, with [ADR 0298](../adr/0298-a-page-search-has-three-groups-and-a-found-release-says-what-it-gives.md).
+Status: built. Task 282 builds it, with [ADR 0298](../adr/0298-a-page-search-has-three-groups-and-a-found-release-says-what-it-gives.md).
 
 ### Finding 94: the sheet after a selected release does not say what its rows do
 
@@ -1095,7 +1095,7 @@ Operator choice (2026-12-03): the recommendation. A line "{release} names this p
 
 Operator choice (2026-12-03, drawing): after a release, the step shows the line "{release} names this publisher feed. Use it as the label page, or make a new label page.", the card of the feed with its title, art, role and host, and **Make a New Label Page**. The card shows only when Studio can write or copy that feed. A release that names no publisher feed and no label gives the line "{release} names no publisher feed and no label. Go back and select a different result, or type the name." and **Type the Name**.
 
-Status: built. [Task 282](../tasks/studio-v1-task-282-the-find-sheet-findings-of-the-rc35-check.md) builds it, with [ADR 0298](../adr/0298-a-page-search-has-three-groups-and-a-found-release-says-what-it-gives.md).
+Status: built. Task 282 builds it, with [ADR 0298](../adr/0298-a-page-search-has-three-groups-and-a-found-release-says-what-it-gives.md).
 
 ### Finding 95: "Make a new label page from {release}" seems to do nothing
 
@@ -1105,7 +1105,7 @@ Recommendation: improvement. When the release names no label, the row does not o
 
 Operator choice (2026-12-03): hide the row when the release names no label. The operator added a direction: the person uses a label page that Studio can write. Thus Studio makes a label page only from a feed that is already in the collection and writable, or as a new page. The main session reads this as: the search of a label page does not offer a feed that Studio cannot write. This changes ADR 0238 items 1, 2 and 7, and the operator confirmed this reading on 2026-12-03.
 
-Status: built. [Task 282](../tasks/studio-v1-task-282-the-find-sheet-findings-of-the-rc35-check.md) builds it, with [ADR 0298](../adr/0298-a-page-search-has-three-groups-and-a-found-release-says-what-it-gives.md).
+Status: built. Task 282 builds it, with [ADR 0298](../adr/0298-a-page-search-has-three-groups-and-a-found-release-says-what-it-gives.md).
 
 ### Finding 96: one button name starts four different jobs
 
@@ -1126,7 +1126,7 @@ Operator choice (2026-12-03): split. [ADR 0298](../adr/0298-a-page-search-has-th
 
 Operator choice (2026-12-04): 25 current ADRs name the old button, and five of them have three changes. The new names are a choice on one field of each sheet. Each ADR item gets the new name in place, with an "Operator choice" line. No new ADR, and no consolidation.
 
-Status: built. [Task 289](../tasks/studio-v1-task-289-each-find-button-names-its-job.md) gives each name and builds them.
+Status: built. Task 289 gives each name and builds them.
 
 ### Finding 97: the top bar of Overview does not count a draft that is not written
 
@@ -1138,7 +1138,7 @@ Recommendation: show a drawing first. An ADR changes [ADR 0290](../adr/0290-dura
 
 Operator choice (2026-12-03, drawing): the bar of Overview gives "N not written" and **Review**. **Review** and the notice open the list page "Not written (N)". Each row of the list opens its page.
 
-Status: built. [Task 281](../tasks/studio-v1-task-281-the-catalog-findings-of-the-rc35-check.md) builds it, with [ADR 0296](../adr/0296-one-release-list-catalog-count-words-an-artist-in-each-place-the-overview-bar-and-the-track-handle.md).
+Status: built. Task 281 builds it, with [ADR 0296](../adr/0296-one-release-list-catalog-count-words-an-artist-in-each-place-the-overview-bar-and-the-track-handle.md).
 
 ### Finding 98: the row "Check your feeds" says "7 feeds need a correction" and "0 feeds"
 
@@ -1150,7 +1150,7 @@ Recommendation: one rule in the core for "a credit of this person", and the coun
 
 Main session choice (2026-12-03): a defect correction. `people::uses` uses the names of `person_normal_names`, as the check and `credit_roles` do. No record is necessary.
 
-Status: built. [Task 281](../tasks/studio-v1-task-281-the-catalog-findings-of-the-rc35-check.md) packet 281a corrects it.
+Status: built. Task 281 packet 281a corrects it.
 
 ### Finding 99: a Catalog step has no Redo in the bar
 
@@ -1158,7 +1158,7 @@ Found on 2026-12-03 in the review of ADR 0295. [ADR 0290](../adr/0290-durations-
 
 Recommendation: defect. Give **Redo** after an **Undo** of a Catalog step, and change the test.
 
-Status: built. [Task 281](../tasks/studio-v1-task-281-the-catalog-findings-of-the-rc35-check.md) builds it, with [ADR 0296](../adr/0296-one-release-list-catalog-count-words-an-artist-in-each-place-the-overview-bar-and-the-track-handle.md).
+Status: built. Task 281 builds it, with [ADR 0296](../adr/0296-one-release-list-catalog-count-words-an-artist-in-each-place-the-overview-bar-and-the-track-handle.md).
 
 ### Finding 100: two texts of the Add forms say "hosting"
 
@@ -1166,7 +1166,7 @@ Found on 2026-12-03 in the consolidation of ADR 0233 and ADR 0238 into [ADR 0297
 
 Recommendation: defect. Use "publisher" in the two texts, and extend the guard.
 
-Status: built. [Task 282](../tasks/studio-v1-task-282-the-find-sheet-findings-of-the-rc35-check.md) builds it, with [ADR 0298](../adr/0298-a-page-search-has-three-groups-and-a-found-release-says-what-it-gives.md).
+Status: built. Task 282 builds it, with [ADR 0298](../adr/0298-a-page-search-has-three-groups-and-a-found-release-says-what-it-gives.md).
 
 ### Finding 101: the Add sheet of a page makes a page from a found release
 
@@ -1174,7 +1174,7 @@ Found on 2026-12-03 in the same consolidation. [ADR 0295](../archive/adr/0295-ca
 
 Recommendation: the decision of the Find sheets (findings 93 to 96) gives the results of each page search, also in the Add sheet of a page. Then the code or ADR 0295 item 80 changes.
 
-Status: built. [Task 282](../tasks/studio-v1-task-282-the-find-sheet-findings-of-the-rc35-check.md) builds it, with [ADR 0298](../adr/0298-a-page-search-has-three-groups-and-a-found-release-says-what-it-gives.md).
+Status: built. Task 282 builds it, with [ADR 0298](../adr/0298-a-page-search-has-three-groups-and-a-found-release-says-what-it-gives.md).
 
 ### Finding 102: an ended show with an MP3 stream shows the stream as its recording
 
@@ -1188,7 +1188,7 @@ Also asked on 2026-12-04: an ended show has no way to start again, by design (AD
 
 Operator choice (2026-12-04): option A. A live show has no recording. An ended show keeps its stream, its start and end times and its status. A recording is a normal track that the person adds to a release, as each other track. Evidence: the live item specification (`podcast-namespace/docs/tags/live-item.md`) gives no recording for an ended live item. Boostmebitch (`docs/downloads.md`) and Podverse refuse to download an ended live item, and a publisher puts a recording in a normal `<item>`. Thus the item 41 of [ADR 0303](../archive/adr/0303-publisher-feeds-announcements-and-show-grants.md) changes, and the UI loses the section "Recording" and `hasRecording`.
 
-Status: decided in [ADR 0308](../adr/0308-a-live-show-has-no-recording.md). [Task 288](../tasks/studio-v1-task-288-a-live-show-has-no-recording.md) removes the recording of a live show.
+Status: decided in [ADR 0308](../adr/0308-a-live-show-has-no-recording.md). Task 288 removes the recording of a live show.
 
 ### Finding 103: the legend "Required" touches the left edge of its group
 
@@ -1202,7 +1202,7 @@ Status: corrected. The rule names `.required-legend`. In the walk, the "*" is 16
 
 Observed on 2026-12-05 by the operator, at the first start of the release binary of `91a687f` on the operator's data. The start notice said "1 release changed outside Studio. Studio now shows the new versions." **What Changed** opened the sheet "HeyCitizen's Test Album: 0 changes · Music Index Studio 0.1.0-rc.35". The sheet said "Studio cannot show the changes of this file, because it has no earlier copy."
 
-Cause, from the task file: [task 287](../tasks/studio-v1-task-287-the-start-notice-and-what-changed-outside-studio.md) step 3 and ADR 0307 item 10 give the count 0 to a record with no earlier copy. The table of the earlier copies is new in schema 63. At the first start after the migration, no feed has an earlier copy. Thus the notice says that the release changed, and the title says "0 changes". The two texts do not agree.
+Cause, from the task file: task 287 step 3 and ADR 0307 item 10 give the count 0 to a record with no earlier copy. The table of the earlier copies is new in schema 63. At the first start after the migration, no feed has an earlier copy. Thus the notice says that the release changed, and the title says "0 changes". The two texts do not agree.
 
 Recommendation: a record with no earlier copy has no count in its row and in its title, for example "HeyCitizen's Test Album · Music Index Studio 0.1.0-rc.35". This changes ADR 0307 item 10 and the row texts of item 11.
 
@@ -1360,7 +1360,7 @@ Evidence:
 
 Operator request: each field shows a red line below it that tells what is missing or incorrect, in place of the line "* Required".
 
-Recommendation: change. The change crosses repositories, because musicindex ADR 0111 gives the marks to the three apps. Operator choice, 2026-12-05: make the change. Status: built in [task 294](../tasks/studio-v1-task-294-a-form-has-no-required-legend.md), under musicindex ADR 0120. No form has the line "* Required". Each submit button is `SubmitButton`: it has `aria-disabled` while the form is not ready, and a press shows the red of each empty required field and moves the focus to the first. Agent walk of the sheet "New release" in Dark and Light: no legend, and a press with an empty title gives a red edge and "Add a title." below the title, with the focus on it. Operator choice, 2026-12-05, selected by the orchestrator session (the operator can change it): a required selection card is a required field for R-REQUIRED-6 and R-REQUIRED-8. On a press with no artist page, the card gets the red edge and the line "Select an artist page." below it, and the focus moves to its button when it is the first missing item. The red goes away when a page is selected. The agent walk confirms each of these in Dark and Light.
+Recommendation: change. The change crosses repositories, because musicindex ADR 0111 gives the marks to the three apps. Operator choice, 2026-12-05: make the change. Status: built in task 294, under musicindex ADR 0120. No form has the line "* Required". Each submit button is `SubmitButton`: it has `aria-disabled` while the form is not ready, and a press shows the red of each empty required field and moves the focus to the first. Agent walk of the sheet "New release" in Dark and Light: no legend, and a press with an empty title gives a red edge and "Add a title." below the title, with the focus on it. Operator choice, 2026-12-05, selected by the orchestrator session (the operator can change it): a required selection card is a required field for R-REQUIRED-6 and R-REQUIRED-8. On a press with no artist page, the card gets the red edge and the line "Select an artist page." below it, and the focus moves to its button when it is the first missing item. The red goes away when a page is selected. The agent walk confirms each of these in Dark and Light.
 
 ### Finding 115: on a track page, the row "Artist page" of the release list has an empty button
 
@@ -1416,7 +1416,7 @@ The person can do nothing about a change that Studio took with no conflict. The 
 
 Operator choice, 2026-12-05: do not show information that the person cannot act on, or a button that does nothing. Show a warning only when a conflict needs a choice.
 
-Recommendation: a change from outside that Studio took or merged gives no notice. Only the notice of the feeds that wait for a choice stays. The sheet "What changed outside Studio" and the records and copies that it needs go. [ADR 0315](../adr/0315-only-a-conflict-from-outside-gives-a-notice.md) gives the change, and [task 295](../tasks/studio-v1-task-295-only-a-conflict-from-outside-gives-a-notice.md) built it in c39c00a. Status: done.
+Recommendation: a change from outside that Studio took or merged gives no notice. Only the notice of the feeds that wait for a choice stays. The sheet "What changed outside Studio" and the records and copies that it needs go. [ADR 0315](../adr/0315-only-a-conflict-from-outside-gives-a-notice.md) gives the change, and task 295 built it in c39c00a. Status: done.
 
 ### Finding 120: "Show" on a feed check with no problem opens an empty sheet
 
@@ -1426,7 +1426,7 @@ The operator also said that the start notice of finding 119 has no way to close 
 
 Operator choice, 2026-12-05: hide **Show** when the sheet has nothing to show. Operator choice in the questionnaire, 2026-12-05: "Read at page open". The reads of the feed check run when the page opens, so that "No problem" gives the result of the full check.
 
-Recommendation: [ADR 0316](../adr/0316-the-feed-check-reads-at-page-open-and-show-needs-a-row.md) gives the change, and [task 296](../tasks/studio-v1-task-296-the-feed-check-reads-at-page-open-and-show-needs-a-row.md) built it in 0bbdcb8. Status: done.
+Recommendation: [ADR 0316](../adr/0316-the-feed-check-reads-at-page-open-and-show-needs-a-row.md) gives the change, and task 296 built it in 0bbdcb8. Status: done.
 
 ### Finding 121: the page menu opens past the left edge of the window
 
@@ -1442,7 +1442,7 @@ Observed on 2026-12-05 by the operator on the server, rc.36, on a phone. The ope
 
 Recommendation: improvement. Show mockups of the buttons that can get an icon before a decision (for example **Read Again**, **Versions**, **Show**, **‹ Catalog** and **+ Add**). An icon button keeps its text as its accessible name.
 
-Operator choice in the questionnaire with mockups, 2026-12-05: "Secondary icons". **Versions** and **Read Again** are icons in the narrow layout, **Review** keeps its text, and the bar does not repeat the status of the page head. [ADR 0317](../adr/0317-secondary-feed-buttons-are-icons-in-the-narrow-layout.md) gives the change, and [task 297](../tasks/studio-v1-task-297-secondary-feed-buttons-are-icons-in-the-narrow-layout.md) builds it. Operator choice before the build, 2026-12-05: **Read Again** goes into the menu **⋯** with the name "Refresh", and each feed page with "Refresh" has **⋯**. Task 297 built it in the narrow and wide layouts. Status: done.
+Operator choice in the questionnaire with mockups, 2026-12-05: "Secondary icons". **Versions** and **Read Again** are icons in the narrow layout, **Review** keeps its text, and the bar does not repeat the status of the page head. [ADR 0317](../adr/0317-secondary-feed-buttons-are-icons-in-the-narrow-layout.md) gives the change, and task 297 builds it. Operator choice before the build, 2026-12-05: **Read Again** goes into the menu **⋯** with the name "Refresh", and each feed page with "Refresh" has **⋯**. Task 297 built it in the narrow and wide layouts. Status: done.
 
 ### Finding 123: the text of the podping notice goes past the window edge
 
@@ -1484,7 +1484,7 @@ Evidence: the draft status text fills the free width of the row on a release pag
 
 Recommendation: defect. **Review** is the main action of the row, and it stays at the right edge on each feed page. A free space before **Versions** keeps that place when the row has no status. This is a style change in `crates/api/ui/styles.css`, with no change of a decision. The agent makes no change until the operator decides.
 
-Operator choice (2026-12-14): the recommendation. [Task 330](../tasks/studio-v1-task-330-two-layout-defects-of-a-feed-page-and-the-copy-form.md) builds it, and it is built.
+Operator choice (2026-12-14): the recommendation. Task 330 builds it, and it is built.
 
 ### Finding 128: the copy form does not offer to leave out the fee of the source host
 
@@ -1502,7 +1502,7 @@ Observed on 2026-12-06 by the agent, in the same walk (shot `.studio-dev/sj-bz4/
 
 Recommendation: defect. The address must break, or Studio must cut it with "…" before the check box. This is a style change, with no change of a decision. The agent makes no change until the operator decides.
 
-Operator choice (2026-12-14): the recommendation. The address breaks with `breakableText`, as for findings 26, 60 and 156. [Task 330](../tasks/studio-v1-task-330-two-layout-defects-of-a-feed-page-and-the-copy-form.md) builds it, and it is built.
+Operator choice (2026-12-14): the recommendation. The address breaks with `breakableText`, as for findings 26, 60 and 156. Task 330 builds it, and it is built.
 
 ### Finding 130: Studio does not find a feed more than six folders deep
 
@@ -1574,7 +1574,7 @@ Cause, from the code: `secret_of` in `crates/core/src/connector.rs` gives `Conne
 
 Recommendation: defect. A locked vault gives 423 `vault_locked`, so the unlock sheet opens and the request runs again after the unlock. A test covers the save of a host with a secret while the vault is locked.
 
-Built in [task 308](../tasks/studio-v1-task-308-a-locked-vault-opens-the-unlock-sheet.md).
+Built in task 308.
 
 ### Findings 137 to 148: messages and guide sentences that the app does not keep
 
@@ -1676,7 +1676,7 @@ Decision for 158: on 2026-12-12 the operator decided, through the orchestrator s
 - The notice gets a correct step in place of "Open the page again", because that step cannot correct the fault.
 - Check: on a copy of the operator data, Middle Season opens with no notice after the next read.
 
-Corrected on 2026-12-12: finding 158, in [task 320](../tasks/studio-v1-task-320-a-read-keeps-the-release-folder-in-step.md). On a copy of the operator data, Middle Season opened with no notice after the read, and the folder file was equal to the last hosted version. Core and API tests examine each case of the read and the two selections.
+Corrected on 2026-12-12: finding 158, in task 320. On a copy of the operator data, Middle Season opened with no notice after the read, and the folder file was equal to the last hosted version. Core and API tests examine each case of the read and the two selections.
 
 ### Finding 159: an Inbox row does not tell what the claim is and what Accept does
 
@@ -1686,7 +1686,7 @@ Observed on 2026-12-12 by the operator, in the desktop app at `7db8fbf` on a cop
 
 Recommendation: an improvement that needs mockups and a decision. Each row tells the relation of the other feed to the user (a feed of the collection, a known feed, or a feed that the user does not know), the proof (the feed that lists the link, and when Studio read it), and the effect of each button. The agent makes mockups first. No code changes before the operator selects a layout.
 
-Decision: on 2026-12-12 the operator selected layout B of the mockups (three groups by the relation of the other feed). [ADR 0334](../adr/0334-an-inbox-row-tells-who-sent-the-claim-and-people-rows-show-their-pages.md) gives it. [Task 317](../tasks/studio-v1-task-317-inbox-groups-and-people-row-markers.md) built it in parts a to c (3a0b20f, 9e9b8a1, 8f26392).
+Decision: on 2026-12-12 the operator selected layout B of the mockups (three groups by the relation of the other feed). [ADR 0334](../adr/0334-an-inbox-row-tells-who-sent-the-claim-and-people-rows-show-their-pages.md) gives it. Task 317 built it in parts a to c (3a0b20f, 9e9b8a1, 8f26392).
 
 ### Finding 160: the tab menu at narrow widths loses the selected look of the tabs
 
@@ -1756,7 +1756,7 @@ Options, as mockups in `.studio-dev/mockup-f165/` (not in Git):
 - Option 1: one list. The connected file hosts come first as rows, each with its name, the icon of its type and its address. The last row is **Connect a New File Host**. A click on a connected row selects it, and the sheet shows nothing more. A click on the last row opens the five types, and then the fields of the selected type.
 - Option 2: the select stays. Its last option is **New File Host…**. The type rows and the fields show only when that option is selected.
 
-Decision: [ADR 0337](../adr/0337-one-file-host-dropdown-in-the-start-sheet-and-arrow-keys-in-each-menu.md) (f5ac471) gives one file host dropdown. [Task 322](../tasks/studio-v1-task-322-one-file-host-dropdown-and-arrow-keys-in-each-menu.md) built it in 05d4723.
+Decision: [ADR 0337](../adr/0337-one-file-host-dropdown-in-the-start-sheet-and-arrow-keys-in-each-menu.md) (f5ac471) gives one file host dropdown. Task 322 built it in 05d4723.
 
 ### Finding 166: one folder that Studio cannot read stops the add of a folder file host
 
@@ -1772,7 +1772,7 @@ Cause, from the code:
 
 Seen again on 2026-12-14 by the operator, in the [desktop check walk](2026-12-14-desktop-check-walk.md), check 2. The type was "Upload it yourself" (task 323), with the name "test306" and the folder `/tmp`. The same detail showed. Thus the new file host picker has the same fault.
 
-[Task 327](../tasks/studio-v1-task-327-a-folder-that-studio-cannot-read-does-not-stop-the-list.md) builds the operator choice "Skip and tell", and it is built.
+Task 327 builds the operator choice "Skip and tell", and it is built.
 
 Proposals, with no decision:
 
@@ -1808,7 +1808,7 @@ Open questions:
 - The same rule for the public address of an SFTP or S3 file host is not decided.
 - Step 2 of the welcome sheet: one row "I upload the files myself" with the question "Does your site keep your folder names?", or the two rows "Folder on this computer" and "Upload by hand" (ADR 0293 item 5). The operator gave no answer.
 
-Status: built. [Task 344](../tasks/studio-v1-task-344-a-file-host-edit-moves-the-folder-or-the-public-address.md) builds it, with [ADR 0348](../adr/0348-a-file-host-edit-moves-the-folder-or-the-public-address-of-its-feeds.md). The check of the pointer upload of part b is open.
+Status: built. Task 344 builds it, with [ADR 0348](../adr/0348-a-file-host-edit-moves-the-folder-or-the-public-address-of-its-feeds.md). The check of the pointer upload of part b is open.
 
 Operator choice (2026-12-15): "Pointer file + all hosts". For each old feed address, Studio makes a pointer file with `itunes:new-feed-url`, as for a move (ADR 0299 items 64 and 68). The user uploads it at the old address. The same move rule applies to the public address of an SFTP or S3 file host.
 
@@ -1953,7 +1953,7 @@ Operator choice in the questionnaire with drawings, 2026-12-13: "Email, then 'or
 
 Open: the token values of `.card`, `.actions`, `.field` and `.button` apply to the full app. Their correction needs a comparison with the two other apps first (musicindex ADR 0131). The sign-up screen gets the same layout, as an inference from the choice.
 
-[Task 332](../tasks/studio-v1-task-332-the-sign-in-screen-lists-each-method-after-or.md) builds the layout, and it is built. The token values stay out of that task. The same layout on the sign-up screen is an inference and stays open for the operator.
+Task 332 builds the layout, and it is built. The token values stay out of that task. The same layout on the sign-up screen is an inference and stays open for the operator.
 
 Operator choice (2026-12-15): the sign-up screen gets the same layout as the sign-in screen. The token values stay open.
 
@@ -2191,7 +2191,7 @@ Not examined: which part of the shell moves or makes the dialog elements again a
 
 Proposal, with no decision: find the cause in the shell. If the shell moves a dialog element, open the sheet again with `showModal()` after the move.
 
-[Task 331](../tasks/studio-v1-task-331-a-sheet-stays-modal-after-a-window-resize.md) finds the cause and corrects it. This is a defect correction, and it is built.
+Task 331 finds the cause and corrects it. This is a defect correction, and it is built.
 
 ### Finding 186: the export of a collection with no vault shows the passkey warning, and its button fails
 
@@ -2207,7 +2207,7 @@ Not examined: if the import of an archive with no vault works.
 
 Proposal, with no decision: the export facts give the state "no vault". With no vault, the sheet shows the normal export with the row "Vault: None yet", and the export goes on. The desktop warning gets its own text with no passkey.
 
-Operator choice (2026-12-14), second: the first choice of the proposal conflicts with ADR 0262 items 6 and 12, which need `vault.json` in each archive. The operator then selected "Make a vault first": with no vault, the sheet asks for a passphrase, makes the vault and then exports. The desktop warning gets its own text with no passkey. [Task 329](../tasks/studio-v1-task-329-the-export-of-a-collection-with-no-vault-and-only-its-own-feeds.md) builds it, and it is built.
+Operator choice (2026-12-14), second: the first choice of the proposal conflicts with ADR 0262 items 6 and 12, which need `vault.json` in each archive. The operator then selected "Make a vault first": with no vault, the sheet asks for a passphrase, makes the vault and then exports. The desktop warning gets its own text with no passkey. Task 329 builds it, and it is built.
 
 ### Finding 187: the password manager does not stop the passphrase requests of the desktop app
 
@@ -2239,7 +2239,7 @@ Not examined: which step removed these feeds, and when. If a remove of a feed le
 
 Proposal, with no decision: the export takes only the library files of the feeds of the collection. A remove from the collection deletes the release folder file of the feed after the undo time. A one-time cleanup offers to delete the folders that no feed uses.
 
-Operator choice (2026-12-14): the first part of the proposal. The export takes only the library files of the feeds of the collection. [Task 329](../tasks/studio-v1-task-329-the-export-of-a-collection-with-no-vault-and-only-its-own-feeds.md) builds it, and it is built. The delete after a remove and the cleanup of the old folders stay open, with no decision.
+Operator choice (2026-12-14): the first part of the proposal. The export takes only the library files of the feeds of the collection. Task 329 builds it, and it is built. The delete after a remove and the cleanup of the old folders stay open, with no decision.
 
 Operator choice (2026-12-15): the rest of the proposal. A remove from the collection deletes the release folder of the feed after the undo time. Studio offers one time to delete the folders that no feed uses.
 
@@ -2256,7 +2256,7 @@ Not examined for 189a: if the Music Index row has the GUID of the collection fee
 
 Proposal, with no decision: a publisher row of Music Index makes the page from that feed, as its line says. A publisher feed of the collection with no file host shows in the sheet with its state, for example "In your collection · No file host", and an action that gives it the role artist. When Studio cannot use a row, the line tells why.
 
-[Task 328](../tasks/studio-v1-task-328-a-publisher-row-of-music-index-makes-the-page-from-that-feed.md) corrects 189b, which is a defect of ADR 0297 item 18. The rest of the proposal has no decision. Task 328 is built.
+Task 328 corrects 189b, which is a defect of ADR 0297 item 18. The rest of the proposal has no decision. Task 328 is built.
 
 ### Finding 190: the menu "Use an artist page" of a group of "No artist yet" is empty and does not tell why
 
@@ -2364,7 +2364,7 @@ Open, with no decision:
 - 196b: the name of a track image, for example `{nn}-{title}.{ext}` as the audio file of the track. This changes ADR 0342 item 8.
 - 196c: a name field for each file of the import sheet, before the add. A name change after the write moves the address of the file.
 
-Status: built. [ADR 0352](../adr/0352-studio-shows-a-missing-file-asks-before-an-address-change-and-the-files-sheet-changes-files.md) items 25 to 28 decide the three points, and [task 350](../tasks/studio-v1-task-350-the-track-and-the-name-of-an-imported-file.md) builds them.
+Status: built. [ADR 0352](../adr/0352-studio-shows-a-missing-file-asks-before-an-address-change-and-the-files-sheet-changes-files.md) items 25 to 28 decide the three points, and task 350 builds them.
 
 ### Finding 197: a transcript file shows as uploaded, but the write does not put it on the file host
 
@@ -2388,7 +2388,7 @@ From the code at `98ccc85`, with a ChatGPT search that the agent examined:
 
 This is a defect correction: an imported file must go to the file host before the feed names its address. Open, with no decision: the name of an imported transcript, for example `{nn}-{title}.srt`.
 
-Status: corrected. [Task 349](../tasks/studio-v1-task-349-the-write-sends-each-transcript-file.md) puts each transcript file on the file host. [ADR 0352](../adr/0352-studio-shows-a-missing-file-asks-before-an-address-change-and-the-files-sheet-changes-files.md) item 30 gives the name of an imported transcript.
+Status: corrected. Task 349 puts each transcript file on the file host. [ADR 0352](../adr/0352-studio-shows-a-missing-file-asks-before-an-address-change-and-the-files-sheet-changes-files.md) item 30 gives the name of an imported transcript.
 
 ### Findings 198 to 200: missing files, a changed file address and file actions on a file host
 
@@ -2505,7 +2505,7 @@ Proposal, with no decision:
 2. The core ignores a candidate whose feed is not a page (medium `publisher`), before the read of its file.
 3. For the search of a fault, the unconfirmed records stay available in the server log or in a closed fold of Settings, not on the Inbox page.
 
-Operator choice, 2026-12-22: proposals 1 to 3. The Inbox shows no row for a record that Studio cannot confirm, the fold holds only the declined links with the name "Declined: N", a feed that is not a page becomes no row, and the records go to the server log. This changes ADR 0356 item 8, which has the change in its text. [Task 367](../tasks/studio-v1-task-367-the-inbox-shows-no-row-that-studio-cannot-confirm.md) built it on 2026-12-22.
+Operator choice, 2026-12-22: proposals 1 to 3. The Inbox shows no row for a record that Studio cannot confirm, the fold holds only the declined links with the name "Declined: N", a feed that is not a page becomes no row, and the records go to the server log. This changes ADR 0356 item 8, which has the change in its text. Task 367 built it on 2026-12-22.
 
 ### Finding 203: Studio changes file names, and a kept name shows escapes in its address
 
@@ -2938,3 +2938,46 @@ musicindex ADR 0105 R-CHANGED-2 item 1 gives a changed field a teal fill, and it
 3. The bar at the top of a page has a part transparent fill with a blur. **Discard** in the bar has no plate, so the content below the bar can change the contrast of its label. No rule asks for a plate there, and the main session did not measure it.
 
 Opinion of the main session: correct items 1 and 2 with a hover fill and a focus fill above the teal tint. The shared rule must give the look of the two states, so the orchestrator gets this finding. For item 3, measure first. No code is built.
+
+### Finding 229: the open points of the closed task files
+
+On 2026-12-23, the main session deleted the files of the closed tasks. Each line below is an open point of one of these files. The number is the number of the task, and Git keeps the file. The main session examined only the lines with "(in the code)" again. For each other line, examine the current behavior before a correction.
+
+Defects and limits:
+
+- 086: a write under a show grant does not examine the expiry of a temporary area.
+- 086: the address check accepts an address that starts with `pending:`. Two file hosts with no public address can give the same placeholder address, so the player can select an incorrect file.
+- 145: no test proves the correction for **Keep This File Host**.
+- 147: a feed of an open change set has no page stop, also when the change set did not change that feed (in the code).
+- 153: after **Read Again**, the recipient rows open and close for some seconds with no input.
+- 155: after a write from Review, the page sends two check requests at the same time.
+- 197: when the app stops during the undo notice of a delete, the undo record stays in the collection.
+- 199: on a phone, a long error text in the footer of Review leaves less space for the body.
+- 209: at 390 px, the spinner of a check does not show after a tap on a row.
+- 211: **Check Again** on the tab **Settings** of a deleted release shows no result.
+- 217: a release with no title on Music Index shows only its GUID in the search sheet. The sheet title stays "New release" in the folder flow and in the MSP flow.
+- 220: at 390 px, the release rows of the left panel do not show their two lines.
+- 224: the route that moves a release to its pages writes each link separately, with no transaction for the group.
+- 230: **Discard** of a move of pages finds its target page by its title. It can open an incorrect page when two pages have the same title (in the code).
+- 231: after the match of a folder with 5000 files, the page loaded its data for more than 15 seconds.
+- 235: an address with no short address finding shows its model path in Review (in the code). The write is possible while the findings load.
+- 251 and 252: the two old move routes of a page and of a release stay in the API. Remove them, with their tests, when no caller uses them.
+- 268: these fields have no changed mark: Artist, Label, Publisher, "Hide from apps", the OP3 switch, the payments of a track and Kind. A moved credit shows as a new entry and a removed entry.
+- 279: the addresses of recommended feeds break in a word.
+- 305: Review does not show a release that goes from one page to a different page with the same title. It compares the names of the pages (in the code).
+- 343: the two corrections of its second review have no test.
+- 350: the start name of a WAV or FLAC file in the preview can be different from its name after the import.
+- 351: the file fields of a podcast episode have no file picker, and their findings have no **Choose a File…**.
+- 353: after **Keep It There**, a second change of the address gives no **Move the File**.
+- 354a: Studio does not stop a draft save during the deletion requests of a file. A folder move that fails after some deletions gives only the error.
+
+Choices that are open for the operator. Studio uses the recommended option now:
+
+- 148: the track count in the release list and its position.
+- 150: the release row of the outline shows each state mark.
+- 151: the text of an added live item in Review.
+- 152: a change of a block tag that does not change the switch "Hide from apps" keeps its own row in Review.
+- 157: a keyboard shortcut for the narrow shell. The [research note](../research/2026-11-15-keyboard-shortcut-for-the-narrow-shell.md) gives the options.
+- 279: the source line of the picture of a new person, the head and the checklist of a deleted feed, and the page after the discard of a Catalog change set.
+- 316: a browser signer (NIP-07) as a sender of the request to confirm a link.
+- 332: the layout of the sign-up page.

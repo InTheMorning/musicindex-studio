@@ -1,7 +1,7 @@
 # Task 014 Visual Check
 
 - Date: 2026-10-22
-- Reviewed: the visual criteria of [task 014](../tasks/studio-v1-task-014-editor-layout.md), on the local desktop shell
+- Reviewed: the visual criteria of task 014, on the local desktop shell
 - Feeds: a copy of the check data of task 011, with the MSP 2.0 album "B-Sides The Sch3m3s" in a local folder
 - Checker: operator
 - Result: pass

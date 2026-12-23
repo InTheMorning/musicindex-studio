@@ -100,7 +100,7 @@ The corpus is `crates/core/tests/corpus`. A count gives the number of feeds with
 
 - An MSP 2.0 user can change each field that MSP 2.0 edits. The categories are the only field that stays with no control.
 - A feed with no `itunes:explicit` stays with no tag until the user sets the switch. Apple requires the tag, but this decision does not add it without the user.
-- [Task 041](../../tasks/studio-v1-task-041-msp-fields.md) does this work in five packets: the core elements, the channel fields, the lyrics kind, the track fields and the artwork list.
+- Task 041 does this work in five packets: the core elements, the channel fields, the lyrics kind, the track fields and the artwork list.
 - When the operator accepts this decision, ADR 0062 gets an amendment for item 9.
 
 ## Verification

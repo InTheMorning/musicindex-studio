@@ -1,7 +1,7 @@
 # Task 011 Visual Check
 
 - Date: 2026-10-22
-- Reviewed: the visual criteria of [task 011](../tasks/studio-v1-task-011-album-editor.md), on the local desktop shell
+- Reviewed: the visual criteria of task 011, on the local desktop shell
 - Feed: a copy of the MSP 2.0 album "B-Sides The Sch3m3s" from the test corpus, in a local folder
 - Checker: operator
 - Result: pass

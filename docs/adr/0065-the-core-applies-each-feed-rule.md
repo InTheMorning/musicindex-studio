@@ -83,7 +83,7 @@ The core already changes a sent model at the draft save. `pipeline::replace_mode
 - ADR 0060 is amended: items 3 to 5 are a step of the draft save.
 - Task 038 and the doc comment on `rss_image` in `crates/core/src/feed.rs` say "The core has no cover rule". The implementation task removes the comment. The task file stays as the record of its work.
 - The project has no file for a packet template. `AGENTS.md` gives the constraint of item 11, and each new packet that changes the UI has it.
-- [Task 042](../tasks/studio-v1-task-042-core-feed-rules.md) does this work in three packets: the cover step, the listing routes, and the lossless enclosures with the guard. It comes before [task 041](../tasks/studio-v1-task-041-msp-fields.md). Packets 041b, 041d and 041e have the constraint of item 11.
+- Task 042 does this work in three packets: the cover step, the listing routes, and the lossless enclosures with the guard. It comes before task 041. Packets 041b, 041d and 041e have the constraint of item 11.
 
 ## Verification
 

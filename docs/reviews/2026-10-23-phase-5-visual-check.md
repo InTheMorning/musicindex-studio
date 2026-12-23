@@ -26,7 +26,7 @@ After step 11, the agent compared the file with the published file. The two file
 
 ## Defects Found During The Check
 
-- Step 4: the operator cleared the description and typed a new text. The automatic save of the empty field removed the element, and the new text added it before the first item. [ADR 0031](../adr/0031-a-new-element-takes-its-hosted-position.md) and [task 015](../tasks/studio-v1-task-015-hosted-position.md) put a new element at its position in the hosted file.
+- Step 4: the operator cleared the description and typed a new text. The automatic save of the empty field removed the element, and the new text added it before the first item. [ADR 0031](../adr/0031-a-new-element-takes-its-hosted-position.md) and task 015 put a new element at its position in the hosted file.
 - Step 10: the new track had the sequence `guid`, `enclosure`, `podcast:episode`, `title`. The operator extended ADR 0031: a new item uses the sequence of the last hosted item.
 
 ## Observations

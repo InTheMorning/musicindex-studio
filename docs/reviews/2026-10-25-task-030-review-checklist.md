@@ -1,7 +1,7 @@
 # Task 030 Review Checklist
 
 - Date: 2026-10-25
-- Reviewed: each packet of [task 030](../tasks/studio-v1-task-030-nsite-and-blossom.md)
+- Reviewed: each packet of task 030
 - Decisions: [ADR 0048](../adr/0048-the-nsite-and-blossom-connectors.md), [ADR 0050](../adr/0050-nsite-and-blossom-signer-environment-and-plan.md), [ADR 0044](../adr/0044-the-nsite-signer.md), [ADR 0045](../adr/0045-phase-9-crates-test-servers-and-host-forms.md) and [ADR 0043](../adr/0043-phase-9-connectors-and-the-interface-change.md)
 
 The planning model uses this list after each packet, before its commit.

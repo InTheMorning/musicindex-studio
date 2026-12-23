@@ -1,7 +1,7 @@
 # Task 022 Visual Check
 
 - Date: 2026-10-24
-- Reviewed: the visual criterion of [task 022](../tasks/studio-v1-task-022-ui-pass-after-7a.md). The operator examines the Files page, the review sheet, the Hosts screen and one sheet of the editor. Each screen is in the dark theme and in the light theme.
+- Reviewed: the visual criterion of task 022. The operator examines the Files page, the review sheet, the Hosts screen and one sheet of the editor. Each screen is in the dark theme and in the light theme.
 - Decision: [ADR 0037](../adr/0037-button-roles.md)
 - Data: the data of the [milestone 7a visual check](2026-10-23-phase-7a-visual-check.md) in `.studio-dev/phase-7a/`
 - Checker: operator

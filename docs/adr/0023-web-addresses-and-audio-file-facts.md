@@ -9,7 +9,7 @@
 
 ## Context
 
-On 2026-10-22 the operator did the first visual check of the album editor ([task 011](../tasks/studio-v1-task-011-album-editor.md)). The draft got `url="none"`, `href="www.example.com"` and `url="www.google.com/example"`. Studio saved them with no warning. A listener app cannot open these addresses.
+On 2026-10-22 the operator did the first visual check of the album editor (task 011). The draft got `url="none"`, `href="www.example.com"` and `url="www.google.com/example"`. Studio saved them with no warning. A listener app cannot open these addresses.
 
 In the same check, the operator added a track with only its audio address. The new `enclosure` had no `length` and no `type`. RSS 2.0 requires the two attributes, and apps and indexes can refuse an enclosure without them.
 

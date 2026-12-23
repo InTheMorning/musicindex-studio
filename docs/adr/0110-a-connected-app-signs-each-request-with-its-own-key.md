@@ -13,7 +13,7 @@
 - Changes: [ADR 0107](../archive/adr/0107-a-user-can-export-and-import-an-account.md) items 2 and 14 (the index of app tokens and the apps after an import).
 - Changes: [ADR 0003](0003-user-unlocked-secret-vault.md), Each User Unlocks A Secret Vault. ADR 0003 names the changed items.
 - Changed: 2026-11-15 by the operator, through musicindex ADR 0076 (musicindex `a08dc01`). Item 18 gives the short key the form of R-ADDRESS-1.
-- Uses: [ADR 0056](0056-server-sign-in-methods-and-vault-wrappers.md) item 6 (a signed event of kind 27235), [ADR 0013](0013-vault-format-and-cryptography.md) (the vault format), ADR 0106 (a recent unlock, written by [task 069](../tasks/studio-v1-task-069-account-protection.md)) and the [research note on host secrets under a show grant](../research/2026-11-01-connected-app-host-secrets.md).
+- Uses: [ADR 0056](0056-server-sign-in-methods-and-vault-wrappers.md) item 6 (a signed event of kind 27235), [ADR 0013](0013-vault-format-and-cryptography.md) (the vault format), ADR 0106 (a recent unlock, written by task 069) and the [research note on host secrets under a show grant](../research/2026-11-01-connected-app-host-secrets.md).
 
 ## Context
 

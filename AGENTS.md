@@ -40,7 +40,7 @@ These documents give the open work:
 | Defects and improvements of the UI | [UI findings](docs/reviews/2026-11-23-ui-findings.md) |
 | Open questions of a decision | The open points in its ADR |
 | Open questions of the plan | [Phase plan](docs/plans/studio-v1-phase-plan.md) |
-| State of one task | Its file in `docs/tasks/` |
+| State of an open task | Its file in `docs/tasks/`. A task with no open point has no file |
 
 [docs/README.md](docs/README.md) is the index of the current decisions and the open work.
 

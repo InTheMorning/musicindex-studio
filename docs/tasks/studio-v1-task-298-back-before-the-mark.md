@@ -4,7 +4,7 @@ Decision: musicindex ADR 0080, "The Interface Rules And The Shell Of The Three A
 
 Status: done on 2026-12-05, with the screenshot visual check of the main session. The visual gate for the operator is open. The orchestrator session sent this task on 2026-12-05.
 
-Operator choice of 2026-12-05, relayed by the orchestrator session: in a narrow window, Back comes before the home button (the mark). This reverses the order of [task 160](studio-v1-task-160-the-mark-before-back.md). The position of Forward is a choice of the orchestrator session and an open point in musicindex ADR 0080.
+Operator choice of 2026-12-05, relayed by the orchestrator session: in a narrow window, Back comes before the home button (the mark). This reverses the order of task 160. The position of Forward is a choice of the orchestrator session and an open point in musicindex ADR 0080.
 
 ## Work
 

@@ -1,7 +1,7 @@
 # Phase 7 Milestone 7a Visual Check
 
 - Date: 2026-10-23
-- Reviewed: the visual check of milestone 7a in [task 021](../tasks/studio-v1-task-021-release-library-7a.md). The operator sets the library folder and finds the current release in it. The operator puts one file on a second host, moves one file, deletes one copy, and writes the release.
+- Reviewed: the visual check of milestone 7a in task 021. The operator sets the library folder and finds the current release in it. The operator puts one file on a second host, moves one file, deletes one copy, and writes the release.
 - Data: copies of the Phase 6 data and host folder in `.studio-dev/phase-7a/`, with the empty folder `hostB` as the second host
 - Checker: operator
 - Result: pass

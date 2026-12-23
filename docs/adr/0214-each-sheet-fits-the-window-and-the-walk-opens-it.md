@@ -49,7 +49,7 @@ The walk keeps its entries in `tools/drive-ui.mjs`. A JSON file of its own keeps
 - At 390 px the close button of each sheet is 16 px from the right side, not 12 px.
 - The People sort menu opens to the left.
 - The folder path of a file host has the break attribute of R-FIT-3 item 3. The full key in the head of a payee page also has it.
-- Each condition other than `walk` has a setup file and a steps file in `.studio-dev/walk`, and `.studio-dev/walk/sheets-all.sh` runs each condition ([task 166](../tasks/studio-v1-task-166-walk-data-for-each-sheet.md)). The condition `collections` needs a start with `CollectionsPlace`, which `run.sh` does not give. Its 6 entries do not open, and walk data for them is open work.
+- Each condition other than `walk` has a setup file and a steps file in `.studio-dev/walk`, and `.studio-dev/walk/sheets-all.sh` runs each condition (task 166). The condition `collections` needs a start with `CollectionsPlace`, which `run.sh` does not give. Its 6 entries do not open, and walk data for them is open work.
 - The folder name and the selected folder of the Release Folder sheet have the break attribute of R-FIT-3 item 3.
 - An entry opens at the start size. A sheet that opens only from a control of the narrow layout needs an entry with a narrow start size.
 

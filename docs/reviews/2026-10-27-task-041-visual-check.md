@@ -1,7 +1,7 @@
 # Task 041 Visual Check
 
 - Date: 2026-10-27
-- Reviewed: the visual criteria of [task 041](../tasks/studio-v1-task-041-msp-fields.md) and of packets 041b, 041d and 041e
+- Reviewed: the visual criteria of task 041 and of packets 041b, 041d and 041e
 - Decision: [ADR 0064](../archive/adr/0064-the-editor-edits-the-fields-that-msp-2-0-edits.md)
 - Host: a local folder with the public address `https://music.example/`. A local test server gave the images, the audio files and the lyrics files.
 - Feed: one album with each new channel element, and a track with "Explicit", two persons, two lyrics files, a season and two images

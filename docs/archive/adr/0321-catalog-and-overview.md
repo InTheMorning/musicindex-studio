@@ -53,7 +53,7 @@ Their "Changes" lines name the archived ADR 0295, as the "Changes" line of ADR 0
 
 ADR 0320 item 4 changed ADR 0290 item 8 on 2026-12-05: a Catalog step has no **Redo**. ADR 0295 item 99 restated ADR 0290 item 8, so item 99 of this ADR restates that change. The point of item 133 is thus closed.
 
-[Task 281](../../tasks/studio-v1-task-281-the-catalog-findings-of-the-rc35-check.md) records one reading of ADR 0296 item 2, as a main session choice of 2026-12-04. ADR 0296 item 2 changes the values of the menu of item 73, not its conditions. Item 73 restates that reading.
+Task 281 records one reading of ADR 0296 item 2, as a main session choice of 2026-12-04. ADR 0296 item 2 changes the values of the menu of item 73, not its conditions. Item 73 restates that reading.
 
 This ADR keeps each "Changes" line of ADR 0295 that names a current ADR. ADR 0295 also had "Changes" lines for the archived ADR 0255 and ADR 0258. [ADR 0327](../../adr/0327-publisher-feeds-announcements-and-show-grants.md) and [ADR 0318](../../adr/0318-the-shell-and-the-editor-pages.md) restate those changes, so this ADR does not keep these lines. ADR 0295 cited the archived ADR 0277 for the shell. This ADR cites ADR 0305, which restates it.
 

@@ -68,4 +68,4 @@ Mechanical:
 Manual, because CI cannot connect to the VPS:
 
 - The deployment of a candidate on `studio.musicindex.org`, with the checks of item 12.
-- The human tests of [task 037](../tasks/studio-v1-task-037-runbook-and-human-tests.md).
+- The human tests of task 037.

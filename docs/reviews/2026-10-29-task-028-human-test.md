@@ -1,7 +1,7 @@
 # Task 028 Human Test: An R2 Bucket On studio.musicindex.org
 
 - Date: 2026-10-29
-- Task: [task 028](../tasks/studio-v1-task-028-s3-connector.md)
+- Task: task 028
 - Decision: [ADR 0046](../adr/0046-the-s3-and-r2-connector.md)
 - Studio: `studio.musicindex.org`, `0.1.0-rc.4`, in Chromium 156.0.8078.47 on Linux
 - Bucket: `heycitizen`, with the custom domain `music.cancelbandcamp.com`

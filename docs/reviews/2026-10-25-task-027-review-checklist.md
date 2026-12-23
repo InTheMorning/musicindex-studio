@@ -1,7 +1,7 @@
 # Task 027 Review Checklist
 
 - Date: 2026-10-25
-- Reviewed: each packet of [task 027](../tasks/studio-v1-task-027-connector-interface.md)
+- Reviewed: each packet of task 027
 - Decisions: [ADR 0043](../adr/0043-phase-9-connectors-and-the-interface-change.md), [ADR 0015](../adr/0015-connector-interface-and-write-pipeline.md) and [ADR 0036](../archive/adr/0036-library-records-host-inventory-and-host-operations.md)
 
 The planning model uses this list after each packet, before its commit.
@@ -31,6 +31,6 @@ The planning model uses this list after each packet, before its commit.
 
 | Work | Result | Required corrections |
 | --- | --- | --- |
-| [027a](../tasks/studio-v1-task-027a-trait-changes.md) | Pass | The planning model removed two copies of the hexadecimal text code in `digest.rs`. Both functions now use `finish_hex`. The planning model accepted two choices of the coding agent. `ConnectorError::new` is now public, so that the API test can make an error. A vault read error in `secret_of` gives `InvalidConfig`, with a message that holds no secret. |
-| [027b](../tasks/studio-v1-task-027b-trait-test-module.md) | Pass | The planning model removed an assertion that `write_from` and `write` give the same version. The packet asks only for the same bytes, and an S3 multipart upload gives a different ETag for the same bytes. The planning model changed `allow` to `expect` with a reason for `clippy::missing_panics_doc`. The manual check passes: each check uses only the trait, and the suite reads no file. LocalFolder gives no SHA-256 and can make no redirect, so two checks assert nothing for it. |
-| [027c](../tasks/studio-v1-task-027c-confirmation.md) | Pass | The planning model made a confirm operation keep the library file of its upload, with its size. Before, the check compared the host file with its own size in the inventory. A new test cuts the host file and expects `NotReachable`. With a feed move and no feed address, the feed address now uses the path of the move. The planning model accepted the test-only `Workspace::with_address_check` of the coding agent. The `drive-ui.mjs` check of the Review sheet passes in the dark theme and in the light theme. The operator check in Firefox also passes. |
+| 027a | Pass | The planning model removed two copies of the hexadecimal text code in `digest.rs`. Both functions now use `finish_hex`. The planning model accepted two choices of the coding agent. `ConnectorError::new` is now public, so that the API test can make an error. A vault read error in `secret_of` gives `InvalidConfig`, with a message that holds no secret. |
+| 027b | Pass | The planning model removed an assertion that `write_from` and `write` give the same version. The packet asks only for the same bytes, and an S3 multipart upload gives a different ETag for the same bytes. The planning model changed `allow` to `expect` with a reason for `clippy::missing_panics_doc`. The manual check passes: each check uses only the trait, and the suite reads no file. LocalFolder gives no SHA-256 and can make no redirect, so two checks assert nothing for it. |
+| 027c | Pass | The planning model made a confirm operation keep the library file of its upload, with its size. Before, the check compared the host file with its own size in the inventory. A new test cuts the host file and expects `NotReachable`. With a feed move and no feed address, the feed address now uses the path of the move. The planning model accepted the test-only `Workspace::with_address_check` of the coding agent. The `drive-ui.mjs` check of the Review sheet passes in the dark theme and in the light theme. The operator check in Firefox also passes. |

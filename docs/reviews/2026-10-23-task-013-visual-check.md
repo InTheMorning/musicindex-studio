@@ -1,7 +1,7 @@
 # Task 013 Visual Check
 
 - Date: 2026-10-23
-- Reviewed: the visual criteria of [task 013](../tasks/studio-v1-task-013-recipient-picker.md), on the local desktop shell
+- Reviewed: the visual criteria of task 013, on the local desktop shell
 - Feeds: a copy of the check data of task 011, with the albums "B-Sides The Sch3m3s" and "v4vmusic" in a local folder, and the live musicindex API
 - Checker: operator
 - Result: pass

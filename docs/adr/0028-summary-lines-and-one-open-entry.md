@@ -6,7 +6,7 @@
 
 ## Context
 
-On 2026-10-22 the operator checked the album editor and the value editor ([task 011](../tasks/studio-v1-task-011-album-editor.md), [task 012](../tasks/studio-v1-task-012-value-editor.md)). The tracks, the recipients and the persons were long lists of open fields. The operator scrolled far to find a control, and closed open items by hand. The operator asked that no part of the app make the user do these two things.
+On 2026-10-22 the operator checked the album editor and the value editor (task 011, task 012). The tracks, the recipients and the persons were long lists of open fields. The operator scrolled far to find a control, and closed open items by hand. The operator asked that no part of the app make the user do these two things.
 
 The Apple guidance for disclosure controls says: "Use a disclosure control to hide details until they're relevant". It also says that the controls that persons use most go at the top.
 

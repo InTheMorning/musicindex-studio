@@ -1,7 +1,7 @@
 # Phase 4 Visual Check
 
 - Date: 2026-10-22
-- Reviewed: the visual criteria of [task 008](../tasks/studio-v1-task-008-ui-shell-and-wizard.md), on the local desktop shell
+- Reviewed: the visual criteria of task 008, on the local desktop shell
 - Checker: operator, in Firefox on Linux, with KeePassXC
 - Result: pass. Each visual criterion of task 008 passes after the corrections below.
 

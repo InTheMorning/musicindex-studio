@@ -1,7 +1,7 @@
 # Task 012 Visual Check
 
 - Date: 2026-10-22
-- Reviewed: the visual criteria of [task 012](../tasks/studio-v1-task-012-value-editor.md), on the local desktop shell
+- Reviewed: the visual criteria of task 012, on the local desktop shell
 - Feeds: copies of the MSP 2.0 album "B-Sides The Sch3m3s" and of the corpus feed "v4vmusic", with its medium changed to `music`, in a local folder
 - Checker: operator
 - Result: pass
@@ -36,5 +36,5 @@ These defects were corrected:
 
 ## Notes For Later
 
-- The recipient picker and the import from musicindex: [task 013](../tasks/studio-v1-task-013-recipient-picker.md).
+- The recipient picker and the import from musicindex: task 013.
 - A check that a payment route works. It is in the open questions of the plan.

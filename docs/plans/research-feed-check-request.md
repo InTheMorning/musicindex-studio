@@ -181,7 +181,7 @@ On 2026-11-11 the operator lifted the stop. Stophammer ADR 0083 is Accepted, and
 Stophammer release 0.18.1 holds it.
 [ADR 0174](../archive/adr/0174-a-feed-check-gives-findings-and-repairs-through-the-draft.md)
 decides F1, with Form A in the tabs of ADR 0135. The operator accepted it on
-2026-11-11. [Task 109](../tasks/studio-v1-task-109-feed-check.md) gives the
+2026-11-11. Task 109 gives the
 build.
 
 The proposal is one core function that takes a feed and gives a list of

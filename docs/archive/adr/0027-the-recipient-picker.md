@@ -12,7 +12,7 @@
 
 ## Context
 
-On 2026-10-22 the operator checked the value editor ([task 012](../../tasks/studio-v1-task-012-value-editor.md)). In that editor, an artist types the same recipients into many feeds and tracks. The operator asked for a list of the recipients that the artist used. The operator also asked for an import of recipients from the feeds and tracks in musicindex.
+On 2026-10-22 the operator checked the value editor (task 012). In that editor, an artist types the same recipients into many feeds and tracks. The operator asked for a list of the recipients that the artist used. The operator also asked for an import of recipients from the feeds and tracks in musicindex.
 
 The musicindex API gives `payment_routes` with each feed and each track. Each route has a name, a route type, an address, a split, `fee`, and a custom key and value. Musicindex identifies a recipient by its address, its custom key and its custom value. A keysend route to a shared node names the account in the custom pair.
 

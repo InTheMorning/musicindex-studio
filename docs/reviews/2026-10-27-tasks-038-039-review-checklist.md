@@ -1,6 +1,6 @@
 # Tasks 038 And 039 Review Checklist, 2026-10-27
 
-This record holds the orchestration of [task 038](../tasks/studio-v1-task-038-cover-and-text-space.md) and [task 039](../tasks/studio-v1-task-039-file-picker.md). It records each packet, each review result, and each decision that the planning model made in the limits of the ADRs. It states no rule. [ADR 0060](../adr/0060-the-album-cover-keeps-the-form-of-its-feed.md), [ADR 0061](../adr/0061-a-text-value-has-no-space-at-its-ends.md) and [ADR 0062](../adr/0062-a-file-picker-for-each-file-field.md) own the rules.
+This record holds the orchestration of task 038 and task 039. It records each packet, each review result, and each decision that the planning model made in the limits of the ADRs. It states no rule. [ADR 0060](../adr/0060-the-album-cover-keeps-the-form-of-its-feed.md), [ADR 0061](../adr/0061-a-text-value-has-no-space-at-its-ends.md) and [ADR 0062](../adr/0062-a-file-picker-for-each-file-field.md) own the rules.
 
 ## Sequence
 

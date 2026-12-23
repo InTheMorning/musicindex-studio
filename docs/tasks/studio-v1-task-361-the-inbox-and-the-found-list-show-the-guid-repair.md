@@ -4,7 +4,7 @@ Source: the operator request of 2026-12-21 for the detection and the repair of a
 
 Decision: [ADR 0357](../adr/0357-the-inbox-offers-a-new-guid-for-a-feed-whose-guid-another-address-holds.md) items 6 to 8, 10, 11, 14 and 19. Read it first. It owns each text of this task. [ADR 0356](../adr/0356-the-inbox.md) owns the Inbox page.
 
-Priority: after [task 359](studio-v1-task-359-the-core-finds-a-guid-that-a-different-address-holds.md) and [task 360](studio-v1-task-360-the-core-plans-and-guards-the-guid-repair.md). The main session reviews and commits the task.
+Priority: after task 359 and [task 360](studio-v1-task-360-the-core-plans-and-guards-the-guid-repair.md). The main session reviews and commits the task.
 
 Status: open.
 

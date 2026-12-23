@@ -1,6 +1,6 @@
 # Task 042 Review Checklist, 2026-10-27
 
-This record holds the orchestration of [task 042](../tasks/studio-v1-task-042-core-feed-rules.md). It records each packet, each review result, and each decision that the planning model made in the limits of the ADRs. It states no rule. [ADR 0065](../adr/0065-the-core-applies-each-feed-rule.md) owns the rules.
+This record holds the orchestration of task 042. It records each packet, each review result, and each decision that the planning model made in the limits of the ADRs. It states no rule. [ADR 0065](../adr/0065-the-core-applies-each-feed-rule.md) owns the rules.
 
 ## Sequence
 

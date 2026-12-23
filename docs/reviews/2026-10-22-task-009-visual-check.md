@@ -1,7 +1,7 @@
 # Task 009 Visual Check
 
 - Date: 2026-10-22
-- Reviewed: the visual criteria of [task 009](../tasks/studio-v1-task-009-more-discovery-methods.md), on the local desktop shell, with the live musicindex API
+- Reviewed: the visual criteria of task 009, on the local desktop shell, with the live musicindex API
 - Checker: operator, in Firefox on Linux
 - Result: pass
 

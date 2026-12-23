@@ -1,7 +1,7 @@
 # Phase 12 Human Tests
 
 - Date: 2026-10-26
-- Task: [task 037](../tasks/studio-v1-task-037-runbook-and-human-tests.md)
+- Task: task 037
 - Runbook: [studio-server](../runbooks/studio-server.md)
 
 The operator does each test. The planning model records the device, the browser, the date and the result. A test that did not occur is an open gate.

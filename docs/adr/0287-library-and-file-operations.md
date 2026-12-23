@@ -5,6 +5,7 @@
 - Owner: operator
 - Accepted: 2026-12-01. The operator accepted the consolidation rule of each changed decision (global decision of 2026-11-14, musicindex-research `df7b823`). The [ADR consolidation plan](../plans/adr-consolidation-plan.md) gives area 3, "Library and file operations", from the orchestrator brief of 2026-11-29 (musicindex-research `d6836ee`). This ADR makes no new decision. It restates each live rule of the ADRs that it supersedes, with each change from a subsequent ADR.
 - Technical choice: 2026-12-17, for item 17, from UI finding 197 and task 349. A `podcast:transcript` address is also an address in the feed. ADR 0204 item 1 gives the same choice.
+- Correction: 2026-12-23, for item 112. The text names the exception that the operator selected on 2026-12-17 as "Same address" in ADR 0351.
 - Supersedes: [ADR 0035](../archive/adr/0035-a-release-library-is-the-master-of-each-feed.md), A Release Library Is The Master Of Each Feed.
 - Supersedes: [ADR 0036](../archive/adr/0036-library-records-host-inventory-and-host-operations.md), Library Records, The Host Inventory And Host Operations.
 - Supersedes: [ADR 0105](../archive/adr/0105-a-public-server-holds-no-assets.md), A Public Server Holds No Assets.
@@ -295,7 +296,7 @@ This ADR keeps each "Changes" line of the nine ADRs that names a current ADR. A 
 ### Invariants
 
 111. No host operation occurs without a diff that the user saw, or a change that a show grant of the user covers (ADR 0327 item 53). An upload, a replacement and a deletion are host operations.
-112. Studio does not write over a file on a host.
+112. Studio does not write over a file on a host. Exception: a replaced audio file that keeps its address, with the conditions of [ADR 0351](0351-a-replaced-audio-file-keeps-its-address-and-the-track-menu-offers-the-replacement.md) items 4 to 7 and 12.
 113. Studio does not delete a file on a host while a feed of the library refers to its address.
 114. The library XML and the published feed file have the same bytes after each write.
 115. A deletion uses the stamp from the inventory.
